@@ -61,9 +61,21 @@ fn is(value: &Value, kind: &str) -> bool {
 }
 /// The type names of a `type` keyword.
 fn names(value: &Value) -> Vec<&str> {
-    match value {
-        Value::Array(names) => names.iter().filter_map(Value::as_str).collect(),
-        name => name.as_str().into_iter().collect(),
+    let listed = items(value).iter().filter_map(Value::as_str);
+    value.as_str().into_iter().chain(listed).collect()
+}
+#[derive(Default)]
+struct Problems {
+    found: Vec<String>,
+    /// Whether one problem is enough.
+    first: bool,
+}
+impl Problems {
+    fn push(&mut self, problem: String) {
+        self.found.push(problem);
+    }
+    fn enough(&self) -> bool {
+        self.first && !self.found.is_empty()
     }
 }
 fn items(value: &Value) -> &[Value] {
@@ -101,10 +113,8 @@ impl Schema {
         known: &[&str],
     ) -> Result<(), String> {
         let Some(keywords) = schema.as_object() else {
-            return match schema {
-                Value::Bool(_) => Ok(()),
-                _ => Err(format!("{at}: expected a schema")),
-            };
+            let plain = schema.is_boolean().then_some(());
+            return plain.ok_or_else(|| format!("{at}: expected a schema"));
         };
         for (keyword, value) in keywords {
             let shape = || self::shape(root, at, keyword, value);
@@ -142,7 +152,8 @@ impl Schema {
             if SAME.contains(&one) {
                 self.check(root, value, &at, &known)?;
             } else if PART.contains(&one) {
-                self.check(root, value, &at, &[])?;
+                let names = one == "propertyNames";
+                self.check(root, value, &at, if names { &["string"] } else { &[] })?;
             } else if LISTS.contains(&one) {
                 let known = if one == "prefixItems" {
                     &[]
@@ -165,17 +176,30 @@ impl Schema {
     pub fn problems(&self, pointer: &str, value: &Value) -> Result<Vec<String>, String> {
         let schema = self.root.pointer(pointer);
         let schema = schema.ok_or_else(|| format!("missing schema {pointer}"))?;
-        let mut problems = Vec::new();
+        let mut problems = Problems::default();
         self.visit(schema, value, "data", &mut problems);
-        Ok(problems)
+        Ok(problems.found)
     }
+    /// Whether a value follows a schema. A choice between recursive schemas would take
+    /// exponential time without the early end and the look at the tags first.
     fn accepts(&self, schema: &Value, value: &Value) -> bool {
-        let mut problems = Vec::new();
-        self.visit(schema, value, "", &mut problems);
-        problems.is_empty()
+        let rules = schema.get("properties").and_then(Value::as_object);
+        let tags = rules.into_iter().flatten();
+        let mut tags = tags.filter_map(|(name, rule)| Some((rule.get("const")?, value.get(name)?)));
+        let mut problems = Problems {
+            first: true,
+            ..Problems::default()
+        };
+        tags.all(|(rule, value)| same(rule, value)) && {
+            self.visit(schema, value, "", &mut problems);
+            problems.found.is_empty()
+        }
     }
 
-    fn visit(&self, schema: &Value, value: &Value, at: &str, problems: &mut Vec<String>) {
+    fn visit(&self, schema: &Value, value: &Value, at: &str, problems: &mut Problems) {
+        if problems.enough() {
+            return;
+        }
         let Some(keywords) = schema.as_object() else {
             if *schema != Value::Bool(true) {
                 problems.push(format!("{at} must not exist"));
@@ -380,4 +404,178 @@ fn types<'a>(keywords: &'a Map<String, Value>, known: &[&'a str]) -> Result<Vec<
         }
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn schema(mut keywords: Value, strict: bool) -> Result<Schema, String> {
+        keywords["$schema"] = json!(DRAFT);
+        Schema::new(keywords, strict)
+    }
+
+    #[test]
+    fn every_keyword_accepts_and_refuses() {
+        for (keywords, good, bad) in [
+            (json!({"type":"integer"}), json!(2.0), json!(2.5)),
+            (json!({"type":["string","null"]}), json!(null), json!(1)),
+            (json!({"const":{"a":1}}), json!({"a":1.0}), json!({"a":2})),
+            (json!({"enum":[1,"a"]}), json!("a"), json!("1")),
+            (json!({"type":"number","minimum":1}), json!(1), json!(0.9)),
+            (json!({"type":"number","maximum":1}), json!(1), json!(1.1)),
+            (
+                json!({"type":"number","exclusiveMinimum":1}),
+                json!(1.1),
+                json!(1),
+            ),
+            (
+                json!({"type":"string","minLength":2}),
+                json!("가나"),
+                json!("😀"),
+            ),
+            (
+                json!({"type":"string","maxLength":1}),
+                json!("😀"),
+                json!("ab"),
+            ),
+            (
+                json!({"type":"string","pattern":"^a"}),
+                json!("ab"),
+                json!("ba"),
+            ),
+            (
+                json!({"type":"array","items":{"type":"null"}}),
+                json!([null]),
+                json!([null, 1]),
+            ),
+            (
+                json!({"type":"array","prefixItems":[{"const":1}],"minItems":1,"items":false}),
+                json!([1]),
+                json!([1, 1]),
+            ),
+            (json!({"type":"array","minItems":1}), json!([1]), json!([])),
+            (
+                json!({"type":"array","maxItems":1}),
+                json!([1]),
+                json!([1, 2]),
+            ),
+            (
+                json!({"type":"array","uniqueItems":true}),
+                json!([1, "1"]),
+                json!([1, 2, 1.0]),
+            ),
+            (
+                json!({"type":"object","properties":{"a":{"const":1}}}),
+                json!({"b":2}),
+                json!({"a":2}),
+            ),
+            (
+                json!({"type":"object","required":["a"]}),
+                json!({"a":null}),
+                json!({"b":1}),
+            ),
+            (
+                json!({"type":"object","properties":{"a":true},"additionalProperties":false}),
+                json!({"a":1}),
+                json!({"a":1,"b":1}),
+            ),
+            (
+                json!({"type":"object","propertyNames":{"maxLength":1}}),
+                json!({"a":1}),
+                json!({"ab":1}),
+            ),
+            (
+                json!({"type":"object","minProperties":1}),
+                json!({"a":1}),
+                json!({}),
+            ),
+            (
+                json!({"$ref":"#/$defs/a","$defs":{"a":{"type":"null"}}}),
+                json!(null),
+                json!(0),
+            ),
+            (json!({"allOf":[true,{"const":1}]}), json!(1), json!(2)),
+            (
+                json!({"anyOf":[{"const":1},{"const":2}]}),
+                json!(2),
+                json!(3),
+            ),
+            (
+                json!({"oneOf":[{"type":"integer"},{"type":"number"}]}),
+                json!(1.5),
+                json!(1),
+            ),
+            (json!({"not":{"const":1}}), json!(2), json!(1)),
+            (json!({"if":{"const":1},"then":false}), json!(2), json!(1)),
+            (json!({"if":{"const":1},"else":false}), json!(1), json!(2)),
+        ] {
+            let checked = schema(keywords.clone(), true).expect("schema");
+            let problems = |value| checked.problems("", value).expect("root");
+            assert_eq!(problems(&good), [""; 0], "{keywords}");
+            assert_ne!(problems(&bad), [""; 0], "{keywords} accepts {bad}");
+        }
+    }
+
+    #[test]
+    fn a_schema_that_could_not_work_is_an_error() {
+        for (keywords, reason) in [
+            (json!({"typo":1}), "typo is not a known keyword"),
+            (
+                json!({"$defs":{"a":{"format":"date"}}}),
+                "not a known keyword",
+            ),
+            (json!({"type":"text"}), "known types"),
+            (json!({"enum":[1,1.0]}), "different values"),
+            (json!({"$ref":"#/$defs/a"}), "names no schema"),
+            (json!({"items":1,"type":"array"}), "expected a schema"),
+            (json!({"type":"string","pattern":"("}), "pattern"),
+            (json!({"type":"string","minLength":-1}), "must be a count"),
+            (json!({"if":true}), "needs"),
+            (json!({"then":true}), "needs"),
+            (
+                json!({"type":"array","prefixItems":[true],"minItems":1}),
+                "a fixed length",
+            ),
+        ] {
+            for strict in [true, false] {
+                let error = schema(keywords.clone(), strict).expect_err("a wrong schema");
+                assert!(error.contains(reason), "{keywords}: {error}");
+            }
+        }
+        for keywords in [
+            json!({"minLength":1}),
+            json!({"type":"string","minimum":1}),
+            json!({"type":["string","number"]}),
+            json!({"type":"string","allOf":[{"type":"number"}]}),
+        ] {
+            assert!(schema(keywords.clone(), true).is_err(), "{keywords}");
+            assert!(schema(keywords.clone(), false).is_ok(), "{keywords}");
+        }
+        assert!(Schema::new(json!({}), true).is_err());
+        let checked = schema(json!({}), true).expect("schema");
+        assert!(checked.problems("/$defs/a", &json!(1)).is_err());
+    }
+
+    /// Each level offers the same child in both choices. Without the look at the tags this
+    /// takes 2^60 steps.
+    #[test]
+    fn a_choice_of_recursive_schemas_ends() {
+        let node = |tag: &str| {
+            let properties = json!({"child":{"$ref":"#/$defs/node"},"tag":{"const":tag}});
+            json!({"type":"object","properties":properties,"required":["tag"]})
+        };
+        let keywords =
+            json!({"$ref":"#/$defs/node","$defs":{"node":{"oneOf":[node("a"),node("b")]}}});
+        let checked = schema(keywords, true).expect("schema");
+        let deep = |last: &str| {
+            (0..60).fold(
+                json!({"tag":last}),
+                |child, _| json!({"tag":"b","child":child}),
+            )
+        };
+        assert_eq!(checked.problems("", &deep("a")).expect("root"), [""; 0]);
+        assert_eq!(checked.problems("", &deep("c")).expect("root").len(), 1);
+    }
 }

@@ -133,6 +133,13 @@ impl Parser<'_> {
             let item = self.member()?;
             let Item::Range(from, _) = item else {
                 items.push(item);
+                if self.eat('-') {
+                    // JavaScript allows no range from a class. A last dash is a plain one.
+                    if self.text.peek() != Some(&']') {
+                        return Err("invalid range".into());
+                    }
+                    items.push(Item::Range('-', '-'));
+                }
                 continue;
             };
             if self.text.peek() == Some(&'-') {
@@ -143,7 +150,7 @@ impl Parser<'_> {
                 }
                 match self.member()? {
                     Item::Range(to, _) if from <= to => items.push(Item::Range(from, to)),
-                    _ => return Err("invalid range".into()),
+                    Item::Range(..) | Item::Space(_) => return Err("invalid range".into()),
                 }
             } else {
                 items.push(item);
