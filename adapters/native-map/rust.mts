@@ -17,6 +17,7 @@ function load() {
         keys: (a: number) => hold(Object.keys(handles[a])),
         length: (a: number) => handles[a].length,
         at: (a: number, i: number) => hold(handles[a][i]),
+        strict_get: (a: number, k: number) => hold(handles[a][handles[k]]),
         get: (a: number, k: number) => hold(handles[a]?.[handles[k]]),
         set: (a: number, k: number, v: number) => {
           handles[a][handles[k]] = handles[v];
@@ -50,6 +51,7 @@ function load() {
           Buffer.from(wasm.memory.buffer).write(String(handles[a]), ptr, len, "utf8"),
 
         copy: (a: number) => hold({ ...handles[a] }),
+        spread: (a: number, b: number) => hold({ ...handles[a], ...handles[b] }),
         string: (start: number, len: number) =>
           hold(decoder.decode(new Uint8Array(wasm.memory.buffer, start, len))),
       },
@@ -87,6 +89,11 @@ function load() {
   }
 }
 type Projection =
+  | "theme_source"
+  | "theme_result"
+  | "theme_unread"
+  | "tint_observations"
+  | "tint_result"
   | "project_view"
   | "project_edges"
   | "project_weight"

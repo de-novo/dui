@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { themed } from "./theme-arguments.mjs";
-import { colorReaders, seedColors, themeColors } from "./theme-colors.mjs";
+import { colorReaders, seedColors, themeColors } from "./theme-colors.mts";
 import { composeModifiers } from "./native-modifiers.mjs";
 
 const node = (type, args) => ({ type, arguments: args });

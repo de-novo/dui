@@ -40,3 +40,15 @@ export function colorsOf(look: string, kind: string, variant?: string | null) {
   found.set(key, colors);
   return colors;
 }
+
+export function tokens(look: string, names: unknown[], constants?: object) {
+  load(look);
+  return call({
+    palette: {
+      op: "schemes",
+      look,
+      names: names.filter((name) => typeof name === "string"),
+      constants,
+    },
+  });
+}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { controlTree } from "./controls.mjs";
-import { colorsOf } from "./look-colors.mjs";
+import { colorsOf } from "./look-colors.mts";
 import { tonalScheme } from "./android-host.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));

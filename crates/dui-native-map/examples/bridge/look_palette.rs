@@ -23,6 +23,11 @@ pub(super) enum Query {
         name: String,
         dark: bool,
     },
+    Schemes {
+        look: String,
+        names: Vec<String>,
+        constants: Option<F>,
+    },
     Tokens {
         look: String,
         kind: String,
@@ -41,6 +46,37 @@ impl Query {
             }
             Self::Color { look, name, dark } => {
                 json!(Layers::new(tables, &look).color(&name, dark))
+            }
+            Self::Schemes {
+                look,
+                names,
+                constants,
+            } => {
+                let layers = Layers::new(tables, &look);
+                let mut light = serde_json::Map::new();
+                let mut dark = serde_json::Map::new();
+                for name in &names {
+                    let key = if let Some(rules) = &constants {
+                        let Some(suffix) = rules
+                            .string("of")
+                            .and_then(|prefix| name.strip_prefix(prefix))
+                            .and_then(|s| s.strip_prefix('.'))
+                        else {
+                            continue;
+                        };
+                        let last = suffix.rsplit('.').next().unwrap_or_default();
+                        rules.at("same").string(last).unwrap_or(last)
+                    } else {
+                        name.as_str()
+                    };
+                    if let Some(v) = layers.color(key, false) {
+                        light.insert(key.to_owned(), json!(v));
+                    }
+                    if let Some(v) = layers.color(key, true) {
+                        dark.insert(key.to_owned(), json!(v));
+                    }
+                }
+                json!({"light":light,"dark":dark})
             }
             Self::Tokens {
                 look,
