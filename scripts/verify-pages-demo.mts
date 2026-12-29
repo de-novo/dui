@@ -1057,8 +1057,17 @@ async function dogfoodAudit(port: number) {
   const result = await dui(
     "cargo",
     [
-      "run", "--quiet", "--locked", "-p", "dui-check", "--example", "viewer-check",
-      "--", "--pages", siteDir, String(port),
+      "run",
+      "--quiet",
+      "--locked",
+      "-p",
+      "dui-check",
+      "--example",
+      "viewer-check",
+      "--",
+      "--pages",
+      siteDir,
+      String(port),
     ],
     process.env,
   );
