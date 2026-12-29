@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // The panel with the buttons of a player.
-import { centred, look } from "./shared.mjs";
+const { centred, look } = android.views;
 
 /// Each mark is white with a faint line around it.
 const mark = (name, only) => ({

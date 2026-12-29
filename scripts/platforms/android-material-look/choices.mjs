@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Checkboxes, radio buttons, switches, chips and groups of buttons.
-import { SELF_DRAWN, agrees, extend, halo, paddingOf, part, restyle, rule } from "./shared.mjs";
+const { SELF_DRAWN, agrees, extend, halo, paddingOf, part, restyle, rule } = android.material;
 
 /// What the finger or the focus is about to change to colors the highlight: a mark that is not
 /// checked gets the accent color under the finger and the text color with the focus, and one
