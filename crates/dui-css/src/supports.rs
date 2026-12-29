@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 pub const SUPPORT_ENGINE: &str = "chromium";
-pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-25";
+pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-29";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SupportFact {
@@ -558,6 +558,23 @@ mod tests {
             ),
             SupportFact::Yes,
         );
+    }
+
+    #[test]
+    fn a_measured_selector_is_decided_and_another_stays_unknown() {
+        for (query, fact) in [
+            ("selector(:has(a))", SupportFact::Yes),
+            (
+                "selector(:active-view-transition-type(a))",
+                SupportFact::Yes,
+            ),
+            ("selector(:focus-visible)", SupportFact::Yes),
+            ("not selector(::-moz-placeholder)", SupportFact::Yes),
+            ("selector(a || b)", SupportFact::No),
+            ("selector(:has(section > a))", SupportFact::Unknown),
+        ] {
+            assert_eq!(evaluate_supports(query), fact, "{query}");
+        }
     }
 
     #[test]
