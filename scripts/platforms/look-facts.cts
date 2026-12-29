@@ -126,6 +126,8 @@ type Operation =
   | "gtk_with_lock"
   | "gtk_marks"
   | "gtk_palette"
+  | "gtk_calendar"
+  | "gtk_chooser"
   | "gtk_font"
   | "gtk_node"
   | "gtk_probe"
@@ -509,3 +511,6 @@ export function markParts(
     };
   });
 }
+
+export const gtkCalendar = (facts: GtkFacts, gtk: boolean) => call("gtk_calendar", facts, gtk);
+export const gtkChooser = (facts: GtkFacts, gtk: boolean) => call("gtk_chooser", facts, gtk);

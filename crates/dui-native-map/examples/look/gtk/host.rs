@@ -5,6 +5,10 @@ use crate::gtk::glyphs;
 mod about;
 #[path = "boxes.rs"]
 mod boxes;
+#[path = "calendar.rs"]
+mod calendar;
+#[path = "chooser.rs"]
+mod chooser;
 #[path = "facts.rs"]
 mod facts;
 #[path = "font.rs"]

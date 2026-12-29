@@ -2,6 +2,7 @@
 // the entry of rules/controls/adwaita.v1.json.
 import {
   aboutCredit, aboutDialog,
+  gtkCalendar, gtkChooser,
   grid, gridCell, sectionTitle, treeExpander,
   gtkFontPicker as fontPicker,
   shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow,
@@ -13,7 +14,6 @@ import { numberField, passwordField, searchField, textArea, textField } from "./
 import { list, listRow, table, tableRow, treeItem } from "./lists.mjs";
 import { alertDialog, dialogAction, menu, menuBar, menuBarItem, menuItem, menuSeparator, popover } from "./overlays.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
-import { calendar, palette } from "./pickers.mjs";
 import { mark } from "./shared.mjs";
 import { gauge, progress, ring, scrollbar, slider } from "./ranges.mjs";
 
@@ -54,10 +54,10 @@ export const CONTROLS = {
   "app-row": (facts) => gtkAppRow(facts, false),
   "alert-dialog": alertDialog,
   button: (facts) => withLock(facts, button(facts)),
-  calendar,
+  calendar: (facts) => gtkCalendar(facts, false),
   checkbox,
   "color-button": colorButton,
-  "color-picker": palette,
+  "color-picker": (facts) => gtkChooser(facts, false),
   "dialog-action": dialogAction,
   divider,
   "drop-down-list": dropDown,

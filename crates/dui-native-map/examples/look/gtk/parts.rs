@@ -74,7 +74,7 @@ fn selected(only: Js, under: bool) -> Js {
         ("parts", parts),
     ])
 }
-fn measured(root: Js, open: Js) -> Js {
+pub(super) fn measured(root: Js, open: Js) -> Js {
     let entry = object([("source", t("measured"))]);
     if open.field("length").n() > 0. {
         let gaps = Js::array();

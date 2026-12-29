@@ -3,6 +3,7 @@
 // here where only the colors differ, which it checks against the pictures of this theme.
 import {
   aboutCredit, aboutDialog,
+  gtkCalendar, gtkChooser,
   grid, gridCell, sectionTitle, treeExpander,
   gtkFontPicker as fontPicker,
   shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow,
@@ -16,7 +17,6 @@ import { numberField, passwordField, searchField, textArea, textField } from "./
 import { list, listRow, table, tableRow, tree, treeItem } from "./lists.mjs";
 import { menu, menuBar, menuItem, menuSeparator, popover } from "./overlays.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, sidebar, sidebarItem, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
-import { calendar, palette } from "./pickers.mjs";
 import { mark } from "../gtk-look/shared.mjs";
 import { EDGE, SHADOW, flat, graded } from "./boxes.mjs";
 import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
@@ -69,10 +69,10 @@ export const CONTROLS = {
   "app-row": (facts) => gtkAppRow(facts, true),
   "alert-dialog": alertDialog,
   button: (facts) => withLock(facts, button(facts)),
-  calendar,
+  calendar: (facts) => gtkCalendar(facts, true),
   checkbox,
   "color-button": colorButton,
-  "color-picker": palette,
+  "color-picker": (facts) => gtkChooser(facts, true),
   "dialog-action": dialogAction,
   divider,
   "drop-down-list": dropDown,
