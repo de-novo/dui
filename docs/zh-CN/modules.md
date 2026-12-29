@@ -23,6 +23,8 @@
 
 Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择器。运行 `node scripts/platforms/appkit-look.mjs` 可比较完整的表格，无需写入文件。
 
+Rust AppKit 生成器根据测量边界计算展开标记、路径箭头和规则编辑器按钮。测试将 13 个字形与已记录的 AppKit 表进行比较。
+
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
 运行 `cargo test --locked -p dui-check --example apple-proofs` 检查已记录的符号模式以及 AppKit 和 Catalyst 的度量长度。实时比较仍需要 SDK 证据和现有的 Node 模型转换器。

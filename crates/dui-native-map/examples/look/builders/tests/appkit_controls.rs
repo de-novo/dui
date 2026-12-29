@@ -222,3 +222,72 @@ fn appkit_browser_ruler_and_scrubber_match_the_recorded_table() {
         "no measured case column-browser-titled"
     );
 }
+
+#[test]
+fn measured_disclosure_paths_and_rule_rows_keep_their_marks() {
+    let load = |name: &str| -> F {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../rules/controls")
+            .join(name);
+        serde_json::from_slice(&std::fs::read(path).expect("read Apple records"))
+            .expect("decode Apple records")
+    };
+    let mut f = Recorded {
+        cases: load("measured/appkit.v1.json").at("cases").clone(),
+        tokens: RefCell::default(),
+    };
+    let table = load("appkit.v1.json");
+    let controls = table.at("controls");
+    let build = |kind| appkit::build(&f, kind).expect("measured control");
+    for kind in ["rule-editor", "rule-editor-row"] {
+        assert_eq!(build(kind), *controls.at(kind), "{kind}");
+    }
+    let expander = build("expander");
+    let path = build("path-control");
+    let item = build("path-item");
+    let parts = |look: &F| look.at("root").at("parts").items().to_vec();
+    assert_eq!(parts(&expander), parts(controls.at("expander")));
+    assert_eq!(parts(&path)[2..], parts(controls.at("path-control"))[2..]);
+    assert_eq!(
+        path.at("root").at("when"),
+        controls.at("path-control").at("root").at("when")
+    );
+    assert_eq!(item.at("plain"), controls.at("path-item").at("plain"));
+    assert_eq!(parts(&item), parts(controls.at("path-item")));
+    assert_eq!(f.tokens.borrow().len(), 13);
+    for (key, shape) in f.tokens.borrow().iter() {
+        assert_eq!(shape, table.at("glyphs").at(key), "{key}");
+    }
+    let glyph = F::object([
+        ("glyph", text("menu")),
+        ("only", words(&["size:small"])),
+        ("when", list([])),
+    ]);
+    let base = F::object([("root", F::object([("parts", list([glyph]))]))]);
+    let menu = appkit::layer(&f, "condition-menu", base.clone()).expect("condition menu");
+    let arrow = &parts(&menu)[0];
+    assert_eq!(
+        arrow.at("only"),
+        &words(&["size:small", "!variant:condition-fixed"])
+    );
+    assert_eq!(
+        arrow.at("when").items()[0]
+            .at("style")
+            .at("marginEnd")
+            .number(),
+        Some(0.)
+    );
+    for kind in ["label", "field"] {
+        let look = appkit::layer(&f, &format!("condition-{kind}"), base.clone())
+            .expect("condition control");
+        assert_eq!(
+            look.at("root").at("when").items()[0].at("if"),
+            &words(&["variant:condition|condition-fixed"])
+        );
+    }
+    f.cases.assign("path-control-regular", None);
+    assert_eq!(
+        appkit::build(&f, "path-control").expect_err("missing path"),
+        "no measured case path-control-regular"
+    );
+}

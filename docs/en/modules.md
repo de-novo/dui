@@ -23,6 +23,8 @@ Before running the measured look generators, run `npm run build:native-map` with
 
 Rust builds the AppKit column browser, ruler and scrubber from the recorded probes. Run `node scripts/platforms/appkit-look.mjs` to compare the complete table without writing it.
 
+The Rust AppKit builders derive disclosure marks, path arrows and rule editor buttons from the measured bounds. Tests compare the 13 glyphs with the recorded AppKit table.
+
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
 
 Run `cargo test --locked -p dui-check --example apple-proofs` to check the recorded symbol modes and AppKit and Catalyst metric lengths. The live comparison still needs the SDK evidence and the existing Node model converter.

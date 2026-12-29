@@ -35,6 +35,9 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
             )?))
         }
         "slider" => values::slider(f),
+        "expander" | "path-control" | "path-item" | "rule-editor" | "rule-editor-row" => {
+            values::marks::build(f, kind)
+        }
         "progress-bar" => values::bar(f),
         "plain-bar" => values::plain_bar(f),
         "text-area" => text::area(f),
@@ -249,6 +252,9 @@ fn continuous(mut style: F) -> F {
 // The existing row and field builders supply the contents. Keep their order
 // when adding the two swipe directions or attaching the three popup variants.
 pub(crate) fn layer(f: &impl Measurements, kind: &str, mut look: F) -> Read<F> {
+    if let Some(control) = kind.strip_prefix("condition-") {
+        return values::marks::condition_control(f, control, look);
+    }
     let mut root = look.at("root").clone();
     let mut style = root.at("style").clone();
     style.put("position", text("relative"));

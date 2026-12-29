@@ -27,7 +27,7 @@ fn mark_style(f: &impl Measurements, mark: &F, key: &str, side: &str, origin: f6
     let [y, h, dy, _] = crate::marks::whole(metric(mark, "y")?, metric(mark, "height")?);
     let view = [-dx, -dy, w, h].map(|n| js_text(round(n))).join(" ");
     shape.put("viewBox", text(&view));
-    f.register_glyph(key, shape)?;
+    f.unique_glyph(key, shape)?;
     Ok(F::object([
         ("position", text("absolute")),
         ("left", number(x)),
