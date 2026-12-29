@@ -73,7 +73,6 @@
     "check:vite7": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- vite7",
     "check:swift-map": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- swift-map",
     "check:desktop-search": "cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- desktop-search",
-    "check:desktop": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- desktop",
     "check:gpui": "cargo build --locked && cargo run --locked -p dui-check --example gpui-kit -- capture",
     "check:gpui-live": "cargo build --locked && cargo run --locked -p dui-check --example gpui-kit -- live",
     "package:release": "tsc --project scripts && cargo run --locked --quiet -p dui-check --example release -- package",
