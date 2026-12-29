@@ -3,7 +3,7 @@
 // arguments mean; the look tables next to it say what the control looks like.
 import { barSlots, settled, windowAt, arranged, listContent, layout, contextual, withoutLimit, selectIn } from "./tree.mts";
 import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } from "./content.mts";
-import { plan } from "./control-resolution.mjs";
+import { plan } from "./observations.mts";
 import { tintAt } from "./app-tint.mjs";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { calendarOf, calendarParts } from "./calendar-values.mts";

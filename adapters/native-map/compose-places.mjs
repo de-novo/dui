@@ -1,7 +1,7 @@
 // Modifiers and windows of Compose that take their place from the rulers of the screen, from the
 // tabs of a row, from the scroll position of a carousel, or from the app's own layout code.
-import { display, place, placed } from "./placement.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { display, place, placed } from "./observations.mts";
+import { Missing } from "./missing-fact.mts";
 import { lengthValue, modelFact } from "./model-facts.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 

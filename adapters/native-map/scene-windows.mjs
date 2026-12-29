@@ -2,7 +2,7 @@
 // the size of the whole window with its title bar, and never smaller than what the content needs. A
 // window that is zoomed takes the ideal size of its content when the scene asks for that. Once a
 // person has given the window a size, that one holds (`frame`).
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 

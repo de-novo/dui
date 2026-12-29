@@ -1,7 +1,7 @@
 // Pages that are swiped instead of chosen from a bar: a row of dots over the foot of the page says
 // which one is shown. The `swiped` part of a rule names the argument with the style of the pages,
 // the names of that style, and what the application says about the dots.
-import { plan } from "./control-resolution.mjs";
+import { plan } from "./observations.mts";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);

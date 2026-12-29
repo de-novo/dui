@@ -3,7 +3,7 @@
 // how many each section has (`numberOfItems`, all in one unless written), and the headers, footers
 // and badges with their kind and place (`supplementaryViews`).
 import { collectionViews } from "./compositional-frames.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);

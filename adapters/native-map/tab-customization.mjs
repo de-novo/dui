@@ -1,7 +1,7 @@
 // What a person changed about the tabs of an application, `TabViewCustomization` of SwiftUI. A
 // hidden tab leaves the sidebar; the bar of tabs keeps it (measured on macOS 26.5 and with Mac
 // Catalyst).
-import { plan } from "./control-resolution.mjs";
+import { plan } from "./observations.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 

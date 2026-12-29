@@ -5,7 +5,7 @@
 // Facts: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/com/android/internal/policy/DecorView.java
 // (Apache-2.0), and https://developer.android.com/reference/android/R.attr.
 import { partFacts } from "./android-parts.mjs";
-import { display, measurement, placed } from "./placement.mjs";
+import { display, measurement, placed } from "./observations.mts";
 import { numberOf } from "./scroll-facts.mjs";
 
 function screenOf(rule, around) {

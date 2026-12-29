@@ -2,7 +2,7 @@
 // order the application lists them in, and puts a view of the application where its placement
 // says: beside the content without a word for it, or before or after another accessory. The order
 // was measured with UIKit on Mac Catalyst 26.5 and stands in rules/input/content.v1.json.
-import { plan } from "./control-resolution.mjs";
+import { plan } from "./observations.mts";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const argumentsOf = (value) => (isNode(value) ? (value.arguments ?? {}) : {});

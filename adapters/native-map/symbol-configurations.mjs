@@ -2,7 +2,7 @@
 // color, weight and scale members survive the configuration operations.
 import { FONT_RECIPES } from "./font-host.mjs";
 import { problemOf, typed, typeOf } from "./inputs.mts";
-import { prepareValue } from "./prepare-value.mjs";
+import { prepareValue } from "./observations.mts";
 
 const isConfiguration = (arg) => typeOf(arg?.value) === "symbolConfiguration";
 

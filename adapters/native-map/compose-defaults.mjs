@@ -6,10 +6,10 @@
 // https://github.com/androidx/androidx/tree/androidx-main/compose/material3/material3/src
 // (Chip.kt, SearchBar.kt, InteractiveComponentSize.kt, TextFieldDefaults.kt, Ripple.kt and
 // tokens/FilledTextFieldTokens.kt, tokens/StateTokens.kt).
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { numberOf } from "./scroll-facts.mjs";
 
-import { selection } from "./android-selection.mjs";
+import { selection } from "./android-host.mts";
 
 const select = (kind, value) => selection({ default: kind }, value);
 const channels = (value) => Array.isArray(value) ? value.map(Number) : undefined;

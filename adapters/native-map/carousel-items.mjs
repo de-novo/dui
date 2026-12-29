@@ -1,6 +1,6 @@
 // A measured offset takes precedence over either controller position. Keep
 // the original missing-measurement error if the controller names no item.
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { numberOf, viewportItems } from "./scroll-facts.mjs";
 
 export const carouselRules = {

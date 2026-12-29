@@ -1,6 +1,6 @@
 // Toolkit sizes, placement and model declarations are resolved by Rust.
 // The host owns the source, the callbacks and any surrounding measurements.
-import { place } from "./placement.mjs";
+import { place } from "./observations.mts";
 
 export function measured(gtk, { rule, around }, input) {
   const request = { op: rule.by, rule, ...input };

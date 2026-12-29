@@ -9,6 +9,27 @@ function load() {
     const module = new WebAssembly.Module(new Uint8Array(readFileSync(file)));
     // Use the same scalar math as the host that records the platform animations.
     return new WebAssembly.Instance(module, {
+      groups: {
+        list: (value: number) => hold([handles[value] ?? []].flat()),
+        count: (list: number) => handles[list].length,
+        item: (list: number, index: number) => hold(handles[list][index]),
+        type_of: (entry: number) => hold(handles[entry]?.type),
+        arguments_of: (entry: number) => hold(handles[entry].arguments),
+        own: (value: number, key: number) =>
+          hold(
+            handles[value] && Object.hasOwn(handles[value], handles[key])
+              ? handles[value][handles[key]]
+              : undefined,
+          ),
+        truthy: (value: number) => Boolean(handles[value]),
+        enter: (entry: number) => {
+          if (handles[4].has(handles[entry]))
+            throw new RangeError("Maximum call stack size exceeded");
+          handles[4].add(handles[entry]);
+        },
+        leave: (entry: number) => handles[4].delete(handles[entry]),
+        emit: (entry: number) => handles[2].push(handles[entry]),
+      },
       math: {
         platform_sin: Math.sin,
         platform_cos: Math.cos,
@@ -23,6 +44,8 @@ function load() {
 }
 const wasm = load().exports as {
   memory: WebAssembly.Memory;
+  expand_groups(): void;
+  exceptional_dimension(value: number): boolean;
   reserve(length: number): number;
   convert_value(): number;
   result(): number;
@@ -763,4 +786,24 @@ export function stretchReference(distance: number, speed: number, length: number
   const address = wasm.stretch_reference(distance, speed, length);
   const samples = new Float64Array(wasm.memory.buffer, address, 20_000).slice();
   return (time: number) => samples[wasm.stretch_index(time)];
+}
+
+export const exceptionalDimension = (value: number) => wasm.exceptional_dimension(value);
+
+// Group members may contain functions or circular references. Reserve handle 0
+// for undefined. Save the prior table in case an SDK getter reenters the reader.
+let handles: any[] = [];
+function hold(value: unknown) {
+  return value === undefined ? 0 : handles.push(value) - 1;
+}
+export function expandGroups(entries: unknown, groups: object) {
+  const prior = handles;
+  const result: unknown[] = [];
+  handles = [undefined, groups, result, entries, new Set()];
+  try {
+    wasm.expand_groups();
+    return result;
+  } finally {
+    handles = prior;
+  }
 }

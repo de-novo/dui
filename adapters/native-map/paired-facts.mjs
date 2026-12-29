@@ -1,5 +1,5 @@
 // Facts that mean something only with another fact of the same element.
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { numberOf } from "./scroll-facts.mjs";
 
 export const pairRules = {

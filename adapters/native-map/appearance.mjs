@@ -1,5 +1,5 @@
-import { Missing } from "./missing-fact.mjs";
-import { resolve } from "./style-resolution.mjs";
+import { Missing } from "./missing-fact.mts";
+import { resolve } from "./observations.mts";
 
 export const appearance = (family, value) => resolve({ family }, value);
 

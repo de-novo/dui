@@ -6,8 +6,8 @@
 // class.CssProvider.html, class.Stack.html, class.PopoverMenu.html, class.Settings.html,
 // class.ApplicationWindow.html, class.MenuButton.html, class.CellAreaBox.html.
 import { expandBundles, nativeBundles } from "./inputs.mts";
-import { place } from "./placement.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { place } from "./observations.mts";
+import { Missing } from "./missing-fact.mts";
 import { measured } from "./gtk-places.mjs";
 
 const appearance = (op, args) => place({ gtk: "appearance" }, { op, ...args });

@@ -4,8 +4,8 @@
 //
 // Facts: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/
 // (Apache-2.0): TableLayout, GridLayout, LinearLayout, RelativeLayout, FrameLayout.
-import { Missing } from "./missing-fact.mjs";
-import { selection } from "./android-selection.mjs";
+import { Missing } from "./missing-fact.mts";
+import { selection } from "./android-host.mts";
 import { modelFact, plainNumber } from "./model-facts.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 

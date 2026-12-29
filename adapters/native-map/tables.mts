@@ -4,7 +4,7 @@ import { contentRules } from "./content.mts";
 import { transfer } from "./inputs.mts";
 import { framed } from "./framed-pictures.mjs";
 import { scrolled } from "./scroll-position.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 
 type Action = "rows" | "columns" | "table";
 type Found = {

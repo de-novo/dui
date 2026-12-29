@@ -1,7 +1,7 @@
 // Facts of a view that change what its other facts draw: the tint while the view is dimmed,
 // the margins of the view above it, bounds that are turned and the edges of the safe area.
 // Measured on Mac Catalyst and macOS 26.5.
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { view } from "./appearance.mjs";
 
 const lengthOf = (value) => value?.value ?? value;

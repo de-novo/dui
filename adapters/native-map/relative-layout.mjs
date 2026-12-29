@@ -12,7 +12,7 @@
 // The value of a fact is `{ id, margins }`: the name of the other child and the margins it
 // has. Only the reader of a whole layout knows them (`siblingFacts`).
 
-import { place } from "./placement.mjs";
+import { place } from "./observations.mts";
 
 const ANDROID = "Android/R.attr.";
 const names = new Set(place("relativeNames", {}));

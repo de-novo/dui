@@ -1,7 +1,7 @@
 // What a control for a date or a time shows for its value: the texts of its slots and the
 // numbers of its days. rules/input/calendar-formats.v1.json has the format of each platform.
 // Everything counts in UTC, so a value without a zone reads as it is written.
-import { plan } from "./control-resolution.mjs";
+import { plan, prepareValue } from "./observations.mts";
 import {
   instant,
   prepare,
@@ -26,7 +26,6 @@ import {
   yearsOf,
 } from "./calendar-host.mts";
 import { dateWheels, numbersAround, placesOf, wheelsOf, yearWriter } from "./wheel-rows.mts";
-import { prepareValue } from "./prepare-value.mjs";
 
 export { dateOf, secondsOf };
 

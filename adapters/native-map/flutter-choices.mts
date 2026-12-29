@@ -5,7 +5,7 @@ type Data = Record<string, any>;
 // Facts: animation/tween.dart of the Flutter framework (BSD-3-Clause),
 // https://api.flutter.dev/flutter/animation/Tween/transform.html
 // and https://api.flutter.dev/flutter/material/Theme/of.html
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { play } from "./rust.mts";
 
 const isNode = (value: any) => value !== null && typeof value === "object";

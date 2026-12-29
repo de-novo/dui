@@ -1,11 +1,10 @@
 // What a native widget shows besides its style: texts, pictures, icons and child widgets.
 // rules/input/content.v1.json says for each argument where it goes. A platform control
 // takes its own arguments first (controls.mjs); this module reads the rest.
-import { plan as controlPlan } from "./control-resolution.mjs";
+import { plan as controlPlan, returned } from "./observations.mts";
 import { contentRules } from "./content.mts";
-import { returned } from "./callback-results.mjs";
 import { ACTIONS, partOf } from "./content-actions.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { contentPlan } from "./widgets.mts";
 
 const isText = (value) => typeof value === "string";

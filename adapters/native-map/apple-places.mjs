@@ -3,7 +3,7 @@
 // view and a label that is off in the appearance around them, and the shadow of a view. The
 // numbers are in rules/input/native-surroundings.v1.json, as the reference hosts measured them.
 import { view } from "./appearance.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

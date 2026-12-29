@@ -2,9 +2,9 @@
 // window, the density of the screen, the elevation of the surfaces above, the font behind a
 // typeface, and the outline that the app's own code draws for a size. chosen-values.mjs says how
 // a value names one of them.
-import { androidValue } from "./android-kinds.mjs";
-import { display, measurement } from "./placement.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { androidValue } from "./android-host.mts";
+import { display, measurement } from "./observations.mts";
+import { Missing } from "./missing-fact.mts";
 import { numberOf } from "./scroll-facts.mjs";
 
 const inner = (item) => (item !== null && typeof item === "object" && "value" in item ? item.value : item);

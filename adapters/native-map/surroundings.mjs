@@ -18,7 +18,7 @@ import { appleSizeRules } from "./apple-sizes.mjs";
 import { appleStrokeRules } from "./apple-strokes.mjs";
 import { appleViewRules } from "./apple-views.mjs";
 import { appleWeightRules } from "./apple-weights.mjs";
-import { callbackRules } from "./callback-results.mjs";
+import { callbackRules, display, measurement } from "./observations.mts";
 import { carouselRules } from "./carousel-items.mjs";
 import { withChosen } from "./chosen-values.mjs";
 import { composeDefaultRules } from "./compose-defaults.mjs";
@@ -32,13 +32,12 @@ import { gtkDesktopRules, gtkValues } from "./gtk-desktop.mjs";
 import { gtkPlaceRules } from "./gtk-places.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { insetRules } from "./screen-insets.mjs";
-import { display, measurement } from "./placement.mjs";
 import { pairRules } from "./paired-facts.mjs";
 import { scrollRules } from "./scroll-facts.mjs";
 import { withStateBlocks } from "./state-blocks.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { transformedColorRules } from "./transformed-colors.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 
 /** The operations of every module by name. A name that two of them have would hide one. */
 function allOf(modules) {

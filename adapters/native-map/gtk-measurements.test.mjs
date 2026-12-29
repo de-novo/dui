@@ -3,7 +3,7 @@ import test from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import rules from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
 import { gtkSizeRules } from "./gtk-sizes.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { withSurroundings } from "./surroundings.mjs";
 
 const gtk = rules.platforms.GTK.rules;

@@ -2,7 +2,7 @@
 // rules/input/content.v1.json. The nearest theme of the app and the nearest theme of the kind
 // of widget decide, and what the widget says itself is stronger than both.
 import { isDeepStrictEqual } from "node:util";
-import { resolve } from "./style-resolution.mjs";
+import { resolve } from "./observations.mts";
 import { adapted } from "./flutter.mts";
 import { colorPairs } from "./theme-colors.mjs";
 

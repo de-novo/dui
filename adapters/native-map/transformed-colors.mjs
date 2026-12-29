@@ -2,7 +2,7 @@
 // Asked on the runtime of an iPhone (iOS 26.5) with colors of each channel; the answers for the
 // monochrome tint are those of `UIColor.secondaryLabel`.
 import { schemeColor } from "./apple-places.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : undefined);
 const isColor = (value) => Array.isArray(value) && value.length === 4 && value.every(Number.isFinite);

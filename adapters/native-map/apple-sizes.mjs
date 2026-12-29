@@ -3,7 +3,7 @@
 // Each rule gives the plain `frame` or `padding` with which SwiftUI draws the same picture
 // (measured with NSHostingView, macOS 26.5; the names of the inputs are in
 // rules/input/native-surroundings.v1.json).
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { view } from "./appearance.mjs";
 
 export const appleSizeRules = {

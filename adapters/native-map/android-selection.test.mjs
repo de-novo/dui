@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertView } from "./android-views.mjs";
-import { NOTHING } from "./android-kinds.mjs";
+import { convertView, NOTHING } from "./android-host.mts";
 import { arrangeModifiers } from "./compose-modifiers.mjs";
 import { androidParentRules } from "./android-parents.mjs";
 import { androidPartRules } from "./android-parts.mjs";

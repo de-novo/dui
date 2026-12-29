@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { contentRules } from "./content.mts";
 import * as actions from "./tables.mts";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 
 function read(op, node) {
   const { platform, type, name, arguments: given } = node;

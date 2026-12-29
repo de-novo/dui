@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mts";
 import { controlTree } from "./controls.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { scrollToMotion, scrolled as phases } from "./motion-solvers.mts";
 import { scrolled } from "./scroll-position.mjs";
 import { scrollViewActions } from "./scroll-views.mjs";

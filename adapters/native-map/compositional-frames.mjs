@@ -6,7 +6,7 @@
 //   section moves the items down.
 // - Every frame ends on a pixel, and no badge shows that stands beside the content.
 import { call } from "./rust.mts";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 
 // An explicitly shared anchor has one offset. Object identity is lost on the wire.
 function anchor(key, value) {

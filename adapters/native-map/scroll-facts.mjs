@@ -1,7 +1,7 @@
 // Read only the measurements that apply to this element. The viewport
 // placement rules choose the axis, edges, lengths and paint order in Rust.
-import { Missing } from "./missing-fact.mjs";
-import { place } from "./placement.mjs";
+import { Missing } from "./missing-fact.mts";
+import { place } from "./observations.mts";
 
 const dp = { unit: "dp" };
 const resolve = (viewport, value) => place({ viewport }, value);
