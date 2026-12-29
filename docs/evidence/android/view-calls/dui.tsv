@@ -1,7 +1,0 @@
-file	sha256	source
-docs/evidence/android/attribute-owners/uses.tsv	e8a5189df918ef51cc51034bd0f4f908843ea6b198bdd83e63b5021517b93067	https://github.com/de-novo/dui/blob/a750f2a0bd805cefe2f6dad3735af176dda9bc17/docs/evidence/android/attribute-owners/uses.tsv
-docs/evidence/android/entry/archives.tsv	9851909cf429c23999aaa0e2448940dc84075aaf860a9c150e3589f4faad2410	https://github.com/de-novo/dui/blob/a750f2a0bd805cefe2f6dad3735af176dda9bc17/docs/evidence/android/entry/archives.tsv
-docs/evidence/android/model/views/paths.tsv	1e59c90647d7ff023485944fbe7086479820b5c44f69490aab6848ba2d8d1602	https://github.com/de-novo/dui/blob/a750f2a0bd805cefe2f6dad3735af176dda9bc17/docs/evidence/android/model/views/paths.tsv
-docs/evidence/android/sdk/attributes.tsv	1290c58b7b24356c743bd59539224241ac011291c253f136975e20af620fe635	https://github.com/de-novo/dui/blob/a750f2a0bd805cefe2f6dad3735af176dda9bc17/docs/evidence/android/sdk/attributes.tsv
-docs/evidence/android/sdk/classes.tsv	03bdfbf2ed2ce5fc54b45719416c3baea16540ee87f09c1d5f6e1f8b9b8ff9ae	https://github.com/de-novo/dui/blob/a750f2a0bd805cefe2f6dad3735af176dda9bc17/docs/evidence/android/sdk/classes.tsv
-docs/evidence/android/sdk/members.tsv	25a03ad9a536d33bd9fd1edddfecffb8b7e326398729d4fc516ddee906f86607	https://github.com/de-novo/dui/blob/a750f2a0bd805cefe2f6dad3735af176dda9bc17/docs/evidence/android/sdk/members.tsv

@@ -1,8 +1,0 @@
-file	sha256	source
-adapters/render-gpui/fixtures/platform-verdicts.json	097e681aa69a0501989e4793728e8bccba1dbb36be058d38b0c950cd5ba43af9	https://github.com/de-novo/dui/blob/1c52849964d004075f88f1a973eb6bba32444f2a/adapters/render-gpui/fixtures/platform-verdicts.json
-rules/controls/bindings.v1.json	68185032f8480c4133e53d14f004ce383b623398a529c1501940246d0334a0b7	https://github.com/de-novo/dui/blob/1c52849964d004075f88f1a973eb6bba32444f2a/rules/controls/bindings.v1.json
-rules/input/native-inputs/android.v1.json	146c30e8919c978a667e5648b734bf4f63717dabaeef9e80b054f2b52a6af7b3	https://github.com/de-novo/dui/blob/1c52849964d004075f88f1a973eb6bba32444f2a/rules/input/native-inputs/android.v1.json
-rules/input/native.v1.json	aea5efe1466ffae0e0ca847f96bf669cf734f805aee0ec87fc9232555920bf0d	https://github.com/de-novo/dui/blob/1c52849964d004075f88f1a973eb6bba32444f2a/rules/input/native.v1.json
-rules/render/gpui.json	978df051f85bafd14b2e82ba0aac8bc8d310a60de718b8c01265b2f22c51cd15	https://github.com/de-novo/dui/blob/1c52849964d004075f88f1a973eb6bba32444f2a/rules/render/gpui.json
-rules/support-matrix.v1.json	15665937712dd6e49113bde76a12a89886a46daf386d22c15ad96961e4b8b834	https://github.com/de-novo/dui/blob/1c52849964d004075f88f1a973eb6bba32444f2a/rules/support-matrix.v1.json
-tools/check/src/matrix/evidence.rs	1b45f36687dcbed323bee4443af046ecfafd4536c5e2d2ef8237dc4d00b0f060	https://github.com/de-novo/dui/blob/1c52849964d004075f88f1a973eb6bba32444f2a/tools/check/src/matrix/evidence.rs

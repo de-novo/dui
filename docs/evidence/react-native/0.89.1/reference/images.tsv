@@ -1,4 +1,0 @@
-sample	selection	rgba	fromY	untilY	selected	x0	y0	x1	y1	width	height	rectValues	rectRgbaSha256
-image-blur-prefetch-android	nonwhite-band	!ffffffff	23	87	4096	4	23	68	87	64	64	2059	2acfbc3c2d9ff9a4eae559b6db2edfb03d9fa9d33b990e23fd44416f6e8fea4d
-image-wide-gamut-android	solid-red	ff0000ff	0	289	4096	86	183	150	247	64	64	1	0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63
-image-wide-gamut-android	gray	ccccccff	31	111	3331	0	31	80	111	80	80	2622	b77d37c4a19f276e100dbb9e91c2eb726dd18f2a2c99e92e17f5420e1c057c99
