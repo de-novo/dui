@@ -155,6 +155,34 @@ impl Site {
         response["execution"].clone()
     }
 
+    /// What an archive of all screens says about the execution of each page.
+    fn archived(&self, (width, height): (u32, u32)) -> Vec<String> {
+        let file = self.directory.path().join("archive.json");
+        let output = self
+            .dui()
+            .args(["expand", "--all-screens"])
+            .arg(self.archive.join("source-model.json"))
+            .args(["--width", &width.to_string()])
+            .args(["--height", &height.to_string()])
+            .arg("--out")
+            .arg(&file)
+            .arg("--execute")
+            .output()
+            .expect("archive");
+        assert!(output.status.success(), "{output:?}");
+        let archive: Value =
+            serde_json::from_slice(&fs::read(file).expect("archive")).expect("archive JSON");
+        let diagnostics = archive["diagnostics"].as_array().expect("diagnostics");
+        let of_execution = diagnostics.iter().filter(|diagnostic| {
+            ["execution-failed", "browserless-execution"]
+                .map(Value::from)
+                .contains(&diagnostic["code"])
+        });
+        of_execution
+            .map(|diagnostic| diagnostic["message"].as_str().expect("message").to_owned())
+            .collect()
+    }
+
     fn viewer(&self) -> Viewer {
         let web = self.directory.path().join("web");
         fs::create_dir_all(&web).expect("viewer directory");
@@ -266,6 +294,21 @@ fn the_card_of_a_blank_page_gives_the_reason_and_expand_gives_the_model_that_say
                 );
             }
         }
+    }
+}
+
+#[test]
+fn an_archive_says_which_pages_draw_nothing() {
+    let mut pages = BLANK.to_vec();
+    pages.extend([DRAWN[0], ONLY_TEXT]);
+    let site = Site::of(&pages);
+    for size in SIZES {
+        let messages = site.archived(size);
+        assert_eq!(messages.len(), pages.len(), "{messages:?}");
+        let ending = |end: &str| messages.iter().filter(|text| text.ends_with(end)).count();
+        assert_eq!(ending("(draws-nothing)"), BLANK.len(), "{messages:?}");
+        assert_eq!(ending(": executed"), 1, "{messages:?}");
+        assert_eq!(ending("(input-missing)"), 1, "{messages:?}");
     }
 }
 
