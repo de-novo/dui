@@ -183,3 +183,52 @@ fn find_buttons_sheet_sizes_font_panel_and_alert_drawing_match_records() {
         );
     }
 }
+
+#[test]
+fn menu_shortcuts_palette_pitch_and_popover_arrows_match_records() {
+    let (mut f, table) = records();
+    for kind in [
+        "menu",
+        "menu-item",
+        "menu-separator",
+        "menu-palette",
+        "menu-swatch",
+        "popover",
+    ] {
+        let look = appkit::build(&f, kind).expect("measured menu");
+        compare(&look, table.at("controls").at(kind));
+    }
+    for name in [
+        "menu-check",
+        "menu-mixed",
+        "menu-arrow",
+        "palette-check",
+        "popover-arrow-bottom",
+        "popover-arrow-top",
+        "popover-arrow-right",
+        "popover-arrow-left",
+    ] {
+        assert_eq!(
+            f.tokens.borrow().get(name),
+            Some(table.at("glyphs").at(name)),
+            "{name}"
+        );
+    }
+    f.tokens.borrow_mut().clear();
+    let mut case = f.cases.at("popover").clone();
+    let mut geometry = case.at("geometry").clone();
+    let mut frame = geometry.at("frame").clone();
+    frame.put("width", number(1.));
+    geometry.put("frame", frame);
+    case.put("geometry", geometry);
+    f.cases.put("popover", case);
+    assert_eq!(
+        appkit::build(&f, "popover").expect_err("off-center arrow"),
+        "the arrow is not in the middle"
+    );
+    f.cases.assign("menu-palette-wide", None);
+    assert_eq!(
+        appkit::build(&f, "menu-palette").expect_err("missing palette"),
+        "no measured case menu-palette-wide"
+    );
+}

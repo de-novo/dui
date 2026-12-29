@@ -13,6 +13,7 @@ mod find;
 mod glass;
 mod image;
 mod lists;
+mod menus;
 mod ring;
 mod ruler;
 mod scrubber;
@@ -32,6 +33,9 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "alert-dialog" => find::alert::panel(f),
         "bottom-sheet" => find::sheet(f),
         "find-bar" => find::bar(f),
+        "menu" | "menu-item" | "menu-separator" | "menu-palette" | "menu-swatch" | "popover" => {
+            menus::build(f, kind)
+        }
         "button-capsule" => options::capsule(f),
         "button-tinted" => options::tinted(f),
         "button-hover-border" => Ok(options::hover()),
