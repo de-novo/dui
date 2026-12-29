@@ -14,13 +14,15 @@ use crate::{
         constraint_layout,
         container_units::axis::ScrollbarGutterRisk,
         decoration_area,
-        element_style::default_display,
+        element_style::{compute_element_style, default_display},
         fitting_alternative, float_shape, lane_grid, max_items_per_line, multicol,
         percentages::length_evidence::height_basis_uses_percentage,
         quarter_turns,
         reasons::push_scrollbar_reason,
         safe_area, scroll,
-        scrollbar_layout::{ScrollbarLayoutPlan, apply_scrollbar_layout, scrollbar_layout_plan},
+        scrollbar_layout::{
+            ScrollbarLayoutPlan, ViewportGutter, apply_scrollbar_layout, scrollbar_layout_plan,
+        },
         slot_placement,
         style_values::{
             computed_lengths_px, keyword, number, physical_float_side,
@@ -149,6 +151,52 @@ impl Builder<'_> {
         crate::containing_block::positioned_container(&style.values, &style.unresolved_values, kind)
     }
 
+    /// Takes note of the gutter that the root element of a page asks of the viewport, before
+    /// any length of the page is resolved.
+    pub(in crate::engine) fn note_viewport_gutter(
+        &mut self,
+        root: &sm::Node,
+        inherited: &ComputedStyle,
+    ) {
+        let sm::Node::Element(root) = root else {
+            return;
+        };
+        if root.tag != "html" {
+            return;
+        }
+        let style = compute_element_style(root, inherited, self.env);
+        let orientation = self
+            .writing_mode_evidence
+            .get(&root.id)
+            .copied()
+            .unwrap_or(WritingModeOrientation::Horizontal);
+        let font_size = specified_font_size_of(&style, self.env, self.env.root_font_size);
+        let asked = (&style, self.env, font_size);
+        self.viewport_gutter = ViewportGutter::of(asked, self.scrollbar_environment, orientation);
+        self.env.viewport_gutter = self
+            .viewport_gutter
+            .as_ref()
+            .map_or(0.0, |g| g.left + g.right);
+        self.body_scrolls_viewport = [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY]
+            .iter()
+            .all(|property| {
+                !style.unresolved_values.contains_key(property)
+                    && matches!(
+                        keyword(&style.values, *property),
+                        None | Some("visible" | "initial" | "unset")
+                    )
+            });
+    }
+
+    /// Whether the vertical scrollbar of a box is that of a viewport with a gutter: for the root
+    /// element, and for the body where the overflow of the root is `visible` (CSS Overflow 3
+    /// §3.3). `scrollbarGutter` of the body itself does not reach the viewport.
+    fn shares_viewport_gutter(&self, id: &str, tag: Option<&str>) -> bool {
+        self.viewport_gutter.is_some()
+            && (self.root_id.as_deref() == Some(id)
+                || self.body_scrolls_viewport && tag == Some("body"))
+    }
+
     /// The solver style of a box, with the room for its scrollbars.
     pub(super) fn box_frame(
         &mut self,
@@ -172,7 +220,14 @@ impl Builder<'_> {
             .unwrap_or(WritingModeOrientation::Horizontal);
         let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
         let asked = (style, self.env, font_size);
-        let scrollbars = scrollbar_layout_plan(asked, self.scrollbar_environment, orientation);
+        let mut scrollbars = scrollbar_layout_plan(asked, self.scrollbar_environment, orientation);
+        if self.shares_viewport_gutter(id, tag) {
+            scrollbars = scrollbars.without_vertical();
+            if let Some(gutter) = &self.viewport_gutter {
+                scrollbars.inline_unknown = !gutter.reasons.is_empty();
+                scrollbars.inline_reasons.clone_from(&gutter.reasons);
+            }
+        }
         apply_scrollbar_layout(&scrollbars, &mut solver);
         if scrollbars.inline_unknown || scrollbars.block_unknown {
             self.scrollbar_gutter_risks.insert(
@@ -202,9 +257,14 @@ impl Builder<'_> {
             style,
             font_size,
             frame,
-            unresolved,
+            mut unresolved,
             scroll_indicator_evidence,
         } = input;
+        if self.root_id.as_deref() == Some(id.as_str())
+            && let Some(gutter) = &self.viewport_gutter
+        {
+            unresolved.extend(gutter.reasons.iter().cloned());
+        }
         let scrollbars = &frame.scrollbars;
         let unknowns = |unknown: bool, reasons: &[String]| {
             let mut reasons = reasons.to_vec();
