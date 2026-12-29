@@ -25,6 +25,7 @@ enum Stage {
     Offer,
     Release,
     Last,
+    Finish,
 }
 
 #[derive(Default)]
@@ -33,6 +34,7 @@ struct Driver {
     id: u32,
     value: f64,
     timed: bool,
+    focus_checks: u64,
 }
 
 thread_local! {
@@ -51,6 +53,7 @@ impl Driver {
                 Stage::Done => return DONE,
                 Stage::Refresh => return self.emit(Stage::Choose, PRIORITIES),
                 Stage::Choose => {
+                    self.focus_checks = instants::focus_checks();
                     self.id = dui_task_next();
                     if self.id != 0 {
                         self.value = dui_task_due(self.id);
@@ -69,11 +72,10 @@ impl Driver {
                         dui_task_focus_fixup();
                         return self.emit(Stage::Refresh, CHECKPOINT);
                     }
-                    // A focus listener may remove this callback without
-                    // leaving focus on another element.
-                    if !queued(self.id) {
-                        self.stage = Stage::Refresh;
-                        continue;
+                    // Even a listener that restores focus can cancel the
+                    // candidate or its successor from a promise reaction.
+                    if self.focus_checks != instants::focus_checks() || !queued(self.id) {
+                        return self.emit(Stage::Refresh, CHECKPOINT);
                     }
                     return self.emit(Stage::Detach, DETACH);
                 }
@@ -110,6 +112,12 @@ impl Driver {
                     return self.emit(Stage::Refresh, RELEASE);
                 }
                 Stage::Last => {
+                    if moved || self.focus_checks != instants::focus_checks() {
+                        return self.emit(Stage::Finish, CHECKPOINT);
+                    }
+                    self.stage = Stage::Finish;
+                }
+                Stage::Finish => {
                     let settle = dui_task_count() == 0 && moments::settlement().is_none();
                     return self.emit(Stage::Done, if settle { SETTLE } else { DONE });
                 }
@@ -243,7 +251,7 @@ mod tests {
         through(&[PRIORITIES, FOCUS]);
         assert_eq!(dui_task_id(), cancelled);
         dui_task_remove(cancelled);
-        through(&[PRIORITIES, FOCUS, DETACH, CALL]);
+        through(&[CHECKPOINT, PRIORITIES, FOCUS, DETACH, CALL]);
         assert_eq!(dui_task_id(), next);
         assert!(dui_task_frame());
         assert!(!dui_task_wait());
@@ -258,6 +266,109 @@ mod tests {
             report,
             r#"{"fired":1,"recurringFired":0,"remaining":0,"virtualNow":1}"#
         );
+    }
+
+    #[test]
+    fn focus_handlers_can_cancel_the_next_timer_at_the_checkpoint() {
+        let first = queue("timer", 16., false, false);
+        let second = queue("timer", 17., false, false);
+        assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
+        through(&[PRIORITIES, FOCUS]);
+        assert_eq!(dui_task_id(), first);
+        assert!(dui_task_cancel(first, true, false));
+        // Focus returned to the same element. The listener's promise still
+        // runs before the next task can be detached from the queue.
+        through(&[CHECKPOINT]);
+        assert!(dui_task_cancel(second, true, false));
+        through(&[PRIORITIES, FOCUS, SETTLE, DONE]);
+        assert_eq!(dui_task_count(), 0);
+        assert_eq!(instants::dui_clock_now(), 0.);
+    }
+
+    #[test]
+    fn a_due_focus_check_yields_even_when_only_a_promise_cancels_the_timer() {
+        let id = queue("timer", 16., false, false);
+        assert!(instants::dui_focus_schedule(1));
+        assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
+        through(&[PRIORITIES, FOCUS]);
+        assert_eq!(instants::dui_focus_due(dui_task_value()), 1);
+        through(&[CHECKPOINT]);
+        assert!(dui_task_cancel(id, true, false));
+        through(&[PRIORITIES, FOCUS, SETTLE, DONE]);
+        assert_eq!(dui_task_fired(), 0);
+    }
+
+    #[test]
+    fn the_last_focus_check_waits_for_its_listeners_before_settling() {
+        assert!(instants::dui_focus_schedule(1));
+        assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
+        through(&[PRIORITIES, FOCUS]);
+        assert_eq!(instants::dui_focus_due(dui_task_value()), 1);
+        through(&[CHECKPOINT]);
+        queue("timer", 0., false, false);
+        through(&[DONE]);
+        assert_eq!(dui_task_count(), 1);
+        assert!(moments::settlement().is_none());
+    }
+
+    #[test]
+    fn an_aborted_capture_cannot_advertise_a_detached_timeout_as_pending() {
+        dui_task_journal(true);
+        utf16::write("timer");
+        let id = dui_task_add(
+            true,
+            600.,
+            f64::NAN,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            true,
+        );
+        assert_ne!(id, 0);
+        assert!(delivery::dui_delivery_snapshot() > 0);
+        assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
+        through(&[PRIORITIES, FOCUS, DETACH, SETTLE]);
+        dui_task_abort();
+        assert_eq!(dui_task_count(), 0);
+        assert!(dui_task_pending().is_infinite());
+        assert_eq!(delivery::dui_delivery_snapshot(), -1);
+    }
+
+    #[test]
+    fn an_abort_outside_the_detached_interval_preserves_the_observed_queue() {
+        dui_task_journal(true);
+        utf16::write("timer");
+        let id = dui_task_add(
+            true,
+            4.,
+            f64::NAN,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            true,
+        );
+        assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
+        through(&[PRIORITIES, FOCUS]);
+        dui_task_abort();
+        assert!(queued(id));
+        assert!(delivery::dui_delivery_snapshot() > 0);
+        assert!(
+            utf16::read(String::from_utf16_lossy).contains(r#""pending":[{"source":"timeout""#)
+        );
+        assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
+        through(&[PRIORITIES, FOCUS, DETACH, CALL]);
+        dui_task_abort();
+        assert!(!queued(id));
+        assert!(delivery::dui_delivery_snapshot() > 0);
+        let report = utf16::read(String::from_utf16_lossy);
+        assert!(report.contains(r#""pending":[]"#));
+        assert!(report.contains(r#""timeMs":4,"cancelled":false"#));
     }
 
     #[test]

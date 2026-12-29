@@ -168,6 +168,35 @@ impl Drop for Server {
     }
 }
 
+#[path = "../../../../../fixtures/state-replay/focus_timers.rs"]
+mod focus_timers;
+
+#[test]
+#[ignore = "requires opt-in Chromium verification of blur and timer cancellation"]
+fn native_focus_timers() -> Result<()> {
+    let profile = tempfile::tempdir()?;
+    let mut browser = Browser::local(&executable(), profile.path(), 0)?;
+    eprintln!("Chromium reference {}", browser.version()?["product"]);
+    for (width, height) in [(390, 844), (1440, 920)] {
+        for synchronous in [false, true] {
+            let client = Client {
+                html: r#"<!doctype html><body><output id="result"></output></body>"#.into(),
+                script: format!(
+                    "const mark = name => document.getElementById('result').textContent += name + ';';\n{}",
+                    focus_timers::input(synchronous)
+                ),
+            };
+            let mut page = Reference::open(&mut browser, &client, width, height)?;
+            wait(&mut page, "blur;reaction;last;", "")?;
+            eprintln!(
+                "{width}x{height} sync={synchronous} {}",
+                page.text("result")?
+            );
+        }
+    }
+    Ok(())
+}
+
 fn wait(page: &mut Reference<'_>, expected: &str, control: &str) -> Result<()> {
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(8) {

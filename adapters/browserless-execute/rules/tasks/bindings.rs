@@ -77,7 +77,11 @@ pub(super) fn queued(id: u32) -> bool {
 
 pub(super) fn abandon() {
     QUEUE.with_borrow_mut(|q| {
-        q.taken = None;
+        if q.taken.take().is_some() && q.journal {
+            // The host already detached its handle. Neither cancellation
+            // nor delivery was observed, so a pending entry would be false.
+            delivery::invalidate();
+        }
         q.running = None;
     });
 }

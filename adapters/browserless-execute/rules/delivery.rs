@@ -201,6 +201,10 @@ pub extern "C" fn dui_delivery_finish(
 ) -> bool {
     JOURNAL.with_borrow_mut(|j| j.finish(source, channel, index, now, cancel))
 }
+pub(super) fn invalidate() {
+    JOURNAL.with_borrow_mut(|j| j.invalid = true);
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_delivery_snapshot() -> i32 {
     JOURNAL.with_borrow_mut(|j| {
