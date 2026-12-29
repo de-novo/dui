@@ -248,7 +248,7 @@ jobs:
           node scripts/check-dispatch.mts
           cargo run --locked -p dui-check --example cli-cases -- transitions
           cargo run --locked -p dui-check --example cli-cases -- comments
-          node scripts/check-source-inputs.mts
+          cargo run --locked -p dui-check --example cli-cases -- source-inputs
           cargo test --locked -p dui-check --example cli-cases
           cargo run --locked -p dui-check --example cli-cases -- audit
           cargo run --locked -p dui-check --example cli-cases -- design-audit
@@ -269,7 +269,7 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- settle
           cargo run --locked -p dui-check --example cli-cases -- browserless-map
           node scripts/check-map-thumbnails.mts
-          node scripts/check-fact-overlays.mts
+          cargo run --locked -p dui-check --example cli-cases -- fact-overlays
           cargo test --locked -p dui-check --example html-cases
           cargo run --locked --quiet -p dui-check --example html-cases
           cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff

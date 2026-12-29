@@ -57,6 +57,7 @@ mod files {
                 .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
     }
 }
+mod overlays;
 #[path = "../showcase/overview.rs"]
 mod overview;
 mod page;
@@ -69,6 +70,7 @@ mod router;
 mod rules;
 mod saves;
 mod shadow;
+mod source_inputs;
 mod swift;
 mod terminal;
 mod transitions;
@@ -491,6 +493,7 @@ fn main() -> Result<()> {
         "desktop-search" => desktop::search(&c)?,
         "diff" => diffs::check(&c)?,
         "electron" => electron::check(&c)?,
+        "fact-overlays" => overlays::check(&c)?,
         "factory-defaults" => saves::check(&c, &saves::Factory)?,
         "field-shape" => saves::check(&c, &saves::Fields)?,
         "hot-reload" => reload::check(&c)?,
@@ -509,6 +512,7 @@ fn main() -> Result<()> {
         "reliability" => reliability::check(&c)?,
         "settle" => settle(&c)?,
         "shadow-host-boundaries" => shadow::check(&c)?,
+        "source-inputs" => source_inputs::check(&c)?,
         "state-attributes" => saves::check(&c, &saves::Attributes)?,
         "svg-card-geometry" => saves::check(&c, &saves::Icon)?,
         "swift-map" => swift::check(&c)?,
