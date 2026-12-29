@@ -8,7 +8,7 @@ pub(crate) struct App {
     pub(crate) model: PathBuf,
     pub(crate) inputs: Value,
     /// Where an exploration looks for programs.
-    path: OsString,
+    pub(crate) path: OsString,
 }
 
 impl App {
@@ -64,37 +64,6 @@ impl App {
             inputs: report_json(&fixture.join("inputs.json")),
             path: env::var_os("PATH").expect("search path"),
         }
-    }
-
-    /// Notes each worker process that an exploration starts. Read the count with `workers`.
-    #[cfg(unix)]
-    pub(crate) fn count_workers(&mut self) {
-        use std::os::unix::fs::PermissionsExt;
-        let node = env::split_paths(&self.path)
-            .map(|folder| folder.join("node"))
-            .find(|file| file.is_file())
-            .expect("node");
-        let folder = self.root.path().join("counted");
-        fs::create_dir(&folder).expect("program folder");
-        let script = format!(
-            "#!/bin/sh\necho started >> '{}'\nexec '{}' \"$@\"\n",
-            self.root.path().join("workers").display(),
-            node.display()
-        );
-        let shim = folder.join("node");
-        fs::write(&shim, script).expect("counting program");
-        fs::set_permissions(&shim, fs::Permissions::from_mode(0o755)).expect("executable");
-        let folders = std::iter::once(folder).chain(env::split_paths(&self.path));
-        self.path = env::join_paths(folders).expect("search path");
-    }
-
-    /// The number of worker processes since the last call.
-    #[cfg(unix)]
-    pub(crate) fn workers(&self) -> usize {
-        let file = self.root.path().join("workers");
-        let count = fs::read_to_string(&file).map_or(0, |text| text.lines().count());
-        fs::write(&file, "").expect("reset");
-        count
     }
 }
 

@@ -13,6 +13,8 @@ mod pointer;
 mod schedule;
 mod targets;
 mod variants;
+#[cfg(unix)]
+mod workers;
 
 use crate::expanded::{expanded_text_by_id, report_json};
 use dui_core::source_model::SourceModel;
