@@ -4,7 +4,7 @@
 import {
   aboutCredit, aboutDialog,
   gtkTitleBar, gtkToolbar, gtkWindowControls, gtkWindowParts,
-  gtkCalendar, gtkChooser, gtkPane,
+  gtkCalendar, gtkChooser, gtkPane, gtkRange,
   gtkButton, gtkColorButton, gtkDropDownList, gtkLink, gtkMenuButton, gtkVolumeButton,
   gtkTextField, gtkNumberField, gtkPasswordField, gtkSearchField, gtkTextArea,
   gtkToggle, gtkCheckbox, gtkRadio, gtkSegment, gtkSegments,
@@ -17,7 +17,6 @@ import {
 } from "../../../target/look-tools/look-facts.cjs";
 
 
-import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
 
 const LINK = "$link";
 export const CONTROLS = {
@@ -38,7 +37,7 @@ export const CONTROLS = {
   "drop-down-list": (facts) => gtkDropDownList(facts, true),
   expander: (facts) => gtkPane(facts, true, "expander"),
   "font-picker": (facts) => fontPicker(facts, true),
-  gauge,
+  gauge: (facts) => gtkRange(facts, true, "gauge"),
   "grid-cell": (facts) => gridCell(facts, true),
   "grid-list": (facts) => grid(facts, true),
   "group-box": (facts) => gtkPane(facts, true, "group-box"),
@@ -68,14 +67,14 @@ export const CONTROLS = {
   "pane-divider": (facts) => gtkPane(facts, true, "pane-divider"),
   "password-field": (facts) => gtkPasswordField(facts, true),
   popover: (facts) => gtkPopover(facts, true),
-  "progress-bar": progress,
-  "progress-ring": spinner,
+  "progress-bar": (facts) => gtkRange(facts, true, "progress-bar"),
+  "progress-ring": (facts) => gtkRange(facts, true, "progress-ring"),
   "radio-button": (facts) => gtkRadio(facts, true),
-  scrollbar,
+  scrollbar: (facts) => gtkRange(facts, true, "scrollbar"),
   "search-field": (facts) => gtkSearchField(facts, true),
   segment: (facts) => gtkSegment(facts, true),
   "segmented-control": (facts) => gtkSegments(facts, true),
-  slider,
+  slider: (facts) => gtkRange(facts, true, "slider"),
   "status-bar": (facts) => gtkPane(facts, true, "status-bar"),
   switch: (facts) => gtkToggle(facts, true),
   tab: (facts) => gtkPane(facts, true, "tab"),

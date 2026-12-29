@@ -3,7 +3,7 @@
 import {
   aboutCredit, aboutDialog,
   gtkTitleBar, gtkToolbar, gtkWindowControls, gtkWindowParts,
-  gtkCalendar, gtkChooser, gtkPane,
+  gtkCalendar, gtkChooser, gtkPane, gtkRange,
   gtkButton, gtkColorButton, gtkDropDownList, gtkLink, gtkMenuButton, gtkVolumeButton,
   gtkTextField, gtkNumberField, gtkPasswordField, gtkSearchField, gtkTextArea,
   gtkToggle, gtkCheckbox, gtkRadio, gtkSegment, gtkSegments,
@@ -14,7 +14,6 @@ import {
   shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow,
   gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip,
 } from "../../../target/look-tools/look-facts.cjs";
-import { gauge, progress, ring, scrollbar, slider } from "./ranges.mjs";
 
 const LINK = "$linkInText";
 export const CONTROLS = {
@@ -35,7 +34,7 @@ export const CONTROLS = {
   "drop-down-list": (facts) => gtkDropDownList(facts, false),
   expander: (facts) => gtkPane(facts, false, "expander"),
   "font-picker": (facts) => fontPicker(facts, false),
-  gauge,
+  gauge: (facts) => gtkRange(facts, false, "gauge"),
   "grid-cell": (facts) => gridCell(facts, false),
   "grid-list": (facts) => grid(facts, false),
   "group-box": (facts) => gtkPane(facts, false, "group-box"),
@@ -65,14 +64,14 @@ export const CONTROLS = {
   "pane-divider": (facts) => gtkPane(facts, false, "pane-divider"),
   "password-field": (facts) => gtkPasswordField(facts, false),
   popover: (facts) => gtkPopover(facts, false),
-  "progress-bar": progress,
-  "progress-ring": ring,
+  "progress-bar": (facts) => gtkRange(facts, false, "progress-bar"),
+  "progress-ring": (facts) => gtkRange(facts, false, "progress-ring"),
   "radio-button": (facts) => gtkRadio(facts, false),
-  scrollbar,
+  scrollbar: (facts) => gtkRange(facts, false, "scrollbar"),
   "search-field": (facts) => gtkSearchField(facts, false),
   segment: (facts) => gtkSegment(facts, false),
   "segmented-control": (facts) => gtkSegments(facts, false),
-  slider,
+  slider: (facts) => gtkRange(facts, false, "slider"),
   "status-bar": (facts) => gtkPane(facts, false, "status-bar"),
   switch: (facts) => gtkToggle(facts, false),
   tab: (facts) => gtkPane(facts, false, "tab"),

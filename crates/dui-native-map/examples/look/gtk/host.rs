@@ -33,6 +33,8 @@ mod panes;
 mod parts;
 #[path = "picker.rs"]
 mod picker;
+#[path = "ranges.rs"]
+mod ranges;
 #[path = "rows.rs"]
 mod rows;
 #[path = "shortcuts.rs"]

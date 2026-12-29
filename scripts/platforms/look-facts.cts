@@ -159,6 +159,7 @@ type Operation =
   | "gtk_menu_button"
   | "gtk_volume_button"
   | "gtk_pane"
+  | "gtk_range"
   | "gtk_palette"
   | "gtk_calendar"
   | "gtk_chooser"
@@ -321,6 +322,7 @@ export const shortcutsRow = (facts: GtkFacts, gtk: boolean) =>
 export const shortcutsSection = (facts: GtkFacts) => call("gtk_shortcuts_section", facts);
 export const shortcutsWindow = (facts: GtkFacts, gtk: boolean) => call("gtk_shortcuts_window", facts, gtk);
 export const gtkPane = (facts: GtkFacts, gtk: boolean, kind: string) => call("gtk_pane", facts, gtk, kind);
+export const gtkRange = (facts: GtkFacts, gtk: boolean, kind: string) => call("gtk_range", facts, gtk, kind);
 export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
 export const gtkWindow = (facts: GtkFacts, spec: object) => call("gtk_window", facts, spec);
 export const gtkTooltip = (facts: GtkFacts, fill: string) =>
