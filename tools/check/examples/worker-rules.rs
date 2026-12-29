@@ -294,6 +294,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "ready": Stage::Ready as u32, "started": Stage::Started as u32,
         "aborted": Stage::Aborted as u32,
     });
+    worker["popoverSubjects"] = serde_json::json!(popover::selectors::SUBJECTS);
     worker["page"] = serde_json::json!({
         "scripts": codes(page::scripts::CODES),
         "client": codes(page::client::CODES), "silent": page::client::SILENT,
