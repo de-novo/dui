@@ -1,7 +1,7 @@
 //! What the card of a followed page says when a save breaks the page while it runs, and that the
 //! repair brings the page back. A small server stands for the developer's.
 
-use super::developer_server::{PATIENCE, Server, Viewer, is_current, next};
+use super::developer_server::{Card, PATIENCE, Server, Viewer, is_current, next};
 use std::{
     sync::atomic::Ordering,
     thread,
@@ -206,43 +206,95 @@ fn a_page_that_draws_an_error_itself_stays_open_for_the_repair() {
     assert_eq!(viewer.card(), repaired);
 }
 
-/// How many pages were opened once no more of them follow for a while.
-fn openings_at_rest(server: &Server) -> usize {
-    let started = Instant::now();
-    let (mut openings, mut since) = (server.openings(), Instant::now());
-    while since.elapsed() < Duration::from_secs(3) {
-        assert!(started.elapsed() < PATIENCE, "pages are opened on and on");
-        thread::sleep(Duration::from_millis(50));
-        if server.openings() != openings {
-            (openings, since) = (server.openings(), Instant::now());
+/// A part that draws `count` notes and logs an error at every opening.
+fn notes(count: u32) -> String {
+    let drawing = part(&format!("<p>{count} notes</p>"));
+    format!("{drawing}\nconsole.error(new Error('no answer'));")
+}
+
+/// Marks that the open page takes in beside what it draws. A page that is opened afresh has none of
+/// those before it, so they tell which page is open, however long an opening takes.
+struct Marks<'a> {
+    server: &'a Server,
+    viewer: &'a Viewer,
+    sent: usize,
+}
+
+impl Marks<'_> {
+    /// Sends marks until the picture shows two that are not in `before`, and gives all that it
+    /// shows then. The second one is sent after the first shows: whoever takes in both stays open.
+    fn of_the_open_page(&mut self, before: &[usize], stays: bool) -> Vec<usize> {
+        let started = Instant::now();
+        loop {
+            assert!(started.elapsed() < PATIENCE, "no such page: {before:?}");
+            self.sent += 1;
+            let mark = self.sent;
+            let path = format!("/mark.js?{mark}");
+            let text = format!("document.body.append('mark {mark};')");
+            self.server.give(&path, Some(text));
+            self.server.tell(&path);
+            let told = Instant::now();
+            // Nobody hears it while a page opens. The next mark is for the page after it.
+            while told.elapsed() < Duration::from_secs(1) {
+                let shown = self.shown();
+                let is_known = |mark: &usize| before.contains(mark);
+                let is_same = shown.iter().any(is_known);
+                let new = shown.iter().filter(|mark| !is_known(mark)).count();
+                if new >= 2 && (stays || !is_same) {
+                    return shown;
+                }
+                if shown.contains(&mark) {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(20));
+            }
         }
     }
-    openings
+
+    fn shown(&self) -> Vec<usize> {
+        let picture = self.viewer.picture(&self.viewer.card());
+        let is_shown = |mark: &usize| picture.contains(&format!("mark {mark};"));
+        (1..=self.sent).filter(is_shown).collect()
+    }
+}
+
+/// The card, as soon as it shows `count` notes.
+fn until_notes(viewer: &Viewer, count: u32) -> Card {
+    let text = format!("{count} notes");
+    viewer.until(&text, |card| {
+        is_current(card) && viewer.picture(card).contains(&text)
+    })
 }
 
 #[test]
 fn a_page_that_logs_the_same_error_at_every_opening_is_opened_again_for_it_once() {
     let server = Server::default();
     let viewer = Viewer::open(&server, &script("", ""));
-    let first = viewer.until("the page opens", is_current);
-    let notes = |count: u32| {
-        let drawing = part(&format!("<p>{count} notes</p>"));
-        format!("{drawing}\nconsole.error(new Error('no answer'));")
+    viewer.until("the page opens", is_current);
+    let save = |count| {
+        server.give("/part.js", Some(notes(count)));
+        server.update(&format!("/part.js?t={count}"), &notes(count));
+        until_notes(&viewer, count);
     };
     server.give("/part.js", Some(notes(1)));
     server.save(Some(script("", "import('/part.js')")));
-    let mut last = next(&viewer, "the page with its part shows", &first);
-    let mut openings = vec![openings_at_rest(&server)];
-    for count in 2..=4 {
-        server.give("/part.js", Some(notes(count)));
-        server.update(&format!("/part.js?t={count}"), &notes(count));
-        last = next(&viewer, "the save shows", &last);
-        assert!(viewer.picture(&last).contains(&format!("{count} notes")));
-        openings.push(openings_at_rest(&server));
-        last = viewer.until("the page is at rest", is_current);
+    until_notes(&viewer, 1);
+    let mut marks = Marks {
+        server: &server,
+        viewer: &viewer,
+        sent: 0,
+    };
+    let first = marks.of_the_open_page(&[], true);
+    save(2);
+    let mut kept = marks.of_the_open_page(&first, false);
+    let openings = server.openings();
+    for count in 3..=4 {
+        save(count);
+        let shown = marks.of_the_open_page(&kept, true);
+        assert!(shown.starts_with(&kept), "{kept:?} {shown:?}");
+        assert_eq!(server.openings(), openings, "it is the same page");
+        kept = shown;
     }
-    assert!(openings[1] > openings[0], "{openings:?}");
-    assert_eq!(openings[1..], [openings[1]; 3], "{openings:?}");
 }
 
 #[test]
