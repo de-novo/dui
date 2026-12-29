@@ -4,7 +4,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { resolve } from "./observations.mts";
 import { adapted } from "./flutter.mts";
-import { colorPairs } from "./theme-colors.mjs";
+import { colorPairs } from "./theme-colors.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -138,7 +138,7 @@ function looksAt({ looks = [], beside, theme }, name) {
 }
 
 /** A widget tree in which every widget has the arguments that its themes decide, and as `theme`
- * the colors that they set: `colors` reads those of a theme (theme-colors.mjs). `compose` gives
+ * the colors that they set: `colors` reads those of a theme (theme-colors.mts). `compose` gives
  * the arguments of a widget with the control it builds into itself, which has themes too, and
  * `nameOf` the name of a class in some rules. */
 export function themed(root, { roots = {}, parts = {}, types = {}, everywhere = [], ...more } = {}, { compose, nameOf, colors } = {}) {

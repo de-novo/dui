@@ -14,6 +14,7 @@ unsafe extern "C" {
     safe fn length(array: Js) -> u32;
     safe fn at(array: Js, index: u32) -> Js;
     safe fn get(object: Js, key: Js) -> Js;
+    safe fn strict_get(object: Js, key: Js) -> Js;
     safe fn set(object: Js, key: Js, value: Js);
     safe fn own(object: Js, key: Js) -> bool;
     safe fn has(object: Js, key: Js) -> bool;
@@ -25,6 +26,7 @@ unsafe extern "C" {
     safe fn boolean(value: bool) -> Js;
     safe fn numeric(n: f64) -> Js;
     safe fn copy(v: Js) -> Js;
+    safe fn spread(first: Js, second: Js) -> Js;
     fn string(ptr: *const u8, len: usize) -> Js;
 }
 fn text(s: &str) -> Js {
@@ -303,3 +305,6 @@ pub extern "C" fn current_color() -> u32 {
 
 #[path = "collection.rs"]
 mod collection;
+
+#[path = "tints.rs"]
+mod tints;

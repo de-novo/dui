@@ -144,3 +144,6 @@ pub(super) fn resolve(v: &F) -> Option<F> {
     }
     None
 }
+
+#[cfg(test)]
+mod measured;

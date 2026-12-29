@@ -4,7 +4,7 @@
 import { barSlots, settled, windowAt, arranged, listContent, layout, contextual, withoutLimit, selectIn } from "./tree.mts";
 import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } from "./content.mts";
 import { plan } from "./observations.mts";
-import { tintAt } from "./app-tint.mjs";
+import { tintAt } from "./app-tint.mts";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { calendarOf, calendarParts } from "./calendar-values.mts";
 import { asCall, withContentColors } from "./content-colors.mjs";
@@ -13,7 +13,7 @@ import { iconsInside, usualIcons, withIcons } from "./icon-theme.mjs";
 import { defaultContent, readContent, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { themed } from "./theme-arguments.mjs";
-import { colorReaders, withThemeColors } from "./theme-colors.mjs";
+import { colorReaders, withThemeColors } from "./theme-colors.mts";
 import { withInlineContent } from "./annotated-texts.mjs";
 import { withFlutterStyles, withWheelBands } from "./flutter.mts";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
