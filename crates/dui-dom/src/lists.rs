@@ -28,6 +28,8 @@ pub enum What {
     Tokens(&'static str),
     Data,
     Sheets,
+    /// The rules of a sheet or of a rule.
+    Rules,
 }
 pub struct List {
     node: u32,
@@ -44,6 +46,7 @@ impl List {
             What::Tokens(_) => "DOMTokenList",
             What::Data => "DOMStringMap",
             What::Sheets => "StyleSheetList",
+            What::Rules => "CSSRuleList",
             What::Options => "HTMLOptionsCollection",
             What::Controls => "HTMLFormControlsCollection",
             What::Children
@@ -231,6 +234,7 @@ impl Dom {
                 let nodes = (0..count).map(|at| self.attribute_node(node, at));
                 nodes.filter_map(Result::transpose).collect::<Answer<_>>()?
             }
+            What::Rules => self.rules_in(node)?,
             What::Sheets => {
                 let owners: Vec<_> = self.elements_below(node).collect();
                 let sheets = owners.into_iter().map(|id| self.sheet(id));
@@ -271,9 +275,12 @@ impl Dom {
                 let all = self.element(node)?.attributes.iter();
                 all.map(|a| a.name.clone()).collect()
             }
-            What::Fixed | What::ChildNodes | What::Name(_) | What::Tokens(_) | What::Sheets => {
-                Vec::new()
-            }
+            What::Fixed
+            | What::ChildNodes
+            | What::Name(_)
+            | What::Tokens(_)
+            | What::Sheets
+            | What::Rules => Vec::new(),
             _ => {
                 let mut names: Vec<String> = Vec::new();
                 for item in self.items(id)?.to_vec() {
@@ -361,9 +368,12 @@ pub fn named(id: u32, name: &str) -> Answer {
                     .flatten();
                 Ok(own.map_or(Value::Undefined, Value::Object))
             }
-            What::Fixed | What::ChildNodes | What::Name(_) | What::Tokens(_) | What::Sheets => {
-                Ok(Value::Undefined)
-            }
+            What::Fixed
+            | What::ChildNodes
+            | What::Name(_)
+            | What::Tokens(_)
+            | What::Sheets
+            | What::Rules => Ok(Value::Undefined),
             _ => Ok(dom
                 .item_named(id, name)?
                 .map_or(Value::Undefined, Value::Object)),

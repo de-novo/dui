@@ -392,6 +392,7 @@ extern "C" fn sheet_came(link: u32) {
         };
         dom(|dom| {
             dom.styles.linked.insert(link, text);
+            dom.renew_sheet(link);
             dom.version += 1;
         });
         Ok(Value::Undefined)

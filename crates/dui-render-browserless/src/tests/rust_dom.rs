@@ -165,6 +165,25 @@ fn a_page_reads_computed_styles_of_its_sheets() {
 }
 
 #[test]
+fn the_result_has_the_rules_that_a_script_wrote() {
+    let script = r#"
+        const style = document.head.appendChild(document.createElement("style"));
+        for (const color of ["red", "blue"]) {
+            style.sheet.insertRule(`.${color} { color: ${color}; }`, style.sheet.cssRules.length);
+        }
+        document.body.className = "blue";
+        style.sheet.cssRules[1].style.top = "0";
+        document.body.dataset.told = getComputedStyle(document.body).color;
+    "#;
+    let result = page(script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    assert!(html.contains(r#"told="rgb(0, 0, 255)""#), "{html}");
+    let sheets = result["stylesheets"].to_string();
+    let rules = r".red { color: red; }\n.blue { color: blue; top: 0px; }";
+    assert!(sheets.contains(rules), "{sheets}");
+}
+
+#[test]
 fn a_page_hears_of_its_own_error() {
     let script = r#"
         addEventListener("error", (event) => {

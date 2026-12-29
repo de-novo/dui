@@ -625,3 +625,70 @@ fn a_computed_value_without_proof_is_refused() {
         &["2", "auto"],
     );
 }
+
+#[test]
+fn a_script_reads_and_changes_the_rules_of_a_sheet() {
+    start(
+        "<style>p{color:red;top:0} /* x */ @media print{p,b{color:blue}} ..{top:0} @foo{a{top:0}}\
+         @keyframes k{from{top:0} to{top:1px}} @layer a,b;</style><p>x",
+    );
+    let object = |id: u32, name: &str| get(id, name).object().expect("an object");
+    let style = query("style");
+    let sheet = object(style, "sheet");
+    let rules = object(sheet, "cssRules");
+    let texts = || -> Vec<String> {
+        let count = lists::length(rules).expect("a length");
+        let rule = |at| lists::at(rules, at).expect("a rule").object();
+        let all = (0..count).map(|at| get(rule(at).expect("an object"), "cssText"));
+        all.map(|text| text.text().to_owned()).collect()
+    };
+    assert_eq!(
+        texts(),
+        [
+            "p { color: red; top: 0px; }",
+            "@media print {\n  p, b { color: blue; }\n}",
+            "@keyframes k { \n  0% { top: 0px; }\n  100% { top: 1px; }\n}",
+            "@layer a, b;",
+        ]
+    );
+    let color = || {
+        let given = [Value::Object(query("p")), Value::Null];
+        let style = call(WINDOW, "getComputedStyle", &given).expect("a style");
+        let style = style.object().expect("an object");
+        call(style, "getPropertyValue", &["color".into()]).expect("a color")
+    };
+    let insert = |text: &str, at: Value| call(sheet, "insertRule", &[text.into(), at]);
+    assert_eq!(insert("p{color:lime}", 1.0.into()), Ok(1.0.into()));
+    assert_eq!(color(), "rgb(0, 255, 0)".into());
+    assert_eq!(insert("b{top:0}", Value::Undefined), Ok(0.0.into()));
+    for (text, at, error) in [
+        ("b{} i{}", 0.0, "SyntaxError"),
+        ("..{}", 0.0, "SyntaxError"),
+        ("b", 0.0, "SyntaxError"),
+        ("b{}", 9.0, "IndexSizeError"),
+        (
+            "@import 'a.css';",
+            0.0,
+            "the Rust DOM has no insertRule of an @import rule",
+        ),
+    ] {
+        let found = insert(text, at.into()).expect_err(text);
+        assert!(found.starts_with(error), "{found}");
+    }
+    // The style of a rule changes the page like that of an element.
+    let rule = lists::at(rules, 2).expect("a rule").object().expect("one");
+    let own = object(rule, "style");
+    assert_eq!(get(own, "parentRule"), Value::Object(rule));
+    let given = ["color".into(), "blue".into(), "important".into()];
+    call(own, "setProperty", &given).expect("a write");
+    assert_eq!(color(), "rgb(0, 0, 255)".into());
+    assert_eq!(texts()[2], "p { color: blue !important; }");
+    call(sheet, "deleteRule", &[2.0.into()]).expect("a rule less");
+    assert_eq!(get(rule, "parentStyleSheet"), Value::Null);
+    assert_eq!(color(), "rgb(255, 0, 0)".into());
+    // A new text brings a new sheet without what the script changed.
+    let text = get(style, "firstChild").object().expect("a text");
+    dom(|dom| dom.set_data(text, "p{color:tan}".into())).expect("a new text");
+    assert_ne!(object(style, "sheet"), sheet);
+    assert_eq!(color(), "rgb(210, 180, 140)".into());
+}

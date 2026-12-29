@@ -19,6 +19,7 @@ pub mod members;
 mod nodes;
 pub mod observers;
 mod reflect;
+mod rules;
 mod selector;
 mod sheet;
 mod storage;
@@ -65,12 +66,13 @@ enum Object {
         message: String,
     },
     Storage(Vec<(String, String)>),
-    /// The inline style of an element.
+    /// The inline style of an element or the style of a rule.
     Style(u32),
     /// The computed style of an element or of its pseudo-element.
     Computed(computed::Styled),
     Sheet(u32),
-    /// The media queries of the sheet of an element.
+    Rule(rules::Rule),
+    /// The media queries of the sheet of an element or of a rule.
     Media(u32),
     Implementation(u32),
     /// An object with no state of its own, by its interface.
@@ -178,6 +180,7 @@ impl Dom {
             Some(Object::Storage(_)) => "Storage",
             Some(Object::Style(_) | Object::Computed(_)) => "CSSStyleProperties",
             Some(Object::Sheet(_)) => "CSSStyleSheet",
+            Some(Object::Rule(rule)) => rule.interface(),
             Some(Object::Media(_)) => "MediaList",
             Some(Object::Implementation(_)) => "DOMImplementation",
             Some(Object::Plain(interface)) => interface,

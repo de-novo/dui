@@ -1,5 +1,5 @@
-//! Inline styles and the objects of style sheets (CSSOM standard). The worker reads the rules of a
-//! sheet from its text.
+//! Inline styles and the objects of style sheets (CSSOM standard). The rules
+//! of a sheet are in `rules.rs`.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
 use super::{Dom, Object, dom, illegal, media, missing, tree};
@@ -49,7 +49,7 @@ fn written(name: &str, value: &str) -> String {
 }
 
 /// The declarations of a style attribute. Quotes and brackets hide a semicolon.
-fn parse(text: &str) -> Vec<Declaration> {
+pub fn parse(text: &str) -> Vec<Declaration> {
     let mut all: Vec<Declaration> = Vec::new();
     let (mut start, mut depth, mut quote) = (0, 0, None);
     let mut ends = Vec::new();
@@ -97,7 +97,7 @@ fn important(value: &str) -> (&str, bool) {
         None => (value, false),
     }
 }
-fn text(all: &[Declaration]) -> String {
+pub fn text(all: &[Declaration]) -> String {
     let all: Vec<_> = all
         .iter()
         .map(|(name, (value, important))| {
@@ -111,7 +111,11 @@ fn text(all: &[Declaration]) -> String {
 }
 
 impl Dom {
+    /// The declarations of an element or of a rule.
     pub fn declarations(&self, element: u32) -> Answer<Vec<Declaration>> {
+        if let Ok(rule) = self.rule(element) {
+            return Ok(parse(&rule.own));
+        }
         Ok(parse(self.attribute(element, "style")?.unwrap_or_default()))
     }
     fn declare(&mut self, element: u32, name: &str, value: &str, priority: bool) -> Answer<()> {
@@ -134,7 +138,13 @@ impl Dom {
                 None => all.push((name.to_owned(), new)),
             }
         }
-        self.set_attribute(element, "style", text(&all))
+        self.set_style(element, text(&all))
+    }
+    fn set_style(&mut self, owner: u32, text: String) -> Answer<()> {
+        if self.rule(owner).is_ok() {
+            return self.set_declarations(owner, text);
+        }
+        self.set_attribute(owner, "style", text)
     }
     fn styled(&self, style: u32) -> Answer<u32> {
         match self.object(style) {
@@ -264,7 +274,7 @@ fn computed(_: u32, a: &[Value]) -> Answer {
     Ok(Value::Object(dom(|dom| dom.add(style))))
 }
 fn set_text(element: u32, new: &str) -> Answer {
-    dom(|dom| dom.set_attribute(element, "style", text(&parse(new))))?;
+    dom(|dom| dom.set_style(element, text(&parse(new))))?;
     Ok(Value::Undefined)
 }
 fn owner(this: u32) -> Answer<u32> {
@@ -305,6 +315,9 @@ fn media_list(this: u32) -> Answer {
 }
 fn media_text(this: u32) -> Answer {
     let text = dom(|dom| match dom.object(this) {
+        Some(Object::Media(owner)) if dom.rule(*owner).is_ok() => {
+            Ok(dom.rule(*owner)?.head().to_owned())
+        }
         Some(Object::Media(owner)) => Ok(dom
             .attribute(*owner, "media")?
             .unwrap_or_default()
@@ -328,7 +341,7 @@ pub const MEMBERS: &[Member] = &[
     Member(STYLE, "cssText", "z", Set, |this, a| set_text(dom(|dom| dom.styled(this))?, a[0].text())),
     Member(STYLE, "cssFloat", "", Get, |this, _| read(this, "cssFloat")),
     Member(STYLE, "cssFloat", "z", Set, |this, a| write(this, "cssFloat", a[0].text())),
-    Member(STYLE, "parentRule", "", Get, |_, _| Ok(Value::Null)),
+    Member(STYLE, "parentRule", "", Get, |this, _| dom(|dom| Ok(match dom.object(this) { Some(Object::Style(owner)) if dom.rule(*owner).is_ok() => Value::Object(*owner), _ => Value::Null }))),
     Member(STYLE, "item", "u", Call, |this, a| { let own = super::lists::at(this, a[0].number() as usize)?; Ok(if own == Value::Undefined { "".into() } else { own }) }),
     Member(STYLE, "getPropertyValue", "s", Call, |this, a| dom(|dom| dom.style_value(this, &property(a[0].text())).map(Value::from))),
     Member(STYLE, "getPropertyPriority", "s", Call, |this, a| dom(|dom| {
