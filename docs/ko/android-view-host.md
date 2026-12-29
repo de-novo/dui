@@ -2,7 +2,7 @@
 
 # Android Views · Material 호스트 입력
 
-[호스트 한계](android-host.md) · [기존 라이브러리 표본](android-libraries.md) · [호출 순서](android-view-calls.md) · [XML 사용 위치](android-attribute-owners.md)
+[호스트 한계](android-host.md) · [기존 라이브러리 표본](android-libraries.md) · [호출 순서](android-view-calls.md) · [XML 사용 위치](android-attribute-owners.md) · [Compose 호스트 입력](android-compose-host.md)
 
 **컨트롤 비교 전에 Material 묶음부터 확인한다.** 2026-12-29에 호스트가 45행에 선택하는 주소로 직접 GET을 보냈고 HTTP 404가 반환됐다. Google Maven의 `material-1.14.0.aar`는 고정한 해시와 일치했다. 캐시 파일이 없으면 검토한 로더는 이 응답에서 중단된다. 일치하는 캐시가 있으면 요청을 건너뛴다. 호스트 준비, 빌드, 실행과 모든 UI 결과는 미검증이다.
 

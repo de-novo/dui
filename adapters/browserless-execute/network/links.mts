@@ -8,7 +8,7 @@ import idlUtils from "jsdom/lib/generated/idl/utils.js";
 import { isElement } from "../host/node-type.mts";
 import { servedMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
-import { scheduleVirtual } from "../time/virtual-tasks.mjs";
+import { scheduleVirtual } from "../time/timer-arguments.mts";
 import { network } from "./ledger.mts";
 import { crossOriginUrl, resolveLocal } from "./served-resources.mts";
 

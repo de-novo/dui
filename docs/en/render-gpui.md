@@ -37,7 +37,7 @@ The Rust command runs Trunk with relative URLs. It checks the generated imports 
 <a id="serve-a-saved-run"></a>
 ### Serve a saved run
 
-Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so a plain local `cargo build -p dui` without `DUI_EMBED_GPUI_WASM=1` embeds no viewer and never invokes Trunk; `dui open` then serves a bundle found through `DUI_GPUI_WEB_DIR` or the checkout's `adapters/render-gpui/target/web`. To serve the GPUI viewer from a local checkout, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
+Release builds (`tools/check/examples/release/archive.rs`, with `DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so a plain local `cargo build -p dui` without `DUI_EMBED_GPUI_WASM=1` embeds no viewer and never invokes Trunk; `dui open` then serves a bundle found through `DUI_GPUI_WEB_DIR` or the checkout's `adapters/render-gpui/target/web`. To serve the GPUI viewer from a local checkout, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
 
 ```sh
 rustup target add wasm32-unknown-unknown

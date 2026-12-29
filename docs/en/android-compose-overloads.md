@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-compose-overloads.md) | [한국어](..
 
 # Compose UI · Overloads, receivers and omitted inputs
 
-[SDK owners](android-compose-sdk.md) · [Screen comparisons](android-compose.md) · [Host](android-host.md) · [Inputs](android-inputs.md)
+[SDK owners](android-compose-sdk.md) · [Screen comparisons](android-compose.md) · [Host](android-host.md) · [Inputs](android-inputs.md) · [Value sources](android-compose-values.md)
 
 **Which `clickable` did the app call?** Start with the project’s dependency and exact descriptor. In `CM0184`, `interactionSource` can be omitted and defaults to `null`. In `CM0183` both `interactionSource` and `indication` are nullable and have no local default. Keep the two call sites separate. Check the indication source, held state, focus, role and next action before and after disabling.
 

@@ -3,8 +3,8 @@ import { promiseHooks } from 'node:v8';
 import { define, window } from '../host/sandbox.mjs';
 import {
   TASK_KIND_SCHEDULER, TASK_KIND_SCHEDULER_DELAY, TASK_PRIORITY_BACKGROUND,
-  TASK_PRIORITY_USER_BLOCKING, TASK_PRIORITY_USER_VISIBLE, enqueueVirtualTask, virtualTimers,
-} from './virtual-tasks.mjs';
+  TASK_PRIORITY_USER_BLOCKING, TASK_PRIORITY_USER_VISIBLE, enqueueVirtualTask, removeTask,
+} from './timer-arguments.mts';
 
 // Prioritized Task Scheduling. Scheduler tasks share the virtual task queue
 // with timers and posted messages; effective priorities only choose between
@@ -169,7 +169,7 @@ function scheduleAbortableSchedulerTask({ signal, prioritySource, continuation, 
   const abortTask = () => {
     if (cancelled || started) return;
     cancelled = true;
-    if (taskId !== null) virtualTimers.delete(taskId);
+    if (taskId !== null) removeTask(taskId);
     rejectTask(signal.reason);
   };
   if (signal) signal.addEventListener('abort', abortTask, { once: true });

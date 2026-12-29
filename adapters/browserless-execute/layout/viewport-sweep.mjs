@@ -3,7 +3,7 @@ import { xpath } from '../host/paths.mts';
 import { height, liveResizeEnabled } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
-import { drainVirtualTimers } from '../time/drain.mjs';
+import { drainVirtualTimers } from '../report/time-snapshot.mjs';
 import { intersectionObservers } from './intersection-observer.mjs';
 import { currentRectangle } from './live-rectangles.mjs';
 import { movedIntersections } from './reused-layouts.mjs';
