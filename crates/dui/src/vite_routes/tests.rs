@@ -22,12 +22,10 @@ fn put(value: &Value, nodes: &mut Vec<Value>) -> Value {
     }
 }
 
-fn read(body: &Value, typescript: bool, profile: &Value) -> Found {
+fn read(body: &Value, profile: &Value) -> Found {
     let mut nodes = Vec::new();
     let body = put(body, &mut nodes);
-    let parsed = json!({
-        "invalid": false, "typescript": typescript, "body": body, "nodes": nodes,
-    });
+    let parsed = json!({"invalid": false, "body": body, "nodes": nodes});
     let tree = syntax::Tree::new(serde_json::from_value(parsed).expect("nodes"));
     let rules = ["createBrowserRouter", "Route"].map(|symbol| RouteRule {
         package: ROUTER.into(),
@@ -105,7 +103,7 @@ fn route_objects_become_screens_groups_and_redirects() {
         import(&["createBrowserRouter", "Navigate"]),
         router(&routes)
     ]);
-    let found = read(&body, false, &json!({}));
+    let found = read(&body, &json!({}));
     assert_eq!(patterns(&found), ["/group", "/group/leaf", "/far"]);
     assert_eq!(found.layouts.keys().collect::<Vec<_>>(), ["/group"]);
     assert_eq!(found.redirects["/old"].to, "/new");
@@ -135,41 +133,21 @@ fn a_route_list_that_contains_itself_is_an_error() {
 }
 
 #[test]
-fn compiler_nodes_read_like_estree_nodes() {
-    let id = |name: &str| json!({"kind": "Identifier", "text": name});
-    let text = |value: &str| json!({"kind": "StringLiteral", "text": value});
-    let route = json!({
-        "kind": "JsxSelfClosingElement",
-        "tagName": id("Route"),
-        "attributes": {"kind": "JsxAttributes", "properties": [
-            {"kind": "JsxAttribute", "name": id("path"), "initializer": text("/jsx")}]},
-    });
-    let table = json!({"kind": "ObjectLiteralExpression", "properties": [
-        {"kind": "PropertyAssignment", "name": id("a"), "initializer": text("one")},
-        {"kind": "PropertyAssignment", "name": id("b"), "initializer": text("two")}]});
-    let link = json!({
-        "kind": "TemplateExpression",
-        "head": {"kind": "TemplateHead", "text": "/lib/"},
-        "templateSpans": [
-            {"kind": "TemplateSpan", "expression": id("id"),
-             "literal": {"kind": "TemplateMiddle", "text": "/"}},
-            {"kind": "TemplateSpan",
-             "expression": {"kind": "ElementAccessExpression", "expression": id("tabs"),
-                            "argumentExpression": id("tab")},
-             "literal": {"kind": "TemplateTail", "text": ""}}],
-    });
+fn a_template_link_names_a_url_for_each_value_of_its_table() {
+    let part = |text: &str| json!({"type": "TemplateElement", "value": {"cooked": text}});
+    let table = object(&[("a", text("one")), ("b", text("two"))]);
+    let tab = json!({"type": "MemberExpression", "computed": true, "object": id("tabs")});
+    let plain = json!({"type": "TemplateLiteral", "quasis": [part("/plain")], "expressions": []});
     let body = json!([
-        {"kind": "ImportDeclaration", "moduleSpecifier": text(ROUTER),
-         "importClause": {"kind": "ImportClause", "namedBindings": {
-            "kind": "NamedImports", "elements": [{"kind": "ImportSpecifier", "name": id("Route")}]}}},
-        {"kind": "VariableStatement", "declarationList": {
-            "kind": "VariableDeclarationList", "const": true,
-            "declarations": [{"kind": "VariableDeclaration", "name": id("tabs"),
-                              "initializer": table}]}},
-        {"children": [route, link]},
+        import(&["createBrowserRouter"]),
+        {"type": "VariableDeclaration", "kind": "const", "declarations": [
+            {"type": "VariableDeclarator", "id": id("tabs"), "init": table}]},
+        {"type": "TemplateLiteral", "quasis": [part("/lib/"), part("/"), part("")],
+         "expressions": [id("id"), tab]},
+        router(&array(&[object(&[("path", plain)])])),
     ]);
-    let found = read(&body, true, &json!({"routeParams": {"id": "a b"}}));
-    assert_eq!(patterns(&found), ["/jsx"]);
+    let found = read(&body, &json!({"routeParams": {"id": "a b"}}));
+    assert_eq!(patterns(&found), ["/plain"]);
     let urls: Vec<_> = found.candidates.iter().map(|(url, _)| url).collect();
     assert_eq!(urls, ["/lib/a%20b/one", "/lib/a%20b/two"]);
 }

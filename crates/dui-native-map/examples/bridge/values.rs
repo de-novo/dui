@@ -8,7 +8,7 @@
 //! A read copies the member and holds nothing, so a write during a walk is safe. `length` and
 //! `keys` answer for the time of the call: a walk skips what is added later and reads what was
 //! removed as missing.
-use super::words::Speech;
+use super::Operation;
 use dui_native_map::foundation::number::js_text;
 use serde_json::{Map, Value as Json};
 use std::{
@@ -29,48 +29,6 @@ pub(crate) enum Value {
     Operation(Rc<Operation>),
     List(Rc<Shared<Vec<Value>>>),
     Record(Rc<Shared<Fields>>),
-}
-/// What a value of the application can run. A new operation is a new case here.
-pub(crate) enum Operation {
-    /// Code that ran elsewhere: it always gives this answer, or fails with this message.
-    Recorded {
-        answer: Result<Value, String>,
-        /// The arguments of each call.
-        calls: RefCell<Vec<Json>>,
-    },
-    /// The name under which the tables of this platform list a class.
-    ClassName { platform: Value },
-    /// An operation of the words, with the values that it holds.
-    Words { speech: Speech, held: Vec<Value> },
-}
-impl Operation {
-    pub(crate) fn recorded(answer: Result<Value, String>) -> Rc<Self> {
-        let calls = RefCell::default();
-        Rc::new(Self::Recorded { answer, calls })
-    }
-    pub(crate) fn words(speech: Speech, held: Vec<Value>) -> Rc<Self> {
-        Rc::new(Self::Words { speech, held })
-    }
-    fn run(&self, args: &[Js]) -> Result<Value, String> {
-        match self {
-            Self::Words { speech, held } => {
-                let all = held.iter().cloned().map(hold);
-                let all: Vec<_> = all.chain(args.iter().copied()).collect();
-                let made = speech.run(list(&all)).map_err(string_value)?;
-                Ok(value(made))
-            }
-            Self::ClassName { platform } => {
-                let arg = |place: usize| args.get(place).copied().unwrap_or(NONE);
-                let name = super::actions::class_name(hold(platform.clone()), arg(0), arg(1));
-                name.map(value).map_err(string_value)
-            }
-            Self::Recorded { answer, calls } => {
-                let args = args.iter().map(|&arg| value(arg).json());
-                calls.borrow_mut().push(args.collect());
-                answer.clone()
-            }
-        }
-    }
 }
 /// Run an operation of the application. A failure is its message, and any other value is an
 /// error too.
@@ -348,6 +306,12 @@ pub(crate) fn resize(v: Js, count: u32) {
         items.0.borrow_mut().resize(count as usize, Value::Missing)
     }
 }
+pub(crate) fn leave_out(v: Js, name: Js) {
+    if let Value::Record(fields) = value(v) {
+        let name = value(name).name();
+        fields.0.borrow_mut().retain(|(known, _)| **known != *name)
+    }
+}
 pub(crate) fn append(v: Js, item: Js) {
     let item = value(item);
     if let Value::List(items) = value(v) {
@@ -436,7 +400,7 @@ pub(crate) fn as_number(v: Js) -> f64 {
 }
 /// A date as ISO text in UTC. Nothing for a date without a time.
 pub(crate) fn iso_text(time: f64) -> Option<String> {
-    let at = super::language::fields(time)?;
+    let at = super::days::fields(time)?;
     let year = match at.year {
         year @ 0..=9999 => format!("{year:04}"),
         year => format!("{year:+07}"),

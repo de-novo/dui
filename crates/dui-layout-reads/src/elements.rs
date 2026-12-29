@@ -3,7 +3,10 @@
 use super::{animation, style_values::style_value};
 use dui_core::source_model as sm;
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    cell::OnceCell,
+    collections::{BTreeMap, BTreeSet},
+};
 
 pub(super) struct ElementEntry<'a> {
     pub(super) element: &'a sm::Element,
@@ -34,22 +37,29 @@ impl MeasurementElements<'_> {
         self.proofs = Some(proofs);
     }
 
+    /// Where a transform animation puts each element that has one, `None` where that is not
+    /// proven. `initial_rem` asks for the clock origin.
     pub fn transform_animation_elements(
         &self,
         cascade: Option<&sm::BuiltCssCascade>,
         initial_rem: Option<f64>,
     ) -> BTreeMap<String, Option<(f64, f64)>> {
+        let rules = OnceCell::new();
         self.animation_effects
             .iter()
             .filter(|(_, effect)| **effect == animation::AnimationLayoutEffect::Transform)
             .map(|(id, _)| {
-                let translation = cascade.and_then(|table| {
-                    animation::sampled_translation(
-                        self.elements.get(id)?.element,
-                        table,
-                        initial_rem,
-                    )
-                });
+                let translation = cascade
+                    .zip(self.elements.get(id))
+                    .and_then(|(table, entry)| {
+                        initial_rem
+                            .and_then(|rem| {
+                                let rules =
+                                    rules.get_or_init(|| animation::TransformRules::of(table));
+                                animation::first_frame(entry.element, table, rules, rem)
+                            })
+                            .or_else(|| animation::sampled_translation(entry.element, table))
+                    });
                 (id.clone(), translation)
             })
             .collect()
