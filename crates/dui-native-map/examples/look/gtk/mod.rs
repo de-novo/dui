@@ -2,6 +2,7 @@
 pub(crate) mod cells;
 pub(crate) mod glyphs;
 pub(crate) mod paint;
+pub(crate) mod shadow;
 pub(crate) mod window;
 
 use dui_native_map::foundation::fact::FactValue as F;
@@ -30,6 +31,74 @@ pub(crate) fn endpoint(low: f64, last: f64) -> f64 {
         crate::nearest(low + delta / 0.75).clamp(0., 255.)
     }
 }
+// The size slider runs from 6 to 72 points. Round to the nearest whole
+// point before expressing a measured mark as a fraction of the range.
+pub(crate) fn font_marks(xs: &[f64]) -> (f64, f64, Vec<f64>) {
+    const LEAST: f64 = 6.;
+    const SPAN: f64 = 72. - LEAST;
+    let share = |v: f64| crate::nearest(v * 1e5) / 1e5;
+    let marks = xs
+        .iter()
+        .map(|x| {
+            let size = crate::nearest(LEAST + (x - xs[0]) / (xs[xs.len() - 1] - xs[0]) * SPAN);
+            share((size - LEAST) / SPAN)
+        })
+        .collect();
+    (share(1. / SPAN), share(-LEAST / SPAN), marks)
+}
+#[test]
+fn font_marks_round_before_normalization() {
+    let (by, plus, marks) = font_marks(&[12., 18.2, 111.]);
+    assert_eq!((by, plus), (0.01515, -0.09091));
+    assert_eq!(marks, [0., 0.06061, 1.]);
+    assert!(font_marks(&[]).2.is_empty());
+    assert!(font_marks(&[2.]).2[0].is_nan());
+}
+
+// The second cell follows a margin, one full cell and a gap of the same size.
+pub(crate) fn grid_gap(x: f64, y: f64, width: f64, next: f64, height: f64) -> Result<f64, String> {
+    if next != height {
+        return Err("a grid has room between its lines".into());
+    }
+    Ok(x - y - width)
+}
+#[test]
+fn check_grid_spacing_before_deriving_the_gap() {
+    assert_eq!(grid_gap(24., 2., 20., 18., 18.), Ok(2.));
+    assert_eq!(
+        grid_gap(24., 2., 20., 19., 18.),
+        Err("a grid has room between its lines".into())
+    );
+}
+
+// Measure both displacements on whole points before subtracting the width
+// reserved by the expander from the displacement of its child.
+pub(crate) fn tree_offsets(first: f64, second: f64) -> (f64, f64) {
+    let width = crate::nearest(first);
+    (width, crate::nearest(second) - width)
+}
+#[test]
+fn tree_displacements_round_independently() {
+    assert_eq!(tree_offsets(13.5, 27.25), (14., 13.));
+    assert_eq!(tree_offsets(-0.5, 0.5), (0., 1.));
+}
+pub(crate) fn check_titles(first: f64, second: f64, edge: f64) -> Result<(), String> {
+    if second - edge != first {
+        return Err("the titles of a column view are not alike".into());
+    }
+    Ok(())
+}
+#[test]
+fn compare_header_padding_before_paint() {
+    assert_eq!(check_titles(4., 16., 12.), Ok(()));
+    assert_eq!(
+        check_titles(4., 16.5, 12.),
+        Err("the titles of a column view are not alike".into())
+    );
+}
+
+#[cfg(test)]
+mod recorded;
 #[cfg(test)]
 mod tests {
     use super::*;
