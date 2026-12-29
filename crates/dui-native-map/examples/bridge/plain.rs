@@ -9,6 +9,9 @@ use values::*;
 pub(crate) use values::{Operation, Value};
 #[path = "plain/actions.rs"]
 mod actions;
+#[cfg(test)]
+#[path = "plain/actions_tests.rs"]
+mod actions_tests;
 #[path = "plain/builtins.rs"]
 mod builtins;
 #[path = "plain/date_host.rs"]
