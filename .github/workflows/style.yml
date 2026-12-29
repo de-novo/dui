@@ -124,7 +124,8 @@ jobs:
           cargo test --locked -p dui-check --example android-controls
           cargo test --locked -p dui-check --example apple-proofs
           cargo test --locked -p dui-check --example cache-cases
-          cargo test --locked -p dui-check --example capture-chrome-reference
+          # The shared input rules run with dui-render-browserless.
+          cargo test --locked -p dui-check --example capture-chrome-reference -- --skip inputs::
           cargo test --locked -p dui-check --example check-inspect
           cargo test --locked -p dui-check --example chrome-measure
           cargo test --locked -p dui-check --example compiler-oracles
