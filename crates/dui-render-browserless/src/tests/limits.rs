@@ -138,3 +138,27 @@ fn document_job(build: std::path::PathBuf, html: std::path::PathBuf) -> Browserl
         cancellation: None,
     }
 }
+
+/// The backstop is so far away that also a busy machine gives the page its budget before it.
+#[test]
+fn an_endless_script_ends_at_its_processor_budget() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let artifact_root = directory.path().to_owned();
+    let html = artifact_root.join("index.html");
+    fs::write(&html, "<!doctype html><script>for (;;);</script>").expect("html");
+    let job = BrowserlessExecutionJob {
+        artifact_root,
+        html,
+        document_scripts: true,
+        state: serde_json::json!({"environment": {}}),
+        timeout: Duration::from_millis(500),
+        wall_backstop: Some(Duration::from_secs(120)),
+        ..BrowserlessExecutionJob::default()
+    };
+    let error = BrowserlessRenderer::new()
+        .execute_browserless(&job)
+        .expect_err("the page never ends by itself");
+    let reason = error.to_string();
+    assert!(reason.contains("timeout-exceeded: cpu time"), "{reason}");
+    assert!(reason.contains("the 500 ms work budget"), "{reason}");
+}
