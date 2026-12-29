@@ -10,11 +10,11 @@ export declare function enqueueVirtualTask(
   options: {
     kind: string;
     delay?: number;
-    priority: number;
+    priority?: number;
     recurring?: boolean;
     hostCompletion?: boolean;
-    messageTarget: object;
-    owner: object;
+    messageTarget?: object;
+    owner?: object;
   },
 ): number;
 export declare function cancelVirtualTask(id: number, kinds: string[], owner: object): void;

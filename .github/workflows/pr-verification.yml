@@ -43,6 +43,9 @@ jobs:
         run: |
           npm ci
           cargo build --locked
+      - name: Build the Rust capture driver
+        working-directory: head
+        run: cargo build --locked -p dui-check --example pr-captures
       - name: Capture and compare the PR commits
         id: compare
         run: |
@@ -51,7 +54,7 @@ jobs:
             exit 2
           fi
           export DUI_CHROMIUM
-          node head/scripts/pr-captures.mts base/target/debug/dui base head "$BASE_SHA" "$HEAD_SHA"
+          head/target/debug/examples/pr-captures base/target/debug/dui base head "$BASE_SHA" "$HEAD_SHA"
       - name: Report setup failure
         if: failure() && steps.compare.outcome == 'skipped'
         run: |
