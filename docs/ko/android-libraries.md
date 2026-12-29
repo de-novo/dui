@@ -2,7 +2,7 @@
 
 # Android Views · Material과 AndroidX 컨트롤
 
-[진입점](android-ui.md) · [프레임워크 XML](android-sdk.md) · [플랫폼 시나리오](android-views.md) · [바인딩](android-controls.md) · [빌드와 캡처](android-host.md) · [사례 근거](../evidence/android/libraries/sources.tsv)
+[진입점](android-ui.md) · [프레임워크 XML](android-sdk.md) · [플랫폼 시나리오](android-views.md) · [바인딩](android-controls.md) · [빌드와 캡처](android-host.md) · [사례 근거](../evidence/android/libraries/sources.tsv) · [Material 호스트 인벤토리](android-view-host.md) · [라이브러리 호출](android-library-ui-calls.md) · [스타일과 색상](android-library-resources.md)
 
 구체 클래스, XML 네임스페이스, 스타일 소유자와 상태를 함께 보존한다. 스위치는 부모 클래스와 모델 종류가 같아도 시각 입력이 다르다. 프레임워크 위젯 `AV01`에서 시작한 뒤 라이브러리 테마마다 `AL02`를 대조한다. 아래 앱 결과는 모두 **미검증**이다.
 

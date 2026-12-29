@@ -98,6 +98,10 @@ Rust [글꼴 로딩 규칙](../../adapters/browserless-execute/rules/font/loadin
 
 [창 규칙](../../adapters/browserless-execute/rules/document/window.rs)은 프레임이 상속할 전역 값과 실행 환경을 해제하거나 연결할 시점을 결정한다. 매핑된 대화상자는 소스 해시가 일치하고 제어 요소와 대상이 각각 하나이며 모달 열기가 관측되어야 한다. 호스트는 이벤트를 전달하고 콜백 후 실제 노드를 다시 읽는다. [워커 테스트](../../crates/dui-render-browserless/src/tests/windows.rs)는 프레임 격리, 취소, 포커스 복원과 오래된 바인딩을 검사한다. 전체 포커스 탐색과 합성은 아직 검증되지 않았다.
 
+[렌더링 텍스트 규칙](../../adapters/browserless-execute/rules/document/rendered_text.rs)은 `innerText`와 `outerText`의 UTF-16 입력을 분리하며 짝이 없는 서로게이트를 유지한다. CR, LF, CRLF는 각각 줄바꿈 하나가 된다. 자식이 있는 요소는 문서와 연결되지 않았거나 문서에 창이 없거나 측정 결과가 숨김일 때만 하위 텍스트를 반환할 수 있다. [워커 테스트](../../crates/dui-render-browserless/src/tests/rendered_text.rs)는 노드 순서와 미해결 읽기를 확인한다.
+
+워커는 누락된 쓰기를 관측하기 전에 [가장 가까운 실제 속성 설명자를 검사한다](../../adapters/browserless-execute/rules/document/accessors.rs). 실제 설정자나 데이터 속성이 우선한다. [기록된 응답 규칙](../../adapters/browserless-execute/rules/document/remote.rs)은 입력 부재, 불투명 응답, 거부와 유형이 입증되지 않은 스타일시트를 구분한다. 호스트는 기록된 바이트를 디코딩하고 실제 객체를 제공한다. [본문 테스트](../../crates/dui-render-browserless/src/tests/bodies.rs)는 스트리밍, 멀티파트 경계와 문서 내 객체 동일성을 검사한다.
+
 `u+4?, U+0041`을 지정하면 페이지에서는 `U+40-4F, U+41`을 읽고 실행 보고서는 입력 표기를 보존한다. 설정에 실패하면 이전 값이 유지된다. 글꼴 생성에 실패하면 선택 후보에서 빠진다. 생성 후 디코딩에 실패한 글꼴은 집합에 남는다. 이 글꼴의 문자 범위에 해당하는 텍스트에서는 `check()`가 `false`를 반환하고 `load()`가 거부된다. [글꼴 선택 절차](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)는 패밀리 순서에 영향을 받는다. 반환된 객체와 순서를 따로 비교한다. 패밀리 중복, 기울임 스타일, 비ASCII 문자가 포함된 패밀리 이름, 생성 실패 처리에서 참조 엔진 간 차이가 있었다. WebKit은 반복 실행 시에도 순서가 달라졌다. 이 차이는 미해결로 남긴다.
 
 페이지는 선택한 빌드의 동일 출처 JavaScript 파일로 [전용 워커](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)를 시작할 수 있다. 클래식 스크립트는 `importScripts`를 호출할 수 있고 모듈 스크립트는 별도의 모듈 맵을 사용한다. 워커마다 자체 전역 객체가 있으며 문서는 없다. 호스트는 같은 실행 한도 안에서 고정 시각과 시드 기반 난수, 가상 작업 큐로 앱을 실행한다. 실시간 요청이나 브라우저, 별도 프로세스가 필요 없다. [Rust 생명 주기 규칙](../../adapters/browserless-execute/rules/dedicated.rs)은 실행당 워커를 최대 32개까지 허용하고, 일찍 도착한 메시지를 큐에 보관하며, `close()`와 `terminate()`를 구분한다. [메시지 규칙](../../adapters/browserless-execute/rules/messages.rs)은 변환 방법과 전송 검사를 결정한다. 바인딩은 실행 중인 VM, DOM 객체, 콜백과 버퍼를 보관한다.

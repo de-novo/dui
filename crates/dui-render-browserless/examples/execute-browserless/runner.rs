@@ -111,38 +111,12 @@ fn elements(parent: &Value, depth: usize, out: &mut Vec<Value>) {
     }
 }
 
-// The worker annotates non-JSON values for diagnostics. JSON.stringify
-// omitted undefined object members and used null for array slots.
-fn debug_value(value: &mut Value) {
-    match value {
-        Value::Array(values) => {
-            for item in values {
-                if item["kind"] == "undefined" {
-                    *item = Value::Null;
-                } else {
-                    debug_value(item);
-                }
-            }
-        }
-        Value::Object(fields) => fields.retain(|_, v| {
-            if v["kind"] == "undefined" {
-                return false;
-            }
-            debug_value(v);
-            true
-        }),
-        _ => {}
-    }
-}
 fn project(mut report: Value) -> Value {
     let mut rows = Vec::new();
     elements(&report["tree"], 0, &mut rows);
     report["metrics"]["elementCount"] = rows.len().into();
     report["elements"] = Value::Array(rows);
-    if let Some(mut probe) = report.as_object_mut().and_then(|obj| obj.remove("probe"))
-        && probe["kind"] != "undefined"
-    {
-        debug_value(&mut probe);
+    if let Some(probe) = report.as_object_mut().and_then(|obj| obj.remove("probe")) {
         report["debugY"] = probe;
     }
     // A failed module can leave a quiet event queue. Preserve the worker's

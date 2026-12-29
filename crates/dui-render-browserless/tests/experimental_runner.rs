@@ -18,7 +18,9 @@ fn replay_module_inputs_and_failures() {
         output.className='a b';
         output.textContent='initial';
         setTimeout(()=>{order.push('timer');output.textContent=order.join(' ');},4);
-        window.__debugY=[Date.now(),Math.random(),innerWidth,innerHeight,window.titleInput];
+        window.__debugY=[Date.now(),Math.random(),innerWidth,innerHeight,window.titleInput,
+          {kind:'undefined'}, {kind:'undefined',value:42},
+          {absent:undefined,keep:{kind:'undefined'},source:'user',stack:'words'}];
     "#,
     )
     .expect("client");
@@ -44,7 +46,9 @@ fn replay_module_inputs_and_failures() {
                 0.5262538872193545,
                 1440,
                 920,
-                null
+                null,
+                {"kind":"undefined"}, {"kind":"undefined","value":42},
+                {"keep":{"kind":"undefined"},"source":"user","stack":"words"}
             ])),
         ),
         (
@@ -55,7 +59,9 @@ fn replay_module_inputs_and_failures() {
                 0.011704753153026104,
                 390,
                 844,
-                "demo"
+                "demo",
+                {"kind":"undefined"}, {"kind":"undefined","value":42},
+                {"keep":{"kind":"undefined"},"source":"user","stack":"words"}
             ])),
         ),
         ("index.html", Some("error.js"), Err("broken module")),

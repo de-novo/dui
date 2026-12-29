@@ -81,8 +81,7 @@ impl BrowserlessRenderer {
             job,
             None,
             self.opening.as_ref(),
-            fixed_now,
-            seed,
+            Some(client::DiagnosticInputs { fixed_now, seed }),
         )
     }
 
@@ -116,14 +115,7 @@ impl Renderer for BrowserlessRenderer {
         job: &BrowserlessExecutionJob,
         measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
-        client::execute(
-            &self.node(),
-            job,
-            measure,
-            self.opening.as_ref(),
-            None,
-            None,
-        )
+        client::execute(&self.node(), job, measure, self.opening.as_ref(), None)
     }
 
     fn follow_browserless(

@@ -1,54 +1,29 @@
-// The Node generator owns file access and the live Set returned to callers.
-// Rust resolves inherited tables and follows text, control and color references.
+// Node keeps the live sets returned to callers. Rust chooses the lookup key,
+// loads ancestors in order and assembles queries for the shared palette.
 import { readFileSync } from "node:fs";
-import { call } from "./rust.mts";
-
-const loaded = new Set<string>();
-function load(look: string) {
-  if (loaded.has(look)) return;
-  const file = new URL(`../../rules/controls/${look}.v1.json`, import.meta.url);
-  const parent = call({
-    palette: { op: "register", look },
-    value: JSON.parse(readFileSync(file, "utf8")),
-  });
-  if (parent) load(parent);
-  loaded.add(look);
-}
-
+import { androidLook, call, checkedProject } from "./rust.mts";
+const ports = {
+  loaded: new Set<string>(),
+  sets: new Map<string, Set<string>>(),
+  call,
+  parse: JSON.parse,
+  read: (path: string) => readFileSync(new URL(path, import.meta.url), "utf8"),
+  has: (s: Set<string>, name: string) => s.has(name),
+  add: (s: Set<string>, name: string) => s.add(name),
+  get: (m: Map<string, Set<string>>, key: string) => m.get(key),
+  store: (m: Map<string, Set<string>>, key: string, v: Set<string>) => m.set(key, v),
+  set: (values: string[]) => new Set(values),
+  overflow: (message: string) => {
+    throw new RangeError(message);
+  },
+};
 export function colorIn(look: string, name: string, scheme?: string): string | undefined {
-  load(look);
-  return (
-    call({ palette: { op: "color", look, name: String(name), dark: scheme === "dark" } }) ??
-    undefined
-  );
+  return checkedProject("look_palette_query", "color", look, name, scheme, ports);
 }
-
-const found = new Map<string, Set<string>>();
-export function colorsOf(look: string, kind: string, variant?: string | null) {
-  const key = `${look}/${kind}/${variant}`;
-  const cached = found.get(key);
-  if (cached) return cached;
-  load(look);
-  const palette = {
-    op: "tokens",
-    look,
-    kind: String(kind),
-    filtered: variant !== undefined,
-    variant,
-  };
-  const colors = new Set<string>(call({ palette }));
-  found.set(key, colors);
-  return colors;
+export function colorsOf(look: string, kind: string, variant?: string | null): Set<string> {
+  return checkedProject("look_palette_query", "tokens", look, kind, variant, ports);
 }
-
 export function tokens(look: string, names: unknown[], constants?: object) {
-  load(look);
-  return call({
-    palette: {
-      op: "schemes",
-      look,
-      names: names.filter((name) => typeof name === "string"),
-      constants,
-    },
-  });
+  return checkedProject("look_palette_query", "schemes", look, names, constants, ports);
 }
+if (import.meta.main) androidLook("cli", process.argv);

@@ -2,7 +2,7 @@
 
 # Compose UI · 版本与所有者核对
 
-[屏幕](android-ui.md) · [模型输入](android-inputs.md) · [控件绑定](android-controls.md) · [宿主限制](android-host.md) · [目录](platform-inventory.md) · [Compose 场景](android-compose.md)
+[屏幕](android-ui.md) · [模型输入](android-inputs.md) · [控件绑定](android-controls.md) · [宿主限制](android-host.md) · [目录](platform-inventory.md) · [Compose 场景](android-compose.md) · [重载](android-compose-overloads.md)
 
 在 [`38533d85c18ac2305fbf0c62f16a935dd6992317`](https://github.com/de-novo/dui/commit/38533d85c18ac2305fbf0c62f16a935dd6992317) 的 1,481 条 Compose 登记路径中，1,387 条在 Android 稳定版产物中有候选，80 条仅在对照预发布版中找到，14 条未能匹配所有者或成员。从应用实际依赖图开始。所选版本即使没有相应 API 也可能存在模型目标。本次分析中的应用观测、转换与渲染检查均未验证。
 

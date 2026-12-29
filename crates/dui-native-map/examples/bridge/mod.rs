@@ -3,8 +3,8 @@
 use dui_core::source_model::DrawSegment as S;
 use dui_native_map::FactValue;
 use dui_native_map::drawing::{
-    foreground, geometry as g, groups, inside, layers, moves, notch, outlines, particles, parts,
-    polygon, swift_mesh,
+    foreground, geometry as g, groups, layers, moves, notch, outlines, particles, parts, polygon,
+    swift_mesh,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Value as V, json};
@@ -36,19 +36,8 @@ fn geometry(name: &str, a: &V) -> Option<V> {
             first["counterclockwise"] == true
         )),
         "subpaths" => json!(g::subpaths(&segments()?)),
-        "segmentsOf" => json!(g::segments(get(first)?)),
-        "reverseSegments" => json!(g::reverse(&segments()?)),
         "pointAt" => json!(g::point_at(get(first)?, &get(&a[1])?, a[2].as_f64()?)),
-        "tAtLength" => json!(g::parameter(
-            get(first)?,
-            &get(&a[1])?,
-            a[2].as_f64()?,
-            a[3].as_f64()?
-        )),
-        "measured" => json!(g::measured(&get(first)?)),
         "pathLength" => json!(g::length(&segments()?)),
-        "contourCount" => json!(g::contours(&segments()?)),
-        "trimSegments" => json!(g::trim(&segments()?, a[1].as_f64()?, a[2].as_f64()?)),
         "flattenSegments" => json!(g::flatten(&segments()?, a[1].as_f64().unwrap_or(0.6))),
         "pathOutline" if a[1].is_null() => json!(outlines::path(
             first,
@@ -63,9 +52,6 @@ fn geometry(name: &str, a: &V) -> Option<V> {
         )?),
         "cornerRadius" => json!(polygon::radius(first, a[1].as_f64()?)?),
         "factoryPolygon" => json!(polygon::factory(first, get(&a[1])?)?),
-        "polygonCorners" => polygon::corners(first)?,
-        "polygonPoints" => polygon::points(first, &a[1], &a[2])?,
-        "needsSize" => json!(polygon::needs_size(first, &a[1])),
         _ => return transform(name, a),
     })
 }
@@ -92,18 +78,13 @@ pub fn convert(name: &str, input: &FactValue) -> Option<V> {
     let a = input.to_json();
     let (v, b) = (&a[0], &a[1]);
     Some(match name {
-        "meshLayers" | "meshSource" => {
-            swift_mesh::mesh(v, name == "meshSource").unwrap_or_else(|reason| json!(reason))
-        }
         "meshView" => swift_mesh::view(v)?,
-        "meshPoints" => swift_mesh::points(v)?,
         "particles" => {
             let FactValue::List(values) = input else {
                 return None;
             };
             particles::convert(values.first()?, b.as_str().unwrap_or_default())?
         }
-        "layerOf" => layers::layer_of(v)?,
         "layersOf" => {
             let groups = layers::groups(v.as_array()?);
             json!(
@@ -117,8 +98,6 @@ pub fn convert(name: &str, input: &FactValue) -> Option<V> {
         "withLayerShadows" => json!(layers::additions(v.as_array()?, layers::Pass::Shadow)),
         "withLayers" => json!(layers::additions(v.as_array()?, layers::Pass::Both)),
         "withFadeCuts" => layers::animations(v, b)?,
-        "clipInside" => inside::clip(v, b, &a[2])?,
-        "filterInside" => inside::filter(v, b)?,
         "androidForeground" | "flutterForeground" | "decorationFill" | "vectorViewport" => {
             combine(name, v)?
         }

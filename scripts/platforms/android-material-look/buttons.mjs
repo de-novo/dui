@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Buttons, icon buttons and floating ones.
-import { extend, part, rule } from "./shared.mjs";
+const { extend, part, rule } = android.material;
 
 /// The buttons in a toolbar have no ground. One without a style of its own keeps the sides of a
 /// filled button.
