@@ -16,7 +16,7 @@ import {
   determinismSchemaVersion,
   fixedDate,
   hardwareConcurrency,
-} from "../adapters/browserless-execute/determinism.mjs";
+} from "../adapters/browserless-execute/determinism.mts";
 import { captureChromeReference } from "./capture-chrome-reference.mts";
 import { buildChromeDeterminismScript } from "./chrome-determinism-script.mts";
 import {

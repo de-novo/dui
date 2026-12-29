@@ -10,7 +10,7 @@ import {
   defaultSeed,
   defaultTimezone,
   determinismSchemaVersion,
-} from "../adapters/browserless-execute/determinism.mjs";
+} from "../adapters/browserless-execute/determinism.mts";
 import { literalValue, type Json } from "./oracle-alignment.mts";
 
 export const CHROME_REFERENCE_DETERMINISM_SCHEMA_VERSION = determinismSchemaVersion;

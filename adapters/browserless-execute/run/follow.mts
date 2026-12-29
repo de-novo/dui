@@ -3,7 +3,7 @@
 import { hostObserver } from "../host/observers.mts";
 import { out } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
-import { wallClockNow } from "../host/wall-clock.mjs";
+import { wallClockNow } from "../host/wall-clock.mts";
 import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
 import {
   connections,
