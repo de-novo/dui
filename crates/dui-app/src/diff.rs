@@ -748,7 +748,7 @@ mod tests {
         ) -> dui_core::storage::StoreResult<Option<dui_core::model::CellId>> {
             unimplemented!()
         }
-        fn describe_comment_target(&self, _: &dui_core::model::CommentTarget) -> Value {
+        fn describe_comment_target(&self, _: &dui_core::model::Comment) -> Value {
             unimplemented!()
         }
         fn list_comments_by_project(
