@@ -175,6 +175,8 @@ mod geometry;
 #[path = "../../dates/mod.rs"]
 mod live_dates;
 mod proofs;
+#[path = "../../readers/mod.rs"]
+mod readers;
 mod rich;
 mod screens;
 mod styles;

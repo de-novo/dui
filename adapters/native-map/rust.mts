@@ -223,7 +223,8 @@ type Projection =
   | "apply_layout"
   | "ordered_views"
   | "cell_rows"
-  | "around_rule";
+  | "around_rule"
+  | "value_readers";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   expand_groups(): void;
@@ -903,6 +904,7 @@ export function checkedProject(
     | "android_look"
     | "look_palette_query"
     | "tree_inputs"
+    | "value_readers"
     | "content_proofs"
     | "offline_styles"
     | "control_screen"
