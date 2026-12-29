@@ -17,9 +17,11 @@ mod email_input;
 pub mod error;
 pub mod font;
 pub mod form_data;
+pub mod geometry;
 pub mod image;
 mod instants;
 pub mod intersection;
+pub mod measurement;
 mod media;
 #[path = "../memory.rs"]
 mod memory;
@@ -37,11 +39,16 @@ pub mod posting;
 mod protocol;
 pub mod range_input;
 pub mod range_state;
+pub mod readback;
+pub mod rectangles;
 pub mod reflection;
 mod renewal;
+pub mod resize;
 pub mod scheduler;
 pub mod script;
+pub mod scroll;
 pub mod settling;
+pub mod sweep;
 pub mod tasks;
 pub mod user_timing;
 #[path = "../utf16.rs"]

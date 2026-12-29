@@ -1,15 +1,16 @@
 //! Check the action boundary through the application-facing worker bundle.
 use super::{
-    Value, order_attribute, order_recorder, run_observed_fixture, viewport::run_sweep_fixture,
+    Value, order_attribute, order_recorder, run_prepared_fixture, viewport::run_sweep_fixture,
 };
 use serde_json::json;
 
 fn probe(body: &str) -> Value {
-    run_observed_fixture(
+    run_prepared_fixture(
         &order_recorder(body),
         json!({"environment":{"resources":{}}}),
         &[],
         Some("steps"),
+        None,
     )
 }
 
