@@ -1,5 +1,7 @@
 //! `--snapshot-out`: draws the window offscreen into a PNG and reports what it shows.
 
+#[cfg(test)]
+mod replay_tests;
 use crate::{options::LaunchOptions, tokens, view::DuiDesktopView};
 use gpui_kit::{
     AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, PlatformHeadlessRenderer,
@@ -101,11 +103,19 @@ pub fn open_offscreen(
     cx: &mut HeadlessAppContext,
     opts: LaunchOptions,
 ) -> Result<(AnyWindowHandle, Entity<DuiDesktopView>), String> {
-    let extent = size(
-        px(opts.viewport_width as f32),
-        px(opts.viewport_height as f32),
-    );
-    let built: Rc<RefCell<Option<Entity<DuiDesktopView>>>> = Rc::default();
+    let extent = (opts.viewport_width, opts.viewport_height);
+    open_view(cx, extent, move |window, cx| {
+        cx.new(|cx| DuiDesktopView::new(opts, window, cx))
+    })
+}
+
+fn open_view<V: gpui_kit::Render + 'static>(
+    cx: &mut HeadlessAppContext,
+    extent: (u32, u32),
+    build: impl FnOnce(&mut Window, &mut gpui_kit::App) -> Entity<V> + 'static,
+) -> Result<(AnyWindowHandle, Entity<V>), String> {
+    let extent = size(px(extent.0 as f32), px(extent.1 as f32));
+    let built: Rc<RefCell<Option<Entity<V>>>> = Rc::default();
     let opening = cx.update(|cx| {
         let built = built.clone();
         gpui_kit::open_window(
@@ -120,7 +130,7 @@ pub fn open_offscreen(
             },
             cx,
             move |window, cx| {
-                let view = cx.new(|cx| DuiDesktopView::new(opts, window, cx));
+                let view = build(window, cx);
                 *built.borrow_mut() = Some(view.clone());
                 view
             },
@@ -284,4 +294,60 @@ pub fn run_snapshot(opts: LaunchOptions, out: &Path) -> Result<Value, String> {
         report["pictures"] = json!(pictures);
     }
     Ok(report)
+}
+
+/// Read the selection and pixels from the same rendered frame. A pending
+/// selection must not replace the last picture with a different visit.
+fn replay_frame(
+    cx: &mut HeadlessAppContext,
+    handle: AnyWindowHandle,
+    view: &Entity<dui_render_gpui::viewer::Viewer>,
+    out: &Path,
+) -> Result<Option<Value>, String> {
+    cx.run_until_parked();
+    render_frame(cx, handle)?;
+    cx.update_window(handle, |_, window, cx| {
+        let state = view
+            .read(cx)
+            .replay_selection()
+            .ok_or("No selected replay visit")?;
+        if state["waiting"] != false {
+            return Ok(None);
+        }
+        if let Some(message) = state["error"].as_str() {
+            return Err(message.to_owned());
+        }
+        let mut picture = capture(window, out)?;
+        picture["ok"] = json!(true);
+        picture["renderer"] = json!(RENDERER);
+        picture["selection"] = state;
+        Ok(Some(picture))
+    })
+    .map_err(|e| format!("render replay frame: {e}"))?
+}
+
+pub fn replay(
+    opts: LaunchOptions,
+    input: (dui_render_gpui::viewer::Archive, String),
+    out: &Path,
+) -> Result<Value, String> {
+    let mut cx = headless_app();
+    let (handle, view) = open_view(
+        &mut cx,
+        (opts.viewport_width, opts.viewport_height),
+        move |window, cx| {
+            cx.new(|cx| dui_render_gpui::viewer::Viewer::new(Ok(input), |_| {}, window, cx))
+        },
+    )?;
+    let start = Instant::now();
+    loop {
+        if let Some(picture) = replay_frame(&mut cx, handle, &view, out)? {
+            return Ok(picture);
+        }
+        if start.elapsed() >= PATIENCE {
+            return Err("Timed out drawing the selected visit".into());
+        }
+        thread::sleep(LOOK);
+        cx.advance_clock(LOOK);
+    }
 }

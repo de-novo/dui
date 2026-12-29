@@ -19,6 +19,24 @@ pub(in crate::cli::expand::explore) struct Proof {
 }
 
 impl Proof {
+    /// A prefix may read fewer files. It may never depend on a different
+    /// resource than the full verified path or switch to another build.
+    pub(in crate::cli::expand::explore) fn covers(&self, other: &Self) -> bool {
+        self.cache_reads.covers(&other.cache_reads)
+            && other
+                .files
+                .iter()
+                .all(|(name, value)| self.files.get(name) == Some(value))
+            && other
+                .copies
+                .iter()
+                .all(|(name, value)| self.copies.get(name) == Some(value))
+            && other
+                .answers
+                .iter()
+                .all(|(input, value)| self.answers.get(input) == Some(value))
+    }
+
     /// Only a live session needs the private sets. A one-shot search or an
     /// over-budget session retains only the digest used by the graph.
     pub(in crate::cli::expand::explore) fn bounded(mut self, left: &mut Option<usize>) -> Self {

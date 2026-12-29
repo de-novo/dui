@@ -8,7 +8,7 @@ import { withSelected } from "./content-facts.mjs";
 import { calendarParts } from "./calendar-values.mts";
 import { withStateBlocks } from "./surroundings.mts";
 import { withImpliedParts } from "./device.mts";
-import { directionRules } from "./own-direction.mjs";
+import { directionRules } from "./visual-context.mts";
 import { pagesInSidebar } from "./navigation.mts";
 
 test("a state callback decides before the key and still visits the nested facts in place", () => {

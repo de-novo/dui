@@ -1,3 +1,10 @@
+import { gtkDesktopRules, gtkValues, gtkPlaceRules, gtkSizeRules } from "./gtk-context.mts";
+import {
+  applePlaceRules,
+  transformedColorRules,
+  directionRules,
+  edgeRules,
+} from "./visual-context.mts";
 // Facts of an element whose meaning depends on what stands around it: the safe area of the
 // screen, the keyboard, the direction of the text, or another fact of the same element.
 // rules/input/native-surroundings.v1.json says which rule reads which inputs. The caller gives
@@ -16,16 +23,10 @@ import {
   appleViewRules,
   appleWeightRules,
 } from "./appearance.mts";
-import { applePlaceRules } from "./apple-places.mjs";
 import { callbackRules, display, measurement, plan, resolve } from "./observations.mts";
 import { flutterRules } from "./flutter.mts";
 import { notchRules } from "./drawing.mts";
-import { directionRules } from "./own-direction.mjs";
 import { project } from "./rust.mts";
-import { edgeRules } from "./edge-texts.mjs";
-import { gtkDesktopRules, gtkValues } from "./gtk-desktop.mjs";
-import { gtkPlaceRules } from "./gtk-places.mjs";
-import { gtkSizeRules } from "./gtk-sizes.mjs";
 import {
   androidParentRules,
   appleAnchorRules,
@@ -37,9 +38,8 @@ import {
   scrollRules,
   toolbarRules,
 } from "./scroll-facts.mts";
-import { transformedColorRules } from "./transformed-colors.mjs";
 import { Missing } from "./missing-fact.mts";
-import { composeChoices } from "./compose-choices.mjs";
+import { composeChoices } from "./android-context.mts";
 import { flutterChoices } from "./flutter-choices.mts";
 import { androidValue } from "./android-host.mts";
 import { changeRules } from "./content.mts";

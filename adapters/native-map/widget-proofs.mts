@@ -21,7 +21,56 @@ import { layout } from "./tree.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
 import { androidPartRules } from "./android-context.mts";
 import { convertCase, problemOf } from "../../scripts/platforms/surroundings-proofs.mjs";
+import { applePlaceRules, transformedColorRules, grayOf } from "./visual-context.mts";
+const visualRules = { ...applePlaceRules, ...transformedColorRules };
+import {
+  acceleratorKeys,
+  acceleratorOf,
+  keySigns,
+  shortcutText,
+  gtkAppsActions,
+  shortcutActions,
+} from "./shortcut-host.mts";
+import { speakerAt } from "./local-words.mjs";
+const contentActions = { ...gtkAppsActions, ...shortcutActions };
 const api = {
+  contentAction(name: keyof typeof contentActions, value: unknown, rule: object, given: object) {
+    const found = { slots: {}, numbers: {}, children: [] };
+    const answer = contentActions[name](found, value, { rule, given });
+    return { found, answer };
+  },
+  acceleratorKeys,
+  acceleratorOf,
+  keySigns,
+  shortcut: (value: unknown, environment: object) => shortcutText(value, speakerAt(environment)),
+  grayOf,
+  visual(
+    name: keyof typeof visualRules,
+    rule: object,
+    value: unknown,
+    near: unknown,
+    scheme: unknown,
+  ) {
+    const calls: unknown[] = [];
+    try {
+      const operation: (context: any) => unknown = visualRules[name];
+      const result = operation({
+        rule,
+        read: [{ value }],
+        like: (path: string, value: unknown) => ({ path, value }),
+        near: () => near,
+        take: (key: string) => calls.push(key),
+        around: (key: string) => {
+          calls.push(key);
+          return scheme;
+        },
+      });
+      return { result, calls };
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      return { error: error.message, calls };
+    }
+  },
   convertCase,
   problemOf,
   androidPartNames: () => Object.keys(androidPartRules),

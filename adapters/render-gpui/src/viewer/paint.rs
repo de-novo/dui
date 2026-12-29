@@ -558,6 +558,10 @@ impl Viewer {
     fn screen_label(&self, card: &Card, rect: Rect) -> Option<String> {
         let text = match &card.frame {
             Err(err) => missing_label(err),
+            Ok(_) if self.archive.is_replay() => card
+                .name
+                .split_once(" · ")
+                .map_or(&*card.name, |(_, visit)| visit),
             Ok(_) => &card.route,
         };
         let short = text
