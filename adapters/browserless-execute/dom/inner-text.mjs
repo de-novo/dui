@@ -80,8 +80,11 @@ function requireHTMLElement(receiver) {
 // prove, so a rendered element's text stays an unresolved layout read.
 function elementTextGetterSteps(receiver, api) {
   const element = requireHTMLElement(receiver);
-  const { defaultView } = nodeDocument.call(element);
-  const answer = rules.dui_text_read(!!nodeFirstChild.call(element), nodeConnected.call(element),
+  // A page can override defaultView. Only read it for a connected, nonempty element.
+  const children = !!nodeFirstChild.call(element);
+  const connected = children && nodeConnected.call(element);
+  const defaultView = connected && nodeDocument.call(element).defaultView;
+  const answer = rules.dui_text_read(children, connected,
     !!defaultView, defaultView === window);
   if (answer === dom.TEXT_EMPTY) return '';
   if (answer === dom.TEXT_CONTENT) return nodeTextContent.call(element);

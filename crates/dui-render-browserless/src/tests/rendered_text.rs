@@ -243,3 +243,23 @@ fn fragment_offsets_preserve_surrogates() {
         &[r#"<output id="codes">55296|br|56320</output>"#],
     );
 }
+
+#[test]
+fn empty_and_detached_getters_do_not_read_the_window() {
+    check(
+        r#"
+        const empty = document.body.appendChild(document.createElement('p'));
+        const detached = document.createElement('p');
+        detached.textContent = 'kept';
+        const values = [];
+        Object.defineProperty(document, 'defaultView', {
+          configurable: true, get() { throw new Error('unexpected window read'); }
+        });
+        try {
+          for (const key of ['innerText', 'outerText']) values.push(empty[key], detached[key]);
+        } finally { delete document.defaultView; }
+        report('values', values.join('|'));
+        "#,
+        &[r#"<output id="values">|kept||kept</output>"#],
+    );
+}
