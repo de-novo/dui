@@ -266,12 +266,15 @@ pub(crate) fn expand_model_inner(
         cascade::CascadeOptions {
             component: &options.component,
             viewport: options.viewport,
-            base_initial_font_size: defaults.initial_font_size,
+            fonts: cascade::FontDefaults {
+                initial: defaults.initial_font_size,
+                root: defaults.root_font_size.map(RootFontSize::px),
+                minimums: options.values.environment.font_minimums,
+            },
             color_scheme: defaults.color_scheme,
             dom_facts: &dom_facts,
             settled_execution: options.settled_execution,
             before_observer_delivery,
-            font_minimums: options.values.environment.font_minimums,
             scrollbar: options.values.environment.scrollbar,
             proven_container_inline_sizes: &options.proven_container_inline_sizes,
         },
@@ -316,7 +319,7 @@ pub(crate) fn expand_model_inner(
     published::add_user_agent_files(&mut output, model);
     viewport::resolve_viewport_lengths(
         &mut output,
-        options.viewport,
+        requested_options.viewport,
         root_font_size.map(RootFontSize::px),
         options.values.environment.safe_area.unwrap_or_default(),
     );

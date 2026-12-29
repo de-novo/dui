@@ -377,9 +377,14 @@ fn the_final_viewport_pass_uses_the_published_size_for_document_spacing() {
         }),
         ..Default::default()
     });
-    for (width, expected, original) in [(390.0, 22.9, 19.9), (1440.0, 33.4, 30.4)] {
-        let result = expand(&model, true, None, width);
-        assert_eq!(basis(&result), Some(19.0));
+    for (width, override_px, expected, original) in [
+        (390.0, None, 22.9, 19.9),
+        (1440.0, None, 33.4, 30.4),
+        (390.0, Some(22.0), 25.9, 19.9),
+        (1440.0, Some(22.0), 36.4, 30.4),
+    ] {
+        let result = expand(&model, true, override_px, width);
+        assert_eq!(basis(&result), Some(override_px.unwrap_or(19.0)));
         let document = result.model.document_style.expect("document");
         let body = document.body.expect("body");
         assert_eq!(
@@ -396,6 +401,64 @@ fn the_final_viewport_pass_uses_the_published_size_for_document_spacing() {
                 unit: sm::LengthUnit::Px
             }
         );
+    }
+}
+
+#[test]
+fn an_earlier_basis_must_not_shape_the_root_declaration_itself() {
+    let model = source("html { font-size: 1.25rem }");
+    for (initial, expected) in [(16.0, 20.0), (18.0, 22.5)] {
+        let mut opts = options(true, Some(22.0), 390.0);
+        opts.viewport.as_mut().expect("viewport").initial_font_size = initial;
+        let result = crate::expand_model(&model, &opts).expect("override");
+        assert_eq!(basis(&result), Some(22.0));
+        let html = find_by_id(&result.model.components[0].root, "doc");
+        let size = html
+            .style
+            .iter()
+            .find(|style| style.property == sm::StyleProperty::FontSize)
+            .and_then(|style| style.font_size_evidence)
+            .expect("computed root size");
+        assert_eq!(size.specified_px, expected);
+    }
+}
+
+#[test]
+fn earlier_rem_bases_remain_consistent_in_descendant_calculations() {
+    let mut model = source("html { font-size: 1.25rem } body { font-size: 1rem }");
+    let declaration = super::support::style_decl(
+        "fontSize",
+        serde_json::json!({"kind":"length", "unit":"px", "value":18}),
+        "font-size: 18px",
+    );
+    model.document_style = Some(sm::DocumentStyle {
+        root: Some(sm::DocumentElementStyle {
+            style: vec![serde_json::from_value(declaration).expect("earlier proof")],
+        }),
+        ..Default::default()
+    });
+    for (override_px, expected) in [(Some(22.0), 22.0), (Some(16.0), 16.0), (None, 18.0)] {
+        for with_viewport in [true, false] {
+            let mut opts = options(true, override_px, 390.0);
+            if !with_viewport {
+                opts.viewport = None;
+            }
+            let result = crate::expand_model(&model, &opts).expect("expand");
+            assert_eq!(basis(&result), Some(expected));
+            for (id, size) in [("doc", 20.0), ("child", expected)] {
+                let element = find_by_id(&result.model.components[0].root, id);
+                let evidence = element
+                    .style
+                    .iter()
+                    .find(|s| s.property == sm::StyleProperty::FontSize)
+                    .and_then(|s| s.font_size_evidence)
+                    .expect("computed size");
+                assert_eq!(
+                    evidence.specified_px, size,
+                    "{id} override {override_px:?} viewport {with_viewport}"
+                );
+            }
+        }
     }
 }
 

@@ -25,46 +25,28 @@ use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeMap;
 
-/// A recorded document root size belongs to a previous expansion.
-/// Only the current request can supply the starting size for inheritance.
-pub(in crate::cascade) fn initial_root_font_size(
-    viewport: Option<Viewport>,
-    base_initial_font_size: f64,
-) -> f64 {
-    viewport.map_or(base_initial_font_size, |view| view.initial_font_size)
-}
-
-/// The default font sizes of the user agent.
-#[derive(Clone, Copy)]
-pub(in crate::cascade) struct UserAgentFonts {
-    pub(in crate::cascade) base_initial_font_size: f64,
-    pub(in crate::cascade) font_minimums: Option<sm::FontSizeMinimums>,
-}
-
 /// The inherited values the parent of `root` passes down, from walking the real ancestor
 /// chain of the component root (document shell and mount ancestors).
 pub(in crate::cascade) fn inherited_context(
     root: &sm::Node,
     source_model: &sm::SourceModel,
     pass: CascadePass<'_>,
-    user_agent: UserAgentFonts,
+    defaults: crate::cascade::FontDefaults,
 ) -> (InheritedContext, InheritedFontContext) {
-    let UserAgentFonts {
-        base_initial_font_size,
-        font_minimums,
-    } = user_agent;
-    let root_size = initial_root_font_size(pass.viewport, base_initial_font_size);
+    // A recorded root size can belong to an earlier expansion.
+    let root_size = defaults.rem_basis();
     let root_font_size =
-        FontSizeState::new(root_size, false, font_minimums).map(|state| FontSizeState {
+        FontSizeState::new(root_size, false, defaults.minimums).map(|state| FontSizeState {
             keyword: ((state.specified - 16.0).abs() <= 1e-9)
                 .then_some(dui_core::font_size::MEDIUM),
             ..state
         });
     let mut fonts = InheritedFontContext {
-        base_initial_font_size,
+        base_initial_font_size: defaults.initial,
+        root_is_proven: defaults.root.is_some(),
         root_font_size,
         parent_font_size: root_font_size,
-        font_minimums,
+        font_minimums: defaults.minimums,
     };
     // An applicable unknown author sheet may declare any inherited property on any
     // ancestor, so the initial value seeded at the root is not proven while one applies.

@@ -39,7 +39,7 @@ use crate::cascade::font_shaping::resolve::{
     apply_font_shaping_resolution_node, initial_font_scalars,
 };
 use crate::cascade::font_shaping::states::compute_font_input_states;
-use crate::cascade::inherit::context::{UserAgentFonts, inherited_context, initial_root_font_size};
+use crate::cascade::inherit::context::inherited_context;
 use crate::cascade::inherit::explicit::resolve_explicit_inherit_node;
 use crate::cascade::inherit::initial::{ComputedValueProjection, spec_initial_model_projection};
 use crate::cascade::inherit::keywords::{ParentValues, resolve_inherited_keywords_node};
@@ -53,11 +53,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct MergedTableCascadeOptions<'a> {
     pub(super) complete_web_input: bool,
     pub(super) viewport: Option<Viewport>,
-    pub(super) base_initial_font_size: f64,
+    pub(super) fonts: super::FontDefaults,
     pub(super) color_scheme: Option<sm::ColorScheme>,
     pub(super) dom_facts: &'a BTreeMap<String, crate::dom_facts::DomFacts>,
     pub(super) settled_execution: bool,
-    pub(super) font_minimums: Option<sm::FontSizeMinimums>,
     pub(super) scrollbar: Option<sm::ScrollbarEnvironment>,
     pub(super) proven_container_inline_sizes: &'a BTreeMap<String, f64>,
 }
@@ -190,7 +189,7 @@ fn decision_tree(
             options.dom_facts,
             mount_ancestors,
         );
-        tree.font_minimums = options.font_minimums;
+        tree.font_minimums = options.fonts.minimums;
         tree.scrollbar = options.scrollbar;
         tree.subject_index = Some(SubjectIndex::new(table));
         tree.table_identity = table_id;
@@ -297,11 +296,7 @@ fn apply_inheritance(
         ..
     } = pass;
     let (direction_contexts, initial_direction) = direction_contexts(pass);
-    let user_agent = UserAgentFonts {
-        base_initial_font_size: options.base_initial_font_size,
-        font_minimums: options.font_minimums,
-    };
-    let (inherited, fonts) = inherited_context(root, source_model, pass, user_agent);
+    let (inherited, fonts) = inherited_context(root, source_model, pass, options.fonts);
     MatchParent {
         directions: &direction_contexts,
         viewport,
@@ -352,10 +347,7 @@ fn shape_fonts(
         settled_execution,
         complete_web_input,
     );
-    let initial_scalars = initial_font_scalars(
-        tree,
-        initial_root_font_size(viewport, options.base_initial_font_size),
-    );
+    let initial_scalars = initial_font_scalars(tree, options.fonts.rem_basis());
     apply_font_shaping_resolution_node(
         root,
         &states,

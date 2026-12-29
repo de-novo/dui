@@ -133,15 +133,29 @@ use style_evidence::{
 };
 use unknown_sheets::applicable_unknown_sheets;
 
+/// The initial size and any already proven root basis for this expansion.
+/// Only the former can resolve the document element's own font-size.
+#[derive(Clone, Copy)]
+pub(crate) struct FontDefaults {
+    pub(crate) initial: f64,
+    pub(crate) root: Option<f64>,
+    pub(crate) minimums: Option<sm::FontSizeMinimums>,
+}
+
+impl FontDefaults {
+    fn rem_basis(self) -> f64 {
+        self.root.unwrap_or(self.initial)
+    }
+}
+
 pub(crate) struct CascadeOptions<'a> {
     pub(crate) component: &'a str,
     pub(crate) viewport: Option<Viewport>,
-    pub(crate) base_initial_font_size: f64,
+    pub(crate) fonts: FontDefaults,
     pub(crate) color_scheme: Option<sm::ColorScheme>,
     pub(crate) dom_facts: &'a BTreeMap<String, crate::dom_facts::DomFacts>,
     pub(crate) settled_execution: bool,
     pub(crate) before_observer_delivery: bool,
-    pub(crate) font_minimums: Option<sm::FontSizeMinimums>,
     pub(crate) scrollbar: Option<sm::ScrollbarEnvironment>,
     pub(crate) proven_container_inline_sizes: &'a BTreeMap<String, f64>,
 }
@@ -154,12 +168,11 @@ pub(crate) fn decide_built_css_cascade(
     let CascadeOptions {
         component,
         viewport,
-        base_initial_font_size,
+        fonts,
         color_scheme,
         dom_facts,
         settled_execution,
         before_observer_delivery,
-        font_minimums,
         scrollbar,
         proven_container_inline_sizes,
     } = options;
@@ -204,11 +217,10 @@ pub(crate) fn decide_built_css_cascade(
         MergedTableCascadeOptions {
             complete_web_input: web_input && !missing_evidence,
             viewport,
-            base_initial_font_size,
+            fonts,
             color_scheme,
             dom_facts,
             settled_execution: settled_execution && !before_observer_delivery,
-            font_minimums,
             scrollbar,
             proven_container_inline_sizes,
         },
