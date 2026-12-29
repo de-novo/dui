@@ -29,6 +29,17 @@ const wasm = load().exports as {
   radians(angle: number, degrees: boolean): number;
   six_decimals(n: number): number;
   window_time(time: number, delay: number, duration: number): number;
+  marquee_clock(
+    content: number,
+    spacing: number,
+    speed: number,
+    pause: number,
+    first: number,
+    whole: boolean,
+    rtl: boolean,
+    before: boolean,
+  ): number;
+  transition_offset(start: number, end: number, at: number): number;
   window_edge(from: number, to: number, share: number): number;
   running_curve(
     x1: number,
@@ -333,3 +344,11 @@ export const clock = {
   removal_time: wasm.removal_time,
   removal_cut: wasm.removal_cut,
 };
+
+export const transitionOffset = wasm.transition_offset;
+
+export function marqueeClock(...args: Parameters<typeof wasm.marquee_clock>) {
+  const ptr = wasm.marquee_clock(...args);
+  // Destructure synchronously before any other host call can reuse this slot.
+  return new Float64Array(wasm.memory.buffer, ptr, 4);
+}
