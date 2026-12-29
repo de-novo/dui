@@ -1,6 +1,8 @@
 // Syntax host of the native screen map: parse the files that dui names with the project's own
 // official TypeScript compiler. It selects nothing; `crates/dui/src/native_map/javascript` reads
 // the trees. Each line of stdin is one JSON request; each line of stdout is one JSON reply.
+// It is JavaScript because TypeScript 6 has no other API. TypeScript 7 also answers over the stdio
+// of `tsc --api`, but gives trees in an internal, versioned binary format without documentation.
 import { Buffer } from "node:buffer";
 import { readFileSync, writeFileSync } from "node:fs";
 import { extname } from "node:path";
