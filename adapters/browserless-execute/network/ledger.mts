@@ -1,5 +1,10 @@
+// The record of what the application requested and what answered it. An entry leaves it only when the
+// page aborts a request that nothing answered.
+
 export type NetworkFact = {
   workerId?: number;
+  bytes?: number;
+  opaque?: boolean;
   url: string;
   type: string;
   method?: string;
@@ -21,9 +26,9 @@ export type WorkerRecord = {
   sent: number;
   errors: number;
 };
-export declare const network: {
+export const network: {
   workers?: WorkerRecord[];
   answered: NetworkFact[];
   pending: NetworkFact[];
   failed: NetworkFact[];
-};
+} = { answered: [], pending: [], failed: [] };

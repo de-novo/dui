@@ -40,7 +40,10 @@ npm run support:matrix -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-node adapters/render-gpui/scripts/check-fixtures.mjs
+cargo run --locked -p dui-check --example gpui-fixtures
+
+# Optional native windows for logical bounds at 390x844.
+cargo run --locked -p dui-check --example gpui-fixtures -- --layout
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \

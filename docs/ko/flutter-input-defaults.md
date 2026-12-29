@@ -2,7 +2,7 @@
 
 # Flutter 생략, 기본값과 널
 
-[위치 조회](flutter-input-paths.md) · [값 확인](flutter-input-probes.md) · [단언](flutter-checks.md)
+[위치 조회](flutter-input-paths.md) · [값 확인](flutter-input-probes.md) · [단언](flutter-checks.md) · [생략한 인수와 수신자 선택](flutter-omitted-inputs.md)
 
 [dui `756beee0e`](https://github.com/de-novo/dui/tree/756beee0ef1d747d103c7885ea95736e0f1b4133) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
 
@@ -44,7 +44,7 @@
 
 분석기가 서로 다른 제공 위치 3,145개의 상수로 입력 3,676개의 값을 확인했다. 각 타입은 수신 선언에 대입할 수 있었다. 의존 단언과 실행 시 소비 여부는 별도다. 출처와 상수 요약을 묶은 476개 기록은 이 판본에 한정한다.
 
-`id`, `kind`, `type`과 `typeSource`를 함께 본다. 접두사 `v:`는 표시 데이터다. 대괄호 안에 위치 값과 `key=value` 형태의 명명 값을 차례로 적는다. 문자열은 JSON으로 인용한다. `construction`은 일부 이름 참조의 구성 요약이다. 객체 내부는 생략한다.
-`reference`는 확인된 직접 심벌이다. `origins`에 중첩 참조까지 남긴다. `dv019`와 `dv310`의 색 표시는 같고 첫 기록에만 중첩 상수가 있다. `dv325`와 `dv344`의 비공개 배율 타입은 선언 위치가 다르다.
-열거형 기본값 706개 모두 `enumTarget`으로 [항목 ID](../evidence/flutter/3.50.4/variants.tsv)를 찾는다. 요약 140개가 항목 139개를 선택한다. [이름 있는 기본값](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/navigator.dart#L1278) 두 개는 일반 경로 탐색의 `parentScope`와 방향 탐색의 `stop`으로 이어진다.
-`uses`는 입력 수, `sourceCount`는 그룹 안의 제공 위치 수, `sample`은 한 제공 위치다. 특정 입력은 자체 출처로 확인한다. 이후 대체값, 테마, 상호작용과 그리기 결과는 독립 관측까지 `unverified`다.
+- `id`, `kind`, `type`과 `typeSource`를 함께 본다. 접두사 `v:`는 표시 데이터다. 대괄호 안에 위치 값과 `key=value` 형태의 명명 값을 차례로 적는다. 문자열은 JSON으로 인용한다. `construction`은 일부 이름 참조의 구성 요약이다. 객체 내부는 생략한다.
+- `reference`는 확인된 직접 심벌이다. `origins`에 중첩 참조까지 남긴다. `dv019`와 `dv310`의 색 표시는 같고 첫 기록에만 중첩 상수가 있다. `dv325`와 `dv344`의 비공개 배율 타입은 선언 위치가 다르다.
+- 열거형 기본값 706개 모두 `enumTarget`으로 [항목 ID](../evidence/flutter/3.50.4/variants.tsv)를 찾는다. 요약 140개가 항목 139개를 선택한다. [이름 있는 기본값](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/navigator.dart#L1278) 두 개는 일반 경로 탐색의 `parentScope`와 방향 탐색의 `stop`으로 이어진다.
+- `uses`는 입력 수, `sourceCount`는 그룹 안의 제공 위치 수, `sample`은 한 제공 위치다. 특정 입력은 자체 출처로 확인한다. 이후 대체값, 테마, 상호작용과 그리기 결과는 독립 관측까지 `unverified`다.

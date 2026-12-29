@@ -26,7 +26,7 @@ import { dimensionWrites } from '../layout/dimension-writes.mjs';
 import { readTimeSnapshot } from '../layout/live-rectangles.mjs';
 import { measurementReads } from '../layout/reads.mjs';
 import { layoutMeasurements } from '../layout/replay.mjs';
-import { network } from '../network/ledger.mjs';
+import { network } from '../network/ledger.mts';
 import { servedInputs } from '../network/served-inputs.mts';
 import { signInReport } from '../run/sign-in.mts';
 import { serverMessage, unprovenMessage } from '../run/update-client.mts';

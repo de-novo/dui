@@ -3,9 +3,9 @@
 import { define, window } from "../host/sandbox.mjs";
 import type { AnswerParts } from "./declared-answer.mts";
 import { handlerAttributes } from "./handler-attributes.mts";
-import type { NetworkFact } from "./ledger.mjs";
-import { graphqlEvidenceFor, requestBodyText, type RequestFacts } from "./request-facts.mjs";
-import { absoluteRequestUrl } from "./served-resources.mjs";
+import type { NetworkFact } from "./ledger.mts";
+import { graphqlEvidenceFor, requestBodyText, type RequestFacts } from "./request-facts.mts";
+import { absoluteRequestUrl } from "./served-resources.mts";
 import { abortWaiting } from "./waiting-request.mts";
 import { answerRequest } from "./xhr-answer.mts";
 import { decodeText, finalMime, parseMime, responseObject } from "./xhr-body.mts";

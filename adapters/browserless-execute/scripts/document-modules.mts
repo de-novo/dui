@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { errors, serializeError } from "../host/error-handles.mts";
 import { htmlPath, servedMode } from "../host/options.mts";
 import { context } from "../host/sandbox.mjs";
-import { documentBaseUrl } from "../network/served-resources.mjs";
+import { documentBaseUrl } from "../network/served-resources.mts";
 import { moduleAddress } from "./document-import-map.mts";
 import type { ScriptOutcome } from "./inserted-scripts.mts";
 import {
