@@ -104,6 +104,35 @@ if (!document.querySelector('main > ' + branch)) throw new Error('different bran
 }
 
 #[test]
+fn retained_external_bytes_fail_after_the_handler_and_match_the_last_sample() {
+    let (_directory, mut job) = server_fixture(
+        r#"exports.handler = (_, res) => {
+  globalThis.retained = new Uint8Array(64 * 1024 * 1024);
+  res.end('done');
+};"#,
+    );
+    job.memory_cap_bytes = 64 * 1024 * 1024;
+    let output = BrowserlessRenderer::new()
+        .render_browserless_server(&job)
+        .expect("structured memory failure")
+        .output;
+    let error = &output["error"];
+    assert_eq!(error["code"], "memory-cap-exceeded", "{output}");
+    assert_eq!(error["checkpoint"], "render-complete", "{output}");
+    let checks = output["memory"]["checkpoints"].as_array().expect("samples");
+    let last = checks.last().expect("final sample");
+    assert_eq!(last["checkpoint"], error["checkpoint"]);
+    assert_eq!(last["measuredBytes"], error["measuredBytes"]);
+    assert_eq!(last, &output["memory"]["peak"]);
+    let external = last["externalBytes"].as_u64().expect("external");
+    assert!(external >= job.memory_cap_bytes);
+    assert_eq!(
+        last["measuredBytes"],
+        external + last["heapBytes"].as_u64().expect("heap")
+    );
+}
+
+#[test]
 fn server_worker_memory_cap_reports_the_measured_heap_and_checkpoint() {
     let (_directory, mut job) = server_fixture(
         r#"exports.handler = (req, res) => {

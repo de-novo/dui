@@ -17,17 +17,25 @@ Use [`rntester://example/PopupMenuAndroidExample`](https://github.com/react/reac
 4. [The item setter](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/ReactPopupMenuManager.kt#L33) supplies the list. [The container](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/ReactPopupMenuContainer.kt#L30) assigns the index to [menu order](https://developer.android.com/reference/android/view/MenuItem#getOrder%28%29), then sends the selected order when a dispatcher exists. [The Android payload](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/PopupMenuSelectionEvent.kt#L21) writes `target` and `item`. The [specification](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/js/PopupMenuAndroidNativeComponent.android.js#L16) declares `Int32` and the [generated event](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/jni/react/renderer/components/ReactPopupMenuAndroidSpecs/EventEmitters.cpp#L16) carries `item`. [The wrapper](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/js/PopupMenuAndroid.android.js#L49) forwards only the number to the callback. Check index, label and the exact list generation separately.
 5. [Dismissal](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/ReactPopupMenuContainer.kt#L44) has its own listener. [Kotlin](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/PopupMenuDismissEvent.kt#L18) supplies null event data, [generated C++](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/jni/react/renderer/components/ReactPopupMenuAndroidSpecs/EventEmitters.cpp#L25) builds an empty payload and [JS](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/js/PopupMenuAndroid.android.js#L55) passes no argument. The [two registered names](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/ReactPopupMenuManager.kt#L56) are independent. Observe actual delivery and ordering, including when a click closes the menu.
 
+<a id="rn125"></a>
+
 ## RN125 · First and last items
 
 Capture the initial unselected state, open menu, highlighted item, callback, closing surface, settled [selected text](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/PopupMenuAndroid/PopupMenuAndroidExample.js#L37) and reopened menu. Try positions `0` and `4`. Require one selection of the intended item per accepted action. Verify the [button role](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/Button.js#L278), focus entering the menu, announced order and focus restoration. Record simultaneous dismissal separately.
+
+<a id="rn126"></a>
 
 ## RN126 · Cancel and reposition
 
 From an existing selection, reopen and cancel by back action or outside touch in separate trials. Check that dismissal alone does not change the [owner value](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/PopupMenuAndroid/PopupMenuAndroidExample.js#L28). Repeat near the lower edge and with larger text, dark theme and RTL. Compare anchor bounds, side, insets, clipping, scroll reach, selected highlight, focus and actual label order. The app supplies no menu geometry.
 
+<a id="rn127"></a>
+
 ## RN127 · Detached anchor or changed list
 
 Use separate component trials for no child, multiple children, empty or repeated labels, a removed ref and a reordered list while open. The [selection handler](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/PopupMenuAndroid/PopupMenuAndroidExample.js#L41) indexes the items directly. Preserve the list at opening and at delivery. A stale index, missing anchor or unavailable dispatcher must not create an inferred selection. Keep the actual native outcome unknown until observed.
+
+<a id="rn128"></a>
 
 ## RN128 · Non-Android import and missing host
 

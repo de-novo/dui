@@ -8,7 +8,8 @@ import Module, { createRequire, registerHooks } from 'node:module';
 import vm from 'node:vm';
 import { applicationStack } from './application-stack.mjs';
 import { wallClockNow } from './host/wall-clock.mjs';
-import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
+import { createMemoryCheckpoint } from './memory-checkpoint.mts';
+import { rules as memoryRules } from './server-rules.mts';
 import { trackHostWork } from './server-host-work.mts';
 import { fixServerInputs } from './server-inputs.mts';
 import { endlessTimers, entryIsIdle, stopServerTimers } from './server-timers.mts';
@@ -96,6 +97,7 @@ function writeMemoryCapFailure(entry) {
   process.exit(0);
 }
 const memoryCheckpoint = createMemoryCheckpoint(
+  memoryRules,
   heapCapBytes, collectGarbageNow, () => new Promise((resolve) => setImmediate(resolve)),
   memoryCheckpoints, writeMemoryCapFailure,
 );

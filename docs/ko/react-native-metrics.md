@@ -17,6 +17,8 @@
 | [iOS](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTDeviceInfo.mm#L180) | 키 윈도 경계와 그 화면 또는 첫 화면을 본다. 키 윈도가 없으면 화면이 창 크기를 제공한다. | 분할 보기와 회전을 확인한다. 접근성 관리자가 없으면 [`1.0`에서 시작](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTDeviceInfo.mm#L228)한다. 초기화 뒤 다시 본다. |
 | [Android](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/deviceinfo/DeviceInfoModule.kt#L41) | 가장자리까지 그리면 현재 경계를 쓴다. 그 외에는 사용 가능한 시스템 바와 컷아웃 여백을 뺀다. 액티비티가 없거나 해당 분기에서 여백을 못 얻거나 창 API가 없으면 리소스 수치가 남는다. | 키보드 가림을 분리한다. [복귀 시 글자 변경](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/deviceinfo/DeviceInfoModule.kt#L119)을 본다. 시스템 여백을 두 번 빼지 않는다. |
 
+<a id="rn60"></a>
+
 ## RN60 · 실제 화면의 높이 경계
 
 같은 RNTester 모듈을 논리 창 높이 `599`, `600`, `601`로 둔다. 각 [높이](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L111)를 [`hadDeepLink`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L302)의 거짓·참과 조합한다. `599`이면서 참인 경우에만 앱 탐색 UI 숨김을 요청한다. 제목과 [iOS 탭 숨김·콘텐츠 여백](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L335) 또는 [Android 하단 탐색](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L373)을 본다. 시스템 바 표시 여부는 별도로 기록한다. 크기를 복원하고 초점, 선택과 저장 상태를 확인한다.
@@ -27,6 +29,8 @@
 
 [`PixelRatio`](https://reactnative.dev/docs/pixelratio)를 [예제](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/PixelRatio/PixelRatioExample.js#L24)와 대조한다. [창 배율](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Utilities/PixelRatio.js#L87)로 물리 픽셀을 정한다. `getFontScale()`은 글자 배율이 거짓으로 평가되면 창 배율을 쓴다. 배율 `3`에서 논리 `8.5`는 반올림 전 `25.5`, 리소스 픽셀 `26`, 가장 가까운 논리 크기 `26 / 3`이다. 이웃 자식, 음수 오프셋과 정확히 반 픽셀인 경우를 확인한다. 각 부모 오프셋을 따로 반올림하거나 배치 상자에 글자 배율을 곱하지 않는다. 원본 실수, 루트 기준 가장자리와 기기 픽셀을 보존한다.
 
+
+<a id="rn62"></a>
 
 ## RN62 · 글자 배율, 상속과 상한
 

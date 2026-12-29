@@ -19,17 +19,25 @@
 
 [스타일 위치](../evidence/react-native/0.89.1/companion/styles.tsv)에는 시작 화면의 스타일 묶음 `11`개에 필드 `47`개, 인라인 선택 `10`개와 테마 문구 분기 `2`개가 있다. 나머지 메뉴 컨테이너 필드 `4`개와 개발용 대체 필드 `3`개는 [팝업](react-native-popup.md)이다. `66`개 기록이 선언 경로 `31`개를 쓰며 서로 다른 목적지 후보 `33`개로 이어진다. 팔레트 열의 대시는 팔레트 멤버를 고르지 않는 행이다. 조건식은 입력과 분기로 남긴다.
 
+<a id="rn121"></a>
+
 ## RN121 · 너비 경계 확인
 
 [창 너비](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L55) `599`·`600`·`601`을 비교한다. [카드 상한](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L103)은 `600`까지 `360`, 초과하면 `240`이다. [앱 외곽 높이 검사](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L111)와 축을 구분한다. [줄바꿈 컨테이너](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L184)는 간격 `12`와 최대 너비 `800`을 요청한다. 카드 너비 `240`을 전부 쓰면 주변 여백 전 두 장은 `492`, 세 장은 `744`가 필요하다. 실제 안쪽 너비가 각 경계와 그 양쪽 한 단위일 때 열 수, 간격과 순서를 기록한다. 조건부 산술 검사다.
+
+<a id="rn122"></a>
 
 ## RN122 · 테마에 따라 이미지 전환
 
 [원본 이미지 두 개](../evidence/react-native/0.89.1/companion/assets.tsv)는 `600 × 600`이다. FFmpeg와 ImageMagick으로 각각 독립 해독한 RGBA 바이트가 일치했다. 두 알파 평면도 완전히 같고 각각 투명 `251579`, 반투명 `11485`, 불투명 `96936`픽셀이다. 색 바이트는 다르다. [선택 자산](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L68)과 [요청 높이 `80`·비율 `1`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L156)부터 배율과 샘플링까지 추적한다. 스크롤 중 테마를 바꾸고 자산과 팔레트가 함께 바뀌는지 본다. 윤곽만 맞으면 이전 색이 남아도 놓친다.
 
+<a id="rn123"></a>
+
 ## RN123 · 중첩 스크롤과 큰 글자
 
 수정하지 않은 예제를 먼저 기록한다. 별도 컴포넌트 검사에는 여러 문자가 섞인 긴 파일 이름과 비대칭 여백을 쓴다. 기본·확대 글자에서 바깥 표시 영역, 안쪽 스크롤 범위, 콘텐츠 이동량, 마지막으로 도달 가능한 카드, 줄바꿈과 초점 노출을 본다. RTL로 반복한다. 양쪽 스크롤 뷰에 같은 여백을 임의로 적용하지 않는다. 세로 위치를 대조하기 전에 엔진 행 유무를 기록한다.
+
+<a id="rn124"></a>
 
 ## RN124 · 누르기·취소·동작 격리
 

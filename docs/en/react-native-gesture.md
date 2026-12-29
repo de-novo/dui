@@ -6,6 +6,8 @@ English | [简体中文](../zh-CN/react-native-gesture.md) | [한국어](../ko/r
 
 Read [RN12](react-native-value-cases.md), [RN22](react-native-event-cases.md) and [RN35](react-native-window-cases.md) first. The cases here add signal, timing and ownership checks. Use separate event and visible-frame clocks. All native outcomes remain `unverified`.
 
+<a id="rn68"></a>
+
 ## RN68 · Press, hold and release
 
 Use the [long press example](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Pressable/PressableExample.js#L163) and [`Pressable`](https://reactnative.dev/docs/pressable). Trace [the wrapper](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/Pressable/Pressable.js#L287) and [`usePressability`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Pressability/usePressability.js#L32). An initially absent configuration can have no handlers. After creation a null config skips reconfiguration. Unmount resets pending work. Read the [signal index](../evidence/react-native/0.89.1/actions/signals.tsv) with the [release guard](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Pressability/Pressability.js#L687). Release without a responder ID returns early.
@@ -16,11 +18,15 @@ Use the [long press example](https://github.com/react/react-native/blob/83347d9d
 | [Early release](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Pressability/Pressability.js#L749) | A release while still inactive inside can activate and deactivate immediately. With a long-press handler and an active long press inside, release suppresses the ordinary press. | Count `onPressIn`, `onLongPress`, `onPress` and `onPressOut` independently. Remove the long-press handler and repeat. Termination has its own path. |
 | [Deactivation](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Pressability/Pressability.js#L781) | Take the longer of remaining `minPressDuration` and normalized `delayPressOut`. The [default minimum](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Pressability/Pressability.js#L257) is `130`. | Release `40` after activation with no added delay. Check the remaining `90`, then grant a new press before expiry and check cancellation. |
 
+<a id="rn69"></a>
+
 ## RN69 · Hit and retention boundaries
 
 1. Capture parent clipping and overlapping sibling order for initial hit testing. After grant [the measured rectangle](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Pressability/Pressability.js#L846) expands by `hitSlop` and `pressRetentionOffset`. Default offsets are `20` on the top, left and right and `30` below. Test a missing side, explicit `0` and a point just inside, on and outside each edge. The comparisons are strict. A missing measured region exits the move check early.
 2. [Move from activation](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Pressability/Pressability.js#L502) by exactly `10` then slightly farther while inside. Only the latter exceeds the default long-press cancellation distance. Leaving the region also cancels the timer. Test re-entry before release. [Clicks](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Pressability/Pressability.js#L531) with `pointerType` and nested targets have separate suppression rules. Check accessibility activation without counting a pointer press twice.
 
+
+<a id="rn70"></a>
 
 ## RN70 · A drag loses ownership
 
@@ -28,12 +34,16 @@ Use the [long press example](https://github.com/react/react-native/blob/83347d9d
 2. With [`PanResponder`](https://reactnative.dev/docs/panresponder) record [negotiation](https://reactnative.dev/docs/gesture-responder-system), target, capture and bubble decisions. [Unsupplied request handlers](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Interaction/PanResponder.js#L423) default false. Blocking the native responder on grant and [allowing termination](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Interaction/PanResponder.js#L524) default true. Preserve [`stateID`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Interaction/PanResponder.js#L411) as an observed identity. It uses randomness. Never use it alone as a stable source identifier.
 3. Add a second finger and lift the first. Compare centroid at grant, active count, [accumulated displacement and velocity](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Interaction/PanResponder.js#L354) and [same-timestamp suppression](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Interaction/PanResponder.js#L497). Compare a fresh responder after rerender. Keep the owner callback's final sample before state reset. Missing time deltas cannot support a velocity comparison.
 
+<a id="rn71"></a>
+
 ## RN71 · Keyboard resize while visible
 
 Compare [the event viewer](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Keyboard/KeyboardExample.js#L35) to [`Keyboard`](https://reactnative.dev/docs/keyboard). Focus the last field, open, change input panel height, rotate and dismiss. Compare focus, [occlusion and compensation](https://reactnative.dev/docs/keyboardavoidingview), scroll offset, last visible line and caret in a shared coordinate space. `dismiss()` is a request. The [JS cache](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/Keyboard/Keyboard.js#L79) updates on `keyboardDidShow` and `keyboardDidHide`. Compare `isVisible()` and `metrics()` to the actual bounds after each event.
 
 - [iOS](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTKeyboardObserver.mm#L122) exposes will and did notifications for show, hide and frame changes. Keep [start and end frames, app locality, duration in milliseconds and easing](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTKeyboardObserver.mm#L165). A frame event alone may not refresh the cached show event.
 - [Android root](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/ReactRootView.java#L934) uses IME visibility and bottom inset less the system bar. A changed height can emit show again. Missing insets can skip the check. [Duration `0` and easing `keyboard`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/ReactRootView.java#L1061) do not schedule an update through [`scheduleLayoutAnimation`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/Keyboard/Keyboard.js#L146), which requires nonzero duration.
+
+<a id="rn72"></a>
 
 ## RN72 · Back, modal and owner refusal
 

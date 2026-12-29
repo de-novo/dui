@@ -6,6 +6,8 @@
 
 [예제 목록](../evidence/react-native/0.89.1/catalog/examples.tsv)의 해당 iOS 모듈에는 이름이 있는 자식 삽입 예제 하나와 이름 없는 중첩 루트 예제 두 개가 있다. 첫 예제에 [기능 검사](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/.maestro/fabric-interop-add-children.yml#L7)가 있다. 세 예제 모두 색인에 캡처 ID가 없다. 앱, 표면, 부모, 지역 프레임, 창 좌표 변환, 배율, 이벤트 순서를 함께 남긴다. 아래는 예상과 확인 절차다. 앱을 실행하지 않았다.
 
+<a id="rn137"></a>
+
 ## RN137 · 자식 삽입 결과를 일반 뷰와 대조
 
 1. [`FabricInteropLayer/add-children`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/.maestro/fabric-interop-add-children.yml#L9)에서 [네이티브 관리자](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/NativeComponentExample/ios/RCTInteropTestViewManager.m#L13)까지 추적한다. 같은 프레임의 [전용·일반 컨테이너](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/FabricInteropLayer/FabricInteropLayer.js#L93)를 비교한다. 초기 사각형 `5`개에 붙는 `marker_0`부터 `marker_4`까지의 ID는 전용 뷰에만 있다. [하나 추가](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/FabricInteropLayer/FabricInteropLayer.js#L70)하면 값은 `6`이지만 인덱스는 `5`다. [예상 ID](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/.maestro/fabric-interop-add-children.yml#L25)는 `marker_5`다. 개수와 함께 자식 순서와 실제 부모도 확인한다.
@@ -16,9 +18,13 @@
 ## 삽입된 표면별 식별
 
 [두 JS 진입점](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterApp.ios.js#L21), [대상의 네이티브 소스](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterPods.xcodeproj/project.pbxproj#L603), [팩터리 주입](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/SceneDelegate.mm#L107)을 확인한다. 예제는 `RCTRootView`로 형변환하지만 [이 팩터리](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/AppDelegate/RCTRootViewFactory.mm#L157)는 `RCTFabricSurface`를 만들고 `RCTSurfaceHostingProxyRootView`를 반환한다. 실제로 이 팩터리가 실행됐는지 검증한다. [두 선언](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/RCTRootView/RCTRootViewIOSExample.js#L26)은 렌더 중 컴포넌트를 요청하며 자식으로 오류 문구를 넣는다. 이 소스만으로 화면에 표시할 대체 문구를 확정할 수 없다.
+<a id="rn138"></a>
+
 ## RN138 · 네이티브 버튼으로 내부 배경 변경
 
 [바깥 경계 `280×140`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/RCTRootView/RCTRootViewIOSExample.js#L77)에서 [배치 계산](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/NativeExampleViews/UpdatePropertiesExampleView.mm#L76)은 루트 높이 `80`, 간격 `20`, `y=100` 위치의 네이티브 버튼 높이 `40`이다. [초기 `beige`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/NativeExampleViews/UpdatePropertiesExampleView.mm#L58), [안에서 손을 뗀 뒤](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/NativeExampleViews/UpdatePropertiesExampleView.mm#L87) `purple`, 취소, 다음 정상 누름에 `beige` 복귀를 담는다. [`appProperties`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/Base/Surface/SurfaceHostingView/RCTSurfaceHostingProxyRootView.mm#L97)에서 [표면](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/Fabric/Surface/RCTFabricSurface.mm#L211)과 [가운데 정렬한 JS 자식](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/SetPropertiesExample/SetPropertiesExampleApp.js#L19)까지 본다. 같은 루트에서 자식 픽셀만 바뀌고 옆 버튼은 유지되는지 확인하고 포커스와 대비를 따로 검사한다.
+
+<a id="rn139"></a>
 
 ## RN139 · 내부 콘텐츠 크기가 바깥으로 돌아오는 경로
 

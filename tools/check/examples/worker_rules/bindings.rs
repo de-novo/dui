@@ -8,7 +8,9 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 pub fn bindings(source: &Path) -> Result<String> {
     let mut methods = BTreeMap::new();
-    for path in glob::glob(&format!("{}/**/*.rs", source.display()))? {
+    let local = glob::glob(&format!("{}/**/*.rs", source.display()))?;
+    let shared = source.with_file_name("memory.rs");
+    for path in local.chain([Ok(shared)]) {
         let file = syn::parse_file(&fs::read_to_string(path?)?)?;
         for item in file.items {
             let Item::Fn(function) = item else { continue };

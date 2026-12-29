@@ -6,6 +6,8 @@
 
 [示例目录](../evidence/react-native/0.89.1/catalog/examples.tsv)中这些 iOS 模块包含一个命名的子视图插入示例与两个未命名的嵌套根视图示例。前者有[功能流程](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/.maestro/fabric-interop-add-children.yml#L7)。三例在该索引中均无截图 ID。保留应用、表面、父级、局部边框、窗口变换、缩放及事件次序。以下是预测与检查方法。未运行应用。
 
+<a id="rn137"></a>
+
 ## RN137 · 将插入结果与普通视图比较
 
 1. 从 [`FabricInteropLayer/add-children`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/.maestro/fabric-interop-add-children.yml#L9) 跟踪到[原生管理器](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/NativeComponentExample/ios/RCTInteropTestViewManager.m#L13)。在同帧比较[自定义和普通容器](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/FabricInteropLayer/FabricInteropLayer.js#L93)。初始 `5` 个方块中，仅自定义视图设置 `marker_0` 至 `marker_4` 标识。[添加一个](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/FabricInteropLayer/FabricInteropLayer.js#L70)时追加的值是 `6`，索引为 `5`。[预期 ID](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/.maestro/fabric-interop-add-children.yml#L25) 是 `marker_5`。同时核对子视图数量、次序与实际父级。
@@ -16,9 +18,13 @@
 ## 识别每个嵌入表面
 
 核对[两个 JS 入口](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterApp.ios.js#L21)、[目标内的原生源码](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterPods.xcodeproj/project.pbxproj#L603)和[工厂注入](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/SceneDelegate.mm#L107)。尽管示例转换为 `RCTRootView`，[该工厂](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/AppDelegate/RCTRootViewFactory.mm#L157)创建 `RCTFabricSurface` 并返回 `RCTSurfaceHostingProxyRootView`。确认实际调用的工厂。[两个声明](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/RCTRootView/RCTRootViewIOSExample.js#L26)在渲染时请求组件并附带错误文字子项。仅凭源码无法确定可见的回退内容。
+<a id="rn138"></a>
+
 ## RN138 · 原生按钮改变内部背景
 
 [外层边界 `280×140`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/RCTRootView/RCTRootViewIOSExample.js#L77)时，[布局推算](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/NativeExampleViews/UpdatePropertiesExampleView.mm#L76)根高度 `80`、间隔 `20`、原生按钮高 `40` 且 `y=100`。记录[初始 `beige`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/NativeExampleViews/UpdatePropertiesExampleView.mm#L58)、[内部松手](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/NativeExampleViews/UpdatePropertiesExampleView.mm#L87)后 `purple`、取消和再次有效点击恢复 `beige`。从 [`appProperties`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/Base/Surface/SurfaceHostingView/RCTSurfaceHostingProxyRootView.mm#L97) 跟踪到[表面](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/Fabric/Surface/RCTFabricSurface.mm#L211)与[居中 JS 子项](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/SetPropertiesExample/SetPropertiesExampleApp.js#L19)。核对根标识稳定、子项像素变化、相邻按钮不变，单独检查焦点和对比度。
+
+<a id="rn139"></a>
 
 ## RN139 · 固有尺寸回传
 

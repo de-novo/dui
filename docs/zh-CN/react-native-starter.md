@@ -19,17 +19,25 @@
 
 [样式位置](../evidence/react-native/0.89.1/companion/styles.tsv)包括起始界面 `11` 组的 `47` 个字段、`10` 个行内选择与 `2` 个主题文字分支。其余 `4` 个菜单容器字段与 `3` 个开发回退字段属于[弹出菜单](react-native-popup.md)。总共 `66` 条记录使用 `31` 个声明路径，关联 `33` 个不同的目标候选。调色板列横线表示该行未选取调色板成员。条件表达式按输入和分支记录。
 
+<a id="rn121"></a>
+
 ## RN121 · 核对宽度边界
 
 对比[窗口宽度](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L55) `599`、`600` 和 `601`。[卡片宽度上限](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L103)在 `600` 及以下为 `360`，超过时为 `240`。与[应用外壳高度测试](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L111)区分。[换行容器](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L184)请求间隔 `12`、最大宽度 `800`。若用满卡宽 `240`，不计外围留白，两张需 `492`，三张需 `744`。在实测内部宽度等于各边界和上下各一单位处，记录实际列数、间距和顺序。这些仅是条件算术检查。
+
+<a id="rn122"></a>
 
 ## RN122 · 随主题切换图像
 
 [两个源图像](../evidence/react-native/0.89.1/companion/assets.tsv)均为 `600 × 600`。FFmpeg 和 ImageMagick 独立解码各图的 RGBA 字节一致。两图透明度平面完全相同，各有全透明 `251579`、半透明 `11485`、不透明 `96936` 像素。颜色字节不同。按[当前资源](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L68)和[请求高度 `80`、比例 `1`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L156)追到缩放和采样。滚动中切换主题，要求资源和调色板一起更新。轮廓相同无法发现旧颜色。
 
+<a id="rn123"></a>
+
 ## RN123 · 嵌套滚动与大字
 
 先记录未修改示例。独立组件测试使用混合文字长文件名和不对称边距。在默认和放大文字下检查外层视口、内层滚动范围、内容偏移、最后可达卡片、换行及焦点显露。用 RTL 重试。禁止给两层滚动视图擅自套用相同边距。比较垂直偏移前记录引擎行是否存在。
+
+<a id="rn124"></a>
 
 ## RN124 · 按下、取消与操作隔离
 

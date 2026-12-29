@@ -21,11 +21,15 @@ A [switch screen](react-native-screen.md) can have the correct switch and the wr
 
 Compare [Fabric names](https://reactnative.dev/docs/fabric-native-components-introduction) against [`AppSpecs`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/package.json#L41), [iOS pods](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/Podfile#L56), the [conditional component map](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/SceneDelegate.mm#L115) and [Android manager lookup](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/android/app/src/main/java/com/facebook/react/uiapp/RNTesterApplication.kt#L81). A second [iOS manager](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/NativeComponentExample/ios/RNTMyNativeViewManager.mm#L18) exports `RNTMyNativeView` with a smaller command surface. Preserve the resolved class and architecture per mount. Counting both as visible views would duplicate one position.
 
+<a id="rn129"></a>
+
 ## RN129 · Select and reselect a tab
 
 1. Record [keys, titles, symbols and IDs](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L60) for `components-tab`, `apis-tab` and `playground-tab`. [iOS creates controllers once](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L124). A changed key list logs an error. The same keys with different titles do not rebuild items. Verify the [accessibility identifier](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L165), spoken name and selected state independently.
 2. From an example, tap its current tab, then another. [The delegate](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L191) can emit a key and vetoes immediate selection. [JS validates the key](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L343) and [dispatches](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L161). [The reducer](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/utils/RNTesterNavigationReducer.js#L71) clears the example and deep link, opening `PlaygroundExample` only for the playground action. Reselection can change content while the same tab stays selected.
 3. Trace `selectedTab` back to the [shared child container](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L176). Unknown keys leave it in place. Verify its parent and frames before and after a move, including [window detach](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L87). Missing emitter or missing JS return must leave the transition unconfirmed.
+
+<a id="rn130"></a>
 
 ## RN130 · Window and bar boundaries on iOS
 
@@ -41,6 +45,8 @@ The [bottom bar test](https://github.com/react/react-native/blob/83347d9dad0e904
 | Same, nonzero top | `1,3,84,7` | `1,3,0,7` |
 
 Start from [`0` insets](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L81). Recheck a [late emitter](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L205) with a selected view already in a window, then [repeated equal insets](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L234). Track [side and bottom padding on the outer view and top padding on the title wrapper](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L349). The wrapper remains when the title is empty. Check the first row and last hittable control after rotation.
+
+<a id="rn131"></a>
 
 ## RN131 · Android selection and the first layout
 

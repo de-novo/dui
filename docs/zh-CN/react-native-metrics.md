@@ -17,6 +17,8 @@
 | [iOS](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTDeviceInfo.mm#L180) | 主窗口边界、相关屏幕或首屏。没有主窗口时用屏幕尺寸。 | 检查分屏与旋转。缺少无障碍管理器时[从 `1.0` 开始](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTDeviceInfo.mm#L228)。初始化后重查。 |
 | [Android](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/deviceinfo/DeviceInfoModule.kt#L41) | 沉浸式边到边使用当前边界，否则减去可用的系统栏及挖孔边距。无活动、该分支无边距或窗口 API 不可用时保留资源度量。 | 单列键盘遮挡。检查[恢复时字号变化](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/deviceinfo/DeviceInfoModule.kt#L119)。避免重复扣除系统边距。 |
 
+<a id="rn60"></a>
+
 ## RN60 · 实际画面的高度阈值
 
 同一 RNTester 模块使用逻辑窗口高度 `599`、`600`、`601`。各[高度](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L111)与 [`hadDeepLink`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L302) 假和真组合。仅 `599` 且为真时请求隐藏应用导航。检查标题与 [iOS 标签隐藏及内容边距](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L335)或 [Android 底部导航](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L373)。单独记录系统栏是否可见。恢复尺寸后核对焦点、选择与保存状态。
@@ -27,6 +29,8 @@
 
 对照 [`PixelRatio`](https://reactnative.dev/docs/pixelratio) 与[示例](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/PixelRatio/PixelRatioExample.js#L24)。[窗口倍率](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Utilities/PixelRatio.js#L87)决定物理像素。`getFontScale()` 在字体倍率为假值时回退到窗口倍率。倍率 `3` 下逻辑 `8.5` 在舍入前为 `25.5`，资源像素为 `26`，最近的逻辑尺寸为 `26 / 3`。检查相邻子项、负偏移与正好半像素。避免各级父偏移单独舍入或对布局框乘字体倍率。保留源浮点数、相对根边界及设备像素。
 
+
+<a id="rn62"></a>
 
 ## RN62 · 字体缩放、继承与上限
 
