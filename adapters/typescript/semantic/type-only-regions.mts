@@ -4,7 +4,7 @@ import { SyntaxKind } from "./compiler.mjs";
 import { hasDeclareModifier, nodeStart } from "./syntax.mjs";
 import { byteToPosition, clampPosition } from "./text.mjs";
 
-function rangeOverlapsAny(start, end, errorRanges) {
+function rangeOverlapsAny(start: number, end: number, errorRanges: number[][]) {
   for (const [eStart, eEnd] of errorRanges) {
     if (eStart === eEnd) {
       if (eStart >= start && eStart <= end) return true;
@@ -15,7 +15,7 @@ function rangeOverlapsAny(start, end, errorRanges) {
   return false;
 }
 
-function findCharBackward(text, from, limit, target) {
+function findCharBackward(text: string, from: number, limit: number, target: string) {
   let cursor = from - 1;
   while (cursor >= limit) {
     const ch = text[cursor];
@@ -35,7 +35,7 @@ function findCharBackward(text, from, limit, target) {
   return -1;
 }
 
-function findCharForward(text, from, limit, target) {
+function findCharForward(text: string, from: number, limit: number, target: string) {
   let cursor = from;
   while (cursor < limit) {
     const ch = text[cursor];
@@ -55,7 +55,7 @@ function findCharForward(text, from, limit, target) {
   return -1;
 }
 
-function errorPositions(bytesAt, byteRanges) {
+function errorPositions(bytesAt: Uint32Array, byteRanges: number[][]) {
   const data = { bytesAt };
   return byteRanges
     .filter((pair) => Array.isArray(pair) && pair.length === 2)
@@ -66,7 +66,7 @@ function errorPositions(bytesAt, byteRanges) {
     });
 }
 
-function isWholeTypeOnly(sf, node) {
+function isWholeTypeOnly(sf: any, node: any) {
   switch (node.kind) {
     case SyntaxKind.TypeAliasDeclaration:
     case SyntaxKind.InterfaceDeclaration:
@@ -86,36 +86,26 @@ function isWholeTypeOnly(sf, node) {
 }
 
 /** The `<…>` around a list of type arguments or parameters. */
-function bracketRange(sf, items, start, end) {
+function bracketRange(sf: any, items: any[], start: number, end: number) {
   if (!Array.isArray(items) || !items.length) return undefined;
   const open = findCharBackward(sf.text, nodeStart(sf, items[0]), start, "<");
   const close = findCharForward(sf.text, clampPosition(items.at(-1).end, sf.text.length), end, ">");
-  return open >= 0 && close >= 0 ? [open, close + 1] : undefined;
+  return open >= 0 && close >= 0 ? ([open, close + 1] as const) : undefined;
 }
 
-function mergeRegions(regions) {
-  regions.sort((a, b) => a.start - b.start || b.end - a.end);
-  const merged = [];
-  for (const region of regions) {
-    const previous = merged.at(-1);
-    if (previous && region.start <= previous.end) previous.end = Math.max(previous.end, region.end);
-    else merged.push({ ...region });
-  }
-  return merged;
-}
-
-export function findTypeOnlyRegions(sf, bytesAt, rawErrorRanges) {
+export function findTypeOnlyRegions(sf: any, bytesAt: Uint32Array, rawErrorRanges: number[][]) {
   const errorRanges = errorPositions(bytesAt, rawErrorRanges);
   if (!errorRanges.length) return [];
   const textLen = sf.text.length;
-  const matched = [];
-  const pushIfOverlaps = (rawStart, rawEnd, kind) => {
+  const matched: { start: number; end: number; kind: string }[] = [];
+  const pushIfOverlaps = (rawStart: number, rawEnd: number, kind: string) => {
     const start = clampPosition(rawStart, textLen);
     const end = clampPosition(rawEnd, textLen);
-    if (start < end && rangeOverlapsAny(start, end, errorRanges)) matched.push({ start, end, kind });
+    if (start < end && rangeOverlapsAny(start, end, errorRanges))
+      matched.push({ start, end, kind });
   };
 
-  const visit = (node) => {
+  const visit = (node: any) => {
     if (!node) return;
     const start = nodeStart(sf, node);
     const end = clampPosition(node.end, textLen);
@@ -147,13 +137,13 @@ export function findTypeOnlyRegions(sf, bytesAt, rawErrorRanges) {
       if (brackets) pushIfOverlaps(...brackets, `${kindName}.${list}`);
     }
     if (typeof node.forEachChild === "function") {
-      node.forEachChild((child) => {
+      node.forEachChild((child: any) => {
         if (child !== node.type) visit(child);
       });
     }
   };
   visit(sf);
-  return mergeRegions(matched).map((region) => ({
+  return matched.map((region) => ({
     start: bytesAt[region.start],
     end: bytesAt[region.end],
     kind: region.kind,

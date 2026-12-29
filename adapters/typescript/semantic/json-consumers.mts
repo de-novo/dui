@@ -7,7 +7,7 @@ import {
   symbolKey,
 } from "./default-library.mjs";
 import { isNodeModulesPath } from "./modules.mjs";
-import { describeType, isNullishExpression, isStructuredShape } from "./shapes.mjs";
+import { describeType, isNullishExpression } from "./shapes.mjs";
 import { declarationNode } from "./syntax.mjs";
 import {
   collectConstAliases,
@@ -24,22 +24,33 @@ const JSON_STRINGIFY = { owner: "JSON", members: ["stringify"] };
 // `JSON.stringify` replacer only when it is callable or an array. A checker-proven
 // `null`/`undefined` second argument is inert, so the first argument's type is the
 // exact parsed or serialized shape; anything else is not a shape proof.
-export function isInertJsonSecondArgument(checker, argument) {
+export function isInertJsonSecondArgument(checker: any, argument: any) {
   if (!argument) return true;
   return isNullishExpression(checker, argument);
 }
 
-function isDefaultJsonCall(program, checker, node, member) {
+function isDefaultJsonCall(
+  program: any,
+  checker: any,
+  node: any,
+  member: { owner?: string; members: string[] },
+) {
   return Boolean(
     node?.kind === SyntaxKind.CallExpression &&
-      isDefaultLibraryMember(program, symbolAt(checker, node.expression), member),
+    isDefaultLibraryMember(program, symbolAt(checker, node.expression), member),
   );
 }
 
 // Find every platform `JSON.parse` call consuming `readCall` directly or through exact
 // `const` copies. Active revivers are tracked separately so they never fall back to raw
 // storage consumer rules.
-function jsonParseConsumersForRead(program, checker, readCall, calls, declarations) {
+function jsonParseConsumersForRead(
+  program: any,
+  checker: any,
+  readCall: any,
+  calls: any[],
+  declarations: any[],
+) {
   const readAliases = collectConstAliases(checker, readCall, declarations, true);
   const inert = [];
   let sawActiveReviver = false;
@@ -48,7 +59,8 @@ function jsonParseConsumersForRead(program, checker, readCall, calls, declaratio
     const first = unwrapValueSource(checker, call.arguments[0], true);
     const fromRead =
       first === readCall ||
-      (first?.kind === SyntaxKind.Identifier && readAliases.has(symbolKey(symbolAt(checker, first))));
+      (first?.kind === SyntaxKind.Identifier &&
+        readAliases.has(symbolKey(symbolAt(checker, first))));
     if (!fromRead) continue;
     if (!isDefaultJsonCall(program, checker, call, JSON_PARSE)) continue;
     if (!isInertJsonSecondArgument(checker, call.arguments[1])) {
@@ -62,7 +74,7 @@ function jsonParseConsumersForRead(program, checker, readCall, calls, declaratio
 
 // A user-defined type-guard signature: the checker resolves a type predicate whose
 // declaration is project code, never the default library or an installed package.
-function typePredicateForGuardCall(program, checker, call) {
+function typePredicateForGuardCall(program: any, checker: any, call: any) {
   if (
     typeof checker.getResolvedSignature !== "function" ||
     typeof checker.getTypePredicateOfSignature !== "function"
@@ -91,10 +103,7 @@ function typePredicateForGuardCall(program, checker, call) {
   const rawDeclaration = signature.declaration;
   const resolved = declarationNode(rawDeclaration);
   const path =
-    rawDeclaration?.path ??
-    rawDeclaration?.fileName ??
-    resolved?.path ??
-    resolved?.fileName;
+    rawDeclaration?.path ?? rawDeclaration?.fileName ?? resolved?.path ?? resolved?.fileName;
   if (typeof path !== "string" || isNodeModulesPath(path)) return undefined;
   if (declarationIsDefaultLibrary(program, rawDeclaration)) return undefined;
   return predicate;
@@ -103,12 +112,18 @@ function typePredicateForGuardCall(program, checker, call) {
 // Prove that the parsed value flows into a user-defined type guard, either directly
 // (`isUser(JSON.parse(...))`) or through exact `const` copies. Conflicting or absent
 // proofs produce no evidence; the consumer then stays opaque.
-function typeGuardEvidenceForParse(program, checker, parseCall, parseAliases, calls) {
+function typeGuardEvidenceForParse(
+  program: any,
+  checker: any,
+  parseCall: any,
+  parseAliases: Set<unknown>,
+  calls: any[],
+) {
   const matches = [];
   for (const call of calls) {
     if (call === parseCall) continue;
-    const indexes = [];
-    (call.arguments ?? []).forEach((argument, index) => {
+    const indexes: number[] = [];
+    (call.arguments ?? []).forEach((argument: any, index: number) => {
       const unwrapped = unwrapValueSource(checker, argument, false);
       if (unwrapped === parseCall) {
         indexes.push(index);
@@ -143,10 +158,10 @@ function typeGuardEvidenceForParse(program, checker, parseCall, parseAliases, ca
   };
 }
 
-function aliasConsumerEvidenceForParse(sf, checker, parseAliases) {
+function aliasConsumerEvidenceForParse(sf: any, checker: any, parseAliases: Set<unknown>) {
   if (!parseAliases.size) return undefined;
   const proven = new Map();
-  const visit = (node) => {
+  const visit = (node: any) => {
     if (!node) return;
     if (
       node.kind === SyntaxKind.Identifier &&
@@ -168,7 +183,14 @@ function aliasConsumerEvidenceForParse(sf, checker, parseAliases) {
   return proven.values().next().value;
 }
 
-function consumerEvidenceForParse(sf, program, checker, parseCall, calls, declarations) {
+function consumerEvidenceForParse(
+  sf: any,
+  program: any,
+  checker: any,
+  parseCall: any,
+  calls: any[],
+  declarations: any[],
+) {
   const parseAliases = collectConstAliases(checker, parseCall, declarations, false);
   const guard = typeGuardEvidenceForParse(program, checker, parseCall, parseAliases, calls);
   if (guard.status === "proven") return guard.evidence;
@@ -178,28 +200,33 @@ function consumerEvidenceForParse(sf, program, checker, parseCall, calls, declar
   return aliasConsumerEvidenceForParse(sf, checker, parseAliases);
 }
 
-export function consumerEvidenceForRead(sf, program, checker, readCall, calls, declarations) {
+export function consumerEvidenceForRead(
+  sf: any,
+  program: any,
+  checker: any,
+  readCall: any,
+  calls: any[],
+  declarations: any[],
+) {
   const parsed = jsonParseConsumersForRead(program, checker, readCall, calls, declarations);
-  if (parsed.sawActiveReviver) {
-    return { shape: { kind: "string" } };
-  }
+  if (parsed.sawActiveReviver) return { parsed: true, consumers: [] };
   if (parsed.inert.length) {
-    const proven = new Map();
-    for (const parseCall of parsed.inert) {
-      const evidence = consumerEvidenceForParse(sf, program, checker, parseCall, calls, declarations);
-      if (!evidence) continue;
-      const key = JSON.stringify(evidence.shape);
-      if (!proven.has(key)) proven.set(key, evidence);
-    }
-    if (proven.size === 1) return proven.values().next().value;
-    return { shape: { kind: "string" } };
+    const consumers = parsed.inert
+      .map((call) => consumerEvidenceForParse(sf, program, checker, call, calls, declarations))
+      .filter(Boolean);
+    return { parsed: true, consumers };
   }
   const direct = directConsumerEvidenceForValue(checker, readCall, true);
-  if (direct && !isStructuredShape(direct.shape)) return direct;
-  return { shape: { kind: "string" } };
+  return { parsed: false, consumers: direct ? [direct] : [] };
 }
 
-export function resolveConstJsonStringify(program, checker, expression, constInitBySymbol, depth = 0) {
+export function resolveConstJsonStringify(
+  program: any,
+  checker: any,
+  expression: any,
+  constInitBySymbol: Map<unknown, any>,
+  depth = 0,
+) {
   if (!expression || depth > 4) return undefined;
   const unwrapped = unwrapValueSource(checker, expression, true);
   if (isDefaultJsonCall(program, checker, unwrapped, JSON_STRINGIFY)) {

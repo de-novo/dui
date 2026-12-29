@@ -53,6 +53,7 @@ mod sdk;
 mod shortcuts;
 mod targets;
 mod tree_tests;
+mod verdicts;
 mod visual;
 mod windows;
 mod windows_tree;
