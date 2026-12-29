@@ -237,6 +237,9 @@ fn a_stopped_child_can_clean_up_and_limits_stay_distinct() -> Result {
     let exact = run(&loud, 6)?;
     assert!(matches!(exact.end, End::Exited(status) if status.success()));
     assert_eq!(exact.stdout, b"12345\n");
+    // Output that something else can still add to is not known to be whole.
+    let held = folder.script("held", "sleep 4 &\necho 1\n")?;
+    assert!(matches!(run(&held, 5)?.end, End::TimedOut));
     // A flood on stderr is too much output even while stdout stays open.
     let flood = folder.script(
         "flood",
