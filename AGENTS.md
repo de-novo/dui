@@ -114,7 +114,7 @@ The [viewer contract](docs/en/web-viewer.md) defines archive evidence, capture s
 
 Full rules: [docs/en/workflow.md](docs/en/workflow.md).
 
-1. **Flow**: Discussion (`Ideas` or `RFC`) → conclusion written into the English doc → Issue → milestone + board → branch → PR (`Closes #N`, evidence) → merge. Small changes: Issue → PR.
+1. **Flow**: Discussion (`Ideas` or `RFC`) → conclusion written into the English doc → Issue → milestone + board → branch → PR (`Closes #N`, evidence) → merge. Small changes: Issue → PR. [No work without an issue](docs/en/workflow.md#43-keep-issues-current).
 2. **Issues**: one task + done criteria (checklist) + doc links. Labels: exactly 1 type (`bug` `feature` `refactor` `chore` `docs`), 1 priority (`P0` `P1` `P2`), 1 area. Apply one [platform label](docs/en/workflow.md#42-labels) to every issue and PR. Helpers: `needs-decision`, `blocked` only. Every open issue has a milestone and is on the board.
 3. **State lives on the board**, never in labels or issue bodies. Decisions live in docs, never only in Discussions or chat. [Update the issue](docs/en/workflow.md#43-keep-issues-current) when its scope, owner, PR or a decision changes, not later.
 4. **Milestones** are `vX.Y.Z`, at most 2 open.
