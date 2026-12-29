@@ -221,7 +221,7 @@ flowchart LR
 2. **Compare base and head captures**가 대기 중이거나 실행 중일 때 중간 갱신은 일반 PR 댓글로 남긴다.
 3. 필요한 최종 PR 본문 수정은 비교가 끝난 뒤 한 번의 편집으로 묶어 반영하고, 그 실행이 끝나면 보고된 base·head SHA를 확인한 뒤 머지한다.
 
-앞으로 메타데이터 전용 편집에서 결과를 재사용하도록 바꾸려면 읽기 전용 권한을 유지하면서 아래 수용 기준 표를 모두 만족해야 한다(`scripts/pr-verification-policy.mts`가 검증):
+앞으로 메타데이터 전용 편집에서 결과를 재사용하도록 바꾸려면 읽기 전용 권한을 유지하면서 아래 수용 기준 표를 모두 만족해야 한다(`tools/check/examples/pr-captures/policy.rs`가 검증):
 
 | 이벤트 또는 상태 | 필수 결과 |
 |---|---|

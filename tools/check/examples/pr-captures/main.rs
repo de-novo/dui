@@ -2,6 +2,8 @@
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
 mod capture;
+#[cfg(test)]
+mod policy;
 mod host;
 mod prepare;
 mod projects;
