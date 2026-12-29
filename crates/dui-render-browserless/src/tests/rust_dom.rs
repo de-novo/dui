@@ -296,3 +296,58 @@ fn a_page_that_draws_again_and_again_does_not_grow() {
     let kept = draws("(globalThis.all ??= []).push(root.firstChild);");
     assert!(dropped < 24 && kept > 40, "{dropped} and {kept} MiB");
 }
+
+/// Each part of the worker is the only one that keeps an element while the document frees others.
+#[test]
+fn what_only_the_worker_keeps_is_there_after_a_collection() {
+    let script = r#"
+        const seen = (name, element) => {
+            if (element.own === name) document.body.setAttribute("data-" + name, element.outerHTML);
+        };
+        const make = (name, tag = "i") => {
+            const element = document.createElement(tag);
+            element.own = name;
+            element.append(document.createElement("b"));
+            return element;
+        };
+        // A task with its arguments.
+        setTimeout(seen, 60, "task", make("task"));
+        // A listener that waits for its signal.
+        const abort = new AbortController();
+        {
+            const element = make("signal");
+            abort.signal.addEventListener("abort", () => seen("signal", element));
+        }
+        // The focus.
+        {
+            const element = make("focus", "button");
+            root.append(element);
+            element.focus();
+        }
+        // A sheet that is still on its way when its link goes.
+        {
+            const link = make("sheet", "link");
+            link.rel = "stylesheet";
+            link.href = "/missing.css";
+            link.onerror = (event) => seen("sheet", event.target);
+            document.head.append(link);
+            queueMicrotask(() => link.remove());
+        }
+        // A style that was asked, of an element that left.
+        const style = getComputedStyle(root.appendChild(make("style")));
+        root.lastChild.remove();
+        for (let i = 0; i < 40; i++) document.createElement("p").append("x".repeat(1 << 20));
+        setTimeout(() => {
+            abort.abort();
+            seen("focus", document.activeElement);
+            document.body.setAttribute("data-style", typeof style.color);
+        }, 80);
+    "#;
+    let state = json!({"virtualClock": true});
+    let report = capped(PAGE, script, state, 384 << 20).expect("a report");
+    assert_eq!(report["failure"], Value::Null, "{report}");
+    let html = report["html"].as_str().expect("markup");
+    for name in ["task", "signal", "focus", "sheet", "style"] {
+        assert!(html.contains(&format!("data-{name}=")), "no {name}: {html}");
+    }
+}
