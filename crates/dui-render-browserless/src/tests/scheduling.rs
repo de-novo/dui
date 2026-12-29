@@ -2,6 +2,12 @@
 
 use super::*;
 
+mod broadcast;
+mod focus;
+#[path = "../../../../fixtures/state-replay/focus_timers.rs"]
+mod focus_timers;
+mod queue;
+
 #[test]
 fn message_channel_after_timeout_matches_browser_order() {
     let output = run_timer_fixture(&order_recorder(

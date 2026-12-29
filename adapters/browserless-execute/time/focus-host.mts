@@ -18,15 +18,8 @@ export function installFocusFixup(target: Host = window as unknown as Host) {
   };
 }
 
-export function runFocusFixups(through: number) {
-  let moved = false;
-  for (let id; (id = rules.dui_focus_due(through));) {
-    const document = pending.get(id);
-    pending.delete(id);
-    if (!document || document._isDestroyed) continue;
-    const before = document._lastFocusedElement;
-    focusing.focusFixup(document);
-    moved ||= document._lastFocusedElement !== before;
-  }
-  return moved;
+export function runFocusFixup(id: number) {
+  const document = pending.get(id);
+  pending.delete(id);
+  if (document && !document._isDestroyed) focusing.focusFixup(document);
 }

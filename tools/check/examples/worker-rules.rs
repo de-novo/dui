@@ -30,9 +30,8 @@ pub mod font;
 pub mod form_data;
 #[path = "../../../adapters/browserless-execute/rules/image.rs"]
 pub mod image;
-#[cfg(test)]
 #[path = "../../../adapters/browserless-execute/rules/instants.rs"]
-mod instants;
+pub mod instants;
 #[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
 pub mod intersection;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
@@ -59,6 +58,8 @@ pub mod range_state;
 pub mod reflection;
 #[path = "../../../adapters/browserless-execute/rules/script.rs"]
 pub mod script;
+#[path = "../../../adapters/browserless-execute/rules/tasks.rs"]
+pub mod tasks;
 #[path = "../../../adapters/browserless-execute/utf16.rs"]
 pub mod utf16;
 
@@ -209,6 +210,14 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "scriptTypes": script::MODULES,
         "intersection": codes(intersection::CODES),
         "messages": codes(messages::CODES),
+        "tasks": {
+            "recurring": tasks::MAX_RECURRING,
+            "callbacks": tasks::MAX_CALLBACKS,
+            "priorities": codes(tasks::kinds::PRIORITIES),
+            "kinds": tasks::kinds::KINDS.iter().copied().collect::<std::collections::BTreeMap<_,_>>(),
+            "frameMs": tasks::kinds::FRAME_MS,
+            "effects": codes(tasks::drive::CODES),
+        },
         "moments": {
             "quiet": moments::QUIET_MS, "horizon": moments::HORIZON_MS,
             "max": moments::MAX_STATES, "labels": moments::labels(),
