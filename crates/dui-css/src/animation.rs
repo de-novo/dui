@@ -17,6 +17,10 @@ pub enum AnimationNames {
     Unknown,
 }
 
+/// Why a property that a running or waiting animation changes has no settled value.
+pub const KEYFRAME_UNCERTAINTY: &str =
+    "CSS animation keyframe effects are not part of the cascade proof";
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AnimationIterationCount {
     Finite(f64),
@@ -367,6 +371,45 @@ pub fn retained_translation_timing(raw: &str) -> Option<SingleAnimationTiming> {
     .then(|| timing.clone())
 }
 
+/// The timing of one animation that starts with its first keyframe at progress zero.
+/// Every `cubic-bezier()` gives zero there. A custom linear() function and steps() can give
+/// another progress, so they stay unproven.
+pub fn first_keyframe_timing(raw: &str) -> Option<SingleAnimationTiming> {
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("step-start") || lower.contains('\\') {
+        return None;
+    }
+    let mut functions = lower.split('(');
+    let mut before = functions.next()?;
+    for function in functions {
+        if !before.ends_with("cubic-bezier") {
+            return None;
+        }
+        let (points, rest) = function.split_once(')')?;
+        let points: Vec<f64> = (points.split(','))
+            .map(|point| point.trim().parse().ok().filter(|n: &f64| n.is_finite()))
+            .collect::<Option<_>>()?;
+        let [x1, _, x2, _] = points.as_slice() else {
+            return None;
+        };
+        if ![x1, x2].iter().all(|x| (0.0..=1.0).contains(*x)) {
+            return None;
+        }
+        before = rest;
+    }
+    let AnimationTimings::Items(items) = animation_shorthand_timings(raw) else {
+        return None;
+    };
+    let [timing] = items.as_slice() else {
+        return None;
+    };
+    (timing.document_timeline
+        && timing.iteration_count == AnimationIterationCount::Finite(1.0)
+        && timing.direction == AnimationDirection::Normal
+        && timing.duration_ms > 0.0)
+        .then(|| timing.clone())
+}
+
 fn simple_animation_list(raw: &str) -> Option<Vec<&str>> {
     if raw.trim().is_empty() || raw.to_ascii_lowercase().contains("var(") {
         return None;
@@ -526,6 +569,26 @@ pub fn animation_names(css_property: &str, raw: &str) -> AnimationNames {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_an_easing_that_starts_at_zero_shows_the_first_keyframe() {
+        let known = |raw| super::first_keyframe_timing(raw).is_some();
+        assert!(known("up 1s forwards paused"));
+        assert!(known("up .8s cubic-bezier(.4, 0, .2, 1) 100ms both"));
+        for raw in [
+            "up 1s steps(2, jump-start)",
+            "up 1s step-start",
+            "up 1s linear(.5, 1)",
+            "up 1s cubic-bezier(2, 0, .2, 1)",
+            "up 1s cubic-bezier(.4, 0, .2)",
+            "up 1s reverse",
+            "up 1s infinite",
+            "up 0s both",
+            "up 1s, down 1s",
+        ] {
+            assert!(!known(raw), "{raw}");
+        }
+    }
+
     use super::*;
 
     #[test]

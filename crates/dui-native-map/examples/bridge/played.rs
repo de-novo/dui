@@ -1,10 +1,9 @@
 //! What an animation shows at a time, for the tests that compare it with what a toolkit shows. The
-//! shipped sampler gives the keyframes around a time; the clocks and the mixing here are separate
+//! sampler gives the keyframes around a time; the clocks and the mixing here are separate
 //! from it.
-use crate::android_proofs::{batch, known, list, num, with};
+use crate::android_proofs::{known, list, num, with};
+use crate::plain::sampler;
 use serde_json::{Value as V, json};
-
-const PLAY: &str = "scripts/platforms/play-motion.mts";
 
 pub(crate) fn mix(a: f64, b: f64, share: f64) -> f64 {
     a + (b - a) * share
@@ -17,16 +16,11 @@ fn field(fields: &V, name: &str, missing: f64) -> f64 {
     if known(value) { num(value) } else { missing }
 }
 
-/// The two keyframes of a track around each time inside its run, and the share between them.
-pub(crate) fn between(calls: &[(&V, &V, f64)]) -> Vec<(V, V, f64)> {
-    let name = format!("{PLAY}#between");
-    let steps = calls.iter().map(|args| json!([name, args]));
-    let replies = batch(steps.collect()).into_iter();
-    let parts = replies.map(|mut reply| {
-        let share = num(&reply[2]);
-        (reply[0].take(), reply[1].take(), share)
-    });
-    parts.collect()
+/// The two keyframes of a track around a time inside its run, and the share between them.
+pub(crate) fn between(track: &V, timing: &V, time: f64) -> (V, V, f64) {
+    let mut found = sampler::between(track, timing, time).expect("two keyframes");
+    let share = num(&found[2]);
+    (found[0].take(), found[1].take(), share)
 }
 
 /// How often a run repeats.
@@ -85,14 +79,11 @@ pub(crate) fn started_values(animation: &V, times: &[f64]) -> Vec<f64> {
     let duration = field(timing, "durationMs", f64::INFINITY);
     let ends = |local: f64| !known(&timing["iterations"]) && duration <= local;
     let locals: Vec<_> = times.iter().map(|time| run_time(timing, *time)).collect();
-    let runs = locals.iter().filter(|local| !ends(**local));
-    let calls: Vec<_> = runs.map(|local| (track, timing, *local)).collect();
-    let mut shown = between(&calls).into_iter();
     let values = locals.iter().map(|local| {
         if ends(*local) {
             return last;
         }
-        let (from, to, share) = shown.next().expect("a sample");
+        let (from, to, share) = between(track, timing, *local);
         mix(number_in(&from["value"]), number_in(&to["value"]), share)
     });
     values.collect()
@@ -167,9 +158,9 @@ pub(crate) fn window_values(animations: &V, times: &[f64], width: &V, height: &V
                 animation.clone(),
                 json!({"target": "card", "timing": timing}),
             );
-            let name = format!("{PLAY}#shownAt");
-            let steps = locals.iter().map(|time| json!([name, [[own], time, area]]));
-            for ((map, alpha, _), frame) in shown.iter_mut().zip(batch(steps.collect())) {
+            let own = json!([own]);
+            for ((map, alpha, _), time) in shown.iter_mut().zip(&locals) {
+                let frame = sampler::shown_at(&own, *time, &area).expect("a look");
                 if moves {
                     *map = after(*map, across, down, &frame["corners"]);
                 }
@@ -179,8 +170,8 @@ pub(crate) fn window_values(animations: &V, times: &[f64], width: &V, height: &V
             }
         }
         if let Some(track) = track("filter") {
-            let calls: Vec<_> = locals.iter().map(|time| (track, &timing, *time)).collect();
-            for ((_, _, extension), (from, to, share)) in shown.iter_mut().zip(between(&calls)) {
+            for ((_, _, extension), time) in shown.iter_mut().zip(&locals) {
+                let (from, to, share) = between(track, &timing, *time);
                 *extension = ["left", "top", "right", "bottom"].map(|side| {
                     let [from, to] = [&from, &to].map(|frame| {
                         let mut steps = list(&frame["value"]["operations"]).iter();

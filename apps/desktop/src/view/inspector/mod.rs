@@ -12,9 +12,11 @@ use super::{
 use crate::{
     i18n::{self, Strings},
     options::ViewMode,
-    store::{CellItem, RunItem, ScreenItem},
+    store::{CellItem, EdgeItem, RunItem, ScreenItem},
     tokens::Palette,
 };
+use dui_core::source_model::NoElement;
+use dui_render_gpui::viewer::links::{Destination, Evidence, Link};
 use gpui_kit::{
     Context, Div, MouseButton, Stateful, TestSupportExt,
     base::StyledExt,
@@ -23,9 +25,6 @@ use gpui_kit::{
     prelude::*,
     px,
 };
-
-/// The most links the panel lists.
-const MOST_LINKS: usize = 6;
 
 fn status_name(kind: &str, tr: &Strings) -> &'static str {
     match kind {
@@ -80,6 +79,7 @@ impl DuiDesktopView {
             .when(!screen.cells.is_empty(), |panel| {
                 self.inspector_widths(panel, screen, cx)
             })
+            .children(self.notice_box(run, screen))
             .children(self.change_box(screen))
             .children(self.evidence_box(screen))
             .children(self.element_box(screen, cx))
@@ -102,6 +102,16 @@ impl DuiDesktopView {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_scroll(|_, _, cx| cx.stop_propagation())
             .child(panel)
+    }
+
+    /// The whole reason of the notice on the card, which has less room for it.
+    fn notice_box(&self, run: &RunItem, screen: &ScreenItem) -> Option<Div> {
+        let p = self.pal();
+        let notice = self.live_notice(run, screen, self.card_viewport_width(screen))?;
+        let reason = notice.reason().iter();
+        let title = small(self.lang.live_notice(&notice), p.removed);
+        let lines = reason.map(|line| small(line.clone(), p.foreground));
+        Some(column().gap_1().child(title).children(lines))
     }
 
     fn inspector_header(&self, screen: &ScreenItem, cx: &mut Context<Self>) -> Div {
@@ -207,21 +217,57 @@ impl DuiDesktopView {
 
     fn inspector_links(&self, run: &RunItem, screen: &ScreenItem, cx: &mut Context<Self>) -> Div {
         let p = self.pal();
+        let on_page = self.links_on_page();
+        let on_page: Vec<_> = on_page.iter().filter_map(|id| self.leads_to(id)).collect();
+        // The run also knows links that no element of the shown page has.
+        let place = |edge: &EdgeItem| run.screens.iter().position(|s| s.path == edge.to_path);
+        let shown = |target| {
+            on_page.iter().any(|link| match link.to {
+                Destination::Screen { screen, .. } => Some(screen) == target,
+                Destination::Here => target == Some(self.selected_screen),
+                Destination::External(_) | Destination::Unresolved(_) => false,
+            })
+        };
+        let edges = screen.outgoing.iter().map(|edge| (edge, place(edge)));
+        let edges: Vec<_> = edges.filter(|(_, target)| !shown(*target)).collect();
         let links = column().gap_2();
-        if screen.outgoing.is_empty() {
+        let departures = self.departures();
+        if on_page.is_empty() && edges.is_empty() && departures.is_empty() {
             let text = i18n::strings(self.lang).no_links;
             return links.child(small(text, p.muted_foreground));
         }
-        let edges = screen.outgoing.iter().take(MOST_LINKS).enumerate();
-        links.children(edges.map(|(idx, edge)| {
-            let target = run.screens.iter().position(|s| s.path == edge.to_path);
+        let links = links.children(on_page.into_iter().enumerate().map(|(idx, link)| {
+            let label = self.destination_label(&link);
+            line(format!("insp-link-{idx}"), &p)
+                .child(short(label, p.foreground))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    act(cx, move |this| this.open_link(link.element.clone())),
+                )
+        }));
+        let tr = i18n::strings(self.lang);
+        let links = links.children(departures.into_iter().map(|seen| {
+            let to = self.destination_label(&Link {
+                element: String::new(),
+                to: seen.to,
+                evidence: Evidence::Observed,
+                address: None,
+            });
+            let why = seen.no_element.map(|reason| match reason {
+                NoElement::TreeAddress => tr.no_element_tree,
+                NoElement::History => tr.no_element_history,
+                NoElement::Missing => tr.no_element_missing,
+                NoElement::Several => tr.no_element_several,
+            });
+            let why = why.map_or(String::new(), |why| format!(" · {why}"));
+            let text = format!("{to} · {}: {}{why}", tr.departure_state, seen.state);
+            small(text, p.muted_foreground)
+        }));
+        links.children(edges.into_iter().enumerate().map(|(idx, (edge, target))| {
             line(format!("insp-edge-{idx}"), &p)
                 .child(short(format!("↗ {}", edge.to_path), p.foreground))
                 .when_some(target, |el, target| {
-                    el.on_mouse_down(
-                        MouseButton::Left,
-                        act(cx, move |this| this.show_screen(target)),
-                    )
+                    el.on_mouse_down(MouseButton::Left, act(cx, move |this| this.go_to(target)))
                 })
         }))
     }

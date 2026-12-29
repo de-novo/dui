@@ -166,7 +166,9 @@ fn proven_left_scrollbar_gutter_counts_in_client_left() {
 /// present for `hidden`+`stable`, absent for `hidden`+`auto`): content-overflow
 /// dependent presence is reported unknown by design and cannot carry reference
 /// geometry.
-fn scrollbar_chrome_probe_model(environment: sm::ScrollbarEnvironment) -> sm::SourceModel {
+pub(super) fn scrollbar_chrome_probe_model(
+    environment: sm::ScrollbarEnvironment,
+) -> sm::SourceModel {
     use sm::StyleProperty as P;
     let mut body_children = Vec::new();
     for (index, (id, overflow, width, gutter, pair, percent_child)) in [

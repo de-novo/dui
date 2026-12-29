@@ -21,7 +21,7 @@ serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
 dui-core.workspace = true
 dui-built-css.workspace = true
-dui-css.workspace = true
+dui-css = { workspace = true, features = ["sheets"] }
 dui-expand.workspace = true
 dui-layout.workspace = true
 dui-layout-reads.workspace = true

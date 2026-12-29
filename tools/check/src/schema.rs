@@ -1,11 +1,12 @@
-use crate::Result;
+use crate::{Result, json_schema::Schema};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::{
-    fs,
-    io::Write,
-    process::{Command, Stdio},
-};
+use std::{fs, process::Command};
+
+#[cfg(test)]
+mod fields;
+
+const MODEL_SCHEMA: &str = "schemas/source-model.v1.schema.json";
 
 #[derive(Deserialize)]
 struct Case {
@@ -65,58 +66,53 @@ impl Edit {
     }
 }
 
-type Input = (String, bool, Value);
+/// A value for the schema at a JSON pointer, and whether it must be accepted.
+struct Input {
+    name: String,
+    valid: bool,
+    pointer: &'static str,
+    value: Value,
+}
 
 fn verify(path: &str, inputs: Vec<Input>) -> Result {
-    let mut cmd = Command::new("node");
-    cmd.args(["scripts/validate-schema.mts", path]);
-    if path == "rules/render/schema.json" {
-        cmd.arg("--relaxed");
-    }
-    let mut child = cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
-    let mut stdin = child.stdin.take().ok_or("missing Ajv stdin")?;
-    // Read replies concurrently. Validation errors may fill the pipe before all cases are sent.
-    let writer = std::thread::spawn(move || -> std::io::Result<_> {
-        let mut expected = vec![];
-        for (name, valid, payload) in inputs {
-            serde_json::to_writer(&mut stdin, &payload)?;
-            writeln!(stdin)?;
-            expected.push((name, valid));
-        }
-        Ok(expected)
-    });
-    let result = child.wait_with_output()?;
-    let written = writer.join().map_err(|_| "failed to send schema cases")?;
-    if !result.status.success() {
-        return Err(format!("Ajv failed for {path}").into());
-    }
-    let expected = written?;
-    let output = String::from_utf8(result.stdout)?;
-    if output.lines().count() != expected.len() {
-        return Err("wrong number of schema verdicts".into());
-    }
-    for ((name, valid), line) in expected.into_iter().zip(output.lines()) {
-        let reason: Option<String> = serde_json::from_str(line)?;
-        if reason.is_none() != valid {
-            return Err(format!(
-                "{path}: {name}: {}",
-                reason.as_deref().unwrap_or("unexpectedly accepted")
-            )
-            .into());
+    // This schema leaves out the types that its conditions imply.
+    let strict = path != "rules/render/schema.json";
+    let schema = serde_json::from_slice(&fs::read(path)?)?;
+    let schema = Schema::new(schema, strict).map_err(|error| format!("{path}: {error}"))?;
+    for input in inputs {
+        let problems = schema.problems(input.pointer, &input.value)?;
+        if problems.is_empty() != input.valid {
+            let reason = if input.valid {
+                problems.join(", ")
+            } else {
+                "unexpectedly accepted".to_owned()
+            };
+            return Err(format!("{path}: {}: {reason}", input.name).into());
         }
     }
     Ok(())
 }
 
 pub fn validate(path: &str, model: &Value) -> Result {
-    verify(path, vec![(path.into(), true, json!({"value":model}))])
+    let input = Input {
+        name: path.to_owned(),
+        valid: true,
+        pointer: "",
+        value: model.clone(),
+    };
+    verify(path, vec![input])
 }
 
 // Fixture edits are relative to the current reference model. Load each example
 // from a fresh copy so a rejection cannot be caused by an earlier mutation.
 fn examples(model: Value, cases: Vec<Case>) -> Result<(Value, Vec<Input>)> {
     let mut report = json!({"ok":true,"schemaRejects":0,"additiveRejects":0,"readerOnly":0});
-    let mut inputs = vec![("reference model".to_owned(), true, json!({"value":model}))];
+    let mut inputs = vec![Input {
+        name: "reference model".to_owned(),
+        valid: true,
+        pointer: "",
+        value: model.clone(),
+    }];
     for case in cases {
         let key = match case.suite.as_str() {
             "rejected" => Some("schemaRejects"),
@@ -127,16 +123,21 @@ fn examples(model: Value, cases: Vec<Case>) -> Result<(Value, Vec<Input>)> {
         if let Some(key) = key {
             report[key] = json!(report[key].as_u64().ok_or("missing count")? + 1)
         }
-        let payload = if let Some(condition) = case.condition {
-            json!({"schema":"https://github.com/de-novo/dui/blob/main/schemas/source-model.v1.schema.json#/$defs/builtCssContainerCondition","value":condition})
+        let (pointer, value) = if let Some(condition) = case.condition {
+            ("/$defs/builtCssContainerCondition", condition)
         } else {
             let mut value = model.clone();
             for change in case.edits {
                 change.apply(&mut value)?
             }
-            json!({"value":value})
+            ("", value)
         };
-        inputs.push((case.name, case.valid, payload));
+        inputs.push(Input {
+            name: case.name,
+            valid: case.valid,
+            pointer,
+            value,
+        });
     }
     Ok((report, inputs))
 }
@@ -145,7 +146,7 @@ pub fn check() -> Result {
     let model = serde_json::from_slice(&fs::read("fixtures/source-model/model.json")?)?;
     let cases = serde_json::from_slice(&fs::read("tools/check/model-cases.json")?)?;
     let (report, inputs) = examples(model, cases)?;
-    verify("schemas/source-model.v1.schema.json", inputs)?;
+    verify(MODEL_SCHEMA, inputs)?;
     if !Command::new("cargo")
         .args([
             "test",
@@ -171,8 +172,8 @@ fn case_edits_are_independent() -> Result {
         {"suite":"readerOnly","name":"order","valid":true,"edits":[{"reverse":"/field"},{"append":"/field","value":[3]},{"set":"/field/1","value":4}]}
     ]))?;
     let (report, inputs) = examples(json!({"field":[1,2]}), cases)?;
-    assert_eq!(inputs[1].2["value"], json!({}));
-    assert_eq!(inputs[2].2["value"], json!({"field":[2,4,3]}));
+    assert_eq!(inputs[1].value, json!({}));
+    assert_eq!(inputs[2].value, json!({"field":[2,4,3]}));
     assert_eq!(report["schemaRejects"], 1);
     assert_eq!(report["readerOnly"], 1);
     Ok(())

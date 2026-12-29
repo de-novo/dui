@@ -16,9 +16,14 @@
 //! resolve or draw is listed in [`PaintedCard::unverified`].
 
 use crate::i18n::UiLang;
-use dui_core::source_model::{Screen, SourceModel};
+use dui_core::{
+    action_replay::ReplayEvidence,
+    source_model::{Edge, Screen, SourceModel},
+};
+use dui_render_gpui::viewer::links::ModelLinks;
 use dui_render_gpui::{Card, RenderEnv, card_env, screen_model_owned};
 use gpui_kit::WindowTextSystem;
+use serde::Deserialize as _;
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
@@ -42,6 +47,7 @@ pub struct RunDocument {
     head: Value,
     components: BTreeMap<String, Box<str>>,
     pub screens: Vec<ScreenRef>,
+    links: Arc<ModelLinks>,
 }
 
 /// A screen of a model: what a desktop screen row is matched against, and its component.
@@ -51,6 +57,8 @@ pub struct ScreenRef {
     pub route: Option<String>,
     pub route_template: Option<String>,
     pub component: String,
+    /// The state that the picture shows instead of the default one.
+    pub shown_state: Option<String>,
 }
 
 impl RunDocument {
@@ -65,13 +73,22 @@ impl RunDocument {
             Some(Value::Array(components)) => components,
             _ => Vec::new(),
         };
-        let components = components
+        let components: BTreeMap<String, Box<str>> = components
             .into_iter()
             .filter_map(|component| {
                 let id = component["id"].as_str()?.to_owned();
                 Some((id, component.to_string().into_boxed_str()))
             })
             .collect();
+        // The document was checked, so its links are readable.
+        let edges = head.get_mut("edges").map(Value::take);
+        let edges = edges.and_then(|edges| serde_json::from_value::<Vec<Edge>>(edges).ok());
+        // A replay is of one screen, which is the only one of its model.
+        let replay = (components.len() == 1).then(|| &head["executedDocument"]["replay"]);
+        let replay = replay.and_then(|replay| ReplayEvidence::deserialize(replay).ok());
+        let links = ModelLinks::new(&edges.unwrap_or_default(), screens);
+        let links = links.with_replay(replay.as_ref(), screens);
+        head["edges"] = Value::Array(Vec::new());
         let screens = screens
             .iter()
             .map(|screen| ScreenRef {
@@ -79,12 +96,14 @@ impl RunDocument {
                 route: screen.route.clone(),
                 route_template: screen.route_template.clone(),
                 component: screen.component.clone(),
+                shown_state: screen.shown_state.as_ref().map(|state| state.name.clone()),
             })
             .collect();
         Self {
             head,
             components,
             screens,
+            links: Arc::new(links),
         }
     }
 
@@ -145,6 +164,19 @@ impl RunModel {
             source: ModelLoad::Missing,
             dir: None,
         }
+    }
+}
+
+impl RunModel {
+    /// The name of the state that a run shows. It is only in the inputs beside the model.
+    fn default_state(&self) -> String {
+        let inputs = self.dir.as_ref().map(|dir| dir.join("source-inputs.json"));
+        let inputs = inputs.and_then(|path| fs::read(path).ok());
+        let inputs = inputs.and_then(|text| serde_json::from_slice::<Value>(&text).ok());
+        let name = inputs
+            .as_ref()
+            .and_then(|inputs| inputs["defaultState"].as_str());
+        name.unwrap_or("default").to_owned()
     }
 }
 
@@ -224,6 +256,7 @@ pub fn load_run_model(run_dir: Option<&Path>) -> RunModel {
 pub struct ChosenScreen {
     pub document: Arc<RunDocument>,
     pub component: String,
+    pub screen: ScreenRef,
     pub origin: ModelOrigin,
     pub notes: Vec<String>,
 }
@@ -232,6 +265,12 @@ pub struct ChosenScreen {
 pub struct PaintedCard {
     pub card: Rc<Card>,
     pub origin: ModelOrigin,
+    /// Where the elements of the card lead, by its model.
+    pub links: Arc<ModelLinks>,
+    /// The screen of the model, which the run can call something else.
+    pub screen: String,
+    /// The name of the state that the picture shows.
+    pub state: String,
     /// What the renderer could not resolve or draw, and how the model was chosen.
     pub unverified: Vec<String>,
 }
@@ -296,6 +335,7 @@ pub fn choose_screen(
     let chosen = |document: &Arc<RunDocument>, screen: &ScreenRef, origin, notes| ChosenScreen {
         document: document.clone(),
         component: screen.component.clone(),
+        screen: screen.clone(),
         origin,
         notes,
     };
@@ -364,6 +404,9 @@ pub fn card_for_screen(
             CardModel::Painted(Rc::new(PaintedCard {
                 card: Rc::new(card),
                 origin: chosen.origin,
+                links: chosen.document.links.clone(),
+                screen: chosen.screen.id,
+                state: (chosen.screen.shown_state).unwrap_or_else(|| run_model.default_state()),
                 unverified,
             }))
         }

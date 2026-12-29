@@ -6,16 +6,18 @@
 
 use super::{
     backend_requests::{REQUEST_STATES, offered_states, waiting_requests},
+    document_proof::is_served,
     evidence_values::record_evidence,
     page_errors::threw,
     probe_context::ProbeFailure,
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion},
-    tree_validation::left_nothing,
-    visible::{Page, draws_nothing},
+    tree_validation::{MOUNT_UNPROVEN, left_nothing},
+    visible::{Page, draws_nothing, layout_draws_nothing},
 };
 use crate::source_inputs::{is_loading_state, with_generated_state};
 use dui_core::source_model::{ShownState, SourceModel};
 use dui_expand::ExpandOptions;
+use dui_layout::BoxTree;
 use serde_json::{Value, json};
 
 /// The evidence that says why a page has nothing to see.
@@ -53,6 +55,14 @@ pub(super) fn first_that_draws<'a>(
         std::fs::write(path, report).map_err(|error| crate::failure(2, &error.to_string()))?;
     }
     Ok(own)
+}
+
+impl ExecutionPreparation<'_> {
+    /// Whether the page ran and has nothing to see.
+    pub(crate) fn draws_nothing(&self) -> bool {
+        let evidence = self.evidence.as_ref();
+        evidence.is_some_and(|evidence| evidence[DRAWS_NOTHING].is_string())
+    }
 }
 
 /// A page without anything to see.
@@ -145,14 +155,36 @@ pub(super) fn label(
     other.evidence.get_or_insert_with(|| json!({}))["shownState"] = json!(shown);
 }
 
-/// Notes in a run that its page has nothing to see, and what it waits for.
-pub(super) fn note_empty_page(output: &mut Value, model: &SourceModel, options: &ExpandOptions) {
-    // Only another answer of a backend could draw more, and not from a script that broke.
-    let is_empty = || draws_nothing(model, &Page::of(options));
-    if !output[REQUEST_STATES].is_null() && !threw(output) && is_empty() {
+/// Notes in a run that its page has nothing to see, and what it waits for. `layout` is the
+/// finished one of the page.
+pub(super) fn note_empty_page(
+    output: &mut Value,
+    model: &SourceModel,
+    options: &ExpandOptions,
+    layout: Option<&BoxTree>,
+) {
+    // A script that broke has its own reason.
+    if threw(output) {
+        return;
+    }
+    let is_empty = match layout {
+        Some(layout) => layout_draws_nothing(model, &options.component, layout),
+        None => draws_nothing(model, &Page::of(options)),
+    };
+    if is_empty {
         let reason = empty_page_reason(output);
         record_evidence(output, DRAWS_NOTHING, json!(reason));
     }
+}
+
+/// Why `request` gets no picture of a page that has nothing to see. A caller that asks for the
+/// model of a build gets it, because that says more than a blank picture.
+pub(super) fn blank_picture(output: &Value, request: &PrepareModelRequest<'_>) -> Option<String> {
+    let reason = output[DRAWS_NOTHING].as_str()?;
+    let is_picture = request.options.needs_picture || is_served(output);
+    // A later step of a replay may come to an empty page, which is what the action did.
+    (is_picture && output["replay"].is_null())
+        .then(|| format!("{MOUNT_UNPROVEN}: nothing in the body can be seen; {reason}"))
 }
 
 /// The same for a run that failed because its client drew nothing at all, with the states that
@@ -183,13 +215,72 @@ fn empty_page_reason(output: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::others;
-    use serde_json::json;
+    use super::{super::visible::LAYOUTS, DRAWS_NOTHING, note_empty_page, others};
+    use dui_core::source_model::SourceModel;
+    use dui_expand::{ExpandOptions, InputValues, Viewport};
+    use dui_layout::{DeterministicTextMeasurer, LayoutInput, layout_model};
+    use serde_json::{Value, json};
 
     #[test]
     fn a_card_tries_the_empty_lists_before_the_error_and_never_the_loading() {
         let offered = json!({"requestStates":["a@loading","a@error","a@empty"]});
         assert_eq!(others(&offered), ["a@empty", "a@error"]);
         assert!(others(&json!({})).is_empty());
+    }
+
+    fn page(children: Value) -> SourceModel {
+        let location = json!({"file":"a.html","line":1,"column":1,"start":0,"end":1});
+        serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[],
+            "components":[{"id":"page","name":"page","location":location,"root":{
+                "kind":"element","id":"body@0","tag":"body","location":location,
+                "children":children
+            }}]
+        }))
+        .expect("model")
+    }
+
+    #[test]
+    fn a_page_with_a_layout_gets_no_second_one_for_the_question() {
+        let location = json!({"file":"a.html","line":1,"column":1,"start":0,"end":1});
+        let text = json!([{"kind":"text","id":"text@0","location":location,
+            "parts":[{"kind":"literal","value":"Orders"}]}]);
+        let options = ExpandOptions {
+            component: "page".to_owned(),
+            values: InputValues::default(),
+            viewport: Some(Viewport {
+                width: 390.0,
+                height: Some(844.0),
+                initial_font_size: 16.0,
+                color_scheme: None,
+                media: Default::default(),
+            }),
+            root_font_size: None,
+            settled_execution: true,
+            proven_container_inline_sizes: Default::default(),
+        };
+        let input = LayoutInput {
+            component: "page".to_owned(),
+            width: 390.0,
+            height: 844.0,
+            root_font_size: None,
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        for (children, reason) in [(json!([]), json!("it draws nothing")), (text, Value::Null)] {
+            let model = page(children);
+            let mut measurer = DeterministicTextMeasurer::default();
+            let layout = layout_model(&model, &input, &mut measurer).expect("layout");
+            for (layout, own_layouts) in [(Some(&layout), 0), (None, 1)] {
+                let mut run = json!({"served":{},"metrics":{}});
+                let before = LAYOUTS.get();
+                note_empty_page(&mut run, &model, &options, layout);
+                assert_eq!(LAYOUTS.get() - before, own_layouts, "{reason}");
+                assert_eq!(run["metrics"][DRAWS_NOTHING], reason);
+            }
+        }
     }
 }

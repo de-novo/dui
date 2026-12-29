@@ -1,6 +1,8 @@
 //! Shared route identity for executed documents and their screen-scoped evidence.
 
-use dui_core::source_model as sm;
+use crate::route_pattern::{self, Fit};
+use dui_core::source_model::{self as sm, SourceModel};
+use url::Url;
 
 /// Normalize the path part of a requested or observed application route.
 pub fn normalize_route_path(raw: &str) -> String {
@@ -21,7 +23,7 @@ pub fn normalize_route_path(raw: &str) -> String {
 
 /// Prefer a hash route when the document uses one.
 pub fn route_from_url(url_text: &str) -> Option<String> {
-    let url = url::Url::parse(url_text).ok()?;
+    let url = Url::parse(url_text).ok()?;
     if let Some(fragment) = url.fragment()
         && fragment.starts_with('/')
     {
@@ -30,42 +32,90 @@ pub fn route_from_url(url_text: &str) -> Option<String> {
     Some(normalize_route_path(url.path()))
 }
 
-fn route_matches_template(route: &str, template: &str) -> bool {
-    let actual: Vec<&str> = route.split('/').filter(|part| !part.is_empty()).collect();
-    let expected: Vec<&str> = template
-        .split('/')
-        .filter(|part| !part.is_empty())
-        .collect();
-    if actual.len() != expected.len() {
-        return false;
+/// The route of an address in the application: the one behind the hash, or the path below `site`.
+/// It stays the whole path when that is outside `site`, which then has no screen.
+pub(crate) fn app_route(url: &Url, site: Option<&str>) -> Option<String> {
+    let mut plain = url.clone();
+    if !(url.fragment()).is_some_and(|fragment| fragment.starts_with('/'))
+        && let Some(rest) =
+            site.and_then(|site| url.path().strip_prefix(site.trim_end_matches('/')))
+        && (rest.is_empty() || rest.starts_with('/'))
+    {
+        plain.set_path(rest);
     }
-    actual.iter().zip(expected.iter()).all(|(seg, pat)| {
-        let is_param = pat.starts_with(':')
-            || (pat.starts_with('[') && pat.ends_with(']') && pat.len() > 2)
-            || pat.starts_with('$');
-        if is_param {
-            !seg.is_empty()
-                && !seg.starts_with(':')
-                && !(seg.starts_with('[') && seg.ends_with(']'))
-        } else {
-            seg == pat
-        }
-    })
+    let route = route_from_url(plain.as_str())?;
+    // A route behind the hash can hold what no path does. The same rules write both.
+    plain.set_path(&route);
+    Some(normalize_route_path(plain.path()))
+}
+
+/// The pattern of a screen that has parameters. A route table that was only read, not executed,
+/// keeps it where other screens have their address.
+fn pattern(screen: &sm::Screen) -> Option<&str> {
+    let is_pattern = |route: &&str| {
+        let mut segments = route.split('/');
+        segments.any(|segment| segment.starts_with([':', '*']) || segment.ends_with('?'))
+    };
+    (screen.route_template.as_deref()).or_else(|| screen.route.as_deref().filter(is_pattern))
+}
+
+/// Whether the screen has exactly this route.
+pub(crate) fn has_route(screen: &sm::Screen, route: &str) -> bool {
+    // The question mark of an optional segment starts no query.
+    let own = (screen.route.as_deref()).filter(|own| !own.contains("?/"));
+    own.map(normalize_route_path)
+        .is_some_and(|own| own == route || segments(&own).eq(segments(route)))
+}
+
+fn segments(route: &str) -> impl Iterator<Item = String> {
+    let parts = route.split('/').filter(|part| !part.is_empty());
+    parts.map(route_pattern::decoded)
+}
+
+/// How the route fits the route or the pattern of the screen.
+pub(crate) fn screen_fit(screen: &sm::Screen, route: &str) -> Option<Fit> {
+    if has_route(screen, route) {
+        return Some(Fit::exact(route));
+    }
+    pattern(screen).and_then(|pattern| Fit::of(route, pattern))
 }
 
 /// Match an already normalized route against one screen or its template.
 pub fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
-    if let Some(exact) = screen.route.as_deref()
-        && normalize_route_path(exact) == route
-    {
-        return true;
+    screen_fit(screen, route).is_some()
+}
+
+/// The screens that a route can belong to.
+pub(crate) struct RouteScreens<'a> {
+    /// More than one when the map does not say which screen the route has.
+    pub screens: Vec<&'a sm::Screen>,
+    /// The declared redirects from the route, with the route of the screen as the last one.
+    pub redirects: Vec<String>,
+}
+
+/// The screens of a route: those with exactly this route, else the target of a declared redirect,
+/// else those whose template fits.
+pub(crate) fn route_screens<'a>(model: &'a SourceModel, route: &str) -> RouteScreens<'a> {
+    let all = |fits: &dyn Fn(&sm::Screen) -> bool| -> Vec<&'a sm::Screen> {
+        model.screens.iter().filter(|screen| fits(screen)).collect()
+    };
+    let exact = all(&|screen| has_route(screen, route));
+    if !exact.is_empty() {
+        return RouteScreens {
+            screens: exact,
+            redirects: Vec::new(),
+        };
     }
-    if let Some(template) = screen.route_template.as_deref()
-        && route_matches_template(route, template)
-    {
-        return true;
+    if let sm::RedirectResolution::Screen { chain, screen } = sm::resolve_redirect(model, route) {
+        return RouteScreens {
+            screens: all(&|one| one.id == screen),
+            redirects: chain,
+        };
     }
-    false
+    RouteScreens {
+        screens: all(&|screen| screen_matches_route(screen, route)),
+        redirects: Vec::new(),
+    }
 }
 
 /// Keep a positive observation local to one screen, including when several

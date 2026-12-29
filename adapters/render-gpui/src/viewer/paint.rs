@@ -1,10 +1,11 @@
 //! Paints the map: the screens, their links, badges and captions.
 
 use super::{
-    Rect, Viewer,
+    Pos, Rect, Viewer,
     archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
+    links::{Evidence, outline, outset},
     rest::{a_while, idle},
     ui::Palette,
 };
@@ -100,6 +101,11 @@ fn painted_corners(root: &BoxNode, id: &str) -> Option<[(f64, f64); 4]> {
     Some(corners)
 }
 
+/// The place on the window of a point of the screen that is painted at `origin`.
+pub(super) fn on_map((x, y): (f64, f64), origin: Pos, zoom: f32) -> Pos {
+    origin + point(px(x as f32), px(y as f32)) * zoom
+}
+
 pub fn find<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
     if node.id == id {
         Some(node)
@@ -148,22 +154,32 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
     let _ = line.paint(origin, px(16.), TextAlign::Left, None, window, cx);
 }
 
-/// Lines over the top of a screen whose picture is not what the source says.
-fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
-    const LINE: f32 = 18.;
-    const EDGE: f32 = 8.;
-    let width = f32::from(rect.size.width) - 2. * EDGE;
+const NOTICE_LINE: f32 = 18.;
+const NOTICE_EDGE: f32 = 8.;
+
+/// Lines over the top of a screen whose picture is not what the source says, or over its bottom.
+fn notice(
+    lines: &[String],
+    rect: Rect,
+    low: bool,
+    colors: &Palette,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let width = f32::from(rect.size.width) - 2. * NOTICE_EDGE;
     if lines.is_empty() || width < 80. {
         return;
     }
-    let height = px(LINE * lines.len() as f32 + EDGE);
+    let height = px(notice_height(lines.len()));
+    let down = rect.size.height - height;
+    let place = point(px(0.), if low { down.max(px(0.)) } else { px(0.) });
     let band = Rect {
-        origin: rect.origin,
+        origin: rect.origin + place,
         size: size(rect.size.width, height),
     };
     window.paint_quad(fill(band, rgb(colors.surface)));
     let mark = Rect {
-        origin: rect.origin,
+        origin: band.origin,
         size: size(px(3.), height),
     };
     window.paint_quad(fill(mark, rgb(colors.removed)));
@@ -172,9 +188,17 @@ fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, c
             f32::from(label_line(text, 12., colors.text, window).width)
         });
         let line = label_line(&text, 12., colors.text, window);
-        let origin = rect.origin + point(px(EDGE), px(EDGE * 0.5 + LINE * row as f32));
-        let _ = line.paint(origin, px(LINE), TextAlign::Left, None, window, cx);
+        let origin = band.origin
+            + point(
+                px(NOTICE_EDGE),
+                px(NOTICE_EDGE * 0.5 + NOTICE_LINE * row as f32),
+            );
+        let _ = line.paint(origin, px(NOTICE_LINE), TextAlign::Left, None, window, cx);
     }
+}
+
+fn notice_height(lines: usize) -> f32 {
+    NOTICE_LINE * lines as f32 + NOTICE_EDGE
 }
 
 fn placeholder_label(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
@@ -335,8 +359,13 @@ impl Viewer {
         }
         let mut painted = Painted::default();
         // A saved picture that is on its way does not wait for such a long frame.
-        if self.laying_out && !self.live_awaited && self.rest.rests() {
-            painted.pace = crate::Pace::with_time(BETWEEN_LAYOUTS);
+        let began = web_time::Instant::now();
+        if !self.live_awaited && self.rest.rests() {
+            painted.pace = if self.laying_out {
+                crate::Pace::with_time(BETWEEN_LAYOUTS)
+            } else {
+                crate::Pace::with_least(self.next_frame.time(began))
+            };
         }
         let canvas = Rect {
             origin: point(px(0.), px(0.)),
@@ -344,11 +373,27 @@ impl Viewer {
         };
         window.with_content_mask(Some(ContentMask { bounds: canvas }), |window| {
             self.paint_dots(canvas, window);
-            let ends = self.archive.ends();
-            for &(a, b) in self.archive.edges.iter().chain(&ends) {
+            // The visits of a replay follow each other because a run went there, and so do the
+            // screens where another one ended and where a step of its replay led. The other links
+            // are only in the source.
+            let known = if self.archive.is_replay() {
+                Evidence::Observed
+            } else {
+                Evidence::Discovered
+            };
+            let links = self.archive.edges.iter().map(|&edge| (edge, known));
+            let left = self.archive.cards.iter().enumerate();
+            let left = left.filter(|(_, card)| card.links().has_departures());
+            let left = left.flat_map(|(i, card)| {
+                let went = card.links().went_to(card.id(), &self.screens(i));
+                went.into_iter().map(move |to| (i, to))
+            });
+            let went = self.archive.ends().into_iter().chain(left);
+            for ((a, b), evidence) in links.chain(went.map(|edge| (edge, Evidence::Observed))) {
                 if let (Some(from), Some(to)) = (rects[a], rects[b]) {
                     let (from, to) = (self.camera.frame(from), self.camera.frame(to));
-                    edge::paint(from, to, colors.link, window);
+                    let view = (self.camera.origin, canvas);
+                    edge::paint(from, to, evidence, view, colors.link, window);
                 }
             }
             for (i, rect) in rects.iter().enumerate() {
@@ -369,7 +414,7 @@ impl Viewer {
             }
         });
         let pace = &painted.pace;
-        if (self.next_frame).follows(pace.inexact(), pace.needs_frame()) {
+        if (self.next_frame).follows(began, pace.inexact(), pace.needs_frame()) {
             window.request_animation_frame();
         }
         let selected = self.selected.and_then(|i| rects[i]);
@@ -449,9 +494,27 @@ impl Viewer {
             }
         }
         self.paint_badges(card, rect, &colors, window);
-        window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
-            notice(&self.live_notice(card), rect, &colors, window, cx);
-        });
+        let words = self.live_notice(card);
+        if !words.is_empty() {
+            // The links of a page are mostly at its top. The chosen one is always in sight.
+            let selected = self.selected == Some(i);
+            let prefers_low = selected && !self.link_is_low();
+            let frame = card.frame.as_ref().ok();
+            let frame = frame.filter(|_| !(selected && self.travel.link.is_some()));
+            let place = frame.map(|frame| {
+                let zoom = f64::from(self.camera.zoom);
+                let height = f64::from(f32::from(rect.size.height)) / zoom;
+                frame.words_place(prefers_low, height, words.len(), |lines| {
+                    let room = f64::from(notice_height(lines)) / zoom;
+                    (room, room)
+                })
+            });
+            let low = place.map_or(prefers_low, |place| place.low);
+            let words = &words[..place.map_or(words.len(), |place| place.lines)];
+            window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
+                notice(words, rect, low, &colors, window, cx);
+            });
+        }
         if let Some(label) = self.screen_label(card, rect) {
             window.with_content_mask(Some(ContentMask { bounds: shell }), |window| {
                 caption(&label, rect, colors.text, window, cx)
@@ -529,11 +592,32 @@ impl Viewer {
                 painted_corners(&frame.context.scrolled_root(&frame.layout.tree.root), id)
         {
             let mut line = PathBuilder::stroke(px(1.));
-            let corners = corners
-                .map(|(x, y)| rect.origin + point(px(x as f32), px(y as f32)) * self.camera.zoom);
+            let corners = corners.map(|corner| on_map(corner, rect.origin, self.camera.zoom));
             line.add_polygon(&corners, true);
             if let Ok(path) = line.build() {
                 window.paint_path(path, rgb(Palette::new(self.dark()).accent));
+            }
+        }
+        if self.selected == Some(i) {
+            self.outline_links(frame, rect.origin, window);
+        }
+    }
+
+    /// A line around the link under the pointer and a heavier one around the chosen link. The
+    /// lighter line under them keeps them apart from any page.
+    fn outline_links(&self, frame: &Frame, origin: Pos, window: &mut Window) {
+        let colors = Palette::new(self.dark());
+        for (link, width) in [(&self.travel.hovered, 1.), (&self.travel.link, 2.)] {
+            for corners in link.iter().flat_map(|link| outline(frame, link)) {
+                let corners = corners.map(|corner| on_map(corner, origin, self.camera.zoom));
+                let corners = outset(corners);
+                for (width, color) in [(width + 2., colors.surface), (width, colors.text)] {
+                    let mut line = PathBuilder::stroke(px(width));
+                    line.add_polygon(&corners, true);
+                    if let Ok(path) = line.build() {
+                        window.paint_path(path, rgb(color));
+                    }
+                }
             }
         }
     }

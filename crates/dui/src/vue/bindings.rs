@@ -151,7 +151,7 @@ fn labels(
             let Some(target) = resolve(app, file, imp.get("moduleSpecifier").text()) else {
                 continue;
             };
-            let data = host.syntax(&target, &read(app, &target)?)?;
+            let data = host.syntax(&read(app, &target)?)?;
             for stmt in data.root().list("statements") {
                 let Some(decl) = stmt
                     .get("declarationList")
@@ -338,7 +338,7 @@ pub(super) fn imports(
                 let (file, export) =
                     reexport(app, path, name).unwrap_or_else(|| (path.clone(), name.into()));
                 if !file.ends_with(".vue") {
-                    let data = host.syntax(&file, &read(app, &file)?)?;
+                    let data = host.syntax(&read(app, &file)?)?;
                     if let Some(value) = constants(&data, Some(&export)).remove(&export) {
                         ctx.constants.insert(local.into(), value);
                     }
@@ -374,7 +374,7 @@ pub(super) fn page_size(app: &Path, host: &mut Host, file: &str) -> Result<Optio
     else {
         return Ok(None);
     };
-    let tree = host.syntax(&target, &read(app, &target)?)?;
+    let tree = host.syntax(&read(app, &target)?)?;
     Ok(constants(&tree, Some(name))
         .get(name)
         .and_then(Value::as_f64)

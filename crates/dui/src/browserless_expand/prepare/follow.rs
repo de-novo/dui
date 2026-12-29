@@ -13,11 +13,12 @@ use super::{
         replay_departure,
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
-        shown_state::{note_empty_page, note_unmounted_page},
+        shown_state::{blank_picture, note_empty_page, note_unmounted_page},
     },
     BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files,
-    first_run::{FirstRun, RecoveredReads},
-    layout_bridge::KnownGeometry,
+    first_run::{FirstRun, RecoveredReads, layout_options},
+    layout_bridge::{KnownGeometry, snapshot_routes},
+    open_layout::{LoadedFonts, OpenDocument, Work},
     opening,
     plan::{ExecutionPlan, plan_execution},
     stop::Stop,
@@ -25,6 +26,7 @@ use super::{
 use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
+use dui_layout::BoxTree;
 use dui_ports::{BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, Renderer as _};
 use serde_json::{Value, json};
 use std::{
@@ -187,8 +189,13 @@ impl<'a> ServedDocument<'a> {
     /// as the one with the report `drawn`, unless the server has something else by now.
     pub(super) fn follow(&self, drawn: Option<Value>, take: Take<'_>) -> Result<FollowEnd, String> {
         let opened_well = drawn.as_ref().is_none_or(|output| !has_failed(output));
+        let fonts = LoadedFonts::default();
+        if let Some(output) = &drawn {
+            fonts.take_in(runtime_fonts::blobs(output));
+        }
         let shown_replay = drawn.as_ref().and_then(|o| o.get("replay")).cloned();
-        let drawn = drawn.map(|output| document_text(&output));
+        let shown = drawn;
+        let drawn = shown.as_ref().map(document_text);
         let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
         let given = self.given(folder.path())?;
         let mut is_opening = true;
@@ -201,15 +208,23 @@ impl<'a> ServedDocument<'a> {
             .as_ref()
             .and_then(|replay| replay_departure::context_of_drawn(self.active, replay));
         let active = earlier.as_ref().unwrap_or(self.active);
+        let mut layout = self.layout(active, shown.as_ref().unwrap_or(&Value::Null), &fonts);
+        // The page stays open for long, and the report is large.
+        drop(shown);
         let job = execution_job(active, given);
         let end = dui_render_browserless::BrowserlessRenderer::new()
-            .follow_browserless(&job, &mut |step| {
+            .follow_browserless(&job, layout.as_mut().map(|it| it as _), &mut |step| {
                 let opening = is_opening;
                 let mut settled = |result: BrowserlessExecutionOutput, revision: FollowRevision| {
                     // A page that failed takes in the repair only while it stays open. What it
                     // draws until then has other sizes.
                     let waits_for_repair = opened_well && has_failed(&result.output);
+                    let same_fonts = fonts.take_in(runtime_fonts::blobs(&result.output));
                     let step = self.changed(active, result).through(revision);
+                    if !same_fonts {
+                        let reason = "the page loaded a font after it measured itself";
+                        self.known().refuted.get_or_insert_with(|| reason.to_owned());
+                    }
                     refuted = self.known().refuted.is_some() && !waits_for_repair;
                     // A save can reach the opening page before it listens. If the sizes it
                     // reused no longer fit, only the fresh execution can confirm the picture.
@@ -282,6 +297,28 @@ impl<'a> ServedDocument<'a> {
         }
         // Only a page that opens afresh asks for its sizes again.
         Ok(if refuted { FollowEnd::Renewed } else { end })
+    }
+
+    /// Answers what the page measures while it stays open. `output` is what it came to before.
+    fn layout<'l>(
+        &'l self,
+        active: &'l ProbeContext,
+        output: &Value,
+        loaded: &'l LoadedFonts,
+    ) -> Option<OpenDocument<'l>> {
+        let options = self.request.expand_options?;
+        let (model_path, component) = (self.request.model_path, self.request.component);
+        let given = &self.known().given;
+        Some(OpenDocument {
+            context: active,
+            source: self.model,
+            routes: snapshot_routes(self.model, component, active, output),
+            options: layout_options(options, active, self.plan.color_scheme),
+            model_path,
+            loaded,
+            compact: (given.as_ref()).is_some_and(|given| given["compactFeedback"] == true),
+            work: Work::new(model_path),
+        })
     }
 
     /// Whether the steps of a page that was opened without a picture left its screen. A fresh
@@ -392,6 +429,7 @@ impl<'a> ServedDocument<'a> {
             return (step, run.output);
         }
         let started = Instant::now();
+        let mut layout = None;
         let expanded = self.request.expand_options.map(|options| {
             let mut bridge = prepared(LayoutBridge::new(
                 self.model,
@@ -402,6 +440,7 @@ impl<'a> ServedDocument<'a> {
                 self.recovered,
             ));
             let expanded = bridge.settle(&mut run, self.recovered);
+            layout = bridge.take_layout();
             let (known, steps) = bridge.into_known();
             *self.known() = known;
             times["steps"] = json!(steps);
@@ -417,7 +456,12 @@ impl<'a> ServedDocument<'a> {
                 return (step, run.output);
             }
         };
-        self.note_requests(&mut run.output, expanded.as_ref());
+        let blank = self.note_requests(&mut run.output, expanded.as_ref(), layout.as_ref());
+        if let Some(reason) = blank {
+            let evidence = run.output.get("metrics").cloned();
+            let step = refused(self.model, reason, evidence, &run.output);
+            return (step, run.output);
+        }
         // The last execution is the one that the picture shows.
         let served = ServedFacts::of(&run.output);
         let preparation = ExecutionPreparation {
@@ -434,15 +478,21 @@ impl<'a> ServedDocument<'a> {
         (step, run.output)
     }
 
-    /// Notes which states the page has beside this one, and whether there is anything to see.
-    fn note_requests(&self, output: &mut Value, expanded: Option<&ExpandedModel>) {
+    /// Notes which states the page has beside this one, and gives the reason when there is
+    /// nothing to see.
+    fn note_requests(
+        &self,
+        output: &mut Value,
+        expanded: Option<&ExpandedModel>,
+        layout: Option<&BoxTree>,
+    ) -> Option<String> {
         let context = &self.plan.context;
         if let Some(states) = offered_states(self.state, &context.state, output) {
             record_evidence(output, REQUEST_STATES, states);
         }
-        if let (Some(expanded), Some(options)) = (expanded, self.request.expand_options) {
-            note_empty_page(output, &expanded.model, options);
-        }
+        let (expanded, options) = expanded.zip(self.request.expand_options)?;
+        note_empty_page(output, &expanded.model, options, layout);
+        blank_picture(output, self.request)
     }
 }
 

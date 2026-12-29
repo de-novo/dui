@@ -33,8 +33,12 @@ pub enum ReaderFeature {
     ReplayDeparture,
     /// `Screen.shownState`.
     ScreenShownState,
+    /// `Screen.departures`.
+    ScreenDepartures,
     FontSizeEvidence,
     RedirectEdge,
+    /// `Edge.address`.
+    EdgeAddress,
     JustifyContentStretch,
     FlexWrapReverse,
     FlexWrapBalance,
@@ -197,8 +201,10 @@ impl ReaderCapabilities {
             ReaderFeature::ScreenEnd,
             ReaderFeature::ReplayDeparture,
             ReaderFeature::ScreenShownState,
+            ReaderFeature::ScreenDepartures,
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
+            ReaderFeature::EdgeAddress,
             ReaderFeature::JustifyContentStretch,
             ReaderFeature::FlexWrapReverse,
             ReaderFeature::FlexWrapBalance,

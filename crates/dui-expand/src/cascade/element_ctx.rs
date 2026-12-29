@@ -25,7 +25,7 @@ impl ElementCascadeCtx<'_> {
             self.tree.root_font_size
         };
         super::calc::LengthContext {
-            viewport: self.viewport,
+            viewport: self.tree.length_viewport(self.viewport),
             root_px,
         }
     }

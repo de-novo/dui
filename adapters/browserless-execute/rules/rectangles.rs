@@ -1,7 +1,7 @@
 //! Layout requests and answers at a specific observed document revision.
 //! Scheduled paths affect which answers to return, never the document key.
 //! A full layout cache can still prove a hit for a restored document.
-use super::protocol::protocol;
+use super::{protocol::protocol, readback::retention};
 use std::{cell::Cell, collections::BTreeMap};
 
 #[path = "rectangles/equivalence.rs"]
@@ -133,7 +133,7 @@ pub extern "C" fn dui_layout_plan(
     if purpose == INTERSECTION {
         plan |= OBSERVE;
     }
-    if purpose == RECTANGLE && follow {
+    if purpose == RECTANGLE && (follow || retention::is_open()) {
         plan |= RETRY;
     }
     if extended && purpose == CLIENT {
@@ -232,10 +232,11 @@ pub extern "C" fn dui_layout_metadata(
     initial: bool,
 ) -> u32 {
     let mut flags = 0;
-    if purpose == CLIENT || (follow && requested && !scheduled) {
+    if purpose == CLIENT || retention::is_open() || (follow && requested && !scheduled) {
         flags |= PRIORITY;
     }
-    if purpose == INTERSECTION && initial {
+    // Any request can come first. Later checks of the same document share its reply.
+    if initial {
         flags |= INITIAL;
     }
     flags

@@ -1,6 +1,8 @@
 //! Executes the screens of an archive, with the static expansion as the fallback.
 
-use dui_core::action_replay::{Departure, Destination, UnresolvedDestination};
+use dui_core::action_replay::{
+    ActionKind, Departure, Destination, ReplayEvidence, UnresolvedDestination,
+};
 use dui_core::source_model as sm;
 use serde_json::{Value, json};
 
@@ -119,6 +121,7 @@ impl ArchiveExecution {
         let viewport = options.viewport.ok_or("viewport-missing")?;
         let execute = runtime::ExecuteOptions {
             archive_navigation: true,
+            needs_picture: true,
             enabled: true,
             route: screen.route.clone(),
             language: options.values.environment.language.clone(),
@@ -141,8 +144,12 @@ impl ArchiveExecution {
             },
         )
         .map_err(|(_, error)| archive_failure_code(error["reason"].as_str().unwrap_or_default()))?;
-        if let Some(reason) = prepared.failure {
-            return Err(archive_failure_code(&reason));
+        if let Some(reason) = &prepared.failure {
+            return Err(if prepared.draws_nothing() {
+                "draws-nothing"
+            } else {
+                archive_failure_code(reason)
+            });
         }
         let mut expanded = match prepared.expanded {
             Some(runtime::PreparedExpansion::Expanded(e)) => e.model,
@@ -173,8 +180,56 @@ impl ArchiveExecution {
                 location: Some(screen.location.clone()),
             });
         }
+        let left = replay.and_then(|replay| departure_of(replay, &expanded.components[0].root));
         publish_page(&mut expanded, &mut self.images, &prepared.dependencies)?;
+        if let Some(shown) = (expanded.screens.iter_mut()).find(|shown| shown.id == screen.id) {
+            shown.departures.extend(left);
+        }
         Ok((expanded, unverified))
+    }
+}
+
+/// The step that left the screen as the combined model keeps it, tied to the element that the
+/// step acted on. Nothing when the run does not name the state it was in.
+fn departure_of(replay: &ReplayEvidence, page: &sm::Node) -> Option<sm::ScreenDeparture> {
+    let departure = replay.departure.as_ref()?;
+    let step = replay.steps.get(departure.step)?;
+    if replay.initial_state.trim().is_empty() {
+        return None;
+    }
+    let element = if matches!(step.kind, ActionKind::Back | ActionKind::Forward) {
+        Err(sm::NoElement::History)
+    } else if step.scoped {
+        Err(sm::NoElement::TreeAddress)
+    } else {
+        let mut found = Vec::new();
+        nodes_named(page, &step.target_id, &mut found);
+        match found.as_slice() {
+            [one] => Ok((*one).to_owned()),
+            [] => Err(sm::NoElement::Missing),
+            _ => Err(sm::NoElement::Several),
+        }
+    };
+    Some(sm::ScreenDeparture {
+        state: replay.initial_state.clone(),
+        replay: replay.id.clone(),
+        action: step.kind,
+        element_reason: element.as_ref().err().copied(),
+        element: element.ok(),
+        departure: (**departure).clone(),
+    })
+}
+
+/// The IDs of the nodes whose element has the ID `name` in the page.
+fn nodes_named<'a>(node: &'a sm::Node, name: &str, found: &mut Vec<&'a str>) {
+    if let sm::Node::Element(element) = node
+        && let Some(sm::Expr::Literal { value }) = element.props.get("id")
+        && value.as_str() == Some(name)
+    {
+        found.push(&element.id);
+    }
+    for child in node.children() {
+        nodes_named(child, name, found);
     }
 }
 

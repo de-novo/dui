@@ -1,6 +1,6 @@
 //! The cards of a site of plain HTML files, which a server gives as they are.
 
-use super::developer_server::{Server, Viewer, is_current, next};
+use super::developer_server::{Card, Server, Viewer, is_current, next};
 
 const SCRIPT: &str = "const note = document.createElement('p');
 note.textContent = `note of ${document.title}`;
@@ -89,4 +89,65 @@ box.textContent = 'Measured width ' + box.getBoundingClientRect().width;
     let shown = viewer.picture(&edited);
     assert!(shown.contains("Measured width 240"), "{shown}");
     assert!(!shown.contains("Measured width 160"));
+}
+
+/// The card of a page of the running server with `style` and `body`.
+fn card_of(style: &str, body: &str) -> Card {
+    let page = format!(
+        "<!doctype html><html><head><title>Notes</title><style>{style}</style></head><body>{body}\
+         <script type=\"module\" src=\"/main.js\"></script></body></html>"
+    );
+    let server = Server::default();
+    server.give("/", Some(page.clone()));
+    server.give("/main.js", Some("document.title = 'Notes';".into()));
+    let viewer = Viewer::over(&server, &[("index.html", &page), ("main.js", "")]);
+    viewer.until("the page is done", |card| card.condition != "loading")
+}
+
+#[test]
+fn a_page_whose_only_text_is_hidden_by_a_class_says_that_it_draws_nothing() {
+    for hide in ["display: none", "visibility: hidden", "opacity: 0"] {
+        let style = format!(".quiet {{ {hide} }}");
+        let card = card_of(&style, "<main><p class=\"quiet\">three notes</p></main>");
+        assert_eq!(card.condition, "failed", "{hide}: {card:?}");
+        assert!(
+            card.reason.starts_with("execution-mount-unproven")
+                && card.reason.ends_with("it draws nothing"),
+            "{hide}: {card:?}"
+        );
+    }
+    // The reason of a page with an empty tree.
+    let card = card_of("", "<main></main>");
+    assert!(card.reason.ends_with("it draws nothing"), "{card:?}");
+}
+
+#[test]
+fn a_page_with_something_to_see_beside_a_hidden_text_is_drawn() {
+    let quiet = "<p class=\"quiet\">three notes</p>";
+    let style = ".quiet { display: none } .box { width: 40px; height: 40px }";
+    for (extra, shown) in [
+        ("", "<p>two notes</p>"),
+        (".box { background: teal }", "<div class=\"box\"></div>"),
+        (
+            ".box { background: linear-gradient(red, blue) }",
+            "<div class=\"box\"></div>",
+        ),
+        (".box { border: 1px solid }", "<div class=\"box\"></div>"),
+        (
+            ".box { box-shadow: 0 0 4px black }",
+            "<div class=\"box\"></div>",
+        ),
+        ("", "<canvas width=\"40\" height=\"40\"></canvas>"),
+        (
+            "",
+            "<img width=\"40\" height=\"40\" alt=\"\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAAC\">",
+        ),
+        (
+            "body { height: 90px; background: linear-gradient(red, blue) }",
+            "",
+        ),
+    ] {
+        let card = card_of(&format!("{style} {extra}"), &format!("{quiet}{shown}"));
+        assert!(is_current(&card), "{extra} {shown}: {card:?}");
+    }
 }

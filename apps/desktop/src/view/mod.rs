@@ -7,6 +7,7 @@ mod inspector;
 mod keys;
 #[cfg(test)]
 mod layout_tests;
+mod link_bar;
 mod live;
 #[cfg(test)]
 mod live_parts_tests;
@@ -22,6 +23,11 @@ mod state;
 mod summary;
 mod title_bar;
 mod title_room;
+mod travel;
+#[cfg(test)]
+mod travel_tests;
+#[cfg(test)]
+mod viewer_links_tests;
 mod widgets;
 
 use crate::{
@@ -115,6 +121,7 @@ pub struct DuiDesktopView {
     render_trees_run: Option<usize>,
     render_trees: RunRenderTrees,
     selected_element_id: Option<String>,
+    travel: travel::Travel,
 }
 
 fn route_short_name(path: &str) -> String {
@@ -184,11 +191,29 @@ impl DuiDesktopView {
             .active_run()
             .cloned()
             .zip(self.active_screen().cloned());
+        let inspector_width = self.inspector_width();
+        // The inspector of a narrow window covers the map.
+        let link_bar = (focus_active && !(self.narrow() && inspector_width > 0.0))
+            .then(|| self.link_bar(cx))
+            .flatten();
+        // A narrow window has no room for the bar beside the zoom buttons, which are over it.
+        let beside = if self.narrow() { 12.0 } else { 56.0 };
+        let link_bar = link_bar.map(|bar| {
+            div()
+                .absolute()
+                .left(px(self.rail_room() + beside))
+                .right(px(inspector_width + beside.min(28.0)))
+                .bottom(px(12.0))
+                .flex()
+                .justify_center()
+                .child(bar)
+        });
         let inspector = selected
-            .filter(|_| focus_active)
+            .filter(|_| focus_active && inspector_width > 0.0)
             .map(|(run, screen)| self.render_floating_inspector(&run, &screen, cx));
         let right = || div().absolute().top_0().bottom_0().right_0();
         body.child(map)
+            .children(link_bar)
             .children(inspector.map(|inspector| right().child(inspector)))
             .child(rail)
     }
@@ -207,6 +232,7 @@ impl Render for DuiDesktopView {
             }
         }
         self.begin_live_frame(cx);
+        self.travel.begin_frame();
         let p = self.pal();
         self.fit_window(window);
         self.fit_title(cx);

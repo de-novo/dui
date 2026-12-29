@@ -71,6 +71,7 @@ mod tree;
 mod type_ref;
 mod validate;
 mod value;
+mod viewport_gutter;
 
 pub use box_path::{BoxPathSegment, BoxPathShape, ClipShapeBoxPath};
 pub use built_css::cascade::{
@@ -170,7 +171,7 @@ pub use property::StyleProperty;
 pub use reader::{ReaderCapabilities, ReaderFeature};
 pub use ripple::{Ripple, RippleGlitter};
 pub use role::{ElementRole, ElementRoleProvenance};
-pub use screen::{Screen, ShownState};
+pub use screen::{NoElement, Screen, ScreenDeparture, ShownState};
 pub use settled::{role_tag, settled, settles};
 pub use shadow::{
     ShadowAssignedNode, ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission,
@@ -220,6 +221,7 @@ pub use value::{
     MinMaxTrack, NineSliceAmount, NineSliceEdges, NineSliceKeyword, NineSliceRepeat,
     NineSliceRepeatAxes, PENDING_CSS_CALCULATION, ReflectionDirection, StyleValue,
 };
+pub use viewport_gutter::{AskedGutter, ViewportGutter, scrollbar_space};
 
 /// Returns whether a typed style value is representable for a model property.
 /// Expansion uses this before replacing an unresolved cascade declaration.

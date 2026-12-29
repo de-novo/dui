@@ -6,16 +6,19 @@ use std::collections::BTreeSet;
 #[derive(Default)]
 pub(super) struct Project {
     extra: BTreeSet<String>,
+    /// Whether a snapshot takes the changes itself.
+    pub(super) snapshots: bool,
 }
 
 impl Project {
     pub(super) fn prepare(&self, request: &mut Value) -> Vec<String> {
         if !request["refresh"].is_null() {
             let changes = request["refresh"].take();
-            request["update"] = json!({
-                "snapshot":{"fileNotifications":changes,"ensurePrograms":true},
-                "api":{"fileChanges":changes}
-            });
+            request["update"] = if self.snapshots {
+                json!({"fileNotifications":changes,"ensurePrograms":true})
+            } else {
+                json!({"fileChanges":changes})
+            };
         }
         let paths = request["openFiles"]
             .as_array()
@@ -82,13 +85,13 @@ mod tests {
         project.extra.insert("old".into());
         let mut frame = request.clone();
         let paths = project.prepare(&mut frame);
+        assert_eq!(frame["update"], json!({"fileChanges":{"changed":["one"]}}));
+        project.snapshots = true;
+        let mut frame = request;
+        assert_eq!(project.prepare(&mut frame), paths);
         assert_eq!(
-            frame["update"]["snapshot"],
+            frame["update"],
             json!({"fileNotifications":{"changed":["one"]},"ensurePrograms":true})
-        );
-        assert_eq!(
-            frame["update"]["api"],
-            json!({"fileChanges":{"changed":["one"]}})
         );
         assert!(Project::missing(paths.clone(), &json!([false])).is_err());
         assert_eq!(

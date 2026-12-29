@@ -41,6 +41,7 @@ impl Context<'_> {
             layout_chain: Vec::new(),
             ends_at: None,
             shown_state: None,
+            departures: Vec::new(),
             origin: m::Origin::Syntax,
             location: location.clone(),
         });
@@ -83,6 +84,7 @@ impl Context<'_> {
             from: id.into(),
             kind: m::EdgeKind::Link,
             to,
+            address: None,
             origin: m::Origin::Syntax,
             location: location.clone(),
         });

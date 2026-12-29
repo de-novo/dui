@@ -1,7 +1,6 @@
 // Synchronous calls for the Node proof tools. The shipped CLI does not load this module.
 import { isDeepStrictEqual } from "node:util";
-import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const target = process.env.CARGO_TARGET_DIR ?? resolve(import.meta.dirname, "../../target");
@@ -122,7 +121,6 @@ function load() {
   }
 }
 type Projection =
-  | "sample_motion"
   | "case_popovers"
   | "case_matrix"
   | "case_dp"
@@ -139,10 +137,6 @@ type Projection =
   | "visual_gray"
   | "android_context"
   | "compose_choice"
-  | "shortcut_action"
-  | "dialog_action"
-  | "window_content"
-  | "android_look"
   | "content_proofs"
   | "offline_styles"
   | "android_change"
@@ -158,8 +152,6 @@ type Projection =
   | "surrounding_finish"
   | "state_blocks"
   | "surrounding_pick"
-  | "navigation"
-  | "navigation_indicators"
   | "case_layer"
   | "case_colors"
   | "value_inputs"
@@ -203,8 +195,7 @@ type Projection =
   | "ordered_views"
   | "cell_rows"
   | "live_actions"
-  | "item_action"
-  | "window_action";
+  | "item_action";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   __stack_pointer: WebAssembly.Global;
@@ -337,10 +328,6 @@ export function project(operation: Projection, ...args: unknown[]) {
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
   operation:
-    | "shortcut_action"
-    | "dialog_action"
-    | "window_content"
-    | "android_look"
     | "content_proofs"
     | "offline_styles"
     | "compose_choice"
@@ -348,63 +335,10 @@ export function checkedProject(
     | "android_context"
     | "android_change"
     | "live_actions"
-    | "item_action"
-    | "window_action",
+    | "item_action",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);
   if (reply.failed) throw reply.error;
   return reply.value;
-}
-
-// Rust supplies the bindings and retains registration order. These ports only
-// cross into live ESM modules, native receivers, exceptions and Node IO.
-type Method = (...args: any[]) => any;
-type NativeClass = new (...args: any[]) => object;
-const androidPorts = {
-  load: createRequire(import.meta.url),
-  parse: JSON.parse,
-  serialize: JSON.stringify,
-  parseInt: Number.parseInt,
-  hex: (value: number) => value.toString(16),
-  at: (values: unknown[], index: number) => values.at(index),
-  paintOf: ([, , paint]: unknown[]) => paint,
-  suffix: (source: { probe: Method }, id: string, name: string, index: number) =>
-    function (this: typeof source) {
-      return this.probe(id, name).slice(index);
-    }.call(source),
-  derive: (base: NativeClass) => class extends base {},
-  construct: (type: NativeClass, ...args: unknown[]) => Reflect.construct(type, args),
-  install: (object: object, key: string, value: Method) =>
-    Object.defineProperty(object, key, { value, writable: true, configurable: true }),
-  bind:
-    (op: string) =>
-    (...args: unknown[]) =>
-      androidLook(op, ...args),
-  receiver: (op: string) =>
-    function (this: object, ...args: unknown[]) {
-      return androidLook(op, this, ...args);
-    },
-  withCase: (fn: Method, name: string) => (facts: object) => fn(facts, name),
-  method: (source: Record<string, Method>, key: string, ...args: unknown[]) => source[key](...args),
-  error: (message: string) => ({ failed: true, error: new Error(message) }),
-  typeError: (message: string) => ({ failed: true, error: new TypeError(message) }),
-  remove: (target: Record<string, unknown>, name: string) => delete target[name],
-  readFile: (path: string) => readFileSync(new URL(path, import.meta.url), "utf8"),
-  writeFile: (path: string, body: string) => writeFileSync(new URL(path, import.meta.url), body),
-  log: console.log,
-  exitCode: (code: number) => {
-    process.exitCode = code;
-  },
-};
-export const android = checkedProject(
-  "android_look",
-  "helpers",
-  [],
-  undefined,
-  undefined,
-  androidPorts,
-);
-export function androidLook(op: string, ...args: unknown[]): any {
-  return checkedProject("android_look", op, args, android, undefined, androidPorts);
 }

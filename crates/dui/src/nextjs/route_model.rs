@@ -155,7 +155,16 @@ pub(crate) fn attach_route_model_for_app(
         composer.add_route(route)?;
     }
     let mut model = composer.model;
-    link_edges_to_screens(&mut model);
+    let others: Vec<_> = (routes.iter().map(|route| &route.path))
+        .filter(|path| !composer.seen_screens.contains(&format!("route:{path}")))
+        .filter(|path| {
+            !composer
+                .seen_redirects
+                .contains(&format!("redirect:{path}"))
+        })
+        .cloned()
+        .collect();
+    crate::map_links::resolve_for_adapter("nextjs", &mut model, &others);
     model.components.extend(composer.route_components);
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     model.screens.sort_by(|a, b| a.id.cmp(&b.id));
@@ -292,6 +301,7 @@ impl RouteComposer<'_> {
             layout_chain,
             ends_at: None,
             shown_state: None,
+            departures: Vec::new(),
             origin: sm::Origin::Syntax,
             location,
         });
@@ -324,27 +334,6 @@ impl RouteComposer<'_> {
         });
         if !reported {
             self.model.diagnostics.push(diagnostic);
-        }
-    }
-}
-
-/// Points links to a concrete route at the screen that shows it.
-fn link_edges_to_screens(model: &mut sm::SourceModel) {
-    let screens: BTreeMap<&str, &str> = model
-        .screens
-        .iter()
-        .filter_map(|screen| {
-            let route = screen.route.as_deref()?;
-            Some((sm::normalize_route(route), screen.id.as_str()))
-        })
-        .collect();
-    for edge in &mut model.edges {
-        if let sm::EdgeTarget::Route { route } = &edge.to
-            && let Some(screen) = screens.get(sm::normalize_route(route))
-        {
-            edge.to = sm::EdgeTarget::Screen {
-                screen: (*screen).to_owned(),
-            };
         }
     }
 }

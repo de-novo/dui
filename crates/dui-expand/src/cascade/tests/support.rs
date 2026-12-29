@@ -93,6 +93,7 @@ pub(super) fn measured_tree(table_identity: usize) -> ElementTree {
         font_minimums: None,
         root_font_size: None,
         scrollbar: None,
+        viewport_gutter: crate::cascade::PageGutter::NONE,
         execution_quiet_ms: None,
         scroll_markers: Default::default(),
     }

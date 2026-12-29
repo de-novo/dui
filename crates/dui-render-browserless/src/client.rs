@@ -218,7 +218,28 @@ pub(crate) fn worker_directory(
     )?;
     fs::write(
         directory.path().join("state.json"),
-        serde_json::to_vec(&job.state)?,
+        serde_json::to_vec(&worker_state(job))?,
     )?;
     Ok(directory)
+}
+
+/// The state of the job, with what dui's own HTML parser says about a page that repeats its
+/// `html` or `body` tag. jsdom lets such a tag replace the values that are already there. The
+/// worker reads a page of a running server itself.
+fn worker_state(job: &BrowserlessExecutionJob) -> Value {
+    const JOINED: &str = "_duiJoinedAttributes";
+    let mut state = job.state.clone();
+    let joined = match fs::read(&job.html) {
+        Ok(html) if !job.served => {
+            dui_core::html_parser::joined_structure_attributes(&String::from_utf8_lossy(&html))
+        }
+        _ => Vec::new(),
+    };
+    if let Some(fields) = state.as_object_mut() {
+        fields.remove(JOINED);
+        if !joined.is_empty() {
+            fields.insert(JOINED.into(), serde_json::json!(joined));
+        }
+    }
+    state
 }

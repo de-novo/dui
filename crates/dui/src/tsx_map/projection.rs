@@ -17,7 +17,7 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
         .iter()
         .map(|s| {
             let mut node=json!({
-                "id":s.id, "kind":"screen", "label":s.route.as_ref().unwrap_or(&s.name), "name":s.name,
+                "id":s.id, "kind":"screen", "label":s.route.as_ref().or(s.route_template.as_ref()).unwrap_or(&s.name), "name":s.name,
                 "component":s.component, "location":s.location, "sourceModel":true
             });
             if let Some(template)=&s.route_template {node["routeTemplate"]=json!(template);}

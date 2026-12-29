@@ -7,7 +7,7 @@ use super::elements::{
 };
 use super::foreign::{Namespace, adjust_foreign_attributes, adjust_svg_tag_name};
 use super::tree::{Parser, RawCapture, RawCaptureKind, StackEntry};
-use super::{HtmlAttribute, HtmlNode, HtmlNodeKind};
+use super::{HtmlAttribute, HtmlNode, HtmlNodeKind, HtmlRecovery};
 use crate::html_tokenizer::{HtmlTokenizerAttribute, HtmlTokenizerState};
 
 impl Parser {
@@ -168,7 +168,15 @@ impl Parser {
         token_start: usize,
         token_end: usize,
     ) {
+        if self.ignores_structure_tag(&token_name, token_start)
+            || self.ignores_table_part(&token_name, token_start)
+        {
+            return;
+        }
         self.flush_text();
+        if self.joins_open_structure(&token_name, &token_attrs, token_start) {
+            return;
+        }
         self.prepare_document_insertion_for_start(&token_name, token_start);
         self.apply_implicit_closures(&token_name, token_start);
         if self.current_namespace() != Namespace::Html
@@ -223,6 +231,47 @@ impl Parser {
         });
     }
 
+    /// HTML Standard §13.2.6.4.4, §13.2.6.4.6 and §13.2.6.4.7: the start tag of an `html` or
+    /// `body` that the document already has gives it the attributes that it lacks, and one of a
+    /// second `head` is ignored. A tag before them, such as `meta`, already implied them.
+    fn joins_open_structure(
+        &mut self,
+        tag: &str,
+        attrs: &[HtmlTokenizerAttribute],
+        at: usize,
+    ) -> bool {
+        if self.current_namespace() != Namespace::Html {
+            return false;
+        }
+        let existing = match tag {
+            "html" => self.html_index,
+            "head" => self.head_index,
+            "body" => self
+                .body_index
+                .filter(|&body| self.nodes[body].tag() == Some("body")),
+            _ => None,
+        };
+        let Some(existing) = existing else {
+            return false;
+        };
+        if tag == "body" {
+            // A `body` tag after the end of the body opens it again.
+            self.ensure_open_body_element(at);
+        }
+        if tag != "head"
+            && let HtmlNodeKind::Element { attrs: own, .. } = &mut self.nodes[existing].kind
+        {
+            self.joined_structure = true;
+            for attr in element_attributes(attrs.to_vec(), Namespace::Html) {
+                if own.iter().all(|one| one.name != attr.name) {
+                    own.push(attr);
+                }
+            }
+        }
+        self.note_recovery(at, HtmlRecovery::RepeatedStructure);
+        true
+    }
+
     fn insert_element(&mut self, kind: HtmlNodeKind, start: usize, end: usize) -> usize {
         let parent = self.current_parent();
         let index = self.nodes.len();
@@ -247,7 +296,7 @@ impl Parser {
     }
 
     /// Reads the contents of an HTML element that holds text only as the standard does.
-    fn start_raw_text(&mut self, tag: &str, element: usize, start: usize) {
+    pub(super) fn start_raw_text(&mut self, tag: &str, element: usize, start: usize) {
         let (kind, state) = if tag == "script" {
             (RawCaptureKind::RawText, HtmlTokenizerState::ScriptData)
         } else if tag == "xmp" {

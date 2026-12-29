@@ -6,9 +6,10 @@ use super::{
 use crate::{
     i18n,
     model_card::{self, CardModel},
+    options::ViewMode,
     store::{CellItem, RunItem, ScreenItem},
 };
-use dui_render_gpui::viewer::live::LiveNotice;
+use dui_render_gpui::{card::WordsPlace, viewer::live::LiveNotice};
 use gpui_kit::{
     AnyElement, Div, Hsla, ImageSource, Role, SharedString, TestSupportExt, base::StyledExt, div,
     img, prelude::*, px,
@@ -18,6 +19,10 @@ use gpui_kit::{
 const BADGE_INSET: f32 = 6.0;
 /// A picture narrower than this has room for a dot, but not for a badge's words.
 const WORDS_WIDTH: f32 = 76.0;
+/// The height at the bottom of a card that its status badge takes.
+const STATUS_ROOM: f32 = 38.0;
+/// The most height that a line of a notice takes.
+const NOTICE_LINE: f32 = 20.0;
 /// The least width with room for the dot.
 const DOT_WIDTH: f32 = 20.0;
 
@@ -74,7 +79,7 @@ fn reason_lines(width: f32, height: f32) -> usize {
     if width < WORDS_WIDTH {
         return 0;
     }
-    (((height - 38.0) / LINE).max(0.0) as usize).min(3)
+    (((height - STATUS_ROOM) / LINE).max(0.0) as usize).min(3)
 }
 
 impl DuiDesktopView {
@@ -136,18 +141,24 @@ impl DuiDesktopView {
     }
 
     /// Why the picture is not what the developer's running server has, over the top of a card
-    /// that has room for words.
-    fn notice_band(&self, notice: &LiveNotice, width: f32) -> Option<Seen<Div>> {
+    /// that has room for words, or over the status badge at its bottom.
+    fn notice_band(&self, notice: &LiveNotice, width: f32, place: WordsPlace) -> Option<Seen<Div>> {
         if width < WORDS_WIDTH {
             return None;
         }
         let p = self.pal();
         let title = self.lang.live_notice(notice);
-        let reason = notice.reason().iter();
+        let reason = notice.reason_on_card().iter().take(place.lines - 1);
         let band = div()
             .id("live-notice")
             .absolute()
-            .top_0()
+            .map(|band| {
+                if place.low {
+                    band.bottom(px(STATUS_ROOM))
+                } else {
+                    band.top_0()
+                }
+            })
             .left_0()
             .right_0()
             .px_2()
@@ -201,10 +212,32 @@ impl DuiDesktopView {
         }
         let width = self.card_viewport_width(screen);
         let height = ((width as f32) * aspect).round().max(1.0) as u32;
-        let notice = self
-            .live_notice(run, screen, width)
-            .and_then(|notice| self.notice_band(&notice, w));
-        match self.model_card(run, screen, width, height) {
+        // The links of a page are mostly at its top. The chosen one is always in sight.
+        let selected = self.active_screen().is_some_and(|s| s.id == screen.id);
+        let in_detail = selected && self.view_mode == ViewMode::Detail;
+        let prefers_low = in_detail && !self.link_is_low();
+        let has_link = in_detail && self.chosen_link().is_some();
+        let words = self.live_notice(run, screen, width);
+        let model = self.model_card(run, screen, width, height);
+        let notice = words.and_then(|notice| {
+            let lines = 1 + notice.reason_on_card().len();
+            let place = match &model {
+                CardModel::Painted(painted) if !has_link => {
+                    let card = &painted.card;
+                    let page = |length: f32| f64::from(length * card.env.width / w.max(1.0));
+                    card.words_place(prefers_low, page(h), lines, |lines| {
+                        let room = NOTICE_LINE * lines as f32 + 8.0;
+                        (page(room), page(room + STATUS_ROOM))
+                    })
+                }
+                CardModel::Painted(_) | CardModel::Unrenderable(_) => WordsPlace {
+                    lines,
+                    low: prefers_low,
+                },
+            };
+            self.notice_band(&notice, w, place)
+        });
+        match model {
             CardModel::Painted(painted) => {
                 let gaps = painted.unverified.len();
                 frame

@@ -2,6 +2,7 @@
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 #[path = "../../../../adapters/render-gpui/tools/real-apps/src/chrome.rs"]
 pub mod chrome;
+mod selectors;
 mod text;
 use chrome::Chrome;
 use serde_json::{Value, json};
@@ -14,11 +15,11 @@ use std::{
 };
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
-const USAGE: &str = "usage: cargo run --locked -p dui-check --example chrome-measure -- text|shaping --cases cases.json --out reference.json";
+const USAGE: &str = "usage: cargo run --locked -p dui-check --example chrome-measure -- text|shaping|selectors --cases cases.json --out reference.json";
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Option<(String, PathBuf, PathBuf)> {
     let mode = args.next()?;
-    if !matches!(mode.as_str(), "text" | "shaping") {
+    if !matches!(mode.as_str(), "text" | "shaping" | "selectors") {
         return None;
     }
     let (mut cases, mut out) = (None, None);
@@ -79,9 +80,19 @@ impl Page {
     fn read(&mut self, expression: &str) -> Result<Value> {
         Ok(self.chrome.evaluate(&self.tab, expression)?)
     }
+
+    fn browser(&mut self) -> Result<String> {
+        let version = self.chrome.call(None, "Browser.getVersion", json!({}))?;
+        let product = version["product"].as_str().ok_or("no version of Chrome")?;
+        let (os, cpu) = (env::consts::OS, env::consts::ARCH);
+        Ok(format!("{} on {os} {cpu}", product.replace('/', " ")))
+    }
 }
 
 fn run(mode: &str, cases: &Path, out: &Path) -> Result {
+    if mode == "selectors" {
+        return selectors::measure(&mut Page::open(&browser()?)?, cases, out);
+    }
     let inputs: Value = serde_json::from_slice(&fs::read(cases)?)?;
     let plan = text::Plan::new(
         mode,

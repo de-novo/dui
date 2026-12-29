@@ -2,6 +2,7 @@
 
 mod action_replay;
 mod animation_reads;
+mod blank_pages;
 mod blob_urls;
 mod build_evidence;
 mod canvas;
@@ -56,6 +57,7 @@ mod observer_sweeps;
 mod outside_files;
 mod own_pictures;
 mod own_sign_in;
+mod partial_pages;
 mod percentage_heights;
 mod platform_values;
 mod range_input;

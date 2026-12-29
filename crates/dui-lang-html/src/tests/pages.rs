@@ -348,6 +348,48 @@ fn parses_bare_gt_ampersand_and_inline_svg_sprites_completely() {
     );
 }
 
+/// Whether the styles of a page with `head` and `body` can be decided, and what it reports.
+fn recovered(head: &str, body: &str) -> (bool, Vec<String>) {
+    let dir = tempfile::tempdir().expect("temp");
+    let html = format!(
+        "<!doctype html><html lang=en><head><title>Orders</title><style>.card {{ padding: 24px }}</style>{head}</head><body>{body}</body></html>"
+    );
+    fs::write(dir.path().join("index.html"), html).expect("html");
+    let extraction = extract_with_assets(dir.path(), Path::new("index.html")).expect("extract");
+    let style = extraction.model.document_style.as_ref();
+    let evidence = &style.expect("document style").style_evidence;
+    let incomplete = m::StyleEvidenceKind::IncompleteDocument;
+    let messages = extraction.model.diagnostics.iter();
+    let messages = messages.filter(|one| one.code == "html-parse-recovered");
+    (
+        !evidence
+            .iter()
+            .any(|one| one.observed.contains(&incomplete)),
+        messages.map(|one| one.message.clone()).collect(),
+    )
+}
+
+#[test]
+fn a_page_keeps_its_styles_when_the_tag_in_error_has_no_effect() {
+    let ignored = "index.html: a tag that has no effect at its place was ignored";
+    let card = "<div class=card>Orders</div>";
+    for (head, body) in [
+        ("", "<div class=card>Orders</span></div>"),
+        (
+            "<template><html><head></head><body><p>x</p></body></html></template>",
+            card,
+        ),
+    ] {
+        let expected = (true, vec![ignored.to_owned()]);
+        assert_eq!(recovered(head, body), expected, "{head} {body}");
+    }
+    assert_eq!(recovered("", card), (true, Vec::new()));
+    // The standard moves the text out of the table.
+    let (is_complete, messages) = recovered("", "<table class=card>Orders</table>");
+    assert!(!is_complete, "{messages:?}");
+    assert_eq!(messages.len(), 1, "{messages:?}");
+}
+
 #[test]
 fn static_model_preserves_svg_foreign_attribute_case() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -775,4 +817,31 @@ fn local_media_limits_include_the_last_byte_and_keep_rejection_diagnostics() {
             );
         }
     }
+}
+
+#[test]
+fn the_structure_tags_inside_a_template_are_no_part_of_the_page() {
+    let inside =
+        "<template><html lang=ko><head></head><body class=in><p>x</p></body></html></template>";
+    let page = |head: &str, body: &str| {
+        let dir = tempfile::tempdir().expect("temp");
+        let text = format!(
+            "<!doctype html><html lang=en><head>{head}</head><body class=a>{body}<main>y</main></body></html>"
+        );
+        fs::write(dir.path().join("index.html"), text).expect("html");
+        let extraction = extract_with_assets(dir.path(), Path::new("index.html")).expect("extract");
+        let model = serde_json::to_value(&extraction.model).expect("model");
+        let html = &model["components"][0]["root"];
+        let body = &html["children"][0];
+        assert_eq!(html["children"].as_array().map(Vec::len), Some(1), "{html}");
+        assert_eq!(body["children"].as_array().map(Vec::len), Some(1), "{html}");
+        [
+            &html["props"]["lang"]["value"],
+            &body["props"]["class"]["value"],
+            &body["children"][0]["tag"],
+        ]
+        .map(|value| value.as_str().unwrap_or_default().to_owned())
+    };
+    assert_eq!(page(inside, ""), ["en", "a", "main"]);
+    assert_eq!(page("", inside), ["en", "a", "main"]);
 }

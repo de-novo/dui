@@ -343,6 +343,7 @@ fn with_uncertain_attributes(tree: &ElementTree, element: usize) -> ElementTree 
         font_minimums: tree.font_minimums,
         root_font_size: tree.root_font_size,
         scrollbar: tree.scrollbar,
+        viewport_gutter: tree.viewport_gutter,
         execution_quiet_ms: tree.execution_quiet_ms,
         scroll_markers: tree.scroll_markers.clone(),
     }
@@ -540,8 +541,7 @@ pub(super) fn css_animation_overrides_without_axis_mapping(
     }
 }
 
-pub(super) const ANIMATION_UNCERTAINTY: &str =
-    "CSS animation keyframe effects are not part of the cascade proof";
+pub(super) use dui_css::animation::KEYFRAME_UNCERTAINTY as ANIMATION_UNCERTAINTY;
 
 pub(super) fn animation_uncertainty_decision() -> Decision {
     let reason = ANIMATION_UNCERTAINTY.to_owned();

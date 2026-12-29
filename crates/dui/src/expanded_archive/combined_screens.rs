@@ -13,6 +13,8 @@ pub(super) struct CombinedScreens<'a> {
     ends: BTreeMap<String, String>,
     /// The states of the screens that do not show their default one.
     shown_states: BTreeMap<String, sm::ShownState>,
+    /// The steps of replays that left the screens.
+    departures: BTreeMap<String, Vec<sm::ScreenDeparture>>,
     /// The expanded nodes of each component by their place in the source.
     locations: BTreeMap<String, BTreeMap<LocationKey, String>>,
     edges: BTreeMap<String, sm::Edge>,
@@ -36,6 +38,7 @@ impl<'a> CombinedScreens<'a> {
             components: BTreeMap::new(),
             ends: BTreeMap::new(),
             shown_states: BTreeMap::new(),
+            departures: BTreeMap::new(),
             locations: BTreeMap::new(),
             edges: BTreeMap::new(),
             motions: BTreeMap::new(),
@@ -59,6 +62,9 @@ impl<'a> CombinedScreens<'a> {
         for screen in expanded.screens {
             if let Some(shown) = screen.shown_state {
                 self.shown_states.insert(screen.id.clone(), shown);
+            }
+            if !screen.departures.is_empty() {
+                (self.departures).insert(screen.id.clone(), screen.departures);
             }
             if let Some(end) = screen.ends_at {
                 self.ends.insert(screen.id, end);
@@ -143,7 +149,7 @@ impl<'a> CombinedScreens<'a> {
     }
 
     /// The model's screens whose component was expanded, by identifier.
-    fn screens(&self) -> Vec<sm::Screen> {
+    fn screens(&mut self) -> Vec<sm::Screen> {
         let mut screens: Vec<sm::Screen> = self
             .model
             .screens
@@ -155,6 +161,7 @@ impl<'a> CombinedScreens<'a> {
             screen.layout_chain.clear();
             screen.ends_at = self.ends.get(&screen.id).cloned();
             screen.shown_state = self.shown_states.get(&screen.id).cloned();
+            screen.departures = self.departures.remove(&screen.id).unwrap_or_default();
         }
         screens.sort_by(|left, right| left.id.cmp(&right.id));
         screens
@@ -173,10 +180,10 @@ impl<'a> CombinedScreens<'a> {
             .iter()
             .map(|screen| (screen.id.as_str(), screen.component.as_str()))
             .collect();
-        let mut linked: BTreeSet<(String, String)> = self
+        let mut linked: BTreeSet<(String, String, Option<String>)> = self
             .edges
             .values()
-            .filter_map(|edge| Some((edge.from.clone(), target_screen(edge)?.to_owned())))
+            .filter_map(|edge| Some(link_key(&edge.from, target_screen(edge)?, edge)))
             .collect();
         for relation in self.model.screen_edges() {
             let Some(original) = originals.get(relation.edge.as_str()).copied() else {
@@ -191,7 +198,7 @@ impl<'a> CombinedScreens<'a> {
             else {
                 continue;
             };
-            if linked.insert((from.clone(), target.to_owned())) {
+            if linked.insert(link_key(&from, target, original)) {
                 self.add_edge(sm::Edge {
                     from,
                     ..original.clone()
@@ -227,6 +234,11 @@ impl<'a> CombinedScreens<'a> {
         }
         (!style.is_empty()).then_some(style)
     }
+}
+
+/// What makes two links to a screen the same one. Two addresses are two links.
+fn link_key(from: &str, target: &str, edge: &sm::Edge) -> (String, String, Option<String>) {
+    (from.to_owned(), target.to_owned(), edge.address.clone())
 }
 
 fn target_screen(edge: &sm::Edge) -> Option<&str> {
@@ -300,4 +312,51 @@ fn merge_style_evidence(
         }
     }
     *target = by_screen.into_values().collect();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const REFERENCE: &str = include_str!("../../../../fixtures/source-model/model.json");
+
+    /// A node can navigate to two items that one screen shows. Both links stay, with their
+    /// own address. A third link with a known address says nothing new.
+    #[test]
+    fn two_addresses_from_one_node_stay_two_links() {
+        let mut model = sm::SourceModel::from_json(REFERENCE).expect("valid model");
+        let template = model.edges.first().expect("an edge").clone();
+        let target = target_screen(&template).expect("a screen").to_owned();
+        model.edges = [("a", "/orders/1"), ("b", "/orders/2"), ("c", "/orders/1")]
+            .map(|(id, address)| sm::Edge {
+                id: id.to_owned(),
+                address: Some(address.to_owned()),
+                ..template.clone()
+            })
+            .to_vec();
+
+        let mut combined = CombinedScreens::new(&model);
+        for screen in &model.screens {
+            let mut expanded = model.clone();
+            expanded.edges.clear();
+            expanded
+                .components
+                .retain(|item| item.id == screen.component);
+            combined.add(expanded);
+        }
+        let edges = combined.into_model().expect("an expanded model").edges;
+
+        let links: Vec<_> = edges
+            .iter()
+            .map(|edge| {
+                (
+                    edge.from.as_str(),
+                    target_screen(edge),
+                    edge.address.as_deref(),
+                )
+            })
+            .collect();
+        let link = |address| (template.from.as_str(), Some(target.as_str()), Some(address));
+        assert_eq!(links, [link("/orders/1"), link("/orders/2")]);
+    }
 }

@@ -7,7 +7,7 @@
 | 模块 | 实现位置 | 职责与测试 |
 |---|---|---|
 | 核心模型 | `dui-core`, `dui-expand` | 校验事实并确定性展开模型。拒绝无效引用。 |
-| 源码分析 | `dui-lang-html`, `dui-lang-typescript` | 提取候选项和位置。测试缺少类型的情况，区分候选与观察结果。 对于 TypeScript，Rust 将前 2048 个有效查询按文件分组并还原调用方的元数据。它规划快照更新，转换 UTF-8 与 UTF-16 偏移，合并覆盖解析错误的纯类型区间，并选择模块解析结果和 JSX 来源。Rust 将检查器的结果转换为有界的值结构，跟踪常量别名，核对 JSON 证据，并记录存储和 fetch 事实。只有项目的官方编译器判定类型。Node 宿主持有活动快照和编译器对象，在单次请求中提供句柄，并提供 ECMAScript Unicode 属性、区域排序和进程采样。Rust 汇总内存并为整个请求执行统一的超时限制。运行 `npm ci` 后执行 `cargo test --locked -p dui-lang-typescript --lib semantic_oracle` 和 `cargo test --locked -p dui-lang-typescript --test compiler_parse_resolve --test route_outlets`。 [#2271](https://github.com/de-novo/dui/issues/2271) |
+| 源码分析 | `dui-lang-html`, `dui-lang-typescript` | 提取候选项和位置。测试缺少类型的情况，区分候选与观察结果。 对于 TypeScript，Rust 将前 2048 个有效查询按文件分组并还原调用方的元数据。它规划快照更新，转换 UTF-8 与 UTF-16 偏移，合并覆盖解析错误的纯类型区间，并选择模块解析结果和 JSX 来源。Rust 将检查器的结果转换为有界的值结构，跟踪常量别名，核对 JSON 证据，并记录存储和 fetch 事实。只有项目的官方编译器判定类型。Node 宿主持有活动快照和编译器对象，在单次请求中提供句柄，并提供 ECMAScript Unicode 属性、区域排序和进程采样。Rust 汇总内存并为整个请求执行统一的超时限制。`dui scan` 的事实也由 Rust 读取。其宿主 `adapters/typescript/compiler-host.mts` 只持有活动编译器，并按句柄回答调用。运行 `npm ci` 后执行 `cargo test --locked -p dui-lang-typescript --lib semantic_oracle` 和 `cargo test --locked -p dui-lang-typescript --test compiler_parse_resolve --test route_outlets`。 [#2271](https://github.com/de-novo/dui/issues/2271) |
 | 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 导入被拒绝后，检查同一模块的新版本能否恢复最新结果。保留其他脚本的错误。Rust 检查响应类型并跟踪尚未解决的导入。宿主将每个异常与对应的代次关联。 在 Unix 上，Rust CLI 为每个工作进程管理独立的进程组。检查强制终止 CLI 后，正在执行的构建产物服务端入口和启动期间服务器停止的页面是否都在 2 秒内退出。 当 `TMPDIR` 包含符号链接时，服务端工作进程的 `HOME` 必须使用与获准写入的专用目录相同的物理路径。 Rust 按到期时间和注册顺序处理服务端计时器，在宿主工作期间暂停虚拟时间，并限制重复回调次数。Node 保留实际回调、异步上下文和编解码器钩子。运行 `cargo test --locked -p dui-render-browserless --lib server` 检查规则和构建后的入口。 两个工作进程都向宿主交还三次控制权。Rust 在出现内存压力后持续请求回收，最后一轮始终回收。只有最终的堆与外部内存总量超过上限才判定失败。 两份报告都保留首次达到峰值的样本。当更新用掉打开文档时剩余空间的 50% 时，文档工作进程在连续 2 秒没有新输入后重启。达到 75% 时立即重启。 Rust 生成四对压缩和解压缩绑定。宿主跟踪尚未完成的写入和刷新操作，让两次读取之间的计时器仍可运行。 服务器、文档和可选的参考捕获使用相同的 Rust 规则确定初始时间和种子生成的值。各宿主独立维护读取位置并安装原生绑定。 Rust 为两种服务器接口写出最终的方法、标头、Cookie、查询参数替换值、来源和已记录的路由匹配器。Node 应用构建产物中的正则表达式，并绑定 URL、请求、响应和流。 Rust 准备服务器构造约定并对已声明的服务器资源进行分类。即使绝对 URL 明确没有响应，它仍优先于路径的响应。Rust 判断路径、打开标志和资源名称是否位于受限根目录内。Node 解析链接、加载实际导出值并绑定宿主输入输出。 Rust 选择已声明的资源响应，检查请求和 GraphQL 证据并限制内联加载量。运行中的页面可请求本地构建资源和限定范围内的更新。没有响应的 fetch 不会建立外部连接。Node 绑定实际响应、信号和页面事件。 |
 | 状态机 | `dui-core::state_machine`, `dui-app::explorer` | 核心构建转换，应用层协调探索。重放相同画面下出现分歧的历史。 |
 | 样式引擎 | `dui-built-css`, `dui-css` | 解析编译后的声明。测试层叠结果和未解析值。 |
@@ -25,7 +25,7 @@ Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择�
 
 Rust AppKit 生成器根据测量边界计算展开标记、路径箭头和规则编辑器按钮。测试将 13 个字形与已记录的 AppKit 表进行比较。
 
-Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计，还生成 Jetpack Compose 的外观。运行 `node adapters/native-map/look-colors.mts` 并指定 `android-views`、`android-material`、`android-material2` 或 `compose`，可在不写入文件的情况下将相应的表与已记录的表进行比较。该示例的测试还会用工具包的记录测量值核对每个平台转换器。测试通过一个 Node 进程（`adapters/native-map/widget-proofs.mts`）调用该示例的 Wasm 构建。先运行 `npm run build:native-map` 构建，再运行 `cargo test -p dui-native-map --example native-map-tools`。
+Rust 示例 `android-looks` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计，还生成 Jetpack Compose 的外观。运行 `cargo run -p dui-native-map --example android-looks --` 并指定 `android-views`、`android-material`、`android-material2` 或 `compose`，可在不写入文件的情况下将相应的表与已记录的表进行比较。示例 `native-map-tools` 的测试会用工具包的记录测量值核对每个平台转换器。测试通过一个 Node 进程（`adapters/native-map/widget-proofs.mts`）调用该示例的 Wasm 构建。先运行 `npm run build:native-map` 构建，再运行 `cargo test -p dui-native-map --example native-map-tools`。
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
@@ -101,13 +101,13 @@ cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
-Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读取声明并组装捕获清单。绑定 `adapters/vite/discover.mts` 使用项目的 Vite 解析指定文件，对于 Vite 7 则使用项目的官方 TypeScript，并列出节点。
+Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读取声明并组装捕获清单。绑定 `adapters/vite/discover.mts` 使用项目的 Vite 解析指定文件并列出节点。Vite 7 没有解析器，因此 `crates/dui/src/vite_typescript.rs` 使用项目的官方 TypeScript 解析，并为节点赋予相同的名称。`crates/dui/src/vite_package.rs` 查找已安装的 Vite 并检查其版本。Vue 路由和模型由 `crates/dui/src/vue` 读取：通过 `adapters/vue/model.mts` 调用项目的 Vue 编译器，脚本和表达式则由项目的官方 TypeScript 解析。
 
 ```sh
 cargo test --locked -p dui --bin dui -- vite_routes::
 ```
 
-`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。框架准备和路由清单组装仍使用现有宿主。
+`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。`crates/dui/src/route_inventory` 的其余代码查找路由表并写入模型。`adapters/route-inventory` 中保留两个小型 TypeScript 文件：esbuild 是 Node 包，因此由 `bundle.mts` 调用项目已安装的 esbuild；`probe.mts` 在受限工作进程中读取实时路由对象。
 
 ```sh
 npm ci --prefix fixtures/web-frameworks/vue
@@ -127,15 +127,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
 
-**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
+**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。该构建原样使用 `adapters/browserless-execute` 的文件，只替换操作 jsdom 内部的文件。`crates/dui-render-browserless/build.rs` 中的表列出这些文件及其替代文件。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
 
 ```sh
 cargo test --locked -p dui-dom
 DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
 cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
-最后一条命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。
+`suites` 命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。最后一条命令比较已构建应用的首屏在两种 DOM 上的结果，除时间和内存外有任何差异即失败。请先构建应用：`npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`。
 
 **导入映射。** [Rust 规则](../../adapters/browserless-execute/rules/import_maps.rs)合并文档映射，选择作用域和说明符，拒绝越出目标地址的路径，并为每个工作线程保存成功的解析结果。宿主负责 JSON 解析、URL 序列化和脚本事件。重新生成客户端工作线程后运行 `cargo test --locked -p dui-render-browserless --test import_maps`。
 

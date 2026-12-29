@@ -165,6 +165,12 @@ impl FeatureScan {
                     &format!("/screens/{index}/shownState"),
                 );
             }
+            if !screen.departures.is_empty() {
+                self.mark(
+                    ReaderFeature::ScreenDepartures,
+                    &format!("/screens/{index}/departures"),
+                );
+            }
         }
         for (index, component) in model.components.iter().enumerate() {
             let pointer = format!("/components/{index}");
@@ -191,6 +197,12 @@ impl FeatureScan {
             }
         }
         for (index, edge) in model.edges.iter().enumerate() {
+            if edge.address.is_some() {
+                self.mark(
+                    ReaderFeature::EdgeAddress,
+                    &format!("/edges/{index}/address"),
+                );
+            }
             if let EdgeTarget::Opaque { expr } = &edge.to {
                 self.expr(&format!("/edges/{index}/to/expr"), expr);
             }
