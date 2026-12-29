@@ -3,8 +3,28 @@
 use super::*;
 mod drawing;
 mod recording;
-fn facts(entry: Js, rows: Js, drawing: bool) -> Outcome {
+fn facts(entry: Js, key: &str, drawing: bool) -> Outcome {
+    let rows = entry.field(key);
+    if rows == NONE && key == "around" {
+        return Ok(array());
+    }
+    if !is_array(rows) {
+        let message = if absent(rows) {
+            format!(
+                "Cannot read properties of {} (reading 'map')",
+                string_value(js_string(rows))
+            )
+        } else {
+            format!("{key}.map is not a function")
+        };
+        return Err(single(port("typeError"), text(&message))?);
+    }
     mapped(rows, |_, row| {
+        let row = if is_array(row) {
+            row
+        } else {
+            single(port("tuple"), row)?
+        };
         let raw = object([
             ("platform", entry.field("platform")),
             ("path", at(row, 0)),
@@ -45,8 +65,8 @@ pub(super) fn convert(entry: Js) -> Outcome {
     if entry.yes("size") {
         return drawing::calls(entry);
     }
-    let items = facts(entry, entry.field("facts"), false)?;
-    let around = facts(entry, fallback(entry.field("around"), array), false)?;
+    let items = facts(entry, "facts", false)?;
+    let around = facts(entry, "around", false)?;
     let model = triple(
         port("convertElement"),
         items,

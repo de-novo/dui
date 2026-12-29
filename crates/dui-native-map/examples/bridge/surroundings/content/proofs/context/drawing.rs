@@ -14,14 +14,13 @@ fn reasons(value: Js, out: Js) {
 }
 pub(super) fn calls(entry: Js) -> Outcome {
     let rows = entry.field("facts");
-    if length(rows) == 0 {
+    if equal(single(port("length"), rows)?, numeric(0.)) {
         return Ok(array());
     }
-    let result = pair(
-        port("convertDrawing"),
-        facts(entry, rows, true)?,
-        entry.field("size"),
-    );
+    // A missing list fails before conversion. A malformed call inside
+    // the list instead supplies an unresolved drawing diagnostic.
+    let result = facts(entry, "facts", true)
+        .and_then(|items| pair(port("convertDrawing"), items, entry.field("size")));
     let commands = match result {
         Ok(value) => value.field("commands"),
         Err(failure) => {

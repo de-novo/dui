@@ -9,6 +9,10 @@ const ports = {
   convertElement,
   convertDrawing,
   parse: JSON.parse,
+  // Native iteration and property access preserve Node's exception objects.
+  tuple: ([path, value, more]: Fact) => [path, value, more],
+  length: (facts: Fact[]) => facts.length,
+  typeError: (message: string) => ({ failed: true, error: new TypeError(message) }),
   fixtures: new URL("../../fixtures/native-surroundings/", import.meta.url),
   from: {
     syntax: "inline",
