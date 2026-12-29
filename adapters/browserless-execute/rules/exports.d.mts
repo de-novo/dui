@@ -316,6 +316,7 @@ export interface Rules {
   dui_params(state: number, fact: number, length: number): number;
   dui_parse(length: number): number;
   dui_popover_action(): number;
+  dui_popover_axis(relative: boolean, host: boolean): number;
   dui_popover_button(input: boolean, command: boolean, in_select: boolean): number;
   dui_popover_candidate(
     disabled: boolean,
@@ -334,7 +335,7 @@ export interface Rules {
   dui_popover_nth(a: number, b: number, index: number): number;
   dui_popover_request(showing: boolean, action: number, invoker: boolean): number;
   dui_popover_stack(doc: number, mode: number, until: number): number;
-  dui_popover_start(doc: number, opening: boolean): number;
+  dui_popover_start(doc: number, id: number): number;
   dui_popover_toggle(previous: number, opening: boolean): number;
   dui_popover_valid(
     present: boolean,
@@ -345,6 +346,7 @@ export interface Rules {
     modal: boolean,
     fullscreen: boolean,
   ): number;
+  dui_popover_visible(doc: number, id: number): number;
   dui_query_error(
     object: boolean,
     present: boolean,

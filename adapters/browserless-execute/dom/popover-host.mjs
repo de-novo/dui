@@ -1,5 +1,5 @@
 // Connects popover support to the virtual task queue.
-import { installPopoverInterfaces, installPopoverSupport } from '../popover.mjs';
+import { installPopoverInterfaces, installPopoverSupport } from '../popover.mts';
 import { define, window } from '../host/sandbox.mjs';
 import { noteControlStateChange } from '../style/cssom-writes.mjs';
 import { enqueueVirtualTask, virtualTimers } from '../time/virtual-tasks.mjs';

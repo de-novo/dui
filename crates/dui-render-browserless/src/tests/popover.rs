@@ -493,3 +493,37 @@ events.push(other.matches(":popover-open"));
         );
     }
 }
+
+#[test]
+fn relative_selectors_and_canceled_mutations_read_live_visibility() {
+    let output = run(
+        r#"<!doctype html><body><main><section id="p" popover><i></i></section><aside></aside><footer></footer></main>
+<script type="module">
+const p=document.getElementById("p");
+const trace=window.__probe=[];
+const selectors=["main:has(> :popover-open)",":popover-open + aside",":popover-open ~ footer",":popover-open i","main > :is(:popover-open,article)","main > :nth-last-child(1 of :popover-open)"];
+const read=()=>trace.push(selectors.map(s=>document.querySelectorAll(s).length));
+read();
+p.showPopover();
+read();
+p.addEventListener("beforetoggle",()=>p.hidePopover(),{once:true});
+p.hidePopover();
+read();
+p.addEventListener("beforetoggle",()=>p.removeAttribute("popover"),{once:true});
+try{p.showPopover()}catch(error){trace.push(error.name)}
+p.popover="manual";
+p.showPopover();
+read();
+</script>"#,
+    );
+    assert_eq!(
+        output["probe"],
+        json!([
+            [0, 0, 0, 0, 0, 0],
+            [1, 1, 1, 1, 1, 1],
+            [0, 0, 0, 0, 0, 0],
+            "NotSupportedError",
+            [1, 1, 1, 1, 1, 1]
+        ])
+    );
+}

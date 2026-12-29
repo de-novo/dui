@@ -11,6 +11,7 @@ protocol! {
  SELF=1, DESCENDANT=2, DIALOG=3,
  ADD=1, REMOVE=2, DEFER=3, FLUSH=4,
  CLOSED=0, OPEN=1, PENDING=2,
+ PARENT=1, ANCESTORS=2, CHILDREN=3, DESCENDANTS=4, PREVIOUS=5, BEFORE=6, NEXT=7, AFTER=8,
 }
 
 pub const MODES: [Option<&str>; 4] = [None, Some("auto"), Some("hint"), Some("manual")];
@@ -144,7 +145,7 @@ struct Entry {
 struct Layer {
     entries: Vec<Entry>,
     showing: bool,
-    hiding: usize,
+    hiding: Vec<u32>,
     hint_parent: u32,
 }
 impl Layer {
@@ -189,14 +190,16 @@ impl Layer {
             .take_while(|&id| id != until)
             .collect()
     }
-    fn start(&mut self, opening: bool) -> bool {
-        if opening {
-            if self.showing || self.hiding != 0 {
+    fn start(&mut self, id: u32) -> bool {
+        if id == 0 {
+            if self.showing || !self.hiding.is_empty() {
                 return false;
             }
             self.showing = true;
         } else {
-            self.hiding += 1;
+            let nested = self.hiding.contains(&id);
+            self.hiding.push(id);
+            return !nested;
         }
         true
     }
@@ -216,8 +219,13 @@ pub extern "C" fn dui_popover_document() -> usize {
     })
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_popover_start(doc: usize, opening: bool) -> bool {
-    layer(doc, |d| d.start(opening))
+pub extern "C" fn dui_popover_visible(doc: usize, id: u32) -> bool {
+    layer(doc, |d| d.list(NONE).any(|v| v == id))
+}
+/// Zero begins a show. A nested hide must still unwind but dispatches no events.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_popover_start(doc: usize, id: u32) -> bool {
+    layer(doc, |d| d.start(id))
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_popover_end(doc: usize, opening: bool) {
@@ -225,7 +233,7 @@ pub extern "C" fn dui_popover_end(doc: usize, opening: bool) {
         if opening {
             d.showing = false;
         } else {
-            d.hiding = d.hiding.saturating_sub(1);
+            d.hiding.pop();
         }
     })
 }
@@ -269,6 +277,27 @@ pub extern "C" fn dui_popover_hide_stacks(doc: usize, id: u32) -> u32 {
     })
 }
 
+/// Ordinary selectors walk from the subject toward the left. A relative
+/// selector in :has() starts at the anchor and walks the other way. It may
+/// start at a shadow host, but an ancestor walk must never climb past it.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_popover_axis(relative: bool, host: bool) -> u32 {
+    if host && !relative {
+        return NONE;
+    }
+    keyword(|relation| match (relation, relative) {
+        ("||", _) => NONE,
+        ("+", true) => NEXT,
+        ("+", false) => PREVIOUS,
+        ("~", true) => AFTER,
+        ("~", false) => BEFORE,
+        (">", true) => CHILDREN,
+        (">", false) => PARENT,
+        (_, true) => DESCENDANTS,
+        (_, false) => ANCESTORS,
+    })
+}
+
 /// Parsed CSS remains in jsdom. Only the popover-specific selector
 /// operations run here, ordinary selectors use the original matcher.
 #[unsafe(no_mangle)]
@@ -283,6 +312,21 @@ pub extern "C" fn dui_popover_nth(a: f64, b: f64, index: f64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn traversal_respects_direction_and_shadow_scope() {
+        for (token, forward, backward) in [
+            (">", CHILDREN, PARENT),
+            (" ", DESCENDANTS, ANCESTORS),
+            ("+", NEXT, PREVIOUS),
+            ("~", AFTER, BEFORE),
+            ("||", NONE, NONE),
+        ] {
+            utf16::write(token);
+            assert_eq!(dui_popover_axis(true, true), forward);
+            assert_eq!(dui_popover_axis(false, false), backward);
+            assert_eq!(dui_popover_axis(false, true), NONE);
+        }
+    }
     #[test]
     fn validity_preserves_exception_order_and_detached_hide() {
         assert_eq!(
@@ -317,15 +361,15 @@ mod tests {
     #[test]
     fn reentrancy_across_beforetoggle_and_nested_hides() {
         let d = dui_popover_document();
-        assert!(dui_popover_start(d, true));
-        assert!(!dui_popover_start(d, true));
-        assert!(dui_popover_start(d, false));
-        assert!(dui_popover_start(d, false));
+        assert!(dui_popover_start(d, 0));
+        assert!(!dui_popover_start(d, 0));
+        assert!(dui_popover_start(d, 1));
+        assert!(!dui_popover_start(d, 1));
         dui_popover_end(d, true);
         dui_popover_end(d, false);
-        assert!(!dui_popover_start(d, true));
+        assert!(!dui_popover_start(d, 0));
         dui_popover_end(d, false);
-        assert!(dui_popover_start(d, true));
+        assert!(dui_popover_start(d, 0));
     }
     #[test]
     fn auto_under_a_hint_and_deferred_removal_preserve_the_ancestor() {
@@ -333,11 +377,13 @@ mod tests {
         for (id, mode, parent) in [(1, AUTO, 0), (2, MANUAL, 0), (3, HINT, 1), (4, HINT, 3)] {
             dui_popover_layer(doc, ADD, id, mode, parent);
         }
+        assert!(dui_popover_visible(doc, 2));
         assert_eq!(dui_popover_effective(doc, AUTO, 3), HINT);
         assert_eq!(dui_popover_hide_stacks(doc, 1), HINT | AUTO);
         assert_eq!(layer(doc, |d| d.snapshot(HINT, 3)), vec![4]);
         assert_eq!(layer(doc, |d| d.snapshot(NONE, 0)), vec![1, 3, 4]);
         dui_popover_layer(doc, DEFER, 4, 0, 0);
+        assert!(!dui_popover_visible(doc, 4));
         dui_popover_layer(doc, ADD, 4, HINT, 3);
         dui_popover_layer(doc, FLUSH, 0, 0, 0);
         assert_eq!(layer(doc, |d| d.snapshot(HINT, 0)), vec![4, 3]);
