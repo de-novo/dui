@@ -4,9 +4,14 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     path::Path,
+    time::Duration,
 };
 
 pub(super) type SourceScan = BTreeMap<String, (u64, u128)>;
+
+/// How long an emptied file can be one that is still being written. A writer that empties a file
+/// first can be held up before it writes, by a busy processor or disk.
+const EMPTIED: Duration = Duration::from_secs(1);
 
 // In-place saves can truncate a file before writing it. A build can also
 // replace a related set of outputs. Diff against the last published scan
@@ -14,25 +19,24 @@ pub(super) type SourceScan = BTreeMap<String, (u64, u128)>;
 pub(super) fn settle_changes(
     published: &SourceScan,
     mut current: SourceScan,
+    waited: impl Fn() -> Duration,
     mut sample: impl FnMut() -> SourceScan,
 ) -> SourceScan {
-    // A quiet zero-length sample can still be the gap between truncate and
-    // write. Allow four extra 20 ms samples only for that transition. Share
-    // the budget across the batch so intentional empty saves still publish.
-    let mut grace = 4;
     let mut changes = 0;
     while changes < 3 {
         let next = sample();
         if next != current {
             current = next;
             changes += 1;
-        } else if grace > 0
-            && current.iter().any(|(path, (len, _))| {
-                *len == 0 && published.get(path).is_some_and(|(old, _)| *old > 0)
-            })
-        {
-            grace -= 1;
-        } else {
+            continue;
+        }
+        // A quiet zero-length sample can still be the gap between truncate and
+        // write. Only that transition waits longer. The whole batch shares the
+        // time, so an intentional empty save still publishes.
+        let is_emptied = current.iter().any(|(path, (len, _))| {
+            *len == 0 && published.get(path).is_some_and(|(old, _)| *old > 0)
+        });
+        if !is_emptied || waited() >= EMPTIED {
             break;
         }
     }
@@ -184,6 +188,11 @@ pub(super) fn scan_changed(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
+
+    fn no_time() -> Duration {
+        Duration::ZERO
+    }
 
     #[test]
     fn in_place_save_and_build_burst_use_the_complete_change_set() {
@@ -193,7 +202,7 @@ mod tests {
         let mut built = written.clone();
         built.insert("dist/client.js".into(), (500, 4));
         let mut samples = [written, built.clone(), built.clone()].into_iter();
-        let next = settle_changes(&before, truncated, || {
+        let next = settle_changes(&before, truncated, no_time, || {
             samples.next().expect("bounded rescan")
         });
         assert_eq!(next, built);
@@ -210,7 +219,7 @@ mod tests {
         ] {
             let mut calls = 0;
             assert_eq!(
-                settle_changes(&SourceScan::new(), scan.clone(), || {
+                settle_changes(&SourceScan::new(), scan.clone(), no_time, || {
                     calls += 1;
                     scan.clone()
                 }),
@@ -226,30 +235,22 @@ mod tests {
         let before = file(80, 1);
         let empty = file(0, 2);
         let written = file(91, 3);
-        let mut samples = [
-            empty.clone(),
-            empty.clone(),
-            empty.clone(),
-            written.clone(),
-            written.clone(),
-        ]
-        .into_iter();
-        assert_eq!(
-            settle_changes(&before, empty.clone(), || samples
-                .next()
-                .expect("bounded samples")),
-            written
-        );
-        assert_eq!(samples.len(), 0);
-        let mut calls = 0;
-        assert_eq!(
-            settle_changes(&before, empty.clone(), || {
-                calls += 1;
-                empty.clone()
-            }),
-            empty
-        );
-        assert_eq!(calls, 5);
+        // Each sample takes 100 ms. The writer goes on after `held` of them.
+        let settle = |held: u32| {
+            let samples = Cell::new(0);
+            let waited = || Duration::from_millis(100) * samples.get();
+            let settled = settle_changes(&before, empty.clone(), waited, || {
+                samples.set(samples.get() + 1);
+                if samples.get() > held {
+                    written.clone()
+                } else {
+                    empty.clone()
+                }
+            });
+            (settled, samples.get())
+        };
+        assert_eq!(settle(9), (written.clone(), 11));
+        assert_eq!(settle(u32::MAX), (empty.clone(), 10));
     }
 
     #[test]
@@ -260,7 +261,7 @@ mod tests {
         for next in [written, SourceScan::new()] {
             let mut calls = 0;
             assert_eq!(
-                settle_changes(&before, next.clone(), || {
+                settle_changes(&before, next.clone(), no_time, || {
                     calls += 1;
                     next.clone()
                 }),
@@ -273,7 +274,7 @@ mod tests {
     #[test]
     fn continuously_changing_output_cannot_starve_updates() {
         let mut calls = 0;
-        let next = settle_changes(&SourceScan::new(), SourceScan::new(), || {
+        let next = settle_changes(&SourceScan::new(), SourceScan::new(), no_time, || {
             calls += 1;
             SourceScan::from([("dist/client.js".into(), (10, calls))])
         });

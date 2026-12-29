@@ -499,6 +499,55 @@ new IntersectionObserver(entries=>{{
     }
 }
 
+/// The page of #2762: the height of a pretty paragraph with `line-height: normal` is known, so
+/// it and the blocks around it are reached.
+#[test]
+fn observer_reaches_a_pretty_paragraph_of_normal_line_height() {
+    std::thread::scope(|scope| {
+        for (width, height) in [("390", "844"), ("1440", "920")] {
+            scope.spawn(move || {
+                let directory = tempfile::tempdir().expect("fixture");
+                let root = directory.path();
+                write_fixture(
+                    root,
+                    r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const words=Array.from({length:60},(_,i)=>['alpha','be','gamma','deltas','of'][i%5]).join(' ');
+host.innerHTML='<div style="height:1200px"></div><p style="width:300px;text-wrap:pretty">'+words+
+  '</p><div style="height:1200px"></div>';
+new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting)) host.dataset.paragraph='seen';
+}).observe(host.querySelector('p'));
+"#,
+                );
+                let path = root.join("report.json");
+                let (response, stderr) = run_expand(
+                    root,
+                    &root.join("expanded.json"),
+                    &[
+                        "--execute",
+                        "--execution-report",
+                        path.to_str().expect("path"),
+                        "--width",
+                        width,
+                        "--height",
+                        height,
+                    ],
+                );
+                assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+                let report = report_json(&path);
+                let html = report["html"].as_str().expect("document");
+                assert!(
+                    html.contains("data-paragraph=\"seen\""),
+                    "{width}: {}",
+                    report["measurementReads"]
+                );
+            });
+        }
+    });
+}
+
 #[test]
 fn observer_does_not_borrow_layout_coordinates_from_a_filled_ancestor() {
     // A zero-duration animation can retain a transform. The descendant
@@ -619,7 +668,8 @@ START_OBSERVER
         (390, "ease", "", false, Some(8)),
         (1440, "ease", "", false, Some(20)),
         (1440, "step-start", "", false, None),
-        (1440, "1s", "", false, None),
+        (1440, "1s", "", false, Some(20)),
+        (1440, "-1s", "", false, None),
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
@@ -670,5 +720,84 @@ START_OBSERVER
             assert_eq!(reads[1]["status"], "unknown", "{reads}");
         }
         assert_eq!(reads[2]["answer"]["top"].as_f64(), Some(48.0), "{reads}");
+    }
+}
+
+#[test]
+fn an_entrance_animation_is_checked_where_it_starts_on_a_page_that_does_not_change() {
+    let template = r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.head.appendChild(document.createElement('style')).textContent=`
+  body { margin:0 }
+  @keyframes enter { from { opacity:0; transform:translateY(START) } to { opacity:1; transform:translateY(0) } }
+  .card { height:40px; animation:enter TIMING }
+`;
+host.innerHTML='<div id="top" class="card">A</div><div style="height:1200px"></div>'+
+  '<div id="below" class="card">B</div><div style="height:1200px"></div>';
+const seen=[];
+function watch(){
+  const observer=new IntersectionObserver(entries=>{
+    for(const e of entries) if(e.isIntersecting){
+      observer.unobserve(e.target);
+      seen.push(e.target.id);
+    }
+    host.dataset.seen=seen.join(' ');
+  });
+  for(const card of host.querySelectorAll('.card')) observer.observe(card);
+}
+WATCH
+"#;
+    // The third page starts far below the window. Its final place would be inside. The rest
+    // asks when no position is proven: without a fill during the delay, inside the animation
+    // from its start, and while the elements move.
+    let shown = Some("top below");
+    for (start, timing, watch, first, seen) in [
+        (".75rem", "1s both", "watch();", Some(12.0), shown),
+        (".75rem", "1s 200ms both", "watch();", Some(12.0), shown),
+        ("1000px", "1s both", "watch();", Some(1000.0), None),
+        (".75rem", "1s 200ms forwards", "watch();", None, None),
+        (".75rem", "1s -200ms both", "watch();", None, None),
+        (".75rem", "1s both", "setTimeout(watch,10);", None, None),
+    ] {
+        for (width, height) in [(390, 844), (1440, 920)] {
+            let directory = tempfile::tempdir().expect("fixture");
+            let root = directory.path();
+            write_fixture(
+                root,
+                &template
+                    .replace("START", start)
+                    .replace("TIMING", timing)
+                    .replace("WATCH", watch),
+            );
+            let path = root.join("report.json");
+            let (response, stderr) = run_expand_with_size(
+                root,
+                &root.join("expanded.json"),
+                width,
+                height,
+                &[
+                    "--execute",
+                    "--execution-report",
+                    path.to_str().expect("path"),
+                ],
+            );
+            assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+            let report = report_json(&path);
+            let html = report["html"].as_str().expect("document");
+            let checks = &report["measurementReads"]["intersections"];
+            let read = &report["measurementReads"]["reads"][0];
+            assert_eq!(checks["targets"], 2, "{checks}");
+            if first.is_some() {
+                assert_eq!(read["answer"]["top"].as_f64(), first, "{start}: {read}");
+                assert_eq!(checks["unknownChecks"], 0, "{start}: {checks}");
+            } else {
+                assert_eq!(checks["unknownTargets"], 2, "{timing} {watch}: {checks}");
+                assert!(!html.contains("data-seen"), "{timing} {watch}: {html}");
+            }
+            if let Some(seen) = seen {
+                assert!(html.contains(&format!(r#"data-seen="{seen}""#)), "{html}");
+            }
+        }
     }
 }

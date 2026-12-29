@@ -173,6 +173,34 @@ pub struct HtmlDocument {
     pub parse_errors: bool,
     pub first_error_byte: Option<usize>,
     pub document_mode: HtmlDocumentMode,
+    /// Whether a start tag was joined with the `html` or `body` that was already there.
+    pub joined_structure: bool,
+}
+
+/// The name of an element with the names and values of its attributes.
+pub type ElementAttributes = (String, Vec<(String, String)>);
+
+/// The attributes of the `html` and `body` of `src`, when it repeats one of their start tags. The
+/// first value of an attribute stays, and a repeated tag adds only what is missing.
+pub fn joined_structure_attributes(src: &str) -> Vec<ElementAttributes> {
+    let document = parse(src);
+    if !document.joined_structure {
+        return Vec::new();
+    }
+    let below = |parent: usize, name: &str| {
+        let mut children = document.nodes[parent].children.iter().copied();
+        children.find(|&child| document.nodes[child].is_html_element(name))
+    };
+    let html = below(0, "html");
+    let body = html.and_then(|html| below(html, "body"));
+    let named = |(name, index): (&str, Option<usize>)| {
+        let attributes = document.nodes[index?].attrs().iter();
+        let value = |one: &HtmlAttribute| one.value.clone().unwrap_or_default();
+        let attributes = attributes.map(|one| (one.qualified_name(), value(one)));
+        Some((name.to_owned(), attributes.collect()))
+    };
+    let elements = [("html", html), ("body", body)].into_iter();
+    elements.filter_map(named).collect()
 }
 
 /// Parse an HTML document according to the HTML Standard tokenization and tree rules.
@@ -200,6 +228,8 @@ pub enum HtmlRecovery {
     DuplicateClass,
     /// An unmatched end ignored before the surrounding flow block closed.
     IgnoredFlowEnd,
+    /// Only start tags of an `html`, `head` or `body` that the document already had.
+    RepeatedStructure,
     /// The document cannot supply complete structural evidence.
     Incomplete,
 }

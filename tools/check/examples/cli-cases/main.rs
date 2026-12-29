@@ -38,17 +38,23 @@ mod compose;
 mod design;
 mod desktop;
 mod diffs;
+mod dispatch;
 mod electron;
+mod embedded;
 mod frameworks;
 mod hosts;
 mod html;
+mod interact;
 mod ios;
+#[path = "../../src/json_schema/mod.rs"]
+mod json_schema;
 mod links;
 mod locales;
 mod map_url;
 mod maps;
 mod mobile;
 mod mocks;
+mod native;
 mod next;
 /// The archive decoder of the showcase reads digests through this path.
 mod files {
@@ -64,11 +70,14 @@ mod overlays;
 mod overview;
 mod page;
 mod plans;
+mod previews;
 mod primitives;
+mod quickstart;
 mod real_api;
 mod reliability;
 mod reload;
 mod responsive;
+mod rest;
 mod router;
 mod rules;
 mod saves;
@@ -86,6 +95,13 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn read(path: impl AsRef<Path>) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+/// Check a value against one of the schemas in this repository.
+fn follows(schema: &str, name: &str, value: &Value) -> Result {
+    let schema = json_schema::Schema::new(read(schema)?, true)?;
+    let problems = schema.problems("", value)?;
+    ensure!(problems.is_empty(), "{name}: {}", problems.join(", "));
+    Ok(())
 }
 fn array(value: &Value) -> &[Value] {
     value.as_array().expect("expected JSON array")
@@ -450,10 +466,22 @@ fn main() -> Result<()> {
         println!("{}", reload::project(&rest)?);
         return Ok(());
     }
-    let verify_render = case == "tsx-model" && {
+    if case == "quickstart" {
+        println!("{}", quickstart::check(&rest)?);
+        return Ok(());
+    }
+    let mut option = |of: &str, name: &str| {
         let count = rest.len();
-        rest.retain(|arg| arg != "--verify-render");
+        rest.retain(|arg| case != of || arg != name);
         rest.len() != count
+    };
+    let verify_render = option("tsx-model", "--verify-render");
+    let desktop = option("dispatch", "--desktop");
+    let no_browser = option("native-map", "--no-browser");
+    let projects: Vec<_> = if case == "native-map" {
+        rest.drain(..rest.len().min(3)).collect()
+    } else {
+        Vec::new()
     };
     let folder = ["web-frameworks", "native-map-viewer"]
         .contains(&case)
@@ -478,7 +506,8 @@ fn main() -> Result<()> {
     let mut c = Case::new(binary.canonicalize()?)?;
     c.limit = match case {
         "compose" => Some(Duration::from_secs(90)),
-        "map-mocks" => Some(Duration::from_secs(120)),
+        "dispatch" | "map-mocks" => Some(Duration::from_secs(120)),
+        "viewer-at-rest" => Some(Duration::from_secs(35)),
         // The first Xcode build of the fixture is slow.
         "swift-map" => Some(Duration::from_secs(30 * 60)),
         _ => None,
@@ -496,6 +525,7 @@ fn main() -> Result<()> {
         "design-audit" => design::check(&c)?,
         "desktop-search" => desktop::search(&c)?,
         "diff" => diffs::check(&c)?,
+        "dispatch" => dispatch::check(&c, desktop)?,
         "electron" => electron::check(&c)?,
         "fact-overlays" => overlays::check(&c)?,
         "factory-defaults" => saves::check(&c, &saves::Factory)?,
@@ -510,7 +540,12 @@ fn main() -> Result<()> {
         "map-mocks" => mocks::check(&c)?,
         "map-thumbnails" => maps::thumbnails(&c)?,
         "map-url" => map_url::check(&c)?,
-        "native-map-viewer" => maps::native(&c, Path::new(&folder.ok_or("missing archive")?))?,
+        "native-map" => native::check(&c, &projects, !no_browser)?,
+        // The archive belongs to the caller's home.
+        "native-map-viewer" => {
+            let archive = folder.ok_or("missing archive")?;
+            maps::native(&c, &env::var("HOME")?, Path::new(&archive))?
+        }
         "p2-rules" => rules::check(&c)?,
         "query-params" => query(&c)?,
         "radix-nextjs" => next::check(&c)?,
@@ -519,6 +554,7 @@ fn main() -> Result<()> {
         "responsive-preview" => responsive::check(&c)?,
         "settle" => settle(&c)?,
         "shadow-host-boundaries" => shadow::check(&c)?,
+        "source-preview-map" => previews::check(&c)?,
         "source-inputs" => source_inputs::check(&c)?,
         "state-attributes" => saves::check(&c, &saves::Attributes)?,
         "svg-card-geometry" => saves::check(&c, &saves::Icon)?,
@@ -529,6 +565,8 @@ fn main() -> Result<()> {
         "ui-sdk-primitives" => primitives::check(&c)?,
         "universal-web" => web::check(&c)?,
         "vite7" => vite7::check(&c)?,
+        "viewer" => embedded::check(&c)?,
+        "viewer-at-rest" => rest::check(&c)?,
         "viewer-links" => links::check(&c)?,
         "viewer-renders" => maps::renders(&c)?,
         "web-frameworks" => {

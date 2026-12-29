@@ -6,6 +6,8 @@ mod diff;
 mod extraction;
 mod pace;
 mod screen_map;
+#[cfg(test)]
+mod slow_save_tests;
 mod source_scan;
 #[cfg(test)]
 mod standing_back_tests;
