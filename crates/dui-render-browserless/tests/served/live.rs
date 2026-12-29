@@ -1,36 +1,64 @@
-//! Read the raw worker protocol, including facts consumed by the adapter.
-use super::{Path, Server, Value, fs};
+//! Read the raw protocol of the bundled worker, including facts consumed by the adapter.
+use super::{Path, Server, Value, fs, json};
 use std::{
+    ffi::OsString,
     io::{BufRead, BufReader},
+    path::PathBuf,
     process::{Child, Command, Stdio},
-    sync::mpsc::{self, Receiver},
+    sync::mpsc::{self, Receiver, RecvTimeoutError},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
+
+/// The program that the `dui` binary carries.
+const WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-worker.js"));
+const LIMIT: Duration = Duration::from_secs(30);
 
 pub(super) struct Page {
     child: Child,
     reader: Option<thread::JoinHandle<()>>,
     facts: Receiver<Value>,
-    _root: tempfile::TempDir,
+    root: tempfile::TempDir,
     pub server: Server,
 }
 impl Page {
+    /// Follows the page with its own scratch folder as the project.
     pub fn start(server: Server, state: Value, opened_with: Option<&Path>) -> Self {
+        Self::launch(server, state, &[], |dir| {
+            let mut options = vec!["--project-root".into(), dir.into()];
+            if let Some(path) = opened_with {
+                options.extend(["--opened-with".into(), path.into()]);
+            }
+            options
+        })
+    }
+    /// Follows the page without a project, unless `options` name one.
+    pub fn follow(server: Server, options: &[OsString]) -> Self {
+        Self::launch(server, json!({}), &[], |_| options.to_vec())
+    }
+    /// `node` goes to the runtime that starts the worker, `options` to the worker.
+    pub fn launch(
+        server: Server,
+        state: Value,
+        node: &[&str],
+        options: impl FnOnce(&Path) -> Vec<OsString>,
+    ) -> Self {
         let root = tempfile::tempdir().expect("scratch");
         let dir = root.path().canonicalize().expect("root");
-        fs::create_dir(dir.join("src")).expect("sources");
+        for folder in ["src", "cwd", "runtime"] {
+            fs::create_dir(dir.join(folder)).expect("folder");
+        }
         fs::write(dir.join("src/part.ts"), "").expect("source");
-        fs::create_dir(dir.join("cwd")).expect("cwd");
+        // The two files that the adapter puts into the private folder of a worker.
+        fs::write(dir.join("runtime/worker.js"), WORKER).expect("worker");
+        fs::write(dir.join("runtime/xhr-sync-worker.js"), "").expect("stub");
         fs::write(dir.join("index.html"), "").expect("html");
         fs::write(dir.join("state.json"), state.to_string()).expect("state");
         let mut cmd = Command::new("node");
         cmd.current_dir(dir.join("cwd"))
+            .args(node)
             .arg("--experimental-vm-modules")
-            .arg(
-                Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../adapters/browserless-execute/worker.mjs"),
-            )
+            .arg(dir.join("runtime/worker.js"))
             .arg("--html")
             .arg(dir.join("index.html"))
             .arg("--root")
@@ -42,11 +70,7 @@ impl Page {
             .arg("--base-url")
             .arg(format!("http://{}/", server.address))
             .args(["--served", "--follow"])
-            .arg("--project-root")
-            .arg(&dir);
-        if let Some(path) = opened_with {
-            cmd.arg("--opened-with").arg(path);
-        }
+            .args(options(&dir));
         let mut child = cmd
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -68,22 +92,67 @@ impl Page {
             child,
             reader: Some(reader),
             facts,
-            _root: root,
+            root,
             server,
         }
     }
+    /// The next fact, whatever it says.
+    pub fn word(&self) -> Value {
+        self.facts.recv_timeout(LIMIT).expect("worker fact")
+    }
+    /// What the page came to: every word but those that it hears the server.
     pub fn next(&self) -> Value {
         loop {
-            let fact = self
-                .facts
-                .recv_timeout(Duration::from_secs(15))
-                .expect("worker fact");
+            let fact = self.word();
             if !matches!(
                 fact["follow"].as_str(),
                 Some("queued" | "heard" | "listens")
             ) {
                 return fact;
             }
+        }
+    }
+    /// Waits until the page has loaded `path`. It says nothing before that.
+    pub fn loads(&self, path: &str) {
+        let start = Instant::now();
+        while !self.loaded().iter().any(|loaded| loaded == path) {
+            assert!(start.elapsed() < LIMIT, "{path} was not loaded");
+            assert_eq!(
+                self.facts.recv_timeout(Duration::from_millis(50)),
+                Err(RecvTimeoutError::Timeout),
+                "it never comes to rest"
+            );
+        }
+    }
+    /// The addresses that the page has loaded so far.
+    pub fn loaded(&self) -> Vec<String> {
+        let Ok(text) = fs::read_to_string(self.root.path().join("out.json.inputs")) else {
+            return Vec::new();
+        };
+        let origin = format!("http://{}", self.server.address);
+        text.split_inclusive('\n')
+            .filter(|line| line.ends_with('\n'))
+            .map(|line| {
+                let input: Value = serde_json::from_str(line).expect("input");
+                let url = input["url"].as_str().expect("url");
+                let path = url.strip_prefix(&origin).expect("origin");
+                path.split(['?', '#']).next().expect("path").to_owned()
+            })
+            .collect()
+    }
+    /// The folder that the worker was started in.
+    pub fn works_in(&self) -> PathBuf {
+        self.root.path().join("cwd")
+    }
+    /// Ends the worker's caller, as far as the worker can see.
+    pub fn hang_up(&mut self) {
+        drop(self.child.stdin.take());
+    }
+    pub fn ended(&mut self) {
+        let start = Instant::now();
+        while self.child.try_wait().expect("worker status").is_none() {
+            assert!(start.elapsed() < LIMIT, "the worker did not end");
+            thread::sleep(Duration::from_millis(10));
         }
     }
     pub fn expect(&self, kind: &str) -> Value {

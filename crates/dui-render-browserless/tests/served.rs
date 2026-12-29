@@ -37,10 +37,18 @@ mod server;
 use server::Server;
 #[path = "served/errors.rs"]
 mod errors;
+#[path = "served/follow.rs"]
+mod follow;
 #[path = "served/live.rs"]
 mod live;
+#[path = "served/navigation.rs"]
+mod navigation;
 #[path = "served/page.rs"]
 mod page;
+#[path = "served/renewal.rs"]
+mod renewal;
+#[path = "served/update_client.rs"]
+mod update_client;
 
 #[path = "served/updates.rs"]
 mod updates;
