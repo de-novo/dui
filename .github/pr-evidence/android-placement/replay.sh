@@ -15,9 +15,9 @@ npm run build:native-map
 cargo build --locked -p dui-core --example expand_controls --target-dir "$PWD/target"
 cargo build --locked --manifest-path "$g/tools/draw-models/Cargo.toml" --target-dir "$g/target" --bin draw-models
 cargo test --locked -p dui-check --example android-controls placement::
-node --test --test-concurrency=2 \
-  adapters/native-map/android-selection.test.mjs
-cargo test --locked -p dui-native-map --example native-map-tools android_proofs::layouts
+cargo test --locked -p dui-native-map --example native-map-tools -- \
+  android_proofs::layouts modules::values::selection modules::values::rules \
+  modules::values::surrounded
 cargo run --locked -q -p dui-check --example android-controls -- placement-host "$work/fresh" > "$work/geometry.txt"
 cmp "$work/geometry.txt" "$a/geometry.txt"
 cargo run --locked -q -p dui-check --example android-controls -- placement-compare "$work/fresh"
