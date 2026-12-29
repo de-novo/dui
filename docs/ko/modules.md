@@ -107,7 +107,7 @@ Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을
 cargo test --locked -p dui --bin dui -- vite_routes::
 ```
 
-`crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. 프레임워크 준비와 라우트 목록 조립은 기존 호스트에 남아 있습니다.
+`crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. `crates/dui/src/route_inventory`의 나머지 코드는 라우트 표를 찾고 모델을 작성합니다. `adapters/route-inventory`에는 작은 TypeScript 파일 두 개가 남아 있습니다. esbuild는 Node 패키지이므로 `bundle.mts`가 프로젝트에 설치된 esbuild를 호출하고, `probe.mts`는 격리된 워커 안에서 실행 중인 라우트 객체를 읽습니다.
 
 ```sh
 npm ci --prefix fixtures/web-frameworks/vue
@@ -127,7 +127,7 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 `cargo test --locked -p dui-check --example worker-rules`로 Rust의 판단을 직접 테스트한다. `cargo test --locked -p dui-render-browserless`로 번들에 포함된 워커가 규칙을 어떻게 적용하는지 확인한다.
 
-**Rust DOM에서 실행하는 문서 워커.** `crates/dui-dom`은 [#2749](https://github.com/de-novo/dui/issues/2749)에서 만드는 Rust DOM의 시작이고 `adapters/rust-dom`은 그 JavaScript 쪽이다. 배포하는 워커는 jsdom을 쓰며 이 코드를 담지 않는다. `dui-render-browserless`를 빌드할 때 `DUI_RUST_DOM=1`을 설정하면 이 DOM에서 페이지를 실행한다. 아직 만들지 않은 API를 쓰는 페이지는 그 API 이름을 알리며 실패한다. 빌드에는 Rust `wasm32-unknown-unknown` 타깃이 필요하다.
+**Rust DOM에서 실행하는 문서 워커.** `crates/dui-dom`은 [#2749](https://github.com/de-novo/dui/issues/2749)에서 만드는 Rust DOM의 시작이고 `adapters/rust-dom`은 그 JavaScript 쪽이다. 배포하는 워커는 jsdom을 쓰며 이 코드를 담지 않는다. `dui-render-browserless`를 빌드할 때 `DUI_RUST_DOM=1`을 설정하면 이 DOM에서 페이지를 실행한다. 이 빌드는 `adapters/browserless-execute`의 파일을 그대로 쓰되 jsdom 내부를 다루는 파일만 바꾼다. 바꾸는 파일과 대신 쓰는 파일은 `crates/dui-render-browserless/build.rs`의 표에 있다. 아직 만들지 않은 API를 쓰는 페이지는 그 API 이름을 알리며 실패한다. 빌드에는 Rust `wasm32-unknown-unknown` 타깃이 필요하다.
 
 ```sh
 cargo test --locked -p dui-dom
