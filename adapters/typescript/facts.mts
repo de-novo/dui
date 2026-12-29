@@ -29,7 +29,8 @@ function configuredProject(snapshot: any, config: string): any {
 }
 
 // The installed project compiler owns resolution, alias chasing and all type queries.
-import { readFileSync, writeSync } from "node:fs";
+import { createInterface } from "node:readline";
+import { readFileSync } from "node:fs";
 import { resolve, relative, sep } from "node:path";
 import {
   createTypeScriptCompilerRequire,
@@ -38,7 +39,6 @@ import {
   type TypeScriptCompilerCandidate,
 } from "../typescript-compiler-discovery.mjs";
 
-type Query = { id: string; file: string; start: number; end: number };
 const [root, planPath] = process.argv.slice(2);
 const { compiler: compilerSelection, rules, scopes, queries, attributes, literalKinds, controlSymbols }: {
   compiler: TypeScriptCompilerCandidate;
@@ -47,7 +47,7 @@ const { compiler: compilerSelection, rules, scopes, queries, attributes, literal
   attributes: string[];
   controlSymbols: string[];
   literalKinds: (keyof typeof K)[];
-  queries: [string, Query[]][] | null;
+  queries: boolean;
 } = JSON.parse(readFileSync(planPath, "utf8"));
 const compilerRequire = createTypeScriptCompilerRequire(compilerSelection);
 
@@ -145,155 +145,81 @@ const { SymbolFlags, TypeFlags, SignatureKind } = compiler.enums;
 const { SyntaxKind: K, NodeFlags } = compiler.ast;
 const literalNames = new Map(literalKinds.map((name) => [K[name], name]));
 
-// Browserless source-input type queries. This mode still uses only the project's official
-// TypeScript compiler; it never falls back to a reimplemented checker.
+// Query handles live only until the next identifier. Rust selects locations
+// and projects the official checker observations into the scan contract.
 if (queries) {
-  const inputTypes: Record<string, unknown>[] = [];
-  const inputDiagnostics: Record<string, unknown>[] = [];
-  const describeInput = (
-    checker: unknown,
-    t: Type | undefined,
-    depth: number,
-    at: unknown,
-  ): Shape => {
-    const c = checker as {
-      typeToString(type: Type): string;
-      isArrayType(type: Type): boolean;
-      isTupleType?: (type: Type) => boolean;
-      getTypeArguments(type: Type): Type[];
-      getPropertiesOfType(type: Type): {
-        name: string;
-        flags: number;
-        declarations?: Declaration[];
-      }[];
-      getTypeOfSymbolAtLocation(sym: unknown, node: unknown): Type;
-      getIndexInfosOfType(type: Type): unknown[];
-      getSignaturesOfType(type: Type, kind: unknown): unknown[];
-    };
-    if (!t || depth > 6) return { kind: "unknown" };
-    if (t.flags & TypeFlags.Union) {
-      return {
-        kind: "union",
-        members: compiler
-          .unionMembers(t)
-          .map((member) => describeInput(checker, member, depth + 1, at)),
-      };
-    }
-    if (t.flags & TypeFlags.Any) return { kind: "unknown", text: "any" } as Shape;
-    if (t.flags & TypeFlags.Unknown) return { kind: "unknown", text: "unknown" } as Shape;
-    if (t.flags & TypeFlags.Undefined) return { kind: "unknown", text: "undefined" } as Shape;
-    if (t.flags & TypeFlags.Null) return { kind: "literal", value: null };
-    if (t.flags & (TypeFlags.StringLiteral | TypeFlags.NumberLiteral)) {
-      return { kind: "literal", value: (t as LiteralType).value };
-    }
-    if (t.flags & TypeFlags.BooleanLiteral) {
-      return { kind: "literal", value: c.typeToString(t) === "true" };
-    }
-    if (t.flags & TypeFlags.Boolean) return { kind: "boolean" };
-    if (t.flags & TypeFlags.String) return { kind: "string" };
-    if (t.flags & TypeFlags.Number) return { kind: "number" };
-    if (c.isArrayType(t)) {
-      return {
-        kind: "array",
-        item: describeInput(checker, c.getTypeArguments(t)[0], depth + 1, at),
-      };
-    }
-    if (t.flags & TypeFlags.Object) {
-      const props = c.getPropertiesOfType(t);
-      if (
-        (c.isTupleType?.(t) ?? false) ||
-        c.getIndexInfosOfType(t).length ||
-        props.length > 64 ||
-        c.getSignaturesOfType(t, SignatureKind.Call).length ||
-        c.getSignaturesOfType(t, SignatureKind.Construct).length
-      ) {
-        return { kind: "unknown", text: c.typeToString(t) } as Shape;
-      }
-      const fields = [];
-      for (const prop of props) {
-        const propType = c.getTypeOfSymbolAtLocation(prop, at);
-        fields.push({
-          name: prop.name,
-          optional: Boolean(prop.flags & SymbolFlags.Optional),
-          shape: describeInput(checker, propType, depth + 1, at),
-        });
-      }
-      fields.sort((a, b) => (a.name < b.name ? -1 : Number(a.name > b.name)));
-      return { kind: "object", fields };
-    }
-    return { kind: "unknown", text: c.typeToString(t) } as Shape;
-  };
-  for (const scope of scopes) {
-    const config = resolve(root, scope.tsconfig ?? "tsconfig.json");
-    let project;
-    try {
+  let project: ReturnType<typeof compiler.project>;
+  let nodes: Syntax[] = [];
+  let types: Type[] = [];
+  let at: Syntax;
+  const handle = (type?: Type) =>
+    type && { ref: types.push(type) - 1, flags: type.flags };
+  function invoke(request: { op: string; file: string; ref: number }) {
+    if (request.op === "open") {
+      const config = resolve(root, request.file);
       project = compiler.project(config);
-    } catch (error) {
-      inputDiagnostics.push({ file: relative(root, config), message: String(error) });
-      continue;
+      return relative(root, config);
     }
-    const { program, checker } = project;
-    for (const [file, fileQueries] of queries) {
-      const sf = program.getSourceFile(resolve(root, file));
-      // Source-model locations are UTF-8 byte offsets; compiler positions are UTF-16
-      // code-unit offsets. Convert before comparing ranges. This matters even in mostly
-      // ASCII sources because earlier localized comments change every following offset.
-      const text = sf?.getFullText() ?? "";
-      const byteToPosition = (byte: number) => {
-        let bytes = 0;
-        let position = 0;
-        while (position < text.length && bytes < byte) {
-          const codePoint = text.codePointAt(position) ?? 0;
-          const utf8Length =
-            codePoint <= 0x7f ? 1 : codePoint <= 0x7ff ? 2 : codePoint <= 0xffff ? 3 : 4;
-          if (bytes + utf8Length > byte) break;
-          bytes += utf8Length;
-          position += codePoint > 0xffff ? 2 : 1;
-        }
-        return position;
-      };
-      if (!sf) {
-        for (const query of fileQueries) {
-          inputTypes.push({ ...query, type: "unknown", shape: { kind: "unknown" } });
-        }
-        continue;
+    const { checker, program } = project;
+    const type = types[request.ref];
+    switch (request.op) {
+      case "file": {
+        nodes = [];
+        const sf = program.getSourceFile(resolve(root, request.file));
+        if (!sf) return;
+        const visit = (node: Syntax) => {
+          if (node.kind === K.Identifier) nodes.push(node);
+          node.forEachChild((child) => visit(child as Syntax));
+        };
+        visit(sf as unknown as Syntax);
+        return { text: sf.getFullText(), starts: nodes.map((node) => node.getStart(sf)) };
       }
-      const found = new Map<string, Syntax>();
-      const visit = (node: Syntax) => {
-        const start = node.getStart(sf);
-        for (const query of fileQueries) {
-          if (
-            start === byteToPosition(query.start) &&
-            node.kind === K.Identifier &&
-            !found.has(query.id)
-          ) {
-            found.set(query.id, node);
-          }
-        }
-        node.forEachChild((child) => visit(child as Syntax));
-      };
-      visit(sf as unknown as Syntax);
-      for (const query of fileQueries) {
-        const target = found.get(query.id);
-        const type = target ? checker.getTypeAtLocation(target) : undefined;
-        inputTypes.push({
-          ...query,
-          type: type ? checker.typeToString(type) : "unknown",
-          shape: describeInput(checker, type, 0, target),
-        });
-      }
+      case "at":
+        types = [];
+        at = nodes[request.ref];
+        return handle(checker.getTypeAtLocation(at));
+      case "text":
+        return checker.typeToString(type);
+      case "value":
+        return (type as LiteralType).value;
+      case "union":
+        return compiler.unionMembers(type).map(handle);
+      case "array":
+        return checker.isArrayType(type);
+      case "item":
+        return handle(checker.getTypeArguments(type)[0]);
+      case "object":
+        return {
+          count: checker.getPropertiesOfType(type).length,
+          tuple: checker.isTupleType?.(type),
+          indices: checker.getIndexInfosOfType(type).length,
+        };
+      case "calls":
+        return checker.getSignaturesOfType(type, SignatureKind.Call).length;
+      case "constructs":
+        return checker.getSignaturesOfType(type, SignatureKind.Construct).length;
+      case "fields":
+        return checker.getPropertiesOfType(type).map((prop: { name: string; flags: number }) => ({
+          name: prop.name,
+          flags: prop.flags,
+          type: handle(checker.getTypeOfSymbolAtLocation(prop, at)),
+        }));
     }
   }
-  writeSync(
-    1,
-    JSON.stringify({
-      status: "ok",
-      compiler: compiler.version,
-      inputTypes,
-      diagnostics: inputDiagnostics,
-    }) + "\n",
-  );
-  compiler.close?.();
+  const send = (data: unknown) => process.stdout.write(JSON.stringify(data) + "\n");
+  send({ compiler: compiler.version, TypeFlags, optional: SymbolFlags.Optional });
+  try {
+    for await (const line of createInterface({ input: process.stdin, terminal: false })) {
+      const request = JSON.parse(line);
+      try {
+        send({ value: invoke(request) });
+      } catch (error) {
+        send({ error: String(error), file: request.file && relative(root, resolve(root, request.file)) });
+      }
+    }
+  } finally {
+    compiler.close?.();
+  }
   process.exit(0);
 }
 try {
