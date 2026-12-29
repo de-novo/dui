@@ -20,7 +20,7 @@ pub(super) fn design(older: bool, host: Js) -> Js {
                 (
                     "drawn",
                     text(
-                        "scripts/platforms/android-material2-look/controls.mjs: plain geometry at the places the host shows",
+                        "crates/dui-native-map/examples/bridge/surroundings/content/view_builders/material2: plain geometry at the places the host shows",
                     ),
                 ),
                 (
@@ -49,7 +49,7 @@ pub(super) fn design(older: bool, host: Js) -> Js {
                 (
                     "drawn",
                     text(
-                        "scripts/platforms/android-material-look/controls.mjs: plain geometry at the places the host shows",
+                        "crates/dui-native-map/examples/bridge/surroundings/content/view_builders/material3: plain geometry at the places the host shows",
                     ),
                 ),
             ]),

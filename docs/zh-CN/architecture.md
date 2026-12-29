@@ -61,6 +61,8 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 
 Rust 示例 `cli-cases` 在各自的临时项目中检查真实 CLI 输出。运行 `npm run check:design-audit` 对照项目规范检查捕获的节点并验证检查器失败的情况。`npm run check:box-model`、`npm run check:settle`、`npm run check:query-params` 和 `npm run check:audit` 共用此工具。运行最后两条命令前，用 `npm ci --prefix fixtures/toggle` 安装示例。审计还需要在 `DUI_GPUI_WEB_DIR` 指定已构建的查看器，并在 `DUI_CHROMIUM` 指定 Chrome。
 
+npm 脚本 `check:android`、`check:ios`、`check:tui`、`check:p2-rules`、`check:tsx-model`、`check:large-router` 和 `check:html-model` 运行 `cli-cases` 的其他检查，不需要浏览器。`check:electron`、`check:universal-web`、`check:branch-diff`、`check:reliability`、`check:vite7` 还需要 Chrome。`check:swift-map` 需要装有 Xcode 的 macOS。另有两项检查没有 npm 脚本：`cargo run --locked -p dui-check --example cli-cases -- web-frameworks ASTRO_DIR` 构建四个框架应用并用 Chrome 捕获；`-- compose` 在 `ANDROID_SERIAL` 指定的一次性 Android 模拟器上点击开关。
+
 只有通过 `dui audit RUN_DIR --design MANIFEST` 明确指定可信清单时，CLI 才会运行项目代码。请将以下字段加入采集清单。
 
 ```json

@@ -2,11 +2,6 @@
 // The aligner uses ordered tree traversals and element identity evidence (tag, id,
 // classes, attributes, text, depth, and static-document xpath) instead of assuming
 // that the model and Chrome enumerations start at the same element.
-import {
-  isUnverifiedExecution,
-  UNVERIFIED_EXECUTIONS,
-  type UnverifiedExecution,
-} from "../adapters/render-web/src/browser/unverified-executions.ts";
 
 export type Json = Record<string, any>;
 
@@ -26,7 +21,7 @@ export type AlignmentElement = {
   chrome?: Json;
 };
 
-export type AlignmentPair = {
+type AlignmentPair = {
   modelIndex: number;
   chromeIndex: number;
   score: number;
@@ -35,7 +30,7 @@ export type AlignmentPair = {
   reasons: string[];
 };
 
-export type AlignmentResult = {
+type AlignmentResult = {
   mode: "identity" | "order";
   modelElements: number;
   chromeElements: number;
@@ -54,169 +49,10 @@ function normalizeText(text: unknown): string {
     .trim();
 }
 
-export function literalValue(value: unknown): unknown {
+function literalValue(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
   const expr = value as Json;
   if (expr.kind === "literal") return expr.value;
-  return undefined;
-}
-
-/** How the rows of an unverified screen are told and counted. */
-type UnverifiedRows = { rowReason: string; countKey: `unverified${string}` };
-
-export const UNVERIFIED_ROWS = {
-  // Application code received a layout answer nothing proves before settle (#922).
-  "layout-read-unknown": {
-    rowReason: "layout read unknown",
-    countKey: "unverifiedLayoutReadUnknown",
-  },
-  // The document never became quiet (#1001).
-  "never-settled-time-dependent": {
-    rowReason: "never-settled time-dependent",
-    countKey: "unverifiedNeverSettledTimeDependent",
-  },
-  // Work due inside the time states never ran (#1479).
-  "timer-drain-incomplete": {
-    rowReason: "timer drain incomplete",
-    countKey: "unverifiedTimerDrainIncomplete",
-  },
-  "script-animation-unverified": {
-    rowReason: "script animation not interpolated",
-    countKey: "unverifiedScriptAnimation",
-  },
-  // The execution used random values no seed reaches.
-  "random-values-unseeded": {
-    rowReason: "random values without a seed",
-    countKey: "unverifiedRandomValues",
-  },
-  "shadow-root-unresolved": {
-    rowReason: "shadow root unresolved",
-    countKey: "unverifiedShadowRoot",
-  },
-  "executed-runs-differ": {
-    rowReason: "two runs differ",
-    countKey: "unverifiedRunsDiffer",
-  },
-  "dialog-presentation-unverified": {
-    rowReason: "dialog presentation unverified",
-    countKey: "unverifiedDialogPresentation",
-  },
-} as const satisfies Record<UnverifiedExecution, UnverifiedRows>;
-
-export type UnverifiedCountKey = (typeof UNVERIFIED_ROWS)[UnverifiedExecution]["countKey"];
-
-export type UnverifiedExecutionScreen = {
-  reason: UnverifiedExecution;
-  rowReason: string;
-  countKey: UnverifiedCountKey;
-};
-
-/** `count` of each reason a screen can be unverified for, by its count key. */
-export function unverifiedCounts(
-  count: (rowReason: string) => number,
-): Record<UnverifiedCountKey, number> {
-  return Object.fromEntries(
-    UNVERIFIED_EXECUTIONS.map((code) => {
-      const { countKey, rowReason } = UNVERIFIED_ROWS[code];
-      return [countKey, count(rowReason)];
-    }),
-  ) as Record<UnverifiedCountKey, number>;
-}
-
-/** The counts as the summary line of a comparison prints them. */
-export function unverifiedCountsText(counts: Record<UnverifiedCountKey, number>): string {
-  return UNVERIFIED_EXECUTIONS.map((code) => {
-    const { countKey, rowReason } = UNVERIFIED_ROWS[code];
-    return `unverified (${rowReason}) ${counts[countKey]}`;
-  }).join("; ");
-}
-
-export type MeasurementColorScheme = "light" | "dark";
-
-export type ReferenceColorScheme = {
-  scheme: MeasurementColorScheme;
-  source: "command-line" | "reference-record" | "reference-capture-default";
-  detail: string;
-};
-
-export function measurementColorScheme(value: unknown): MeasurementColorScheme | undefined {
-  return value === "light" || value === "dark" ? value : undefined;
-}
-
-function mediaFeatureColorScheme(value: unknown): MeasurementColorScheme | undefined {
-  if (!Array.isArray(value)) return undefined;
-  for (const feature of value) {
-    if (!feature || typeof feature !== "object") continue;
-    const record = feature as Json;
-    if (record.name !== "prefers-color-scheme") continue;
-    const scheme = measurementColorScheme(record.value);
-    if (scheme) return scheme;
-  }
-  return undefined;
-}
-
-function recordedChromeColorScheme(chrome: Json): MeasurementColorScheme | undefined {
-  return (
-    measurementColorScheme(chrome.colorScheme) ??
-    measurementColorScheme(chrome.capture?.colorScheme) ??
-    mediaFeatureColorScheme(chrome.emulatedMediaFeatures) ??
-    mediaFeatureColorScheme(chrome.capture?.emulatedMediaFeatures)
-  );
-}
-
-/**
- * The colour scheme in which a Chrome reference was captured. Current measurement references do
- * not serialize the emulation input, but the capture harness always passes light; state that
- * known harness default instead of inferring anything from the project or host OS.
- */
-export function chromeReferenceColorScheme(chrome: Json, override?: unknown): ReferenceColorScheme {
-  const explicit = measurementColorScheme(override);
-  if (explicit) {
-    return {
-      scheme: explicit,
-      source: "command-line",
-      detail: `--color-scheme ${explicit}`,
-    };
-  }
-  const recorded = recordedChromeColorScheme(chrome);
-  if (recorded) {
-    return {
-      scheme: recorded,
-      source: "reference-record",
-      detail: `the Chrome reference records prefers-color-scheme ${recorded}`,
-    };
-  }
-  return {
-    scheme: "light",
-    source: "reference-capture-default",
-    detail:
-      "the Chrome reference does not record its emulated color scheme; measurement references are captured with prefers-color-scheme light",
-  };
-}
-
-function stampedLayoutReadUnknown(node: Json): boolean {
-  if (!node || typeof node !== "object") return false;
-  if (node.kind === "element" && literalValue(node.props?.["data-dui-layout-read"]) === "unknown")
-    return true;
-  return (node.children ?? []).some((child: Json) => stampedLayoutReadUnknown(child));
-}
-
-/** Screen-level execution evidence that makes every oracle row unverified. A layout-read-tainted
- * document may put any node on a branch Chrome never takes; a never-settled combined document
- * keeps values that depend on where the drain bound fell. Missing animation samples can also affect later reads. Oracle comparisons
- * exclude every row: none is compared, within 4px, wrong or unresolved. */
-export function unverifiedExecutionScreen(
-  model: Json,
-  component?: Json,
-): UnverifiedExecutionScreen | undefined {
-  const screen = (reason: UnverifiedExecution): UnverifiedExecutionScreen => ({
-    reason,
-    ...UNVERIFIED_ROWS[reason],
-  });
-  for (const diagnostic of model?.diagnostics ?? []) {
-    if (isUnverifiedExecution(diagnostic?.code)) return screen(diagnostic.code);
-  }
-  if (stampedLayoutReadUnknown(component?.root)) return screen("layout-read-unknown");
   return undefined;
 }
 
@@ -426,7 +262,7 @@ const ATTRIBUTE_KEYS = [
   "value",
 ];
 
-export function pairEvidenceScore(
+function pairEvidenceScore(
   a: AlignmentElement,
   b: AlignmentElement,
 ): { score: number; reasons: string[] } {
@@ -533,7 +369,7 @@ function estimatedDepthOffset(model: AlignmentElement[], chrome: AlignmentElemen
   return best?.offset ?? 0;
 }
 
-export function alignOrder(model: AlignmentElement[], chrome: AlignmentElement[]): AlignmentResult {
+function alignOrder(model: AlignmentElement[], chrome: AlignmentElement[]): AlignmentResult {
   const paired = Math.min(model.length, chrome.length);
   const pairs: AlignmentPair[] = [];
   for (let index = 0; index < paired; index += 1) {
@@ -551,10 +387,7 @@ export function alignOrder(model: AlignmentElement[], chrome: AlignmentElement[]
   return alignmentResult("order", model.length, chrome.length, pairs);
 }
 
-export function alignIdentity(
-  model: AlignmentElement[],
-  chrome: AlignmentElement[],
-): AlignmentResult {
+function alignIdentity(model: AlignmentElement[], chrome: AlignmentElement[]): AlignmentResult {
   const rows = model.length;
   const columns = chrome.length;
   if (!rows || !columns) return alignmentResult("identity", rows, columns, []);

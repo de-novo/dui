@@ -1,7 +1,7 @@
 //! Keep the CLI, MCP, archive API and rendered comment state in agreement.
 use super::{Case, Result, Value, env, json, path, string};
 use std::{
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader},
     process::{Child, Command, Stdio},
     sync::mpsc,
     thread,
@@ -17,20 +17,7 @@ impl Drop for Running {
 }
 
 fn mcp(c: &Case, run: &str) -> Result<Value> {
-    let mut child = Command::new(&c.binary)
-        .arg("mcp")
-        .env("HOME", c.dir.path().join("home"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()?;
-    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"audit","arguments":{"run":run}}});
-    writeln!(child.stdin.take().ok_or("MCP stdin")?, "{request}")?;
-    let output = child.wait_with_output()?;
-    assert!(output.status.success(), "MCP {}", output.status);
-    let reply: Value = serde_json::from_slice(&output.stdout)?;
-    let result = &reply["result"];
-    assert_eq!(result["isError"], false, "{result}");
-    Ok(serde_json::from_str(string(&result["content"][0]["text"]))?)
+    super::hosts::mcp(c, "audit", json!({ "run": run }))
 }
 fn comments(report: &Value) {
     assert_eq!(report["goalPercent"].as_f64(), Some(99.0));

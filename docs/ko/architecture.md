@@ -61,6 +61,8 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 
 Rust 예제 `cli-cases`는 별도 임시 프로젝트에서 실제 CLI 출력을 검사한다. `npm run check:design-audit`로 캡처한 노드를 프로젝트 명세와 비교하고 검사기 실패도 확인한다. `npm run check:box-model`, `npm run check:settle`, `npm run check:query-params`, `npm run check:audit`도 같은 도구를 쓴다. 마지막 두 명령에는 `npm ci --prefix fixtures/toggle`로 예제를 설치한다. 감사에는 빌드한 뷰어 경로 `DUI_GPUI_WEB_DIR`와 Chrome 경로 `DUI_CHROMIUM`도 필요하다.
 
+npm 스크립트 `check:android`, `check:ios`, `check:tui`, `check:p2-rules`, `check:tsx-model`, `check:large-router`, `check:html-model`은 브라우저 없이 `cli-cases`의 다른 검사를 실행한다. `check:electron`, `check:universal-web`, `check:branch-diff`, `check:reliability`, `check:vite7`에는 Chrome도 필요하다. `check:swift-map`은 Xcode가 있는 macOS에서 실행한다. 두 검사에는 npm 스크립트가 없다. `cargo run --locked -p dui-check --example cli-cases -- web-frameworks ASTRO_DIR`은 프레임워크 앱 네 개를 빌드해 Chrome으로 캡처하고, `-- compose`는 `ANDROID_SERIAL`로 지정한 일회용 Android 에뮬레이터에서 스위치를 누른다.
+
 `dui audit RUN_DIR --design MANIFEST`로 신뢰하는 매니페스트를 명시한 경우에만 프로젝트 코드를 실행한다. 캡처 매니페스트에 다음 필드를 추가한다.
 
 ```json

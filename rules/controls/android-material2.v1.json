@@ -11,7 +11,7 @@
   },
   "sources": {
     "measured": "rules/controls/measured/android-material2.v1.json (scripts/platforms/android-host --material --older: the library's own views, drawn by layoutlib)",
-    "drawn": "scripts/platforms/android-material2-look/controls.mjs: plain geometry at the places the host shows",
+    "drawn": "crates/dui-native-map/examples/bridge/surroundings/content/view_builders/material2: plain geometry at the places the host shows",
     "resources": "The styles of Material Components for Android 1.14.0 (Apache-2.0): TextAppearance.MaterialComponents.Badge"
   },
   "colors": {
