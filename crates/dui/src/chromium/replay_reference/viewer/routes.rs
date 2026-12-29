@@ -251,21 +251,27 @@ fn check(page: &mut Reference<'_>, film: &mut Film, app: &Dashboard, loading: bo
 
 #[test]
 #[ignore = "requires the installed dashboard, the CLI, a GPUI Web build and a local Chromium"]
-fn route_map() -> Result<()> {
-    record(false)
+fn route_map_desktop() -> Result<()> {
+    record(false, &[[1440, 920]])
+}
+
+#[test]
+#[ignore = "requires the installed dashboard, the CLI, a GPUI Web build and a local Chromium"]
+fn route_map_mobile() -> Result<()> {
+    record(false, &[[390, 844]])
 }
 
 #[test]
 #[ignore = "requires the installed dashboard, the CLI, a GPUI Web build and a local Chromium"]
 fn add_while_loading() -> Result<()> {
-    record(true)
+    record(true, &[[1440, 920], [390, 844]])
 }
 
-fn record(loading: bool) -> Result<()> {
+fn record(loading: bool, sizes: &[[u32; 2]]) -> Result<()> {
     let binary = PathBuf::from(std::env::var("DUI_BIN")?);
     let input = PathBuf::from(std::env::var("DUI_ROUTE_PROJECT")?);
     let out = PathBuf::from(std::env::var("DUI_ROUTE_PICTURES")?);
-    for [w, h] in [[1440, 920], [390, 844]] {
+    for &[w, h] in sizes {
         let home = tempfile::tempdir()?;
         let app = Dashboard::start(home.path(), &binary, &input)?;
         let (_process, origin) = app.open(&binary, home.path())?;
