@@ -20,6 +20,8 @@ use std::{
 
 #[path = "look/gtk/fit.rs"]
 mod fit;
+#[path = "look/flat.rs"]
+mod flat;
 #[path = "look/gtk/mod.rs"]
 mod gtk;
 #[path = "look/indented.rs"]
@@ -100,7 +102,7 @@ fn record_motion(args: &[&str]) -> Result<String, String> {
     Ok(made)
 }
 fn record_cases(name: &str, cases: &F, write: bool) -> Result<String, String> {
-    let made = record::format(cases)?;
+    let made = indented::document(cases)?;
     let file = format!("measured/{name}");
     if write {
         fs::write(path(&file), made).map_err(|error| error.to_string())?;
