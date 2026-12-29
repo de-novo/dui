@@ -53,6 +53,22 @@ fn compare(actual: &F, recorded: &F) {
     }
 }
 
+// The table also records how each kind of control rounds its title. That pass
+// runs on the built control, so apply its rule before comparing.
+fn with_width_rule(kind: &str, mut look: F) -> F {
+    if let Some((width, center)) = crate::inactive::width_rule(kind) {
+        let mut root = look.at("root").clone();
+        let mut style = root.at("style").clone();
+        style.put("textWidthRounding", text(width));
+        if center {
+            style.put("textAlign", text("center"));
+        }
+        root.put("style", style);
+        look.put("root", root);
+    }
+    look
+}
+
 fn records() -> (Recorded, F) {
     let load = |name: &str| -> F {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -289,6 +305,7 @@ fn segment_dividers_combo_arrows_and_tab_orientations_match_records() {
         "page",
     ] {
         let look = appkit::build(&f, kind).expect("segmented control or tab view");
+        let look = with_width_rule(kind, look);
         compare(&look, table.at("controls").at(kind));
     }
     let tokens = f.tokens.borrow();
