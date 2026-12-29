@@ -30,6 +30,7 @@ pub enum ReaderFeature {
     ScreenLayoutChain,
     /// `Screen.endsAt`.
     ScreenEnd,
+    ReplayDeparture,
     /// `Screen.shownState`.
     ScreenShownState,
     FontSizeEvidence,
@@ -194,6 +195,7 @@ impl ReaderCapabilities {
             ReaderFeature::ExpansionEnvironment,
             ReaderFeature::ScreenLayoutChain,
             ReaderFeature::ScreenEnd,
+            ReaderFeature::ReplayDeparture,
             ReaderFeature::ScreenShownState,
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,

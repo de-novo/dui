@@ -81,9 +81,11 @@ project board, PRs, merge conditions, and approvals) is defined in
 
 - Proposals and open questions start in Discussions (`Ideas` or `RFC`).
   Decisions are written into the English docs.
-- Work is tracked as an issue with done criteria, one type, priority, and
+- Every change starts from an issue, small ones included. The issue is the
+  public record of plan, decisions, results and gaps.
+- An issue has done criteria, one type, priority, and
   area label, a milestone, and a place on the project board.
-- One PR, one purpose. The PR body says `Closes #N` and includes the checks
+- One PR, one purpose. The PR body says `Closes #N` or `Refs #N` and includes the checks
   run and evidence.
 - A PR is merged when checks pass, there are no conflicts, and no review
   blockers remain.

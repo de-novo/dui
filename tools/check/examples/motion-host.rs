@@ -1,5 +1,6 @@
 //! Offline native motion recordings. Node callers supply live fixture rows on stdin.
 //! Run from the workspace root with cargo run --locked -p dui-check --example motion-host -- samples compose flutter.
+//! `record NAME` runs one of the small Apple recorders in motion/recorders.rs.
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::{
@@ -10,10 +11,19 @@ use std::{
 
 #[path = "motion/apple.rs"]
 mod apple;
+#[path = "viewer-evidence/json.rs"]
+#[expect(
+    dead_code,
+    reason = "viewer-evidence uses all of it; a recorder reads and prints values"
+)]
+mod json;
+#[path = "motion/recorders.rs"]
+mod recorders;
 #[path = "motion/samples.rs"]
 mod samples;
 
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
+type Error = Box<dyn std::error::Error + Send + Sync>;
+type Result<T, E = Error> = std::result::Result<T, E>;
 type Raw = Box<RawValue>;
 
 // Fixture diffs rely on the host's insertion order. Preserve raw rows through
@@ -72,9 +82,10 @@ fn main() -> Result<()> {
     let mut args = env::args().skip(1);
     match args.next().as_deref() {
         Some("samples") => samples::record(&root, args),
+        Some("record") => recorders::record(&root, &args.collect::<Vec<_>>()),
         Some(op @ ("sources" | "clock" | "show" | "write")) => {
             apple::request(&root, op, io::stdin().lock())
         }
-        _ => Err("expected samples, sources, clock, show or write".into()),
+        _ => Err("expected samples, record, sources, clock, show or write".into()),
     }
 }

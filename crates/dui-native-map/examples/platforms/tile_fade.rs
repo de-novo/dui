@@ -1,4 +1,4 @@
-//! How a tile of a CATiledLayer comes in, against what tile-fade.mjs recorded.
+//! How a tile of a CATiledLayer comes in, against what tile-fade.swift recorded.
 use super::*;
 
 fn from() -> V {
