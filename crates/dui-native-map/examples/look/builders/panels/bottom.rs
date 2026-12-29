@@ -276,7 +276,7 @@ impl Place {
 }
 impl Place {
     fn sheet(&self, f: &impl Measurements) -> Read<F> {
-        let height = |top| F::object([("percent", number(100.)), ("plus", number(-1. * top))]);
+        let height = |top: f64| F::object([("percent", number(100.)), ("plus", number(-top))]);
         let mut style = extend(
             F::object([
                 ("position", text("relative")),
