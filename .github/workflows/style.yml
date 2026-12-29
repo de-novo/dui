@@ -92,6 +92,8 @@ jobs:
         run: cargo test --locked -p dui-check --example viewer-check
       - name: Test layout dictionary and hyphenation generation offline
         run: cargo test --locked -p dui-check --example text-data
+      - name: Test the Web IDL catalog generator
+        run: cargo test --locked -p dui-check --example webidl-accessors
       - name: Test icon table generation offline
         run: cargo test --locked -p dui-check icon_tables
       - name: Verify controls borrowed from parent looks
