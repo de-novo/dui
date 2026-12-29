@@ -125,6 +125,8 @@ jobs:
         run: cargo test --locked -p dui-check --example gpui-fixtures
       - name: Test GPUI picture comparisons without a display
         run: cargo test --locked -p dui-check --example gpui-pictures
+      - name: Test the GPUI Kit capture and live editing checks without a display
+        run: cargo test --locked -p dui-check --example gpui-kit
       - name: Test the converters of the platforms
         run: node --test scripts/platforms/*.test.mjs adapters/native-map/*.test.mjs adapters/render-gpui/scripts/*.test.m?s
       - run: npm run support:matrix -- --check

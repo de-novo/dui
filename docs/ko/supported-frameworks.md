@@ -17,7 +17,7 @@
 | 네이티브 화면 선언 탐색 | `dui map`은 프로젝트의 TypeScript 도구로 React Navigation과 Expo Router 선언을, Dart 분석기로 Flutter 경로를 읽는다. Xcode가 있는 macOS에서는 앱의 인덱스 스토어와 swift-syntax로 SwiftUI 화면을 읽는다([규칙](roadmap.md#swiftui-screen-discovery), 실험 단계). 카드마다 소스 위치를 표시한다. 기기 없이 실행할 수 있으며 이 단계의 캡처 시도는 0건이다. | [탐색 어댑터](../../adapters/native-map) · [오픈소스 앱 검사](../../scripts/check-native-map.mts) |
 | 네이티브 컴포넌트 소스 미리보기 | 미리보기 도구는 제한된 UI 기본 요소를 제공하고 `swiftc` 또는 `kotlinc`로 SwiftUI·Compose 컴포넌트를 컴파일한다. 지도에서 해당 카드를 선택하면 관찰한 상태를 보고 스위치를 조작할 수 있다. 독립 HTML 파일로도 내보낼 수 있다. 지원하지 않는 호출이 있으면 카드에 이유가 표시된다. | [내보내기 도구](../../scripts/source-preview.mts) · [상호작용 검사](../../scripts/check-source-preview.mts) · [지도에서 열기](web-viewer.md#portable-source-map) |
 | 네이티브 모바일 UI 캡처 | Android는 연결한 기기나 에뮬레이터를, iOS는 macOS의 시뮬레이터에 설치한 앱을 사용한다. 촬영한 PNG를 소스 카드에 연결하려면 `dui map attach`를 쓴다. 가져온 칸은 미검증(`unverified`)으로 남고 검증 커버리지는 늘지 않는다. 캡처에 필요한 실행 환경이 없으면 해당 칸을 렌더 불가(`unrenderable`)로 표시하고 이유를 기록한다. | [Compose 에뮬레이터 검사](../../scripts/check-compose.mts) · [iOS 시뮬레이터 검사](../../.github/workflows/ios-simulator.yml) · [캡처 연결 검사](../../scripts/check-native-map-recordings.mts) |
-| 데스크톱·터미널 UI 캡처 | GPUI 예제는 선언된 상태를 렌더링하고 요소 트리를 기록한다. Electron 호스트는 Chromium으로 웹 렌더러의 콘텐츠를 캡처하며 IPC 목을 지정할 수 있다. 가상 터미널에서 명령을 실행하면 문자 격자와 PNG를 얻는다. | [GPUI](../../scripts/check-gpui.mts) · [Electron](../../scripts/check-electron.mts) · [터미널](../../scripts/check-tui.mts) |
+| 데스크톱·터미널 UI 캡처 | GPUI 예제는 선언된 상태를 렌더링하고 요소 트리를 기록한다. Electron 호스트는 Chromium으로 웹 렌더러의 콘텐츠를 캡처하며 IPC 목을 지정할 수 있다. 가상 터미널에서 명령을 실행하면 문자 격자와 PNG를 얻는다. | [GPUI](../../tools/check/examples/gpui-kit/capture.rs) · [Electron](../../scripts/check-electron.mts) · [터미널](../../scripts/check-tui.mts) |
 
 ## 라이브러리 규칙의 역할
 
