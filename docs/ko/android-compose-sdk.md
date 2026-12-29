@@ -2,7 +2,7 @@
 
 # Compose UI · 판본과 소유자 확인
 
-[화면](android-ui.md) · [모델 입력](android-inputs.md) · [컨트롤 바인딩](android-controls.md) · [호스트 한계](android-host.md) · [카탈로그](platform-inventory.md) · [Compose 시나리오](android-compose.md)
+[화면](android-ui.md) · [모델 입력](android-inputs.md) · [컨트롤 바인딩](android-controls.md) · [호스트 한계](android-host.md) · [카탈로그](platform-inventory.md) · [Compose 시나리오](android-compose.md) · [오버로드](android-compose-overloads.md)
 
 [`38533d85c18ac2305fbf0c62f16a935dd6992317`](https://github.com/de-novo/dui/commit/38533d85c18ac2305fbf0c62f16a935dd6992317)의 Compose 등록 경로 1,481개 중 안정판 Android 산출물에 후보가 있는 경로는 1,387개, 비교용 시험판에서만 확인한 경로는 80개, 소유자나 멤버를 연결하지 못한 경로는 14개다. 앱의 실제 의존성 그래프부터 본다. 선택 판본에 대응 API가 없어도 모델 목적지는 존재할 수 있다. 이번 분석에서 앱 관측, 변환, 렌더링 검증은 모두 미검증이다.
 
