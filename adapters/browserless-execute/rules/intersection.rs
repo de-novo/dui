@@ -4,6 +4,10 @@
 //! https://webidl.spec.whatwg.org/#es-union
 //! https://webidl.spec.whatwg.org/#create-sequence-from-iterable
 
+#[path = "intersection/delivery.rs"]
+pub mod delivery;
+#[path = "intersection/projection.rs"]
+pub mod projection;
 use super::protocol::protocol;
 use std::cell::RefCell;
 
@@ -18,7 +22,10 @@ protocol! {
     ELEMENT = 5, DOCUMENT = 6, OTHER = 7,
     INVALID_ROOT_MARGIN = 0, INVALID_SCROLL_MARGIN = 1, INVALID_RANGE = 2,
     NO_CLIP = 0, VIEWPORT = 1, SCROLLPORT = 2, CLIPPED = 3, UNRESOLVED = 4,
-    HEADER = 28,
+    HEADER = 28, TARGET = 29, MARGIN = 30,
+    MARK_INTERSECTION = 1, AFTER_RESIZE = 2, LIVE_READ = 4, NO_BOX = 0,
+    INITIAL = 1, LAYOUT_BOX = 2, HIDDEN_BOX = 3, VISUAL_BOX = 4,
+    ENTRY = 4,
 }
 
 #[unsafe(no_mangle)]

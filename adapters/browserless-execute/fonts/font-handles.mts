@@ -2,7 +2,16 @@
 // Collect all fields before touching the private WebAssembly buffers.
 import type { fontGrammars } from "../worker-rules.mts";
 export type Descriptor = keyof typeof fontGrammars | "unicodeRange";
-import { fontDescriptors, putUnits, rules } from "../worker-rules.mts";
+import { fontDescriptors, measurement, putUnits, rules } from "../worker-rules.mts";
+import { xpath } from "../host/paths.mts";
+import { window } from "../host/sandbox.mjs";
+import {
+  noteNonFiniteLayoutAnswer,
+  recordDeterministicMeasurement,
+  recordMeasurementRead,
+} from "../layout/past-reads.mts";
+import { rectObject, unknownRect } from "../run/replay-access.mts";
+export { rectObject as rectFrom };
 
 const decoder = new TextDecoder();
 
@@ -80,4 +89,168 @@ export function bindFontMatching<T extends object>(
     const ids = new Uint32Array(rules.memory.buffer, indexes, count);
     return { faces: Array.from(ids, (i) => handles[i]) };
   };
+}
+
+export function deterministicTextWidth(
+  text: unknown,
+  fontSize = measurement.fonts.DEFAULT_PX,
+  letterSpacing = 0,
+) {
+  putUnits(String(text ?? ""));
+  return rules.dui_text_width(fontSize, letterSpacing);
+}
+
+export function parseCanvasFontSize(font: unknown) {
+  putUnits(String(font ?? ""));
+  const value = rules.dui_canvas_font();
+  return Number.isNaN(value) ? null : value;
+}
+
+export function parseCanvasLetterSpacing(spacing: unknown, fontSize: number) {
+  putUnits(String(spacing ?? ""));
+  const value = rules.dui_canvas_spacing(fontSize);
+  return Number.isNaN(value) ? null : value;
+}
+
+export function measurementFontSize(element: Element) {
+  putUnits(element.getAttribute("font-size") ?? "");
+  const size = rules.dui_svg_font_size(false);
+  if (!Number.isNaN(size)) return size;
+  let computed = "";
+  try {
+    computed = window.getComputedStyle(element).fontSize;
+  } catch {
+    // An element need not have an available computed style.
+  }
+  putUnits(computed ?? "");
+  return rules.dui_svg_font_size(true);
+}
+
+const { shapes } = measurement;
+type SvgBox = [number, number, number, number];
+
+// Copy each result before the next DOM access. A getter can ask for
+// geometry recursively and overwrite the shared result buffer.
+function svgBox(address: number): SvgBox | null {
+  if (!address) return null;
+  const [x, y, width, height] = new Float64Array(rules.memory.buffer, address, 4);
+  return [x, y, width, height];
+}
+
+function svgNumber(node: Element, name: string, fallback = 0) {
+  putUnits(node.getAttribute(name) ?? "");
+  return rules.dui_svg_number(fallback);
+}
+
+function alignment(node: Element, previous: number) {
+  const baseline = node.getAttribute("dominant-baseline");
+  const anchor = node.getAttribute("text-anchor");
+  putUnits(baseline ?? "");
+  const flags = rules.dui_svg_alignment(previous, true, baseline !== null);
+  putUnits(anchor ?? "");
+  return rules.dui_svg_alignment(flags, false, anchor !== null);
+}
+
+function svgText(element: Element) {
+  let node = element;
+  let x = svgNumber(node, "x");
+  let y = svgNumber(node, "y");
+  let font = measurementFontSize(node);
+  let flags = alignment(node, 0);
+  for (let depth = 0; rules.dui_svg_depth(depth, true) && node.childNodes.length === 1; depth++) {
+    const span = node.firstChild as Element | null;
+    if (span?.localName !== "tspan") break;
+    node = span;
+    x = svgNumber(node, "x", x);
+    y = svgNumber(node, "y", y);
+    if (node.hasAttribute("font-size")) font = measurementFontSize(node);
+    flags = alignment(node, flags);
+  }
+  const width = deterministicTextWidth(element.textContent, font);
+  return svgBox(rules.dui_svg_text(x, y, width, font, flags));
+}
+
+function svgShape(node: Element, kind: number) {
+  const fields = measurement.attributes[kind];
+  if (kind === shapes.PATH || kind === shapes.POINTS) {
+    putUnits(node.getAttribute(fields[0]) ?? "");
+    return svgBox(rules.dui_svg_shape(kind, 0, 0, 0, 0));
+  }
+  const [x, y, a, b = 0] = fields.map((name) => svgNumber(node, name));
+  return svgBox(rules.dui_svg_shape(kind, x, y, a, b));
+}
+
+function svgBounds(node: Element, depth = 0): SvgBox | null {
+  if (!rules.dui_svg_depth(depth, false)) return null;
+  putUnits(node.localName);
+  const kind = rules.dui_svg_kind();
+  if (kind === shapes.TEXT) return svgText(node);
+  let box = kind === shapes.CONTAINER ? undefined : svgShape(node, kind);
+  if (box === null) return null;
+  for (const child of node.children) {
+    const bounds = svgBounds(child, depth + 1);
+    if (!bounds) return null;
+    putUnits(child.getAttribute("transform") ?? "");
+    const [x = 0, y = 0, w = 0, h = 0] = box ?? [];
+    box = svgBox(rules.dui_svg_child(!!box, x, y, w, h, ...bounds));
+    if (!box) return null;
+  }
+  return box ?? svgBox(rules.dui_svg_shape(kind, 0, 0, 0, 0));
+}
+
+export function textMeasurementRect(width: number, font: number) {
+  const box = svgBox(rules.dui_svg_text(0, font, width, font, 0));
+  return box ? rectObject(...box) : unknownRect();
+}
+
+export function installSvgMeasurementBridge() {
+  const prototype = window.SVGElement?.prototype;
+  if (!prototype) return;
+  Object.defineProperties(prototype, {
+    getBBox: {
+      configurable: true,
+      writable: true,
+      value(this: SVGElement) {
+        const box = svgBounds(this);
+        if (!box) {
+          recordMeasurementRead(this, "getBBox", {
+            key: xpath(this),
+            pendingReason: measurement.unsupported,
+          });
+          noteNonFiniteLayoutAnswer(this, "getBBox");
+          return unknownRect();
+        }
+        const rect = rectObject(...box);
+        recordDeterministicMeasurement(this, "getBBox", rect);
+        return rect;
+      },
+    },
+    getComputedTextLength: {
+      configurable: true,
+      writable: true,
+      value(this: SVGElement) {
+        const font = measurementFontSize(this);
+        const width = deterministicTextWidth(this.textContent, font);
+        recordDeterministicMeasurement(
+          this,
+          "getComputedTextLength",
+          textMeasurementRect(width, font),
+        );
+        return width;
+      },
+    },
+    getSubStringLength: {
+      configurable: true,
+      writable: true,
+      value(this: SVGElement, start = 0, length?: number) {
+        const text = this.textContent ?? "";
+        // Resolve application conversion hooks before writing the text.
+        const count = +(length ?? 0);
+        const first = +start;
+        const font = measurementFontSize(this);
+        putUnits(text);
+        return rules.dui_svg_substring(font, first, count, length !== undefined);
+      },
+    },
+  });
 }

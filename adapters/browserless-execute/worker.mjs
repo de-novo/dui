@@ -58,13 +58,12 @@ import { installControlStateTracking, installCssomWriteTracking } from './style/
 import { captureInitialStyles } from './style/stylesheets.mjs';
 import { installPopovers } from './dom/popover-host.mjs';
 import { installScriptAnimations } from './time/script-animations.mjs';
-import { installMeasuredGeometry } from './layout/measured-geometry.mjs';
-import { installResizeObserver } from './layout/resize-observer.mjs';
-import { installIntersectionObserver } from './layout/intersection-observer.mjs';
-import { installElementScrolling, installViewportScrolling } from './layout/scrolling.mjs';
+import { installMeasuredGeometry } from './run/replay-access.mts';
+import { installIntersectionObserver, installResizeObserver } from './layout/intersection-options.mts';
+import { installElementScrolling, installViewportScrolling } from './run/replay-gesture.mts';
 import { installInnerOuterText } from './dom/inner-text.mjs';
 import { installImages } from './images/image-loading.mjs';
-import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
+import { installSvgMeasurementBridge } from './fonts/font-handles.mts';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
 import { runDocument } from './run/page.mts';
 import { installNavigation } from './run/navigation.mts';
