@@ -10,11 +10,13 @@ mod facts;
 mod fields;
 mod lists;
 mod material;
+mod panels;
 mod registry;
 mod table;
 mod theme;
 mod tokens;
 mod views;
+mod windows;
 fn clone_value(v: Js) -> Outcome {
     single(port("parse"), single(port("serialize"), v)?)
 }
@@ -90,6 +92,8 @@ fn dispatch() -> Outcome {
             a,
             bindings::module("android-look/probes")?.field("INSET"),
         ),
+        op if op.starts_with("window-") => windows::apply(op, a),
+        "media-panel" => panels::panel(a),
         op if op.starts_with("list-") => lists::apply(op, a),
         op if op.starts_with("field-") => fields::apply(op, a, b),
         op if op.starts_with("fact-") => facts::apply(op, a, b, c, d),
