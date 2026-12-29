@@ -2,6 +2,7 @@
 //! keeps its number while present. Archived cards also keep their number across removals.
 
 use super::{Archive, WAITING, card::Card, run::RunIndex};
+use dui_core::screen_names::screen_path;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -101,7 +102,7 @@ impl Archive {
         let mut screens = Vec::new();
         for screen in run.screens()? {
             let id = screen["id"].as_str().ok_or("Missing screen id")?;
-            let route = screen["label"].as_str().ok_or("Missing screen path")?;
+            let route = screen_path(screen).ok_or("Missing screen path")?;
             if id.is_empty() || !present.insert(id) {
                 return Err(format!("Invalid or duplicate screen {id}"));
             }

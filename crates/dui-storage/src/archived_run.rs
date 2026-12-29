@@ -220,7 +220,7 @@ impl<'a> ArchivedScreens<'a> {
     fn add_from_source(&mut self, node: &'a Value) -> StoreResult<()> {
         let id = required_text(&node["id"], "missing source screen id")?;
         let path = required_text(&node["label"], "missing source screen label")?;
-        let origin = if id.starts_with("route:") {
+        let origin = if id.starts_with("route:") || id.starts_with("route-template:") {
             let file = required_text(&node["location"]["file"], "missing route location")?;
             ScreenOrigin::Router {
                 file: file.to_owned(),

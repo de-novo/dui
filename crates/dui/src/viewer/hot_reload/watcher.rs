@@ -193,10 +193,12 @@ impl Watcher {
             return None;
         }
         self.inner.executions.cancel_stale();
-        let next = settle_changes(&self.scan, first, || {
+        let since = Instant::now();
+        let sample = || {
             thread::sleep(ACTIVE_POLL_INTERVAL * 2);
             scan_sources(&source_root)
-        });
+        };
+        let next = settle_changes(&self.scan, first, || since.elapsed(), sample);
         // Also cancel work queued while the editor was still saving.
         self.inner.executions.cancel_stale();
         if next == self.scan {

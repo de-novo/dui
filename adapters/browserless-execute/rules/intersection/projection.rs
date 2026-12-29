@@ -66,6 +66,9 @@ pub extern "C" fn dui_intersection_ancestors(margins: bool, hidden: bool) -> boo
     margins && !hidden
 }
 
+/// A box of the settled page has no visual rectangle while an animation moves it. The
+/// clock origin is a moment at which its position is exact, so that check asks for the
+/// page as it is now.
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_intersection_read(
     observer: bool,
@@ -75,6 +78,8 @@ pub extern "C" fn dui_intersection_read(
     disconnected: bool,
     delivery: bool,
     flow: bool,
+    moving: bool,
+    now: f64,
 ) -> u32 {
     if !observer {
         return 0;
@@ -83,7 +88,8 @@ pub extern "C" fn dui_intersection_read(
     if resized {
         flags |= AFTER_RESIZE;
     }
-    if live && moved && !disconnected && !delivery && !flow {
+    let starting = moving && now == 0.0;
+    if live && (moved || starting) && !disconnected && !delivery && !flow {
         flags |= LIVE_READ;
     }
     flags
@@ -94,7 +100,6 @@ pub extern "C" fn dui_intersection_sample(
     viewport_x: f64,
     viewport_y: f64,
     anchored: bool,
-    at_origin: bool,
     now: f64,
     count: usize,
     x: f64,
@@ -105,7 +110,7 @@ pub extern "C" fn dui_intersection_sample(
     if (viewport_x != 0.0 || viewport_y != 0.0) && anchored {
         return NO_BOX;
     }
-    if at_origin && now == 0.0 && count == 4 && [x, y, w, h].iter().all(|n| n.is_finite()) {
+    if now == 0.0 && count == 4 && [x, y, w, h].iter().all(|n| n.is_finite()) {
         return INITIAL;
     }
     LAYOUT_BOX
@@ -220,7 +225,17 @@ mod tests {
     #[test]
     fn only_a_moved_live_observer_without_a_specific_read_needs_a_new_sample() {
         let check = |target, disconnected, delivered, flow| {
-            dui_intersection_read(target, true, true, true, disconnected, delivered, flow)
+            dui_intersection_read(
+                target,
+                true,
+                true,
+                true,
+                disconnected,
+                delivered,
+                flow,
+                false,
+                0.,
+            )
         };
         assert_eq!(check(false, false, false, false), 0);
         assert_eq!(
@@ -236,9 +251,22 @@ mod tests {
         }
     }
     #[test]
+    fn an_unmoved_target_is_sampled_only_while_it_animates_at_the_clock_origin() {
+        let live = |live, moving, now| {
+            dui_intersection_read(true, false, live, false, false, false, false, moving, now)
+                & LIVE_READ
+                != 0
+        };
+        assert!(live(true, true, 0.));
+        assert!(!live(false, true, 0.));
+        assert!(!live(true, false, 0.));
+        assert!(!live(true, true, 1.));
+        assert!(!live(true, true, f64::NAN));
+    }
+    #[test]
     fn the_clock_origin_layout_is_local_and_requires_every_visual_dimension() {
         let read = |scroll, now, width| {
-            dui_intersection_sample(scroll, 0., true, true, now, 4, 3., 1., width, 7.)
+            dui_intersection_sample(scroll, 0., true, now, 4, 3., 1., width, 7.)
         };
         assert_eq!(read(1., 0., 2.), NO_BOX);
         assert_eq!(read(0., 1., 2.), LAYOUT_BOX);
