@@ -19,6 +19,7 @@ url.workspace = true
 ureq.workspace = true
 
 [dev-dependencies]
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 dui-core.workspace = true
 syn.workspace = true
 tempfile.workspace = true

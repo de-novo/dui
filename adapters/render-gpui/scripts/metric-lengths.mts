@@ -158,13 +158,24 @@ export async function runMetrics() {
       "unknown metric option " + arg,
     );
   }
-  if (target === "flutter-caret") {
-    const { checkCaret } = await import("./flutter-caret-proof/check.mts");
-    return checkCaret();
-  }
-  if (target === "flutter-focus") {
-    const { runFocus } = await import("./flutter-focus.mts");
-    return runFocus();
+  if (target === "flutter-caret" || target === "flutter-focus") {
+    const { execFileSync } = await import("node:child_process");
+    execFileSync(
+      "cargo",
+      [
+        "run",
+        "--locked",
+        "-q",
+        "--manifest-path",
+        join(adapterRoot, "../../tools/check/Cargo.toml"),
+        "--example",
+        "flutter-replay",
+        "--",
+        ...process.argv.slice(2),
+      ],
+      { stdio: "inherit" },
+    );
+    return;
   }
   if (target === "android-lengths") {
     const { check } = await import("./android-lengths/check.mts");
@@ -219,4 +230,12 @@ export async function runMetrics() {
   fs.writeFileSync(join(out, "equivalences.json"), JSON.stringify(findings, null, 2) + "\n");
   if (destination) publish(destination, findings);
 }
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await runMetrics();
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  if (process.argv[2] === "--fact-trees") {
+    // native_map_tools.wasm uses the Node adapter's object handles and callbacks.
+    const { factTree } = await import("./style-cases.mjs");
+    const convert = factTree(process.argv[3] as Parameters<typeof factTree>[0]);
+    const inputs: Parameters<typeof convert>[0][] = JSON.parse(fs.readFileSync(0, "utf8"));
+    process.stdout.write(JSON.stringify(inputs.map((input) => convert(input))));
+  } else await runMetrics();
+}

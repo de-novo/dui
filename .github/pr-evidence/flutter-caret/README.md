@@ -39,7 +39,6 @@ From the repository root with Flutter 3.50.4 and Node 26, run the following comm
 ```sh
 set -eu
 g=adapters/render-gpui
-c=$g/scripts/flutter-caret
 e=.github/pr-evidence/flutter-caret
 npm run build:native-map
 cargo build --locked -p dui-core --example expand_controls
@@ -57,11 +56,11 @@ export DUI_MATERIAL_CARET_OUT="$o/material" DUI_CARET_OUT="$o/editable"
   flutter pub get
   flutter test --no-pub test/material_caret_test.dart test/caret_controls_test.dart
 )
-DUI_DRAW_FONTS="$DUI_FLUTTER_FONTS" node "$c/compare.mts" "$o/material" "$o/m" "$o/prior"
-DUI_DRAW_FONTS="$DUI_FLUTTER_FONTS" node "$c/other.mts" "$o/material" "$o/other"
-node "$c/editable.mts" "$o/editable" "$o/r"
+DUI_DRAW_FONTS="$DUI_FLUTTER_FONTS" cargo run --locked -q -p dui-check --example flutter-replay -- compare "$o/material" "$o/m" "$o/prior"
+DUI_DRAW_FONTS="$DUI_FLUTTER_FONTS" cargo run --locked -q -p dui-check --example flutter-replay -- other "$o/material" "$o/other"
+cargo run --locked -q -p dui-check --example flutter-replay -- editable "$o/editable" "$o/r"
 cmp "$o/m/material.json" "$e/material.json"
 cmp "$o/r/editable.tsv" "$e/editable.tsv"
 cmp "$o/other/other.json" "$e/other.json"
-node --test "$g/scripts/flutter-caret.test.mts" "$g/scripts/flutter-focus.test.mts"
+cargo test --locked -p dui-check --example flutter-replay -- --test-threads=1
 ```
