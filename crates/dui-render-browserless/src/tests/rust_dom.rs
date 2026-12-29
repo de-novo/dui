@@ -103,11 +103,20 @@ fn a_page_finds_the_names_that_are_not_built() {
 }
 
 #[test]
-fn a_state_that_the_document_cannot_show_is_refused() {
+fn a_page_reads_the_cookies_of_its_state() {
     let state = json!({"environment": {"cookies": {"theme": "dark"}}});
-    let error = page("", state).expect_err("cookies");
+    let script = r#"
+        document.cookie = "seen=1; max-age=60";
+        document.cookie = "old=1; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        document.body.dataset.told = document.cookie;
+    "#;
+    let result = page(script, state).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    assert!(html.contains("theme=dark; seen=1\""), "{html}");
+    let error = page(r#"document.cookie = "a=1; domain=test";"#, json!({}));
+    let error = error.expect_err("a cookie for a parent domain");
     assert!(
-        error.contains("the Rust DOM has no Document.cookie to write"),
+        error.contains("the Rust DOM has no Document.cookie for a parent domain"),
         "{error}"
     );
 }
