@@ -1,4 +1,5 @@
 // What answers an XMLHttpRequest: a written answer, a file of the build, or a recorded response.
+import { networkRules, putUnits, resourceResult, rules } from "../worker-rules.mts";
 import { corsDecision, remoteBodyBytes } from "../remote-rules.mjs";
 import { servedMode } from "../host/options.mts";
 import { readArtifact, servedContentType } from "../host/artifacts.mjs";
@@ -13,7 +14,7 @@ import {
   type RequestFacts,
 } from "./request-facts.mts";
 import { recordStateFailure, requestsFail } from "./request-mode.mts";
-import { declaredResource } from "./responses.mts";
+import { declaredResource, recordedFields } from "./responses.mts";
 import { executedOrigin, remoteResourceEntry } from "./served-resources.mts";
 
 const type = "XMLHttpRequest";
@@ -42,8 +43,14 @@ function recordedAnswer(url: string, facts: RequestFacts): RequestAnswer {
     return networkError;
   };
   const ineligible = ineligibleRemoteRequestReason(facts, url);
-  if (ineligible) return unanswered(ineligible);
-  const remote = servedMode ? undefined : remoteResourceEntry(url);
+  // XHR always uses CORS, so the same-origin rejection of fetch cannot apply.
+  const fallback =
+    networkRules.fallback[
+      rules.dui_fetch_fallback(!!ineligible, requestsFail, false, false, servedMode)
+    ];
+  if (ineligible && fallback === "fail") return unanswered(ineligible);
+  if (fallback !== "recording") return waiting(ineligible ?? "no recorded remote response");
+  const remote = remoteResourceEntry(url);
   // Only built pages can replay a public response for a script request.
   if (!remote) return waiting("no recorded remote response");
   const decision = corsDecision(remote, url, {
@@ -59,12 +66,15 @@ function recordedAnswer(url: string, facts: RequestFacts): RequestAnswer {
     sha256: remote.sha256,
     finalUrl: remote.finalUrl,
   };
-  if (decision.outcome === "accepted") {
+  putUnits(decision.outcome);
+  const action = resourceResult(rules.dui_resource_remote(requestsFail));
+  if (action === "accepted") {
     network.answered.push(record);
     const bytes = remoteBodyBytes(remote) ?? new Uint8Array();
-    return success(bytes, remote.contentType, remote.finalUrl ?? url);
+    const seen = recordedFields(remote, url, true);
+    return success(bytes, seen.contentType, seen.url);
   }
-  if (decision.outcome === "refused") {
+  if (action === "refused") {
     network.failed.push({ ...record, reason: decision.reason });
     return networkError;
   }

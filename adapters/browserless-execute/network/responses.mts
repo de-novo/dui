@@ -1,4 +1,4 @@
-import { rules, networkRules } from "../worker-rules.mts";
+import { networkRules, putUnits, rules } from "../worker-rules.mts";
 import type { WrittenAnswer } from "./declared-answer.mts";
 import type { RequestFacts } from "./request-facts.mts";
 
@@ -38,18 +38,31 @@ export function opaqueResponse() {
     headers: new globalThis.Headers(),
   });
 }
+/** Which fields of a recording the page sees. The recording owns the values. */
+export function recordedFields(entry: RemoteEntry, url: string, xhr: boolean) {
+  const { contentType, finalUrl } = entry;
+  const typed = typeof contentType === "string";
+  putUnits(typeof finalUrl === "string" ? `${url}\0${finalUrl}` : url);
+  const fields = rules.dui_exchange_recorded(xhr, typed, typed && contentType !== "");
+  const { TYPE, FINAL_URL, REDIRECTED } = networkRules.recorded;
+  return {
+    contentType: fields & TYPE ? contentType : undefined,
+    url: fields & FINAL_URL ? finalUrl! : url,
+    redirected: Boolean(fields & REDIRECTED),
+  };
+}
 export function remoteScriptResponse(entry: RemoteEntry, url: string) {
   const bytes = remoteBodyBytes(entry) ?? Buffer.alloc(0);
+  const seen = recordedFields(entry, url, false);
   const headers: Record<string, string> = {};
-  if (typeof entry.contentType === "string") headers["content-type"] = entry.contentType;
-  const finalUrl = typeof entry.finalUrl === "string" ? entry.finalUrl : url;
+  if (seen.contentType !== undefined) headers["content-type"] = seen.contentType;
   const response = withResponseUrl(
     new globalThis.Response(bytes as BodyInit, { status: 200, headers }),
-    finalUrl,
+    seen.url,
   );
   return defineResponseFacts(response, {
     type: "cors",
-    redirected: finalUrl !== url,
+    redirected: seen.redirected,
   });
 }
 

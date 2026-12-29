@@ -1,4 +1,4 @@
-import { rules, networkRules } from "../worker-rules.mts";
+import { networkRules, putUnits, readUnits, rules } from "../worker-rules.mts";
 import type { NetworkFact } from "./ledger.mts";
 
 export type RequestFacts = {
@@ -27,38 +27,59 @@ import { executedOrigin } from "./served-resources.mts";
 // Only the presence of author headers matters for fixed-request replay.
 // Normalize HeadersInit once, including tuple lists and cross-realm iterables.
 // An unreadable list cannot prove an ordinary, header-free GET.
-function hasAuthorHeaders(input: Input, init?: RequestInit) {
+function headerList(read: () => HeadersInit | null | undefined) {
+  const { UNDEFINED, NULL, EMPTY, PRESENT, UNREADABLE } = networkRules.headers;
   try {
-    const override = init?.headers;
-    const headers = override === undefined ? input?.headers : override;
-    return headers != null && !new globalThis.Headers(headers).keys().next().done;
+    const headers = read();
+    if (headers == null) return headers === null ? NULL : UNDEFINED;
+    return new globalThis.Headers(headers).keys().next().done ? EMPTY : PRESENT;
   } catch {
-    return true;
+    return UNREADABLE;
   }
 }
-const REQUEST_BODY_TEXT_LIMIT = rules.dui_request_body_limit();
-export function requestBodyText(body: unknown): BodyEvidence {
-  if (body === undefined || body === null) return { status: "absent" };
-  let bytes = null;
-  let text = null;
-  if (typeof body === "string") {
-    bytes = Buffer.byteLength(body);
-    text = body;
-  } else if (body instanceof ArrayBuffer) {
-    bytes = body.byteLength;
-    if (bytes <= REQUEST_BODY_TEXT_LIMIT) text = new TextDecoder().decode(body);
-  } else if (ArrayBuffer.isView(body)) {
-    bytes = body.byteLength;
-    if (bytes <= REQUEST_BODY_TEXT_LIMIT) {
-      text = new TextDecoder().decode(
-        new Uint8Array(body.buffer, body.byteOffset, body.byteLength),
-      );
-    }
-  } else {
-    return { status: "unsupported-body" };
+function hasAuthorHeaders(input: Input, init?: RequestInit) {
+  const own = headerList(() => init?.headers);
+  let author = rules.dui_exchange_author_headers(own, -1);
+  if (author < 0)
+    author = rules.dui_exchange_author_headers(
+      own,
+      headerList(() => input?.headers),
+    );
+  return author === 1;
+}
+const TEXT = networkRules.bodies.indexOf("text");
+const OVER_LIMIT = networkRules.bodies.indexOf("body-over-limit");
+
+// The page can hand over a short view of a larger buffer. Copy only its bytes.
+function decodeBody(bytes: Uint8Array) {
+  const address = rules.dui_exchange_buffer(bytes.byteLength);
+  if (!address) throw new RangeError("Request body buffer unavailable");
+  try {
+    new Uint8Array(rules.memory.buffer, address, bytes.byteLength).set(bytes);
+    const length = rules.dui_exchange_decode();
+    return readUnits(rules.dui_exchange_result(), length);
+  } finally {
+    rules.dui_exchange_release();
   }
-  if (bytes > REQUEST_BODY_TEXT_LIMIT) return { status: "body-over-limit" };
-  return { status: "text", text: text! };
+}
+const evidence = (code: number) =>
+  ({ status: networkRules.bodies[code] }) as Exclude<BodyEvidence, { status: "text" }>;
+export function requestBodyText(body: unknown): BodyEvidence {
+  if (body === undefined || body === null) return evidence(rules.dui_exchange_body(0));
+  if (typeof body === "string") {
+    if (!rules.dui_exchange_admits(body.length)) return evidence(OVER_LIMIT);
+    putUnits(body);
+    const code = rules.dui_exchange_body(1);
+    return code === TEXT ? { status: "text", text: body } : evidence(code);
+  }
+  if (!(body instanceof ArrayBuffer) && !ArrayBuffer.isView(body))
+    return evidence(rules.dui_exchange_body(2));
+  if (!rules.dui_exchange_admits(body.byteLength)) return evidence(OVER_LIMIT);
+  // A transferred ArrayBuffer reads as empty, but no view of it can be made.
+  const bytes = ArrayBuffer.isView(body)
+    ? new Uint8Array(body.buffer, body.byteOffset, body.byteLength)
+    : new Uint8Array(body.byteLength ? body : []);
+  return { status: "text", text: decodeBody(bytes) };
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -137,16 +158,16 @@ export async function fetchRequestFacts(
   const hasOwnBody = init && Object.prototype.hasOwnProperty.call(init, "body");
   let body: unknown = hasOwnBody ? init?.body : input?.body;
   let bodyEvidence = requestBodyText(body);
+  const status = networkRules.bodies.indexOf(bodyEvidence.status);
   if (
-    bodyEvidence.status === "unsupported-body" &&
-    !hasOwnBody &&
+    rules.dui_exchange_reads_clone(status, Boolean(hasOwnBody)) &&
     typeof input?.clone === "function"
   ) {
     try {
       body = await input.clone().text();
       bodyEvidence = requestBodyText(body);
     } catch {
-      bodyEvidence = { status: "unsupported-body" };
+      // A body that was read already, or fails, stays unsupported evidence.
     }
   }
   const method = String(init?.method ?? input?.method ?? "GET").toUpperCase();

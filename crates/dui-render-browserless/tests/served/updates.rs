@@ -253,3 +253,83 @@ fn repeated_mounts_only_report_present_elements() {
         assert_eq!(tags, ["main", "#text"], "{save}");
     }
 }
+#[test]
+fn update_redirects_stop_at_another_origin_or_the_sixth_hop() {
+    let page = follow(
+        r##"
+    const read = (path) => fetch(path).then((r) => r.text() + r.redirected, (error) => error.message);
+    const six = await fetch('/assets/1').then((r) => r.text(), (error) => error.message);
+    const seven = await fetch('/assets/0').then((r) => r.text(), (error) => error.message);
+    const away = await read('/assets/away');
+    const user = await read('/assets/user');
+    const tail = await fetch('/assets/tail');
+    show([six, seven, away, user, await tail.text(), new URL(tail.url).hash, tail.redirected].join('|'));"##,
+        &[
+            ("/assets/0", "redirect", "/assets/1"),
+            ("/assets/1", "redirect", "2"),
+            ("/assets/2", "redirect", "3#part"),
+            ("/assets/3", "redirect", "4"),
+            ("/assets/4", "redirect", "/assets/5"),
+            ("/assets/5", "redirect", "/assets/end"),
+            ("/assets/end", "text/plain", "end"),
+            ("/assets/away", "redirect", "http://127.0.0.2:9/assets/end"),
+            ("/assets/tail", "redirect", "end#part"),
+        ],
+        json!({}),
+    );
+    let user = format!("http://a:b@{}/assets/end", page.server.address);
+    page.server.set("/assets/user", "redirect", &user);
+    let origin = format!("http://{}", page.server.address);
+    let limit = format!("{origin}/assets/5 redirects too often");
+    let invalid = "Invalid update redirect";
+    let result = show(
+        &page,
+        "go",
+        &format!("end|{limit}|{invalid}|{invalid}|end||true"),
+    );
+    let failed: Vec<_> = result["network"]["failed"]
+        .as_array()
+        .expect("failures")
+        .iter()
+        .map(|row| {
+            assert_eq!(row["source"], "local-server");
+            (row["url"].clone(), row["reason"].clone())
+        })
+        .collect();
+    let row = |path: &str, reason: &str| {
+        (
+            json!(format!("{origin}{path}")),
+            json!(format!("TypeError: {reason}")),
+        )
+    };
+    assert_eq!(
+        failed,
+        [
+            row("/assets/5", &limit),
+            row("/assets/away", invalid),
+            row("/assets/user", invalid)
+        ]
+    );
+}
+#[test]
+fn update_answers_drop_the_headers_of_the_encoded_body() {
+    let page = follow(
+        r##"
+    const answer = await fetch('/assets/x', { headers: { Cookie: 'a=1', 'X-Cookie': 'b' } });
+    const missing = await fetch('/assets/none');
+    const empty = await fetch('/assets/empty');
+    show([answer.headers.get('content-encoding'), answer.headers.get('content-length'),
+      answer.headers.get('x-kept'), answer.type, missing.status, await missing.text(),
+      empty.status, empty.body, empty.headers.get('x-kept')].join('|'));"##,
+        &[
+            (
+                "/assets/x",
+                "text/plain\r\nContent-Encoding: identity\r\nX-Kept: yes",
+                "body",
+            ),
+            ("/assets/empty", "no-content", ""),
+        ],
+        json!({}),
+    );
+    show(&page, "go", "||yes|basic|404|missing|204||yes");
+}
