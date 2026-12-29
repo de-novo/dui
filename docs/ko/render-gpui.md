@@ -8,7 +8,7 @@
 > 상태: 셀 증명 열 기준 실험 구현(8941개 셀 중 7690개가 증명됨: dui가 그중 5921개의 모델을 Chrome과 같게, 1769개를 플랫폼 호스트의 툴킷과 같게 그림. 0개는 Chrome 그림과 다름. 688개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 563개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 <!-- gpui-column:status:end -->
 
-GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 이 크레이트의 단일 스레드 WebAssembly 빌드는 `dui.sh/demo/`와 `dui open`에서 사용하는 출시된 브라우저 뷰어입니다. 별도로 셀 증명 하네스는 macOS에서 실제 화면에 표시되는 GPUI 창을 열고, 해당 프로세스의 창을 직접 식별하고, macOS `screencapture`로 그 창을 캡처한 뒤 PNG를 sRGB로 변환하고 캡처 배율 기준 픽셀 assertion을 검사합니다. 그 macOS 창 캡처 하네스는 GPUI 페인팅을 재구현한 것이 아니며 기본 `dui` 렌더 경로에도 포함되지 않습니다.
+GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 이 크레이트의 단일 스레드 WebAssembly 빌드는 `dui.sh/demo/`와 `dui open`에서 사용하는 출시된 브라우저 뷰어입니다. 셀을 증명하는 그림은 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs)가 창 없이 모델을 그려 만들며, 이 도구는 기본 `dui` 렌더 경로에 포함되지 않습니다.
 
 <a id="pages-and-local-archives"></a>
 ## Pages와 로컬 아카이브
@@ -131,7 +131,7 @@ cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::
 
 WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`. React 행은 크기 비교 전용입니다. 같은 40개 카드 지도에서 React 첫 프레임 시간과 메모리는 측정하지 않았습니다.
 
-풀 리퀘스트와 `main` 푸시에서는 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)이 GPUI WebAssembly 번들과 `dui` CLI를 빌드하고 `DUI_VIEWER=gpui`, `DUI_GPUI_WEB_DIR`로 11개 검증 스크립트 스위트(`check:viewer`, `check:viewer-renders`, `check:diff`, `check:i18n`, `check:comments`, `check:audit`, `check:transitions`, `check:hot-reload`, `scripts/check-project-hot-reload.mts`, `check:source-inputs`, `check:html-cards`)를 실행합니다. 헤드리스 GPUI PNG 출력([#1494](https://github.com/de-novo/dui/issues/1494)의 6단계)은 별도 후속 과제로 계속 추적합니다.
+풀 리퀘스트와 `main` 푸시에서는 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)이 GPUI WebAssembly 번들과 `dui` CLI를 빌드하고 `DUI_VIEWER=gpui`, `DUI_GPUI_WEB_DIR`로 11개 검증 스크립트 스위트(`check:viewer`, `check:viewer-renders`, `check:diff`, `check:i18n`, `check:comments`, `check:audit`, `check:transitions`, `check:hot-reload`, `cli-cases -- project-hot-reload`, `check:source-inputs`, `check:html-cards`)를 실행합니다. 헤드리스 GPUI PNG 출력([#1494](https://github.com/de-novo/dui/issues/1494)의 6단계)은 별도 후속 과제로 계속 추적합니다.
 
 ## 렌더러 환경
 
@@ -182,8 +182,6 @@ Chrome 그림과 다른 셀은 없습니다.
 
 벡터 검사는 값마다 인라인 SVG 하나를 그리고, 그 스타일이 없을 때와 결과가 달라지는 지점의 색을 확인합니다. 예를 들어 채움 규칙마다 안쪽 윤곽의 색을 봅니다. `textShadow` 검사는 같은 캡처에서 글자 내부와 주변의 빈 공간을 이동한 그림자와 대조합니다. 흐림이 0일 때 양수·음수 이동 거리, 색, 겹치는 순서와 상속을 확인합니다. `wordSpacing` 검사는 두 줄을 비교해 공백 뒤의 글자만 24px 이동하는지 확인합니다.
 
-390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 `supported`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 같은 fixture 실행이 내보낸 shared `dui-layout` box tree에서 구체화되는 probe recipe이며, fixture는 node 식별자, 색상, text, non-layout paint input 같은 선언된 fact만 제공합니다. assertion된 모든 직선 edge는 기록된 backing scale factor 2에서 정확히 bracketing됩니다. 마지막 inside backing pixel과 첫 outside backing pixel이 인접 sample입니다. 곡선 radius assertion은 elliptical border-edge equation을 풀고, antialiased transition 밖에 있는 normal-offset inside/outside sample을 exact color로 비교합니다.
-
 현재 증명 범위는 의도적으로 좁습니다. width, height, width/height min/max constraint, LTR fixture 방향의 logical row/column padding 및 margin, flex gap, 단순 flex container alignment/distribution/wrapping/growth, 미리 계산된 `dui-layout` 기하 위치에 그리는 inline 축 `justifyItems`(`start`/`center`/`end`/`stretch`) 및 `justifySelf`(`auto`/`start`/`center`/`end`/`stretch` — inline 축 `baseline`은 명시적 unsupported로 유지되며, GPUI 공개 `Style` API가 `justify_items`/`justify_self`를 노출하지 않으므로 `--layout-mode legacy`에서는 폴백 마커를 보고합니다), solid uniform border, percentage radius를 포함한 border radius, opacity, line-height 기반 text layout, sRGB background-color fixture 하나의 length와 clamp 해석을 다룹니다. border-width와 border-color fixture는 absent-style 동작이 아니라 width나 color를 검사하는 셀이므로 `borderStyle: solid`를 선언합니다. shorthand, intrinsic sizing keyword, RTL, grid track, transform, interaction, motion 지원을 의미하지 않습니다.
 
 ## 구조
@@ -196,8 +194,7 @@ Chrome 그림과 다른 셀은 없습니다.
 | [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | 공유 GPUI 대화형 뷰어(데스크톱 + WASM): 다중 프로젝트 전환기, 선언된 상태·슬롯·오버레이 전환, 인스펙터 탭(`Inspect` / `Diff` / `Comments`), 카메라·필터·검색, `dui-layout` 기반 캔버스 페인팅. |
 | [`crates/dui/src/chromium/replay_reference/viewer/gates.rs`](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) | 명시적 [뷰어 전환 게이트](#viewer-switch-gates) 검사: 정적 및 `dui open` 호스트, 두 뷰포트, 키보드, 한국어 IME, 선택, 접근성, 테마, 딥 링크, 실시간 코멘트 및 갱신 신호. |
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 네이티브 대화형 지도 뷰어 검증, 쇼케이스 근거 및 측정값(1440×920 및 390×844에서 WebGPU 및 WebGL2). |
-| [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | `dui-core` parsing과 validation을 사용하는 canonical fixture validator입니다. |
-| [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | capture harness가 사용하는 schema v1 smoke fixture입니다. |
+| [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | schema v1 smoke fixture입니다. |
 | [`npm run check:column -- --list`](../../tools/check/src/column/mod.rs) | GPUI column의 render cell 인벤토리: `rules/render/web.json`에 있는 웹 column의 id입니다. |
 | [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 웹 column, 그림 판정, 플랫폼 호스트 증명에서 `rules/render/gpui.json`을 다시 생성합니다. |
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | column을 `rules/render/schema.json`에 대해 검증하고 누락, 중복, extra cell을 검사하며, 그리지 않고 모든 행을 판정에서 다시 계산합니다. |
@@ -207,11 +204,6 @@ Chrome 그림과 다른 셀은 없습니다.
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | Chrome이 그릴 수 없는 값을 플랫폼 호스트의 그림이 증명하는지 정합니다(`compare-platform-pictures.mjs --proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 커밋된 플랫폼 호스트 증명과 각 호스트의 버전 및 옵션입니다. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 이 문서의 생성 부분을 `gpui-column` 표시 사이에 씁니다. `--check`는 오래된 부분이 있으면 실패합니다. |
-| [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | `validate-fixture`(`GPUI_VALIDATOR`)로 소스 모델과 뷰어 메타데이터를 검사합니다. `--layout`을 추가하면 `dui-render-gpui`(`GPUI_BINARY`)가 네이티브 창을 열고 390×844에서 새로 기록한 논리 좌표로 줄바꿈, 최대 너비, 링크 상속을 검증합니다. 픽셀은 비교하지 않습니다. |
-| [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. 빌드된 fixture binary와 Screen Recording 권한이 필요합니다. |
-| [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 프로세스가 소유한 화면상 GPUI 창을 식별하는 CoreGraphics window-list probe입니다. |
-| [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | pixel 검사 전에 compact probe recipe를 shared-layout evidence에 대해 구체화합니다. |
-| [`adapters/render-gpui/scripts/assert-capture.mjs`](../../adapters/render-gpui/scripts/assert-capture.mjs) | 캡처된 PNG의 pixel assertion runner: exact dimension과 기본 channel tolerance ≤ 2의 RGB sample/region을 검사합니다. |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | GPUI platform column: renderer 환경과 모든 cell 결과를 JSON 데이터로 담습니다. |
 
 ## 명령
@@ -262,19 +254,6 @@ npm run support:matrix
 npm run check:column
 npm run docs:column -- --check
 npm run support:matrix -- --check
-
-# Build the standalone fixture crate and validate the models and viewer metadata.
-cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-cargo run --locked -p dui-check --example gpui-fixtures
-
-# Optional native windows for logical bounds at 390x844.
-cargo run --locked -p dui-check --example gpui-fixtures -- --layout
-
-# Capture the smoke fixture manually.
-node adapters/render-gpui/scripts/capture.mjs \
-  --input adapters/render-gpui/fixtures/basic.json \
-  --width 390 --height 844 \
-  --out adapters/render-gpui/target/basic-390x844.png
 ```
 <!-- gpui-column:commands:end -->
 

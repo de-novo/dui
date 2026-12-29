@@ -94,8 +94,14 @@ document.querySelector('main').textContent = 'ready';
 new EventSource('/events').onmessage = ({data}) => import(data);
 "#,
     );
-    let initial = viewer.until("the page opens", is_current);
-    server.wait_for_the_open_page();
+    // The opening asks for /main.js as well, which is held below.
+    let initial = viewer.until_it_listens(
+        &server,
+        [
+            "document.querySelector('main').textContent = 'listens';",
+            "document.querySelector('main').textContent = 'listens still';",
+        ],
+    );
     let first = "/large-update.js";
     let last = "/last-update.js";
     server.hold(&[first]);

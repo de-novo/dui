@@ -116,6 +116,32 @@ fn at<'a>(value: &'a mut F, path: &str) -> &'a mut F {
         F::Null | F::Bool(_) | F::Number(_) | F::Text(_) => unreachable!("{path} ends early"),
     })
 }
+/// Each color of `gtk` is opaque and its boxes have an edge, unlike those of libadwaita.
+#[test]
+fn each_look_has_the_colors_and_sizes_of_its_theme() {
+    let color = |color: &str| F::Text(color.to_owned());
+    for (look, place, value) in [
+        ("adwaita", "colors/view/light", color("#ffffff")),
+        ("adwaita", "colors/view/dark", color("#1d1d20")),
+        (
+            "adwaita",
+            "controls/switch/root/style/width",
+            F::numeric(46.),
+        ),
+        (
+            "adwaita",
+            "controls/switch/root/style/height",
+            F::numeric(26.),
+        ),
+        ("gtk", "colors/view/light", color("#ffffff")),
+        ("gtk", "colors/view/dark", color("#2d2d2d")),
+        ("gtk", "controls/button/root/style/border", F::numeric(1.)),
+    ] {
+        let mut table = parsed(look).expect("the recorded look");
+        assert!(table.field("extends").is_none(), "{look}");
+        assert_eq!(*at(&mut table, place), value, "{look} {place}");
+    }
+}
 /// Alters one value of the measurements at a time and expects each to be named.
 #[test]
 fn a_measurement_that_does_not_fit_is_refused() {

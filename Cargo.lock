@@ -465,6 +465,7 @@ dependencies = [
  "dui-core",
  "serde",
  "serde_json",
+ "sha2",
  "unicode-properties",
  "unicode-script",
 ]

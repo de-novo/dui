@@ -37,7 +37,8 @@ fn a_change_with_an_endless_loop_ends_the_page_until_the_repair() {
     let viewer = Viewer::open(&server, SCRIPT);
     let good = viewer.until("the page opens", is_current);
     assert!(viewer.picture(&good).contains("four notes"));
-    server.wait_for_the_open_page();
+    // Before that, the loop is a save that the page did not hear of, and it opens again.
+    let good = viewer.until_it_listens(&server, [&text("no notes"), &text("many notes")]);
 
     // The page imported this address already, so a query asks for another version.
     server.give("/part.js?2", Some(LOOP.to_owned()));

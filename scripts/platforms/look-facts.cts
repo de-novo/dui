@@ -48,8 +48,6 @@ function load() {
 }
 type Operation =
   | "mac_reason_for"
-  | "adwaita_table"
-  | "gtk_table"
   | "appkit_table"
   | "uikit_table"
   | "uikit_table_of_mac"
@@ -103,10 +101,6 @@ export const uikitFiles = () =>
       JSON.parse(readFileSync(resolve(recorded, `${file}.v1.json`), "utf8")),
     ]),
   ) as Files;
-/// `known` is the recorded table, which has the kinds that the host does not draw.
-export const adwaitaTable = (measured: object, known: object): Table =>
-  call("adwaita_table", measured, known);
-export const gtkTable = (measured: object): Table => call("gtk_table", measured);
 export const appkitTable = (measured: object): Table => call("appkit_table", measured);
 export const uikitTable = (files: Partial<Files>): Table => call("uikit_table", files);
 export const uikitTableOfMac = (files: Partial<Files> = uikitFiles()): Table =>

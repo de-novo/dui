@@ -889,6 +889,7 @@ export interface Rules {
     index: boolean,
   ): number;
   dui_popover_child(): number;
+  dui_popover_condition(): number;
   dui_popover_document(): number;
   dui_popover_events(doc: number): number;
   dui_popover_finish(doc: number): void;
@@ -913,6 +914,7 @@ export interface Rules {
   dui_popover_pseudo(): number;
   dui_popover_request(showing: boolean, action: number, invoker: boolean): number;
   dui_popover_stack(doc: number, mode: number, until: number): number;
+  dui_popover_subject(subject: number, check: number, passes: boolean): number;
   dui_popover_sweep(doc: number, until: number, second: boolean): number;
   dui_popover_target(kind: number, disabled: boolean, form: boolean): number;
   dui_popover_toggle(previous: number, opening: boolean): number;

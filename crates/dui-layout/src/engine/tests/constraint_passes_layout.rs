@@ -186,8 +186,8 @@ fn rules_place_the_alignment_rectangle_of_a_box() {
 }
 
 /// The same file is checked against the reader of iOS trees in
-/// `scripts/platforms/auto-layout-tree.test.mjs`, so this goes from the constraints that a
-/// source writes, and sets later, to the frames.
+/// `examples/platforms/auto_layout_tree.rs` of dui-native-map, so this goes from the constraints
+/// that a source writes, and sets later, to the frames.
 #[test]
 fn constraints_of_a_source_tree_place_its_views() {
     #[derive(serde::Deserialize)]

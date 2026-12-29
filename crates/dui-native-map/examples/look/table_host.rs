@@ -1,13 +1,7 @@
 //! Whole tables for the scripts of the measuring hosts: measured files in, a look out.
 use super::*;
-use crate::{appkit, gtk, limits, native::obj, uikit};
+use crate::{appkit, limits, native::obj, uikit};
 
-operation!(adwaita_table, |measured, known| input_fact(measured)
-    .and_then(|measured| gtk::look::adwaita(&measured, &input_fact(known)?))
-    .and_then(|look| transfer(&look)));
-operation!(gtk_table, |measured| input_fact(measured)
-    .and_then(|measured| gtk::look::gtk(&measured))
-    .and_then(|look| transfer(&look)));
 operation!(appkit_table, |measured| input_fact(measured)
     .and_then(|measured| appkit::table(&measured))
     .and_then(|look| transfer(&look)));

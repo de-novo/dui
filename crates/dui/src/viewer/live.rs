@@ -114,6 +114,8 @@ struct LiveState {
     page: Openness,
     /// When the shown page took in something from the server last, or had everything of it.
     last_word: Option<Instant>,
+    /// The same without the echoes, which are answers to dui's own questions and no save.
+    last_news: Option<Instant>,
     /// Everything that the picture of the shown screen is made of was read after this.
     read_after: Option<Instant>,
     /// The shown screen, and what to say about a saved file that its page did not hear of.
@@ -278,24 +280,7 @@ impl LiveServer {
 
 impl Drawn {
     fn new(common: &Arc<Common>, frame: Frame, source: ScreenSource) -> Self {
-        let revision = common.next_revision();
-        let state = LiveState {
-            revision,
-            shown: String::new(),
-            foreground: Weak::new(),
-            screens: Screens::new(source.names(), revision),
-            paused: false,
-            checking_routes: false,
-            taken: rest::Taken::default(),
-            map: Map::default(),
-            turns: Turns::default(),
-            page: Openness::Opening,
-            last_word: None,
-            read_after: None,
-            silence: None,
-            answers: ServedInputs::default(),
-            sheets: Vec::new(),
-        };
+        let state = LiveState::new(source.names(), common.next_revision());
         let inner = Arc::new(Inner {
             common: Arc::clone(common),
             frame,
@@ -342,7 +327,7 @@ impl Drawn {
             return;
         }
         state.shown = screen.to_owned();
-        state.turns.rest();
+        state.stop_hearing();
         state.turns.ask();
         let revision = state.revision;
         state.screens.set_computing(None, revision);
@@ -366,6 +351,27 @@ impl Common {
 }
 
 impl LiveState {
+    fn new(screens: Vec<String>, revision: u64) -> Self {
+        Self {
+            revision,
+            shown: String::new(),
+            foreground: Weak::new(),
+            screens: Screens::new(screens, revision),
+            paused: false,
+            checking_routes: false,
+            taken: rest::Taken::default(),
+            map: Map::default(),
+            turns: Turns::default(),
+            page: Openness::Opening,
+            last_word: None,
+            last_news: None,
+            read_after: None,
+            silence: None,
+            answers: ServedInputs::default(),
+            sheets: Vec::new(),
+        }
+    }
+
     /// Source notifications reach paused views too. Retire the selection
     /// under the publication lock, even if nobody polls between two saves.
     fn retire_missing_page(&mut self) {
@@ -378,6 +384,7 @@ impl LiveState {
         self.shown.clear();
         self.turns.rest();
         self.last_word = None;
+        self.last_news = None;
         self.read_after = None;
         self.silence = None;
         self.sheets.clear();
@@ -388,8 +395,9 @@ impl LiveState {
     /// means for the other screens can be looked at already, unless it can be an echo.
     fn server_heard(&mut self) {
         let now = Instant::now();
-        self.turns.hear(now, self.screens.can_echo());
-        self.take_as_word(now);
+        let can_be_echo = self.screens.can_echo();
+        self.turns.hear(now, can_be_echo);
+        self.take_as_word(now, !can_be_echo);
     }
 
     /// A word of the server can mean a change for any screen. What it only says again does not:
@@ -398,29 +406,60 @@ impl LiveState {
         let now = Instant::now();
         self.turns.rest();
         self.screens.set_computing(None, self.revision);
-        if self.screens.take_echo() {
+        let is_echo = self.screens.take_echo();
+        if is_echo {
             self.turns.echo(now);
         } else {
             self.turns.ask();
         }
-        self.take_as_word(now);
+        self.take_as_word(now, !is_echo);
     }
 
     /// The page of the shown screen takes nothing in any more. One that was open has everything
     /// that it loaded, and it is looked after whether the server has something else. Whether it
     /// was taking something in.
     fn page_ended(&mut self) -> bool {
+        let took_in = self.stop_hearing();
         if self.page == Openness::Listening {
             self.page = Openness::Open;
+        }
+        took_in
+    }
+
+    /// The shown page tells no more what it heard last. When that is not clear, it counts as news.
+    fn stop_hearing(&mut self) -> bool {
+        if self.hears_something_unclear() {
+            self.last_news = Some(Instant::now());
         }
         self.turns.rest()
     }
 
     /// What a page says before it listens is no answer to a save.
-    fn take_as_word(&mut self, now: Instant) {
+    fn take_as_word(&mut self, now: Instant, is_news: bool) {
         if self.page == Openness::Listening {
             self.last_word = Some(now);
+            if is_news {
+                self.last_news = Some(now);
+            }
         }
+    }
+
+    /// The page listens from now on, or opens again for a save. What was saved before that, nobody
+    /// may have heard.
+    fn listen_afresh(&mut self) {
+        let now = Some(Instant::now());
+        self.last_word = now;
+        self.last_news = now;
+    }
+
+    /// Whether there can have been a save since the last news was `last_news`. What the shown page
+    /// takes in now can be one, also when it can be an echo.
+    fn may_have_saved_since(&self, last_news: Option<Instant>) -> bool {
+        self.hears_something_unclear() || self.last_news != last_news
+    }
+
+    fn hears_something_unclear(&self) -> bool {
+        self.page == Openness::Listening && self.turns.hears_a_possible_echo()
     }
 }
 

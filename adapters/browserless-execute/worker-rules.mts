@@ -26,6 +26,7 @@ export const popoverActions = source.popoverActions;
 export const popoverTransitions = source.popoverTransitions;
 export const popoverExceptions = source.popoverExceptions;
 export const popoverErrors = source.popoverErrors;
+export const popoverSubjects = source.popoverSubjects;
 export const fontGrammars = source.fontGrammars;
 export const fontCodecs = source.fontCodecs;
 export const fontActions = source.fontActions;
