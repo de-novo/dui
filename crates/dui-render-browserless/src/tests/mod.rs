@@ -8,6 +8,7 @@ use std::{fs, time::Duration};
 mod dom;
 mod errors;
 mod fixed_inputs;
+mod fonts;
 mod limits;
 mod names;
 mod resources;

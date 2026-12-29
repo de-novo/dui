@@ -3,7 +3,6 @@
 // matches the query; the text of the query stays as it was written.
 // @ts-expect-error jsdom ships no types for its own modules.
 import MediaListImpl from "jsdom/lib/jsdom/living/css/MediaList-impl.js";
-// @ts-expect-error jsdom ships no types for its own modules.
 import values from "jsdom/lib/jsdom/living/css/values/value.js";
 
 /** Only the host's discrete features. A bare query has its own answer. */
