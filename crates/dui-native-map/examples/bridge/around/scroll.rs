@@ -60,7 +60,7 @@ const DEFAULTS: [&str; 5] = [
 ];
 const ANCHORS: [&str; 4] = ["pointedRect", "shrunkText", "cornerOffset", "scaledCell"];
 
-fn tables(ports: Js) -> Js {
+pub(super) fn tables(ports: Js) -> Js {
     let live = |name: &str| bind(&format!("scroll.{name}"), NONE);
     let dp = object([("unit", text("dp"))]);
     let resolve = live("viewport");
@@ -228,7 +228,6 @@ fn apply_rule(name: &str, held: Js, context: Js) -> Outcome {
 pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
     let (a, b, c) = (at(args, 0), at(args, 1), at(args, 2));
     match name {
-        "tables" => Ok(tables(a)),
         "number" => number(a, b),
         "viewport" | "compose" => placement(name, a, b),
         "parent" => selection(name, a, b),

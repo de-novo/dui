@@ -42,7 +42,7 @@ import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } fro
 import { plan } from "./observations.mts";
 import { tintAt } from "./app-tint.mts";
 import { withModelNames, withOwnConstraints } from "./geometry.mts";
-import { calendarOf, calendarParts } from "./calendar-values.mts";
+import { dates } from "./calendar-interop.mts";
 import { asCall, withContentColors } from "./content-host.mts";
 import { iconsInside, usualIcons, withIcons } from "./icon-host.mts";
 import { defaultContent, readContent, withSelected } from "./content-host.mts";
@@ -99,8 +99,8 @@ const ports = {
   tintAt,
   withModelNames,
   withOwnConstraints,
-  calendarOf,
-  calendarParts,
+  calendarOf: dates.bind(undefined, "calendarOf"),
+  calendarParts: dates.bind(undefined, "calendarParts"),
   asCall,
   withContentColors,
   iconsInside,

@@ -1,6 +1,6 @@
 // The SDK value, speaker and naming callbacks stay live across nested Wasm calls.
 import { project } from "./rust.mts";
-import { withClockText } from "./calendar-host.mts";
+import { dates } from "./calendar-interop.mts";
 import { plan, returned } from "./observations.mts";
 import { composedRule } from "./content.mts";
 
@@ -10,7 +10,7 @@ const ports = {
   plan,
   returned,
   composedRule,
-  withClockText,
+  withClockText: dates.bind(undefined, "withClockText"),
   say: (speaker: Fields, word: string) => speaker.say(word),
 };
 const center = project("device_center");

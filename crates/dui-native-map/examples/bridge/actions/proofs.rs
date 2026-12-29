@@ -124,15 +124,15 @@ fn a_gap_raises_the_exception_of_the_converter_after_the_earlier_writes() {
     let rows = run(vec![
         hold("found", json!({"children":[],"style":[],"numbers":{}})),
         call(
-            "collections.collectionActions.laidOut",
+            "content-host.ACTIONS.laidOut",
             json!([held("found"), "layout", {"given":{},"rule":{}}]),
         ),
         call(
-            "collections.collectionActions.laidOut",
+            "content-host.ACTIONS.laidOut",
             json!([held("found"), layout, {"given":{},"rule":{}}]),
         ),
         call(
-            "collections.grid",
+            "content-host.ACTIONS.grid",
             json!([held("found"), [{"type":"A"}], {"rule":{"apart":[1,2]},"given":{"numberOfColumns":0}}]),
         ),
         call("theme-colors.seedColors", json!(["flutter", "unknown"])),

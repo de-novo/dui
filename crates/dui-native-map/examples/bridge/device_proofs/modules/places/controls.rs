@@ -113,8 +113,7 @@ fn a_control_enumerates_slots_in_utf_16_order_and_keeps_invalid_row_locations() 
 
 #[test]
 fn calendar_fields_preserve_missing_null_zero_and_the_identity_of_dates() {
-    let parts =
-        |kind: &str, value: V| call_as(kind, "calendar-values.calendarParts", json!([kind, value]));
+    let parts = |kind: &str, value: V| call_as(kind, "dates.calendarParts", json!([kind, value]));
     let rows = run(vec![
         hold("date", json!({"$date":0})),
         set(reference("date"), "self", reference("date")),
@@ -192,7 +191,7 @@ fn sidebar_preferences_override_the_default_and_an_unknown_visibility_stays_unre
     let shown = |name: &str, visibility: &str| {
         call_as(
             name,
-            "navigation.pagesInSidebar",
+            "actions.registry.listed",
             json!([
                 [reference("page")],
                 {"tabViewCustomization":{"arguments":{"sidebarVisibility":{"item":visibility}}}},
@@ -228,7 +227,7 @@ fn a_custom_accessory_with_unknown_placement_leaves_both_sides_untouched() {
     let rows = run(vec![
         hold("found", json!({"slots":{}})),
         call(
-            "content-actions.ACTIONS.accessories",
+            "content-host.ACTIONS.accessories",
             json!([
                 reference("found"),
                 [{"type":"first"},{"type":"customView","arguments":{"configuration":configuration}}],
@@ -330,12 +329,12 @@ fn a_host_exception_gives_the_wasm_stack_back() {
     // These used to break every later call after about 7,000 exceptions.
     let found = || json!({"style":[],"slots":{},"numbers":{}});
     let broken = call(
-        "content-items.edgeActions.offsets",
+        "content-host.ACTIONS.offsets",
         json!([found(), 1, {"rule":{"offsets":{"b":1},"by":"x"},"given":undefined()}]),
     );
     let mut batch = vec![broken; 16_384];
     batch.push(call(
-        "content-items.plainButtonActions.insets",
+        "content-host.ACTIONS.insets",
         json!([found(), {"top":dp(3)}, {"rule":{},"given":{}}]),
     ));
     let rows = run(batch);

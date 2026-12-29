@@ -1,23 +1,7 @@
-//! The two command line programs of the proof tools. The host supplies files,
-//! the console, its arguments and the installed action table.
+//! The command line program of the inventory report. The host supplies files,
+//! the console and its arguments.
 use super::*;
 
-/// Run each requested action on an empty record and keep both results.
-fn mutations(requests: Js, actions: Js) -> Outcome {
-    mapped(requests, |_, request| {
-        let found = object([
-            ("numbers", fresh()),
-            ("slots", fresh()),
-            ("style", array()),
-            ("states", array()),
-            ("children", array()),
-        ]);
-        let context = object([("rule", at(request, 2)), ("given", at(request, 3))]);
-        let action = get(actions, at(request, 0));
-        let answer = triple(action, found, at(request, 1), context)?;
-        Ok(list(&[answer, found]))
-    })
-}
 /// Write the inventory report when `url` is the program that Node started.
 fn report(url: Js, motion: Js, arguments: Js) -> Outcome {
     let program = at(arguments, 1);
@@ -40,7 +24,6 @@ fn report(url: Js, motion: Js, arguments: Js) -> Outcome {
 }
 pub(super) fn apply(op: &str, [a, b, c, _, _]: [Js; 5]) -> Outcome {
     match op {
-        "mutations" => mutations(a, b),
         "report" => report(a, b, c),
         _ => Ok(NONE),
     }

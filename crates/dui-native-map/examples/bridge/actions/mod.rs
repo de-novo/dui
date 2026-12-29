@@ -10,6 +10,7 @@ mod guarded;
 mod programs;
 #[cfg(test)]
 mod proofs;
+mod registry;
 mod tables;
 mod themes;
 mod values;
@@ -101,6 +102,7 @@ fn run() -> Outcome {
         "flutter" => flutter::apply(op, args),
         "themes" => themes::apply(op, args),
         "programs" => programs::apply(op, args),
+        "registry" => registry::apply(op, args),
         _ => Ok(NONE),
     }
 }

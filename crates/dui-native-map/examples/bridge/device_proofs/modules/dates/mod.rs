@@ -10,14 +10,14 @@ fn parts_and_ranges_keep_the_original_dates() {
         hold("day", date("2024-02-03")),
         call_as(
             "parts",
-            "calendar-values.calendarParts",
+            "dates.calendarParts",
             json!(["selected", [reference("day"), 5]]),
         ),
         same(reference("parts.selected"), reference("day")),
         show(reference("parts.others")),
         call_as(
             "entered",
-            "calendar-values.calendarFacts",
+            "dates.calendarFacts",
             json!([
                 {"platform":"gtk","look":"adwaita","kind":"calendar"},
                 {"selected":reference("day"),"decorations":[{"date":reference("day"),"decoration":reference("parts")}]}
@@ -28,7 +28,7 @@ fn parts_and_ranges_keep_the_original_dates() {
             reference("parts"),
         ),
         call(
-            "calendar-values.calendarParts",
+            "dates.calendarParts",
             json!(["time", {"arguments":{"minute":null}}]),
         ),
     ]);
@@ -53,7 +53,7 @@ fn error_words_run_once_and_only_when_they_show() {
         "outside":returns("outside", json!("Out")),
         "order":unused(),
     });
-    let facts = "calendar-values.calendarFacts";
+    let facts = "dates.calendarFacts";
     let rows = run(vec![
         call(facts, entered(json!(["2/3/2024"]), words.clone())),
         calls("format"),
@@ -76,12 +76,12 @@ fn error_words_run_once_and_only_when_they_show() {
 fn a_failed_year_or_locale_leaves_the_next_call_intact() {
     let years = |written: V| json!([{"columns":3,"least":3,"above":0},{"first":date("2020-01-01"),"last":date("2022-01-01"),"selected":date("2021-01-01")},written]);
     let rows = run(vec![
-        call("calendar-host.yearsOf", years(unused())),
-        call("calendar-host.yearsOf", years(undefined())),
+        call("dates.yearsOf", years(unused())),
+        call("dates.yearsOf", years(undefined())),
         call("calendar-interop.weekStartOf", json!(["bad_locale"])),
         call("calendar-interop.weekStartOf", json!(["de-DE"])),
-        call("calendar-host.dateOf", json!([{"year":number("NaN")}])),
-        call("calendar-host.dateOf", json!(["2024-02-03", undefined()])),
+        call("dates.dateOf", json!([{"year":number("NaN")}])),
+        call("dates.dateOf", json!(["2024-02-03", undefined()])),
     ]);
     assert_eq!(message(&rows[0]), "unexpected observation");
     assert_eq!(

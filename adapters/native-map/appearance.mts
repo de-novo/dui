@@ -13,6 +13,8 @@ const host = {
   error: (kind: keyof typeof errors, message: string) => new errors[kind](message),
   isMissing: (error: unknown) => error instanceof Missing,
   serialize: JSON.stringify,
+  number: Number,
+  list: Array,
   parse: JSON.parse,
   enter: (reader: Reader, ...args: unknown[]) => project(reader, ...args),
   bind:
