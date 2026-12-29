@@ -192,10 +192,12 @@ fn every_input_is_bound() {
             ..PAIR
         }),
     ] {
-        assert_eq!(
-            decide(&event, missing, true, None),
-            Block("missing-comparison-inputs")
-        );
+        for input in [&event, &json!({"action":"synchronize"})] {
+            assert_eq!(
+                decide(input, missing, true, None),
+                Block("missing-comparison-inputs")
+            );
+        }
     }
 }
 #[test]
@@ -303,6 +305,9 @@ fn check(text: &str) -> Result<(), &'static str> {
         .iter()
         .position(|s| *s == "    steps:")
         .ok_or("steps")?];
+    if !header.contains(&"    name: Compare base and head captures") {
+        return Err("verify job name");
+    }
     if header.iter().any(|line| line.starts_with("    if:")) {
         return Err("skipped verify");
     }
@@ -327,6 +332,7 @@ fn actual_workflow_and_unsafe_mutations() {
         ("pull_request.base.sha", "sha"),
         ("pull_request.head.sha", "sha"),
         ("  verify:", "  other:"),
+        ("Compare base and head captures", "Different job"),
     ] {
         assert!(check(&yaml.replace(from, to)).is_err(), "{from}");
     }
