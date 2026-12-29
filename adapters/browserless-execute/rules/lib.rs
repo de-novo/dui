@@ -32,13 +32,16 @@ mod opacity;
 pub mod options;
 pub mod params;
 pub mod popover;
+pub mod posting;
 mod protocol;
 pub mod range_input;
 pub mod range_state;
 pub mod reflection;
 mod renewal;
+pub mod scheduler;
 pub mod script;
 pub mod tasks;
+pub mod user_timing;
 #[path = "../utf16.rs"]
 pub mod utf16;
 
