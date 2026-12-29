@@ -112,6 +112,15 @@ pub extern "C" fn dui_task_cancel(id: u32, same_realm: bool, dropping: bool) -> 
     })
 }
 
+/// A recorded network response (including its promise reactions) is
+/// application input. Its deadline alone is no evidence of an expired
+/// request. Preserve the existing late-callback policy for other jobs.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_defer_abort() -> bool {
+    super::drive::dui_task_timed()
+        && QUEUE.with_borrow(|q| q.running.is_some_and(|job| !job.kind.is("delivery")))
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_repeat() -> bool {
     QUEUE.with_borrow(|q| q.running.is_some_and(|job| job.repeat))

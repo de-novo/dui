@@ -141,6 +141,18 @@ pub extern "C" fn dui_task_observing() -> bool {
     DRIVER.with_borrow(|d| matches!(d.stage, Stage::Drain | Stage::Record | Stage::Offer))
 }
 
+/// The persistent shadow monitor can also deliver records from detached
+/// subtrees, or from a task that preceded this one. Only live records
+/// can move the quiet deadline. Never stamp an earlier change as current.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_mutation(live: bool, current: bool) -> bool {
+    if !live {
+        return false;
+    }
+    instants::dui_clock_changed();
+    current && dui_task_observing()
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_timed() -> bool {
     DRIVER.with_borrow(|d| d.timed)
@@ -442,12 +454,40 @@ mod tests {
         assert!(dui_task_wait());
         assert!(dui_task_repeat());
         assert!(dui_task_timed());
+        assert!(dui_task_defer_abort());
         assert_eq!(dui_task_count(), 1);
         assert!(dui_task_cancel(id, true, false));
         through(&[CHECKPOINT, OBSERVE, TIME]);
         assert_eq!(dui_task_value(), 501.);
         through(&[RELEASE, PRIORITIES, DONE]);
         assert!(!dui_task_timed());
+    }
+
+    #[test]
+    fn disconnected_records_do_not_extend_the_quiet_window() {
+        instants::dui_clock_advance(10.);
+        assert!(!dui_task_mutation(true, false));
+        instants::dui_clock_advance(250.);
+        assert!(!dui_task_mutation(false, false));
+        assert!(!dui_task_mutation(false, true));
+        assert_eq!(instants::dui_clock_mutation(), 10.);
+        assert!(!dui_task_mutation(true, true));
+        assert_eq!(instants::dui_clock_mutation(), 250.);
+    }
+
+    #[test]
+    fn delivery_can_cancel_a_request_without_impersonating_a_timeout() {
+        queue("delivery", 600., false, false);
+        assert_eq!(dui_task_begin(4, 4), CHECKPOINT);
+        through(&[PRIORITIES, DETACH, SETTLE]);
+        moments::dui_time_settle(0.);
+        through(&[CALL]);
+        assert!(dui_task_timed());
+        assert!(!dui_task_defer_abort());
+        assert!(dui_task_mutation(true, true));
+        assert!(!dui_task_mutation(true, false));
+        assert!(!dui_task_mutation(false, true));
+        through(&[CHECKPOINT, OBSERVE, TIME, RELEASE, PRIORITIES, DONE]);
     }
 
     #[test]

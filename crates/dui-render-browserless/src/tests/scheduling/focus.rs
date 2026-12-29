@@ -46,33 +46,92 @@ function change() {{
 }
 
 #[test]
+fn a_detached_shadow_tree_cannot_postpone_the_documents_quiet_time() {
+    for mode in ["open", "closed"] {
+        for operation in [
+            "marker.setAttribute('data-n', '1')",
+            "Promise.resolve().then(() => marker.append('detached'))",
+        ] {
+            let out = run_selected_fixture(
+                &format!(
+                    r#"const host = document.body.appendChild(document.createElement('div'));
+const root = host.attachShadow({{mode:'{mode}'}});
+const marker = root.appendChild(document.createElement('span'));
+setTimeout(() => host.remove(), 10);
+setTimeout(() => {{ {operation}; }}, 250);
+setTimeout(() => document.body.dataset.ready = 'yes', 600);"#
+                ),
+                json!({"executionTime":{"selection":"time","timeMs":600}}),
+                &[],
+            );
+            let report = &out["timeStates"];
+            assert_eq!(
+                report["offered"][0]["timeMs"], 510,
+                "{mode} {operation}: {report}"
+            );
+            assert_eq!(report["selection"]["timeMs"], 600, "{report}");
+            assert!(
+                out["html"]
+                    .as_str()
+                    .is_some_and(|s| s.contains(r#"data-ready="yes""#))
+            );
+        }
+    }
+}
+
+#[test]
+fn reattaching_a_shadow_host_keeps_its_observer_and_restarts_quiet_time() {
+    for mode in ["open", "closed"] {
+        let out = run_selected_fixture(
+            &format!(
+                r#"const host = document.body.appendChild(document.createElement('div'));
+const root = host.attachShadow({{mode:'{mode}'}});
+const marker = root.appendChild(document.createElement('span'));
+setTimeout(() => host.remove(), 10);
+setTimeout(() => marker.setAttribute('data-n', '1'), 250);
+setTimeout(() => document.body.appendChild(host), 280);
+setTimeout(() => Promise.resolve().then(() => marker.append('connected')), 490);
+setTimeout(() => document.body.dataset.ready = 'yes', 1100);"#
+            ),
+            json!({"executionTime":{"selection":"time","timeMs":1100}}),
+            &[],
+        );
+        let report = &out["timeStates"];
+        assert_eq!(report["offered"][0]["timeMs"], 990, "{mode}: {report}");
+        assert_eq!(report["selection"]["timeMs"], 1100, "{report}");
+    }
+}
+
+#[test]
 fn an_explicit_blur_abort_after_a_scheduled_response_is_not_a_timeout() {
-    let out = run_selected_fixture(
-        focus_timers::ABORT_ON_BLUR,
-        json!({
-            "resources":{"/ready":{"status":200,"body":[]}},
-            "_duiReplay":{"observe":true,"schedule":{
-                "paths":["/ready"],
-                "sources":[null,"fetch","event-source","web-socket","timeout","interval"],
-                "kinds":[null,"response","open","message","disconnect","tick"],
-                "tasks":[{"channel":1,"token":1,"index":0,"source":1,"kind":1,
-                    "delay":600,"data":null,"signal":"response","state":0}]
-            }}
-        }),
-        &[],
-    );
-    let html = out["html"].as_str().expect("html");
-    assert!(
-        html.contains(r#"data-aborted="true""#),
-        "{html} {}",
-        out["network"]
-    );
-    assert!(
-        html.contains(r#"data-rejected="lost-focus""#),
-        "{html} {}",
-        out["network"]
-    );
-    assert_eq!(out["network"]["pending"], json!([]));
+    for immediate in [false, true] {
+        let out = run_selected_fixture(
+            &focus_timers::abort_on_blur(immediate),
+            json!({
+                "resources":{"/ready":{"status":200,"body":[]}},
+                "_duiReplay":{"observe":true,"schedule":{
+                    "paths":["/ready"],
+                    "sources":[null,"fetch","event-source","web-socket","timeout","interval"],
+                    "kinds":[null,"response","open","message","disconnect","tick"],
+                    "tasks":[{"channel":1,"token":1,"index":0,"source":1,"kind":1,
+                        "delay":600,"data":null,"signal":"response","state":0}]
+                }}
+            }),
+            &[],
+        );
+        let html = out["html"].as_str().expect("html");
+        assert!(
+            html.contains(r#"data-aborted="true""#),
+            "{html} {}",
+            out["network"]
+        );
+        assert!(
+            html.contains(r#"data-rejected="lost-focus""#),
+            "{html} {}",
+            out["network"]
+        );
+        assert_eq!(out["network"]["pending"], json!([]));
+    }
 }
 
 #[test]
