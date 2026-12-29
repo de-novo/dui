@@ -17,7 +17,8 @@ cargo build --locked -p dui-core --example expand_controls --target-dir "$PWD/ta
 cargo build --locked --manifest-path "$g/tools/draw-models/Cargo.toml" --target-dir "$g/target" --bin draw-models
 node --test --test-concurrency=2 "$r"/*.test.mts
 cargo test --locked -p dui-native-map --example native-map-tools -- \
-  android_proofs::layouts modules::values::selection modules::values::rules
+  android_proofs::layouts modules::values::selection modules::values::rules \
+  modules::values::surrounded
 node "$r/host.mts" "$work/fresh" > "$work/geometry.txt"
 cmp "$work/geometry.txt" "$a/geometry.txt"
 node "$r/compare.mts" "$work/fresh"

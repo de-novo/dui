@@ -315,6 +315,7 @@ async function held(v: any): Promise<any> {
   if (v.$ref) {
     // A held value or a log. A list keeps member names that contain a dot.
     const [name, ...path] = Array.isArray(v.$ref) ? v.$ref : v.$ref.split(".");
+    if (!values.has(name) && !logs.has(name)) throw new Error(`Nothing is held as ${name}`);
     return follow(values.has(name) ? values.get(name) : logs.get(name), path);
   }
   if (v.$log) {
