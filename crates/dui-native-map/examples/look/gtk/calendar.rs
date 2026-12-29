@@ -255,4 +255,6 @@ fn calendar(f: Js, gtk: bool) -> Reply {
     );
     Ok(entry)
 }
-operation!(gtk_calendar, |f, gtk| calendar(f, gtk.yes()));
+pub(super) fn build_calendar(f: Js, gtk: bool) -> Reply {
+    calendar(f, gtk)
+}

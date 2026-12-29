@@ -194,6 +194,11 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "popoverModes":popover::MODES,
         "popoverActions":popover::ACTIONS,
         "popoverErrors":popover::ERRORS,
+        "popoverExceptions":(0..popover::ERRORS.len() as u32).map(popover::exception).collect::<Vec<_>>(),
+        "popoverTransitions":(0..8).map(|state|{
+            let (old,new)=popover::toggle_states(state);
+            serde_json::json!({"oldState":old,"newState":new})
+        }).collect::<Vec<_>>(),
         "fontDescriptors": font::INITIAL,
         "fontGrammars": font::GRAMMARS.into_iter().collect::<std::collections::BTreeMap<_,_>>(),
         "fontActions": codes(font::loading::CODES),

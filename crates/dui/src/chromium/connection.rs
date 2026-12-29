@@ -27,6 +27,8 @@ pub struct Browser {
     /// the overlay they opened, or `None` when they opened nothing worth capturing.
     pub(super) overlay_probes: BTreeMap<String, Option<Value>>,
     pub(super) auth_flow_cache: Option<AuthSessionBundle>,
+    #[cfg(test)]
+    pub(super) open_trace: Option<(String, super::open_trace::OpenTrace)>,
 }
 
 impl Drop for Browser {
@@ -49,6 +51,12 @@ impl Browser {
             self.network.drain_proxy();
             let mut message =
                 read_cdp_message(method, timeout, &mut self.reader, &mut self.incoming)?;
+            #[cfg(test)]
+            if let Some((target, trace)) = &mut self.open_trace
+                && message["sessionId"].as_str() == Some(target.as_str())
+            {
+                trace.observe(&message);
+            }
             self.network.handle(&message)?;
             if message["id"].as_u64() == Some(wanted) {
                 if let Some(error) = message.get("error") {

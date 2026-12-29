@@ -438,4 +438,6 @@ fn chooser(f: Js, gtk: bool) -> Reply {
         ]),
     ))
 }
-operation!(gtk_chooser, |f, gtk| chooser(f, gtk.yes()));
+pub(super) fn build_chooser(f: Js, gtk: bool) -> Reply {
+    chooser(f, gtk)
+}

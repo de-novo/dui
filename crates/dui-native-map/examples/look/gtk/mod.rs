@@ -97,6 +97,43 @@ fn compare_header_padding_before_paint() {
     );
 }
 
+pub(crate) fn check_steps(left: f64, right: f64, width: f64) -> Result<(), String> {
+    if right - left != width {
+        return Err("the buttons of a spin button do not touch".into());
+    }
+    Ok(())
+}
+#[test]
+fn spin_buttons_share_an_edge() {
+    assert_eq!(check_steps(7., 19., 12.), Ok(()));
+    assert_eq!(
+        check_steps(7., 19.5, 12.),
+        Err("the buttons of a spin button do not touch".into())
+    );
+}
+
+// The measured ink area belongs to a circular radio dot. The diameter
+// rounds to the nearest whole point, including ties.
+pub(crate) fn radio_diameter(area: f64) -> f64 {
+    crate::nearest(2. * (area / std::f64::consts::PI).sqrt())
+}
+
+// Keep the center of a slider thumb within the measured endpoint margins.
+pub(crate) fn slider_offset(inset: f64, half_width: f64) -> (f64, f64) {
+    (-2. * inset, inset - half_width)
+}
+#[test]
+fn align_marks_and_thumb_centers() {
+    assert_eq!(slider_offset(2., 0.), (-4., 2.));
+    assert_eq!(slider_offset(2., 10.), (-4., -8.));
+    assert_eq!(slider_offset(1.25, 4.5), (-2.5, -3.25));
+}
+#[test]
+fn round_radio_ink_to_a_whole_diameter() {
+    assert_eq!(radio_diameter(0.), 0.);
+    assert_eq!(radio_diameter(std::f64::consts::PI * 3.75 * 3.75), 8.);
+    assert!(radio_diameter(-1.).is_nan());
+}
 #[cfg(test)]
 mod recorded;
 #[cfg(test)]
