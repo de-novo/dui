@@ -18,13 +18,22 @@ pub(in super::super) fn first_candidate_run(
     plan: &ExecutionPlan,
 ) -> Result<FirstRun, ProbeFailure> {
     let search = request.options.measure_targets.as_ref();
-    if let Some(search) = search.filter(|search| search.load(Ordering::Relaxed))
+    let Some(search) = search.filter(|_| {
+        let context = &plan.context;
+        context.redirect.is_none() && !context.served && exploring(&context.state)
+    }) else {
+        return execute_first(model, request, plan, &plan.context);
+    };
+    // Also a path that begins again measures its targets this way, in its later runs. All paths
+    // of a search have to, because each one is compared with the visits of the one before it.
+    let mut context = plan.context.clone();
+    context.state[BINDING]["measureTargets"] = json!(true);
+    if search.load(Ordering::Relaxed)
         && let Some(start) = StartingAnswers::measuring_targets(request, plan)
     {
-        let mut context = plan.context.clone();
-        context.starting_answers = Some(start);
-        context.state[BINDING]["measureTargets"] = json!(true);
-        match execute_first(model, request, plan, &context) {
+        let mut measured = context.clone();
+        measured.starting_answers = Some(start);
+        match execute_first(model, request, plan, &measured) {
             Ok(mut run)
                 if run.output["metrics"]["archiveDestination"].is_null()
                     && run.recovered.rectangles.is_empty()
@@ -47,7 +56,7 @@ pub(in super::super) fn first_candidate_run(
         // The other paths of the search most likely run the same scripts.
         search.store(false, Ordering::Relaxed);
     }
-    execute_first(model, request, plan, &plan.context)
+    execute_first(model, request, plan, &context)
 }
 
 /// Whether anyone but the host asked for layout, as far as the report tells.
@@ -86,16 +95,12 @@ impl StartingAnswers {
         request: &PrepareModelRequest<'_>,
         plan: &ExecutionPlan,
     ) -> Option<Arc<Self>> {
-        let context = &plan.context;
-        if context.redirect.is_some() || context.served || !exploring(&context.state) {
-            return None;
-        }
         Some(Arc::new(Self {
             kept: KeptAnswers {
                 measurements: json!({"boxes": {}, "lookups": [], "compactFeedback": true}),
                 reply_paths: BTreeSet::new(),
             },
-            options: layout_options(request.expand_options?, context, plan.color_scheme),
+            options: layout_options(request.expand_options?, &plan.context, plan.color_scheme),
             model_path: request.model_path.to_owned(),
         }))
     }
