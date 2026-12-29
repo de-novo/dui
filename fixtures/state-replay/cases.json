@@ -20,6 +20,7 @@
     { "id": "keyboard", "fixture": "keyboard", "session": "guest", "steps": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "result": "invalid shortcut go cancelled send" },
     { "id": "targets", "fixture": "targets", "session": "guest", "steps": [0, 1, 2, 3, 4], "result": "first right shadow slot frame" },
     { "id": "pointer", "fixture": "pointer", "session": "guest", "steps": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "result": "open close grab release grab cancel drop touch scroll resize done" },
-    { "id": "history", "fixture": "history", "session": "guest", "steps": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "result": "Cart" }
+    { "id": "history", "fixture": "history", "session": "guest", "steps": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "result": "Cart" },
+    { "id": "variants", "fixture": "variants", "session": "sample", "steps": [0], "result": "Ready" }
   ]
 }

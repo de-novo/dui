@@ -380,6 +380,17 @@ impl<'r> RoutedRequest<'r> {
             self.options.exploration.as_deref(),
         )
         .map_err(|reason| Stop::fallback(format!("execution-input-missing: {reason}")))?;
+        if self.options.exploration.is_some()
+            && let Some(raw) = self.execution.get("variants")
+        {
+            let samples = crate::source_inputs::variants::parse(Some(raw))
+                .map_err(|reason| Stop::fallback(format!("execution-input-missing: {reason}")))?;
+            let selectors = samples
+                .iter()
+                .map(crate::source_inputs::variants::Variant::selector)
+                .collect::<Vec<_>>();
+            state[super::super::action_replay::BINDING]["selectors"] = Value::Array(selectors);
+        }
         let media = expand_options
             .and_then(|options| options.viewport)
             .map_or(self.options.media, |viewport| viewport.media);

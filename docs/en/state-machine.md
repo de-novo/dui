@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. Replay cases and evidence
 
-The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 18 cases at 390×844 and 1440×920 give 36 expectations. None establishes Web qualification.
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 19 cases at 390×844 and 1440×920 give 38 expectations. None establishes Web qualification.
 
 | ID | Session | Expected output |
 | --- | --- | --- |
@@ -148,6 +148,7 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | `targets` | guest | `first right shadow slot frame` |
 | `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
 | `history` | guest | `Cart` |
+| `variants` | sample | `Ready` |
 
 The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.
 
@@ -343,3 +344,31 @@ The third action replaces the query and keeps entry 3. The fourth action pushes 
 The [CLI test](../../crates/dui/tests/browserless_expand_cli/exploration/history.rs) compares the restored model to fresh execution of the same build and an explicit loopback server at both sizes. The [independent comparison](../../crates/dui/src/chromium/replay_reference/history.rs) reads browser history and checks [entry order and text](../../fixtures/state-replay/history-expected.json). Run `cargo test --locked -p dui --bin dui chromium::replay_reference::history:: -- --ignored --nocapture` with the browser configured as in §11.
 
 Only same-document history is observed. A blocked destination, an unavailable document or a traversal outside the known list stops the path and leaves the tail unvisited. The server never fetches another document on behalf of the link. See [history evidence](source-model.md#action-replay).
+
+<a id="input-variants"></a>
+
+## 16. Response and session samples
+
+Build the [catalog](../../fixtures/state-replay/variants.ts) after §6. The [input file](../../fixtures/state-replay/variants.json) supplies one `load` action. First try the waiting, empty and outage samples together. Select `r3` to reopen the outage.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/variants.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/variants.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+jq '.states.default.execution.variants |= .[0:3]' fixtures/state-replay/variants.json > "$run/samples.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$run/samples.json" \
+  --explore --explore-depth 1 --explore-runs 4 --out "$run/variants-graph.json"
+jq '{variants, next: [.configurations[] | {id,availableActions}]}' "$run/variants-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$run/samples.json" \
+  --replay "$run/variants-graph.json" --replay-id r3 --out "$run/variants-model.json"
+```
+
+The control shows `Ready` and offers `open`. Waiting shows `Loading` and offers no button. An empty result offers `refresh`. HTTP 503 offers `retry`. Use `.[3:5]` for HTTP 403 and a failed request, or `.[5:8]` for the guest, missing cookie and editor paths. Use `.[2:3]` and `--explore-runs 5` to follow the retry into `Ready`. The [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/variants.rs) also discovers `load` without a plan.
+
+A variant can start after the control actually requests its exact same-origin path or reads all its selected storage keys. A cookie read establishes access to the jar only. `waiting` and `failure` select the existing whole-request mode for that run. `response` overrides one declared resource. A `session` entry can supply or remove keys with strings or `null`. Use synthetic values only. Every branch starts fresh with the same action prefix. A follow session with variants recomputes the search and suppresses identical results.
+
+Compare [controlled HTTP and browser storage](../../crates/dui/src/chromium/replay_reference/variants.rs) with the [observed actions](../../fixtures/state-replay/variants-expected.json) using `cargo test --locked -p dui --bin dui chromium::replay_reference::variants:: -- --ignored --nocapture`. See [evidence and limits](source-model.md#action-replay).

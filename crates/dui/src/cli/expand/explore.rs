@@ -3,6 +3,7 @@ pub(super) mod refresh;
 mod report;
 pub(super) mod restore;
 mod revision;
+mod samples;
 
 use super::{ExpandArguments, PrepareModelRequest, browserless_expand, read_inputs, source_inputs};
 use crate::{
@@ -171,32 +172,36 @@ fn search(
     let mut metrics = Metrics::default();
     let worker_ms = request.options.timeout_ms.unwrap_or(10_000).max(1);
     let follow = refresh.is_some();
-    let execute = |revision: &Revision, suffix: Vec<Action>, left: Duration| {
-        let mut options = request.options.clone();
-        options.keep_model = true;
-        options.exploration = Some(suffix);
-        options.timeout_ms = Some(worker_ms.min(left.as_millis() as u64).max(1));
-        let run = || {
-            browserless_expand::prepare_model(
-                model,
-                &PrepareModelRequest {
-                    options: &options,
-                    ..*request
-                },
-            )
+    let samples = samples::Samples::read(request).map_err(|s| failure(2, s))?;
+    let execute =
+        |revision: &Revision, suffix: Vec<Action>, sample: Option<usize>, left: Duration| {
+            let supplied = samples.apply(request.inputs, sample)?;
+            let mut options = request.options.clone();
+            options.keep_model = true;
+            options.exploration = Some(suffix);
+            options.timeout_ms = Some(worker_ms.min(left.as_millis() as u64).max(1));
+            let run = || {
+                browserless_expand::prepare_model(
+                    model,
+                    &PrepareModelRequest {
+                        inputs: supplied.as_ref().or(request.inputs),
+                        options: &options,
+                        ..*request
+                    },
+                )
+            };
+            if follow && let Some(cancel) = &options.cancellation {
+                return refresh::guarded(
+                    cancel,
+                    || revision.verify().is_ok() && inputs_current(args.inputs, request),
+                    run,
+                );
+            }
+            Ok(run())
         };
-        if follow && let Some(cancel) = &options.cancellation {
-            return refresh::guarded(
-                cancel,
-                || revision.verify().is_ok() && inputs_current(args.inputs, request),
-                run,
-            );
-        }
-        Ok(run())
-    };
     let mut retained = None;
     let mut reused = 0usize;
-    let mut remaining = follow.then_some(refresh::MAX_EVIDENCE);
+    let mut remaining = (follow && samples.is_empty()).then_some(refresh::MAX_EVIDENCE);
     let (seed, consumed, clock) = if let refresh::Start::Refresh(mut saved, clock) = start {
         let root = saved
             .seed()
@@ -208,29 +213,39 @@ fn search(
         reused += 1;
         (root.trace, root.provenance, clock)
     } else {
-        let first = execute(&revision, vec![], BUDGET.saturating_sub(started.elapsed()))
-            .map_err(|s| failure(3, s))??;
+        let first = execute(
+            &revision,
+            vec![],
+            None,
+            BUDGET.saturating_sub(started.elapsed()),
+        )
+        .map_err(|s| failure(3, s))??;
         if let Some(reason) = &first.failure {
             return Err(failure(3, reason));
         }
         let (seed, clock) = observed(&first).filter(|_| repeated(&first)).ok_or_else(|| failure(3,
             "exploration requires a reproducible starting page with a controlled clock and randomness"))?;
         metrics.record(&first);
-        let consumed = revision
+        let matched = samples.matches(&first).map_err(|s| failure(3, s))?;
+        let mut consumed = revision
             .include(first.dependencies, first.served.inputs, first.cache_reads)
             .map_err(|s| failure(3, s))?;
+        consumed.observed_variants = matched;
         (seed, consumed, clock)
     };
     let prefix = seed.steps().len();
-    let exploration = explorer::explore(
+    let exploration = explorer::explore_variants(
         (seed, consumed.bounded(&mut remaining)),
         limits,
         || Ok(BUDGET.saturating_sub(started.elapsed())),
-        |parent, action, left| {
+        |proof| &proof.observed_variants,
+        |source, action, sample, left| {
+            let parent = &source.trace;
             revision.verify()?;
-            if let Some(path) = retained
-                .as_mut()
-                .and_then(|paths| paths.child(parent, action))
+            if let Some(action) = action
+                && let Some(path) = retained
+                    .as_mut()
+                    .and_then(|paths| paths.child(parent, action))
             {
                 revision.retain(&path.provenance)?;
                 reused += 1;
@@ -240,7 +255,7 @@ fn search(
                 ));
             }
             let mut suffix: Vec<_> = parent.steps()[prefix..].iter().map(Action::from).collect();
-            suffix.push(action.clone());
+            suffix.extend(action.cloned());
             // A worker's CPU allowance can expire just ahead of the search
             // timer when it has been shortened to the last few milliseconds.
             let failed = |reason: Option<&str>| {
@@ -256,12 +271,12 @@ fn search(
                     Attempt::Failed
                 }
             };
-            let mut next = match execute(&revision, suffix, left)? {
+            let mut next = match execute(&revision, suffix, sample.map(|s| s.index), left)? {
                 Ok(run) => run,
                 Err((_, error)) => return Ok(failed(error["reason"].as_str())),
             };
             metrics.record(&next);
-            let consumed = revision.include(
+            let mut consumed = revision.include(
                 std::mem::take(&mut next.dependencies),
                 std::mem::take(&mut next.served.inputs),
                 std::mem::take(&mut next.cache_reads),
@@ -272,6 +287,7 @@ fn search(
                 && settings == clock
                 && repeated(&next)
             {
+                consumed.observed_variants = samples.matches(&next)?;
                 Attempt::Observed(trace, consumed.bounded(&mut remaining))
             } else if started.elapsed() >= BUDGET {
                 Attempt::TimeLimit
@@ -285,6 +301,10 @@ fn search(
     if follow
         && (!exploration.failed.is_empty()
             || exploration
+                .skipped_samples
+                .iter()
+                .any(|s| s.attempted || s.reason == "time-limit")
+            || exploration
                 .unvisited
                 .iter()
                 .any(|branch| branch.reason == "time-limit"))
@@ -294,8 +314,9 @@ fn search(
             "exploration-incomplete: a path failed verification or exceeded its deadline",
         ));
     }
-    let graph = report::graph(model, request, &clock, &revision.id(), &exploration, limits)
+    let mut graph = report::graph(model, request, &clock, &revision.id(), &exploration, limits)
         .map_err(|s| failure(3, s))?;
+    samples.report(&mut graph, &exploration);
     if let Some(session) = refresh.as_deref_mut()
         && session
             .duplicate(&graph, remaining.is_some())
@@ -315,6 +336,21 @@ fn search(
             "maxWorkerRssBytes":metrics.peak_rss,
         }
     });
+    if !samples.is_empty() {
+        let skipped = &exploration.skipped_samples;
+        let summary = &mut summary["exploration"];
+        summary["variantRuns"] = json!(
+            exploration
+                .runs
+                .iter()
+                .filter(|r| r.sample.is_some())
+                .count()
+        );
+        summary["failed"] =
+            json!(exploration.failed.len() + skipped.iter().filter(|s| s.attempted).count());
+        summary["unvisited"] =
+            json!(exploration.unvisited.len() + skipped.iter().filter(|s| !s.attempted).count());
+    }
     if let Some(session) = refresh {
         summary["refresh"] = json!({"reusedPaths":reused,"executedPaths":exploration.attempts-reused,"revision":graph["revision"]});
         if remaining.is_some() {
