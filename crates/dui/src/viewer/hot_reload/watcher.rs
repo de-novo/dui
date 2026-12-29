@@ -48,9 +48,23 @@ pub(super) fn watch_loop(
     loop {
         watcher.wait();
         if let Some(edit) = watcher.next_edit() {
+            // A structural edit may introduce a page. Let one background
+            // load give way during analysis, before its address is known.
+            let waiting = if edit.structure_changed {
+                watcher.inner.pictures()
+            } else {
+                Vec::new()
+            };
+            for pictures in &waiting {
+                pictures.checking_routes(true);
+            }
             watcher.publish_edit(&edit);
             watcher.follow_map();
             watcher.tell_pictures();
+            // A rejected analysis keeps the map. It also releases the slot.
+            for pictures in waiting {
+                pictures.checking_routes(false);
+            }
         }
     }
 }

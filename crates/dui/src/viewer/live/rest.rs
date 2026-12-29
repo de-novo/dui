@@ -83,7 +83,11 @@ pub(super) fn make_way(inner: &Inner, state: &mut LiveState) {
     let taken = &mut state.taken;
     taken.retain(|name, _| state.screens.contains(name));
     let is_full = taken.len() >= loaders(inner.common.sizes.load(Ordering::SeqCst));
-    if is_full && let Some(screen) = state.screens.giving_way(&state.shown, taken) {
+    if is_full
+        && let Some(screen) = state
+            .screens
+            .giving_way(&state.shown, taken, state.checking_routes)
+    {
         taken.remove(&screen);
     }
 }
@@ -161,7 +165,7 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
             return None;
         }
         let (screen, job) = {
-            let is_busy = !may_load(state);
+            let is_busy = state.checking_routes || !may_load(state);
             let screens = &state.screens;
             screens.next(&state.shown, &state.answers, &state.taken, is_busy)?
         };

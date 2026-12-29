@@ -72,11 +72,13 @@ impl Screens {
         &self,
         shown: &str,
         taken: &BTreeMap<String, Cancel>,
+        checking_routes: bool,
     ) -> Option<String> {
-        let waits = self.known.iter().any(|(name, screen)| {
-            let is_free = name != shown && !taken.contains_key(name);
-            is_free && screen.waits_new()
-        });
+        let waits = checking_routes
+            || self.known.iter().any(|(name, screen)| {
+                let is_free = name != shown && !taken.contains_key(name);
+                is_free && screen.waits_new()
+            });
         self.distances(shown)
             .filter(|(_, name, screen)| waits && taken.contains_key(*name) && !screen.is_new())
             .max_by_key(|(distance, ..)| *distance)

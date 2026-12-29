@@ -45,11 +45,22 @@ impl ServedPictures for Inner {
         self.change_sources(|state| state.screens.hear_of_saves(files, state.revision));
     }
 
+    fn checking_routes(&self, checking: bool) {
+        if let Some(mut state) = self.lock() {
+            state.checking_routes = checking;
+            if checking {
+                super::rest::make_way(self, &mut state);
+            }
+            self.changed.notify_all();
+        }
+    }
+
     fn take_sources(&self, model: &SourceModel, map: Option<&ScreenMap>) {
         self.change_sources(|state| {
             if let Some(map) = map
                 && state.map.take(map, state.revision)
             {
+                state.taken.retain(|name, _| !map.gone.contains(name));
                 state.screens.follow_map(map, state.revision);
                 // A long server check must not delay the first load of a new route.
                 super::rest::make_way(self, state);

@@ -102,6 +102,7 @@ struct LiveState {
     screens: Screens,
     /// The viewer can switch back to a size and find its pictures again.
     paused: bool,
+    checking_routes: bool,
     taken: rest::Taken,
     map: Map,
     turns: Turns,
@@ -278,6 +279,7 @@ impl Drawn {
             shown: String::new(),
             screens: Screens::new(source.names(), revision),
             paused: false,
+            checking_routes: false,
             taken: rest::Taken::default(),
             map: Map::default(),
             turns: Turns::default(),

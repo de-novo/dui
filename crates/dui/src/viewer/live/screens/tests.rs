@@ -559,9 +559,15 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
         next.map(|(name, _)| name)
     };
     assert_eq!(busy(&screens), Some("new".to_owned()));
-    let way = |screens: &Screens, names: &[&str]| screens.giving_way("a", &taken(names));
+    let way = |screens: &Screens, names: &[&str]| screens.giving_way("a", &taken(names), false);
     assert_eq!(way(&screens, &["b", "c"]), Some("c".to_owned()));
     assert_eq!(way(&screens, &["b", "new"]), None, "it loads already");
+    assert_eq!(
+        screens.giving_way("a", &taken(&["b", "new"]), true),
+        Some("b".to_owned()),
+        "an earlier first picture keeps its place"
+    );
+    assert_eq!(screens.giving_way("a", &taken(&["new"]), true), None);
     let mut drawn = Screens::new(["a", "b", "c"].map(str::to_owned).to_vec(), 1);
     drawn.follow_map(&map(&["a", "b", "new"], &[]), 5);
     assert_eq!(drawn.first_load("new"), Some(5));

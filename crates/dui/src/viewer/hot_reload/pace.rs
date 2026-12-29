@@ -30,6 +30,9 @@ pub(in crate::viewer) trait ServedPictures: Send + Sync {
     /// These files were saved after the last analysis: what it knows of them is old.
     fn hear_of_saves(&self, files: &BTreeSet<String>);
 
+    /// Hold room for a possible new page until the route analysis ends.
+    fn checking_routes(&self, checking: bool);
+
     /// The sources are what `model` says.
     fn take_sources(&self, model: &SourceModel, map: Option<&ScreenMap>);
 }

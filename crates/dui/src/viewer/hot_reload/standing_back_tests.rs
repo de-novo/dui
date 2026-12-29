@@ -21,6 +21,7 @@ const LIMIT: Duration = Duration::from_secs(10);
 #[derive(Default)]
 struct Pictures {
     rest: AtomicBool,
+    checking: Mutex<Vec<bool>>,
     /// Each word that they were told: the saved files, or where the page is by now.
     told: Mutex<Vec<String>>,
 }
@@ -34,6 +35,10 @@ impl ServedPictures for Pictures {
         let files: Vec<&str> = files.iter().map(String::as_str).collect();
         let mut told = self.told.lock().expect("told");
         told.push(files.join(","));
+    }
+
+    fn checking_routes(&self, checking: bool) {
+        self.checking.lock().expect("checks").push(checking);
     }
 
     fn take_sources(&self, model: &SourceModel, _: Option<&ScreenMap>) {
@@ -110,6 +115,27 @@ impl Project {
     fn told(&self) -> Vec<String> {
         self.pictures.told.lock().expect("told").clone()
     }
+}
+
+#[test]
+fn a_route_check_releases_the_slot_even_if_the_entry_disappears() {
+    let project = Project::open();
+    let checks = || project.pictures.checking.lock().expect("checks").clone();
+    let until = |count| {
+        let start = Instant::now();
+        while checks().len() < count {
+            assert!(start.elapsed() < LIMIT, "checks: {:?}", checks());
+            thread::sleep(Duration::from_millis(20));
+        }
+    };
+    fs::remove_file(project.folder.path().join("Page.tsx")).expect("remove entry");
+    until(2);
+    assert_eq!(checks(), [true, false]);
+    assert!(project.has(">one<"));
+    project.save(&page("two"));
+    until(4);
+    project.until(">two<", LIMIT);
+    assert_eq!(checks(), [true, false, true, false]);
 }
 
 #[test]
