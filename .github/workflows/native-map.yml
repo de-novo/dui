@@ -19,7 +19,7 @@ on:
       - "crates/dui-storage/src/lib.rs"
       - "adapters/render-gpui/**"
       - "scripts/check-native-map*.mts"
-      - "scripts/check-map-url.mts"
+      - "tools/check/examples/cli-cases/**"
       - "scripts/chromium-page.mts"
       - "scripts/png-ink.mts"
       - ".github/workflows/native-map.yml"
@@ -99,4 +99,4 @@ jobs:
           export DUI_CHROMIUM
           "$DUI_CHROMIUM" --version
           node scripts/check-native-map.mts .t3code/apps/mobile .orca/mobile .samples/compass_app/app
-          node scripts/check-map-url.mts
+          cargo run --locked -p dui-check --example cli-cases -- map-url

@@ -6,8 +6,11 @@ use std::{
     env,
     ffi::OsString,
     fs,
+    io::Read,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Child, Command, Output, Stdio},
+    thread,
+    time::{Duration, Instant},
 };
 
 macro_rules! ensure {
@@ -20,15 +23,21 @@ macro_rules! ensure {
 
 mod android;
 mod audit;
+mod auth;
 mod branches;
+mod browserless;
 mod compose;
 mod design;
+mod desktop;
 mod electron;
 mod frameworks;
 mod hosts;
 mod html;
 mod ios;
+mod map_url;
 mod mobile;
+mod mocks;
+mod next;
 /// The archive decoder of the showcase reads digests through this path.
 mod files {
     pub(crate) fn is_digest(value: &str) -> bool {
@@ -40,12 +49,17 @@ mod files {
 }
 #[path = "../showcase/overview.rs"]
 mod overview;
+mod plans;
+mod primitives;
+mod real_api;
 mod reliability;
+mod reload;
 mod router;
 mod rules;
 mod swift;
 mod terminal;
 mod tsx;
+mod viewer;
 mod vite7;
 mod web;
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -83,9 +97,67 @@ fn link(target: &Path, name: &Path) -> Result {
     std::os::windows::fs::symlink_dir(target, name)?;
     Ok(())
 }
+/// Let a program clean up before it is killed.
+fn stop(child: &mut Child) -> Result {
+    #[cfg(unix)]
+    {
+        use rustix::process::{Pid, Signal, kill_process};
+        if child.try_wait()?.is_none() {
+            let _ = kill_process(Pid::from_child(child), Signal::TERM);
+        }
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while child.try_wait()?.is_none() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(10));
+        }
+    }
+    let _ = child.kill();
+    child.wait()?;
+    Ok(())
+}
+/// Collect what a program prints. A program that is still running at the limit is an error.
+fn finish(command: &mut Command, limit: Option<Duration>) -> Result<Output> {
+    let Some(limit) = limit else {
+        return Ok(command.output()?);
+    };
+    fn collect(
+        mut pipe: impl Read + Send + 'static,
+    ) -> thread::JoinHandle<std::io::Result<Vec<u8>>> {
+        thread::spawn(move || {
+            let mut bytes = Vec::new();
+            pipe.read_to_end(&mut bytes).map(|_| bytes)
+        })
+    }
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let stdout = collect(child.stdout.take().ok_or("missing output pipe")?);
+    let stderr = collect(child.stderr.take().ok_or("missing error pipe")?);
+    let deadline = Instant::now() + limit;
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            stop(&mut child)?;
+            return Err(format!("{command:?} did not finish in {limit:?}").into());
+        }
+        thread::sleep(Duration::from_millis(10));
+    };
+    let read = |pipe: thread::JoinHandle<_>| pipe.join().map_err(|_| "cannot read program output");
+    Ok(Output {
+        status,
+        stdout: read(stdout)??,
+        stderr: read(stderr)??,
+    })
+}
 /// Run a build tool or a host program and return what it printed.
 fn output(command: &mut Command) -> Result<String> {
-    let out = command.output()?;
+    output_within(command, None)
+}
+fn output_within(command: &mut Command, limit: Option<Duration>) -> Result<String> {
+    let out = finish(command, limit)?;
     ensure!(
         out.status.success(),
         "{command:?}: {}\n{}\n{}",
@@ -94,6 +166,12 @@ fn output(command: &mut Command) -> Result<String> {
         String::from_utf8_lossy(&out.stderr)
     );
     Ok(String::from_utf8(out.stdout)?)
+}
+/// Run a program whose output belongs in this program's log.
+fn show(command: &mut Command) -> Result {
+    let status = command.status()?;
+    ensure!(status.success(), "{command:?}: {status}");
+    Ok(())
 }
 /// Width and height from the header of a PNG.
 fn png_size(bytes: &[u8]) -> Result<(u32, u32)> {
@@ -118,21 +196,35 @@ struct Case {
     binary: PathBuf,
     dir: tempfile::TempDir,
     site: PathBuf,
+    /// How long one dui command may take.
+    limit: Option<Duration>,
 }
 impl Case {
     fn new(binary: PathBuf) -> Result<Self> {
         let dir = tempfile::tempdir()?;
         let site = dir.path().join("project");
         fs::create_dir(&site)?;
-        Ok(Self { binary, dir, site })
+        Ok(Self {
+            binary,
+            dir,
+            site,
+            limit: None,
+        })
     }
-    /// Run dui with this case's home. `env` may replace it.
-    fn execute(&self, env: Env, args: &[&str]) -> Result<Reply> {
-        let out = Command::new(&self.binary)
+    fn home(&self, name: &str) -> String {
+        path(&self.dir.path().join(name)).to_owned()
+    }
+    /// dui with this case's home. `env` may replace it.
+    fn command(&self, env: Env, args: &[&str]) -> Command {
+        let mut command = Command::new(&self.binary);
+        command
             .args(args)
-            .env("HOME", self.dir.path().join("home"))
-            .envs(env.iter().copied())
-            .output()?;
+            .env("HOME", self.home("home"))
+            .envs(env.iter().copied());
+        command
+    }
+    fn execute(&self, env: Env, args: &[&str]) -> Result<Reply> {
+        let out = finish(&mut self.command(env, args), self.limit)?;
         Ok(Reply {
             code: out.status.code(),
             stdout: String::from_utf8(out.stdout)?,
@@ -150,9 +242,15 @@ impl Case {
         );
         Ok(reply)
     }
+    /// Run dui in a home of its own.
+    fn at(&self, home: &str, env: Env, args: &[&str], code: i32) -> Result<Reply> {
+        let home = self.home(home);
+        let mut all = vec![("HOME", home.as_str())];
+        all.extend(env);
+        self.expect(&all, args, code)
+    }
     fn invoke(&self, home: &str, args: &[&str], code: i32) -> Result<Value> {
-        let home = self.dir.path().join(home);
-        self.expect(&[("HOME", path(&home))], args, code)?.json()
+        self.at(home, &[], args, code)?.json()
     }
     fn run(&self, args: &[&str]) -> Result<Value> {
         self.invoke("home", args, 0)
@@ -163,10 +261,16 @@ impl Case {
         Ok(file)
     }
     fn toggle(&self) -> Result<()> {
-        let template = env::current_dir()?.join("fixtures/toggle");
-        copy(&template, &self.site)?;
+        self.app("toggle", "project").map(drop)
+    }
+    /// Copy a fixture and share its installed packages.
+    fn app(&self, fixture: &str, name: &str) -> Result<PathBuf> {
+        let template = env::current_dir()?.join("fixtures").join(fixture);
+        let app = self.dir.path().join(name);
+        copy(&template, &app)?;
         let modules = template.join("node_modules").canonicalize()?;
-        link(&modules, &self.site.join("node_modules"))
+        link(&modules, &app.join("node_modules"))?;
+        Ok(app)
     }
 }
 fn copy(src: &Path, dst: &Path) -> Result<()> {
@@ -322,6 +426,10 @@ fn main() -> Result<()> {
         return hosts::application(&args.collect::<Vec<_>>());
     }
     let mut rest: Vec<OsString> = args.collect();
+    if case == "project-hot-reload" {
+        println!("{}", reload::project(&rest)?);
+        return Ok(());
+    }
     let verify_render = case == "tsx-model" && {
         let count = rest.len();
         rest.retain(|arg| arg != "--verify-render");
@@ -346,25 +454,43 @@ fn main() -> Result<()> {
                 .ok_or("expected Cargo example path")?
                 .join(format!("dui{}", env::consts::EXE_SUFFIX)),
         );
-    let c = Case::new(binary.canonicalize()?)?;
+    let mut c = Case::new(binary.canonicalize()?)?;
+    c.limit = match case {
+        "compose" => Some(Duration::from_secs(90)),
+        "map-mocks" => Some(Duration::from_secs(120)),
+        // The first Xcode build of the fixture is slow.
+        "swift-map" => Some(Duration::from_secs(30 * 60)),
+        _ => None,
+    };
     let result = match case {
         "android" => android::check(&c)?,
         "audit" => audit::check(&c)?,
+        "auth-pr-diff" => auth::check(&c)?,
         "box-model" => box_model(&c)?,
         "branch-diff" => branches::check(&c)?,
+        "browserless-map" => browserless::check(&c)?,
         "compose" => compose::check(&c)?,
         "design-audit" => design::check(&c)?,
+        "desktop" => desktop::check(&c)?,
+        "desktop-search" => desktop::search(&c)?,
         "electron" => electron::check(&c)?,
+        "hot-reload" => reload::check(&c)?,
         "html-model" => html::check(&c)?,
         "ios" => ios::check(&c)?,
         "large-router" => router::check(&c)?,
+        "m1-gates" => plans::check(&c)?,
+        "map-mocks" => mocks::check(&c)?,
+        "map-url" => map_url::check(&c)?,
         "p2-rules" => rules::check(&c)?,
         "query-params" => query(&c)?,
+        "radix-nextjs" => next::check(&c)?,
+        "real-api" => real_api::check(&c)?,
         "reliability" => reliability::check(&c)?,
         "settle" => settle(&c)?,
         "swift-map" => swift::check(&c)?,
         "tsx-model" => tsx::check(&c, verify_render)?,
         "tui" => terminal::check(&c)?,
+        "ui-sdk-primitives" => primitives::check(&c)?,
         "universal-web" => web::check(&c)?,
         "vite7" => vite7::check(&c)?,
         "web-frameworks" => {
@@ -374,4 +500,28 @@ fn main() -> Result<()> {
     };
     println!("{result}");
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_limit_ends_a_program_and_keeps_the_output_of_a_finished_one() {
+        let shell = |script: &str| {
+            let mut command = Command::new("sh");
+            command.args(["-c", script]);
+            command
+        };
+        let started = Instant::now();
+        let limit = Some(Duration::from_millis(200));
+        let error = finish(&mut shell("exec sleep 30"), limit).expect_err("limit");
+        assert!(error.to_string().contains("did not finish"), "{error}");
+        assert!(started.elapsed() < Duration::from_secs(5));
+        // More than a pipe holds.
+        let limit = Some(Duration::from_secs(30));
+        let long = output_within(&mut shell("head -c 300000 /dev/zero"), limit);
+        assert_eq!(long.expect("output").len(), 300_000);
+        assert!(output_within(&mut shell("exit 3"), limit).is_err());
+    }
 }

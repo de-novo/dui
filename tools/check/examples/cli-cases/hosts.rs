@@ -6,10 +6,13 @@
 use super::{Case, PathBuf, Result, Value, env, fs, json, string};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{
+    collections::BTreeMap,
     ffi::OsString,
     io::{BufRead, BufReader, Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
     path::Path,
+    process::{Child, ChildStdin, ChildStdout, Stdio},
+    sync::Arc,
     thread,
 };
 
@@ -171,6 +174,8 @@ fn ios_tree(dir: &Path) -> Result {
 
 pub(super) fn application(args: &[OsString]) -> Result {
     match args.first().and_then(|arg| arg.to_str()) {
+        Some("auth") => serve_command(super::auth::page_for_headline),
+        Some("next") => serve_command(super::next::page),
         Some("terminal") => super::terminal::application(),
         Some("web") => serve_command(super::web::command_page),
         Some("reliability") => serve_command(super::reliability::page),
@@ -179,33 +184,51 @@ pub(super) fn application(args: &[OsString]) -> Result {
     }
 }
 
+#[derive(Default)]
 pub(super) struct Request {
+    pub method: String,
     pub path: String,
-    pub authorization: Option<String>,
+    /// Names are in lower case.
+    pub headers: BTreeMap<String, String>,
+    pub body: Vec<u8>,
+}
+impl Request {
+    pub fn header(&self, name: &str) -> &str {
+        self.headers.get(name).map_or("", String::as_str)
+    }
 }
 pub(super) struct Page {
     pub status: u16,
-    pub kind: &'static str,
+    pub headers: Vec<(&'static str, String)>,
     pub body: String,
 }
 impl Page {
-    pub fn html(status: u16, body: impl Into<String>) -> Self {
+    pub fn new(status: u16, kind: &str, body: impl Into<String>) -> Self {
         Self {
             status,
-            kind: "text/html; charset=utf-8",
+            headers: vec![("content-type", kind.into())],
             body: body.into(),
         }
     }
+    pub fn html(status: u16, body: impl Into<String>) -> Self {
+        Self::new(status, "text/html; charset=utf-8", body)
+    }
+    pub fn json(status: u16, body: &Value) -> Self {
+        Self::new(status, "application/json", body.to_string())
+    }
+    pub fn with(mut self, name: &'static str, value: impl Into<String>) -> Self {
+        self.headers.push((name, value.into()));
+        self
+    }
 }
-type Handler = fn(&Request) -> Page;
 
 /// Serve on the port that dui assigns to a started command.
-fn serve_command(page: Handler) -> Result {
+fn serve_command(page: fn(&Request) -> Page) -> Result {
     let port: u16 = env::var("PORT")?.parse()?;
     serve(&TcpListener::bind((Ipv4Addr::LOCALHOST, port))?, page)
 }
 /// Serve a local origin until this process ends.
-pub(super) fn origin(page: Handler) -> Result<String> {
+pub(super) fn origin(page: impl Fn(&Request) -> Page + Send + Sync + 'static) -> Result<String> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let origin = format!("http://{}", listener.local_addr()?);
     thread::spawn(move || {
@@ -215,52 +238,133 @@ pub(super) fn origin(page: Handler) -> Result<String> {
     });
     Ok(origin)
 }
-fn serve(listener: &TcpListener, page: Handler) -> Result {
+/// A local port that no program uses now.
+pub(super) fn free_port() -> Result<u16> {
+    Ok(TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?
+        .local_addr()?
+        .port())
+}
+fn serve(
+    listener: &TcpListener,
+    page: impl Fn(&Request) -> Page + Send + Sync + 'static,
+) -> Result {
+    let page = Arc::new(page);
     for stream in listener.incoming() {
         let stream = stream?;
+        let page = Arc::clone(&page);
         // Chrome opens connections before it needs them, so none may hold up another.
         thread::spawn(move || {
             // A closed tab ends its own connection. The page assertions report real failures.
-            let _ = respond(stream, page);
+            let _ = respond(stream, &*page);
         });
     }
     Ok(())
 }
-fn respond(mut stream: TcpStream, page: Handler) -> std::io::Result<()> {
-    let Some(request) = request(BufReader::new(&stream))? else {
+fn respond(mut stream: TcpStream, page: &impl Fn(&Request) -> Page) -> std::io::Result<()> {
+    let Some(request) = request(&stream)? else {
         return Ok(());
     };
-    let Page { status, kind, body } = page(&request);
-    write!(
-        stream,
-        "HTTP/1.1 {status} Test\r\ncontent-type: {kind}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-        body.len()
-    )
+    let reply = page(&request);
+    let mut head = format!("HTTP/1.1 {} Test\r\n", reply.status);
+    for (name, value) in &reply.headers {
+        head.push_str(&format!("{name}: {value}\r\n"));
+    }
+    if reply.status != 204 {
+        head.push_str(&format!("content-length: {}\r\n", reply.body.len()));
+    }
+    let body = if request.method == "HEAD" {
+        ""
+    } else {
+        &reply.body
+    };
+    write!(stream, "{head}connection: close\r\n\r\n{body}")
 }
 fn request(reader: impl Read) -> std::io::Result<Option<Request>> {
-    let mut lines = BufReader::new(reader).lines();
-    let Some(first) = lines.next().transpose()? else {
+    let mut reader = BufReader::new(reader);
+    let mut line = String::new();
+    reader.read_line(&mut line)?;
+    let mut first = line.split(' ');
+    let (Some(method), Some(path)) = (first.next(), first.next()) else {
         return Ok(None);
     };
-    let Some(path) = first.split(' ').nth(1).map(str::to_owned) else {
-        return Ok(None);
+    let mut request = Request {
+        method: method.to_owned(),
+        path: path.to_owned(),
+        ..Request::default()
     };
-    let mut authorization = None;
-    for line in lines {
-        let line = line?;
-        if line.is_empty() {
+    loop {
+        line.clear();
+        if reader.read_line(&mut line)? == 0 || line.trim().is_empty() {
             break;
         }
-        if let Some((name, value)) = line.split_once(':')
-            && name.eq_ignore_ascii_case("authorization")
-        {
-            authorization = Some(value.trim().to_owned());
+        if let Some((name, value)) = line.split_once(':') {
+            request
+                .headers
+                .insert(name.to_ascii_lowercase(), value.trim().to_owned());
         }
     }
-    Ok(Some(Request {
-        path,
-        authorization,
-    }))
+    let length = request.header("content-length").parse().unwrap_or(0);
+    reader.take(length).read_to_end(&mut request.body)?;
+    Ok(Some(request))
+}
+
+/// One `dui mcp` process that answers several calls.
+pub(super) struct Mcp {
+    child: Child,
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+    next: u64,
+}
+impl Mcp {
+    pub fn open(c: &Case) -> Result<Self> {
+        let mut child = c
+            .command(&[], &["mcp"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let input = child.stdin.take().ok_or("MCP stdin")?;
+        let output = BufReader::new(child.stdout.take().ok_or("MCP stdout")?);
+        let mut session = Self {
+            child,
+            input,
+            output,
+            next: 1,
+        };
+        session.request(
+            "initialize",
+            json!({"protocolVersion":"2025-06-18","capabilities":{},
+                "clientInfo":{"name":"dui-check","version":"0.0.1"}}),
+        )?;
+        Ok(session)
+    }
+    fn request(&mut self, method: &str, params: Value) -> Result<Value> {
+        let id = self.next;
+        self.next += 1;
+        writeln!(
+            self.input,
+            "{}",
+            json!({"jsonrpc":"2.0","id":id,"method":method,"params":params})
+        )?;
+        let mut line = String::new();
+        self.output.read_line(&mut line)?;
+        let mut reply: Value = serde_json::from_str(&line)?;
+        ensure!(reply.get("error").is_none(), "MCP {method}: {reply}");
+        ensure!(reply["result"].is_object(), "MCP {method}: {reply}");
+        Ok(reply["result"].take())
+    }
+    /// Whether the tool failed, and its JSON content.
+    pub fn call(&mut self, name: &str, arguments: Value) -> Result<(bool, Value)> {
+        let result = self.request("tools/call", json!({"name":name,"arguments":arguments}))?;
+        let content = serde_json::from_str(string(&result["content"][0]["text"]))?;
+        Ok((result["isError"] == true, content))
+    }
+}
+impl Drop for Mcp {
+    fn drop(&mut self) {
+        if let Err(error) = super::stop(&mut self.child) {
+            eprintln!("cannot stop dui mcp: {error}");
+        }
+    }
 }
 
 /// Call one MCP tool over standard input and return its JSON content.
@@ -286,11 +390,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn requests_keep_the_route_and_authorization() {
-        let text = "GET /api/me?x=1 HTTP/1.1\r\nHost: a\r\nAuthorization: Bearer ok\r\n\r\n";
+    fn requests_keep_the_route_headers_and_body() {
+        let text = "POST /api/me?x=1 HTTP/1.1\r\nAuthorization: Bearer ok\r\nContent-Length: 2\r\n\r\n{}more";
         let found = request(text.as_bytes()).expect("read").expect("request");
         assert_eq!(found.path, "/api/me?x=1");
-        assert_eq!(found.authorization.as_deref(), Some("Bearer ok"));
+        assert_eq!(found.method, "POST");
+        assert_eq!(found.header("authorization"), "Bearer ok");
+        assert_eq!(found.header("cookie"), "");
+        assert_eq!(found.body, b"{}");
         assert!(request(&b""[..]).expect("idle connection").is_none());
     }
 
