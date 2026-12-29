@@ -1048,7 +1048,7 @@ Compose 1.13 follows newer Material 3 tokens than Flutter 3.50 in several places
 - A date picker shows a month, the months of a range, or one or two fields to type into. A dialog can hold a date or time picker.
 - A carousel has the variant `centered-hero`.
 
-These kinds are not in `material3`, so `compose` describes them from the measurements alone: `split-button`, `split-button-leading`, `split-button-trailing`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item` and `search-view` (the variants `docked`, `docked-gap`, `full-screen` and `contained`), `menu-group`, `menu-label`, `pane-divider`, `scrim`, `time-input`, `time-scroll` and `picker-wheel`, and the variants `floating` and `floating-vertical` of a `toolbar`. The builders are in `view_builders/compose` of the `native-map-tools` example, one file for each family.
+These kinds are not in `material3`, so `compose` describes them from the measurements alone: `split-button`, `split-button-leading`, `split-button-trailing`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item` and `search-view` (the variants `docked`, `docked-gap`, `full-screen` and `contained`), `menu-group`, `menu-label`, `pane-divider`, `scrim`, `time-input`, `time-scroll` and `picker-wheel`, and the variants `floating` and `floating-vertical` of a `toolbar`. The builders are in `look/android/compose` of the `android-looks` example, one file for each family.
 
 `--only a,b` draws only those kinds and records nothing, which is quicker while a look is being written. The pictures of the other kinds stay.
 
