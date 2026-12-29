@@ -124,22 +124,21 @@ fn rules_ask_in_order_and_pass_a_callback_failure_on() {
 #[test]
 fn surroundings_keep_facts_that_no_rule_reads() {
     let facts = "surroundings.withSurroundings";
+    let fact = json!({"platform":"iOS","path":"unknown","value":{"a":1}});
     let safe = json!([{"platform":"Flutter","path":"widgets.SafeArea.left","value":true}]);
     let rows = run(vec![
-        json!(["$let", ["fact", {"platform":"iOS","path":"unknown","value":{"a":1}}]]),
+        json!(["$let", ["fact", fact]]),
         json!(["$call", ["out", {"$export":facts}, [[{"$ref":"fact"}]]]]),
-        json!(["$same", [{"$ref":"out.0.value.a"}, 1]]),
         call(facts, json!([safe, undefined()])),
         call(
             "surroundings.withStateBlocks",
             json!([[], [], logged("tables", json!(null))]),
         ),
     ]);
-    assert_eq!(rows[1]["value"][0]["path"], "unknown");
-    assert_eq!(rows[2], true);
+    assert_eq!(rows[1], json!({"value":[fact]}));
     assert_eq!(
-        rows[3]["value"][0]["problem"],
+        rows[2]["value"][0]["problem"],
         "It depends on the safe area of the screen, and the facts around the element do not include widgets.MediaQueryData.padding"
     );
-    assert_eq!(rows[4], json!({"value":[]}));
+    assert_eq!(rows[3], json!({"value":[]}));
 }
