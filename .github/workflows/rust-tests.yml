@@ -84,8 +84,14 @@ jobs:
           cargo --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # Only main saves: a pull request's copy is readable by that pull request alone and
+          # evicts the caches everyone restores. Cargo rebuilds workspace crates after each
+          # checkout (new file times), so only their dependencies are worth storing.
+          prefix-key: v1-rust
+          # `libraries` compiles other test dependencies than the two parts of `dui`.
+          key: ${{ matrix.part == 'libraries' && 'libraries' || 'dui' }}
           cache-on-failure: true
-          cache-workspace-crates: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Run the tests of this part
         env:
           PART: ${{ matrix.part }}
