@@ -1,6 +1,6 @@
 // What a window shows at a time while the animations of a navigation run on it, as Android
 // measures a Transformation: the scale and the place of its corner in dp, its alpha, and how far
-// its edges are drawn out. Used by android-windows.test.mjs.
+// its edges are drawn out. Used by the Android proofs of dui-native-map.
 import { between, shownAt } from "./play-motion.mts";
 
 import { windowTime, windowMap, windowEdge } from "../../adapters/native-map/rust.mts";

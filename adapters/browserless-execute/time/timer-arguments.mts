@@ -47,9 +47,8 @@ const priorities = new Map<number, () => number>();
 export const pendingTasks = rules.dui_task_count;
 export const idleDeadline = rules.dui_task_idle_deadline;
 
-export let runningTimerCallback: Handle["callback"] | null = null;
+let runningTimerCallback: Handle["callback"] | null = null;
 export let runningMessageTarget: object | null = null;
-export let runningTimeDependentCallback = false;
 export let dispatchingViewportScroll = false;
 
 export function setDispatchingViewportScroll(dispatching: boolean) {
@@ -140,7 +139,6 @@ export function enterTask() {
   if (rules.dui_task_repeat()) retain(rules.dui_task_id(), detached);
   runningTimerCallback = detached.callback;
   runningMessageTarget = detached.options.messageTarget ?? null;
-  runningTimeDependentCallback = !!rules.dui_task_timed();
   return detached;
 }
 
@@ -148,7 +146,6 @@ export function leaveTask() {
   detached = undefined;
   runningTimerCallback = null;
   runningMessageTarget = null;
-  runningTimeDependentCallback = false;
 }
 
 export function installTimers(target: object, handlerOf: (text: string) => () => void) {

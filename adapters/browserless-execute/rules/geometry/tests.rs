@@ -192,3 +192,10 @@ fn a_prewrite_read_needs_the_same_property_and_preceding_failure() {
     assert!(!fits(1_048_577.));
     assert!(!fits(f64::NAN));
 }
+
+#[test]
+fn a_disconnected_replay_target_cannot_inherit_a_seed_box() {
+    assert!(dui_geometry_hint(false, true));
+    assert!(!dui_geometry_hint(false, false));
+    assert!(!dui_geometry_hint(true, true));
+}

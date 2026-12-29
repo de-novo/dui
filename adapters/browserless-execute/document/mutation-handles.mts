@@ -7,8 +7,6 @@ import { isElement, nodeKind } from "../host/node-type.mts";
 import { documentScriptsMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { shippedPaths } from "../provenance/elements.mjs";
-import { noteStyleInputChange } from "../time/instant-host.mts";
-import { runningTimeDependentCallback, runningTimerCallback } from "../time/timer-arguments.mts";
 import { dom, geometry, mutationCounts, putText, putUnits, rules } from "../worker-rules.mts";
 
 const { document } = window;
@@ -64,7 +62,7 @@ function stamp(event: number, node: Node, target: Node) {
     event,
     nodeKind(node),
     nodeKind(target),
-    runningTimeDependentCallback,
+    !!rules.dui_task_timed(),
   );
   if (role & dom.TO_INSERTED) {
     timerInsertedNodes.add(node);
@@ -77,22 +75,35 @@ function stamp(event: number, node: Node, target: Node) {
   }
 }
 
-export function attributeTimeMutations(records: MutationRecord[]) {
-  if (records.length) noteStyleInputChange();
-  if (runningTimerCallback === null) return;
+// Use the original DOM method for both open and closed roots. A page
+// can replace isConnected, and an adopted host can be live in another document.
+function shadowRecords(records: MutationRecord[], current = true) {
   for (const row of records) {
-    if (row.type === "childList") {
-      for (const node of row.addedNodes) stamp(dom.TIMER_ADD, node, row.target);
-      for (const node of row.removedNodes) stamp(dom.TIMER_REMOVE, node, row.target);
-    } else {
-      stamp(row.type === "characterData" ? dom.TIMER_TEXT : dom.TIMER_EDIT, row.target, row.target);
-    }
+    const live = rootOf.call(row.target, { composed: true }) === document;
+    if (rules.dui_task_mutation(live, current)) stampRecord(row);
+  }
+}
+
+function attributeTimeMutations(records: MutationRecord[]) {
+  if (!rules.dui_task_mutation(records.length > 0, true)) return;
+  for (const row of records) stampRecord(row);
+}
+
+function stampRecord(row: MutationRecord) {
+  if (row.type === "childList") {
+    for (const node of row.addedNodes) stamp(dom.TIMER_ADD, node, row.target);
+    for (const node of row.removedNodes) stamp(dom.TIMER_REMOVE, node, row.target);
+  } else {
+    stamp(row.type === "characterData" ? dom.TIMER_TEXT : dom.TIMER_EDIT, row.target, row.target);
   }
 }
 
 export let documentScriptObserver: MutationObserver | undefined;
-export let timeObserver: MutationObserver;
-export const timeObserverOptions = {
+let timeObserver: MutationObserver;
+// Each shadow root is registered once. Disconnecting a document monitor
+// must never detach these registrations from their live roots.
+let shadowTimeObserver: MutationObserver;
+const timeObserverOptions = {
   childList: true,
   subtree: true,
   attributes: true,
@@ -101,6 +112,24 @@ export const timeObserverOptions = {
 
 export function installTimeObserver() {
   timeObserver = hostObserver(window, attributeTimeMutations);
+  shadowTimeObserver = hostObserver(window, (records) => shadowRecords(records));
+}
+
+export function beginTimeObservation() {
+  // Do not charge undelivered, earlier mutations to this callback.
+  shadowRecords(shadowTimeObserver.takeRecords(), false);
+  timeObserver.observe(window.document, timeObserverOptions);
+}
+
+export function stopTimeObservation() {
+  timeObserver.disconnect();
+  shadowTimeObserver.takeRecords();
+}
+
+export function finishTimeObservation() {
+  attributeTimeMutations(timeObserver.takeRecords());
+  shadowRecords(shadowTimeObserver.takeRecords());
+  timeObserver.disconnect();
 }
 export function installDocumentMutationObserver() {
   if (!documentScriptsMode) return;
@@ -110,7 +139,7 @@ export function installDocumentMutationObserver() {
 function observeRoot(root: ShadowRoot) {
   if (roots.has(root)) return;
   roots.add(root);
-  timeObserver.observe(root, timeObserverOptions);
+  shadowTimeObserver.observe(root, timeObserverOptions);
   documentScriptObserver?.observe(root, timeObserverOptions);
 }
 export function installShadowRootObservation() {

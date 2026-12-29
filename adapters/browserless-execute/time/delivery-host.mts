@@ -3,15 +3,14 @@
 import { state } from "../host/artifacts.mjs";
 import { recordThrown } from "../host/error-handles.mts";
 import { runWithWorker } from "../dedicated/rejections.mts";
-import { window } from "../host/sandbox.mjs";
 import { hostTaskBoundary } from "../host/task-boundary.mjs";
 import { readUnits, rules, tasks } from "../worker-rules.mts";
 import { virtualNow } from "./instant-host.mts";
 import { runFocusFixup } from "./focus-host.mts";
 import {
-  attributeTimeMutations,
-  timeObserver,
-  timeObserverOptions,
+  beginTimeObservation,
+  finishTimeObservation,
+  stopTimeObservation,
 } from "../document/mutation-handles.mts";
 import { settleAfterQuiet, settleTime } from "./time-states.mts";
 import { detachTask, enterTask, leaveTask, readTaskPriorities } from "./timer-arguments.mts";
@@ -84,6 +83,7 @@ export async function deliverTimers(
           readTaskPriorities();
           break;
         case effect.FOCUS:
+          beginTimeObservation();
           runFocusFixup(rules.dui_task_id());
           break;
         case effect.DETACH:
@@ -101,7 +101,7 @@ export async function deliverTimers(
             callback,
             options: { owner, args },
           } = enterTask();
-          timeObserver.observe(window.document, timeObserverOptions);
+          beginTimeObservation();
           try {
             const result = runWithWorker(owner, () =>
               Reflect.apply(
@@ -117,8 +117,7 @@ export async function deliverTimers(
           break;
         }
         case effect.OBSERVE:
-          attributeTimeMutations(timeObserver.takeRecords());
-          timeObserver.disconnect();
+          finishTimeObservation();
           break;
         case effect.TIME:
           await capture("time", rules.dui_task_value());
@@ -134,7 +133,7 @@ export async function deliverTimers(
     const size = rules.dui_task_report();
     return JSON.parse(readUnits(rules.dui_utf16(size), size));
   } catch (error) {
-    timeObserver.disconnect();
+    stopTimeObservation();
     leaveTask();
     rules.dui_task_abort();
     throw error;

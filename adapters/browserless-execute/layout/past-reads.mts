@@ -381,6 +381,9 @@ export function recordMeasurementRead(
       status: spec.labels[result & op.STATUS],
       answer,
       metricUnavailable: found.metricUnavailable,
+      // Tag the host sample itself. A nested app read or a full buffer
+      // cannot let the tag escape to a different row.
+      replayProbe: found.probe,
     },
   });
 }

@@ -113,6 +113,7 @@ export type Found = Context & {
 };
 
 export type Read = Context & {
+  replayProbe?: boolean;
   api: string;
   xpath: string;
   status: string;

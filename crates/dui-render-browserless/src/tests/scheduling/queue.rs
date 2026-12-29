@@ -1,9 +1,6 @@
 //! These cases cross the worker boundary with a live document and event loop.
 use super::*;
 
-#[path = "../../../../../fixtures/state-replay/focus_timers.rs"]
-mod focus_timers;
-
 #[test]
 fn idle_starts_at_a_full_fifty_millisecond_gap() {
     for (delay, expected) in [(49, "busy;idle;"), (50, "idle;busy;")] {
@@ -97,6 +94,62 @@ fn focus_work_after_settlement_blocks_the_next_unfinished_deadline() {
     assert_eq!(output["settle"]["virtualTime"], 500);
     assert_eq!(output["settle"]["pendingTimers"], 1);
     assert_eq!(output["timeStates"]["unfinishedFromMs"], 616);
+}
+
+#[test]
+fn focus_can_cancel_a_blocked_distant_timer_before_its_deadline() {
+    let output = run_timer_fixture(
+        r#"const input = document.body.appendChild(document.createElement('input'));
+let n = 0, timer;
+input.addEventListener('blur', () => {
+  document.body.dataset.blurred = String(n);
+  Promise.resolve().then(() => clearTimeout(timer));
+});
+function queue() {
+  timer = setTimeout(() => {
+    if (++n === 512) {
+      input.focus();
+      input.disabled = true;
+    }
+    queue();
+  }, 11000);
+}
+queue();"#,
+    );
+    let html = output["html"].as_str().expect("html");
+    assert!(html.contains(r#"data-blurred="512""#), "{html}");
+    assert_eq!(output["timerDrain"]["remaining"], 0);
+    assert_eq!(output["timeStates"]["beyondHorizon"], true);
+}
+
+#[test]
+fn focus_changes_after_settlement_retain_the_time_of_their_mutations() {
+    let script = r#"const field = document.body.appendChild(document.createElement('input'));
+const marker = document.body.appendChild(document.createElement('div'));
+marker.id = 'marker';
+field.addEventListener('blur', () => {
+  marker.className = 'blurred';
+  Promise.resolve().then(() => {
+    const child = document.createElement('span');
+    child.id = 'added-on-blur';
+    marker.appendChild(child);
+  });
+});
+setTimeout(() => { field.focus(); field.disabled = true; }, 600);"#;
+    let combined = run_timer_fixture(script);
+    for id in ["marker", "added-on-blur"] {
+        let node = tree_node_with_id(&combined["tree"], id).expect("blur applied");
+        assert_eq!(node["timeDependent"], true, "{node}");
+    }
+    let settled = run_selected_fixture(
+        script,
+        serde_json::json!({"executionTime":{"selection":"settle"}}),
+        &[],
+    );
+    let marker = tree_node_with_id(&settled["tree"], "marker").expect("original marker");
+    assert!(marker.get("timeDependent").is_none(), "{marker}");
+    assert!(marker["attributes"].get("class").is_none(), "{marker}");
+    assert!(tree_node_with_id(&settled["tree"], "added-on-blur").is_none());
 }
 
 #[test]

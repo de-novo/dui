@@ -2,7 +2,7 @@
 
 # Android Views · 라이브러리 컨트롤과 호출
 
-[라이브러리 입력](android-libraries.md) · [호스트 전제](android-view-host.md) · [프레임워크 호출](android-view-calls.md) · [XML](android-attribute-owners.md)
+[라이브러리 입력](android-libraries.md) · [호스트 전제](android-view-host.md) · [프레임워크 호출](android-view-calls.md) · [XML](android-attribute-owners.md) · [스타일과 색상](android-library-resources.md)
 
 **먼저 `LC13`을 본다.** `members.tsv` 4014행에 `setOffscreenPageLimit(int)`가 한 번 나온다. `choices.tsv` 344–345행과 353–354행을 대조한다. `ViewPager2` 두 판본 모두 `-1`(기본 유지 정책) 또는 1 이상의 정수를 받는다. 0은 거부한다. 두 주석의 교집합을 취하면 유효한 입력이 전부 사라진다. 특수값과 범위, 예외, 현재 페이지를 구분한다.
 

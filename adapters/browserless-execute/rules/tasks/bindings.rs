@@ -20,6 +20,9 @@ pub extern "C" fn dui_task_scroll(active: bool) {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_sweep(active: bool) {
+    if active {
+        moments::end_picture();
+    }
     QUEUE.with_borrow_mut(|q| q.sweeping = active);
 }
 
@@ -109,6 +112,15 @@ pub extern "C" fn dui_task_cancel(id: u32, same_realm: bool, dropping: bool) -> 
     })
 }
 
+/// A recorded network response (including its promise reactions) is
+/// application input. Its deadline alone is no evidence of an expired
+/// request. Preserve the existing late-callback policy for other jobs.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_defer_abort() -> bool {
+    super::drive::dui_task_timed()
+        && QUEUE.with_borrow(|q| q.running.is_some_and(|job| !job.kind.is("delivery")))
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_repeat() -> bool {
     QUEUE.with_borrow(|q| q.running.is_some_and(|job| job.repeat))
@@ -146,8 +158,8 @@ pub extern "C" fn dui_task_count() -> usize {
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_pending() -> f64 {
     QUEUE.with_borrow(|q| {
-        let first = instants::first_focus().map_or(f64::INFINITY, |due| {
-            moments::dui_time_pending(f64::INFINITY, due)
+        let first = instants::focus_deadlines().map_or(f64::INFINITY, |(first, last)| {
+            moments::dui_time_pending(first, last)
         });
         q.jobs.values().fold(first, |time, job| {
             moments::dui_time_pending(time, job.state_time)
@@ -198,16 +210,17 @@ pub(super) fn next() -> Next {
             return Next::Blocked;
         }
         let candidate = q.choose(instants::dui_clock_now());
-        if candidate.is_some_and(|job| job.depth >= MAX_DISTANT_DEPTH) {
-            // Never skip a distant continuation to run a later job.
-            moments::dui_time_exceeded();
-            return Next::Blocked;
-        }
+        // A due check can cancel even a depth-limited timer. Never let
+        // that timer block earlier work or let a later check overtake it.
         let through = candidate.map_or(f64::INFINITY, |job| job.due);
         let document = instants::take_focus(through);
         if document != 0 {
             q.pass.count(true);
             return Next::Focus(document);
+        }
+        if candidate.is_some_and(|job| job.depth >= MAX_DISTANT_DEPTH) {
+            moments::dui_time_exceeded();
+            return Next::Blocked;
         }
         candidate.map_or(Next::Blocked, |job| Next::Callback(job.id))
     })
@@ -231,6 +244,7 @@ pub(super) fn dui_task_capture_rest() -> bool {
 }
 
 pub(super) fn dui_task_start() -> bool {
+    moments::end_picture();
     QUEUE.with_borrow_mut(|q| {
         if let Some(job) = q.taken {
             instants::dui_clock_advance(job.due);
@@ -244,9 +258,16 @@ pub(super) fn dui_task_start() -> bool {
 
 pub(super) fn dui_task_observation() -> f64 {
     QUEUE.with_borrow(|q| {
-        q.running
-            .and_then(|job| job.observed(moments::settlement()))
-            .unwrap_or(f64::NAN)
+        let at = if let Some(job) = q.running {
+            job.observed(moments::settlement())
+        } else if instants::pending_focus() == 0 {
+            // Finish a previously observed picture once the last listener
+            // and its promises have run. Never invent a focus deadline.
+            moments::current_picture(instants::dui_clock_now())
+        } else {
+            None
+        };
+        at.unwrap_or(f64::NAN)
     })
 }
 

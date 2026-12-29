@@ -302,6 +302,7 @@ export interface Rules {
   dui_geometry_client(live: boolean, aligned: boolean, recorded: boolean): number;
   dui_geometry_flow(live: boolean, bounds: boolean, capturing: boolean, prewrite: boolean): number;
   dui_geometry_fragments(connected: boolean, own: boolean, shadow: boolean): number;
+  dui_geometry_hint(disconnected: boolean, supplied: boolean): number;
   dui_geometry_kind(property: number): number;
   dui_geometry_list(hidden: boolean, inline: boolean): number;
   dui_geometry_metric(
@@ -1058,10 +1059,13 @@ export interface Rules {
   dui_task_begin(recurring: number, limit: number): number;
   dui_task_cancel(id: number, same_realm: boolean, dropping: boolean): number;
   dui_task_count(): number;
+  dui_task_defer_abort(): number;
   dui_task_frame(): number;
   dui_task_id(): number;
   dui_task_idle_deadline(): number;
   dui_task_journal(active: boolean): void;
+  dui_task_mutation(live: boolean, current: boolean): number;
+  dui_task_observing(): number;
   dui_task_pending(): number;
   dui_task_priority(id: number, priority: number): void;
   dui_task_remove(id: number): void;
