@@ -21,6 +21,7 @@ fn ordered_modifiers_localized_names_and_character_shift() {
     batch.extend([
  json!(["shortcut",[{"type":"widgets.CharacterActivator","arguments":{"character":"?","shift":true,"control":true}},{}]]),
  single("launchMail",json!({}),json!({})),
+ single("",json!({}),json!({})),
  json!(["shortcut",[{"type":"LogicalKeySet"},{}]]),
  ]);
     assert_eq!(
@@ -36,6 +37,7 @@ fn ordered_modifiers_localized_names_and_character_shift() {
             ",",
             "F5",
             "Ctrl+?",
+            {"$undefined":true},
             {"$undefined":true},
             {"$undefined":true}
         ])

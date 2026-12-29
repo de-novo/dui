@@ -23,8 +23,17 @@ function idbClone(value) {
 function idbKeyFromPath(value, keyPath) {
   if (!keyPath || value === null || typeof value !== 'object') return undefined;
   if (Array.isArray(keyPath)) return keyPath.map((part) => idbKeyFromPath(value, part));
+  const path = String(keyPath);
+  putUnits(path);
+  const address = rules.dui_idb_path();
+  const count = new Uint32Array(rules.memory.buffer, address, 1)[0];
+  // Getters can reenter the worker and replace its transfer buffers.
+  const ends = new Uint32Array(rules.memory.buffer, address + 4, count).slice();
   let current = value;
-  for (const segment of String(keyPath).split('.')) {
+  let start = 0;
+  for (const end of ends) {
+    const segment = path.slice(start, end);
+    start = end + 1;
     if (current === null || typeof current !== 'object' || !(segment in current)) return undefined;
     current = current[segment];
   }
@@ -178,12 +187,14 @@ class SandboxIDBObjectStore {
     const request = makeIdbRequest(this, this.transaction);
     this.transaction._step('request');
     const entries = this._sortedEntries(query);
-    if (direction === 'prev' || direction === 'prevunique') entries.reverse();
+    putUnits(typeof direction === 'string' ? direction : '');
+    const reverse = Boolean(rules.dui_idb_reverse());
     let index = 0;
     const step = () => {
-      if (this.transaction._aborted) return;
-      if (index < entries.length) {
-        const [key, value] = entries[index];
+      const position = rules.dui_idb_position(index, entries.length, reverse, this.transaction._aborted);
+      if (position === -2) return;
+      if (position !== -1) {
+        const [key, value] = entries[position];
         index += 1;
         request.result = {
           source: this,

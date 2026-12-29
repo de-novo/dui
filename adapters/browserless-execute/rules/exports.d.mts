@@ -543,6 +543,9 @@ export interface Rules {
   dui_idb_bound(order: number, lower: boolean, open: boolean): number;
   dui_idb_key_action(observation: number, available: boolean): number;
   dui_idb_number(a: number, b: number): number;
+  dui_idb_path(): number;
+  dui_idb_position(index: number, size: number, reverse: boolean, aborted: boolean): number;
+  dui_idb_reverse(): number;
   dui_idb_slice(size: number, count: number): number;
   dui_idb_transaction(pending: number, completed: boolean, aborted: boolean): number;
   dui_idb_units(split: number): number;

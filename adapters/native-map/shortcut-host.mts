@@ -17,7 +17,6 @@ const ports = {
   }),
   count: (items: unknown[]) => items.length,
   characters: (key: string) => [...key],
-  capitalize: (name: string) => name[0].toUpperCase() + name.slice(1),
   join: (names: unknown[], separator: string) => names.join(separator),
 };
 function label(name: string, value: unknown, options?: unknown) {

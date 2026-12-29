@@ -20,10 +20,7 @@ export const constructorPorts = {
     throw new RangeError("Maximum call stack size exceeded");
   },
 };
-function operation(name: string) {
-  return (args: object, context: unknown) =>
-    checkedProject("sdk_constructor", name, args, context, constructorPorts);
-}
-export const bind = operation("bind"),
-  withDeclared = operation("defaults"),
-  fitArguments = operation("fit");
+export const withDeclared = (fact: object, declared: unknown) =>
+  checkedProject("sdk_constructor", "defaults", fact, declared, constructorPorts);
+export const fitArguments = (fact: object, known: unknown) =>
+  checkedProject("sdk_constructor", "fit", fact, known, constructorPorts);
