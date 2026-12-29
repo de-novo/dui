@@ -21,8 +21,6 @@ mod observations;
     )
 )]
 mod playback;
-#[path = "bridge/projection.rs"]
-mod projection;
 #[path = "bridge/stretch_proof.rs"]
 mod stretch_proof;
 #[path = "bridge/views.rs"]
@@ -315,6 +313,10 @@ mod android_proofs;
 #[cfg(test)]
 #[path = "bridge/played.rs"]
 mod played;
+
+#[cfg(test)]
+#[path = "bridge/plain.rs"]
+mod plain;
 
 #[cfg(test)]
 #[path = "platforms/mod.rs"]

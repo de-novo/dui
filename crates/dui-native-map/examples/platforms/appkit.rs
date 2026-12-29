@@ -240,15 +240,14 @@ fn a_scroller_flashes_for_a_second_and_a_quarter() {
         let digits = format!("{digits:f<2}");
         f64::from(u8::from_str_radix(&digits, 16).expect("an opacity")) / 255.
     };
-    let seen = list(&made24[0]["at"]);
+    let (track, seen) = (&made25[0]["tracks"][0], list(&made24[0]["at"]));
     let calls = (0..50).flat_map(|late| {
         seen.iter().map(move |row28| {
             let time = (num(&row28[0]) + f64::from(late)).min(num(&timing["durationMs"]));
-            json!([{"$ref": "held0"}, {"$ref": "held1"}, time])
+            between(track, timing, time)
         })
     });
-    let held = [&made25[0]["tracks"][0], timing];
-    let shown = replayed("play-motion.between", &held, calls);
+    let shown: Vec<_> = calls.collect();
     let farthest = shown.chunks(seen.len()).map(|shown| {
         let gaps = shown.iter().zip(seen).map(|(at, row28)| {
             let [one, other] = [alpha(&at[0]), alpha(&at[1])];

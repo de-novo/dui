@@ -72,6 +72,15 @@ impl SharedPaintContext {
 
     /// The box that shows at a point of the painted tree.
     pub(crate) fn hit<'a>(&self, root: &'a BoxNode, at: Point<Pixels>) -> Option<&'a BoxNode> {
+        self.hit_at(root, at).map(|(node, _)| node)
+    }
+
+    /// The box under a pointer, and the pointer on the plane of that box.
+    pub(crate) fn hit_at<'a>(
+        &self,
+        root: &'a BoxNode,
+        at: Point<Pixels>,
+    ) -> Option<(&'a BoxNode, Point<Pixels>)> {
         self.hit_in(root, crate::transform::Pointer::new(at))
     }
 
@@ -79,7 +88,7 @@ impl SharedPaintContext {
         &self,
         node: &'a BoxNode,
         pointer: crate::transform::Pointer,
-    ) -> Option<&'a BoxNode> {
+    ) -> Option<(&'a BoxNode, Point<Pixels>)> {
         crate::transform::front_to_back(node, |through| {
             let pointer = pointer.enter(node, self.transforms(node))?;
             let at = pointer.local();
@@ -95,7 +104,10 @@ impl SharedPaintContext {
                 .iter()
                 .rev()
                 .find_map(|child| self.hit_in(child, pointer))
-                .or_else(|| (!through && at.is_some_and(|at| bounds.contains(&at))).then_some(node))
+                .or_else(|| {
+                    let at = at.filter(|at| !through && bounds.contains(at))?;
+                    Some((node, at))
+                })
         })
     }
 

@@ -122,7 +122,6 @@ function load() {
   }
 }
 type Projection =
-  | "sample_motion"
   | "case_popovers"
   | "case_matrix"
   | "case_dp"

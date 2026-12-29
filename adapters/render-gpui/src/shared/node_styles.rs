@@ -29,9 +29,21 @@ use std::{
     sync::Arc,
 };
 
+/// What painting and inspecting an element needs, and what ties a link to it.
+pub(super) fn paint_node(node: &Value) -> Value {
+    let mut kept = painted_part(node);
+    if let Some(address) = crate::viewer::links::own_address(node) {
+        kept["address"] = address.into();
+    }
+    if let Some(id) = crate::string_prop(node, "id") {
+        kept["domId"] = id.into();
+    }
+    kept
+}
+
 // Most boxes only need the tag for painting and the location for inspection.
 // Cloning every ancestor's children here retains overlapping copies of the tree.
-pub(super) fn paint_node(node: &Value) -> Value {
+fn painted_part(node: &Value) -> Value {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
     if tag == "video"
         && let Some(poster) = node.pointer("/props/poster")

@@ -1,25 +1,11 @@
 //! Give a Chrome page the clock, randomness and language of the browserless executor.
-use crate::{Result, chrome::Page, command, files, repository};
+use crate::{Result, chrome::Page, files, repository};
 use serde_json::{Value, json};
-use std::{env, process::Command, time::Duration};
+use std::env;
 
-// The page script consists of the executor's own JavaScript functions, which only a JavaScript
-// host can print. This entry point transfers that text and the executor's constants.
-const HOST: &str = r#"
-const [script, inputs] = await Promise.all(process.argv.slice(1).map((file) => import(file)));
-process.stdout.write(JSON.stringify({
-  source: script.buildChromeDeterminismScript({ locale: "en-US" }),
-  schemaVersion: inputs.determinismSchemaVersion,
-  fixedNow: inputs.defaultNow,
-  seed: inputs.defaultSeed,
-  timezone: inputs.defaultTimezone,
-}));
-"#;
-
-pub(crate) struct Inputs {
-    script: String,
-    record: Value,
-}
+#[path = "page_script.rs"]
+mod page_script;
+use page_script::inputs;
 
 /// Chrome's own minimum font sizes for an operating system and a browser language. The language
 /// of a document does not select them.
@@ -41,69 +27,28 @@ fn font_minimums(baseline: &Value, platform: &str, language: &str) -> Option<Val
     Some(json!({"hardPx":hard,"logicalPx":logical}))
 }
 
-pub(crate) fn load() -> Result<Inputs> {
-    let root = repository().canonicalize()?;
-    let module = |path: &str| {
-        url::Url::from_file_path(root.join(path))
-            .map(String::from)
-            .map_err(|()| format!("Unsupported path {path}"))
-    };
-    let mut host: Value = serde_json::from_str(&command::output(
-        Command::new("node")
-            .args(["--input-type=module", "--eval", HOST])
-            .arg(module("scripts/chrome-determinism-script.mts")?)
-            .arg(module("adapters/browserless-execute/determinism.mts")?),
-        Duration::from_secs(60),
-        4 * 1024 * 1024,
-    )?)?;
-    let script = host["source"]
-        .as_str()
-        .ok_or("Missing page inputs")?
-        .to_owned();
-    let record = host.as_object_mut().ok_or("Missing page inputs")?;
-    record.remove("source");
-    record.insert("locale".into(), "en-US".into());
-    record.insert("acceptLanguage".into(), "en-US".into());
-    Ok(Inputs {
-        script,
-        record: host,
-    })
-}
-
-impl Inputs {
-    /// Applies the inputs before a navigation and returns what the page received.
-    pub(crate) fn apply(&self, page: &mut Page) -> Result<Value> {
-        let mut record = self.record.clone();
-        if let Some(language) = page.evaluate("navigator.language")?.as_str()
-            && !language.trim().is_empty()
-        {
-            let baseline =
-                repository().join("crates/dui-css/rules/browser-chromium-ua-baseline.v1.json");
-            record["uiLanguage"] = language.trim().into();
-            if let Some(sizes) = font_minimums(&files::json(&baseline)?, env::consts::OS, language)
-            {
-                record["fontMinimums"] = sizes;
-            }
+/// Applies the inputs before a navigation and returns what the page received.
+pub(crate) fn apply(page: &mut Page) -> Result<Value> {
+    let mut record = json!({
+        "schemaVersion": 1,
+        "fixedNow": inputs::dui_epoch() as i64,
+        "seed": inputs::dui_default_seed(),
+        "timezone": "UTC",
+        "locale": "en-US",
+        "acceptLanguage": "en-US",
+    });
+    if let Some(language) = page.evaluate("navigator.language")?.as_str()
+        && !language.trim().is_empty()
+    {
+        let baseline =
+            repository().join("crates/dui-css/rules/browser-chromium-ua-baseline.v1.json");
+        record["uiLanguage"] = language.trim().into();
+        if let Some(sizes) = font_minimums(&files::json(&baseline)?, env::consts::OS, language) {
+            record["fontMinimums"] = sizes;
         }
-        page.call("Network.enable", json!({}))?;
-        page.call(
-            "Network.setExtraHTTPHeaders",
-            json!({"headers":{"Accept-Language":record["acceptLanguage"]}}),
-        )?;
-        page.call(
-            "Emulation.setLocaleOverride",
-            json!({"locale":record["locale"]}),
-        )?;
-        page.call(
-            "Emulation.setTimezoneOverride",
-            json!({"timezoneId":record["timezone"]}),
-        )?;
-        page.call(
-            "Page.addScriptToEvaluateOnNewDocument",
-            json!({"source":self.script}),
-        )?;
-        Ok(record)
     }
+    page_script::apply(page, &record)?;
+    Ok(record)
 }
 
 #[cfg(test)]
