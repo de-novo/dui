@@ -28,6 +28,7 @@ mod depth_alignment_layout;
 mod display_layout;
 mod edge_constraint_layout;
 mod edge_fade_layout;
+mod field_baseline_layout;
 mod first_letter_layout;
 mod fitting_alternative_layout;
 mod flex_layout;
