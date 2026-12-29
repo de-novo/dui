@@ -182,7 +182,7 @@ jobs:
           tsc --project scripts
           cargo build --locked
           DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example package-viewer-scripts -- --ignored
-          node scripts/check-inspect.mts
+          cargo run --locked -p dui-check --example check-inspect
           node scripts/check-m1-gates.mts
           node scripts/check-i18n.mts
           node scripts/check-cache.mts
