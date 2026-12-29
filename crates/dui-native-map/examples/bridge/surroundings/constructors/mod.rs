@@ -2,6 +2,7 @@
 //! source objects by index. Never cache the reference table across calls.
 use super::*;
 mod fonts;
+mod resolver;
 fn port(name: &str) -> Js {
     Js(4).field(name)
 }

@@ -7,7 +7,7 @@ import { definingInput } from "./inputs.mts";
 import { ruleFor, inputWrites } from "./style-facts.mjs";
 import { androidValue } from "./android-host.mts";
 import { pathOutline, withLayers } from "./drawing.mts";
-import { resolveValues } from "./native-values.mjs";
+import { resolveValues } from "./native-values.mts";
 
 const ports = {
   plan,

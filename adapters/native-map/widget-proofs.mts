@@ -1,6 +1,21 @@
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
 import { readFileSync } from "node:fs";
+import { resolveValues, sdkTags } from "./native-values.mts";
+import { convertElement } from "../../scripts/platforms/convert.mjs";
+function observeSdk(raw: string) {
+  const facts = JSON.parse(raw, (_, v) => (v?.$bigint !== undefined ? BigInt(v.$bigint) : v));
+  const values = resolveValues(facts) as { value: unknown; unit?: string }[];
+  return {
+    values: values.map(({ value, unit }) => [value, unit, sdkTags(value)]),
+    output: convertElement(facts),
+  };
+}
+function recordedSdk(line: string) {
+  const [fact, expected] = JSON.parse(line);
+  const [{ value, unit }] = resolveValues([fact]) as { value: unknown; unit?: string }[];
+  return [JSON.stringify([value, unit, sdkTags(value)]), JSON.stringify(expected)];
+}
 import { calendarFacts, calendarOf, isCalendarValue } from "./calendar-values.mts";
 import { closedDays, dateIn, dateOf, secondsOf, yearsOf } from "./calendar-host.mts";
 import {
@@ -40,6 +55,8 @@ const contentActions = {
   ...gtkFontsActions,
 };
 const api = {
+  observeSdk,
+  recordedSdk,
   fontOf,
   contentAction(name: keyof typeof contentActions, value: unknown, rule: object, given: object) {
     const found = { slots: {}, numbers: {}, children: [] };

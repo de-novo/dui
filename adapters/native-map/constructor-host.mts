@@ -3,7 +3,7 @@ import { problem, problemOf, systemMetrics, typed, typeOf } from "./inputs.mts";
 import { call, checkedProject } from "./rust.mts";
 export const request = (constructor: string, value: unknown) =>
   call({ constructor, value }) ?? undefined;
-const ports = {
+export const constructorPorts = {
   request,
   problem,
   problemOf,
@@ -22,23 +22,8 @@ const ports = {
 };
 function operation(name: string) {
   return (args: object, context: unknown) =>
-    checkedProject("sdk_constructor", name, args, context, ports);
+    checkedProject("sdk_constructor", name, args, context, constructorPorts);
 }
 export const bind = operation("bind"),
   withDeclared = operation("defaults"),
   fitArguments = operation("fit");
-export const FONT_RECIPES = {
-  textStyle: operation("textStyle"),
-  systemFont: operation("systemFont"),
-  fontWith: operation("fontWith"),
-  boldFont: operation("boldFont"),
-  scaleFont: operation("scaleFont"),
-  descriptorFont: operation("descriptorFont"),
-  namedFont: operation("namedFont"),
-  fontTraits: operation("fontTraits"),
-  fontAttributes: operation("fontAttributes"),
-  fontAttribute: operation("fontAttribute"),
-  scaledFont: operation("scaledFont"),
-  scaledValue: operation("scaledValue"),
-  scaledMetric: operation("scaledMetric"),
-};

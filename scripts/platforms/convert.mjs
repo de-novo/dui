@@ -15,7 +15,7 @@ import { argumentNames, definingInput, filterChain, readElements } from "../../a
 import { withSurroundings } from "../../adapters/native-map/surroundings.mts";
 import { resolve } from "../../adapters/native-map/observations.mts";
 import { composeModifiers, arrangeModifiers } from "../../adapters/native-map/modifiers.mts";
-import { checkedSdkFact, factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
+import { checkedSdkFact, factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mts";
 import { foldSelection } from "./selection-highlight.mjs";
 
 const schema = JSON.parse(
