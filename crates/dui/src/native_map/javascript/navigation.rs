@@ -9,7 +9,7 @@ use super::{
     report::Report,
     text::has_infix,
     tree::{Field, Kind, NodeId, Tree},
-    values::{Conditions, head, joined, not, spans, with},
+    values::{Conditions, joined, not, template, with},
 };
 use regex::Regex;
 use std::{collections::BTreeSet, rc::Rc};
@@ -129,8 +129,8 @@ impl Declarations<'_> {
         if !tree.is(node, Kind::TemplateExpression) {
             return tree.string(Some(node)).map(str::to_owned);
         }
-        let mut text = head(tree, node);
-        for (value, literal) in spans(tree, node) {
+        let (mut text, spans) = template(tree, node)?;
+        for (value, literal) in spans {
             text.push_str(&self.literal(value, seen)?);
             text.push_str(&literal);
         }

@@ -114,11 +114,12 @@ impl Graph {
         if let Some(text) = tree.string(Some(expr)) {
             steps.push(Step::Text(text.to_owned()));
         } else if tree.is(expr, Kind::TemplateExpression) {
-            for (value, literal) in spans(tree, expr).into_iter().rev() {
+            let (head, spans) = template(tree, expr)?;
+            for (value, literal) in spans.into_iter().rev() {
                 steps.push(Step::Text(literal));
                 steps.push(Step::Value(scope.clone(), value));
             }
-            steps.push(Step::Text(head(tree, expr)));
+            steps.push(Step::Text(head));
         } else if tree.binary_operator(expr) == Some(Kind::PlusToken) {
             steps.push(Step::Right(scope.clone(), tree.one(expr, Field::Right)));
             steps.push(Step::Value(scope, tree.one(expr, Field::Left)));
@@ -208,9 +209,9 @@ impl Graph {
     fn template_path(&self, scope: &Scope, expr: NodeId) -> Option<Goal> {
         const UNKNOWN: &str = "\0DYN\0";
         let tree = &scope.module.tree;
-        let mut built = head(tree, expr);
+        let (mut built, spans) = template(tree, expr)?;
         let mut is_dynamic = false;
-        for (value, literal) in spans(tree, expr) {
+        for (value, literal) in spans {
             let value = self.literal(scope, value);
             is_dynamic |= value.is_none();
             built.push_str(value.as_deref().unwrap_or(UNKNOWN));
@@ -247,23 +248,20 @@ impl Graph {
     }
 }
 
-pub(super) fn head(tree: &Tree, template: NodeId) -> String {
-    tree.one(template, Field::Head)
-        .and_then(|head| tree.text(head))
-        .unwrap_or_default()
-        .to_owned()
-}
+/// The expression of each `${…}` with the text after it.
+type Spans = Vec<(Option<NodeId>, String)>;
 
-/// The expression of each `${…}` and the text after it.
-pub(super) fn spans(tree: &Tree, template: NodeId) -> Vec<(Option<NodeId>, String)> {
-    tree.many(template, Field::TemplateSpans)
+/// The first text of a template and its spans.
+/// `None` when the compiler could not give one of the texts.
+pub(super) fn template(tree: &Tree, template: NodeId) -> Option<(String, Spans)> {
+    let text = |part: Option<NodeId>| tree.text(part?).map(str::to_owned);
+    let spans = tree
+        .many(template, Field::TemplateSpans)
         .iter()
         .map(|span| {
-            let literal = tree
-                .one(*span, Field::Literal)
-                .and_then(|literal| tree.text(literal))
-                .unwrap_or_default();
-            (tree.one(*span, Field::Expression), literal.to_owned())
+            let literal = text(tree.one(*span, Field::Literal))?;
+            Some((tree.one(*span, Field::Expression), literal))
         })
-        .collect()
+        .collect::<Option<Spans>>()?;
+    Some((text(tree.one(template, Field::Head))?, spans))
 }

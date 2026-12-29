@@ -23,6 +23,16 @@ pub(super) struct RawNode {
     links: Vec<Box<[NodeId]>>,
 }
 
+#[cfg(test)]
+impl RawNode {
+    /// Drop this text, as when the compiler cannot give it.
+    pub(super) fn forget_text(&mut self, text: Option<&str>) {
+        if text.is_some() && self.text.as_deref() == text {
+            self.text = None;
+        }
+    }
+}
+
 struct Node {
     kind: Kind,
     operator: Kind,

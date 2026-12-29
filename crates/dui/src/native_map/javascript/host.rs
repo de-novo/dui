@@ -37,7 +37,7 @@ struct Reply {
 pub(super) struct Host {
     child: Child,
     stdin: Option<ChildStdin>,
-    stdout: BufReader<ChildStdout>,
+    stdout: Option<BufReader<ChildStdout>>,
     numbers: Numbers,
     temp: tempfile::TempDir,
 }
@@ -84,7 +84,7 @@ impl Host {
         let mut host = Self {
             child,
             stdin: Some(stdin),
-            stdout: BufReader::new(stdout),
+            stdout: Some(BufReader::new(stdout)),
             numbers: Numbers::new(&BTreeMap::new(), 0),
             temp,
         };
@@ -124,7 +124,11 @@ impl Host {
 
     fn reply(&mut self) -> Result<Reply, Stop> {
         let mut line = String::new();
-        if self.stdout.read_line(&mut line).map_err(failed)? == 0 {
+        let read = self
+            .stdout
+            .as_mut()
+            .map_or(Ok(0), |stdout| stdout.read_line(&mut line));
+        if read.map_err(failed)? == 0 {
             return Err(self.died());
         }
         let reply: Reply = serde_json::from_str(&line).map_err(failed)?;
@@ -147,8 +151,10 @@ impl Host {
 }
 
 impl Drop for Host {
-    /// The end of its input lets the host close the compiler before it exits.
+    /// The end of its input lets the host close the compiler before it exits. A host that still
+    /// writes a tree must first lose its reader, or both sides would wait.
     fn drop(&mut self) {
+        self.stdout = None;
         self.stdin = None;
         let _ = self.child.wait();
     }
@@ -156,7 +162,7 @@ impl Drop for Host {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{super::kinds::Kind, *};
 
     /// One reply with a whole large tree would pass the longest string that Node can hold.
     #[test]
@@ -177,5 +183,37 @@ mod tests {
         assert_eq!(parts[..2], [10_000, 10_000]);
         assert!(parts.len() == 3 && parts[2] > 5_000, "{parts:?}");
         assert!(matches!(host.parse(&file), Ok(Some(_))));
+        // Give up in the middle of a tree. This must end the process, not wait for it forever.
+        host.ask(&json!({"file": file})).ok().expect("reply");
+        drop(host);
+    }
+
+    /// The compiler cannot give every text of a huge file. A gap must not become an exact link.
+    #[test]
+    fn a_template_without_one_of_its_texts_is_unknown() {
+        let source = "const path = `/about${id}/edit`\n";
+        let root = super::super::tests::fixture(&[("path.js", source)], &[]);
+        let root = root.path().to_str().expect("path");
+        let file = format!("{root}/path.js");
+        let mut host = Host::open(root, std::slice::from_ref(&file))
+            .ok()
+            .expect("host");
+        let known = |without: Option<&str>, host: &mut Host| {
+            let mut nodes = host.ask(&json!({"file": file})).ok().expect("reply").nodes;
+            host.reply().ok().expect("end of the tree");
+            for node in &mut nodes {
+                node.forget_text(without);
+            }
+            let tree = Tree::new(nodes, &host.numbers).expect("tree");
+            let template = tree
+                .preorder(Tree::ROOT)
+                .into_iter()
+                .find(|id| tree.is(*id, Kind::TemplateExpression))
+                .expect("template");
+            super::super::values::template(&tree, template).is_some()
+        };
+        assert!(known(None, &mut host));
+        assert!(!known(Some("/about"), &mut host));
+        assert!(!known(Some("/edit"), &mut host));
     }
 }
