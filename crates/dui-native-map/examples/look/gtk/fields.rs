@@ -296,7 +296,7 @@ fn spin(f: Js, gtk: bool, root: Js) -> Reply {
     let text = frame(f, id, "text", 0)?;
     let less = frame(f, id, "button", 0)?;
     let more = frame(f, id, "button", 1)?;
-    let inner = required(text_node(f, id)?, t("content"));
+    let inner = required(text_node(f, id)?, t("content"))?;
     if gtk {
         paint(f, id, "lines.0", "$line/0.3 over $view")?;
         paint(f, id, "icons.0.color", "$dimText/0.15 over $view")?;
@@ -379,7 +379,7 @@ fn spin(f: Js, gtk: bool, root: Js) -> Reply {
     root.write("parts", children);
     crate::gtk::check_steps(x(less), x(more), less.field("width").n())?;
     let editor = text_node(f, EDIT)?;
-    let height = required(editor, t("frame")).field("height");
+    let height = required(editor, t("frame"))?.field("height");
     let cell = object([
         ("minHeight", height),
         ("height", height),

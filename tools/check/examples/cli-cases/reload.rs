@@ -78,7 +78,7 @@ fn ready(hot: &Value) -> Result<bool> {
 }
 
 /// Times in milliseconds, with one decimal.
-fn times(samples: &[Duration]) -> Result<Value> {
+pub(super) fn times(samples: &[Duration]) -> Result<Value> {
     let mut sorted: Vec<_> = samples
         .iter()
         .map(|time| (time.as_secs_f64() * 10_000.0).round() / 10.0)

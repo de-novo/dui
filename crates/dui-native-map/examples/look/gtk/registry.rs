@@ -107,30 +107,47 @@ const CONTROLS: &[(&str, Builder)] = &[
 fn locked(f: Js, gtk: bool) -> Reply {
     boxes::with_lock(f, buttons::build_button(f, gtk)?, t("button-lock-held"))
 }
-fn control(f: Js, gtk: bool, kind: &str) -> Reply {
-    let (_, builder) = CONTROLS
-        .iter()
-        .find(|(name, _)| *name == kind)
-        .ok_or_else(|| format!("unknown GTK control {kind}"))?;
-    builder(f, gtk)
-}
-operation!(gtk_kinds, |_receiver| {
-    let keys = Js::array();
-    for &(kind, _) in CONTROLS {
-        push(keys, t(kind))
+/// The controls in the order of their names.
+pub(super) fn controls(f: Js, gtk: bool) -> Result<Vec<(String, F)>, String> {
+    let mut order: Vec<_> = CONTROLS.iter().collect();
+    if gtk {
+        order.sort_by_key(|(kind, _)| *kind);
     }
-    Ok(keys)
-});
-operation!(gtk_control, |f, gtk, kind| control(
-    f,
-    gtk.yes(),
-    &kind.text()
-));
-fn alias(entry: Js, kind: &str) -> Reply {
+    let mut built = Vec::new();
+    for &&(kind, build) in &order {
+        built.push((kind, build(f, gtk)?));
+    }
+    if !gtk {
+        for (kind, other) in ALIKE {
+            let alike = built.iter().find(|(name, _)| *name == other);
+            let &(_, entry) = alike.ok_or_else(|| format!("no control {other}"))?;
+            built.push((kind, unmeasured(alias(entry, kind))));
+        }
+        built.sort_by_key(|(kind, _)| *kind);
+    }
+    let entry = |(kind, entry): (&str, Js)| (kind.to_owned(), entry.fact());
+    Ok(built.into_iter().map(entry).collect())
+}
+/// Kinds that the host does not draw, each like one that it draws.
+const ALIKE: [(&str, &str); 3] = [
+    ("dialog", "alert-dialog"),
+    ("font-button", "icon-button"),
+    ("wide-button", "icon-button"),
+];
+/// What an entry says that no picture proves.
+pub(crate) const UNMEASURED: &str =
+    "The reference host does not draw this kind; its colors are those of the kinds it draws";
+fn unmeasured(entry: Js) -> Js {
+    let out = entry.copy();
+    let open = copied(entry.field("open"));
+    push(open, object([("what", t(UNMEASURED))]));
+    out.write("open", open);
+    out
+}
+fn alias(entry: Js, kind: &str) -> Js {
     let out = entry.copy();
     let root = entry.field("root").copy();
     match kind {
-        "dialog" => return Ok(entry),
         "wide-button" => {
             let style = root.field("style").copy();
             style.write("width", t("fill"));
@@ -143,9 +160,8 @@ fn alias(entry: Js, kind: &str) -> Reply {
             let size = object([("name", t("size")), ("slot", t("size")), ("text", t("10"))]);
             root.write("parts", list([label, size]))
         }
-        _ => return Err(format!("unknown GTK alias {kind}")),
+        _ => return entry,
     }
     out.write("root", root);
-    Ok(out)
+    out
 }
-operation!(gtk_alias, |entry, kind| alias(entry, &kind.text()));

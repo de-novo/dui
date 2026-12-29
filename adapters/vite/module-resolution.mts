@@ -80,3 +80,11 @@ export function viteVersion(app: string, viteEntry: string): string {
   }
   throw Error("resolved Vite entry has no vite/package.json");
 }
+
+export function assertSupportedViteVersion(version: string): number {
+  const major = Number(version.split(".")[0]);
+  if (!/^\d+\.\d+\.\d+$/.test(version) || major < 7) {
+    throw Error("Vite 7.x+ required; found " + version);
+  }
+  return major;
+}

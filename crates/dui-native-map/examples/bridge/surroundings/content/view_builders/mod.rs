@@ -10,6 +10,8 @@ mod dial;
 mod entries_cli;
 mod facts;
 mod fields;
+#[path = "../../../../look/lines.rs"]
+mod lines;
 mod lists;
 mod material;
 mod material2;
@@ -53,7 +55,7 @@ fn put(v: Js, key: &str, value: Js) {
 fn dispatch() -> Outcome {
     let args = Js(2);
     let get_arg = |i| if i < length(args) { at(args, i) } else { NONE };
-    let (a, b, c, d) = (get_arg(0), get_arg(1), get_arg(2), get_arg(3));
+    let (a, b, c) = (get_arg(0), get_arg(1), get_arg(2));
     match string_value(Js(1)).as_str() {
         "helpers" => bindings::helpers(),
         "design" => bindings::design(a),
@@ -91,7 +93,6 @@ fn dispatch() -> Outcome {
         op if op.starts_with("picker-") => pickers::apply(op, a),
         op if op.starts_with("list-") => lists::apply(op, a),
         op if op.starts_with("field-") => fields::apply(op, a, b),
-        op if op.starts_with("fact-") => facts::apply(op, a, b, c, d),
         op if op.starts_with("material2-") => {
             material2::build(op.trim_start_matches("material2-"), a)
         }

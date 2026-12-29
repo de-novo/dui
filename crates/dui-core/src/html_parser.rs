@@ -37,7 +37,7 @@ mod start_tag;
 mod tests;
 mod tree;
 
-pub use foreign::Namespace as HtmlNamespace;
+pub use foreign::{Namespace as HtmlNamespace, svg_attribute_name, svg_tag_name};
 use tree::Parser;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -24,7 +24,7 @@ fn assignments_in_both_orders_and_sdk_defaults() -> Result {
                 capture(&dir(w, h), p, "absent")?,
             ])
         }
-        let trees = bridge("--fact-trees", "Flutter", &inputs)?;
+        let trees = trees("Flutter", &inputs)?;
         for (p, [before, given, ordered, reversed, absent]) in
             PROBES.into_iter().zip(trees.as_chunks::<5>().0)
         {

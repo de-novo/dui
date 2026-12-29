@@ -119,14 +119,6 @@ function configuredProject(
   );
 }
 
-export function assertSupportedViteVersion(version: string): number {
-  const major = Number(version.split(".")[0]);
-  if (!/^\d+\.\d+\.\d+$/.test(version) || major < 7) {
-    throw Error("Vite 7.x+ required; found " + version);
-  }
-  return major;
-}
-
 function createVisitorClass(): AstParser["Visitor"] {
   return class TsAstVisitor {
     private handlers: Record<string, (node: AstNode) => void>;

@@ -136,7 +136,7 @@ fn track(f: Js) -> Outcome {
         ("height", seek.field("height")),
         ("paddingX", numeric(side)),
     ]);
-    let ground = object([("ground", text("$mediaPanel"))]);
+    let ground = text("$mediaPanel");
     let paint = call(
         f,
         "paint",

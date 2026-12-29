@@ -22,11 +22,11 @@ async function unusedPort(): Promise<number> {
 
 export async function startDuiOpen(
   binary: string,
-  archiveDir: string,
+  archiveDirs: string | string[],
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<DuiOpenServer> {
   const port = await unusedPort();
-  const child = spawn(binary, ["open", "--no-open", "--port", String(port), archiveDir], {
+  const child = spawn(binary, ["open", "--no-open", "--port", String(port)].concat(archiveDirs), {
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });

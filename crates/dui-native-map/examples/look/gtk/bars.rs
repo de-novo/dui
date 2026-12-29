@@ -14,7 +14,7 @@ fn dim(opacity: f64) -> Js {
         object([("opacity", n(opacity * 0.5))]),
     )])
 }
-fn content(one: Js) -> Js {
+fn content(one: Js) -> Reply {
     let p = one
         .field("parts")
         .field("nodes")
@@ -54,7 +54,7 @@ fn controls(f: Js, gtk: bool) -> Reply {
             .items()
             .find(|p| p.field("name").text() == "button")
             .unwrap_or(Js::UNDEFINED);
-        let size = required(required(node, t("content")), t("width"));
+        let size = required(required(node, t("content"))?, t("width"))?;
         let fill = facts::share(f, t(BUTTONS), t("circle"), t("text"))?;
         style.write("gap", n(x(second) - first.field("width").n()));
         merge(
@@ -192,7 +192,7 @@ fn title(f: Js, gtk: bool) -> Reply {
         flat.write("borderBottomColor", t("$dimLine"));
         (list([condition("inactive", flat)]), beyond)
     } else {
-        let area = content(one);
+        let area = content(one)?;
         paint("line", "$headerLine over $header", Js::UNDEFINED)?;
         paint("side", "$border over $header", Js::UNDEFINED)?;
         paint("line", "$headerLine over $headerInactive", inactive)?;
@@ -280,7 +280,7 @@ fn toolbar(f: Js, gtk: bool) -> Reply {
     let area = if gtk {
         frame(f, id, "button", 0)?
     } else {
-        content(one)
+        content(one)?
     };
     let style = object([
         ("alignItems", t("center")),

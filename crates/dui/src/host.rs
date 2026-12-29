@@ -4,8 +4,11 @@ use crate::{
     failure,
     ports::{CaptureBatchJob, Host, Renderer},
 };
-use serde_json::Value;
+use dui_lang_typescript::instrument::{Fact, Helpers, instrument};
+use serde::Deserialize;
+use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -257,26 +260,45 @@ pub struct RunningHost {
     pub(crate) port: u16,
 }
 
-/// The host and its modules, as one program directory with the facts of the project.
-fn write_host_program(work: &Path, facts: &Value) -> Result<(), (u8, Value)> {
+const PROBE_HELPERS: Helpers = Helpers {
+    typed: include_str!("../../../adapters/vite/probe-helpers.ts"),
+    plain: include_str!(concat!(env!("OUT_DIR"), "/vite/probe-helpers.js")),
+};
+
+/// The sources of the project with the state probes in them, by file. A source that cannot be
+/// instrumented keeps its error, which matters only when the build loads the file.
+fn probed_sources(project: &Path, facts: &Value) -> Result<Value, (u8, Value)> {
+    let facts: Vec<Fact> =
+        Deserialize::deserialize(&facts["facts"]).map_err(|e| failure(3, &e.to_string()))?;
+    let mut by_file: BTreeMap<String, Vec<Fact>> = BTreeMap::new();
+    for fact in facts {
+        by_file.entry(fact.file.clone()).or_default().push(fact);
+    }
+    let sources = by_file.into_iter().map(|(file, facts)| {
+        let source = fs::read(project.join(&file))
+            .map_err(|error| format!("{file}: {error}"))
+            .and_then(|bytes| instrument(&String::from_utf8_lossy(&bytes), &facts, PROBE_HELPERS));
+        let source = match source {
+            Ok(code) => json!({ "code": code }),
+            Err(error) => json!({ "error": error }),
+        };
+        (file, source)
+    });
+    Ok(Value::Object(sources.collect()))
+}
+
+/// The host and its modules, as one program directory with the sources of the project.
+fn write_host_program(work: &Path, sources: &Value) -> Result<(), (u8, Value)> {
     macro_rules! built {
         ($name:literal) => {
             ($name, include_str!(concat!(env!("OUT_DIR"), "/", $name)))
         };
     }
-    let facts = facts.to_string();
+    let sources = sources.to_string();
     for (name, text) in [
-        built!("typescript-compiler-discovery.mjs"),
+        ("sources.json", sources.as_str()),
         built!("vite/module-resolution.mjs"),
-        ("facts.json", facts.as_str()),
         built!("vite/host.mjs"),
-        built!("vite/instrument.mjs"),
-        built!("vite/parser.mjs"),
-        (
-            "vite/probe-helpers.ts",
-            include_str!("../../../adapters/vite/probe-helpers.ts"),
-        ),
-        built!("vite/probe-helpers.js"),
         built!("vite/nitro.mjs"),
     ] {
         fs::write(work.join(name), text).map_err(|e| failure(3, &e.to_string()))?;
@@ -330,12 +352,10 @@ impl Host for ViteHost {
         let work = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
         let file = |name: &str| work.path().join(name);
         fs::create_dir_all(file("vite")).map_err(|e| failure(3, &e.to_string()))?;
-        write_host_program(work.path(), facts)?;
         let project = project
             .canonicalize()
             .map_err(|_| failure(2, "invalid project"))?;
-        crate::typescript::write_vite_selection(&project, spec, work.path())
-            .map_err(|e| failure(3, &e.to_string()))?;
+        write_host_program(work.path(), &probed_sources(&project, facts)?)?;
         let log = fs::File::create(file("host.log")).map_err(|e| failure(3, &e.to_string()))?;
         let child = Command::new("node")
             .current_dir(work.path())
