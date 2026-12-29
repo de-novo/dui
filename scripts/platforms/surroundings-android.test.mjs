@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { convertCase, problemOf, readSurroundings } from "./surroundings-proofs.mjs";
 import { androidPartRules } from "../../adapters/native-map/android-parts.mjs";
-import { surroundingRule } from "../../adapters/native-map/surroundings.mjs";
+import { surroundingRule } from "../../adapters/native-map/surroundings.mts";
 
 const named = ([path, ...more]) => [path.includes(".") ? path : `R.attr.${path}`, ...more];
 const convert = (facts, around = []) => convertCase({ platform: "Android", facts: facts.map(named), around: around.map(named) });

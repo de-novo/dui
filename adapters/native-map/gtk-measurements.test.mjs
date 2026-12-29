@@ -4,7 +4,7 @@ import { convertElement } from "../../scripts/platforms/convert.mjs";
 import rules from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
 import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { Missing } from "./missing-fact.mts";
-import { withSurroundings } from "./surroundings.mjs";
+import { withSurroundings } from "./surroundings.mts";
 
 const gtk = rules.platforms.GTK.rules;
 const like = (path, value, rest) => ({ path, value, ...rest });

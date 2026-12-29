@@ -12,7 +12,7 @@ import {
 import { alignmentDimensions } from "../../adapters/native-map/auto-layout-tree.mjs";
 import { controlScreen } from "../../adapters/native-map/controls.mjs";
 import { argumentNames, definingInput, filterChain, readElements } from "../../adapters/native-map/inputs.mts";
-import { withSurroundings } from "../../adapters/native-map/surroundings.mjs";
+import { withSurroundings } from "../../adapters/native-map/surroundings.mts";
 import { resolve } from "../../adapters/native-map/observations.mts";
 import { composeModifiers, arrangeModifiers } from "../../adapters/native-map/modifiers.mts";
 import { checkedSdkFact, factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";

@@ -311,3 +311,6 @@ mod navigation;
 
 #[path = "device/mod.rs"]
 mod device;
+
+#[path = "surroundings/mod.rs"]
+mod surroundings;
