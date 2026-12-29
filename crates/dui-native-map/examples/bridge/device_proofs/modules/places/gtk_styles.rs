@@ -346,8 +346,6 @@ fn a_malformed_gtk_call_cannot_contribute_a_partial_pair_or_a_guessed_default() 
     for (row, item) in rows.iter().zip(&cases) {
         let result = value(row);
         assert!(unresolved(result), "{item}");
-        for style in list(&result["style"]) {
-            assert_eq!(style["value"]["kind"], "unresolved", "{item}");
-        }
+        assert_eq!(result["style"], json!([]), "{item}");
     }
 }
