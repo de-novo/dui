@@ -43,6 +43,55 @@ fn server_fixture(entry_source: &str) -> (tempfile::TempDir, BrowserlessServerRe
 }
 
 #[test]
+fn server_failure_keeps_only_the_application_frames_and_recovers() {
+    let (_directory, job) = server_fixture(
+        r#"exports.handler = function list() {
+            throw new Error("missing item 📦");
+        };"#,
+    );
+    let mut renderer = BrowserlessRenderer::new();
+    let failed = renderer
+        .render_browserless_server(&job)
+        .expect("server reply")
+        .output;
+    let error = &failed["error"];
+    assert_eq!(failed["status"], 0, "{failed}");
+    assert_eq!(error["message"], "missing item 📦");
+    let frames = error["stack"].as_array().expect("application stack");
+    assert_eq!(frames[0], "Error: missing item 📦");
+    assert!(
+        frames.iter().any(|f| f
+            .as_str()
+            .is_some_and(|s| s.contains("at list (") && s.contains("server-entry.cjs:2:"))),
+        "{frames:?}"
+    );
+    assert!(frames.len() <= 8);
+    for frame in frames {
+        let line = frame.as_str().expect("frame");
+        assert!(
+            !line.contains("dui-runtime")
+                && !line.contains("server-worker.js")
+                && !line.contains("node:"),
+            "{line}"
+        );
+    }
+
+    let (_updated, ok) =
+        server_fixture(r#"exports.handler = (_, res) => res.end("<p>Ready</p>");"#);
+    let recovered = renderer
+        .render_browserless_server(&ok)
+        .expect("fresh server reply")
+        .output;
+    assert_eq!(recovered["status"], 200);
+    assert_eq!(recovered["html"], "<p>Ready</p>");
+    assert!(
+        recovered
+            .get("error")
+            .is_none_or(serde_json::Value::is_null)
+    );
+}
+
+#[test]
 fn server_and_client_share_the_clock_before_module_initialization() {
     let sample = r#"
 const now = new Date();

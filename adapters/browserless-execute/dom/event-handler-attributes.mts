@@ -3,7 +3,7 @@
 import path from "node:path";
 import { hostObserver } from "../host/observers.mts";
 import vm from "node:vm";
-import { recordThrown } from "../host/errors.mjs";
+import { recordThrown } from "../host/error-handles.mts";
 import { isElement } from "../host/node-type.mts";
 import { htmlPath } from "../host/options.mjs";
 import { context, window } from "../host/sandbox.mjs";

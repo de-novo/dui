@@ -2,7 +2,7 @@
 // Keep URL resolution and object identity at that boundary.
 import { state } from "../host/artifacts.mjs";
 import { installHistoryObservation, savedEntry } from "../run/replay-history.mts";
-import { moduleError, reportedErrors, uncaughtErrors } from "../host/errors.mjs";
+import { moduleError, reportedErrors, uncaughtErrors } from "../host/error-handles.mts";
 import { baseUrl } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { moduleCache } from "../scripts/module-graph.mjs";

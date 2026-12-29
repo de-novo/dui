@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { checkIntegrity, classicScriptUrl } from '../document-scripts.mjs';
 import { executableClassicScript } from './module-types.mts';
 import { readArtifact, rootReal } from '../host/artifacts.mjs';
-import { errors, recordThrown, serializeError } from '../host/errors.mjs';
+import { errors, recordThrown, serializeError } from '../host/error-handles.mts';
 import { isElement } from '../host/node-type.mts';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
