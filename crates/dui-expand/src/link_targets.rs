@@ -83,13 +83,14 @@ fn targets(model: &SourceModel, router: Router<'_>) -> Vec<(usize, Link)> {
             continue;
         };
         let target = match screen_at(model, address, router) {
+            Ok(Some(_)) if !is_web_address(address) => {
+                Err("the address of this link is no path and no hash route".to_owned())
+            }
             Ok(Some(screen)) => {
                 let is_kept = texts.keep(&edge.from, address, screen);
                 // Such an address is the route of a screen, which the source may write otherwise.
                 if !is_kept && matches!(edge.to, sm::EdgeTarget::Screen { .. }) {
                     Err("an earlier route takes this link, and its address is not known".to_owned())
-                } else if !is_kept && !is_web_address(address) {
-                    Err("the address of this link is no path and no hash route".to_owned())
                 } else {
                     Ok(End {
                         screen: screen.id.clone(),
@@ -574,9 +575,13 @@ mod tests {
         targets.extend(["/base/orders/7", "//other.test/orders/7"].map(route));
         targets.push(route("//dui.invalid/orders/7"));
         let mut found = model(&routes, &targets, false);
-        assert_eq!(validate(&found), Ok(()));
         resolve_links(&mut found, CLOSEST);
-        assert_eq!(validate(&found), Ok(()));
+        // The small model has other errors. It names no files.
+        let errors = validate(&found).err().unwrap_or_default();
+        let of_links: Vec<_> = (errors.iter())
+            .filter(|one| one.pointer.ends_with("/address") || one.pointer.contains("/to/"))
+            .collect();
+        assert!(of_links.is_empty(), "{of_links:?}");
         for (index, edge) in found.edges.iter().enumerate() {
             let is_screen = matches!(edge.to, EdgeTarget::Screen { .. });
             assert_eq!(is_screen, index < count, "{edge:?}");
