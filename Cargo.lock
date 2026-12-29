@@ -327,6 +327,7 @@ version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "dui-core",
+ "flate2",
  "glob",
  "png",
  "regex",
