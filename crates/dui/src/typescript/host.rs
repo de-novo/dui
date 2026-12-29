@@ -241,6 +241,11 @@ impl Host {
         };
         self.ask(&json!({"op":"declaration","on":handle.id}))
     }
+    /// What the names at these nodes mean. An import leads to what it imports.
+    pub fn symbols(&self, nodes: &[u64]) -> Step<Vec<Option<Handle>>> {
+        let found = self.ask(&json!({"op":"symbols","nodes":nodes}))?;
+        Ok(found.unwrap_or_default())
+    }
     /// The members of a union type.
     pub fn members(&self, ty: &Handle) -> Step<Vec<Handle>> {
         let members: Option<Vec<Handle>> = self.ask(&json!({"op":"members","on":ty.id}))?;

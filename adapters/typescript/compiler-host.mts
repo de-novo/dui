@@ -26,6 +26,7 @@ type Compiler = {
   /** The syntax of a declaration, and the file that has it. */
   declaration: (handle: Any) => Any;
   path: (handle: Any) => string | undefined;
+  symbols: (checker: Any, nodes: Any[]) => Any[];
   close?: () => void;
 };
 
@@ -68,6 +69,7 @@ function version6(): Compiler {
     },
     declaration: (node) => node,
     path: (node) => node.getSourceFile?.()?.fileName,
+    symbols: (checker, nodes) => nodes.map((node) => checker.getSymbolAtLocation(node)),
   };
 }
 
@@ -114,6 +116,8 @@ async function version7(): Promise<Compiler> {
     },
     declaration: (handle) => handle.resolve(),
     path: (handle) => (typeof handle.path === "string" ? handle.path : undefined),
+    // One question to the compiler process for all of them.
+    symbols: (checker, nodes) => (nodes.length ? checker.getSymbolAtLocation(nodes) : []),
     close: () => api.close(),
   };
 }
@@ -208,6 +212,15 @@ function answer(request: Any): unknown {
         file: source.fileName,
         listFlags: node.parent?.flags,
       };
+    }
+    case "symbols": {
+      // Of the names that these nodes are. An import leads to what it imports.
+      const { checker } = project;
+      const nodes = request.nodes.map((ref: number) => objects[ref]);
+      return compiler.symbols(checker, nodes).map((symbol) => {
+        const alias = symbol && symbol.flags & compiler.enums.SymbolFlags.Alias;
+        return encode(alias ? checker.getAliasedSymbol(symbol) : symbol) ?? null;
+      });
     }
     case "members":
       return encode(typeof target.getTypes === "function" ? target.getTypes() : target.types);

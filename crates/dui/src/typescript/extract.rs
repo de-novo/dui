@@ -47,15 +47,31 @@ impl Scan<'_> {
         if let Some(known) = self.symbols.borrow().get(&node.id()) {
             return Ok(known.clone());
         }
-        let mut found = self.symbol_at(node)?;
-        let alias = self.host.enums.flag("SymbolFlags", "Alias");
-        if let Some(symbol) = found.as_ref().filter(|symbol| symbol.flags & alias != 0) {
-            found = self
-                .host
-                .checker("getAliasedSymbol", &[Arg::Ref(symbol.id)])?;
-        }
+        let found = self.host.symbols(&[node.id()])?.pop().flatten();
         self.symbols.borrow_mut().insert(node.id(), found.clone());
         Ok(found)
+    }
+    /// Asks for every name that the rules look at in one request. A request for each is slow.
+    fn prepare(&self, tree: &Tree) -> Step<()> {
+        let names = tree.nodes(&self.host.enums).flat_map(|node| {
+            let called = match node.kind() {
+                "CallExpression" => node.get("expression"),
+                "JsxOpeningElement" | "JsxSelfClosingElement" => node.get("tagName"),
+                _ => None,
+            };
+            let last = called.map(|called| called.get("name").unwrap_or(called));
+            let whole = called.filter(|_| !node.is("CallExpression"));
+            let module = node.get("moduleSpecifier");
+            let module = module.filter(|module| module.is("StringLiteral"));
+            [last, whole, module]
+        });
+        let names: BTreeSet<u64> = names.flatten().map(|name| name.id()).collect();
+        let names = Vec::from_iter(names);
+        let found = self.host.symbols(&names)?;
+        self.symbols
+            .borrow_mut()
+            .extend(names.into_iter().zip(found));
+        Ok(())
     }
     /// The symbol of the last name in an expression such as `React.useState`.
     pub fn named(&self, node: At<'_>) -> Step<Option<Handle>> {
@@ -454,6 +470,7 @@ impl Scan<'_> {
 
     /// The facts of one file, and the files that it needs.
     fn file(&self, tree: &Tree, name: &str, search: &Search, found: &mut Found) -> Step<()> {
+        self.prepare(tree)?;
         let mut owners: HashMap<u64, String> = HashMap::new();
         for node in tree.nodes(&self.host.enums) {
             let parent = node.parent();
