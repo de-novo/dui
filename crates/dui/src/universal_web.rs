@@ -23,14 +23,16 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod site;
 mod static_files;
+pub(crate) use site::Site;
 pub(crate) use static_files::resolve_static_file;
 use static_files::serve_connection;
 
 const MAX_STATIC_CACHE_FILES: usize = 500;
 
 pub(crate) struct StaticServer {
-    port: u16,
+    pub(crate) port: u16,
     stop: Arc<AtomicBool>,
     handle: Option<JoinHandle<()>>,
 }
@@ -118,28 +120,39 @@ fn start_static_server(project: &Path, spec: &Value) -> Result<StaticServer, (u8
         ));
     }
     let spa_fallback = spec["spaFallback"].as_bool().unwrap_or(false);
-    let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| failure(3, &e.to_string()))?;
-    let port = listener
-        .local_addr()
-        .map_err(|e| failure(3, &e.to_string()))?
-        .port();
-    let stop = Arc::new(AtomicBool::new(false));
-    let stop_flag = Arc::clone(&stop);
-    let handle = thread::spawn(move || {
-        for incoming in listener.incoming() {
-            if stop_flag.load(Ordering::SeqCst) {
-                break;
+    StaticServer::start(Site::Directory { root, spa_fallback })
+        .map_err(|e| failure(3, &e.to_string()))
+}
+
+impl StaticServer {
+    pub(crate) fn start(site: Site) -> std::io::Result<Self> {
+        let listener = TcpListener::bind("127.0.0.1:0")?;
+        let port = listener.local_addr()?.port();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_flag = Arc::clone(&stop);
+        let site = Arc::new(site);
+        let handle = thread::spawn(move || {
+            for incoming in listener.incoming() {
+                if stop_flag.load(Ordering::SeqCst) {
+                    break;
+                }
+                // A browser opens connections it may not use yet. Each waits on its own thread.
+                if let Ok(stream) = incoming {
+                    let site = Arc::clone(&site);
+                    thread::spawn(move || {
+                        serve_connection(stream, |method, target, html| {
+                            site.file(method, target, html)
+                        });
+                    });
+                }
             }
-            if let Ok(stream) = incoming {
-                serve_connection(stream, &root, spa_fallback);
-            }
-        }
-    });
-    Ok(StaticServer {
-        port,
-        stop,
-        handle: Some(handle),
-    })
+        });
+        Ok(Self {
+            port,
+            stop,
+            handle: Some(handle),
+        })
+    }
 }
 
 fn wait_for_port(
@@ -570,6 +583,53 @@ mod tests {
 
         let traversal = fetch("/../secret.txt");
         assert!(traversal.starts_with("HTTP/1.1 404 Not Found"));
+    }
+
+    #[test]
+    fn a_built_site_falls_back_only_for_pages_below_its_base() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        fs::write(dir.path().join("index.html"), "<h1>App</h1>").expect("entry");
+        fs::write(dir.path().join("a b.wasm"), "wasm").expect("asset");
+        let server = StaticServer::start(Site::Built {
+            root: dir.path().to_owned(),
+            base: "/app/".into(),
+        })
+        .expect("server");
+        // An idle connection does not hold up the others.
+        let _idle = TcpStream::connect(("127.0.0.1", server.port)).expect("idle");
+        let ask = |method: &str, path: &str, accept: &str| -> String {
+            let mut stream = TcpStream::connect(("127.0.0.1", server.port)).expect("connect");
+            write!(
+                stream,
+                "{method} {path} HTTP/1.1\r\nAccept: {accept}\r\nContent-Length: 2\r\n\r\n{{}}"
+            )
+            .expect("write");
+            let mut answer = String::new();
+            stream.read_to_string(&mut answer).expect("read");
+            answer
+        };
+        for path in ["/app/", "/app/deep/route?tab=1"] {
+            let page = ask("GET", path, "text/html,*/*");
+            assert!(page.starts_with("HTTP/1.1 200 OK") && page.ends_with("<h1>App</h1>"));
+        }
+        let asset = ask("GET", "/app/a%20b.wasm", "*/*");
+        assert!(asset.contains("Content-Type: application/wasm"), "{asset}");
+        for (method, path, accept) in [
+            ("GET", "/", "text/html"),
+            ("GET", "/app/missing.js", "*/*"),
+            ("POST", "/app/api", "application/json"),
+        ] {
+            assert!(
+                ask(method, path, accept).starts_with("HTTP/1.1 404 "),
+                "{path}"
+            );
+        }
+        for path in ["/app/%zz", "/app/..%2fsecret"] {
+            assert!(
+                ask("GET", path, "text/html").starts_with("HTTP/1.1 400 "),
+                "{path}"
+            );
+        }
     }
 
     #[test]
