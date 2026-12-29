@@ -2,7 +2,7 @@
 use super::*;
 use buttons::{centered, slot, when};
 use facts::call;
-fn js_round(v: f64) -> f64 {
+pub(super) fn js_round(v: f64) -> f64 {
     if v.fract() == -0.5 {
         v.ceil()
     } else {

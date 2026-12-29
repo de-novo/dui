@@ -85,6 +85,14 @@ pub(super) fn helpers() -> Outcome {
         ("material", material),
         ("older", older),
         ("spot", actions::spot()?),
+        (
+            "weekdays",
+            list(&["S", "M", "T", "W", "T", "F", "S"].map(text)),
+        ),
+        (
+            "rangeShare",
+            object([("times", text("value")), ("percent", numeric(100.))]),
+        ),
         ("badge", theme::badge()),
     ]))
 }
@@ -121,9 +129,6 @@ pub(super) fn facts(measured: Js, colors: Js) -> Outcome {
 }
 pub(super) fn controls() -> Outcome {
     let callbacks = fresh();
-    for name in ["pickers", "ranges"] {
-        assign(callbacks, module(&format!("android-look/{name}"))?)
-    }
     expose(
         callbacks,
         &[
@@ -138,6 +143,14 @@ pub(super) fn controls() -> Outcome {
             ("menuSeparator", "surface-separator"),
             ("scrollbar", "surface-scrollbar"),
             ("carousel", "surface-carousel"),
+            ("slider", "range-slider"),
+            ("progressBar", "range-bar"),
+            ("progressRing", "range-ring"),
+            ("ratingBar", "range-rating"),
+            ("wheel", "picker-wheel"),
+            ("calendar", "picker-calendar"),
+            ("datePicker", "picker-date"),
+            ("timePicker", "picker-time"),
             ("divider", "list-divider"),
             ("list", "list-rows"),
             ("listRow", "list-row"),

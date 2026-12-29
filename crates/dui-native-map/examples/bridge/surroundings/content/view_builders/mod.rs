@@ -11,6 +11,8 @@ mod fields;
 mod lists;
 mod material;
 mod panels;
+mod pickers;
+mod ranges;
 mod registry;
 mod surfaces;
 mod table;
@@ -96,6 +98,8 @@ fn dispatch() -> Outcome {
         op if op.starts_with("window-") => windows::apply(op, a),
         "media-panel" => panels::panel(a),
         op if op.starts_with("surface-") => surfaces::apply(op, a),
+        op if op.starts_with("range-") => ranges::apply(op, a),
+        op if op.starts_with("picker-") => pickers::apply(op, a),
         op if op.starts_with("list-") => lists::apply(op, a),
         op if op.starts_with("field-") => fields::apply(op, a, b),
         op if op.starts_with("fact-") => facts::apply(op, a, b, c, d),
