@@ -1,8 +1,7 @@
 // The values of Flutter's animation objects at the moment on show. The motion
 // table owns the curves of the source and the class of its gaps.
 import { around } from "./appearance.mts";
-import { curveOf } from "./motion-solvers.mts";
-import { MotionGap } from "./motion-table.mts";
+import { curveOf, MotionGap } from "./motion-facts.mts";
 const ports = { curveOf, isGap: (error: unknown) => error instanceof MotionGap };
 export const isAnimation = (rules: unknown, value: unknown): boolean =>
   around("isAnimation", ports, rules, value);

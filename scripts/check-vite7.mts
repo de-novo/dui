@@ -153,6 +153,19 @@ export const HomeRoute = createFileRoute("/dashboard")({ component: OrdersPage }
     path.join(adapterOut, "typescript-compiler-discovery.mjs"),
   );
 
+  // Both direct parser fixtures symlink the same pinned toggle compiler.
+  // Production selection is exercised by scan and run above.
+  fs.writeFileSync(
+    path.join(adapterOut, "typescript-selection.json"),
+    JSON.stringify({
+      compiler: {
+        directory: path.join(toggleNodeModules, "typescript"),
+        version: "7.1.2",
+        api: { sync: "typescript/sync", ast: "typescript/ast" },
+      },
+    }),
+  );
+
   const discoverRes = spawnSync(
     process.execPath,
     [

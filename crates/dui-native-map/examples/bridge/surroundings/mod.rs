@@ -253,6 +253,7 @@ pub extern "C" fn surrounding_finish() -> u32 {
 mod android;
 mod choices;
 mod gtk;
+mod playback;
 mod state_blocks;
 mod visual;
 
@@ -288,5 +289,6 @@ mod around;
 mod constructors;
 mod content;
 mod dialogs;
+mod motion;
 mod shortcuts;
 mod windows;

@@ -1,5 +1,5 @@
 //! Ripples next to the pixels of Flutter's sparkling ink, which
-//! scripts/platforms/motion-samples.mjs records.
+//! tools/check/examples/motion/samples.rs records.
 
 use super::*;
 use dui_core::motion::{Moment, sample};

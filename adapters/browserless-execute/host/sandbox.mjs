@@ -10,11 +10,11 @@ import {
   stylesheetResponseDecision,
 } from '../network/served-resources.mts';
 import { parseStyleBlocksWhenRead, trackStyleLocations } from '../style/style-blocks.mts';
-import { installSvgFontSizes } from '../style/svg-font-size.mjs';
+import { installSvgFontSizes } from '../style/window-facts/computed-styles.mts';
 import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mts';
-import { fixEventTimes } from './event-times.mjs';
+import { fixEventTimes } from '../time/instant-host.mts';
 import { fixHardware } from './hardware.mts';
 import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mts';

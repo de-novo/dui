@@ -39,7 +39,6 @@ fn an_unknown_operation_is_an_error() {
         "collections.typo",
         "device.typo",
         "flutter.typo",
-        "programs.typo",
         "registry.typo",
         "themes.typo",
         "tree.typo",

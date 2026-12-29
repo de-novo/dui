@@ -7,7 +7,7 @@ import { isElement, nodeKind } from "../host/node-type.mts";
 import { documentScriptsMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { shippedPaths } from "../provenance/elements.mjs";
-import { dom, mutationCounts, putText, rules } from "../worker-rules.mts";
+import { dom, geometry, mutationCounts, putText, putUnits, rules } from "../worker-rules.mts";
 
 const { document } = window;
 const rootOf = window.Node.prototype.getRootNode;
@@ -154,4 +154,64 @@ export function installShadowRootObservation() {
     const impl = shadowOf(element);
     if (impl) observeRoot(idlUtils.wrapperForImpl(impl));
   }
+}
+
+// Style identity stays in the document. Rust classifies the bounded string
+// arguments without coercing application values or retaining the text.
+import { lastNonFiniteRead, measurementReadCount } from "../layout/past-reads.mts";
+import type { PriorWrite } from "../layout/past-reads.mts";
+type Write = PriorWrite & { snapshotXpath?: string };
+
+export const dimensionWrites: Write[] = [];
+export const writesByStyle = new WeakMap<CSSStyleDeclaration, Write[]>();
+export let dimensionWritesTruncated = 0;
+
+export function recordDimensionWrite(
+  style: CSSStyleDeclaration,
+  property: unknown,
+  value: unknown,
+) {
+  if (
+    typeof property !== "string" ||
+    typeof value !== "string" ||
+    !rules.dui_dimension_candidate(property.length, value.length)
+  )
+    return;
+  putUnits(property + value);
+  const action = rules.dui_dimension_write(property.length, dimensionWrites.length);
+  if (action === geometry.codes.TRUNCATED) dimensionWritesTruncated++;
+  if (action !== geometry.codes.SAVE) return;
+  const row = {
+    property,
+    afterRead: measurementReadCount,
+    precedingNonFiniteRead: lastNonFiniteRead,
+  };
+  dimensionWrites.push(row);
+  const writes = writesByStyle.get(style) ?? [];
+  writes.push(row);
+  writesByStyle.set(style, writes);
+}
+
+export function sameDimensionWrites(prior: PriorWrite[]) {
+  return (
+    dimensionWrites.length === prior.length &&
+    dimensionWrites.every((row, i) => {
+      const old = prior[i];
+      return !!rules.dui_geometry_write_matches(
+        old?.property === row.property,
+        row.afterRead,
+        old?.afterRead ?? NaN,
+        row.precedingNonFiniteRead ?? -1,
+        old?.precedingNonFiniteRead === null ? -1 : (old?.precedingNonFiniteRead ?? NaN),
+      );
+    })
+  );
+}
+
+export function dimensionWriteEvidence() {
+  if (dimensionWrites.length)
+    return {
+      writes: dimensionWrites.map((row) => ({ ...row })),
+      truncated: dimensionWritesTruncated,
+    };
 }

@@ -17,17 +17,17 @@ import { servedStatistics } from "../network/served-origin.mts";
 import { failures } from "../report/page-errors.mts";
 import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
 import { noteStyleInputChange } from "../time/instant-host.mts";
-import { allowAnimationsAgain } from "../time/script-animations.mjs";
+import { allowAnimationsAgain } from "../time/opacity.mts";
 import { settleAgain } from "../time/time-states.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
 import { needsRenewal } from "./renewal.mts";
-import { settleDocument } from "./settle.mjs";
+import { settleDocument, type Progress } from "./replay-observations.mts";
 import { serverMessage } from "./update-client.mts";
 
 type Write = (file: string) => Promise<void>;
 
-export async function followServer(progress: object, write: Write) {
+export async function followServer(progress: Progress, write: Write) {
   let changed = false;
   let number = 0;
   const observer = hostObserver(window, () => {

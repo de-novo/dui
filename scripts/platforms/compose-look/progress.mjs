@@ -1,7 +1,8 @@
 // The progress indicators of the `compose` look: the straight and the round one, their wavy
 // forms, and the loading indicator, whose shape turns into another one as the value grows.
-import { answer, clone, frame, middle } from "./entries.mjs";
 import { outline } from "./shapes.mjs";
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, clone, frame, middle } = android.compose;
 
 const KNOWN = ["has:value", "!indeterminate"];
 const WAVY = "variant:wavy";

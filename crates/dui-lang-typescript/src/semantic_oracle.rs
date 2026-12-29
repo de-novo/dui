@@ -11,6 +11,8 @@ mod flow;
 mod inspect;
 mod jsx;
 mod memory;
+mod project;
+mod protocol;
 mod queries;
 mod regions;
 mod resolutions;
@@ -21,6 +23,7 @@ use dui_ports::{
     CompilerExternalSymbol, CompilerFileFacts, CompilerFileRequest, Reply, TypeOracle,
     TypeOracleHealth, TypeOracleSession, failure,
 };
+use protocol::Operation;
 use serde_json::{Value, json};
 use std::{
     io::{BufRead, BufReader, Write},
@@ -56,6 +59,8 @@ pub struct TypeScriptSemanticOracle;
 
 /// Detailed startup evidence for callers that must report why compiler facts are absent.
 pub struct TypeScriptSemanticServiceStart {
+    /// Compiler discovery and capability evidence, when the host reported it.
+    pub startup: Option<Value>,
     pub service: Option<Box<dyn TypeOracleSession>>,
     pub unavailable_reason: Option<String>,
 }
@@ -68,19 +73,15 @@ impl TypeScriptSemanticOracle {
         memory_cap_bytes: u64,
         timeout: Duration,
     ) -> Result<TypeScriptSemanticServiceStart, String> {
-        TypeScriptSemanticSession::start_detailed(
-            project,
-            tsconfig,
-            memory_cap_bytes,
-            timeout,
-            SERVICE_SOURCE,
+        TypeScriptSemanticSession::start_detailed(project, tsconfig, memory_cap_bytes, timeout).map(
+            |start| TypeScriptSemanticServiceStart {
+                startup: start.startup,
+                service: start
+                    .service
+                    .map(|service| Box::new(service) as Box<dyn TypeOracleSession>),
+                unavailable_reason: start.unavailable_reason,
+            },
         )
-        .map(|start| TypeScriptSemanticServiceStart {
-            service: start
-                .service
-                .map(|service| Box::new(service) as Box<dyn TypeOracleSession>),
-            unavailable_reason: start.unavailable_reason,
-        })
     }
 }
 
@@ -99,25 +100,21 @@ impl TypeOracle for TypeScriptSemanticOracle {
         memory_cap_bytes: u64,
         timeout: Duration,
     ) -> Result<Option<Box<dyn TypeOracleSession>>, String> {
-        TypeScriptSemanticSession::start(
-            project,
-            tsconfig,
-            memory_cap_bytes,
-            timeout,
-            SERVICE_SOURCE,
-        )
-        .map(|service| service.map(|service| Box::new(service) as Box<dyn TypeOracleSession>))
+        TypeScriptSemanticSession::start(project, tsconfig, memory_cap_bytes, timeout)
+            .map(|service| service.map(|service| Box::new(service) as Box<dyn TypeOracleSession>))
     }
 }
 
 struct TypeScriptSemanticSession {
     root: PathBuf,
+    project: project::Project,
     samples: memory::Samples,
     enums: Value,
     sampled: Option<Instant>,
     deadline: Option<Instant>,
-    child: Child,
-    stdin: std::process::ChildStdin,
+    startup: Value,
+    child: Option<Child>,
+    stdin: Box<dyn Write + Send>,
     responses: Receiver<std::io::Result<String>>,
     next_id: u64,
     timeout: Duration,
@@ -128,6 +125,7 @@ struct TypeScriptSemanticSession {
 }
 
 struct SemanticSessionStart {
+    startup: Option<Value>,
     service: Option<TypeScriptSemanticSession>,
     unavailable_reason: Option<String>,
 }
@@ -135,6 +133,7 @@ struct SemanticSessionStart {
 impl SemanticSessionStart {
     fn ready(service: TypeScriptSemanticSession) -> Self {
         Self {
+            startup: Some(service.startup.clone()),
             service: Some(service),
             unavailable_reason: None,
         }
@@ -142,6 +141,7 @@ impl SemanticSessionStart {
 
     fn unavailable(reason: String) -> Self {
         Self {
+            startup: None,
             service: None,
             unavailable_reason: Some(reason),
         }
@@ -157,7 +157,7 @@ fn compiler_go_memory_limit(memory_cap_bytes: u64) -> Option<String> {
 }
 
 /// Writes the service script and the modules it imports to a folder of their own.
-fn write_service(source: &str) -> std::io::Result<(tempfile::TempDir, PathBuf)> {
+fn write_service() -> std::io::Result<(tempfile::TempDir, PathBuf)> {
     let temp = tempfile::tempdir()?;
     let adapter_dir = temp.path().join("typescript");
     let modules = adapter_dir.join("semantic");
@@ -166,7 +166,7 @@ fn write_service(source: &str) -> std::io::Result<(tempfile::TempDir, PathBuf)> 
         std::fs::write(modules.join(name), text)?;
     }
     let script = adapter_dir.join("semantic-service.mts");
-    std::fs::write(&script, source)?;
+    std::fs::write(&script, SERVICE_SOURCE)?;
     std::fs::write(
         temp.path().join("typescript-compiler-discovery.mjs"),
         COMPILER_DISCOVERY_SOURCE,
@@ -192,9 +192,8 @@ impl TypeScriptSemanticSession {
         tsconfig: &Path,
         memory_cap_bytes: u64,
         timeout: Duration,
-        source: &str,
     ) -> Result<Option<Self>, String> {
-        Self::start_detailed(project, tsconfig, memory_cap_bytes, timeout, source)
+        Self::start_detailed(project, tsconfig, memory_cap_bytes, timeout)
             .map(|start| start.service)
     }
 
@@ -203,7 +202,6 @@ impl TypeScriptSemanticSession {
         tsconfig: &Path,
         memory_cap_bytes: u64,
         timeout: Duration,
-        source: &str,
     ) -> Result<SemanticSessionStart, String> {
         if !project.is_dir() {
             return Ok(SemanticSessionStart::unavailable(format!(
@@ -223,12 +221,19 @@ impl TypeScriptSemanticSession {
             )));
         }
         let root = std::path::absolute(project).map_err(|error| error.to_string())?;
-        let (temp, script) = write_service(source).map_err(|error| error.to_string())?;
+        let (temp, script) = write_service().map_err(|error| error.to_string())?;
+        let discovery = crate::discovery::discover_typescript_compiler(&root, Default::default())
+            .map_err(|e| format!("cannot resolve TypeScript compiler: {e}"))?;
+        let selection = temp.path().join("selection.json");
+        std::fs::write(&selection, crate::discovery::loader(&discovery).to_string())
+            .map_err(|e| e.to_string())?;
         let mut command = Command::new("node");
         command
             .arg(script)
             .arg(project)
             .arg(tsconfig)
+            .arg(protocol::descriptors())
+            .arg(selection)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
@@ -254,12 +259,18 @@ impl TypeScriptSemanticSession {
         };
         Ok(Self {
             root,
+            project: Default::default(),
             samples: memory::Samples::default(),
             enums: Value::Null,
             sampled: None,
             deadline: None,
-            child,
-            stdin,
+            startup: json!({
+                "compiler": discovery["compiler"]["version"],
+                "compilerProvenance": discovery["compilerProvenance"],
+                "compilerDiscovery": crate::discovery::evidence(&discovery,true),
+            }),
+            child: Some(child),
+            stdin: Box::new(stdin),
             responses: read_lines(stdout),
             next_id: 0,
             timeout,
@@ -272,18 +283,22 @@ impl TypeScriptSemanticSession {
     }
 
     fn await_ready(mut self) -> SemanticSessionStart {
-        let unavailable = match self.receive_startup() {
-            Ok((true, _)) => match self.begin_warmup() {
-                Ok(()) => return SemanticSessionStart::ready(self),
-                Err(error) => format!("compiler service warmup failed: {error}"),
-            },
-            Ok((false, reason)) => {
-                reason.unwrap_or_else(|| "compiler service did not report ready".into())
-            }
-            Err(error) => error,
+        let unavailable = match self.receive_startup().and_then(|()| {
+            self.begin_warmup()
+                .map_err(|error| format!("compiler service warmup failed: {error}"))
+        }) {
+            Ok(()) => return SemanticSessionStart::ready(self),
+            Err(reason) => reason,
         };
         self.stop();
-        SemanticSessionStart::unavailable(unavailable)
+        if self.startup.is_object() {
+            self.startup["status"] = "unavailable".into();
+            self.startup["reason"] = unavailable.clone().into();
+        }
+        SemanticSessionStart {
+            startup: (!self.startup.is_null()).then(|| self.startup.take()),
+            ..SemanticSessionStart::unavailable(unavailable)
+        }
     }
 
     /// Open the compiler project while callers continue their syntax-path work. The empty
@@ -298,35 +313,47 @@ impl TypeScriptSemanticSession {
         .map(|_| ())
     }
 
-    fn receive_startup(&mut self) -> Result<(bool, Option<String>), String> {
+    fn receive_startup(&mut self) -> Result<(), String> {
+        let deadline = Instant::now() + self.timeout;
         let line = self
             .responses
             .recv_timeout(self.timeout)
             .map_err(|_| "compiler service startup timed out".to_owned())?
             .map_err(|error| error.to_string())?;
-        let mut value: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
-        self.samples.normalize(self.child.id(), &mut value);
-        self.enums = value["enums"].take();
+        let mut facts: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
+        if let Some(evidence) = self.startup.as_object() {
+            let frame = facts.as_object_mut().ok_or("invalid compiler probe")?;
+            frame.extend(evidence.clone());
+        }
+        self.startup = protocol::startup(facts)?;
+        self.enums = self
+            .startup
+            .as_object_mut()
+            .expect("validated startup")
+            .remove("enums")
+            .unwrap_or_default();
+        if let Some(reason) = self.startup["reason"].as_str() {
+            return Err(reason.to_owned());
+        }
+        self.send(&json!({"op":"start","id":0,"sample":true}))?;
+        let mut raw = self.receive_response(0, deadline)?;
+        if let Some(error) = raw["error"].as_str() {
+            return Err(format!("compiler service did not start: {error}"));
+        }
+        if !raw["rss"].is_u64() {
+            return Err("compiler service did not report ready".into());
+        }
+        self.startup["memoryBytes"] = raw["memoryBytes"].take();
         self.sampled = Some(Instant::now());
-        let ready = value.get("status").and_then(Value::as_str) == Some("ready");
-        let reason = if ready {
-            None
-        } else {
-            Some(
-                value
-                    .get("reason")
-                    .and_then(Value::as_str)
-                    .unwrap_or("compiler service did not report ready")
-                    .to_owned(),
-            )
-        };
-        Ok((ready, reason))
+        Ok(())
     }
 
     fn stop(&mut self) {
         self.failed = true;
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
     }
 
     fn fail(&mut self, reason: String) -> String {
@@ -337,13 +364,15 @@ impl TypeScriptSemanticSession {
         reason
     }
 
-    fn receive_response(&mut self, id: u64) -> Result<Value, String> {
-        let deadline = self
-            .deadline
-            .unwrap_or_else(|| Instant::now() + self.timeout);
+    fn receive_response(&mut self, id: u64, deadline: Instant) -> Result<Value, String> {
+        let timeout = if id == 0 {
+            "compiler service startup timed out"
+        } else {
+            "compiler service query timed out"
+        };
         loop {
             let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
-                return Err(self.fail("compiler service query timed out".into()));
+                return Err(self.fail(timeout.into()));
             };
             let line = match self.responses.recv_timeout(remaining) {
                 Ok(Ok(line)) => line,
@@ -351,45 +380,59 @@ impl TypeScriptSemanticSession {
                     return Err(self.fail(error.to_string()));
                 }
                 Err(_) => {
-                    return Err(self.fail("compiler service query timed out".into()));
+                    return Err(self.fail(timeout.into()));
                 }
             };
             let mut value: Value = match serde_json::from_str(&line) {
                 Ok(value) => value,
                 Err(_) => continue,
             };
-            self.samples.normalize(self.child.id(), &mut value);
+            // Consume warmup samples even when a later request is waiting.
+            if value["rss"].is_u64() || value["id"] == id {
+                self.samples
+                    .observe(self.child.as_ref().map(Child::id), &mut value, deadline);
+            }
+            if Instant::now() >= deadline {
+                return Err(self.fail(timeout.into()));
+            }
             if value.get("id").and_then(Value::as_u64) == Some(id) {
                 return Ok(value);
             }
         }
     }
 
-    fn write_request(&mut self, mut request: Value) -> Result<u64, String> {
+    fn write_request(&mut self, request: Value) -> Result<(u64, Operation, Vec<String>), String> {
         if self.failed {
             return Err(self
                 .last_error
                 .clone()
                 .unwrap_or_else(|| "compiler service is unavailable".into()));
         }
-        // Synchronous subcalls share the current request ID. They must not
-        // renumber public query responses or consume a queued warmup reply.
-        if request["op"] != "call" && request["op"] != "finish" {
+        let op = Operation::parse(&request)?;
+        // Subcalls share their batch ID and never consume queued warmup replies.
+        if matches!(op, Operation::Open | Operation::Health) {
             self.next_id += 1;
         }
-        let id = self.next_id;
-        request["id"] = json!(id);
-        if request["op"] != "call" {
-            let sample = request["op"] == "health"
-                || self
+        let sample = op == Operation::Health
+            || (op != Operation::Call
+                && self
                     .sampled
-                    .is_none_or(|t| t.elapsed() >= Duration::from_millis(500));
-            request["sample"] = sample.into();
-            if sample {
-                self.sampled = Some(Instant::now());
-            }
+                    .is_none_or(|t| t.elapsed() >= Duration::from_millis(500)));
+        if sample {
+            self.sampled = Some(Instant::now());
         }
-        let mut line = serde_json::to_vec(&request).map_err(|error| error.to_string())?;
+        let mut command = op.command(request, self.next_id, sample);
+        let paths = if op == Operation::Open {
+            self.project.prepare(&mut command)
+        } else {
+            Vec::new()
+        };
+        self.send(&command)?;
+        Ok((self.next_id, op, paths))
+    }
+
+    fn send(&mut self, request: &Value) -> Result<(), String> {
+        let mut line = serde_json::to_vec(request).map_err(|error| error.to_string())?;
         line.push(b'\n');
         if self
             .stdin
@@ -399,19 +442,18 @@ impl TypeScriptSemanticSession {
         {
             return Err(self.fail("compiler service is not writable".into()));
         }
-        Ok(id)
+        Ok(())
     }
 
     fn request(&mut self, request: Value) -> Result<Value, String> {
-        let id = self.write_request(request)?;
-        let response = self.receive_response(id)?;
+        let (id, op, paths) = self.write_request(request)?;
+        let deadline = self
+            .deadline
+            .unwrap_or_else(|| Instant::now() + self.timeout);
+        let raw = self.receive_response(id, deadline)?;
+        self.open_extra(id, paths, &raw, deadline)?;
+        let response = op.response(&self.startup, raw)?;
         self.check_memory(&response)?;
-        if response.get("status").and_then(Value::as_str) != Some("ok") {
-            return Err(response["reason"]
-                .as_str()
-                .unwrap_or("compiler service error")
-                .to_owned());
-        }
         Ok(response)
     }
 
@@ -618,12 +660,9 @@ impl TypeOracleSession for TypeScriptSemanticSession {
 impl Drop for TypeScriptSemanticSession {
     fn drop(&mut self) {
         if !self.failed {
-            let _ = self.stdin.write_all(br#"{"op":"close"}"#);
-            let _ = self.stdin.write_all(b"\n");
-            let _ = self.stdin.flush();
+            let _ = self.send(&json!({"op":"close"}));
         }
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        self.stop();
     }
 }
 

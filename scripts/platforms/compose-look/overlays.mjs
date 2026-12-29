@@ -1,6 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, described, extend, frame, size, styled, typeOf, withVariants } = android.compose;
 // What lies over a screen in the `compose` look: the rich tooltip, the scrim and the
 // dialogs around a picker.
-import { answer, described, extend, frame, size, styled, typeOf, withVariants } from "./entries.mjs";
 
 const RICH = "tooltip.rich-compose";
 

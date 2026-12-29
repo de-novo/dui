@@ -12,7 +12,7 @@ import { dates, host } from "./calendar-interop.mts";
 import { iconPorts, iconSymbol } from "./icon-host.mts";
 import { rich, textPorts } from "./rich-text.mts";
 import { meshView, particles } from "./drawing.mts";
-import { motion, MotionGap } from "./motion-table.mts";
+import { motion, MotionGap } from "./motion-facts.mts";
 
 type Speaker = {
   say(key: unknown): unknown;

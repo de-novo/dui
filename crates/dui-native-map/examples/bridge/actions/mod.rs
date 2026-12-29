@@ -7,7 +7,6 @@ mod catalog;
 mod collections;
 mod flutter;
 mod guarded;
-mod programs;
 #[cfg(test)]
 mod proofs;
 mod registry;
@@ -121,7 +120,6 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "flutter" => flutter::apply(op, args),
         "icons" => replied("rich_content", &[text(op), a, b, c, kit("icons")]),
         "parts" | "tree" => live_tree::apply(op, a, b, c),
-        "programs" => programs::apply(op, args),
         "registry" => registry::apply(op, args),
         "screen" => screens::apply(op, a, b),
         "shortcuts" => shortcut(op, a, b),

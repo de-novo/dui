@@ -8,7 +8,22 @@ struct Recorded {
 
 impl Measurements for Recorded {
     fn appkit_window(&self) -> Read<[String; 2]> {
+        if let Some(window) = self.cases.field("windowBackgroundColor") {
+            return Ok(["light", "dark"]
+                .map(|key| window.at(key).text().expect("window color").to_owned()));
+        }
         Ok(["#ffffff".into(), "#000000".into()])
+    }
+    fn unique_glyph(&self, key: &str, shape: F) -> Read<()> {
+        let mut marks = self.tokens.borrow_mut();
+        if marks.contains_key(key) {
+            return Err(format!("two glyphs are called {key}"));
+        }
+        marks.insert(key.to_owned(), shape);
+        Ok(())
+    }
+    fn mark_color(&self, token: &str, id: &str, key: &str, _: Option<&F>) -> Read<String> {
+        self.color_field(token, id, key, "color")
     }
     fn glyph(&self, _: &str, _: F) -> Read<()> {
         Ok(())
@@ -78,6 +93,45 @@ fn measured_catalyst_geometry_colors_and_text() {
         tokens: RefCell::default(),
     };
     let root = |kind: &str| build(&f, kind).expect("build control").at("root").clone();
+    let icon = root("icon-label");
+    let icon_width = icon.at("parts").items()[0].at("when").items()[0]
+        .at("style")
+        .at("width")
+        .number()
+        .expect("icon width");
+    let gap = icon.at("when").items()[0]
+        .at("style")
+        .at("gap")
+        .number()
+        .expect("icon gap");
+    assert_eq!(icon_width + gap, panels::layout::ICON_ROOM);
+    assert_eq!(
+        root("labeled-value").at("parts").items()[0]
+            .at("style")
+            .at("grow")
+            .number(),
+        Some(1.)
+    );
+    assert_eq!(
+        root("button-group").at("parts").items()[0]
+            .at("when")
+            .items()[1]
+            .at("if"),
+        &words(&["variant:apart"])
+    );
+    let picker = root("drop-down-list");
+    assert_eq!(
+        picker.at("parts").items()[4].at("parts").items()[0].string("glyph"),
+        Some("picker-up")
+    );
+    let stepper = root("stepper");
+    let parts = stepper.at("parts").items()[1].at("parts").items();
+    assert_eq!(
+        parts[0].at("when").items()[0].at("if"),
+        &words(&["!above:0"])
+    );
+    assert_eq!(parts[1].string("name"), Some("divider"));
+    assert_eq!(parts[2].string("glyph"), Some("stepper-plus"));
     assert_eq!(
         root("text-label").at("style").string("color"),
         Some("$label")
@@ -726,3 +780,96 @@ fn phone_bars_keep_page_outside_ground_and_order_selected_styles() {
         &words(&["number:inline-items", "number:compact-items"])
     );
 }
+
+#[test]
+fn button_variants_keep_regular_geometry_and_inactive_overrides_first() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rules/controls/measured/appkit.v1.json");
+    let data: F = serde_json::from_slice(&std::fs::read(file).expect("AppKit measurements"))
+        .expect("decode cases");
+    let f = Recorded {
+        cases: data.at("cases").clone(),
+        tokens: RefCell::default(),
+    };
+    let variant = |kind| appkit::build(&f, kind).expect("build AppKit variant");
+    let tinted = variant("button-tinted");
+    assert_eq!(tinted.items().len(), 6);
+    assert_eq!(
+        tinted.items()[3].at("if"),
+        &words(&["variant:tinted", "pressed", "inactive"])
+    );
+    assert_eq!(
+        tinted.items()[5].at("style").string("color"),
+        Some("$disabledControlText")
+    );
+    for (kind, flag) in [
+        ("button-capsule", "has:capsule"),
+        ("button-arrowless", "has:no-arrow"),
+        ("toggle-heights", "variant:swiftui"),
+    ] {
+        let rules = variant(kind);
+        assert_eq!(rules.items()[0].at("if"), &words(&[flag]));
+        assert!(
+            rules
+                .items()
+                .iter()
+                .skip(1)
+                .all(|r| r.at("if").items().len() == 2)
+        );
+    }
+    let checkbox = variant("checkbox-room");
+    assert!(checkbox.at("row").items()[0].at("style").has("gap"));
+    assert!(checkbox.at("box").items()[0].at("style").has("marginTop"));
+    assert!(variant("switch-gap").number().is_some());
+}
+
+#[test]
+fn missing_row_evidence_reports_the_first_property_read() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rules/controls/measured/uikit.v1.json");
+    let table: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(file).expect("read cases")).expect("decode cases");
+    for (kind, path, value, key) in [
+        (
+            "labeled-value",
+            "/labeled-value/scenes/light/measured/segments",
+            serde_json::json!([[1, 2]]),
+            "0",
+        ),
+        (
+            "drop-down-list",
+            "/list.inset-grouped.form/parts/labels",
+            serde_json::json!([]),
+            "frame",
+        ),
+        (
+            "drop-down-list",
+            "/list.inset-grouped.form/parts/pictures",
+            serde_json::json!([]),
+            "width",
+        ),
+        (
+            "drop-down-list",
+            "/list.inset-grouped.form/parts/places/rows",
+            serde_json::json!([]),
+            "height",
+        ),
+    ] {
+        let mut cases = table["cases"].clone();
+        *cases.pointer_mut(path).expect("existing evidence") = value;
+        let f = Recorded {
+            cases: serde_json::from_value(cases).expect("measurements"),
+            tokens: RefCell::default(),
+        };
+        assert_eq!(
+            build(&f, kind),
+            Err(format!(
+                "Cannot read properties of undefined (reading '{key}')"
+            ))
+        );
+    }
+}
+mod appkit_forms;
+mod appkit_lists;
+mod appkit_panels;
+mod appkit_ranges;

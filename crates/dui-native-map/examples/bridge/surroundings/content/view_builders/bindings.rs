@@ -1,7 +1,7 @@
 //! Construct live SDK bindings once. Functions capture Node handles, never
 //! numeric indices from another Wasm invocation.
 use super::*;
-fn expose(out: Js, names: &[(&str, &str)]) -> Result<(), Js> {
+pub(super) fn expose(out: Js, names: &[(&str, &str)]) -> Result<(), Js> {
     for &(name, op) in names {
         put(out, name, single(port("bind"), text(op))?)
     }
@@ -85,6 +85,15 @@ pub(super) fn helpers() -> Outcome {
         ("material", material),
         ("older", older),
         ("spot", actions::spot()?),
+        ("compose", compose::bindings()?),
+        (
+            "weekdays",
+            list(&["S", "M", "T", "W", "T", "F", "S"].map(text)),
+        ),
+        (
+            "rangeShare",
+            object([("times", text("value")), ("percent", numeric(100.))]),
+        ),
         ("badge", theme::badge()),
     ]))
 }
@@ -121,14 +130,38 @@ pub(super) fn facts(measured: Js, colors: Js) -> Outcome {
 }
 pub(super) fn controls() -> Outcome {
     let callbacks = fresh();
-    for name in [
-        "fields", "lists", "panels", "pickers", "windows", "ranges", "surfaces",
-    ] {
-        assign(callbacks, module(&format!("android-look/{name}"))?)
-    }
     expose(
         callbacks,
         &[
+            ("mediaControls", "media-panel"),
+            ("menu", "window-menu"),
+            ("menuItem", "window-item"),
+            ("dialog", "window-dialog"),
+            ("avatar", "surface-avatar"),
+            ("popover", "surface-popover"),
+            ("toast", "surface-toast"),
+            ("link", "surface-link"),
+            ("menuSeparator", "surface-separator"),
+            ("scrollbar", "surface-scrollbar"),
+            ("carousel", "surface-carousel"),
+            ("slider", "range-slider"),
+            ("progressBar", "range-bar"),
+            ("progressRing", "range-ring"),
+            ("ratingBar", "range-rating"),
+            ("wheel", "picker-wheel"),
+            ("calendar", "picker-calendar"),
+            ("datePicker", "picker-date"),
+            ("timePicker", "picker-time"),
+            ("divider", "list-divider"),
+            ("list", "list-rows"),
+            ("listRow", "list-row"),
+            ("tabStrip", "list-strip"),
+            ("tab", "list-tab"),
+            ("textLabel", "list-label"),
+            ("tooltip", "list-tooltip"),
+            ("textField", "field-text"),
+            ("searchField", "field-search"),
+            ("dropDown", "field-dropdown"),
             ("button", "button"),
             ("iconButton", "icon-button"),
             ("toggleButton", "toggle-button"),

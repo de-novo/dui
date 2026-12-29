@@ -20,8 +20,13 @@ import { invisible } from "./replay-access.mts";
 import { bindGestures, gestureListener, type Gesture } from "./replay-gesture.mts";
 import { historyBinding } from "./replay-history.mts";
 import { bindKeyboard, type Stroke } from "./replay-keyboard.mts";
-import { choiceReader, optionDisabled, pageReader } from "./replay-observations.mts";
-import { settleDocument } from "./settle.mjs";
+import {
+  choiceReader,
+  optionDisabled,
+  pageReader,
+  settleDocument,
+  type Progress,
+} from "./replay-observations.mts";
 
 type Command = { targetId: string; scoped?: boolean } & (
   | { kind: "key"; stroke: Stroke }
@@ -208,7 +213,7 @@ export function bindReplay() {
   const registry = bindTargets(gestureListener);
   const gestures = bindGestures(registry);
   const page = binding.observe ? pageReader(choice, registry, gestures) : undefined;
-  return async (progress: object) => {
+  return async (progress: Progress) => {
     history.startRoute();
     const facts: object[] = [];
     const pages = page && [page.read()];

@@ -32,7 +32,8 @@ jobs:
       - name: Verify pinned demo inputs and gallery links
         run: |
           node --test scripts/*showcase*.test.mts
-          node scripts/showcase-site.mts --check
+          cargo test --locked -p dui-check --example showcase
+          cargo run --locked -p dui-check --example showcase -- site --check
       - name: Ensure Korean glyphs are available for the bilingual demo
         run: |
           if [ -z "$(fc-list :lang=ko family)" ]; then
@@ -49,7 +50,7 @@ jobs:
           cargo run --release --locked -p dui-built-css --example prepare_pages_images
           DUI_OFFLINE=1 cargo run --release --locked -p dui-built-css --example prepare_pages_images
           npm run build:pages-demo
-          node scripts/stage-pages.mts target/pages
+          cargo run --locked -p dui-check --example showcase -- stage target/pages
           DUI_SITE_DIR=target/pages npm run verify:pages-demo
       - name: Keep the demo for pages.yml
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -2,7 +2,7 @@
 
 # Android Views · 컨트롤 스타일과 상태별 색상
 
-[라이브러리](android-libraries.md) · [라이브러리 호출](android-library-ui-calls.md) · [호스트 입력](android-view-host.md) · [모델](mobile-model.md)
+[라이브러리](android-libraries.md) · [라이브러리 호출](android-library-ui-calls.md) · [호스트 입력](android-view-host.md) · [모델](mobile-model.md) · [그림과 전환](android-library-artwork.md)
 
 **스위치를 누를 때를 추적한다.** `styles.tsv` 1430행의 `Widget.Material3.CompoundButton.MaterialSwitch`에는 `thumbTint`를 포함한 항목 12개가 있다. `@color/mtrl_switch_thumb_tint`를 따라 `selectors.tsv` 266행을 연다. `states.tsv`에서 `selectorRow=266`인 행을 고른다. 비트 순서는 선택, 활성화, 누름이다.
 

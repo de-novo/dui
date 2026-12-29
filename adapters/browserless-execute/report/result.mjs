@@ -3,10 +3,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultLocale, defaultTimezone, determinismSchemaVersion } from '../determinism.mts';
 import { collectCanvases } from '../canvas/canvas-elements.mjs';
-import { documentMutationEvidence } from '../document/mutation-handles.mts';
+import {
+  dimensionWriteEvidence,
+  dimensionWrites,
+  documentMutationEvidence,
+} from '../document/mutation-handles.mts';
 import { countDocumentElements, serializeDocumentTree } from '../document/document-tree.mjs';
 import { serializeMediaEvidence } from '../document/media-evidence.mjs';
-import { mountEvidence } from '../document/mount-handles.mts';
+import { deliverySnapshot, mountEvidence } from '../document/mount-handles.mts';
 import { documentRouting } from '../document/address-handles.mts';
 import { pageAddress } from '../document/address-reads.mts';
 import { sitePrefix } from '../document/observations.mts';
@@ -21,11 +25,14 @@ import {
 } from '../host/options.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { wallClockNow } from '../host/wall-clock.mts';
-import { settledBoxLookups } from '../layout/box-lookups.mjs';
-import { dimensionWrites } from '../layout/dimension-writes.mjs';
-import { readTimeSnapshot } from '../layout/live-rectangles.mjs';
-import { measurementReads } from '../layout/reads.mjs';
-import { layoutMeasurements } from '../layout/replay.mjs';
+import {
+  bindReadsToNodes,
+  layoutMeasurements,
+  measurementReads,
+  measurementReport,
+  settledBoxLookups,
+} from '../layout/past-reads.mts';
+import { readTimeSnapshot, rectangleMisses, textProbeReport } from './replay-time.mts';
 import { network } from '../network/ledger.mts';
 import { servedInputs } from '../network/served-inputs.mts';
 import { signInReport } from '../run/sign-in.mts';
@@ -38,10 +45,12 @@ import { collectStylesheets } from '../style/stylesheets.mjs';
 import { preferredColorScheme } from '../style/window-facts/selected-media.mts';
 import { clockReads } from '../time/instant-host.mts';
 import { randomReads, unseededOperations } from '../time/randomness.mts';
-import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
+import { scriptAnimationCount, scriptEffects } from '../time/opacity.mts';
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mts';
 import { pendingTasks } from '../time/timer-arguments.mts';
-import { bindReadsToNodes, measurementReport, textProbeReport } from './measurement-report.mjs';
+import { intersectionEvidence } from '../layout/intersection-options.mts';
+import { hasElementScroll } from '../document/control-handles.mts';
+import { unresolvedScrolls } from '../run/replay-gesture.mts';
 import { currentErrors, failedScripts } from './page-errors.mts';
 import { probeOutput } from './probe-output.mjs';
 import { captureLastChange, selectedTimeSnapshot } from './time-snapshot.mjs';
@@ -177,7 +186,10 @@ export function executionResult(dialog, progress) {
     dialogActivation: dialog?.evidence(),
     stylesheets: report.stylesheets,
     fontFaces: snapshot?.fontFaces ?? fontFaceEvidence(),
-    measurementReads: measurementReport(snapshot, lookups, reads),
+    measurementReads: measurementReport(snapshot, lookups, reads, {
+      intersectionEvidence, dimensionWriteEvidence, hasElementScroll,
+      unresolvedScrolls, deliverySnapshot, rectangleMisses,
+    }),
     timerDrain: progress.timerDrain,
     settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: pendingTasks() },
     timeStates: timeStateReport(snapshot, offered, selectionError, incompleteFrom, shown),

@@ -3,12 +3,12 @@
 import { documentScriptObserver } from "../document/mutation-handles.mts";
 import { memoryCheckpoint } from "../host/memory.mts";
 import { followMode } from "../host/options.mts";
-import { hostTaskBoundary } from "../host/task-boundary.mjs";
+import { hostTaskBoundary } from "../time/instant-host.mts";
 import { executionResult, writeResult } from "../report/result.mjs";
 import { runDocument as runScripts } from "./document-run.mjs";
 import { followServer } from "./follow.mts";
 import { bindReplay } from "./replay.mts";
-import { driveRouteProbe, settleDocument, settlingProgress } from "./settle.mjs";
+import { driveRouteProbe, settleDocument, settlingProgress } from "./replay-observations.mts";
 import { signIn } from "./sign-in.mts";
 
 export async function runDocument(dialog: unknown) {

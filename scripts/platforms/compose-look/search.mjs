@@ -1,6 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, extend, frame, size } = android.compose;
 // The search bars of the `compose` look: the bar itself, and the view it expands into, as a
 // panel below the bar or over the whole screen.
-import { answer, extend, frame, size } from "./entries.mjs";
 
 const id = (variant) => `search-view.${variant}-compose`;
 

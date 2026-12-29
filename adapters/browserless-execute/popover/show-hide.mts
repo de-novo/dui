@@ -1,6 +1,6 @@
 // Dispatch, focus and removal can synchronously call back into the same
 // document. Recheck the live attributes after each cancelable step.
-import { rules, popover as p } from "../worker-rules.mts";
+import { rules, popover as p, popoverErrors, popoverExceptions } from "../worker-rules.mts";
 import {
   type Host,
   documentState,
@@ -9,7 +9,7 @@ import {
   implementation,
   asWrapper,
 } from "./state.mts";
-import { add, remove, stack, flush, topmostPopoverAncestor } from "./top-layer.mts";
+import { add, remove, sweep, topmostPopoverAncestor } from "./top-layer.mts";
 import { valid } from "./validity.mts";
 import { queueToggle } from "./toggle-event.mts";
 import { focusPopover } from "./focus.mts";
@@ -26,132 +26,127 @@ function visibilityChanged(host: Host, element: HTMLElement) {
   host.markVisibilityChanged();
 }
 
-function hideUntil(
-  host: Host,
-  document: Document,
-  endpoint: HTMLElement | null,
-  kind: number,
-  focusPreviousElement: boolean,
-  fireEvents: boolean,
-) {
-  const closing = stack(document, kind, endpoint);
-  const retained = new Set(stack(document, kind).slice(closing.length));
-  for (const element of closing) hidePopover(host, element, { focusPreviousElement, fireEvents });
-  for (const element of stack(document, kind)) {
-    if (!retained.has(element)) hidePopover(host, element, { focusPreviousElement });
-  }
+export function hidePopover(host: Host, element: HTMLElement, options: Options = {}) {
+  change(host, asWrapper(element), false, options);
+}
+export function showPopover(host: Host, element: HTMLElement, options: Options = {}) {
+  change(host, asWrapper(element), true, options);
 }
 
-export function hidePopover(
-  host: Host,
-  element: HTMLElement,
-  {
-    focusPreviousElement = false,
-    fireEvents = false,
-    throwExceptions = false,
-    source = null,
-  }: Options = {},
-) {
+// The worker has no host imports. Resume the Rust change with each live
+// observation, keeping the actual nodes and exceptions in their own realm.
+function change(host: Host, element: HTMLElement, opening: boolean, options: Options) {
   const { window } = host;
-  element = asWrapper(element);
-  if (!valid(window, element, true, null, throwExceptions)) return;
+  const { throwExceptions = false, focusPreviousElement = false, fireEvents = false } = options;
+  const source = opening ? asWrapper(options.source ?? null) : (options.source ?? null);
+  if (!opening && !valid(window, element, true, null, throwExceptions)) return;
   const document = element.ownerDocument;
   const { doc } = documentState(document);
-  const state = elementState(element);
-  const outer = rules.dui_popover_start(doc, state.id);
-  try {
-    const events = fireEvents && !!outer;
-    const close = rules.dui_popover_hide_stacks(doc, state.id);
-    if (close & p.HINT) hideUntil(host, document, element, p.HINT, focusPreviousElement, events);
-    if (close & p.AUTO) hideUntil(host, document, element, p.AUTO, focusPreviousElement, events);
-    if (!valid(window, element, true, document, throwExceptions)) return;
-    if (events) {
-      element.dispatchEvent(
-        new window.ToggleEvent("beforetoggle", { oldState: "open", newState: "closed", source }),
-      );
-      if (!valid(window, element, true, document, throwExceptions)) return;
-    }
-    remove(document, element, events);
-    state.source = null;
-    visibilityChanged(host, element);
-    if (events) queueToggle(host, element, false, source);
-    const previous = state.previous;
-    state.previous = null;
-    if (
-      previous &&
-      focusPreviousElement &&
-      isShadowIncludingInclusiveDescendant(document.activeElement ?? document, element)
-    ) {
-      (previous as HTMLElement).focus?.();
-    }
-  } finally {
-    rules.dui_popover_end(doc, false);
-    flush(document);
-  }
-}
-export function showPopover(
-  host: Host,
-  element: HTMLElement,
-  { throwExceptions = false, source = null }: Options = {},
-) {
-  const { window } = host;
-  element = asWrapper(element);
-  source = asWrapper(source);
-  const document = element.ownerDocument;
-  const { doc } = documentState(document);
-  if (!rules.dui_popover_start(doc, 0)) {
+  let endpoint = opening ? 0 : elementState(element).id;
+  let step = rules.dui_popover_begin(doc, endpoint, fireEvents, focusPreviousElement);
+  const fail = (code: number) => {
     if (throwExceptions)
-      throw new window.DOMException(
-        "A popover is already being shown or hidden.",
-        "InvalidStateError",
-      );
-    return;
-  }
+      throw new window.DOMException(popoverErrors[code], popoverExceptions[code]);
+  };
+  if (step === p.DONE) return fail(p.BUSY);
+  let previous: Element | null = null;
   try {
-    if (!valid(window, element, false, null, throwExceptions)) return;
-    if (
-      !element.dispatchEvent(
-        new window.ToggleEvent("beforetoggle", {
-          cancelable: true,
-          oldState: "closed",
-          newState: "open",
-          source,
-        }),
-      )
-    )
-      return;
-    if (!valid(window, element, false, document, throwExceptions)) return;
-    const original = mode(element);
-    let effective = original;
-    let ancestorId = 0;
-    let restore = false;
-    if (original === p.AUTO || original === p.HINT) {
-      const ancestor = topmostPopoverAncestor(element, source);
-      ancestorId = ancestor ? elementState(ancestor).id : 0;
-      effective = rules.dui_popover_effective(doc, original, ancestorId);
-      hideUntil(host, document, ancestor, p.HINT, false, true);
-      if (effective === p.AUTO) hideUntil(host, document, ancestor, p.AUTO, false, true);
-      if (original !== mode(element)) {
-        if (throwExceptions)
-          throw new window.DOMException(
-            "The popover attribute changed while the popover was being shown.",
-            "InvalidStateError",
+    while (step !== p.DONE && step !== p.QUEUE_OPEN) {
+      let answer = 0;
+      switch (step) {
+        case p.CHECK_OPEN:
+        case p.RECHECK_OPEN:
+        case p.CONFIRM_OPEN:
+        case p.CHECK_CLOSE:
+        case p.CONFIRM_CLOSE:
+          answer = Number(
+            valid(
+              window,
+              element,
+              !opening,
+              step === p.CHECK_OPEN ? null : document,
+              throwExceptions,
+            ),
           );
-        return;
+          break;
+        case p.BEFORE_OPEN:
+        case p.BEFORE_CLOSE:
+          answer = Number(
+            element.dispatchEvent(
+              new window.ToggleEvent("beforetoggle", {
+                cancelable: opening,
+                oldState: opening ? "closed" : "open",
+                newState: opening ? "open" : "closed",
+                source,
+              }),
+            ),
+          );
+          break;
+        case p.READ_MODE:
+        case p.READ_FOCUS_MODE:
+        case p.COMPARE_MODE:
+          answer = mode(element);
+          break;
+        case p.FIND_PARENT: {
+          const ancestor = topmostPopoverAncestor(element, source);
+          endpoint = ancestor ? elementState(ancestor).id : 0;
+          answer = endpoint;
+          break;
+        }
+        case p.CLOSE_HINTS:
+        case p.CLOSE_AUTOS: {
+          const focus = !opening && focusPreviousElement;
+          const events = !!rules.dui_popover_events(doc);
+          for (const node of sweep(document, endpoint, false))
+            hidePopover(host, node, { focusPreviousElement: focus, fireEvents: events });
+          for (const node of sweep(document, endpoint, true))
+            hidePopover(host, node, { focusPreviousElement: focus });
+          break;
+        }
+        case p.MODE_ERROR:
+          return fail(p.CHANGED);
+        case p.INSERT: {
+          const state = elementState(element);
+          state.previous = null;
+          previous = document.activeElement;
+          add(element, rules.dui_popover_insertion(doc), endpoint);
+          visibilityChanged(host, element);
+          state.source = source;
+          focusPopover(element);
+          break;
+        }
+        case p.REMEMBER:
+          elementState(element).previous = previous;
+          break;
+        case p.REMOVE_NOW:
+        case p.REMOVE_LATER:
+          remove(document, element, step === p.REMOVE_LATER);
+          elementState(element).source = null;
+          visibilityChanged(host, element);
+          break;
+        case p.QUEUE_CLOSE:
+          queueToggle(host, element, false, source);
+          break;
+        case p.READ_PREVIOUS: {
+          const state = elementState(element);
+          previous = state.previous;
+          state.previous = null;
+          answer = Number(!!previous);
+          break;
+        }
+        case p.RESTORE:
+          answer = Number(
+            isShadowIncludingInclusiveDescendant(document.activeElement ?? document, element),
+          );
+          break;
+        case p.FOCUS_PREVIOUS:
+          (previous as HTMLElement | null)?.focus?.();
+          break;
       }
-      if (!valid(window, element, false, document, throwExceptions)) return;
-      restore = stack(document).length === 0;
+      step = rules.dui_popover_advance(doc, answer);
     }
-    const state = elementState(element);
-    state.previous = null;
-    const previous = document.activeElement;
-    add(element, effective, ancestorId);
-    visibilityChanged(host, element);
-    state.source = source;
-    focusPopover(element);
-    if (restore && mode(element) !== p.NONE) state.previous = previous;
   } finally {
-    rules.dui_popover_end(doc, true);
+    rules.dui_popover_finish(doc);
   }
-  queueToggle(host, element, true, source);
+  if (step === p.QUEUE_OPEN) queueToggle(host, element, true, source);
 }

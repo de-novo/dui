@@ -158,7 +158,7 @@ fn a_selector_runs_the_transition_between_its_two_items_backwards_on_the_way_bac
     ]);
     let chosen = |transitions: &V, from: &str, to: &str| {
         call(
-            "adapters/native-map/motion-assembly.mts#chosen",
+            "adapters/native-map/motion-facts.mts#chosen",
             json!([transitions, from, to]),
         )
     };
