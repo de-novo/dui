@@ -25,6 +25,16 @@ impl<'a> Context<'a> {
         })
     }
 
+    /// The reason of another box than this one that can change it.
+    pub(super) fn dependency_unknown_outside(&self, id: &str) -> Option<&str> {
+        self.unknowns
+            .iter()
+            .find(|(unknown, (_, taint))| {
+                unknown.as_str() != id && self.unknown_affects_read(unknown, id, *taint)
+            })
+            .map(|(_, (reason, _))| reason.as_str())
+    }
+
     fn block_level(display: &str) -> bool {
         matches!(
             display,
@@ -156,7 +166,7 @@ impl<'a> Context<'a> {
                 .zip(read_index)
                 .is_none_or(|(unknown_index, read_index)| unknown_index < read_index);
         }
-        true
+        !self.inline_leaves_block(parent, unknown_item, read_item, false)
     }
 
     /// Inline-size-only sibling dependency. Flex, grid, and table formatting mix
@@ -184,12 +194,13 @@ impl<'a> Context<'a> {
         let Some(read_display) = self.display_value(read_item) else {
             return true;
         };
-        !(Self::block_level(unknown_display)
+        let both_blocks = Self::block_level(unknown_display)
             && Self::block_level(read_display)
             && self.in_flow(unknown_item)
             && self.in_flow(read_item)
             && !self.may_float(unknown_item)
-            && !self.may_float(read_item))
+            && !self.may_float(read_item);
+        !both_blocks && !self.inline_leaves_block(parent, unknown_item, read_item, true)
     }
 
     /// Layout dependency test. After isolating fixed scroll viewports in collect_unknowns,
@@ -202,7 +213,8 @@ impl<'a> Context<'a> {
     /// because dependency direction is evaluated towards that read).
     pub(super) fn unknown_affects_read(&self, unknown: &str, read: &str, taint: Taint) -> bool {
         self.unknown_affects_size(unknown, read, taint)
-            || !matches!(taint, Taint::None | Taint::Subtree) && self.unknown_shifts(unknown, read)
+            || !matches!(taint, Taint::None | Taint::Subtree | Taint::OwnWidth)
+                && self.unknown_shifts(unknown, read)
     }
 
     /// The same without what only moves the read together with everything around it.
@@ -253,7 +265,7 @@ impl<'a> Context<'a> {
         else {
             return false;
         };
-        if taint == Taint::Subtree {
+        if matches!(taint, Taint::Subtree | Taint::OwnWidth) {
             return ancestry.holds(unknown_place, read_place);
         }
         if let Some(root) = ancestry

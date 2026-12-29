@@ -19,7 +19,9 @@
 //!   is not global either: an unknown size can move later block-flow siblings, resize
 //!   auto-sized ancestors and affect descendants and items of the same flex/grid/table
 //!   or inline formatting context, while a later in-flow block sibling cannot move an
-//!   earlier one. Every element whose own geometry is unknown (or that `dui-layout`
+//!   earlier one, and neither can a later inline box in ordinary block flow. A field of
+//!   which only the width is unknown changes no other box when it is alone on its line.
+//!   Every element whose own geometry is unknown (or that `dui-layout`
 //!   leaves out of the layout) is therefore tested against the read's dependency chain;
 //!   when the relation cannot be proven, the dependency is kept.
 //!
@@ -40,6 +42,7 @@ mod context;
 mod controls;
 mod dependencies;
 mod elements;
+mod flow_order;
 mod grid;
 mod independent_sizes;
 mod indexing;

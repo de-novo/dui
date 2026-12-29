@@ -327,3 +327,19 @@ fn a_size_that_depends_on_the_place_or_the_contents_stays_unknown() {
     };
     assert_eq!(page.answer(), Answer::Unknown);
 }
+
+#[test]
+fn a_box_whose_own_width_alone_is_unknown_moves_nothing() {
+    use crate::proof::Taint;
+    let styles = [&COLUMN[..], &[(P::JustifyContent, "center")]].concat();
+    let items = ["read", "unknown"].map(|id| block(id, "div", &[], vec![]));
+    let wrapper = block("wrapper", "div", &[], items.into());
+    let root = sm::Node::Element(block("main", "main", &styles, vec![wrapper]));
+    let facts = LayoutFacts::from(["main", "wrapper", "read", "unknown"].map(|id| {
+        let display = if id == "main" { "flex" } else { "block" };
+        (id.to_owned(), fact(display))
+    }));
+    let context = dependency_context(&root, &facts);
+    assert!(context.unknown_affects_read("unknown", "read", Taint::LayoutScope));
+    assert!(!context.unknown_affects_read("unknown", "read", Taint::OwnWidth));
+}

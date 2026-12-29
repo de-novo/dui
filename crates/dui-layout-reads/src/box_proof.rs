@@ -343,7 +343,11 @@ impl<'a> Context<'a> {
         if let Some(issue) = box_resolution_issue(node)
             && !without_effect.unmodeled.contains("display")
         {
-            return LocalProof::unproven_box(issue);
+            let mut proof = LocalProof::unproven_box(issue);
+            if self.only_own_width_unknown(id) {
+                proof.taints = Taint::OwnWidth;
+            }
+            return proof;
         }
         let display = self.display_value(id);
         if let Some(proof) = self.boxless_proof(id, display, node) {
