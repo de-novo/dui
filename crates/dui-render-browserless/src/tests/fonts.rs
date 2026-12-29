@@ -108,3 +108,66 @@ fn compressed_fonts_are_checked_before_selection_and_pending_stops_fallback() {
         1
     );
 }
+
+#[test]
+fn source_hints_caps_and_repeated_network_observations_survive_loading() {
+    let report = run_resource_fixture(
+        r#"
+const make = (name, input) => {
+  const face = new FontFace(name, input);
+  document.fonts.add(face);
+  face.load().catch(() => {});
+};
+make('One','local(Unavailable), url(/missing.woff2) format("woff2") tech(variations)');
+make('Two','url(/missing.woff2) format("woff2")');
+make('Three','url(/missing.woff2) format("woff2")');
+make('Many', Array.from({length:18}, (_,i) => 'local(Name'+i+')').join(','));
+"#,
+        json!({}),
+        &[("missing.woff2", MISSING)],
+    );
+    let faces = report["fontFaces"].as_array().expect("font evidence");
+    assert_eq!(faces.len(), 4);
+    assert_eq!(
+        faces[0]["parsedSources"],
+        json!([{"kind":"local","family":"Unavailable"},
+            {"kind":"url","url":"/missing.woff2","format":"woff2","tech":["variations"]}])
+    );
+    let sources = faces[3]["parsedSources"]
+        .as_array()
+        .expect("capped sources");
+    assert_eq!(sources.len(), 16);
+    assert_eq!(sources[15]["family"], "Name15");
+    let refused = report["network"]["failed"]
+        .as_array()
+        .expect("network evidence")
+        .iter()
+        .filter(|entry| entry["type"] == "font")
+        .collect::<Vec<_>>();
+    assert_eq!(refused.len(), 1);
+    assert_eq!(refused[0]["sha256"], DIGEST);
+}
+
+#[test]
+fn shorthand_selects_the_live_face_and_keeps_syntax_errors() {
+    let observed = super::evaluate(
+        r#"
+const face = new FontFace('Visits', 'local(Absent)', { style: 'italic', weight: '700', stretch: 'condensed' });
+document.fonts.add(face);
+const wanted = 'italic small-caps 700 condensed 16px Visits';
+const seen = [document.fonts.check(wanted,'M'),document.fonts.check('16px Unrelated','M')];
+for (const attempt of [
+  () => document.fonts.check('invalid'),
+  () => document.fonts.load('invalid'),
+  () => new FontFace('Empty', '').loaded
+]) {
+  try { await attempt(); seen.push('accepted'); }
+  catch (error) { seen.push(error.name); }
+}
+return seen;"#,
+    );
+    assert_eq!(
+        observed,
+        json!([false, true, "SyntaxError", "SyntaxError", "SyntaxError"])
+    );
+}
