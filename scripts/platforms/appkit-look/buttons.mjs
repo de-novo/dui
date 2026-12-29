@@ -1,6 +1,5 @@
 // Buttons: a flat bezel around a title.
-import { appkitBuilder, DRAWN, SIZES, chevron, markParts, only, plain, question, round, sized, text, without, castShadow, appkitGlassEdge as glassEdge, wordColor } from "../../../target/look-tools/look-facts.cjs";
-import { bordered, clearGlass, likeSystem, paleGlass, prominentGlass, swiftUIButtons } from "./swiftui-buttons.mjs";
+import { appkitBuilder, bordered, clearGlass, likeSystem, paleGlass, prominentGlass, swiftUIButtons, DRAWN, SIZES, chevron, markParts, only, plain, question, round, sized, text, without, castShadow, appkitGlassEdge as glassEdge, wordColor } from "../../../target/look-tools/look-facts.cjs";
 
 /// The room of a bezel around its title: AppKit places a title on whole points, or above the
 /// middle, and the rest of the room is on its other side.

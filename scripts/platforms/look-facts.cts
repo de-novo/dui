@@ -149,6 +149,15 @@ type Operation =
   | "appkit_glass"
   | "appkit_word"
   | "appkit_through"
+  | "appkit_palette"
+  | "appkit_finish_palette"
+  | "appkit_twins"
+  | "appkit_like"
+  | "appkit_bordered"
+  | "appkit_swift_buttons"
+  | "appkit_pale_glass"
+  | "appkit_clear_glass"
+  | "appkit_prominent_glass"
   | "appkit_control"
   | "apple_inactive"
   | "apple_rounded"
@@ -489,3 +498,13 @@ export const uikitTinted = (f: Facts, token: string, ...args: unknown[]) =>
 export const uikitSteady = (f: Facts) => call("uikit_steady", f);
 export const uikitGlass = (f: Facts, token: string, edge: object, fill: object) =>
   call("uikit_glass", f, token, edge, fill);
+export const appkitPalette = (f: Facts) => call("appkit_palette", f);
+export const finishPalette = (f: Facts, colors: object) => call("appkit_finish_palette", f, colors);
+export const appkitTwins = (f: Facts) => call("appkit_twins", f);
+export const likeSystem = (f: Facts, token: string, usual: string) =>
+  call("appkit_like", f, token, usual);
+export const bordered = (f: Facts) => call("appkit_bordered", f);
+export const swiftUIButtons = (f: Facts) => call("appkit_swift_buttons", f);
+export const paleGlass = (f: Facts) => call("appkit_pale_glass", f);
+export const clearGlass = (f: Facts) => call("appkit_clear_glass", f);
+export const prominentGlass = (f: Facts) => call("appkit_prominent_glass", f);
