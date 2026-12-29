@@ -5,9 +5,9 @@ import {
   ensureSchedulerContinuationTracking, runningSchedulerState, setRunningSchedulerState,
 } from './scheduler.mjs';
 import {
-  IDLE_PERIOD_CAP_MS, TASK_KIND_IDLE, TASK_KIND_IDLE_TIMEOUT, TASK_PRIORITY_BACKGROUND,
-  enqueueVirtualTask, virtualTimers,
-} from './virtual-tasks.mjs';
+  idleDeadline, TASK_KIND_IDLE, TASK_KIND_IDLE_TIMEOUT, TASK_PRIORITY_BACKGROUND,
+  enqueueVirtualTask, removeTask,
+} from './timer-arguments.mts';
 
 // Idle callbacks use the same virtual clock. The deterministic idle-period
 // policy above is deliberately conservative: short gaps before already queued
@@ -29,7 +29,7 @@ class SandboxIdleDeadline {
 function finishIdleHandle(handle) {
   handle.finished = true;
   idleCallbackHandles.delete(handle.idleId);
-  if (handle.timeoutId !== null) virtualTimers.delete(handle.timeoutId);
+  if (handle.timeoutId !== null) removeTask(handle.timeoutId);
 }
 function runIdleCallback(handle, deadline) {
   if (handle.finished || handle.cancelled) return;
@@ -62,8 +62,7 @@ function sandboxRequestIdleCallback(callback, options = {}) {
   };
   handle.idleId = enqueueVirtualTask(() => {
     if (handle.cancelled || handle.finished) return;
-    const nextDeadlineTime = earliestIdleDeadlineTaskTime();
-    const deadline = Math.min(virtualNow() + IDLE_PERIOD_CAP_MS, nextDeadlineTime);
+    const deadline = idleDeadline();
     runIdleCallback(handle, new SandboxIdleDeadline(deadline, false));
   }, {
     kind: TASK_KIND_IDLE,
@@ -74,7 +73,7 @@ function sandboxRequestIdleCallback(callback, options = {}) {
   if (timeout !== null && timeout > 0) {
     handle.timeoutId = enqueueVirtualTask(() => {
       if (handle.cancelled || handle.finished) return;
-      virtualTimers.delete(handle.idleId);
+      removeTask(handle.idleId);
       runIdleCallback(handle, new SandboxIdleDeadline(virtualNow(), true));
     }, {
       kind: TASK_KIND_IDLE_TIMEOUT,
@@ -90,21 +89,12 @@ function sandboxCancelIdleCallback(id) {
   if (!handle || handle.finished) return;
   handle.cancelled = true;
   idleCallbackHandles.delete(handle.idleId);
-  virtualTimers.delete(handle.idleId);
-  if (handle.timeoutId !== null) virtualTimers.delete(handle.timeoutId);
+  removeTask(handle.idleId);
+  if (handle.timeoutId !== null) removeTask(handle.timeoutId);
 }
 export function installIdleCallbacks() {
   Object.defineProperty(SandboxIdleDeadline.prototype, Symbol.toStringTag, { value: 'IdleDeadline', configurable: true });
   define('requestIdleCallback', sandboxRequestIdleCallback);
   define('cancelIdleCallback', sandboxCancelIdleCallback);
   define('IdleDeadline', SandboxIdleDeadline);
-}
-
-function earliestIdleDeadlineTaskTime() {
-  let earliest = Infinity;
-  for (const task of virtualTimers.values()) {
-    if (task.kind === TASK_KIND_IDLE) continue;
-    earliest = Math.min(earliest, task.time);
-  }
-  return earliest;
 }

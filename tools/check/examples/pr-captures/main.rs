@@ -3,6 +3,8 @@
 
 mod capture;
 mod host;
+#[cfg(test)]
+mod policy;
 mod prepare;
 mod projects;
 mod report;
