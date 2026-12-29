@@ -222,3 +222,54 @@ fn what_the_document_keeps_counts_toward_the_memory_cap() {
     let html = large["html"].as_str().expect("markup");
     assert!(html.contains(r#"data-kept="160""#), "{html}");
 }
+
+/// The first script fills the memory up to the cap with nodes that nobody holds.
+#[test]
+fn a_page_ends_only_for_the_nodes_that_it_still_has() {
+    let page = |script: &str| capped(PAGE, script, json!({}), 64 << 20).expect("a report");
+    let ends = "for (let i = 0; i < 80; i++) {
+            const own = document.createElement('p');
+            own.append('x'.repeat(1 << 20));
+            // The element and its listener name each other.
+            own.addEventListener('click', () => own.remove());
+        }";
+    let redraws = page(ends);
+    assert_eq!(redraws["failure"], Value::Null, "{redraws}");
+    let holds = page(&ends.replace(
+        "own.append(",
+        "(globalThis.all ??= []).push(own); own.append(",
+    ));
+    assert_eq!(holds["failure"]["code"], "memory-cap-exceeded");
+
+    // What the page has left finds everything as it was.
+    let script = format!(
+        "const tree = document.createElement('div');
+        tree.innerHTML = '<ul><li>one</li></ul>';
+        tree.querySelector('ul').own = 'own';
+        tree.querySelector('ul').addEventListener('told', () => {{ document.body.dataset.told = 'yes'; }});
+        const [text] = tree.querySelector('li').childNodes;
+        let records;
+        new MutationObserver((all) => {{ records = all; }}).observe(tree, {{ childList: true }});
+        const gone = document.createElement('b');
+        gone.own = 'gone';
+        tree.append(gone);
+        gone.remove();
+        {ends}
+        globalThis.look = () => {{
+            const list = text.parentNode.parentNode;
+            list.dispatchEvent(new Event('told'));
+            document.body.dataset.found = [
+                list.own, list.parentNode.outerHTML, records.length, list.parentNode === tree,
+            ].join();
+        }};
+        setTimeout(look, 40);"
+    ).replace("const gone", "let gone").replace("gone.remove();", "gone.remove(); gone = null;");
+    let state = json!({"virtualClock": true});
+    let kept = capped(PAGE, &script, state, 64 << 20).expect("a report");
+    let html = kept["html"].as_str().unwrap_or_else(|| panic!("{kept}"));
+    assert!(html.contains(r#"data-told="yes""#), "{html}");
+    assert!(
+        html.contains(r#"data-found="own,&lt;div&gt;&lt;ul&gt;&lt;li&gt;one&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;,2,true""#),
+        "{html}"
+    );
+}

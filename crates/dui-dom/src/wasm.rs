@@ -305,7 +305,32 @@ extern "C" fn out() -> *const u16 {
 }
 
 fn answer(value: Answer) {
-    write(&[value]);
+    let there = crate::dom(|dom| dom.objects.check());
+    write(&[there.and(value)]);
+}
+/// Numbers for the host, each as two units. Answers how many.
+fn numbers_out(all: &[u32]) -> usize {
+    PAGE.with_borrow_mut(|page| {
+        page.out.clear();
+        for number in all {
+            page.out.extend([*number as u16, (number >> 16) as u16]);
+        }
+    });
+    all.len()
+}
+/// See `Dom::part`.
+#[unsafe(no_mangle)]
+extern "C" fn part() -> usize {
+    numbers_out(&crate::dom(|dom| dom.part()))
+}
+/// Slot 0 has what the page holds. See `Dom::end`.
+#[unsafe(no_mangle)]
+extern "C" fn end() -> usize {
+    let page = match read(0) {
+        Ok(Value::Objects(page)) => page,
+        _ => Vec::new(),
+    };
+    numbers_out(&crate::dom(|dom| dom.end(&page)))
 }
 fn text(slot: usize) -> Answer<String> {
     match read(slot)? {
