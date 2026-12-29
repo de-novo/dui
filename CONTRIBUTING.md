@@ -139,6 +139,14 @@ For a host, mock, or browser change, also run the [first capture](README.md#firs
 
 Use dependencies under permissive licenses such as MIT, Apache-2.0, BSD, or ISC. Keep capture output, installed dependencies, and third-party project checkouts out of the patch.
 
+To compare what two programs cost, count instructions. Times change with the load of the machine. Build each program in its own `CARGO_TARGET_DIR`, and give every run an empty `HOME`, because `dui` keeps executed pages in `~/.dui/cache` and a second run only reads them:
+
+```sh
+HOME=$(mktemp -d) perf stat -e instructions:u ./dui expand MODEL --component ID --execute --width 390 --height 844 --out expanded.json
+```
+
+This includes the page worker, which runs in a child process. Alternate the programs, and report how much work each did, such as layouts and callbacks, beside the count.
+
 For changes to capture instrumentation, install the public fixture dependencies with `npm ci --prefix fixtures/toggle` and run `npm run check:capture` with Node 26. This checks the transformed TSX with the fixture’s TypeScript compiler, builds it with Vite, and scans the clean production artifacts for probe markers.
 
 ## Verify a package locally
