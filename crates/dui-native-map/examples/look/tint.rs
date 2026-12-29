@@ -1,5 +1,7 @@
 //! Infer a shared ground from the two captures, one with each tint.
 use super::{Color, channels, hex, over};
+use crate::native::{Pair, Read, facts::colors_of, obj};
+use dui_native_map::foundation::fact::FactValue as F;
 
 fn apart(a: Color, b: Color) -> u8 {
     a[0].abs_diff(b[0])
@@ -9,6 +11,26 @@ fn apart(a: Color, b: Color) -> u8 {
 
 pub(super) fn same(a: &str, b: &str, noise: f64) -> bool {
     a == b || (a.len() == 7 && b.len() == 7 && f64::from(apart(channels(a), channels(b))) <= noise)
+}
+
+/// The tokens whose colors differ in another table. One that has no inactive twin there keeps the
+/// color of the active window.
+pub(super) fn changed(usual: &F, own: &F, noise: f64) -> Read<F> {
+    let mut changed = obj! {};
+    for (token, entry) in usual.pairs() {
+        let active = token
+            .strip_suffix("Inactive")
+            .and_then(|base| own.field(base));
+        let Some(now) = own.field(token).or(active) else {
+            continue;
+        };
+        let colors = |entry: &F| colors_of(entry).map_err(|error| format!("{token}: {error}"));
+        let (now, usual): (Pair, Pair) = (colors(now)?, colors(entry)?);
+        if now.iter().zip(&usual).any(|(a, b)| !same(a, b, noise)) {
+            changed.put(token, obj! { light: &now[0], dark: &now[1] });
+        }
+    }
+    Ok(changed)
 }
 
 fn ground(opacity: f64, tints: [Color; 2], colors: [Color; 2]) -> Color {
@@ -121,6 +143,15 @@ mod tests {
                 Some([expected.to_owned(), expected.to_owned()])
             );
         }
+    }
+    #[test]
+    fn a_changed_token_without_a_twin_is_compared_with_the_active_color() {
+        let entry = |light: &str| obj! { light: light, dark: "#000000" };
+        let usual = obj! { fill: entry("#ffffff"), fillInactive: entry("#ffffff"), mark: entry("#010101"), gone: entry("#ffffff") };
+        let own = obj! { fill: entry("#112233"), mark: entry("#020202") };
+        let found = obj! { fill: entry("#112233"), fillInactive: entry("#112233") };
+        assert_eq!(changed(&usual, &own, 2.), Ok(found));
+        assert!(changed(&usual, &obj! { fill: "#112233" }, 2.).is_err());
     }
     #[test]
     fn noise_only_applies_to_opaque_rgb() {

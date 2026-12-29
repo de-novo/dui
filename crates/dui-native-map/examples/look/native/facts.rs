@@ -81,6 +81,9 @@ impl Facts {
             .get(id)
             .ok_or_else(|| format!("no measured case {id}"))
     }
+    pub fn has(&self, id: &str) -> bool {
+        self.cases.contains_key(id)
+    }
     pub fn parts(&self, id: &str) -> Read<&F> {
         Ok(self.of(id)?.at("parts"))
     }
@@ -187,6 +190,19 @@ impl Facts {
     /// The color that a probe names beside its place.
     pub fn color_of(&self, token: &str, id: &str, name: &str) -> Read<String> {
         self.shade(token, id, name, Shade::COLOR)
+    }
+    /// The color that a probe names by this word.
+    pub fn color_by(&self, token: &str, id: &str, name: &str, field: &str) -> Read<String> {
+        let field = Some(field);
+        self.shade(
+            token,
+            id,
+            name,
+            Shade {
+                field,
+                ..Shade::default()
+            },
+        )
     }
     pub fn color_over(&self, token: &str, id: &str, name: &str, under: &Pair) -> Read<String> {
         self.shade(
