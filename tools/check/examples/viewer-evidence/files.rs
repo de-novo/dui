@@ -150,6 +150,7 @@ pub fn input_evidence(inputs: Option<&Path>) -> Result<(Json, Json)> {
     let Some(inputs) = inputs else {
         return Ok((Json::Null, Json::Null));
     };
+    let inputs = &absolute(inputs)?;
     let bytes = fs::read(inputs)?;
     let parameters = json::parse(&bytes)?;
     let mut files = Vec::new();

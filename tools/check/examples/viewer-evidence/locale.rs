@@ -1,7 +1,8 @@
 //! Language tags: the Unicode BCP 47 grammar and the language they name.
 use crate::Result;
 
-/// Superseded codes and their replacements, from the CLDR 48 language aliases.
+/// Superseded codes and their replacements, from the CLDR 48 language aliases. Some codes
+/// name another language only with a region (`sgn-us`) or a variant (`zh-hakka`).
 const ALIASES: &str = include_str!("languages.txt");
 
 fn alpha(part: &str, sizes: &[usize]) -> bool {
@@ -70,6 +71,7 @@ pub fn language(tag: &str) -> Option<String> {
         return None;
     }
     let mut rest = identifier(&parts[1..])?;
+    let subtags = &parts[1..parts.len() - rest.len()];
     let mut singletons = Vec::new();
     while let Some(singleton) = rest.first() {
         if !alnum(singleton, 1, 1) || singletons.contains(singleton) {
@@ -81,7 +83,7 @@ pub fn language(tag: &str) -> Option<String> {
         rest = match *singleton {
             "x" => {
                 let all = !rest.is_empty() && rest.iter().all(|part| alnum(part, 1, 8));
-                return all.then(|| canonical(parts[0]));
+                return all.then(|| canonical(parts[0], subtags));
             }
             "t" => transformed(rest)?,
             "u" => {
@@ -97,15 +99,22 @@ pub fn language(tag: &str) -> Option<String> {
             return None;
         }
     }
-    Some(canonical(parts[0]))
+    Some(canonical(parts[0], subtags))
 }
 
-fn canonical(language: &str) -> String {
+fn alias(code: &str) -> Option<&'static str> {
     ALIASES
         .split_whitespace()
         .filter_map(|pair| pair.split_once(':'))
-        .find(|(old, _)| *old == language)
-        .map_or(language, |(_, new)| new)
+        .find_map(|(old, new)| (old == code).then_some(new))
+}
+
+fn canonical(language: &str, subtags: &[&str]) -> String {
+    let language = alias(language).unwrap_or(language);
+    subtags
+        .iter()
+        .find_map(|part| alias(&format!("{language}-{part}")))
+        .unwrap_or(language)
         .into()
 }
 

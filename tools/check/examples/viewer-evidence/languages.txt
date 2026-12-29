@@ -33,3 +33,10 @@ uig:ug ukr:uk umu:del unp:wro uok:ema urd:ur uzb:uz uzn:uz ven:ve vie:vi vol:vo 
 wit:nol wiw:nwo wln:wa wol:wo xba:cax xho:xh xia:acn xkh:waw xpe:kpe xrq:dmw xsj:suj xsl:den
 xss:zko ybd:rki ydd:yi yen:ynq yid:yi yiy:yrm yma:lrr ymt:mtm yor:yo yos:zom yuu:yug zai:zap
 zha:za zho:zh zir:scv zkb:kjh zsm:ms zul:zu zyb:za
+sgn-br:bzs sgn-co:csn sgn-dd:gsg sgn-de:gsg sgn-dk:dsl sgn-es:ssp sgn-fr:fsl sgn-fx:fsl sgn-gb:bfi
+sgn-gr:gss sgn-ie:isg sgn-it:ise sgn-jp:jsl sgn-mx:mfs sgn-ni:ncs sgn-nl:dse sgn-no:nsl sgn-pt:psr
+sgn-se:swl sgn-uk:bfi sgn-us:ase sgn-za:sfs sgn-076:bzs sgn-170:csn sgn-208:dsl sgn-249:fsl
+sgn-250:fsl sgn-276:gsg sgn-278:gsg sgn-280:gsg sgn-300:gss sgn-372:isg sgn-380:ise sgn-392:jsl
+sgn-484:mfs sgn-528:dse sgn-558:ncs sgn-578:nsi sgn-620:psr sgn-710:sfs sgn-724:ssp sgn-752:swl
+sgn-826:bfi sgn-840:ase aa-saaho:ssy art-lojban:jbo cel-gaulish:xtg hy-arevmda:hyw no-bokmal:nb
+no-nynorsk:nn zh-hakka:hak zh-xiang:hsn

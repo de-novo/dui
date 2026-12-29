@@ -58,12 +58,16 @@ fn tool_identity(binary: &Path) -> Option<String> {
     let node = env::split_paths(&path)
         .map(|dir| dir.join("node"))
         .find(|path| path.is_file())?;
+    tools(&[binary, &node, &env::current_exe().ok()?])
+}
+
+pub fn tools(files: &[&Path]) -> Option<String> {
     let mut identity: Vec<Json> = vec![
         env::consts::OS.into(),
         env::consts::ARCH.into(),
         env::var("RUST_MIN_STACK").ok().into(),
     ];
-    for file in [binary, &node, &env::current_exe().ok()?] {
+    for file in files {
         identity.push(hash_file(file).ok()?.into());
     }
     Some(hash(Json::Arr(identity).text()))
@@ -452,30 +456,32 @@ impl Run<'_> {
         let next = AtomicUsize::new(0);
         let rows = Mutex::new(vec![None; cases.len()]);
         let failure = Mutex::new(None);
+        let fail = |error: crate::Error| {
+            next.store(cases.len(), Ordering::Relaxed);
+            let mut failure = failure.lock().unwrap_or_else(PoisonError::into_inner);
+            failure.get_or_insert(error);
+        };
+        let work = || {
+            while let Some((index, case)) = {
+                let index = next.fetch_add(1, Ordering::Relaxed);
+                cases.get(index).map(|case| (index, case))
+            } {
+                let active = self.active(case);
+                selected.fetch_add(usize::from(active), Ordering::Relaxed);
+                match self.case(case, active) {
+                    Ok(row) => {
+                        rows.lock().unwrap_or_else(PoisonError::into_inner)[index] = Some(row);
+                    }
+                    Err(error) => fail(error),
+                }
+            }
+        };
         thread::scope(|scope| {
             for _ in 0..jobs {
-                scope.spawn(|| {
-                    while let Some((index, case)) = {
-                        let index = next.fetch_add(1, Ordering::Relaxed);
-                        cases.get(index).map(|case| (index, case))
-                    } {
-                        let active = self.active(case);
-                        selected.fetch_add(usize::from(active), Ordering::Relaxed);
-                        match self.case(case, active) {
-                            Ok(row) => {
-                                rows.lock().unwrap_or_else(PoisonError::into_inner)[index] =
-                                    Some(row);
-                            }
-                            Err(error) => {
-                                next.store(cases.len(), Ordering::Relaxed);
-                                failure
-                                    .lock()
-                                    .unwrap_or_else(PoisonError::into_inner)
-                                    .get_or_insert(error);
-                            }
-                        }
-                    }
-                });
+                let worker = thread::Builder::new().stack_size(crate::STACK);
+                if let Err(error) = worker.spawn_scoped(scope, work) {
+                    fail(error.into());
+                }
             }
         });
         if let Some(error) = failure.into_inner().unwrap_or_else(PoisonError::into_inner) {
@@ -520,6 +526,9 @@ pub fn collect(file: &Path, options: Options, execute: Execute) -> Result<Json> 
         };
         let mounted = mapped()?;
         let source = &inputs.source;
+        if source["screens"].arr().is_none() || source["components"].arr().is_none() {
+            return Err(format!("Expected screens and components in the model: {id}").into());
+        }
         let cases = plan::plan(
             app,
             source["screens"].items(),

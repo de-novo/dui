@@ -1,10 +1,10 @@
 //! Load measurement: identity checks, peak readings and proof of a fresh, whole map.
 use super::*;
-#[cfg(target_os = "linux")]
-use crate::watch::observe;
 use crate::{
     fixture::{snapshot, verify},
-    load::{Options, Scale, address, map_peak, measure},
+    load::{Options, Scale, address, agent, map_peak, measure},
+    process::{self, End},
+    watch::observe,
 };
 use std::os::unix::fs::symlink;
 
@@ -124,7 +124,6 @@ fn input_snapshots_detect_contents_and_replacements_without_following_links() ->
     Ok(())
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn input_observation_catches_transient_files_and_restored_edits() -> Result {
     const EVENT: &str = "Unexpected filesystem event";
@@ -155,6 +154,10 @@ fn input_observation_catches_transient_files_and_restored_edits() -> Result {
         write(&backup, "unexpected")
     });
     fails(extra, EVENT);
+    let failed = observe(&project, None, || -> Result { Err("Map failed".into()) });
+    fails(failed, "Map failed");
+    let left = fs::read_dir(folder.0.path())?.count();
+    assert_eq!(left, 1, "The probes were not removed");
     Ok(())
 }
 
@@ -167,7 +170,7 @@ fn a_real_cli_maps_reloads_and_reports_every_sample() -> Result {
     let hash = crate::files::hash_file(&binary)?;
     let options = Options {
         map_rss: Path::new("/usr/bin/time").exists(),
-        observe_inputs: cfg!(target_os = "linux"),
+        observe_inputs: true,
     };
     let scale = Scale {
         repeats: 3,
@@ -196,5 +199,43 @@ fn a_real_cli_maps_reloads_and_reports_every_sample() -> Result {
     let peaks = if options.map_rss { 4.0 } else { 0.0 };
     assert_eq!(workload["checkedMaps"].num(), Some(8.0 + peaks));
     assert_eq!(workload["mapRssBytes"].entries().len() as f64, peaks);
+    Ok(())
+}
+
+#[test]
+fn the_local_viewer_is_never_read_through_a_proxy() -> Result {
+    if is_child() {
+        assert!(agent().config().proxy().is_none());
+        return Ok(());
+    }
+    let test = "tests::load::the_local_viewer_is_never_read_through_a_proxy";
+    child(test, |command| {
+        command.env("HTTP_PROXY", "http://127.0.0.1:9");
+        command.env("ALL_PROXY", "http://127.0.0.1:9");
+    })
+}
+
+#[test]
+fn a_stopped_child_can_clean_up_and_limits_stay_distinct() -> Result {
+    let folder = Folder::new()?;
+    let cleaned = folder.path("cleaned");
+    let slow = folder.script(
+        "slow",
+        &format!(
+            "trap 'echo done > \"{}\"; exit 0' TERM\necho ready\nwhile :; do sleep 0.05; done\n",
+            cleaned.display()
+        ),
+    )?;
+    let run = |script: &Path, limit| {
+        let timeout = std::time::Duration::from_secs(2);
+        process::run(&mut Command::new(script), timeout, limit)
+    };
+    assert!(matches!(run(&slow, 100)?.end, End::TimedOut));
+    assert_eq!(fs::read_to_string(&cleaned)?, "done\n");
+    let loud = folder.script("loud", "echo 12345\n")?;
+    assert!(matches!(run(&loud, 5)?.end, End::TooLarge));
+    let exact = run(&loud, 6)?;
+    assert!(matches!(exact.end, End::Exited(status) if status.success()));
+    assert_eq!(exact.stdout, b"12345\n");
     Ok(())
 }

@@ -76,11 +76,12 @@ impl Reader<'_> {
         Some(self.files.entry(name.into()).insert_entry(data).into_mut())
     }
 
-    fn directory(&self, name: &str) -> Option<Vec<String>> {
-        let path = self.root.join(name);
+    /// A link to a folder is not one, also for the cache itself. Joining an empty name
+    /// would add a separator, which follows such a link.
+    fn directory(&self, path: &Path) -> Option<Vec<String>> {
         let info = path.symlink_metadata().ok()?;
         info.is_dir().then_some(())?;
-        let names = files::list(&path).ok()?;
+        let names = files::list(path).ok()?;
         Some(names.into_iter().map(|(name, _)| name).collect())
     }
 }
@@ -105,9 +106,9 @@ fn read(root: &Path) -> Option<Snapshot> {
         root,
         files: HashMap::new(),
     };
-    (reader.directory("")? == ["blobs", "entries"]).then_some(())?;
-    let entries = reader.directory("entries")?;
-    let mut blobs = reader.directory("blobs")?;
+    (reader.directory(root)? == ["blobs", "entries"]).then_some(())?;
+    let entries = reader.directory(&root.join("entries"))?;
+    let mut blobs = reader.directory(&root.join("blobs"))?;
     if entries.is_empty()
         || entries.len() > SHEETS + FONTS + MAX_RUNTIME_RESOURCES
         || blobs.len() > entries.len()

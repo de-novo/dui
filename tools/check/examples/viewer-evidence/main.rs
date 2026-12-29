@@ -30,6 +30,7 @@ use json::{Json, obj};
 use proof::require;
 use std::{
     env,
+    io::{self, Write},
     path::{Path, PathBuf},
     process::ExitCode,
     thread,
@@ -44,6 +45,9 @@ const DIGEST: &str =
     "usage: viewer-evidence digest build FOLDER | digest inputs FILE | digest stylesheets FOLDER";
 const MEASURE: &str = "usage: viewer-evidence measure ASSESSMENT.json PAIRS.json";
 const LOAD: &str = "usage: viewer-evidence load INVENTORY.json DUI [--map-rss] [--observe-inputs]";
+
+/// A deep document nests far beyond the stack of a default thread.
+const STACK: usize = 256 * 1024 * 1024;
 
 /// What a command prints, and whether its check passed. An error prints no result.
 struct Report {
@@ -253,27 +257,28 @@ fn run(args: &[String]) -> Result<Report> {
     }
 }
 
+/// Prints a result to `out` or an error to `err`. True only for a printed, passed check.
+fn finish(result: Result<Report>, out: &mut impl Write, err: &mut impl Write) -> bool {
+    match result {
+        Ok(report) => writeln!(out, "{}", report.text).is_ok() && report.passed,
+        Err(error) => {
+            let _ = writeln!(err, "{error}");
+            false
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
-    // A deep document nests far beyond the main thread's stack.
     let worker = thread::Builder::new()
-        .stack_size(256 * 1024 * 1024)
+        .stack_size(STACK)
         .spawn(move || run(&args));
     let result = worker
         .map_err(Error::from)
         .and_then(|worker| worker.join().map_err(|_| "Evidence command panicked")?);
-    match result {
-        Ok(report) => {
-            println!("{}", report.text);
-            if report.passed {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            }
-        }
-        Err(error) => {
-            eprintln!("{error}");
-            ExitCode::FAILURE
-        }
+    if finish(result, &mut io::stdout(), &mut io::stderr()) {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
     }
 }

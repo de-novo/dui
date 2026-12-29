@@ -226,8 +226,8 @@ fn attempt(request: &Request, home: &Path, started: Instant) -> Result<Json> {
         End::Exited(status) if status.success() => {
             finished(request, home, &output.stdout, started.elapsed())
         }
-        End::Exited(_) => Ok(stopped(request, started, "failed")),
-        End::Stopped => Ok(stopped(request, started, "timeout")),
+        End::Exited(_) | End::TooLarge => Ok(stopped(request, started, "failed")),
+        End::TimedOut => Ok(stopped(request, started, "timeout")),
     }
 }
 

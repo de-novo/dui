@@ -4,6 +4,7 @@ use crate::{
     files::hash,
     measure::{Image, compare, similarity},
 };
+use std::io::Write;
 
 /// Two halves of one shade each.
 fn image(width: usize, height: usize, low: u8, high: u8) -> Image {
@@ -44,22 +45,28 @@ fn chunk(kind: &[u8], payload: &[u8]) -> Vec<u8> {
     [&length.to_be_bytes()[..], &body, &crc.sum().to_be_bytes()].concat()
 }
 
-/// A valid file whose compressed pixels end one byte early.
-fn short_png(width: usize, height: usize) -> Result<Vec<u8>> {
-    use std::io::Write;
+/// A file with valid chunks around these compressed pixels.
+fn packed(
+    (width, height): (usize, usize),
+    pack: impl FnOnce(Vec<u8>) -> Result<Vec<Vec<u8>>>,
+) -> Result<Vec<u8>> {
     let mut header = [(width as u32).to_be_bytes(), (height as u32).to_be_bytes()].concat();
     header.extend([8, 6, 0, 0, 0]);
     let row = [&[0], &image(width, 1, 0, 255).rgba[..]].concat();
     let pixels = row.repeat(height);
-    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
-    encoder.write_all(&pixels[..pixels.len() - 1])?;
     Ok([
         &b"\x89PNG\r\n\x1a\n"[..],
         &chunk(b"IHDR", &header),
-        &chunk(b"IDAT", &encoder.finish()?),
+        &pack(pixels)?.concat(),
         &chunk(b"IEND", &[]),
     ]
     .concat())
+}
+
+fn zlib(pixels: &[u8]) -> Result<Vec<u8>> {
+    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+    encoder.write_all(pixels)?;
+    Ok(encoder.finish()?)
 }
 
 #[test]
@@ -155,9 +162,42 @@ fn pair_evidence_binds_exact_pixels_and_replay_and_leaves_unproved_probes_empty(
     fails(run(&valid), "Changed");
     let mut damaged = good.clone();
     damaged[40] ^= 1;
+    let size = (390, 844);
+    let whole = packed(size, |pixels| {
+        let data = zlib(&pixels)?;
+        let (first, second) = data.split_at(data.len() / 2);
+        Ok(vec![chunk(b"IDAT", first), chunk(b"IDAT", second)])
+    })?;
+    assert_eq!(
+        run(&input(vec![pair(&file("whole.png", &whole, &boxes)?)]))?["cases"][0]["ssim"],
+        sample["ssim"]
+    );
+    let short = packed(size, |pixels| {
+        Ok(vec![chunk(b"IDAT", &zlib(&pixels[..pixels.len() - 1])?)])
+    })?;
+    let long = packed(size, |mut pixels| {
+        pixels.extend_from_within(..390 * 4 + 1);
+        Ok(vec![chunk(b"IDAT", &zlib(&pixels)?)])
+    })?;
+    let checksum = packed(size, |pixels| {
+        let mut data = zlib(&pixels)?;
+        let last = data.len() - 1;
+        data[last] ^= 1;
+        Ok(vec![chunk(b"IDAT", &data)])
+    })?;
+    // The PNG specification requires consecutive IDAT chunks.
+    let parted = packed(size, |pixels| {
+        let data = zlib(&pixels)?;
+        let (first, second) = data.split_at(data.len() / 2);
+        let text = chunk(b"tEXt", b"a\0b");
+        Ok(vec![chunk(b"IDAT", first), text, chunk(b"IDAT", second)])
+    })?;
     for (name, bytes, expected) in [
         ("wrong.png", png(390, 843)?, "viewport"),
-        ("short.png", short_png(390, 844)?, "incomplete PNG"),
+        ("short.png", short, "incomplete PNG"),
+        ("long.png", long, "incomplete PNG"),
+        ("checksum.png", checksum, "incomplete PNG"),
+        ("parted.png", parted, "incomplete PNG"),
         ("broken.png", damaged, "Corrupt PNG"),
     ] {
         fails(

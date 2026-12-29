@@ -1,7 +1,7 @@
 //! Ordered JSON with the number and string text the saved evidence hashes were computed from.
 //! `serde_json` sorts keys in this workspace, and checksums cover the bytes of a report row.
 use crate::Result;
-use std::{cmp::Ordering, fmt::Write, ops::Index};
+use std::{cmp::Ordering, collections::HashMap, fmt::Write, ops::Index};
 
 #[derive(Clone, Debug, Default)]
 pub enum Json {
@@ -288,7 +288,15 @@ impl PartialEq for Json {
             (Json::Str(a), Json::Str(b)) => a == b,
             (Json::Arr(a), Json::Arr(b)) => a == b,
             (Json::Obj(a), Json::Obj(b)) => {
-                a.len() == b.len() && a.iter().all(|(key, value)| other[key.as_str()] == *value)
+                a.len() == b.len()
+                    && a.iter().zip(b).all(|((key, value), (name, same))| {
+                        let same = if key == name {
+                            same
+                        } else {
+                            &other[key.as_str()]
+                        };
+                        same == value
+                    })
             }
             _ => false,
         }
@@ -356,6 +364,25 @@ impl<T: Into<Json>> From<Vec<T>> for Json {
     fn from(values: Vec<T>) -> Self {
         Json::Arr(values.into_iter().map(Into::into).collect())
     }
+}
+
+/// The object that setting these entries one by one would give, in linear time. A saved
+/// model can hold tens of thousands of names in one object.
+fn ordered(entries: Vec<(String, Json)>) -> Json {
+    let mut places: HashMap<String, usize> = HashMap::with_capacity(entries.len());
+    let mut unique: Vec<(String, Json)> = Vec::with_capacity(entries.len());
+    for (key, value) in entries {
+        if let Some(place) = places.get(&key) {
+            unique[*place].1 = value;
+        } else {
+            places.insert(key.clone(), unique.len());
+            unique.push((key, value));
+        }
+    }
+    if unique.iter().any(|(key, _)| array_index(key).is_some()) {
+        unique.sort_by_cached_key(|(key, _)| array_index(key).unwrap_or(u32::MAX));
+    }
+    Json::Obj(unique)
 }
 
 pub fn parse(bytes: &[u8]) -> Result<Json> {
@@ -436,9 +463,9 @@ impl Reader<'_> {
 
     fn object(&mut self) -> Result<Json> {
         self.at += 1;
-        let mut object = obj! {};
+        let mut entries = Vec::new();
         if self.take(b'}') {
-            return Ok(object);
+            return Ok(Json::Obj(entries));
         }
         loop {
             self.space();
@@ -447,9 +474,9 @@ impl Reader<'_> {
                 return Err(self.fail());
             }
             let value = self.value()?;
-            object.set(key, value);
+            entries.push((key, value));
             if self.take(b'}') {
-                return Ok(object);
+                return Ok(ordered(entries));
             }
             if !self.take(b',') {
                 return Err(self.fail());

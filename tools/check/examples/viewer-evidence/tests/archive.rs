@@ -126,3 +126,33 @@ fn input_bundles_have_portable_identities_and_reject_escaping_links() -> Result 
     fails(input_evidence(Some(&b)), "inside its archive");
     Ok(())
 }
+
+#[test]
+fn an_input_bundle_can_be_named_without_its_folder() -> Result {
+    const TEST: &str = "tests::archive::an_input_bundle_can_be_named_without_its_folder";
+    if is_child() {
+        let bare = input_evidence(Some(Path::new("inputs.json")))?;
+        assert!(is_digest(&bare.0) && is_digest(&bare.1));
+        return Ok(());
+    }
+    let folder = Folder::new()?;
+    folder.write("photo.bin", "image")?;
+    folder.write("inputs.json", r#"{"assets":{"a":{"file":"photo.bin"}}}"#)?;
+    child(TEST, |command| {
+        command.current_dir(folder.0.path());
+    })
+}
+
+#[test]
+fn a_replay_that_prints_too_much_failed_rather_than_ran_out_of_time() -> Result {
+    let folder = Folder::new()?;
+    let model = folder.write("source-model.json", "{}")?;
+    let loud = folder.script("loud", "head -c 67108865 /dev/zero\n")?;
+    let job = item()?.job;
+    let request = Request {
+        binary: &loud,
+        ..request(&job, &model)
+    };
+    assert!(replay(&request)?["status"].is("failed"));
+    Ok(())
+}

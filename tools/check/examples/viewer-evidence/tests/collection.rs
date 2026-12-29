@@ -1,7 +1,7 @@
 //! Whole collections over a temporary archive: scope, order, reuse and input changes.
 use super::*;
 use crate::{
-    collect::{Execute, Options, collect},
+    collect::{Execute, Options, collect, tools},
     files::{digest, hash_file, input_evidence, is_digest},
     readiness::{collect_planned, evaluate},
     replay::Request,
@@ -579,4 +579,69 @@ fn planned_collection_prunes_extra_work_without_erasing_discovery() -> Result {
             .is_empty()
     );
     Ok(())
+}
+
+#[test]
+fn a_changed_tool_has_another_identity() -> Result {
+    let folder = Folder::new()?;
+    let paths = [
+        folder.write("dui", "a")?,
+        folder.write("node", "b")?,
+        folder.write("check", "c")?,
+    ];
+    let files: Vec<&Path> = paths.iter().map(PathBuf::as_path).collect();
+    let before = tools(&files);
+    assert!(before.is_some());
+    for file in &files {
+        let kept = fs::read(file)?;
+        fs::write(file, "changed")?;
+        assert_ne!(tools(&files), before);
+        fs::write(file, kept)?;
+    }
+    assert_eq!(tools(&files), before);
+    fs::remove_file(files[1])?;
+    assert_eq!(tools(&files), None);
+    Ok(())
+}
+
+#[test]
+fn a_model_without_screens_or_components_is_an_error() -> Result {
+    let folder = archive()?;
+    for field in ["screens", "components"] {
+        let mut model = model(&[page()?]);
+        model.set(field, Json::Undef);
+        folder.put("source-model.json", &model)?;
+        fails(
+            run(&folder, Options::default(), &unused),
+            "Expected screens and components",
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_deeply_nested_page_is_collected() -> Result {
+    deep(|| {
+        let folder = archive()?;
+        let build = folder.path("browserless-next");
+        let result = run(&folder, Options::default(), &|request| {
+            let mut row = executed(request, &build)?;
+            let mut tree = obj! { "kind" => "text", "value" => "deep" };
+            for _ in 0..3000 {
+                tree = obj! { "kind" => "element", "tag" => "div", "children" => vec![tree] };
+            }
+            let mut root = row["details"]["tree"].clone();
+            push(&mut root, "children", tree);
+            put(&mut row, "details.tree", root);
+            Ok(row)
+        })?;
+        for row in result["rows"].items() {
+            assert!(
+                row["execution"].is("executed"),
+                "{}",
+                row["execution"].text()
+            );
+        }
+        Ok(())
+    })
 }

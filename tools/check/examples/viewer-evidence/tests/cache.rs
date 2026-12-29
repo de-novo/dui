@@ -340,3 +340,18 @@ fn runtime_budgets_match_the_cli_resource_loader() -> Result {
     }
     Ok(())
 }
+
+#[test]
+fn a_linked_cache_or_folder_is_rejected() -> Result {
+    let folder = Folder::new()?;
+    let (cache, _) = stylesheet(&folder)?;
+    intact(&cache)?;
+    let link = folder.path("linked");
+    symlink(&cache, &link)?;
+    rejected(&link);
+    let moved = folder.path("entries");
+    fs::rename(cache.join("entries"), &moved)?;
+    symlink(&moved, cache.join("entries"))?;
+    rejected(&cache);
+    Ok(())
+}

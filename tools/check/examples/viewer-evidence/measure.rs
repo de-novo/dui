@@ -6,7 +6,7 @@ use crate::{
     json::{Json, obj},
     proof::{require, text},
 };
-use flate2::Crc;
+use flate2::{Crc, Decompress, FlushDecompress, Status};
 use std::{collections::HashMap, fs, io::Cursor, os::unix::fs::MetadataExt, path::Path};
 
 pub struct Image {
@@ -104,13 +104,15 @@ fn word(bytes: &[u8], at: usize) -> Option<u32> {
 }
 
 /// Check the pinned dimensions before allocating decoded pixels. Do not silently
-/// composite alpha, animation or a palette onto a chosen background.
-fn inspect(bytes: &[u8], size: (u64, u64)) -> Result {
+/// composite alpha, animation or a palette onto a chosen background. Returns the
+/// compressed pixels.
+fn inspect(bytes: &[u8], size: (u64, u64)) -> Result<Vec<u8>> {
     require(
         bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
         "Invalid PNG signature",
     )?;
     let mut offset = 8;
+    let mut pixels = Vec::new();
     let mut done = false;
     while offset < bytes.len() && !done {
         require(offset + 12 <= bytes.len(), "Incomplete PNG chunk")?;
@@ -142,16 +144,29 @@ fn inspect(bytes: &[u8], size: (u64, u64)) -> Result {
                 "Unsupported PNG chunk",
             )?;
         }
+        if name == b"IDAT" {
+            pixels.extend_from_slice(&bytes[offset + 8..end]);
+        }
         offset = end + 4;
         done = name == b"IEND" && length == 0;
         if name == b"IEND" {
             break;
         }
     }
-    require(done && offset == bytes.len(), "Incomplete PNG")
+    require(done && offset == bytes.len(), "Incomplete PNG")?;
+    Ok(pixels)
 }
 
-fn decode(bytes: &[u8]) -> Result<Image> {
+/// The decoder ignores the checksum of the pixels and any extra row. A capture has
+/// exactly the rows of its header.
+fn inflates(pixels: &[u8], length: usize) -> bool {
+    let mut row = vec![0; length + 1];
+    let mut stream = Decompress::new(true);
+    let end = stream.decompress(pixels, &mut row, FlushDecompress::Finish);
+    matches!(end, Ok(Status::StreamEnd)) && stream.total_out() == length as u64
+}
+
+fn decode(bytes: &[u8], compressed: &[u8]) -> Result<Image> {
     let mut reader = png::Decoder::new(Cursor::new(bytes)).read_info()?;
     let info = reader.info();
     let (width, height) = (info.width as usize, info.height as usize);
@@ -165,6 +180,10 @@ fn decode(bytes: &[u8]) -> Result<Image> {
             .into());
         }
     };
+    require(
+        inflates(compressed, height * (width * channels + 1)),
+        "incomplete PNG: damaged or unexpected pixel data",
+    )?;
     let mut pixels = vec![0; width * height * channels];
     reader
         .next_frame(&mut pixels)
@@ -200,9 +219,9 @@ fn capture(root: &Path, side: &Json, size: (u64, u64)) -> Result<Capture> {
     )?;
     let bytes = fs::read(&path)?;
     require(side["sha256"].is(&hash(&bytes)), "Changed capture")?;
-    inspect(&bytes, size)?;
+    let compressed = inspect(&bytes, size)?;
     Ok(Capture {
-        image: decode(&bytes)?,
+        image: decode(&bytes, &compressed)?,
         file: (info.dev(), info.ino()),
     })
 }

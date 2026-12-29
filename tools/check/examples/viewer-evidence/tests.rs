@@ -275,6 +275,123 @@ fn same(actual: &Json, expected: &str) -> Result {
     Ok(())
 }
 
+const CHILD: &str = "VIEWER_EVIDENCE_CHILD";
+
+fn is_child() -> bool {
+    std::env::var_os(CHILD).is_some()
+}
+
+/// Run one test again in a process with another folder or environment, which this process
+/// shares with every other test.
+#[track_caller]
+fn child(test: &str, change: impl FnOnce(&mut Command)) -> Result {
+    let mut command = Command::new(std::env::current_exe()?);
+    command.args(["--exact", test]).env(CHILD, "1");
+    change(&mut command);
+    let output = command.output()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && text.contains("1 passed"),
+        "{text}"
+    );
+    Ok(())
+}
+
+/// Run where a nested document fits, as every command does.
+fn deep(test: impl FnOnce() -> Result + Send + 'static) -> Result {
+    let worker = std::thread::Builder::new().stack_size(crate::STACK);
+    worker.spawn(test)?.join().map_err(|_| "Test panicked")?
+}
+
+#[test]
+fn a_command_prints_its_result_or_its_error_and_passes_only_a_passed_check() -> Result {
+    let run = |result| {
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let passed = crate::finish(result, &mut out, &mut err);
+        Ok::<_, crate::Error>((passed, String::from_utf8(out)?, String::from_utf8(err)?))
+    };
+    for passed in [true, false] {
+        let text = "{}".into();
+        let printed = run(Ok(crate::Report { text, passed }))?;
+        assert_eq!(printed, (passed, "{}\n".into(), String::new()));
+    }
+    let failed = run(Err("No case".into()))?;
+    assert_eq!(failed, (false, String::new(), "No case\n".into()));
+    let unknown = run(crate::run(&["other".into()]))?;
+    assert!(!unknown.0 && unknown.1.is_empty() && unknown.2.starts_with("usage: "));
+    Ok(())
+}
+
+#[test]
+fn large_objects_parse_in_linear_time_with_the_order_of_saved_reports() -> Result {
+    same(&data(r#"{"b":1,"a":2,"b":3}"#)?, r#"{"b":3,"a":2}"#)?;
+    let mixed = data(r#"{"b":1,"10":2,"a":3,"9":4,"b":5,"01":6,"4294967295":7}"#)?;
+    assert_eq!(
+        mixed.text(),
+        r#"{"9":4,"10":2,"b":5,"a":3,"01":6,"4294967295":7}"#
+    );
+    let started = std::time::Instant::now();
+    for prefix in ["/src/", ""] {
+        let names = (0..100_000).rev().map(|n| format!(r#""{prefix}{n}":{n}"#));
+        let object = data(&format!("{{{}}}", names.collect::<Vec<_>>().join(",")))?;
+        assert_eq!(object.entries().len(), 100_000);
+        let first = if prefix.is_empty() { 0.0 } else { 99_999.0 };
+        assert_eq!(object.entries()[0].1.num(), Some(first));
+        assert!(object == object.clone());
+    }
+    // One insertion at a time took minutes.
+    assert!(started.elapsed() < std::time::Duration::from_secs(20));
+    Ok(())
+}
+
+#[test]
+fn half_a_surrogate_pair_is_rejected_because_no_hash_could_cover_it() -> Result {
+    assert!(data(r#""\ud83d\ude00""#)?.is("😀"));
+    for text in [r#""\ud83d""#, r#""\ude00""#, r#""\ud83d\u0041""#] {
+        fails(data(text), "Invalid JSON");
+    }
+    Ok(())
+}
+
+#[test]
+fn language_tags_name_the_same_language_as_the_platform() {
+    let language = |tag| crate::locale::language(tag);
+    for (tag, expected) in [
+        ("en-US", "en"),
+        ("iw", "he"),
+        ("art-lojban", "jbo"),
+        ("cel-gaulish", "xtg"),
+        ("zh-guoyu", "zh"),
+        ("zh-Hant-TW-hakka", "hak"),
+        ("zh-xiang-hakka", "hsn"),
+        ("chi-hakka", "hak"),
+        ("aa-saaho", "ssy"),
+        ("hy-arevela", "hy"),
+        ("hy-arevmda", "hyw"),
+        ("nor-nynorsk", "nn"),
+        ("sgn", "sgn"),
+        ("sgn-Latn-US", "ase"),
+        ("sgn-840-x-a", "ase"),
+        ("sgn-DE", "gsg"),
+    ] {
+        assert_eq!(language(tag).as_deref(), Some(expected), "{tag}");
+    }
+    for tag in [
+        "en-GB-oed",
+        "i-klingon",
+        "no-bok",
+        "no-nyn",
+        "sgn-BE-FR",
+        "sgn-CH-DE",
+        "zh-min",
+        "zh-min-nan",
+        "en_US",
+        "",
+    ] {
+        assert_eq!(language(tag), None, "{tag}");
+    }
+}
+
 #[test]
 fn relative_paths_resolve_without_the_file() -> Result {
     let here = std::env::current_dir()?;

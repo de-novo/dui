@@ -9,7 +9,6 @@ use crate::{
     proof::require,
     watch,
 };
-use rustix::process::{Pid, Signal, kill_process};
 use std::{
     env, fs,
     io::{BufRead, BufReader},
@@ -134,19 +133,18 @@ impl Viewer {
 
 impl Drop for Viewer {
     fn drop(&mut self) {
-        if let Some(pid) = i32::try_from(self.child.id()).ok().and_then(Pid::from_raw) {
-            let _ = kill_process(pid, Signal::TERM);
-        }
-        let end = Instant::now() + Duration::from_secs(3);
-        while Instant::now() < end {
-            if matches!(self.child.try_wait(), Ok(Some(_))) {
-                return;
-            }
-            thread::sleep(Duration::from_millis(10));
-        }
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        process::stop(&mut self.child);
     }
+}
+
+/// Never through a proxy: the environment may name one, and this server is local.
+pub fn agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(10)))
+        .max_redirects(0)
+        .proxy(None)
+        .build()
+        .into()
 }
 
 /// The loopback address a viewer prints once it is listening.
@@ -231,7 +229,8 @@ impl Load<'_> {
                 let error = String::from_utf8_lossy(&output.stderr);
                 return Err(format!("dui map failed ({status}): {}", error.trim()).into());
             }
-            End::Stopped => return Err("dui map exceeded its time or output limit".into()),
+            End::TimedOut => return Err("dui map did not finish in 120 seconds".into()),
+            End::TooLarge => return Err("dui map wrote more than 32 MiB".into()),
         }
         require(
             snapshot(project, None)? == before,
@@ -331,11 +330,7 @@ impl Edits<'_> {
     }
 
     fn measure(&mut self, viewer: &Viewer) -> Result<Vec<f64>> {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(10)))
-            .max_redirects(0)
-            .build()
-            .into();
+        let agent = agent();
         let runs = viewer.get(&agent, "/archive/runs.json")?;
         let [run] = runs.items() else {
             return Err("Expected one archived run".into());
