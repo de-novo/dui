@@ -79,6 +79,9 @@ jobs:
           for look in uikit appkit adwaita gtk compose; do
             node "scripts/platforms/$look-look.mjs"
           done
+          for look in android-views android-material android-material2; do
+            node adapters/native-map/look-colors.mts "$look"
+          done
       - name: Test offline script packaging
         run: cargo test --locked -p dui-check --example package-viewer-scripts
       - name: Test PR capture preparation and verdicts
