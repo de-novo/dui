@@ -3,9 +3,16 @@ use std::io::Write;
 // The existing converter expects Node object handles and callbacks for native_map_tools.wasm.
 // Batch complete SDK facts through it. All selection and evidence checks stay here.
 pub fn convert(platform: &str, inputs: &[V]) -> Result<Vec<V>> {
+    let trees = bridge("--fact-trees", platform, inputs)?;
+    for tree in &trees {
+        check(tree)?;
+    }
+    Ok(trees)
+}
+pub fn bridge(mode: &str, platform: &str, inputs: &[V]) -> Result<Vec<V>> {
     let mut child = Command::new("node")
         .arg(root().join("adapters/render-gpui/scripts/metric-lengths.mts"))
-        .arg("--fact-trees")
+        .arg(mode)
         .arg(platform)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -20,9 +27,7 @@ pub fn convert(platform: &str, inputs: &[V]) -> Result<Vec<V>> {
     sent?;
     let trees: Vec<V> = serde_json::from_slice(&out.stdout)?;
     require!(trees.len() == inputs.len(), "missing native tree");
-    for tree in &trees {
-        check(tree)?
-    }
+
     Ok(trees)
 }
 fn check(node: &V) -> Result {

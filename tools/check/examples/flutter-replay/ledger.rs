@@ -38,7 +38,7 @@ pub fn verify(host: &str, source: &Path, record: &V) -> Result {
     require!(json!(files) == record["inputs"], "changed SDK inputs");
     Ok(())
 }
-fn eligible(cells: &Cells) -> Result {
+pub fn eligible(cells: &Cells) -> Result {
     let web = read(root().join("rules/render/web.json"))?;
     let allowed: BTreeSet<_> = arr(&web["cells"])?
         .iter()
@@ -65,7 +65,7 @@ pub fn publish(file: &Path, host: &str, source: &V, cells: Cells) -> Result {
         .ok_or("invalid hosts")?
         .insert(
             host.to_owned(),
-            json!({"host":host,"source":source,"options":["--metric-lengths"]}),
+            json!({"host":host.strip_suffix("@metrics").unwrap_or(host),"source":source,"options":["--metric-lengths"]}),
         );
     let entries = ledger["cells"].as_object_mut().ok_or("invalid cells")?;
     let prefix = format!("{host} ");

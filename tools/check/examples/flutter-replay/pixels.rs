@@ -23,7 +23,7 @@ pub fn png(path: &Path) -> Result<Image> {
     })
 }
 impl Image {
-    fn outside(&self, i: usize, p: &[u8]) -> bool {
+    pub fn outside(&self, i: usize, p: &[u8]) -> bool {
         let x = i % self.w;
         let y = i / self.w;
         (0..3).any(|c| {

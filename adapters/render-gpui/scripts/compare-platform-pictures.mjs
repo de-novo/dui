@@ -384,8 +384,8 @@ if (look === "appkit-replicators") {
   process.exit(0);
 }
 if (look === "flutter-layers") {
-  const { checkFlutterLayers } = await import("./flutter-layers.mts");
-  await checkFlutterLayers();
+  const { runMetrics } = await import("./metric-lengths.mts");
+  await runMetrics();
   process.exit(process.exitCode ?? 0);
 }
 // `--seed #2e7d32` compares the cases that the host drew in an app of that color (`--seed` of the

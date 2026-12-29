@@ -8,7 +8,9 @@ impl Serialize for Record<'_> {
         match self.0 {
             V::Array(rows) => s.collect_seq(rows.iter().map(Record)),
             V::Object(fields) => {
-                let order = if fields.contains_key("given") {
+                let order = if fields.contains_key("finding") {
+                    "width height scale cell basis value changed omission difference finding"
+                } else if fields.contains_key("given") {
                     "property given width height scale direct change omission control hostOff hostChange drawnOff drawnChange"
                 } else if fields.contains_key("form") {
                     "property name width height scale form basis amount other"
