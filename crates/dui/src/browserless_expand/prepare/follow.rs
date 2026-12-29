@@ -260,7 +260,7 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Listens => take(ServedStep::Listens),
                     FollowStep::Unchanged(revision) => {
                         if replaying {
-                            let through = revision.updates();
+                            let through = &revision;
                             dui_render_browserless::trace(&format!("RECHECKS the replay, messages {through:?}"));
                         }
                         if replaying

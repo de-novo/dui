@@ -223,10 +223,10 @@ fn take_facts(
         for step in steps.chain(computing) {
             crate::trace(&match &step {
                 FollowStep::Settled(_, revision) => {
-                    format!("settled, messages {:?}", revision.updates())
+                    format!("settled, messages {:?}", revision)
                 }
                 FollowStep::Unchanged(revision) => {
-                    format!("unchanged, messages {:?}", revision.updates())
+                    format!("unchanged, messages {:?}", revision)
                 }
                 FollowStep::Heard => "heard".to_owned(),
                 FollowStep::Listens => "listens".to_owned(),
