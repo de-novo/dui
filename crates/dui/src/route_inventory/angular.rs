@@ -220,10 +220,14 @@ pub(super) fn prepare(
     for (key, value) in TARGET {
         options[key] = json!(value);
     }
-    // A lazy route module runs in the worker. A lazy component stays an import that names it.
+    // A lazy route module runs in the worker. A lazy component stays an import that names it. The
+    // route that has the import tells them apart. When a route takes its function from elsewhere,
+    // only the text of the module can. The routes of an NgModule are no export of its file.
     let followed = json!({
         "suffixes": ["", ".ts", ".tsx", "/index.ts"],
-        "pattern": r"export\s+(?:const|let|var)\s+routes\b|export\s+default\s+routes\b",
+        "importer": r#"\bloadChildren\b(?:(?!\bload(?:Children|Component)\b)[\s\S])*?\bimport\(\s*["'`]([^"'`]+)["'`]"#,
+        "pattern": r"export\s+(?:const|let|var)\s+routes\b|export\s+default\s+routes\b|export\s+default\s*\[",
+        "except": r"@NgModule\b",
     });
     builds.push(Build {
         options,

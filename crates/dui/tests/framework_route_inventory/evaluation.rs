@@ -436,3 +436,95 @@ export const routes = [
     let named = "@angular/compiler is not installed in the project: ";
     assert!(unresolved[0].message.contains(named), "{unresolved:?}");
 }
+
+/// The place of its import makes a file a route file, however it exports the routes.
+#[test]
+fn lazy_route_files_are_followed_in_every_form_of_export() {
+    const LIST: &str = r#"[{ path: ":id", loadComponent: () => import("./page.component") }]"#;
+    let forms = [
+        ("inline", format!("export default {LIST};"), ""),
+        (
+            "satisfies",
+            format!("export default {LIST} satisfies Routes;"),
+            "",
+        ),
+        ("as", format!("export default {LIST} as Routes;"), ""),
+        (
+            "other-name",
+            format!("const pages: Routes = {LIST};\nexport default pages;"),
+            "",
+        ),
+        (
+            "named",
+            format!("export const routes: Routes = {LIST};"),
+            ".then((m) => m.routes)",
+        ),
+        (
+            "named-otherwise",
+            format!("export const adminRoutes: Routes = {LIST};"),
+            ".then((m) => m.adminRoutes)",
+        ),
+    ];
+    let fixture = guarded_fixture();
+    let app = fixture.path().join("src/app");
+    let mut routes = String::from(
+        "const shared = () => import(\"./shared/shared.routes\");\nexport const routes = [\n",
+    );
+    for (name, _, then) in &forms {
+        routes += &format!(
+            "  {{ path: \"{name}\", loadChildren: () => import(\"./{name}/{name}.routes\"){then} }},\n"
+        );
+    }
+    routes += r#"  { path: "waits", loadChildren: async () => { const m = await import("./inline/inline.routes"); return m.default; } },
+  { path: "shared", loadChildren: shared },
+  { path: "page", loadComponent: () => import("./page.component") },
+  { path: "module", loadChildren: () => import("./admin.module").then((m) => m.AdminModule) },
+];
+"#;
+    guarded_project(fixture.path(), true, &routes);
+    let shared = ("shared", format!("export default {LIST};"), "");
+    for (name, text, _) in forms.iter().chain([&shared]) {
+        let folder = app.join(name);
+        fs::create_dir_all(&folder).expect("folder");
+        let text = format!("type Routes = unknown[];\n{text}\n");
+        fs::write(folder.join(format!("{name}.routes.ts")), text).expect("routes");
+        fs::write(
+            folder.join("page.component.ts"),
+            "export default class Page {}\n",
+        )
+        .expect("page");
+    }
+    // A lazy component stays an import. Neither file would load.
+    let broken = "import \"a-package-that-is-not-installed\";\n";
+    let page = format!("{broken}export default class Page {{}}\n");
+    fs::write(app.join("page.component.ts"), page).expect("page");
+    let module = format!("{broken}@NgModule({{}})\nexport class AdminModule {{}}\n");
+    fs::write(app.join("admin.module.ts"), module).expect("module");
+
+    let (_, model, _) = successful_model(fixture.path());
+    let found: std::collections::BTreeMap<_, _> = (model.screens.iter())
+        .filter_map(|screen| {
+            let address = screen
+                .route
+                .as_deref()
+                .or(screen.route_template.as_deref())?;
+            Some((address.to_owned(), screen.component.as_str()))
+        })
+        .collect();
+    let file_of = |address: &str| found.get(address).and_then(|id| id.split('#').next());
+    for (name, _, _) in forms.iter().chain([&shared]) {
+        let file = format!("src/app/{name}/page.component.ts");
+        assert_eq!(
+            file_of(&format!("/{name}/:id")),
+            Some(file.as_str()),
+            "{found:?}"
+        );
+    }
+    assert_eq!(
+        file_of("/waits/:id"),
+        Some("src/app/inline/page.component.ts")
+    );
+    assert_eq!(file_of("/page"), Some("src/app/page.component.ts"));
+    assert_eq!(file_of("/module"), Some("unresolved-route:/module"));
+    assert_eq!(found.len(), forms.len() + 4, "{found:?}");
+}
