@@ -12,7 +12,7 @@ use crate::{
         controls,
         controls::form_control_intrinsic_size,
         element_style::{blockify_out_of_flow, compute_element_style, default_display},
-        font_metric_evidence::mark_unknown_font_metrics,
+        font_metric_evidence::{mark_unknown_font_metrics, note_unproven_viewport_lengths},
         initial_letter,
         inline::content::SHADOW_ROOT_UNKNOWN,
         leaf_context::IntrinsicSize,
@@ -133,6 +133,13 @@ impl Builder<'_> {
         mark_container_query_lengths(&mut style);
         mark_unknown_font_metrics(&mut style, self.env.font);
         mark_percentage_length_expressions(&mut style);
+        if self
+            .viewport_gutter
+            .as_ref()
+            .is_some_and(|gutter| !gutter.reasons.is_empty())
+        {
+            note_unproven_viewport_lengths(&mut style);
+        }
         style
     }
 

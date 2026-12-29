@@ -1,13 +1,26 @@
-//! List cells, page bars and indicators share the converter's original JS objects.
+//! List cells, page bars and indicators share the original objects of the application.
 use super::*;
-#[link(wasm_import_module = "objects")]
-unsafe extern "C" {
-    safe fn apply_pair(callback: Js, a: Js, b: Js) -> Js;
-    safe fn includes(values: Js, key: Js) -> bool;
-    safe fn flat_one(v: Js) -> Js;
+mod dots;
+mod sidebar;
+mod tabs;
+
+/// Whether a rule could read its value.
+type Checked = Result<bool, Js>;
+/// A page control has at most this number of pages.
+const MOST_PAGES: f64 = 65_536.;
+
+/// A plan of the converter, by its name.
+fn plan(kind: &str, data: Js) -> Outcome {
+    operation("plans.control", &[text(kind), data])
 }
-fn port(name: &str, a: Js, b: Js) -> Js {
-    apply_pair(Js(5).field(name), a, b)
+/// Whether the given arguments meet the conditions of a rule.
+fn meets(rule: Js, given: Js) -> Checked {
+    operation("widgets.holds", &[rule, given]).map(truth)
+}
+fn names(v: Js, allowed: &[&str]) -> bool {
+    is_object(v)
+        && v.fields()
+            .all(|k| allowed.iter().any(|s| equal(k, text(s))))
 }
 fn absent(v: Js) -> bool {
     v == NONE || null(v)
@@ -45,22 +58,26 @@ fn word(v: Js) -> Js {
 }
 fn position(v: Js) -> Js {
     if !valid_node(v) || !equal(word(v), text("position")) {
-        return if v == NONE || integer(v) { v } else { Js(7) };
+        return if v == NONE || integer(v) {
+            v
+        } else {
+            builtins::nil()
+        };
     }
     let entries = args(v);
     let label = entries.fields().next().unwrap_or(NONE);
     object([("label", label), ("other", word(get(entries, label)))])
 }
-fn accessories(found: Js, value: Js, rule: Js) -> bool {
+fn accessories(found: Js, value: Js, rule: Js) -> Checked {
     if !is_array(value) {
-        return false;
+        return Ok(false);
     }
     let items = array();
     let views = array();
     for i in 0..length(value) {
         let item = at(value, i);
         if !valid_node(item) {
-            return false;
+            return Ok(false);
         }
         let name = word(item);
         let given = args(item);
@@ -84,7 +101,7 @@ fn accessories(found: Js, value: Js, rule: Js) -> bool {
             append(
                 items,
                 object([
-                    ("custom", or(word(placement), Js(7))),
+                    ("custom", or(word(placement), builtins::nil())),
                     ("at", position(place.field("at"))),
                 ]),
             )
@@ -101,17 +118,16 @@ fn accessories(found: Js, value: Js, rule: Js) -> bool {
         }
     }
     let slots = rule.field("in");
-    let result = port(
-        "plan",
-        text("accessories"),
+    let result = plan(
+        "accessories",
         object([
             ("sides", rule.field("accessories")),
             ("slots", if slots == NONE { fresh() } else { slots }),
             ("items", items),
         ]),
-    );
+    )?;
     if !truth(result) {
-        return false;
+        return Ok(false);
     }
     for key in result.fields() {
         let target = slot(found, key);
@@ -120,19 +136,19 @@ fn accessories(found: Js, value: Js, rule: Js) -> bool {
             append(target, get(views, at(order, i)))
         }
     }
-    true
+    Ok(true)
 }
-fn stack(found: Js, pages: Js, rule: Js, given: Js) -> bool {
+fn stack(found: Js, pages: Js, rule: Js, given: Js) -> Checked {
     if !is_array(pages)
         || length(pages) == 0
         || !(0..length(pages)).all(|i| valid_node(at(pages, i)))
     {
-        return false;
+        return Ok(false);
     }
     let last = at(pages, length(pages) - 1);
-    if rule.yes("bare") && truth(port("holds", object([("when", rule.field("bare"))]), given)) {
+    if rule.yes("bare") && meets(object([("when", rule.field("bare"))]), given)? {
         put(found, "content", last);
-        return true;
+        return Ok(true);
     }
     let entries = array();
     for i in 0..length(pages) {
@@ -152,11 +168,8 @@ fn stack(found: Js, pages: Js, rule: Js, given: Js) -> bool {
         );
         append(entries, named)
     }
-    let bar = port(
-        "topItem",
-        entries,
-        given.field("navigationBar").field("arguments"),
-    );
+    let shown = given.field("navigationBar").field("arguments");
+    let bar = operation("tree.top", &[entries, shown])?;
     put(found, "navigation-bar", bar);
     put(found, "content", last);
     let tools = rule.field("tools");
@@ -173,11 +186,11 @@ fn stack(found: Js, pages: Js, rule: Js, given: Js) -> bool {
             )
         }
     }
-    true
+    Ok(true)
 }
 // Validate the descendants of collapsed rows as well. Explicit frames avoid a
 // native stack limit and preserve the reference returned for each visible cell.
-fn rows(items: Js, expanded: Js) -> Js {
+fn rows(items: Js, expanded: Js) -> Outcome {
     let valid = |entries| {
         is_array(entries)
             && (0..length(entries)).all(|i| {
@@ -186,7 +199,7 @@ fn rows(items: Js, expanded: Js) -> Js {
             })
     };
     if !valid(items) {
-        return NONE;
+        return Ok(NONE);
     }
     let mut stack = vec![(items, 0, array())];
     let mut below = NONE;
@@ -202,22 +215,26 @@ fn rows(items: Js, expanded: Js) -> Js {
                 || equal(entries, children)
                 || stack.iter().any(|&(parent, _, _)| equal(parent, children))
             {
-                return NONE;
+                return Ok(NONE);
             }
             stack.push((entries, i, out));
             stack.push((children, 0, array()));
             continue;
         }
         append(out, row.field("cell"));
+        if !is_array(expanded) {
+            let message = "the expanded items are not a list";
+            return Err(builtins::failure("TypeError", message));
+        }
         if includes(expanded, row.field("item")) && below != NONE {
-            collection::extend(out, below)
+            extend_array(out, below)
         }
         below = NONE;
         stack.push((entries, i + 1, out))
     }
-    below
+    Ok(below)
 }
-fn outline(found: Js, value: Js, rule: Js) -> bool {
+fn outline(found: Js, value: Js, rule: Js) -> Checked {
     let sections = flat_one(list(&[value]));
     let all = array();
     for i in 0..length(sections) {
@@ -225,81 +242,84 @@ fn outline(found: Js, value: Js, rule: Js) -> bool {
         let shown = rows(
             get(given, rule.field("outline")),
             or(get(given, rule.field("expanded")), array()),
-        );
+        )?;
         if shown == NONE {
-            return false;
+            return Ok(false);
         }
         append(all, shown)
     }
-    collection::extend(found.field("children"), flat_one(all));
-    true
+    extend_array(found.field("children"), flat_one(all));
+    Ok(true)
 }
 fn pair(key: &str, value: &str) -> Js {
     list(&[text(key), text(value)])
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn navigation_indicators() -> u32 {
-    let dot = object([("control", object([("kind", text("page-dot"))]))]);
+/// The place of a page without a picture.
+fn dot() -> Js {
+    object([("control", object([("kind", text("page-dot"))]))])
+}
+fn in_room(usual: Js, current: Js) -> Outcome {
     let full = list(&[
         pair("width", "100%"),
         pair("height", "100%"),
         pair("replacedContentFit", "fill"),
     ]);
-    object([("dot", dot), ("full", full)]).0
-}
-fn in_room(usual: Js, current: Js) -> Js {
-    let picture = spread(current, object([("declares", Js(6).field("full"))]));
+    let picture = spread(current, object([("declares", full)]));
     if absent(usual) {
-        return object([
-            ("control", copy(Js(6).field("dot").field("control"))),
-            ("slots", object([("content", list(&[picture]))])),
-        ]);
+        let slots = object([("content", list(&[picture]))]);
+        return Ok(spread(dot(), object([("slots", slots)])));
     }
     let declarations = array();
-    collection::extend(declarations, or(usual.field("declares"), array()));
+    builtins::push(declarations, or(usual.field("declares"), array()))?;
     append(declarations, pair("visibility", "hidden"));
     let hidden = spread(usual, object([("declares", declarations)]));
-    let overlay = port("overlay", text("over"), list(&[picture]));
-    object([
+    let overlay = operation("tree.overlay", &[text("over"), list(&[picture])])?;
+    Ok(object([
         ("type", text("stack")),
         ("declares", list(&[pair("position", "relative")])),
         ("children", list(&[hidden, overlay])),
-    ])
+    ]))
 }
-fn at_page(pictures: Js, page: Js, fallback: Js) -> Js {
+fn at_page(pictures: Js, page: Js, fallback: Js) -> Outcome {
     if pictures == NONE {
-        return fallback;
+        return Ok(fallback);
     }
     for i in 0..length(pictures) {
         let entry = at(pictures, i);
-        if equal(strict_get(entry, text("at")), page) {
-            return or(entry.field("value"), fallback);
+        if equal(builtins::required(entry, "at")?, page) {
+            return Ok(or(entry.field("value"), fallback));
         }
     }
-    fallback
+    Ok(fallback)
 }
-fn pictures(found: Js, rule: Js, given: Js) -> bool {
+fn pictures(found: Js, rule: Js, given: Js) -> Checked {
     let keys = rule.field("pagePictures");
     let count = get(given, keys.field("count"));
     if !integer(count) {
-        return false;
+        return Ok(false);
     }
     let shown = or(get(given, keys.field("index")), numeric(0.));
+    let number = as_number(count);
+    if number > MOST_PAGES {
+        let message = format!("{number} pages are too many");
+        return Err(builtins::failure("RangeError", &message));
+    }
     let content = array();
+    let dot = dot();
     let mut has_picture = false;
-    for i in 0..collection::array_length(count) {
+    for i in 0..number as u32 {
         let page = numeric(f64::from(i));
         let usual = at_page(
             given.field("indicatorImages"),
             page,
             given.field("preferredIndicatorImage"),
-        );
+        )?;
         let current = if equal(page, shown) {
             at_page(
                 given.field("currentPageIndicatorImages"),
                 page,
                 given.field("preferredCurrentPageIndicatorImage"),
-            )
+            )?
         } else {
             NONE
         };
@@ -307,41 +327,41 @@ fn pictures(found: Js, rule: Js, given: Js) -> bool {
             .iter()
             .any(|&v| !absent(v) && !valid_node(v))
         {
-            return false;
+            return Ok(false);
         }
         has_picture |= !absent(current) || !absent(usual);
         append(
             content,
             if absent(current) {
-                or(usual, Js(6).field("dot"))
+                or(usual, dot)
             } else {
-                in_room(usual, current)
+                in_room(usual, current)?
             },
         )
     }
     if has_picture {
         set(found.field("slots"), text("content"), content)
     }
-    true
+    Ok(true)
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn navigation() -> u32 {
-    if equal(Js(1), text("listed")) {
-        return tabs::listed(Js(2), Js(3), Js(4)).0;
-    }
-    let (found, value, ctx) = (Js(2), Js(3), Js(4));
-    let (rule, given) = (ctx.field("rule"), ctx.field("given"));
-    let valid = match string_value(Js(1)).as_str() {
-        "accessories" => accessories(found, value, rule),
-        "tabs" => tabs::tabs(found, value, rule, given),
-        "buttons" => tabs::buttons(found, value, rule, given),
-        "stack" => stack(found, value, rule, given),
-        "outline" => outline(found, value, rule),
-        "pagePictures" => pictures(found, rule, given),
-        _ => false,
+/// Run a rule by its name. `found` collects what it makes for the control.
+pub(super) fn act(op: &str, found: Js, value: Js, context: Js) -> Outcome {
+    let (rule, given) = (context.field("rule"), context.field("given"));
+    let valid = match op {
+        "accessories" => accessories(found, value, rule)?,
+        "tabs" => tabs::tabs(found, value, rule, given)?,
+        "buttons" => tabs::buttons(found, value, rule, given)?,
+        "stack" => stack(found, value, rule, given)?,
+        "outline" => outline(found, value, rule)?,
+        "pagePictures" => pictures(found, rule, given)?,
+        _ => {
+            let message = format!("navigation.{op} is not an operation");
+            return Err(builtins::failure("TypeError", &message));
+        }
     };
-    if valid { NONE } else { boolean(false) }.0
+    Ok(if valid { NONE } else { boolean(false) })
 }
-
-#[path = "navigation/tabs.rs"]
-mod tabs;
+/// The pages that a sidebar lists. They go through the same reader as its tabs.
+pub(super) fn listed(all: Js, given: Js, rule: Js) -> Outcome {
+    sidebar::listed(all, given, rule)
+}

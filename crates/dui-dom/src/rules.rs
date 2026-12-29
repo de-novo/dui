@@ -1,4 +1,5 @@
 //! The rules of a style sheet as objects that a page reads and changes (CSSOM standard, section 6).
+use super::free::Names;
 use super::members::{Kind::*, Member};
 use super::selector;
 use super::sheet::{Item, find, items};
@@ -85,6 +86,22 @@ impl Rule {
     }
     pub fn head(&self) -> &str {
         &self.head
+    }
+    pub fn names(&self, names: &mut Names) {
+        let Self {
+            container,
+            inner,
+            style,
+            media,
+            kind: _,
+            head: _,
+            own: _,
+            source: _,
+        } = self;
+        names.objects.extend(inner);
+        names
+            .objects
+            .extend([container, style, media].into_iter().flatten());
     }
 }
 

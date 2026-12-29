@@ -2,7 +2,9 @@
 use crate::dom;
 use crate::value::{Answer, Host, Value};
 use crate::{abort, events, focus, lists, media, members, observers, window};
+use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::RefCell;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 /// The most arguments of one call. A list goes in one of them.
 const SLOTS: usize = 256;
@@ -33,6 +35,56 @@ unsafe extern "C" {
     fn throw();
     fn not_implemented();
     fn lose_focus();
+    /// Frees what nobody uses, soon and outside of any call.
+    fn collect();
+    /// There is no more memory. Does not come back.
+    fn full();
+}
+
+/// Counts the bytes that the document uses. The memory of WebAssembly only grows, so its size
+/// would also count what was given back.
+struct Counting;
+static USED: AtomicUsize = AtomicUsize::new(0);
+/// A document that uses less frees nothing between two checkpoints of the worker.
+const COLLECT: usize = 32 << 20;
+/// Above it the document asks for a collection. That depends only on what the page does, so two
+/// runs collect at the same moments.
+static LIMIT: AtomicUsize = AtomicUsize::new(COLLECT);
+#[global_allocator]
+static MEMORY: Counting = Counting;
+
+impl Counting {
+    /// Without memory the document would stop in the middle of a change and the page go on.
+    fn checked(place: *mut u8, size: usize) -> *mut u8 {
+        if place.is_null() {
+            unsafe { full() }
+        }
+        USED.fetch_add(size, Relaxed);
+        place
+    }
+}
+// SAFETY: every call goes to the allocator of the system as it is.
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        Self::checked(unsafe { System.alloc(layout) }, layout.size())
+    }
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        Self::checked(unsafe { System.alloc_zeroed(layout) }, layout.size())
+    }
+    unsafe fn dealloc(&self, place: *mut u8, layout: Layout) {
+        USED.fetch_sub(layout.size(), Relaxed);
+        unsafe { System.dealloc(place, layout) }
+    }
+    unsafe fn realloc(&self, place: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+        let place = Self::checked(unsafe { System.realloc(place, layout, size) }, size);
+        USED.fetch_sub(layout.size(), Relaxed);
+        place
+    }
+}
+/// The bytes that the document uses now. V8 does not know them.
+#[unsafe(no_mangle)]
+extern "C" fn used() -> usize {
+    USED.load(Relaxed)
 }
 
 struct Page {
@@ -99,17 +151,23 @@ fn read(slot: usize) -> Answer {
         })
     })
 }
+impl Page {
+    /// The room of a large text goes back once the other side has read it. The host counts on
+    /// that before each call.
+    fn clear(&mut self) {
+        self.out.clear();
+        self.out.shrink_to(LARGE);
+        if self.units.len() > LARGE {
+            self.units = vec![0; LARGE];
+        }
+    }
+}
 /// Gives values to the host. It reads them before it calls again.
 fn write(values: &[Answer]) {
     // An interface needs the document, which is free now.
     let interface = |id: &u32| crate::interface_of(*id);
     PAGE.with_borrow_mut(|page| {
-        // The room of a large text goes back once the host has read it.
-        page.out.clear();
-        page.out.shrink_to(LARGE);
-        if page.units.len() > LARGE {
-            page.units = vec![0; LARGE];
-        }
+        page.clear();
         for (slot, value) in values.iter().enumerate() {
             let start = page.out.len() as u32;
             let mut text = |tag, text: &str| {
@@ -260,7 +318,41 @@ extern "C" fn out() -> *const u16 {
 }
 
 fn answer(value: Answer) {
-    write(&[value]);
+    let there = crate::free::check();
+    write(&[there.and(value)]);
+    if USED.load(Relaxed) > LIMIT.load(Relaxed) {
+        // Asks once. `end` gives the next limit.
+        LIMIT.store(usize::MAX, Relaxed);
+        unsafe { collect() }
+    }
+}
+/// Numbers for the host, each as two units. Answers how many.
+fn numbers_out(all: &[u32]) -> usize {
+    PAGE.with_borrow_mut(|page| {
+        page.clear();
+        for number in all {
+            page.out.extend([*number as u16, (number >> 16) as u16]);
+        }
+    });
+    all.len()
+}
+fn objects() -> Vec<u32> {
+    match read(0) {
+        Ok(Value::Objects(all)) => all,
+        _ => Vec::new(),
+    }
+}
+/// Slot 0 has what the page saw. See `Dom::part`.
+#[unsafe(no_mangle)]
+extern "C" fn part() -> usize {
+    numbers_out(&crate::free::part(&objects()))
+}
+/// Slot 0 has what the page holds. See `Dom::end`.
+#[unsafe(no_mangle)]
+extern "C" fn end() -> usize {
+    let ended = crate::free::end(&objects());
+    LIMIT.store(COLLECT.max(USED.load(Relaxed) * 2), Relaxed);
+    numbers_out(&ended)
 }
 fn text(slot: usize) -> Answer<String> {
     match read(slot)? {

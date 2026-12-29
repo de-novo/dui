@@ -46,7 +46,7 @@ fn write_all(found: Js, writes: Js) -> Outcome {
     }
     let replaced = writes.field("replaced");
     if !null(replaced) {
-        builtins::method(found.field("replaced"), "add", &[replaced])?;
+        builtins::add_once(found.field("replaced"), replaced)?;
     }
     for row in entries(writes.field("slots")) {
         extend(slot(found, at(row, 0)), at(row, 1))

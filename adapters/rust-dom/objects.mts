@@ -8,6 +8,8 @@ type Rust = { memory: WebAssembly.Memory } & Record<string, (...values: number[]
 export type Worker = {
   /** A listener of the page threw. */
   report(error: unknown): void;
+  /** Calls `part`, and `end` in a later turn. No script may run at that moment. */
+  collect(): void;
   /** The page used an API that is not built. It can catch the error and go on. */
   refused(error: Error): void;
   /** Does what a click on this element does. */
@@ -86,10 +88,20 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   };
   // Rust names an object of the document by its handle, and a value of the page by its place in
   // `held`.
-  const objects: object[] = [global];
+  // An object that ended leaves `undefined`. A hole would make V8 keep the list in a larger form.
+  const objects: (object | undefined)[] = [global];
   const handles = new WeakMap<object, number>([[global, 0]]);
   const held: unknown[] = [];
-  const places = new Map<unknown, number>();
+  const places = new WeakMap<object, number>();
+  /** What a collection found that only the page can need. See `part`. */
+  class Knot {
+    known?: object;
+    keeps: unknown[] = [];
+  }
+  const parted = new Map<number, WeakRef<object>>();
+  const lent = new Map<number, WeakRef<object>>();
+  let kept = new WeakMap<object, Knot>();
+  let count = 0;
   const prototypes: object[] = [];
   const names: string[] = [];
   const kinds = new Map<string, number>();
@@ -98,9 +110,20 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   const lists = new Map<number, boolean>();
   let thrown: unknown;
 
+  const isObject = (value: unknown): value is object =>
+    (typeof value === "object" && value !== null) || typeof value === "function";
+  /** The page still has what it gives. During a collection that decides. */
+  function handleIn(value: object) {
+    const handle = handles.get(value);
+    if (handle !== undefined && parted.has(handle)) objects[handle] = value;
+    return handle;
+  }
+  const heldAt = (place: number) => held[place] ?? lent.get(place)?.deref();
   function hold(value: unknown) {
+    if (!isObject(value)) return held.push(value) - 1;
     let place = places.get(value);
     if (place === undefined) places.set(value, (place = held.push(value) - 1));
+    else if (lent.has(place)) held[place] = value;
     return place;
   }
   /** Runs a script of the page, or keeps what it throws. */
@@ -123,7 +146,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     host: {
       call(fn: number, self: number, count: number) {
         const values = Array.from({ length: count }, (_, slot) => read(slot));
-        const target = held[fn] as Realm;
+        const target = heldAt(fn) as Realm;
         guarded(() => {
           if (typeof target === "function") {
             return Reflect.apply(target, self === NOTHING ? undefined : object(self), values);
@@ -138,7 +161,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         const name = read() as string;
         guarded(() => {
           const letter = String.fromCharCode(kind);
-          const value = (held[target] as Realm)[name];
+          const value = (heldAt(target) as Realm)[name];
           // An option with a list has texts.
           if (letter === "L" && value !== undefined) return new List([...value].map(text), true);
           return convert(letter, value, name);
@@ -173,6 +196,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       },
       throw: () => void (thrown = read()),
       lose_focus: () => worker.loseFocus(),
+      collect: () => worker.collect(),
+      full: () => worker.refused(new Error("the Rust DOM cannot get more memory")),
       not_implemented: () => worker.notImplemented(read() as string),
     },
   }).exports as unknown as Rust;
@@ -235,11 +260,11 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       for (const item of value.items) {
         end = isText
           ? putText(item as string, putPair((item as string).length, end))
-          : putPair(handles.get(item as object)!, end);
+          : putPair(handleIn(item as object)!, end);
       }
       [tag, first, second] = [isText ? TEXTS : OBJECTS, at, value.items.length];
     } else if (value !== undefined) {
-      const handle = handles.get(value as object);
+      const handle = handleIn(value as object);
       [tag, first] = handle === undefined ? [HELD, hold(value)] : [OBJECT, handle];
     }
     slots.set([tag, first, second], slot * 3);
@@ -270,7 +295,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       case OBJECT:
         return object(first, second);
       case HELD:
-        return held[first];
+        return heldAt(first);
       case FAILED:
         throw failed(textAt(first, second));
     }
@@ -304,16 +329,98 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   }
   const refuse = (what: string) => failed(`the Rust DOM has no ${what}`);
 
+  const knownOf = (own?: object) => (own instanceof Knot ? own.known : own);
   function object(handle: number, kind = rust.interface(handle)) {
-    let known = objects[handle];
-    if (!known) {
+    const own = parted.get(handle)?.deref();
+    let known = objects[handle] ?? knownOf(own);
+    if (known) objects[handle] = known;
+    else {
       const target = Object.create(prototypes[kind]) as object;
       const named = lists.get(kind);
       known = named === undefined ? target : new Proxy(target, traps(handle, kind, named));
       objects[handle] = known;
       handles.set(known, handle);
+      if (own instanceof Knot) {
+        own.known = known;
+        kept.set(known, own);
+      }
     }
     return known;
+  }
+  function numbersOf(count: number) {
+    const all = new Uint16Array(rust.memory.buffer, rust.out(), count * 2);
+    return Array.from({ length: count }, (_, at) => all[at * 2] + all[at * 2 + 1] * 65536);
+  }
+  /** Names every object that is strong here. */
+  function putObjects() {
+    start();
+    put(0, new List(objects.filter(Boolean), false), 0);
+  }
+  /**
+   * Leaves it to V8 what the page still holds. Each object that the document does not need, but
+   * that keeps others, gets a knot, which holds what Rust says that it keeps. V8 finds a knot
+   * through the object only. A weak reference needs a turn of the host and a collection before
+   * `end`.
+   */
+  function part() {
+    putObjects();
+    const all = numbersOf(rust.part());
+    const owns = new Map<number, object>();
+    for (let at = 0; at < all.length;) {
+      const handle = all[at++];
+      const known = objects[handle];
+      const edges = all[at++];
+      at += edges;
+      const values = all[at++];
+      at += values;
+      let own = known;
+      if (!own || edges || values) {
+        const knot = new Knot();
+        knot.known = known;
+        if (known) kept.set(known, knot);
+        own = knot;
+      }
+      owns.set(handle, own);
+      parted.set(handle, new WeakRef(own));
+      objects[handle] = undefined;
+    }
+    for (let at = 0; at < all.length;) {
+      const own = owns.get(all[at++]) as Knot;
+      for (let left = all[at++]; left; left--) own.keeps.push(owns.get(all[at++]));
+      for (let left = all[at++]; left; left--) {
+        const place = all[at++];
+        const value = heldAt(place);
+        own.keeps.push(value);
+        if (!isObject(value)) continue;
+        lent.set(place, new WeakRef(value));
+        held[place] = undefined;
+      }
+    }
+    count = held.length;
+  }
+  /** Ends what V8 did not find. */
+  function end() {
+    for (const [handle, own] of parted) {
+      const known = knownOf(own.deref());
+      if (known) objects[handle] = known;
+    }
+    // The page went on since `part`: it can also hold what the document needed then.
+    putObjects();
+    const [ended, ...all] = numbersOf(rust.end());
+    for (const handle of all.slice(0, ended)) objects[handle] = undefined;
+    const needed = new Set(all.slice(ended));
+    for (let place = 0; place < count; place++) {
+      const value = heldAt(place);
+      if (needed.has(place)) held[place] = value;
+      else {
+        // The next time it gets another place.
+        if (isObject(value) && places.get(value) === place) places.delete(value);
+        held[place] = undefined;
+      }
+    }
+    kept = new WeakMap();
+    parted.clear();
+    lent.clear();
   }
   /** Calls Rust with a few values. */
   function ask(run: (count: number) => void, ...values: unknown[]) {
@@ -470,7 +577,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   }
   const handleOf = (value: unknown) => {
     if (value === undefined || value === null) return 0;
-    const handle = handles.get(value as object);
+    const handle = handleIn(value as object);
     if (handle === undefined) throw new page.TypeError("Illegal invocation");
     return handle;
   };
@@ -633,6 +740,20 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     reportError: (error: unknown) => worker.report(error),
   };
 
+  // A page that hears of garbage would see when a collection of the document runs.
+  let watches = false;
+  for (const name of ["WeakRef", "FinalizationRegistry"]) {
+    const Class = global[name] as new () => object;
+    const seen = new Proxy(Class, {
+      construct(target, values, made) {
+        watches = true;
+        return Reflect.construct(target, values, made) as object;
+      },
+    });
+    define(global, name, { value: seen, writable: true, enumerable: false });
+    define(Class.prototype as object, "constructor", { value: seen, enumerable: false });
+  }
+
   defineAll(ask(rust.describe) as string);
   // A script finds an element by its `id` alone.
   const element = (key: PropertyKey) =>
@@ -667,6 +788,11 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       return own === name;
     },
     refuse,
+    /** The bytes that Rust uses. */
+    used: () => rust.used(),
+    watchesGarbage: () => watches,
+    part,
+    end,
     /** Calls one function of `wasm.rs` with values in the slots. */
     call: (name: string, handles: number[], ...values: unknown[]) =>
       ask(() => rust[name](...handles), ...values),

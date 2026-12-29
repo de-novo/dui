@@ -1,6 +1,6 @@
 //! Marks lengths whose font metric the measurer does not know.
 
-use crate::style::{ComputedStyle, FontUnitMetrics};
+use crate::style::{ComputedStyle, FontUnitMetrics, RootFontUnits};
 use dui_core::source_model as sm;
 
 fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
@@ -16,15 +16,15 @@ fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
         sm::LengthUnit::Rcap => font.root.cap.is_none(),
         sm::LengthUnit::Ric => font.root.ic.is_none(),
         sm::LengthUnit::Vw
-        | sm::LengthUnit::Vh
         | sm::LengthUnit::Svw
-        | sm::LengthUnit::Svh
         | sm::LengthUnit::Lvw
-        | sm::LengthUnit::Lvh
         | sm::LengthUnit::Dvw
-        | sm::LengthUnit::Dvh
         | sm::LengthUnit::Vmin
-        | sm::LengthUnit::Vmax
+        | sm::LengthUnit::Vmax => font.viewport_width_unproven,
+        sm::LengthUnit::Vh
+        | sm::LengthUnit::Svh
+        | sm::LengthUnit::Lvh
+        | sm::LengthUnit::Dvh
         | sm::LengthUnit::Px
         | sm::LengthUnit::Rem
         | sm::LengthUnit::Em
@@ -411,10 +411,7 @@ pub(super) fn mark_unknown_font_metrics(style: &mut ComputedStyle, font: FontUni
         let Some(value) = style.values.remove(&property) else {
             continue;
         };
-        let name = serde_json::to_string(&property)
-            .unwrap_or_else(|_| "style".to_owned())
-            .trim_matches('"')
-            .to_owned();
+        let name = property_name(property);
         let unit = unknown_unit_name(&value, font).unwrap_or("font-relative");
         style.unresolved_values.insert(property, value);
         let message = format!("{name}: font metric {unit} is unknown");
@@ -422,4 +419,45 @@ pub(super) fn mark_unknown_font_metrics(style: &mut ComputedStyle, font: FontUni
             style.unresolved.push(message);
         }
     }
+}
+
+/// Says which lengths depend on a gutter of the viewport that is not proven. They keep their
+/// values, which count from the whole width as the page itself does then.
+pub(super) fn note_unproven_viewport_lengths(style: &mut ComputedStyle) {
+    let known = Some(1.0);
+    let units = FontUnitMetrics {
+        ch: known,
+        ex: known,
+        cap: known,
+        ic: known,
+        lh: known,
+        rlh: known,
+        root: RootFontUnits {
+            ex: known,
+            ch: known,
+            cap: known,
+            ic: known,
+        },
+        cqi: known,
+        cqb: known,
+        viewport_width_unproven: true,
+    };
+    for (property, value) in &style.values {
+        if value_has_unknown_font_metric(value, units) {
+            let message = format!(
+                "{}: the gutter that viewport units leave out is not proven",
+                property_name(*property)
+            );
+            if !style.unresolved.contains(&message) {
+                style.unresolved.push(message);
+            }
+        }
+    }
+}
+
+fn property_name(property: sm::StyleProperty) -> String {
+    serde_json::to_string(&property)
+        .unwrap_or_else(|_| "style".to_owned())
+        .trim_matches('"')
+        .to_owned()
 }

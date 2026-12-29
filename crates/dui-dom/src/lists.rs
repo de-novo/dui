@@ -1,7 +1,7 @@
 //! The lists of a document: live ones, fixed ones, token lists and the `data-` attributes.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, host, illegal, tree::HTML};
+use super::{Dom, Object, dom, free::Names, host, illegal, tree::HTML};
 
 /// What a list holds.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -39,6 +39,19 @@ pub struct List {
     version: Option<u64>,
 }
 impl List {
+    pub fn names(&self, names: &mut Names) {
+        let Self {
+            node,
+            what,
+            items,
+            version: _,
+        } = self;
+        names.objects.push(*node);
+        // A live list finds its items again.
+        if *what == What::Fixed {
+            names.objects.extend(items);
+        }
+    }
     pub fn interface(&self) -> &'static str {
         match self.what {
             What::Fixed | What::ChildNodes | What::Name(_) => "NodeList",
