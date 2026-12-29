@@ -247,7 +247,7 @@ impl Parser {
     }
 
     /// Reads the contents of an HTML element that holds text only as the standard does.
-    fn start_raw_text(&mut self, tag: &str, element: usize, start: usize) {
+    pub(super) fn start_raw_text(&mut self, tag: &str, element: usize, start: usize) {
         let (kind, state) = if tag == "script" {
             (RawCaptureKind::RawText, HtmlTokenizerState::ScriptData)
         } else if tag == "xmp" {

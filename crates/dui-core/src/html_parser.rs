@@ -167,9 +167,22 @@ impl HtmlDocumentMode {
     }
 }
 
+/// A comment, which source evidence leaves out and a live document has.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HtmlComment {
+    pub text: String,
+    pub parent: usize,
+    /// How many children of the parent stand before it.
+    pub position: usize,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HtmlDocument {
     pub nodes: Vec<HtmlNode>,
+    /// In document order below each parent.
+    pub comments: Vec<HtmlComment>,
+    /// The name, the public identifier and the system identifier of the document type.
+    pub doctype: Option<[String; 3]>,
     pub parse_errors: bool,
     pub first_error_byte: Option<usize>,
     pub document_mode: HtmlDocumentMode,
@@ -186,6 +199,14 @@ pub fn parse_without_scripting(src: &str) -> HtmlDocument {
     let mut parser = Parser::new(src);
     parser.scripting = false;
     parser.run().0
+}
+
+/// Parse markup as the children of an HTML element with the name `context`. The answer has the
+/// index of that element, which the source does not contain.
+pub fn parse_fragment(src: &str, context: &str) -> (HtmlDocument, usize) {
+    let mut parser = Parser::new(src);
+    let context = parser.open_fragment(context);
+    (parser.run().0, context)
 }
 
 /// Classify the effect of recovery without clearing any parse diagnostics.

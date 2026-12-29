@@ -3,7 +3,7 @@
 use super::doctype::{DoctypeToken, doctype_mode};
 use super::elements::{is_html_whitespace_char, is_optional_end_tag};
 use super::foreign::Namespace;
-use super::{HtmlDocument, HtmlDocumentMode, HtmlNode, HtmlNodeKind, HtmlRecovery};
+use super::{HtmlComment, HtmlDocument, HtmlDocumentMode, HtmlNode, HtmlNodeKind, HtmlRecovery};
 use crate::html_tokenizer::{HtmlTokenizer, HtmlTokenizerToken, HtmlTokenizerTokenKind};
 
 #[derive(Clone, Debug)]
@@ -40,6 +40,8 @@ pub(super) struct Parser {
     pub(super) scripting: bool,
     pub(super) input_len: usize,
     pub(super) nodes: Vec<HtmlNode>,
+    comments: Vec<HtmlComment>,
+    doctype: Option<[String; 3]>,
     pub(super) stack: Vec<StackEntry>,
     recovery: HtmlRecovery,
     pub(super) pending_ignored_end: Option<usize>,
@@ -67,6 +69,8 @@ impl Parser {
                 end: src.len(),
                 children: Vec::new(),
             }],
+            comments: Vec::new(),
+            doctype: None,
             stack: Vec::new(),
             recovery: HtmlRecovery::None,
             pending_ignored_end: None,
@@ -162,6 +166,12 @@ impl Parser {
             end,
             text,
         });
+    }
+
+    /// An element without a start tag in the source has no end tag to miss.
+    fn is_synthetic(&self, index: usize) -> bool {
+        matches!(&self.nodes[index].kind, HtmlNodeKind::Element { start_tag_start, start_tag_end, .. }
+            if start_tag_start == start_tag_end)
     }
 
     pub(super) fn stack_contains(&self, index: usize) -> bool {
@@ -333,11 +343,30 @@ impl Parser {
             HtmlTokenizerTokenKind::EndTag { name } => {
                 self.process_end_tag(name, token.start, token.end);
             }
-            HtmlTokenizerTokenKind::Comment(_)
-            | HtmlTokenizerTokenKind::Doctype { .. }
-            | HtmlTokenizerTokenKind::ProcessingInstruction { .. } => {
+            HtmlTokenizerTokenKind::Comment(text) => {
                 self.flush_text();
+                let parent = self.current_parent();
+                let position = self.nodes[parent].children.len();
+                self.comments.push(HtmlComment {
+                    text,
+                    parent,
+                    position,
+                });
             }
+            HtmlTokenizerTokenKind::Doctype {
+                name,
+                public_id,
+                system_id,
+                ..
+            } => {
+                self.flush_text();
+                // HTML Standard §13.2.6.4.1: only the first token of a document can be one.
+                if self.html_index.is_none() && self.doctype.is_none() {
+                    let parts = [name, public_id, system_id];
+                    self.doctype = Some(parts.map(Option::unwrap_or_default));
+                }
+            }
+            HtmlTokenizerTokenKind::ProcessingInstruction { .. } => self.flush_text(),
         }
     }
 
@@ -357,7 +386,7 @@ impl Parser {
         self.finish_document_structure();
         self.finish_raw_capture(self.input_len);
         while let Some(entry) = self.stack.pop() {
-            if !is_optional_end_tag(&entry.tag) {
+            if !is_optional_end_tag(&entry.tag) && !self.is_synthetic(entry.index) {
                 self.note_error(self.nodes[entry.index].start);
             }
             self.nodes[entry.index].end = self.input_len;
@@ -374,6 +403,8 @@ impl Parser {
         }
         let document = HtmlDocument {
             nodes: self.nodes,
+            comments: self.comments,
+            doctype: self.doctype,
             parse_errors: self.first_error_byte.is_some(),
             first_error_byte: self.first_error_byte,
             document_mode: self.document_mode.unwrap_or(HtmlDocumentMode::Quirks),

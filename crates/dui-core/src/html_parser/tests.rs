@@ -756,3 +756,44 @@ fn allows_optional_end_tags_and_unquoted_slash_values() {
             .any(|n| n.tag() == Some("a") && n.attr("href") == Some(Some("/docs/intro")))
     );
 }
+
+#[test]
+fn comments_keep_their_place_without_becoming_nodes() {
+    let doc =
+        parse("<!doctype html><!--a--><div>x<!--b-->y<!--c--></div></body><!--d--></html><!--e-->");
+    let places: Vec<_> = doc
+        .comments
+        .iter()
+        .map(|c| (c.text.as_str(), doc.nodes[c.parent].tag(), c.position))
+        .collect();
+    let expected = [
+        ("a", None, 0),
+        ("b", Some("div"), 1),
+        ("c", Some("div"), 2),
+        ("d", Some("html"), 2),
+        ("e", None, 1),
+    ];
+    assert_eq!(places, expected);
+    assert_eq!(doc.doctype.map(|[name, ..]| name).as_deref(), Some("html"));
+}
+
+#[test]
+fn a_fragment_follows_the_element_that_it_stands_in() {
+    let tags = |src: &str, context: &str| {
+        let (doc, at) = parse_fragment(src, context);
+        assert!(!doc.parse_errors, "{doc:?}");
+        let children = doc.nodes[at].children.iter();
+        children
+            .map(|&child| doc.nodes[child].tag().unwrap_or("#text").to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tags("a<p>b<p>c", "div"), ["#text", "p", "p"]);
+    assert_eq!(tags("<tr><td>1</td></tr>", "tbody"), ["tr"]);
+    assert_eq!(tags("<td>1<td>2", "tr"), ["td", "td"]);
+    assert_eq!(tags("<tr></tr>", "template"), ["tr"]);
+    assert_eq!(tags("a<b>c</b>", "textarea"), ["#text"]);
+    assert_eq!(
+        tags("<style>a</style><div></div>", "body"),
+        ["style", "div"]
+    );
+}
