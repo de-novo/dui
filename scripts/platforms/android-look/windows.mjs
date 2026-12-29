@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Menus and dialogs: what opens in a window of its own over a page.
-import { centred, look, rule, text } from "./shared.mjs";
+const { centred, look, rule, text } = android.views;
 
 export function menu(facts) {
   const { width } = facts.size("menu");
