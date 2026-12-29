@@ -9,7 +9,6 @@ use super::{
     mock_values::generate_mock_value,
     overlay::composite_overlay,
     projection::project_node,
-    reading::without_screens,
     source_inputs::SourceInputTruncation,
 };
 use crate::{
@@ -443,17 +442,7 @@ impl Card {
         }
         let put_away = self.component["root"].is_null();
         match &self.kept {
-            Some(kept) if put_away => {
-                let mut model = kept.open()?;
-                let components = model["components"].take();
-                let component = components
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .find(|component| component["id"] == self.component["id"])
-                    .ok_or("the kept model has no such screen")?;
-                Ok((without_screens(model), component.clone()))
-            }
+            Some(kept) if put_away => kept.open(&self.component["id"]),
             Some(_) | None => Ok(((*self.metadata).clone(), (*self.component).clone())),
         }
     }

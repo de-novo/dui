@@ -619,6 +619,7 @@ type State = SelectedFrame & {
   error?: string;
   pan: [number, number];
   activeProject: string;
+  memory: number;
   cards: number;
   painted: number;
   inView: string[];
@@ -627,7 +628,7 @@ type State = SelectedFrame & {
   filter: string;
   tab: string;
   projects: { key: string }[];
-  selection?: { route: string; error?: string };
+  selection?: { route: string; error?: string; waiting: boolean };
   theme: string;
   hasDiff: boolean;
   commentCount: number;
@@ -820,6 +821,8 @@ async function verifyDemo(port: number, width: number, height: number, siteCards
       route: string;
       provenance: string;
       kind: string;
+      heldBytes: number;
+      elapsedMs: number;
     }[] = [];
     let remainingMs = 180000;
     async function inspectScreens(project: string) {
@@ -827,6 +830,7 @@ async function verifyDemo(port: number, width: number, height: number, siteCards
       assert(plan?.length, "Missing viewport plan for " + project);
       const start = performance.now();
       for (const record of plan) {
+        const selectedAt = performance.now();
         const label = project + " " + width + " " + record.id;
         assert(performance.now() - start < remainingMs, "Screen audit budget exceeded at " + label);
         await evaluate(
@@ -851,12 +855,14 @@ async function verifyDemo(port: number, width: number, height: number, siteCards
             s.selected === record.index &&
             s.selection?.route === record.route &&
             !s.selection.error &&
+            s.selection.waiting === false &&
             s.inView[0] === record.id &&
             s.inexact === 0 &&
             s.painted > 0,
           remainingMs - (performance.now() - start),
           label,
         );
+        const elapsedMs = Math.round(performance.now() - selectedAt);
         const clip = bodyClip(painted, record, width, height);
         await evaluate(
           page,
@@ -886,6 +892,8 @@ async function verifyDemo(port: number, width: number, height: number, siteCards
           route: record.route,
           kind: record.kind,
           provenance: record.provenance,
+          heldBytes: painted.memory,
+          elapsedMs,
         });
       }
       remainingMs -= performance.now() - start;

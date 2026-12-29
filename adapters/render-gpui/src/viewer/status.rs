@@ -40,6 +40,7 @@ impl Viewer {
             "source": source,
             "text": text,
             "error": card.frame.as_ref().err(),
+            "waiting": card.waits,
             "state": card.active_state_label(),
             "overlay": card.active_overlay_name()
         }))
