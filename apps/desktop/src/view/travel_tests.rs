@@ -2,18 +2,25 @@
 use super::{
     DuiDesktopView,
     link_bar::BAR,
-    viewer_links_tests::{app, departed},
+    live::Live,
+    viewer_links_tests::{app, departed, replayed},
 };
 use crate::{
+    model_card::load_run_model,
     options::{LaunchOptions, ViewMode},
     snapshot,
     store::{EdgeItem, RunItem, ScreenItem},
+};
+use dui_render_gpui::viewer::{
+    ProjectEntry,
+    live::{LiveCondition, LiveNews, LivePicture, LiveView as _},
 };
 use gpui_kit::{
     AnyWindowHandle, Entity, HeadlessAppContext, Modifiers, MouseButton, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, PlatformInput, ScrollEvent, point, px,
     test::{TestQueryExt as _, TestWindowExt as _},
 };
+use serde_json::{Value, json};
 use std::fs;
 use tempfile::TempDir;
 
@@ -322,6 +329,118 @@ fn a_narrow_window_shows_the_move_and_the_way_back() {
 }
 
 #[test]
+fn a_tap_beside_the_links_of_a_narrow_window_opens_the_panel() {
+    let mut desk = Desk::sized(false, (390, 844));
+    let line = desk.places("insp-link-")[0];
+    desk.click_at(line, Modifiers::default());
+    let back = desk.places("link-back")[0];
+    desk.click_at(back, Modifiers::default());
+    assert!(desk.places("desktop-inspector").is_empty());
+    // A touch screen has no Alt key.
+    let card = desk.change(|view| view.card_sides(0)).expect("the card");
+    let bottom = card[3].min(desk.places(BAR)[0][1]);
+    desk.click_at(
+        [card[0], bottom - 20.0, card[2], bottom],
+        Modifiers::default(),
+    );
+    assert_eq!(desk.at(), (0, (0, 1)));
+    assert!(desk.change(|view| view.chosen_link().is_none()));
+    assert_eq!(desk.places("desktop-inspector").len(), 1);
+}
+
+/// The example with a tall part between the first link of its first page and the others.
+fn tall_app() -> String {
+    let mut model: Value = serde_json::from_str(&app()).expect("a model");
+    let root = &mut model["components"][0]["root"];
+    let location = root["location"].clone();
+    let tall = json!({"kind": "element", "id": "tall", "tag": "div", "location": location,
+        "children": [], "style": [{"property": "height",
+            "value": {"kind": "length", "value": 700, "unit": "px"},
+            "from": {"syntax": "stylesheet", "text": "css", "location": location}}]});
+    let children = root["children"].as_array_mut().expect("children");
+    children.insert(1, tall);
+    model.to_string()
+}
+
+/// The run of the example, as a server that is followed names it.
+fn followed() -> Live {
+    Live::new(ProjectEntry {
+        key: "run".into(),
+        name: "app".into(),
+        branch: None,
+        version: Some("run".into()),
+        archive: "expanded-model.json".into(),
+        source_inputs: None,
+        diff: None,
+        comments: None,
+        writable_comments: false,
+        follows_server: true,
+        built_execution: false,
+        glyph_fonts: false,
+    })
+}
+
+/// What `dui expand` writes for a replay names no other screen than its own. The map has them.
+#[test]
+fn a_picture_of_one_screen_leads_to_the_screens_of_the_map() {
+    let to = json!({"kind": "screen", "screen": "route:/settings"});
+    let mut desk = Desk::open(false);
+    let home = tempfile::tempdir().expect("folder");
+    fs::write(home.path().join("expanded-model.json"), replayed(&to)).expect("model");
+    let picture = LivePicture {
+        screen: "route:/".into(),
+        number: 1,
+        picture: Ok(load_run_model(Some(home.path()))),
+        times: json!({}),
+    };
+    let view = desk.view.clone();
+    desk.cx
+        .update_window(desk.handle, |_, window, cx| {
+            view.update(cx, |view, cx| {
+                view.live = Some(followed());
+                view.draw_live(picture, || 0.0, window, cx);
+            });
+        })
+        .expect("window");
+    desk.press("l l l");
+    assert_eq!(desk.label(), "/settings · Observed");
+    assert_eq!(desk.press("enter"), (2, (1, 0)));
+    assert_eq!(desk.press("backspace"), (0, (0, 1)));
+}
+
+#[test]
+fn a_notice_on_the_card_leaves_the_chosen_link_in_sight() {
+    let mut desk = Desk::of(&tall_app(), false, (1440, 920));
+    let news = LiveNews {
+        screen: "route:/".into(),
+        condition: LiveCondition::Computing,
+        awaited: false,
+        place: None,
+    };
+    let view = desk.view.clone();
+    desk.cx.update(|app| {
+        view.update(app, |view, cx| {
+            view.live = Some(followed());
+            view.hear_live(vec![news], cx);
+        });
+    });
+    desk.frame();
+    for low in [false, true] {
+        desk.press("l");
+        assert_eq!(desk.change(|view| view.link_is_low()), low);
+        let link = desk.change(|view| view.link_sides()).expect("a link");
+        let notice = desk.places("live-notice")[0];
+        let card = desk.change(|view| view.card_sides(0)).expect("the card");
+        let middle = (card[1] + card[3]) / 2.0;
+        let (above, below) = if low { (notice, link) } else { (link, notice) };
+        assert!(
+            above[3] <= middle && middle <= below[1],
+            "{above:?} {below:?} {card:?}"
+        );
+    }
+}
+
+#[test]
 fn the_panel_lists_each_link_that_the_bar_counts() {
     let mut desk = Desk::open(false);
     let count = desk.change(|view| view.links_on_page().len());
@@ -337,7 +456,7 @@ fn the_panel_lists_each_link_that_the_bar_counts() {
 
 #[test]
 fn a_step_that_left_the_screen_is_followed_as_an_observed_link() {
-    let screen = serde_json::json!({"kind": "screen", "screen": "route:/settings"});
+    let screen = json!({"kind": "screen", "screen": "route:/settings"});
     let mut desk = Desk::of(&departed(&screen), false, (1440, 920));
     desk.press("l l l");
     assert_eq!(desk.label(), "/settings · Observed");

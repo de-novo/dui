@@ -112,8 +112,9 @@ impl DuiDesktopView {
             BADGE_ROOM
         };
         let shown_height = (card.content_height() * scale).min(2400.0) + badge;
-        let visual = self.card_visual(run, screen, shown_width, shown_height, aspect, false);
+        // The picture has to know which link is chosen.
         let links = self.link_layer(run, screen, aspect, cx);
+        let visual = self.card_visual(run, screen, shown_width, shown_height, aspect, false);
         let visual = div().relative().child(visual).children(links);
         div()
             .id("full-1x-scroll")

@@ -114,8 +114,9 @@ impl DuiDesktopView {
                 .into_any_element();
         }
         let aspect = place.layout_height / frame.card_width.max(1.0);
-        let visual = self.card_visual(&frame.run, screen, width, height, aspect, true);
+        // The picture has to know which link is chosen.
         let links = self.link_layer(&frame.run, screen, aspect, cx);
+        let visual = self.card_visual(&frame.run, screen, width, height, aspect, true);
         div()
             .relative()
             .w(px(width))

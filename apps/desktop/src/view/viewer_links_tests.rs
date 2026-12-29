@@ -1,7 +1,10 @@
 //! Following the links of a screen in the map viewer, with the events that a person makes.
 
 use crate::snapshot;
-use dui_render_gpui::viewer::{Archive, Viewer};
+use dui_render_gpui::viewer::{
+    Archive, Viewer,
+    live::{Drawing, LivePicture, LiveView as _},
+};
 use gpui_kit::{
     AppContext, HeadlessAppContext, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, PlatformInput, Point, WindowHandle, point, px, size, test::TestWindowExt as _,
@@ -107,6 +110,32 @@ impl Map {
             }
         }
         panic!("the map does not come to rest");
+    }
+
+    /// Shows `page` as the picture that a followed server has of a screen.
+    fn draw(&mut self, screen: &str, page: &str) {
+        let picture = LivePicture {
+            screen: screen.to_owned(),
+            number: 1,
+            picture: Archive::read(page),
+            times: json!({}),
+        };
+        let mut picture = Some(picture);
+        loop {
+            let drawing = self
+                .cx
+                .update_window(self.window.into(), |view, window, cx| {
+                    let view = view.downcast::<Viewer>().expect("the viewer");
+                    view.update(cx, |viewer, cx| match picture.take() {
+                        Some(picture) => viewer.draw_live(picture, || 0.0, window, cx),
+                        None => viewer.go_on_live(screen, || 0.0, window, cx),
+                    })
+                });
+            if drawing.expect("window") != Drawing::Unfinished {
+                break;
+            }
+        }
+        self.rest();
     }
 
     fn press(&mut self, keys: &str) -> Value {
@@ -328,4 +357,25 @@ fn a_step_that_left_the_screen_is_followed_as_an_observed_link() {
     let label = "Unresolved, several screens match · /settings";
     assert_eq!(said["links"]["label"], label);
     assert_eq!(steps(&map.press("enter")), [0, 0, 0]);
+}
+
+/// The same in the shape of a `dui expand` output, which holds the replayed screen alone.
+pub(super) fn replayed(to: &Value) -> String {
+    let mut model: Value = serde_json::from_str(&departed(to)).expect("a model");
+    model["screens"]
+        .as_array_mut()
+        .expect("screens")
+        .truncate(1);
+    model.to_string()
+}
+
+#[test]
+fn a_picture_of_one_screen_leads_to_the_screens_of_the_map() {
+    let to = json!({"kind": "screen", "screen": "route:/settings"});
+    let mut map = Map::new(DESKTOP);
+    map.draw("route:/", &replayed(&to));
+    let said = map.press("right l l l");
+    assert_eq!(said["links"]["label"], "/settings · Observed");
+    assert_eq!(steps(&map.press("enter")), [2, 1, 0]);
+    assert_eq!(steps(&map.press("backspace")), [0, 0, 1]);
 }
