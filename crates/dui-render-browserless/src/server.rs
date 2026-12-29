@@ -1,5 +1,8 @@
 //! The confined server worker: renders the HTML of one route from the built server entry.
 
+mod entry;
+mod request;
+
 use crate::budget::ProcessBudget;
 use crate::process::{
     old_space_mebibytes, permission_path, resolve_program, rss_safety_cap_bytes,
@@ -83,7 +86,7 @@ pub(crate) fn render(
     fs::write(directory.path().join("server-worker.js"), SERVER_WORKER)?;
     fs::write(
         directory.path().join("state.json"),
-        serde_json::to_vec(&job.state)?,
+        request::encode(&job.state)?,
     )?;
     let mut command = worker_command(node, job, directory.path());
     let (child, _running) = running::start(&mut command)?;

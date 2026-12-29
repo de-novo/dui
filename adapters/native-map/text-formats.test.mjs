@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sharedItems } from "./shared-items.mjs";
+import { sharedItems } from "./content-items.mts";
 import { preparedActions } from "./prepared-widgets.mjs";
 
 const { formatFacts, formatRows, formatWord } = preparedActions;

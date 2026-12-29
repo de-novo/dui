@@ -6,14 +6,14 @@ use std::{
     process::{Command, Stdio},
 };
 
-fn run(requests: Vec<V>) -> Vec<V> {
+pub(super) fn run(requests: Vec<V>) -> Vec<V> {
     checked(requests, |_| {})
 }
 
 fn checked(requests: Vec<V>, inspect: impl FnOnce(&[u8])) -> Vec<V> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut host = Command::new("node")
-        .arg("adapters/native-map/calendar-proofs.mts")
+        .arg("adapters/native-map/widget-proofs.mts")
         .current_dir(&root)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

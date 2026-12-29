@@ -383,6 +383,8 @@ flowchart LR
 
 **[输入样例](state-machine.md#input-variants)。** `execution.variants` 接受 1–16 个声明的样例，总计不超过 256 KiB。会话样例在 `storage`、`sessionStorage` 和 `cookies` 中涉及 1–32 个键。每个相关样例共享搜索预算，最多生成一个新根。图中 `variants` 记录声明索引、种类、范围、`observedIn` 和 `matched`、`unobserved`、`unvisited` 或 `failed` 结果。即使响应仍在等待或被拒绝，匹配也能证明可重复执行。路径 `variant` 传递到后代。`sampleOrigin` 区分 `declared` 和 `generated` 输入操作。样例报告保留请求记录位置和状态，省略提供的地址、键和载荷。应用实际显示的内容仍可出现在模型中。
 
+**[计划投递](state-machine.md#ordered-deliveries)。** 探索和重放接受 `execution.schedule`，可声明 1–16 次同源通道使用，最多 64 个事件，输入上限 64 KiB。`fetch` 延迟已声明的响应。`event-source` 与 `web-socket` 提供 `open`、文本 `message`（最多 4096 字节）和 `disconnect`。每个 `delayMs` 从请求或连接开始计时，范围为 0–10000 ms，按非递减顺序排列。匹配项按声明顺序消耗。受控执行不会开启应用流，也不会通过这些通道接收开发服务器更新。每页的 `deliveries.events` 保留全局顺序、虚拟时间、取消标志、来源、从 1 开始的通道编号或计时器句柄、从 0 开始的索引和到期时间。`pending` 保留未投递任务。无到期时间表示通道尚未启动。包括计时器在内超过 256 条记录的重放无法验证。图中省略消息数据。应用文本仍可见。
+
 已执行的步骤在 `effects` 中用四个布尔值分别记录序列化的 `markup`、当前 `focus`、表单 `control` 的实时值或选项、网络记录中的 `requests` 是否变化。观测到导航，或任一项、窗口大小或观测到的滚动位置变化时记为 `changed`。其余情况记为 `unchanged`，隐藏状态和像素是否相同仍然未知。控件为 `disabled` 或修改时为 `readOnly` 只跳过该步。目标为 `missing`、`ambiguous` 或 `unsupported` 时停止，剩余步骤均为 `unvisited`。只有已执行的步骤才附带布尔值。没有轨迹时无法证明发生过交互。
 
 ## 3. 标识符

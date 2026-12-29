@@ -415,3 +415,15 @@ mod calendar_proofs;
 #[cfg(test)]
 #[path = "bridge/value_proof.rs"]
 mod value_proof;
+
+#[cfg(any(test, target_arch = "wasm32"))]
+#[path = "bridge/pulses.rs"]
+mod pulses;
+
+#[cfg(test)]
+#[path = "bridge/content_proof.rs"]
+mod content_proof;
+
+#[cfg(test)]
+#[path = "bridge/device_proofs/mod.rs"]
+mod device_proofs;

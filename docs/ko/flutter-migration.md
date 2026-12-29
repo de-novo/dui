@@ -74,7 +74,7 @@
 ## 입증 스크립트의 진입점
 
 
-나머지 경로 162개의 동작 34개는 [스크립트 처리기](../../adapters/native-map/surroundings.mjs)에서 시작한다. [그리기](../../adapters/native-map/drawing.mts)의 `notchedBar`, [컨트롤 해석](../../adapters/native-map/control-resolution.mjs)의 방향 계산 등 위임 호출도 따른다. 스크립트에 진입점이 있어도 동작 전체가 이전 대상으로 남는다고 볼 수 없다.
+나머지 경로 162개의 동작 34개는 [스크립트 처리기](../../adapters/native-map/surroundings.mts)에서 시작한다. [그리기](../../adapters/native-map/drawing.mts)의 `notchedBar`, [컨트롤 해석](../../adapters/native-map/control-resolution.mjs)의 방향 계산 등 위임 호출도 따른다. 스크립트에 진입점이 있어도 동작 전체가 이전 대상으로 남는다고 볼 수 없다.
 
 | 동작 | 진입점 | ID | 연결 | 별도 판정 | 첫 표기 |
 | --- | --- | --- | --- | --- | --- |
@@ -116,7 +116,7 @@
 ## 다른 판단과 남은 과제
 
 
-[값 선택](../../adapters/native-map/chosen-values.mjs)은 직접 목록 밖의 고유 키 8개와 동작 6개다. `animation`은 선택자 이름 공간이다. 표본마다 실제 API를 기록한다.
+[값 선택](../../crates/dui-native-map/examples/bridge/surroundings/choices.rs)은 직접 목록 밖의 고유 키 8개와 동작 6개다. `animation`은 선택자 이름 공간이다. 표본마다 실제 API를 기록한다.
 
 | 진입점 | 입력 |
 | --- | --- |

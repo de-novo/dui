@@ -5,3 +5,7 @@ export function convertCase(entry: { platform: string; facts: Fact[]; around?: F
   style: [string, { kind: string; value?: unknown }][];
   open?: string[];
 }[];
+export function problemOf(
+  entry: Parameters<typeof convertCase>[0],
+  place: string,
+): string | undefined;

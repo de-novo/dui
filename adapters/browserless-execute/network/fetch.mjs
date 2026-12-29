@@ -21,6 +21,7 @@ import {
 } from './served-resources.mjs';
 import { updateAnswer } from './update-requests.mts';
 import { recordStateFailure, requestsFail } from './request-mode.mts';
+import { scheduledAnswer } from './scheduled-connections.mts';
 import { waitForAnswer } from './waiting-request.mts';
 
 const { TypeError: PageTypeError } = window;
@@ -91,9 +92,11 @@ function answerFetch(absolute, fact, input, init, redirects = 0) {
   if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init, fact);
   const declared = answerDeclaredResource(absolute, fact);
   if (declared.response) {
-    network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance,
-      ...(observingReplay ? { status: declared.response.status } : {}) });
-    return declared.response;
+    return scheduledAnswer(absolute, requestSignal(input, init), () => {
+      network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance,
+        ...(observingReplay ? { status: declared.response.status } : {}) });
+      return declared.response;
+    });
   }
   if (declared.failed) {
     network.failed.push({ url: absolute, type: 'fetch', source: declared.failed });

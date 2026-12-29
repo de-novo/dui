@@ -12,6 +12,16 @@ function load() {
     return new WebAssembly.Instance(module, {
       objects: {
         fresh: () => hold({}),
+        define: (a: number, k: number, v: number) =>
+          Object.defineProperty(handles[a], handles[k], {
+            value: handles[v],
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          }),
+        resize: (a: number, n: number) => {
+          handles[a].length = n;
+        },
         array: () => hold([]),
         append: (a: number, v: number) => handles[a].push(handles[v]),
         keys: (a: number) => hold(Object.keys(handles[a])),
@@ -32,6 +42,20 @@ function load() {
         integer: (a: number) => Number.isInteger(handles[a]),
         negative_zero: (a: number) => Object.is(handles[a], -0),
         is_object: (a: number) => handles[a] !== null && typeof handles[a] === "object",
+        apply_three: (f: number, a: number, b: number, c: number) =>
+          hold((0, handles[f])(handles[a], handles[b], handles[c])),
+        apply_pair: (f: number, a: number, b: number) =>
+          hold((0, handles[f])(handles[a], handles[b])),
+        flat_one: (v: number) => hold(handles[v].flat()),
+        includes: (a: number, b: number) => {
+          const expanded = handles[a];
+          return expanded.includes(handles[b]);
+        },
+        parse_float: (a: number) => hold(Number.parseFloat(handles[a])),
+        fixed: (a: number, b: number) => hold(handles[a].toFixed(handles[b])),
+        js_string: (a: number) => hold(String(handles[a])),
+        url_host: (a: number) => hold(URL.canParse(handles[a]) ? new URL(handles[a]).host : ""),
+        apply_one: (a: number, b: number) => hold((0, handles[a])(handles[b])),
         is_number: (a: number) => typeof handles[a] === "number",
         invoke: (f: number, args: number) => {
           try {
@@ -106,6 +130,32 @@ type Projection =
   | "case_dp"
   | "case_rect"
   | "case_view"
+  | "content_item"
+  | "inner_modifiers"
+  | "outer_modifiers"
+  | "painted_facts"
+  | "mask_facts"
+  | "android_context"
+  | "android_change"
+  | "surrounding_index"
+  | "surrounding_round"
+  | "surrounding_like"
+  | "surrounding_named"
+  | "surrounding_read"
+  | "surrounding_rules"
+  | "surrounding_group"
+  | "surrounding_problem"
+  | "surrounding_apply"
+  | "surrounding_finish"
+  | "state_blocks"
+  | "surrounding_pick"
+  | "device_center"
+  | "device_parts"
+  | "device_route"
+  | "device_bar"
+  | "device_composed"
+  | "navigation"
+  | "navigation_indicators"
   | "case_layer"
   | "case_colors"
   | "value_inputs"

@@ -2,7 +2,7 @@
 
 # Android 屏幕分析
 
-[清单](platform-inventory.md) · [构建产物与宿主](android-host.md) · [可选 Android 渲染器](render-android.md)
+[清单](platform-inventory.md) · [构建产物与宿主](android-host.md) · [可选 Android 渲染器](render-android.md) · [模型输入](android-inputs.md) · [控件](android-controls.md) · [Views SDK](android-sdk.md) · [View 场景](android-views.md) · [Compose SDK](android-compose-sdk.md)
 
 [v0.0.5](https://github.com/de-novo/dui/issues/2243) 在比较像素前先识别 Activity 实例、窗口和当前可见 UI 的所有者。一个 Activity 可包含 View 层级、多个 Compose 根或两者。清单路由本身无法确定可见屏幕。基线 [`68fb2fd417b090eecbd9cf563bd56323a6cc83d4`](https://github.com/de-novo/dui/commit/68fb2fd417b090eecbd9cf563bd56323a6cc83d4)，审查于 2026-12-29。[dui 来源哈希](../evidence/android/entry/dui.tsv)。本次未构建或运行模拟器和设备。
 

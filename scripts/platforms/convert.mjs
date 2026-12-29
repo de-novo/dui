@@ -12,10 +12,9 @@ import {
 import { alignmentDimensions } from "../../adapters/native-map/auto-layout-tree.mjs";
 import { controlScreen } from "../../adapters/native-map/controls.mjs";
 import { argumentNames, definingInput, filterChain, readElements } from "../../adapters/native-map/inputs.mts";
-import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
-import { withSurroundings } from "../../adapters/native-map/surroundings.mjs";
+import { withSurroundings } from "../../adapters/native-map/surroundings.mts";
 import { resolve } from "../../adapters/native-map/observations.mts";
-import { composeModifiers } from "../../adapters/native-map/native-modifiers.mjs";
+import { composeModifiers, arrangeModifiers } from "../../adapters/native-map/modifiers.mts";
 import { checkedSdkFact, factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
 import { foldSelection } from "./selection-highlight.mjs";
 

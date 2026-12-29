@@ -5,6 +5,7 @@ import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { captureRequestedTimeSnapshot, captureRest } from '../report/time-snapshot.mjs';
 import { advanceVirtualTime, lastMutationTime, virtualNow } from './instant-host.mts';
+import { endTimer } from './delivery-host.mts';
 import { runFocusFixups } from './focus-host.mts';
 import { attributeTimeMutations, timeObserver, timeObserverOptions } from '../document/mutation-handles.mts';
 import {
@@ -60,6 +61,7 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     }
     fired += 1;
     if (chosen.timer.recurring) recurringFired += 1;
+    endTimer(chosen.id, false);
     beginVirtualTask(chosen.timer);
     timeObserver.observe(window.document, timeObserverOptions);
     const { callback, args, owner, animationFrame } = chosen.timer;
