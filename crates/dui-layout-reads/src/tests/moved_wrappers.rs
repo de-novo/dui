@@ -48,6 +48,8 @@ struct Page<'a> {
     beside: Styles<'a>,
     wrapper: Styles<'a>,
     read: Styles<'a>,
+    /// What is not known of the block after the read one.
+    unknown: (P, &'a str),
 }
 
 const PAGE: Page = Page {
@@ -55,6 +57,7 @@ const PAGE: Page = Page {
     beside: &[(P::Height, "1200px")],
     wrapper: &[],
     read: &[(P::Height, "100px")],
+    unknown: (P::Height, "height"),
 };
 
 const COLUMN: [(P, &str); 3] = [
@@ -68,7 +71,8 @@ impl Page<'_> {
         let mut read = block("read", "div", self.read, vec![]);
         xpath(&mut read, READ);
         let mut unknown = block("unknown", "div", &[], vec![]);
-        unresolved_style(&mut unknown, P::Height, "height", "var(--h)");
+        let (property, name) = self.unknown;
+        unresolved_style(&mut unknown, property, name, "var(--size)");
         let main = block(
             "main",
             "main",
@@ -369,4 +373,131 @@ fn a_box_whose_own_width_alone_is_unknown_moves_nothing() {
     let context = dependency_context(&root, &facts);
     assert!(context.unknown_affects_read("unknown", "read", Taint::LayoutScope));
     assert!(!context.unknown_affects_read("unknown", "read", Taint::OwnWidth));
+}
+
+const WIDTH: (P, &str) = (P::Width, "width");
+
+fn column<'a>(height: &'a str, more: Styles<'a>) -> Vec<(P, &'a str)> {
+    let own = [
+        (P::Display, "flex"),
+        (P::Direction, "column"),
+        (P::Height, height),
+    ];
+    [&own[..], more].concat()
+}
+
+#[test]
+fn an_item_before_the_wrapper_that_flexes_moves_it() {
+    let found = |height, more, beside| {
+        Page {
+            main: &column(height, more),
+            beside,
+            ..PAGE
+        }
+        .answer()
+    };
+    let tall = &[(P::Height, "1200px")][..];
+    let rigid = &[(P::Height, "1200px"), (P::Shrink, "0")];
+    let growing = &[(P::Grow, "1")];
+    // The first block gives way to the wrapper, or takes what the wrapper leaves.
+    assert_eq!(found("500px", &[], tall), Answer::SizeOnly);
+    assert_eq!(found("5000px", &[], growing), Answer::SizeOnly);
+    assert_eq!(found("500px", &[], rigid), Answer::Known);
+    assert_eq!(found("1400px", &[], tall), Answer::Known);
+    // A wrapper that is too high for the first column goes to the second one.
+    let wrap = &[(P::Wrap, "wrap")];
+    assert_eq!(found("1300px", wrap, rigid), Answer::SizeOnly);
+
+    // A column as high as its contents never makes one of them smaller.
+    let main = [(P::Display, "flex"), (P::Direction, "column")];
+    let page = Page {
+        main: &main,
+        ..PAGE
+    };
+    assert_eq!(page.answer(), Answer::Known);
+    let main = [&main[..], &[(P::MaxHeight, "500px")]].concat();
+    let page = Page {
+        main: &main,
+        ..PAGE
+    };
+    assert_eq!(page.answer(), Answer::SizeOnly);
+}
+
+#[test]
+fn a_box_on_a_line_stands_by_its_height() {
+    let found = |align, first| {
+        Page {
+            beside: &[
+                (P::Height, "300px"),
+                (P::Width, "200px"),
+                (P::Display, first),
+            ],
+            wrapper: &[
+                (P::Display, "inline-block"),
+                (P::Width, "200px"),
+                (P::VerticalAlign, align),
+            ],
+            ..PAGE
+        }
+        .answer()
+    };
+    assert_ne!(found("baseline", "inline-block"), Answer::Known);
+    assert_ne!(found("middle", "inline-block"), Answer::Known);
+    assert_eq!(found("top", "inline-block"), Answer::Known);
+    // Alone on its line.
+    assert_eq!(found("baseline", "block"), Answer::Known);
+}
+
+#[test]
+fn a_wrapper_as_wide_as_its_contents_gives_its_width_to_the_block() {
+    let found = |main, wrapper, read, unknown| {
+        Page {
+            main,
+            wrapper,
+            read,
+            unknown,
+            ..PAGE
+        }
+        .answer()
+    };
+    let row = &[(P::Display, "flex")][..];
+    let free = PAGE.read;
+    let own = &[(P::Height, "100px"), (P::Width, "80px")][..];
+    let height = PAGE.unknown;
+    for (main, wrapper) in [
+        (row, &[(P::Shrink, "0")][..]),
+        (&[], &[(P::Float, "left")]),
+        (&[], &[(P::Width, "fit-content")]),
+    ] {
+        assert_ne!(
+            found(main, wrapper, free, WIDTH),
+            Answer::Known,
+            "{wrapper:?}"
+        );
+        assert_eq!(
+            found(main, wrapper, own, WIDTH),
+            Answer::Known,
+            "{wrapper:?}"
+        );
+        assert_eq!(
+            found(main, wrapper, free, height),
+            Answer::Known,
+            "{wrapper:?}"
+        );
+    }
+    // Its place depends on the width where the wrapper ends at the right or is centered.
+    let centered = &[
+        (P::Width, "fit-content"),
+        (P::MarginStart, "auto"),
+        (P::MarginEnd, "auto"),
+    ];
+    let right = &[(P::Float, "right")];
+    assert_ne!(found(&[], centered, own, WIDTH), Answer::Known);
+    assert_ne!(found(&[], right, own, WIDTH), Answer::Known);
+    // A wrapper with its own width, or one that fills the page, passes nothing on.
+    assert_eq!(
+        found(row, &[(P::Width, "300px")], free, WIDTH),
+        Answer::Known
+    );
+    assert_eq!(found(&[], &[], free, WIDTH), Answer::Known);
 }
