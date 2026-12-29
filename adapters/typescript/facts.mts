@@ -718,9 +718,8 @@ try {
               operator: jsxGuard && K[n.operatorToken.kind],
               right: span(n.right),
               rightText: renderedText(n.right),
-              // oxlint-disable-next-line unicorn/no-thenable -- Name of a syntax span in the fact schema, never a function.
-              then: span(n.thenStatement),
-              otherwise: span(n.elseStatement),
+              thenStatement: span(n.thenStatement),
+              elseStatement: span(n.elseStatement),
               yes: span(n.whenTrue),
               yesText: renderedText(n.whenTrue),
               no: span(n.whenFalse),
