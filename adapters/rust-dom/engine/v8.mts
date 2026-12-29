@@ -44,10 +44,10 @@ export function getHeapStatistics(): HeapInfo {
   if (isLast) end();
   const heap = v8.getHeapStatistics();
   heap.external_memory += opened?.used() ?? 0;
-  if (!isLast && heap.used_heap_size + heap.external_memory >= heapCapBytes) {
-    // One that the document began would end before this checkpoint has collected.
+  if (!isLast && opened && !opened.watchesGarbage()) {
     end();
     part("checkpoint");
+    heap.external_memory = heapCapBytes;
   }
   return heap;
 }

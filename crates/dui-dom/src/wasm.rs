@@ -46,7 +46,7 @@ unsafe extern "C" {
 struct Counting;
 static USED: AtomicUsize = AtomicUsize::new(0);
 /// A document that uses less frees nothing between two checkpoints of the worker.
-const COLLECT: usize = 32 << 20;
+const COLLECT: usize = 0;
 /// Above it the document asks for a collection. That depends only on what the page does, so two
 /// runs collect at the same moments.
 static LIMIT: AtomicUsize = AtomicUsize::new(COLLECT);
@@ -351,7 +351,7 @@ extern "C" fn part() -> usize {
 #[unsafe(no_mangle)]
 extern "C" fn end() -> usize {
     let ended = crate::free::end(&objects());
-    LIMIT.store(COLLECT.max(USED.load(Relaxed) * 2), Relaxed);
+    LIMIT.store(COLLECT.max(USED.load(Relaxed) + (16 << 10)), Relaxed);
     numbers_out(&ended)
 }
 fn text(slot: usize) -> Answer<String> {
