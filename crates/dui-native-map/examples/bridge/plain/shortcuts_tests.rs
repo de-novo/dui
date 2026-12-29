@@ -57,3 +57,22 @@ fn an_unknown_modifier_has_no_label() {
         assert!(matches!(label, Value::Missing), "{name}");
     }
 }
+
+#[test]
+fn an_activator_fills_its_slot_and_stays_open_without_a_label() {
+    let act = |kind: &str| {
+        let environment = Value::of(&json!({"targetPlatform":"macos"}));
+        let speaker = word("speakerAt", &[environment]).expect("a speaker");
+        let rule = Value::of(&json!({"activator":"label"}));
+        let context = scope(&[rule, speaker], |args| {
+            value(object([("rule", args[0]), ("speaker", args[1])]))
+        });
+        let key =
+            json!({"type":kind,"arguments":{"trigger":"LogicalKeyboardKey.keyS","meta":true}});
+        content("activator", &Value::of(&key), &context).map(|made| made.json())
+    };
+    let found = json!({"slots":{"label":["⌘ S"]},"numbers":{},"children":[]});
+    assert_eq!(act("widgets.SingleActivator"), Ok(json!({"found":found})));
+    let open = json!({"found":{"slots":{},"numbers":{},"children":[]},"answer":false});
+    assert_eq!(act("LogicalKeySet"), Ok(open));
+}
