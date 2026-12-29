@@ -400,6 +400,42 @@ mod tests {
     }
 
     #[test]
+    fn a_name_or_note_that_is_not_a_string_is_refused() {
+        for value in [
+            None,
+            Some(Value::Null),
+            Some(json!(1)),
+            Some(json!(true)),
+            Some(json!({})),
+            Some(json!([])),
+        ] {
+            let set = |object: &mut Value, key: &str| match &value {
+                Some(value) => object[key] = value.clone(),
+                None => drop(object.as_object_mut().expect("object").remove(key)),
+            };
+            let refused = |source: &[Value], model: &Value, key: &str| {
+                let error = require_executed(source, model, "site").expect_err("refusal");
+                assert_eq!(error.to_string(), format!("Expected a string {key}"));
+            };
+            for key in ["code", "message"] {
+                let mut model = model();
+                let mut note = json!({"code":"note","message":"unrelated"});
+                list(&mut model, "diagnostics").push(note.clone());
+                require_executed(&source(), &model, "site").expect("evidence");
+                set(&mut note, key);
+                model["diagnostics"][2] = note;
+                refused(&source(), &model, key);
+            }
+            // The source, the screen and the component agree on the same invalid name.
+            let (mut source, mut model) = (source(), model());
+            set(&mut source[0], "component");
+            set(&mut model["screens"][0], "component");
+            set(&mut model["components"][0], "id");
+            refused(&source, &model, "id");
+        }
+    }
+
+    #[test]
     fn a_source_container_needs_settled_siblings_from_one_registered_document() {
         let source = source();
         let mut model = model();
