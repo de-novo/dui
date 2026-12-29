@@ -83,6 +83,8 @@ jobs:
         run: cargo test --locked -p dui-check --example package-viewer-scripts
       - name: Test PR capture preparation and verdicts
         run: cargo test --locked -p dui-check --example pr-captures
+      - name: Check polling with the browser runtime
+        run: cargo test --locked -p dui-check --example vite-probes
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime
@@ -173,6 +175,7 @@ jobs:
           tsc --project scripts
           cargo build --locked
           DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example package-viewer-scripts -- --ignored
+          cargo run --locked -p dui-check --example vite-probes
           node scripts/check-inspect.mts
           node scripts/check-m1-gates.mts
           node scripts/check-i18n.mts

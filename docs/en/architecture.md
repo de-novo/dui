@@ -10,6 +10,8 @@ Read the [runtime contract](roadmap.md) first. This file defines crate boundarie
 
 Run `cargo run --locked -p dui-check -- rust-policy origin/main` to compare the current commit with the base. The PR check rejects new `.mjs` paths, including renames. A change that removes `.mjs` files must move the logic directly to Rust and cannot add executable `.mts` files. Type declarations (`.d.mts`) are allowed. Moving logic into an existing TypeScript file does not count as a migration. Reviewers still check whether a host binding is necessary and whether the logic belongs in Rust.
 
+After `npm ci --prefix fixtures/toggle`, run `npm run check:capture` to verify the production and instrumented Vite builds and route discovery. The Rust driver compiles the adapters with the repository’s TypeScript compiler before loading the generated imports. Run `cargo test --locked -p dui-check --example vite-probes` to check pending timers with the real browser runtime in the Node VM.
+
 <a id="web-dependencies"></a>
 
 **Implement Web behavior in Rust by default (decided 2026-12-28).** Keep existing dependencies. Routine Web API work needs no search for external alternatives. dui owns Web API bindings and behavior, DOM and event lifecycles, state transitions, CSS interpretation and conversion to the model, layout and the rendering model, build and hot reload integration, determinism and execution control.
