@@ -29,6 +29,7 @@
 [호스트 필드와 뷰 설정](react-native-host-inputs.md)
 [Android 뷰 변경](react-native-android-writes.md)
 [iOS Fabric 갱신](react-native-ios-writes.md)
+[Fabric 속성 경로와 초기화 사례](react-native-fabric-props.md)
 
 <a id="layers"></a>
 

@@ -29,6 +29,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Host fields and view configuration](react-native-host-inputs.md)
 [Android view updates](react-native-android-writes.md)
 [iOS Fabric updates](react-native-ios-writes.md)
+[Fabric property paths and reset cases](react-native-fabric-props.md)
 
 <a id="layers"></a>
 
