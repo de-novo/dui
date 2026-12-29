@@ -770,7 +770,10 @@ export interface Rules {
   dui_params(state: number, fact: number, length: number): number;
   dui_parse(length: number): number;
   dui_popover_action(): number;
+  dui_popover_activation(input: boolean, form: boolean, kind: number): number;
+  dui_popover_advance(doc: number, answer: number): number;
   dui_popover_axis(relative: boolean, host: boolean): number;
+  dui_popover_begin(doc: number, id: number, fire: boolean, restore: boolean): number;
   dui_popover_button(input: boolean, command: boolean, in_select: boolean): number;
   dui_popover_candidate(
     disabled: boolean,
@@ -778,20 +781,35 @@ export interface Rules {
     editable: boolean,
     index: boolean,
   ): number;
+  dui_popover_child(): number;
   dui_popover_document(): number;
-  dui_popover_effective(doc: number, mode: number, ancestor: number): number;
-  dui_popover_end(doc: number, opening: boolean): void;
+  dui_popover_events(doc: number): number;
+  dui_popover_finish(doc: number): void;
   dui_popover_focus(dialog: boolean, autofocus: boolean): number;
-  dui_popover_hide_stacks(doc: number, id: number): number;
+  dui_popover_follow(depth: number, available: boolean, matched: boolean): number;
   dui_popover_ids(): number;
+  dui_popover_input_enabled(mutable: boolean): number;
+  dui_popover_insertion(doc: number): number;
   dui_popover_inspect(present: boolean, showing: boolean, expected: boolean): number;
   dui_popover_layer(doc: number, op: number, id: number, mode: number, ancestor: number): void;
+  dui_popover_leave(): void;
+  dui_popover_method(showing: boolean, forced: boolean, force: boolean): number;
   dui_popover_mode(): number;
   dui_popover_nth(a: number, b: number, index: number): number;
+  dui_popover_position(
+    a: number,
+    b: number,
+    position: number,
+    count: number,
+    reverse: boolean,
+  ): number;
+  dui_popover_pseudo(): number;
   dui_popover_request(showing: boolean, action: number, invoker: boolean): number;
   dui_popover_stack(doc: number, mode: number, until: number): number;
-  dui_popover_start(doc: number, id: number): number;
+  dui_popover_sweep(doc: number, until: number, second: boolean): number;
+  dui_popover_target(kind: number, disabled: boolean, form: boolean): number;
   dui_popover_toggle(previous: number, opening: boolean): number;
+  dui_popover_unit(count: number, depth: number, relative: boolean): number;
   dui_popover_valid(
     present: boolean,
     showing: boolean,
@@ -802,6 +820,8 @@ export interface Rules {
     fullscreen: boolean,
   ): number;
   dui_popover_visible(doc: number, id: number): number;
+  dui_popover_visit(answer: number): number;
+  dui_popover_walk(count: number, shadows: boolean): number;
   dui_query_error(
     object: boolean,
     present: boolean,
