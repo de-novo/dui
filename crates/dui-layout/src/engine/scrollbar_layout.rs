@@ -407,6 +407,64 @@ fn reserved_space(
     }
 }
 
+/// The gutter that `scrollbarGutter` of the root element asks of the viewport.
+///
+/// The property of the root element applies to the viewport and not to its own box (CSS Overflow
+/// 3 §3.3), and the viewport scrolls whatever the root's overflow is. The gutter makes the
+/// containing block of the page narrower, and with it the viewport units (CSS Values 4 §6.1.2.1),
+/// but not the width that media conditions ask for.
+#[derive(Clone, Debug, Default)]
+pub(super) struct ViewportGutter {
+    pub(super) left: f64,
+    pub(super) right: f64,
+    /// Why its thickness is not proven. It then takes no space.
+    pub(super) reasons: Vec<String>,
+}
+
+impl ViewportGutter {
+    /// None where the root asks for no gutter, or where scrollbars take no space.
+    pub(super) fn of(
+        (style, env, font_size): (&ComputedStyle, LayoutEnvironment, f64),
+        environment: Option<sm::ScrollbarEnvironment>,
+        orientation: WritingModeOrientation,
+    ) -> Option<Self> {
+        let gutter = scrollbar_gutter_value(style);
+        let width = scrollbar_width_value(style);
+        if gutter == ScrollbarGutterValue::Auto || width == ScrollbarWidthValue::None {
+            return None;
+        }
+        let indicators = Indicators {
+            vertical: ScrollbarPresence::Present,
+            horizontal: ScrollbarPresence::Absent,
+        };
+        let own = own_thickness(&style.values, env, font_size);
+        let mut unproven = Unproven::default();
+        let asked = AskedThickness { width, own };
+        let thickness = Thickness::of(asked, environment, indicators, &mut unproven);
+        if matches!(thickness, Thickness::Zero) {
+            return None;
+        }
+        if gutter == ScrollbarGutterValue::Unknown {
+            unproven.inline("scrollbarGutter: the gutter of the viewport is not proven");
+        }
+        unproven.presence(indicators, orientation);
+        if unproven.inline {
+            return Some(Self {
+                reasons: unproven.inline_reasons,
+                ..Self::default()
+            });
+        }
+        let thickness = thickness.px();
+        // Chrome 159 keeps the scrollbar of a page on the right in both directions.
+        let both = gutter == ScrollbarGutterValue::StableBothEdges;
+        Some(Self {
+            left: if both { thickness } else { 0.0 },
+            right: thickness,
+            reasons: Vec::new(),
+        })
+    }
+}
+
 /// Compute the reserved classic-scrollbar space from specification inputs. No value is
 /// guessed: overlay and `scrollbar-width:none` prove zero, a proven classic thickness
 /// proves the nonzero reservation, and every other potentially space-consuming case
@@ -467,6 +525,23 @@ pub(super) fn scrollbar_layout_plan(
     }
 }
 
+impl ScrollbarLayoutPlan {
+    /// The plan of a box whose vertical scrollbar is that of the viewport, which has its space
+    /// in the [`ViewportGutter`] already.
+    pub(super) fn without_vertical(mut self) -> Self {
+        let horizontal = self.edges.top.max(self.edges.bottom);
+        self.taffy_thickness = horizontal;
+        self.edges.left = 0.0;
+        self.edges.right = 0.0;
+        self.content_shift.0 = 0.0;
+        self.vertical = ScrollbarPresence::Absent;
+        self.force_vertical_scroll = false;
+        self.inline_unknown = false;
+        self.inline_reasons.clear();
+        self
+    }
+}
+
 pub(super) fn apply_scrollbar_layout(plan: &ScrollbarLayoutPlan, out: &mut Style) {
     out.scrollbar_width = plan.taffy_thickness as f32;
     if let Some([inline, block]) = &plan.overflow_axes {
@@ -479,7 +554,9 @@ pub(super) fn apply_scrollbar_layout(plan: &ScrollbarLayoutPlan, out: &mut Style
         } else {
             inline.as_str()
         };
-        let block = if plan.vertical == ScrollbarPresence::Unknown && block == "auto" {
+        let block = if plan.vertical != ScrollbarPresence::Present
+            && matches!(block.as_str(), "auto" | "scroll")
+        {
             "hidden"
         } else {
             block.as_str()
