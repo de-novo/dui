@@ -180,6 +180,5 @@ mod rich;
 mod screens;
 mod styles;
 mod themes;
-mod verdicts;
 mod view_builders;
 mod words;

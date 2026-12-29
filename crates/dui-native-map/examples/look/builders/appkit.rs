@@ -10,7 +10,7 @@ pub(crate) const SELECTION_STATES: [(&str, &str, &str); 2] = [
 ];
 mod browser;
 mod find;
-mod glass;
+pub(crate) mod glass;
 mod image;
 mod lists;
 mod menus;

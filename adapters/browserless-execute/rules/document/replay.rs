@@ -3,11 +3,58 @@
 //! ends the prefix so its dependent steps cannot run on a different screen.
 
 use super::{
-    REPLAY_AMBIGUOUS, REPLAY_BLOCKED_NAVIGATION, REPLAY_CLICK, REPLAY_DESELECT, REPLAY_DISABLED,
-    REPLAY_DOCUMENT_UNAVAILABLE, REPLAY_FOCUS, REPLAY_GESTURE, REPLAY_HISTORY_UNAVAILABLE,
-    REPLAY_INPUT, REPLAY_KEEP, REPLAY_KEY, REPLAY_MISSED, REPLAY_MISSING, REPLAY_NOT_FOCUSED,
-    REPLAY_READ_ONLY, REPLAY_SELECT, REPLAY_UNSUPPORTED,
+    CONTROL_BUTTON, CONTROL_FIELD, CONTROL_LINK, REPLAY_AMBIGUOUS, REPLAY_BACK,
+    REPLAY_BLOCKED_NAVIGATION, REPLAY_CLICK, REPLAY_DESELECT, REPLAY_DISABLED,
+    REPLAY_DOCUMENT_UNAVAILABLE, REPLAY_FOCUS, REPLAY_FORWARD, REPLAY_GESTURE,
+    REPLAY_HISTORY_UNAVAILABLE, REPLAY_INPUT, REPLAY_KEEP, REPLAY_KEY, REPLAY_MISSED,
+    REPLAY_MISSING, REPLAY_NOT_FOCUSED, REPLAY_READ_ONLY, REPLAY_SELECT, REPLAY_UNSUPPORTED,
 };
+
+pub const OPERATIONS: &[(&str, u32)] = &[
+    ("back", REPLAY_BACK),
+    ("forward", REPLAY_FORWARD),
+    ("gesture", REPLAY_GESTURE),
+    ("key", REPLAY_KEY),
+    ("focus", REPLAY_FOCUS),
+    ("input", REPLAY_INPUT),
+    ("click", REPLAY_CLICK),
+    ("select", REPLAY_SELECT),
+    ("deselect", REPLAY_DESELECT),
+];
+
+/// The result of a step that dispatched nothing.
+pub const RESULTS: &[(u32, &str)] = &[
+    (REPLAY_BLOCKED_NAVIGATION, "blockedNavigation"),
+    (REPLAY_DOCUMENT_UNAVAILABLE, "documentUnavailable"),
+    (REPLAY_HISTORY_UNAVAILABLE, "historyUnavailable"),
+    (REPLAY_MISSED, "missed"),
+    (REPLAY_NOT_FOCUSED, "notFocused"),
+    (REPLAY_DISABLED, "disabled"),
+    (REPLAY_READ_ONLY, "readOnly"),
+    (REPLAY_MISSING, "missing"),
+    (REPLAY_AMBIGUOUS, "ambiguous"),
+    (REPLAY_UNSUPPORTED, "unsupported"),
+];
+
+pub const CONTROLS: &[&str] = &["", "button", "link", "text"];
+
+/// What a control is for, as an index into [`CONTROLS`]. The units are the
+/// type of a field. A selection has a kind of its own.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_replay_control(role: u32) -> u32 {
+    match role {
+        CONTROL_BUTTON | CONTROL_LINK => role,
+        CONTROL_FIELD if dui_replay_text_control() => CONTROL_FIELD,
+        CONTROL_FIELD => super::super::utf16::read(|units| {
+            let button = matches!(
+                String::from_utf16(units).as_deref(),
+                Ok("button" | "submit" | "reset")
+            );
+            u32::from(button) * CONTROL_BUTTON
+        }),
+        _ => 0,
+    }
+}
 
 /// Only the text controls covered by the committed edit binding. Never
 /// write a sample to a password, file, hidden or otherwise unrelated input.
@@ -97,6 +144,31 @@ pub extern "C" fn dui_replay_stops(action: u32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_field_is_a_text_a_button_or_nothing_to_act_on() {
+        for (role, kind, control) in [
+            (CONTROL_FIELD, "email", "text"),
+            (CONTROL_FIELD, "textarea", "text"),
+            (CONTROL_FIELD, "submit", "button"),
+            (CONTROL_FIELD, "password", ""),
+            (CONTROL_BUTTON, "", "button"),
+            (CONTROL_LINK, "", "link"),
+            (0, "text", ""),
+        ] {
+            super::super::super::utf16::write(kind);
+            assert_eq!(CONTROLS[dui_replay_control(role) as usize], control);
+        }
+    }
+
+    #[test]
+    fn every_step_that_ends_the_prefix_has_a_result() {
+        for action in 0..=REPLAY_HISTORY_UNAVAILABLE {
+            let named = RESULTS.iter().any(|(code, _)| *code == action);
+            assert!(named || !dui_replay_stops(action), "{action}");
+            assert!(!named || OPERATIONS.iter().all(|(_, code)| *code != action));
+        }
+    }
 
     #[test]
     fn resolve_each_step_before_dispatch() {

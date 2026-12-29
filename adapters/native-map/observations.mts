@@ -2,9 +2,6 @@
 // callbacks and returns the same references, never copies of them.
 import { call } from "./rust.mts";
 import { readers } from "./inputs.mts";
-type Fields = Record<string, any>;
-type Like = (path: string, value: unknown, extra?: Fields) => unknown;
-export const observe = (observation: object) => call({ observation });
 // The calendar host sends one of these requests to Rust preparation.
 type ClockPlan = { reason?: string; format?: string | null; long?: boolean; text?: string };
 type PatternPart = string | { type: string; options: Intl.DateTimeFormatOptions };
@@ -98,9 +95,6 @@ export function plan(control: string, value: unknown) {
 }
 export const place = (placement: unknown, value: unknown) => readers("place", placement, value);
 export const measurement = (value: any): number | string => readers("measurement", value);
-export const display = (operation: string, value: unknown) => readers("display", operation, value);
-export const placed = (rows: Fields[] | null, like: Like, original: unknown) =>
-  readers("placed", rows, like, original);
 export const returned = <T,>(
   value: T,
 ): T extends { result: infer R } ? R : T extends string ? undefined : T =>

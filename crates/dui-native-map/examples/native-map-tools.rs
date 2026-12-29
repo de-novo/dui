@@ -13,6 +13,13 @@ mod look_palette;
 #[path = "bridge/observations.rs"]
 mod observations;
 #[path = "bridge/playback.rs"]
+#[cfg_attr(
+    not(target_arch = "wasm32"),
+    expect(
+        dead_code,
+        reason = "the sampler of the Wasm binding calls most of these"
+    )
+)]
 mod playback;
 #[path = "bridge/projection.rs"]
 mod projection;
@@ -20,8 +27,6 @@ mod projection;
 mod stretch_proof;
 #[path = "bridge/views.rs"]
 mod views;
-#[path = "bridge/window.rs"]
-mod window;
 use dui_native_map::drawing::{self, path};
 use dui_native_map::foundation::{
     color::color,
@@ -218,12 +223,7 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     };
     let kind = input.rule.kind.as_deref().unwrap_or_default();
     match kind {
-        "$particle" => serde_json::to_vec(&value.and_then(drawing::particle_image)),
         "$mesh" => serde_json::to_vec(&value.and_then(drawing::compose_mesh)),
-        "$parse" => match path::parse(value.and_then(FactValue::text).unwrap_or_default()) {
-            Ok(nodes) => serde_json::to_vec(&nodes),
-            Err(reason) => serde_json::to_vec(&reason),
-        },
         "$segments" => {
             match path::segments(value.unwrap_or(&FactValue::Null), &mut path::Pen::default()) {
                 Ok(segments) => serde_json::to_vec(&segments),
@@ -287,11 +287,6 @@ pub extern "C" fn result() -> *const u8 {
     BUFFER.with_borrow(|bytes| bytes.as_ptr())
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn six_decimals(n: f64) -> f64 {
-    dui_native_map::foundation::number::six_decimals(n)
-}
-
 #[test]
 fn batch_matches_single_requests_in_order() {
     use serde_json::{Value as V, json};
@@ -316,6 +311,14 @@ mod calendar_proofs;
 #[cfg(test)]
 #[path = "android/mod.rs"]
 mod android_proofs;
+
+#[cfg(test)]
+#[path = "bridge/played.rs"]
+mod played;
+
+#[cfg(test)]
+#[path = "platforms/mod.rs"]
+mod platform_proofs;
 
 #[cfg(test)]
 #[path = "bridge/value_proof.rs"]

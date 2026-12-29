@@ -18,20 +18,9 @@ fn dispatch() -> Outcome {
     match string_value(Js(1)).as_str() {
         "tables" => catalog::tables(),
         "control" => Ok(effect::lookup(a, b, c)),
-        "places" => Ok(places::observed(a, truth(b))),
-        "silent" => Ok(boolean(labels::silent(&string_value(a)))),
-        "labels" => Ok(labels::labels(a)),
-        "short" => model::short(a),
-        "reasons" => {
-            let out = array();
-            model::reasons(a, out);
-            Ok(out)
-        }
-        "diff" => model::differences(a, b, c, array()),
+        "itemPlaces" => Ok(places::observed(a, true)),
         "widget" => model::widget(a, b),
-        "has" => Ok(boolean(effect::has(at(a, 0), at(a, 1), at(a, 2))?)),
         "proof" => effect::proof(a, b),
-        "labelled" => labels::prove(a, b),
         "files" => catalog::proof_files(),
         "cases" => catalog::cases(a),
         "proven" => catalog::proven(),

@@ -65,7 +65,7 @@ fn easing_of(curve: Js) -> Outcome {
     Ok(answer.field("value"))
 }
 fn six(n: f64) -> Js {
-    numeric(crate::six_decimals(n))
+    numeric(dui_native_map::foundation::number::six_decimals(n))
 }
 /// `reverse` as the last whole word of the status.
 fn goes_back(status: Js) -> bool {

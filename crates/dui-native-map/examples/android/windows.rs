@@ -2,8 +2,9 @@
 //! the Android host (`window-*` and `curve-*` in fixtures/native-motion/android.json): the theme's
 //! window animation style names a resource for the attribute, and the resource runs on the window,
 //! or, for a fragment, its animators run on the fragment's view.
-use super::motion::{shown_at, takes};
+use super::motion::takes;
 use super::*;
+use crate::played::window_values;
 
 /// The host writes its values to three places.
 const NEAR: f64 = 0.001;
@@ -64,7 +65,7 @@ fn a_window_moves_as_the_framework_moves_it_for_each_attribute_of_the_platforms_
         let rows: Vec<_> = list(&take["frames"])[1..].iter().filter(drawn).collect();
         let times: Vec<_> = rows.iter().map(|row| num(&row[0]) - late).collect();
         let window = &given["window"];
-        let shown = shown_at(&made["animations"], &times, &window[0], &window[1]);
+        let shown = window_values(&made["animations"], &times, &window[0], &window[1]);
         for (row, shown) in rows.iter().zip(&shown) {
             let note = |key: &str| format!("{name} {key} at {} ms", row[0]);
             for (at, key) in ["scaleX", "scaleY", "x", "y", "alpha"].iter().enumerate() {

@@ -1,6 +1,10 @@
 //! Tap one of two switches in the installed fixture on a selected disposable emulator.
-use super::{Case, Command, Result, Value, array, env, fs, json, output, path, read, string};
-use std::{collections::BTreeMap, ffi::OsString};
+use super::{
+    Case, Command, Result, Value, array, env, fs, json, output_within, path, read, string,
+};
+use std::{collections::BTreeMap, ffi::OsString, time::Duration};
+
+const ADB_LIMIT: Duration = Duration::from_secs(30);
 
 struct Emulator {
     adb: OsString,
@@ -10,7 +14,9 @@ impl Emulator {
     fn call(&self, args: &[&str]) -> Result<String> {
         let mut command = Command::new(&self.adb);
         command.args(["-s", &self.serial]).args(args);
-        Ok(output(&mut command)?.trim().to_owned())
+        Ok(output_within(&mut command, Some(ADB_LIMIT))?
+            .trim()
+            .to_owned())
     }
 }
 

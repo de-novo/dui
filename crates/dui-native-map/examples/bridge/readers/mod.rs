@@ -68,7 +68,6 @@ fn run() -> Outcome {
         "placed" => callbacks::placed(a, b, c),
         "notch" => callbacks::notch(a, b),
         "replaced" => callbacks::replaced(a),
-        "fades" => drawing::fades(a, b),
         "layers" => drawing::layers(a, b),
         "drawingGroup" => drawing::combine(a, b),
         "partImage" => drawing::update(a, b, c, d),

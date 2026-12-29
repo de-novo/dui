@@ -1,4 +1,3 @@
-import { verdictOf, verdicts } from "./verdict-host.mts";
 import { nativeMotion } from "./motion-facts.mts";
 import { inputWrites, convertNativeStyles } from "./style-facts.mts";
 import { anchoredViews, withOwnConstraints } from "./geometry.mts";
@@ -88,10 +87,6 @@ const api = {
   itemPlaces: (control: object) => [...placesOfItems(control)],
   provenInput: (key: string) => provenInputs().get(key),
   emptyControl: (root: Parameters<typeof controlTree>[0]) => controlTree(root, proofPorts.empty),
-  verdictOf,
-  unproven: (rows: string[][]) => verdicts(rows, new Map()),
-  proven: (rows: string[][], key: string, where: string) =>
-    verdicts(rows, new Map([[key, { where }]])),
   observeHighlight(input: any) {
     const [part, selected] = input.parts;
     const color = selected.style[0];
@@ -285,7 +280,8 @@ async function held(v: any): Promise<any> {
   }
   if (v === null || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype)
     return v;
-  if (v.$export) return sibling(v.$export);
+  // A name with `#` is a path from the root, any other one a sibling.
+  if (v.$export) return v.$export.includes("#") ? exported(v.$export) : sibling(v.$export);
   if (v.$ref) {
     // A held value or a log. A list keeps member names that contain a dot.
     const [name, ...path] = Array.isArray(v.$ref) ? v.$ref : v.$ref.split(".");

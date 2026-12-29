@@ -15,6 +15,8 @@ export const documentOptions = source.options;
 export const blobs = source.blobs;
 export const requestMembers = source.requestMembers as [string, number][];
 export const observers = source.observers;
+export const page = source.page;
+export const replay = source.replay;
 export const params = source.params;
 export const dom = source.document;
 export const keyEvents = source.keyEvents;
@@ -24,6 +26,7 @@ export const popoverActions = source.popoverActions;
 export const popoverTransitions = source.popoverTransitions;
 export const popoverExceptions = source.popoverExceptions;
 export const popoverErrors = source.popoverErrors;
+export const popoverSubjects = source.popoverSubjects;
 export const fontGrammars = source.fontGrammars;
 export const fontCodecs = source.fontCodecs;
 export const fontActions = source.fontActions;
@@ -43,6 +46,11 @@ export const rangeInput = source.rangeInput;
 export const rangeState = source.rangeState;
 export const reflection = source.reflection;
 export const workers = source.workers;
+export const workerOperations = source.workerOperations as [string, boolean, number][];
+export const workerReasons: Readonly<Record<number, string>> = source.workerReasons;
+export const workerScriptFailures: Readonly<
+  Record<number, { reason: string | null; message: string }>
+> = source.workerScriptFailures;
 export const messages = source.messages;
 export const moments = source.moments;
 export const tasks = source.tasks;
@@ -77,6 +85,9 @@ export function classifyWorker(field: number, value: string) {
 }
 export function trustworthyOrigin(url: URL) {
   return classifyWorker(workers.TRUST, url.protocol + "//" + url.hostname) === workers.SECURE;
+}
+export function secureWorker({ protocol, hostname, origin }: URL) {
+  return classifyWorker(workers.CONTEXT, `${protocol}//${hostname}\n${origin}`) === workers.SECURE;
 }
 export const hiddenKeyword = source.hiddenKeyword;
 const encodeInto = TextEncoder.prototype.encodeInto.bind(new TextEncoder());
