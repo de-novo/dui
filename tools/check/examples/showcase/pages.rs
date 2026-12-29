@@ -5,16 +5,23 @@ pub(crate) mod stage;
 use crate::Result;
 use serde_json::Value;
 
-/// The items of an optional list. A missing or `null` list has none. Any other value would hide
-/// evidence that a check must see.
+/// The objects of a list that must exist. Any other value or item would hide evidence that a
+/// check must see.
+fn required<'a>(value: &'a Value, key: &str) -> Result<&'a [Value]> {
+    value
+        .get(key)
+        .and_then(Value::as_array)
+        .filter(|items| items.iter().all(Value::is_object))
+        .map(Vec::as_slice)
+        .ok_or_else(|| format!("Expected a list of {key}").into())
+}
+
+/// The objects of an optional list. Only an object without the list, or with `null`, has none.
 fn rows<'a>(value: &'a Value, key: &str) -> Result<&'a [Value]> {
-    match &value[key] {
-        Value::Null => Ok(&[]),
-        Value::Array(items) => Ok(items),
-        Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => {
-            Err(format!("Expected a list of {key}").into())
-        }
+    if value.is_object() && value[key].is_null() {
+        return Ok(&[]);
     }
+    required(value, key)
 }
 
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {

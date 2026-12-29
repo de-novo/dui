@@ -1,5 +1,5 @@
 //! Require an executed result for every staged state.
-use super::{rows, text};
+use super::{required, rows, text};
 use crate::{Result, files};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -46,7 +46,7 @@ fn outcomes<'a>(
             .filter(|_| !outcomes.contains_key(id))
             .ok_or_else(|| format!("{label} unexpected or duplicate outcome {id}"))?;
         ensure!(
-            diagnostic["location"] == screen["location"],
+            diagnostic.get("location") == screen.get("location"),
             "{label} misassigned outcome {id}"
         );
         ensure!(
@@ -80,7 +80,7 @@ fn root_file<'a>(root: &'a Value, original: &Value, label: &str) -> Result<&'a s
         "{label} missing source wrapper {id}"
     );
     ensure!(
-        root["location"] == original["location"],
+        root.get("location") == original.get("location"),
         "{label} misassigned wrapper {id}"
     );
     let file = text(&children[0]["location"], "file");
@@ -101,7 +101,7 @@ fn require_executed(source: &[Value], model: &Value, label: &str) -> Result<[usi
         !source.is_empty() && source.len() == expected.len(),
         "{label} invalid source IDs"
     );
-    let components = model["components"].as_array().ok_or("Missing components")?;
+    let components = required(model, "components")?;
     let roots: BTreeMap<_, _> = components
         .iter()
         .map(|c| (text(c, "id"), &c["root"]))
@@ -111,20 +111,20 @@ fn require_executed(source: &[Value], model: &Value, label: &str) -> Result<[usi
         "{label} duplicate component"
     );
     let outcomes = outcomes(&expected, model, label)?;
-    let list = model["files"].as_array().ok_or("Missing files")?;
+    let list = required(model, "files")?;
     let registered: BTreeMap<_, _> = list
         .iter()
         .map(|f| (text(f, "path"), text(f, "sha256")))
         .collect();
     ensure!(registered.len() == list.len(), "{label} duplicate file");
-    for screen in model["screens"].as_array().ok_or("Missing screens")? {
+    for screen in required(model, "screens")? {
         let id = text(screen, "id");
         let original = expected
             .remove(id)
             .ok_or_else(|| format!("{label} unexpected or duplicate screen {id}"))?;
         for key in ["component", "route", "routeTemplate", "location"] {
             ensure!(
-                screen[key] == original[key],
+                screen.get(key) == original.get(key),
                 "{label} misassigned screen {id}"
             );
         }
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn incomplete_or_contradictory_evidence_is_refused() {
         type Change = fn(&mut Value);
-        let changes: [(&str, Change); 15] = [
+        let changes: [(&str, Change); 22] = [
             ("dropped", |m| drop(list(m, "screens").pop())),
             ("duplicate", |m| {
                 let first = m["screens"][0].clone();
@@ -272,6 +272,22 @@ mod tests {
             }),
             ("unlisted", |m| {
                 m["diagnostics"] = json!({});
+            }),
+            ("no object", |m| *m = Value::Null),
+            ("null component", |m| {
+                list(m, "components").push(Value::Null)
+            }),
+            ("null file", |m| list(m, "files").push(Value::Null)),
+            ("null screen", |m| list(m, "screens").push(Value::Null)),
+            ("null diagnostic", |m| {
+                list(m, "diagnostics").push(Value::Null)
+            }),
+            ("null template", |m| {
+                // A source screen has no template. An explicit null is another value.
+                m["screens"][0]["routeTemplate"] = Value::Null;
+            }),
+            ("absent component list", |m| {
+                m["components"] = Value::Null;
             }),
             ("placeholder", |m| {
                 m["components"][1]["root"]["kind"] = "placeholder".into();
@@ -319,6 +335,12 @@ mod tests {
             },
             "mixed wrapper",
         );
+        for children in [json!({}), json!("two"), json!([child, null])] {
+            refused(
+                &|root| root["children"] = children.clone(),
+                "Expected a list of children",
+            );
+        }
         refused(
             &|root| drop(root["children"].as_array_mut().expect("children").pop()),
             "missing source wrapper",
