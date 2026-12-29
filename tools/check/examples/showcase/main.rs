@@ -1,13 +1,14 @@
 //! Prepare, capture, compare and publish the pinned showcase applications.
-//! Chrome only runs for the explicit captures. The viewer and `dui map` never call this program.
+//! Chrome only runs for explicit captures and verification. The viewer and `dui map` never call this program.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
 macro_rules! ensure {
-    ($check:expr, $($message:tt)+) => {
-        if !$check {
+    ($check:expr, $($message:tt)+) => {{
+        let satisfied = $check;
+        if !satisfied {
             return Err(format!($($message)+).into());
         }
-    };
+    }};
 }
 
 mod args;
@@ -43,6 +44,11 @@ const USAGE: &str = "usage: showcase COMMAND
   canvas (--check | --install DESTINATION) PROJECT DIR
   pixels PNG [PNG]
   site [--check]
+  verify [--layout-only | --pages-only | --locale-fixture-only]
+  export-captured-model RUN_DIR DEST HOME [LICENSE_DIR]
+  export-run RUN_DIR DEST HOME [LICENSE_DIR]
+  export-mapped-model KEY RUN_DIR ARCHIVE HOME < options.json
+  export-runs ARCHIVE < runs.json
   stage DIR [--source-only]";
 
 /// The two reviewed screen sizes.
@@ -65,6 +71,10 @@ fn run() -> Result {
         "canvas" => canvas::run(rest),
         "pixels" => pixels::run(rest),
         "site" => site::run(rest),
+        "verify" => pages::verify::run(rest),
+        "export-run" | "export-captured-model" | "export-mapped-model" | "export-runs" => {
+            pages::export::run(command, rest)
+        }
         "stage" => pages::stage::run(rest),
         _ => Err(USAGE.into()),
     }

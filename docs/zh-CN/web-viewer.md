@@ -140,6 +140,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 [Pages 构建](../../scripts/build-pages-demo.mts)映射 TSX Workspace、HTML Dispatch、固定的 Web 展示仓库以及站点源码，并同时导出两份模型文件（`source-model.json` 和 `expanded-model.json`）与图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。同时捕获浏览器证据的运行将其独立捕获 ID 保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。仅供对比的包（`comparisonOnly: true`）以及缺少 v1 源模型的仅捕获归档（`captureOnly: true`）会保留供静态画廊使用的归档文件，但会在 GPUI 项目切换器中跳过。非活动清单项目在选中时按需加载。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
 
+要在没有演示的情况下检查构建好的站点，请针对 `site/dist` 运行 `cargo run --locked -p dui-check --example showcase -- verify --layout-only`。如果设置了 `DUI_SITE_DIR`，[Rust 验证器](../../tools/check/examples/showcase/pages/verify.rs)会使用该目录。完整验证通过现有的 Node 宿主调用 Ajv 验证模式，并显式启动 Chromium。要导出已有的捕获结果和两种视口模型，请设置 `DUI_BIN` 并运行 `cargo run --locked -p dui-check --example showcase -- export-captured-model RUN_DIR DEST HOME`。JSON 结果包含 `cells` 和 `verified`。
+
 <a id="local-viewer"></a>
 ### 本地查看器
 
