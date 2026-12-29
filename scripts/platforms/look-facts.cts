@@ -427,6 +427,8 @@ export const without = (style: object, ...keys: string[]) => call("apple_without
 export const text = (name: string, slot: string) => call("apple_text", name, slot);
 export const selectable = (part: object) => call("apple_selectable", part);
 export const labelWidth = () => call("apple_label_width", null);
+export const appkitLayer = (facts: Facts, kind: string, look: object) =>
+  call("appkit_layer", facts, kind, look);
 export const cellWidth = () => call("apple_cell", null);
 
 export const phoneBars = (facts: Facts, controls: object) => call("phone_bars", facts, controls);
