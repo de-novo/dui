@@ -78,6 +78,17 @@ fn measured_catalyst_geometry_colors_and_text() {
         f.tokens.borrow()["dividerLine"].string("dark"),
         Some("#53535899")
     );
+    let dots = root("page-indicator");
+    assert_eq!(dots.at("parts").items()[0].string("name"), Some("capsule"));
+    assert_eq!(
+        dots.at("parts").items()[1].at("when").items()[2].at("if"),
+        &words(&["current", "has:progress"])
+    );
+    assert_eq!(
+        f.tokens.borrow()["pageDot"].string("light"),
+        Some("#ffffff73")
+    );
+    assert_eq!(root("page-dot").at("style").at("width").number(), Some(10.));
     let group = root("group-box");
     assert_eq!(group.at("style").at("borderRadius").number(), Some(8.1));
     assert_eq!(
@@ -163,5 +174,102 @@ fn missing_measurements_are_not_empty_controls() {
     ] {
         assert_eq!(build(&f, kind), Err(format!("no measured case {id}")));
     }
+    assert!(f.tokens.borrow().is_empty());
+}
+
+#[test]
+fn phone_indicators_preserve_measured_geometry_and_token_roles() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rules/controls/measured/uikit-phone.v1.json");
+    let measured: F =
+        serde_json::from_slice(&std::fs::read(file).expect("read phone measurements"))
+            .expect("decode phone measurements");
+    let f = Recorded {
+        cases: measured.at("cases").clone(),
+        tokens: RefCell::default(),
+    };
+    let page = build(&f, "page-dot").expect("phone page dot");
+    let disc = &page.at("root").at("parts").items()[0];
+    assert_eq!(disc.at("style").at("width").number(), Some(7.67));
+    let refresh = build(&f, "refresh-indicator").expect("refresh");
+    let parts = refresh.at("root").at("parts").items();
+    let bars = parts[0].at("parts").items();
+    assert_eq!(bars.len(), 7);
+    assert_eq!(
+        bars[0].at("style").at("transform").at("rotate").number(),
+        Some(45.)
+    );
+    assert_eq!(
+        bars[0].at("style").string("background"),
+        Some("$loadingBar/0.08")
+    );
+    assert_eq!(
+        bars[6].at("when").items()[0]
+            .at("style")
+            .string("background"),
+        Some("$loadingTint/0.56")
+    );
+    assert!(!f.tokens.borrow()["loadingBar"].has("author"));
+    assert_eq!(
+        f.tokens.borrow()["loadingTint"].string("author"),
+        Some("accentColor")
+    );
+    let scroll = build(&f, "scrollbar").expect("scrollbar");
+    let bar = &scroll.at("root").at("parts").items()[1];
+    assert_eq!(bar.at("style").at("right").number(), Some(3.));
+    assert_eq!(bar.at("style").at("height").at("dp").number(), Some(-6.));
+    assert_eq!(
+        f.tokens.borrow()["scrollIndicator"].string("dark"),
+        Some("#ffffff80")
+    );
+    let cursor = build(&f, "text-cursor").expect("cursor");
+    assert_eq!(
+        cursor.at("root").at("parts").items()[0]
+            .at("style")
+            .at("borderRadius")
+            .number(),
+        Some(1.)
+    );
+    assert_eq!(
+        f.tokens.borrow()["cursor"].string("author"),
+        Some("accentColor")
+    );
+}
+
+#[test]
+fn indicators_report_first_missing_case_before_adding_tokens() {
+    let f = Recorded {
+        cases: F::object([]),
+        tokens: RefCell::default(),
+    };
+    for (kind, id) in [
+        ("text-cursor", "text-cursor"),
+        ("scrollbar", "scrollbar.on-white"),
+        ("refresh-indicator", "refresh-indicator-indeterminate"),
+    ] {
+        assert_eq!(
+            build(&f, kind).expect_err("missing case"),
+            format!("no measured case {id}")
+        );
+    }
+    assert!(f.tokens.borrow().is_empty());
+}
+
+#[test]
+fn uneven_page_dots_fail_before_registering_colors() {
+    let cases = serde_json::from_str(r##"{
+        "page-indicator":{"given":{"background":"#000000"},"scenes":{"light":{"measured":{
+            "dot.0":{"x":1},"dot.1":{"x":10},"dot.2":{"x":19.25}
+        }}}},
+        "page-indicator.progress":{"scenes":{"light":{"measured":{"dot.0":{"height":4},"dot.1":{}}}}}
+    }"##).expect("read uneven dots");
+    let f = Recorded {
+        cases,
+        tokens: RefCell::default(),
+    };
+    assert_eq!(
+        build(&f, "page-indicator").expect_err("unequal pitch"),
+        "the page dots are not measured on black at one distance"
+    );
     assert!(f.tokens.borrow().is_empty());
 }

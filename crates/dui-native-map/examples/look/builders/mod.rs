@@ -84,10 +84,16 @@ pub(super) use registry::CONTROLS;
 mod containers;
 mod empty;
 mod fields;
+mod live;
 mod plain;
 mod wheels;
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "page-dot" => live::page_dot(f),
+        "page-indicator" => live::page_indicator(f),
+        "refresh-indicator" => live::loading(f),
+        "scrollbar" => live::scrollbar(f),
+        "text-cursor" => live::cursor(f),
         "text-label" => Ok(plain::line("label", "$label", "text")),
         "link" => Ok(plain::line("swiftLink", "$tint", "label")),
         "divider" => plain::divider(f),
