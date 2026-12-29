@@ -1,0 +1,328 @@
+//! The plain values that the converters read and build. The functions have the names and meaning
+//! of the operations of the Node host, so a group of converters can move here unchanged.
+//!
+//! Lists and records are shared: a write is seen by every holder, and [`equal`] asks whether two
+//! of them are the same one. The rules tell by that which fact a declaration came from. Contents
+//! are compared elsewhere, on JSON.
+//!
+//! A read copies the member and holds nothing, so a write during a walk is safe. `length` and
+//! `keys` answer for the time of the call: a walk skips what is added later and reads what was
+//! removed as missing.
+use dui_native_map::foundation::number::js_text;
+use serde_json::{Map, Value as Json};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
+
+#[derive(Clone, Default)]
+pub(crate) enum Value {
+    #[default]
+    Missing,
+    Null,
+    Bool(bool),
+    Number(f64),
+    Text(Rc<str>),
+    List(Rc<Shared<Vec<Value>>>),
+    Record(Rc<Shared<Fields>>),
+}
+type Fields = Vec<(Rc<str>, Value)>;
+
+thread_local! {
+    static VALUES: RefCell<Vec<Value>> = const { RefCell::new(Vec::new()) };
+    static LIVING: Cell<usize> = const { Cell::new(0) };
+}
+
+/// A list or a record in memory. The count shows what a run leaves behind.
+pub(crate) struct Shared<T>(RefCell<T>);
+impl<T> Shared<T> {
+    fn new(value: T) -> Rc<Self> {
+        LIVING.set(LIVING.get() + 1);
+        Rc::new(Self(RefCell::new(value)))
+    }
+}
+impl<T> Drop for Shared<T> {
+    fn drop(&mut self) {
+        // The count of a thread that ends is gone before its last values.
+        let _ = LIVING.try_with(|living| living.set(living.get() - 1));
+    }
+}
+
+/// One value of the current run, by its place. The first place holds nothing.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Js(u32);
+pub(crate) const NONE: Js = Js(0);
+
+/// Run a converter on these arguments. Its other values end with it.
+pub(crate) fn scope<R>(args: &[Value], run: impl FnOnce(&[Js]) -> R) -> R {
+    /// Put the values of the outer run back, also when this one panics.
+    struct Outer(Vec<Value>);
+    impl Drop for Outer {
+        fn drop(&mut self) {
+            let _ended = VALUES.replace(std::mem::take(&mut self.0));
+        }
+    }
+    let _outer = Outer(VALUES.replace(vec![Value::Missing]));
+    let args: Vec<_> = args.iter().cloned().map(hold).collect();
+    run(&args)
+}
+fn hold(value: Value) -> Js {
+    if matches!(value, Value::Missing) {
+        return NONE;
+    }
+    VALUES.with_borrow_mut(|values| {
+        values.push(value);
+        Js((values.len() - 1) as u32)
+    })
+}
+pub(crate) fn value(v: Js) -> Value {
+    VALUES.with_borrow(|values| values.get(v.0 as usize).cloned().unwrap_or_default())
+}
+
+/// The place of a list item that a name stands for.
+fn index(name: &str) -> Option<usize> {
+    let place: u32 = name.parse().ok()?;
+    (place != u32::MAX && place.to_string() == name).then_some(place as usize)
+}
+/// Set a field. Names that are places stand first in their order, all others as they came.
+fn put(fields: &mut Fields, name: &str, value: Value) {
+    if let Some((_, old)) = fields.iter_mut().find(|(known, _)| **known == *name) {
+        *old = value;
+        return;
+    }
+    let at = index(name).and_then(|place| {
+        fields
+            .iter()
+            .position(|(known, _)| index(known).is_none_or(|known| known > place))
+    });
+    fields.insert(at.unwrap_or(fields.len()), (name.into(), value));
+}
+
+impl Value {
+    fn list(items: Vec<Value>) -> Self {
+        Self::List(Shared::new(items))
+    }
+    /// A number as a text, and a text as itself, as they name a member.
+    fn name(&self) -> String {
+        match self {
+            Value::Missing => "undefined".into(),
+            Value::Null => "null".into(),
+            Value::Bool(value) => value.to_string(),
+            Value::Number(value) => js_text(*value),
+            Value::Text(text) => text.to_string(),
+            Value::List(items) => {
+                let items = items.0.borrow().clone();
+                let items = items.iter().map(|item| match item {
+                    Value::Missing | Value::Null => String::new(),
+                    item => item.name(),
+                });
+                items.collect::<Vec<_>>().join(",")
+            }
+            Value::Record(_) => "[object Object]".into(),
+        }
+    }
+    fn member(&self, name: &Value) -> Value {
+        match self {
+            Value::List(items) => {
+                let items = items.0.borrow();
+                let name = name.name();
+                if name == "length" {
+                    return Value::Number(items.len() as f64);
+                }
+                index(&name)
+                    .and_then(|place| items.get(place).cloned())
+                    .unwrap_or_default()
+            }
+            Value::Record(fields) => {
+                let name = name.name();
+                let fields = fields.0.borrow();
+                let found = fields.iter().find(|(known, _)| **known == *name);
+                found.map(|(_, value)| value.clone()).unwrap_or_default()
+            }
+            Value::Missing | Value::Null | Value::Bool(_) | Value::Number(_) | Value::Text(_) => {
+                Value::Missing
+            }
+        }
+    }
+    /// Read JSON. A record keeps the order that its map gives.
+    pub(crate) fn of(json: &Json) -> Self {
+        match json {
+            Json::Null => Value::Null,
+            Json::Bool(value) => Value::Bool(*value),
+            Json::Number(value) => Value::Number(value.as_f64().unwrap_or(f64::NAN)),
+            Json::String(text) => Value::Text(text.as_str().into()),
+            Json::Array(items) => Value::list(items.iter().map(Value::of).collect()),
+            Json::Object(entries) => {
+                let mut fields = Fields::with_capacity(entries.len());
+                for (name, value) in entries {
+                    put(&mut fields, name, Value::of(value));
+                }
+                Value::Record(Shared::new(fields))
+            }
+        }
+    }
+    /// Write JSON. A record leaves a missing member out. A missing item, and a number that is
+    /// not finite, is null.
+    pub(crate) fn json(&self) -> Json {
+        match self {
+            Value::Missing | Value::Null => Json::Null,
+            Value::Bool(value) => (*value).into(),
+            // JSON tells 4 from 4.0, and a whole number is written without a fraction.
+            Value::Number(value) if value.fract() == 0. && value.abs() < 1e15 => {
+                (*value as i64).into()
+            }
+            Value::Number(value) => (*value).into(),
+            Value::Text(text) => text.as_ref().into(),
+            Value::List(items) => items.0.borrow().iter().map(Value::json).collect(),
+            Value::Record(fields) => {
+                let fields = fields.0.borrow();
+                let known = fields
+                    .iter()
+                    .filter(|(_, value)| !matches!(value, Value::Missing));
+                let known = known.map(|(name, value)| (name.to_string(), value.json()));
+                Json::Object(known.collect::<Map<_, _>>())
+            }
+        }
+    }
+}
+
+pub(crate) fn array() -> Js {
+    hold(Value::list(Vec::new()))
+}
+pub(crate) fn list(items: &[Js]) -> Js {
+    hold(Value::list(items.iter().map(|&item| value(item)).collect()))
+}
+pub(crate) fn object<const N: usize>(fields: [(&str, Js); N]) -> Js {
+    let out = hold(Value::Record(Shared::new(Vec::with_capacity(N))));
+    for (name, item) in fields {
+        set(out, text(name), item)
+    }
+    out
+}
+pub(crate) fn text(text: &str) -> Js {
+    hold(Value::Text(text.into()))
+}
+pub(crate) fn numeric(number: f64) -> Js {
+    hold(Value::Number(number))
+}
+
+/// The items of a list. Any other value has none.
+pub(crate) fn length(v: Js) -> u32 {
+    if let Value::List(items) = value(v) {
+        items.0.borrow().len() as u32
+    } else {
+        0
+    }
+}
+pub(crate) fn at(v: Js, place: u32) -> Js {
+    get(v, numeric(f64::from(place)))
+}
+/// A member, and nothing where there is none, also of a value that has no members.
+pub(crate) fn get(v: Js, name: Js) -> Js {
+    hold(value(v).member(&value(name)))
+}
+pub(crate) fn keys(v: Js) -> Js {
+    let names = match value(v) {
+        Value::List(items) => (0..items.0.borrow().len())
+            .map(|place| place.to_string().as_str().into())
+            .collect(),
+        Value::Record(fields) => {
+            let fields = fields.0.borrow();
+            fields.iter().map(|(name, _)| name.clone()).collect()
+        }
+        Value::Missing | Value::Null | Value::Bool(_) | Value::Number(_) | Value::Text(_) => {
+            Vec::<Rc<str>>::new()
+        }
+    };
+    hold(Value::list(names.into_iter().map(Value::Text).collect()))
+}
+/// Write a member of a record. No converter writes into any other value by a name.
+pub(crate) fn set(v: Js, name: Js, item: Js) {
+    if let Value::Record(fields) = value(v) {
+        let (name, item) = (value(name).name(), value(item));
+        put(&mut fields.0.borrow_mut(), &name, item)
+    }
+}
+pub(crate) fn append(v: Js, item: Js) {
+    let item = value(item);
+    if let Value::List(items) = value(v) {
+        items.0.borrow_mut().push(item)
+    }
+}
+
+/// Whether two values are the same: one shared list or record, or equal plain values. Missing
+/// is not null, NaN equals nothing and 0 equals -0.
+pub(crate) fn equal(a: Js, b: Js) -> bool {
+    match (value(a), value(b)) {
+        (Value::Missing, Value::Missing) | (Value::Null, Value::Null) => true,
+        (Value::Bool(a), Value::Bool(b)) => a == b,
+        (Value::Number(a), Value::Number(b)) => a == b,
+        (Value::Text(a), Value::Text(b)) => a == b,
+        (Value::List(a), Value::List(b)) => Rc::ptr_eq(&a, &b),
+        (Value::Record(a), Value::Record(b)) => Rc::ptr_eq(&a, &b),
+        (_, _) => false,
+    }
+}
+/// Whether a value counts as yes: not missing, null, false, 0, NaN or an empty text.
+pub(crate) fn truth(v: Js) -> bool {
+    match value(v) {
+        Value::Missing | Value::Null => false,
+        Value::Bool(value) => value,
+        Value::Number(value) => value != 0. && !value.is_nan(),
+        Value::Text(text) => !text.is_empty(),
+        Value::List(_) | Value::Record(_) => true,
+    }
+}
+pub(crate) fn null(v: Js) -> bool {
+    matches!(value(v), Value::Null)
+}
+pub(crate) fn is_array(v: Js) -> bool {
+    matches!(value(v), Value::List(_))
+}
+/// The value as a text, as a key or a message takes it.
+pub(crate) fn string_value(v: Js) -> String {
+    value(v).name()
+}
+pub(crate) fn js_string(v: Js) -> Js {
+    text(&string_value(v))
+}
+/// The value as a number, and NaN for what is none. An empty text and null are 0.
+pub(crate) fn as_number(v: Js) -> f64 {
+    match value(v) {
+        Value::Missing | Value::Record(_) => f64::NAN,
+        Value::Null => 0.,
+        Value::Bool(value) => f64::from(u8::from(value)),
+        Value::Number(value) => value,
+        Value::Text(text) => parsed(&text),
+        list @ Value::List(_) => parsed(&list.name()),
+    }
+}
+fn parsed(text: &str) -> f64 {
+    let text = text.trim();
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    match digits {
+        "" if text.is_empty() => 0.,
+        "Infinity" => text.replace("Infinity", "inf").parse().unwrap_or(f64::NAN),
+        // Rust also reads the words inf and nan.
+        _ if digits.starts_with(|c: char| c.is_ascii_digit() || c == '.') => {
+            text.parse().unwrap_or(f64::NAN)
+        }
+        _ => f64::NAN,
+    }
+}
+
+impl Js {
+    pub(crate) fn field(self, name: &str) -> Self {
+        get(self, text(name))
+    }
+    pub(crate) fn yes(self, name: &str) -> bool {
+        truth(self.field(name))
+    }
+    pub(crate) fn is(self, name: &str, word: &str) -> bool {
+        equal(self.field(name), text(word))
+    }
+}
+
+#[cfg(test)]
+#[path = "values_tests.rs"]
+mod tests;

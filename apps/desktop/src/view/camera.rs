@@ -40,7 +40,8 @@ impl DuiDesktopView {
     }
 
     pub(super) fn inspector_width(&self) -> f32 {
-        if self.view_mode == ViewMode::Detail && !self.full_1x_detail {
+        let uncovered = self.narrow() && self.travel.uncovers_map;
+        if self.view_mode == ViewMode::Detail && !self.full_1x_detail && !uncovered {
             INSPECTOR_WIDTH
         } else {
             0.0
@@ -149,6 +150,28 @@ impl DuiDesktopView {
             self.auto_fit = false;
             self.pan_x += dx;
             self.pan_y += dy;
+        }
+    }
+
+    /// Moves the map just as far as `sides` of something on it are out of view.
+    pub(super) fn bring_into_view(&mut self, [left, top, right, bottom]: [f32; 4]) {
+        let by = |low: f32, high: f32, least: f32, most: f32| {
+            if low < least || high - low > most - least {
+                least - low
+            } else {
+                (most - high).min(0.0)
+            }
+        };
+        let least = self.rail_room() + 56.0;
+        let most = self.viewport_w - self.inspector_room() - 28.0;
+        let (x, y) = (
+            by(left, right, least, most),
+            by(top, bottom, 24.0, self.viewport_h - 56.0),
+        );
+        if (x, y) != (0.0, 0.0) {
+            self.auto_fit = false;
+            self.pan_x += x;
+            self.pan_y += y;
         }
     }
 

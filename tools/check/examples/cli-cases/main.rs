@@ -43,6 +43,7 @@ mod frameworks;
 mod hosts;
 mod html;
 mod ios;
+mod links;
 mod locales;
 mod map_url;
 mod maps;
@@ -528,6 +529,7 @@ fn main() -> Result<()> {
         "ui-sdk-primitives" => primitives::check(&c)?,
         "universal-web" => web::check(&c)?,
         "vite7" => vite7::check(&c)?,
+        "viewer-links" => links::check(&c)?,
         "viewer-renders" => maps::renders(&c)?,
         "web-frameworks" => {
             frameworks::check(&c, Path::new(&folder.ok_or("missing Astro toolchain")?))?

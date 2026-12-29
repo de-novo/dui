@@ -18,6 +18,8 @@ struct Watch {
     /// The viewer's server. An app's own files from elsewhere may be missing.
     origin: String,
     urls: BTreeMap<String, String>,
+    /// When a filmed page changed, in seconds, and its JPEG.
+    film: Vec<(f64, String)>,
     problems: Vec<String>,
     images: Vec<String>,
 }
@@ -30,6 +32,10 @@ impl Watch {
         let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
         let id = text(&params["requestId"]);
         match event.method.as_str() {
+            "Page.screencastFrame" => {
+                let at = params["metadata"]["timestamp"].as_f64().unwrap_or_default();
+                self.film.push((at, text(&params["data"])));
+            }
             "Network.requestWillBeSent" => {
                 self.urls.insert(id, text(&params["request"]["url"]));
             }
@@ -75,13 +81,14 @@ pub(super) struct Page(chrome::Page<'static>, Rc<RefCell<Watch>>);
 impl Page {
     /// GPUI paints with WebGPU or WebGL2, so the page needs a graphics backend.
     pub(super) fn open() -> Result<Self> {
+        Self::scaled(1)
+    }
+    /// GPUI measures the canvas in real pixels, so an emulated pixel ratio needs a real one.
+    fn scaled(ratio: u8) -> Result<Self> {
         let (width, height, _) = VIEWPORTS[0];
         let size = format!("--window-size={width},{height}");
-        let mut options = vec![
-            size.as_str(),
-            "--force-device-scale-factor=1",
-            "--hide-scrollbars",
-        ];
+        let ratio = format!("--force-device-scale-factor={ratio}");
+        let mut options = vec![size.as_str(), ratio.as_str(), "--hide-scrollbars"];
         if cfg!(target_os = "linux") {
             options.extend(["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]);
         }
@@ -102,17 +109,32 @@ impl Page {
         let seen = Rc::clone(&watch);
         let handler = move |event: &chrome::Event| {
             seen.borrow_mut().see(event);
-            Ok(None)
+            // Chrome sends the next picture after this answer.
+            Ok((event.method == "Page.screencastFrame").then(|| {
+                let session = json!({"sessionId":event.params["sessionId"]});
+                ("Page.screencastFrameAck", session)
+            }))
         };
         let page = chrome::Page::launch(&options, Box::new(handler), true)?;
         Ok(Self(page, watch))
     }
     /// Open a map in a Chrome of its own and wait until it shows its cards: `cards` of them, or
     /// any number.
-    pub(super) fn map(url: &str, (width, height): (u32, u32), cards: Option<usize>) -> Result<Map> {
+    pub(super) fn map(url: &str, size: (u32, u32), cards: Option<usize>) -> Result<Map> {
+        let (page, state) = Self::show(url, size, cards)?;
+        let images = std::mem::take(&mut page.1.borrow_mut().images);
+        Ok(Map { state, images })
+    }
+    /// The page of an open map and the state it reports.
+    pub(super) fn show(
+        url: &str,
+        (width, height): (u32, u32),
+        cards: Option<usize>,
+    ) -> Result<(Self, Value)> {
         let label = format!("{url} at {width}x{height}");
         let phone = width < 600;
-        let mut page = Self::open()?;
+        let ratio = if phone { 2 } else { 1 };
+        let mut page = Self::scaled(ratio)?;
         page.1.borrow_mut().origin = url::Url::parse(url)?.origin().ascii_serialization();
         for (method, params) in [
             ("Network.enable", json!({})),
@@ -121,7 +143,7 @@ impl Page {
             ("Log.enable", json!({})),
             (
                 "Emulation.setDeviceMetricsOverride",
-                json!({"width":width,"height":height,"deviceScaleFactor":if phone { 2 } else { 1 },"mobile":phone}),
+                json!({"width":width,"height":height,"deviceScaleFactor":ratio,"mobile":phone}),
             ),
         ] {
             page.0.call(method, params)?;
@@ -140,6 +162,7 @@ impl Page {
             let shown = count == 0 || state["visible"].as_u64() > Some(0);
             if state["ready"] == true && seen["controls"] == true && expected && shown {
                 assert_eq!(state["renderer"], "gpui", "{label}");
+                assert_eq!(state["width"], f64::from(width), "{label}");
                 assert!(seen["overflow"].as_i64() <= Some(0), "{label}: {seen}");
                 break seen["state"].take();
             }
@@ -152,10 +175,42 @@ impl Page {
         let blank = state["cards"] != 0 && !has_ink(&page.screenshot()?)?;
         ensure!(!blank, "{label}: blank canvas");
         page.healthy(&label)?;
-        let images = std::mem::take(&mut page.1.borrow_mut().images);
-        Ok(Map { state, images })
+        Ok((page, state))
     }
-    fn healthy(&self, label: &str) -> Result {
+    /// The state that the viewer reports, once it stays the same.
+    pub(super) fn settled(&mut self) -> Result<Value> {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let mut last = Value::Null;
+        loop {
+            self.wait(Duration::from_millis(400))?;
+            let mut seen = self.evaluate(OPENED)?;
+            assert!(seen["overflow"].as_i64() <= Some(0), "{seen}");
+            if seen["state"]["ready"] == true && seen == last {
+                return Ok(seen["state"].take());
+            }
+            ensure!(
+                Instant::now() < deadline,
+                "the viewer kept changing: {seen}"
+            );
+            last = seen;
+        }
+    }
+    pub(super) fn send(&mut self, method: &str, params: Value) -> Result {
+        self.0.call(method, params).map(drop)
+    }
+    /// Start to film the page, or stop and take the pictures.
+    pub(super) fn film(&mut self, on: bool) -> Result<Vec<(f64, String)>> {
+        if on {
+            self.send(
+                "Page.startScreencast",
+                json!({"format":"jpeg","quality":90}),
+            )?;
+        } else {
+            self.send("Page.stopScreencast", json!({}))?;
+        }
+        Ok(std::mem::take(&mut self.1.borrow_mut().film))
+    }
+    pub(super) fn healthy(&self, label: &str) -> Result {
         let problems = &self.1.borrow().problems;
         ensure!(problems.is_empty(), "{label}: {problems:?}");
         Ok(())

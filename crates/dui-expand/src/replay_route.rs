@@ -1,9 +1,9 @@
 //! Which screen of the map a replayed step led to, from the addresses that the page had.
 //! It reads the model and plain addresses only, so any host of the page can use it.
 
-use crate::document_route::{normalize_route_path, route_from_url, screen_matches_route};
+use crate::document_route::{RouteScreens, app_route, normalize_route_path, route_screens};
 use dui_core::action_replay::{Destination, UnresolvedDestination};
-use dui_core::source_model::{self as sm, SourceModel};
+use dui_core::source_model::SourceModel;
 use std::collections::BTreeSet;
 use url::Url;
 
@@ -63,8 +63,8 @@ pub fn step_end(model: &SourceModel, step: StepAddresses<'_>) -> StepEnd {
     else {
         return StepEnd::Stays;
     };
-    let there = nodes(model, &route);
-    if route == source || is_same_node(&nodes(model, &source), &there) {
+    let there = route_screens(model, &route);
+    if route == source || is_same_node(&route_screens(model, &source), &there) {
         return StepEnd::Stays;
     }
     // A refused address was asked for on the last one that the page had.
@@ -101,43 +101,9 @@ pub fn step_end(model: &SourceModel, step: StepAddresses<'_>) -> StepEnd {
     }
 }
 
-struct Nodes<'a> {
-    /// More than one when the map does not say which screen the route has.
-    screens: Vec<&'a sm::Screen>,
-    /// The declared redirects from the route, with the route of the screen as the last one.
-    redirects: Vec<String>,
-}
-
-/// The screens of a route: those with exactly this route, else the target of a declared redirect,
-/// else those whose template fits.
-fn nodes<'a>(model: &'a SourceModel, route: &str) -> Nodes<'a> {
-    let all = |fits: &dyn Fn(&sm::Screen) -> bool| -> Vec<&'a sm::Screen> {
-        model.screens.iter().filter(|screen| fits(screen)).collect()
-    };
-    let exact = all(&|screen| {
-        (screen.route.as_deref()).is_some_and(|own| normalize_route_path(own) == route)
-    });
-    if !exact.is_empty() {
-        return Nodes {
-            screens: exact,
-            redirects: Vec::new(),
-        };
-    }
-    if let sm::RedirectResolution::Screen { chain, screen } = sm::resolve_redirect(model, route) {
-        return Nodes {
-            screens: all(&|one| one.id == screen),
-            redirects: chain,
-        };
-    }
-    Nodes {
-        screens: all(&|screen| screen_matches_route(screen, route)),
-        redirects: Vec::new(),
-    }
-}
-
-fn is_same_node(one: &Nodes<'_>, other: &Nodes<'_>) -> bool {
-    let ids = |nodes: &Nodes<'_>| -> BTreeSet<String> {
-        nodes.screens.iter().map(|one| one.id.clone()).collect()
+fn is_same_node(one: &RouteScreens<'_>, other: &RouteScreens<'_>) -> bool {
+    let ids = |found: &RouteScreens<'_>| -> BTreeSet<String> {
+        found.screens.iter().map(|one| one.id.clone()).collect()
     };
     !one.screens.is_empty() && ids(one) == ids(other)
 }
@@ -148,23 +114,6 @@ fn unresolved(reason: UnresolvedDestination) -> Destination {
 
 fn is_same_site(opened: &Url, end: &Url) -> bool {
     opened.origin() == end.origin() && end.username().is_empty() && end.password().is_none()
-}
-
-/// The route of an address in the application. It stays the whole path when that is outside
-/// `site`, which then has no screen.
-fn app_route(url: &Url, site: Option<&str>) -> Option<String> {
-    let mut plain = url.clone();
-    if !(url.fragment()).is_some_and(|fragment| fragment.starts_with('/'))
-        && let Some(rest) =
-            site.and_then(|site| url.path().strip_prefix(site.trim_end_matches('/')))
-        && (rest.is_empty() || rest.starts_with('/'))
-    {
-        plain.set_path(rest);
-    }
-    let route = route_from_url(plain.as_str())?;
-    // A route behind the hash can hold what no path does. The same rules write both.
-    plain.set_path(&route);
-    Some(normalize_route_path(plain.path()))
 }
 
 /// Another site is named by its origin and path. An address without a host, a mail for example,
