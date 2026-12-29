@@ -1,11 +1,9 @@
-// Reads numbers from the pictures of the GTK reference host where GTK's API answers none: the
+// Reads numbers from the pictures of the Android reference host where its API answers none: the
 // colors a control paints, its corners, and where its marks lie. The 2x pictures are read, in
 // points from the control's top left. A control drawn over black and over white gives the
 // opacity of each color as well.
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
-import { PROBES } from "./probes.mjs";
 
 export const MARGIN = 8;
 const SCALE = 2;
@@ -50,19 +48,6 @@ export class Shot {
     return [...black.map((value) => (alpha > 0.004 ? value / alpha : 0)), alpha];
   }
 
-  opacity({ x, y }) {
-    return this.ink(device(x), device(y))[3];
-  }
-
-  /// The highest opacity in a box: that of its text or icon where a pixel is all ink.
-  strongest(box) {
-    let best = 0;
-    for (let y = device(box.y); y < device(box.y + box.height); y += 1) {
-      for (let x = device(box.x); x < device(box.x + box.width); x += 1) best = Math.max(best, this.ink(x, y)[3]);
-    }
-    return round(best, 3);
-  }
-
   /// The paint at a point as #rrggbb, or #rrggbbaa when what is below shows through.
   paint({ x, y }) {
     const [r, g, b, alpha] = this.ink(device(x), device(y));
@@ -99,19 +84,6 @@ export class Shot {
     const away = (pixel) => Math.max(...pixel.map((value, channel) => Math.abs(value - ground[channel])));
     const full = away(own);
     return full === 0 ? () => 1 : (x, y) => away(this.seen.pixel(x, y)) / full;
-  }
-
-  /// The radius of a box that stands on its own shadow: a pixel of the corner lies outside
-  /// when it is nearer to the white behind the shadow than to the box.
-  shadowedRadius(box) {
-    const [left, top] = [device(box.x), device(box.y)];
-    const side = Math.floor((Math.min(box.width, box.height) / 2) * SCALE);
-    const own = this.ink(left + side - 1, top + 1)[3];
-    let outside = 0;
-    for (let y = 0; y < side; y += 1) {
-      for (let x = 0; x < side && this.ink(left + x, top + y)[3] < own / 2; x += 1) outside += 1;
-    }
-    return round(Math.sqrt(outside / (1 - Math.PI / 4)) / SCALE);
   }
 
   /// The runs of one color along a row or a column, between two points: each with its start
@@ -152,25 +124,4 @@ export class Shot {
       area: round(area / strongest / SCALE ** 2, 1), color: hex(color),
     };
   }
-}
-
-/// What the probes of the control's kind read in one scene. A control that an inactive window
-/// draws as an active one has nothing to add there. `more` reads what one theme alone shows.
-export function measure(base, one, scene, more) {
-  const probe = PROBES[one.kind];
-  if (!probe || !existsSync(`${base}@2x.png`)) return undefined;
-  const shot = new Shot(base);
-  if (scene.endsWith("-inactive")) {
-    const active = new Picture(`${base.replace(/-inactive$/, "")}@2x.png`);
-    if (Buffer.compare(shot.seen.pixels, active.pixels) === 0) return undefined;
-  }
-  return { ...probe(shot, one, scene), ...more?.(shot, one) };
-}
-
-/// The color of the window in both schemes, active and not, from a picture's corner.
-export function colorsOf(pictures) {
-  const [first] = readdirSync(pictures).filter((name) => name.startsWith("button-light@2x"));
-  if (!first) throw new Error("the host drew no plain button");
-  const corner = (scene) => new Shot(join(pictures, `button-${scene}`)).color({ x: 1 - MARGIN, y: 1 - MARGIN });
-  return { window: { light: corner("light"), dark: corner("dark") }, windowInactive: { light: corner("light-inactive"), dark: corner("dark-inactive") } };
 }
