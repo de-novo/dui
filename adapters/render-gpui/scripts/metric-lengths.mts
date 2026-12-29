@@ -1,4 +1,5 @@
 // Full-window SDK evidence. Only a complete replay may publish equivalent lengths.
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join, resolve } from "node:path";
@@ -181,25 +182,27 @@ export async function runMetrics() {
       : proofsPath
     : undefined;
   if (target === "appkit-values" || target === "mac-catalyst-attributed-text") {
-    const { apple, appleLedger, replayApple, catalyst, catalystLedger, replayCatalyst } =
-      await import("./metric-lengths/apple.mts");
-    const [manifest, replay, register] =
-      target === catalyst.host
-        ? ([catalyst, replayCatalyst, catalystLedger] as const)
-        : ([apple, replayApple, appleLedger] as const);
-    assert.ok(
-      !filter || manifest.groups.some((g) => g.picture === filter),
-      "unknown metric picture",
-    );
-    // A filtered report still verifies the complete SDK series before returning its subset.
-    const rows = replay(out);
-    const findings = register(rows, destination);
-    const subset = Object.entries(findings).filter(
-      ([, value]) => !filter || value.startsWith("same picture as the proven " + filter + " ("),
-    );
-    fs.writeFileSync(
-      join(out, "equivalences.json"),
-      JSON.stringify(Object.fromEntries(subset), null, 2) + "\n",
+    execFileSync(
+      "cargo",
+      [
+        "run",
+        "--locked",
+        "--quiet",
+        "-p",
+        "dui-check",
+        "--example",
+        "apple-proofs",
+        "--",
+        "metrics",
+        target,
+        out,
+        optionPath("--tool", join(adapterRoot, "target/debug/draw-models")),
+        filter ?? "",
+        destination ?? "",
+        process.execPath,
+        ...process.argv.filter((arg) => arg === "--host-data"),
+      ],
+      { stdio: "inherit" },
     );
     return;
   }
