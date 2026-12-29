@@ -2,7 +2,7 @@
 
 # Android Views · 库控件与调用
 
-[库输入](android-libraries.md) · [宿主前提](android-view-host.md) · [框架调用](android-view-calls.md) · [XML](android-attribute-owners.md)
+[库输入](android-libraries.md) · [宿主前提](android-view-host.md) · [框架调用](android-view-calls.md) · [XML](android-attribute-owners.md) · [样式与颜色](android-library-resources.md)
 
 **先看 `LC13`。** `members.tsv` 第 4014 行只列一次 `setOffscreenPageLimit(int)`。对照 `choices.tsv` 第 344–345 行和 353–354 行。两个版本的 `ViewPager2` 都接受 `-1`（默认保留策略）或大于等于 1 的整数，拒绝 0。若对两个注解取交集，所有合法输入都会消失。分别记录特殊值、范围、异常及当前页。
 
