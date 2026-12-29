@@ -16,8 +16,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  style:
+  # Four jobs side by side, each with its own Rust cache. `style` below is green only when all are.
+  style-source:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -38,6 +40,8 @@ jobs:
           prefix-key: v1-rust
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci
+      - run: rustup target add wasm32-unknown-unknown
       - name: Verify the embedded Rust worker rules
         run: |
           rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
@@ -74,9 +78,7 @@ jobs:
           PYTHON
       - run: npm run deps:check
       - run: npm run check:deps
-      - run: npm ci
       - run: npm run check:style
-      - run: rustup target add wasm32-unknown-unknown
       - name: Reject new .mjs files
         if: github.event_name == 'pull_request'
         env:
@@ -85,14 +87,37 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
           cargo test --locked -p dui-check rust_policy
           cargo run --locked -p dui-check -- rust-policy "$BASE_SHA"
-      - name: Test the macOS cell fixture generator
-        run: cargo test --locked -p dui-check --example macos-cells
-      - name: Test the Flutter visible strings generator
-        run: cargo test --locked -p dui-check --example flutter-words
       - name: Check the Rust Web API audit and its browser fixture
         run: |
           cargo test --locked -p dui-check web_api
           cargo check --locked --manifest-path fixtures/web-api/Cargo.toml --target wasm32-unknown-unknown
+      - name: Run html5lib tokenizer conformance tests
+        run: cargo test --locked -p dui-core --test html5lib_tokenizer
+      - name: Keep the source model reader building for wasm
+        run: |
+          cargo check --locked -p dui-core --target wasm32-unknown-unknown
+  style-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci
+      - run: rustup target add wasm32-unknown-unknown
       - run: npm run build:native-map
       - name: Compare measured look tables through the Rust Wasm binding
         run: |
@@ -103,6 +128,34 @@ jobs:
           for look in android-views android-material android-material2 compose; do
             node adapters/native-map/look-colors.mts "$look"
           done
+      - name: Verify controls borrowed from parent looks
+        run: cargo test --locked -p dui-check borrowed_controls
+  style-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci
+      - run: rustup target add wasm32-unknown-unknown
+      - name: Test the macOS cell fixture generator
+        run: cargo test --locked -p dui-check --example macos-cells
+      - name: Test the Flutter visible strings generator
+        run: cargo test --locked -p dui-check --example flutter-words
       - name: Test offline script packaging
         run: cargo test --locked -p dui-check --example package-viewer-scripts
       - name: Test the viewer coverage, readiness, measurement and load tools
@@ -119,10 +172,6 @@ jobs:
         run: cargo test --locked -p dui-check --example vite-probes
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
-      - name: Test framework links and Vue compiler evidence
-        run: |
-          npm ci --prefix fixtures/web-frameworks/vue
-          cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
       - run: python3 -B scripts/platforms/test_catalog.py
       - name: Test the native viewer audit rules and staged manifest
         run: cargo test --locked -p dui-check --example viewer-check
@@ -155,8 +204,6 @@ jobs:
         run: cargo test --locked -p dui-check --example webidl-accessors
       - name: Test icon table generation offline
         run: cargo test --locked -p dui-check icon_tables
-      - name: Verify controls borrowed from parent looks
-        run: cargo test --locked -p dui-check borrowed_controls
       - run: cargo test --locked -p dui-check --example flutter-replay -- --test-threads=1
       - name: Test GPUI picture comparisons without a display
         run: cargo test --locked -p dui-check --example gpui-pictures
@@ -167,12 +214,36 @@ jobs:
         run: |
           npm run check:column
           npm run docs:column -- --check
-      - name: Validate the versioned source model
-        run: npm run check:source-model
       - name: Test the Chrome comparison audit with recorded references
         run: cargo test --locked -p dui-check --example chrome-oracle
-      - name: Run html5lib tokenizer conformance tests
-        run: cargo test --locked -p dui-core --test html5lib_tokenizer
+  style-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci
+      - run: rustup target add wasm32-unknown-unknown
+      - name: Test framework links and Vue compiler evidence
+        run: |
+          npm ci --prefix fixtures/web-frameworks/vue
+          cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
+      - name: Validate the versioned source model
+        run: npm run check:source-model
       - name: Keep source model v1 changes additive
         if: github.event_name == 'pull_request'
         env:
@@ -180,9 +251,6 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_REF"
           SOURCE_MODEL_BASE=FETCH_HEAD npm run check:source-model-additive
-      - name: Keep the source model reader building for wasm
-        run: |
-          cargo check --locked -p dui-core --target wasm32-unknown-unknown
       - run: cargo test --locked -p dui --no-default-features --test viewer_build
       - run: npm ci --prefix fixtures/large-router
       - run: npm run check:tsx-model
@@ -191,6 +259,15 @@ jobs:
       - run: npm ci --prefix packages/db
       - run: npm --prefix packages/db run check
       - run: npm test --prefix packages/db
+  style:
+    needs: [style-source, style-native, style-tools, style-models]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: test "$RESULTS" = "success success success success"
   licenses:
     runs-on: ubuntu-latest
     timeout-minutes: 20
