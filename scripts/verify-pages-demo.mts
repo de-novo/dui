@@ -42,7 +42,7 @@ const validateModel = new Ajv2020({ strict: false }).compile(
 const layoutOnly = process.argv.includes("--layout-only");
 /** Checks the staged pages. The demo beside them was verified when it was built. */
 const pagesOnly = process.argv.includes("--pages-only");
-// `npm run build:site` writes the pages; `scripts/stage-pages.mts` adds the demo and the installer.
+// `npm run build:site` writes the pages; `showcase stage` adds the demo and the installer.
 const siteDir = path.resolve(
   root,
   process.env.DUI_SITE_DIR || (layoutOnly ? "site/dist" : "target/pages"),
