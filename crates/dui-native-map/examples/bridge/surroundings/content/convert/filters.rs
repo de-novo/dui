@@ -33,7 +33,7 @@ pub(super) fn compose(results: Js, facts: Js) -> Outcome {
     })?;
     let sources = mapped(facts, |_, f| {
         let key = name(f);
-        let rule = single(port("ruleFor"), key)?;
+        let rule = styles::rule(key)?;
         let part = if rule.is("kind", "layerShadow") {
             rule.field("part")
         } else {
@@ -42,15 +42,18 @@ pub(super) fn compose(results: Js, facts: Js) -> Outcome {
         Ok(object([
             ("part", part),
             ("modifier", rule.field("modifier")),
-            (
-                "filter",
-                boolean(affects_filter(single(port("inputWrites"), key)?)),
-            ),
+            ("filter", boolean(affects_filter(styles::writes(key)?))),
         ]))
     })?;
-    let plan = single(
-        port("filterChain"),
-        object([("filters", items), ("facts", sources)]),
+    let plan = readers::run(
+        "filterChain",
+        [
+            object([("filters", items), ("facts", sources)]),
+            NONE,
+            NONE,
+            NONE,
+            NONE,
+        ],
     )?;
     let winner = entries(filters)
         .rev()

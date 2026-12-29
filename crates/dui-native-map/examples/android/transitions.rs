@@ -207,10 +207,7 @@ fn a_side_that_may_not_overlap_waits_for_the_other_window_whose_transition_gives
         "items": {EXIT: "@android:transition/slide_left"},
         "window": [360, 640], "density": 2, "views": views(), "attribute": EXIT
     });
-    let waits = call(
-        "adapters/native-map/motion-facts.mts#transitionLength",
-        json!([exiting]),
-    );
+    let waits = call("@motion.transitionLength", json!([exiting]));
     // The longest wait that the slide's propagation gives one of the views, and the slide itself.
     let ends = (0..list(&views()).len()).map(|node| {
         let own = json!({"motion": "windowTransition", "node": [node]});

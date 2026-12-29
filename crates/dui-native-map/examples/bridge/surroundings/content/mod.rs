@@ -175,7 +175,7 @@ mod groups;
 mod live_dates;
 mod proofs;
 #[path = "../../readers/mod.rs"]
-mod readers;
+pub(super) mod readers;
 mod rich;
 mod screens;
 mod styles;

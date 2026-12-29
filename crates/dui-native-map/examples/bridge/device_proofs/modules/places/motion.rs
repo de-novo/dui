@@ -25,7 +25,7 @@ fn moved(more: V) -> V {
 
 #[test]
 fn the_scroll_caller_keeps_track_ownership_and_reports_missing_facts_independently() {
-    let solve = |args: V| call_as("runs", "motion-facts.scrollToMotion", args);
+    let solve = |args: V| call_as("runs", "@motion.scrollToMotion", args);
     let rows = run(vec![
         convert(vec![
             moved(json!({})),
@@ -70,7 +70,7 @@ fn the_view_timeline_preserves_repeated_phase_identity_and_explicit_omissions() 
     let transition = |name: &str, args: V| {
         call_as(
             name,
-            "motion-facts.scrolled",
+            "@motion.scrolled",
             json!([{"platform":"iOS","values":reference("values"),
                 "configuration":{"type":"interactive","arguments":args},"size":100,"viewport":300}]),
         )

@@ -11,7 +11,7 @@ fn text_view() -> V {
 fn offered(cases: &[(V, V)]) -> Vec<(V, V)> {
     let mut steps = vec![call_as(
         "rules",
-        "content.contentRules",
+        "@catalog.rules",
         json!(["macos", "SwiftUI.Sheet"]),
     )];
     for (content, given) in cases {

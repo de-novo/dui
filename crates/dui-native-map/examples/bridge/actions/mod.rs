@@ -1,6 +1,7 @@
 //! Live content actions. The arguments, the caller's ports and every written
 //! record stay in the handle table of one invocation. Only reduced requests
 //! cross the serializing reader, because opaque SDK objects travel by identity.
+use super::super::{constructors, motion};
 use super::builtins::missing;
 use super::*;
 use crate::views::live::{collection::extend, content_items::device};
@@ -54,39 +55,40 @@ fn required(v: Js, key: Js) -> Outcome {
     )))
 }
 /// A name that no caller may use. It must not pass as an empty answer.
-pub(super) fn unknown(op: &str) -> Js {
+pub(in super::super) fn unknown(op: &str) -> Js {
     unreadable(&format!("{op} is not an operation"))
 }
-/// Send a request without opaque objects to the serializing reader.
-pub(super) fn wire(request: Js) -> Outcome {
-    single(port("call"), request)
-}
+pub(super) use super::builtins::wire;
 pub(super) fn resolved(action: Js, value: Js) -> Outcome {
     let request = object([("resolution", action), ("value", value)]);
-    Ok(fallback(wire(request)?, || NONE))
+    builtins::answer(request)
 }
 /// Read a drawing with the converter of its name.
 pub(super) fn drawing(name: Js, value: Js) -> Outcome {
     let request = object([("drawing", name), ("value", value)]);
-    Ok(fallback(wire(request)?, || NONE))
+    builtins::answer(request)
 }
 /// Plan what a control shows from observed values.
-pub(super) fn prepared_value(name: Js, value: Js) -> Outcome {
+pub(in super::super) fn prepared_value(name: Js, value: Js) -> Outcome {
     let request = object([("preparation", name), ("value", value)]);
-    Ok(fallback(wire(request)?, || NONE))
+    builtins::answer(request)
 }
 fn transfer(action: Js, value: Js) -> Outcome {
     let reader = object([("op", text("widget")), ("action", action)]);
-    pair(port("transfer"), reader, value)
+    transferred(reader, value)
+}
+/// Send a request that holds live objects. They come back as the same ones.
+pub(super) fn transferred(reader: Js, value: Js) -> Outcome {
+    let request = object([("reader", reader), ("value", value)]);
+    let widget = boolean(reader.is("op", "widget"));
+    pair(builtins::host("exchange"), request, widget)
 }
 /// Run another projection, which reads its own handle table.
 fn projected(name: &str, args: &[Js]) -> Outcome {
-    let mut all = vec![text(name)];
-    all.extend(args);
-    callback(port("project"), &all)
+    builtins::enter(name, args)
 }
 /// The words of the application for a label, which can be a rule of its own.
-pub(super) fn said(speaker: Js, label: Js) -> Outcome {
+pub(in super::super::super) fn said(speaker: Js, label: Js) -> Outcome {
     builtins::checked_method(speaker, "say", &[label], "speaker")
 }
 fn push_slots(found: Js, slots: Js) {
@@ -102,10 +104,6 @@ fn replied(name: &str, args: &[Js]) -> Outcome {
     } else {
         Ok(reply.field("value"))
     }
-}
-/// The ports of a reader with a handle table of its own.
-fn kit(name: &str) -> Js {
-    port("kits").field(name)
 }
 fn run(name: &str, args: [Js; 5]) -> Outcome {
     let (area, op) = name.split_once('.').unwrap_or((name, ""));
@@ -126,11 +124,12 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "looks" => palette::run(text(op), a, b, c),
         "moments" => around::moment(op, a, b, c),
         "plans" => planned(op, a, b),
-        "readers" => {
-            let given = list(&[text(op)]);
-            extend(given, arguments(args));
-            applied_reader(given)
-        }
+        "convert" => convert::apply(op, a),
+        "geometry" => geometry::apply(op, a, b, c),
+        "motion" => motion::apply(op, args),
+        "readers" => readers::run(op, args),
+        "sdk" => constructors::apply(op, a, b),
+        "styles" => styles::apply(op, a, b, c),
         "parts" | "tree" => live_tree::apply(op, a, b, c),
         "registry" => registry::apply(op, args),
         "screen" => screens::apply(op, a, b),
@@ -140,7 +139,7 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "values" => values::apply(args),
         "widgets" => widgets::apply(op, args),
         "words" => words::run(op, arguments(args)),
-        "windows" => replied("window_action", &[text(op), fresh(), a, b, kit("windows")]),
+        "windows" => replied("window_action", &[text(op), fresh(), a, b]),
         _ => Err(unknown(name)),
     }
 }
@@ -152,23 +151,23 @@ fn arguments(args: [Js; 5]) -> Js {
         .map_or(0, |last| last + 1);
     list(&args[..given])
 }
-/// A reader of live SDK values, by its name and its arguments.
-fn applied_reader(given: Js) -> Outcome {
-    builtins::apply(port("readers"), NONE, given)
+/// The tables of the input reader: its names and its conversions.
+pub(super) fn tables() -> Outcome {
+    builtins::lasting("input tables", || {
+        let reader = object([("op", text("tables"))]);
+        wire(object([("reader", reader)]))
+    })
 }
 /// The names that the converter gives inputs, and the inputs that it splits.
-fn names() -> Outcome {
-    builtins::lasting("input names", || {
-        let reader = object([("op", text("tables"))]);
-        Ok(at(wire(object([("reader", reader)]))?, 0))
-    })
+pub(super) fn names() -> Outcome {
+    Ok(at(tables()?, 0))
 }
 fn planned(op: &str, a: Js, b: Js) -> Outcome {
     match op {
         "control" => plan(a, b),
         "resolve" => resolved(a, b),
         "bundle" => Ok(member(names()?.field("bundles"), a)),
-        "expandBundles" => pair(port("transfer"), object([("op", text("expand"))]), a),
+        "expandBundles" => transferred(object([("op", text("expand"))]), a),
         _ => Err(unknown(op)),
     }
 }
@@ -180,7 +179,7 @@ fn on_device(op: &str, a: Js, b: Js, c: Js) -> Outcome {
             device::parts(a, timed)
         }
         "route" => device::route(a, b, c),
-        "bar" => device::bar(a, b, c),
+        "bar" => return device::bar(a, b, c),
         "composed" => {
             let rule = call("catalog.composed", &[a.field("platform"), a.field("type")])?;
             device::composed(a, fallback(b, array), rule)
@@ -212,5 +211,5 @@ pub(super) use registry::{act, action_of};
 #[unsafe(no_mangle)]
 pub extern "C" fn live_actions() -> u32 {
     let args = std::array::from_fn(|i| at(Js(2), i as u32));
-    reply(run(&string_value(Js(1)), args))
+    reply(catalog::ready().and_then(|()| run(&string_value(Js(1)), args)))
 }

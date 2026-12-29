@@ -74,11 +74,13 @@ fn a_seed_color_makes_the_schemes_that_materials_own_library_makes() {
     };
     let mut steps = vec![hold("rules", raw(rules))];
     steps.extend(cases.iter().map(|case| {
-        let options = json!({"style":case["style"],"scheme":case["scheme"]});
-        call(
-            "android-host.tonalScheme",
-            json!([bytes(&case["seed"]), options, reference("rules.tonal")]),
-        )
+        let scheme = json!({
+            "seed": bytes(&case["seed"]),
+            "style": case["style"],
+            "scheme": case["scheme"],
+            "facts": reference("rules.tonal"),
+        });
+        call("@readers.androidValue", json!(["scheme", scheme]))
     }));
     let rows = run(steps);
     let mut near = 0.;

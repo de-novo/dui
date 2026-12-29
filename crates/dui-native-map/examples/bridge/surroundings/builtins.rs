@@ -7,7 +7,7 @@ unsafe extern "C" {
     safe fn globals() -> Js;
     safe fn kept() -> Js;
     safe fn entry() -> Js;
-    safe fn later(operation: Js, held: Js, ports: Js) -> Js;
+    safe fn later(operation: Js, held: Js) -> Js;
     safe fn type_name(value: Js) -> Js;
 }
 fn absent(v: Js) -> bool {
@@ -15,6 +15,24 @@ fn absent(v: Js) -> bool {
 }
 pub(super) fn global(name: &str) -> Js {
     globals().field(name)
+}
+/// A function that must stay on the Node side: the JSON codec with its cache,
+/// and the weak maps that name live SDK objects.
+pub(super) fn host(name: &str) -> Js {
+    kept().field(name)
+}
+/// Send a request without opaque objects to the serializing reader.
+pub(super) fn wire(request: Js) -> Outcome {
+    single(host("call"), request)
+}
+/// The same, for a reader that answers `null` when it has no value.
+pub(super) fn answer(request: Js) -> Outcome {
+    let reply = wire(request)?;
+    Ok(if null(reply) { NONE } else { reply })
+}
+/// The value of an Android attribute that sets nothing. It is always the same.
+pub(super) fn nothing() -> Js {
+    host("nothing")
 }
 /// What `typeof` answers.
 pub(super) fn kind(value: Js) -> Js {
@@ -28,15 +46,19 @@ pub(super) fn apply(function: Js, receiver: Js, args: Js) -> Outcome {
 pub(super) fn method(target: Js, name: &str, args: &[Js]) -> Outcome {
     apply(target.field(name), target, list(args))
 }
+/// Read a member of a value that the application must have given.
+pub(super) fn required(target: Js, name: &str) -> Outcome {
+    if !absent(target) {
+        return Ok(target.field(name));
+    }
+    let what = if null(target) { "null" } else { "undefined" };
+    let message = format!("Cannot read properties of {what} (reading '{name}')");
+    Err(failure("TypeError", &message))
+}
 /// Call a method of a value of the application, which can lack it. `source` is
 /// what the failure calls the value.
 pub(super) fn checked_method(target: Js, name: &str, args: &[Js], source: &str) -> Outcome {
-    if absent(target) {
-        let what = if target == NONE { "undefined" } else { "null" };
-        let message = format!("Cannot read properties of {what} (reading '{name}')");
-        return Err(failure("TypeError", &message));
-    }
-    if !equal(kind(target.field(name)), text("function")) {
+    if !equal(kind(required(target, name)?), text("function")) {
         let message = format!("{source}.{name} is not a function");
         return Err(failure("TypeError", &message));
     }
@@ -60,6 +82,16 @@ pub(super) fn failure(class: &str, message: &str) -> Js {
 pub(super) fn cycle() -> Js {
     failure("RangeError", "Maximum call stack size exceeded")
 }
+/// What `String` makes of any value.
+pub(super) fn written(value: Js) -> Outcome {
+    single(global("String"), value)
+}
+pub(super) fn new_map() -> Outcome {
+    construct(global("Map"), &[])
+}
+pub(super) fn new_set() -> Outcome {
+    construct(global("Set"), &[])
+}
 pub(super) fn parse(json: Js) -> Outcome {
     single(global("JSON").field("parse"), json)
 }
@@ -67,7 +99,7 @@ pub(super) fn serialize(value: Js) -> Outcome {
     single(global("JSON").field("stringify"), value)
 }
 /// A value that is made once and then stays the same object.
-pub(super) fn lasting(name: &str, make: impl FnOnce() -> Outcome) -> Outcome {
+pub(in super::super) fn lasting(name: &str, make: impl FnOnce() -> Outcome) -> Outcome {
     let all = kept();
     let key = text(name);
     if !own(all, key) {
@@ -79,13 +111,13 @@ pub(super) fn lasting(name: &str, make: impl FnOnce() -> Outcome) -> Outcome {
 pub(super) fn replace(name: &str, value: Js) {
     set(kept(), text(name), value)
 }
-pub(super) fn nil() -> Js {
+pub(in super::super) fn nil() -> Js {
     lasting("null", || parse(text("null"))).unwrap_or(NONE)
 }
 /// A text file of the repository, by its path from the root.
 pub(super) fn file(path: &str) -> Outcome {
     let files = method(global("process"), "getBuiltinModule", &[text("node:fs")])?;
-    let place = construct(global("URL"), &[text(path), kept().field("root")])?;
+    let place = construct(global("URL"), &[text(path), host("root")])?;
     pair(files.field("readFileSync"), place, text("utf8"))
 }
 /// A JSON file of the repository. It is read once.
@@ -96,18 +128,32 @@ pub(super) fn data(path: &str) -> Outcome {
 /// A fact that a rule needs and that nobody gave. Its message is the reason in
 /// the result. The host keeps the list of these errors, not of their owners.
 pub(super) fn missing(message: Js) -> Js {
+    noted("missing", message)
+}
+pub(super) fn is_missing(error: Js) -> bool {
+    is_noted("missing", error)
+}
+/// An error that a later reader must know again.
+pub(super) fn noted(list: &str, message: Js) -> Js {
     let made = raised("Error", message);
-    let noted = lasting("missing", || construct(global("WeakSet"), &[]))
+    let added = lasting(list, || construct(global("WeakSet"), &[]))
         .and_then(|all| method(all, "add", &[made.field("error")]));
-    match noted {
+    match added {
         Ok(_) => made,
         Err(failed) => failed,
     }
 }
-pub(super) fn is_missing(error: Js) -> bool {
-    lasting("missing", || construct(global("WeakSet"), &[]))
+pub(super) fn is_noted(list: &str, error: Js) -> bool {
+    lasting(list, || construct(global("WeakSet"), &[]))
         .and_then(|all| method(all, "has", &[error]))
         .is_ok_and(truth)
+}
+
+/// The names of the files in a folder of the repository.
+pub(super) fn folder(path: &str) -> Outcome {
+    let files = method(global("process"), "getBuiltinModule", &[text("node:fs")])?;
+    let place = construct(global("URL"), &[text(path), host("root")])?;
+    single(files.field("readdirSync"), place)
 }
 
 /// Run another projection, which reads its own handle table.
@@ -118,8 +164,8 @@ pub(super) fn enter(operation: &str, args: &[Js]) -> Outcome {
 }
 /// A function of the host that runs an operation of `live_actions` later, with
 /// these arguments before its own.
-pub(super) fn bound(operation: &str, held: &[Js]) -> Js {
-    later(text(operation), list(held), Js(5))
+pub(in super::super) fn bound(operation: &str, held: &[Js]) -> Js {
+    later(text(operation), list(held))
 }
 
 /// The items that an iterator of the application gives, at most `most` of them.
@@ -175,7 +221,10 @@ pub(super) fn push(target: Js, more: Js) -> Outcome {
 pub(super) fn without(source: Js, names: Js) -> Outcome {
     let out = copy(source);
     for name in entries(names) {
-        pair(global("Reflect").field("deleteProperty"), out, name)?;
+        remove(out, name)?;
     }
     Ok(out)
+}
+pub(super) fn remove(target: Js, name: Js) -> Outcome {
+    pair(global("Reflect").field("deleteProperty"), target, name)
 }

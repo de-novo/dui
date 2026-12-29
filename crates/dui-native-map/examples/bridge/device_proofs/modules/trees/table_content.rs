@@ -34,7 +34,7 @@ fn table_content_matches_every_captured_call() {
         let name = name.as_str().expect("an argument");
         let (rules, thrown) = (format!("rules{i}"), format!("result{i}"));
         let rule = [&case[1]["platform"], &case[1]["type"]];
-        steps.push(call_as(&rules, "content.contentRules", json!(rule)));
+        steps.push(call_as(&rules, "@catalog.rules", json!(rule)));
         steps.push(hold(&was, found()));
         let context = json!({
             "platform":case[1]["platform"],

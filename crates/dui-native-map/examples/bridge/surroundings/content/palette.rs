@@ -15,7 +15,7 @@ fn load(look: Js) -> Outcome {
         );
         let value = builtins::parse(builtins::file(&path)?)?;
         let query = object([("op", text("register")), ("look", current)]);
-        let parent = single(port("call"), object([("palette", query), ("value", value)]))?;
+        let parent = builtins::wire(object([("palette", query), ("value", value)]))?;
         pending.push(current);
         if !truth(parent) {
             break;
@@ -73,7 +73,7 @@ pub(super) fn run(op: Js, look: Js, input: Js, extra: Js) -> Outcome {
             ("constants", extra),
         ])
     };
-    let result = single(port("call"), object([("palette", query)]))?;
+    let result = builtins::wire(object([("palette", query)]))?;
     if tokens {
         let live = builtins::construct(builtins::global("Set"), &[result])?;
         define(sets, key, live);

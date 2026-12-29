@@ -41,17 +41,18 @@ fn shared() -> Js {
     ports
 }
 /// Rules that change the paint and the mask of an Apple view.
-fn modifiers(given: Js) -> Outcome {
+fn modifiers() -> Outcome {
     let ports = object([
         ("plan", bind("plan", NONE)),
         ("androidValue", reader("androidValue")),
         ("withLayers", reader("layers")),
         ("resolve", live("plans.resolve")),
         ("pathOutline", live("drawings.pathOutline")),
+        ("definingInput", reader("defining")),
+        ("ruleFor", live("styles.ruleFor")),
+        ("inputWrites", live("styles.inputWrites")),
+        ("resolveValues", live("sdk.resolve")),
     ]);
-    for name in ["definingInput", "ruleFor", "inputWrites", "resolveValues"] {
-        set(ports, text(name), given.field(name))
-    }
     let replaced = reader("replaced");
     let painted = |overlay: bool| {
         let held = list(&[ports, boolean(overlay), replaced]);
@@ -156,7 +157,7 @@ fn surroundings(ports: Js, found: Js) -> Outcome {
         ("withSurroundings", bind("surrounded.facts", world)),
     ]))
 }
-fn modules(given: Js) -> Outcome {
+fn modules() -> Outcome {
     let ports = shared();
     let visual = platforms::visual_tables(ports);
     set(visual, text("grayOf"), bind("modules.gray", NONE));
@@ -166,7 +167,7 @@ fn modules(given: Js) -> Outcome {
         ("scroll-facts", scroll::tables(ports)),
         ("android-context", platforms::android_tables(ports)),
         ("gtk-context", platforms::gtk_tables(ports)?),
-        ("modifiers", modifiers(given)?),
+        ("modifiers", modifiers()?),
     ]);
     set(found, text("surroundings"), surroundings(ports, found)?);
     Ok(found)
@@ -213,7 +214,7 @@ fn four(color: Js) -> Outcome {
 pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
     let (a, b) = (at(args, 0), at(args, 1));
     match name {
-        "all" => modules(a),
+        "all" => modules(),
         "repeated" => repeated(a, b),
         "member" => in_record(a, b),
         "replace" => replaced(a, b),

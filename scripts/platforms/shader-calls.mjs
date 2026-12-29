@@ -12,7 +12,7 @@
 // caller gives the values they name.
 import { readFileSync } from "node:fs";
 import { problemOf } from "../../adapters/native-map/inputs.mts";
-import { resolveValues } from "../../adapters/native-map/native-values.mts";
+import { resolveValues } from "../../adapters/native-map/content-host.mts";
 import { color as hexColor } from "../../adapters/native-map/rust.mts";
 import { Gap, Program, SHADER_TYPE, bare, callOf, usrOf } from "./swift-ast.mjs";
 

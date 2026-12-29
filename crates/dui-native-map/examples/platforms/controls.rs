@@ -13,7 +13,7 @@ fn compose(type_: impl Js, args: impl Js, more: impl Js) -> V {
     )
 }
 fn read_control(widget: V) -> V {
-    let name = "adapters/native-map/controls.mts#readControl";
+    let name = "@widgets.control";
     call(name, json!([widget]))
 }
 /// What a generator says to a file that its measurements do not bear out.
@@ -474,7 +474,7 @@ fn a_gridview_is_a_grid_of_equal_columns_without_a_control_of_its_own() {
 #[test]
 fn a_class_that_is_no_platform_control_stays_without_one() {
     assert!(!known(&call(
-        "adapters/native-map/controls.mts#bindingFor",
+        "@catalog.binding",
         json!(["compose", "Column"])
     )));
     assert!(!known(&read_control(

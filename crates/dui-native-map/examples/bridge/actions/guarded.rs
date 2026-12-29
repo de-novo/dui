@@ -21,10 +21,9 @@ pub extern "C" fn window_action() -> u32 {
         return result.0;
     }
     let error = result.field("error");
-    match single(port("gap"), error) {
-        Ok(gap) if truth(gap) => missing(error.field("message")),
-        Ok(_) => result,
-        Err(failure) => failure,
+    if motion::is_gap(error) {
+        missing(error.field("message")).0
+    } else {
+        result.0
     }
-    .0
 }

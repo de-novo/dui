@@ -5,7 +5,10 @@ pub(super) fn validate(schema: Js, key: Js, value: Js) -> Outcome {
     if truth(pair(schema.field("check"), key, value)?) {
         return Ok(NONE);
     }
-    single(port("fail"), single(schema.field("problems"), key)?)
+    Err(builtins::raised(
+        "Error",
+        single(schema.field("problems"), key)?,
+    ))
 }
 /// Run only when Node started the module itself, not after an import.
 pub(super) fn main(url: Js, argv: Js, host: Js) -> Outcome {

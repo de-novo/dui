@@ -6,10 +6,10 @@ fn a_relative_margin_with_no_direction_leaves_the_physical_edge_open() {
     let read = || looks_up("read", json!({"layout_marginStart":dp(7)}));
     let rules = json!([{"name":"layout_alignLeft","id":"a","margins":{}}]);
     let rows = run(vec![
-        call("geometry.marginsOf", json!([read()])),
-        call("geometry.marginsOf", json!([read(), "rtl"])),
-        call("geometry.siblingConstraint", json!([rules, read()])),
-        call("geometry.siblingConstraint", json!([rules, read(), "rtl"])),
+        call("@geometry.marginsOf", json!([read()])),
+        call("@geometry.marginsOf", json!([read(), "rtl"])),
+        call("@geometry.siblingConstraint", json!([rules, read()])),
+        call("@geometry.siblingConstraint", json!([rules, read(), "rtl"])),
     ]);
     assert!(absent(value(&rows[0]), "left"));
     assert_eq!(value(&rows[1])["right"], 7);
@@ -27,7 +27,7 @@ fn an_alignment_inset_keeps_the_dimension_constraint_with_its_source() {
         ),
         call_as(
             "pair",
-            "geometry.alignmentDimensions",
+            "@geometry.alignmentDimensions",
             json!([[
                 {"platform":"iOS","path":"UIKit.NSLayoutDimension.constraint(equalToConstant:)",
                  "value":{"self":{"item":"self","attribute":"height"}},"from":reference("from")},
@@ -47,7 +47,7 @@ fn a_parent_constraint_follows_its_child_into_a_slot_keeping_its_source() {
         hold("from", json!({"line":4})),
         call_as(
             "root",
-            "geometry.withOwnConstraints",
+            "@geometry.withOwnConstraints",
             json!([{
                 "facts":[{"platform":"macOS","path":"AppKit.NSView.constraints",
                     "value":[{"args":{"item":"#b","other":"self"}}],"from":reference("from")}],
@@ -137,7 +137,7 @@ fn constraint_settings_retain_the_winning_argument_provenance_and_unknown_facts(
         ),
         call_as(
             "out",
-            "geometry.withOwnConstraints",
+            "@geometry.withOwnConstraints",
             json!([reference("input")]),
         ),
         same(reference("out.facts.0.from"), reference("from")),
@@ -172,7 +172,7 @@ fn model_names_leave_unrelated_declarations_alone_and_record_one_reason_per_inco
                 "unresolvedStyle":[{"reason":"earlier"}]}),
         ),
         call(
-            "geometry.withModelNames",
+            "@geometry.withModelNames",
             json!([[reference("element")],{"$map":[["title","page.0"],["bar","page.1"]]}]),
         ),
         show(reference("ok")),

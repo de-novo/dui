@@ -8,7 +8,7 @@ fn at(value: impl Into<V>) -> V {
     made("AlwaysStoppedAnimation", arg(value.into()))
 }
 fn rules() -> V {
-    call_as("rules", "content.changeRules", json!(["flutter"]))
+    call_as("rules", "@catalog.changes", json!(["flutter"]))
 }
 fn value_of(animation: V) -> V {
     call(

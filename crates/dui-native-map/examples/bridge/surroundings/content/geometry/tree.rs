@@ -14,21 +14,17 @@ fn dimension(path: &str) -> bool {
         .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
 }
 fn part(fact: Js) -> Outcome {
-    let cache = port("cache");
-    let mut parts = cache.field("parts");
-    if parts == NONE {
-        parts = fresh();
-        for entry in entries(port("registry")) {
+    let parts = builtins::lasting("constraint parts", || {
+        let parts = fresh();
+        for entry in entries(styles::registry()?) {
             if entry.is("kind", "viewConstraints") {
                 define(parts, entry.field("input"), entry.field("part"))
             }
         }
-        set(cache, text("parts"), parts)
-    }
-    let key = single(
-        port("definingInput"),
-        field_name(fact.field("platform"), "/", fact.field("path")),
-    )?;
+        Ok(parts)
+    })?;
+    let key =
+        readers::names::defining(field_name(fact.field("platform"), "/", fact.field("path")))?;
     Ok(if own(parts, key) {
         get(parts, key)
     } else {
@@ -57,7 +53,7 @@ pub(super) fn dimensions(facts: Js, conflicts: Js) -> Outcome {
         let conflict = if is_array(conflicts) {
             includes(conflicts, index)
         } else {
-            !equal(conflicts, NONE) && truth(pair(port("has"), conflicts, index)?)
+            !equal(conflicts, NONE) && truth(builtins::method(conflicts, "has", &[index])?)
         };
         Ok(object([
             ("platform", fact.field("platform")),
@@ -114,7 +110,13 @@ pub(super) fn names(elements: Js, ids: Js) -> Outcome {
     }
     let edits = plan(
         "constraintNames",
-        object([("ids", single(port("entries"), ids)?), ("rules", rules)]),
+        object([
+            (
+                "ids",
+                builtins::method(builtins::global("Array"), "from", &[ids])?,
+            ),
+            ("rules", rules),
+        ]),
     )?;
     for (i, (element, one)) in bindings.into_iter().enumerate() {
         let edit = at(edits, i as u32);
@@ -183,7 +185,7 @@ fn each(root: Js, mut change: impl FnMut(Js) -> Outcome) -> Outcome {
             continue;
         }
         if active.iter().any(|&v| equal(v, node)) {
-            return callback(port("cycle"), &[]);
+            return Err(builtins::cycle());
         }
         active.push(node);
         todo.push((parent, k, node, true));

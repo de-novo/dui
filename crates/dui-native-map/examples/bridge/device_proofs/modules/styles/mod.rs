@@ -96,7 +96,7 @@ fn place(file: &str, end: u32) -> V {
 /// The whole control tree of a Flutter widget with resolved facts.
 fn control(at: V, kind: &str, args: V, facts: Vec<V>) -> V {
     call(
-        "controls.controlTree",
+        "content-host.controlTree",
         json!([
             {"platform":"flutter","type":kind,"arguments":args,"location":at,"facts":facts},
             export("offline-styles.convertElement")

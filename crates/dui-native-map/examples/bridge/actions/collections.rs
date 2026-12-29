@@ -15,7 +15,7 @@ fn appearance(family: &str, value: Js) -> Outcome {
 /// while it serializes the layout, because their identity is lost on the wire.
 fn placement(action: &str, value: Js) -> Outcome {
     let request = object([("placement", text(action)), ("value", value)]);
-    let result = single(port("anchored"), request)?;
+    let result = pair(builtins::host("call"), request, builtins::host("anchor"))?;
     let error = result.field("error");
     if truth(error) {
         Err(missing(error))

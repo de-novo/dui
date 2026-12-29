@@ -95,17 +95,10 @@ function load() {
         kept: () => hold(kept),
         entry: () => hold(project),
         type_name: (a: number) => hold(typeof handles[a]),
-        later: (operation: number, first: number, ports: number) => {
-          const [name, before, shared] = [handles[operation], handles[first], handles[ports]];
+        later: (operation: number, first: number) => {
+          const [name, before] = [handles[operation], handles[first]];
           return hold((...given: unknown[]) =>
-            checkedProject(
-              "live_actions",
-              name,
-              [...before, ...given],
-              undefined,
-              undefined,
-              shared,
-            ),
+            checkedProject("live_actions", name, [...before, ...given]),
           );
         },
         // A literal of the module. Texts of other lengths can share its address.
@@ -148,17 +141,11 @@ type Projection =
   | "compose_choice"
   | "shortcut_action"
   | "dialog_action"
-  | "sdk_constructor"
-  | "named_values"
   | "window_content"
   | "android_look"
   | "content_proofs"
   | "offline_styles"
-  | "style_records"
-  | "view_geometry"
   | "android_change"
-  | "native_motion"
-  | "motion_part"
   | "surrounding_index"
   | "surrounding_round"
   | "surrounding_like"
@@ -215,7 +202,6 @@ type Projection =
   | "apply_layout"
   | "ordered_views"
   | "cell_rows"
-  | "value_readers"
   | "live_actions"
   | "item_action"
   | "window_action";
@@ -228,8 +214,9 @@ const wasm = load().exports as Record<Projection, () => number> & {
   stretch_reference(distance: number, speed: number, length: number): number;
   stretch_index(time: number): number;
 };
-// Rust keeps its live tables, caches and formatters here, by name.
-const kept = { root: new URL("../../", import.meta.url) };
+// Rust keeps its live tables, caches and formatters here, by name. The codec of
+// inputs.mts is here too, because Rust asks for it.
+export const kept: Record<string, unknown> = { root: new URL("../../", import.meta.url), call };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const literals = new Map<number, string>();
@@ -352,24 +339,17 @@ export function checkedProject(
   operation:
     | "shortcut_action"
     | "dialog_action"
-    | "sdk_constructor"
-    | "named_values"
     | "window_content"
     | "android_look"
-    | "value_readers"
     | "content_proofs"
     | "offline_styles"
-    | "style_records"
-    | "view_geometry"
     | "compose_choice"
     | "gtk_context"
     | "android_context"
     | "android_change"
     | "live_actions"
     | "item_action"
-    | "window_action"
-    | "native_motion"
-    | "motion_part",
+    | "window_action",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);

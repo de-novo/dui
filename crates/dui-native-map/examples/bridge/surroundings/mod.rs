@@ -288,7 +288,8 @@ fn reply(result: Outcome) -> u32 {
 }
 #[path = "../around/mod.rs"]
 mod around;
-mod builtins;
+pub(super) mod builtins;
+pub(super) use content::{actions::said, readers::callbacks::returned};
 mod constructors;
 mod content;
 mod dialogs;

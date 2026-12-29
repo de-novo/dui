@@ -106,8 +106,8 @@ fn uneven_ticks_and_incomplete_corner_sizes_remain_unresolved() {
                 {"rule":{"at":"n","evenTicks":"marks","within":"range"},"given":{}}]),
         ),
         show(reference("found.numbers")),
-        call("native-values.clearOf", json!([corners])),
-        call("native-values.clearOf", json!([corners, "horizontal"])),
+        call("@sdk.clear", json!([corners])),
+        call("@sdk.clear", json!([corners, "horizontal"])),
     ]);
     assert_eq!(value(&rows[1]), false);
     assert_eq!(rows[2], json!({}));

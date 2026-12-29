@@ -12,7 +12,7 @@ fn screen(view: V) -> V {
     for (key, value) in view.as_object().expect("a view") {
         root[key] = value.clone();
     }
-    call("controls.controlScreen", json!([root, convert()]))
+    call("@screen.screen", json!([root, convert()]))
 }
 fn list_of(content: V) -> V {
     screen(json!({"type":"SwiftUI.List","arguments":{"content":content}}))

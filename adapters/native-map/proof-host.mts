@@ -3,15 +3,13 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { changeRules, contentRule } from "./content.mts";
-import { bindingFor, controlScreen } from "./controls.mts";
-import { content } from "./content-host.mts";
+import { bindingFor, content } from "./content-host.mts";
 import { checkedProject } from "./rust.mts";
 export const proofPorts = {
-  changeRules,
-  contentRule,
+  changeRules: (platform: string) => content("catalog.changes", platform),
+  contentRule: (...args: unknown[]) => content("catalog.argument", ...args),
   bindingFor,
-  controlScreen,
+  controlScreen: (...args: unknown[]) => content("screen.screen", ...args),
   callRule: (...args: unknown[]) => content("tree.call", ...args),
   holds: (rule: object, given: object) => content("widgets.holds", rule, given),
   colorsOf: (...args: unknown[]) => content("looks.tokens", ...args),
@@ -47,12 +45,11 @@ proofPorts.tables = lookTables();
 export const controlOf = (tables: object, look: string, kind: string) =>
   project("control", tables, look, kind);
 export const placesOfItems = (control: object) => new Set<string>(project("itemPlaces", control));
-type Widget = Omit<Parameters<typeof controlScreen>[0], "platform" | "location">;
-type Screen = ReturnType<typeof controlScreen>;
+type Widget = { type: string; arguments?: object; facts?: object[] };
 type ShortChild = string | ShortNode;
 type ShortNode = {
   tag: string;
-  control?: Omit<NonNullable<Screen["node"]["control"]>, "slots">;
+  control?: { kind: string; state?: string[]; parts?: object[] };
   slots?: Record<string, ShortChild[]>;
   symbol?: string;
   image?: string;
@@ -61,7 +58,10 @@ type ShortNode = {
   open?: string[];
 };
 
-export const convertWidget = (platform: string, widget: Widget): ShortNode & Omit<Screen, "node"> =>
+export const convertWidget = (
+  platform: string,
+  widget: Widget,
+): ShortNode & { textSelection?: object } =>
   project("widget", platform, widget);
 export const proofOf = (entry: object, path: string) => project("proof", entry, path);
 export const proofFiles = (): string[] => project("files");

@@ -198,7 +198,7 @@ pub(super) fn finish(
     if length(style) > 0 {
         set(element, text("style"), style)
     }
-    pair(port("withModelNames"), children, names)?;
+    geometry::apply("withModelNames", children, names, NONE)?;
     call("tree.scroll", &[children, style, from])?;
     if length(children) > 0 {
         set(element, text("children"), children)

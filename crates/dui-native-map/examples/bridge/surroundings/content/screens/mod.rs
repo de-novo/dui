@@ -107,7 +107,7 @@ fn screen(root: Js, convert: Js) -> Outcome {
         &[call("catalog.changes", &[platform])?.field("icons")],
     )?;
     let node = tree.build(
-        single(port("withOwnConstraints"), ready)?,
+        geometry::apply("withOwnConstraints", ready, NONE, NONE)?,
         id,
         write(root, "icons", icons),
     )?;

@@ -55,14 +55,10 @@ fn easing_of(curve: Js) -> Outcome {
     } else {
         curve
     };
-    let answer = replied(
-        "motion_part",
-        &[nil(), text("curveOf"), text("flutter"), source],
-    )?;
-    if answer.field("gap") != NONE {
-        return Err(missing(answer.field("gap")));
-    }
-    Ok(answer.field("value"))
+    motion::apply("curveOf", [text("flutter"), source, NONE, NONE, NONE]).map_err(|error| {
+        let error = error.field("error");
+        missing(error.field("message"))
+    })
 }
 fn six(n: f64) -> Js {
     numeric(dui_native_map::foundation::number::six_decimals(n))

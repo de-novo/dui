@@ -105,7 +105,7 @@ fn tree(root: V, convert: V) -> V {
     if root.get("location").is_none() {
         root["location"] = json!({"file":"app","line":1,"column":1,"start":0,"end":1});
     }
-    call("controls.controlTree", json!([root, convert]))
+    call("content-host.controlTree", json!([root, convert]))
 }
 
 #[test]
