@@ -295,5 +295,6 @@ mod constructors;
 mod content;
 mod dialogs;
 mod motion;
+mod navigation;
 mod shortcuts;
 mod windows;

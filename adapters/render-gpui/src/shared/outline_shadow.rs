@@ -24,7 +24,7 @@ fn spans(polygon: &[Point], y: f64) -> Vec<(f32, f32)> {
         .filter_map(|index| {
             let (a, b) = (polygon[index], polygon[(index + 1) % count]);
             let crosses = (a.1 <= y) != (b.1 <= y);
-            crosses.then(|| a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0))
+            crosses.then_some(a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0))
         })
         .collect();
     crossings.sort_by(f64::total_cmp);
