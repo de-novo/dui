@@ -4,15 +4,22 @@
 //! produced by the target project's installed `typescript` 7.x package through the
 //! `sync`/`ast` subpath declared by that package (`unstable/sync` and `unstable/ast`
 //! on 7.0); unsupported or failing installations produce no evidence.
+mod binding;
 mod browser;
+mod fetch;
+mod flow;
+mod inspect;
+mod jsx;
 mod memory;
 mod queries;
 mod regions;
 mod resolutions;
+mod shapes;
+mod source;
 
 use dui_ports::{
-    CompilerDefaultExport, CompilerDiagnostic, CompilerExternalSymbol, CompilerFileFacts,
-    CompilerFileRequest, Reply, TypeOracle, TypeOracleHealth, TypeOracleSession, failure,
+    CompilerExternalSymbol, CompilerFileFacts, CompilerFileRequest, Reply, TypeOracle,
+    TypeOracleHealth, TypeOracleSession, failure,
 };
 use serde_json::{Value, json};
 use std::{
@@ -28,68 +35,16 @@ const SERVICE_SOURCE: &str = include_str!("../../../adapters/typescript/semantic
 /// The modules the service imports from its own folder.
 const SERVICE_MODULES: &[(&str, &str)] = &[
     (
-        "browser-facts.mts",
-        include_str!("../../../adapters/typescript/semantic/browser-facts.mts"),
-    ),
-    (
         "compiler.mjs",
         include_str!("../../../adapters/typescript/semantic/compiler.mjs"),
     ),
     (
-        "default-library.mjs",
-        include_str!("../../../adapters/typescript/semantic/default-library.mjs"),
-    ),
-    (
-        "fetch-consumers.mjs",
-        include_str!("../../../adapters/typescript/semantic/fetch-consumers.mjs"),
+        "project.mjs",
+        include_str!("../../../adapters/typescript/semantic/project.mjs"),
     ),
     (
         "inspect.mts",
         include_str!("../../../adapters/typescript/semantic/inspect.mts"),
-    ),
-    (
-        "json-consumers.mts",
-        include_str!("../../../adapters/typescript/semantic/json-consumers.mts"),
-    ),
-    (
-        "jsx-symbols.mjs",
-        include_str!("../../../adapters/typescript/semantic/jsx-symbols.mjs"),
-    ),
-    (
-        "memory.mts",
-        include_str!("../../../adapters/typescript/semantic/memory.mts"),
-    ),
-    (
-        "modules.mts",
-        include_str!("../../../adapters/typescript/semantic/modules.mts"),
-    ),
-    (
-        "project.mts",
-        include_str!("../../../adapters/typescript/semantic/project.mts"),
-    ),
-    (
-        "queries.mts",
-        include_str!("../../../adapters/typescript/semantic/queries.mts"),
-    ),
-    (
-        "shapes.mjs",
-        include_str!("../../../adapters/typescript/semantic/shapes.mjs"),
-    ),
-    (
-        "syntax.mjs",
-        include_str!("../../../adapters/typescript/semantic/syntax.mjs"),
-    ),
-    (
-        "text.mjs",
-        include_str!("../../../adapters/typescript/semantic/text.mjs"),
-    ),
-    (
-        "type-only-regions.mts",
-        include_str!("../../../adapters/typescript/semantic/type-only-regions.mts"),
-    ),
-    (
-        "value-flow.mjs",
-        include_str!("../../../adapters/typescript/semantic/value-flow.mjs"),
     ),
 ];
 const COMPILER_DISCOVERY_SOURCE: &str =
@@ -158,6 +113,9 @@ impl TypeOracle for TypeScriptSemanticOracle {
 struct TypeScriptSemanticSession {
     root: PathBuf,
     samples: memory::Samples,
+    enums: Value,
+    sampled: Option<Instant>,
+    deadline: Option<Instant>,
     child: Child,
     stdin: std::process::ChildStdin,
     responses: Receiver<std::io::Result<String>>,
@@ -297,6 +255,9 @@ impl TypeScriptSemanticSession {
         Ok(Self {
             root,
             samples: memory::Samples::default(),
+            enums: Value::Null,
+            sampled: None,
+            deadline: None,
             child,
             stdin,
             responses: read_lines(stdout),
@@ -345,6 +306,8 @@ impl TypeScriptSemanticSession {
             .map_err(|error| error.to_string())?;
         let mut value: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
         self.samples.normalize(self.child.id(), &mut value);
+        self.enums = value["enums"].take();
+        self.sampled = Some(Instant::now());
         let ready = value.get("status").and_then(Value::as_str) == Some("ready");
         let reason = if ready {
             None
@@ -375,7 +338,9 @@ impl TypeScriptSemanticSession {
     }
 
     fn receive_response(&mut self, id: u64) -> Result<Value, String> {
-        let deadline = Instant::now() + self.timeout;
+        let deadline = self
+            .deadline
+            .unwrap_or_else(|| Instant::now() + self.timeout);
         loop {
             let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
                 return Err(self.fail("compiler service query timed out".into()));
@@ -407,9 +372,23 @@ impl TypeScriptSemanticSession {
                 .clone()
                 .unwrap_or_else(|| "compiler service is unavailable".into()));
         }
-        self.next_id += 1;
+        // Synchronous subcalls share the current request ID. They must not
+        // renumber public query responses or consume a queued warmup reply.
+        if request["op"] != "call" && request["op"] != "finish" {
+            self.next_id += 1;
+        }
         let id = self.next_id;
         request["id"] = json!(id);
+        if request["op"] != "call" {
+            let sample = request["op"] == "health"
+                || self
+                    .sampled
+                    .is_none_or(|t| t.elapsed() >= Duration::from_millis(500));
+            request["sample"] = sample.into();
+            if sample {
+                self.sampled = Some(Instant::now());
+            }
+        }
         let mut line = serde_json::to_vec(&request).map_err(|error| error.to_string())?;
         line.push(b'\n');
         if self
@@ -524,91 +503,6 @@ fn normalize_type_query_response(response: &mut Value) {
     }
 }
 
-fn flag(value: &Value, name: &str) -> bool {
-    value.get(name).and_then(Value::as_bool).unwrap_or(false)
-}
-
-fn text<'a>(value: &'a Value, name: &str) -> Option<&'a str> {
-    value.get(name).and_then(Value::as_str)
-}
-
-fn offset(value: &Value, name: &str) -> Option<u32> {
-    value.get(name)?.as_u64()?.try_into().ok()
-}
-
-/// The rows of a list that `read` understands.
-fn rows<T>(value: &Value, name: &str, read: impl Fn(&Value) -> Option<T>) -> Vec<T> {
-    value
-        .get(name)
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(read)
-        .collect()
-}
-
-fn compiler_diagnostic(item: &Value) -> Option<CompilerDiagnostic> {
-    Some(CompilerDiagnostic {
-        line: offset(item, "line")?,
-        column: offset(item, "column")?,
-        start: offset(item, "start")?,
-        end: offset(item, "end")?,
-        message: text(item, "message")?.to_owned(),
-    })
-}
-
-fn default_export(export: &Value) -> Option<CompilerDefaultExport> {
-    match text(export, "status")? {
-        "resolved" => Some(CompilerDefaultExport::Resolved {
-            path: PathBuf::from(text(export, "path")?),
-            name: text(export, "name")?.to_owned(),
-            kind: text(export, "kind").unwrap_or_default().to_owned(),
-        }),
-        "missing" => Some(CompilerDefaultExport::Missing),
-        "unresolved" => Some(CompilerDefaultExport::Unresolved {
-            reason: text(export, "reason")
-                .unwrap_or("compiler could not resolve the default export")
-                .to_owned(),
-        }),
-        _ => None,
-    }
-}
-
-fn external_symbol(entry: &Value) -> Option<CompilerExternalSymbol> {
-    let named = |name| text(entry, name).filter(|text| !text.is_empty());
-    Some(CompilerExternalSymbol {
-        module: named("module")?.to_owned(),
-        symbol: named("symbol")?.to_owned(),
-    })
-}
-
-fn parse_compiler_file_facts(value: &Value, errors: &[(u32, u32)]) -> CompilerFileFacts {
-    let entries = |name: &str| {
-        value
-            .get(name)
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-    };
-    CompilerFileFacts {
-        file: text(value, "file")
-            .filter(|file| !file.is_empty())
-            .map(PathBuf::from),
-        session_reads: rows(value, "sessionReads", browser::read),
-        session_writes: rows(value, "sessionWrites", browser::write),
-        fetch_reads: rows(value, "fetchReads", browser::fetch),
-        in_program: flag(value, "inProgram"),
-        syntax_ok: flag(value, "syntaxOk"),
-        syntax_errors: rows(value, "syntaxErrors", compiler_diagnostic),
-        type_only_regions: regions::recover(&value["typeOnlyRegions"], errors),
-        resolutions: resolutions::collect(&value["resolutions"]),
-        default_export: value.get("defaultExport").and_then(default_export),
-        jsx_symbols: entries("jsxSymbols")
-            .filter_map(|(start, entry)| Some((start.parse().ok()?, external_symbol(entry)?)))
-            .collect(),
-    }
-}
-
 impl TypeOracleSession for TypeScriptSemanticSession {
     fn warm_types(
         &mut self,
@@ -630,11 +524,13 @@ impl TypeOracleSession for TypeScriptSemanticSession {
         invalidate_all: bool,
     ) -> Result<Value, String> {
         let plan = queries::Plan::new(&self.root, queries);
-        let mut response = self.request(json!({
-            "op": "query",
-            "queries": plan.request(),
-            "refresh": queries::refresh(&self.root, changed_files, invalidate_all),
-        }))?;
+        let refresh = queries::refresh(&self.root, changed_files, invalidate_all);
+        let mut response =
+            self.batch(json!({"op":"query","refresh":refresh}), |api, response| {
+                response["inputTypes"] = Value::Array(plan.query(api));
+                response["diagnostics"] = json!([]);
+                Ok(())
+            })?;
         plan.apply(&mut response)?;
         normalize_type_query_response(&mut response);
         Ok(response)
@@ -649,32 +545,32 @@ impl TypeOracleSession for TypeScriptSemanticSession {
         if requests.is_empty() {
             return Ok(Vec::new());
         }
-        let files: Vec<Value> = requests
+        let paths: Vec<_> = requests
             .iter()
-            .map(|request| {
-                json!({
-                    "file": request.file.to_string_lossy(),
-                    "path": queries::resolve(&self.root, &request.file.to_string_lossy()).to_string_lossy(),
-                    "recoverTypes": !request.error_ranges.is_empty(),
-                })
+            .map(|item| {
+                queries::resolve(&self.root, &item.file.to_string_lossy())
+                    .to_string_lossy()
+                    .into_owned()
             })
             .collect();
-        let response = self.request(json!({
+        let open: Vec<_> = paths.iter().filter(|p| !resolutions::external(p)).collect();
+        let mut results = Vec::new();
+        let request = json!({
             "op": "inspectFiles",
-            "files": files,
             "refresh": queries::refresh(&self.root, changed_files, invalidate_all),
-        }))?;
-        let Some(rows) = response.get("files").and_then(Value::as_array) else {
-            return Err("compiler inspectFiles response missing files".into());
-        };
-        if rows.len() != requests.len() {
-            return Err("compiler inspectFiles response length mismatch".into());
-        }
-        Ok(rows
-            .iter()
-            .zip(requests)
-            .map(|(row, request)| parse_compiler_file_facts(row, &request.error_ranges))
-            .collect())
+            "openFiles": open,
+        });
+        self.batch(request, |api, _| {
+            for (path, req) in paths.iter().zip(requests) {
+                results.push(api.inspect(
+                    path,
+                    &req.file.to_string_lossy(),
+                    Some(&req.error_ranges),
+                )?);
+            }
+            Ok(())
+        })?;
+        Ok(results)
     }
 
     fn inspect_program_files(
@@ -682,17 +578,16 @@ impl TypeOracleSession for TypeScriptSemanticSession {
         changed_files: &[PathBuf],
         invalidate_all: bool,
     ) -> Result<Vec<CompilerFileFacts>, String> {
-        let response = self.request(json!({
+        let mut results = Vec::new();
+        let request = json!({
             "op": "inspectProgramFiles",
             "refresh": queries::refresh(&self.root, changed_files, invalidate_all),
-        }))?;
-        let Some(rows) = response.get("files").and_then(Value::as_array) else {
-            return Err("compiler inspectProgramFiles response missing files".into());
-        };
-        Ok(rows
-            .iter()
-            .map(|row| parse_compiler_file_facts(row, &[]))
-            .collect())
+        });
+        self.batch(request, |api, _| {
+            results = api.program()?;
+            Ok(())
+        })?;
+        Ok(results)
     }
 
     fn health(&mut self) -> Result<TypeOracleHealth, String> {

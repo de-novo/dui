@@ -12,3 +12,6 @@ export const TypeFlags: typeof import("typescript/sync").TypeFlags;
 export const SyntaxKind: typeof import("typescript/ast").SyntaxKind;
 export const SymbolFlags: typeof import("typescript/sync").SymbolFlags;
 export const tsconfig: string;
+export const ast: typeof import("typescript/ast");
+export const SignatureKind: typeof import("typescript/sync").SignatureKind;
+export const NodeFlags: typeof import("typescript/ast").NodeFlags;

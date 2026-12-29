@@ -2,6 +2,7 @@
 //! Only the project compiler identifies a type, declaration, or assertion.
 use dui_ports::CompilerTextRange;
 use serde::Deserialize;
+#[cfg(test)]
 use serde_json::Value;
 
 #[derive(Deserialize)]
@@ -14,13 +15,14 @@ struct Candidate {
     arguments: Option<[usize; 2]>,
 }
 
-struct Positions {
-    bytes: Vec<usize>,
+#[derive(Default)]
+pub(super) struct Positions {
+    pub bytes: Vec<usize>,
     errors: Vec<(usize, usize)>,
 }
 
 impl Positions {
-    fn new(text: &str, ranges: &[(u32, u32)]) -> Self {
+    pub fn new(text: &str, ranges: &[(u32, u32)]) -> Self {
         let mut bytes = Vec::with_capacity(text.len() + 1);
         for (offset, ch) in text.char_indices() {
             bytes.push(offset);
@@ -31,26 +33,32 @@ impl Positions {
             }
         }
         bytes.push(text.len());
-        let position = |byte: u32| {
-            let (mut low, mut high) = (0, bytes.len() - 1);
-            while low < high {
-                let middle = low + (high - low).div_ceil(2);
-                if bytes[middle] <= byte as usize {
-                    low = middle;
-                } else {
-                    high = middle - 1;
-                }
-            }
-            low
+        let mut result = Self {
+            bytes,
+            errors: Vec::new(),
         };
         let errors = ranges
             .iter()
             .map(|&(a, b)| {
-                let (a, b) = (position(a), position(b));
+                let (a, b) = (result.position(a as f64), result.position(b as f64));
                 (a.min(b), a.max(b))
             })
             .collect();
-        Self { bytes, errors }
+        result.errors = errors;
+        result
+    }
+    pub fn position(&self, byte: f64) -> usize {
+        let bytes = &self.bytes;
+        let (mut low, mut high) = (0, bytes.len() - 1);
+        while low < high {
+            let middle = low + (high - low).div_ceil(2);
+            if bytes[middle] as f64 <= byte {
+                low = middle;
+            } else {
+                high = middle - 1;
+            }
+        }
+        low
     }
 
     fn overlaps(&self, start: usize, end: usize) -> bool {
@@ -121,17 +129,21 @@ fn after(text: &str, at: usize, limit: usize, token: char) -> Option<usize> {
     }
 }
 
+#[cfg(test)]
 pub(super) fn recover(value: &Value, errors: &[(u32, u32)]) -> Vec<CompilerTextRange> {
     let Some(text) = value["text"].as_str() else {
         return Vec::new();
     };
     let positions = Positions::new(text, errors);
-    let mut ranges: Vec<_> = value["candidates"]
+    let ranges: Vec<_> = value["candidates"]
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(|item| positions.range(text, serde_json::from_value(item.clone()).ok()?))
         .collect();
+    merge(ranges)
+}
+fn merge(mut ranges: Vec<CompilerTextRange>) -> Vec<CompilerTextRange> {
     ranges.sort_by_key(|r| (r.start, std::cmp::Reverse(r.end)));
     let mut merged: Vec<CompilerTextRange> = Vec::new();
     for range in ranges {
@@ -144,6 +156,98 @@ pub(super) fn recover(value: &Value, errors: &[(u32, u32)]) -> Vec<CompilerTextR
         }
     }
     merged
+}
+
+use super::{binding::Id, source::Source};
+impl Source {
+    pub fn type_regions(&self, declaration: bool, errors: &[(u32, u32)]) -> Vec<CompilerTextRange> {
+        if errors.is_empty() {
+            return Vec::new();
+        }
+        let positions = Positions::new(&self.text, errors);
+        let mut stack: Vec<Id> = self.order.first().copied().into_iter().collect();
+        let mut ranges = Vec::new();
+        while let Some(i) = stack.pop() {
+            let node = &self[i];
+            let kind = node.kind.as_str();
+            let start = self.start(i);
+            let end = self.end(i);
+            if !positions.overlaps(start, end) {
+                continue;
+            }
+            let mut add = |start, end, kind: String, annotation_start, arguments| {
+                if let Some(r) = positions.range(
+                    &self.text,
+                    Candidate {
+                        start,
+                        end,
+                        kind,
+                        annotation_start,
+                        arguments,
+                    },
+                ) {
+                    ranges.push(r);
+                }
+            };
+            if matches!(kind, "TypeAliasDeclaration" | "InterfaceDeclaration")
+                || (matches!(kind, "ExportDeclaration" | "ImportEqualsDeclaration")
+                    && node.is_type_only)
+                || (kind == "ImportDeclaration" && self[node.import_clause].is_type_only)
+                || (kind == "ModuleDeclaration" && declaration)
+                || node
+                    .modifiers
+                    .iter()
+                    .any(|m| self[*m].kind == "DeclareKeyword")
+            {
+                add(start, end, kind.into(), None, None);
+                continue;
+            }
+            if matches!(kind, "AsExpression" | "SatisfiesExpression")
+                && node.ty != 0
+                && node.expression != 0
+            {
+                add(
+                    self.end(node.expression),
+                    self.end(node.ty),
+                    kind.into(),
+                    None,
+                    None,
+                );
+                stack.push(node.expression);
+                continue;
+            }
+            if node.ty != 0 {
+                add(
+                    start,
+                    self.end(node.ty),
+                    format!("{kind}.type"),
+                    Some(self.start(node.ty)),
+                    None,
+                );
+            }
+            for (label, items) in [
+                ("typeArguments", &node.type_arguments),
+                ("typeParameters", &node.type_parameters),
+            ] {
+                if let (Some(&first), Some(&last)) = (items.first(), items.last()) {
+                    add(
+                        start,
+                        end,
+                        format!("{kind}.{label}"),
+                        None,
+                        Some([self.start(first), self.end(last)]),
+                    );
+                }
+            }
+            stack.extend(
+                node.children
+                    .iter()
+                    .rev()
+                    .filter(|&&child| child != node.ty),
+            );
+        }
+        merge(ranges)
+    }
 }
 
 #[cfg(test)]

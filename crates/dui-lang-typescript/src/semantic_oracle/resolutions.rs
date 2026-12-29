@@ -13,9 +13,9 @@ fn classify(row: &Value) -> Option<Resolution> {
                     .iter()
                     .any(|extension| path.ends_with(extension))
             });
-            let is_external_library = row["isExternalLibrary"].as_bool().unwrap_or_else(|| {
-                path.contains("/node_modules/") || path.contains("\\node_modules\\")
-            });
+            let is_external_library = row["isExternalLibrary"]
+                .as_bool()
+                .unwrap_or_else(|| external(path));
             Resolution::File {
                 path: path.into(),
                 is_declaration,
@@ -55,6 +55,132 @@ pub(super) fn collect(value: &Value) -> BTreeMap<String, Resolution> {
         }
     }
     results
+}
+
+use super::{binding::*, flow::declaration, source::Source};
+use dui_ports::CompilerDefaultExport;
+use serde_json::json;
+
+pub(super) fn external(path: &str) -> bool {
+    path.contains("/node_modules/") || path.contains("\\node_modules\\")
+}
+
+pub(super) fn matches_paths(paths: &Value, spec: &str) -> bool {
+    paths.as_object().is_some_and(|paths| {
+        paths.keys().any(|pattern| {
+            if let Some((prefix, suffix)) = pattern.split_once('*') {
+                spec.strip_prefix(prefix)
+                    .is_some_and(|rest| rest.ends_with(suffix))
+            } else {
+                pattern == spec
+            }
+        })
+    })
+}
+
+impl Api<'_> {
+    fn canonical(&self, source: &Value, path: &str) -> String {
+        if let Some(file) = source["fileName"].as_str() {
+            return file.to_owned();
+        }
+        let key = path.to_lowercase();
+        list(&self.get("names", 0))
+            .iter()
+            .rev()
+            .filter_map(Value::as_str)
+            .find(|v| v.to_lowercase() == key)
+            .unwrap_or(path)
+            .to_owned()
+    }
+    pub fn imports(&self, file: &Value, s: &Source) -> BTreeMap<String, Resolution> {
+        let imports = list(&file["imports"]);
+        if imports.is_empty() {
+            return BTreeMap::new();
+        }
+        let symbols = self.call("symbols", 0, json!({"args":imports}));
+        let mut rows = Vec::new();
+        for (index, import) in imports.iter().enumerate() {
+            let spec = &s[id(import)].text;
+            if spec.is_empty() {
+                continue;
+            }
+            let d = declaration(&symbols[index]);
+            let row = match name(&d["kind"]) {
+                "SourceFile" => {
+                    let path = name(&d["path"]);
+                    let sf = self.call("sourceFile", 0, json!({"path":path}));
+                    let external = if sf.is_null() {
+                        Value::Null
+                    } else {
+                        json!(self.get("external", id(&sf["ref"])) == true)
+                    };
+                    json!({
+                        "specifier":spec,
+                        "status": "file",
+                        "path": self.canonical(&sf,path),
+                        "isDeclaration": sf["isDeclarationFile"],
+                        "isExternalLibrary": external
+                    })
+                }
+                "ModuleDeclaration" => json!({"specifier":spec,"status":"ambient"}),
+                _ => {
+                    json!({"specifier":spec,"status":"unresolved","matchesPaths":matches_paths(&file["paths"],spec)})
+                }
+            };
+            rows.push(row);
+        }
+        collect(&Value::Array(rows))
+    }
+    pub fn default_export(&self, source: Id) -> Option<CompilerDefaultExport> {
+        self.try_export(source).unwrap_or_else(|err| {
+            Some(CompilerDefaultExport::Unresolved {
+                reason: format!("compiler default-export resolution failed: {err}"),
+            })
+        })
+    }
+    fn try_export(&self, source: Id) -> Result<Option<CompilerDefaultExport>, String> {
+        let sym = self.try_call("symbol", source, Value::Null)?;
+        if sym.is_null() {
+            return Ok(None);
+        }
+        let exports = self.try_call("exports", id(&sym["ref"]), Value::Null)?;
+        let Some(export) = list(&exports).iter().find(|e| e["name"] == "default") else {
+            return Ok(Some(CompilerDefaultExport::Missing));
+        };
+        let target = if self.flag(export, "SymbolFlags", "Alias") {
+            self.try_call("alias", id(&export["ref"]), Value::Null)?
+        } else {
+            export.clone()
+        };
+        if self.try_call("unknown", id(&target["ref"]), Value::Null)? == true {
+            return Ok(Some(CompilerDefaultExport::Unresolved {
+                reason: "the default export alias could not be resolved by the compiler".into(),
+            }));
+        }
+        let d = declaration(&target);
+        let Some(path) = d["path"].as_str() else {
+            return Ok(Some(CompilerDefaultExport::Unresolved {
+                reason: "the default export has no value declaration".into(),
+            }));
+        };
+        let node = id(&self.try_call("resolve", id(&d["ref"]), json!({"arg":true}))?);
+        let mut label = name(&target["name"]).to_owned();
+        if label == "default" && node != 0 {
+            let resolved = self.try_call("nodes", 0, json!({"args":[node]}))?;
+            if let Some(n) = resolved[0]["name"].as_u64().filter(|v| *v != 0) {
+                let named = self.try_call("nodes", 0, json!({"args":[n]}))?;
+                if let Some(text) = named[0]["text"].as_str() {
+                    label = text.into();
+                }
+            }
+        }
+        let sf = self.try_call("sourceFile", 0, json!({"path":path}))?;
+        Ok(Some(CompilerDefaultExport::Resolved {
+            path: self.canonical(&sf, path).into(),
+            name: label,
+            kind: name(&d["kind"]).to_owned(),
+        }))
+    }
 }
 
 #[cfg(test)]

@@ -5,6 +5,10 @@ import { writeSync } from "node:fs";
 import readline from "node:readline";
 import {
   capabilities,
+  NodeFlags,
+  SymbolFlags,
+  TypeFlags,
+  SignatureKind,
   compilerEvidence,
   compilerProblem,
   discoveryEvidence,
@@ -12,10 +16,20 @@ import {
   sync,
   version,
 } from "./semantic/compiler.mjs";
-import { inspectFiles, inspectProgramFiles } from "./semantic/inspect.mts";
-import { memorySample } from "./semantic/memory.mts";
-import { ProjectSession, type Refresh } from "./semantic/project.mts";
-import { queryTypes } from "./semantic/queries.mts";
+import { spawnSync } from "node:child_process";
+import { Handles } from "./semantic/inspect.mts";
+import { ProjectSession } from "./semantic/project.mjs";
+
+let handles: Handles | undefined;
+
+function sample() {
+  const rss = process.memoryUsage().rss;
+  const ps =
+    process.platform === "win32"
+      ? undefined
+      : spawnSync("ps", ["-eo", "pid=,ppid=,rss="], { encoding: "utf8", timeout: 1000 });
+  return { rss, processes: ps?.status === 0 ? ps.stdout : undefined };
+}
 
 const PROTOCOL = 1;
 
@@ -40,7 +54,8 @@ send({
   capabilities,
   compilerProvenance: compilerEvidence,
   compilerDiscovery: discoveryEvidence,
-  memorySample: memorySample(),
+  memorySample: sample(),
+  enums: { NodeFlags, SymbolFlags, TypeFlags, SignatureKind },
 });
 
 function health() {
@@ -49,7 +64,7 @@ function health() {
     compiler: version ?? null,
     capabilities,
     compilerProvenance: compilerEvidence,
-    memorySample: memorySample(true),
+    memorySample: sample(),
   };
 }
 
@@ -59,34 +74,24 @@ function closeSession() {
   } catch {}
 }
 
-type Request = Refresh &
-  (
-    | { op: "health" }
-    | { op: "query"; queries: import("./semantic/queries.mts").Batch[] }
-    | { op: "inspectFiles"; files: import("./semantic/inspect.mts").FileProbe[] }
-    | { op: "inspectProgramFiles" }
-  );
-
-function answer(request: Request) {
+function answer(request: any) {
   if (request.op === "health") return { status: "ok", health: health() };
-  if (!["inspectFiles", "inspectProgramFiles", "query"].includes(request.op))
+  if (!["inspectFiles", "inspectProgramFiles", "query", "call", "finish"].includes(request.op))
     return { status: "error", reason: "unknown operation" };
   if (!session) throw Error(unavailable ?? "compiler service unavailable");
-  const result =
-    request.op === "query"
-      ? { inputTypes: queryTypes(session, request), diagnostics: [] }
-      : {
-          files:
-            request.op === "inspectFiles"
-              ? inspectFiles(session, request)
-              : inspectProgramFiles(session, request),
-        };
+  if (request.op === "call") return { status: "ok", value: handles?.invoke(session, request) };
+  if (request.op === "finish") {
+    handles = undefined;
+    return { status: "ok", memorySample: request.sample ? sample() : null };
+  }
+  const project = session.open(request);
+  if (request.openFiles?.length) session.openExtraFiles(request.openFiles);
+  handles = new Handles(project);
   return {
     status: "ok",
     compiler: version,
     compilerProvenance: compilerEvidence,
-    ...result,
-    memorySample: memorySample(),
+    memorySample: request.sample ? sample() : null,
   };
 }
 
@@ -109,7 +114,7 @@ lines.on("line", (line) => {
   try {
     send({ id, ...answer(request) });
   } catch (error) {
-    send({ id, status: "error", reason: String(error), memorySample: memorySample() });
+    send({ id, status: "error", reason: String(error) });
   }
 });
 lines.on("close", closeSession);
