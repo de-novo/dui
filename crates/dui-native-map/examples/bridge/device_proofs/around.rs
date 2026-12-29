@@ -1,0 +1,145 @@
+//! Regression tests of the rules around an element through their live exports:
+//! callback order, object identity, undefined members and failure messages.
+use crate::calendar_proofs::run;
+use serde_json::{Value as V, json};
+
+fn call(export: &str, args: V) -> V {
+    json!(["$call", [null, { "$export": export }, args]])
+}
+fn undefined() -> V {
+    json!({"$undefined":true})
+}
+fn logged(name: &str, returns: V) -> V {
+    json!({"$log":name,"returns":returns})
+}
+fn message(row: &V) -> &str {
+    row["error"]["message"].as_str().unwrap_or_default()
+}
+
+#[test]
+fn easings_keep_a_share_and_name_an_unknown_curve() {
+    let points = json!([{"input":0,"output":5},{"input":0.5,"output":6}]);
+    let eased = |easing: V, share: V| call("eased-shares.eased", json!([easing, share]));
+    let rows = run(vec![
+        eased(json!(null), json!(0.3)),
+        eased(json!({"kind":"linear","points":points}), json!(0.25)),
+        eased(json!({"kind":"points","points":points}), json!(2)),
+        eased(json!({"kind":"points","points":points}), json!(-1)),
+        eased(json!({"kind":"steps"}), json!(0.9)),
+        eased(json!({"kind":"wave"}), json!(0.9)),
+        eased(json!({"kind":"points","points":[]}), json!(0)),
+    ]);
+    for (row, value) in rows.iter().zip([0.3, 5.5, 6., 5., 0.]) {
+        assert_eq!(row["value"].as_f64(), Some(value))
+    }
+    assert_eq!(message(&rows[5]), "no such easing: wave");
+    assert_eq!(rows[6]["error"]["name"], "TypeError");
+    assert_eq!(
+        message(&rows[6]),
+        "Cannot read properties of undefined (reading 'output')"
+    );
+}
+
+#[test]
+fn stopped_values_follow_their_parents_and_keep_an_unmoved_widget() {
+    let rules = json!({
+        "Still":{"from":[]},
+        "Most":{"from":["a","b"],"does":"largest"},
+        "Tween":{"from":["parent"],"driven":true,"does":"tweened"},
+    });
+    let made = |kind: &str, args: V| json!({"type":format!("animation.{kind}"),"arguments":args});
+    let still = |v: V| made("Still", json!({"value":v}));
+    let value = |v: V| call("stopped-animations.stoppedValue", json!([rules, v]));
+    let tween = |args: V| value(made("Tween", args));
+    let ends = |begin: V, end: V| json!({"begin":begin,"end":end,"parent":still(json!(0.5))});
+    let rows = run(vec![
+        value(made(
+            "Most",
+            json!({"a":still(json!(0.2)),"b":still(json!(0.6))}),
+        )),
+        tween(ends(json!({"x":[0,2]}), json!({"x":[4,4]}))),
+        tween(ends(json!([0]), json!([1, 2]))),
+        tween(ends(json!(0), json!(null))),
+        value(made("Most", json!({}))),
+        json!(["$let", ["plain", {"arguments":{"a":1}}]]),
+        json!(["$call", ["same", {"$export":"stopped-animations.withStoppedValues"}, [rules, {"$ref":"plain"}]]]),
+        json!(["$same", [{"$ref":"plain"}, {"$ref":"same"}]]),
+        call(
+            "stopped-animations.withStoppedValues",
+            json!([rules, {"arguments":{"a":still(json!(3)),"b":made("Most", json!({}))}}]),
+        ),
+    ]);
+    assert_eq!(rows[0], json!({"value":0.6}));
+    assert_eq!(rows[1], json!({"value":{"x":[2,3]}}));
+    assert_eq!(
+        message(&rows[2]),
+        "The two ends of the animation have different forms"
+    );
+    assert_eq!(
+        message(&rows[3]),
+        "The animation needs both ends of its values"
+    );
+    assert_eq!(
+        message(&rows[4]),
+        "What value the Most has at the moment on show is not known"
+    );
+    assert_eq!(rows[7], true);
+    let args = &rows[8]["value"]["arguments"];
+    assert_eq!(args["a"], 3);
+    assert_eq!(args["b"]["type"], "animation.Most");
+}
+
+#[test]
+fn rules_ask_in_order_and_pass_a_callback_failure_on() {
+    let context = |around: V| {
+        json!([{
+            "rule":{"viewport":"view","axis":"vertical","gives":"padding"},
+            "read":[{"path":"x.anchor","value":0.5}],
+            "near":logged("near", undefined()),
+            "given":logged("given", json!(0.5)),
+            "take":logged("take", undefined()),
+            "around":around,
+            "like":logged("like", json!({"row":1})),
+        }])
+    };
+    let rule = "scroll-facts.scrollRules.zeroOffset";
+    let rows = run(vec![
+        call(rule, context(logged("around", json!(100)))),
+        json!(["$calls", ["given"]]),
+        json!(["$calls", ["near"]]),
+        json!(["$calls", ["around"]]),
+        json!(["$calls", ["take"]]),
+        call(rule, context(logged("around", json!("wide")))),
+        call(rule, context(json!({"$log":"failed","throws":"no view"}))),
+    ]);
+    assert_eq!(rows[0], json!({"value":{"gives":[{"row":1}]}}));
+    assert_eq!(rows[1], json!([["anchor"]]));
+    assert_eq!(rows[2], json!([["scrollDirection"], ["padding"]]));
+    assert_eq!(rows[3], json!([["view", "the size of the viewport"]]));
+    assert_eq!(rows[4], json!([]));
+    assert_eq!(message(&rows[5]), "view is not one number");
+    assert_eq!(message(&rows[6]), "no view");
+}
+
+#[test]
+fn surroundings_keep_facts_that_no_rule_reads() {
+    let facts = "surroundings.withSurroundings";
+    let safe = json!([{"platform":"Flutter","path":"widgets.SafeArea.left","value":true}]);
+    let rows = run(vec![
+        json!(["$let", ["fact", {"platform":"iOS","path":"unknown","value":{"a":1}}]]),
+        json!(["$call", ["out", {"$export":facts}, [[{"$ref":"fact"}]]]]),
+        json!(["$same", [{"$ref":"out.0.value.a"}, 1]]),
+        call(facts, json!([safe, undefined()])),
+        call(
+            "surroundings.withStateBlocks",
+            json!([[], [], logged("tables", json!(null))]),
+        ),
+    ]);
+    assert_eq!(rows[1]["value"][0]["path"], "unknown");
+    assert_eq!(rows[2], true);
+    assert_eq!(
+        rows[3]["value"][0]["problem"],
+        "It depends on the safe area of the screen, and the facts around the element do not include widgets.MediaQueryData.padding"
+    );
+    assert_eq!(rows[4], json!({"value":[]}));
+}
