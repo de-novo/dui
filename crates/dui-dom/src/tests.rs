@@ -366,3 +366,15 @@ fn media_queries_follow_the_screen_and_the_reader() {
     let error = media::matches("(width > calc(1px))", &screen).expect_err("calc");
     assert_eq!(error, "the Rust DOM has no calc() in a media query");
 }
+
+#[test]
+fn a_repeated_html_or_body_tag_adds_what_is_missing() {
+    let text = "<html lang=en><body class=page><html lang=ko dir=ltr><body class=other id=orders>";
+    use_host(&Page);
+    open(text, "https://app.test/", 390.0, 844.0).expect("a page");
+    let shown = |name: &str| get(query(name), "outerHTML");
+    let body = r#"<body class="page" id="orders"></body>"#;
+    assert_eq!(shown("body"), body.into());
+    let html = format!(r#"<html lang="en" dir="ltr"><head></head>{body}</html>"#);
+    assert_eq!(shown("html"), html.into());
+}

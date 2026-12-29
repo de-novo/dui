@@ -173,6 +173,7 @@ impl Dom {
     /// The name of the element that markup for the children of a node is parsed in.
     fn context(&self, id: u32) -> Answer<String> {
         match self.element(id) {
+            Ok(element) if element.is("html") => missing("markup inside <html>"),
             Ok(element) if element.is_html() => Ok(element.name.clone()),
             Ok(element) => missing(&format!("markup inside <{}>", element.name)),
             Err(_) => Ok("body".into()),
