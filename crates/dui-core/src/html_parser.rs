@@ -167,12 +167,53 @@ impl HtmlDocumentMode {
     }
 }
 
+/// A comment, which source evidence leaves out and a live document has.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HtmlComment {
+    pub text: String,
+    pub parent: usize,
+    /// How many children of the parent stand before it.
+    pub position: usize,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HtmlDocument {
     pub nodes: Vec<HtmlNode>,
+    /// In document order below each parent.
+    pub comments: Vec<HtmlComment>,
+    /// The name, the public identifier and the system identifier of the document type.
+    pub doctype: Option<[String; 3]>,
     pub parse_errors: bool,
     pub first_error_byte: Option<usize>,
     pub document_mode: HtmlDocumentMode,
+    /// Whether a start tag was joined with the `html` or `body` that was already there.
+    pub joined_structure: bool,
+}
+
+/// The name of an element with the names and values of its attributes.
+pub type ElementAttributes = (String, Vec<(String, String)>);
+
+/// The attributes of the `html` and `body` of `src`, when it repeats one of their start tags. The
+/// first value of an attribute stays, and a repeated tag adds only what is missing.
+pub fn joined_structure_attributes(src: &str) -> Vec<ElementAttributes> {
+    let document = parse(src);
+    if !document.joined_structure {
+        return Vec::new();
+    }
+    let below = |parent: usize, name: &str| {
+        let mut children = document.nodes[parent].children.iter().copied();
+        children.find(|&child| document.nodes[child].is_html_element(name))
+    };
+    let html = below(0, "html");
+    let body = html.and_then(|html| below(html, "body"));
+    let named = |(name, index): (&str, Option<usize>)| {
+        let attributes = document.nodes[index?].attrs().iter();
+        let value = |one: &HtmlAttribute| one.value.clone().unwrap_or_default();
+        let attributes = attributes.map(|one| (one.qualified_name(), value(one)));
+        Some((name.to_owned(), attributes.collect()))
+    };
+    let elements = [("html", html), ("body", body)].into_iter();
+    elements.filter_map(named).collect()
 }
 
 /// Parse an HTML document according to the HTML Standard tokenization and tree rules.
@@ -188,6 +229,14 @@ pub fn parse_without_scripting(src: &str) -> HtmlDocument {
     parser.run().0
 }
 
+/// Parse markup as the children of an HTML element with the name `context`. The answer has the
+/// index of that element, which the source does not contain.
+pub fn parse_fragment(src: &str, context: &str) -> (HtmlDocument, usize) {
+    let mut parser = Parser::new(src);
+    let context = parser.open_fragment(context);
+    (parser.run().0, context)
+}
+
 /// Classify the effect of recovery without clearing any parse diagnostics.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HtmlRecovery {
@@ -200,6 +249,8 @@ pub enum HtmlRecovery {
     DuplicateClass,
     /// An unmatched end ignored before the surrounding flow block closed.
     IgnoredFlowEnd,
+    /// Only start tags of an `html`, `head` or `body` that the document already had.
+    RepeatedStructure,
     /// The document cannot supply complete structural evidence.
     Incomplete,
 }

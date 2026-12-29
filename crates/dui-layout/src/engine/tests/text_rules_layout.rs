@@ -835,6 +835,49 @@ fn an_inline_block_breaks_after_a_hyphen_at_its_min_content_width() {
     }
 }
 
+/// Chrome 159.0.8154.112 on Linux gives this text nine lines at 300 px with either strategy, in
+/// Liberation Sans, whose advances are those of Arial (2026-12-30, #2762). `greedy` ends them
+/// after the same words here. For `pretty` Chrome also moves words between earlier lines, which
+/// changes no height.
+#[test]
+fn a_pretty_paragraph_of_normal_line_height_is_as_high_as_in_chrome() {
+    let words: Vec<_> = ["alpha", "be", "gamma", "deltas", "of"]
+        .into_iter()
+        .cycle()
+        .take(60)
+        .collect();
+    let words = words.join(" ");
+    for (strategy, last) in [("greedy", 1), ("pretty", 2)] {
+        let tree = page(&format!(
+            "<div id='p' style='width:300px;line-height:normal;line-break-strategy:{strategy}'>{words}</div><div id='one' style='line-height:normal'>x</div>"
+        ));
+        let block = box_by_id(&tree, "p");
+        let mut counts = [0; 9];
+        for line in &block.text_lines {
+            counts[line.line] += line.text.split_whitespace().count();
+        }
+        assert_eq!(counts[..6], [7, 7, 8, 7, 8, 7], "{strategy}");
+        assert_eq!(counts[8], last, "{strategy}");
+        assert!(block.unresolved.is_empty(), "{:?}", block.unresolved);
+        assert!((block.height - 9.0 * box_by_id(&tree, "one").height).abs() < 0.01);
+    }
+}
+
+/// An inline element can bring another font, and with it another height for the lines it is on.
+#[test]
+fn pretty_lines_of_normal_height_with_an_inline_element_stay_unproven() {
+    let tree = page(
+        "<div id='p' style='width:100px;line-height:normal;line-break-strategy:pretty'>alpha be gamma deltas of <b>alpha</b> be gamma</div>",
+    );
+    let reasons = &box_by_id(&tree, "p").unresolved;
+    assert!(
+        reasons
+            .iter()
+            .any(|reason| reason.starts_with("lineBreakStrategy: ")),
+        "{reasons:?}"
+    );
+}
+
 #[test]
 fn emphasis_marks_grow_a_line_whose_leading_cannot_hold_them() {
     // Chrome's height and baseline of one line of Arial with marks.

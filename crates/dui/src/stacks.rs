@@ -60,6 +60,46 @@ pub(crate) struct RouteExecutionSpec {
     pub(crate) redirect_component: String,
 }
 
+/// Where a framework leaves its route table and which of its packages can bundle one.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub(crate) struct RouteInventorySpec {
+    pub(crate) strategy: String,
+    pub(crate) server_manifest: String,
+    pub(crate) full_manifest: String,
+    pub(crate) client_root: String,
+    pub(crate) client_entry: String,
+    pub(crate) node_dirs: Vec<String>,
+    pub(crate) fallback_page_path: String,
+    pub(crate) server_contract_key: String,
+    pub(crate) source_dir: String,
+    pub(crate) provider_calls: Vec<String>,
+    pub(crate) entry_candidates: Vec<String>,
+    pub(crate) bundler_packages: Vec<String>,
+}
+
+/// The field of an executed route record that declares a redirect, and how to name that proof.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub(crate) struct RouteRecordSpec {
+    pub(crate) redirect_target_key: String,
+    pub(crate) redirect_evidence: String,
+}
+
+/// Which route a router takes when several fit an address.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum RouteOrderRule {
+    /// The one that names the address most closely.
+    Closest,
+    /// The first one in the order of their declarations.
+    Declared,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub(crate) struct RouteMatchingSpec {
+    pub(crate) order: RouteOrderRule,
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 pub(crate) struct BootstrapSpec {
     #[serde(default)]
@@ -84,7 +124,13 @@ pub(crate) struct StackMetadata {
     #[serde(default)]
     pub(crate) route_execution: Option<RouteExecutionSpec>,
     #[serde(default)]
+    pub(crate) route_matching: Option<RouteMatchingSpec>,
+    #[serde(default)]
     pub(crate) bootstrap: Option<BootstrapSpec>,
+    #[serde(default)]
+    pub(crate) route_inventory: Option<RouteInventorySpec>,
+    #[serde(default)]
+    pub(crate) route_records: Option<RouteRecordSpec>,
 }
 
 pub(crate) fn all() -> &'static [StackMetadata] {
@@ -133,6 +179,16 @@ pub(crate) fn route_execution_stacks()
     all()
         .iter()
         .filter_map(|stack| stack.route_execution.as_ref().map(|spec| (stack, spec)))
+}
+
+/// The rule that the chosen stacks agree on. A router without a documented order has none.
+pub(crate) fn route_order_rule(
+    is_chosen: impl Fn(&StackMetadata) -> bool,
+) -> Option<RouteOrderRule> {
+    let chosen = all().iter().filter(|stack| is_chosen(stack));
+    let mut rules = chosen.filter_map(|stack| stack.route_matching.map(|spec| spec.order));
+    let rule = rules.next()?;
+    rules.all(|other| other == rule).then_some(rule)
 }
 
 pub(crate) fn route_factories() -> &'static [String] {

@@ -395,7 +395,7 @@ impl<'a> Context<'a> {
         }))
     }
 
-    fn control_width_only_unknown(&self, id: &str) -> bool {
+    pub(super) fn control_width_only_unknown(&self, id: &str) -> bool {
         let Some(entry) = self.elements.get(id) else {
             return false;
         };

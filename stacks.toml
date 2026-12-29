@@ -31,6 +31,10 @@ node_dirs = [".svelte-kit/generated/build/client/nodes", ".svelte-kit/generated/
 fallback_page_path = "src/routes/+page.svelte"
 server_contract_key = "sveltekit"
 
+[stack.route_matching]
+# https://svelte.dev/docs/kit/advanced-routing#Sorting
+order = "closest"
+
 [[stack]]
 id = "angular-route-inventory"
 status = "experimental"
@@ -43,10 +47,14 @@ check = "cargo test --locked -p dui --test framework_route_inventory"
 
 [stack.route_inventory]
 strategy = "angular"
-source_glob = "src/**/*.ts"
+source_dir = "src"
 provider_calls = ["provideRouter"]
 entry_candidates = ["src/app/app.routes.ts", "src/app/app-routing.module.ts", "src/app/routes.ts"]
 bundler_packages = ["@angular/build", "@angular-devkit/build-angular"]
+
+[stack.route_matching]
+# https://angular.dev/guide/routing/define-routes#how-angular-matches-urls
+order = "declared"
 
 [stack.route_records]
 # Which field of an executed route record declares a redirect, with its provenance.
@@ -107,6 +115,10 @@ hash_router_components = ["HashRouter"]
 route_component = "Route"
 redirect_component = "Navigate"
 
+[stack.route_matching]
+# https://reactrouter.com/6.30.0/start/concepts#ranking-routes
+order = "closest"
+
 [[stack]]
 id = "astro"
 status = "experimental"
@@ -135,6 +147,10 @@ check = "check:radix-nextjs"
 [stack.detection]
 surface = "next"
 config_prefixes = ["next.config"]
+
+[stack.route_matching]
+# https://github.com/vercel/next.js/blob/v16.0.0/packages/next/src/shared/lib/router/utils/sorted-routes.ts
+order = "closest"
 
 [[stack]]
 id = "vue"

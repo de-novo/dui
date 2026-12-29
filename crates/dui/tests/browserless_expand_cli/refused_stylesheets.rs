@@ -1,10 +1,14 @@
 //! Linked resources that are not CSS.
 
 use crate::expanded::{expanded_root, find_element_by_tag, style_entries, style_length_px};
-use crate::fixture::{run_expand, run_static_expand, write_fixture};
+use crate::fixture::{
+    run_expand, run_static_expand, write_fixture, write_static_heading_fixture_with_head,
+};
 use crate::runtime_fixture::{
     insert_head_fixture_markup, runtime_order_font_size, runtime_target_prop, runtime_target_script,
 };
+use dui_core::source_model::SourceModel;
+use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
 use serde_json::Value;
 use std::{fs, path::Path};
 
@@ -222,4 +226,67 @@ fn static_non_css_stylesheet_is_refused_and_zero_rule_sheet_changes_nothing() {
         0,
         "{report}"
     );
+}
+
+/// The texts that a card of the model at `out` draws, from the top.
+fn drawn_texts(out: &Path, width: f64, height: f64) -> String {
+    fn collect(node: &BoxNode, texts: &mut Vec<String>) {
+        texts.extend(node.text_lines.iter().map(|line| line.text.clone()));
+        for child in &node.children {
+            collect(child, texts);
+        }
+    }
+    let bytes = fs::read(out).expect("expanded model");
+    let model: SourceModel = serde_json::from_slice(&bytes).expect("model");
+    let input = LayoutInput {
+        component: "index.html#document".to_owned(),
+        width,
+        height,
+        root_font_size: None,
+        font_scale: None,
+        zoom: None,
+        color_scheme: None,
+    };
+    let tree = layout_model(&model, &input, &mut DeterministicTextMeasurer::default());
+    let mut texts = Vec::new();
+    collect(&tree.expect("layout").root, &mut texts);
+    texts.join("|")
+}
+
+#[test]
+fn a_page_beside_an_unreadable_sheet_does_not_draw_its_metadata() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_static_heading_fixture_with_head(
+        root,
+        "document.querySelector('#tab').textContent = 'Orders';",
+        r#"<noscript>Turn scripts on</noscript><template>A row</template><script>let inline = 1;</script><script src="site.js"></script>"#,
+        "",
+        r#"<link rel="stylesheet" href="https://fonts.invalid/face.css"><style>.quiet { color: red }</style>"#,
+    );
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_static_expand(root, &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let tree = expanded_root(&out, "index.html#document");
+    // The source of the elements stays, and so does the reason why their style is not known.
+    for tag in ["head", "style", "script"] {
+        let element = find_element_by_tag(&tree, tag).expect(tag);
+        let display = style_entries(element, "display");
+        assert!(
+            display.iter().any(|entry| {
+                entry["value"]["kind"] == "unresolved"
+                    && entry["value"]["reason"]
+                        .as_str()
+                        .is_some_and(|reason| reason.starts_with("unreadable stylesheet"))
+            }),
+            "{tag}: {display:?}"
+        );
+    }
+    assert!(tree.to_string().contains(".quiet { color: red }"));
+    for (width, height) in [(390.0, 844.0), (1440.0, 920.0)] {
+        assert_eq!(drawn_texts(&out, width, height), "Examples|Orders");
+    }
 }

@@ -122,7 +122,6 @@ function load() {
   }
 }
 type Projection =
-  | "sample_motion"
   | "case_popovers"
   | "case_matrix"
   | "case_dp"
@@ -139,8 +138,6 @@ type Projection =
   | "visual_gray"
   | "android_context"
   | "compose_choice"
-  | "shortcut_action"
-  | "dialog_action"
   | "window_content"
   | "android_look"
   | "content_proofs"
@@ -337,8 +334,6 @@ export function project(operation: Projection, ...args: unknown[]) {
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
   operation:
-    | "shortcut_action"
-    | "dialog_action"
     | "window_content"
     | "android_look"
     | "content_proofs"

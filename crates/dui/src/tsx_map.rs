@@ -75,7 +75,9 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let executed_routes = if next_app.is_some() {
         ExecutedRouteReport::default()
     } else {
-        execute_routes(&project_dir, &source_root, entry, &mut model)
+        let executed = execute_routes(&project_dir, &source_root, entry, &mut model);
+        crate::map_links::resolve(&project_dir, &mut model, &executed.others);
+        executed
     };
     let inputs_started = Instant::now();
     let source_inputs = crate::source_inputs::configured_with_root_and_oracle(

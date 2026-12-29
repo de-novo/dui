@@ -6,6 +6,20 @@ use super::tree::{Parser, StackEntry};
 use super::{HtmlNode, HtmlNodeKind};
 
 impl Parser {
+    /// Opens the element that the markup of a fragment stands in, and answers its index.
+    pub(super) fn open_fragment(&mut self, context: &str) -> usize {
+        self.close_head_for_body(0);
+        let html = self.ensure_html_element(0);
+        let body = self.insert_synthetic_html_element("body", html, 0, true);
+        self.body_index = Some(body);
+        if context == "body" {
+            return body;
+        }
+        let element = self.insert_synthetic_html_element(context, body, 0, true);
+        self.start_raw_text(context, element, 0);
+        element
+    }
+
     pub(super) fn insert_synthetic_html_element(
         &mut self,
         tag: &str,

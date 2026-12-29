@@ -30,6 +30,7 @@ mod interrupt;
 mod ios;
 mod layout_boxes;
 mod live;
+mod map_links;
 mod mcp;
 mod message_source;
 mod motion_frame;

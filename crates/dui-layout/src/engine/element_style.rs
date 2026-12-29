@@ -88,7 +88,6 @@ fn is_inline_tag(tag: &str) -> bool {
             | "output"
             | "picture"
             | "q"
-            | "rp"
             | "rt"
             | "ruby"
             | "s"
@@ -110,13 +109,39 @@ fn is_inline_tag(tag: &str) -> bool {
     ) || (tag.contains('-') && !tag.contains(':'))
 }
 
+/// The elements that HTML hides unless a style says otherwise (HTML §15.3.1). `noscript` is not
+/// one of them: it depends on scripting, and its rule in the user-agent sheet is important, so
+/// that no unreadable sheet of the page can leave it open.
+fn is_hidden_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "area"
+            | "base"
+            | "basefont"
+            | "datalist"
+            | "head"
+            | "link"
+            | "meta"
+            | "noembed"
+            | "noframes"
+            | "param"
+            | "rp"
+            | "script"
+            | "style"
+            | "template"
+            | "title"
+    )
+}
+
 /// Default display used when no declaration supplies it.
 pub fn default_display(tag: &str) -> &'static str {
     // The `::first-line` style element generates no box; readers apply it to the line.
     if tag == sm::GENERATED_FIRST_LINE_TAG {
         return "none";
     }
-    if is_inline_tag(tag) || matches!(tag, "circle" | "path" | "text") {
+    if is_hidden_tag(tag) {
+        "none"
+    } else if is_inline_tag(tag) || matches!(tag, "circle" | "path" | "text") {
         "inline"
     } else if matches!(
         tag,

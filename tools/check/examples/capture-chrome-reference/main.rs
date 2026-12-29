@@ -3,56 +3,19 @@
 #[path = "../showcase/chrome.rs"]
 pub mod chrome;
 mod dom;
-#[path = "../../../../adapters/browserless-execute/input-rules/lib.rs"]
-pub mod inputs;
 mod options;
+#[path = "../showcase/page_script.rs"]
+mod page_script;
 #[cfg(test)]
 mod parity;
-#[path = "../../../../adapters/browserless-execute/seeded_words.rs"]
-mod seeded_words;
 mod server;
 
 use chrome::Page;
 use options::Options;
+use page_script::inputs;
 use serde_json::{Value, json};
-use std::{
-    env,
-    error::Error,
-    fs,
-    path::{Path, PathBuf},
-    process::{Command, ExitCode},
-    time::Duration,
-};
+use std::{env, error::Error, fs, path::Path, process::ExitCode, time::Duration};
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
-
-fn repository() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-// The shared injector serializes the executor's live functions and WASM bytes.
-// Only the existing Node host can import and print those function objects.
-fn injection(record: &Value) -> Result<String> {
-    let host = Command::new("node")
-        .current_dir(repository())
-        .args([
-            "--input-type=module",
-            "--eval",
-            r#"
-            import {buildChromeDeterminismScript} from "./scripts/chrome-determinism-script.mts";
-            process.stdout.write(buildChromeDeterminismScript(JSON.parse(process.argv[1])));
-        "#,
-        ])
-        .arg(record.to_string())
-        .output()?;
-    if !host.status.success() {
-        return Err(format!(
-            "deterministic script host: {}",
-            String::from_utf8_lossy(&host.stderr)
-        )
-        .into());
-    }
-    Ok(String::from_utf8(host.stdout)?)
-}
 
 fn capture(opts: &Options, url: &str) -> Result<Value> {
     let language = opts.language.as_ref().map(|s| format!("--lang={s}"));
@@ -96,23 +59,7 @@ fn capture(opts: &Options, url: &str) -> Result<Value> {
         }
         record["uiLanguage"] = json!(ui);
     }
-    chrome.call("Network.enable", json!({}))?;
-    chrome.call(
-        "Network.setExtraHTTPHeaders",
-        json!({"headers":{"Accept-Language":record["acceptLanguage"]}}),
-    )?;
-    chrome.call(
-        "Emulation.setLocaleOverride",
-        json!({"locale":record["locale"]}),
-    )?;
-    chrome.call(
-        "Emulation.setTimezoneOverride",
-        json!({"timezoneId":record["timezone"]}),
-    )?;
-    chrome.call(
-        "Page.addScriptToEvaluateOnNewDocument",
-        json!({"source":injection(&record)?}),
-    )?;
+    page_script::apply(&mut chrome, &record)?;
     let nav = chrome.call("Page.navigate", json!({"url":url}))?;
     if let Some(error) = nav["errorText"].as_str().filter(|e| !e.is_empty()) {
         return Err(format!("Chrome navigation failed: {error}").into());

@@ -41,6 +41,9 @@ impl Action {
                     | Self::Project(_)
                     | Self::SelectScreen(_)
                     | Self::Step(_)
+                    | Self::Follow
+                    | Self::Back
+                    | Self::Forward
                     | Self::Close
             )
     }
@@ -172,6 +175,11 @@ impl Viewer {
             }
             Action::Tab(tab) => self.open_tab(tab, window),
             Action::SelectScreen(index) => self.select_screen(index, window),
+            Action::Follow => self.follow_link(window, cx),
+            Action::Back => self.travel(false, window, cx),
+            Action::Forward => self.travel(true, window, cx),
+            Action::Link(step) => self.step_link(step, window),
+            Action::ClickMode => self.travel.follows = !self.travel.follows,
             Action::ReplaySource => {
                 if let Some(replay) = self.archive.replay.as_mut() {
                     replay.source_open = !replay.source_open;
@@ -296,7 +304,7 @@ impl Viewer {
         self.inspector_open = true;
     }
 
-    fn select_screen(&mut self, index: usize, window: &mut Window) {
+    pub(super) fn select_screen(&mut self, index: usize, window: &mut Window) {
         if !self.visible.contains(&index) {
             self.filter.clear();
             self.visible = self.archive.places();
@@ -420,6 +428,12 @@ impl Viewer {
             "m" if self.selected.is_some() => Action::ToggleOverview,
             "i" if self.selected.is_some() => Action::ToggleInspector,
             "tab" if stroke.modifiers.shift => Action::Step(-1),
+            "l" if self.selected.is_some() => {
+                Action::Link(if stroke.modifiers.shift { -1 } else { 1 })
+            }
+            "enter" if self.travel.link.is_some() => Action::Follow,
+            "backspace" if stroke.modifiers.shift => Action::Forward,
+            "backspace" => Action::Back,
             "right" | "tab" | "enter" => Action::Step(1),
             "left" => Action::Step(-1),
             "up" => Action::Step(-(self.camera.columns as isize)),

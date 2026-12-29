@@ -9,12 +9,7 @@ on:
       - "crates/dui-layout/**"
       - "crates/dui/src/viewer.rs"
       - "crates/dui/src/viewer/**"
-      - "crates/dui/src/viewer/**"
       - "crates/dui/build.rs"
-      - "scripts/verify-gpui-viewer.mts"
-      - "scripts/check-viewer.mts"
-      - "scripts/png-ink.mts"
-      - "scripts/check-viewer-at-rest.mts"
       - "tools/check/examples/cli-cases/**"
       - "tools/check/examples/showcase/chrome.rs"
       - ".github/workflows/gpui-viewer.yml"
@@ -28,12 +23,7 @@ on:
       - "crates/dui-layout/**"
       - "crates/dui/src/viewer.rs"
       - "crates/dui/src/viewer/**"
-      - "crates/dui/src/viewer/**"
       - "crates/dui/build.rs"
-      - "scripts/verify-gpui-viewer.mts"
-      - "scripts/check-viewer.mts"
-      - "scripts/png-ink.mts"
-      - "scripts/check-viewer-at-rest.mts"
       - "tools/check/examples/cli-cases/**"
       - "tools/check/examples/showcase/chrome.rs"
       - ".github/workflows/gpui-viewer.yml"
@@ -56,6 +46,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
+      # As in style.yml: no check reads debug information.
+      CARGO_PROFILE_DEV_DEBUG: "0"
       DUI_EMBED_GPUI_WASM: "1"
       DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
     steps:
@@ -75,8 +67,10 @@ jobs:
           cargo --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # As in style.yml: only main saves, and only dependencies are worth storing.
+          prefix-key: v1-rust
           cache-on-failure: true
-          cache-workspace-crates: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: |
             . -> target
             adapters/render-gpui -> target
@@ -98,8 +92,9 @@ jobs:
           export PATH="$PWD/node_modules/.bin:$PATH"
           tsc --project scripts
           cargo build --locked
-          node scripts/check-viewer.mts
+          cargo run --locked -p dui-check --example cli-cases -- viewer
           cargo run --locked -p dui-check --example cli-cases -- viewer-renders
+          cargo run --locked -p dui-check --example cli-cases -- viewer-links
           cargo run --locked -p dui-check --example cli-cases -- astro-hot-reload
           cargo run --locked -p dui-check --example cli-cases -- factory-defaults
           cargo run --locked -p dui-check --example cli-cases -- field-shape
@@ -107,7 +102,7 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- shadow-host-boundaries
           cargo run --locked -p dui-check --example cli-cases -- state-attributes
           cargo run --locked -p dui-check --example cli-cases -- svg-card-geometry
-          node scripts/check-viewer-at-rest.mts
+          cargo run --locked -p dui-check --example cli-cases -- viewer-at-rest
           cargo run --locked -p dui-check --example cli-cases -- audit
           cargo run --locked -p dui-check --example cli-cases -- hot-reload
           rm -rf "$RUNNER_TEMP/project-hot-reload" "$RUNNER_TEMP/project-hot-reload-home"
