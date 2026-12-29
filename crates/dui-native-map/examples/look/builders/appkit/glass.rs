@@ -48,7 +48,7 @@ pub(super) fn corner(
     )))
 }
 
-pub(super) fn cast(
+pub(crate) fn cast(
     f: &impl Measurements,
     id: &str,
     prefix: &str,
@@ -85,7 +85,7 @@ fn shadow(f: &impl Measurements) -> Read<F> {
     )
 }
 
-pub(super) fn lighting(
+pub(crate) fn lighting(
     f: &impl Measurements,
     token: &str,
     id: &str,
