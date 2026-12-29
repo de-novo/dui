@@ -23,7 +23,7 @@ fn roles() -> V {
 }
 const STEP_MS: f64 = 50.;
 /// Flutter solves its curves to a thousandth of the time. The steepest parts here, a fade in a
-/// * fifth of the flight and a way of 390 pixels, move by so much in it.
+/// fifth of the flight and a way of 390 pixels, move by so much in it.
 const TONE: f64 = 0.015;
 const NEAR: f64 = 1.6;
 /// The host sets text on whole pixels.
@@ -147,8 +147,8 @@ fn same(part: &V, animation: &V, seen: &V, time: f64, rtl: bool, name: &str) {
 #[test]
 fn the_parts_of_two_navigation_bars_fly_as_in_flutter() {
     let scenes = scenes();
-    assert_eq!(list(&scenes).len(), 6);
-    for (index, scene) in list(&scenes).iter().enumerate() {
+    assert_eq!(list(scenes).len(), 6);
+    for (index, scene) in list(scenes).iter().enumerate() {
         for phase in ["comes", "goes"] {
             let mut parts = Vec::new();
             for side in ["below", "above"] {

@@ -10,7 +10,7 @@ fn from() -> V {
 }
 const STEP_MS: f64 = 25.;
 /// Flutter solves its curves to a thousandth of the time, which is so much of the way at most
-/// * where they are steep.
+/// where they are steep.
 const WAY: f64 = 0.004;
 /// An opacity has 256 steps in the model's colors.
 const TONE: f64 = 0.1 * WAY + (0.5 / 255.);
@@ -22,11 +22,11 @@ fn convert(given3: impl Js, given: impl Js) -> V {
     let given3 = json!(given3);
 
     let given = preset(given, json!({}));
-    let type_ = (if truthy(&given3["hasParentSheet"]) {
+    let type_ = if truthy(&given3["hasParentSheet"]) {
         "CupertinoSheetTransition.secondary"
     } else {
         "CupertinoSheetRoute.delegatedTransition"
-    });
+    };
     convert_motion(
         json!([with(
             json!({"from": from(), "platform": "Flutter", "motion": "widget", "type": type_, "arguments": (if truthy(&given3["hasParentSheet"]) { json!({}) } else { json!({"topViewPadding": given3["topViewPadding"], "brightness": given3["brightness"]}) }), "size": size_of(&given3["rest"])}),
@@ -159,8 +159,8 @@ fn same(scene: &V) {
 }
 #[test]
 fn a_page_below_a_sheet_moves_darkens_and_is_cut_as_in_flutter() {
-    same!(size(&sheets()), 7);
-    for scene in list(&sheets()) {
+    same!(size(sheets()), 7);
+    for scene in list(sheets()) {
         same(scene);
     }
 }

@@ -10,11 +10,11 @@ fn api(path: impl Js, args: impl Js) -> V {
     let args = json!(args);
     with(
         json!({"api": format!("{S}{}", say(&path))}),
-        (if truthy(&args) {
+        if truthy(&args) {
             json!({"args": args})
         } else {
             json!({})
-        }),
+        },
     )
 }
 fn dp(value: impl Js) -> V {
@@ -26,11 +26,11 @@ fn clipped(shape: impl Js, direction: impl Js, size: impl Js) -> V {
     convert_in_theme(
         json!([with(
             json!({"platform": "Compose", "path": "androidx.compose.ui.draw.ClipKt.clip", "value": {"shape": shape}, "from": from(), "direction": direction}),
-            (if truthy(&size) {
+            if truthy(&size) {
                 json!({"size": size})
             } else {
                 json!({})
-            })
+            }
         )]),
         "Compose",
         "light",
@@ -54,11 +54,11 @@ fn rounding(radius: impl Js, smoothing: impl Js) -> V {
         "CornerRounding.Companion.dp",
         with(
             json!({"radius": dp(&radius)}),
-            (if truthy(&smoothing) {
+            if truthy(&smoothing) {
                 json!({"smoothing": {"value": smoothing}})
             } else {
                 json!({})
-            }),
+            },
         ),
     )
 }
@@ -250,11 +250,11 @@ fn share(value: impl Js, smoothing: impl Js) -> V {
         "CornerRounding.Companion.fraction",
         with(
             json!({"fraction": {"value": value}}),
-            (if truthy(&smoothing) {
+            if truthy(&smoothing) {
                 json!({"smoothing": {"value": smoothing}})
             } else {
                 json!({})
-            }),
+            },
         ),
     )
 }
@@ -298,7 +298,7 @@ fn star() -> V {
 fn material(name: impl Js, start_angle: impl Js) -> V {
     let name = json!(name);
     let start_angle = json!(start_angle);
-    json!({"api": "androidx.compose.material3.MaterialShapesKt.toShape", "args": with(json!({"receiver": {"api": format!("androidx.compose.material3.MaterialShapes.Companion.{}", say(&name))}}), (if truthy(&start_angle) { json!({"startAngle": {"value": start_angle}}) } else { json!({}) }))})
+    json!({"api": "androidx.compose.material3.MaterialShapesKt.toShape", "args": with(json!({"receiver": {"api": format!("androidx.compose.material3.MaterialShapes.Companion.{}", say(&name))}}), if truthy(&start_angle) { json!({"startAngle": {"value": start_angle}}) } else { json!({}) })})
 }
 fn both(value: impl Js) -> V {
     let value = json!(value);
@@ -366,11 +366,11 @@ fn own_path(shape: &V, [width, height]: [f64; 2]) -> Vec<[f64; 2]> {
         let given14 = json!(given14);
 
         let side = json!(side);
-        (if given14["unit"] == "percent" {
+        if given14["unit"] == "percent" {
             json!((num(&given14["value"]) * num(&side)) / 100.)
         } else {
             given14["value"].clone()
-        })
+        }
     }
     let names = json!([["x1", "y1"], ["x2", "y2"], ["x", "y"]]);
     along(each_of(
@@ -408,10 +408,10 @@ fn the_outline_of_name_is_that_of_the_library() {
             assert!(known(&shape), "{}: {}", say(&row20[0]), reasons(&result));
             let own = own_path(&shape, box_);
             let library = along(each_of(
-                &keep(&row21[1], |segment| size(&segment) > 2.),
+                &keep(&row21[1], |segment| size(segment) > 2.),
                 |segment| {
                     slice(
-                        &segment,
+                        segment,
                         (num(&(if segment[0] == "Cubic" {
                             json!(-6)
                         } else {
@@ -448,11 +448,11 @@ fn the_background_and_the_border_of_a_named_shape_follow_its_outline() {
         let result = convert_in_theme(
             json!([with(
                 json!({"platform": "Compose", "path": path, "value": value, "from": from(), "direction": "ltr"}),
-                (if truthy(&size) {
+                if truthy(&size) {
                     json!({"size": size})
                 } else {
                     json!({})
-                })
+                }
             )]),
             "Compose",
             "light",

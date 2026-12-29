@@ -12,7 +12,7 @@ fn blocks() -> V {
     json!(["▆", "▇", "█"])
 }
 /// Text at rest keeps to the pixels, and a picture has 255 steps of a color: in points, and as a
-/// * share of the ink.
+/// share of the ink.
 const PLACE: f64 = 0.65;
 const SPREAD: f64 = 0.45;
 const INK: f64 = 0.05;
@@ -22,14 +22,14 @@ fn converted(given2: impl Js, more: impl Js) -> V {
     let given2 = json!(given2);
     let numbers = or(&given2["numbers"], &json!([])).clone();
     let more = json!(more);
-    let call = (if truthy(&json!(size(&numbers))) {
+    let call = if truthy(&json!(size(&numbers))) {
         with(
             given2["transition"].clone(),
             json!({"arguments": {"value": numbers[1]}}),
         )
     } else {
         given2["transition"].clone()
-    });
+    };
     let fact = with(
         json!({"from": from(), "platform": "iOS", "motion": "transition", "transition": call, "spec": {"type": "linear", "arguments": {"duration": num(&given2["duration"]) / 1000.}}, "glyphs": with(given2["glyphs"].clone(), json!({"previousValue": sent(&numbers[0])}))}),
         more.clone(),
@@ -152,7 +152,7 @@ fn largest(glyphs: &V, block: &V) -> f64 {
 }
 #[test]
 fn each_glyph_of_a_text_comes_stays_and_goes_as_swiftui_shows_it() {
-    for row in list(&rows()) {
+    for row in list(rows()) {
         let result = converted(row, undef());
         check(&result["unresolved"], &json!([]), word(&row["name"]));
         for at in list(&row["at"]) {
@@ -173,7 +173,7 @@ fn each_glyph_of_a_text_comes_stays_and_goes_as_swiftui_shows_it() {
 #[test]
 fn a_glyph_lies_over_the_one_before_it_in_the_text() {
     let blocks = blocks();
-    for row in list(&keep(&rows(), |one| truthy(&one["covered"]))) {
+    for row in list(&keep(rows(), |one| truthy(&one["covered"]))) {
         let (name, covered) = (&row["name"], &row["covered"]);
         let result = converted(row, undef());
         let mut places = list(&blocks).iter();

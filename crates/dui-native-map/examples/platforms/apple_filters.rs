@@ -117,17 +117,17 @@ fn an_appearance_is_a_color_scheme_for_the_view_and_all_it_holds() {
         "AppKit.NSAppearanceCustomization.appearance"
     ])) {
         same!(
-            converted(&path, "darkAqua", undef(), undef(), undef())["colorScheme"]["value"],
+            converted(path, "darkAqua", undef(), undef(), undef())["colorScheme"]["value"],
             "dark"
         );
         same!(
-            converted(&path, "aqua", undef(), undef(), undef())["colorScheme"]["value"],
+            converted(path, "aqua", undef(), undef(), undef())["colorScheme"]["value"],
             "light"
         );
         same!(
             size(
                 &converted(
-                    &path,
+                    path,
                     "accessibilityHighContrastAqua",
                     undef(),
                     undef(),
@@ -166,11 +166,11 @@ fn a_hidden_view_leaves_its_stack_unless_the_stack_keeps_its_room() {
         converted(
             "AppKit.NSView.hidden",
             true,
-            (if !known(&detaches) {
+            if !known(&detaches) {
                 json!([])
             } else {
                 json!([["AppKit.NSStackView.detachesHiddenViews", detaches]])
-            }),
+            },
             "macOS",
             json!({"parent": "row"}),
         )
@@ -235,14 +235,14 @@ fn text_without_a_side_follows_its_writing_direction_or_the_language() {
         converted(
             path,
             &value,
-            (if truthy(&direction) {
+            if truthy(&direction) {
                 json!([[
                     "UIKit.UIApplication.userInterfaceLayoutDirection",
                     direction
                 ]])
             } else {
                 json!([])
-            }),
+            },
             "iOS",
             json!({"direction": "ltr"}),
         )

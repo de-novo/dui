@@ -126,7 +126,7 @@ fn a_view_that_is_missing_or_gone_or_a_margin_that_is_not_known() {
             &layout(
                 format!(
                     "{}{}",
-                    say(&other),
+                    say(other),
                     view(r#"android:layout_below="@id/a""#, undef(), undef())
                 ),
                 undef(),
@@ -157,13 +157,13 @@ fn a_parent_only_center_uses_the_childs_width_span_and_has_exactly() {
             undef()
         )
     ])) {
-        let made5 = layout(format!("{centered}{}", say(&extra)), undef());
+        let made5 = layout(format!("{centered}{}", say(extra)), undef());
         same!(
             keep(&made5[0]["style"], |d| d["property"] == "edgeConstraint"),
             [expected]
         );
         same!(made5[0]["unresolvedStyle"], []);
-        if truthy(&extra) {
+        if truthy(extra) {
             same!(
                 each_of(
                     &keep(&made5[1]["style"], |d| d["property"] == "edgeConstraint"),

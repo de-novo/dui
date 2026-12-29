@@ -60,8 +60,8 @@ fn misses(one: &V) -> V {
 }
 #[test]
 fn close_pieces_of_glass_join_by_one_rule_in_uikit_and_swiftui() {
-    for one in list(&keep(&cases(), |row3| !truthy(&row3["union"]))) {
-        let found = misses(&one);
+    for one in list(&keep(cases(), |row3| !truthy(&row3["union"]))) {
+        let found = misses(one);
         assert!(size(&found) > 40., "{}", say(&one["name"]));
         // Beside a sharp corner the direction turns within a point, and up to half a point is missed.
         assert!(
@@ -71,7 +71,7 @@ fn close_pieces_of_glass_join_by_one_rule_in_uikit_and_swiftui() {
             maximum(&found)
         );
         assert!(
-            size(&keep(&found, |miss| num(&miss) > 0.13)) <= 2.,
+            size(&keep(&found, |miss| num(miss) > 0.13)) <= 2.,
             "{}",
             say(&one["name"])
         );
@@ -80,7 +80,7 @@ fn close_pieces_of_glass_join_by_one_rule_in_uikit_and_swiftui() {
 
 #[test]
 fn a_union_is_one_piece_in_the_box_around_its_members() {
-    let made5 = keep(&cases(), |row4| truthy(&row4["union"]));
+    let made5 = keep(cases(), |row4| truthy(&row4["union"]));
     let edges = |at: usize, long: usize| {
         let pieces = &made5[0]["pieces"];
         [

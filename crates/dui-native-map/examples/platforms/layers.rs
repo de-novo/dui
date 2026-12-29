@@ -8,7 +8,7 @@ fn gaps() -> &'static V {
 fn recorded() -> V {
     flat(&each_of(
         &json!(["uikit-layers", "swiftui-tracks", "swiftui-customs"]),
-        |name| read(&format!("fixtures/native-motion/{}.json", say(&name)))["rows"].clone(),
+        |name| read(&format!("fixtures/native-motion/{}.json", say(name)))["rows"].clone(),
     ))
 }
 fn from() -> V {
@@ -78,7 +78,7 @@ fn samples_of_an_animation_begin_at_0_and_go_on_in_time() {
         [[0.1, 0], [0.2, 1]],
         [[0, 0], [0.2, 0.5], [0.1, 1]]
     ])) {
-        says(&reason(sampled(&samples)), &["order of time"]);
+        says(&reason(sampled(samples)), &["order of time"]);
     }
     same!(reason(sampled(json!([[0, 1]]))), gaps()["noDuration"]);
 }
@@ -92,8 +92,8 @@ fn a_page_that_curls_is_a_gap() {
     ]);
     for name in list(&names) {
         same!(
-            reason(transition(&name, undef())),
-            format!("{}: {}", say(&gaps()["curl"]), say(&name))
+            reason(transition(name, undef())),
+            format!("{}: {}", say(&gaps()["curl"]), say(name))
         );
     }
 }

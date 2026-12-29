@@ -24,16 +24,16 @@ fn pct(value: impl Js) -> V {
 fn converted(platform: impl Js, facts: impl Js, image_size: impl Js) -> V {
     let platform = json!(platform);
     let image_size = preset(image_size, size(20, 40));
-    let path = (if platform == "iOS" {
+    let path = if platform == "iOS" {
         json!(format!("{IMAGE}size"))
     } else {
         json!("AppKit.NSImage.size")
-    });
-    let around = (if truthy(&image_size) {
+    };
+    let around = if truthy(&image_size) {
         json!([[path, image_size]])
     } else {
         json!([])
-    });
+    };
     let made = convert_case(json!({"platform": platform, "facts": facts, "around": around}));
     let open = or(&made[0]["open"], &json!([])).clone();
     with(object(&made[0]["style"]), json!({"open": open}))

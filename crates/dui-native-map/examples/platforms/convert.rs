@@ -159,7 +159,7 @@ fn a_malformed_shadow_layer_keeps_the_entire_fact_unresolved() {
     same!(made5["style"], []);
     same!(size(&made5["unresolvedStyle"]), size(&facts));
     for row6 in list(&made5["unresolvedStyle"]) {
-        let origin = without(&row6, &["reason"]);
+        let origin = without(row6, &["reason"]);
         assert!(truthy(&row6["reason"]));
         same!(origin, from());
     }
@@ -251,17 +251,17 @@ fn text_shadow_groups_preserve_order_and_do_not_mix_facts_from() {
             slice(&shadow_groups()["androidShadow"], 0, Some(1))
         ])
     ])) {
-        let result = convert_element(&facts);
+        let result = convert_element(facts);
         same!(result["style"], []);
         same!(
             each_of(&result["unresolvedStyle"], |row9| {
-                let source = without(&row9, &["reason"]);
+                let source = without(row9, &["reason"]);
                 {
                     says(&row9["reason"], &["native text shadow"]);
                     source
                 }
             }),
-            each_of(&facts, |f| f["from"].clone())
+            each_of(facts, |f| f["from"].clone())
         );
     }
 }
@@ -405,7 +405,7 @@ fn android_xml_combines_literal_shadow_attributes_per_element_with() {
         same!(size(&made15[1]["unresolvedStyle"]), 4);
         same!(
             made15[1]["unresolvedStyle"][3]["text"],
-            format!(r#"a:shadowRadius="{}""#, say(&broken))
+            format!(r#"a:shadowRadius="{}""#, say(broken))
         );
     }
 }
@@ -512,7 +512,7 @@ fn unsupported_semantics_units_and_expressions_stay_unresolved_with() {
     same!(result["style"], []);
     same!(size(&result["unresolvedStyle"]), size(&facts));
     for row20 in list(&result["unresolvedStyle"]) {
-        let origin = without(&row20, &["reason"]);
+        let origin = without(row20, &["reason"]);
         assert!(truthy(&row20["reason"]));
         same!(origin, from());
     }

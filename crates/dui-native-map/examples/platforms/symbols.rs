@@ -1,5 +1,6 @@
 //! The effects of symbols, against what UIKit shows of the whole symbol or of each of its layers:
 //! scripts/platforms/uikit-motion.mjs records these in fixtures/native-motion/uikit-symbols.json.
+use super::symbol_looks::{Began, symbol_differences};
 use super::*;
 
 fn gaps() -> &'static V {
@@ -23,14 +24,16 @@ fn convert(fact: impl Js) -> V {
 }
 #[test]
 fn symbols_look_as_uikit_shows_them() {
-    for row in list(&rows()) {
+    for row in list(rows()) {
         let made3 = convert(&row["facts"][0]);
         check(&made3["unresolved"], &json!([]), word(&row["name"]));
         check(
-            &call(
-                "scripts/platforms/symbol-looks.mts#symbolDifferences",
-                json!([row, made3["animations"]]),
-            ),
+            &json!(symbol_differences(
+                row,
+                &made3["animations"],
+                &Began::of(row),
+                None
+            )),
             &json!([]),
             word(&row["name"]),
         );

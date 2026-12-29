@@ -24,7 +24,7 @@ fn zoom(facts: impl Js, name: impl Js) -> V {
     convert(json!([with(
         with(
             json!({"platform": "iOS"}),
-            find(&rows(), |row| equal(&row["name"], &name))["facts"][0].clone()
+            find(rows(), |row| equal(&row["name"], &name))["facts"][0].clone()
         ),
         facts.clone()
     )]))

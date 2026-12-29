@@ -21,11 +21,11 @@ fn api(name: impl Js, args: impl Js) -> V {
     let args = json!(args);
     v(with(
         json!({"api": format!("{S}{}", say(&name))}),
-        (if truthy(&args) {
+        if truthy(&args) {
             json!({"args": args})
         } else {
             json!({})
-        }),
+        },
     ))
 }
 fn converted(path: impl Js, value: impl Js, more: impl Js) -> V {
@@ -85,11 +85,11 @@ fn rounded(radius: impl Js, style: impl Js) -> V {
         "RoundedRectangle.init(cornerRadius:style:)",
         with(
             json!({"cornerRadius": dp(&radius)}),
-            (if truthy(&style) {
+            if truthy(&style) {
                 json!({"style": v(&style)})
             } else {
                 json!({})
-            }),
+            },
         ),
     )
 }
@@ -205,7 +205,7 @@ fn percent(segments: impl Js, width: impl Js, height: impl Js) -> V {
     let width = json!(width);
     let height = json!(height);
     each_of(&segments, |row9| {
-        let rest = without(&row9, &["kind"]);
+        let rest = without(row9, &["kind"]);
         with(
             json!({"kind": row9["kind"]}),
             object(&each_of(&pairs(&rest), |row10| {
@@ -269,17 +269,17 @@ fn a_clip_to_a_composed_shape_is_its_outline_in_shares_of_the_box() {
         "size at a corner"
     ])) {
         let expected = each_of(
-            &find(&recorded()["cases"], |one| equal(&one["name"], &name))["path"],
+            &find(&recorded()["cases"], |one| equal(&one["name"], name))["path"],
             |v| segment(v),
         );
         near(
             percent(
-                &clips(&shapes()[word(&name)], json!({"size": area}))[0]["shape"]["boxPath"]["segments"],
+                &clips(&shapes()[word(name)], json!({"size": area}))[0]["shape"]["boxPath"]["segments"],
                 100,
                 60,
             ),
             &expected,
-            &name,
+            name,
         );
     }
     // The points follow from the laid-out size, so without it the shape stays open.
@@ -463,7 +463,7 @@ fn a_shape_with_a_leading_side_is_mirrored_as_a_whole() {
         json!(ends.map(|x| (x + 0.5).floor()))
     }
     let made25 = each_of(&json!([rectangle(), uneven()]), |shape| {
-        on(&shape, "Shape.offset(x:y:)", json!({"x": dp(20)}))
+        on(shape, "Shape.offset(x:y:)", json!({"x": dp(20)}))
     });
     same!(
         json!([box_(&made25[0], "ltr"), box_(&made25[0], "rtl")]),
@@ -646,7 +646,7 @@ fn trim_fractions_and_a_concrete_path_have_independent_provenance_and() {
     let shape = json!({"platform": "iOS", "path": format!("{S}Path.init(ellipseIn:)"), "value": {"rect": v(json!({"x": 3, "y": 4, "width": 40, "height": 32}))}, "from": from()});
     let trim = json!({"platform": "iOS", "path": format!("{S}Path.trimmedPath(from:to:)"), "value": {"from": v(0.25), "to": v(0.75)}, "from": with(from(), json!({"text": "trim"}))});
     for facts in list(&json!([[shape, trim], [trim, shape]])) {
-        let result = convert_element(&facts);
+        let result = convert_element(facts);
         same!(result["unresolvedStyle"], []);
         same!(style_of(&result, "pathTrimStart")["value"], 0.25);
         same!(style_of(&result, "pathTrimEnd")["value"], 0.75);
@@ -728,7 +728,7 @@ fn a_context_filter_belongs_to_its_drawing_call_with_the_same_meaning() {
         ) {
             let filter = api(format!("{}{}", say(&row31[1]), say(&row32[0])), &row32[1]);
             for supplied in list(&json!([{}, {"options": v(json!([]))}])) {
-                let owner = context_call(&row31[0], &filter, &supplied);
+                let owner = context_call(&row31[0], &filter, supplied);
                 let result = convert_element(json!([opacity, owner]));
                 same!(result["unresolvedStyle"], []);
                 same!(style_of(&result, "filter"), {"kind": "filters", "operations": row32[2]});
@@ -774,14 +774,14 @@ fn repeated_addfilter_calls_cannot_overwrite_one_another() {
     let a = call("contrast");
     let b = call("brightness");
     for facts in list(&json!([[a, b], [b, a]])) {
-        let result = convert_element(&facts);
+        let result = convert_element(facts);
         same!(size(&result["style"]), 0);
         same!(
             each_of(&result["unresolvedStyle"], |s| s["text"].clone()),
-            each_of(&facts, |f| f["from"]["text"].clone())
+            each_of(facts, |f| f["from"]["text"].clone())
         );
         same!(
-            style_of(convert_element(slice(&facts, 1, None)), "filter")["kind"],
+            style_of(convert_element(slice(facts, 1, None)), "filter")["kind"],
             "filters"
         );
     }

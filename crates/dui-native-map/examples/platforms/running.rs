@@ -19,7 +19,7 @@ fn convert(spec: impl Js) -> V {
 const LATE: u32 = 25;
 #[test]
 fn what_goes_on_is_where_uikit_has_it() {
-    for row2 in list(&rows()) {
+    for row2 in list(rows()) {
         let made3 = convert(&row2["facts"][0]["spec"]);
         check(&made3["unresolved"], &json!([]), word(&row2["name"]));
         let best = farthest_at_best(

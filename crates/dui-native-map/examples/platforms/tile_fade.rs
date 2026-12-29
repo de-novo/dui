@@ -22,7 +22,7 @@ fn line_of(points: &V) -> (f64, f64) {
 }
 #[test]
 fn a_tile_fades_in_evenly_for_as_long_as_the_model_says() {
-    for row5 in list(&rows()) {
+    for row5 in list(rows()) {
         let made6 = convert_motion(
             json!([{"from": from(), "platform": "iOS", "motion": "widget", "type": "CATiledLayer.fadeDuration", "arguments": (if truthy(&row5["fadeDuration"]) { json!({"fadeDuration": row5["fadeDuration"]}) } else { json!({}) })}]),
             json!({"target": "card"}),

@@ -75,7 +75,7 @@ const FRAME: f64 = 1000. / 60.;
 const STEP: f64 = 1000. / 300.;
 #[test]
 fn a_view_goes_on_to_its_next_phase_when_the_duration_of_the() {
-    for row in list(&recorded("swiftui-phases")) {
+    for row in list(recorded("swiftui-phases")) {
         let fact = &row["facts"][0];
         let animations = animations_of(fact);
         let phases = &fact["phases"];
@@ -135,7 +135,7 @@ fn a_view_goes_on_to_its_next_phase_when_the_duration_of_the() {
 
 #[test]
 fn a_spring_after_a_finger_begins_at_rest_whether_its_speed_was() {
-    for row in list(&recorded("swiftui-followed")) {
+    for row in list(recorded("swiftui-followed")) {
         let (at, end) = (&row["at"], &row["end"]);
         let start = &at[0][1];
         let mut places = list(at).iter();

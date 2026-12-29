@@ -10,11 +10,11 @@ fn from() -> V {
 }
 fn number_in(value: impl Js) -> V {
     let value = json!(value);
-    (if value["kind"] == "number" {
+    if value["kind"] == "number" {
         value["value"].clone()
     } else {
         value["operations"][0]["translate"]["x"]["value"].clone()
-    })
+    }
 }
 /// What the one animation gives its property at `time`, and whether that adds to another.
 fn value_at(given2: impl Js, time: impl Js) -> V {
@@ -28,7 +28,7 @@ fn value_at(given2: impl Js, time: impl Js) -> V {
 }
 #[test]
 fn an_animation_takes_over_where_uikit_lets_it() {
-    for row7 in list(&keep(&rows(), |row6| {
+    for row7 in list(&keep(rows(), |row6| {
         !known(&row6["facts"][0]["removedAfter"])
     })) {
         let made8 = row7["facts"].clone();
@@ -44,19 +44,19 @@ fn an_animation_takes_over_where_uikit_lets_it() {
         let adds = is_place && made8[0]["spec"]["type"] != "UIView.animateKeyframes";
         for row10 in list(&row7["at"]) {
             // The first animation goes on beside a second one that adds up.
-            let under = (if adds {
+            let under = if adds {
                 json!(
                     num(&made8[0]["values"]["to"])
                         + ((num(&row7["before"]) - num(&made8[0]["values"]["from"]))
                             * (0.6 - (num(&row10[0]) / 1000.)).max(0.))
                 )
             } else {
-                (if is_place {
+                if is_place {
                     made8[0]["values"]["to"].clone()
                 } else {
                     json!(0)
-                })
-            });
+                }
+            };
             let value = num(&value_at(&made9["animations"][0], &row10[0])) + num(&under);
             assert!(
                 (value - num(&row10[1])).abs() < 0.002,
@@ -82,16 +82,16 @@ fn repeated_at(given11: impl Js, time: impl Js) -> V {
     let passed = (run % 1.) * num(&given11["timing"]["durationMs"]);
     value_at(
         json!({"timing": given11["timing"], "tracks": given11["tracks"]}),
-        (if is_back {
+        if is_back {
             num(&given11["timing"]["durationMs"]) - passed
         } else {
             passed
-        }),
+        },
     )
 }
 #[test]
 fn a_layer_has_its_own_value_again_when_its_animation_is_removed() {
-    for row13 in list(&keep(&rows(), |row12| {
+    for row13 in list(&keep(rows(), |row12| {
         known(&row12["facts"][0]["removedAfter"])
     })) {
         let made14 = convert_motion(
@@ -103,7 +103,7 @@ fn a_layer_has_its_own_value_again_when_its_animation_is_removed() {
         );
         check(&made14["unresolved"], &json!([]), word(&row13["name"]));
         for row15 in list(&row13["at"]) {
-            let value = (if truthy(&json!(size(&made14["animations"]))) {
+            let value = if truthy(&json!(size(&made14["animations"]))) {
                 or(
                     &repeated_at(&made14["animations"][0], &row15[0]),
                     &row13["before"],
@@ -111,7 +111,7 @@ fn a_layer_has_its_own_value_again_when_its_animation_is_removed() {
                 .clone()
             } else {
                 row13["before"].clone()
-            });
+            };
             assert!(
                 (num(&value) - num(&row15[1])).abs() < 0.002,
                 "{}, {} ms: {}, not {}",

@@ -22,7 +22,7 @@ fn convert(facts: impl Js) -> V {
 }
 fn fact_of(name: impl Js) -> V {
     let name = json!(name);
-    find(&rows(), |row| equal(&row["name"], &name))["facts"][0].clone()
+    find(rows(), |row| equal(&row["name"], &name))["facts"][0].clone()
 }
 fn value_at(animation: &V, time: &V) -> V {
     let name = "scripts/platforms/play-motion.mts#valueAt";
@@ -30,7 +30,7 @@ fn value_at(animation: &V, time: &V) -> V {
 }
 #[test]
 fn the_views_have_the_values_that_uikit_shows() {
-    for row3 in list(&rows()) {
+    for row3 in list(rows()) {
         let made4 = convert(&row3["facts"]);
         check(&made4["unresolved"], &json!([]), word(&row3["name"]));
         for row5 in list(&row3["at"]) {

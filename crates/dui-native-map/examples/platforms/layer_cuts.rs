@@ -17,11 +17,11 @@ fn from() -> V {
 const LAYER: &str = "androidx.compose.ui.graphics.GraphicsLayer";
 fn v(value: impl Js, unit: impl Js) -> V {
     let unit = json!(unit);
-    (if truthy(&unit) {
+    if truthy(&unit) {
         json!({"value": value, "unit": unit})
     } else {
         json!({"value": value})
-    })
+    }
 }
 fn convert(calls: impl Js) -> V {
     let calls = json!(calls);

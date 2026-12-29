@@ -112,17 +112,17 @@ fn what_the_running_app_decides_stays_open_with_the_key_of_a_value() {
 #[test]
 fn the_recorded_pictures_are_the_files_that_their_records_name() {
     same!(
-        keys(&cases()),
+        keys(cases()),
         sorted(&keep(&names(), |name| name != "passedOn"))
     );
-    for name in list(&keys(&cases())) {
+    for name in list(&keys(cases())) {
         let sha256 = &record(name)["sha256"];
         let file = format!("{FIXTURES}/asset-{}.png", word(sha256));
         check(&json!(sha256_of(&file)), sha256, word(name));
         check(
             &script("core-image-run.mjs#representation", json!([record(name)])),
-            &cases()[word(&name)],
-            word(&name),
+            &cases()[word(name)],
+            word(name),
         );
     }
     let made4 = script(
@@ -156,7 +156,7 @@ fn the_rules_name_each_symbol_once_and_only_filters_and_inputs_of_the() {
             or(&row6["filter"], &json!([])).clone()
         })),
     ])) {
-        assert!(holds(filters, name), "{}", say(&name));
+        assert!(holds(filters, name), "{}", say(name));
     }
 }
 

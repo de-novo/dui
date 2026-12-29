@@ -47,8 +47,7 @@ fn made(
     relation: impl Js,
     view2: impl Js,
     attr2: impl Js,
-    multiplier: impl Js,
-    c: impl Js,
+    [multiplier, c]: [f64; 2],
     more: impl Js,
 ) -> V {
     let more = preset(more, json!({}));
@@ -124,8 +123,7 @@ fn a_constraint_that_names_the_view_second_says_the_same_of_it() {
                 "equal",
                 "self",
                 "trailing",
-                1,
-                8,
+                [1., 8.],
                 undef()
             )]),
             undef()
@@ -140,8 +138,7 @@ fn a_constraint_that_names_the_view_second_says_the_same_of_it() {
                 "greaterThanOrEqual",
                 "self",
                 "bottom",
-                1,
-                8,
+                [1., 8.],
                 undef()
             )]),
             undef()
@@ -156,8 +153,7 @@ fn a_constraint_that_names_the_view_second_says_the_same_of_it() {
                 "lessThanOrEqual",
                 "self",
                 "width",
-                2,
-                10,
+                [2., 10.],
                 undef()
             )]),
             undef()
@@ -176,8 +172,7 @@ fn a_priority_below_required_follows_the_rule_by_its_number_or_its() {
                 "equal",
                 NULL,
                 "notAnAttribute",
-                1,
-                90,
+                [1., 90.],
                 json!({"priority": {"value": 600}})
             )]),
             undef()
@@ -192,8 +187,7 @@ fn a_priority_below_required_follows_the_rule_by_its_number_or_its() {
                 "equal",
                 "superview",
                 "top",
-                1,
-                0,
+                [1., 0.],
                 json!({"priority": {"value": "defaultHigh"}})
             )]),
             undef()
@@ -248,7 +242,7 @@ fn what_is_not_known_leaves_the_place_open() {
             "equalTo",
             json!({"self": {"value": "topAnchor"}, "anchor": at("superview", "topAnchor", json!({"guide": "layoutMarginsGuide"}))})
         ),
-        made("#a", "top", "equal", "#b", "top", 1, 0, undef())
+        made("#a", "top", "equal", "#b", "top", [1., 0.], undef())
     ])) {
         let result = converted(json!([fact]), undef());
         same!(size(&result["style"]), 0);
@@ -267,8 +261,7 @@ fn appkit_writes_the_same_constraints() {
         "equal",
         "superview",
         "leading",
-        1,
-        6,
+        [1., 6.],
         undef(),
     );
     same!(
@@ -284,7 +277,7 @@ fn appkit_writes_the_same_constraints() {
 fn the_system_spacing_is_8_points_and_20_from_the_edge_of_a_superview() {
     fn spaced(item: impl Js) -> V {
         let item = json!(item);
-        json!(["NSLayoutXAxisAnchor.constraint(equalToSystemSpacingAfter:multiplier:)", {"self": {"value": "leadingAnchor"}, "anchor": at(&item, (if item == "superview" { "leadingAnchor" } else { "trailingAnchor" }), undef()), "multiplier": {"value": 2}}])
+        json!(["NSLayoutXAxisAnchor.constraint(equalToSystemSpacingAfter:multiplier:)", {"self": {"value": "leadingAnchor"}, "anchor": at(&item, if item == "superview" { "leadingAnchor" } else { "trailingAnchor" }, undef()), "multiplier": {"value": 2}}])
     }
     fn on(kit: impl Js, item: impl Js) -> V {
         let kit = json!(kit);
@@ -293,11 +286,11 @@ fn the_system_spacing_is_8_points_and_20_from_the_edge_of_a_superview() {
             .enumerate()
             .map(|(index, part)| {
                 let index = index as f64;
-                (if truthy(&json!(index)) {
+                if truthy(&json!(index)) {
                     part.clone()
                 } else {
-                    json!(format!("{}.{}", say(&kit), say(&part)))
-                })
+                    json!(format!("{}.{}", say(&kit), say(part)))
+                }
             })
             .collect::<V>()
     }

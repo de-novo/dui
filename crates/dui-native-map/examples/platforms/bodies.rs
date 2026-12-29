@@ -16,7 +16,7 @@ fn bounds() -> V {
 }
 fn fact_of(name: impl Js) -> V {
     let name = json!(name);
-    find(&bodies(), |row3| equal(&row3["facts"]["name"], &name))["facts"].clone()
+    find(bodies(), |row3| equal(&row3["facts"]["name"], &name))["facts"].clone()
 }
 fn motion(fact: impl Js) -> V {
     let fact = json!(fact);
@@ -32,13 +32,13 @@ fn not_converted() -> V {
     json!({"thrown rough": "stoppedSlide", "circle between circles": "stackedContact", "oval dropped": "turnedContact", "pair overlap": "overlapAtStart"})
 }
 /// An item that comes slowly to a boundary, or lies on one that moves, stops up to this far from
-/// * where UIKit has it.
+/// where UIKit has it.
 fn near() -> V {
     json!({"ref 1 0 12": 0.11, "circle on a circle": 0.04})
 }
 #[test]
 fn items_are_where_uikit_has_them() {
-    for row5 in list(&keep(&bodies(), |row4| {
+    for row5 in list(&keep(bodies(), |row4| {
         !truthy(&not_converted()[word(&row4["facts"]["name"])])
     })) {
         let places = body_places(
@@ -49,13 +49,13 @@ fn items_are_where_uikit_has_them() {
             &from_end(&row5["rows"], 1)[0],
         );
         for row7 in list(&keep(&row5["rows"], |row6| num(&row6[0]) >= 0.)) {
-            let expected = slice(&row7, 1, None);
+            let expected = slice(row7, 1, None);
             let actual = flat(&each_of(&places[num(&row7[0]) as usize], |row8| {
                 json!([row8[0], row8[1], (num(&row8[2]) * 180.) / PI])
             }));
             for (index, value) in list(&actual).iter().enumerate() {
                 let turn = if index % 3 == 2 { 360. } else { f64::INFINITY };
-                let off = (num(&value) - num(&expected[index])).abs() % turn;
+                let off = (num(value) - num(&expected[index])).abs() % turn;
                 assert!(
                     off.min(turn - off)
                         < num(&or(&near()[word(&row5["facts"]["name"])], &json!(0.005)).clone()),

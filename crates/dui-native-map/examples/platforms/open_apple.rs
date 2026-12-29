@@ -18,11 +18,11 @@ fn dp(value: impl Js) -> V {
 }
 fn bare(value: impl Js) -> V {
     let value = json!(value);
-    (if value["kind"] == "keyword" || value["kind"] == "number" {
+    if value["kind"] == "keyword" || value["kind"] == "number" {
         value["value"].clone()
     } else {
         value.clone()
-    })
+    }
 }
 fn drawn(facts: impl Js) -> V {
     let made = convert_element(&facts);
@@ -37,7 +37,7 @@ fn drawn(facts: impl Js) -> V {
 }
 fn operations(facts: impl Js) -> V {
     let facts = json!(facts);
-    drawn(cat(&[facts.clone()]))["filter"]["operations"].clone()
+    drawn(cat(std::slice::from_ref(&facts)))["filter"]["operations"].clone()
 }
 const S: &str = "iOS/SwiftUICore.";
 const U: &str = "iOS/UIKit.";
@@ -48,11 +48,11 @@ fn a_foreground_layer_color_matrix_takes_the_paint_it_is_for() {
     let on = |name: V, marked: V| {
         let value = with(
             json!({"matrix": {"value": half}}),
-            (if !known(&marked) {
+            if !known(&marked) {
                 json!({})
             } else {
                 json!({"marked": {"value": marked}})
-            }),
+            },
         );
         let made3 = convert_element(json!([fact(
             format!(
@@ -114,8 +114,8 @@ fn swiftui_color_effects_give_the_pixels_that_imagerenderer_draws() {
                 (255.
                     * 1.0_f64.min(channel(slice(
                         &given5[0]["values"],
-                        (num(&row)) as isize,
-                        Some((num(&row) + 5.) as isize)
+                        (num(row)) as isize,
+                        Some((num(row) + 5.) as isize)
                     ))))
                 .round()
             )
@@ -225,7 +225,7 @@ fn a_turn_in_depth_is_seen_from_the_longer_side_of_the_box() {
     for owner in list(&json!(["View", "VisualEffect"])) {
         let input = format!(
             "macOS/SwiftUICore.{}.rotation3DEffect(_:axis:y:z:)",
-            say(&owner)
+            say(owner)
         );
         same!(turn(&flat, &input), turn(&flat, undef()));
     }
@@ -251,7 +251,7 @@ fn a_style_blends_as_the_view_it_fills_does() {
     for platform in list(&json!(["iOS", "macOS"])) {
         let blend = |mode: V| {
             drawn(json!([fact(
-                format!("{}/SwiftUICore.ShapeStyle.blendMode(_:)", say(&platform)),
+                format!("{}/SwiftUICore.ShapeStyle.blendMode(_:)", say(platform)),
                 &mode,
                 undef()
             )]))
@@ -424,7 +424,9 @@ fn uikit_casts_from_view_bounds_calayer_from_composited_alpha_without() {
     let cast = drawn(json!([clear, layer_shadow("Opacity", 0.5, undef())]));
     same!(cast["filter"]["operations"][0]["kind"], "dropShadow");
     assert!(!known(&cast["shadowY"]));
-    assert!(!known(&drawn(cat(&[zero.clone()]))["shadowColor"]));
+    assert!(!known(
+        &drawn(cat(std::slice::from_ref(&zero)))["shadowColor"]
+    ));
     assert!(!known(
         &drawn(json!([visible, ui_shadow("opacity", 0, undef())]))["shadowColor"]
     ));
@@ -483,36 +485,36 @@ fn resetting_a_shadow_path_preserves_other_filters_in_declaration() {
     let made10 = operations(json!([layer_shadow("Opacity", 0.5, undef())]));
     for ui in list(&json!([false, true])) {
         let path = |value: V| {
-            (if truthy(&ui) {
+            if truthy(ui) {
                 ui_shadow("path", &value, undef())
             } else {
                 layer_shadow("Path", &value, undef())
-            })
+            }
         };
         for opacity in list(&json!([0, 0.5])) {
-            let alpha = (if truthy(&ui) {
-                ui_shadow("opacity", &opacity, undef())
+            let alpha = if truthy(ui) {
+                ui_shadow("opacity", opacity, undef())
             } else {
-                layer_shadow("Opacity", &opacity, undef())
-            });
-            let extra = (if truthy(&ui) || !truthy(&opacity) {
+                layer_shadow("Opacity", opacity, undef())
+            };
+            let extra = if truthy(ui) || !truthy(opacity) {
                 json!([])
             } else {
                 json!([made10[0]])
-            });
+            };
             for paths in list(&json!([[], [path(NULL)], [path(triangle()), path(NULL)]])) {
                 for first in list(&json!([false, true])) {
-                    let facts = (if truthy(&first) {
+                    let facts = if truthy(first) {
                         cat(&[json!([contrast, alpha]), paths.clone()])
                     } else {
                         cat(&[json!([alpha]), paths.clone(), json!([contrast])])
-                    });
+                    };
                     let made11 = convert_element(&facts);
                     same!(made11["unresolvedStyle"], []);
                     let filters = keep(&made11["style"], |s| s["property"] == "filter");
                     same!(
                         each_of(&filters, |s| s["value"]["operations"].clone()),
-                        [(if truthy(&first) {
+                        [(if truthy(first) {
                             cat(&[json!([made9[0]]), extra.clone()])
                         } else {
                             cat(&[extra.clone(), json!([made9[0]])])
@@ -566,11 +568,11 @@ fn an_unreadable_shadow_path_cannot_claim_a_bounds_or_alpha_shadow() {
         for row13 in list(&json!([
             [
                 ui_shadow("opacity", 1, undef()),
-                ui_shadow("path", &value, undef())
+                ui_shadow("path", value, undef())
             ],
             [
                 layer_shadow("Opacity", 1, undef()),
-                layer_shadow("Path", &value, undef())
+                layer_shadow("Path", value, undef())
             ]
         ])) {
             let made14 = convert_element(json!([ink, row13[0], row13[1]]));
@@ -699,7 +701,7 @@ fn a_list_counts_from_its_start_number_and_a_list_inside_another_from() {
     for type_ in list(&json!([U, "macOS/AppKit."])) {
         let lists = |values: V| {
             drawn(json!([fact(
-                format!("{}NSParagraphStyle.textLists", say(&type_)),
+                format!("{}NSParagraphStyle.textLists", say(type_)),
                 &values,
                 undef()
             )]))["listMarkerFormat"]
@@ -737,7 +739,7 @@ fn the_two_switches_of_a_layout_manager_join_into_one_set_of_marks() {
     }
     fn marks(facts: impl Js) -> V {
         let facts = json!(facts);
-        drawn(cat(&[facts.clone()]))["invisibleCharacterMarks"].clone()
+        drawn(cat(std::slice::from_ref(&facts)))["invisibleCharacterMarks"].clone()
     }
     same!(
         marks(json!([
@@ -764,7 +766,7 @@ fn two_scroll_indicators_share_an_edge_only_when_they_agree_on_it() {
     }
     let both = drawn(json!([insets("vertical", 3), insets("horizontal", 3)]));
     let sides = each_of(&json!(["Start", "End", "Bottom"]), |side| {
-        both[&format!("scrollbarInset{}", say(&side))]["value"].clone()
+        both[&format!("scrollbarInset{}", say(side))]["value"].clone()
     });
     same!(sides, [4, 2, 3]);
     same!(
@@ -994,8 +996,8 @@ fn filter_assignments_need_a_single_owner_and_a_valid_position() {
         same!(size(&operations(json!([filter]))), 1);
         for pair in list(&json!([[opacity, filter], [filter, opacity]])) {
             same!(
-                operations(cat(&[pair.clone()])),
-                flat(&each_of(&pair, |f| operations(json!([f]))))
+                operations(cat(std::slice::from_ref(pair))),
+                flat(&each_of(pair, |f| operations(json!([f]))))
             );
         }
     }
@@ -1003,7 +1005,7 @@ fn filter_assignments_need_a_single_owner_and_a_valid_position() {
         [multiply, opacity, luma],
         [opacity, luma, multiply]
     ])) {
-        let result = convert_element(&list);
+        let result = convert_element(list);
         same!(result["style"], []);
         same!(size(&result["unresolvedStyle"]), 3);
         says(

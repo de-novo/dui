@@ -67,14 +67,14 @@ fn shape(kind: &V, x: f64, y: f64) -> V {
 }
 #[test]
 fn an_item_snaps_to_its_point_by_four_springs() {
-    for row4 in list(&snaps()) {
+    for row4 in list(snaps()) {
         let snap = with(
             json!({"snapPoint": {"x": row4["move"][0], "y": row4["move"][1]}}),
-            (if !known(&row4["damping"]) {
+            if !known(&row4["damping"]) {
                 json!({})
             } else {
                 json!({"damping": row4["damping"]})
-            }),
+            },
         );
         let behaviors = json!([{"type": "UISnapBehavior", "arguments": snap}, {"type": "UIDynamicItemBehavior", "arguments": {"allowsRotation": row4["turns"], "density": row4["density"]}}]);
         let found = body_places(
@@ -82,7 +82,7 @@ fn an_item_snaps_to_its_point_by_four_springs() {
             &from_end(&row4["places"], 1)[0],
         );
         for row5 in list(&row4["places"]) {
-            let expected = slice(&row5, 1, None);
+            let expected = slice(row5, 1, None);
             let made6 = found[(num(&row5[0]) - 1.) as usize].clone();
             for (axis, value) in list(&json!([
                 made6[0][0],
@@ -107,13 +107,13 @@ fn an_item_snaps_to_its_point_by_four_springs() {
 #[test]
 fn a_page_scrolls_away_for_the_next_one_also_in_right_to_left_text() {
     let area = json!({"width": 300, "height": 400});
-    for row7 in list(&pages()) {
+    for row7 in list(pages()) {
         let made8 = split(&row7["way"], " ");
-        let space = (if row7["way"] == "vertical reverse" {
+        let space = if row7["way"] == "vertical reverse" {
             json!(0)
         } else {
             json!(20)
-        });
+        };
         let transition = json!({"type": "UIPageViewController.TransitionStyle.scroll", "arguments": {"navigationOrientation": made8[0], "direction": made8[1], "interPageSpacing": space}});
         let animations = animations_of(
             json!({"motion": "transition", "transition": transition, "size": area}),
@@ -186,7 +186,7 @@ fn the_bars_of_a_scroll_view_flash() {
 
 #[test]
 fn a_zoom_takes_longer_the_more_it_changes() {
-    for row15 in list(&zooms()) {
+    for row15 in list(zooms()) {
         let made16 = animations_of(
             json!({"motion": "change", "box": "both", "spec": {"type": "UIScrollView.setZoomScale", "arguments": {"zoomScale": row15["from"], "to": row15["to"]}}}),
             undef(),
@@ -207,7 +207,7 @@ fn a_zoom_takes_longer_the_more_it_changes() {
 
 #[test]
 fn a_view_moves_with_the_keyboard_on_its_spring() {
-    for row18 in list(&keyboard()) {
+    for row18 in list(keyboard()) {
         let message = format!(
             "UIResponder.Keyboard{}{}Message",
             word(&row18["name"])[..1].to_uppercase(),
@@ -239,7 +239,7 @@ fn a_view_moves_with_the_keyboard_on_its_spring() {
 
 #[test]
 fn a_view_with_a_motion_effect_is_where_the_tilt_of_the_device_puts() {
-    for row21 in list(&tilts()) {
+    for row21 in list(tilts()) {
         for row22 in list(
             &json!([["Horizontal", "center.x", {"from": -10, "to": 30}, row21["across"]], ["Vertical", "center.y", {"from": 4, "to": 8}, row21["down"]]]),
         ) {
@@ -263,7 +263,7 @@ fn a_view_with_a_motion_effect_is_where_the_tilt_of_the_device_puts() {
 
 #[test]
 fn the_status_bar_fades_as_long_as_the_animation_around_the_change() {
-    for row23 in list(&bars()) {
+    for row23 in list(bars()) {
         let values = json!({"preferredStatusBarUpdateAnimation": format!("UIStatusBarAnimation.{}", say(&row23["animation"])), "duration": row23["duration"]});
         let all = animations_of(
             json!({"motion": "transition", "transition": {"type": "UIViewController.setNeedsStatusBarAppearanceUpdate", "arguments": values}}),
@@ -322,8 +322,8 @@ fn content_past_its_edge_follows_the_finger_and_comes_back() {
             undef(),
         )
     }
-    for row30 in list(&bounces()) {
-        let axis = (if row30["side"] == "top" { "y" } else { "x" });
+    for row30 in list(bounces()) {
+        let axis = if row30["side"] == "top" { "y" } else { "x" };
         for row31 in list(&row30["held"]) {
             let past = moved_at(
                 &scroll(
@@ -336,7 +336,7 @@ fn content_past_its_edge_follows_the_finger_and_comes_back() {
             assert!(past.abs() <= HALF / 2. + 0.01, "{past}");
         }
         // A fling is at the edge when UIKit takes over.
-        let pulled = (if num(&row30["back"][0][1]) > 0. {
+        let pulled = if num(&row30["back"][0][1]) > 0. {
             json!(
                 (num(&row30["back"][0][1])
                     / (0.55 * (1. - (num(&row30["back"][0][1]) / num(&row30["length"])))))
@@ -344,7 +344,7 @@ fn content_past_its_edge_follows_the_finger_and_comes_back() {
             )
         } else {
             json!(0)
-        });
+        };
         let way = scroll(
             json!({"side": row30["side"], "length": row30["length"], "pulled": pulled, "velocity": row30["speed"]}),
             undef(),
@@ -363,14 +363,14 @@ fn content_past_its_edge_follows_the_finger_and_comes_back() {
     }
     let drag = json!({"side": "top", "length": 400, "pulled": 0.2});
     for off in list(&json!(["bounces", "bouncesVertically"])) {
-        same!(scroll(&drag, json!({(word(&off)): false})), []);
+        same!(scroll(&drag, json!({(word(off)): false})), []);
     }
     same!(
         size(&scroll(&drag, json!({"bouncesHorizontally": false}))),
         1
     );
-    for row33 in list(&sections()) {
-        let switches = without(&row33, &["bounce"]);
+    for row33 in list(sections()) {
+        let switches = without(row33, &["bounce"]);
         let across = with(drag.clone(), json!({"side": "left"}));
         for fits in list(&json!([false, true])) {
             check(
@@ -399,7 +399,7 @@ fn transitions() -> V {
 }
 #[test]
 fn a_view_of_the_application_moves_beside_a_transition_as_the_system() {
-    for row35 in list(&alongside()) {
+    for row35 in list(alongside()) {
         let name = word(&row35["name"]);
         let transition = transitions()[name
             .strip_suffix(" comes")
@@ -426,7 +426,7 @@ fn a_view_of_the_application_moves_beside_a_transition_as_the_system() {
 #[test]
 fn a_pinch_past_the_limits_shows_less_and_less_of_it_and_goes_back() {
     let made38 = json!([0.8, 1.5]);
-    for row39 in list(&pinches()) {
+    for row39 in list(pinches()) {
         let zoomed = |pinch: V, given: V| {
             let given = preset(given, json!({}));
             animations_of(

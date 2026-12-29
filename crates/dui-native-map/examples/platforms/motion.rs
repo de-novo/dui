@@ -94,7 +94,7 @@ fn close_at(actual: &V, expected: &V, path: &str) {
 }
 #[test]
 fn each_spec_has_the_timing_the_sampler_is_checked_with() {
-    for row6 in list(&read("fixtures/native-motion/timings.json")) {
+    for row6 in list(read("fixtures/native-motion/timings.json")) {
         let actual = without(
             &timing_of(&row6["platform"], &row6["spec"])["timing"],
             &["fill"],
@@ -109,7 +109,7 @@ fn each_fact_has_the_animations_the_sampler_is_checked_with() {
         read(&format!("fixtures/native-motion/{}.json", word(file))).clone()
     }));
     // The boxes of one screen, each with facts of its own.
-    for row7 in list(&read("fixtures/native-motion/lookahead.json")) {
+    for row7 in list(read("fixtures/native-motion/lookahead.json")) {
         let converted = each_of(&pairs(&row7["facts"]), |row8| {
             convert_motion(
                 each_of(&row8[1], |fact| {
@@ -168,7 +168,7 @@ fn every_curve_and_timing_of_the_table_converts_or_names_a_gap() {
     walk(&made13["platforms"], &made13["gaps"]);
     for row14 in list(&super::values(&made13["platforms"])) {
         for url in list(&super::values(or(&row14["sources"], &json!({})))) {
-            begins(&url, "https:");
+            begins(url, "https:");
         }
     }
 }
@@ -645,11 +645,11 @@ fn a_shared_element_is_shared_unless_a_config_of_the_application() {
             "rememberSharedContentState",
             with(
                 json!({"key": "a"}),
-                (if truthy(&config) {
+                if truthy(&config) {
                     json!({"config": config})
                 } else {
                     json!({})
-                }),
+                },
             ),
         )
     }
@@ -849,7 +849,7 @@ fn shared_elements_and_moved_items_change_their_box() {
     }
     let made49 = each_of(
         &json!(["skipToLookaheadSize", "skipToLookaheadPosition"]),
-        |type_| kept(&type_, json!({}), json!({"spec": call("tween", undef())})),
+        |type_| kept(type_, json!({}), json!({"spec": call("tween", undef())})),
     );
     same!(json!([made49[0]["geometry"], made49[0]["timing"]["durationMs"], made49[0]["timing"]["fill"]]), [{"changes": "size", "holds": true}, 300, undef()]);
     same!(json!([made49[1]["geometry"], kept("skipToLookaheadPosition", json!({}), undef())["timing"]["easing"]["stiffness"]]), [{"changes": "position", "holds": true}, 400]);
@@ -1070,7 +1070,7 @@ fn sparkling_ink_is_a_soft_circle_and_its_glitter_which_fade_at() {
             row69["radius"].clone()
         }),
         each_of(&json!([0, 0.5, 1]), |grown| {
-            percent((230. * std::f64::consts::FRAC_1_SQRT_2) * num(&grown))
+            percent((230. * std::f64::consts::FRAC_1_SQRT_2) * num(grown))
         }),
         undef(),
     );
@@ -1162,7 +1162,7 @@ fn the_items_of_a_menu_have_their_turns_one_after_the_other() {
                 made76[0]["timing"]["easing"]["end"],
                 made76[1]["timing"]["easing"]["easing"]["start"]
             ]),
-            |share| json!((num(&share) * 1000.).round() / 1000.),
+            |share| json!((num(share) * 1000.).round() / 1000.),
         )
     }
     same!(
@@ -1405,7 +1405,7 @@ fn a_bar_over_a_pulled_list_has_the_sizes_of_flutters_own() {
                     json!([made90[0]]),
                     keep(
                         &each_of(&row88["samples"], |row91| row91[1].clone()),
-                        |scale| !equal(&scale, &json!(1))
+                        |scale| !equal(scale, &json!(1))
                     )
                 ]),
                 [undef()]
@@ -1443,7 +1443,7 @@ fn a_simulation_is_where_flutters_own_class_is_at_each_tenth_of_a() {
     );
     fn places(type_: &str, given: V) -> impl Fn(f64) -> f64 {
         let made95 = animations(
-            json!({"platform": "Flutter", "motion": "animate", "input": "widgets.Positioned.top", "unit": "dp", "spec": call(&type_, &given)}),
+            json!({"platform": "Flutter", "motion": "animate", "input": "widgets.Positioned.top", "unit": "dp", "spec": call(type_, &given)}),
             undef(),
         );
         let frames = each_of(&made95[0]["tracks"][0]["keyframes"], |row96| {
@@ -1666,10 +1666,10 @@ fn flutter_widgets_animate_their_content() {
             .clone()
     }
     for type_ in list(&json!(["AnimatedCrossFade", "AnimatedSize"])) {
-        same!(anchor_of(&type_, "Alignment.bottomRight"), {"x": 1, "y": 1});
+        same!(anchor_of(type_, "Alignment.bottomRight"), {"x": 1, "y": 1});
         // An alignment counts from the center: -1 is the left or the top edge.
-        same!(anchor_of(&type_, json!({"type": "Alignment", "arguments": {"x": 0.5, "y": -1}})), {"x": 0.75, "y": 0});
-        same!(anchor_of(&type_, json!({"type": "AlignmentDirectional", "arguments": {"start": 1, "y": 0}})), {"x": 1, "y": 0.5});
+        same!(anchor_of(type_, json!({"type": "Alignment", "arguments": {"x": 0.5, "y": -1}})), {"x": 0.75, "y": 0});
+        same!(anchor_of(type_, json!({"type": "AlignmentDirectional", "arguments": {"start": 1, "y": 0}})), {"x": 1, "y": 0.5});
     }
 }
 
@@ -2358,11 +2358,11 @@ fn a_slide_crosses_its_container_as_the_compose_host_draws_it() {
         let across = ["Up", "Down"]
             .iter()
             .any(|way| word(&row146["towards"]).contains(way));
-        let made147 = (if across {
+        let made147 = if across {
             json!(["height", "y"])
         } else {
             json!(["width", "x"])
-        });
+        };
         let box_ = |length: V| json!({(word(&made147[0])): length});
         let moved = |type_: V, arguments_: V, sizes: V| {
             let made148 = animations(
@@ -2373,14 +2373,14 @@ fn a_slide_crosses_its_container_as_the_compose_host_draws_it() {
                 truthy(&row149["value"])
             })["value"]["operations"]
                 .clone();
-            let made151 = (if truthy(&made150[1]) {
+            let made151 = if truthy(&made150[1]) {
                 with(made150[0].clone(), made150[1].clone())
             } else {
                 with(
                     json!({"translateInContainer": {"x": 0, "y": 0}}),
                     made150[0].clone(),
                 )
-            });
+            };
             json!(
                 (num(&made151["translateInContainer"][word(&made147[1])])
                     * num(&sizes["container"][word(&made147[0])])
@@ -2391,11 +2391,11 @@ fn a_slide_crosses_its_container_as_the_compose_host_draws_it() {
         };
         // The container of an enter still has the size of the content before it. It takes the new
         // size at once or on the way, and its alignment moves the content too.
-        let share = (if row146["contentAlignment"] == "Center" {
+        let share = if row146["contentAlignment"] == "Center" {
             json!(0.5)
         } else {
             json!(0)
-        });
+        };
         let made152 = json!([
             (if truthy(&row146["resizes"]) {
                 row146["sizes"][0].clone()
@@ -2416,7 +2416,7 @@ fn a_slide_crosses_its_container_as_the_compose_host_draws_it() {
                 .map(|(i, place)| {
                     let i = i as f64;
                     json!(
-                        num(&place)
+                        num(place)
                             - (((num(&made152[0]) - num(&row146["sizes"][1])) * num(&share))
                                 * num(&(if truthy(&json!(i)) {
                                     json!(0.5)
@@ -2491,10 +2491,7 @@ fn a_slide_goes_to_the_edge_of_its_container() {
         undef(),
     );
     same!(
-        each_of(&both, |one| json!([
-            end(&one)["x"],
-            one["timing"]["easing"]
-        ])),
+        each_of(&both, |one| json!([end(one)["x"], one["timing"]["easing"]])),
         [[-100, undef()], [-100, undef()]]
     );
     same!(
@@ -2618,11 +2615,11 @@ fn a_marquee_runs_its_content_and_a_copy_past_the_box() {
         let platform = json!(platform);
         widget(
             &platform,
-            (if platform == "Compose" {
+            if platform == "Compose" {
                 "basicMarquee"
             } else {
                 "marquee"
-            }),
+            },
             &given,
             json!({"sizes": sizes}),
             &options,

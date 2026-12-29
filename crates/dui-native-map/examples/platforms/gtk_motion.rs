@@ -29,7 +29,7 @@ fn track(animation: impl Js, property: impl Js) -> V {
 fn a_revealer_resizes_and_fades_as_gtk_was_seen_to() {
     for row2 in list(&pairs(&facts()["revealer"])) {
         let (kind, way) = word(&row2[0]).rsplit_once("-").expect("type and way");
-        let phase = (if way == "show" { "enter" } else { "exit" });
+        let phase = if way == "show" { "enter" } else { "exit" };
         let found = keep(
             &animations_of(
                 "GtkRevealer",
@@ -40,7 +40,7 @@ fn a_revealer_resizes_and_fades_as_gtk_was_seen_to() {
         );
         let made6 = json!([
             find(&found, |row5| truthy(&row5["geometry"])),
-            find(&found, |one| truthy(&track(&one, "opacity")))
+            find(&found, |one| truthy(&track(one, "opacity")))
         ]);
         check(
             &json!([truthy(&made6[0]), truthy(&made6[1])]),
@@ -69,7 +69,7 @@ fn a_revealer_resizes_and_fades_as_gtk_was_seen_to() {
         if !truthy(&made6[0]) {
             continue;
         }
-        let end = made6[0]["geometry"][(if way == "show" { "from" } else { "to" })].clone();
+        let end = made6[0]["geometry"][if way == "show" { "from" } else { "to" }].clone();
         check(
             &end,
             &json!({"width": (if truthy(&row2[1]["width"]) { json!(0) } else { json!(1) }), "height": (if truthy(&row2[1]["height"]) { json!(0) } else { json!(1) })}),
@@ -77,11 +77,11 @@ fn a_revealer_resizes_and_fades_as_gtk_was_seen_to() {
         );
         fn held(move_: impl Js) -> V {
             let move_ = json!(move_);
-            (if truthy(&move_) {
+            if truthy(&move_) {
                 json!({"start": 0, "end": 1})[word(&move_["held"])].clone()
             } else {
                 json!(0.5)
-            })
+            }
         }
         check(
             &made6[0]["geometry"]["anchor"],
@@ -125,13 +125,13 @@ fn the_pages_of_a_stack_move_as_gtk_was_seen_to_move_them() {
         }
         let found = animations_of("GtkStack", json!({"transition-type": kind}), way == "back");
         let made12 = each_of(&json!(["enter", "exit"]), |phase| {
-            find(&found, |row11| equal(&row11["trigger"]["phase"], &phase))
+            find(&found, |row11| equal(&row11["trigger"]["phase"], phase))
         });
-        let made13 = (if way == "back" {
+        let made13 = if way == "back" {
             json!(["first", "second"])
         } else {
             json!(["second", "first"])
-        });
+        };
         check(
             &converted_way(&made12[0]),
             &seen_way(&row9[1], &made13[0], "from"),
@@ -180,7 +180,7 @@ fn a_page_that_covers_or_uncovers_another_one_lies_above_it() {
     same!(
         each_of(&made15[0], |one| json!([
             one["trigger"]["phase"],
-            truthy(&track(&one, "zIndex"))
+            truthy(&track(one, "zIndex"))
         ])),
         [["enter", true], ["exit", false]]
     );
@@ -194,7 +194,7 @@ fn a_page_that_covers_or_uncovers_another_one_lies_above_it() {
     same!(
         each_of(&made15[1], |one| json!([
             one["trigger"]["phase"],
-            truthy(&track(&one, "zIndex"))
+            truthy(&track(one, "zIndex"))
         ])),
         [["exit", true]]
     );
@@ -219,12 +219,12 @@ fn a_stack_takes_the_size_of_its_new_page_slowly_only_where_gtk_does() {
             &json!(sized(
                 json!({"transition-type": type_, "interpolate-size": true})
             )),
-            &(if truthy(&facts()["stack"][&format!("{}-size", say(&type_))]["width"]) {
+            &(if truthy(&facts()["stack"][&format!("{}-size", say(type_))]["width"]) {
                 json!(1)
             } else {
                 json!(0)
             }),
-            word(&type_),
+            word(type_),
         );
     }
 }

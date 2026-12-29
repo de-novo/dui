@@ -28,11 +28,11 @@ fn fact(input: impl Js, value: impl Js, unit: impl Js, more: impl Js) -> V {
         with(
             with(
                 with(split(&input), json!({"value": value})),
-                (if truthy(&unit) {
+                if truthy(&unit) {
                     json!({"unit": unit})
                 } else {
                     json!({})
-                }),
+                },
             ),
             more.clone(),
         ),
@@ -51,11 +51,11 @@ fn on_apple(input: &V) -> bool {
 }
 fn v(value: impl Js, unit: impl Js) -> V {
     let unit = json!(unit);
-    (if truthy(&unit) {
+    if truthy(&unit) {
         json!({"value": value, "unit": unit})
     } else {
         json!({"value": value})
-    })
+    }
 }
 fn dp(value: impl Js) -> V {
     v(&value, "dp")
@@ -64,11 +64,11 @@ fn api(name: impl Js, args: impl Js) -> V {
     let args = json!(args);
     with(
         json!({"api": name}),
-        (if truthy(&args) {
+        if truthy(&args) {
             json!({"args": args})
         } else {
             json!({})
-        }),
+        },
     )
 }
 /// The number of a length in the short form.
@@ -92,7 +92,7 @@ fn drawn(facts: impl Js, given: impl Js) -> V {
     let given = preset(given, json!({}));
 
     let output = convert_element(each_of(&facts, fact_of));
-    let target = (if truthy(
+    let target = if truthy(
         &(if truthy(&given["on"]) {
             given["on"].clone()
         } else {
@@ -104,7 +104,7 @@ fn drawn(facts: impl Js, given: impl Js) -> V {
         })
     } else {
         output
-    });
+    };
     assert!(truthy(&target), "no such part or state");
     same!(
         each_of(&target["unresolvedStyle"], |item| item["reason"].clone()),
@@ -143,7 +143,7 @@ fn fonts_system_sizes_weights_and_text_styles_of_the_human_interface() {
     fn style(platform: impl Js, name: impl Js) -> V {
         let platform = json!(platform);
         let name = json!(name);
-        (if platform == "iOS" {
+        if platform == "iOS" {
             json!([
                 format!("{U}UILabel.font"),
                 api(
@@ -163,7 +163,7 @@ fn fonts_system_sizes_weights_and_text_styles_of_the_human_interface() {
                 undef(),
                 light()
             ])
-        })
+        }
     }
     for row3 in list(&json!([
         ["iOS", "largeTitle", 34, 400, 41],
@@ -254,7 +254,7 @@ fn a_weight_modifier_wins_over_the_fonts_weight_in_either_order() {
     ]);
     let weight = json!([format!("{V}fontWeight(_:)"), "light"]);
     for order in list(&json!([[font, weight], [weight, font]])) {
-        same!(drawn(&order, undef())["fontWeight"], 300);
+        same!(drawn(order, undef())["fontWeight"], 300);
     }
     let bold = json!([format!("{V}bold(_:)"), {"isActive": v(true, undef())}]);
     same!(
@@ -352,14 +352,14 @@ fn colors_appearance_variants_color_spaces_mixing_and_alpha() {
     same!(
         each_of(
             &json!(["primary", "secondary", "tertiary", "quaternary"]),
-            |step| prominence("UIKit.UIColor.red", &step)
+            |step| prominence("UIKit.UIColor.red", step)
         ),
         ["#ff0000ff", "#ff000080", "#ff000040", "#ff00002e"]
     );
     same!(
         each_of(&json!(["primary", "quaternary"]), |step| prominence(
             "UIKit.UIColor.secondaryLabel",
-            &step
+            step
         )),
         ["#000000ff", "#3c3c432d"]
     );
@@ -459,7 +459,7 @@ fn core_animation_border_shadow_masked_corners_and_y_axis_of_calayer() {
         [format!("{}cornerRadius", mac), 8, "dp"],
         [format!("{}maskedCorners", mac), ["layerMinXMinYCorner"]]
     ]);
-    same!(size(&reasons(cat(&[one.clone()]))), 1);
+    same!(size(&reasons(cat(std::slice::from_ref(&one)))), 1);
     same!(
         drawn(
             each_of(
@@ -534,13 +534,13 @@ fn matrices_follow_cgaffinetransform_h_and_catransform3d_h() {
                 let i = i as f64;
                 json!([
                     format!("m{}{}", (i / 4.).floor() + 1., i % 4. + 1.),
-                    v(&n, undef())
+                    v(n, undef())
                 ])
             })
             .collect::<V>(),
     );
     let names = joined_by(
-        &each_of(&keys(&m), |name| json!(format!("{}:", say(&name)))),
+        &each_of(&keys(&m), |name| json!(format!("{}:", say(name)))),
         "",
     );
     let projection = api(
@@ -557,7 +557,7 @@ fn swiftui_filters_and_shadows_match_what_its_renderer_draws() {
     let apply =
         |x: V| ((num(&x) - 0.5) * num(&made7[0]["amount"]) + 0.5) * num(&made7[1]["amount"]);
     for x in list(&json!([0, 0.3, 0.75])) {
-        assert!((apply(x.clone()) - (num(&x) + 0.25)).abs() < 1e-5);
+        assert!((apply(x.clone()) - (num(x) + 0.25)).abs() < 1e-5);
     }
     let down = drawn(json!([[format!("{V}brightness(_:)"), -0.25]]), undef())["filter"].clone();
     assert!(
@@ -800,7 +800,7 @@ fn attributed_strings_and_paragraph_styles() {
     for key in list(&json!(["underlineStyle", "strikethroughStyle"])) {
         let owned = |owner: V| {
             convert_element(
-                json!([{"platform": "iOS", "path": format!("UIKit.NSAttributedString.Key.{}", say(&key)), "value": ["single", "byWord"], "owner": owner, "from": from()}]),
+                json!([{"platform": "iOS", "path": format!("UIKit.NSAttributedString.Key.{}", say(key)), "value": ["single", "byWord"], "owner": owner, "from": from()}]),
             )
         };
         let skips = |owner: V| {
@@ -889,7 +889,7 @@ fn the_appearance_of_a_bar_item_holds_in_its_own_state() {
     ]);
     for row15 in list(&bars) {
         for state in list(&row15[2]) {
-            let facts = json!([[format!("{U}{}", say(&row15[0])), {"normal": text(json!([0, 0, 255, 255])), (word(&state)): text(red())}]]);
+            let facts = json!([[format!("{U}{}", say(&row15[0])), {"normal": text(json!([0, 0, 255, 255])), (word(state)): text(red())}]]);
             same!(drawn(&facts, json!({"on": row15[1]})), {"color": "#0000ffff"});
             same!(drawn(&facts, json!({"on": row15[1], "state": state})), {"color": "#ff0000ff"});
         }
@@ -1036,7 +1036,7 @@ fn companions(rule: &V, all: &BTreeMap<String, Vec<V>>) -> V {
         ]),
         |input| {
             let made21 = all[word(input)][0].clone();
-            (if truthy(&rule["inherit"]) {
+            if truthy(&rule["inherit"]) {
                 fact(
                     format!("{V}font(_:)"),
                     api("SwiftUICore.Font.body", undef()),
@@ -1044,8 +1044,8 @@ fn companions(rule: &V, all: &BTreeMap<String, Vec<V>>) -> V {
                     light(),
                 )
             } else {
-                fact(&input, &made21["value"], &made21["unit"], undef())
-            })
+                fact(input, &made21["value"], &made21["unit"], undef())
+            }
         },
     )
 }
@@ -1073,7 +1073,7 @@ fn every_alias_converts_like_the_entry_that_defines_it() {
                     .unwrap_or_default()
             );
             for path in list(&row23["inputs"]) {
-                let input = format!("{}/{}", say(&row22["platform"]), say(&path));
+                let input = format!("{}/{}", say(&row22["platform"]), say(path));
                 check(
                     &call("definingInput", json!([input])),
                     &json!(format!("{}/{}", say(&home), say(&row23["as"]))),
@@ -1097,11 +1097,11 @@ fn every_alias_converts_like_the_entry_that_defines_it() {
                     };
                     let extra = with(
                         flipped.clone(),
-                        (if truthy(&sample["parent"]) {
+                        if truthy(&sample["parent"]) {
                             json!({"parent": sample["parent"]})
                         } else {
                             json!({})
-                        }),
+                        },
                     );
                     let others = cat(&[
                         each_of(&or(&sample["with"], &json!([])).clone(), |row24| {
@@ -1125,11 +1125,11 @@ fn every_alias_converts_like_the_entry_that_defines_it() {
                         |f| {
                             with(
                                 f.clone(),
-                                (if equal(&f["path"], &row23["as"]) {
+                                if equal(&f["path"], &row23["as"]) {
                                     json!({"platform": home})
                                 } else {
                                     json!({})
-                                }),
+                                },
                             )
                         },
                     ));
@@ -1218,7 +1218,7 @@ fn every_bundle_opens_into_inputs_that_are_known() {
         assert!(
             list(&members).iter().any(|name| list(&homes)
                 .iter()
-                .any(|home| word(&name).starts_with(&format!("{}.", say(&home))))),
+                .any(|home| word(name).starts_with(&format!("{}.", say(home))))),
             "{} of {}",
             say(&row28[0]),
             say(&row28[1]["type"])
@@ -1370,7 +1370,7 @@ fn insets_grow_by_the_larger_one_of_the_two_corners_on_each_side() {
     fn grown(self_: impl Js, by: impl Js, edges: impl Js) -> V {
         let by = json!(by);
         let edges = json!(edges);
-        let value = json!({"api": "SwiftUICore.EdgeInsets.inset(by:edges:)", "args": with(json!({"self": {"value": self_}, "by": {"value": by}}), (if truthy(&edges) { json!({"edges": {"value": edges}}) } else { json!({}) }))});
+        let value = json!({"api": "SwiftUICore.EdgeInsets.inset(by:edges:)", "args": with(json!({"self": {"value": self_}, "by": {"value": by}}), if truthy(&edges) { json!({"edges": {"value": edges}}) } else { json!({}) })});
         let made35 = drawn(
             json!([["macOS/SwiftUICore.View.padding(_:)", value]]),
             undef(),
@@ -1794,7 +1794,7 @@ fn scroll_indicator_and_alignment_rectangle_insets_are_the_models() {
 fn swiftui_line_heights_a_multiple_of_the_point_size_a_fixed_total_or() {
     let lh = "Foundation.AttributedString.LineHeight.";
     for on in list(&json!([V, "macOS/SwiftUICore.View."])) {
-        let line = |value: V| json!([format!("{}lineHeight(_:)", say(&on)), value]);
+        let line = |value: V| json!([format!("{}lineHeight(_:)", say(on)), value]);
         same!(drawn(json!([line(api(format!("{lh}multiple(factor:)"), json!({"factor": v(1.5, undef())})))]), undef()), {"lineHeight": 1.5});
         same!(drawn(json!([line(api(format!("{lh}exact(points:)"), json!({"points": v(22, undef())})))]), undef()), {"lineHeight": "22dp"});
         same!(drawn(json!([line(api(format!("{lh}variable"), undef()))]), undef()), {"lineHeight": "normal"});
@@ -1820,11 +1820,11 @@ fn nsparagraphstyle_lineheightmultiple_a_multiple_of_the_fonts() {
         format!("{U}NSParagraphStyle."),
         format!("{A}NSParagraphStyle.")
     ])) {
-        same!(drawn(json!([[format!("{}lineHeightMultiple", say(&on)), 1.5]]), undef()), {"lineHeightMultiple": 1.5, "leadingDistribution": 1});
+        same!(drawn(json!([[format!("{}lineHeightMultiple", say(on)), 1.5]]), undef()), {"lineHeightMultiple": 1.5, "leadingDistribution": 1});
         // "The default value of this property is 0.0": the natural line height.
-        same!(drawn(json!([[format!("{}lineHeightMultiple", say(&on)), 0]]), undef()), {"lineHeightMultiple": "none", "leadingDistribution": 1});
+        same!(drawn(json!([[format!("{}lineHeightMultiple", say(on)), 0]]), undef()), {"lineHeightMultiple": "none", "leadingDistribution": 1});
         // "(if positive)": another factor leaves it too.
-        same!(drawn(json!([[format!("{}lineHeightMultiple", say(&on)), -1]]), undef()), {"lineHeightMultiple": "none", "leadingDistribution": 1});
+        same!(drawn(json!([[format!("{}lineHeightMultiple", say(on)), -1]]), undef()), {"lineHeightMultiple": "none", "leadingDistribution": 1});
     }
 }
 
@@ -1869,7 +1869,7 @@ fn a_line_that_is_too_long_wraps_runs_on_or_starts_at_the_left_edge() {
     );
     for lines in list(&json!([0, 2])) {
         same!(
-            placed("UIKit.UILabel", "byClipping", &lines, undef(), undef()),
+            placed("UIKit.UILabel", "byClipping", lines, undef(), undef()),
             [undef(), "aligned", "end-filled"]
         );
     }

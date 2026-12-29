@@ -23,10 +23,10 @@ impl<T: Serialize + ?Sized> Js for T {}
 fn read(path: &str) -> &'static V {
     static FILES: Mutex<BTreeMap<String, &'static V>> = Mutex::new(BTreeMap::new());
     let mut files = FILES.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = files
+
+    (files
         .entry(path.into())
-        .or_insert_with(|| Box::leak(Box::new(crate::android_proofs::read(path))));
-    file
+        .or_insert_with(|| Box::leak(Box::new(crate::android_proofs::read(path))))) as _
 }
 
 /// An argument that a call leaves out has its usual value.
@@ -523,6 +523,7 @@ mod sheets;
 mod simulator;
 mod started;
 mod symbol_configurations;
+mod symbol_looks;
 mod symbols;
 mod tile_fade;
 mod transform_order;

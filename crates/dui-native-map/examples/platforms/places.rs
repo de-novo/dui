@@ -20,7 +20,7 @@ fn convert(fact: impl Js) -> V {
 }
 #[test]
 fn content_goes_where_swiftui_scrolls_it() {
-    for row in list(&recorded("swiftui-scroll-places")) {
+    for row in list(recorded("swiftui-scroll-places")) {
         let made2 = convert(&row["facts"][0])["animations"].clone();
         check(
             &made2[0]["timing"]["durationMs"],
@@ -53,7 +53,7 @@ fn content_goes_where_swiftui_scrolls_it() {
 #[test]
 fn a_view_moves_beside_the_caret_of_a_drop_on_its_spring() {
     let made5 = convert(json!({"motion": "change", "box": "position", "spec": {"type": "UITextCursorDropPositionAnimator.animate", "arguments": {}}}))["animations"].clone();
-    for row6 in list(&recorded("uikit-carets")) {
+    for row6 in list(recorded("uikit-carets")) {
         if !truthy(&row6["animated"]) {
             assert!(
                 list(&row6["at"])

@@ -25,11 +25,11 @@ fn side(given: impl Js) -> V {
     let last = |name: V| {
         find_last(&style, |row3| equal(&row3["property"], &name))["value"]["value"].clone()
     };
-    (if truthy(&json!(size(&unresolved_style))) {
+    if truthy(&json!(size(&unresolved_style))) {
         json!("unresolved")
     } else {
         json!([last(json!("writingDirection")), last(json!("textAlign"))])
-    })
+    }
 }
 #[test]
 fn natural_words_of_a_field_from_right_to_left_stay_at_the_left_edge() {

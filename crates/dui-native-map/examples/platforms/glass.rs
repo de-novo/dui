@@ -181,7 +181,7 @@ fn near(found: Vec<Vec<f64>>, expected: &V, what: &str) {
 }
 #[test]
 fn pieces_of_glass_come_and_go_as_swiftui_shows_them() {
-    for given in list(&rows()) {
+    for given in list(rows()) {
         let name = word(&given["name"]);
         let [before, after] = ["before", "after"].map(|side| named(&given[side]));
         let row = with(given.clone(), json!({"before": before, "after": after}));
@@ -259,7 +259,7 @@ fn glass_needs_the_pieces_around_it_and_the_nodes_on_it() {
 
 #[test]
 fn only_glass_that_comes_out_of_a_neighbour_needs_the_spacing_of_the() {
-    let row = find(&rows(), |row30| {
+    let row = find(rows(), |row30| {
         row30["transition"] == "materialize" && !truthy(&json!(size(&row30["before"])))
     });
     let made31 = named(&row["after"]);

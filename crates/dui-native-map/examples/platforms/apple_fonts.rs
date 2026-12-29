@@ -47,7 +47,7 @@ fn symbolic(names: impl Js) -> V {
     let names = json!(names);
     each_of(
         &names,
-        |name| json!({"api": format!("UIKit.UIFontDescriptor.SymbolicTraits.{}", say(&name))}),
+        |name| json!({"api": format!("UIKit.UIFontDescriptor.SymbolicTraits.{}", say(name))}),
     )
 }
 fn fonts() -> V {
@@ -135,7 +135,7 @@ fn with_traits(self_: impl Js, names: impl Js) -> V {
     of(
         descriptor(
             "withSymbolicTraits(_:)",
-            json!({"self": self_, "symbolicTraits": symbolic(cat(&[names.clone()]))}),
+            json!({"self": self_, "symbolicTraits": symbolic(cat(std::slice::from_ref(&names)))}),
         ),
         undef(),
     )
@@ -158,7 +158,7 @@ fn grown() -> V {
 }
 #[test]
 fn a_font_is_the_one_that_uikit_resolves() {
-    same!(sorted(&keys(&given())), sorted(&keys(&cases())));
+    same!(sorted(&keys(&given())), sorted(&keys(cases())));
     for row5 in list(&pairs(&given())) {
         let measured = cases()[word(&row5[0])].clone();
         let style = style_of(&row5[1], undef());
@@ -209,7 +209,7 @@ fn a_font_is_the_one_that_uikit_resolves() {
     same!(style_of(&given()["system features"], undef())["fontFeatures"]["settings"], [{"tag": "tnum", "value": 1}]);
     for name in list(&grown()) {
         assert!(
-            ((num(&cases()[word(&name)]["advance"])
+            ((num(&cases()[word(name)]["advance"])
                 / num(&(if name == "with a matrix" {
                     cases()["system slant"].clone()
                 } else {
@@ -219,7 +219,7 @@ fn a_font_is_the_one_that_uikit_resolves() {
                 .abs()
                 < 1e-3,
             "{}",
-            say(&name)
+            say(name)
         );
     }
 }
@@ -231,7 +231,7 @@ fn look_of(value: impl Js) -> V {
     let made7 = style_of(&value, undef());
     let weight = find(&keys(&weights()), |name| {
         equal(
-            &weights()[word(&name)],
+            &weights()[word(name)],
             &or(&made7["fontWeight"]["value"], &json!(400)).clone(),
         )
     });
@@ -262,33 +262,33 @@ fn look_of(value: impl Js) -> V {
 }
 #[test]
 fn traits_make_of_a_system_font_what_uikit_makes_of_it() {
-    for row8 in list(&pairs(&traits())) {
-        let self_ = (if known(&weights()[word(&row8[0])]) {
+    for row8 in list(&pairs(traits())) {
+        let self_ = if known(&weights()[word(&row8[0])]) {
             font(
                 "systemFont(ofSize:weight:)",
                 json!({"fontSize": dp(20), "weight": row8[0]}),
             )
         } else {
             font("preferredFont(forTextStyle:)", json!({"style": row8[0]}))
-        });
+        };
         for row9 in list(&pairs(&row8[1])) {
             let names = keep(
                 &each_of(&split(&row9[0], " "), |name| {
-                    trait_names()[word(&name)].clone()
+                    trait_names()[word(name)].clone()
                 }),
                 truthy,
             );
             check(
-                &look_of(with_traits(&self_, cat(&[names.clone()]))),
+                &look_of(with_traits(&self_, cat(std::slice::from_ref(&names)))),
                 &row9[1],
                 &format!("{} {}", say(&row8[0]), say(&row9[0])),
             );
         }
-        for name in list(&silent()) {
+        for name in list(silent()) {
             check(
                 &look_of(with_traits(&self_, json!([name]))),
                 &row8[1]["none"],
-                &format!("{} {}", say(&row8[0]), say(&name)),
+                &format!("{} {}", say(&row8[0]), say(name)),
             );
         }
     }
@@ -296,7 +296,7 @@ fn traits_make_of_a_system_font_what_uikit_makes_of_it() {
 
 #[test]
 fn a_size_that_follows_the_readers_text_size_is_the_one_of() {
-    for row10 in list(&pairs(&metrics())) {
+    for row10 in list(&pairs(metrics())) {
         let made11 = split(&row10[0], " ");
         let environment = with(screen(), json!({"contentSize": made11[1]}));
         let self_ = api(
@@ -323,7 +323,7 @@ fn a_size_that_follows_the_readers_text_size_is_the_one_of() {
         }
         check(
             &each_of(&json!([11, 15.5, 24]), |size| {
-                sizes(json!("scaledFont(for:)"), georgia(&size), undef())
+                sizes(json!("scaledFont(for:)"), georgia(size), undef())
             }),
             &row10[1]["fonts"],
             word(&row10[0]),
@@ -342,11 +342,11 @@ fn a_size_that_follows_the_readers_text_size_is_the_one_of() {
             let calls = json!([
                 api(
                     "UIKit.UIFontMetrics.scaledValue(for:)",
-                    json!({"self": self_, "value": dp(&size)})
+                    json!({"self": self_, "value": dp(size)})
                 ),
                 api(
                     "SwiftUICore.ScaledMetric.init(wrappedValue:relativeTo:)",
-                    json!({"wrappedValue": dp(&size), "textStyle": made11[0]})
+                    json!({"wrappedValue": dp(size), "textStyle": made11[0]})
                 )
             ]);
             for value in list(&slice(
@@ -363,7 +363,7 @@ fn a_size_that_follows_the_readers_text_size_is_the_one_of() {
                 ),
             )) {
                 let made12 = convert(
-                    &value,
+                    value,
                     &environment,
                     "UIKit.NSParagraphStyle.paragraphSpacing",
                 )["style"]
@@ -374,7 +374,7 @@ fn a_size_that_follows_the_readers_text_size_is_the_one_of() {
                         < 1e-6,
                     "{} {}: {}",
                     say(&row10[0]),
-                    say(&size),
+                    say(size),
                     say(&made12[0]["value"]["value"])
                 );
             }
@@ -516,7 +516,7 @@ fn only_the_measured_runtime_regular_system_face_and_sizes_take_the() {
     for given in list(
         &json!([system_at(21), {"pointSize": dp(28)}, {"pointSize": dp(28), "familyName": {"value": "Helvetica Neue"}}, with(system_at(28), json!({"weight": {"value": "bold"}})), with(system_at(28), json!({"italic": {"value": true}})), with(system_at(28), json!({"design": {"value": "serif"}})), with(system_at(28), json!({"width": {"value": "expanded"}}))]),
     ) {
-        same!(style_of(&given, device()), style_of(&given, undef()));
+        same!(style_of(given, device()), style_of(given, undef()));
     }
     same!(
         style_of(system(), device())["fontDescentOverride"]["value"],

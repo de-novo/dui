@@ -106,7 +106,7 @@ fn a_constraint_written_on_the_view_around_goes_to_the_view_it_moves() {
                 ]),
                 json!([leaf("title", json!([])), leaf("bar", json!([]))]),
             ),
-            &platform,
+            platform,
         );
         same!(found["page.0"]["rules"], "start = parent.start + 8");
         same!(found["page.1"]["rules"], "top = #page.0.bottom + 6");
@@ -136,7 +136,7 @@ fn what_a_source_sets_on_a_constraint_later_belongs_to_it_platform() {
                     ])
                 )]),
             ),
-            &platform,
+            platform,
         );
         same!(
             sorted(&split(&found["page.0"]["rules"], ", ")),
@@ -329,7 +329,7 @@ fn kit_dimensions_constrain_the_alignment_rectangle_in_both_readers() {
                 json!([]),
                 json!([leaf("bar", cat(&[json!([edges]), size.clone()]))]),
             ),
-            &platform,
+            platform,
         );
         same!(page["page.0"]["rules"], parsed(&actual["edgeConstraint"]));
         let rtl = declarations(
@@ -389,7 +389,7 @@ fn platform_constraint_identifiers_are_names_even_if_they_match() {
                     ])
                 )]),
             ),
-            &platform,
+            platform,
         );
         same!(
             sorted(&split(&found["page.0"]["rules"], ", ")),
@@ -417,7 +417,7 @@ fn platform_separate_views_may_repeat_one_setting_and_supply() {
                     leaf("sibling", json!([later("priority", 750, "gap")]))
                 ]),
             ),
-            &platform,
+            platform,
         );
         same!(found["page.0"]["rules"], "top = parent.top + 12 @750");
         for item in list(&values(&found)) {

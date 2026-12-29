@@ -22,13 +22,13 @@ fn styles(node: impl Js) -> V {
 }
 fn texts(node: impl Js) -> V {
     let node = json!(node);
-    (if node["kind"] == "text" {
+    if node["kind"] == "text" {
         json!([node["parts"][0]["value"]])
     } else {
         flat(&each_of(&or(&node["children"], &json!([])).clone(), |v| {
             texts(v)
         }))
-    })
+    }
 }
 #[test]
 fn a_callback_without_a_result_keeps_its_argument_name_through_the() {

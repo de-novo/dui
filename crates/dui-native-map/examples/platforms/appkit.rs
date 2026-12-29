@@ -1,5 +1,6 @@
 //! AppKit's own transitions, rows, pages, symbols and pictures against what the AppKit motion host
 //! saw of them: scripts/platforms/appkit-motion.mjs records fixtures/native-motion/appkit-motion.json.
+use super::symbol_looks::{Began, symbol_differences};
 use super::*;
 
 fn recorded() -> &'static V {
@@ -26,13 +27,13 @@ fn converted(given2: impl Js, platform: impl Js, target: impl Js) -> V {
         json!({"target": target}),
     );
     check(&made3["unresolved"], &json!([]), word(&given2["name"]));
-    (if truthy(&given2["phase"]) && target == "card" {
+    if truthy(&given2["phase"]) && target == "card" {
         keep(&made3["animations"], |row4| {
             equal(&row4["trigger"]["phase"], &given2["phase"])
         })
     } else {
         made3["animations"].clone()
-    })
+    }
 }
 fn alike() -> V {
     json!({"layers": "uikit-layers", "tracks": "swiftui-tracks", "contents": "swiftui-contents", "customs": "swiftui-customs", "glass": "swiftui-glass", "texts": "swiftui-texts", "scrolls": "swiftui-scrolls"})
@@ -49,8 +50,8 @@ fn what_the_mac_shows_as_uikit_does_converts_alike() {
         // The glass and glyph proofs make the facts of the rows that have none.
         for row in list(&keep(&made6["rows"], |row7| truthy(&row7["facts"]))) {
             check(
-                &converted(&row, undef(), undef()),
-                &converted(&row, "iOS", undef()),
+                &converted(row, undef(), undef()),
+                &converted(row, "iOS", undef()),
                 word(&row["name"]),
             );
         }
@@ -103,7 +104,7 @@ fn contents_of_a_layer_and_views_of_appkit_look_as_it_shows_them() {
             row9["facts"][0]["motion"] == "transition"
         }),
     ])) {
-        let animations = converted(&row, undef(), undef());
+        let animations = converted(row, undef(), undef());
         for row10 in list(&row["at"]) {
             let near = with(
                 near(),
@@ -128,7 +129,7 @@ fn contents_of_a_layer_and_views_of_appkit_look_as_it_shows_them() {
                 continue;
             }
             let made11 = or(&row10[1]["shadow"], &json!([])).clone();
-            let shadow = (if truthy(&row10[1]["shadow"]) {
+            let shadow = if truthy(&row10[1]["shadow"]) {
                 json!(format!(
                     "{}px {}px {}px 0px #000000{}",
                     say(&made11[0]),
@@ -142,7 +143,7 @@ fn contents_of_a_layer_and_views_of_appkit_look_as_it_shows_them() {
                 ))
             } else {
                 row10[1]["shadow"].clone()
-            });
+            };
             check(
                 &shown_at(&animations, &row10[0], &row["facts"][0]["size"])["shadow"],
                 &shadow,
@@ -182,39 +183,33 @@ fn a_selection_that_floats_goes_to_the_chosen_item() {
 }
 
 /// AppKit puts the symbol on its own grid.
-fn near_symbol() -> V {
-    json!({"scale": 0.016, "opacity": 0.12, "degrees": 0.8, "x": 0.07, "y": 0.07})
-}
+const NEAR_SYMBOL: [(&str, f64); 5] = [
+    ("scale", 0.016),
+    ("opacity", 0.12),
+    ("degrees", 0.8),
+    ("x", 0.07),
+    ("y", 0.07),
+];
+/// A picture may be of a turn of the display link up to a frame ago.
+const BEGAN: Began = Began {
+    first: -2.,
+    last: 1.,
+    behind: 1.,
+};
 #[test]
 fn symbols_look_as_appkit_shows_them() {
     for row in list(&keep(&recorded()["symbols"], |row19| {
         !truthy(&row19["stays"])
     })) {
         // An image view of AppKit puts the old symbol where the new one begins, which is a speck here.
-        let names = or(&row["only"], &keys(&near_symbol())).clone();
-        let made20 = row["facts"][0].clone();
-        let near = (if truthy(
-            &(if truthy(&made20["layers"]) {
-                made20["layers"].clone()
-            } else {
-                made20["runs"].clone()
-            }),
-        ) {
-            undef()
-        } else {
-            object(&each_of(&names, |name| {
-                json!([name, near_symbol()[word(&name)]])
-            }))
-        });
+        let mut near = NEAR_SYMBOL.to_vec();
+        near.retain(|(name, _)| !known(&row["only"]) || holds(&row["only"], *name));
+        let fact = &row["facts"][0];
+        let parts = truthy(&fact["layers"]) || truthy(&fact["runs"]);
+        let near = (!parts).then_some(near.as_slice());
+        let shown = converted(row, "macOS", "symbol");
         check(
-            &script(
-                "symbol-looks.mts#symbolDifferences",
-                json!([
-                    &row,
-                    converted(&row, "macOS", "symbol"),
-                    json!({"first": -2, "last": 1, "near": near, "behind": 1}),
-                ]),
-            ),
+            &json!(symbol_differences(row, &shown, &BEGAN, near)),
             &json!([]),
             word(&row["name"]),
         );
@@ -268,7 +263,7 @@ fn a_scroller_flashes_for_a_second_and_a_quarter() {
 #[test]
 fn an_animated_image_shows_each_picture_for_its_time() {
     for row in list(&slice(&recorded()["clocks"], 1, None)) {
-        let made29 = converted(&row, undef(), undef());
+        let made29 = converted(row, undef(), undef());
         let offsets = each_of(&made29[0]["tracks"][0]["keyframes"], |row30| {
             json!(num(&row30["offset"]) * num(&made29[0]["timing"]["durationMs"]))
         });

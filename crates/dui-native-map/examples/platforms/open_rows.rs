@@ -14,11 +14,11 @@ fn fact(given: impl Js) -> V {
         with(
             with(
                 json!({"platform": platform, "path": path, "value": given[1]}),
-                (if truthy(&given[2]) {
+                if truthy(&given[2]) {
                     json!({"unit": given[2]})
                 } else {
                     json!({})
-                }),
+                },
             ),
             given[3].clone(),
         ),
@@ -27,11 +27,11 @@ fn fact(given: impl Js) -> V {
 }
 fn v(value: impl Js, unit: impl Js) -> V {
     let unit = json!(unit);
-    (if truthy(&unit) {
+    if truthy(&unit) {
         json!({"value": value, "unit": unit})
     } else {
         json!({"value": value})
-    })
+    }
 }
 fn dp(value: impl Js) -> V {
     v(&value, "dp")
@@ -40,11 +40,11 @@ fn api(name: impl Js, args: impl Js) -> V {
     let args = json!(args);
     with(
         json!({"api": name}),
-        (if truthy(&args) {
+        if truthy(&args) {
             json!({"args": args})
         } else {
             json!({})
-        }),
+        },
     )
 }
 fn convert(facts: impl Js) -> V {
@@ -53,15 +53,15 @@ fn convert(facts: impl Js) -> V {
 }
 fn short(value: impl Js) -> V {
     let value = json!(value);
-    (if value["kind"] == "length" {
+    if value["kind"] == "length" {
         json!(format!("{}{}", say(&value["value"]), word(&value["unit"])))
     } else {
         or(&or(&value["operations"], &value["value"]).clone(), &value).clone()
-    })
+    }
 }
 fn drawn(facts: impl Js) -> V {
     let facts = json!(facts);
-    let made2 = convert(cat(&[facts.clone()]));
+    let made2 = convert(cat(std::slice::from_ref(&facts)));
     let parts = or(&made2["parts"], &json!([])).clone();
     let missing = flat(&cat(&[
         json!([made2["unresolvedStyle"]]),
@@ -78,7 +78,7 @@ fn drawn(facts: impl Js) -> V {
 }
 fn open(facts: impl Js) {
     let facts = json!(facts);
-    let made4 = convert(cat(&[facts.clone()]));
+    let made4 = convert(cat(std::slice::from_ref(&facts)));
     let parts = or(&made4["parts"], &json!([])).clone();
     assert!(
         size(&flat(&cat(&[
@@ -97,17 +97,17 @@ fn tab_stops_of_a_paragraph_style_a_list_or_edits_of_the_twelve() {
             "UIKit.NSTextTab.init(textAlignment:location:options:)",
             with(
                 json!({"textAlignment": v(api(format!("UIKit.NSTextAlignment.{}", say(&alignment)), undef()), undef()), "location": dp(&at)}),
-                (if truthy(&options) {
+                if truthy(&options) {
                     json!({"options": v(&options, undef())})
                 } else {
                     json!({})
-                }),
+                },
             ),
         )
     }
     fn stops(facts: impl Js) -> V {
         let facts = json!(facts);
-        drawn(cat(&[facts.clone()]))["tabStops"].clone()
+        drawn(cat(std::slice::from_ref(&facts)))["tabStops"].clone()
     }
     same!(stops(json!([[format!("{p}tabStops"), []]])), "none");
     let list = json!([

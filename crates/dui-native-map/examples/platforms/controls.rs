@@ -98,8 +98,16 @@ fn the_compose_look_is_what_its_generator_writes_from_the_compose() {
 #[test]
 fn the_uikit_look_is_what_its_generator_writes_from_the_uikit_hosts() {
     let generated = steps_of(&[
-        ("files", "uikit-look.mjs#measuredFiles", json!([])),
-        ("look", "uikit-look.mjs#table", json!([{"$ref": "files"}])),
+        (
+            "files",
+            "../../target/look-tools/look-facts.cjs#uikitFiles",
+            json!([]),
+        ),
+        (
+            "look",
+            "../../target/look-tools/look-facts.cjs#uikitTable",
+            json!([{"$ref": "files"}]),
+        ),
     ]);
     same!(read("rules/controls/uikit.v1.json"), generated);
     // The host reads the edge of dark glass as #373737 on a side, over #1a1a1a. At eight pixels per

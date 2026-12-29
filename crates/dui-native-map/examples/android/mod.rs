@@ -104,7 +104,7 @@ pub(crate) fn or<'a>(v: &'a V, other: &'a V) -> &'a V {
 }
 
 /// The fields of `more` replace those of `base`.
-fn with(mut base: V, more: V) -> V {
+pub(crate) fn with(mut base: V, more: V) -> V {
     let (Some(to), V::Object(more)) = (base.as_object_mut(), more) else {
         panic!("two objects")
     };

@@ -3,8 +3,9 @@
 //! fixtures/native-motion/android.json): the views that move, the transition of the theme or the
 //! resource, the waits that its propagation gives each view, and the order of a set. The
 //! platform's popup reveals itself from its anchor while it fades in, and fades out as it goes.
-use super::motion::{convert, from, shown_at, takes};
+use super::motion::{convert, from, takes};
 use super::*;
+use crate::played::window_values;
 
 /// The host writes its values to three places.
 const NEAR: f64 = 0.001;
@@ -112,7 +113,7 @@ fn each_view_of_a_window_moves_as_the_framework_moves_it_for_the_transition_of_a
                 .filter(|row| !name.ends_with("-exit") || num(&row[0]) - LATE < gone)
                 .collect();
             let times: Vec<_> = rows.iter().map(|row| num(&row[0]) - LATE).collect();
-            let shown = shown_at(animations, &times, &view["box"][2], &view["box"][3]);
+            let shown = window_values(animations, &times, &view["box"][2], &view["box"][3]);
             for (row, shown) in rows.iter().zip(&shown) {
                 for (at, key) in ["x", "y", "alpha"].into_iter().enumerate() {
                     let note = format!("{name} view {node} {key} at {} ms", row[0]);
@@ -483,7 +484,7 @@ fn popup_shown(animations: &V, times: &[f64]) -> Vec<[f64; 8]> {
     };
     let rows = list(animations).iter();
     let (reveal, others): (Vec<_>, Vec<_>) = rows.partition(reveals);
-    let shown = shown_at(&json!(others), times, &json!(200), &json!(300));
+    let shown = window_values(&json!(others), times, &json!(200), &json!(300));
     let rows = times.iter().zip(shown);
     rows.map(|(time, shown)| {
         let alpha = num(&shown["alpha"]);

@@ -16,11 +16,11 @@ fn placed(facts: impl Js, point: impl Js, area: impl Js) -> V {
         with(
             with(
                 json!({"platform": platform, "path": path, "value": row[1]}),
-                (if truthy(&row[2]) {
+                if truthy(&row[2]) {
                     json!({"unit": row[2]})
                 } else {
                     json!({})
-                }),
+                },
             ),
             json!({"from": from()}),
         )

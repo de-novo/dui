@@ -34,14 +34,14 @@ fn lengths(call: impl Js) -> V {
         or(&call[2], &undef()),
         around,
     );
-    (if truthy(&made["open"]) {
+    if truthy(&made["open"]) {
         made["open"][0].clone()
     } else {
         object(&each_of(
             &keep(&made["style"], |row2| row2[1]["kind"] == "length"),
             |row3| json!([row3[0], row3[1]["value"]]),
         ))
-    })
+    }
 }
 #[test]
 fn a_ratio_fits_into_the_offered_room_or_fills_it() {
@@ -50,11 +50,11 @@ fn a_ratio_fits_into_the_offered_room_or_fills_it() {
         lengths(json!([
             format!("{VIEW}aspectRatio(_:contentMode:)"),
             with(
-                (if truthy(&aspect_ratio) {
+                if truthy(&aspect_ratio) {
                     json!({"aspectRatio": v(&aspect_ratio)})
                 } else {
                     json!({})
-                }),
+                },
                 json!({"contentMode": v(&content_mode)})
             ),
             undef(),
@@ -141,8 +141,8 @@ fn unknown_or_unequal_item_spacing_leaves_just_that_gap_open() {
         );
         for gaps in list(&json!([[null], [null, 2], [3, 4, null]])) {
             let items = each_of(
-                &gaps,
-                |spacing| json!({"api": "SwiftUI.GridItem.init(_:spacing:alignment:)", "args": (if !known(&spacing) { json!({}) } else { json!({"spacing": dp(&spacing)}) })}),
+                gaps,
+                |spacing| json!({"api": "SwiftUI.GridItem.init(_:spacing:alignment:)", "args": (if !known(spacing) { json!({}) } else { json!({"spacing": dp(spacing)}) })}),
             );
             let made5 = convert(
                 &path,
@@ -154,7 +154,7 @@ fn unknown_or_unequal_item_spacing_leaves_just_that_gap_open() {
             same!(values["display"]["value"], "grid");
             same!(
                 values[word(&row4[4])]["tracks"],
-                each_of(&gaps, |_| json!({"min": dp(10), "max": {"fr": 1}}))
+                each_of(gaps, |_| json!({"min": dp(10), "max": {"fr": 1}}))
             );
             same!(
                 values[word(&row4[3])],
@@ -198,7 +198,7 @@ fn automatic_line_spacing_and_unequal_track_spacing_keep_their_own() {
     let path = "SwiftUI.LazyVGrid.init(columns:alignment:spacing:pinnedViews:content:)";
     let columns = each_of(
         &json!([1, 3, 5]),
-        |gap| json!({"api": "SwiftUI.GridItem.init(_:spacing:alignment:)", "args": {"spacing": dp(&gap)}}),
+        |gap| json!({"api": "SwiftUI.GridItem.init(_:spacing:alignment:)", "args": {"spacing": dp(gap)}}),
     );
     let made9 = convert(path, json!({"columns": v(&columns)}), undef(), json!([]));
     let made10 = object(&made9["style"]);
