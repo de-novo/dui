@@ -286,9 +286,15 @@ jobs:
           cargo --version
       - name: Check Rust and npm dependency licenses in every shipped workspace
         run: npm run check:licenses
-  inspect:
+  # The browser checks take about as long in each half. Both build the viewer first.
+  inspect-parts:
+    name: inspect ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [evidence, screens]
     env:
       DUI_EMBED_GPUI_WASM: "1"
       DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
@@ -320,6 +326,8 @@ jobs:
       - run: npm ci --prefix fixtures/toggle
       - run: npm ci --prefix fixtures/ui-sdk-primitives
       - name: Inspect committed React instances, M1 gates, and i18n in Chrome
+        env:
+          PART: ${{ matrix.part }}
         run: |
           export DUI_CHROMIUM="$(command -v google-chrome)"
           "$DUI_CHROMIUM" --version
@@ -328,52 +336,64 @@ jobs:
           export PATH="$PWD/node_modules/.bin:$PATH"
           tsc --project scripts
           cargo build --locked
-          DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example package-viewer-scripts -- --ignored
-          DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example viewer-evidence -- --ignored
-          cargo run --locked -p dui-check --example vite-probes
-          cargo run --locked -p dui-check --example check-inspect
-          cargo run --locked -p dui-check --example cli-cases -- m1-gates
-          cargo run --locked -p dui-check --example cli-cases -- i18n
-          cargo run --locked -p dui-check --example cache-cases -- cache
-          cargo test --locked -p dui recheck
-          # Restore the workspace build after the package-specific test.
-          cargo build --locked
-          cargo run --locked -p dui-check --example cache-cases -- recheck
-          cargo run --locked -p dui-check --example cli-cases -- diff
-          node scripts/check-viewer.mts
-          cargo run --locked -p dui-check --example cli-cases -- viewer-renders
-          cargo run --locked -p dui-check --example cli-cases -- responsive-preview
-          npm run build:site
-          node scripts/verify-pages-demo.mts --layout-only
-          node scripts/check-dispatch.mts
-          cargo run --locked -p dui-check --example cli-cases -- transitions
-          cargo run --locked -p dui-check --example cli-cases -- comments
-          cargo run --locked -p dui-check --example cli-cases -- source-inputs
-          cargo test --locked -p dui-check --example cli-cases
-          cargo run --locked -p dui-check --example cli-cases -- audit
-          cargo run --locked -p dui-check --example cli-cases -- design-audit
-          cargo run --locked -p dui-check --example cli-cases -- query-params
-          cargo run --locked -p dui-check --example cli-cases -- p2-rules
-          cargo run --locked -p dui-check --example cli-cases -- ui-sdk-primitives
-          cargo run --locked -p dui-check --example cli-cases -- real-api
-          cargo run --locked -p dui-check --example cli-cases -- branch-diff
-          cargo run --locked -p dui-check --example cli-cases -- universal-web
-          cargo run --locked -p dui-check --example cli-cases -- tui
-          cargo run --locked -p dui-check --example cli-cases -- android
-          cargo run --locked -p dui-check --example cli-cases -- ios
-          cargo run --locked -p dui-check --example cli-cases -- electron
-          cargo run --locked -p dui-check --example cli-cases -- radix-nextjs
-          cargo run --locked -p dui-check --example cli-cases -- box-model
-          cargo run --locked -p dui-check --example compiler-oracles
-          cargo run --locked -p dui-check --example cli-cases -- reliability
-          cargo run --locked -p dui-check --example cli-cases -- settle
-          cargo run --locked -p dui-check --example cli-cases -- browserless-map
-          cargo run --locked -p dui-check --example cli-cases -- map-thumbnails
-          cargo run --locked -p dui-check --example cli-cases -- fact-overlays
-          cargo test --locked -p dui-check --example html-cases
-          cargo run --locked --quiet -p dui-check --example html-cases
-          cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff
-          cargo run --locked -p dui-check --example cli-cases -- vite7
+          case "$PART" in
+            evidence)
+              DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example package-viewer-scripts -- --ignored
+              DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example viewer-evidence -- --ignored
+              cargo run --locked -p dui-check --example vite-probes
+              cargo run --locked -p dui-check --example check-inspect
+              cargo run --locked -p dui-check --example cli-cases -- m1-gates
+              cargo run --locked -p dui-check --example cli-cases -- i18n
+              cargo run --locked -p dui-check --example cache-cases -- cache
+              cargo test --locked -p dui recheck
+              # Restore the workspace build after the package-specific test.
+              cargo build --locked
+              cargo run --locked -p dui-check --example cache-cases -- recheck
+              cargo run --locked -p dui-check --example cli-cases -- diff ;;
+            screens)
+              node scripts/check-viewer.mts
+              cargo run --locked -p dui-check --example cli-cases -- viewer-renders
+              cargo run --locked -p dui-check --example cli-cases -- responsive-preview
+              npm run build:site
+              node scripts/verify-pages-demo.mts --layout-only
+              node scripts/check-dispatch.mts
+              cargo run --locked -p dui-check --example cli-cases -- transitions
+              cargo run --locked -p dui-check --example cli-cases -- comments
+              cargo run --locked -p dui-check --example cli-cases -- source-inputs
+              cargo test --locked -p dui-check --example cli-cases
+              cargo run --locked -p dui-check --example cli-cases -- audit
+              cargo run --locked -p dui-check --example cli-cases -- design-audit
+              cargo run --locked -p dui-check --example cli-cases -- query-params
+              cargo run --locked -p dui-check --example cli-cases -- p2-rules
+              cargo run --locked -p dui-check --example cli-cases -- ui-sdk-primitives
+              cargo run --locked -p dui-check --example cli-cases -- real-api
+              cargo run --locked -p dui-check --example cli-cases -- branch-diff
+              cargo run --locked -p dui-check --example cli-cases -- universal-web
+              cargo run --locked -p dui-check --example cli-cases -- tui
+              cargo run --locked -p dui-check --example cli-cases -- android
+              cargo run --locked -p dui-check --example cli-cases -- ios
+              cargo run --locked -p dui-check --example cli-cases -- electron
+              cargo run --locked -p dui-check --example cli-cases -- radix-nextjs
+              cargo run --locked -p dui-check --example cli-cases -- box-model
+              cargo run --locked -p dui-check --example compiler-oracles
+              cargo run --locked -p dui-check --example cli-cases -- reliability
+              cargo run --locked -p dui-check --example cli-cases -- settle
+              cargo run --locked -p dui-check --example cli-cases -- browserless-map
+              cargo run --locked -p dui-check --example cli-cases -- map-thumbnails
+              cargo run --locked -p dui-check --example cli-cases -- fact-overlays
+              cargo test --locked -p dui-check --example html-cases
+              cargo run --locked --quiet -p dui-check --example html-cases
+              cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff
+              cargo run --locked -p dui-check --example cli-cases -- vite7 ;;
+            *) exit 1 ;;
+          esac
+  inspect:
+    needs: inspect-parts
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.inspect-parts.result }}" = success
   # The Chrome proofs of every cell take longer than one job may run, so three jobs check
   # interleaved thirds of the cells; each also regenerates the fixtures and runs the tests.
   render-web-cells:
