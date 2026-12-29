@@ -14,8 +14,8 @@ env:
   CARGO_PROFILE_RELEASE_LTO: "off"
   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
   # The two commits that are compared, base first.
-  BASE: "f2c580bbc66003b3c3d06216d6081a568ee7cf8f"
-  HEAD: "7630c3133f57f58c402d08ab34501e8067b489fb"
+  BASE: "f612662bd917fce4a18f40c1150dd49c66fed6dd"
+  HEAD: "f3d1d27939fd0d5f957880b0bef671ba80a8c310"
 
 jobs:
   time:
