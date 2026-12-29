@@ -4,11 +4,13 @@ use super::*;
 use dui_native_map::foundation::number::js_text;
 mod editor;
 mod paths;
+mod stepper;
 pub(in crate::builders) use editor::condition_control;
 
 pub(in crate::builders) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
         "expander" => expander(f),
+        "stepper" => stepper::build(f),
         "path-control" => paths::control(f),
         "path-item" => paths::item(f),
         "rule-editor" => Ok(editor::editor()),

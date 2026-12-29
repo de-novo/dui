@@ -12,10 +12,8 @@ import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { menuPalette, menuSwatch } from "./palettes.mjs";
-import { scrollbar } from "./scrollbars.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
-import { stepper } from "./steppers.mjs";
 import { table, tableColumn, tableRow } from "./tables.mjs";
 import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
@@ -75,14 +73,14 @@ export const CONTROLS = {
   "rule-editor-row": appkitBuilder("rule-editor-row"),
   ruler: appkitBuilder("ruler"),
   "ruler-marker": appkitBuilder("ruler-marker"),
-  scrollbar,
+  scrollbar: appkitBuilder("scrollbar"),
   "search-field": (facts) => appkitLayer(facts, "search-field", withToolbarSearch(inSidebar(search(facts), facts), facts)),
   segment,
   "segmented-control": segmentedControl,
   slider: appkitBuilder("slider"),
   "split-button": splitButton,
   "split-view": splitView,
-  stepper,
+  stepper: appkitBuilder("stepper"),
   suggestion: appkitBuilder("suggestion"),
   "swipe-action": appkitBuilder("swipe-action"),
   "swipe-actions": appkitBuilder("swipe-actions"),
