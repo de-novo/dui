@@ -558,6 +558,10 @@ operation!(apple_cell, |_receiver| {
     Ok(style)
 });
 
+operation!(appkit_layer, |f, kind, look| input_fact(look)
+    .and_then(|base| builders::appkit::layer(&f, &kind.text(), base))
+    .and_then(|result| transfer(&result)));
+
 fn input_fact(input: Js) -> Result<F, String> {
     serde_json::from_str(&unsafe { stringify(input) }.text()).map_err(|e| e.to_string())
 }
