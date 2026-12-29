@@ -11,12 +11,12 @@ pub(super) fn reference(c: &Case) -> Result<Value> {
     let mut files = Extractor::new(c, &fixture);
     let entry = "src/App.tsx";
     let first = files.text(entry)?;
-    let model = files.extract(entry)?;
     assert_eq!(
         first,
         files.text(entry)?,
         "extraction must be deterministic"
     );
+    let model = files.parse(entry, &first)?;
     let reference = read(fixture.join("model.json"))?;
     for key in ["files", "screens", "edges"] {
         assert_same(&model[key], &reference[key]);

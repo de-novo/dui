@@ -64,7 +64,11 @@ impl<'a> Extractor<'a> {
         Ok(reply.stdout)
     }
     fn extract(&mut self, entry: &str) -> Result<Value> {
-        let model: Value = serde_json::from_str(&self.text(entry)?)?;
+        let text = self.text(entry)?;
+        self.parse(entry, &text)
+    }
+    fn parse(&mut self, entry: &str, text: &str) -> Result<Value> {
+        let model: Value = serde_json::from_str(text)?;
         self.models.add(entry, model.clone());
         Ok(model)
     }
