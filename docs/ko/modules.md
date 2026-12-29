@@ -91,6 +91,13 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
+상태 프로브는 `crates/dui-lang-typescript/src/instrument`가 프로젝트의 공식 컴파일러가 제공한 위치에 삽입합니다. 소스가 그 위치와 더 이상 맞지 않으면 거부합니다. Vite 호스트는 완성된 텍스트를 받으며 아무것도 파싱하지 않습니다.
+
+```sh
+cargo test --locked -p dui-lang-typescript --lib instrument
+npm run check:capture
+```
+
 `crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. 프레임워크 준비와 라우트 목록 조립은 기존 호스트에 남아 있습니다.
 
 ```sh

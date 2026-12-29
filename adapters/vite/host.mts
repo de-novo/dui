@@ -2,11 +2,9 @@
 import { readFileSync, writeFileSync, statSync, createReadStream } from "node:fs";
 import { resolve, join, sep, extname } from "node:path";
 import { pathToFileURL } from "node:url";
-import { resolveViteEntry, viteVersion } from "./module-resolution.mjs";
+import { assertSupportedViteVersion, resolveViteEntry, viteVersion } from "./module-resolution.mjs";
 import { createServer } from "node:http";
 import { serveNitro } from "./nitro.mjs";
-import { instrument, type InstrumentFact } from "./instrument.mjs";
-import { assertSupportedViteVersion, createAstParser } from "./parser.mjs";
 
 const [root, manifest, work] = process.argv.slice(2);
 const spec = JSON.parse(readFileSync(manifest, "utf8"));
@@ -14,15 +12,13 @@ const app = resolve(root, spec.appRoot ?? ".");
 const viteEntry = resolveViteEntry(app);
 assertSupportedViteVersion(viteVersion(app, viteEntry));
 const vite = await import(pathToFileURL(viteEntry).href);
-const parser = await createAstParser({ vite, app, root });
-process.once("exit", () => parser.close?.());
-const facts: InstrumentFact[] = JSON.parse(readFileSync(join(work, "facts.json"), "utf8")).facts;
-const byFile = new Map<string, InstrumentFact[]>();
-for (const f of facts) {
-  const path = resolve(root, f.file);
-  if (!byFile.has(path)) byFile.set(path, []);
-  byFile.get(path)!.push(f);
-}
+// Sources with the state probes in them, written by dui. An error waits until Vite loads the file.
+const sources: Record<string, { code: string } | { error: string }> = JSON.parse(
+  readFileSync(join(work, "sources.json"), "utf8"),
+);
+const byFile = new Map(
+  Object.entries(sources).map(([file, source]) => [resolve(root, file), source]),
+);
 if (app !== root && !app.startsWith(root + sep)) throw Error("appRoot must be inside project");
 function plugins(stage: string) {
   return [
@@ -32,8 +28,9 @@ function plugins(stage: string) {
       load(id: string) {
         if (id.includes("?") || id.startsWith("\0")) return;
         const original = id.startsWith(stage + sep) ? resolve(app, id.slice(stage.length + 1)) : id;
-        const facts = byFile.get(original);
-        if (facts) return instrument(readFileSync(id, "utf8"), facts, parser);
+        const source = byFile.get(original);
+        if (source && "error" in source) throw Error(source.error);
+        if (source) return source.code;
         if (id.endsWith(".css") && spec.offlineFonts)
           return readFileSync(id, "utf8").replace(/^@import url\("https:[^\n]+$/gm, "");
       },
@@ -41,33 +38,25 @@ function plugins(stage: string) {
   ];
 }
 if (spec.host === "nitro") {
-  try {
-    await serveNitro({ vite, root, app, spec, manifest, work, plugins });
-  } finally {
-    parser.close?.();
-  }
+  await serveNitro({ vite, root, app, spec, manifest, work, plugins });
 } else {
   if (spec.host && spec.host !== "vite") throw Error("unsupported host: " + spec.host);
   const dist = join(work, "dist");
   let base = "/";
-  try {
-    await vite.build({
-      root: app,
-      cacheDir: join(work, "vite-cache"),
-      build: { outDir: dist, emptyOutDir: true },
-      plugins: [
-        ...plugins(app),
-        {
-          name: "dui-base",
-          configResolved(config: { base: string }) {
-            base = new URL(config.base, "http://localhost/").pathname;
-          },
+  await vite.build({
+    root: app,
+    cacheDir: join(work, "vite-cache"),
+    build: { outDir: dist, emptyOutDir: true },
+    plugins: [
+      ...plugins(app),
+      {
+        name: "dui-base",
+        configResolved(config: { base: string }) {
+          base = new URL(config.base, "http://localhost/").pathname;
         },
-      ],
-    });
-  } finally {
-    parser.close?.();
-  }
+      },
+    ],
+  });
   const types: Record<string, string> = {
     ".css": "text/css",
     ".js": "text/javascript",
