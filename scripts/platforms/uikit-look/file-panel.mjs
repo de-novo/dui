@@ -1,8 +1,6 @@
 // The panel that opens files (UIDocumentPickerViewController), a sheet, and the screen on which an
 // application of documents shows its files (UIDocumentBrowserViewController).
-import { DRAWN } from "../appkit-look/marks.mjs";
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { cross, magnifier, plus } from "../shapes.mjs";
+import { DRAWN, cross, magnifier, plus, round } from "../../../target/look-tools/look-facts.cjs";
 import { FILES_OPEN, filesPage } from "./files-page.mjs";
 import { apart, placed } from "./shared.mjs";
 import { bent, floats, wide, words } from "./sheets.mjs";

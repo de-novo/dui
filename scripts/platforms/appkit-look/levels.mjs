@@ -1,9 +1,7 @@
 // The level indicators: bars whose color follows the warning and critical values, and stars.
 import ticks from "../../../rules/controls/measured/appkit-level-ticks.json" with { type: "json" };
 import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
-import { star } from "../shapes.mjs";
-import { round } from "./facts.mjs";
-import { DRAWN } from "./marks.mjs";
+import { DRAWN, round, star } from "../../../target/look-tools/look-facts.cjs";
 import { plainBar } from "./values.mjs";
 
 /// The level is past a value: from it upwards when the critical value lies above the warning,

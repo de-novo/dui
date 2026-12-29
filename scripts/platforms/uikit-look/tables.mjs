@@ -3,8 +3,7 @@
 // numbers of the row whether a line follows it (`line`), whether it begins or ends a section
 // (`first`, `last`), leaves room for an index (`indexed`), stands under no title (`untitled`) or in a table without lines (`bare`), and what stands before it while the
 // table is edited (`editing` with `delete` or `insert`).
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { disc, minus, plus } from "../shapes.mjs";
+import { disc, minus, plus, round } from "../../../target/look-tools/look-facts.cjs";
 import { LABEL_COLUMN } from "./layout.mjs";
 import { cornerAt, label, pair, text, tinted, type, unmeasured, WEIGHTS } from "./shared.mjs";
 

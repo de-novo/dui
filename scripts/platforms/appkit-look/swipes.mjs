@@ -1,5 +1,5 @@
 // The actions of a table row, which a swipe uncovers: a pill for each, all as wide.
-import { round } from "./facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 const id = (part = "") => ["swipe-actions", part].filter(Boolean).join("-");
 const parts = (facts, part) => facts.case(id(part)).parts;

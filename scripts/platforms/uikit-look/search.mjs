@@ -2,8 +2,7 @@
 // scope bar under the field, and the list of suggestions while the search is active. The
 // places of the words are UIKit's answers; fills, corners and marks come from the host's
 // pictures.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { magnifier } from "../shapes.mjs";
+import { magnifier, round } from "../../../target/look-tools/look-facts.cjs";
 import { SEARCH_BARS_OPEN, barGround, darkPlaceholder, groundedField, overGround, scopeGround } from "./search-bars.mjs";
 import { WEIGHTS, font, glassEdge, label, pair, selectable, text, unmeasured } from "./shared.mjs";
 

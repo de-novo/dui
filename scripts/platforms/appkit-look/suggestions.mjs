@@ -1,5 +1,5 @@
 // The suggestions under a text field that is being edited: a list of sections, each a title over rows.
-import { round } from "./facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { plain, text } from "./shared.mjs";
 
 const id = (part = "", size = "regular") => ["suggestion-list", part, size].filter(Boolean).join("-");

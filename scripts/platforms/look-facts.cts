@@ -22,6 +22,20 @@ function handle(value: unknown) {
 // Only Rust string literals have stable addresses across calls.
 const literals = new Map<number, string>();
 const objects = {
+  required: (object: number, key: number) => handle(values[object][values[key]]),
+  question_runs(input: number) {
+    const runs = values[input];
+    const [, stem, dot] = runs.map((run: { start: number; end: number }) => ({
+      start: run.start,
+      end: run.end,
+    }));
+    return handle([undefined, stem, dot]);
+  },
+  look_hypot: Math.hypot,
+  look_cos: Math.cos,
+  look_sin: Math.sin,
+  look_atan2: Math.atan2,
+  parse_channel: (hex: number, start: number) => parseInt(values[hex].slice(start, start + 2), 16),
   stringify: (value: number) => handle(JSON.stringify(values[value])),
   parse: (value: number) => handle(JSON.parse(values[value])),
   equal: (a: number, b: number) => values[a] === values[b],
@@ -71,6 +85,20 @@ function load() {
   }
 }
 type Operation =
+  | "plain_shape"
+  | "brightest"
+  | "edge_light"
+  | "color_byte"
+  | "film_color"
+  | "veil_color"
+  | "opacity"
+  | "corner_at"
+  | "size_name"
+  | "size_delta"
+  | "mark_box"
+  | "mark_position"
+  | "size_only"
+  | "mark_note"
   | "mac_reason_for"
   | "case_sources"
   | "phone_scenes"
@@ -192,3 +220,137 @@ export function controlRegistry(bindings: Record<string, Builder>): [string, Bui
 }
 
 export const phoneScenes = (phone: object, mac?: object) => call("phone_scenes", null, phone, mac);
+
+// Node keeps the original source objects and callbacks, including nested look
+// calls. Invoke callbacks outside the lifetime of the Wasm handle table.
+export const chevron = (mark: object, direction: string, source: unknown) =>
+  call("plain_shape", "chevron", mark, source, direction);
+export const sideChevron = (mark: object, direction: string, source: unknown) =>
+  call("plain_shape", "sideChevron", mark, source, direction);
+export const check = (mark: object, source: unknown) => call("plain_shape", "check", mark, source);
+export const magnifier = (mark: object, source: unknown, thicker = 0) =>
+  call("plain_shape", "magnifier", mark, source, thicker);
+export const minus = (mark: object, source: unknown) => call("plain_shape", "minus", mark, source);
+export const plus = (mark: object, source: unknown) => call("plain_shape", "plus", mark, source);
+export const cross = (mark: object, source: unknown) => call("plain_shape", "cross", mark, source);
+export const apartArrows = (mark: object, stroke: number, source: unknown) =>
+  call("plain_shape", "apartArrows", mark, source, stroke);
+export const question = (mark: object, runs: object[], source: unknown) =>
+  call("plain_shape", "question", mark, source, runs);
+export const triangle = (mark: object, direction: string, source: unknown) =>
+  call("plain_shape", "triangle", mark, source, direction);
+export const bubbleArrow = (mark: object, side: string, source: unknown) =>
+  call("plain_shape", "bubbleArrow", mark, source, side);
+export const disc = (mark: object, source: unknown) => call("plain_shape", "disc", mark, source);
+export const ring = (mark: object, source: unknown) => call("plain_shape", "ring", mark, source);
+export const star = (mark: object, side: number, source: unknown) =>
+  call("plain_shape", "star", mark, source, side);
+
+export const brightest = (edge: string, fill: string): string => call("brightest", edge, fill);
+type Pair = { light: string; dark: string };
+export function edgeLight(facts: Facts, token: string, edge: Pair, fill: Pair) {
+  facts.add(token, {
+    light: brightest(edge.light, fill.light),
+    dark: brightest(edge.dark, fill.dark),
+    source: "measured",
+  });
+  return call("edge_light", token);
+}
+export const byte = (value: number): string => call("color_byte", value);
+export const between = (grounds: string[], colors: string[]): string =>
+  call("film_color", grounds, colors);
+export const veilColor = (color: string): string => call("veil_color", color);
+export const opacity = (color: string, seen: string, window: string): number =>
+  call("opacity", color, seen, window);
+export const cornerAt = (inset: number, depth: number): number => call("corner_at", inset, depth);
+export const phonePosition = (mark: object, from: object) =>
+  call("mark_position", mark, from, undefined, false).style;
+export const SIZES = ["mini", "small", "regular", "large", "extraLarge"];
+export const sizeName = (size: string): string => call("size_name", size);
+export const only = (size: string): string => call("size_only", size, SIZES);
+export const DRAWN = (what: string) => call("mark_note", what);
+export function sized(style: (size: string) => object) {
+  const regular = style("regular");
+  const entries = [];
+  for (const size of SIZES.filter((one) => one !== "regular")) {
+    const changed = call("size_delta", regular, style(size));
+    if (Object.keys(changed).length) entries.push({ if: [only(size)], style: changed });
+  }
+  return { regular, entries };
+}
+type Origin = { x: number; y: number };
+export function placed(
+  facts: Facts,
+  name: string,
+  mark: object,
+  drawn: object,
+  from: Origin = { x: 0, y: 0 },
+  end?: number,
+) {
+  const { style, viewBox } = call("mark_position", mark, from, end, true);
+  facts.glyph(name, { ...drawn, viewBox });
+  return style;
+}
+type Part = {
+  name: string;
+  id: (size: string) => string;
+  probe: string;
+  style?: object;
+  atEnd?: boolean;
+  when?: object[];
+};
+type MarkPart = Part & {
+  draw: (mark: object, size: string) => object;
+  origin?: (size: string) => Origin;
+  conditions?: string[];
+};
+function measuredSizes(facts: Facts, id: Part["id"], probe: string) {
+  const cases = facts.cases as Record<
+    string,
+    { scenes: { light: { measured?: Record<string, unknown> } } }
+  >;
+  return SIZES.filter((size) => cases[id(size)]?.scenes.light.measured?.[probe]);
+}
+export function boxParts(facts: Facts, { name, id, probe, style, atEnd = false, when = [] }: Part) {
+  return measuredSizes(facts, id, probe).map((size) => {
+    const box = facts.probe(id(size), probe);
+    const key = id(size);
+    const position = call("mark_box", box, atEnd ? facts.frame(key).width : undefined);
+    return { name, source: "measured", only: [only(size)], style: { ...position, ...style }, when };
+  });
+}
+export function markParts(
+  facts: Facts,
+  {
+    name,
+    id,
+    probe,
+    draw,
+    origin = () => ({ x: 0, y: 0 }),
+    style,
+    atEnd = false,
+    conditions = [],
+    when = [],
+  }: MarkPart,
+) {
+  return measuredSizes(facts, id, probe).map((size) => {
+    const mark = facts.probe(id(size), probe);
+    const glyph = `${name}-${sizeName(size)}`;
+    const box = placed(
+      facts,
+      glyph,
+      mark,
+      draw(mark, size),
+      origin(size),
+      atEnd ? facts.frame(id(size)).width : undefined,
+    );
+    return {
+      name,
+      source: "measured",
+      only: [...conditions, only(size)],
+      glyph,
+      style: { ...box, ...style },
+      when,
+    };
+  });
+}

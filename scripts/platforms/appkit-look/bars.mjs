@@ -1,10 +1,8 @@
 // The items of a toolbar on glass; window-bar.mjs has the bar they stand in.
 // AppKit answers where the texts and buttons stand; the pictures give every fill and ink.
-import { round } from "./facts.mjs";
-import { DRAWN } from "./marks.mjs";
+import { DRAWN, chevron, cross, magnifier, round } from "../../../target/look-tools/look-facts.cjs";
 import { castShadow, glassEdge } from "./paint.mjs";
 import { PLAIN, STYLE_NUMBERS, id, itemsOf, labelled, perStyle, roomsOf } from "./bar-styles.mjs";
-import { chevron, cross, magnifier } from "../shapes.mjs";
 
 /// The radius of a filled box from the area it covers.
 export const radius = ({ width, height, area }) => round(Math.sqrt((width * height - area) / (4 - Math.PI)));

@@ -1,9 +1,7 @@
 // The panel of colors (UIColorPickerViewController) with its grid. The pictures give the colors of
 // the grid and the places; the pipette is our own drawing.
 import { FULL, layers, line, percent } from "../appkit-look/colors.mjs";
-import { DRAWN } from "../appkit-look/marks.mjs";
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { cross, plus } from "../shapes.mjs";
+import { DRAWN, cross, plus, round } from "../../../target/look-tools/look-facts.cjs";
 import { CELLS } from "../ios-panels-places.mjs";
 import { placed } from "./shared.mjs";
 import { bent, wide } from "./sheets.mjs";

@@ -1,5 +1,5 @@
 // What an application may change on the bezel of a button: its shape, and how strong its tint is.
-import { round, sized } from "./facts.mjs";
+import { round, sized } from "../../../target/look-tools/look-facts.cjs";
 
 const CAPSULE = "has:capsule";
 

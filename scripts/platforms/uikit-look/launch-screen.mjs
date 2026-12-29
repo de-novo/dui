@@ -1,10 +1,8 @@
 // The launch screen of an application of documents (DocumentLaunchView, UIDocumentViewController):
 // a page with the title and the buttons of the application, over it the files on a sheet of glass.
 import { FULL } from "../appkit-look/colors.mjs";
-import { DRAWN } from "../appkit-look/marks.mjs";
+import { DRAWN, magnifier, round } from "../../../target/look-tools/look-facts.cjs";
 import { SHRINK } from "../ios-panels-places.mjs";
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { magnifier } from "../shapes.mjs";
 import { more } from "./file-panel.mjs";
 import { FILES_OPEN, filesPage } from "./files-page.mjs";
 import { chosen } from "./shared.mjs";

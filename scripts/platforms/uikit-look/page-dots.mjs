@@ -1,6 +1,5 @@
 // The row of dots that says which of several pages is shown, and the capsule behind it.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { disc } from "../shapes.mjs";
+import { disc, round } from "../../../target/look-tools/look-facts.cjs";
 import { film } from "./shared.mjs";
 
 const PLAIN = "page-indicator";

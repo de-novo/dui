@@ -6,6 +6,8 @@ mod builders;
 #[cfg(target_arch = "wasm32")]
 #[path = "look/host.rs"]
 mod host;
+#[path = "look/marks.rs"]
+mod marks;
 #[path = "look/selection.rs"]
 mod selection;
 #[path = "look/tint.rs"]

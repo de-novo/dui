@@ -1,8 +1,6 @@
 // The find bar over a text: small controls in a row, and a second row to replace what is found.
-import { chevron, cross, magnifier } from "../shapes.mjs";
-import { round } from "./facts.mjs";
+import { DRAWN, chevron, cross, magnifier, round } from "../../../target/look-tools/look-facts.cjs";
 import { radiusAt } from "./fields.mjs";
-import { DRAWN } from "./marks.mjs";
 import { corner } from "./splits.mjs";
 
 const BAR = "find-bar";

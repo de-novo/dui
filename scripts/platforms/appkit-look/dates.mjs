@@ -1,9 +1,7 @@
 // Date pickers: the field for a date with its stepper, and the month with its days.
-import { round, sized } from "./facts.mjs";
+import { DRAWN, chevron, disc, markParts, round, sized, triangle } from "../../../target/look-tools/look-facts.cjs";
 import { hairline } from "./paint.mjs";
 import { plain, text } from "./shared.mjs";
-import { DRAWN, markParts } from "./marks.mjs";
-import { chevron, disc, triangle } from "../shapes.mjs";
 
 const radiusOf = (box) => round(Math.sqrt(Math.max(0, (box.width * box.height - box.area) / (4 - Math.PI))));
 

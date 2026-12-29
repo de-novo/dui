@@ -7,33 +7,21 @@ fn chevron(mark: &F, right: bool) -> Read<F> {
     let h = n(mark, "height")?;
     let area = n(mark, "area")?;
     let tip = n(mark, if right { "rightY" } else { "leftY" })? - n(mark, "y")?;
-    let path = |stroke: f64| {
-        let half = stroke / 2.;
-        let (base, end) = if right {
-            (half, w - half)
-        } else {
-            (w - half, half)
-        };
-        [(base, half), (end, tip), (base, h - half)]
-    };
-    let mut stroke = 1.;
-    for _ in 0..32 {
-        let points = path(stroke);
-        let len = points
-            .windows(2)
-            .map(|p| (p[1].0 - p[0].0).hypot(p[1].1 - p[0].1))
-            .sum::<f64>();
-        stroke = (area - std::f64::consts::PI * stroke * stroke / 4.) / len;
+    let glyph = crate::marks::Mark {
+        width: w,
+        height: h,
+        area,
+        left: tip,
+        right: tip,
+        top: 0.,
+        bottom: 0.,
     }
-    if stroke.is_nan() || stroke <= 0. {
-        return Err(format!("no stroke covers {area}"));
-    }
-    let [a, b, c] = path(stroke).map(|(x, y)| format!("{} {}", round(x), round(y)));
+    .side(right)?;
     Ok(F::object([
-        ("viewBox", text(&format!("0 0 {w} {h}"))),
-        ("d", text(&format!("M{a}L{b}L{c}"))),
+        ("viewBox", text(&glyph.view)),
+        ("d", text(&glyph.path)),
         ("source", text("drawn")),
-        ("stroke", number(round(stroke))),
+        ("stroke", number(glyph.stroke.expect("stroked chevron"))),
     ]))
 }
 
