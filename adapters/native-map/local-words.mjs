@@ -3,7 +3,7 @@
 // word goes into which slot; rules/input/flutter-words.v1.json has the words of every language.
 // Without a language the words are the platform's usual ones, and the screen says so.
 import { readFileSync } from "node:fs";
-import { prepareValue } from "./prepare-value.mjs";
+import { prepareValue } from "./observations.mts";
 import { weekStartOf } from "./calendar-interop.mts";
 
 const { languages } = JSON.parse(readFileSync(new URL("../../rules/input/flutter-words.v1.json", import.meta.url), "utf8"));

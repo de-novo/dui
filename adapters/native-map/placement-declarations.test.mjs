@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
-import { place } from "./placement.mjs";
+import { place } from "./observations.mts";
 import { siblingConstraint } from "./relative-layout.mjs";
 
 const from = { syntax: "inline", text: "placement", location: { file: "card", line: 3, column: 2, start: 5, end: 14 } };

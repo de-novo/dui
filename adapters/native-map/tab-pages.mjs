@@ -1,6 +1,6 @@
 // Pages with a bar of tabs: the entry of each page, the one that is chosen, and what stands
 // around the bar. An iPad shows the entries in a sidebar instead, with a heading over each group.
-import { plan } from "./control-resolution.mjs";
+import { plan } from "./observations.mts";
 import { isDeepStrictEqual } from "node:util";
 import { tabItemNumbers } from "./tree.mts";
 import { holds } from "./widgets.mts";

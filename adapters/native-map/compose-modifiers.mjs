@@ -2,7 +2,7 @@
 // source and callback identity even when an addition reuses a layer.
 import { withLayers } from "./drawing.mts";
 import { ruleFor } from "./style-facts.mjs";
-import { androidValue } from "./android-kinds.mjs";
+import { androidValue } from "./android-host.mts";
 
 function observe(results, facts) {
   return results.map(({ input, index, style, placeholder }) => {

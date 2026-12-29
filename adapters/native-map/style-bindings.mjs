@@ -1,7 +1,7 @@
 // SDK identity, exact sibling equality and callbacks stay in the host.
 // Pass only the primitive observations that can match a rule constant.
 import { hasArguments, hasOnly } from "./inputs.mts";
-import { resolve } from "./style-resolution.mjs";
+import { resolve } from "./observations.mts";
 
 const primitive = (v) => (v !== null && typeof v === "object") || typeof v === "function" || (typeof v === "number" && !Number.isFinite(v)) ? {} : v;
 const ownerName = (owner) => typeof owner === "string" ? owner : undefined;

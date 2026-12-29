@@ -1,8 +1,7 @@
 // Date construction, ICU and application callbacks remain live in Node.
 // Rust selects constructor inputs, clock fields, error keys and visible days.
 import { instant, prepare, zonedWriter, yearOf } from "./calendar-interop.mts";
-import { prepareValue } from "./prepare-value.mjs";
-import { returned } from "./callback-results.mjs";
+import { prepareValue, returned } from "./observations.mts";
 
 type Fields = {
   year?: unknown;

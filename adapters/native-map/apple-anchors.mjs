@@ -3,7 +3,7 @@
 // the size of an attachment in its line. Measured on macOS 26.5: a drawn text shrinks only to stay in the
 // height of its rectangle, and the drawing context then holds the scale that it took.
 import { clearOf } from "./prepared-values.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { numberOf } from "./scroll-facts.mjs";
 
 const length = (value) => ({ kind: "length", value, unit: "dp" });

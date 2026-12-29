@@ -4,7 +4,7 @@
 // and whether it lies on a prominent background. The names with their usual colors are the
 // `values` of rules/input/native-surroundings.v1.json (measured with ImageRenderer and
 // NSHostingView, macOS 26.5, over each of these surroundings in the light and the dark scheme).
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { appearance } from "./appearance.mjs";
 
 const lastName = (style) => (typeof style?.api === "string" ? style.api.split(".").at(-1) : undefined);

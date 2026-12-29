@@ -2,7 +2,7 @@
 // the host resolves each reference against the original arguments.
 import { configuration } from "./symbol-configurations.mjs";
 import { problem, typed, typeOf } from "./inputs.mts";
-import { prepareValue } from "./prepare-value.mjs";
+import { prepareValue } from "./observations.mts";
 
 export const clearOf = (by, edges) => prepareValue("clear", { by, edges });
 

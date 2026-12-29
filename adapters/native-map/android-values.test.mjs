@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
+import { ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-host.mts";
 
 const examples = new URL("../../crates/dui-native-map/tests/android_values.jsonl", import.meta.url);
 

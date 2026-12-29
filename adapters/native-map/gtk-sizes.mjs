@@ -6,10 +6,10 @@
 // Facts: https://docs.gtk.org/gtk4/class.Label.html (text layout), class.Inscription.html,
 // class.SizeGroup.html, class.Stack.html, class.ScrolledWindow.html, class.FlowBox.html,
 // class.GridView.html, class.CenterBox.html, class.Paned.html, class.Overlay.html.
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { numberOf } from "./scroll-facts.mjs";
 import { measured as resolveSize } from "./gtk-places.mjs";
-import { place } from "./placement.mjs";
+import { place } from "./observations.mts";
 
 const select = (gtk, input) => place({ gtk }, input);
 /** Lengths of GTK are application pixels. */

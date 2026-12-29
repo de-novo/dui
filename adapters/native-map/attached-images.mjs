@@ -1,7 +1,7 @@
 // The place of an image in a line of AppKit text (`NSTextAttachment`). Measured on macOS 26.5 by
 // drawing a string: the image is as large as its bounds and stands that far over the baseline, and
 // their `x` changes nothing. The padding takes room from the image at both sides, not from the text.
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 
 const points = (value) => ({ kind: "length", value, unit: "px" });
 

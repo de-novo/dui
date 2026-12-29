@@ -4,8 +4,8 @@
 // facts take that place, and none do while the state does not hold. `states` of a platform in
 // rules/input/native-surroundings.v1.json names the state of each block and the facts around the
 // element that say it. A state that nothing says is missing, never taken as off.
-import { plan } from "./control-resolution.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { plan } from "./observations.mts";
+import { Missing } from "./missing-fact.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (path) => path.split(".").at(-1);

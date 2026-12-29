@@ -4,7 +4,7 @@
 // declarations of the element that hold for the highlight alone, as CSS `::selection` does
 // (`when.highlight: "selection"`, CSS Pseudo-Elements 4 §3).
 
-import { resolve } from "../../adapters/native-map/style-resolution.mjs";
+import { resolve } from "../../adapters/native-map/observations.mts";
 
 export function foldSelection(output) {
   const parts = output.parts ?? [];

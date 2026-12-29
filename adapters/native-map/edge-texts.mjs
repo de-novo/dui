@@ -1,6 +1,6 @@
 // Identity and source order belong to the host. Rust resolves the edge,
 // target, relation, priority and signs of the resulting constraint.
-import { place } from "./placement.mjs";
+import { place } from "./observations.mts";
 const resolve = (op, input) => place({ gtk: "edges" }, { op, ...input });
 const nameOf = ({ path }) => path.split(".").at(-1);
 function objects(read) {

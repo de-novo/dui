@@ -1,8 +1,6 @@
 // Apply the selected writes using the caller's own widgets, callbacks and
 // source objects. Only formatting attributes and scalar observations cross.
-import { returned } from "./callback-results.mjs";
-import { ungrouped } from "./entry-groups.mjs";
-import { prepareValue } from "./prepare-value.mjs";
+import { returned, ungrouped, prepareValue } from "./observations.mts";
 
 const many = (value) => [value ?? []].flat();
 const append = (found, key, items) => (found.slots[key] ??= []).push(...items);

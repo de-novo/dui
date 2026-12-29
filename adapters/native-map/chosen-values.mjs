@@ -1,13 +1,13 @@
 // Named values that are one of several, by what stands around the element: a color for light
 // and dark, a shade of a swatch, a color of the system. The caller gives them as
 // `{ api, args }`, as every named value of an SDK.
-import { resolve } from "./style-resolution.mjs";
+import { resolve } from "./observations.mts";
 import { androidChoices } from "./android-choices.mjs";
 import { appleChoices } from "./apple-styles.mjs";
 import { composeChoices } from "./compose-choices.mjs";
 import { flutterChoices } from "./flutter-choices.mts";
 import { changeRules } from "./content.mts";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { stoppedValue } from "./stopped-animations.mts";
 
 const isNode = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

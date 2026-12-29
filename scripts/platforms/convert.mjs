@@ -14,7 +14,7 @@ import { controlScreen } from "../../adapters/native-map/controls.mjs";
 import { argumentNames, definingInput, filterChain, readElements } from "../../adapters/native-map/inputs.mts";
 import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
 import { withSurroundings } from "../../adapters/native-map/surroundings.mjs";
-import { resolve } from "../../adapters/native-map/style-resolution.mjs";
+import { resolve } from "../../adapters/native-map/observations.mts";
 import { composeModifiers } from "../../adapters/native-map/native-modifiers.mjs";
 import { checkedSdkFact, factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
 import { foldSelection } from "./selection-highlight.mjs";

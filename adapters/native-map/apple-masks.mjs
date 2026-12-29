@@ -3,7 +3,7 @@
 // Catalyst 26.5). It lies in the space of the view that it masks. An outline or a box in one
 // opaque color is a clip, and a gradient over the whole view a mask layer. Another view paints
 // a picture that the model has no mask for.
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { plan } from "./appearance.mjs";
 import { resolveValues } from "./native-values.mjs";
 import { pathOutline } from "./drawing.mts";

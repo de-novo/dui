@@ -4,8 +4,8 @@
 // Facts: https://developer.android.com/reference/android/R.attr, and the classes in
 // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main (Apache-2.0):
 // ClipDrawable, ScaleDrawable, StateListDrawable, FastScroller, ListView, ActionBar.
-import { Missing } from "./missing-fact.mjs";
-import { selection } from "./android-selection.mjs";
+import { Missing } from "./missing-fact.mts";
+import { selection } from "./android-host.mts";
 import { numberOf } from "./scroll-facts.mjs";
 
 const select = (part, value) => selection({ part }, value);

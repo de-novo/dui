@@ -1,6 +1,6 @@
 // Bind direction decisions to the original SDK values and source facts.
-import { plan } from "./control-resolution.mjs";
-import { Missing } from "./missing-fact.mjs";
+import { plan } from "./observations.mts";
+import { Missing } from "./missing-fact.mts";
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const negative = (node) => (isObject(node) ? { ...node, value: -node.value } : -node);

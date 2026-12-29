@@ -8,7 +8,7 @@ type Data = Record<string, any>;
 // https://api.flutter.dev/flutter/animation/Animation/value.html
 import { eased } from "./eased-shares.mts";
 import { between } from "./flutter-choices.mts";
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { curveOf } from "./motion-solvers.mts";
 import { MotionGap } from "./motion-table.mts";
 import { sixDecimals, play } from "./rust.mts";

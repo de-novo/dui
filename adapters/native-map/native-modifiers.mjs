@@ -2,7 +2,7 @@
 // plan retains the original declaration, an empty list removes it.
 import { definingInput } from "./inputs.mts";
 import { ruleFor } from "./style-facts.mjs";
-import { resolve } from "./style-resolution.mjs";
+import { resolve } from "./observations.mts";
 
 export const EFFECTS = new Set(["opacity", "filter", "transform", "clipShape", "maskLayers", "blendMode", "visibility"]);
 

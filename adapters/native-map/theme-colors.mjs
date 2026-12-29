@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { nameIn } from "./content.mts";
 import { colorIn, colorsOf } from "./look-colors.mjs";
-import { resolve } from "./style-resolution.mjs";
+import { resolve } from "./observations.mts";
 
 const { platforms } = JSON.parse(readFileSync(new URL("../../rules/input/theme-colors.v1.json", import.meta.url), "utf8"));
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

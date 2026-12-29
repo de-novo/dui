@@ -1,6 +1,6 @@
 //! Synchronous WebAssembly entry for development tools only. Node copies the
 //! request into a buffer owned by this instance, then reads the reply before
-//! the next call. Scalar math imports, no WASI or foreign pointers.
+//! the next call. Scalar math and collection imports, no WASI or foreign pointers.
 mod bridge;
 #[path = "bridge/clock.rs"]
 mod clock;
@@ -8,6 +8,8 @@ mod clock;
 mod dynamics;
 #[path = "bridge/inputs.rs"]
 mod inputs;
+#[path = "bridge/observations.rs"]
+mod observations;
 #[path = "bridge/pace.rs"]
 mod pace;
 #[path = "bridge/paint.rs"]
@@ -49,6 +51,7 @@ struct Input {
     #[serde(default)]
     unit: FactUnit,
     reader: Option<inputs::Reader>,
+    observation: Option<observations::Observation>,
     placement: Option<dui_native_map::placement::Action>,
     resolution: Option<dui_native_map::resolution::Action>,
     constructor: Option<dui_native_map::constructors::Action>,
@@ -119,6 +122,9 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
             }
             action => serde_json::to_vec(&flutter::action(action, &value.to_json())),
         };
+    }
+    if let Some(observation) = input.observation {
+        return serde_json::to_vec(&observation.reply());
     }
     if let Some(reader) = input.reader {
         return reader.reply(input.value.unwrap_or(FactValue::Null));

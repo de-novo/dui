@@ -2,7 +2,7 @@
 // Node side. Rust determines what to write, including writes before failure.
 import { transfer } from "./inputs.mts";
 import { namedEntries } from "./content.mts";
-import { ungrouped, type Groups } from "./entry-groups.mjs";
+import { ungrouped, type Groups } from "./observations.mts";
 
 type Fields = Record<string, unknown>;
 type Found = {

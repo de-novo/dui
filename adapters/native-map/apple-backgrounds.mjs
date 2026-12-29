@@ -2,7 +2,7 @@
 // the environment: that of the nearest `backgroundStyle(_:)` around them, or else the color that
 // the platform has for it. A `backgroundStyle(_:)` that comes before them is inside and does not
 // count (measured with ImageRenderer, macOS 26.5).
-import { Missing } from "./missing-fact.mjs";
+import { Missing } from "./missing-fact.mts";
 import { EFFECTS } from "./native-modifiers.mjs";
 import { inputWrites } from "./style-facts.mjs";
 

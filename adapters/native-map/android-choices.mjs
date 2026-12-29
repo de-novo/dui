@@ -1,6 +1,6 @@
 // Named values of Android that need a calculation: a color with another lightness.
-import { Missing } from "./missing-fact.mjs";
-import { androidValue } from "./android-kinds.mjs";
+import { Missing } from "./missing-fact.mts";
+import { androidValue } from "./android-host.mts";
 
 const inner = (item) =>
   item !== null && typeof item === "object" && "value" in item ? item.value : item;

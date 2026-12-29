@@ -1,7 +1,7 @@
 // The host reads measured edges in source order. Rust selects the winning
 // lengths, including minima on edges that do not follow the safe area.
-import { Missing } from "./missing-fact.mjs";
-import { measurement, place } from "./placement.mjs";
+import { Missing } from "./missing-fact.mts";
+import { measurement, place } from "./observations.mts";
 
 const EDGES = ["left", "top", "right", "bottom"];
 const lengthOf = (value) => (value === undefined || value === null ? 0 : typeof value === "number" ? value : value.value);

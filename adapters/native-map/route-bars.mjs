@@ -1,7 +1,7 @@
 // The parts that a bar of Flutter takes from the route it is on: the way back, the menu of a
 // drawer and the title. The app says which pages lie below; without that the parts stay open.
 // `routeBars` of rules/input/content names the routes, the bars and their arguments.
-import { plan } from "./control-resolution.mjs";
+import { plan } from "./observations.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
