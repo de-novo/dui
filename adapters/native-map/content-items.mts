@@ -1,13 +1,11 @@
-// Node owns the live converter records and the reentrant tint callback.
-import { project } from "./rust.mts";
+// Node owns the live converter records, the exception and the reentrant tint callback.
+import { checkedProject } from "./rust.mts";
 import { tintColor } from "./tree.mts";
 import { Missing } from "./missing-fact.mts";
 
-const action = (name: string) => (found: object, value: unknown, context?: object) => {
-  const answer = project("content_item", name, found, value, context, tintColor);
-  if (answer?.missing) throw new Missing(answer.missing);
-  return answer;
-};
+const ports = { missing: (message: string) => new Missing(message) };
+const action = (name: string) => (found: object, value: unknown, context?: object) =>
+  checkedProject("item_action", name, found, value, context, tintColor, ports);
 
 export const sharedItems = action("sharedItems");
 export const paletteActions = { swatches: action("swatches") };

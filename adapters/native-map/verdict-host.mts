@@ -36,12 +36,25 @@ function project(op: string, a: unknown, b: unknown): any {
 export const verdictOf = (platform: string, path: string) => project("motion", platform, path);
 export const verdicts = (rows: string[][], proven = provenInputs()) =>
   project("content", rows, proven);
-export function run(url: string, motion: boolean) {
-  if (!process.argv[1] || pathToFileURL(process.argv[1]).href !== url) return;
-  const report = project("report", readFileSync(process.argv[2], "utf8"), motion);
-  writeFileSync(process.argv[3], report.output);
-  if (motion) console.table(report.counts);
-  else console.log(JSON.stringify(report.counts));
-  if (report.failed) process.exitCode = 1;
-}
+const program = {
+  href: (path: string) => pathToFileURL(path).href,
+  readText: (path: string) => readFileSync(path, "utf8"),
+  writeText: (path: string, output: string) => writeFileSync(path, output),
+  report: (source: string, motion: boolean) => project("report", source, motion),
+  table: console.table,
+  log: console.log,
+  serialize: JSON.stringify,
+  exit: (code: number) => {
+    process.exitCode = code;
+  },
+};
+export const run = (url: string, motion: boolean): void =>
+  checkedProject(
+    "live_actions",
+    "programs.report",
+    [url, motion, process.argv],
+    undefined,
+    undefined,
+    program,
+  );
 run(import.meta.url, false);
