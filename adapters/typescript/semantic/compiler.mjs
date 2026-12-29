@@ -1,9 +1,8 @@
 // The TypeScript 7 compiler installed in the project: which package it is, what it can do, and its
 // enumerations. Nothing here runs project code.
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  compilerProvenance,
-  discoverTypeScriptCompiler,
   importTypeScriptApi,
   typeScriptApiDisplayName,
 } from "../../typescript-compiler-discovery.mjs";
@@ -24,26 +23,7 @@ function prototypeMethodPresent(prototype, name) {
   return false;
 }
 
-const compilerDiscovery = discoverTypeScriptCompiler(root);
-const compilerSelection = compilerDiscovery.compiler;
-export const version = compilerSelection?.version;
-export const compilerEvidence = compilerProvenance(compilerSelection);
-export const discoveryEvidence = {
-  status: compilerDiscovery.status,
-  reason: compilerDiscovery.reason,
-  diagnostics: compilerDiscovery.diagnostics,
-  candidates: compilerDiscovery.candidates.map((candidate) => ({
-    kind: candidate.kind,
-    specifier: candidate.specifier,
-    dependencySpec: candidate.dependencySpec,
-    dependencyField: candidate.dependencyField,
-    directory: candidate.directory,
-    name: candidate.name,
-    version: candidate.version,
-    status: candidate.status,
-    reason: candidate.reason,
-  })),
-};
+const compilerSelection = JSON.parse(readFileSync(process.argv[5], "utf8"));
 const emptyExport = { module: null, specifier: null };
 const syncExport = compilerSelection
   ? await importTypeScriptApi(compilerSelection, "sync")

@@ -1,4 +1,7 @@
 mod compiler_check;
+mod facts;
+mod scan_plan;
+mod versions;
 
 pub(crate) use compiler_check::scan;
 
@@ -23,8 +26,6 @@ impl TypeOracle for TypeScript {
         let adapter_dir = temp.path().join("typescript");
         fs::create_dir_all(&adapter_dir).map_err(|e| failure(3, &e.to_string()))?;
         let script = adapter_dir.join("facts.mjs");
-        let rules = temp.path().join("rules.json");
-        let ui_sdk_rules = temp.path().join("rules-ui-sdk.json");
         fs::write(
             &script,
             include_str!(concat!(env!("OUT_DIR"), "/typescript/facts.mjs")),
@@ -38,8 +39,6 @@ impl TypeOracle for TypeScript {
                 )),
             )
         })
-        .and_then(|_| fs::write(&rules, include_str!("../../../rules/web.json")))
-        .and_then(|_| fs::write(&ui_sdk_rules, include_str!("../../../rules/ui-sdk.json")))
         .map_err(|e| failure(3, &e.to_string()))?;
         let version = Command::new("node")
             .arg("--version")
@@ -52,16 +51,14 @@ impl TypeOracle for TypeScript {
                 json!({"status":"unsupported","reason":"Node 22+ required"}),
             ));
         }
+        let root = project
+            .canonicalize()
+            .map_err(|_| failure(2, "invalid project"))?;
+        let report = scan_plan::prepare(&root, spec, temp.path())?;
         let output = Command::new("node")
             .arg(script)
-            .arg(
-                project
-                    .canonicalize()
-                    .map_err(|_| failure(2, "invalid project"))?,
-            )
-            .arg(spec)
-            .arg(rules)
-            .arg(ui_sdk_rules)
+            .arg(root)
+            .arg(temp.path().join("plan.json"))
             .output()
             .map_err(|e| failure(3, &e.to_string()))?;
         if output.status.code() == Some(4) {
@@ -74,6 +71,7 @@ impl TypeOracle for TypeScript {
         }
         let mut result: Value =
             serde_json::from_slice(&output.stdout).map_err(|e| failure(3, &e.to_string()))?;
+        facts::assemble(&mut result, report)?;
         if result.get("inputTypes").is_some() {
             return Ok(result);
         }

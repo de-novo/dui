@@ -1,4 +1,4 @@
-import type { Syntax, Type, Shape, Manifest, Rule, Fact } from "./contracts.mjs";
+import type { Syntax, Type, Shape, Scope, Rule, Fact } from "./contracts.mjs";
 import type { NodeHandle, UnionType, LiteralType } from "typescript/sync";
 import type { SourceFile } from "typescript/ast";
 type Declaration = Syntax | NodeHandle;
@@ -29,185 +29,25 @@ function configuredProject(snapshot: any, config: string): any {
 }
 
 // The installed project compiler owns resolution, alias chasing and all type queries.
-import { createRequire } from "node:module";
-import { existsSync, readFileSync, writeSync } from "node:fs";
-import { resolve, relative, join, sep, dirname } from "node:path";
+import { readFileSync, writeSync } from "node:fs";
+import { resolve, relative, sep } from "node:path";
 import {
-  compilerProvenance,
   createTypeScriptCompilerRequire,
-  discoverTypeScriptCompiler,
   importTypeScriptApi,
   typeScriptApiDisplayName,
+  type TypeScriptCompilerCandidate,
 } from "../typescript-compiler-discovery.mjs";
 
-const [root, specPath, ...rulePaths] = process.argv.slice(2);
-const spec: Manifest = JSON.parse(readFileSync(specPath, "utf8"));
-const rules: Rule[] = [
-  ...rulePaths,
-  ...(spec.rulePacks ?? []).map((p) => resolve(dirname(specPath), p)),
-].flatMap((path) => {
-  const pack = JSON.parse(readFileSync(path, "utf8"));
-  if (
-    pack.schemaVersion !== 1 ||
-    !Array.isArray(pack.rules) ||
-    Object.keys(pack).some((k) => !["schemaVersion", "rules"].includes(k))
-  )
-    throw Error("unsupported rule pack: " + path);
-  return pack.rules;
-});
-const kinds = new Set([
-  "slot",
-  "store",
-  "machine",
-  "form",
-  "route",
-  "query",
-  "schema",
-  "search",
-  "control",
-  "primitive",
-]);
-const entries = new Set();
-for (const rule of rules) {
-  const id = JSON.stringify([rule.package, rule.symbol]);
-  if (
-    typeof rule.package !== "string" ||
-    !rule.package ||
-    typeof rule.symbol !== "string" ||
-    !rule.symbol ||
-    !kinds.has(rule.kind) ||
-    entries.has(id) ||
-    Object.keys(rule).some((k) => !["package", "symbol", "kind"].includes(k))
-  )
-    throw Error("invalid rule: " + id);
-  entries.add(id);
-}
-const appRequire = createRequire(join(resolve(root, spec.appRoot ?? "."), "package.json"));
-const versions: Record<string, string> = {};
-function unsupported(reason: string): never {
-  process.stderr.write(JSON.stringify({ status: "unsupported", reason }));
-  process.exit(4);
-}
-const compilerDiscovery = discoverTypeScriptCompiler(root, {
-  allowTypeScript6: true,
-  dependencyRoots: [resolve(root, spec.appRoot ?? "."), root],
-});
-if (compilerDiscovery.status !== "selected" || !compilerDiscovery.compiler) {
-  unsupported(
-    compilerDiscovery.reason ??
-      "project requires official stable TypeScript 6.x or 7.x; compiler discovery failed",
-  );
-}
-const compilerSelection = compilerDiscovery.compiler;
+type Query = { id: string; file: string; start: number; end: number };
+const [root, planPath] = process.argv.slice(2);
+const { compiler: compilerSelection, rules, scopes, queries }: {
+  compiler: TypeScriptCompilerCandidate;
+  rules: Rule[];
+  scopes: Scope[];
+  queries: [string, Query[]][] | null;
+} = JSON.parse(readFileSync(planPath, "utf8"));
 const compilerRequire = createTypeScriptCompilerRequire(compilerSelection);
-const compilerEvidence = compilerProvenance(compilerSelection);
-const compilerDiscoveryEvidence = {
-  status: compilerDiscovery.status,
-  reason: compilerDiscovery.reason,
-  diagnostics: compilerDiscovery.diagnostics,
-};
-function readInstalledPackageVersion(name: string): string | null {
-  try {
-    return appRequire(name + "/package.json").version ?? null;
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === "MODULE_NOT_FOUND") return null;
-    if (code !== "ERR_PACKAGE_PATH_NOT_EXPORTED") throw error;
-    let entry: string;
-    try {
-      entry = appRequire.resolve(name);
-    } catch (resolveErr) {
-      if ((resolveErr as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND") return null;
-      throw resolveErr;
-    }
-    let dir = dirname(entry);
-    for (let depth = 0; depth < 8; depth++) {
-      const candidate = join(dir, "package.json");
-      if (existsSync(candidate)) {
-        const pkg = JSON.parse(readFileSync(candidate, "utf8")) as {
-          name?: string;
-          version?: string;
-        };
-        if (pkg.name === name && typeof pkg.version === "string") return pkg.version;
-      }
-      const parent = dirname(dir);
-      if (parent === dir) break;
-      dir = parent;
-    }
-    return null;
-  }
-}
-// Hard version gates apply ONLY to the host/runtime layers whose APIs dui invokes directly.
-// Newer stable majors are always accepted (`major >= minMajor`).
-const CORE_MIN_MAJORS: Record<string, number> = {
-  react: 18,
-  "react-dom": 18,
-  vite: 7,
-  ...(spec.host === "next" ? { next: 16 } : {}),
-};
-for (const [name, minMajor] of Object.entries(CORE_MIN_MAJORS)) {
-  const actual = readInstalledPackageVersion(name);
-  if (actual === null) continue;
-  if (!/^\d+\.\d+\.\d+$/.test(actual) || Number(actual.split(".")[0]) < minMajor) {
-    unsupported(`${name} requires stable ${minMajor}.x+; found ${actual}`);
-  }
-  versions[name] = actual;
-}
-// Ecosystem / rule-pack libraries are analyzed through the official TypeScript compiler without
-// coupling dui to a fixed library major. Record their versions and emit non-fatal notes only.
-const TESTED_ECOSYSTEM_BASELINES: Record<string, number> = {
-  "@tanstack/react-router": 1,
-  "@tanstack/react-start": 1,
-  "@tanstack/react-query": 5,
-  zod: 4,
-  zustand: 5,
-  "@reduxjs/toolkit": 2,
-  jotai: 3,
-  xstate: 5,
-  "react-hook-form": 7,
-  valibot: 1,
-  "react-router": 7,
-  "react-router-dom": 7,
-  next: 16,
-  "radix-ui": 1,
-  "@radix-ui/react-dialog": 1,
-  "@radix-ui/react-popover": 1,
-  "@radix-ui/react-tabs": 1,
-  "@radix-ui/react-accordion": 1,
-  "@radix-ui/react-select": 1,
-  "@radix-ui/react-dropdown-menu": 1,
-  "@radix-ui/react-switch": 1,
-  "@radix-ui/react-checkbox": 1,
-  ink: 5,
-  "expo-router": 5,
-};
-const versionNotes: { package: string; version: string; note: string }[] = [];
-const rulePackages = new Set([
-  ...Object.keys(TESTED_ECOSYSTEM_BASELINES),
-  ...rules.map((r) => r.package),
-]);
-for (const name of [...rulePackages].sort()) {
-  if (name in CORE_MIN_MAJORS) continue;
-  const actual = readInstalledPackageVersion(name);
-  if (actual === null) continue;
-  versions[name] = actual;
-  const baseline = TESTED_ECOSYSTEM_BASELINES[name];
-  if (baseline !== undefined) {
-    if (!/^\d+\.\d+\.\d+$/.test(actual)) {
-      versionNotes.push({
-        package: name,
-        version: actual,
-        note: `non-stable version; tested baseline is ${baseline}.x+`,
-      });
-    } else if (Number(actual.split(".")[0]) < baseline) {
-      versionNotes.push({
-        package: name,
-        version: actual,
-        note: `below tested baseline ${baseline}.x+; continuing via official compiler types`,
-      });
-    }
-  }
-}
+
 async function loadOfficial(part: string) {
   const loaded = await importTypeScriptApi(compilerSelection, part);
   if (!loaded.module) {
@@ -303,15 +143,7 @@ const { SyntaxKind: K, NodeFlags } = compiler.ast;
 
 // Browserless source-input type queries. This mode still uses only the project's official
 // TypeScript compiler; it never falls back to a reimplemented checker.
-if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
-  type Query = { id: string; file: string; start: number; end: number };
-  const queries = ((spec as { typeQueries?: Query[] }).typeQueries ?? []).filter(
-    (q) =>
-      typeof q?.id === "string" &&
-      typeof q.file === "string" &&
-      Number.isFinite(q.start) &&
-      Number.isFinite(q.end),
-  );
+if (queries) {
   const inputTypes: Record<string, unknown>[] = [];
   const inputDiagnostics: Record<string, unknown>[] = [];
   const describeInput = (
@@ -387,7 +219,6 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
     }
     return { kind: "unknown", text: c.typeToString(t) } as Shape;
   };
-  const scopes = [spec, ...(spec.additionalScopes ?? [])];
   for (const scope of scopes) {
     const config = resolve(root, scope.tsconfig ?? "tsconfig.json");
     let project;
@@ -398,13 +229,7 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
       continue;
     }
     const { program, checker } = project;
-    const byFile = new Map<string, Query[]>();
-    for (const query of queries) {
-      const rows = byFile.get(query.file) ?? [];
-      rows.push(query);
-      byFile.set(query.file, rows);
-    }
-    for (const [file, fileQueries] of [...byFile.entries()].sort()) {
+    for (const [file, fileQueries] of queries) {
       const sf = program.getSourceFile(resolve(root, file));
       // Source-model locations are UTF-8 byte offsets; compiler positions are UTF-16
       // code-unit offsets. Convert before comparing ranges. This matters even in mostly
@@ -460,8 +285,6 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
     JSON.stringify({
       status: "ok",
       compiler: compiler.version,
-      compilerProvenance: compilerEvidence,
-      compilerDiscovery: compilerDiscoveryEvidence,
       inputTypes,
       diagnostics: inputDiagnostics,
     }) + "\n",
@@ -470,11 +293,10 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
   process.exit(0);
 }
 try {
-  const sourceFiles = new Set();
   const moduleGraph = new Map<string, Set<string>>();
   const allFacts: Fact[] = [],
     allDiagnostics = [];
-  for (const scope of [spec, ...(spec.additionalScopes ?? [])]) {
+  for (const scope of scopes) {
     const config = resolve(root, scope.tsconfig ?? "tsconfig.json");
     const project = compiler.project(config);
     const { program, checker } = project;
@@ -862,7 +684,7 @@ try {
         package: packageName,
         label: primitiveName ?? "definePrimitive",
         primitive: primitiveName,
-        state: { shape: stateShape, controls },
+        state: { shape: stateShape, controls: Object.entries(controls) },
         slots,
         limitations,
       } as Fact;
@@ -1017,7 +839,6 @@ try {
     }
     for (const filename of files) {
       const normFile = filename.split(sep).join("/");
-      sourceFiles.add(normFile);
       let deps = moduleGraph.get(normFile);
       if (!deps) {
         deps = new Set();
@@ -1195,7 +1016,7 @@ try {
               kind: "primitiveInstance",
               label: n.arguments[0].getText(),
               primitive: primitiveTarget,
-              options: primitiveOptions(n.arguments[1]),
+              options: Object.entries(primitiveOptions(n.arguments[1])),
             });
           }
           if (rule?.kind === "primitive") {
@@ -1517,134 +1338,12 @@ try {
     allFacts.push(...facts);
     allDiagnostics.push(...diagnostics);
   }
-  function factKey(fact: Fact) {
-    return `${fact.file}#${fact.start}:${fact.end}:${fact.kind}`;
-  }
-  function addLimitation(primitive: Fact, reason: string, option?: string) {
-    const list = (primitive.limitations ??= []) as Record<string, unknown>[];
-    const entry = option ? { option, reason } : { reason };
-    if (!list.some((item) => item.option === option && item.reason === reason)) list.push(entry);
-  }
-  for (const instance of allFacts.filter((fact) => fact.kind === "primitiveInstance")) {
-    const primitive = allFacts.find(
-      (fact) => fact.kind === "primitive" && factKey(fact) === instance.primitive,
-    );
-    if (!primitive) continue;
-    const state = primitive.state as { controls?: Record<string, string>; shape?: Shape };
-    const controls = state.controls ?? {};
-    const stateForOption = Object.fromEntries(
-      Object.entries(controls).map(([stateKey, option]) => [option, stateKey]),
-    );
-    const slots = (primitive.slots ?? []) as Record<string, unknown>[];
-    for (const [option, target] of Object.entries(instance.options ?? {})) {
-      const stateKey = stateForOption[option];
-      if (!stateKey) continue;
-      const binding = (target as { binding?: number }).binding;
-      const candidates = allFacts.filter(
-        (fact) => fact.kind === "slot" && fact.file === instance.file && fact.binding === binding,
-      );
-      if (candidates.length !== 1) {
-        addLimitation(
-          primitive,
-          candidates.length
-            ? "controlled option binding is ambiguous"
-            : "controlled option is not a compiler-resolved state slot",
-          option,
-        );
-        continue;
-      }
-      const presence = slots
-        .filter((slot) => {
-          const present = slot.present as
-            | { status?: string; predicate?: { key?: string } }
-            | undefined;
-          return present?.status === "resolved" && present.predicate?.key === stateKey;
-        })
-        .map((slot) => ({
-          slot: slot.name,
-          line: slot.line,
-          predicate: (slot.present as { predicate: unknown }).predicate,
-        }));
-      if (!presence.length) continue;
-      const slotFact = candidates[0] as Fact & { primitive?: unknown };
-      if (slotFact.primitive) {
-        addLimitation(
-          primitive,
-          "controlled state slot is shared by more than one primitive",
-          option,
-        );
-        continue;
-      }
-      slotFact.primitive = {
-        fact: factKey(primitive),
-        name: primitive.primitive,
-        state: stateKey,
-        stateShape:
-          state.shape?.kind === "object"
-            ? state.shape.fields.find((field) => field.name === stateKey)?.shape
-            : undefined,
-        presence,
-      };
-    }
-  }
-  for (const primitive of allFacts.filter((fact) => fact.kind === "primitive")) {
-    const slots = (primitive.slots ?? []) as Record<string, unknown>[];
-    const keys = new Set(
-      slots.flatMap((slot) => {
-        const present = slot.present as
-          | { status?: string; predicate?: { key?: string } }
-          | undefined;
-        return present?.status === "resolved" && present.predicate?.key
-          ? [present.predicate.key]
-          : [];
-      }),
-    );
-    for (const stateKey of [...keys].sort()) {
-      const linked = allFacts.some(
-        (fact) =>
-          fact.kind === "slot" &&
-          (fact.primitive as { fact?: string; state?: string } | undefined)?.fact ===
-            factKey(primitive) &&
-          (fact.primitive as { state?: string } | undefined)?.state === stateKey,
-      );
-      if (!linked) {
-        addLimitation(
-          primitive,
-          `no compiler-resolved usePrimitive instance links controlled state key ${stateKey} to a React state slot`,
-        );
-      }
-    }
-  }
-  const factsWithoutInstances = allFacts.filter((fact) => fact.kind !== "primitiveInstance");
-  allFacts.length = 0;
-  allFacts.push(...factsWithoutInstances);
-  const unique = new Map(
-    allFacts.map((f) => [
-      JSON.stringify([f.file, f.start, f.end, f.kind, f.kind === "searchParam" ? f.label : ""]),
-      f,
-    ]),
-  );
   console.log(
     JSON.stringify({
-      sourceFiles: [...sourceFiles].sort(),
-      moduleGraph: Object.fromEntries(
-        [...moduleGraph.entries()]
-          .sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
-          .map(([k, v]) => [k, [...v].sort()]),
-      ),
-      versions,
-      ...(versionNotes.length ? { versionNotes } : {}),
+      moduleGraph: Object.fromEntries([...moduleGraph].map(([file, deps]) => [file, [...deps]])),
       compiler: compiler.version,
-      compilerProvenance: compilerEvidence,
-      compilerDiscovery: compilerDiscoveryEvidence,
       diagnostics: allDiagnostics,
-      facts: [...unique.values()].sort(
-        (a, b) =>
-          (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) ||
-          a.start - b.start ||
-          b.end - a.end ||
-          (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0),
-      ),
+      facts: allFacts,
     }),
   );
 } finally {

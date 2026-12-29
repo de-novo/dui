@@ -11,6 +11,7 @@ mod flow;
 mod inspect;
 mod jsx;
 mod memory;
+mod project;
 mod protocol;
 mod queries;
 mod regions;
@@ -106,6 +107,7 @@ impl TypeOracle for TypeScriptSemanticOracle {
 
 struct TypeScriptSemanticSession {
     root: PathBuf,
+    project: project::Project,
     samples: memory::Samples,
     enums: Value,
     sampled: Option<Instant>,
@@ -220,12 +222,17 @@ impl TypeScriptSemanticSession {
         }
         let root = std::path::absolute(project).map_err(|error| error.to_string())?;
         let (temp, script) = write_service().map_err(|error| error.to_string())?;
+        let discovery = crate::discovery::discover_typescript_compiler(&root, Default::default())
+            .map_err(|e| format!("cannot resolve TypeScript compiler: {e}"))?;
+        let selection = temp.path().join("selection.json");
+        std::fs::write(&selection, discovery["compiler"].to_string()).map_err(|e| e.to_string())?;
         let mut command = Command::new("node");
         command
             .arg(script)
             .arg(project)
             .arg(tsconfig)
             .arg(protocol::descriptors())
+            .arg(selection)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
@@ -251,11 +258,16 @@ impl TypeScriptSemanticSession {
         };
         Ok(Self {
             root,
+            project: Default::default(),
             samples: memory::Samples::default(),
             enums: Value::Null,
             sampled: None,
             deadline: None,
-            startup: Value::Null,
+            startup: json!({
+                "compiler": discovery["compiler"]["version"],
+                "compilerProvenance": discovery["compilerProvenance"],
+                "compilerDiscovery": crate::discovery::evidence(&discovery,true),
+            }),
             child: Some(child),
             stdin: Box::new(stdin),
             responses: read_lines(stdout),
@@ -307,7 +319,11 @@ impl TypeScriptSemanticSession {
             .recv_timeout(self.timeout)
             .map_err(|_| "compiler service startup timed out".to_owned())?
             .map_err(|error| error.to_string())?;
-        let facts = serde_json::from_str(&line).map_err(|error| error.to_string())?;
+        let mut facts: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
+        if let Some(evidence) = self.startup.as_object() {
+            let frame = facts.as_object_mut().ok_or("invalid compiler probe")?;
+            frame.extend(evidence.clone());
+        }
         self.startup = protocol::startup(facts)?;
         self.enums = self
             .startup
@@ -384,7 +400,7 @@ impl TypeScriptSemanticSession {
         }
     }
 
-    fn write_request(&mut self, request: Value) -> Result<(u64, Operation), String> {
+    fn write_request(&mut self, request: Value) -> Result<(u64, Operation, Vec<String>), String> {
         if self.failed {
             return Err(self
                 .last_error
@@ -404,8 +420,14 @@ impl TypeScriptSemanticSession {
         if sample {
             self.sampled = Some(Instant::now());
         }
-        self.send(&op.command(request, self.next_id, sample))?;
-        Ok((self.next_id, op))
+        let mut command = op.command(request, self.next_id, sample);
+        let paths = if op == Operation::Open {
+            self.project.prepare(&mut command)
+        } else {
+            Vec::new()
+        };
+        self.send(&command)?;
+        Ok((self.next_id, op, paths))
     }
 
     fn send(&mut self, request: &Value) -> Result<(), String> {
@@ -423,11 +445,12 @@ impl TypeScriptSemanticSession {
     }
 
     fn request(&mut self, request: Value) -> Result<Value, String> {
-        let (id, op) = self.write_request(request)?;
+        let (id, op, paths) = self.write_request(request)?;
         let deadline = self
             .deadline
             .unwrap_or_else(|| Instant::now() + self.timeout);
         let raw = self.receive_response(id, deadline)?;
+        self.open_extra(id, paths, &raw, deadline)?;
         let response = op.response(&self.startup, raw)?;
         self.check_memory(&response)?;
         Ok(response)
