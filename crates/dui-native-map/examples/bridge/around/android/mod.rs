@@ -81,10 +81,6 @@ impl Context {
         entries(self.field("read")).next_back().unwrap_or(NONE)
     }
 }
-fn is_negative_zero(v: Js) -> bool {
-    let number = as_number(v);
-    is_number(v) && number == 0. && number.is_sign_negative()
-}
 fn measure(v: Js) -> Outcome {
     operation("readers.measurement", &[v])
 }

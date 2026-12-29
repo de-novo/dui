@@ -13,11 +13,14 @@ mod engine;
 mod moving;
 #[path = "../around/picked.rs"]
 mod picked;
+#[path = "../around/scroll/mod.rs"]
+mod scroll;
 #[path = "../around/steps.rs"]
 mod steps;
 #[path = "../around/surrounded.rs"]
 mod surrounded;
 use std::rc::Rc;
+use steps::*;
 use steps::{
     bare, channels, extend_list, fallback, in_record, mapped, node, number, or, repeated, replaced,
     rules, whole,
@@ -25,6 +28,12 @@ use steps::{
 
 fn has(v: Js, name: Js) -> bool {
     own(v, name)
+}
+fn is_missing(failed: Js) -> bool {
+    builtins::reason_of(failed).is_ok()
+}
+fn native(request: Js) -> Outcome {
+    builtins::wire(request)
 }
 fn wrap(v: Js) -> Js {
     object([("value", v)])
@@ -37,12 +46,20 @@ fn bind(step: &str, held: Js) -> Js {
 fn world() -> Outcome {
     builtins::lasting("around", || {
         let android = android::tables();
-        let modules = ["androidPartRules", "androidWindowRules"].map(|name| android.field(name));
+        let modules = array();
+        for group in [android, scroll::tables()] {
+            for name in group.fields() {
+                // The choices are no rules of facts.
+                if !equal(name, text("composeChoices")) {
+                    append(modules, get(group, name))
+                }
+            }
+        }
         let platforms = builtins::data("rules/input/native-surroundings.v1.json")?;
         let choices = copy(android.field("composeChoices"));
         assign(choices, moving::choices());
         let platforms = platforms.field("platforms");
-        surrounded::world(list(&modules), platforms, choices, bind("same", NONE))
+        surrounded::world(modules, platforms, choices, bind("same", NONE))
     })
 }
 /// The facts of an element after the rules around it.
@@ -58,6 +75,7 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
         "same" => Ok(a),
         "android" => android::apply(name, held, a),
         "moving" => moving::apply(name, a),
+        "scroll" => scroll::apply(name, held, a),
         "surrounded" => surrounded::apply(name, held, args),
         _ => Err(failure("Error", text("Unknown surrounding operation"))),
     }

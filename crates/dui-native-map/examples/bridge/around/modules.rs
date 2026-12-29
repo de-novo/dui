@@ -160,7 +160,7 @@ fn modules() -> Outcome {
     let found = object([
         ("appearance", views::apply("tables", NONE, NONE)?),
         ("visual-context", visual),
-        ("scroll-facts", scroll::tables(ports)),
+        ("scroll-facts", scroll::tables()),
         ("android-context", android::tables()),
         ("gtk-context", platforms::gtk_tables(ports)?),
         ("modifiers", modifiers()?),

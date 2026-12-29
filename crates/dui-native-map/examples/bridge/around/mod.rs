@@ -73,17 +73,6 @@ fn replied(operation: &str, args: &[Js]) -> Outcome {
         Ok(reply.field("value"))
     }
 }
-/// Enter a reader that marks a gap or a failure on its result.
-fn checked(operation: &str, args: &[Js]) -> Outcome {
-    let out = enter(operation, args)?;
-    if out.yes("failed") {
-        return Err(out);
-    }
-    if out.yes("missing") {
-        return Err(missing(out.field("missing")));
-    }
-    Ok(out)
-}
 fn bind(operation: &str, held: Js) -> Js {
     builtins::bound(&format!("around.{operation}"), &[held])
 }
@@ -99,28 +88,6 @@ fn native(request: Js) -> Outcome {
         Some(_) | None => Err(failure("Error", text("Invalid native-map tool request"))),
     }
 }
-fn asked(kind: &str, action: Js, value: Js) -> Outcome {
-    native(object([(kind, action), ("value", value)]))
-}
-fn appearance(family: Js, value: Js) -> Outcome {
-    let action = object([("family", family)]);
-    Ok(or(asked("resolution", action, value)?, NONE))
-}
-fn placement(kind: &str, name: Js, value: Js) -> Outcome {
-    let result = asked("placement", object([(kind, name)]), value)?;
-    if result.yes("error") {
-        return Err(missing(result.field("error")));
-    }
-    Ok(result)
-}
-fn selection(kind: &str, name: Js, value: Js) -> Outcome {
-    let select = object([("select", object([(kind, name)]))]);
-    let plan = asked("android", select, value)?.field("output");
-    if plan.yes("error") {
-        return Err(missing(plan.field("error")));
-    }
-    Ok(plan)
-}
 /// Run a rule. `held` is what the caller bound to it, and `args` are what the
 /// host gives when it calls the rule.
 pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
@@ -128,6 +95,7 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
     match op {
         "missing" => Err(missing(a)),
         "number" => number(held, a),
+        "numberOf" => number(a, at(args, 1)),
         "plan" => views::plan(a, at(args, 1), at(args, 2), &mut None),
         _ => {
             let (family, name) = op.split_once('.').unwrap_or((op, ""));
@@ -136,7 +104,7 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
                 "moving" => moving::apply(name, a),
                 "views" => views::apply(name, held, a),
                 "choices" => choices::apply(name, a),
-                "scroll" => scroll::apply(name, held, args),
+                "scroll" => scroll::apply(name, held, a),
                 "platforms" => platforms::apply(name, held, a),
                 "surrounded" => surrounded::apply(name, held, args),
                 "modules" => modules::apply(name, held, args),

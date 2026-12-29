@@ -70,7 +70,7 @@ pub(super) fn gtk_tables(given: Js) -> Outcome {
         object([
             ("enumPath", bind("platforms.includes", paths)),
             ("reason", bind("platforms.reason", NONE)),
-            ("numberOf", bind("scroll.number", NONE)),
+            ("numberOf", bind("numberOf", NONE)),
             ("uniform", bind("platforms.uniform", NONE)),
         ]),
     );

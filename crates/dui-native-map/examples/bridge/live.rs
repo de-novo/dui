@@ -324,9 +324,6 @@ mod collection;
 #[path = "tints.rs"]
 mod tints;
 
-#[path = "viewport.rs"]
-mod viewport;
-
 #[path = "content_items.rs"]
 mod content_items;
 #[path = "value_cases/mod.rs"]

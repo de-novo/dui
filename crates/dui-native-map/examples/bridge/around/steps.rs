@@ -103,6 +103,10 @@ pub(super) fn channels(color: Js) -> Outcome {
     let parts = builtins::items(color, refusal, Some(3))?;
     Ok(list(&[at(parts, 0), at(parts, 1), at(parts, 2)]))
 }
+pub(super) fn is_negative_zero(v: Js) -> bool {
+    let number = as_number(v);
+    is_number(v) && number == 0. && number.is_sign_negative()
+}
 /// The number of a value or of its `value` member. `name` is what the reason calls it.
 pub(super) fn number(v: Js, name: Js) -> Outcome {
     let scalar = if is_object(v) { v.field("value") } else { v };
@@ -111,4 +115,27 @@ pub(super) fn number(v: Js, name: Js) -> Outcome {
     }
     let name = string_value(js_string(name));
     Err(missing(text(&format!("{name} is not one number"))))
+}
+/// Ask the shipped crate for one kind of plan.
+pub(super) fn asked(kind: &str, action: Js, value: Js) -> Outcome {
+    native(object([(kind, action), ("value", value)]))
+}
+pub(super) fn appearance(family: Js, value: Js) -> Outcome {
+    let action = object([("family", family)]);
+    Ok(or(asked("resolution", action, value)?, NONE))
+}
+pub(super) fn placement(kind: &str, name: Js, value: Js) -> Outcome {
+    let result = asked("placement", object([(kind, name)]), value)?;
+    if result.yes("error") {
+        return Err(missing(result.field("error")));
+    }
+    Ok(result)
+}
+pub(super) fn selection(kind: &str, name: Js, value: Js) -> Outcome {
+    let select = object([("select", object([(kind, name)]))]);
+    let plan = asked("android", select, value)?.field("output");
+    if plan.yes("error") {
+        return Err(missing(plan.field("error")));
+    }
+    Ok(plan)
 }
