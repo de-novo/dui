@@ -37,7 +37,7 @@ pub struct ReportRow<'a> {
     pub scene: &'a str,
     pub skipped: usize,
     pub verdict: &'a str,
-    pub pixels: usize,
+    pub pixels: i64,
     pub gap: Option<Gap<'a>>,
 }
 #[derive(Clone, Copy)]

@@ -63,9 +63,8 @@ fn adapters(c: &Case, root: &Path) -> Result<PathBuf> {
             .arg("--outDir")
             .arg(&out),
     )?;
-    for file in ["vite/probe-helpers.ts", "typescript-compiler-discovery.mjs"] {
-        fs::copy(root.join("adapters").join(file), out.join(file))?;
-    }
+    let discovery = "typescript-compiler-discovery.mjs";
+    fs::copy(root.join("adapters").join(discovery), out.join(discovery))?;
     // Both projects link the pinned compiler of the toggle fixture. The scan and the capture
     // exercise the production selection.
     let compiler = root.join("fixtures/toggle/node_modules/typescript");
@@ -198,25 +197,6 @@ pub(super) fn check(c: &Case) -> Result<Value> {
         assert!(help.contains(command), "missing {command}: {help}");
     }
 
-    let facts = c.dir.path().join("facts.json");
-    fs::write(&facts, scan["facts"].to_string())?;
-    // The parsers and the instrumentation are JavaScript modules, so Node calls them.
-    let parsed: Value = serde_json::from_str(&output(
-        Command::new("node")
-            .arg("scripts/check-vite7.mts")
-            .args([&adapters, &app, &facts]),
-    )?)?;
-    assert_eq!(
-        string(&parsed["vite7"]),
-        string(&parsed["vite8"]),
-        "both parsers must produce the same instrumentation"
-    );
-    assert!(
-        string(&parsed["invalid"]).contains("cannot instrument invalid source"),
-        "{}",
-        parsed["invalid"]
-    );
-
     let app = project(c, "vite6-app", "6.4.0")?;
     let reply = c.expect(&[], &["scan", path(&app), path(&app.join("dui.json"))], 4)?;
     let text = if reply.stdout.is_empty() {
@@ -236,7 +216,6 @@ pub(super) fn check(c: &Case) -> Result<Value> {
         "vite7Version": scan["versions"]["vite"],
         "verifiedCells": coverage["verified"],
         "discoveredPaths": discovered,
-        "instrumentParity": true,
         "vite6Rejected": reason,
     }))
 }

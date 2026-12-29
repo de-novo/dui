@@ -166,7 +166,7 @@ The inventory is the one of the web column: **8941 cells**, which [`adapters/ren
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | 563 |
 | **Total** | **8941** |
 
-A cell is proven when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`compare-platform-pictures.mjs --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
+A cell is proven when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`gpui-pictures platform --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
 
 The ordinary Chrome comparison passes when at most 8 pixels differ by more than 24 in a colour channel beyond the range of neighbouring pixels in the other picture. A pass allows differences in antialiasing and colour. Full pixel agreement requires identical dimensions and identical channel values at every coordinate. The [typography measurements](../../.github/pr-evidence/web-type-controls/rgb.tsv) also report the number and percentage of pixels where any RGB channel differs by more than 2 at the same coordinate. A zero count at that tolerance still allows smaller differences. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `npm run check:column` checks every row against the verdicts without drawing.
 
@@ -279,7 +279,7 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | The row of each cell, with its reason in plain words. |
 | [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | Draws the cell models with `tools/draw-models` and with Chrome through the web renderer and compares the pictures; `--verdicts` records them. |
 | [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | The committed verdict of each cell picture, with the Chrome and the options of the comparison. |
-| [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | What the platform hosts' pictures prove of the values Chrome cannot draw (`compare-platform-pictures.mjs --proofs`). |
+| [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | What the platform hosts' pictures prove of the values Chrome cannot draw (`--proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | The committed proofs of the platform hosts, with each host's version and options. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | Writes the generated parts of these documents between their `gpui-column` markers; `--check` fails when they are stale. |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | The GPUI platform column: renderer environment plus all cell results as JSON data. |
@@ -305,12 +305,12 @@ cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 -
 cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts --filter style.wrapShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
-# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
-node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+# (a whole run in the host's own look; see gpui-pictures platform for each host).
+cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host gtk --proofs
 
 # Replay the AppKit alignment and Core Animation copy controls at both sizes and scales.
 npm run build:native-map
-node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths
+cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host appkit-values --metric-lengths
 
 # Optional offscreen Apple and Android publication, from the repository root.
 # Use the native map and draw-models built above, with JDK 21 and macOS 26.5.

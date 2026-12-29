@@ -1,28 +1,19 @@
 use super::*;
-use std::{
-    io::Write,
-    process::{Command, Stdio},
-};
+use crate::platform::{Native, Styles, Values, json};
 
-// Keep callbacks and converter object identities in the existing Node/Wasm host.
-fn replies(batch: Value) -> Result<Value> {
-    let mut child = Command::new("node")
-        .current_dir(ROOT)
-        .arg("adapters/native-map/widget-proofs.mts")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()?;
-    child
-        .stdin
-        .take()
-        .ok_or("missing stdin")?
-        .write_all(&serde_json::to_vec(&batch)?)?;
-    let output = child.wait_with_output()?;
-    require(
-        output.status.success(),
-        "build native-map first with npm run build:native-map",
-    )?;
-    Ok(serde_json::from_slice(&output.stdout)?)
+/// A document as the comparison of platforms reads one, and back.
+fn read(value: &Value) -> Result<json::Json> {
+    json::parse(&value.to_string())
+}
+fn value(document: &json::Json) -> Result<Value> {
+    Ok(serde_json::from_str(&document.text())?)
+}
+/// The tree that the comparison of platforms makes of the facts of one element.
+fn tree(platform: &str, tree: Value) -> Result<Value> {
+    let repo = Path::new(ROOT);
+    let native = &Native::new(repo);
+    let one = read(&json!({ "tree": tree }))?;
+    value(&Styles { repo, native }.fact_tree(platform, &one, "light")?)
 }
 
 fn keywords(node: &Value, property: &str) -> Result<Vec<Value>> {
@@ -34,25 +25,27 @@ fn keywords(node: &Value, property: &str) -> Result<Vec<Value>> {
         .collect())
 }
 
-const TREE: &str = "adapters/render-gpui/scripts/style-cases.mjs#factTree";
 #[test]
 fn editable_text_honors_obscuring_in_either_order() -> Result<()> {
     let hidden = |value: bool| json!({"path":"widgets.EditableText.obscureText","value":value});
     let sign = json!({"path":"widgets.EditableText.obscuringCharacter","value":"*"});
-    let field = |facts: Value| json!(["invoke",[{"$reply":[0]},{"tree":{"tag":"input","value":"Lantern42","facts":facts}},"light"]]);
-    let trees = replies(json!([
-        [TREE, ["Flutter"]],
-        field(json!([hidden(true)])),
-        field(json!([hidden(false), sign])),
-        field(json!([hidden(true), sign])),
-        field(json!([sign, hidden(true)]))
-    ]))?;
-    assert_eq!(
-        keywords(&trees[1], "textMask")?.last(),
-        Some(&json!("\"•\""))
-    );
-    assert!(keywords(&trees[2], "textMask")?.is_empty());
-    for mut node in [trees[3].clone(), trees[4].clone()] {
+    let field = |facts: Value| {
+        tree(
+            "Flutter",
+            json!({"tag":"input","value":"Lantern42","facts":facts}),
+        )
+    };
+    let given = [
+        json!([hidden(true)]),
+        json!([hidden(false), sign]),
+        json!([hidden(true), sign]),
+        json!([sign, hidden(true)]),
+    ];
+    let [bullet, shown, first, last] = given.map(field);
+    let (bullet, shown) = (bullet?, shown?);
+    assert_eq!(keywords(&bullet, "textMask")?.last(), Some(&json!("\"•\"")));
+    assert!(keywords(&shown, "textMask")?.is_empty());
+    for mut node in [first?, last?] {
         assert_eq!(keywords(&node, "textMask")?.last(), Some(&json!("\"*\"")));
         remove(&mut node, text::MASK);
         assert!(keywords(&node, "textMask")?.is_empty());
@@ -63,30 +56,27 @@ fn editable_text_honors_obscuring_in_either_order() -> Result<()> {
 
 #[test]
 fn end_reset_preserves_middle_and_both_ellipsis_writes() -> Result<()> {
-    let mut batch = vec![
-        json!([
-            "scripts/platforms/value-cases/given.mts#rect",
-            [0, 0, 220, 52]
-        ]),
-        json!(["adapters/render-gpui/scripts/value-models.mjs#valueModel",["appkit",0,{"$callback":"#ffffff"}]]),
-    ];
-    for modes in [&["middle"][..], &["middle", "end"], &["end"]] {
-        let mut facts = vec![json!(["QuartzCore.CALayer.frame",{"$reply":[0]}])];
-        facts.extend(
-            modes
-                .iter()
-                .map(|mode| json!(["QuartzCore.CATextLayer.truncationMode", mode])),
-        );
-        let root = json!({"view":"CATextLayer","text":"Archive-2026-incoming-documents.pdf","facts":facts});
-        let index = batch.len();
-        batch.push(json!(["adapters/render-gpui/scripts/value-models.mjs#valueCases",["appkit",{"cases":{"sample":{"size":[220,52],"root":root}}}]]));
-        batch.push(json!(["invoke",[{"$reply":[1]},"sample",{"$reply":[index,"cases","sample"]},"light",220,52]]));
-    }
-    let models = replies(Value::Array(batch))?;
-    let node = |i: usize| models[i]["components"][0]["root"]["children"][0]["children"][0].clone();
+    let native = Native::new(Path::new(ROOT));
+    let frame = native.ask(
+        "scripts/platforms/value-cases/given.mts#rect",
+        read(&json!([0, 0, 220, 52]))?,
+    )?;
+    let values = Values::new(&native, "appkit")?;
+    let node = |modes: &[&str]| -> Result<Value> {
+        let mut facts = vec![json!(["QuartzCore.CALayer.frame", value(&frame)?])];
+        let mode = |mode| json!(["QuartzCore.CATextLayer.truncationMode", mode]);
+        facts.extend(modes.iter().map(mode));
+        let text = "Archive-2026-incoming-documents.pdf";
+        let root = json!({"view":"CATextLayer","text":text,"facts":facts});
+        let measured = read(&json!({"cases":{"sample":{"size":[220,52],"root":root}}}))?;
+        let case = &values.cases(&measured)?["cases"]["sample"];
+        let white = "#ffffff".into();
+        let model = values.model("sample", case, false, (220, 52), (0.0, &white))?;
+        Ok(value(&model)?["components"][0]["root"]["children"][0]["children"][0].take())
+    };
     let pos = "truncationPosition";
-    assert_eq!(keywords(&node(3), pos)?, ["middle-balanced"]);
-    let mut reset = node(5);
+    assert_eq!(keywords(&node(&["middle"])?, pos)?, ["middle-balanced"]);
+    let mut reset = node(&["middle", "end"])?;
     assert_eq!(keywords(&reset, pos)?, ["middle-balanced", "end"]);
     remove(&mut reset, text::END);
     assert_eq!(keywords(&reset, pos)?, ["middle-balanced"]);
@@ -94,7 +84,7 @@ fn end_reset_preserves_middle_and_both_ellipsis_writes() -> Result<()> {
         keywords(&reset, "inlineTruncation")?,
         ["ellipsis", "ellipsis"]
     );
-    let mut end = node(7);
+    let mut end = node(&["end"])?;
     remove(&mut end, text::END);
     assert!(keywords(&end, pos)?.is_empty());
     Ok(())
@@ -102,20 +92,18 @@ fn end_reset_preserves_middle_and_both_ellipsis_writes() -> Result<()> {
 
 #[test]
 fn only_macos_balances_middle() -> Result<()> {
-    let mut batch = vec![];
-    for platform in ["macOS", "iOS", "Android"] {
-        let path = if platform == "Android" {
-            "R.attr.ellipsize"
-        } else {
-            "QuartzCore.CATextLayer.truncationMode"
-        };
-        let index = batch.len();
-        batch.push(json!([TREE, [platform]]));
-        batch.push(json!(["invoke",[{"$reply":[index]},{"tree":{"tag":"div","facts":[{"path":path,"value":"middle"}]}},"light"]]));
-    }
-    let trees = replies(Value::Array(batch))?;
-    for (i, value) in [(1, "middle-balanced"), (3, "middle"), (5, "middle")] {
-        assert_eq!(keywords(&trees[i], "truncationPosition")?, [value]);
+    for (platform, path, position) in [
+        (
+            "macOS",
+            "QuartzCore.CATextLayer.truncationMode",
+            "middle-balanced",
+        ),
+        ("iOS", "QuartzCore.CATextLayer.truncationMode", "middle"),
+        ("Android", "R.attr.ellipsize", "middle"),
+    ] {
+        let node = json!({"tag":"div","facts":[{"path":path,"value":"middle"}]});
+        let tree = tree(platform, node)?;
+        assert_eq!(keywords(&tree, "truncationPosition")?, [position]);
     }
     Ok(())
 }

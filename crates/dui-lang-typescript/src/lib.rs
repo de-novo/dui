@@ -29,6 +29,7 @@ mod hook_record;
 mod hook_scalar;
 mod image;
 mod initial_media_query;
+pub mod instrument;
 mod jsx_locals;
 mod measurement;
 mod message_namespace;
