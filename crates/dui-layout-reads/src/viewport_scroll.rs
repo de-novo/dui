@@ -79,6 +79,16 @@ impl Context<'_> {
             match self.proof(&id) {
                 Proof::Hidden => continue,
                 Proof::Proven => {}
+                // The field stands on a proven line and only its right edge is unknown.
+                Proof::Unproven(_)
+                    if self.local_proofs.get(&id)?.taints == Taint::OwnWidth
+                        && self.dependency_unknown_outside(&id).is_none() =>
+                {
+                    let node = *self.boxes.get(&id)?;
+                    right = None;
+                    bottom = bottom.map(|v| v.max(node.y + node.height));
+                    continue;
+                }
                 Proof::Unproven(_) | Proof::NoBox => return None,
             }
             let owner = &id == root || &id == body;

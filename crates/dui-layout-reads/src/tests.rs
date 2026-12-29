@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod animation_reads;
 mod inline_blocks;
+mod moved_wrappers;
+mod partial_pages;
 mod scrollbar_reads;
 mod zoom_reads;
 
@@ -146,6 +148,7 @@ pub(super) fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts)
         elements: index.elements,
         children: index.children,
         ancestry: Default::default(),
+        shifts: Default::default(),
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
         text_fits: Default::default(),

@@ -1,35 +1,47 @@
 //! The WebAssembly form of the document. The JavaScript side is `adapters/rust-dom`.
-use crate::value::{Callback, Host, Value};
+use crate::value::{Answer, Host, Value};
+use crate::{abort, events, focus, lists, media, members, observers, window};
 use std::cell::RefCell;
 
-/// Largest text that crosses in one call, in UTF-16 units, shared by all arguments of the call.
-const UNITS: usize = 1 << 19;
-const SLOTS: usize = 6;
+/// The most arguments of one call. A list goes in one of them.
+const SLOTS: usize = 256;
+const NOTHING: u32 = u32::MAX;
+/// The room for texts that stays between two calls. `objects.mts` has it too.
+const LARGE: usize = 1 << 16;
 
+// Each function finds its values in the slots, and answers in slot 0.
 #[link(wasm_import_module = "host")]
 unsafe extern "C" {
-    /// Calls a JavaScript function that the page gave. 1 if it returned `false`. Its exception
-    /// is the host's to report.
-    /// The arguments are in the slots. `this` is a handle, or `NOTHING`.
-    fn call(function: u32, this: u32, count: usize) -> u32;
-    /// Reads one property of a JavaScript object into slot 0.
-    fn property(object: u32, name: *const u8, length: usize);
-    /// A structured clone of a JavaScript value.
-    fn copy(value: u32) -> u32;
-    /// The JavaScript stack, into slot 0.
-    fn stack();
-    /// The text of a file of the build, into slot 0. Null if there is none.
-    fn file(path: *const u8, length: usize);
+    /// `this` is a handle, or `NOTHING`.
+    fn call(function: u32, this: u32, count: usize);
+    /// Slot 0 has the name.
+    fn property(object: u32, kind: u32);
+    fn report();
+    fn microtask(own: bool);
+    /// Slot 0 has the address.
+    fn leave(replace: bool);
+    fn reload();
+    fn traverse(delta: i32);
+    fn now() -> f64;
+    fn date() -> f64;
+    fn activate(element: u32, event: u32);
+    fn supports(element: u32);
+    /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
+    fn address();
+    fn queue(task: usize, delay: f64);
+    fn throw();
+    fn not_implemented();
+    fn lose_focus();
 }
-const NOTHING: u32 = u32::MAX;
 
 struct Page {
     slots: Vec<[u32; 3]>,
     numbers: Vec<f64>,
+    /// Texts and lists from the host.
     units: Vec<u16>,
+    /// Texts and lists for the host.
     out: Vec<u16>,
 }
-
 thread_local! {
     static PAGE: RefCell<Page> = const { RefCell::new(Page { slots: Vec::new(), numbers: Vec::new(), units: Vec::new(), out: Vec::new() }) };
 }
@@ -44,91 +56,181 @@ const OBJECT: u32 = 5;
 /// A JavaScript value that the host keeps.
 const HELD: u32 = 6;
 const FAILED: u32 = 7;
+/// Handles with their interfaces, each as two units.
+const OBJECTS: u32 = 8;
+/// Texts, each after its length as two units.
+const TEXTS: u32 = 9;
 
-fn read(slot: usize) -> Result<Value, String> {
+fn double(units: &[u16]) -> usize {
+    usize::from(units[0]) | usize::from(units[1]) << 16
+}
+fn read(slot: usize) -> Answer {
+    let text = |units: &[u16]| {
+        String::from_utf16(units)
+            .map_err(|_| "the Rust DOM has no text with a lone surrogate".to_owned())
+    };
     PAGE.with_borrow(|page| {
         let [tag, a, b] = page.slots[slot];
+        let units = || &page.units[a as usize..];
         Ok(match tag {
             UNDEFINED => Value::Undefined,
             NULL => Value::Null,
             BOOLEAN => Value::Bool(a != 0),
             NUMBER => Value::Number(page.numbers[slot]),
-            TEXT => Value::Text(
-                String::from_utf16(&page.units[a as usize..(a + b) as usize])
-                    .map_err(|_| "text with a lone surrogate is not built".to_owned())?,
-            ),
+            TEXT => Value::Text(text(&units()[..b as usize])?),
             OBJECT => Value::Object(a),
+            FAILED => return Err(text(&units()[..b as usize])?),
+            OBJECTS => {
+                let ids = units().chunks(2).take(b as usize);
+                Value::Objects(ids.map(|id| double(id) as u32).collect())
+            }
+            TEXTS => {
+                let mut rest = units();
+                let mut all = Vec::new();
+                for _ in 0..b {
+                    let (own, after) = rest[2..].split_at(double(rest));
+                    all.push(text(own)?);
+                    rest = after;
+                }
+                Value::Texts(all)
+            }
             _ => Value::Held(a),
         })
     })
 }
-
-fn write(result: Result<Value, String>) {
-    write_at(0, result);
-}
-/// Only one text can cross at a time.
-fn write_at(slot: usize, result: Result<Value, String>) {
+/// Gives values to the host. It reads them before it calls again.
+fn write(values: &[Answer]) {
+    // An interface needs the document, which is free now.
+    let interface = |id: &u32| crate::interface_of(*id);
     PAGE.with_borrow_mut(|page| {
-        let mut text = |tag, text: String| {
-            page.out.clear();
-            page.out.extend(text.encode_utf16());
-            [tag, page.out.as_ptr() as u32, page.out.len() as u32]
-        };
-        page.slots[slot] = match result {
-            Ok(Value::Undefined) => [UNDEFINED, 0, 0],
-            Ok(Value::Null) => [NULL, 0, 0],
-            Ok(Value::Bool(value)) => [BOOLEAN, u32::from(value), 0],
-            Ok(Value::Number(value)) => {
-                page.numbers[slot] = value;
-                [NUMBER, 0, 0]
-            }
-            Ok(Value::Text(value)) => text(TEXT, value),
-            Ok(Value::Object(id)) => [OBJECT, id, crate::interface_of(id)],
-            Ok(Value::Held(id)) => [HELD, id, 0],
-            Err(message) => text(FAILED, message),
-        };
+        // The room of a large text goes back once the host has read it.
+        page.out.clear();
+        page.out.shrink_to(LARGE);
+        if page.units.len() > LARGE {
+            page.units = vec![0; LARGE];
+        }
+        for (slot, value) in values.iter().enumerate() {
+            let start = page.out.len() as u32;
+            let mut text = |tag, text: &str| {
+                page.out
+                    .reserve_exact(if text.len() > LARGE { text.len() } else { 0 });
+                page.out.extend(text.encode_utf16());
+                [tag, start, page.out.len() as u32 - start]
+            };
+            page.slots[slot] = match value {
+                Ok(Value::Undefined) => [UNDEFINED, 0, 0],
+                Ok(Value::Null) => [NULL, 0, 0],
+                Ok(Value::Bool(value)) => [BOOLEAN, u32::from(*value), 0],
+                Ok(Value::Number(value)) => {
+                    page.numbers[slot] = *value;
+                    [NUMBER, 0, 0]
+                }
+                Ok(Value::Text(value)) => text(TEXT, value),
+                Ok(Value::Object(id)) => [OBJECT, *id, interface(id)],
+                Ok(Value::Held(id)) => [HELD, *id, 0],
+                Ok(Value::Objects(ids)) => {
+                    for number in ids.iter().flat_map(|id| [*id, interface(id)]) {
+                        page.out.extend([number as u16, (number >> 16) as u16]);
+                    }
+                    [OBJECTS, start, ids.len() as u32]
+                }
+                Ok(Value::Texts(texts)) => {
+                    for text in texts {
+                        let length = text.encode_utf16().count();
+                        page.out.extend([length as u16, (length >> 16) as u16]);
+                        page.out.extend(text.encode_utf16());
+                    }
+                    [TEXTS, start, texts.len() as u32]
+                }
+                Err(message) => text(FAILED, message),
+            };
+        }
     });
+}
+fn give(values: &[Value]) {
+    let values: Vec<_> = values.iter().cloned().map(Ok).collect();
+    write(&values);
 }
 
 struct JavaScript;
 impl Host for JavaScript {
-    fn call(&self, function: Callback, this: Option<u32>, arguments: &[Value]) -> bool {
-        for (slot, argument) in arguments.iter().enumerate() {
-            write_at(slot, Ok(argument.clone()));
-        }
-        unsafe { call(function, this.unwrap_or(NOTHING), arguments.len()) != 0 }
-    }
-    fn property(&self, object: u32, name: &str) -> Result<Value, String> {
-        unsafe { property(object, name.as_ptr(), name.len()) }
+    fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer {
+        give(arguments);
+        unsafe { call(function, this.object().unwrap_or(NOTHING), arguments.len()) }
         read(0)
     }
-    fn copy(&self, value: u32) -> u32 {
-        unsafe { copy(value) }
+    fn property(&self, object: u32, name: &str, kind: char) -> Answer {
+        give(&[name.into()]);
+        unsafe { property(object, u32::from(kind)) }
+        read(0)
     }
-    fn file(&self, path: &str) -> Option<String> {
-        unsafe { file(path.as_ptr(), path.len()) }
-        match read(0) {
-            Ok(Value::Text(text)) => Some(text),
-            _ => None,
+    fn report(&self) {
+        unsafe { report() }
+    }
+    fn microtask(&self, own: bool) {
+        unsafe { microtask(own) }
+    }
+    fn leave(&self, address: &str, replace: bool) -> Answer<()> {
+        give(&[address.into()]);
+        unsafe { leave(replace) }
+        read(0).map(drop)
+    }
+    fn reload(&self) -> Answer<()> {
+        unsafe { reload() }
+        read(0).map(drop)
+    }
+    fn traverse(&self, delta: i32) -> Answer<()> {
+        unsafe { traverse(delta) }
+        read(0).map(drop)
+    }
+    fn now(&self) -> f64 {
+        unsafe { now() }
+    }
+    fn date(&self) -> f64 {
+        unsafe { date() }
+    }
+    fn activate(&self, element: u32, event: u32) -> Answer<()> {
+        unsafe { activate(element, event) }
+        read(0).map(drop)
+    }
+    fn supports(&self, element: u32, attribute: &str, keyword: &str) -> Answer {
+        give(&[attribute.into(), keyword.into()]);
+        unsafe { supports(element) }
+        read(0)
+    }
+    fn address(&self, text: &str, base: &str, change: Option<(&str, &str)>) -> Option<Vec<String>> {
+        let (name, new) = change.unwrap_or_default();
+        give(&[text.into(), base.into(), name.into(), new.into()]);
+        unsafe { address() }
+        if let Ok(Value::Texts(parts)) = read(0) {
+            Some(parts)
+        } else {
+            None
         }
     }
-    fn stack(&self) -> String {
-        unsafe { stack() }
-        match read(0) {
-            Ok(Value::Text(text)) => text,
-            _ => String::new(),
-        }
+    fn queue(&self, task: usize, delay: f64) {
+        unsafe { queue(task, delay) }
+    }
+    fn throw(&self, value: &Value) {
+        give(std::slice::from_ref(value));
+        unsafe { throw() }
+    }
+    fn lose_focus(&self) {
+        unsafe { lose_focus() }
+    }
+    fn not_implemented(&self, what: &str) {
+        give(&[what.into()]);
+        unsafe { not_implemented() }
     }
 }
 
-/// Prepares the transfer buffers. Returns nothing: the addresses follow by name.
 #[unsafe(no_mangle)]
 extern "C" fn setup() {
     PAGE.set(Page {
         slots: vec![[0; 3]; SLOTS],
         numbers: vec![0.0; SLOTS],
-        units: vec![0; UNITS],
-        out: Vec::with_capacity(256),
+        units: vec![0; LARGE],
+        out: Vec::new(),
     });
     crate::use_host(&JavaScript);
 }
@@ -140,87 +242,196 @@ extern "C" fn slots() -> *const u32 {
 extern "C" fn numbers() -> *const f64 {
     PAGE.with_borrow(|page| page.numbers.as_ptr())
 }
+/// The place for texts of the host, with room for this many units. What it has stays.
 #[unsafe(no_mangle)]
-extern "C" fn units() -> *const u16 {
-    PAGE.with_borrow(|page| page.units.as_ptr())
+extern "C" fn units(count: usize) -> *const u16 {
+    PAGE.with_borrow_mut(|page| {
+        if page.units.len() < count {
+            page.units.reserve_exact(count - page.units.len());
+            page.units.resize(count, 0);
+        }
+        page.units.as_ptr()
+    })
 }
 #[unsafe(no_mangle)]
-extern "C" fn unit_count() -> usize {
-    UNITS
+extern "C" fn out() -> *const u16 {
+    PAGE.with_borrow(|page| page.out.as_ptr())
 }
 
-/// The interfaces and members, for the host to define. See `crate::api::describe`.
+fn answer(value: Answer) {
+    write(&[value]);
+}
+fn text(slot: usize) -> Answer<String> {
+    match read(slot)? {
+        Value::Text(text) => Ok(text),
+        _ => Err("a text expected".into()),
+    }
+}
+/// The interfaces and members, for the host to define. See `members::describe`.
 #[unsafe(no_mangle)]
 extern "C" fn describe() {
-    write(Ok(Value::Text(crate::api::describe())));
+    answer(Ok(members::describe().into()));
 }
 #[unsafe(no_mangle)]
 extern "C" fn interface(id: u32) -> u32 {
     crate::interface_of(id)
 }
-/// Slot 0 has the document, slot 1 its address, slot 2 the width of the page.
+/// Slot 0 has the document and slot 1 its address.
 #[unsafe(no_mangle)]
-extern "C" fn open() {
-    let width = read(2).and_then(|width| match width {
-        Value::Number(width) => Ok(width),
-        _ => Err("a width expected".into()),
-    });
-    write(width.and_then(|width| both(|html, address| crate::open(html, address, width))));
+extern "C" fn open(width: f64, height: f64) {
+    let open = || crate::open(&text(0)?, &text(1)?, width, height);
+    answer(open());
 }
-/// Slot 0 has the key, slot 1 the value of one session entry.
-#[unsafe(no_mangle)]
-extern "C" fn seed() {
-    write(both(crate::seed));
-}
-fn both(run: impl Fn(&str, &str) -> Result<Value, String>) -> Result<Value, String> {
-    match (read(0)?, read(1)?) {
-        (Value::Text(a), Value::Text(b)) => run(&a, &b),
-        _ => Err("two texts expected".into()),
-    }
-}
-/// One call of the page. `this` is a handle.
+/// One call of the page. `this` is a handle, or `NOTHING` for a constructor.
 #[unsafe(no_mangle)]
 extern "C" fn invoke(member: usize, this: u32, count: usize) {
-    let arguments: Result<Vec<_>, _> = (0..count.min(SLOTS)).map(read).collect();
-    write(arguments.and_then(|arguments| crate::api::invoke(member, this, &arguments)));
+    let arguments: Answer<Vec<_>> = (0..count.min(SLOTS)).map(read).collect();
+    answer(arguments.and_then(|arguments| members::invoke(member, this, &arguments)));
 }
-/// Slot 0 has the name of a member that is not built, or an index.
+/// The number of a member, which slots 0 and 1 name.
 #[unsafe(no_mangle)]
-extern "C" fn absent(interface: usize, handle: u32) {
-    let handle = (handle != NOTHING).then_some(handle);
-    write(name().and_then(|name| crate::api::absent(interface, handle, &name)));
+extern "C" fn find() {
+    let find = || members::find(&text(0)?, &text(1)?);
+    answer(find());
 }
-/// Slot 0 has the name of a member that has no setter, slot 1 its new value.
 #[unsafe(no_mangle)]
-extern "C" fn assign(handle: u32) {
-    write(name().and_then(|name| crate::api::assign(handle, &name, &read(1)?)));
+extern "C" fn place(id: u32) {
+    answer(crate::place(id));
 }
-fn name() -> Result<String, String> {
-    match read(0)? {
-        Value::Text(name) => Ok(name),
-        _ => Err("a name expected".into()),
-    }
-}
-/// Milliseconds since the page started.
 #[unsafe(no_mangle)]
-extern "C" fn now() {
-    write(Ok(Value::Number(crate::now())));
+extern "C" fn length(id: u32) {
+    answer(lists::length(id).map(Value::from));
 }
-/// Runs the next queued task. True while there was one.
 #[unsafe(no_mangle)]
-extern "C" fn task() {
-    write(crate::task());
+extern "C" fn at(id: u32, index: usize) {
+    answer(lists::at(id, index));
 }
-/// Slot 0 has an address like `@1.2.1`: the element children from the root element down.
+/// Slot 0 has the name of a property that is no member.
 #[unsafe(no_mangle)]
-extern "C" fn click() {
-    write(read(0).and_then(|address| match address {
-        Value::Text(address) => crate::click(&address),
-        _ => Err("an address expected".into()),
-    }));
+extern "C" fn named(id: u32) {
+    answer(text(0).and_then(|name| lists::named(id, &name)));
 }
-/// The document as evidence, in JSON.
 #[unsafe(no_mangle)]
-extern "C" fn report() {
-    write(Ok(Value::Text(crate::report::report())));
+extern "C" fn names(id: u32) {
+    answer(lists::names(id));
+}
+/// Slot 0 has the name and slot 1 the new value.
+#[unsafe(no_mangle)]
+extern "C" fn put(id: u32) {
+    let put = || lists::put(id, &text(0)?, &text(1)?);
+    answer(put().map(Value::from));
+}
+#[unsafe(no_mangle)]
+extern "C" fn delete(id: u32) {
+    answer(
+        text(0)
+            .and_then(|name| lists::delete(id, &name))
+            .map(Value::from),
+    );
+}
+#[unsafe(no_mangle)]
+extern "C" fn notify(own: bool) {
+    answer(observers::notify(own).map(|()| Value::Undefined));
+}
+#[unsafe(no_mangle)]
+extern "C" fn own_observer(id: u32) {
+    answer(observers::own(id));
+}
+/// Slot 0 has a function that runs when the signal aborts, before the page hears of it.
+#[unsafe(no_mangle)]
+extern "C" fn on_abort(signal: u32) {
+    answer(read(0).and_then(|run| abort::then(signal, &run)));
+}
+/// Slot 0 has the reason.
+#[unsafe(no_mangle)]
+extern "C" fn abort(signal: u32) {
+    let abort = || abort::abort(signal, read(0)?);
+    answer(abort().map(|()| Value::Undefined));
+}
+/// A signal without a controller.
+#[unsafe(no_mangle)]
+extern "C" fn new_signal() {
+    answer(Ok(abort::new()));
+}
+/// Slot 0 has an address.
+#[unsafe(no_mangle)]
+extern "C" fn navigate(replace: bool) {
+    answer(text(0).and_then(|address| window::navigate(&address, replace)));
+}
+#[unsafe(no_mangle)]
+extern "C" fn go_by(delta: i32) {
+    answer(window::traverse(delta));
+}
+/// The number of the entry of the history that the page is at.
+#[unsafe(no_mangle)]
+extern "C" fn entry() {
+    answer(Ok(window::entry().into()));
+}
+#[unsafe(no_mangle)]
+extern "C" fn run(task: usize) {
+    answer(window::run(task));
+}
+#[unsafe(no_mangle)]
+extern "C" fn dispatch(target: u32, event: u32) {
+    answer(events::dispatch(target, event, true).map(Value::from));
+}
+/// Fires an event with nothing but a name, which does not bubble.
+#[unsafe(no_mangle)]
+extern "C" fn tell(target: u32) {
+    let tell = || events::fire(target, "Event", &text(0)?, false, false, &[]);
+    answer(tell().map(Value::from));
+}
+/// Slot 0 has an interface, slot 1 one of its fields and slot 2 the new value.
+#[unsafe(no_mangle)]
+extern "C" fn set_field(event: u32) {
+    let set = || events::set_field(event, &text(0)?, &text(1)?, read(2)?);
+    answer(set());
+}
+#[unsafe(no_mangle)]
+extern "C" fn act(element: u32, event: u32) {
+    answer(events::activate(element, event));
+}
+#[unsafe(no_mangle)]
+extern "C" fn focus_on(element: u32) {
+    answer(focus::set((element != NOTHING).then_some(element)));
+}
+#[unsafe(no_mangle)]
+extern "C" fn fix_focus() {
+    answer(focus::fix());
+}
+#[unsafe(no_mangle)]
+extern "C" fn listened(id: u32) {
+    answer(events::listened(id));
+}
+/// Slot 0 has media queries. Slot 1 has the name of each chosen feature, its word, and a text that is
+/// empty when its bare name does not match. Answers the queries in their normal form, and a text
+/// that is empty when none matches.
+#[unsafe(no_mangle)]
+extern "C" fn matches_media(width: f64, height: f64) {
+    let ask = || {
+        let Value::Texts(facts) = read(1)? else {
+            return Err("texts expected".to_owned());
+        };
+        let chosen: Vec<_> = facts
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(|[name, word, bare]| (name.clone(), word.clone(), !bare.is_empty()))
+            .collect();
+        let screen = media::Screen {
+            width,
+            height,
+            chosen: &chosen,
+        };
+        let (own, matches) = media::matches(&text(0)?, &screen)?;
+        Ok(Value::Texts(vec![
+            own,
+            if matches {
+                "matches".into()
+            } else {
+                String::new()
+            },
+        ]))
+    };
+    answer(ask());
 }

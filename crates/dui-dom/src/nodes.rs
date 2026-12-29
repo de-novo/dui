@@ -1,398 +1,482 @@
-//! Elements, texts and their tree.
-use super::{DOCUMENT, Dom, Object, host, missing};
-use dui_core::html_parser::{self, HtmlNamespace, HtmlNodeKind};
+//! What a page does with nodes: `Node`, `ParentNode`, `ChildNode`, `Element` and `CharacterData`.
+use super::lists::What;
+use super::members::{Kind::*, Member};
+use super::tree::Kind;
+use super::value::{Answer, Value};
+use super::{Dom, Object, attributes, dom, markup::beside, selector};
 
-pub const HTML: &str = "http://www.w3.org/1999/xhtml";
-pub const SVG: &str = "http://www.w3.org/2000/svg";
+const NODE: &str = "Element|CharacterData|DocumentType";
+const PARENT: &str = "Document|DocumentFragment|Element";
 
-/// Elements that have no end tag.
-const VOID: &[&str] = &[
-    "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "img", "input",
-    "keygen", "link", "meta", "param", "source", "track", "wbr",
-];
-/// Elements whose text is written as it is.
-const RAW: &[&str] = &[
-    "style",
-    "script",
-    "xmp",
-    "iframe",
-    "noembed",
-    "noframes",
-    "plaintext",
-];
-fn escaped(text: &str) -> String {
-    text.replace('&', "&amp;").replace('\u{a0}', "&nbsp;")
+/// An attribute is a node too, but it is in no tree.
+fn is_attribute(this: u32) -> bool {
+    dom(|dom| matches!(dom.object(this), Some(Object::Attribute(_))))
+}
+fn see(this: u32, read: fn(&Dom, u32) -> Option<u32>) -> Answer {
+    dom(|dom| Ok(read(dom, this).into()))
+}
+fn node(value: &Value) -> u32 {
+    value.object().unwrap_or_default()
 }
 
-/// Where a script was when it created an element.
-#[derive(Clone, PartialEq)]
-pub struct Place {
-    pub file: String,
-    pub line: u32,
-    pub column: u32,
-}
-
-pub struct Element {
-    pub namespace: &'static str,
-    pub name: String,
-    pub interface: &'static str,
-    pub attributes: Vec<(String, String)>,
-    pub children: Vec<u32>,
-    pub parent: Option<u32>,
-    pub style: Option<u32>,
-    /// The declarations of the `style` attribute.
-    pub styles: Vec<(String, String)>,
-    /// What the page or a person did to a control. The attributes keep the defaults.
-    pub value: Option<String>,
-    pub checked: Option<bool>,
-    /// The layout reads that had no answer.
-    pub reads: Vec<&'static str>,
-    /// Its place in `Dom::places`. None for an element of the shipped document.
-    pub created: Option<usize>,
-}
-pub struct Text {
-    pub data: String,
-    pub parent: Option<u32>,
-}
-
-impl Element {
-    pub fn attribute(&self, name: &str) -> Option<&str> {
-        let mut own = self.attributes.iter().filter(|(other, _)| other == name);
-        own.next().map(|(_, value)| value.as_str())
+fn name(this: u32) -> Answer {
+    if is_attribute(this) {
+        return attributes::name(this);
     }
-    pub fn set(&mut self, name: &str, value: String) {
-        match self.attributes.iter_mut().find(|(other, _)| other == name) {
-            Some((_, old)) => *old = value,
-            None => self.attributes.push((name.to_owned(), value)),
-        }
-    }
-}
-
-/// The interface of each element that the screen has. Others are not built.
-fn interface(namespace: &str, name: &str) -> Result<&'static str, String> {
-    Ok(match (namespace, name) {
-        (HTML, "html") => "HTMLHtmlElement",
-        (HTML, "head") => "HTMLHeadElement",
-        (HTML, "title") => "HTMLTitleElement",
-        (HTML, "meta") => "HTMLMetaElement",
-        (HTML, "link") => "HTMLLinkElement",
-        (HTML, "script") => "HTMLScriptElement",
-        (HTML, "style") => "HTMLStyleElement",
-        (HTML, "body") => "HTMLBodyElement",
-        (HTML, "div") => "HTMLDivElement",
-        (HTML, "span") => "HTMLSpanElement",
-        (HTML, "p") => "HTMLParagraphElement",
-        (HTML, "a") => "HTMLAnchorElement",
-        (HTML, "img") => "HTMLImageElement",
-        (HTML, "h1" | "h2") => "HTMLHeadingElement",
-        (HTML, "ul") => "HTMLUListElement",
-        (HTML, "li") => "HTMLLIElement",
-        (HTML, "button") => "HTMLButtonElement",
-        (HTML, "input") => "HTMLInputElement",
-        (HTML, "select") => "HTMLSelectElement",
-        (HTML, "option") => "HTMLOptionElement",
-        (HTML, "table") => "HTMLTableElement",
-        (HTML, "thead" | "tbody") => "HTMLTableSectionElement",
-        (HTML, "tr") => "HTMLTableRowElement",
-        (HTML, "td" | "th") => "HTMLTableCellElement",
-        (HTML, "header" | "nav" | "aside" | "main" | "section" | "kbd") => "HTMLElement",
-        (SVG, "svg") => "SVGSVGElement",
-        (SVG, "g") => "SVGGElement",
-        (SVG, "title") => "SVGTitleElement",
-        (SVG, "path") => "SVGPathElement",
-        (SVG, "rect") => "SVGRectElement",
-        (SVG, "circle") => "SVGCircleElement",
-        (SVG, "polyline") => "SVGPolylineElement",
-        (SVG, "line") => "SVGLineElement",
-        _ => return missing(&format!("<{name}> element in {namespace}")),
-    })
-}
-
-/// The place of the first frame of a stack that is a script of the page.
-fn place(stack: &str) -> Option<Place> {
-    stack.lines().find_map(|line| {
-        let line = line.trim().trim_end_matches(')');
-        let (rest, column) = line.rsplit_once(':')?;
-        let (rest, line) = rest.rsplit_once(':')?;
-        let file = rest.rsplit_once(['(', ' ']).map_or(rest, |(_, file)| file);
-        file.ends_with(".js").then_some(())?;
-        Some(Place {
-            file: file.to_owned(),
-            line: line.parse().ok()?,
-            column: column.parse().ok()?,
+    dom(|dom| {
+        Ok(match &dom.node(this)?.kind {
+            Kind::Document(_) => "#document".into(),
+            Kind::Doctype([name, ..]) => name.as_str().into(),
+            Kind::Element(element) if element.is_html() => {
+                element.qualified().to_ascii_uppercase().into()
+            }
+            Kind::Element(element) => element.qualified().into(),
+            Kind::Text(_) => "#text".into(),
+            Kind::Comment(_) => "#comment".into(),
+            Kind::Fragment => "#document-fragment".into(),
         })
     })
 }
-
-pub fn create(namespace: &str, name: &str) -> Result<u32, String> {
-    let namespace = match namespace {
-        HTML => HTML,
-        SVG => SVG,
-        other => return missing(&format!("namespace {other}")),
-    };
-    let interface = interface(namespace, name)?;
-    let place = place(&host(|host| host.stack())?);
-    super::dom(|dom| {
-        let created = place.map(|place| {
-            let known = dom.places.iter().position(|other| *other == place);
-            known.unwrap_or_else(|| {
-                dom.places.push(place);
-                dom.places.len() - 1
-            })
+fn value(this: u32) -> Answer {
+    if is_attribute(this) {
+        return attributes::value(this);
+    }
+    dom(|dom| Ok(dom.data(this).map_or(Value::Null, Value::from)))
+}
+fn set_value(this: u32, new: &str) -> Answer {
+    if is_attribute(this) {
+        return attributes::set_value(this, new);
+    }
+    dom(|dom| {
+        if dom.data(this).is_ok() {
+            dom.set_data(this, new.to_owned())?;
+        }
+        Ok(Value::Undefined)
+    })
+}
+fn text(this: u32) -> Answer {
+    if is_attribute(this) {
+        return attributes::value(this);
+    }
+    dom(|dom| {
+        Ok(match dom.node(this)?.kind {
+            Kind::Document(_) | Kind::Doctype(_) => Value::Null,
+            _ => dom.text_of(this).into(),
+        })
+    })
+}
+fn set_text(this: u32, new: &str) -> Answer {
+    if !is_attribute(this)
+        && dom(|dom| {
+            matches!(
+                dom.node(this).map(|n| &n.kind),
+                Ok(Kind::Element(_) | Kind::Fragment)
+            )
+        })
+    {
+        return dom(|dom| {
+            let owner = dom.node(this)?.owner;
+            let text = (!new.is_empty()).then(|| dom.make(Kind::Text(new.to_owned()), owner));
+            dom.replace_all(this, text)?;
+            Ok(Value::Undefined)
         });
-        let created = Some(created.ok_or("an element was created outside the page's scripts")?);
-        Ok(dom.element(namespace, name, interface, created))
+    }
+    set_value(this, new)
+}
+impl Dom {
+    /// The nodes and texts of arguments as one node.
+    fn gather(&mut self, arguments: &[Value], owner: u32) -> Answer<Option<u32>> {
+        let mut nodes = Vec::new();
+        for argument in arguments {
+            nodes.push(match argument {
+                Value::Object(id) => {
+                    self.node(*id)?;
+                    *id
+                }
+                other => self.make(Kind::Text(other.text().to_owned()), owner),
+            });
+        }
+        if let [only] = nodes[..] {
+            return Ok(Some(only));
+        }
+        let fragment = self.make(Kind::Fragment, owner);
+        for node in nodes {
+            self.insert(fragment, node, None)?;
+        }
+        Ok(Some(fragment))
+    }
+    fn compare(&self, this: u32, other: u32) -> Answer<usize> {
+        if this == other {
+            return Ok(0);
+        }
+        let path = |id| {
+            let mut path: Vec<_> = self.ancestors(id).collect();
+            path.reverse();
+            path
+        };
+        let (own, others) = (path(this), path(other));
+        if own[0] != others[0] {
+            return Ok(1 | 32 | if this > other { 2 } else { 4 });
+        }
+        let same = own.iter().zip(&others).take_while(|(a, b)| a == b).count();
+        Ok(match (own.get(same), others.get(same)) {
+            (_, None) => 8 | 2,
+            (None, _) => 16 | 4,
+            (Some(a), Some(b)) => {
+                let mut after = std::iter::successors(self.next(*a), |id| self.next(*id));
+                if after.any(|id| id == *b) { 4 } else { 2 }
+            }
+        })
+    }
+    fn equal(&self, a: u32, b: u32) -> Answer<bool> {
+        let same = match (&self.node(a)?.kind, &self.node(b)?.kind) {
+            (Kind::Document(_), Kind::Document(_)) | (Kind::Fragment, Kind::Fragment) => true,
+            (Kind::Doctype(a), Kind::Doctype(b)) => a == b,
+            (Kind::Text(a), Kind::Text(b)) | (Kind::Comment(a), Kind::Comment(b)) => a == b,
+            (Kind::Element(a), Kind::Element(b)) => {
+                let has = |own: &attributes::Attribute| {
+                    b.attributes.iter().any(|other| {
+                        other.namespace == own.namespace
+                            && other.local() == own.local()
+                            && other.value == own.value
+                    })
+                };
+                (&a.namespace, &a.prefix, &a.name) == (&b.namespace, &b.prefix, &b.name)
+                    && a.attributes.len() == b.attributes.len()
+                    && a.attributes.iter().all(has)
+            }
+            _ => false,
+        };
+        if !same || self.children(a).count() != self.children(b).count() {
+            return Ok(false);
+        }
+        for (a, b) in self.children(a).zip(self.children(b)) {
+            if !self.equal(a, b)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+    fn normalize(&mut self, this: u32) -> Answer<()> {
+        let texts: Vec<_> = self
+            .below(this)
+            .filter(|id| matches!(self.node(*id).map(|n| &n.kind), Ok(Kind::Text(_))))
+            .collect();
+        let mut at = 0;
+        while at < texts.len() {
+            let first = texts[at];
+            at += 1;
+            let mut data = self.data(first)?.to_owned();
+            if data.is_empty() {
+                self.detach(first)?;
+                continue;
+            }
+            let mut joined = Vec::new();
+            while at < texts.len()
+                && self.next(joined.last().copied().unwrap_or(first)) == Some(texts[at])
+            {
+                data += self.data(texts[at])?;
+                joined.push(texts[at]);
+                at += 1;
+            }
+            if !joined.is_empty() {
+                self.set_data(first, data)?;
+            }
+            for id in joined {
+                self.detach(id)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn put(this: u32, arguments: &[Value], before: fn(&Dom, u32) -> Option<u32>) -> Answer {
+    dom(|dom| {
+        let owner = dom.node(this)?.owner;
+        if let Some(new) = dom.gather(arguments, owner)? {
+            let before = before(dom, this);
+            dom.insert(this, new, before)?;
+        }
+        Ok(Value::Undefined)
+    })
+}
+/// Puts nodes before or after this one, or in its place.
+fn around(this: u32, arguments: &[Value], replace: bool, after: bool) -> Answer {
+    dom(|dom| {
+        let Some(parent) = dom.parent(this) else {
+            return Ok(Value::Undefined);
+        };
+        let given = |id: &u32| arguments.iter().any(|a| a.object() == Some(*id));
+        let viable_next =
+            std::iter::successors(dom.next(this), |id| dom.next(*id)).find(|id| !given(id));
+        let viable_previous =
+            std::iter::successors(dom.previous(this), |id| dom.previous(*id)).find(|id| !given(id));
+        let owner = dom.node(this)?.owner;
+        let Some(new) = dom.gather(arguments, owner)? else {
+            return Ok(Value::Undefined);
+        };
+        if replace && dom.parent(this) == Some(parent) {
+            dom.replace_child(parent, new, this)?;
+        } else if replace || after {
+            dom.insert(parent, new, viable_next)?;
+        } else {
+            let before = match viable_previous {
+                Some(previous) => dom.next(previous),
+                None => dom.first(parent),
+            };
+            dom.insert(parent, new, before)?;
+        }
+        Ok(Value::Undefined)
+    })
+}
+fn replace_children(this: u32, arguments: &[Value]) -> Answer {
+    dom(|dom| {
+        let owner = dom.node(this)?.owner;
+        let new = dom.gather(arguments, owner)?;
+        dom.replace_all(this, new)?;
+        Ok(Value::Undefined)
+    })
+}
+fn insert(this: u32, a: &[Value], before: Option<u32>) -> Answer {
+    dom(|dom| dom.insert(this, node(&a[0]), before))?;
+    Ok(a[0].clone())
+}
+fn insert_adjacent(this: u32, place: &str, new: &Value) -> Answer {
+    dom(|dom| {
+        let Some((parent, before)) = beside(dom, this, place)? else {
+            return Ok(Value::Null);
+        };
+        let owner = dom.node(this)?.owner;
+        let id = match new {
+            Value::Object(id) => *id,
+            text => dom.make(Kind::Text(text.text().to_owned()), owner),
+        };
+        dom.insert(parent, id, before)?;
+        Ok(Value::Object(id))
     })
 }
 
-impl Dom {
-    fn element(
-        &mut self,
-        namespace: &'static str,
-        name: &str,
-        interface: &'static str,
-        created: Option<usize>,
-    ) -> u32 {
-        self.add(Object::Element(Element {
-            namespace,
-            name: name.to_owned(),
-            interface,
-            attributes: Vec::new(),
-            children: Vec::new(),
-            parent: None,
-            style: None,
-            styles: Vec::new(),
-            value: None,
-            checked: None,
-            reads: Vec::new(),
-            created,
-        }))
-    }
-    pub fn text(&mut self, data: String) -> u32 {
-        self.add(Object::Text(Text { data, parent: None }))
-    }
-    pub fn get(&self, id: u32) -> Result<&Element, String> {
-        match self.objects.get(id as usize) {
-            Some(Object::Element(element)) => Ok(element),
-            _ => Err("Illegal invocation: an element expected".into()),
-        }
-    }
-    pub fn get_mut(&mut self, id: u32) -> Result<&mut Element, String> {
-        match self.objects.get_mut(id as usize) {
-            Some(Object::Element(element)) => Ok(element),
-            _ => Err("Illegal invocation: an element expected".into()),
-        }
-    }
-    pub fn children(&self, id: u32) -> &[u32] {
-        match self.objects.get(id as usize) {
-            Some(Object::Element(element)) => &element.children,
-            Some(Object::Document(children) | Object::Fragment(children)) => children,
-            _ => &[],
-        }
-    }
-    fn children_mut(&mut self, id: u32) -> Result<&mut Vec<u32>, String> {
-        match self.objects.get_mut(id as usize) {
-            Some(Object::Element(element)) => Ok(&mut element.children),
-            Some(Object::Document(children) | Object::Fragment(children)) => Ok(children),
-            _ => Err("HierarchyRequestError: this node cannot have children".into()),
-        }
-    }
-    pub fn parent(&self, id: u32) -> Option<u32> {
-        match self.objects.get(id as usize) {
-            Some(Object::Element(element)) => element.parent,
-            Some(Object::Text(text)) => text.parent,
-            _ => None,
-        }
-    }
-    fn set_parent(&mut self, id: u32, parent: Option<u32>) -> Result<(), String> {
-        match self.objects.get_mut(id as usize) {
-            Some(Object::Element(element)) => element.parent = parent,
-            Some(Object::Text(text)) => text.parent = parent,
-            _ => return Err("HierarchyRequestError: this node cannot be a child".into()),
-        }
-        Ok(())
-    }
-    /// The node and its ancestors, from the inside out.
-    pub fn ancestors(&self, id: u32) -> Vec<u32> {
-        std::iter::successors(Some(id), |id| self.parent(*id)).collect()
-    }
-    pub fn append(&mut self, parent: u32, child: u32) -> Result<(), String> {
-        if let Some(Object::Fragment(children)) = self.objects.get_mut(child as usize) {
-            for child in std::mem::take(children) {
-                self.set_parent(child, None)?;
-                self.append(parent, child)?;
-            }
-            return Ok(());
-        }
-        if self.ancestors(parent).contains(&child) {
-            return Err("HierarchyRequestError: a node cannot contain itself".into());
-        }
-        if parent == DOCUMENT && !self.children(DOCUMENT).is_empty() {
-            return Err("HierarchyRequestError: the document has its root element".into());
-        }
-        if let Some(old) = self.parent(child) {
-            self.children_mut(old)?.retain(|id| *id != child);
-        }
-        self.children_mut(parent)?.push(child);
-        self.set_parent(child, Some(parent))
-    }
-    pub fn remove(&mut self, parent: u32, child: u32) -> Result<(), String> {
-        if self.parent(child) != Some(parent) {
-            return Err("NotFoundError: the node to remove is not a child of this node".into());
-        }
-        self.children_mut(parent)?.retain(|id| *id != child);
-        self.set_parent(child, None)
-    }
-    pub fn replace_children(&mut self, parent: u32, text: String) -> Result<(), String> {
-        for child in std::mem::take(self.children_mut(parent)?) {
-            self.set_parent(child, None)?;
-        }
-        if !text.is_empty() {
-            let text = self.text(text);
-            self.append(parent, text)?;
-        }
-        Ok(())
-    }
-    /// The first element, in tree order, that `found` accepts.
-    pub fn find(&self, found: impl Fn(&Element) -> bool) -> Option<u32> {
-        let mut open: Vec<_> = self.children(DOCUMENT).to_vec();
-        while let Some(id) = open.pop() {
-            if self.get(id).is_ok_and(&found) {
-                return Some(id);
-            }
-            open.extend(self.children(id).iter().rev());
-        }
-        None
-    }
-    /// Every element below a node, in tree order.
-    pub fn below(&self, id: u32) -> Vec<u32> {
+fn select_all(this: u32, a: &[Value]) -> Answer {
+    let list = selector::parse(a[0].text())?;
+    dom(|dom| {
         let mut found = Vec::new();
-        let mut open: Vec<_> = self.children(id).iter().rev().copied().collect();
-        while let Some(id) = open.pop() {
-            if self.get(id).is_ok() {
+        for id in dom.elements_below(this) {
+            if list.matches(dom, id, Some(this))? {
                 found.push(id);
             }
-            open.extend(self.children(id).iter().rev());
         }
-        found
-    }
-    pub fn text_content(&self, id: u32) -> String {
-        match self.objects.get(id as usize) {
-            Some(Object::Text(text)) => text.data.clone(),
-            _ => self
-                .children(id)
-                .iter()
-                .map(|id| self.text_content(*id))
-                .collect(),
-        }
-    }
-    /// The children of a node as HTML (HTML standard, "serialising HTML fragments").
-    pub fn markup(&self, id: u32) -> String {
-        let children = self.children(id).iter();
-        children.map(|child| self.outer_markup(*child)).collect()
-    }
-    pub fn outer_markup(&self, id: u32) -> String {
-        let element = match self.objects.get(id as usize) {
-            Some(Object::Element(element)) => element,
-            Some(Object::Text(text)) => {
-                let parent = text.parent.and_then(|parent| self.get(parent).ok());
-                let raw = parent.is_some_and(|p| p.namespace == HTML && RAW.contains(&&*p.name));
-                return if raw {
-                    text.data.clone()
-                } else {
-                    escaped(&text.data)
-                        .replace('<', "&lt;")
-                        .replace('>', "&gt;")
-                };
+        Ok(Value::Object(dom.nodes(found)))
+    })
+}
+fn select(this: u32, a: &[Value]) -> Answer {
+    let list = selector::parse(a[0].text())?;
+    dom(|dom| {
+        for id in dom.elements_below(this) {
+            if list.matches(dom, id, Some(this))? {
+                return Ok(Value::Object(id));
             }
-            _ => return self.markup(id),
-        };
-        let mut out = format!("<{}", element.name);
-        for (name, value) in &element.attributes {
-            let value = escaped(value).replace('"', "&quot;");
-            let value = value.replace('<', "&lt;").replace('>', "&gt;");
-            out += &format!(" {name}=\"{value}\"");
         }
-        out.push('>');
-        if element.namespace != HTML || !VOID.contains(&&*element.name) {
-            out += &format!("{}</{}>", self.markup(id), element.name);
+        Ok(Value::Null)
+    })
+}
+fn closest(this: u32, a: &[Value]) -> Answer {
+    let list = selector::parse(a[0].text())?;
+    dom(|dom| {
+        for id in dom.ancestors(this).filter(|id| dom.is_element(*id)) {
+            if list.matches(dom, id, Some(this))? {
+                return Ok(Value::Object(id));
+            }
         }
-        out
-    }
-    /// The addresses of the sheets of this origin that the document links.
-    pub fn linked_sheets(&self) -> Vec<String> {
-        let all = self
-            .below(DOCUMENT)
-            .into_iter()
-            .filter_map(|id| self.get(id).ok());
-        let all = all.filter(|e| e.name == "link" && e.attribute("rel") == Some("stylesheet"));
-        // The run has no network, so a sheet of another origin has no rules, as in the worker.
-        all.filter_map(|e| e.attribute("href"))
-            .filter(|href| href.starts_with('/') && !href.starts_with("//"))
-            .map(str::to_owned)
-            .collect()
-    }
-    /// The texts of the `<style>` elements.
-    pub fn written_sheets(&self) -> Vec<String> {
-        let all = self.below(DOCUMENT).into_iter();
-        let all = all.filter(|id| self.get(*id).is_ok_and(|element| element.name == "style"));
-        all.map(|id| self.text_content(id)).collect()
-    }
-    /// The element at `@1.2.1`: element positions from the root element down.
-    pub fn at(&self, address: &str) -> Result<u32, String> {
-        let lost = || format!("no element at {address}");
-        let mut at = DOCUMENT;
-        for step in address.strip_prefix('@').ok_or_else(lost)?.split('.') {
-            let step: usize = step.parse().map_err(|_| lost())?;
-            let elements = self.children(at).iter().filter(|id| self.get(**id).is_ok());
-            at = *elements
-                .clone()
-                .nth(step.wrapping_sub(1))
-                .ok_or_else(lost)?;
-        }
-        Ok(at)
-    }
+        Ok(Value::Null)
+    })
+}
+fn matches(this: u32, a: &[Value]) -> Answer {
+    let list = selector::parse(a[0].text())?;
+    dom(|dom| Ok(list.matches(dom, this, Some(this))?.into()))
+}
+fn by_id(this: u32, a: &[Value]) -> Answer {
+    dom(|dom| {
+        let wanted = Some(a[0].text()).filter(|id| !id.is_empty());
+        let mut all = dom.elements_below(this);
+        Ok(all
+            .find(|id| wanted.is_some() && dom.attribute(*id, "id").is_ok_and(|own| own == wanted))
+            .into())
+    })
+}
+fn live(this: u32, what: What) -> Answer {
+    dom(|dom| Ok(Value::Object(dom.live(this, what))))
+}
 
-    /// Builds the tree with dui's own HTML parser. Answers the module scripts, one in each line.
-    pub fn parse(&mut self, html: &str) -> Result<String, String> {
-        let document = html_parser::parse(html);
-        let mut scripts = Vec::new();
-        let root = document.nodes.first().ok_or("an empty document")?;
-        let mut open: Vec<_> = root.children.iter().rev().map(|n| (*n, DOCUMENT)).collect();
-        while let Some((at, parent)) = open.pop() {
-            let node = &document.nodes[at];
-            match &node.kind {
-                HtmlNodeKind::Document => return Err("a document inside the document".into()),
-                HtmlNodeKind::Text { text } if parent == DOCUMENT => {
-                    if !text.trim_ascii().is_empty() {
-                        return Err("text outside the root element".into());
-                    }
-                }
-                HtmlNodeKind::Text { text } => {
-                    let text = self.text(text.clone());
-                    self.append(parent, text)?;
-                }
-                HtmlNodeKind::Element { namespace, tag, .. } => {
-                    if *namespace != HtmlNamespace::Html {
-                        return missing("foreign content in the shipped document");
-                    }
-                    let id = self.element(HTML, tag, interface(HTML, tag)?, None);
-                    for attribute in node.attrs() {
-                        let value = attribute.value.clone().unwrap_or_default();
-                        let name = attribute.qualified_name();
-                        self.get_mut(id)?.attributes.push((name, value));
-                    }
-                    if tag == "script" {
-                        match (node.attr("type").flatten(), node.attr("src").flatten()) {
-                            (Some("module"), Some(src)) => scripts.push(src.to_owned()),
-                            _ => return missing("script other than an external module"),
-                        }
-                    }
-                    self.append(parent, id)?;
-                    open.extend(node.children.iter().rev().map(|child| (*child, id)));
-                }
-            }
+/// Replaces units of the text, which counts as JavaScript does.
+fn edit(this: u32, from: f64, count: f64, new: &str) -> Answer {
+    dom(|dom| {
+        let mut units: Vec<u16> = dom.data(this)?.encode_utf16().collect();
+        let (from, count) = (from as usize, count as usize);
+        if from > units.len() {
+            return Err("IndexSizeError: The offset is past the end of the text.".into());
         }
-        Ok(scripts.join("\n"))
+        let to = from.saturating_add(count).min(units.len());
+        units.splice(from..to, new.encode_utf16());
+        dom.set_data(this, String::from_utf16_lossy(&units))?;
+        Ok(Value::Undefined)
+    })
+}
+fn part(this: u32, from: f64, count: f64) -> Answer {
+    dom(|dom| {
+        let units: Vec<u16> = dom.data(this)?.encode_utf16().collect();
+        let from = from as usize;
+        if from > units.len() {
+            return Err("IndexSizeError: The offset is past the end of the text.".into());
+        }
+        let to = from.saturating_add(count as usize).min(units.len());
+        Ok(String::from_utf16_lossy(&units[from..to]).into())
+    })
+}
+fn split(this: u32, a: &[Value]) -> Answer {
+    let at = a[0].number();
+    let rest = part(this, at, f64::from(u32::MAX))?;
+    dom(|dom| {
+        let owner = dom.node(this)?.owner;
+        let new = dom.make(Kind::Text(rest.text().to_owned()), owner);
+        if let Some(parent) = dom.parent(this) {
+            let next = dom.next(this);
+            dom.insert(parent, new, next)?;
+        }
+        Ok::<_, String>(new)
+    })
+    .and_then(|new| edit(this, at, f64::from(u32::MAX), "").map(|_| Value::Object(new)))
+}
+fn whole(this: u32) -> Answer {
+    dom(|dom| {
+        let is_text = |id: &u32| matches!(dom.node(*id).map(|n| &n.kind), Ok(Kind::Text(_)));
+        let first =
+            std::iter::successors(Some(this), |id| dom.previous(*id).filter(is_text)).last();
+        let all = std::iter::successors(first, |id| dom.next(*id).filter(is_text));
+        Ok(all.map(|id| dom.text_of(id)).collect::<String>().into())
+    })
+}
+fn root(this: u32, a: &[Value]) -> Answer {
+    // There is no shadow root yet, so `composed` changes nothing. A page can still see the read.
+    if let Value::Held(options) = a[0] {
+        super::host()?.property(options, "composed", 'B')?;
     }
+    dom(|dom| Ok(Value::Object(dom.root(this))))
+}
+/// The namespace of a prefix, from the outside of a node.
+fn namespace(dom: &Dom, id: u32, prefix: Option<&str>) -> Option<String> {
+    let start = if dom.is_element(id) {
+        Some(id)
+    } else if matches!(dom.node(id).ok()?.kind, Kind::Document(_)) {
+        dom.root_element(id)
+    } else {
+        dom.parent(id)
+    };
+    for id in dom.ancestors(start?) {
+        let Ok(element) = dom.element(id) else {
+            continue;
+        };
+        if element.prefix.as_deref() == prefix {
+            return Some(element.namespace.clone());
+        }
+        let name = prefix.map_or("xmlns".into(), |prefix| format!("xmlns:{prefix}"));
+        if let Some(own) = element.attributes.iter().find(|a| a.name == name) {
+            return Some(own.value.clone()).filter(|value| !value.is_empty());
+        }
+    }
+    None
+}
+fn no_text(value: &Value) -> Option<&str> {
+    Some(value.text()).filter(|text| !text.is_empty())
+}
+
+#[rustfmt::skip]
+pub const MEMBERS: &[Member] = &[
+    Member("Node", "nodeType", "", Get, |this, _| if is_attribute(this) { Ok(2usize.into()) } else { dom(|dom| Ok(dom.node(this)?.number().into())) }),
+    Member("Node", "nodeName", "", Get, |this, _| name(this)),
+    Member("Element", "tagName", "", Get, |this, _| name(this)),
+    Member("Node", "nodeValue", "", Get, |this, _| value(this)),
+    Member("Node", "nodeValue", "z", Set, |this, a| set_value(this, a[0].text())),
+    Member("Node", "textContent", "", Get, |this, _| text(this)),
+    Member("Node", "textContent", "z", Set, |this, a| set_text(this, a[0].text())),
+    Member("Node", "parentNode", "", Get, |this, _| see(this, |dom, id| dom.parent(id))),
+    Member("Node", "parentElement", "", Get, |this, _| see(this, |dom, id| dom.parent(id).filter(|id| dom.is_element(*id)))),
+    Member("Node", "firstChild", "", Get, |this, _| see(this, |dom, id| dom.first(id))),
+    Member("Node", "lastChild", "", Get, |this, _| see(this, |dom, id| dom.last(id))),
+    Member("Node", "previousSibling", "", Get, |this, _| see(this, |dom, id| dom.previous(id))),
+    Member("Node", "nextSibling", "", Get, |this, _| see(this, |dom, id| dom.next(id))),
+    Member("Node", "ownerDocument", "", Get, |this, _| see(this, |dom, id| dom.node(id).map_or(Some(super::DOCUMENT), |n| Some(n.owner)).filter(|owner| *owner != id))),
+    Member("Node", "childNodes", "", Get, |this, _| live(this, What::ChildNodes)),
+    Member("Node", "isConnected", "", Get, |this, _| dom(|dom| Ok(dom.is_connected(this).into()))),
+    Member("Node", "baseURI", "", Get, |this, _| dom(|dom| Ok(dom.base(this).into()))),
+    Member("Node", "getRootNode", "D", Call, root),
+    Member("Node", "hasChildNodes", "", Call, |this, _| dom(|dom| Ok(dom.first(this).is_some().into()))),
+    Member("Node", "contains", "o", Call, |this, a| dom(|dom| Ok(a[0].object().is_some_and(|id| dom.ancestors(id).any(|id| id == this)).into()))),
+    Member("Node", "compareDocumentPosition", "o", Call, |this, a| dom(|dom| Ok(dom.compare(this, node(&a[0]))?.into()))),
+    Member("Node", "isSameNode", "o", Call, |this, a| Ok((a[0].object() == Some(this)).into())),
+    Member("Node", "isEqualNode", "o", Call, |this, a| dom(|dom| Ok(a[0].object().map_or(Ok(false), |id| dom.equal(this, id))?.into()))),
+    Member("Node", "normalize", "", Call, |this, _| dom(|dom| dom.normalize(this).map(|()| Value::Undefined))),
+    Member("Node", "cloneNode", "B", Call, |this, a| dom(|dom| { let owner = dom.node(this)?.owner; Ok(Value::Object(dom.clone_node(this, a[0].is_true(), owner)?)) })),
+    Member("Node", "appendChild", "o", Call, |this, a| insert(this, a, None)),
+    Member("Node", "insertBefore", "oo", Call, |this, a| insert(this, a, a[1].object())),
+    Member("Node", "removeChild", "o", Call, |this, a| { dom(|dom| dom.remove_child(this, node(&a[0])))?; Ok(a[0].clone()) }),
+    Member("Node", "replaceChild", "oo", Call, |this, a| { dom(|dom| dom.replace_child(this, node(&a[0]), node(&a[1])))?; Ok(a[1].clone()) }),
+    Member("Node", "lookupNamespaceURI", "n", Call, |this, a| dom(|dom| Ok(namespace(dom, this, no_text(&a[0])).into()))),
+    Member("Node", "isDefaultNamespace", "n", Call, |this, a| dom(|dom| Ok((namespace(dom, this, None).as_deref() == no_text(&a[0])).into()))),
+    Member(PARENT, "children", "", Get, |this, _| live(this, What::Children)),
+    Member(PARENT, "childElementCount", "", Get, |this, _| dom(|dom| Ok(dom.elements(this).count().into()))),
+    Member(PARENT, "firstElementChild", "", Get, |this, _| see(this, |dom, id| dom.elements(id).next())),
+    Member(PARENT, "lastElementChild", "", Get, |this, _| see(this, |dom, id| dom.elements(id).last())),
+    Member(PARENT, "append", "+m", Call, |this, a| put(this, a, |_, _| None)),
+    Member(PARENT, "prepend", "+m", Call, |this, a| put(this, a, |dom, id| dom.first(id))),
+    Member(PARENT, "replaceChildren", "+m", Call, replace_children),
+    Member(PARENT, "querySelector", "s", Call, select),
+    Member(PARENT, "querySelectorAll", "s", Call, select_all),
+    Member("Document|DocumentFragment", "getElementById", "s", Call, by_id),
+    Member("Document|Element", "getElementsByTagName", "s", Call, |this, a| live(this, What::Tag(a[0].text().to_owned()))),
+    Member("Document|Element", "getElementsByTagNameNS", "ns", Call, |this, a| live(this, What::Named(a[0].text().to_owned(), a[1].text().to_owned()))),
+    Member("Document|Element", "getElementsByClassName", "s", Call, |this, a| live(this, What::Classes(a[0].text().split_ascii_whitespace().map(str::to_owned).collect()))),
+    Member("Element|CharacterData", "previousElementSibling", "", Get, |this, _| see(this, |dom, id| std::iter::successors(dom.previous(id), |id| dom.previous(*id)).find(|id| dom.is_element(*id)))),
+    Member("Element|CharacterData", "nextElementSibling", "", Get, |this, _| see(this, |dom, id| std::iter::successors(dom.next(id), |id| dom.next(*id)).find(|id| dom.is_element(*id)))),
+    Member(NODE, "remove", "", Call, |this, _| dom(|dom| dom.detach(this).map(|()| Value::Undefined))),
+    Member(NODE, "before", "+m", Call, |this, a| around(this, a, false, false)),
+    Member(NODE, "after", "+m", Call, |this, a| around(this, a, false, true)),
+    Member(NODE, "replaceWith", "+m", Call, |this, a| around(this, a, true, false)),
+    Member("Element", "localName", "", Get, |this, _| dom(|dom| Ok(dom.element(this)?.name.as_str().into()))),
+    Member("Element", "prefix", "", Get, |this, _| dom(|dom| Ok(dom.element(this)?.prefix.clone().into()))),
+    Member("Element", "namespaceURI", "", Get, |this, _| dom(|dom| Ok(Some(dom.element(this)?.namespace.clone()).filter(|n| !n.is_empty()).into()))),
+    Member("Element", "classList", "", Get, |this, _| live(this, What::Tokens("class"))),
+    Member("Element", "classList", "s", Set, |this, a| dom(|dom| dom.set_attribute(this, "class", a[0].text().to_owned()).map(|()| Value::Undefined))),
+    Member("HTMLAnchorElement|HTMLAreaElement|HTMLLinkElement", "relList", "", Get, |this, _| live(this, What::Tokens("rel"))),
+    Member("HTMLAnchorElement|HTMLAreaElement|HTMLLinkElement", "relList", "s", Set, |this, a| dom(|dom| dom.set_attribute(this, "rel", a[0].text().to_owned()).map(|()| Value::Undefined))),
+    Member("HTMLElement|SVGElement", "dataset", "", Get, |this, _| live(this, What::Data)),
+    Member("Element", "closest", "s", Call, closest),
+    Member("Element", "matches", "s", Call, matches),
+    Member("Element", "webkitMatchesSelector", "s", Call, matches),
+    Member("Element", "insertAdjacentElement", "so", Call, |this, a| insert_adjacent(this, a[0].text(), &a[1])),
+    Member("Element", "insertAdjacentText", "ss", Call, |this, a| insert_adjacent(this, a[0].text(), &a[1]).map(|_| Value::Undefined)),
+    Member("Element", "shadowRoot", "", Get, |_, _| Ok(Value::Null)),
+    Member("Element|Text", "assignedSlot", "", Get, |_, _| Ok(Value::Null)),
+    Member("HTMLTemplateElement", "content", "", Get, |this, _| dom(|dom| Ok(dom.element(this)?.content.map_or(Value::Null, Value::Object)))),
+    Member("CharacterData", "data", "", Get, |this, _| dom(|dom| Ok(dom.data(this)?.into()))),
+    Member("CharacterData", "data", "z", Set, |this, a| set_value(this, a[0].text())),
+    Member("CharacterData", "length", "", Get, |this, _| dom(|dom| Ok(dom.data(this)?.encode_utf16().count().into()))),
+    Member("CharacterData", "appendData", "s", Call, |this, a| dom(|dom| { let new = dom.data(this)?.to_owned() + a[0].text(); dom.set_data(this, new)?; Ok(Value::Undefined) })),
+    Member("CharacterData", "insertData", "us", Call, |this, a| edit(this, a[0].number(), 0.0, a[1].text())),
+    Member("CharacterData", "deleteData", "uu", Call, |this, a| edit(this, a[0].number(), a[1].number(), "")),
+    Member("CharacterData", "replaceData", "uus", Call, |this, a| edit(this, a[0].number(), a[1].number(), a[2].text())),
+    Member("CharacterData", "substringData", "uu", Call, |this, a| part(this, a[0].number(), a[1].number())),
+    Member("Text", "splitText", "u", Call, split),
+    Member("Text", "wholeText", "", Get, |this, _| whole(this)),
+    Member("DocumentType", "name", "", Get, |this, _| doctype(this, 0)),
+    Member("DocumentType", "publicId", "", Get, |this, _| doctype(this, 1)),
+    Member("DocumentType", "systemId", "", Get, |this, _| doctype(this, 2)),
+    Member("Text", "", "S", New, |_, a| dom(|dom| Ok(Value::Object(dom.make(Kind::Text(a[0].text().to_owned()), super::DOCUMENT))))),
+    Member("Comment", "", "S", New, |_, a| dom(|dom| Ok(Value::Object(dom.make(Kind::Comment(a[0].text().to_owned()), super::DOCUMENT))))),
+    Member("DocumentFragment", "", "", New, |_, _| dom(|dom| Ok(Value::Object(dom.make(Kind::Fragment, super::DOCUMENT))))),
+];
+fn doctype(this: u32, part: usize) -> Answer {
+    dom(|dom| match &dom.node(this)?.kind {
+        Kind::Doctype(parts) => Ok(parts[part].as_str().into()),
+        _ => super::illegal(),
+    })
 }

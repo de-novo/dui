@@ -63,7 +63,7 @@ pub(in crate::cascade) fn inherited_context(
             tag: element.tag.to_ascii_lowercase(),
             proofs: proofs.on(element, is_html),
         };
-        let mut values = ElementValues::new(&ancestor.tag, is_html, context, fonts, pass.viewport);
+        let mut values = ElementValues::new(&ancestor.tag, is_html, context, fonts, pass);
         for property in inherited_properties() {
             if let Some(css_property) = inherited_property_css(property) {
                 ancestor.settle(property, css_property, &mut values);

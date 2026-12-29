@@ -235,7 +235,8 @@ pub extern "C" fn dui_layout_metadata(
     if purpose == CLIENT || retention::is_open() || (follow && requested && !scheduled) {
         flags |= PRIORITY;
     }
-    if purpose == INTERSECTION && initial {
+    // Any request can come first. Later checks of the same document share its reply.
+    if initial {
         flags |= INITIAL;
     }
     flags

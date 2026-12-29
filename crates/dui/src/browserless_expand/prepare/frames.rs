@@ -253,6 +253,8 @@ fn open_frame(
         route: Some(route),
         measure_targets: None,
         report_path: None,
+        // An empty frame is a part of the picture around it.
+        needs_picture: false,
         ..request.options.clone()
     };
     let inner = prepare_page(

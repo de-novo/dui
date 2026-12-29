@@ -336,6 +336,7 @@ fn nested_edge_targets_expand_in_their_source_scope() {
                     path: vec![],
                 },
             },
+            address: None,
             origin: sm::Origin::Syntax,
             location: location(),
         },
@@ -349,6 +350,7 @@ fn nested_edge_targets_expand_in_their_source_scope() {
                     path: vec!["href".into()],
                 },
             },
+            address: None,
             origin: sm::Origin::Syntax,
             location: location(),
         },
@@ -385,6 +387,7 @@ fn an_edge_keeps_its_element_when_source_ids_look_like_expanded_ids() {
         to: sm::EdgeTarget::Route {
             route: "/docs".into(),
         },
+        address: None,
         origin: sm::Origin::Syntax,
         location: sm::Location {
             file: "src/test.tsx".into(),

@@ -107,7 +107,7 @@ Vite route discovery is owned by `crates/dui/src/vite_routes`. It selects the fi
 cargo test --locked -p dui --bin dui -- vite_routes::
 ```
 
-Vue route selection, template conversion and table evidence live in `crates/dui/src/vue`. The project compiler binding supplies syntax trees. Node supplies the installed locale order for route names. `crates/dui/src/route_inventory/navigation` resolves declarative Svelte and Angular links and records dynamic calls as opaque syntax evidence. Framework preparation and route inventory assembly still use the existing host.
+Vue route selection, template conversion and table evidence live in `crates/dui/src/vue`. The project compiler binding supplies syntax trees. Node supplies the installed locale order for route names. `crates/dui/src/route_inventory/navigation` resolves declarative Svelte and Angular links and records dynamic calls as opaque syntax evidence. The rest of `crates/dui/src/route_inventory` finds the route table and writes the model. Two small TypeScript files in `adapters/route-inventory` remain: `bundle.mts` calls the esbuild that the project has installed, because esbuild is a Node package, and `probe.mts` reads the live route objects inside the confined worker.
 
 ```sh
 npm ci --prefix fixtures/web-frameworks/vue
@@ -127,15 +127,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust decisions directly. Run `cargo test --locked -p dui-render-browserless` to check how the bundled workers apply them.
 
-**Document worker on a DOM in Rust.** `crates/dui-dom` is the start of a DOM in Rust for [#2749](https://github.com/de-novo/dui/issues/2749), and `adapters/rust-dom` is its JavaScript side. The shipped worker uses jsdom and contains none of it. Set `DUI_RUST_DOM=1` while building `dui-render-browserless` to run pages on it. A page that uses an API that is not built fails with the name of that API. The build needs the Rust `wasm32-unknown-unknown` target.
+**Document worker on a DOM in Rust.** `crates/dui-dom` is the start of a DOM in Rust for [#2749](https://github.com/de-novo/dui/issues/2749), and `adapters/rust-dom` is its JavaScript side. The shipped worker uses jsdom and contains none of it. Set `DUI_RUST_DOM=1` while building `dui-render-browserless` to run pages on it. That build uses the files of `adapters/browserless-execute` as they are, except those that work inside jsdom. The tables in `crates/dui-render-browserless/build.rs` name these files and what stands in for them. A page that uses an API that is not built fails with the name of that API. The build needs the Rust `wasm32-unknown-unknown` target.
 
 ```sh
 cargo test --locked -p dui-dom
 DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
 cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
-The last command runs the tests of the document worker on both DOMs and lists the missing APIs by name.
+The `suites` command runs the tests of the document worker on both DOMs and lists the missing APIs by name. The last command compares the first screen of a built app on both and fails if anything but time and memory differs. Build the app first: `npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`.
 
 **Import maps.** The [Rust rules](../../adapters/browserless-execute/rules/import_maps.rs) merge document maps, select scopes and specifiers, reject escaping addresses and retain successful resolutions per worker. The host supplies JSON parsing, URL serialization and script events. Run `cargo test --locked -p dui-render-browserless --test import_maps` after regenerating the client worker.
 

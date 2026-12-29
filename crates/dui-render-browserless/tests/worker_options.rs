@@ -8,15 +8,16 @@ use std::{
 };
 
 fn read(args: &[&str]) -> Output {
+    run("console.log(JSON.stringify(options));", args)
+}
+
+fn run(script: &str, args: &[&str]) -> Output {
+    let import =
+        r#"import * as options from "../../adapters/browserless-execute/host/options.mts";"#;
     Command::new("node")
-        .args([
-            "--input-type=module",
-            "--eval",
-            r#"import * as options from "../../adapters/browserless-execute/host/options.mts";
-            console.log(JSON.stringify(options));"#,
-            "--",
-            "worker.mjs",
-        ])
+        .args(["--input-type=module", "--eval"])
+        .arg(format!("{import}{script}"))
+        .args(["--", "worker.mjs"])
         .args(args)
         .output()
         .expect("read document worker arguments")
@@ -50,7 +51,7 @@ fn defaults_use_the_document_directory_and_the_real_caller() {
             "width": 1440, "height": 920, "fixedNow": 1_735_689_600_000u64,
             "seed": 0x762762, "heapCapBytes": 0, "callerProcess": std::process::id(),
             "projectRoot": null, "documentScriptsMode": false, "followMode": false,
-            "liveResizeEnabled": false, "servedMode": false, "shellClassicScriptsMode": false
+            "liveResizeEnabled": false, "readsCaller": false, "servedMode": false, "shellClassicScriptsMode": false
         })
     );
 }
@@ -108,10 +109,33 @@ fn followed_page_uses_the_served_entry_and_keeps_the_opening_error_path() {
             "openedWithPath":"error path.json", "projectRoot": cwd.join("project"),
             "statePath":"replay.json", "bootstrapPath":"script.js", "measurementsPath":"layout.json",
             "probeGlobalName":"record", "documentScriptsMode":true, "shellClassicScriptsMode":true,
-            "followMode":true, "liveResizeEnabled":true, "callerProcess":123, "width":390, "height":844,
+            "followMode":true, "liveResizeEnabled":false, "readsCaller":true, "callerProcess":123, "width":390, "height":844,
             "fixedNow":0, "seed":-1, "heapCapBytes":4096
         })
     );
+}
+
+/// A followed page opens with the measurements of the execution before it. Only what it
+/// measures afterwards is laid out by the caller. A page that does not stay open is asked at once.
+#[test]
+fn a_followed_page_asks_for_layouts_only_after_it_opened() {
+    for (args, opening, open) in [
+        (&["--follow", "--resize-measurement"][..], false, true),
+        (&["--follow"], false, false),
+        (&["--resize-measurement"], true, true),
+    ] {
+        let script = "const opening = options.liveResizeEnabled;
+            const asks = options.askForLayouts();
+            console.log(JSON.stringify([opening, asks, options.liveResizeEnabled]));";
+        let output = run(script, &[&["--html", "index.html"], args].concat());
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let told: Value = serde_json::from_slice(&output.stdout).expect("what the page asks");
+        assert_eq!(told, json!([opening, open, open]), "{args:?}");
+    }
 }
 
 #[test]

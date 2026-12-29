@@ -656,6 +656,8 @@ export interface Rules {
     disconnected: boolean,
     delivery: boolean,
     flow: boolean,
+    moving: boolean,
+    now: number,
   ): number;
   dui_intersection_rect(
     measured: boolean,
@@ -681,7 +683,6 @@ export interface Rules {
     viewport_x: number,
     viewport_y: number,
     anchored: boolean,
-    at_origin: boolean,
     now: number,
     count: number,
     x: number,

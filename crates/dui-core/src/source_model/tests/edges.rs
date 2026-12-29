@@ -298,3 +298,43 @@ fn a_replay_that_left_its_screen_needs_a_reader_that_knows_it() {
     document["executedDocument"]["replay"]["departure"]["route"] = json!("/orders?token=private");
     assert!(SourceModel::from_json(&document.to_string()).is_err());
 }
+
+#[test]
+fn an_edge_address_needs_a_screen_and_a_reader_that_knows_it() {
+    let before = SourceModel::from_json(REFERENCE).expect("valid");
+    let feature = ReaderFeature::EdgeAddress;
+    assert!(!before.required_features().contains(&feature));
+    let index = (before.edges.iter())
+        .position(|edge| matches!(edge.to, EdgeTarget::Screen { .. }))
+        .expect("a link to a screen");
+    let mut document = reference();
+    for address in ["/orders/7?tab=a", "#/orders/7", "myapp://orders/7"] {
+        document["edges"][index]["address"] = json!(address);
+        let model = SourceModel::from_json(&document.to_string()).expect("valid");
+        assert_eq!(model.edges[index].address.as_deref(), Some(address));
+        assert!(model.required_features().contains(&feature));
+        assert!(
+            validate::validate_reader_capabilities(&model, &ReaderCapabilities::base()).is_err()
+        );
+        let again = serde_json::to_value(&model).expect("json");
+        assert_eq!(again["edges"][index]["address"], address);
+    }
+    document["edges"][index]["address"] = json!("");
+    assert!(SourceModel::from_json(&document.to_string()).is_err());
+    document["edges"][index]["address"] = json!("/orders/7");
+    document["edges"][index]["to"] = json!({"kind": "route", "route": "/orders/7"});
+    assert!(SourceModel::from_json(&document.to_string()).is_err());
+}
+
+#[test]
+fn a_model_without_edge_addresses_is_written_as_before() {
+    let written = |document: &str| {
+        let model = SourceModel::from_json(document).expect("valid");
+        serde_json::to_string(&model).expect("json")
+    };
+    let text = written(REFERENCE);
+    let value: Value = serde_json::from_str(&text).expect("json");
+    assert_eq!(value["edges"], reference()["edges"]);
+    assert!(!text.contains("\"address\""));
+    assert_eq!(written(&text), text);
+}
