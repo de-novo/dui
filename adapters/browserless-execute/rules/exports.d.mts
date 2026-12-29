@@ -568,7 +568,17 @@ export interface Rules {
     top_view: boolean,
     preceding_source: boolean,
   ): number;
+  dui_import_address(): number;
+  dui_import_begin(): void;
+  dui_import_commit(): void;
+  dui_import_entry(raw_len: number, key_len: number): void;
+  dui_import_finish(): number;
+  dui_import_length(): number;
+  dui_import_present(): number;
+  dui_import_relative(): number;
   dui_import_repaired(generation: number): number;
+  dui_import_resolve(base_len: number, raw_len: number, protocol_len: number): number;
+  dui_import_scope(): void;
   dui_inline_request(get: boolean, body: boolean, integrity: boolean, bytes: number): number;
   dui_input_number(mode: number, value: number): number;
   dui_intersection_active(): number;

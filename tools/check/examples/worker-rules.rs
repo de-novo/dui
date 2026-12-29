@@ -34,6 +34,8 @@ pub mod form_data;
 pub mod geometry;
 #[path = "../../../adapters/browserless-execute/rules/image.rs"]
 pub mod image;
+#[path = "../../../adapters/browserless-execute/rules/import_maps.rs"]
+pub mod import_maps;
 #[path = "../../../adapters/browserless-execute/rules/instants.rs"]
 pub mod instants;
 #[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
