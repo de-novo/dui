@@ -15,8 +15,8 @@ impl Drop for Running {
     }
 }
 
-/// Start a viewer and wait for the address that it prints.
-pub(super) fn start(command: &mut Command, limit: Duration) -> Result<(Running, String)> {
+/// Start a viewer and read the lines that it prints.
+pub(super) fn lines(command: &mut Command) -> Result<(Running, mpsc::Receiver<String>)> {
     let mut viewer = Running(
         command
             .env("NO_COLOR", "1")
@@ -26,7 +26,6 @@ pub(super) fn start(command: &mut Command, limit: Duration) -> Result<(Running, 
     );
     let pipe = viewer.0.stdout.take().ok_or("viewer stdout")?;
     let (send, receive) = mpsc::channel();
-    let pattern = regex::Regex::new(r"http://127\.0\.0\.1:\d+")?;
     thread::spawn(move || {
         for line in BufReader::new(pipe)
             .lines()
@@ -37,6 +36,13 @@ pub(super) fn start(command: &mut Command, limit: Duration) -> Result<(Running, 
             }
         }
     });
+    Ok((viewer, receive))
+}
+
+/// Start a viewer and wait for the address that it prints.
+pub(super) fn start(command: &mut Command, limit: Duration) -> Result<(Running, String)> {
+    let (viewer, receive) = lines(command)?;
+    let pattern = regex::Regex::new(r"http://127\.0\.0\.1:\d+")?;
     let deadline = Instant::now() + limit;
     let mut printed = String::new();
     loop {
@@ -76,12 +82,19 @@ pub(super) fn post(url: &str, body: &Value) -> Result<Value> {
         &response.body_mut().read_to_string()?,
     )?)
 }
-/// The type and the bytes of a served file.
-pub(super) fn file(url: &str) -> Result<(String, Vec<u8>)> {
-    let mut response = call(url)?;
+fn typed(url: &str) -> Result<(String, ureq::http::Response<ureq::Body>)> {
+    let response = call(url)?;
     ensure!(response.status() == 200, "{url}: {}", response.status());
     let kind = response.headers().get("content-type").ok_or("no type")?;
-    let kind = kind.to_str()?.to_owned();
+    Ok((kind.to_str()?.to_owned(), response))
+}
+/// The type of a served file, whose bytes stay unread.
+pub(super) fn kind(url: &str) -> Result<String> {
+    Ok(typed(url)?.0)
+}
+/// The type and the bytes of a served file.
+pub(super) fn file(url: &str) -> Result<(String, Vec<u8>)> {
+    let (kind, mut response) = typed(url)?;
     Ok((kind, response.body_mut().read_to_vec()?))
 }
 /// The model API also describes a refused request as JSON.

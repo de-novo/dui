@@ -380,3 +380,32 @@ fn where_a_run_went_decides_and_is_observed() {
     // Nobody pressed an element to go back.
     assert!(!to("back", "open", "/orders", orders()).has_departure());
 }
+
+#[test]
+fn a_link_to_a_screen_with_only_a_template_finds_it_by_that() {
+    let id = "route-template:/orders/:id";
+    let card = card(json!([node(
+        "a",
+        "a",
+        2,
+        json!({"id": "open"}),
+        json!([text("t", "Open")])
+    )]));
+    // The desktop keeps other IDs than the model.
+    let desktop = screens(0);
+    assert!(desktop.all.iter().all(|(_, known, _)| *known != id));
+    let order = PAGES.iter().position(|(_, path)| *path == "/orders/:id");
+    let order = order.expect("the order screen");
+
+    let target: Screen = serde_json::from_value(json!({"id": id, "name": "OrderPage",
+        "component": "c", "origin": "syntax", "routeTemplate": "/orders/:id", "location": place(1)}))
+    .expect("a screen");
+    let links = ModelLinks::new(&[edge("e", "a", "link", 2, to_screen(id))], &[target]);
+    let link = links.leads_to(&card, "t", &desktop).expect("a link");
+    assert_eq!(link.to, screen(order));
+
+    // A replay of one screen has no other in its model.
+    let went = replay("click", "open", "/orders/42", &to_screen(id));
+    let links = ModelLinks::default().with_replay(Some(&went), &[]);
+    assert_eq!(links.went_to(&desktop), Some(order));
+}

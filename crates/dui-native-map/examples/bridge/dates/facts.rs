@@ -2,33 +2,6 @@
 //! slots and the numbers of its days. The table calendar-formats.v1.json has
 //! the format of each platform.
 use super::*;
-thread_local! {
-    // Repeated controls share immutable format instructions. Only the wire
-    // text is kept. Live dates, words and callbacks stay outside it.
-    static PLANS: RefCell<HashMap<String, String>> = RefCell::default();
-}
-fn start(request: Js) -> Outcome {
-    let key = string_value(wire(request)?);
-    if let Some(known) = PLANS.with(|plans| plans.borrow().get(&key).cloned()) {
-        return parsed(&known);
-    }
-    let Some(found) = planned(&key, |fact| Calendar::Start.read(fact))? else {
-        return Ok(NONE);
-    };
-    let found = answer(&found)?;
-    let plan = parsed(&found);
-    if key.len() <= 1024 {
-        PLANS.with(|plans| {
-            let mut plans = plans.borrow_mut();
-            if plans.len() >= 256 {
-                plans.clear()
-            }
-            plans.insert(key, found);
-        })
-    }
-    plan
-}
-
 /// The values with an end and a first weekday that follow from the others.
 fn completed(given: Js, source: Js, locale: Js) -> Outcome {
     let mut end = given.field("end");
@@ -57,7 +30,7 @@ fn completed(given: Js, source: Js, locale: Js) -> Outcome {
         week_start = if week_locale == NONE {
             NONE
         } else {
-            grids::week_start(week_locale)?
+            super::week_start(week_locale)?
         }
     }
     let values = spread(given, object([("end", end), ("weekStart", week_start)]));
@@ -125,7 +98,7 @@ impl Screen {
             for (month, prefix) in months {
                 let mut closed = grids::closed(values.field("allowed"), month)?;
                 if absent(closed) {
-                    closed = nothing()?
+                    closed = nothing()
                 }
                 define(sets, text(prefix), closed)
             }
@@ -275,7 +248,7 @@ pub(super) fn calendar(control: Js, given: Js) -> Outcome {
         ),
         ("regional", boolean(given.yes("weekLocale"))),
     ]);
-    let format = start(request)?;
+    let format = plan(Calendar::Start, request)?;
     let rule = format.field("rule");
     let values = completed(given, format.field("weekSource"), locale)?;
     if !truth(rule) {
@@ -320,8 +293,8 @@ pub(super) fn calendar(control: Js, given: Js) -> Outcome {
     }
     let time = if values.field("hour") == NONE && truth(selected) {
         object([
-            ("hour", utc_part(selected, "Hours")?),
-            ("minute", utc_part(selected, "Minutes")?),
+            ("hour", part_of(selected, Part::Hour)?),
+            ("minute", part_of(selected, Part::Minute)?),
         ])
     } else {
         values

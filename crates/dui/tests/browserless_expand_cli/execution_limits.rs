@@ -16,15 +16,21 @@ fn timeout_marks_execution_failed_and_static_fallback_is_labelled() {
     );
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
-    assert!(
-        response["execution"]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.starts_with("timeout-exceeded: cpu time")),
-        "{}",
-        response["execution"]["reason"]
-    );
+    let reason = response["execution"]["reason"].as_str().expect("a reason");
+    // The page never ends by itself. On a busy machine it can get so little of the processor that
+    // the wall-clock backstop comes first. That the processor limit ends it when it can get there
+    // is what `an_endless_script_ends_at_its_processor_budget` of the renderer proves.
+    let limit = if reason.starts_with("timeout-exceeded: cpu time") {
+        "cpu-time"
+    } else {
+        assert!(
+            reason.starts_with("timeout-exceeded: wall-clock backstop 900 ms"),
+            "{reason}"
+        );
+        "wall-clock"
+    };
     // A spent work budget is labelled as a resource limit, never read as a model change.
-    assert_eq!(response["execution"]["resourceLimit"], "cpu-time");
+    assert_eq!(response["execution"]["resourceLimit"], limit);
     assert_eq!(response["execution"]["fallback"], "static-labelled");
     let bytes = fs::read(out).expect("fallback output");
     let text = String::from_utf8_lossy(&bytes);

@@ -7,7 +7,7 @@ mod built;
 mod query;
 mod sources;
 
-/// Models to check against the published schema in one Ajv process.
+/// Models to check against the published schema together.
 #[derive(Default)]
 pub(super) struct Models(Vec<(String, Value)>);
 impl Models {
@@ -15,24 +15,15 @@ impl Models {
         self.0.push((name.to_owned(), model));
     }
     pub fn validate(&self) -> Result {
-        use std::io::{Seek, Write};
-        let mut input = tempfile::tempfile()?;
-        for (_, model) in &self.0 {
-            writeln!(input, "{}", json!({ "value": model }))?;
-        }
-        input.rewind()?;
-        let verdicts = super::output(
-            super::Command::new("node")
-                .args([
-                    "scripts/validate-schema.mts",
-                    "schemas/source-model.v1.schema.json",
-                ])
-                .stdin(input),
-        )?;
-        let verdicts: Vec<_> = verdicts.lines().collect();
-        assert_eq!(verdicts.len(), self.0.len(), "one verdict per model");
-        for ((name, _), verdict) in self.0.iter().zip(verdicts) {
-            ensure!(verdict == "null", "{name} violates the schema: {verdict}");
+        let schema = super::read("schemas/source-model.v1.schema.json")?;
+        let schema = super::json_schema::Schema::new(schema, true)?;
+        for (name, model) in &self.0 {
+            let problems = schema.problems("", model)?;
+            let problems = problems.join(", ");
+            ensure!(
+                problems.is_empty(),
+                "{name} violates the schema: {problems}"
+            );
         }
         Ok(())
     }
