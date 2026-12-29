@@ -70,7 +70,10 @@ impl Api<'_> {
         file: &str,
         errors: Option<&[(u32, u32)]>,
     ) -> Result<CompilerFileFacts, String> {
-        let handle = self.call("file", 0, json!({"path":path,"arg":true}));
+        let mut handle = self.call("file", 0, json!({"path":path,"arg":"configured"}));
+        if handle.is_null() {
+            handle = self.call("file", 0, json!({"path":path,"arg":"default"}));
+        }
         if handle.is_null() {
             return Ok(CompilerFileFacts::default());
         }

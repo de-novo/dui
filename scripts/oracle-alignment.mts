@@ -710,25 +710,3 @@ export function bodySubtreeElements(chrome: Json, includeBody = true): Json[] {
       String(element.xpath ?? "").startsWith(prefix),
   );
 }
-
-export function chromeParentMap(chrome: Json): Map<number, Json> {
-  const out = new Map<number, Json>();
-  const stack: Json[] = [];
-  for (const element of chrome.elements ?? []) {
-    const depth =
-      String(element.xpath ?? "")
-        .split("/")
-        .filter(Boolean).length - 1;
-    while (stack.length) {
-      const parentDepth =
-        String(stack.at(-1)?.xpath ?? "")
-          .split("/")
-          .filter(Boolean).length - 1;
-      if (parentDepth < depth) break;
-      stack.pop();
-    }
-    if (stack.length) out.set(Number(element.index), stack[stack.length - 1]);
-    stack.push(element);
-  }
-  return out;
-}

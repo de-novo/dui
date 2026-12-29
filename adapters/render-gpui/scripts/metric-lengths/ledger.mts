@@ -3,13 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "../chrome-models.mjs";
-import { readProofs, writeHostProofs } from "../platform-proofs.mjs";
-import { groups } from "./groups.mts";
 import { units } from "./proof.mts";
 import { read, sizes } from "./flutter.mts";
-
-export const host = "flutter-styles";
-export const key = host + "@metrics";
 
 export type Score = {
   width: number;
@@ -26,7 +21,7 @@ export type Score = {
 
 export function summarize(
   rows: Score[],
-  selected: { picture: string; controls: object }[] = groups,
+  selected: { picture: string; controls: object }[],
   theme: "light" | "dark" = "dark",
 ) {
   const needed = new Map<string, string>();
@@ -102,12 +97,4 @@ export function eligible(findings: Record<string, string>, selected: { controls:
     required.sort(),
     "incomplete or foreign metric set",
   );
-}
-
-export function publish(file: string, findings: Record<string, string>) {
-  eligible(findings, groups);
-  const { source } = readProofs().hosts[host];
-  writeHostProofs(key, { host, source, options: ["--metric-lengths"] }, findings, file);
-  // Match the canonical pretty-printed column generator output.
-  fs.writeFileSync(file, JSON.stringify(readProofs(file), null, 2) + "\n");
 }

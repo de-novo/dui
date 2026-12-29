@@ -177,3 +177,5 @@ fn dark_scheme_selection_and_unknown_theme_facts() {
         json!(["What theme.useMaterial3 does to material.MaterialApp is not converted"])
     );
 }
+
+mod flutter;

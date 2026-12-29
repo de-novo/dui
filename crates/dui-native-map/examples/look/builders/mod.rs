@@ -23,8 +23,13 @@ fn words(items: &[&str]) -> F {
 }
 
 pub(super) trait Measurements {
+    fn missing_property(&self, key: &str) -> String {
+        format!("Cannot read properties of undefined (reading '{key}')")
+    }
     fn appkit_window(&self) -> Read<[String; 2]>;
     fn glyph(&self, key: &str, shape: F) -> Read<()>;
+    fn unique_glyph(&self, key: &str, shape: F) -> Read<()>;
+    fn mark_color(&self, token: &str, id: &str, key: &str, under: Option<&F>) -> Read<String>;
     fn system_tint(&self) -> Read<(F, String)>;
     fn decoration_color(&self) -> Read<String>;
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;
@@ -77,7 +82,7 @@ fn condition(when: &[&str], style: F) -> F {
 fn column() -> F {
     F::object([("direction", text("column"))])
 }
-fn weight(s: &str) -> Read<F> {
+pub(super) fn weight(s: &str) -> Read<F> {
     Ok(number(match s {
         "regular" => 400.,
         "medium" => 500.,

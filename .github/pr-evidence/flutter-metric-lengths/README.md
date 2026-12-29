@@ -12,7 +12,7 @@ The existing Flutter host proves `widthStep=length:dp` and `heightStep=length:dp
 
 The narrow scroll range puts a thumb edge on a whole pixel in the reference scene. This tests how far an inset moves a bar or its end. It does not establish a general formula for fractional thumb lengths. The SDK supplies both coordinates of an offset and several edges at once. For each axis the replay requires the zero control, original and changed tree to be identical after removing only that declaration. It separately renders a true model omission and requires it to match the SDK zero control.
 
-The [checker](../../../adapters/render-gpui/scripts/metric-lengths.mts) verifies the existing direct findings and the widget's original SDK inputs. Flutter's tree alone goes through the native converter. Its measured rectangles and PNGs are comparison targets only. The [alternate lengths](../../../adapters/render-gpui/scripts/metric-lengths/proof.mts) are equivalent model values. Flutter does not set these units directly.
+The [checker](../../../tools/check/examples/flutter-replay/lengths/mod.rs) verifies the existing direct findings and the widget's original SDK inputs. Flutter's tree alone goes through the native converter. Its measured rectangles and PNGs are comparison targets only. The [alternate lengths](../../../tools/check/examples/flutter-replay/metrics.rs) are equivalent model values. Flutter does not set these units directly.
 
 ## What a successful run establishes
 
@@ -57,7 +57,8 @@ export CARGO_BUILD_JOBS=4
 npm ci --ignore-scripts
 npm run build:native-map
 cargo build --locked --manifest-path "$g/tools/draw-models/Cargo.toml" --target-dir "$g/target" --bin draw-models
-node --test "$g/scripts/platform-proofs.test.mjs" "$g/scripts/metric-lengths.test.mts"
+node --test "$g/scripts/platform-proofs.test.mjs"
+cargo test --locked -p dui-check --example flutter-replay lengths:: -- --test-threads=1
 node "$g/scripts/compare-platform-pictures.mjs" --host flutter-styles --metric-lengths
 # A single group can be checked independently.
 node "$g/scripts/compare-platform-pictures.mjs" --host flutter-styles --metric-lengths --filter style.lens_focus-material3

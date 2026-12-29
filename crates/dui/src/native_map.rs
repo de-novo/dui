@@ -12,6 +12,7 @@ use std::{
 };
 
 pub(crate) mod edges;
+mod javascript;
 pub(crate) mod previews;
 pub(crate) mod swift;
 type Error = (u8, Value);
@@ -119,27 +120,7 @@ impl Adapter {
                     limitations: vec![],
                 });
             }
-            Self::JavaScript => {
-                let temp = tempfile::tempdir().map_err(io)?;
-                let adapter_dir = temp.path().join("native-map");
-                fs::create_dir_all(&adapter_dir).map_err(io)?;
-                let script = adapter_dir.canonicalize().map_err(io)?.join("discover.mjs");
-                fs::write(
-                    &script,
-                    include_bytes!("../../../adapters/native-map/discover-js.mjs"),
-                )
-                .and_then(|_| {
-                    fs::write(
-                        temp.path().join("typescript-compiler-discovery.mjs"),
-                        include_bytes!("../../../adapters/typescript-compiler-discovery.mjs"),
-                    )
-                })
-                .map_err(io)?;
-                output(
-                    Command::new("node").arg(script).arg(app),
-                    "discover native JavaScript routes",
-                )?
-            }
+            Self::JavaScript => return javascript::discover(app),
             Self::Swift(project) => return project.discover(app),
             Self::Dart => {
                 let tool = dart_tool()?;

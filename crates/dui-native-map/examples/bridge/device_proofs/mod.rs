@@ -52,6 +52,8 @@ mod gtk;
 mod inheritance;
 mod input_records;
 mod modules;
+mod motion;
+mod pictures;
 mod rich;
 mod sdk;
 mod shortcuts;

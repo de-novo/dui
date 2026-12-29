@@ -5,19 +5,7 @@
 //! precise diagnostics, fail closed on ambiguity, and prefer a direct stable
 //! TypeScript 7 installation.
 use serde_json::Value;
-use std::{
-    fs,
-    io::Write,
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
-};
-
-fn workspace() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("workspace")
-}
+use std::{fs, path::Path};
 
 fn write_file(root: &Path, rel: &str, contents: &str) {
     let full = root.join(rel);
@@ -150,47 +138,30 @@ fn write_project(root: &Path) {
 }
 
 fn boot_and_close(root: &Path, with_query: bool) -> Vec<Value> {
-    let service = workspace().join("adapters/typescript/semantic-service.mts");
-    let mut child = Command::new("node")
-        .arg(service)
-        .arg(root)
-        .arg(root.join("tsconfig.json"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("spawn compiler service");
-    let request = br#"{"id":1,"op":"close"}
-"#;
-    child
-        .stdin
-        .as_mut()
-        .expect("service stdin")
-        .write_all(request)
-        .expect("write service requests");
-    let output = child.wait_with_output().expect("service output");
-    assert!(
-        output.status.success(),
-        "compiler service failed: {}\n{}",
-        String::from_utf8_lossy(&output.stderr),
-        String::from_utf8_lossy(&output.stdout)
+    let start = dui_lang_typescript::semantic_oracle::TypeScriptSemanticOracle
+        .type_service_detailed(
+            root,
+            Path::new("tsconfig.json"),
+            u64::MAX,
+            std::time::Duration::from_secs(10),
+        )
+        .expect("start");
+    let mut lines = vec![start.startup.expect("compiler startup evidence")];
+    assert_eq!(lines[0]["protocol"], 1);
+    assert_eq!(
+        start.service.is_some(),
+        lines[0]["status"] == "ready",
+        "{lines:?}"
     );
-    let mut lines: Vec<Value> = String::from_utf8(output.stdout)
-        .expect("service stdout utf8")
-        .lines()
-        .map(|line| serde_json::from_str(line).expect("service json line"))
-        .collect();
     if with_query {
-        let mut service = dui_lang_typescript::semantic_oracle::TypeScriptSemanticOracle
-            .type_service_detailed(
-                root,
-                Path::new("tsconfig.json"),
-                u64::MAX,
-                std::time::Duration::from_secs(10),
-            )
-            .expect("start")
-            .service
-            .expect("aliased compiler");
+        let mut service = start.service.expect("compiler session");
+        let health = service.health().expect("live compiler health");
+        assert!(health.ok);
+        assert_eq!(health.compiler.as_deref(), lines[0]["compiler"].as_str());
+        assert_eq!(
+            serde_json::json!(health.capabilities),
+            lines[0]["capabilities"]
+        );
         let query = serde_json::json!({"id":"value","file":"src/index.ts","start":13,"end":18});
         lines.insert(1, service.query_types(&[query], &[], false).expect("query"));
     }

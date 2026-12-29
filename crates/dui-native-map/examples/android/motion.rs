@@ -373,3 +373,7 @@ fn what_the_converter_writes_runs_like_the_framework() {
         );
     }
 }
+
+// Reuse this suite's synchronous converter process across platform comparisons.
+#[path = "motion_samples.rs"]
+mod samples;
