@@ -6,6 +6,7 @@ use super::{
 use crate::{
     i18n,
     model_card::{self, CardModel},
+    options::ViewMode,
     store::{CellItem, RunItem, ScreenItem},
 };
 use dui_render_gpui::viewer::live::LiveNotice;
@@ -136,8 +137,8 @@ impl DuiDesktopView {
     }
 
     /// Why the picture is not what the developer's running server has, over the top of a card
-    /// that has room for words.
-    fn notice_band(&self, notice: &LiveNotice, width: f32) -> Option<Seen<Div>> {
+    /// that has room for words, or over the status badge at its bottom.
+    fn notice_band(&self, notice: &LiveNotice, width: f32, low: bool) -> Option<Seen<Div>> {
         if width < WORDS_WIDTH {
             return None;
         }
@@ -147,7 +148,13 @@ impl DuiDesktopView {
         let band = div()
             .id("live-notice")
             .absolute()
-            .top_0()
+            .map(|band| {
+                if low {
+                    band.bottom(px(38.0))
+                } else {
+                    band.top_0()
+                }
+            })
             .left_0()
             .right_0()
             .px_2()
@@ -201,9 +208,12 @@ impl DuiDesktopView {
         }
         let width = self.card_viewport_width(screen);
         let height = ((width as f32) * aspect).round().max(1.0) as u32;
+        // The links of a page are mostly at its top. The chosen one is always in sight.
+        let selected = self.active_screen().is_some_and(|s| s.id == screen.id);
+        let low = selected && self.view_mode == ViewMode::Detail && !self.link_is_low();
         let notice = self
             .live_notice(run, screen, width)
-            .and_then(|notice| self.notice_band(&notice, w));
+            .and_then(|notice| self.notice_band(&notice, w, low));
         match self.model_card(run, screen, width, height) {
             CardModel::Painted(painted) => {
                 let gaps = painted.unverified.len();

@@ -71,6 +71,7 @@ impl DuiDesktopView {
             card_width: card.width,
             metrics: layout.metrics,
             zoom: self.zoom,
+            pan: (self.pan_x, self.pan_y),
             colors: p,
         };
         let related = selection.map(|selected| {
@@ -115,6 +116,15 @@ impl DuiDesktopView {
             (node.screen_idx, place)
         };
         layout.nodes.iter().map(place).collect()
+    }
+
+    /// The left, top, right and bottom of a card on the map.
+    pub(super) fn card_sides(&self, idx: usize) -> Option<[f32; 4]> {
+        let layout = self.current_layout();
+        let card = layout.painted(self.zoom);
+        let place = self.card_boxes(&layout, &card).remove(&idx)?;
+        let (left, top) = (place.left, place.top);
+        Some([left, top, left + card.width, top + place.height])
     }
 
     /// Only cards in view are built, so a card off screen is never laid out.
@@ -194,11 +204,13 @@ impl DuiDesktopView {
             .w(px(28.0))
             .h(px(28.0))
             .on_click(cx.listener(|this, _, window, cx| this.open_screen_search(window, cx)));
+        // The link bar takes the bottom of a narrow window.
+        let over_bar = self.narrow() && self.view_mode == ViewMode::Detail;
         let controls = column()
             .id("desktop-zoom-controls")
             .absolute()
             .left(px(self.rail_room() + 12.0))
-            .bottom(px(12.0))
+            .bottom(px(if over_bar { 60.0 } else { 12.0 }))
             .gap_1()
             .child(button("zoom-in", "+", tr.zoom_in, |this| {
                 this.adjust_zoom(1.25);

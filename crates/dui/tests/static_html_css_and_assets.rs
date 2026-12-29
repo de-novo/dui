@@ -384,3 +384,83 @@ fn static_site_expands_all_pages_and_lays_out_desktop_and_mobile_without_browser
         "3-column grid must stack vertically at 390px: {ys:?}"
     );
 }
+
+/// `fixtures/html-viewport`: a root that keeps room for its scrollbar, and text fields on lines
+/// of 20 and 48 px. The widths follow CSS Overflow 3 §3.3 with the 10 px that Chrome 159 on
+/// Linux gives a thin classic scrollbar (#2252), and the places on the lines CSS 2.1 §10.8.1:
+/// the text of a field stands on the baseline of its line (#2253). All line heights are given,
+/// so no place depends on a font. The font of the deterministic measurer has a height with a
+/// fraction, which moves the field on the taller line by half a pixel.
+#[test]
+fn html_viewport_example_keeps_the_gutter_free_and_the_fields_on_their_lines() {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/html-viewport")
+        .canonicalize()
+        .expect("fixture");
+    let extraction = extract_with_assets(&project, Path::new("index.html")).expect("extract");
+    sm::validate(&extraction.model).expect("valid source model");
+    let classic = sm::ScrollbarEnvironment {
+        kind: sm::ScrollbarType::Classic,
+        auto_thickness: Some(15.0),
+        thin_thickness: Some(10.0),
+    };
+    let overlay = sm::ScrollbarEnvironment {
+        kind: sm::ScrollbarType::Overlay,
+        auto_thickness: None,
+        thin_thickness: None,
+    };
+    for (width, height) in [(1440.0, 920.0), (390.0, 844.0)] {
+        for (scrollbar, gutter) in [(classic, 10.0), (overlay, 0.0)] {
+            let mut values = InputValues::default();
+            values.environment.scrollbar = Some(scrollbar);
+            let component = "index.html#document";
+            let expanded = expand_model(
+                &extraction.model,
+                &ExpandOptions {
+                    component: component.into(),
+                    values,
+                    viewport: Some(viewport(width, height)),
+                    root_font_size: Some(16.0),
+                    settled_execution: false,
+                    proven_container_inline_sizes: Default::default(),
+                },
+            )
+            .expect("expand");
+            let tree = layout_model(
+                &expanded.model,
+                &LayoutInput {
+                    component: component.into(),
+                    width,
+                    height,
+                    root_font_size: Some(16.0),
+                    font_scale: None,
+                    zoom: None,
+                    color_scheme: None,
+                },
+                &mut DeterministicTextMeasurer::default(),
+            )
+            .expect("layout");
+            let root = &expanded.model.components[0].root;
+            let page = width - gutter;
+            let column = f64::min(page, 384.0);
+            let field = (page - column) / 2.0 + 24.0;
+            for (id, x, y, w, h) in [
+                ("column", field - 24.0, 0.0, column, 80.0),
+                ("line", field, 0.0, column - 48.0, 32.0),
+                ("email", field, 0.0, column - 48.0, 32.0),
+                ("tall", field, 32.0, column - 48.0, 48.0),
+                ("name", field, 40.0, column - 48.0, 32.0),
+                ("half", 0.0, 80.0, page / 2.0, 8.0),
+            ] {
+                let element = find_by_id(root, id).expect(id);
+                let node = find_box(&tree.root, &element.id).expect(id);
+                for (got, want) in [(node.x, x), (node.y, y), (node.width, w), (node.height, h)] {
+                    assert!(
+                        (got - want).abs() <= 0.5,
+                        "{id} at {width} with a gutter of {gutter}: {node:?}"
+                    );
+                }
+            }
+        }
+    }
+}

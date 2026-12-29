@@ -10,6 +10,75 @@ fn fixture_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/large-router")
 }
 
+fn screen_of(edge: &m::Edge) -> Option<&str> {
+    match &edge.to {
+        m::EdgeTarget::Screen { screen } => Some(screen),
+        m::EdgeTarget::Route { .. } | m::EdgeTarget::Opaque { .. } => None,
+    }
+}
+
+/// Every link on the static cards has a node: from its edge, or for the items of a list from an
+/// address that a screen has.
+fn links_lead_to_their_nodes(archive: &Path, source: &m::SourceModel) {
+    let to = |line: &str| {
+        let edge = source.edges.iter().find(|edge| {
+            let at = &edge.location;
+            let text = fs::read(fixture_dir().join(&at.file)).expect("source");
+            String::from_utf8_lossy(&text[at.start as usize..at.end as usize]).contains(line)
+        });
+        screen_of(edge.expect(line)).map(str::to_owned)
+    };
+    for (address, screen) in [
+        (
+            "/workspace/orders/ord-1001",
+            "route-template:/workspace/orders/:orderId",
+        ),
+        (
+            "/workspace/catalog/item-101",
+            "route-template:/workspace/catalog/:itemId",
+        ),
+        ("/workspace/orders/open", "route:/workspace/orders/open"),
+    ] {
+        assert_eq!(to(address).as_deref(), Some(screen), "{address}");
+    }
+    let unresolved: Vec<_> = (source.edges.iter())
+        .filter(|edge| screen_of(edge).is_none())
+        .collect();
+    assert_eq!(
+        unresolved.len(),
+        1,
+        "only the computed address: {unresolved:?}"
+    );
+
+    let bytes = fs::read(archive.join("expanded-model.json")).expect("expanded-model.json");
+    let model: m::SourceModel = serde_json::from_slice(&bytes).expect("expanded model");
+    let mut links = 0;
+    let mut lost = Vec::new();
+    for screen in &model.screens {
+        let component = model.component(&screen.component).expect("component");
+        let mut nodes = vec![&component.root];
+        while let Some(node) = nodes.pop() {
+            nodes.extend(node.children());
+            let m::Node::Element(element) = node else {
+                continue;
+            };
+            let address = element.props.get("to").or(element.props.get("href"));
+            let Some(m::Expr::Literal { value }) = address else {
+                continue;
+            };
+            links += 1;
+            let by_edge = (model.edges.iter())
+                .any(|edge| edge.from == element.id && screen_of(edge).is_some());
+            let by_address =
+                (model.screens.iter()).any(|screen| screen.route.as_deref() == value.as_str());
+            if !by_edge && !by_address {
+                lost.push(value.clone());
+            }
+        }
+    }
+    assert_eq!((links, lost), (460, Vec::new()));
+}
+
 #[test]
 fn large_router_fixture_maps_without_browser_and_degrades_mutated_locals() {
     let temp = tempfile::tempdir().expect("temp home");
@@ -49,6 +118,7 @@ fn large_router_fixture_maps_without_browser_and_degrades_mutated_locals() {
     let model: m::SourceModel = serde_json::from_slice(&model_bytes).expect("parse source model");
     m::validate(&model).expect("extracted source model validates");
     if installed {
+        links_lead_to_their_nodes(&artifact_dir, &model);
         let catalog = model
             .screens
             .iter()
