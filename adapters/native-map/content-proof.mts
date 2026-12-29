@@ -9,6 +9,10 @@ const api = {
   ...items.edgeActions,
   ...items.paletteActions,
   ...items.plainButtonActions,
+  ...items.sceneWindowActions,
+  ...items.pagingActions,
+  ...items.attachedImageActions,
+  browse: items.browse,
   sharedItems: items.sharedItems,
 };
 type Request = [keyof typeof api, unknown, object, object];
@@ -16,7 +20,7 @@ const requests: Request[] = JSON.parse(readFileSync(0, "utf8"));
 process.stdout.write(
   JSON.stringify(
     requests.map(([key, value, rule, given]) => {
-      const found = { numbers: {}, slots: {}, style: [], states: [] };
+      const found = { numbers: {}, slots: {}, style: [], states: [], children: [] };
       return [api[key](found, value, { rule, given }), found];
     }),
   ),

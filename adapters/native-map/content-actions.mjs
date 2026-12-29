@@ -4,11 +4,9 @@ import { plan } from "./observations.mts";
 import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts";
 import { meshView, partImageActions, particles } from "./drawing.mts";
 import { isDeepStrictEqual } from "node:util";
-import { attachedImageActions } from "./attached-images.mjs";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
 import { annotatedTextActions } from "./annotated-texts.mjs";
 import { flutterActions } from "./flutter.mts";
-import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mts";
 import { preparedActions } from "./prepared-widgets.mjs";
@@ -16,7 +14,19 @@ import { contentValue } from "./content-values.mts";
 import { iconSymbol } from "./icon-names.mjs";
 import { grid, collectionActions } from "./collections.mts";
 import { stack } from "./page-bars.mjs";
-import { cellPulseActions, paletteActions, gtkCellActions, plainButtonActions, sharedItems, edgeActions, stripActions } from "./content-items.mts";
+import {
+  cellPulseActions,
+  paletteActions,
+  gtkCellActions,
+  plainButtonActions,
+  sharedItems,
+  edgeActions,
+  stripActions,
+  attachedImageActions,
+  browse,
+  pagingActions,
+  sceneWindowActions,
+} from "./content-items.mts";
 import { gtkAboutActions } from "./gtk-about.mjs";
 import { gtkAppsActions } from "./gtk-apps.mjs";
 import { gtkFontsActions } from "./gtk-fonts.mjs";
@@ -34,8 +44,6 @@ import { shortcutText } from "./flutter-shortcuts.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { movedContentActions } from "./moved-content.mjs";
-import { pagingActions } from "./paging-view.mjs";
-import { sceneWindowActions } from "./scene-windows.mjs";
 import { scrollViewActions } from "./scroll-views.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

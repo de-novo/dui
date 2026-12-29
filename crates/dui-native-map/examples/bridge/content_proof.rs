@@ -26,7 +26,13 @@ fn items_accept_and_reject_without_losing_slot_updates() {
     ["insets",{"top":4,"left":null},{"insets":"button"}],
     ["shadowOffset",{"type":"UILabel","arguments":{"shadowOffset":{"height":-3}}},{}],
     ["sharedItems",[{"type":"Foundation.URL","arguments":{"string":"https://example.com:9000/path"}}],{"sharedItems":"label"}],
-    ["titleShadow",null,{},{}]
+    ["titleShadow",null,{},{}],
+    ["attachedAt",[8,2,20,10],{},{}],
+    ["insetBeside",3,{"insetBeside":"size"},{"size":true}],
+    ["opensAt",[100,60],{"frame":"f","zoomed":"z"},{}],
+    ["zoomsTo","Scene.fitToContent",{"frame":"f","zoomed":"z"},{"z":true}],
+    ["paging",[{"type":"A"},{"type":"B"}],{"page":"p","direction":"d"},{"p":1,"d":"vertical"}],
+    ["browse",[{"type":"AppKit.NSMatrix","arguments":{"cells":[{"type":"Cell"}],"selectedCell":{"type":"Cell"}}}],{"room":"r","focused":"f"},{"r":2,"f":true}]
     ]);
     host.stdin
         .take()
@@ -36,12 +42,12 @@ fn items_accept_and_reject_without_losing_slot_updates() {
     let reply = host.wait_with_output().expect("response");
     assert!(reply.status.success());
     let rows: Vec<Value> = serde_json::from_slice(&reply.stdout).expect("mutations");
-    assert_eq!(rows.len(), 15);
+    assert_eq!(rows.len(), 21);
     for (index, row) in rows.iter().enumerate() {
         if matches!(index, 0..=2 | 10 | 11) {
             assert_eq!(
                 row,
-                &json!([false,{"numbers":{},"slots":{},"style":[],"states":[]}])
+                &json!([false,{"numbers":{},"slots":{},"style":[],"states":[],"children":[]}])
             );
         } else {
             assert!(row[0].is_null())
@@ -60,4 +66,15 @@ fn items_accept_and_reject_without_losing_slot_updates() {
     );
     assert_eq!(rows[12][1]["numbers"], json!({"shadow-x":0,"shadow-y":-3}));
     assert_eq!(rows[13][1]["slots"]["label"], json!(["example.com:9000"]));
+    assert_eq!(rows[15][1]["style"][2][1]["value"], 2);
+    assert_eq!(rows[16][1]["style"][1], json!(["paddingStart", 3]));
+    assert_eq!(rows[17][1]["style"][1], json!(["minWidth", "min-content"]));
+    assert_eq!(rows[18][1]["style"][1], json!(["height", "max-content"]));
+    assert_eq!(
+        rows[19][1]["children"][1]["declares"][5],
+        json!(["initialScrollTarget", "nearest"])
+    );
+    let columns = &rows[20][1]["slots"]["content"];
+    assert_eq!(columns[0]["control"]["state"], json!(["focused"]));
+    assert_eq!(columns[1]["control"]["numbers"]["empty"], 1);
 }

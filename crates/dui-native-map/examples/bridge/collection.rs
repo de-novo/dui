@@ -4,8 +4,8 @@ use super::*;
 #[link(wasm_import_module = "objects")]
 unsafe extern "C" {
     safe fn add(x: Js, y: Js) -> Js;
-    safe fn deep_equal(x: Js, y: Js) -> bool;
-    safe fn array_length(x: Js) -> u32;
+    pub(super) safe fn deep_equal(x: Js, y: Js) -> bool;
+    pub(super) safe fn array_length(x: Js) -> u32;
     pub(super) safe fn is_string(value: Js) -> bool;
     pub(super) safe fn as_number(value: Js) -> f64;
     safe fn clone_value(value: Js) -> Js;

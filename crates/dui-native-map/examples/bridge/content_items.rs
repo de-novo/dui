@@ -141,12 +141,18 @@ fn animate(turn: bool, found: Js, v: Js, rule: Js) -> bool {
     }
     true
 }
-fn offsets(found: Js, v: Js, rule: Js, given: Js) -> bool {
-    let mut key = strict_get(given, rule.field("by"));
-    if is_string(key) {
-        let name = string_value(key);
-        key = text(name.rsplit('.').next().unwrap_or_default())
+#[path = "content_layout.rs"]
+mod layout;
+fn last_name(v: Js) -> Js {
+    if is_string(v) {
+        let name = string_value(v);
+        text(name.rsplit('.').next().unwrap_or_default())
+    } else {
+        v
     }
+}
+fn offsets(found: Js, v: Js, rule: Js, given: Js) -> bool {
+    let mut key = last_name(strict_get(given, rule.field("by")));
     if key == NONE || null(key) {
         key = rule.field("usual")
     }
@@ -295,7 +301,7 @@ pub extern "C" fn content_item() -> u32 {
         "insets" => insets(found, v, rule),
         "titleShadow" => shadow(found, v, rule, given),
         "shadowOffset" => shadow_offset(found, v),
-        _ => false,
+        other => return layout::apply(other, found, v, rule, given).0,
     };
     if valid { NONE } else { boolean(false) }.0
 }

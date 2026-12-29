@@ -1,9 +1,13 @@
 // Node owns the live converter records and the reentrant tint callback.
 import { project } from "./rust.mts";
 import { tintColor } from "./tree.mts";
+import { Missing } from "./missing-fact.mts";
 
-const action = (name: string) => (found: object, value: unknown, context: object) =>
-  project("content_item", name, found, value, context, tintColor);
+const action = (name: string) => (found: object, value: unknown, context?: object) => {
+  const answer = project("content_item", name, found, value, context, tintColor);
+  if (answer?.missing) throw new Missing(answer.missing);
+  return answer;
+};
 
 export const sharedItems = action("sharedItems");
 export const paletteActions = { swatches: action("swatches") };
@@ -16,3 +20,10 @@ export const plainButtonActions = {
   titleShadow: action("titleShadow"),
   shadowOffset: action("shadowOffset"),
 };
+export const attachedImageActions = {
+  attachedAt: action("attachedAt"),
+  insetBeside: action("insetBeside"),
+};
+export const sceneWindowActions = { opensAt: action("opensAt"), zoomsTo: action("zoomsTo") };
+export const pagingActions = { paging: action("paging") };
+export const browse = action("browse");
