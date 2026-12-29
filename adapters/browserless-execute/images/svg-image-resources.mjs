@@ -4,13 +4,13 @@ import { imageResponseDecision } from '../remote-rules.mjs';
 import { readArtifact, servedContentType } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
 import { window } from '../host/sandbox.mjs';
-import { network } from '../network/ledger.mjs';
-import { elementRequestFacts, ineligibleRemoteRequestReason } from '../network/request-facts.mjs';
-import { answerDeclaredResource } from '../network/responses.mjs';
+import { network } from '../network/ledger.mts';
+import { elementRequestFacts, ineligibleRemoteRequestReason } from '../network/request-facts.mts';
+import { answerDeclaredResource } from '../network/responses.mts';
 import {
   absoluteRequestUrl, crossOriginUrl, executedOrigin, remoteResourceEntry, resolveLocal,
   resourceEntry,
-} from '../network/served-resources.mjs';
+} from '../network/served-resources.mts';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 
 const externalResourceStates = new WeakMap();

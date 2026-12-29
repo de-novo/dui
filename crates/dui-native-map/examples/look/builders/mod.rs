@@ -23,6 +23,7 @@ fn words(items: &[&str]) -> F {
 }
 
 pub(super) trait Measurements {
+    fn appkit_window(&self) -> Read<[String; 2]>;
     fn glyph(&self, key: &str, shape: F) -> Read<()>;
     fn system_tint(&self) -> Read<(F, String)>;
     fn decoration_color(&self) -> Read<String>;
@@ -76,6 +77,7 @@ fn weight(s: &str) -> Read<F> {
     }))
 }
 
+pub(super) mod appkit;
 mod area;
 mod calendar;
 mod registry;
@@ -84,10 +86,19 @@ pub(super) use registry::CONTROLS;
 mod containers;
 mod empty;
 mod fields;
+mod live;
 mod plain;
+mod segments;
 mod wheels;
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "segment" => segments::segment(f),
+        "segmented-control" => segments::track(f),
+        "page-dot" => live::page_dot(f),
+        "page-indicator" => live::page_indicator(f),
+        "refresh-indicator" => live::loading(f),
+        "scrollbar" => live::scrollbar(f),
+        "text-cursor" => live::cursor(f),
         "text-label" => Ok(plain::line("label", "$label", "text")),
         "link" => Ok(plain::line("swiftLink", "$tint", "label")),
         "divider" => plain::divider(f),

@@ -49,7 +49,7 @@
 | 起点 | 记录范围 | 仍可能遗漏的事实 |
 | --- | --- | --- |
 | [公开输入](react-native-props.md) | 常规 26 项、预览 6 项，组件与字段组合 3275 个。[592 条声明与 2308 个备选值](react-native-values.md#domains)。 | 同名声明可相互遮蔽。区分条件必填、省略、显式 null、空内容与取值边界。 |
-| [样式](react-native-styles.md#gaps) | SDK 路径 157 条、注册输入 163 项、同名 154 项、SDK 独有 3 项、注册表独有 9 项。 | 跟踪控件处理 `pointerEvents`、`userSelect` 和 `cursor` 的路径，包括命中测试。额外边框名称需有实际准入证据。 |
+| [样式](react-native-styles.md#gaps) | SDK 路径 157 条、注册输入 163 项、共有路径 154 条、仅 SDK 有 3 条、仅注册表有 9 条。 | 检查 `pointerEvents`、`userSelect`、`cursor` 的[传递路径](react-native-style-admission.md)。对照移除和重新挂载。额外边框保留在嵌套样式表之外。 |
 | [宿主](react-native-host-inputs.md#lookup) | 注册 28 项、声明 397 条、宿主与字段位置 3004 个。[Fabric](react-native-fabric-props.md) 有 505 个所属类与键组合。 | 包装层可消费、改名或构造输入。分别追踪所选系统、节点、旧值、重置和事件。 |
 | [原生写入](react-native-android-writes.md)与[读取](react-native-ios-writes.md) | Android 所属类与键 436 行，iOS 类与成员 171 对。 | [边框各边](react-native-android-cases.md#rn148)可能写入同一目标。[图片模糊](react-native-ios-cases.md#rn160)可能在复用后才完成。核对当前帧的归属。 |
 | [官方示例](react-native-catalog.md#totals) | 166 条注册中有 138 条属于 UI，含 1206 个示例位置。 | 核对路由、开关及实际选择。[截图请求](react-native-visual-tests.md)可能错过按下帧。 |

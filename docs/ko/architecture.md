@@ -20,6 +20,15 @@
 
 의존성을 추가로 제안할 때는 경계와 비용을 설명하고 성능을 측정하며 [클린룸 규칙과 출처](../../CONTRIBUTING.md#2-clean-room-rule), [직접·전이 의존성의 라이선스](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)를 확인한다. 고정 입력, 격리, 네트워크 차단, 자원 한도, 브라우저 없는 기본 실행과 외부 Node가 필요 없는 단일 바이너리 목표를 유지한다. 제품 CLI와 독립 브라우저로 동작을 검증한다. [Web 전체 승인 기준](roadmap.md#web-qualification)은 그대로 적용한다. 라이브러리나 데모로 지원을 판정할 수 없다. 위 예시는 도입 승인이나 라이선스 예외를 뜻하지 않는다.
 
+<a id="layout-text-data"></a>
+
+**레이아웃용 텍스트 데이터.** [Rust 생성기](../../tools/check/examples/text-data/main.rs)는 각 입력을 [고정된 해시](../../tools/check/examples/text-data/pins.rs)와 대조한다. `dui-layout`은 `rules/text`에 저장된 단어 사전과 하이픈 규칙을 읽는다. 원본을 내려받는 작업은 생성기에서만 수행한다. 로컬 사본을 검증하려면 원본 `<script>dict.txt`와 `hyph-<name>.tex` 파일을 `DIR`에 넣고 아래 두 명령을 실행한다. `--from DIR`을 빼면 고정된 버전의 파일을 HTTPS로 내려받는다. `--check`를 빼면 검증을 마친 뒤 선택한 데이터와 라이선스 고지를 다시 생성한다.
+
+```sh
+cargo run --locked -p dui-check --example text-data -- words --from DIR --check
+cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --check
+```
+
 [모듈 경계와 버전](modules.md)
 
 <a id="engine-boundaries"></a>
@@ -44,3 +53,27 @@
 [실행 계약](roadmap.md)은 현재 동작과 전환 목표를 구분한다. `dui-core`는 입출력 없이 같은 입력에 같은 결과를 낸다. `dui-ports`가 경계를 정의하고 CLI가 어댑터를 연결한다. `dui-layout`이 좌표와 텍스트 위치를 결정하고 GPUI는 모델을 그린다.
 
 [결정 사항](../en/architecture.md#4-finalized-decisions-2026-11-20) · [의존성과 검사](../en/architecture.md#6-dependency-direction-and-enforcement) · [작업 절차](workflow.md)
+
+<a id="63-project-owned-design-audit"></a>
+### 6.3 프로젝트가 제공하는 디자인 검사
+
+`dui audit RUN_DIR --design MANIFEST`로 신뢰하는 매니페스트를 명시한 경우에만 프로젝트 코드를 실행한다. 캡처 매니페스트에 다음 필드를 추가한다.
+
+```json
+{ "designSpec": "./tokens.json", "plugins": ["./token-check.mjs"] }
+```
+
+경로는 매니페스트 디렉터리 안의 파일을 가리켜야 한다. Rust가 매니페스트와 저장한 보고서를 읽는다. 렌더 트리가 비어 있지 않은 검증된 셀마다 그 디렉터리에서 매니페스트 순서대로 각 플러그인을 한 번씩 실행한다. 실제 경로가 `.mjs`로 끝나는 플러그인만 CLI가 Node.js로 실행한다. 다른 실행 파일은 직접 실행하며 자체 런타임이 필요할 수 있다. 플러그인은 호출자의 로컬 권한으로 실행된다. 호출마다 표준 입력으로 JSON 객체 하나를 받고 표준 출력으로 JSON 객체 하나를 보낸다. 표준 출력과 표준 오류의 합계 한도는 8 MiB다.
+
+- 입력에는 `version`(1), `index`(0부터 시작하는 셀 위치), `path`, `width`, `state`, `locale`, `scenario`, `renderTree`, `keyboard`, `dismissal`, `designSpec`이 들어간다. `keyboard`와 `dismissal`은 근거가 없으면 `null`이다. `designSpec`은 설정한 `path`와 `content`를 갖는다. `.json`은 JSON으로, `DESIGN.md` 같은 파일은 UTF-8 텍스트로 읽는다.
+- 출력에는 `findings`가 필요하며 미검증 사유 목록인 `unverified`를 추가할 수 있다. 각 항목에는 `rule`, `severity`(`info`, `warning`, `error`), `nodeId`, `rect`, `summary`, `measured`, `expected`가 필요하다. `specRef`는 선택 사항이다. 노드 ID와 사각형은 캡처에서 같은 노드와 일치해야 한다.
+- 커버리지 보고서의 `designAudit`에 셀 위치와 플러그인 경로가 들어간다. 정상 통과 시 종료 코드는 0, 발견 사항이나 근거 누락은 5, 잘못된 설정은 2, 플러그인 실행 실패나 잘못된 응답, 30초 시간 초과는 3이다.
+
+[예제 검사기](../../examples/design-audit/token-check.mjs)는 [프로젝트 명세](../../examples/design-audit/tokens.json)에서 태그, 계산된 스타일 속성과 토큰을 읽는다. 계산된 스타일 문자열과 6자리 sRGB 16진 색상을 비교한다.
+
+```sh
+dui run examples/design-audit examples/design-audit/dui.json ./capture
+dui audit ./capture --design examples/design-audit/dui.json
+```
+
+`cargo test --locked -p dui --test design_audit_cli`로 [실행형 플러그인 테스트](../../crates/dui/tests/design_audit_cli.rs)를 실행한다. Rust 검사기를 빌드한 뒤 CLI의 `PATH`를 비우고 플러그인 호출과 보고서, 종료 코드를 확인한다.

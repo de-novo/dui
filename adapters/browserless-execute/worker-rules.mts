@@ -18,6 +18,10 @@ export const observers = source.observers;
 export const params = source.params;
 export const dom = source.document;
 export const keyEvents = source.keyEvents;
+export const fontGrammars = source.fontGrammars;
+export const fontCodecs = source.fontCodecs;
+export const fontActions = source.fontActions;
+export const fontStatus = source.fontStatus;
 export const fontDescriptors = source.fontDescriptors;
 export const formData = source.formData;
 export const images = source.images;
@@ -86,3 +90,4 @@ export function isIgnored(operation: string, args: readonly unknown[]) {
   for (let i = 0; i < Math.min(args.length, 4); ++i) tags |= tag(args[i]) << (i * 8);
   return rules.dui_canvas(putText(operation), args.length, tags) !== 0;
 }
+export const networkRules = source.network;

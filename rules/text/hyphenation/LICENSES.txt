@@ -1,5 +1,5 @@
 The hyphenation patterns in this folder are made from the hyph-utf8 collection
-(https://github.com/hyphenation/tex-hyphen, 5684c0f51c0b81133db2efbe60a408b4155a3ff5) by scripts/text/hyphenation.mjs.
+(https://github.com/hyphenation/tex-hyphen, 5684c0f51c0b81133db2efbe60a408b4155a3ff5) by tools/check/examples/text-data.
 The notices at the start of each source file follow. Of a file under more than one license,
 this project uses the MIT license.
 
