@@ -555,3 +555,115 @@ fn css_and_untouched_paths_reuse_the_previous_model() {
     assert_eq!(css.source_state, cold.source_state);
     assert_partition(&css);
 }
+
+#[test]
+fn a_cold_extract_keeps_the_state_a_warm_one_starts_from() {
+    let fixture = Fixture::new();
+    let cold = open(fixture.path(), None);
+    let reuse = &cold.source_state["reuse"];
+    assert_eq!(reuse["clean"], true);
+    let routes: Vec<&Value> = reuse["routes"]
+        .as_array()
+        .expect("kept routes")
+        .iter()
+        .map(|kept| &kept["route"])
+        .collect();
+    assert_eq!(json!(routes), json!(["/", "/about", "/blog", "/blog/post"]));
+
+    let warm = open(fixture.path(), Some(&cold.source_state));
+    assert_eq!(warm.model, cold.model);
+    assert_eq!(warm.source_state, cold.source_state);
+}
+
+/// The nodes as `tag(children)` and quoted text, for pages a browser would repair.
+fn outline(node: &Node) -> String {
+    let inside: Vec<String> = node.children().into_iter().map(outline).collect();
+    match node {
+        Node::Element(element) => format!("{}({})", element.tag, inside.join(" ")),
+        Node::Text(text) => text
+            .parts
+            .iter()
+            .filter_map(literal_attribute)
+            .map(|text| format!("{text:?}"))
+            .collect(),
+        _ => inside.join(" "),
+    }
+}
+
+#[test]
+fn a_malformed_page_keeps_the_nesting_it_has_written() {
+    // Expected outlines come from the JavaScript extractor this module replaced.
+    for (html, expected) in [
+        ("<p>a<p>b</p>c", r#"p("a" p("b") "c")"#),
+        ("<div>a</span></DIV >b", r#"div("a") "b""#),
+        ("a < b <3 <b title='>'>c", r#""a " b("c")"#),
+        ("<br>a<img src=x/>b", r#"br() "a" img() "b""#),
+        ("<i data-a=\"x>y\"/>a<!-- <b> -->b<!--", r#"i() "a" "b""#),
+        ("<div><script>a</b></SCRIPT\n>c<style>d", r#"div("c")"#),
+        (
+            "<svg><FOREIGNOBJECT><SVG/><lineargradient>",
+            "svg(foreignObject(svg() lineargradient()))",
+        ),
+        ("<head><title>t</title></head><p>a", r#"p("a")"#),
+        ("<p>x</p><body>a</body>b", r#""a""#),
+        (
+            "&lt;&#65;&#x42;&#12AB;&#AB;&#xD83D;&#xDE00;&bull;",
+            r#""<AB\u{c}&#AB;😀&bull;""#,
+        ),
+    ] {
+        let (nodes, _) = built_page::read(html, "dist/index.html", "astro:/").expect("page");
+        let nodes: Vec<String> = nodes.iter().map(outline).collect();
+        assert_eq!(nodes.join(" "), expected, "{html}");
+    }
+}
+
+#[test]
+fn a_reference_without_text_fails_only_where_it_is_shown() {
+    let read = |html: &str| built_page::read(html, "dist/index.html", "astro:/");
+    assert!(read("<p>&#xD800;</p>").is_err());
+    assert!(read("<head><title>&#xD800;</title></head><p>a</p>").is_ok());
+    // No character has this number, so the page cannot be read at all.
+    assert!(read("<head><title>&#x110000;</title></head><p>a</p>").is_err());
+}
+
+#[test]
+fn template_text_is_read_outside_code_and_quotes() {
+    let texts = |source: &str| -> Vec<String> {
+        template::static_texts(source)
+            .expect("template")
+            .into_iter()
+            .map(|text| text.expect("text"))
+            .collect()
+    };
+    assert_eq!(
+        texts(
+            "---\nconst a = \"<b>\";\n---\n<Card a={x > 1} title=\"A  tip\">One {\"}<i>\"} two&nbsp;</Card>"
+        ),
+        ["One", "two", "A tip"]
+    );
+    assert_eq!(texts("---\nopen\n<p>a</p>"), ["--- open", "a"]);
+    assert_eq!(texts("a<!-- b=\"c\" -->d<p title='e'"), ["a", "d", "e"]);
+}
+
+#[test]
+fn a_parameter_page_stands_for_the_routes_it_matches_best() {
+    let pages = pages::Pages::new(
+        [
+            "src/pages/[...all].astro",
+            "src/pages/blog/[slug].astro",
+            "src/pages/blog/index.astro",
+            "src/pages/docs/[v]/intro.MD",
+        ]
+        .map(str::to_owned)
+        .into(),
+    );
+    for (route, source) in [
+        ("/", "src/pages/[...all].astro"),
+        ("/blog", "src/pages/blog/index.astro"),
+        ("/blog/a", "src/pages/blog/[slug].astro"),
+        ("/blog/a/b", "src/pages/[...all].astro"),
+        ("/docs/v1/intro", "src/pages/docs/[v]/intro.MD"),
+    ] {
+        assert_eq!(pages.source(route), Some(source), "{route}");
+    }
+}
