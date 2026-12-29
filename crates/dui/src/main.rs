@@ -83,6 +83,18 @@ use std::{env, process::ExitCode};
 fn main() -> ExitCode {
     #[cfg(unix)]
     dui_render_browserless::init_worker_owner();
+    if env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == executed_routes::SCAN_INPUTS)
+    {
+        return match executed_routes::scan_inputs() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("{error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if let Some(code) = graphql_shape::child() {
         return code;
     }
