@@ -108,6 +108,8 @@ struct LiveState {
     paused: bool,
     checking_routes: bool,
     taken: rest::Taken,
+    /// Whether a screen that never had a picture is next, before those that somebody changed.
+    first_pictures: bool,
     map: Map,
     turns: Turns,
     /// How far the page of the shown screen is.
@@ -360,6 +362,7 @@ impl LiveState {
             paused: false,
             checking_routes: false,
             taken: rest::Taken::default(),
+            first_pictures: false,
             map: Map::default(),
             turns: Turns::default(),
             page: Openness::Opening,

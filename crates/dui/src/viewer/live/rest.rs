@@ -1,6 +1,11 @@
 //! Loads the screens that are not shown: first all of them, later those that a change reaches.
 
-use super::{Cancel, Inner, LiveState, ended, kept::Job, page};
+use super::{
+    Cancel, Inner, LiveState, ended,
+    kept::Job,
+    page,
+    screens::{Room, Screens},
+};
 use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedInputs, confirmed},
@@ -24,7 +29,7 @@ const CANCELLATION_CHECK: Duration = Duration::from_millis(200);
 /// and at most. The look itself can be what it speaks of.
 const ECHO_PAUSES: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
 
-/// The screens that load now. A change that reaches one of them ends its loading.
+/// The screens that load now. A change ends the loading of those that have a picture already.
 pub(super) type Taken = BTreeMap<String, Cancel>;
 
 pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
@@ -100,6 +105,27 @@ fn may_load(state: &LiveState) -> bool {
     state.turns.are_free(Instant::now()) && !state.screens.is_loading(&state.shown)
 }
 
+/// Which screens may load, beside those that somebody added.
+fn room(state: &LiveState) -> Room {
+    if state.checking_routes {
+        return Room::Added;
+    }
+    if may_load(state) {
+        return Room::All {
+            first_pictures: state.first_pictures,
+        };
+    }
+    // The first picture of the shown screen has the machine for itself.
+    let is_late = state.turns.are_kept_waiting(Instant::now())
+        && state.taken.is_empty()
+        && state.screens.has_picture(&state.shown);
+    if is_late {
+        Room::FirstPictures
+    } else {
+        Room::Added
+    }
+}
+
 /// How long to leave the server alone after a look that `found_news` or not.
 fn pause_after(last: Duration, found_news: bool) -> Duration {
     let [first, longest] = ECHO_PAUSES;
@@ -125,8 +151,8 @@ fn look_at_all(
     }) else {
         return false;
     };
-    // An existing picture can wait for a fresh load. A new route gets
-    // its first picture even during a burst. Check what it read at completion.
+    // An existing picture can wait for a fresh load. A screen without one gets
+    // it even during a burst. Check what it read at completion.
     let make_room = |now: &ServedInputs| {
         if differs(&before, now)
             && let Some(mut state) = inner.lock()
@@ -134,7 +160,7 @@ fn look_at_all(
             let state = &mut *state;
             state
                 .taken
-                .retain(|name, _| state.screens.first_load(name).is_some());
+                .retain(|name, _| goes_on_beside_a_save(&state.screens, name));
         }
     };
     let origin = &inner.common.origin;
@@ -157,6 +183,11 @@ fn look_at_all(
         state.answers = answers.now;
     });
     found_news
+}
+
+/// Whether the load of `name` goes on when the server has something else by then.
+fn goes_on_beside_a_save(screens: &Screens, name: &str) -> bool {
+    screens.first_load(name).is_some() || screens.waits_for_its_first_picture(name)
 }
 
 fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
@@ -187,17 +218,20 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
             return None;
         }
         let (screen, job) = {
-            let is_busy = state.checking_routes || !may_load(state);
             let screens = &state.screens;
-            screens.next(&state.shown, &state.answers, &state.taken, is_busy)?
+            screens.next(&state.shown, &state.answers, &state.taken, room(state))?
         };
         let mine = Cancel::new();
         let flag = Arc::clone(&mine.0);
         state.taken.insert(screen.clone(), mine);
         let first = state.screens.first_load(&screen);
-        Some((screen, job, flag, first, state.last_news))
+        let goes_on = goes_on_beside_a_save(&state.screens, &screen);
+        if matches!(job, Job::Load) {
+            state.first_pictures = !goes_on;
+        }
+        Some((screen, job, flag, first, goes_on, state.last_news))
     });
-    let Some((screen, job, flag, first, last_news)) = next else {
+    let Some((screen, job, flag, first, goes_on, last_news)) = next else {
         // Ends the loading that other loaders still do for it.
         if let Some(mut state) = inner.lock() {
             state.taken.clear();
@@ -229,7 +263,7 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
                 let revision = state.revision;
                 let newer = differs(&state.answers, &outcome.inputs);
                 let unchecked = is_unchecked(state, last_news, &outcome.inputs);
-                let recheck = outcome.picture.is_ok() && (unchecked || first.is_some() && newer);
+                let recheck = outcome.picture.is_ok() && (unchecked || goes_on && newer);
                 let lost = state.screens.finish(&screen, outcome, revision);
                 if recheck && lost.is_none() {
                     // A picture made from different inputs must never be
