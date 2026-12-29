@@ -343,6 +343,13 @@ impl ItemRects<'_> {
 impl PlacedSegment<'_> {
     /// The top and bottom of the part of an item that the segment is in.
     fn vertical_range(&self, index: usize, item: Option<&InlineItem>) -> (f64, f64) {
+        if self.line.phantom
+            && let Some(inline) = item.filter(|item| !item.atomic)
+        {
+            // Chrome 159 gives a box on such a line no height.
+            let top = self.line.y - inline.rise;
+            return (top, top);
+        }
         if let Some(inline) = item.filter(|item| !item.atomic)
             && let Some(area) = inline.content_area
         {
