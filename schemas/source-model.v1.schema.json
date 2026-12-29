@@ -440,7 +440,9 @@
             "select",
             "deselect",
             "key",
-            "gesture"
+            "gesture",
+            "back",
+            "forward"
           ]
         },
         "targetId": {
@@ -460,7 +462,10 @@
             "unsupported",
             "unvisited",
             "notFocused",
-            "missed"
+            "missed",
+            "blockedNavigation",
+            "documentUnavailable",
+            "historyUnavailable"
           ]
         },
         "effects": {
@@ -489,6 +494,14 @@
         },
         "motion": {
           "$ref": "#/$defs/replayGestureEvidence"
+        },
+        "navigation": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/replayNavigation"
+          }
         }
       },
       "allOf": [
@@ -805,6 +818,157 @@
             "properties": {
               "kind": {
                 "const": "gesture"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "back",
+                  "forward"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "targetId": {
+                "const": "history"
+              },
+              "scoped": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "back",
+                  "forward"
+                ]
+              }
+            },
+            "required": [
+              "effects"
+            ]
+          },
+          "then": {
+            "required": [
+              "navigation"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "navigation"
+            ]
+          },
+          "then": {
+            "required": [
+              "effects"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "changed"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "replayHistoryPosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document",
+        "entry",
+        "index",
+        "length"
+      ],
+      "properties": {
+        "document": {
+          "const": 1
+        },
+        "entry": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        }
+      }
+    },
+    "replayNavigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "from",
+        "to",
+        "pathChanged",
+        "queryChanged",
+        "fragmentChanged"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "push",
+            "replace",
+            "fragment",
+            "back",
+            "forward"
+          ]
+        },
+        "from": {
+          "$ref": "#/$defs/replayHistoryPosition"
+        },
+        "to": {
+          "$ref": "#/$defs/replayHistoryPosition"
+        },
+        "pathChanged": {
+          "type": "boolean"
+        },
+        "queryChanged": {
+          "type": "boolean"
+        },
+        "fragmentChanged": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "fragment"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "fragmentChanged": {
+                "const": true
+              },
+              "pathChanged": {
+                "const": false
+              },
+              "queryChanged": {
+                "const": false
               }
             }
           }

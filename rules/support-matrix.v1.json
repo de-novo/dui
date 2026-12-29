@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "d8a3405d483405251f7ec6d4c7e73c2bfbe3a2a2cee45b245138083cb634a79f",
+    "fixtureSha256": "9f1c1134874e45c4ce3abdb4452e74515ac9369d55f51030326285a6331142b9",
     "platform": "web",
     "rows": [
       {
@@ -85043,6 +85043,54 @@
         "session": "guest",
         "status": "unverified",
         "test": "crates/dui/tests/browserless_expand_cli/exploration/pointer.rs",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "click products",
+          "click sort",
+          "click rename",
+          "click duplicate",
+          "back",
+          "forward",
+          "click details",
+          "back",
+          "forward",
+          "back",
+          "click cart"
+        ],
+        "caseId": "web.catalog.history.390x844",
+        "expectedText": "Cart",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/history.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "click products",
+          "click sort",
+          "click rename",
+          "click duplicate",
+          "back",
+          "forward",
+          "click details",
+          "back",
+          "forward",
+          "back",
+          "click cart"
+        ],
+        "caseId": "web.catalog.history.1440x920",
+        "expectedText": "Cart",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/history.rs",
         "viewport": [
           1440,
           920

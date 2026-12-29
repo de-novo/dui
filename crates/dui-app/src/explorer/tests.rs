@@ -23,6 +23,7 @@ fn seed() -> Trace {
     Trace {
         replay: None,
         pages: vec![Facts {
+            history: None,
             markup_sha256: "a".repeat(64),
             time_ms: 0,
             controls: controls.into(),
@@ -46,6 +47,7 @@ fn next(parent: &Trace, action: &Action) -> Trace {
         .push(ReplayStep {
             click_target: None,
             keyboard: None,
+            navigation: Vec::new(),
             motion: None,
             scoped: false,
             stroke: None,

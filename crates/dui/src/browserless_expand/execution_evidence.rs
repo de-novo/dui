@@ -158,12 +158,23 @@ impl Served<'_> {
 
 fn executed_document(execution: &Value, served: Served<'_>) -> Option<sm::ExecutedDocument> {
     let base = url::Url::parse(served.base_url).ok()?;
-    let url = execution
+    let mut url = execution
         .get("settledUrl")
         .and_then(Value::as_str)
         .and_then(|settled| url::Url::parse(settled).ok())
         .filter(|settled| settled.origin() == base.origin())
         .unwrap_or_else(|| base.clone());
+    // Preserve the asset resolution path. Values entered into a router or
+    // supplied to history.state must not become replay evidence.
+    if execution["replay"]["steps"]
+        .as_array()
+        .is_some_and(|steps| steps.iter().any(|step| step.get("navigation").is_some()))
+    {
+        url.set_query(None);
+        url.set_fragment(None);
+        url.set_password(None).ok()?;
+        url.set_username("").ok()?;
+    }
     let served_root = served.root(&base)?;
     Some(sm::ExecutedDocument {
         url: url.to_string(),

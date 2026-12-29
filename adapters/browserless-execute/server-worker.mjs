@@ -9,9 +9,9 @@ import vm from 'node:vm';
 import { applicationStack } from './application-stack.mjs';
 import { wallClockNow } from './host/wall-clock.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
-import { trackHostWork } from './server-host-work.mjs';
-import { fixServerInputs } from './server-inputs.mjs';
-import { endlessTimers, entryIsIdle, stopServerTimers } from './server-timers.mjs';
+import { trackHostWork } from './server-host-work.mts';
+import { fixServerInputs } from './server-inputs.mts';
+import { endlessTimers, entryIsIdle, stopServerTimers } from './server-timers.mts';
 import { setFlagsFromString } from 'node:v8';
 
 function opt(name) {

@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. 回放案例和证据
 
-[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。17 个案例在 390×844 和 1440×920 下共有 34 项预期结果。它们都不能证明 Web 已通过认证。
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。18 个案例在 390×844 和 1440×920 下共有 36 项预期结果。它们都不能证明 Web 已通过认证。
 
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
@@ -147,6 +147,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 | `keyboard` | guest | `invalid shortcut go cancelled send` |
 | `targets` | guest | `first right shadow slot frame` |
 | `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
+| `history` | guest | `Cart` |
 
 [构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。
 
@@ -315,3 +316,30 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 在 390×844 和 1440×920 下，列表均从 0 滚动到 48 CSS 像素。窗口变为 640×720 后显示 `open close grab release grab cancel drop touch scroll resize done`。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/pointer.rs)在全新重放中检查六个坐标点、20 个应用事件和可用操作。运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::pointer::native_pointer -- --ignored --nocapture` 对照[原生观测](../../fixtures/state-replay/pointer-expected.json)。
 
 探索可根据直接监听器和活动指针提出 `hover`、`leave`、`press`、`release`、`cancel` 和 `touch`。拖动目的地、滚轮增量和窗口新尺寸来自输入计划。工作进程派发合成事件。此例只验证无数据的放置操作是否被接受。文件传输（#2152）、CSS 悬停绘制、设备连续运动、页面缩放和全部滚动位置的恢复（#315）仍未验证。窗口尺寸变化记录客户端及媒体查询可读取的大小，调整后的布局仍需验证。
+
+<a id="history-replay"></a>
+
+## 15. 同一文档内的历史记录
+
+完成 §6 后，构建[路由示例](../../fixtures/state-replay/history.ts)，再重放 [11 个操作](../../fixtures/state-replay/history.json)。应用用 `pushState` 处理商品链接。详情链接跳转到片段。使用 `back` 和 `forward` 时，将 `targetId` 设为 `history`。
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/history.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/history.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/history.json \
+  --explore --explore-runs 1 --out "$run/history-graph.json"
+jq '.replays[0].trace.replay.steps[] | [.targetId,.kind,.outcome,(.navigation|map(.kind))]' "$run/history-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/history.json \
+  --replay "$run/history-graph.json" --replay-id r0 --out "$run/history-model.json"
+```
+
+第 3 个操作替换查询参数并保留条目 3。第 4 个操作推入相同地址，生成条目 4。即使文字仍为 `Catalog`，后退和前进也会改变可用操作。从 `Details` 返回后，点击一次 `cart` 就会依次推入和替换条目，舍弃之前的前进条目，并显示 `Cart`。
+
+[CLI 测试](../../crates/dui/tests/browserless_expand_cli/exploration/history.rs) 在两种尺寸下，对同一构建和显式指定的回环服务器分别比较恢复后的模型和全新执行结果。[独立对照](../../crates/dui/src/chromium/replay_reference/history.rs) 读取浏览器历史记录并核对[条目顺序和文字](../../fixtures/state-replay/history-expected.json)。按照 §11 配置浏览器后运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::history:: -- --ignored --nocapture`。
+
+只观测同一文档内的历史记录。目标被阻止、文档不可用或遍历超出已知范围时，路径停止，后续操作保持未访问。服务器不会为链接获取其他文档。参见[历史记录证据](source-model.md#action-replay)。

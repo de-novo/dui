@@ -13,15 +13,15 @@ use std::{
 
 /// Give the worker real HTTP resources, including independent copies of the
 /// same application on distinct origins. The test controls the edit boundary.
-struct Server {
-    origin: String,
+pub(super) struct Server {
+    pub(super) origin: String,
     stop: Arc<AtomicBool>,
     worker: Option<thread::JoinHandle<()>>,
     scripts: Arc<AtomicUsize>,
 }
 
 impl Server {
-    fn start(app: &App, edit_after: Option<usize>) -> Self {
+    pub(super) fn start(app: &App, edit_after: Option<usize>) -> Self {
         Self::serve(app, edit_after, |_| {})
     }
 
@@ -50,6 +50,7 @@ impl Server {
                 let path = request.split_whitespace().nth(1).unwrap_or("");
                 let (name, kind) = match path.split('?').next().unwrap_or("") {
                     "/" | "/catalog" => ("index.html", "text/html"),
+                    "/history.js" => ("history.js", "text/javascript"),
                     "/client.js" => ("client.js", "text/javascript"),
                     "/refresh.js" => ("refresh.js", "text/javascript"),
                     "/details.js" => ("details.js", "text/javascript"),
@@ -119,7 +120,7 @@ const RESTORE: &[&str] = &[
     "restored.json",
 ];
 
-fn expand(app: &App, origin: &str, size: (u32, u32), args: &[&str]) -> Output {
+pub(super) fn expand(app: &App, origin: &str, size: (u32, u32), args: &[&str]) -> Output {
     command(app, origin, size)
         .args(args)
         .output()
@@ -149,7 +150,7 @@ fn command(app: &App, origin: &str, size: (u32, u32)) -> Command {
     cmd
 }
 
-fn success(output: Output) -> Value {
+pub(super) fn success(output: Output) -> Value {
     assert!(
         output.status.success(),
         "{} {}",

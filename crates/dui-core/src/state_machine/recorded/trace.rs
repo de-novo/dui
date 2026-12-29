@@ -2,7 +2,8 @@
 //! does not produce a visit. Its reason remains in the original replay.
 use super::{OmittedTarget, TargetAccess};
 use crate::action_replay::{
-    ActionKind, ChoiceState, Gesture, MAX_OPTIONS, ReplayEvidence, ReplayStep, Stroke, valid_target,
+    ActionKind, ChoiceState, Gesture, HistoryPosition, MAX_OPTIONS, ReplayEvidence, ReplayStep,
+    Stroke, valid_target,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -42,6 +43,7 @@ impl From<&ReplayStep> for Action {
 #[serde(rename_all = "camelCase")]
 pub enum ControlKind {
     Button,
+    Link,
     Text,
     Choice,
     Region,
@@ -128,6 +130,8 @@ pub struct Observation {
     /// Change evidence only. Equal markup does not establish state equivalence.
     pub markup_sha256: String,
     pub time_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<HistoryPosition>,
     pub controls: Vec<Control>,
     pub omitted_controls: usize,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -147,6 +151,9 @@ pub struct Trace {
 
 impl Observation {
     fn validate(&self) -> Result<(), &'static str> {
+        if self.history.is_some_and(|entry| !entry.valid()) {
+            return Err("invalid history position");
+        }
         if self.markup_sha256.len() != 64
             || !self
                 .markup_sha256
@@ -250,6 +257,20 @@ impl Trace {
             .windows(2)
             .zip(self.steps().iter().filter(|s| s.effects.is_some()))
         {
+            let mut position = pair[0].history;
+            for event in &step.navigation {
+                if position.is_some_and(|prior| prior != event.from)
+                    || (position.is_none() && event.from != HistoryPosition::initial())
+                {
+                    return Err("history disagrees with replay start");
+                }
+                position = Some(event.to);
+            }
+            if position != pair[1].history
+                && !(position.is_none() && pair[1].history == Some(HistoryPosition::initial()))
+            {
+                return Err("history disagrees with replay destination");
+            }
             if step.scoped
                 && !pair[0]
                     .controls
