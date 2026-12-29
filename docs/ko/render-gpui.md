@@ -216,6 +216,8 @@ Chrome 그림과 다른 셀은 없습니다.
 
 ## 명령
 
+텍스트 변환기 테스트를 위해 먼저 `npm run build:native-map`을 실행합니다. 오프라인 명령 `gpui-pictures stripes RUNS HOST`, `gpui-pictures corners RUNS HOST_DIR`, `gpui-pictures text RUNS HOST`는 Chrome을 열지 않고 저장된 플랫폼 비교 결과를 검사합니다. AppKit 텍스트에서는 `--draw-omissions`로 진단용 대조군을 증거 기록과 별도로 그립니다.
+
 화면 없이 비교 로직을 검사하려면 `cargo test --locked -p dui-check --example gpui-pictures`를 실행합니다. 실제 그림을 대조할 때는 `draw-models`를 빌드하고 Web 렌더러 의존성을 설치합니다. 필요한 경우 `DUI_CHROME`으로 기준 브라우저를 지정합니다. Rust가 모델 준비, 두 도구 실행, PNG 비교, 셀 판정 병합을 담당합니다. `adapters/render-web`의 기존 Node 진입점은 Chrome에 기준 그림을 그리도록 요청합니다. 기본 뷰어와 매핑 명령은 브라우저를 실행하지 않습니다.
 
 처음에는 비어 있는 `--out` 디렉터리를 사용합니다. 다음 실행부터는 `.dui-gpui-pictures.json`을 검증한 뒤 이전 그림을 교체합니다. 파일이 바뀌었거나 예전 실행에 목록이 없으면 다른 디렉터리를 사용합니다. `--json`과 `--verdicts`는 `models/`, `dui/`, `chrome/` 밖에 두고 작업 목록과 경로를 구분합니다. `--out results --json results/rows.json`처럼 지정할 수 있습니다. `--json`과 `--verdicts`에는 서로 다른 파일을 지정합니다. 두 이름이 같은 파일을 가리키거나 조건에 맞는 그림이 없으면 그리기 전에 중단합니다.

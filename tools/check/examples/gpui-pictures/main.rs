@@ -2,6 +2,7 @@
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
 mod args;
+mod audit;
 pub mod image;
 mod jobs;
 mod models;
@@ -21,16 +22,25 @@ use std::{
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-fn main() -> Result<()> {
+fn main() -> Result<std::process::ExitCode> {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()?;
     let args = env::args_os().skip(1).collect::<Vec<_>>();
     if args.len() == 1 && (args[0] == "--help" || args[0] == "-h") {
         println!("{}", args::USAGE);
-        return Ok(());
+        println!("gpui-pictures stripes RUNS HOST");
+        println!("gpui-pictures corners RUNS HOST_DIR");
+        println!("gpui-pictures text RUNS HOST [--draw-omissions] [--tool FILE]");
+        return Ok(std::process::ExitCode::SUCCESS);
     }
-    run(&repo, args::parse(&repo, args)?)
+    if let [mode, runs, host, options @ ..] = args.as_slice()
+        && matches!(mode.to_str(), Some("corners" | "stripes" | "text"))
+    {
+        return Ok(audit::run(mode, Path::new(runs), host, options));
+    }
+    run(&repo, args::parse(&repo, args)?)?;
+    Ok(std::process::ExitCode::SUCCESS)
 }
 
 fn relative(cwd: &Path, path: &Path) -> PathBuf {

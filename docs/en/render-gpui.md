@@ -298,6 +298,8 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 
 ## Commands
 
+Run `npm run build:native-map` first for the text converter tests. The offline commands `gpui-pictures stripes RUNS HOST`, `gpui-pictures corners RUNS HOST_DIR` and `gpui-pictures text RUNS HOST` audit saved platform comparisons without starting Chrome. For AppKit text, `--draw-omissions` draws diagnostic controls separately from the ledger.
+
 Run `cargo test --locked -p dui-check --example gpui-pictures` to check the comparison without a display. For an explicit picture run, build `draw-models`, install the Web renderer’s dependencies and set `DUI_CHROME` to the reference browser if needed. Rust prepares the models, runs both tools, compares PNGs and merges cell verdicts. The existing Node entry in `adapters/render-web` still asks Chrome to draw the reference. The normal viewer and map commands start no browser.
 
 Choose a fresh `--out` directory for the first run. Subsequent runs verify `.dui-gpui-pictures.json` before replacing previous pictures. If files changed or an older run has no inventory, use another directory. Keep `--json` and `--verdicts` outside `models/`, `dui/`, `chrome/` and the job lists. Files such as `--out results --json results/rows.json` are supported. Use distinct files for `--json` and `--verdicts`. The command stops before drawing if both names refer to the same file or if no pictures match.
