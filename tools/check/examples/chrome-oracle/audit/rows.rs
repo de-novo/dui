@@ -10,7 +10,7 @@ use super::{
 };
 use crate::{
     alignment::{
-        self, Alignment, Mode, Node, Pair, align, body_elements, chrome_elements, chrome_index,
+        self, Alignment, Mode, Node, Pair, align, body_elements, chrome_elements, chrome_identity,
         chrome_parents,
     },
     determinism::{self, Reference},
@@ -66,7 +66,7 @@ pub struct Audit<'a> {
     model: &'a Value,
     screen: &'a Screen<'a>,
     rules: Matcher<'a>,
-    parents: HashMap<u64, &'a Value>,
+    parents: HashMap<usize, &'a Value>,
     /// The Chrome elements that were drawn.
     pub drawn: Vec<&'a Value>,
     hidden: Vec<&'a Value>,
@@ -74,7 +74,7 @@ pub struct Audit<'a> {
     pub audited: Vec<usize>,
     pub alignment: Alignment,
     /// The Chrome element of each paired node.
-    paired: HashMap<usize, u64>,
+    paired: HashMap<usize, usize>,
     pre_script: bool,
     unproven_families: BTreeSet<String>,
     pub rows: Vec<Row>,
@@ -166,7 +166,7 @@ impl<'a> Audit<'a> {
             .map(|pair| {
                 (
                     audited[pair.model_index],
-                    chrome_index(drawn[pair.chrome_index]),
+                    chrome_identity(drawn[pair.chrome_index]),
                 )
             })
             .collect();
@@ -318,7 +318,7 @@ impl<'a> Audit<'a> {
         }
         let parent = self
             .parents
-            .get(&chrome_index(dom))
+            .get(&chrome_identity(dom))
             .map_or(&Value::Null, |parent| &parent["computed"]);
         let active: BTreeSet<_> = active.keys().copied().collect();
         for property in PROPERTIES {
@@ -435,8 +435,8 @@ impl<'a> Audit<'a> {
         for pair in alignment.pairs.iter().filter(|pair| pair.tag_match) {
             let (node, dom) = (nodes[pair.model_index], self.hidden[pair.chrome_index]);
             let model_parent = self.screen.nodes[node].parent;
-            let own = chrome_index(dom);
-            let anchor = self.parents.get(&own).map(|parent| chrome_index(parent));
+            let own = chrome_identity(dom);
+            let anchor = self.parents.get(&own).map(|parent| chrome_identity(parent));
             let known = model_parent.and_then(|parent| self.paired.get(&parent));
             if anchor.is_none() || known != anchor.as_ref() {
                 continue;

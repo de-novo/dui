@@ -141,6 +141,12 @@ fn inputs_that_hold_nothing_to_compare_are_errors() {
     for (model_text, chrome_text, component, error) in [
         (good, "null", "c", format!("{chrome}: not a JSON object")),
         ("[]", "{}", "c", format!("{model}: not a JSON object")),
+        (
+            good,
+            r#"{"elements":{}}"#,
+            "c",
+            format!("{chrome}: elements is not a list"),
+        ),
         (good, "{}", "other", "component not found: other".to_owned()),
         (
             good,
@@ -166,6 +172,27 @@ fn inputs_that_hold_nothing_to_compare_are_errors() {
     assert!(result.is_err_and(|error| error.starts_with(&out)) && !silent);
     fs::remove_file(&model).expect("removed");
     assert!(read_json(&model).is_err_and(|error| error.to_string().starts_with(&model)));
+}
+
+#[test]
+fn malformed_entries_are_skipped_and_the_rest_is_compared() {
+    let model = r#"{"diagnostics":[null], "components":[{"id":"c", "root":{
+        "kind":"element", "tag":"body", "children":[null], "style":[null, {"value":1},
+        {"property":"opacity", "value":{"kind":"number", "value":1}}]}}]}"#;
+    let chrome = r#"{"elements":[null, {"index":null, "tag":"body", "xpath":"/html[1]/body[1]",
+        "rendered":true, "computed":{"opacity":"0.5", "display":7}}]}"#;
+    let (code, _, report) = command(
+        model,
+        chrome,
+        &["--component", "c", "--fail-on-wrong"].map(str::to_owned),
+    );
+    assert_eq!((code, &report["counts"]["wrong"]), (1, &json!(1)));
+    // Repeated indexes do not make an element its own ancestor.
+    let nested = r#"{"elements":[{"index":1, "tag":"html", "xpath":"/html[1]"},
+        {"index":2, "tag":"body", "xpath":"/html[1]/body[1]", "rendered":true, "computed":{}},
+        {"index":1, "tag":"p", "xpath":"/html[1]/body[1]/p[1]", "rendered":true, "computed":{}}]}"#;
+    let (code, _, report) = command(model, nested, &["--component", "c"].map(str::to_owned));
+    assert_eq!((code, &report["alignment"]["paired"]), (0, &json!(1)));
 }
 
 #[test]

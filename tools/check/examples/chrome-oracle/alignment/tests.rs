@@ -115,7 +115,7 @@ fn a_model_and_a_dump_align_through_their_extracted_identities() {
     );
     assert_eq!(indices(&aligned), [(0, 0), (1, 2), (2, 3)]);
     let parents = chrome_parents(&chrome);
-    let parent = |at: usize| parents.get(&chrome_index(&chrome["elements"][at]));
+    let parent = |at: usize| parents.get(&chrome_identity(&chrome["elements"][at]));
     assert_eq!(
         parent(4).map(|element| &element["tag"]),
         Some(&json!("main"))

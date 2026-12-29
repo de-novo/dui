@@ -351,6 +351,9 @@ pub fn run(args: &[String], out: &mut dyn io::Write) -> Result<u8> {
     };
     let model = read_json(&options.model)?;
     let chrome = read_json(&options.chrome)?;
+    if !matches!(chrome["elements"], Value::Null | Value::Array(_)) {
+        return Err(format!("{}: elements is not a list", options.chrome).into());
+    }
     let outcome = audit(&model, &chrome, &options)?;
     writeln!(out, "{}", outcome.text)?;
     if let Some(path) = &options.out {

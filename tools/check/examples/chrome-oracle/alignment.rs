@@ -226,12 +226,13 @@ pub fn body_elements(chrome: &Value, include_body: bool) -> Vec<&Value> {
         .collect()
 }
 
-/// Identifies a Chrome element by the `index` its dump gave it.
-pub fn chrome_index(element: &Value) -> u64 {
-    js::number_or(&element["index"], f64::NAN).to_bits()
+/// Tells the elements of one dump apart by their place in it. Their recorded `index` can be absent
+/// or repeated in a damaged dump, which would make an element its own ancestor.
+pub fn chrome_identity(element: &Value) -> usize {
+    std::ptr::from_ref(element).addr()
 }
 
-pub fn chrome_parents(chrome: &Value) -> HashMap<u64, &Value> {
+pub fn chrome_parents(chrome: &Value) -> HashMap<usize, &Value> {
     let mut parents = HashMap::new();
     let mut open: Vec<(&Value, i64)> = Vec::new();
     for element in items(&chrome["elements"]) {
@@ -240,7 +241,7 @@ pub fn chrome_parents(chrome: &Value) -> HashMap<u64, &Value> {
             open.pop();
         }
         if let Some((parent, _)) = open.last() {
-            parents.insert(chrome_index(element), *parent);
+            parents.insert(chrome_identity(element), *parent);
         }
         open.push((element, depth));
     }

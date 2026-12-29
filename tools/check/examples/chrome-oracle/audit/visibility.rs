@@ -2,7 +2,7 @@
 
 use super::style::Screen;
 use crate::{
-    alignment::chrome_index,
+    alignment::chrome_identity,
     js::{self, items, number_or},
 };
 use serde_json::Value;
@@ -19,7 +19,7 @@ pub fn box_area(element: &Value) -> f64 {
     }
 }
 
-pub fn chrome_hidden(element: &Value, parents: &HashMap<u64, &Value>) -> Option<String> {
+pub fn chrome_hidden(element: &Value, parents: &HashMap<usize, &Value>) -> Option<String> {
     let computed = |element: &Value, name: &str| {
         let value = element["computed"][name].as_str().unwrap_or_default();
         js::trim(value).to_lowercase()
@@ -31,7 +31,7 @@ pub fn chrome_hidden(element: &Value, parents: &HashMap<u64, &Value>) -> Option<
     if computed(element, "display") == "none" {
         return Some("display: none".to_owned());
     }
-    let parent = |element: &&Value| parents.get(&chrome_index(element)).copied();
+    let parent = |element: &&Value| parents.get(&chrome_identity(element)).copied();
     std::iter::successors(parent(&element), parent)
         .any(|ancestor| computed(ancestor, "display") == "none")
         .then(|| "ancestor display: none".to_owned())
