@@ -335,8 +335,32 @@ fn cell(f: Js, chosen: Js, scale: Js) -> Reply {
         ("root", root),
     ]))
 }
-operation!(gtk_grid, |f, style| grid(f, style));
-operation!(gtk_grid_cell, |f, chosen, scale| cell(f, chosen, scale));
 operation!(gtk_section_title, |f, spec| section(f, spec));
 operation!(gtk_tree_expander, |f, ink| tree(f, ink));
 operation!(gtk_sort_marks, |f, colors| sort(f, colors));
+fn grid_style(f: Js, gtk: bool, selected: bool) -> Reply {
+    let (key, token, ground) = match (selected, gtk) {
+        (false, _) => ("view", "$view", Js::UNDEFINED),
+        (true, true) => ("chosen", "$accent", Js::UNDEFINED),
+        (true, false) => ("chosen", "$accent/0.25", object([("ground", t("$view"))])),
+    };
+    let style = object([("background", facts::paint(f, VIEW, key, t(token), ground)?)]);
+    if !selected || gtk {
+        let (ink, index) = if selected {
+            ("$onAccent", 1.)
+        } else if gtk {
+            ("$viewText", 0.)
+        } else {
+            ("$text", 0.)
+        };
+        style.write(
+            "color",
+            facts::ink(f, t(VIEW), t("label"), t(ink), n(index), n(0.))?,
+        )
+    }
+    Ok(style)
+}
+operation!(gtk_grid, |f, gtk| grid_style(f, gtk.yes(), false)
+    .and_then(|style| grid(f, style)));
+operation!(gtk_grid_cell, |f, gtk| grid_style(f, gtk.yes(), true)
+    .and_then(|style| cell(f, style, f.field("radiusScale"))));

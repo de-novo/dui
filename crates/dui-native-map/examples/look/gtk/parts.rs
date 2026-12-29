@@ -134,3 +134,15 @@ operation!(gtk_ring_inside, |color| Ok(object([(
 operation!(gtk_ring_outside, |color, radius, only| Ok(outside(
     color, radius, only
 )));
+
+// Only an unconditional inactive state applies to the search buttons.
+pub(super) fn inactive(button: Js) -> Js {
+    let out = Js::array();
+    for state in button.field("when").items() {
+        let terms = state.field("if");
+        if terms.field("length").n() == 1. && terms.at(n(0.)).text() == "inactive" {
+            push(out, state)
+        }
+    }
+    out
+}

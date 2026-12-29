@@ -303,4 +303,57 @@ fn picker(facts: Js, spec: Js) -> Reply {
         ("root", root),
     ]))
 }
-operation!(gtk_font_picker, |facts, spec| picker(facts, spec));
+fn dialog(f: Js, gtk: bool, button: Js) -> Reply {
+    let style = button.field("style");
+    let paint = |key, color| facts::paint(f, ID, key, t(color), Js::UNDEFINED);
+    let ink = |token, index| facts::ink(f, t(ID), t("label"), t(token), n(index), n(0.));
+    let spec = if gtk {
+        let edge = paint("edge", "$line")?;
+        let text = ink("$viewText", 2.)?;
+        let chosen = object([
+            ("background", paint("chosen", "$tableSelected")?),
+            ("color", ink("$onAccent", 1.)?),
+        ]);
+        object([
+            ("edge", edge),
+            ("ink", text),
+            ("chosen", chosen),
+            ("field", object([("borderRightWidth", n(0.))])),
+            (
+                "filter",
+                object([("style", style), ("when", inactive(button))]),
+            ),
+        ])
+    } else {
+        paint("joint", "$text/0.1 over $text/0.1")?;
+        let edge = paint("edge", "$border")?;
+        let chosen = facts::paint(
+            f,
+            ID,
+            "chosen",
+            t("$accent/0.25"),
+            object([("ground", t("$view"))]),
+        )?;
+        let radius = facts::radius(f, t("button"), t("radius"), f.field("radiusScale"))?;
+        let filter = object([
+            ("alignItems", t("center")),
+            ("justifyContent", t("center")),
+            ("borderRadius", radius),
+            ("background", style.field("background")),
+            ("color", style.field("color")),
+        ]);
+        object([
+            ("edge", edge),
+            ("ink", t("$text")),
+            ("chosen", object([("background", chosen)])),
+            ("filter", object([("style", filter)])),
+        ])
+    };
+    spec.write("bar", bars::window_parts(f, gtk)?.field("bar"));
+    picker(f, spec)
+}
+operation!(gtk_font_picker, |f, gtk, button| dialog(
+    f,
+    gtk.yes(),
+    button
+));

@@ -1,72 +1,7 @@
 // Bars, frames and pages of GTK's own theme.
-import { ALIKE_WIDE, HALF_ON, icon, look, mark, text } from "../gtk-look/shared.mjs";
-import { WINDOW_BUTTONS, buttonShown, expander as plainExpander, image as plainImage, label as plainLabel } from "../gtk-look/panes.mjs";
-import { EDGE, disabled, flat, graded } from "./boxes.mjs";
-
-const slots = (...names) => names.map((name) => ({ name, style: { alignItems: "center", gap: 6 }, slot: name }));
-
-export function windowControls(facts) {
-  const id = "window-controls";
-  const [first, second] = [facts.node(id, "button"), facts.node(id, "button", 1)];
-  const one = (name) => ({ name, style: { alignItems: "center", justifyContent: "center", width: first.width, height: first.height }, parts: [mark("mark", name)] });
-  return look({
-    name: "row",
-    style: { alignItems: "center", height: first.height, gap: second.x - first.x - first.width, color: facts.ink(id, "image", "$text") },
-    when: [{ if: ["inactive"], style: { color: facts.ink(id, "image", "$dimText", 0, true) } }],
-    parts: WINDOW_BUTTONS.map((name) => ({ ...one(name), only: buttonShown(name) })),
-  });
-}
-
-const SUBTITLE = 0.55;
-/// What the texts of a title bar look like in a window without the focus.
-const away = (opacity) => [{ if: ["inactive"], style: { opacity: opacity * 0.5 } }];
-
-export function titleBar(facts) {
-  const id = "title-bar";
-  const [frame, first] = [facts.size(id), facts.node(id, "windowhandle")];
-  facts.shown(id, { "column.fill.2": "$headerLow", line: "$headerLine" });
-  facts.shown(id, { fill: "$window", line: "$dimLine" }, { inactive: true });
-  const end = { alignItems: "center", grow: 1, flexBasis: 0, gap: 6 };
-  // The buttons of the window reach the end of the bar, over its padding.
-  const [closing, close, cross] = [facts.size("title-bar-close"), facts.node("window-controls", "button"), facts.node("title-bar-close", "image")];
-  const beyond = closing.width - cross.x - (cross.width + close.width) / 2 - first.x;
-  const trailing = {
-    name: "trailing",
-    style: { alignItems: "center", gap: 6 },
-    parts: [{ name: "one", repeat: "slot:trailing", when: [{ if: ["item:window-controls", "last"], style: { marginEnd: beyond } }], slot: "item" }],
-  };
-  return look({
-    name: "bar",
-    style: { alignItems: "center", height: frame.height, width: "fill", paddingX: first.x, gap: 6, ...graded("header"), borderBottom: EDGE, borderBottomColor: "$headerLine", color: facts.ink(id, "label", "$text") },
-    when: [{ if: ["inactive"], style: { ...flat("$window"), borderBottomColor: "$dimLine" } }],
-    parts: [
-      { name: "start", style: end, parts: slots("leading") },
-      {
-        name: "titles",
-        style: { direction: "column", alignItems: "center" },
-        // A window without the focus dims these texts. Other widgets have colors of their own for it.
-        parts: [
-          { name: "title", type: "bold", style: { whiteSpace: "nowrap", pixelSnapping: HALF_ON }, when: away(1), slot: "title" },
-          { name: "subtitle", type: "small", style: { opacity: SUBTITLE }, when: away(SUBTITLE), slot: "subtitle" },
-          { name: "content", slot: "content" },
-        ],
-      },
-      { name: "end", style: { ...end, justifyContent: "end" }, parts: [trailing, ...slots("actions")] },
-    ],
-  });
-}
-
-export function toolbar(facts) {
-  const [frame, first] = [facts.size("toolbar"), facts.node("toolbar", "button")];
-  return look({
-    name: "bar",
-    style: { alignItems: "center", minHeight: frame.height, width: "fill", paddingX: first.x, gap: 6, borderTop: EDGE, borderTopColor: facts.paint("toolbar", "line", "$line"), color: "$text" },
-    parts: [
-      { name: "start", style: { alignItems: "center", gap: 6, grow: 1 }, parts: [{ name: "items", style: { alignItems: "center", gap: 6 }, slot: "content" }] },
-      { name: "trailing", style: { alignItems: "center", gap: 6 }, slot: "trailing" },
-    ],
-  });
-}
+import { ALIKE_WIDE, icon, look, mark, text } from "../gtk-look/shared.mjs";
+import { expander as plainExpander, image as plainImage, label as plainLabel } from "../gtk-look/panes.mjs";
+import { EDGE, disabled } from "./boxes.mjs";
 
 /// The line under the tabs, which the thick line of the selected tab covers.
 export function tabStrip(facts) {

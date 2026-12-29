@@ -11,7 +11,7 @@ fn fill(color: Js, layers: Js) -> Js {
         ),
     ])
 }
-fn flat(color: Js) -> Js {
+pub(super) fn flat(color: Js) -> Js {
     fill(color, Js::array())
 }
 pub(super) fn graded(name: &str) -> Js {

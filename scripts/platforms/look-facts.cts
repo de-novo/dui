@@ -125,6 +125,10 @@ type Operation =
   | "gtk_inner_ring"
   | "gtk_with_lock"
   | "gtk_marks"
+  | "gtk_title_bar"
+  | "gtk_window_parts"
+  | "gtk_window_controls"
+  | "gtk_toolbar"
   | "gtk_palette"
   | "gtk_calendar"
   | "gtk_chooser"
@@ -224,13 +228,12 @@ class Cases {
   }
 }
 
-export const gtkFontPicker = (facts: GtkFacts, spec: object) =>
-  call("gtk_font_picker", facts, spec);
+export const gtkFontPicker = (facts: GtkFacts, gtk: boolean, button: object) =>
+  call("gtk_font_picker", facts, gtk, button);
 export const aboutDialog = (facts: GtkFacts, spec: object) => call("gtk_about_dialog", facts, spec);
 export const aboutCredit = (facts: GtkFacts, link: string) => call("gtk_about_credit", facts, link);
-export const grid = (facts: GtkFacts, style: object) => call("gtk_grid", facts, style);
-export const gridCell = (facts: GtkFacts, chosen: object) =>
-  call("gtk_grid_cell", facts, chosen, facts.radiusScale);
+export const grid = (facts: GtkFacts, gtk: boolean) => call("gtk_grid", facts, gtk);
+export const gridCell = (facts: GtkFacts, gtk: boolean) => call("gtk_grid_cell", facts, gtk);
 export const sectionTitle = (facts: GtkFacts, spec?: object) =>
   call("gtk_section_title", facts, spec);
 export const treeExpander = (facts: GtkFacts, ink = "$text") =>
@@ -249,15 +252,15 @@ export const gtkAppPicker = (facts: GtkFacts, gtk: boolean) => call("gtk_app_pic
 export const gtkAppRow = (facts: GtkFacts, gtk: boolean) => call("gtk_app_row", facts, gtk);
 export const gtkCellBar = (facts: GtkFacts) => call("gtk_cell_bar", facts);
 export const gtkCellWheel = (facts: GtkFacts) => call("gtk_cell_wheel", facts);
-export const shortcutLabel = (facts: GtkFacts, spec: object) =>
-  call("gtk_shortcut_label", facts, spec);
+export const shortcutLabel = (facts: GtkFacts, gtk: boolean) =>
+  call("gtk_shortcut_label", facts, gtk);
 export const shortcutsGroup = (facts: GtkFacts) => call("gtk_shortcuts_group", facts);
 export const shortcutsColumn = (facts: GtkFacts) => call("gtk_shortcuts_column", facts);
-export const shortcutsRow = (facts: GtkFacts, spec: object) =>
-  call("gtk_shortcuts_row", facts, spec);
+export const shortcutsRow = (facts: GtkFacts, gtk: boolean) =>
+  call("gtk_shortcuts_row", facts, gtk);
 export const shortcutsSection = (facts: GtkFacts) => call("gtk_shortcuts_section", facts);
-export const shortcutsWindow = (facts: GtkFacts, spec: object) =>
-  call("gtk_shortcuts_window", facts, spec);
+export const shortcutsWindow = (facts: GtkFacts, width: number, button?: object) =>
+  call("gtk_shortcuts_window", facts, width, button);
 export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
 export const gtkWindow = (facts: GtkFacts, spec: object) => call("gtk_window", facts, spec);
 export const gtkTooltip = (facts: GtkFacts, fill: string) =>
@@ -514,3 +517,9 @@ export function markParts(
 
 export const gtkCalendar = (facts: GtkFacts, gtk: boolean) => call("gtk_calendar", facts, gtk);
 export const gtkChooser = (facts: GtkFacts, gtk: boolean) => call("gtk_chooser", facts, gtk);
+export const gtkTitleBar = (facts: GtkFacts, gtk: boolean) => call("gtk_title_bar", facts, gtk);
+export const gtkWindowParts = (facts: GtkFacts, gtk: boolean) =>
+  call("gtk_window_parts", facts, gtk);
+export const gtkWindowControls = (facts: GtkFacts, gtk: boolean) =>
+  call("gtk_window_controls", facts, gtk);
+export const gtkToolbar = (facts: GtkFacts, gtk: boolean) => call("gtk_toolbar", facts, gtk);

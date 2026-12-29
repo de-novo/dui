@@ -3,6 +3,8 @@ use super::*;
 use crate::gtk::glyphs;
 #[path = "about.rs"]
 mod about;
+#[path = "bars.rs"]
+mod bars;
 #[path = "boxes.rs"]
 mod boxes;
 #[path = "calendar.rs"]

@@ -3,7 +3,7 @@
 use super::*;
 use parts::*;
 const PAGE: &str = "keyboard-shortcuts-window-height-12";
-const PAGES: &str = "keyboard-shortcuts-window-height-6";
+use bars::PAGES;
 const GROUP: &str = "has:in-group";
 const GESTURE: &str = "keyboard-shortcuts-row-pinch";
 struct Places {
@@ -255,12 +255,9 @@ fn row(f: Js, cap: Js) -> Reply {
         ("root", root),
     ]))
 }
-operation!(gtk_shortcut_label, |f, cap| places(f)
-    .map(|p| label(p, cap)));
 operation!(gtk_shortcuts_group, |f| places(f).map(group));
 operation!(gtk_shortcuts_column, |f| places(f).map(column));
 operation!(gtk_shortcuts_section, |f| places(f).map(section));
-operation!(gtk_shortcuts_row, |f, cap| row(f, cap));
 fn has_class(node: Js, name: &str) -> bool {
     node.field("classes")
         .items()
@@ -438,4 +435,141 @@ fn window(f: Js, spec: Js) -> Reply {
         ("root", root),
     ]))
 }
-operation!(gtk_shortcuts_window, |f, spec| window(f, spec));
+fn cap(f: Js, gtk: bool) -> Reply {
+    let style = Js::object();
+    let (fill, ground, foot, color) = if gtk {
+        facts::paint(f, PAGES, "keyLines.0.2", t("$keyLine"), Js::UNDEFINED)?;
+        facts::paint(f, PAGES, "keyLines.2.2", t("$keyFoot"), Js::UNDEFINED)?;
+        style.write("border", n(1.));
+        style.write("borderColor", t("$keyLine"));
+        ("$view", Js::UNDEFINED, "keyLines.2.1", "$keyFoot")
+    } else {
+        (
+            "$text/0.1",
+            object([("ground", t("$window"))]),
+            "keyLines.1.1",
+            "#00000010",
+        )
+    };
+    style.write(
+        "borderRadius",
+        facts::radius(f, t(PAGES), t("keyRadius"), f.field("radiusScale"))?,
+    );
+    style.write(
+        "background",
+        facts::paint(f, PAGES, "key", t(fill), ground)?,
+    );
+    let height = probe(f, PAGES, foot, "light")?.text();
+    style.write(
+        "boxShadow",
+        Js::str(&format!("inset 0px -{height}px 0px 0px {color}")),
+    );
+    Ok(style)
+}
+fn keys(f: Js, width: Js, button: Js) -> Reply {
+    let gtk = button.yes();
+    let search = part("search", object([("square", n(16.))]));
+    search.write("glyph", t("search"));
+    let spec = if gtk {
+        let away =
+            |key, color| facts::paint(f, PAGES, key, t(color), object([("inactive", n(1.))]));
+        let off = boxes::flat(away("pageOff", "$window")?);
+        merge(
+            off,
+            object([
+                ("borderColor", t("$dimLine")),
+                ("boxShadow", t("none")),
+                ("color", t("$dimText")),
+            ]),
+        );
+        let first = object([
+            ("if", list([t("inactive"), t("first")])),
+            (
+                "style",
+                object([("background", away("pageOn", "$onInactive")?)]),
+            ),
+        ]);
+        let dimmed = list([condition("inactive", off), first]);
+        let spec = bars::window_parts(f, true)?;
+        let find = button.field("style").copy();
+        merge(
+            find,
+            object([("minWidth", n(0.)), ("width", width), ("paddingX", n(0.))]),
+        );
+        spec.write(
+            "find",
+            object([
+                ("name", t("find")),
+                ("style", find),
+                ("when", inactive(button)),
+                ("parts", list([search])),
+            ]),
+        );
+        let raised = |sections: bool| -> Reply {
+            let style = object([("border", n(1.))]);
+            if sections {
+                style.write(
+                    "borderRadius",
+                    facts::radius(f, t("menu-button"), t("radius"), f.field("radiusScale"))?,
+                )
+            }
+            style.write("borderColor", t("$line"));
+            style.write("boxShadow", t("0px 1px 0px 0px #00000011"));
+            merge(style, boxes::graded("raised"));
+            Ok(style)
+        };
+        spec.write(
+            "sections",
+            object([
+                ("type", t("body")),
+                ("style", raised(true)?),
+                ("when", inactive(button)),
+            ]),
+        );
+        let on = boxes::flat(t("$on"));
+        on.write("boxShadow", t("none"));
+        spec.write(
+            "page",
+            object([
+                ("type", t("body")),
+                ("style", raised(false)?),
+                ("on", on),
+                ("away", dimmed),
+            ]),
+        );
+        spec
+    } else {
+        let spec = bars::window_parts(f, false)?;
+        let find = part(
+            "find",
+            object([
+                ("alignItems", t("center")),
+                ("justifyContent", t("center")),
+                ("square", width),
+            ]),
+        );
+        find.write("parts", list([search]));
+        spec.write("find", find);
+        let style = |key, token| {
+            facts::paint(f, PAGES, key, t(token), object([("ground", t("$window"))]))
+                .map(|bg| object([("background", bg)]))
+        };
+        spec.write(
+            "page",
+            object([
+                ("type", t("bold")),
+                ("style", style("pageOff", "$text/0.1")?),
+                ("on", style("pageOn", "$text/0.3")?),
+            ]),
+        );
+        spec
+    };
+    window(f, spec)
+}
+operation!(gtk_shortcut_label, |f, gtk| cap(f, gtk.yes())
+    .and_then(|cap| places(f).map(|p| label(p, cap))));
+operation!(gtk_shortcuts_row, |f, gtk| cap(f, gtk.yes())
+    .and_then(|cap| row(f, cap)));
+operation!(gtk_shortcuts_window, |f, width, button| keys(
+    f, width, button
+));

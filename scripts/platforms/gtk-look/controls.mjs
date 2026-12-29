@@ -2,6 +2,7 @@
 // the entry of rules/controls/adwaita.v1.json.
 import {
   aboutCredit, aboutDialog,
+  gtkTitleBar, gtkToolbar, gtkWindowControls, gtkWindowParts,
   gtkCalendar, gtkChooser,
   grid, gridCell, sectionTitle, treeExpander,
   gtkFontPicker as fontPicker,
@@ -13,43 +14,15 @@ import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
 import { list, listRow, table, tableRow, treeItem } from "./lists.mjs";
 import { alertDialog, dialogAction, menu, menuBar, menuBarItem, menuItem, menuSeparator, popover } from "./overlays.mjs";
-import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
-import { mark } from "./shared.mjs";
+import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip } from "./panes.mjs";
 import { gauge, progress, ring, scrollbar, slider } from "./ranges.mjs";
-
-const PAGES = "keyboard-shortcuts-window-height-6";
-/// A key is filled as a button is and has a darker line at its lower edge.
-const keyCap = (facts) => ({ borderRadius: facts.radius(PAGES, "keyRadius"), background: facts.paint(PAGES, "key", "$text/0.1", { ground: "$window" }), boxShadow: `inset 0px -${facts.probe(PAGES, "keyLines.1.1")}px 0px 0px #00000010` });
-
-const BUTTON = 3;
-/// The parts that the windows with a title bar of their own share.
-function windowParts(facts) {
-  facts.paint(PAGES, "header", "$window");
-  const bar = titleBar(facts).root;
-  return {
-    // The header of these windows has no color and no line of its own.
-    bar: { ...bar, style: { alignItems: "center", height: bar.style.height, width: "fill", paddingX: facts.node(PAGES, "button", BUTTON).x - facts.node(PAGES, "headerbar").x, gap: 6 }, when: undefined },
-    controls: windowControls(facts).root,
-    line: "$border",
-    inside: "$header",
-  };
-}
-
-function keysWindow(facts) {
-  const [button, icon] = [facts.node(PAGES, "button", BUTTON), 16];
-  return shortcutsWindow(facts, {
-    ...windowParts(facts),
-    find: { name: "find", style: { alignItems: "center", justifyContent: "center", square: button.width }, parts: [mark("search", "search", { square: icon })] },
-    page: { type: "bold", style: { background: facts.paint(PAGES, "pageOff", "$text/0.1", { ground: "$window" }) }, on: { background: facts.paint(PAGES, "pageOn", "$text/0.3", { ground: "$window" }) } },
-  });
-}
 
 const LINK = "$linkInText";
 export const CONTROLS = {
   tooltip: (facts) => tooltip(facts, "#000006cc"),
-  window: (facts) => appWindow(facts, windowParts(facts)),
+  window: (facts) => appWindow(facts, gtkWindowParts(facts, false)),
   "about-credit": (facts) => aboutCredit(facts, LINK),
-  "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$border over $window", ink: "$text", link: LINK }),
+  "about-dialog": (facts) => aboutDialog(facts, { ...gtkWindowParts(facts, false), edge: "$border over $window", ink: "$text", link: LINK }),
   "app-picker": (facts) => gtkAppPicker(facts, false),
   "app-row": (facts) => gtkAppRow(facts, false),
   "alert-dialog": alertDialog,
@@ -62,30 +35,19 @@ export const CONTROLS = {
   divider,
   "drop-down-list": dropDown,
   expander,
-  "font-picker": (facts) => {
-    const { background, color } = button(facts, "icon-button").root.style;
-    // Where the two ends of the search meet, both are painted.
-    facts.paint("font-picker", "joint", "$text/0.1 over $text/0.1");
-    return fontPicker(facts, {
-      edge: facts.paint("font-picker", "edge", "$border"),
-      ink: "$text",
-      chosen: { background: facts.paint("font-picker", "chosen", "$accent/0.25", { ground: "$view" }) },
-      filter: { style: { alignItems: "center", justifyContent: "center", borderRadius: facts.radius("button"), background, color } },
-      bar: windowParts(facts).bar,
-    });
-  },
+  "font-picker": (facts) => fontPicker(facts, false, button(facts, "icon-button").root),
   gauge,
-  "grid-cell": (facts) => gridCell(facts, { background: facts.paint("grid-list-view", "chosen", "$accent/0.25", { ground: "$view" }) }),
-  "grid-list": (facts) => grid(facts, { background: facts.paint("grid-list-view", "view", "$view"), color: facts.ink("grid-list-view", "label", "$text") }),
+  "grid-cell": (facts) => gridCell(facts, false),
+  "grid-list": (facts) => grid(facts, false),
   "group-box": groupBox,
   icon: image,
   "icon-button": (facts) => button(facts),
-  "keyboard-shortcut-label": (facts) => shortcutLabel(facts, keyCap(facts)),
+  "keyboard-shortcut-label": (facts) => shortcutLabel(facts, false),
   "keyboard-shortcuts-column": shortcutsColumn,
   "keyboard-shortcuts-group": shortcutsGroup,
-  "keyboard-shortcuts-row": (facts) => shortcutsRow(facts, keyCap(facts)),
+  "keyboard-shortcuts-row": (facts) => shortcutsRow(facts, false),
   "keyboard-shortcuts-section": shortcutsSection,
-  "keyboard-shortcuts-window": keysWindow,
+  "keyboard-shortcuts-window": (facts) => shortcutsWindow(facts, facts.node("keyboard-shortcuts-window-height-6", "button", 3).width),
   link,
   list,
   "list-row": listRow,
@@ -121,14 +83,14 @@ export const CONTROLS = {
   "text-area": textArea,
   "text-field": textField,
   "text-label": label,
-  "title-bar": titleBar,
+  "title-bar": (facts) => gtkTitleBar(facts, false),
   "toggle-button": (facts) => button(facts),
-  toolbar,
+  toolbar: (facts) => gtkToolbar(facts, false),
   tree: (facts) => table(facts, "tree"),
   "tree-expander": (facts) => treeExpander(facts),
   "tree-item": treeItem,
   "volume-button": volumeButton,
-  "window-controls": windowControls,
+  "window-controls": (facts) => gtkWindowControls(facts, false),
 };
 
 const wide = (entry) => ({ ...entry, root: { ...entry.root, style: { ...entry.root.style, width: "fill" } } });
