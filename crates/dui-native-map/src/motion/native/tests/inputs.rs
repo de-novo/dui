@@ -560,3 +560,33 @@ fn an_unknown_part_of_a_fact_is_not_replaced_by_a_guess() {
     }));
     assert_eq!(reason(set), "The effect is not known");
 }
+
+#[test]
+fn a_child_of_a_set_has_what_it_does_not_say_from_the_set() {
+    let set = fact(facts!({
+        "platform": "Android", "motion": "effect", "type": "set", "trigger": {"kind": "load"},
+        "size": {"width": 40, "height": 60}, "arguments": {"duration": 90},
+        "children": [{"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1}}],
+    }));
+    let result = converted("card", &[set]);
+    assert_eq!(result.at("unresolved"), &F::List(vec![]));
+    let run = &result.at("animations").items()[0];
+    assert_eq!(run.at("trigger").string("kind"), Some("load"));
+    assert_eq!(run.at("timing").at("durationMs").number(), Some(90.));
+}
+
+#[test]
+fn a_scroll_to_a_place_without_a_timing_jumps() {
+    let scroll = |more: F| {
+        let given = fact(facts!({
+            "platform": "iOS", "motion": "scrollTo", "type": "ScrollView", "axis": "vertical",
+            "offset": 0, "viewport": 200, "content": 1000, "target": {"start": 500, "size": 50},
+            "arguments": {},
+        }));
+        converted("card", &[with(&given, more)])
+    };
+    let jump = scroll(rec! {"spec" => F::Null});
+    assert_eq!(jump, scroll(rec! {}));
+    let timing = jump.at("animations").items()[0].at("timing");
+    assert_eq!(timing.at("durationMs").number(), Some(0.));
+}
