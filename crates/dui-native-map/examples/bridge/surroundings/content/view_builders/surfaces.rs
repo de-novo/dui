@@ -241,7 +241,15 @@ fn link(f: Js) -> Outcome {
 }
 fn separator(f: Js) -> Outcome {
     let id = text("menu-separator");
-    let height = call(f, "size", &[id])?.field("height");
+    let size = call(f, "size", &[id])?;
+    if absent(size) {
+        let reason = format!(
+            "Cannot destructure property 'height' of 'facts.size(...)' as it is {}.",
+            string_value(js_string(size))
+        );
+        return Err(single(port("typeError"), text(&reason))?);
+    }
+    let height = size.field("height");
     let line = call(f, "view", &[id, text("ImageView")])?;
     let style = object([
         ("height", height),
