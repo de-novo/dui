@@ -190,9 +190,10 @@ jobs:
           node scripts/check-dispatch.mts
           node scripts/check-transitions.mts
           node scripts/check-comments.mts
-          node scripts/check-audit.mts
-          node scripts/check-design-audit.mts
-          node scripts/check-query-params.mts
+          cargo test --locked -p dui-check --example cli-cases
+          cargo run --locked -p dui-check --example cli-cases -- audit
+          cargo run --locked -p dui-check --example cli-cases -- design-audit
+          cargo run --locked -p dui-check --example cli-cases -- query-params
           node scripts/check-p2-rules.mts
           node scripts/check-ui-sdk-primitives.mts
           node scripts/check-real-api.mts
@@ -203,10 +204,10 @@ jobs:
           node scripts/check-ios.mts
           node scripts/check-electron.mts
           node scripts/check-radix-nextjs.mts
-          node scripts/check-box-model.mts
+          cargo run --locked -p dui-check --example cli-cases -- box-model
           node scripts/check-compiler-oracles.mts
           node scripts/check-reliability.mts
-          node scripts/check-settle.mts
+          cargo run --locked -p dui-check --example cli-cases -- settle
           node scripts/check-browserless-map.mts
           node scripts/check-map-thumbnails.mts
           node scripts/check-fact-overlays.mts
