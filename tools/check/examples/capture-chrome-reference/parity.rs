@@ -33,6 +33,9 @@ const HTML: &str = r#"<!doctype html>
       style: 'currency',
       currency: 'USD',
     }).format(1234.56);
+    const refused = (action) => {
+      try { action(); return 'accepted'; } catch (error) { return error.name + ': ' + error.message; }
+    };
     const rowCount = 10 + Math.floor(Math.random() * 15);
     const fields = {
       now: String(now),
@@ -44,6 +47,16 @@ const HTML: &str = r#"<!doctype html>
       dateFmt,
       numFmt,
       navLang: navigator.language,
+      languages: Array.from(navigator.languages).join(),
+      processors: String(navigator.hardwareConcurrency),
+      origin: String(performance.timeOrigin),
+      date: Date(),
+      explicit: new Date(1735689600001).toISOString(),
+      refused: [
+        refused(() => crypto.getRandomValues([1])),
+        refused(() => crypto.getRandomValues(new Float32Array(2))),
+        refused(() => crypto.getRandomValues(new Uint8Array(65537))),
+      ].join(' | '),
       rowCount: String(rowCount),
     };
     for (const [key, value] of Object.entries(fields)) {
@@ -170,8 +183,22 @@ fn worker_and_chrome_read_identical_inputs() -> Result {
             .as_array()
             .ok_or("missing Chrome elements")?;
         for key in [
-            "now", "iso", "perf", "rands", "bytes", "uuid", "dateFmt", "numFmt", "navLang",
+            "now",
+            "iso",
+            "perf",
+            "rands",
+            "bytes",
+            "uuid",
+            "dateFmt",
+            "numFmt",
+            "navLang",
             "rowCount",
+            "languages",
+            "processors",
+            "origin",
+            "date",
+            "explicit",
+            "refused",
         ] {
             let id = format!("field-{key}");
             let el = elements
