@@ -1,10 +1,9 @@
 // A section of a List of SwiftUI: its title, its rows with the ground and the lines around them,
 // and its footer. The places come from the layout of the collection view that SwiftUI makes, the
 // texts and colors from the pictures. A row places its own content (list.mjs).
-import { round } from "../../../target/look-tools/look-facts.cjs";
+import { round, cornerAt, uikitFont as font, uikitLabel as label, uikitPair as pair, uikitOpen as unmeasured, uikitWeight } from "../../../target/look-tools/look-facts.cjs";
 import { LABEL_COLUMN } from "./layout.mjs";
 import { step } from "./outline.mjs";
-import { cornerAt, font, label, pair, unmeasured, WEIGHTS } from "./shared.mjs";
 import { aside } from "./tables.mjs";
 
 const caseOf = (variant, example = "") => `list.${variant}.swiftui${example}`;
@@ -66,7 +65,7 @@ function standingOut(facts, at) {
 function footerWords(facts) {
   const word = facts.probe(GROUPED, "footer");
   const color = facts.color("listSectionText", GROUPED, "footer", "color", pair(facts, GROUPED, "ground"));
-  return { x: word.x - word.bearing, y: word.y - word.top, height: word.lineHeight, fontSize: word.fontSize, fontWeight: WEIGHTS[word.weight], color };
+  return { x: word.x - word.bearing, y: word.y - word.top, height: word.lineHeight, fontSize: word.fontSize, fontWeight: uikitWeight(word.weight), color };
 }
 
 /// The line under a row, from where its words begin to as far from the other side.

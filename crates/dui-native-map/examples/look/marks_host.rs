@@ -260,3 +260,6 @@ operation!(size_only, |size, sizes| Ok(only(size, sizes)));
 mod paint;
 #[path = "sized_host.rs"]
 mod sized;
+
+#[path = "uikit_host.rs"]
+mod uikit;

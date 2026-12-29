@@ -1,7 +1,6 @@
 // A slider with pictures of the application: its thumb, and the track before and after it; and the
 // slider without a thumb. UIKit stretches a picture of the track to its place and keeps its height.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { apart, chosen } from "./shared.mjs";
+import { round, uikitApart as apart, uikitChosen as chosen } from "../../../target/look-tools/look-facts.cjs";
 
 const at = (name) => `slider.${name}`;
 const TRACKS = "slot:start-track|end-track";

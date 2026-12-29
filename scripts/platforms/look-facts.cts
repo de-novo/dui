@@ -111,6 +111,22 @@ type Operation =
   | "opacity"
   | "corner_at"
   | "size_name"
+  | "uikit_label"
+  | "uikit_weight"
+  | "uikit_font"
+  | "uikit_ink"
+  | "uikit_type"
+  | "uikit_text"
+  | "uikit_open"
+  | "uikit_chosen"
+  | "uikit_selectable"
+  | "uikit_placed"
+  | "uikit_seen"
+  | "uikit_pair"
+  | "uikit_apart"
+  | "uikit_tinted"
+  | "uikit_steady"
+  | "uikit_glass"
   | "apple_sized"
   | "apple_boxes"
   | "apple_marks"
@@ -448,3 +464,28 @@ export const wordColor = (facts: Facts, token: string, id: string, suffix?: stri
   call("appkit_word", facts, token, id, suffix);
 export const throughGray = (facts: Facts, token: string, window: object, proofs: object) =>
   call("appkit_through", facts, token, window, proofs);
+export const uikitLabel = (f: Facts, id: string, words: string) =>
+  call("uikit_label", f, id, words);
+export const uikitWeight = (name: string) => call("uikit_weight", name);
+export const uikitFont = (one: object) => call("uikit_font", one);
+export const uikitInk = (f: Facts, token: string, one: object, options?: object) =>
+  call("uikit_ink", f, token, one, options);
+export const uikitType = (f: Facts, token: string, one: object) =>
+  call("uikit_type", f, token, one);
+export const uikitText = (name: string, slot: string, style?: object) =>
+  call("uikit_text", name, slot, style);
+export const uikitOpen = (what: string, ...flags: unknown[]) => call("uikit_open", what, flags);
+export const uikitChosen = (author: string, color: unknown) => call("uikit_chosen", author, color);
+export const uikitSelectable = (f: Facts, part: object) => call("uikit_selectable", f, part);
+export const uikitPlaced = (f: Facts, name: string, m: object, shape: object, from?: object) =>
+  call("uikit_placed", f, name, m, shape, from);
+export const uikitSeen = (f: Facts, id: string, key: string, scheme?: string) =>
+  call("uikit_seen", f, id, key, scheme);
+export const uikitPair = (f: Facts, id: string, key: string) => call("uikit_pair", f, id, key);
+export const uikitApart = (f: Facts, token: string, ...args: unknown[]) =>
+  call("uikit_apart", f, token, args);
+export const uikitTinted = (f: Facts, token: string, ...args: unknown[]) =>
+  call("uikit_tinted", f, token, args);
+export const uikitSteady = (f: Facts) => call("uikit_steady", f);
+export const uikitGlass = (f: Facts, token: string, edge: object, fill: object) =>
+  call("uikit_glass", f, token, edge, fill);

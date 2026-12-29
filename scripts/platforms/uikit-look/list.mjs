@@ -1,11 +1,10 @@
 // A row of a UIKit list: UIListContentConfiguration in a cell, with the arrow of a disclosure
 // accessory. The places, fonts and colors of the texts are the labels' answers. A row of a
 // UITableView also has the ground and the line that its table gives it, by the table's style.
-import { round, sideChevron } from "../../../target/look-tools/look-facts.cjs";
+import { round, sideChevron, uikitLabel as label, uikitText as text, uikitTinted as tinted, uikitType as type, uikitOpen as unmeasured } from "../../../target/look-tools/look-facts.cjs";
 import { rowBackgrounds, rowContents } from "./list-content.mjs";
 import { indentation, openArrows, rowArrows } from "./outline.mjs";
 import { sectionedRow } from "./sections.mjs";
-import { label, text, tinted, type, unmeasured } from "./shared.mjs";
 import { chosenGround, editSign, rowEdges, rowGrounds, rowInsetLine, rowLine } from "./tables.mjs";
 
 const PLAIN = "list-row";

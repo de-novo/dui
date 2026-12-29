@@ -12,7 +12,7 @@ fn merge(dst: Js, src: Js) {
         }
     }
 }
-fn origin() -> Js {
+pub(super) fn origin() -> Js {
     let zero = Js::object();
     zero.write("x", Js::num(0.));
     zero.write("y", Js::num(0.));

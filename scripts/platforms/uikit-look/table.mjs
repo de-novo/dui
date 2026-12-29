@@ -2,8 +2,7 @@
 // a chosen row, and arrows for a sorted column and for a row that holds others. SwiftUI answers
 // nothing about its texts, so the host matches their ink with system fonts. It sets them as the
 // Mac does, without the space UIKit adds between letters.
-import { chevron, round, sideChevron } from "../../../target/look-tools/look-facts.cjs";
-import { tinted, WEIGHTS } from "./shared.mjs";
+import { chevron, round, sideChevron, uikitTinted as tinted, uikitWeight } from "../../../target/look-tools/look-facts.cjs";
 
 const [FIRST, SECOND] = ["cell.1", "cell.2"];
 /// Where a text starts: its ink without the space the font leaves before it.
@@ -66,7 +65,7 @@ export function tableRow(facts) {
       name: "row",
       source: "measured",
       style: { alignItems: "center", width: "fill", height: row, paddingX: line.x, gap, fontSize: one.fontSize, letterSpacing: 0 },
-      when: [{ if: ["variant:header"], style: { height: header, gap: titleGap, fontSize: title.fontSize, letterSpacing: 0, fontWeight: WEIGHTS[title.weight], color: tinted(facts, "tableHeading", "table", "header.1", "color") } }],
+      when: [{ if: ["variant:header"], style: { height: header, gap: titleGap, fontSize: title.fontSize, letterSpacing: 0, fontWeight: uikitWeight(title.weight), color: tinted(facts, "tableHeading", "table", "header.1", "color") } }],
       parts: [
         {
           name: "selection",

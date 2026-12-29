@@ -1,7 +1,6 @@
 // The stepper: a capsule with a minus and a plus, and its label at the start of the row.
-import { minus, plus } from "../../../target/look-tools/look-facts.cjs";
+import { minus, plus, opacity, uikitPair as pair, uikitSeen as seen, uikitText as text, uikitOpen as unmeasured } from "../../../target/look-tools/look-facts.cjs";
 import { reachingOver } from "./in-row.mjs";
-import { opacity, pair, seen, text, unmeasured } from "./shared.mjs";
 
 /// A stepper: a capsule split by a divider, a minus on the left half and a plus on the right,
 /// each where the host measured it. The minus is dimmed at the minimum, where the host's case

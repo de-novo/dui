@@ -1,7 +1,6 @@
 // The bar of UIFindInteraction over a text: a button that ends the search, the field on glass
 // with its magnifier, and the arrows to the words before and after.
-import { chevron, cross, disc, magnifier, round } from "../../../target/look-tools/look-facts.cjs";
-import { font, glassEdge, ink, label, placed, tinted, type, unmeasured } from "./shared.mjs";
+import { chevron, cross, disc, magnifier, round, uikitFont as font, uikitGlass as glassEdge, uikitInk as ink, uikitLabel as label, uikitPlaced as placed, uikitTinted as tinted, uikitType as type, uikitOpen as unmeasured } from "../../../target/look-tools/look-facts.cjs";
 
 const BAR = "find-bar";
 /// The place of the field in the bar, as its view answers: the glass covers all of it.

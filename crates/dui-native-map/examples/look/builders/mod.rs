@@ -77,7 +77,7 @@ fn condition(when: &[&str], style: F) -> F {
 fn column() -> F {
     F::object([("direction", text("column"))])
 }
-fn weight(s: &str) -> Read<F> {
+pub(super) fn weight(s: &str) -> Read<F> {
     Ok(number(match s {
         "regular" => 400.,
         "medium" => 500.,

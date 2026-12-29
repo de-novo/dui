@@ -1,7 +1,7 @@
 // The button styles of SwiftUI that no configuration of UIButton has, and the toggle that looks
 // like a button. They have the sizes of the configurations; their colors do not change with the
 // window.
-import { apart, pair, text, tinted, unmeasured } from "./shared.mjs";
+import { uikitApart as apart, uikitPair as pair, uikitText as text, uikitTinted as tinted, uikitOpen as unmeasured } from "../../../target/look-tools/look-facts.cjs";
 
 /// The styles that are a title and nothing around it.
 const BARE = "borderless|undecorated";

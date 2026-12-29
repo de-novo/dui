@@ -1,7 +1,6 @@
 // UIActivityIndicatorView: eight capsules around the middle, in the color UIKit answers for the
 // view, each at the opacity its picture shows. SwiftUI puts the words of a ring under it.
-import { over, round } from "../../../target/look-tools/look-facts.cjs";
-import { opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
+import { over, round, opacity, uikitSeen as seen, uikitText as text, uikitOpen as unmeasured, uikitWeight } from "../../../target/look-tools/look-facts.cjs";
 
 /// The width of a capsule from its area and height: area = height·width − (1 − π/4)·width².
 function capsule({ area, height }) {
@@ -42,7 +41,7 @@ export function progressRing(facts) {
   });
   const words = ["label", "value"].map((name) => facts.probe("progress-ring.value", `words.${name}`));
   /// A text under the ring, `above` points under what stands over it.
-  const word = (slot, one, above) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, marginTop: round(one.y - one.top - above), color: "$secondaryLabel" });
+  const word = (slot, one, above) => text(slot, slot, { fontSize: one.fontSize, fontWeight: uikitWeight(one.weight), lineHeight: one.lineHeight, marginTop: round(one.y - one.top - above), color: "$secondaryLabel" });
   const end = (one) => one.y - one.top + one.lineHeight;
   return {
     source: "ring",
