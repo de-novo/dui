@@ -11,17 +11,15 @@ import {
   defaultTimezone,
   determinismSchemaVersion,
 } from "../adapters/browserless-execute/determinism.mts";
-import { literalValue, type Json } from "./oracle-alignment.mts";
+import { type Json } from "./oracle-alignment.mts";
 
-export const CHROME_REFERENCE_DETERMINISM_SCHEMA_VERSION = determinismSchemaVersion;
-export const LEGACY_UNSEEDED_REFERENCE_REASON = "legacy unseeded reference";
-
-export type FontSizeMinimums = {
+const CHROME_REFERENCE_DETERMINISM_SCHEMA_VERSION = determinismSchemaVersion;
+type FontSizeMinimums = {
   hardPx: number;
   logicalPx: number;
 };
 
-export type ChromeReferenceDeterminism = {
+type ChromeReferenceDeterminism = {
   schemaVersion: number;
   fixedNow: number;
   seed: number;
@@ -32,7 +30,7 @@ export type ChromeReferenceDeterminism = {
   fontMinimums?: FontSizeMinimums;
 };
 
-export type ModelDeterminismEvidence = {
+type ModelDeterminismEvidence = {
   schemaVersion: number;
   fixedNow: number;
   seed: number;
@@ -42,7 +40,7 @@ export type ModelDeterminismEvidence = {
   randomReads: number;
 };
 
-export type ReferenceDeterminismInspection =
+type ReferenceDeterminismInspection =
   | {
       status: "seeded";
       legacy: false;
@@ -58,7 +56,7 @@ export type ReferenceDeterminismInspection =
       determinism: null;
     };
 
-export type DeterminismComparison = {
+type DeterminismComparison = {
   status: "matched" | "mismatched" | "legacy-unseeded";
   legacy: boolean;
   unseeded: boolean;
@@ -68,17 +66,7 @@ export type DeterminismComparison = {
   conflicts: string[];
 };
 
-export type LegacyRowDeterminismExclusion = {
-  reason: typeof LEGACY_UNSEEDED_REFERENCE_REASON;
-  detail: string;
-  clock: boolean;
-  random: boolean;
-  scope: "element" | "execution" | "diagnostic";
-  clockReads?: number;
-  randomReads?: number;
-};
-
-export type ApplyChromeDeterminismOptions = {
+type ApplyChromeDeterminismOptions = {
   fixedNow?: number;
   seed?: number;
   locale?: string;
@@ -90,7 +78,7 @@ export type ApplyChromeDeterminismOptions = {
   performanceNow?: number;
 };
 
-export type CdpCaller = {
+type CdpCaller = {
   call: (method: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
 };
 
@@ -118,7 +106,7 @@ function readChromiumUaBaseline(): Json {
   return cachedUaBaseline;
 }
 
-export function normalizeBaselinePlatform(platform: string = process.platform): string {
+function normalizeBaselinePlatform(platform: string = process.platform): string {
   if (platform === "darwin" || platform === "macos") return "macos";
   if (platform === "win32" || platform === "windows") return "windows";
   return platform;
@@ -180,7 +168,7 @@ function validFontMinimums(value: unknown): FontSizeMinimums | undefined {
   return { hardPx: raw.hardPx, logicalPx: raw.logicalPx };
 }
 
-export function resolveChromeDeterminismOptions(
+function resolveChromeDeterminismOptions(
   options: ApplyChromeDeterminismOptions = {},
 ): ChromeReferenceDeterminism {
   const fixedNow =
@@ -316,7 +304,7 @@ export function inspectChromeReferenceDeterminism(chrome: Json): ReferenceDeterm
   };
 }
 
-export type ReferenceExpandEnvironment = {
+type ReferenceExpandEnvironment = {
   language: string | null;
   uiLanguage: string | null;
   fontMinimums: FontSizeMinimums | null;
@@ -362,7 +350,7 @@ export function referenceExpandEnvironment(
   };
 }
 
-export function modelDeterminismEvidence(model: Json): ModelDeterminismEvidence | null {
+function modelDeterminismEvidence(model: Json): ModelDeterminismEvidence | null {
   const raw = model?.executedDocument?.determinism;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   if (
@@ -436,111 +424,5 @@ export function compareDeterminismInputs(model: Json, chrome: Json): Determinism
     chrome: chromeInspection.determinism,
     missing,
     conflicts,
-  };
-}
-
-function dependencyDetail(clock: boolean, random: boolean): string {
-  if (clock && random) {
-    return `${LEGACY_UNSEEDED_REFERENCE_REASON}: clock- and random-dependent`;
-  }
-  if (clock) return `${LEGACY_UNSEEDED_REFERENCE_REASON}: clock-dependent`;
-  return `${LEGACY_UNSEEDED_REFERENCE_REASON}: random-dependent`;
-}
-
-export function elementDeterminismDependency(
-  element: Json | null | undefined,
-): { clock: boolean; random: boolean } | null {
-  let current = element;
-  let clock = false;
-  let random = false;
-  while (current && typeof current === "object") {
-    const marker = current.determinism;
-    if (marker && typeof marker === "object") {
-      if (marker.clockDependent === true) clock = true;
-      if (marker.randomDependent === true) random = true;
-    }
-    const clockProp = literalValue(current.props?.["data-dui-clock-dependent"]);
-    if (clockProp === true || clockProp === "true") clock = true;
-    const randomProp = literalValue(current.props?.["data-dui-random-dependent"]);
-    if (randomProp === true || randomProp === "true") random = true;
-    const combinedProp = literalValue(current.props?.["data-dui-determinism"]);
-    if (combinedProp === "clock-dependent") clock = true;
-    else if (combinedProp === "random-dependent") random = true;
-    else if (combinedProp === "clock-and-random-dependent") {
-      clock = true;
-      random = true;
-    }
-    current = current.__parent;
-  }
-  return clock || random ? { clock, random } : null;
-}
-
-export function componentHasElementDeterminismMarkers(elements: Json[]): boolean {
-  return elements.some((element) => elementDeterminismDependency(element) !== null);
-}
-
-export function modelExecutionDeterminismDependency(model: Json): {
-  clock: boolean;
-  random: boolean;
-  scope: "execution" | "diagnostic";
-  clockReads?: number;
-  randomReads?: number;
-} | null {
-  const evidence = modelDeterminismEvidence(model);
-  if (evidence && (evidence.clockReads > 0 || evidence.randomReads > 0)) {
-    return {
-      clock: evidence.clockReads > 0,
-      random: evidence.randomReads > 0,
-      scope: "execution",
-      clockReads: evidence.clockReads,
-      randomReads: evidence.randomReads,
-    };
-  }
-  let clock = false;
-  let random = false;
-  for (const diagnostic of model?.diagnostics ?? []) {
-    if (diagnostic?.code === "clock-dependent") clock = true;
-    else if (diagnostic?.code === "random-dependent") random = true;
-    else if (diagnostic?.code === "clock-or-random-dependent") {
-      clock = true;
-      random = true;
-    }
-  }
-  return clock || random ? { clock, random, scope: "diagnostic" } : null;
-}
-
-/**
- * On a legacy/unseeded Chrome reference, identify rows that depend on the clock or
- * randomness so they are explicitly excluded as unverified rather than misreported as
- * `wrong` or silently faked as passing.
- */
-export function legacyRowDeterminismExclusion(
-  model: Json,
-  element: Json | null | undefined,
-  referenceInspection: ReferenceDeterminismInspection,
-  hasElementLevelMarkers: boolean,
-): LegacyRowDeterminismExclusion | null {
-  if (!referenceInspection.legacy) return null;
-  const elementDep = elementDeterminismDependency(element);
-  if (elementDep) {
-    return {
-      reason: LEGACY_UNSEEDED_REFERENCE_REASON,
-      detail: dependencyDetail(elementDep.clock, elementDep.random),
-      clock: elementDep.clock,
-      random: elementDep.random,
-      scope: "element",
-    };
-  }
-  if (hasElementLevelMarkers) return null;
-  const executionDep = modelExecutionDeterminismDependency(model);
-  if (!executionDep) return null;
-  return {
-    reason: LEGACY_UNSEEDED_REFERENCE_REASON,
-    detail: dependencyDetail(executionDep.clock, executionDep.random),
-    clock: executionDep.clock,
-    random: executionDep.random,
-    scope: executionDep.scope,
-    ...(executionDep.clockReads !== undefined ? { clockReads: executionDep.clockReads } : {}),
-    ...(executionDep.randomReads !== undefined ? { randomReads: executionDep.randomReads } : {}),
   };
 }

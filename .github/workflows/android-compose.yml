@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - "fixtures/android-compose/**"
-      - "scripts/check-compose.mts"
+      - "tools/check/examples/cli-cases/**"
       - "crates/dui-core/src/android.rs"
       - "crates/dui/src/android.rs"
       - ".github/workflows/android-compose.yml"
@@ -54,4 +54,4 @@ jobs:
           adb -s "$ANDROID_SERIAL" shell input keyevent KEYCODE_WAKEUP
           adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
           adb -s "$ANDROID_SERIAL" install fixtures/android-compose/build/outputs/apk/debug/*.apk
-          node scripts/check-compose.mts
+          cargo run --locked -p dui-check --example cli-cases -- compose
