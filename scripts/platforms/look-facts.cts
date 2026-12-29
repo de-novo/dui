@@ -94,7 +94,6 @@ type Operation =
   | "gtk_grid"
   | "gtk_grid_cell"
   | "gtk_section_title"
-  | "gtk_sort_marks"
   | "gtk_tree_expander"
   | "gtk_text_part"
   | "gtk_icon_part"
@@ -129,6 +128,12 @@ type Operation =
   | "gtk_window_parts"
   | "gtk_window_controls"
   | "gtk_toolbar"
+  | "gtk_list"
+  | "gtk_list_row"
+  | "gtk_tree"
+  | "gtk_tree_item"
+  | "gtk_table"
+  | "gtk_table_row"
   | "gtk_palette"
   | "gtk_calendar"
   | "gtk_chooser"
@@ -238,7 +243,6 @@ export const sectionTitle = (facts: GtkFacts, spec?: object) =>
   call("gtk_section_title", facts, spec);
 export const treeExpander = (facts: GtkFacts, ink = "$text") =>
   call("gtk_tree_expander", facts, ink);
-export const sortMarks = (facts: GtkFacts, colors: object) => call("gtk_sort_marks", facts, colors);
 export const gtkLook = (root: object, open?: unknown[]) => call("gtk_look", root, open);
 export const gtkText = (name: string, slot = name) => call("gtk_text_part", name, slot);
 export const gtkIcon = (name: string, slot = name) => call("gtk_icon_part", name, slot);
@@ -523,3 +527,9 @@ export const gtkWindowParts = (facts: GtkFacts, gtk: boolean) =>
 export const gtkWindowControls = (facts: GtkFacts, gtk: boolean) =>
   call("gtk_window_controls", facts, gtk);
 export const gtkToolbar = (facts: GtkFacts, gtk: boolean) => call("gtk_toolbar", facts, gtk);
+export const gtkList = (facts: GtkFacts, gtk: boolean) => call("gtk_list", facts, gtk);
+export const gtkListRow = (facts: GtkFacts, gtk: boolean) => call("gtk_list_row", facts, gtk);
+export const gtkTree = (facts: GtkFacts, gtk: boolean) => call("gtk_tree", facts, gtk);
+export const gtkTreeItem = (facts: GtkFacts, gtk: boolean) => call("gtk_tree_item", facts, gtk);
+export const gtkTable = (facts: GtkFacts, gtk: boolean) => call("gtk_table", facts, gtk);
+export const gtkTableRow = (facts: GtkFacts, gtk: boolean) => call("gtk_table_row", facts, gtk);

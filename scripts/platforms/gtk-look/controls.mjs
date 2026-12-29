@@ -4,6 +4,7 @@ import {
   aboutCredit, aboutDialog,
   gtkTitleBar, gtkToolbar, gtkWindowControls, gtkWindowParts,
   gtkCalendar, gtkChooser,
+  gtkList, gtkListRow, gtkTree, gtkTreeItem, gtkTable, gtkTableRow,
   grid, gridCell, sectionTitle, treeExpander,
   gtkFontPicker as fontPicker,
   shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow,
@@ -12,7 +13,6 @@ import {
 import { button, colorButton, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
-import { list, listRow, table, tableRow, treeItem } from "./lists.mjs";
 import { alertDialog, dialogAction, menu, menuBar, menuBarItem, menuItem, menuSeparator, popover } from "./overlays.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip } from "./panes.mjs";
 import { gauge, progress, ring, scrollbar, slider } from "./ranges.mjs";
@@ -49,8 +49,8 @@ export const CONTROLS = {
   "keyboard-shortcuts-section": shortcutsSection,
   "keyboard-shortcuts-window": (facts) => shortcutsWindow(facts, facts.node("keyboard-shortcuts-window-height-6", "button", 3).width),
   link,
-  list,
-  "list-row": listRow,
+  list: (facts) => gtkList(facts, false),
+  "list-row": (facts) => gtkListRow(facts, false),
   "list-section-header": (facts) => sectionTitle(facts),
   menu,
   "menu-bar": menuBar,
@@ -78,17 +78,17 @@ export const CONTROLS = {
   switch: toggle,
   tab,
   "tab-strip": tabStrip,
-  table: (facts) => table(facts),
-  "table-row": tableRow,
+  table: (facts) => gtkTable(facts, false),
+  "table-row": (facts) => gtkTableRow(facts, false),
   "text-area": textArea,
   "text-field": textField,
   "text-label": label,
   "title-bar": (facts) => gtkTitleBar(facts, false),
   "toggle-button": (facts) => button(facts),
   toolbar: (facts) => gtkToolbar(facts, false),
-  tree: (facts) => table(facts, "tree"),
+  tree: (facts) => gtkTree(facts, false),
   "tree-expander": (facts) => treeExpander(facts),
-  "tree-item": treeItem,
+  "tree-item": (facts) => gtkTreeItem(facts, false),
   "volume-button": volumeButton,
   "window-controls": (facts) => gtkWindowControls(facts, false),
 };

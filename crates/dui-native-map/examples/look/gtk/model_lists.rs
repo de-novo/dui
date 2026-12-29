@@ -139,7 +139,7 @@ fn tree(f: Js, ink: Js) -> Reply {
     ]);
     Ok(object([("source", t("measured")), ("root", root)]))
 }
-fn sort(f: Js, colors: Js) -> Reply {
+pub(super) fn sort(f: Js, colors: Js) -> Reply {
     let id = "table-sorted-ascending";
     let title = label(f, id)?;
     let place = frame(f, id, "sort-indicator", 0)?;
@@ -337,7 +337,6 @@ fn cell(f: Js, chosen: Js, scale: Js) -> Reply {
 }
 operation!(gtk_section_title, |f, spec| section(f, spec));
 operation!(gtk_tree_expander, |f, ink| tree(f, ink));
-operation!(gtk_sort_marks, |f, colors| sort(f, colors));
 fn grid_style(f: Js, gtk: bool, selected: bool) -> Reply {
     let (key, token, ground) = match (selected, gtk) {
         (false, _) => ("view", "$view", Js::UNDEFINED),

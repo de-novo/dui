@@ -102,3 +102,29 @@ fn check_grid_spacing_before_deriving_the_gap() {
         Err("a grid has room between its lines".into())
     );
 }
+
+// Measure both displacements on whole points before subtracting the width
+// reserved by the expander from the displacement of its child.
+pub(crate) fn tree_offsets(first: f64, second: f64) -> (f64, f64) {
+    let width = crate::nearest(first);
+    (width, crate::nearest(second) - width)
+}
+#[test]
+fn tree_displacements_round_independently() {
+    assert_eq!(tree_offsets(13.5, 27.25), (14., 13.));
+    assert_eq!(tree_offsets(-0.5, 0.5), (0., 1.));
+}
+pub(crate) fn check_titles(first: f64, second: f64, edge: f64) -> Result<(), String> {
+    if second - edge != first {
+        return Err("the titles of a column view are not alike".into());
+    }
+    Ok(())
+}
+#[test]
+fn compare_header_padding_before_paint() {
+    assert_eq!(check_titles(4., 16., 12.), Ok(()));
+    assert_eq!(
+        check_titles(4., 16.5, 12.),
+        Err("the titles of a column view are not alike".into())
+    );
+}

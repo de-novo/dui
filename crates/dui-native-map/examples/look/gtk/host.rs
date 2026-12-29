@@ -23,6 +23,8 @@ mod palette;
 mod parts;
 #[path = "picker.rs"]
 mod picker;
+#[path = "rows.rs"]
+mod rows;
 #[path = "shortcuts.rs"]
 mod shortcuts;
 #[path = "window_host.rs"]
