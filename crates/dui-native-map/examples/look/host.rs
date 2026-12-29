@@ -451,12 +451,29 @@ operation!(panel_system, |facts| {
 
 operation!(panel_table, |f| builders::panel_table(&f)
     .and_then(|table| transfer(&table)));
-operation!(control_registry, |_f| {
-    let pairs = builders::CONTROLS
-        .iter()
-        .map(|&(kind, binding)| F::List(vec![F::Text(kind.into()), F::Text(binding.into())]))
-        .collect();
-    transfer(&F::List(pairs))
+#[link(wasm_import_module = "objects")]
+unsafe extern "C" {
+    safe fn invoke(callback: Js, args: Js) -> Js;
+}
+fn array_of<const N: usize>(items: [Js; N]) -> Js {
+    let array = Js::array();
+    for entry in items {
+        array.set(array.field("length"), entry);
+    }
+    array
+}
+operation!(control_registry, |bindings, factory| {
+    let rows = Js::array();
+    for &(kind, binding) in builders::CONTROLS {
+        let key = Js::literal(kind);
+        let builder = if binding.is_empty() {
+            invoke(factory, array_of([key]))
+        } else {
+            bindings.field(binding)
+        };
+        rows.set(rows.field("length"), array_of([key, builder]));
+    }
+    Ok(rows)
 });
 
 #[path = "scenes.rs"]

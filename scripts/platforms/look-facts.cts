@@ -23,14 +23,7 @@ function handle(value: unknown) {
 const literals = new Map<number, string>();
 const objects = {
   required: (object: number, key: number) => handle(values[object][values[key]]),
-  question_runs(input: number) {
-    const runs = values[input];
-    const [, stem, dot] = runs.map((run: { start: number; end: number }) => ({
-      start: run.start,
-      end: run.end,
-    }));
-    return handle([undefined, stem, dot]);
-  },
+  invoke: (fn: number, args: number) => handle(Reflect.apply(values[fn], undefined, values[args])),
   look_hypot: Math.hypot,
   look_cos: Math.cos,
   look_sin: Math.sin,
@@ -168,8 +161,10 @@ type Operation =
   | "opacity"
   | "corner_at"
   | "size_name"
-  | "size_delta"
-  | "mark_box"
+  | "apple_sized"
+  | "apple_boxes"
+  | "apple_marks"
+  | "apple_placed"
   | "mark_position"
   | "size_only"
   | "mark_note"
@@ -229,6 +224,7 @@ function call(
   e?: unknown,
   f?: unknown,
 ) {
+  const outer = values;
   values = [undefined, null, true, false, receiver, a, b, c, d, e, f];
   try {
     const result = instance()[method]();
@@ -236,7 +232,7 @@ function call(
     return values[result];
   } finally {
     failure = undefined;
-    values.length = 0;
+    values = outer;
   }
 }
 
@@ -434,14 +430,12 @@ type Builder = (facts: Facts) => unknown;
 export const panelSystem = (facts: Facts) => call("panel_system", facts);
 export const panelTable = (facts: Facts) => call("panel_table", facts);
 export function controlRegistry(bindings: Record<string, Builder>): [string, Builder][] {
-  const rows: [string, string][] = call("control_registry", null);
-  return rows.map(([kind, name]) => [kind, name ? bindings[name] : controlBuilder(kind)]);
+  return call("control_registry", bindings, controlBuilder);
 }
 
 export const phoneScenes = (phone: object, mac?: object) => call("phone_scenes", null, phone, mac);
 
-// Node keeps the original source objects and callbacks, including nested look
-// calls. Invoke callbacks outside the lifetime of the Wasm handle table.
+// A nested call from a live module callback restores the outer handle table.
 export const chevron = (mark: object, direction: string, source: unknown) =>
   call("plain_shape", "chevron", mark, source, direction);
 export const sideChevron = (mark: object, direction: string, source: unknown) =>
@@ -468,12 +462,7 @@ export const star = (mark: object, side: number, source: unknown) =>
 export const brightest = (edge: string, fill: string): string => call("brightest", edge, fill);
 type Pair = { light: string; dark: string };
 export function edgeLight(facts: Facts, token: string, edge: Pair, fill: Pair) {
-  facts.add(token, {
-    light: brightest(edge.light, fill.light),
-    dark: brightest(edge.dark, fill.dark),
-    source: "measured",
-  });
-  return call("edge_light", token);
+  return call("edge_light", facts, token, edge, fill);
 }
 export const byte = (value: number): string => call("color_byte", value);
 export const between = (grounds: string[], colors: string[]): string =>
@@ -489,13 +478,7 @@ export const sizeName = (size: string): string => call("size_name", size);
 export const only = (size: string): string => call("size_only", size, SIZES);
 export const DRAWN = (what: string) => call("mark_note", what);
 export function sized(style: (size: string) => object) {
-  const regular = style("regular");
-  const entries = [];
-  for (const size of SIZES.filter((one) => one !== "regular")) {
-    const changed = call("size_delta", regular, style(size));
-    if (Object.keys(changed).length) entries.push({ if: [only(size)], style: changed });
-  }
-  return { regular, entries };
+  return call("apple_sized", style, SIZES);
 }
 type Origin = { x: number; y: number };
 export function placed(
@@ -506,9 +489,7 @@ export function placed(
   from: Origin = { x: 0, y: 0 },
   end?: number,
 ) {
-  const { style, viewBox } = call("mark_position", mark, from, end, true);
-  facts.glyph(name, { ...drawn, viewBox });
-  return style;
+  return call("apple_placed", facts, name, mark, drawn, from, end);
 }
 type Part = {
   name: string;
@@ -523,56 +504,8 @@ type MarkPart = Part & {
   origin?: (size: string) => Origin;
   conditions?: string[];
 };
-function measuredSizes(facts: Facts, id: Part["id"], probe: string) {
-  const cases = facts.cases as Record<
-    string,
-    { scenes: { light: { measured?: Record<string, unknown> } } }
-  >;
-  return SIZES.filter((size) => cases[id(size)]?.scenes.light.measured?.[probe]);
-}
-export function boxParts(facts: Facts, { name, id, probe, style, atEnd = false, when = [] }: Part) {
-  return measuredSizes(facts, id, probe).map((size) => {
-    const box = facts.probe(id(size), probe);
-    const key = id(size);
-    const position = call("mark_box", box, atEnd ? facts.frame(key).width : undefined);
-    return { name, source: "measured", only: [only(size)], style: { ...position, ...style }, when };
-  });
-}
-export function markParts(
-  facts: Facts,
-  {
-    name,
-    id,
-    probe,
-    draw,
-    origin = () => ({ x: 0, y: 0 }),
-    style,
-    atEnd = false,
-    conditions = [],
-    when = [],
-  }: MarkPart,
-) {
-  return measuredSizes(facts, id, probe).map((size) => {
-    const mark = facts.probe(id(size), probe);
-    const glyph = `${name}-${sizeName(size)}`;
-    const box = placed(
-      facts,
-      glyph,
-      mark,
-      draw(mark, size),
-      origin(size),
-      atEnd ? facts.frame(id(size)).width : undefined,
-    );
-    return {
-      name,
-      source: "measured",
-      only: [...conditions, only(size)],
-      glyph,
-      style: { ...box, ...style },
-      when,
-    };
-  });
-}
+export const boxParts = (facts: Facts, spec: Part) => call("apple_boxes", facts, spec, SIZES);
+export const markParts = (facts: Facts, spec: MarkPart) => call("apple_marks", facts, spec, SIZES);
 export const appkitBuilder = (kind: string) => (facts: Facts) =>
   call("appkit_control", facts, kind);
 
