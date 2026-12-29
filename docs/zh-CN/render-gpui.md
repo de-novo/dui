@@ -45,11 +45,19 @@ Rust 命令用相对 URL 运行 Trunk。替换现有查看器之前，命令会�
 rustup target add wasm32-unknown-unknown
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
 ```
 
-将 `RUN_DIR` 替换为 `map` 结果的 `output` 目录。对比时传入同一项目的两次运行，最新的在前。打开打印出的 URL，或在具备 Chromium 的环境中运行 `node adapters/render-gpui/scripts/verify-dui-open.mjs URL`。需要时可通过 `DUI_CHROMIUM` 指定浏览器可执行文件。该检查会验证两种视口、展开模型、屏幕选择、检查器标签页、评审请求以及非共享 WebAssembly 内存。将 `DUI_OPEN_FRAMES` 设为已存在目录可保存渲染帧。
+将 `RUN_DIR` 替换为 `map` 结果的 `output` 目录。对比时传入同一项目的两次运行，最新的在前。要验证 Workspace 示例，请保持服务器运行，在另一个终端中将下面的 `URL` 替换为打印出的 `http://127.0.0.1` 地址。此可选的 Rust 测试会启动 Chromium。需要时可通过 `DUI_CHROMIUM` 指定可执行文件。
+
+```sh
+DUI_OPEN_URL="URL" cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::open::workspace -- --ignored --exact --nocapture
+```
+
+该检查在 1440×920 和 390×844 下等待四张卡片全部绘制完毕，并验证展开模型、评论和对比请求、屏幕和状态选择、检查器标签页、主题、控件边界及非共享 WebAssembly 内存。启用本地执行时，检查会等待所选屏幕的版本号与实际绘制的版本号一致。使用 `--no-execute` 时仅验证保存的预览。将 `DUI_OPEN_FRAMES` 设为私有输出目录可保存渲染帧。
 
 要将预构建目录打包进二进制，运行 `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`。构建默认读取 `adapters/render-gpui/target/web`，可通过 `DUI_GPUI_WEB_DIR` 覆盖。构建时的相对路径以仓库根目录为基准，运行时的相对路径以当前工作目录为基准。参见[本地查看器选择与归档 URL](web-viewer.md#local-viewer)。
 
