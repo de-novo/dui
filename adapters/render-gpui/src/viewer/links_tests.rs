@@ -18,6 +18,7 @@ fn screens(here: usize) -> Screens<'static> {
     Screens {
         all: pages.map(|(i, (id, route))| (i, *id, *route)).collect(),
         here,
+        state: "default",
     }
 }
 
@@ -176,7 +177,7 @@ fn an_element_leads_where_the_nearest_link_around_it_does() {
     for id in ["plain", "p", "script", "sheet", "root", "unknown"] {
         assert_eq!(links.leads_to(&card, id, &screens(0)), None, "{id}");
     }
-    assert_eq!(links.all(&card), ["a"]);
+    assert_eq!(links.all(&card, "default"), ["a"]);
 }
 
 #[test]
@@ -245,7 +246,7 @@ fn a_call_that_belongs_to_no_element_makes_the_page_no_link() {
     let call = edge("1", "root", "navigate", 9, to_screen("route:/orders"));
     let links = ModelLinks::new(&[call], &[]);
     assert_eq!(links.leads_to(&card, "p", &screens(0)), None);
-    assert!(links.all(&card).is_empty());
+    assert!(links.all(&card, "default").is_empty());
     // The page itself can be a link.
     let link = edge("2", "root", "link", 1, to_screen("route:/orders"));
     let links = ModelLinks::new(&[link], &[]);
@@ -282,7 +283,7 @@ fn the_words_of_a_link_inside_a_text_are_found_and_outlined() {
     );
     assert_eq!(leads(left - 4.), None);
     assert_eq!(leads(right + 4.), None);
-    assert_eq!(links.all(&card), ["a"]);
+    assert_eq!(links.all(&card, "default"), ["a"]);
 }
 
 #[test]
@@ -348,14 +349,14 @@ fn where_a_run_went_decides_and_is_observed() {
     let link = links.leads_to(&card, "t", &screens(0)).expect("a link");
     assert_eq!((link.to, link.evidence), (screen(1), Evidence::Observed));
     assert_eq!(link.conflict.as_deref(), Some("/twice"));
-    assert_eq!(links.went_to(&screens(0)), Some(1));
+    assert_eq!(links.went_to("route:/", &screens(0)), BTreeSet::from([1]));
     let link = links.leads_to(&card, "other", &screens(0)).expect("a link");
     assert_eq!(link.evidence, Evidence::Discovered);
 
     // The step of a control without an address makes it a link.
-    assert_eq!(ModelLinks::default().all(&card), ["a", "other"]);
+    assert_eq!(ModelLinks::default().all(&card, "default"), ["a", "other"]);
     let links = to("key", "save", "/orders", orders());
-    assert_eq!(links.all(&card), ["a", "other", "button"]);
+    assert_eq!(links.all(&card, "default"), ["a", "other", "button"]);
 
     let unresolved = |reason| json!({"kind": "unresolved", "reason": reason});
     for (reason, route, expected) in [
@@ -374,11 +375,19 @@ fn where_a_run_went_decides_and_is_observed() {
         let links = to("click", "open", route, unresolved(reason));
         let link = links.leads_to(&card, "a", &screens(0)).expect("a link");
         assert_eq!((link.to, link.evidence), (expected, Evidence::Observed));
-        assert_eq!(links.went_to(&screens(0)), None);
+        assert_eq!(links.went_to("route:/", &screens(0)), BTreeSet::new());
     }
 
     // Nobody pressed an element to go back.
-    assert!(!to("back", "open", "/orders", orders()).has_departure());
+    let links = to("back", "open", "/orders", orders());
+    let link = links.leads_to(&card, "a", &screens(0)).expect("a link");
+    assert_eq!(link.evidence, Evidence::Discovered);
+    let left: Vec<_> = links.departures("route:/").collect();
+    let seen = left[0].seen(&screens(0));
+    assert_eq!(
+        (seen.to, seen.no_element),
+        (screen(1), Some(NoElement::History))
+    );
 }
 
 #[test]
@@ -407,5 +416,5 @@ fn a_link_to_a_screen_with_only_a_template_finds_it_by_that() {
     // A replay of one screen has no other in its model.
     let went = replay("click", "open", "/orders/42", &to_screen(id));
     let links = ModelLinks::default().with_replay(Some(&went), &[]);
-    assert_eq!(links.went_to(&desktop), Some(order));
+    assert_eq!(links.went_to("route:/", &desktop), BTreeSet::from([order]));
 }

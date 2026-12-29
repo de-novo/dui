@@ -363,7 +363,7 @@ flowchart LR
 | `schemaVersion` | `1` |
 | `extractor` | 写出模型的适配器的 `name` 和 `version` |
 | `files` | 相对项目的 `path`（`/` 分隔）、`language`（`typescript`、`vue`、`swift`、`kotlin`、`dart`、`css`）、所读字节的 `sha256`，以及它 `imports` 的项目文件。热重载使用这些摘要和导入图 |
-| `screens` | `id`、`name`、路由器声明时的 `route`、根 `component`、`origin`、`location` |
+| `screens` | `id`、`name`、路由器声明时的 `route`、根 `component`、可选的 [`departures`](state-machine.md#saved-departures)、`origin`、`location` |
 | `components` | `id`、`name`、`location`、`slots`，以及一个 `root` 节点 |
 | `itemSchemas` | 集合项的形状：`id`、`name`、`fields`（`name`、`type`、`optional`）、`origin`、`location` |
 | `tokens` | 设计 token：`id`、按原样书写的 `name`、`group`、`value`、可选的 `modes`、`syntax`，以及 `location` 或 `package` |

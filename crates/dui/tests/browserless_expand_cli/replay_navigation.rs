@@ -294,7 +294,7 @@ fn a_page_reads_its_layout_after_it_changed_its_own_address() {
 }
 
 #[test]
-fn an_archive_keeps_the_screen_and_names_where_its_replay_leads() {
+fn an_archive_keeps_the_screen_and_where_its_replay_leads() {
     let dir = tempfile::tempdir().expect("build");
     let root = dir.path();
     stage(root, "card", &["stay", "orders", "more"]);
@@ -337,7 +337,79 @@ fn an_archive_keeps_the_screen_and_names_where_its_replay_leads() {
         let mut said = said.iter().map(|one| one["message"].as_str());
         let led = "route:/demo: step 1 of the replay led to the screen route:/orders, /orders";
         assert!(said.any(|one| one == Some(led)), "{archive}");
+        let left = &screens[0]["departures"];
+        assert_eq!(left.as_array().map(Vec::len), Some(1), "{archive}");
+        let element = left[0]["element"].as_str().expect("an element");
+        assert_eq!(id_in_page(&archive, element).as_deref(), Some("orders"));
+        let expected = json!([{"state": "default", "replay": "case", "action": "click",
+            "element": element, "step": 1, "route": "/orders",
+            "to": {"kind": "screen", "screen": "route:/orders"},
+            "inputs": {"queryKeys": ["page"], "storage": ["seen"], "sessionStorage": ["from"],
+                "cookies": ["visit"]}}]);
+        assert_eq!(left, &expected);
+        assert!(screens[1].get("departures").is_none());
+        if width == 1440 {
+            same_as_fixture(&archive);
+        }
     }
+}
+
+/// The ID that the page gives the element of a node.
+fn id_in_page(model: &Value, node: &str) -> Option<String> {
+    fn find(at: &Value, node: &str) -> Option<String> {
+        if at["id"] == node {
+            return at["props"]["id"]["value"].as_str().map(str::to_owned);
+        }
+        let mut children = at["children"].as_array()?.iter();
+        children.find_map(|child| find(child, node))
+    }
+    find(&model["components"][0]["root"], node)
+}
+
+/// Both viewers read this file in their tests, so it has to be what dui writes.
+fn same_as_fixture(archive: &Value) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/replay-departures/expanded-model.json");
+    let text = format!("{archive:#}\n");
+    if std::env::var_os("DUI_WRITE_FIXTURE").is_some() {
+        fs::write(&path, text).expect("fixture");
+        return;
+    }
+    let known = fs::read_to_string(&path).unwrap_or_default();
+    assert!(known == text, "write it again with DUI_WRITE_FIXTURE=1");
+}
+
+#[test]
+fn a_replay_of_another_state_leaves_no_departure_in_the_archive() {
+    let dir = tempfile::tempdir().expect("build");
+    let root = dir.path();
+    stage(root, "card", &["orders"]);
+    let mut inputs = report_json(&root.join("inputs.json"));
+    let states = &mut inputs["states"];
+    states["guest"] = states["default"].clone();
+    let own = states["default"]["execution"].as_object_mut();
+    own.expect("execution").remove("replay");
+    let beside = root.join("model/source-inputs.json");
+    let archive = |inputs: &Value| {
+        fs::write(&beside, inputs.to_string()).expect("inputs");
+        let out = root.join("archive.json");
+        let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+            .env("HOME", root.join("home"))
+            .args(["expand", "--all-screens"])
+            .arg(root.join("model/source-model.json"))
+            .args(["--width", "390", "--height", "844", "--execute", "--out"])
+            .arg(&out)
+            .output()
+            .expect("archive");
+        assert!(output.status.success(), "{output:?}");
+        report_json(&out)
+    };
+    // Only the default state is run, and nothing left the screen in it.
+    let model = archive(&inputs);
+    assert!(model["screens"][0].get("departures").is_none(), "{model}");
+    inputs["defaultState"] = json!("guest");
+    let model = archive(&inputs);
+    assert_eq!(model["screens"][0]["departures"][0]["state"], "guest");
 }
 
 #[test]

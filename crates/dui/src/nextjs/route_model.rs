@@ -301,6 +301,7 @@ impl RouteComposer<'_> {
             layout_chain,
             ends_at: None,
             shown_state: None,
+            departures: Vec::new(),
             origin: sm::Origin::Syntax,
             location,
         });
