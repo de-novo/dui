@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Checkboxes, radio buttons, switches and chips.
-import { ROUND, SELF_DRAWN, clone, extend, halo, layered, part, rule, text } from "./shared.mjs";
+const { ROUND, SELF_DRAWN, clone, extend, halo, layered, part, rule, text } = android.older;
 
 /// Nothing was drawn under a pointer.
 const NOT_POINTED_AT = {
