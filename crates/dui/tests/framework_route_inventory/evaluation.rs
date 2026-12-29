@@ -525,6 +525,14 @@ fn lazy_route_files_are_followed_in_every_form_of_export() {
         Some("src/app/inline/page.component.ts")
     );
     assert_eq!(file_of("/page"), Some("src/app/page.component.ts"));
+    // The route with a module is in the map, with its reason.
     assert_eq!(file_of("/module"), Some("unresolved-route:/module"));
+    let unresolved: Vec<_> = (model.diagnostics.iter())
+        .filter(|diagnostic| diagnostic.code == "unresolved-route")
+        .map(|diagnostic| diagnostic.message.as_str())
+        .collect();
+    let reason =
+        "/module: the route loads an NgModule, and dui does not read the routes of an NgModule";
+    assert_eq!(unresolved, [reason]);
     assert_eq!(found.len(), forms.len() + 4, "{found:?}");
 }

@@ -177,6 +177,9 @@ fn setup_build(app: &Path, artifact: &Path, name: &str, module: &str) -> Build {
     }
 }
 
+/// The mark of a file whose routes are no export of it.
+const NG_MODULE: &str = "@NgModule";
+
 pub(super) struct Router {
     /// The source file of the routes and the bundle that it became.
     entry: String,
@@ -227,7 +230,7 @@ pub(super) fn prepare(
         "suffixes": ["", ".ts", ".tsx", "/index.ts"],
         "importer": r#"\bloadChildren\b(?:(?!\bload(?:Children|Component)\b)[\s\S])*?\bimport\(\s*["'`]([^"'`]+)["'`]"#,
         "pattern": r"export\s+(?:const|let|var)\s+routes\b|export\s+default\s+routes\b|export\s+default\s*\[",
-        "except": r"@NgModule\b",
+        "except": NG_MODULE,
     });
     builds.push(Build {
         options,
@@ -397,6 +400,12 @@ impl Walk<'_, '_> {
         let bundle = Some(bundle);
         Some(Module { source, bundle })
     }
+    /// Whether a lazy function opens a file that the bundler leaves out for its NgModule.
+    fn is_ng_module(&self, lazy: &str, module: &Module) -> bool {
+        let source = import_of(lazy).and_then(|import| self.source_of(&import, module));
+        let text = source.and_then(|source| std::fs::read_to_string(self.app.join(source)).ok());
+        text.is_some_and(|text| text.contains(NG_MODULE))
+    }
     fn note(&mut self, code: &str, message: String, module: &Module) {
         let at = self.writer.start_of(&module.source);
         self.writer.diagnostic(code, message, at);
@@ -497,11 +506,16 @@ impl Walk<'_, '_> {
                 if is_shown || !children.is_empty() {
                     continue;
                 }
-            } else if route.lazy.is_some() {
+            } else if let Some(lazy) = &route.lazy {
                 let error = route.error.as_deref();
                 let error = error.unwrap_or("module did not export a route array");
                 let error = self.router.explain(error);
-                let reason = format!("lazy route module could not be executed: {error}");
+                let reason = if self.is_ng_module(lazy, module) {
+                    "the route loads an NgModule, and dui does not read the routes of an NgModule"
+                        .to_owned()
+                } else {
+                    format!("lazy route module could not be executed: {error}")
+                };
                 self.note("unresolved-route", format!("{base}: {reason}"), module);
                 self.screen(&base, module, None, &[], &reason);
                 shown.insert(base);
