@@ -38,10 +38,13 @@ mod compose;
 mod design;
 mod desktop;
 mod diffs;
+mod dispatch;
 mod electron;
+mod embedded;
 mod frameworks;
 mod hosts;
 mod html;
+mod interact;
 mod ios;
 mod locales;
 mod map_url;
@@ -63,11 +66,14 @@ mod overlays;
 mod overview;
 mod page;
 mod plans;
+mod previews;
 mod primitives;
+mod quickstart;
 mod real_api;
 mod reliability;
 mod reload;
 mod responsive;
+mod rest;
 mod router;
 mod rules;
 mod saves;
@@ -449,11 +455,17 @@ fn main() -> Result<()> {
         println!("{}", reload::project(&rest)?);
         return Ok(());
     }
-    let verify_render = case == "tsx-model" && {
+    if case == "quickstart" {
+        println!("{}", quickstart::check(&rest)?);
+        return Ok(());
+    }
+    let mut option = |of: &str, name: &str| {
         let count = rest.len();
-        rest.retain(|arg| arg != "--verify-render");
+        rest.retain(|arg| case != of || arg != name);
         rest.len() != count
     };
+    let verify_render = option("tsx-model", "--verify-render");
+    let desktop = option("dispatch", "--desktop");
     let folder = ["web-frameworks", "native-map-viewer"]
         .contains(&case)
         .then(|| {
@@ -477,7 +489,8 @@ fn main() -> Result<()> {
     let mut c = Case::new(binary.canonicalize()?)?;
     c.limit = match case {
         "compose" => Some(Duration::from_secs(90)),
-        "map-mocks" => Some(Duration::from_secs(120)),
+        "dispatch" | "map-mocks" => Some(Duration::from_secs(120)),
+        "viewer-at-rest" => Some(Duration::from_secs(35)),
         // The first Xcode build of the fixture is slow.
         "swift-map" => Some(Duration::from_secs(30 * 60)),
         _ => None,
@@ -495,6 +508,7 @@ fn main() -> Result<()> {
         "design-audit" => design::check(&c)?,
         "desktop-search" => desktop::search(&c)?,
         "diff" => diffs::check(&c)?,
+        "dispatch" => dispatch::check(&c, desktop)?,
         "electron" => electron::check(&c)?,
         "fact-overlays" => overlays::check(&c)?,
         "factory-defaults" => saves::check(&c, &saves::Factory)?,
@@ -518,6 +532,7 @@ fn main() -> Result<()> {
         "responsive-preview" => responsive::check(&c)?,
         "settle" => settle(&c)?,
         "shadow-host-boundaries" => shadow::check(&c)?,
+        "source-preview-map" => previews::check(&c)?,
         "source-inputs" => source_inputs::check(&c)?,
         "state-attributes" => saves::check(&c, &saves::Attributes)?,
         "svg-card-geometry" => saves::check(&c, &saves::Icon)?,
@@ -528,6 +543,8 @@ fn main() -> Result<()> {
         "ui-sdk-primitives" => primitives::check(&c)?,
         "universal-web" => web::check(&c)?,
         "vite7" => vite7::check(&c)?,
+        "viewer" => embedded::check(&c)?,
+        "viewer-at-rest" => rest::check(&c)?,
         "viewer-renders" => maps::renders(&c)?,
         "web-frameworks" => {
             frameworks::check(&c, Path::new(&folder.ok_or("missing Astro toolchain")?))?

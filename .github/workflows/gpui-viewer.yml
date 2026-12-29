@@ -11,10 +11,6 @@ on:
       - "crates/dui/src/viewer/**"
       - "crates/dui/src/viewer/**"
       - "crates/dui/build.rs"
-      - "scripts/verify-gpui-viewer.mts"
-      - "scripts/check-viewer.mts"
-      - "scripts/png-ink.mts"
-      - "scripts/check-viewer-at-rest.mts"
       - "tools/check/examples/cli-cases/**"
       - "tools/check/examples/showcase/chrome.rs"
       - ".github/workflows/gpui-viewer.yml"
@@ -30,10 +26,6 @@ on:
       - "crates/dui/src/viewer/**"
       - "crates/dui/src/viewer/**"
       - "crates/dui/build.rs"
-      - "scripts/verify-gpui-viewer.mts"
-      - "scripts/check-viewer.mts"
-      - "scripts/png-ink.mts"
-      - "scripts/check-viewer-at-rest.mts"
       - "tools/check/examples/cli-cases/**"
       - "tools/check/examples/showcase/chrome.rs"
       - ".github/workflows/gpui-viewer.yml"
@@ -98,7 +90,7 @@ jobs:
           export PATH="$PWD/node_modules/.bin:$PATH"
           tsc --project scripts
           cargo build --locked
-          node scripts/check-viewer.mts
+          cargo run --locked -p dui-check --example cli-cases -- viewer
           cargo run --locked -p dui-check --example cli-cases -- viewer-renders
           cargo run --locked -p dui-check --example cli-cases -- astro-hot-reload
           cargo run --locked -p dui-check --example cli-cases -- factory-defaults
@@ -107,7 +99,7 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- shadow-host-boundaries
           cargo run --locked -p dui-check --example cli-cases -- state-attributes
           cargo run --locked -p dui-check --example cli-cases -- svg-card-geometry
-          node scripts/check-viewer-at-rest.mts
+          cargo run --locked -p dui-check --example cli-cases -- viewer-at-rest
           cargo run --locked -p dui-check --example cli-cases -- audit
           cargo run --locked -p dui-check --example cli-cases -- hot-reload
           rm -rf "$RUNNER_TEMP/project-hot-reload" "$RUNNER_TEMP/project-hot-reload-home"
