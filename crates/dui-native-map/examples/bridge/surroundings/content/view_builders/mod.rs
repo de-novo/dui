@@ -55,16 +55,10 @@ fn dispatch() -> Outcome {
     let get_arg = |i| if i < length(args) { at(args, i) } else { NONE };
     let (a, b, c, d) = (get_arg(0), get_arg(1), get_arg(2), get_arg(3));
     match string_value(Js(1)).as_str() {
-        "clone" => clone_value(a),
-        "extend" => {
-            let entry = clone_value(a)?;
-            put(entry, "source", text("measured"));
-            single(b, entry)?;
-            Ok(entry)
-        }
         "helpers" => bindings::helpers(),
         "design" => bindings::design(a),
         "table" => bindings::table(a, b, c),
+        "cli" if equal(at(a, 2), text("compose")) => entries_cli::compose(a),
         "cli" => entries_cli::cli(
             bindings::design(at(a, 2))?,
             a,
@@ -89,7 +83,7 @@ fn dispatch() -> Outcome {
             a,
             bindings::module("android-look/probes")?.field("INSET"),
         ),
-        op if op.starts_with("compose-") => compose::apply(op, a, b, c, d),
+        "compose-shapes" => compose::shapes_record(a, b, c),
         op if op.starts_with("window-") => windows::apply(op, a),
         "media-panel" => panels::panel(a),
         op if op.starts_with("surface-") => surfaces::apply(op, a),

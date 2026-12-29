@@ -25,7 +25,7 @@ Rust builds the AppKit column browser, ruler and scrubber from the recorded prob
 
 The Rust AppKit builders derive disclosure marks, path arrows and rule editor buttons from the measured bounds. Tests compare the 13 glyphs with the recorded AppKit table.
 
-The Rust `native-map-tools` example builds the Android framework controls and both Material Components designs, Material 3 and the one before it, from the recorded measurements. Run `node adapters/native-map/look-colors.mts android-material` or `android-material2` to compare a table with the recorded one without writing it.
+The Rust `native-map-tools` example builds the Android framework controls, both Material Components designs (Material 3 and the one before it) and the look of Jetpack Compose from the recorded measurements. Run `node adapters/native-map/look-colors.mts` with `android-views`, `android-material`, `android-material2` or `compose` to compare a table with the recorded one without writing it.
 
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
 
