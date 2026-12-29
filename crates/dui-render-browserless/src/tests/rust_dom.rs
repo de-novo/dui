@@ -78,8 +78,8 @@ fn a_built_page_runs() {
 fn an_api_that_is_not_built_fails_with_its_name() {
     fails("document.createRange();", "Document.createRange");
     fails(
-        "getComputedStyle(document.body);",
-        "Window.getComputedStyle",
+        "getComputedStyle(document.body).width;",
+        "computed width (it depends on the layout)",
     );
     fails(
         "document.body.innerText; document.body.scrollLeft;",
@@ -150,6 +150,22 @@ fn a_page_asks_what_css_the_browser_has() {
     fails(
         "CSS.supports('color', 'lab(50% 0 0)');",
         "CSS.supports for 'color: lab(50% 0 0)'",
+    );
+}
+
+#[test]
+fn a_page_reads_computed_styles_of_its_sheets() {
+    let script = r#"
+        const style = document.head.appendChild(document.createElement("style"));
+        style.textContent = "@media (width > 1px) { body { --gap: 2em; margin: var(--gap); color: red } }";
+        const { marginTop, color, display } = getComputedStyle(document.body);
+        document.body.dataset.told = [marginTop, color, display].join();
+    "#;
+    let result = page(script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    assert!(
+        html.contains(r#"told="32px,rgb(255, 0, 0),block""#),
+        "{html}"
     );
 }
 

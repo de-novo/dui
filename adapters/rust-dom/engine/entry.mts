@@ -136,29 +136,35 @@ function answer(prototype: object, name: string, read: (self: unknown) => unknow
   Object.defineProperty(prototype, name, { ...own, get });
 }
 
+const SHEETS = `link[rel~="stylesheet" i][href]:is(:not([type]), [type=""], [type="text/css"])`;
 /** Tells each style sheet link of the document whether its sheet came. */
 function loadStyleSheets(load: Load) {
   const page = current();
   const asked = new Map<number, string>();
   const read = (name: string, link: number) => page.member("HTMLLinkElement", name, link) as string;
   const look = () => {
-    const links = page.member("Document", "querySelectorAll", DOCUMENT, "link[href]") as Element[];
+    const links = page.member("Document", "querySelectorAll", DOCUMENT, SHEETS) as Element[];
     for (let i = 0; i < links.length; i++) {
       const link = page.handle(links[i])!;
       const href = read("href", link);
-      const isSheet = page.member("HTMLLinkElement", "sheet", link) !== null;
-      if (!isSheet || !href || asked.get(link) === href) continue;
+      if (!href || asked.get(link) === href) continue;
       asked.set(link, href);
-      load(href, links[i]).then(
-        ({ ok }) => void page.call("tell", [link], ok ? "load" : "error"),
-        () => void page.call("tell", [link], "error"),
-      );
+      const tell = (event: string, text?: string) => {
+        page.call("sheet_came", [link], text);
+        page.call("tell", [link], event);
+      };
+      load(href, links[i])
+        .then(async (answer) => (answer.ok ? { text: await answer.text() } : undefined))
+        .then(
+          (sheet) => (sheet ? tell("load", sheet.text) : tell("error")),
+          () => tell("error"),
+        );
     }
   };
   look();
   const watch = page.member("MutationObserver", "", NOTHING, look);
   page.call("own_observer", [page.handle(watch)!]);
-  const options = { childList: true, subtree: true, attributeFilter: ["href", "rel"] };
+  const options = { childList: true, subtree: true, attributeFilter: ["href", "rel", "type"] };
   const document = page.object(DOCUMENT);
   page.member("MutationObserver", "observe", page.handle(watch)!, document, options);
 }
