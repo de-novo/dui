@@ -7,6 +7,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { defaultNow, fixRealmClock } from "../browserless-execute/clock.mts";
 import { createSeededPrng } from "../browserless-execute/determinism.mts";
+import { pageModules } from "./modules.mts";
 
 type Realm = Record<PropertyKey, any>;
 type Rust = { memory: WebAssembly.Memory } & Record<string, (...values: number[]) => number>;
@@ -219,64 +220,31 @@ Object.setPrototypeOf(global, prototypes[kinds.get("Window")!]);
 const list = prototypes[kinds.get("HTMLCollection")!];
 define(list, Symbol.iterator, { value: inRealm("Array.prototype.values"), enumerable: false });
 // Node's own implementations, which are no part of a document.
-Object.assign(global, {
-  ...{ AbortController, Blob, FormData, Headers, ReadableStream, Request, Response, TextEncoder },
-  ...{ URL, URLSearchParams, queueMicrotask, console },
-  reportError: (error: unknown) => void errors.push(error),
-});
+Object.assign(
+  global,
+  { AbortController, Blob, FormData, Headers, ReadableStream, Request, Response, TextEncoder },
+  { URL, URLSearchParams, queueMicrotask, console },
+  { reportError: (error: unknown) => void errors.push(error) },
+);
 // The clock and the randomness of the document worker.
 fixRealmClock(global as any, () => defaultNow + rust.now());
 (global as any).Math.random = createSeededPrng().random;
 
-/** Imports that are not finished. */
-let waiting = 0;
-const settle = async () => {
-  do await new Promise((resolve) => setImmediate(resolve));
-  while (waiting);
-};
+const modules = pageModules(realm, root, address);
 /** Runs every queued message with its microtasks, and reports the document. */
 async function finish(file: string) {
-  await settle();
+  await modules.settle();
   for (let left = 10_000; ask(rust.task); left--) {
     if (left === 0) throw new Error("the page does not settle");
-    await settle();
+    await modules.settle();
   }
   if (errors.length) throw errors[0];
-  writeFileSync(file, ask(rust.report));
-}
-
-const modules = new Map<string, vm.SourceTextModule>();
-function load(specifier: string, from: string) {
-  if (!/^(\.?\.)?\//.test(specifier)) throw new TypeError(`no module ${specifier}`);
-  const at = specifier.startsWith("/") ? specifier : path.posix.join(path.dirname(from), specifier);
-  let module = modules.get(at);
-  if (!module) {
-    module = new vm.SourceTextModule(readFileSync(path.join(root, at), "utf8"), {
-      context: realm,
-      identifier: path.join(root, at),
-      initializeImportMeta: (meta) => (meta.url = new URL(at, address).href),
-      importModuleDynamically: (other) => evaluate(other, at) as any,
-    });
-    modules.set(at, module);
-  }
-  return module;
-}
-async function evaluate(specifier: string, from: string) {
-  waiting++;
-  try {
-    const module = load(specifier, from);
-    const name = (other: vm.Module) => `/${path.relative(root, other.identifier)}`;
-    if (module.status === "unlinked") await module.link((next, by) => load(next, name(by)));
-    await module.evaluate();
-    return module;
-  } finally {
-    waiting--;
-  }
+  writeFileSync(file, ask(rust.report, modules.names().join("\n")));
 }
 
 const scripts = ask(rust.open, readFileSync(html, "utf8"), address) as string;
 for (const [key, value] of Object.entries(JSON.parse(session))) ask(rust.seed, key, value);
-for (const script of scripts.split("\n").filter(Boolean)) await evaluate(script, "/");
+for (const script of scripts.split("\n").filter(Boolean)) await modules.evaluate(script);
 await finish(out);
 if (click) {
   ask(rust.click, click);

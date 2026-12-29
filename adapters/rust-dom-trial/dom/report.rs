@@ -109,7 +109,8 @@ impl Dom {
     }
 }
 
-pub fn report() -> String {
+/// `modules` has the address of each module that the page loaded, one in each line.
+pub fn report(modules: &str) -> String {
     dom(|dom| {
         let mut out = String::from("{\"location\":{");
         let address = dom.address.clone();
@@ -122,9 +123,16 @@ pub fn report() -> String {
             out.push(',');
             field(&mut out, name, value);
         }
+        let names = modules.lines().map(|name| {
+            let mut out = String::new();
+            quote(&mut out, name);
+            out
+        });
+        let names: Vec<_> = names.collect();
         let _ = write!(
             out,
-            "}},\"historyLength\":{},\"crossings\":{{\"in\":{},\"out\":{}}},\"tree\":",
+            "}},\"modules\":[{}],\"historyLength\":{},\"crossings\":{{\"in\":{},\"out\":{}}},\"tree\":",
+            names.join(","),
             dom.entries,
             dom.calls_in,
             dom.calls_out.get()

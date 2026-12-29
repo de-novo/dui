@@ -233,8 +233,9 @@ extern "C" fn click() {
         _ => Err("an address expected".into()),
     }));
 }
-/// The document as evidence, in JSON.
+/// The document as evidence, in JSON. Slot 0 has the addresses of the loaded modules, one in each
+/// line.
 #[unsafe(no_mangle)]
 extern "C" fn report() {
-    write(Ok(Value::Text(dom::report::report())));
+    write(name().map(|modules| Value::Text(dom::report::report(&modules))));
 }

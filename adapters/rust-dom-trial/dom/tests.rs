@@ -131,8 +131,8 @@ fn the_page_becomes_a_tree_with_the_place_of_each_creation() {
     .expect("an attribute");
     append(root(), link).expect("a child");
     set(link, "Node", "textContent", text("Go"));
-    let report = report();
-    assert!(report.starts_with(r##"{"location":{"href":"https://app.test/start?a=1#top","pathname":"/start","search":"?a=1","hash":"#top"},"historyLength":1,"##));
+    let report = report("/a.js\n/b.js");
+    assert!(report.starts_with(r##"{"location":{"href":"https://app.test/start?a=1#top","pathname":"/start","search":"?a=1","hash":"#top"},"modules":["/a.js","/b.js"],"historyLength":1,"##));
     let made = r#"{"kind":"element","tag":"a","attributes":{"href":"/x\"y"},"xpath":"/html[1]/body[1]/div[1]/a[1]","provenance":{"label":"generated-module","confidence":"medium","generated":{"file":"/app/assets/index.js","line":8,"column":21}},"children":[{"kind":"text","value":"Go","childIndex":0}],"childIndex":0}"#;
     assert!(report.contains(made), "{report}");
     assert!(report.contains(r#""tag":"title","attributes":{},"xpath":"/html[1]/head[1]/title[1]","provenance":{"label":"html-shell"}"#));
@@ -250,7 +250,11 @@ fn the_history_changes_the_address() {
     // The state is a copy.
     assert_eq!(get(HISTORY, "History", "state"), Ok(Value::Held(109)));
     to("replaceState", "/last").expect("a replacement");
-    assert!(report().contains(r#""pathname":"/last","search":"","hash":""},"historyLength":2,"#));
+    assert!(
+        report("").contains(
+            r#""pathname":"/last","search":"","hash":""},"modules":[],"historyLength":2,"#
+        )
+    );
     assert!(to("pushState", "https://other.test/").is_err_and(|e| e.starts_with("SecurityError")));
     for unbuilt in ["next", "../up", "/a/../b", "/한", "//host/x"] {
         assert!(to("pushState", unbuilt).is_err(), "{unbuilt}");
@@ -511,7 +515,7 @@ fn an_unknown_size_marks_its_element() {
     let size = id(call(root(), "Element", "getBoundingClientRect", &[]));
     assert!(matches!(read(size, "width"), Ok(Value::Number(width)) if width.is_nan()));
     let mark = r#""measurement":{"status":"unresolved","reads":["getBoundingClientRect"]}"#;
-    assert!(report().contains(mark), "{}", report());
+    assert!(report("").contains(mark), "{}", report(""));
 }
 
 #[test]

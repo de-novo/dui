@@ -1,6 +1,6 @@
 use super::{build, compare, entry, names};
 use serde_json::{Value, json};
-use std::{fs, path::Path};
+use std::{fs, path::Path, process::Command};
 
 /// Cargo runs the tests in the package's folder.
 fn at_the_root() {
@@ -29,19 +29,16 @@ fn page(wasm: &Path, script: &str) -> Result<[Value; 2], String> {
     let other = "export default import.meta.url;";
     fs::write(root.path().join("b.js"), other).expect("a script");
     let out = root.path().join("out");
-    let run = entry(
-        "node",
-        wasm,
-        &root.path().display().to_string(),
-        "https://app.test/one",
-    )
-    .args([
-        r#"{"who":"세계 🌍"}"#,
-        &out.display().to_string(),
-        "@1.2.1.1",
-    ])
-    .output()
-    .expect("node");
+    let mut node = Command::new("node");
+    entry(&mut node, None, wasm, root.path(), "https://app.test/one");
+    let run = node
+        .args([
+            r#"{"who":"세계 🌍"}"#,
+            &out.display().to_string(),
+            "@1.2.1.1",
+        ])
+        .output()
+        .expect("node");
     if !run.status.success() {
         return Err(String::from_utf8_lossy(&run.stderr).into_owned());
     }

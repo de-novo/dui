@@ -180,6 +180,17 @@ fn set_attribute(this: u32, name: &str, value: String) -> Answer {
         Ok(Value::Undefined)
     })
 }
+/// Sets an attribute that is there or not.
+fn flag(this: u32, name: &str, arguments: &[Value]) -> Answer {
+    if arguments.first().is_some_and(Value::truthy) {
+        return set_attribute(this, name, String::new());
+    }
+    dom(|dom| {
+        let attributes = &mut dom.get_mut(this)?.attributes;
+        attributes.retain(|(other, _)| other != name);
+        Ok(Value::Undefined)
+    })
+}
 /// The page read a size that no layout has answered. The report marks the element.
 fn unresolved(this: u32, api: &'static str) -> Result<(), String> {
     dom(|dom| {
@@ -482,6 +493,7 @@ const MEMBERS: &[Member] = &[
     })),
     Member("HTMLButtonElement", "form", Get, |this, _| form(this)),
     Member("HTMLSelectElement", "options", Get, |this, _| made(Object::Collection(this, "option"))),
+    Member("HTMLSelectElement", "multiple", Set, |this, a| flag(this, "multiple", a)),
     // The page keeps the setter. It never calls it on this screen.
     Member("HTMLSelectElement", "value", Get, |_, _| missing("HTMLSelectElement.value")),
     Member("HTMLSelectElement", "value", Set, |_, _| missing("HTMLSelectElement.value to write")),
@@ -497,11 +509,7 @@ const MEMBERS: &[Member] = &[
         let checkbox = input.attribute("type") == Some("checkbox");
         text(input.value.as_deref().or(input.attribute("value")).unwrap_or(if checkbox { "on" } else { "" }))
     })),
-    Member("HTMLInputElement", "defaultChecked", Set, |this, a| match a {
-        [Value::Bool(false)] => dom(|dom| { dom.get_mut(this)?.attributes.retain(|(name, _)| name != "checked"); Ok(Value::Undefined) }),
-        [Value::Bool(true)] => set_attribute(this, "checked", String::new()),
-        _ => missing("HTMLInputElement.defaultChecked with this value"),
-    }),
+    Member("HTMLInputElement", "defaultChecked", Set, |this, a| flag(this, "checked", a)),
     Member("HTMLInputElement", "checked", Get, |this, _| dom(|dom| {
         let input = dom.get(this)?;
         Ok(Value::Bool(input.checked.unwrap_or(input.attribute("checked").is_some())))
