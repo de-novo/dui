@@ -7,6 +7,7 @@ use super::{
 use dui_core::source_model::{Origin, Screen};
 use serde_json::json;
 use std::{
+    collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
     thread,
@@ -90,5 +91,83 @@ fn a_screen_of_the_router_outlives_the_first_reading_and_a_save() {
     {
         assert!(Instant::now() < until, "the save makes the routes old");
         thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// How often the router ran after one save, with a plugin that writes a file
+/// beside the sources each time. None when Vite is not installed.
+fn runs_after_one_save(text: &str) -> Option<usize> {
+    let folder = tempfile::tempdir().expect("project");
+    let project = folder.path().canonicalize().expect("project");
+    if !crate::executed_routes::test_support::write_router_fixture(&project, true) {
+        return None;
+    }
+    let outside = tempfile::tempdir().expect("log");
+    let log = outside.path().join("builds");
+    let config = format!(
+        r#"import {{ appendFileSync, readFileSync, writeFileSync }} from "node:fs";
+export default {{ plugins: [{{
+  name: "writes-beside-the-sources",
+  buildStart() {{
+    appendFileSync({log:?}, `${{process.pid}}\n`);
+    const builds = readFileSync({log:?}, "utf8").length;
+    writeFileSync(new URL("./src/auto-imports.d.ts", import.meta.url), {text});
+  }},
+}}] }};
+"#
+    );
+    fs::write(project.join("vite.config.mjs"), config).expect("config");
+    // A run is one process, and builds more than once.
+    let runs = || {
+        let log = fs::read_to_string(&log).unwrap_or_default();
+        log.lines().collect::<BTreeSet<_>>().len()
+    };
+    let session = HotSession::start(
+        project.clone(),
+        vec![PathBuf::from("src/main.tsx")],
+        model(vec![], vec![]),
+        ArchivedMap {
+            nodes: Vec::new(),
+            edges: Vec::new(),
+            discovery: json!({"routeExecution":{"executed":true}}),
+        },
+        None,
+        true,
+    );
+    // The routes are new, and for some seconds nothing starts another run.
+    let settle = |at_least: usize| {
+        let until = Instant::now() + LIMIT * 3;
+        while runs() < at_least || session.routes_note().is_some() {
+            let note = session.routes_note();
+            assert!(Instant::now() < until, "{} runs, {note:?}", runs());
+            session.response(None, None, false);
+            thread::sleep(Duration::from_millis(20));
+        }
+        let quiet = Instant::now() + Duration::from_secs(4);
+        while Instant::now() < quiet {
+            session.response(None, None, false);
+            thread::sleep(Duration::from_millis(20));
+        }
+    };
+    settle(1);
+    let before = runs();
+    let page = project.join("src/main.tsx");
+    let source = fs::read_to_string(&page).expect("page");
+    fs::write(&page, format!("{source}\n// saved\n")).expect("save");
+    settle(before + 1);
+    Some(runs() - before)
+}
+
+/// A file that the build writes is no change of the project.
+#[test]
+fn one_save_runs_the_router_once_though_its_build_writes_files() {
+    for text in [
+        r#""declare const shared: string;\n""#,
+        r#"`// ${builds}\n`"#,
+    ] {
+        match runs_after_one_save(text) {
+            Some(runs) => assert_eq!(runs, 1, "{text}"),
+            None => eprintln!("skipping: repository Vite dependency is not installed"),
+        }
     }
 }

@@ -11,6 +11,8 @@ use dui_core::source_model::{
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    fs,
+    hash::{DefaultHasher, Hash, Hasher},
     path::{Path, PathBuf},
     sync::mpsc::{Receiver, TryRecvError, channel},
     thread,
@@ -208,6 +210,8 @@ pub(super) struct ExecutedRoutes {
     routes: Option<Routes>,
     /// The sources alone, as the last analysis found them.
     sources: Option<SourceModel>,
+    /// The content of each file that was heard of, as a hash.
+    heard: BTreeMap<String, u64>,
     /// What may have changed the routes. None when a run has seen everything.
     changed: Option<Changed>,
     running: Option<Receiver<(SourceModel, ExecutedRouteReport)>>,
@@ -237,6 +241,7 @@ impl ExecutedRoutes {
             may_run,
             routes: executed.then(|| Routes::archived(archive)),
             sources: None,
+            heard: BTreeMap::new(),
             changed: Some(Changed {
                 first: None,
                 last: Instant::now(),
@@ -266,7 +271,11 @@ impl ExecutedRoutes {
 
     /// Hears of changed files. Any of them can be an input of the router's build.
     pub(super) fn hear(&mut self, files: &[String], now: Instant) {
-        if files.iter().all(|file| generated_output(file)) {
+        let mut is_news = false;
+        for file in files.iter().filter(|file| !generated_output(file)) {
+            is_news |= self.is_news(file);
+        }
+        if !is_news {
             return;
         }
         let first = self.changed.and_then(|changed| changed.first);
@@ -278,6 +287,19 @@ impl ExecutedRoutes {
             self.note =
                 Some(json!({"status":"old","reason":"sources-changed-after-the-router-ran"}));
         }
+    }
+
+    /// Whether `file` has other content than when it was last heard of. The router's build can write
+    /// files of its own into the project, and must not start itself again with them.
+    fn is_news(&mut self, file: &str) -> bool {
+        let Ok(content) = fs::read(self.source_root.join(file)) else {
+            self.heard.remove(file);
+            return true;
+        };
+        let mut hasher = DefaultHasher::new();
+        content.hash(&mut hasher);
+        let hash = hasher.finish();
+        self.heard.insert(file.to_owned(), hash) != Some(hash)
     }
 
     /// Takes in a run that ended and starts the next one if the routes may have changed. The
@@ -490,6 +512,25 @@ mod tests {
         routes.hear(&["vite.config.ts".into()], now);
         assert_eq!(routes.follow(false, now + QUIET), None);
         assert!(routes.running.is_some());
+    }
+
+    #[test]
+    fn a_file_that_the_build_writes_again_is_no_change() {
+        let folder = tempfile::tempdir().expect("project");
+        let (mut routes, _) = session(moved, true);
+        routes.source_root = folder.path().to_owned();
+        routes.complete(&mut sources(&[("Login", "one"), ("Orders", "one")]));
+        let now = Instant::now();
+        let runs = |routes: &mut ExecutedRoutes, text: &str| {
+            fs::write(folder.path().join("auto-imports.d.ts"), text).expect("written");
+            routes.changed = None;
+            routes.hear(&["auto-imports.d.ts".into()], now);
+            routes.changed.is_some()
+        };
+        assert!(runs(&mut routes, "first"));
+        assert!(!runs(&mut routes, "first"), "the same content");
+        assert!(runs(&mut routes, "second"));
+        assert!(runs(&mut routes, "first"), "it is other content again");
     }
 
     #[test]

@@ -131,14 +131,12 @@ impl RoutesNote {
             Self::Unconfirmed => "Routes from the saved map".to_owned(),
             Self::Old => "Routes may be old: a file changed".to_owned(),
             Self::Failed(reason) => {
-                // A build can answer with pages of text.
-                let line: String = reason
-                    .lines()
-                    .next()
-                    .unwrap_or("")
-                    .chars()
-                    .take(120)
-                    .collect();
+                // A build can answer with pages of text, and warnings can come before its error.
+                let is_error = |line: &&str| {
+                    line.to_lowercase().contains("error:") && !line.trim_end().ends_with(':')
+                };
+                let line = (reason.lines().find(is_error)).or_else(|| reason.lines().next());
+                let line: String = line.unwrap_or("").trim().chars().take(120).collect();
                 format!("Routes may be old: the router failed ({line})")
             }
         }
@@ -344,5 +342,13 @@ mod tests {
         let long = text(json!({"status":"failed","reason":long})).expect("a text");
         assert!(long.contains(&"x".repeat(120)) && long.len() < 200);
         assert!(!long.contains("second"));
+        let build = "route probe build failed: warn - no content\nBuild failed with 1 error:\n\n\
+                     CssSyntaxError: app.css:9:1: no such class\n    at Input.error (input.js:135)";
+        assert_eq!(
+            text(json!({"status":"failed","reason":build})).as_deref(),
+            Some(
+                "Routes may be old: the router failed (CssSyntaxError: app.css:9:1: no such class)"
+            )
+        );
     }
 }
