@@ -25,23 +25,33 @@
 所有案例均为 `unverified`。分别保存提供的状态、目标、表面、动作、观测时间和独立证据。不得从上游断言推断设备结果。
 
 
+<a id="rn50"></a>
+
 ### RN50 · 发现、记录和状态标识
 
 对带参数的已知注册路径先看[纯源码归档](react-native-host.md#dui)。匹配 `sourceSnapshot`、`screenId`、`runtime`、`observedPath`、逻辑 `width` 和本地 PNG。单独核对解码尺寸。拒绝过期快照、未知 ID、歧义声明、记录目录外路径或无效图片。导入成功后仍需复核内容和状态。
 
 [重复判定](https://github.com/de-novo/dui/blob/7c3829c69dc2043796b55a8575a5cc8eaf57e6bd/crates/dui/src/native_capture.rs#L140)使用 `screenId`、`runtime` 和 `width`。同一清单内三者相同的捕获即使值或路径不同也冲突。针对同一原始运行分开导入，并在外部保留状态、动作和主题标签。[状态构造](https://github.com/de-novo/dui/blob/7c3829c69dc2043796b55a8575a5cc8eaf57e6bd/crates/dui/src/native_capture.rs#L186)传入 `observedPath` 和运行环境，没有开关值或主题。不得伪造不同宽度或覆盖前次观测。
 
+<a id="rn51"></a>
+
 ### RN51 · 几何与字体倍率
 
 从[固定父项和百分比子项](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/View/__tests__/View-itest.js#L35)开始。检查 `100 × 100` 与 `20 × 50` 逻辑框、相对父坐标和绝对坐标、扁平化和挂载变化。新根宽度改为 `320`，再将换行文本的字体倍率由 `1` 改为 `1.5`。检查销毁根后全局尺寸恢复。启用度量应只影响证据可用性，布局保持一致。不能仅凭替身判定字形、基线或行数通过。
+
+<a id="rn52"></a>
 
 ### RN52 · 受控变化与回退
 
 对[开关事件](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/Switch/__tests__/Switch-itest.js#L90)以 `value=false` 开始，提供 `true`。分别核对回调次数、载荷、所有者接受、提交属性、原生命令与观察到的滑块位置。比较接受、拒绝及禁用状态。手动分发事件可绕过实际命中测试。各系统独立检查禁用控件。
 
+<a id="rn53"></a>
+
 ### RN53 · 平台与资源对照
 
 [指示器测试](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/ActivityIndicator/__tests__/ActivityIndicator-itest.js#L27)检查 Android 默认、大尺寸和指定数值 `20`、`36`、`42`。[`InputAccessoryView`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/TextInput/__tests__/InputAccessoryView-itest.js#L18)在 Android 预期无输出。两者均不能确定 iOS 分支。比较[已登记的 `100 × 100` 图片](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Image/__tests__/Image-itest.js#L1047)、错误和未登记 URI。独立复核事件顺序及实际解码资源。无需远程请求。
+
+<a id="rn54"></a>
 
 ### RN54 · 滚动、时间和过期结果
 

@@ -21,13 +21,19 @@ Parse each YAML document with positions. Count command declarations under platfo
 
 For selectors, inspect literal `testID` values within the selected module and its relative JS dependencies, plus the single-example parent. Keep `204` single literal matches, `32` mutually exclusive parent candidates resolved by [`scrollable`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/components/RNTesterModuleContainer.js#L84), `10` scroll controls narrowed by the example handler, `12` forwarded labels and `4` text-only checks. `firstSource` identifies the selected source or the start of a forwarding path. Check the mounted tree, active branch, accessibility projection, clipping and uniqueness again.
 
+<a id="rn91"></a>
+
 ## RN91 · Find checks missing from the suite list
 
 The `10` suite summaries list `35` example keys. All have a corresponding flow. [The text suite](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/suites/text.md#L3) covers `6`, while [width mode](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/text-width-mode.yml#L6) and [last-line clipping](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/text-last-line-clipping.yml#L6) add `2` further keys. Both wait for content without a separate animation wait before the crop. Compare line ends, baseline, descenders and last visible pixels. A text assertion can succeed while a descender is clipped.
 
+<a id="rn92"></a>
+
 ## RN92 · Follow the target through a wrapper
 
 [The text input flow](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/text-input.yml#L44) requests `6` style snapshots with `5` taps. [The example](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/TextInput/TextInputSharedExamples.js#L685) starts at offset `0`. Track `cycle-styles` on the button and `cycle-styles-label` through `textTestID` into [the nested text](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/components/RNTesterButton.js#L31). The crop starts below the button. The assertion checks its label outside the crop. Add a sixth tap to verify wraparound and inspect the actual fields, placeholder, multiline clipping and focus after scaling text.
+
+<a id="rn93"></a>
 
 ## RN93 · Scroll a sticky header and invert it
 
@@ -35,16 +41,22 @@ The `10` suite summaries list `35` example keys. All have a corresponding flow. 
 
 Disambiguate repeated button IDs with the [vertical](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/ScrollView/ScrollViewExample.js#L238), [horizontal](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/ScrollView/ScrollViewExample.js#L841) or [header](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/ScrollView/ScrollViewExample.js#L1291) owner and its ref. Check direction, viewport, content size and actual remaining distance before assigning an endpoint.
 
+<a id="rn94"></a>
+
 ## RN94 · Pressed state versus a result after release
 
 - [Touch feedback](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/touchable.yml#L17) requests a tap, assertion and settle before its second crop. Capture press-in, release and the resulting event log separately. Check [event order](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Touchable/TouchableExample.js#L172), highlight and cancellation. A path ending in `pressed` does not prove a held-state frame.
 - [The switch test](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/switch.yml#L21) changes both controls before checking the pair. Add a checkpoint after the first tap. Compare [indicators](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Switch/SwitchExample.js#L20), owner values, thumb positions, track colors and accessible checked states independently. [Disabled controls](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/switch.yml#L40) need an attempted action to test refusal. The crop covers only their initial appearance.
+
+<a id="rn95"></a>
 
 ## RN95 · Inspect crop boundaries and tolerances
 
 Compare [stacking](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/view.yml#L48), [borders](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/border.yml#L3), [button labels](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/button.yml#L3), [images](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/image.yml#L3) and [transforms](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/flows/transform.yml#L3). Use both full context and crop. Retain ancestor clipping, elevation, occluders, transformed hit regions, scale and asset identity. Missing pixels outside a selected crop remain unknown.
 
 [Upstream defaults](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/visual-tests/config.json#L2) include antialiased pixels, with color threshold `0` and `0` differing pixels allowed. The `3` named transform exceptions use `0.1`, exclude antialiasing and allow up to `100`. [Dimension mismatch](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/.github/workflow-scripts/visual/compare.js#L42) is separate. Pin the policy by ID. Do not transfer those thresholds to dui, resize the reference to hide differences or treat a missing baseline as a pass.
+
+<a id="rn96"></a>
 
 ## RN96 · Keep functional baselines separate
 

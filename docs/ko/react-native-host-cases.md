@@ -25,23 +25,33 @@
 모든 사례는 `unverified`다. 입력한 상태, 대상, 표면, 동작, 관측 시각과 독립 근거를 나눠 저장한다. 상위 프로젝트의 단언으로 기기 결과를 추정하지 않는다.
 
 
+<a id="rn50"></a>
+
 ### RN50 · 탐색, 기록과 상태 식별
 
 매개변수가 있는 알려진 등록 경로에서 [소스 전용 아카이브](react-native-host.md#dui)를 먼저 본다. `sourceSnapshot`, `screenId`, `runtime`, `observedPath`, 논리 `width`와 로컬 PNG를 대조한다. 디코딩 크기는 별도로 본다. 이전 스냅샷, 모르는 ID, 모호한 선언, 기록 디렉터리 밖 경로나 잘못된 이미지는 거부한다. 가져오기에 성공해도 내용과 상태를 검토한다.
 
 [중복 판정](https://github.com/de-novo/dui/blob/7c3829c69dc2043796b55a8575a5cc8eaf57e6bd/crates/dui/src/native_capture.rs#L140)은 `screenId`, `runtime`, `width`를 쓴다. 같은 매니페스트에서 셋이 같으면 값이나 경로가 달라도 충돌한다. 같은 원본 실행에 각각 가져오고 상태, 동작, 테마 표시는 외부에 보존한다. [상태 생성](https://github.com/de-novo/dui/blob/7c3829c69dc2043796b55a8575a5cc8eaf57e6bd/crates/dui/src/native_capture.rs#L186)은 `observedPath`와 런타임을 전달하며 스위치 값이나 테마가 없다. 너비를 다르게 꾸미거나 이전 관측을 덮어쓰지 않는다.
 
+<a id="rn51"></a>
+
 ### RN51 · 기하와 글자 배율
 
 [고정 부모와 백분율 자식](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/View/__tests__/View-itest.js#L35)에서 시작한다. `100 × 100`과 `20 × 50` 논리 상자, 부모 기준과 절대 좌표, 평탄화와 마운트 변화를 본다. 새 루트에서 너비를 `320`으로 바꾸고 줄바꿈하는 텍스트와 함께 글자 배율을 `1`에서 `1.5`로 바꾼다. 루트 해제 후 전역 크기가 복원되는지 확인한다. 수치 포함 옵션으로 근거가 달라져도 배치가 유지되는지 본다. 대역만으로 글리프, 기준선 또는 줄 수 통과를 판정하지 않는다.
+
+<a id="rn52"></a>
 
 ### RN52 · 제어된 변경과 복귀
 
 [스위치 이벤트](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/Switch/__tests__/Switch-itest.js#L90)에서 `value=false`에 `true`를 전달한다. 콜백 수, 페이로드, 소유자 수락, 반영된 속성, 네이티브 명령, 실제 손잡이 위치를 나눈다. 수락·거부·비활성 상태를 비교한다. 직접 전달한 이벤트는 실제 터치 판정을 건너뛸 수 있다. 각 OS에서 비활성 제어를 독립 확인한다.
 
+<a id="rn53"></a>
+
 ### RN53 · 플랫폼과 리소스 대조
 
 [표시기 검사](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/ActivityIndicator/__tests__/ActivityIndicator-itest.js#L27)는 Android의 기본·큰 크기·숫자 지정 크기 `20`, `36`, `42`를 본다. [`InputAccessoryView`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/TextInput/__tests__/InputAccessoryView-itest.js#L18)는 Android에 출력이 없다고 기대한다. 두 결과로 iOS 분기를 확정할 수 없다. [등록한 `100 × 100` 이미지](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Image/__tests__/Image-itest.js#L1047), 오류, 미등록 URI를 비교한다. 이벤트 순서와 디코딩한 실제 자산을 별도로 확인한다. 원격 요청은 필요 없다.
+
+<a id="rn54"></a>
 
 ### RN54 · 스크롤, 시간과 오래된 결과
 

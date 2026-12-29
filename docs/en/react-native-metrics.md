@@ -17,6 +17,8 @@ Keep the [platform](https://reactnative.dev/docs/platform), OS version and SDK s
 | [iOS](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTDeviceInfo.mm#L180) | Key window bounds, associated screen or first screen. Without a key window, the screen supplies window size. | Test split view and rotation. A missing accessibility manager [starts at `1.0`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTDeviceInfo.mm#L228). Recheck after initialization. |
 | [Android](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/deviceinfo/DeviceInfoModule.kt#L41) | Edge-to-edge uses current bounds. Otherwise subtract available system-bar and cutout insets. Resource metrics remain on missing activity, missing insets in that branch or unavailable window API. | Keep keyboard occlusion separate. Check [font changes on resume](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/deviceinfo/DeviceInfoModule.kt#L119). Avoid subtracting system insets twice. |
 
+<a id="rn60"></a>
+
 ## RN60 · A real height threshold
 
 Hold the same RNTester module at logical window heights `599`, `600` and `601`. Cross each [height](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L111) with [`hadDeepLink`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L302) false and true. Only `599` with true requests hidden chrome. Inspect the title and [iOS tab hiding and content insets](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L335) or [Android bottom navigation](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L373). Record whether the system bar stays visible independently. After resizing back check focus, selection and saved state.
@@ -27,6 +29,8 @@ Hold the same RNTester module at logical window heights `599`, `600` and `601`. 
 
 Compare [`PixelRatio`](https://reactnative.dev/docs/pixelratio) with [the example](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/PixelRatio/PixelRatioExample.js#L24). [Window scale](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Utilities/PixelRatio.js#L87) determines physical pixels. `getFontScale()` falls back to that scale on a falsy font scale. At ratio `3` a logical `8.5` gives `25.5` before rounding, `26` resource pixels, and `26 / 3` for the nearest logical size. Test adjacent children, negative offsets and exact half pixels. Do not round every parent offset separately or multiply layout boxes by the font scale. Preserve source floats, root-relative edges and device pixels.
 
+
+<a id="rn62"></a>
 
 ## RN62 · Font scaling, inheritance and a cap
 

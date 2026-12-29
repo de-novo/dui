@@ -9,6 +9,7 @@
 ## 찾을 곳
 
 [진입점과 플랫폼 분기](react-native-entry.md) · [최상위 이름](../evidence/react-native/0.89.1/entry/roots.tsv) · [플랫폼별 첫 모듈](../evidence/react-native/0.89.1/entry/modules.tsv)
+[주제별 화면 시나리오 170개](react-native-scenarios.md)
 [화면 속성, 필수 이름과 재정의](react-native-props.md)
 [스타일 필드, 값 경계와 모델 경로](react-native-styles.md)
 [허용값, 기본값과 경계](react-native-values.md)

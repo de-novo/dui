@@ -6,11 +6,15 @@ English | [简体中文](../zh-CN/react-native-motion.md) | [한국어](../ko/re
 
 For each [animation](https://reactnative.dev/docs/animations) record target node, property, starting value, driver, feature flags, clock origin, requested delay, sampled value, native update and presented frame. Keep layout, paint, clipping and hit testing separate. Sample before, during, after and on interruption. These are proposed tests. Frame timing and native visual parity remain `unverified`.
 
+<a id="rn73"></a>
+
 ## RN73 · Determine the active driver
 
 1. [`Animated`](https://reactnative.dev/docs/animated) exports [`6` wrapped lists and views](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/AnimatedExports.js#L24) plus `25` implementation members. `Platform.isDisableAnimations` selects a mock. [Mock timing and spring](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/AnimatedMock.js#L93) can set the end value and complete immediately. An endpoint match cannot establish motion.
 2. Check [driver selection](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/src/private/animated/NativeAnimatedHelper.js#L419). Forcing native requires `animatedForceNativeDriver`, `cxxNativeAnimatedEnabled` and `useSharedAnimatedBackend` together. Otherwise use the explicit `useNativeDriver`. Omission can warn. A missing native animated module falls back to JS. The [JS start guard](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/animations/Animation.js#L74) rejects reusing a node already made native with a JS driver.
 3. [The shared backend fallback](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/src/private/featureflags/ReactNativeFeatureFlags.js#L589) is `false`. [iOS stable selection](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/AppDelegate/RCTReactNativeFactory.mm#L330) applies [`true`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactCommon/react/featureflags/ReactNativeFeatureFlagsOverridesOSSStable.h#L33). [Android stable selection](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/defaults/DefaultNewArchitectureEntryPoint.kt#L49) has [the same override](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/internal/featureflags/ReactNativeFeatureFlagsOverrides_RNOSS_Stable_Android.kt#L16). [The example group](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/AnimationBackend/AnimationBackendIndex.js#L19) checks both native flags. Record release level and actual overrides before predicting which rows exist.
+
+<a id="rn74"></a>
 
 ## RN74 · Which properties have an example
 
@@ -19,11 +23,15 @@ For each [animation](https://reactnative.dev/docs/animations) record target node
 - Sample [the requested loop](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/AnimationBackend/AllAnimatedPropsExample.js#L34) at `0`, `750`, `1500`, `2250` and `3000` ms relative to actual start. Check opacity, text color, image tint, rotation order, occlusion and clipped borders. Compare an independent width case with neighbor movement. A transform alone may move pixels while leaving the sibling layout unchanged.
 
 
+<a id="rn75"></a>
+
 ## RN75 · Change or replace a value
 
 Compare [the scalar hook](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/useAnimatedValue.js#L14), [pair](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/useAnimatedValueXY.js#L14) and [color](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/useAnimatedColor.js#L16). Each holds an instance in a ref. Change the initial input during a render, explicitly update the value, then remount. [`setValue`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/nodes/AnimatedValue.js#L142) stops the active animation. Keep [base and offset](https://reactnative.dev/docs/animatedvalue) separate. Probe base `20` plus offset `5` before and after `flattenOffset` and `extractOffset`. The displayed sum stays `25`. Check reset with a remaining offset and observe the value returned by the stop callback.
 
 For [`ValueXY`](https://reactnative.dev/docs/animatedvaluexy), compare [`left` and `top` to translation](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/nodes/AnimatedValueXY.js#L210). Use a [gesture example](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Animated/PanGestureExample.js#L42). Retain both components and touch origin. For [color](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/nodes/AnimatedColor.js#L145) compare channel input with a native color under a theme change. Record the resolved frame without deriving channels from a token name.
+
+<a id="rn76"></a>
 
 ## RN76 · Time, velocity and settling
 
@@ -37,17 +45,23 @@ For [`ValueXY`](https://reactnative.dev/docs/animatedvaluexy), compare [`left` a
 [Spring parameter groups](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/animations/SpringAnimation.js#L122) exclude each other. With any physical parameter supplied the remaining defaults are stiffness `100`, damping `10`, mass `1`. The bounciness and speed family uses `8` and `12`. Otherwise tension and friction default to `40` and `7` before conversion. Compare complete omission with one explicit physical default. Both select different branches.
 
 
+<a id="rn77"></a>
+
 ## RN77 · Range and easing boundaries
 
 1. [Development checks](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/nodes/AnimatedInterpolation.js#L463) call [range validation](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/nodes/AnimatedInterpolation.js#L314). Test fewer than `2` inputs, unequal lengths, decreasing inputs, an equal adjacent pair, and the unbounded pair `[-Infinity, Infinity]`. Equal inputs can pass the ordering test. Compare values below, at and above a repeated stop. Verify release and native behavior separately.
 2. [Interpolation](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/nodes/AnimatedInterpolation.js#L55) defaults to linear with `extend`. Side-specific choices precede shared `extrapolate`. For input `[0, 1]` and output `[10, 20]` at `1.5`, expect `25` for extension, `20` for `clamp` and `1.5` for `identity`. Repeat with units, colors and [native easing samples](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/nodes/AnimatedInterpolation.js#L523).
 3. Compare [`Easing`](https://reactnative.dev/docs/easing) at `0`, just above `0`, just below `1` and `1`. [`step0` and `step1`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/Easing.js#L67) switch at positive input and at least one respectively. [Bezier](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/bezier.js#L51) restricts both x controls to `[0, 1]`. Preserve overshoot before property-specific limits. Probe [zero division](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/nodes/AnimatedDivision.js#L48) separately from a zero modulus. The JS division node diagnoses and returns `0`. [`diffClamp`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/nodes/AnimatedDiffClamp.js#L55) depends on the prior sample. Same final input alone cannot reproduce it.
 
+<a id="rn78"></a>
+
 ## RN78 · Events and composition
 
 - Compare [scroll-driven movement](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Animated/PressabilityWithNativeDrivers.js#L53) with a direct gesture. [Native event attachment](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/AnimatedEvent.js#L61) expects a mapping inside the first argument's `nativeEvent`. Keep listener timing separate. Retest after detach, remount and a replaced ref. A responder's second argument cannot be substituted for that native path.
 - Interrupt [a composed example](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Animated/ComposingExample.js#L47). [Sequence](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/AnimatedImplementation.js#L347) stops on unfinished results. Parallel stops siblings unless `stopTogether=false`. Stagger offsets starts by index. [Loop](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Animated/AnimatedImplementation.js#L505) defaults to `-1` and `resetBeforeIteration=true`. Compare `0`, `1` and two iterations with a bounded clock. Preserve partial results on cancellation.
 
+
+<a id="rn79"></a>
 
 ## RN79 · Layout completion can precede the last frame
 

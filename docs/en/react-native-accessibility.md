@@ -6,6 +6,8 @@ English | [简体中文](../zh-CN/react-native-accessibility.md) | [한국어](.
 
 The [public API](https://reactnative.dev/docs/accessibilityinfo) can affect content, animation, contrast, focus and time to act. Keep a queried preference, event payload, displayed toggle, effective native setting and [accessibility tree](https://reactnative.dev/docs/accessibility) distinct. The cases below are `unverified`. No assistive technology ran.
 
+<a id="rn64"></a>
+
 ## RN64 · Query, subscribe and change
 
 The table covers `11` boolean queries, `12` [event names](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo.js#L21) and [`10` iOS and `7` Android mappings](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo.js#L50). `queryBranch` names a native query or a JS result. An absent mapping gives a [removable no-op subscription](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo.js#L457). A missing module can reject a query. Record absence, rejection, pending, true and false separately.
@@ -17,6 +19,8 @@ The table covers `11` boolean queries, `12` [event names](https://github.com/rea
 | [Grayscale and inversion](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/accessibilityinfo/AccessibilityInfoModule.kt#L123) | Android grayscale needs color correction enabled and mode `0`. Inversion is independent. [High text contrast](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo.js#L210) resolves false on iOS. | Compare component color, composed frame and externally observed display separately. A screenshot may omit a display filter. |
 | [iOS traits](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTAccessibilityManager.mm#L425) | Bold text, darker system colors, reduced transparency, borders and cross-fade queries return false on Android at the JS boundary. | Change one preference at a time. Compare font weight, wrap, focus border, translucency and the actual app response. |
 
+<a id="rn65"></a>
+
 ## RN65 · Two labels can diverge
 
 The [first RNTester example](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Accessibility/AccessibilityExample.js#L1508) starts false and queries only selected options on mount. Its [handler](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Accessibility/AccessibilityExample.js#L1536) flips local state without reading the supplied boolean. The button calls the same handler. The [second example](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Accessibility/AccessibilityExample.js#L1623) uses the delivered value and a separate asynchronous query. Compare an initially enabled setting, a local button press, two identical supplied events and a late query response. Record the visible label after each committed update. Never infer a system setting change from the local label. Duplicate events are a proposed input. Their occurrence on a device remains unverified.
@@ -24,10 +28,14 @@ The [first RNTester example](https://github.com/react/react-native/blob/83347d9d
 
 **Concrete mismatch.** [`prefersCrossFadeTransitionsChanged`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Accessibility/AccessibilityExample.js#L1573) is supplied by the second example. It is absent from both pinned platform maps. The initial query may populate the label while the subscription contributes no updates. Requery after a preference change and compare a remount. Keep the mismatch visible even if the first label agrees.
 
+<a id="rn66"></a>
+
 ## RN66 · Focus and announcement
 
 1. [Request focus](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Accessibility/AccessibilityExample.js#L1375) while mounted and after the target disappears. [The JS path](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo.js#L477) skips iOS `click`. The [iOS mounting branch](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/Fabric/Mounting/RCTMountingManager.mm#L342) posts a layout notification for `focus`. [Android](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/fabric/FabricUIManager.java#L1404) maps `focus`, `windowStateChange`, `click` and `viewHoverEnter`. Check recipient and resulting focus separately. Do not infer that an action handler ran.
 2. Compare [announcement options](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo.js#L512) omitted, queued and interrupted. [iOS](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/React/CoreModules/RCTAccessibilityManager.mm#L388) handles `queue` and from `17.0` can set `priority` to `low`, `default` or `high`. Record `announcementFinished` and success separately. [Android](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/accessibilityinfo/AccessibilityInfoModule.kt#L282) receives the plain message and checks for an enabled manager. Require a separate assistive observation for actual speech.
+
+<a id="rn67"></a>
 
 ## RN67 · A disappearing action
 
