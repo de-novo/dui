@@ -7,9 +7,10 @@
 //! the default action would.
 
 use std::{
-    fs,
+    fs, io,
+    os::unix::process::CommandExt,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{Child, Command, Stdio},
     sync::{Mutex, Once},
 };
 
@@ -17,6 +18,7 @@ use std::{
 enum Resource {
     Dir(PathBuf),
     Process(u32),
+    PrivateGroup(u32),
 }
 
 static REGISTERED: Mutex<Vec<Resource>> = Mutex::new(Vec::new());
@@ -40,6 +42,9 @@ pub(crate) struct Guard(Resource);
 
 impl Drop for Guard {
     fn drop(&mut self) {
+        if let Resource::PrivateGroup(leader) = self.0 {
+            end_group(leader);
+        }
         if let Ok(mut registered) = REGISTERED.lock()
             && let Some(at) = registered.iter().position(|r| *r == self.0)
         {
@@ -64,6 +69,31 @@ pub(crate) fn remove_on_interrupt(path: &Path) -> Guard {
 /// Kill process `pid` if dui is interrupted before the guard is dropped.
 pub(crate) fn kill_on_interrupt(pid: u32) -> Guard {
     register(Resource::Process(pid))
+}
+
+/// Register the new group before interrupt cleanup can snapshot the registry.
+/// Helpers go with the leader on both interrupt and normal completion.
+pub(crate) fn spawn_private(command: &mut Command) -> io::Result<(Child, Guard)> {
+    watch();
+    let mut registered = REGISTERED
+        .lock()
+        .map_err(|_| io::Error::other("interrupted registry"))?;
+    if SIGNAL.load(std::sync::atomic::Ordering::SeqCst) != 0 {
+        return Err(io::ErrorKind::Interrupted.into());
+    }
+    let child = command.process_group(0).spawn()?;
+    let resource = Resource::PrivateGroup(child.id());
+    registered.push(resource.clone());
+    Ok((child, Guard(resource)))
+}
+
+fn end_group(leader: u32) {
+    if let Ok(group) = libc::pid_t::try_from(leader)
+        && group > 1
+    {
+        // SAFETY: this task created the group. Never signal an inherited group.
+        unsafe { libc::killpg(group, libc::SIGKILL) };
+    }
 }
 
 /// Whether whoever started dui wants it to go on after `signal`, as `nohup` does.
@@ -98,7 +128,9 @@ fn release() {
     dui_render_browserless::end_workers();
     let registered = REGISTERED.lock().map(|r| r.clone()).unwrap_or_default();
     for resource in &registered {
-        if let Resource::Process(pid) = resource {
+        if let Resource::PrivateGroup(leader) = resource {
+            end_group(*leader);
+        } else if let Resource::Process(pid) = resource {
             let _ = Command::new("kill")
                 .args(["-KILL", &pid.to_string()])
                 .stderr(Stdio::null())

@@ -1,6 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, described, middle, styled } = android.compose;
 // The ways to choose a date in the `compose` look: a calendar for one day or for a range, and
 // the fields to type the dates into (`DatePicker`, `DateRangePicker`), under one kind of head.
-import { answer, described, middle, styled } from "./entries.mjs";
 
 const RANGE = "variant:range|range-input";
 const INPUT = "variant:input|range-input";

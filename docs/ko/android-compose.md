@@ -2,7 +2,7 @@
 
 # Compose UI · 첫 스위치부터 화면 재현까지
 
-[진입점](android-ui.md) · [빌드 결과와 호스트](android-host.md) · [SDK 대조](android-compose-sdk.md) · [소스 행](../evidence/android/trials/sources.tsv) · [멤버 분류](../evidence/android/compose/probes.tsv) · [컨트롤 분류](../evidence/android/compose/binding-probes.tsv) · [오버로드](android-compose-overloads.md)
+[진입점](android-ui.md) · [빌드 결과와 호스트](android-host.md) · [SDK 대조](android-compose-sdk.md) · [소스 행](../evidence/android/trials/sources.tsv) · [멤버 분류](../evidence/android/compose/probes.tsv) · [컨트롤 분류](../evidence/android/compose/binding-probes.tsv) · [오버로드](android-compose-overloads.md) · [값의 출처](android-compose-values.md) · [Compose 프레임 근거](android-compose-observations.md)
 
 `AC02`로 시작한다. 하나의 변화를 끝까지 확인한 뒤 확장한다. [`e6388ddaaca178b3c4a2e1e1cb8857c5649a98b4`](https://github.com/de-novo/dui/commit/e6388ddaaca178b3c4a2e1e1cb8857c5649a98b4) 기준 **미검증** 시나리오 명세다. 기본값은 참조한 오버로드, 소유자, 상태, 판본에 한정된다. 실제 결정된 구성을 읽는다. 참조 소스는 입력 조건과 검사 예상값의 근거다. 이번 검토에서는 앱, 컴파일러, 호스트를 실행하지 않았다.
 

@@ -1,8 +1,9 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, extend, part } = android.compose;
 // A segmented button in the `compose` look. Its segments are as wide as the widest label with
 // the check beside it, chosen or not: without the check, its room is shared by both sides of
 // the label. Neighbors share the line between them, so a segment is counted here from its
 // left line up to the next one, and the outline of the row closes the last one.
-import { answer, extend, part } from "./entries.mjs";
 
 const ROW = "segmented-control-compose";
 const NO_COLOR = "#00000000";

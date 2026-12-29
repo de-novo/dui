@@ -2,21 +2,11 @@
 // with wrappers. Never substitute a wrapper in a matcher result.
 import { isElement, isFragment, nodeKind } from "../host/node-type.mts";
 import { asWrapper } from "./state.mts";
+import { rules, popover as p } from "../worker-rules.mts";
 export type TreeNode = Node & { _children?(): Iterable<Node> };
 export function elementChildren(node: TreeNode) {
   const children = node._children ? [...node._children()] : [...(node.childNodes ?? [])];
   return children.filter((child): child is Element => isElement(asWrapper(child)));
-}
-export function firstDescendantElement(
-  element: Node,
-  predicate: (candidate: Element) => boolean,
-): Element | null {
-  for (const child of elementChildren(element)) {
-    if (predicate(child)) return child;
-    const found = firstDescendantElement(child, predicate);
-    if (found) return found;
-  }
-  return null;
 }
 function shadowParent(node: Node): Node | null {
   return node.parentNode ?? (isFragment(node) ? ((node as ShadowRoot).host ?? null) : null);
@@ -60,4 +50,59 @@ export function isFlatTreeDescendant(node: Node, ancestor: Node) {
   for (let current = flatParent(node); current; current = flatParent(current))
     if (current === ancestor) return true;
   return false;
+}
+
+// Consume synchronously so nested DOM callbacks unwind in stack order.
+export function firstDescendantElement(
+  element: Node,
+  predicate: (candidate: Element) => boolean,
+  limited?: (candidate: Element) => boolean,
+  shadows = false,
+): Element | null {
+  const levels = [elementChildren(element)];
+  let action = rules.dui_popover_walk(levels[0].length, shadows);
+  try {
+    while (action !== p.DONE) {
+      let answer = 0;
+      if (action === p.ASCEND) {
+        levels.pop();
+      } else {
+        const child = levels[levels.length - 1][rules.dui_popover_child()];
+        if (action === p.LIMIT) {
+          answer = Number(!!limited?.(child));
+        } else {
+          if (action === p.VISIT && predicate(child)) return child;
+          const root =
+            action === p.SHADOW
+              ? ((child as Element & { _shadowRoot?: ShadowRoot })._shadowRoot ?? child.shadowRoot)
+              : child;
+          const children = root ? elementChildren(root) : [];
+          answer = children.length;
+          if (answer) levels.push(children);
+        }
+      }
+      action = rules.dui_popover_visit(answer);
+    }
+    return null;
+  } finally {
+    rules.dui_popover_leave();
+  }
+}
+
+export function descendantElements(
+  root: Node,
+  limited?: (candidate: Element) => boolean,
+  shadows = false,
+) {
+  const output: Element[] = [];
+  firstDescendantElement(
+    root,
+    (child) => {
+      output.push(child);
+      return false;
+    },
+    limited,
+    shadows,
+  );
+  return output;
 }

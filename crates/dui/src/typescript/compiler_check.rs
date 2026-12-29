@@ -108,6 +108,49 @@ pub(crate) fn scan(root: &Path) -> Reply {
     Ok(result)
 }
 
+/// Vite 8 can use its own parser without a compiler. Pass the selection and
+/// any diagnostics alongside the host, consumed only by the Vite 7 fallback.
+pub(crate) fn write_vite_selection(
+    root: &Path,
+    manifest: &Path,
+    work: &Path,
+) -> std::io::Result<()> {
+    use dui_lang_typescript::discovery::loader;
+    use std::fs;
+    let profile: Value = match fs::read(manifest) {
+        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Value::Null,
+        Err(error) => return Err(error),
+    };
+    let app = root.join(profile["appRoot"].as_str().unwrap_or("."));
+    // Keep invalid roots with the existing profile validator. Do not probe
+    // manifests outside the project while preparing its parser.
+    let mut normalized = std::path::PathBuf::new();
+    for part in app.components() {
+        match part {
+            std::path::Component::ParentDir => {
+                normalized.pop();
+            }
+            std::path::Component::CurDir => {}
+            std::path::Component::Prefix(_)
+            | std::path::Component::RootDir
+            | std::path::Component::Normal(_) => normalized.push(part.as_os_str()),
+        }
+    }
+    if !normalized.starts_with(root) {
+        return Ok(());
+    }
+    let discovery = discover_typescript_compiler(
+        &normalized,
+        DiscoveryOptions {
+            allow_typescript6: true,
+            dependency_roots: &[&normalized, root],
+        },
+    )?;
+    let input = json!({"compiler":loader(&discovery),"reason":discovery["reason"]});
+    fs::write(work.join("typescript-selection.json"), input.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::supported_cli_version;
@@ -126,5 +169,38 @@ mod tests {
         ] {
             assert!(!supported_cli_version(version), "{version}");
         }
+    }
+
+    #[test]
+    fn vite_resolves_root_aliases_from_the_nested_app() {
+        use std::fs;
+        let root = tempfile::tempdir().expect("root");
+        let out = tempfile::tempdir().expect("work");
+        let app = root.path().join("app");
+        let alias = app.join("node_modules/alias");
+        fs::create_dir_all(&alias).expect("alias");
+        fs::write(
+            root.path().join("package.json"),
+            r#"{"dependencies":{"alias":"npm:typescript@7.1.2"}}"#,
+        )
+        .expect("root");
+        let profile = root.path().join("dui.json");
+        fs::write(&profile, r#"{"appRoot":"app"}"#).expect("profile");
+        let read = || {
+            super::write_vite_selection(root.path(), &profile, out.path()).expect("select");
+            serde_json::from_slice::<serde_json::Value>(
+                &fs::read(out.path().join("typescript-selection.json")).expect("selection"),
+            )
+            .expect("json")
+        };
+        assert!(read()["compiler"].is_null());
+        fs::write(alias.join("package.json"),r#"{"name":"typescript","version":"7.1.2","exports":{"./ast":"./ast.js","./unstable/sync":"./sync.js"}}"#).expect("install");
+        let selected = read();
+        assert_eq!(selected["compiler"]["directory"], serde_json::json!(alias));
+        assert_eq!(
+            selected["compiler"]["api"]["sync"],
+            "typescript/unstable/sync"
+        );
+        assert_eq!(selected["compiler"]["api"]["ast"], "typescript/ast");
     }
 }

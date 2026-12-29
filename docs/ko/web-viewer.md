@@ -94,6 +94,8 @@ Rust [글꼴 로딩 규칙](../../adapters/browserless-execute/rules/font/loadin
 
 [팝오버 규칙](../../adapters/browserless-execute/rules/popover.rs)은 문서별 최상위 레이어를 관리하고 표시·숨김 요청을 검증하며 포커스, 선택자 탐색 및 대기 중인 토글 전이를 결정한다. 호스트는 실제 노드 핸들을 찾고 일반 조건은 해당 실행 환경의 선택자 매처로 검사하며 이벤트를 전달한 뒤 콜백 후 문서를 다시 확인한다. [번들 워커 테스트](../../crates/dui-render-browserless/src/tests/popover.rs)는 선택자와 스타일 변화, 직렬화된 표시 상태, 중첩 힌트, 취소, 포커스 복원 및 이벤트 순서를 검증한다.
 
+[진단 예제](../../crates/dui-render-browserless/examples/execute-browserless/runner.rs)는 독립 실험 스크립트를 대체한다. `cargo run --locked -p dui-render-browserless --example execute-browserless -- --html dist/index.html --root dist --out report.json`을 실행한다. 번들 워커와 해당 프로세스 한도를 사용한다. 선택 입력은 `--module`, `--state-json`, `--bootstrap-js`, `--base-url`, `--width`, `--height`, `--fixed-now`, `--seed`이다. 예제는 관측된 트리에서 `elements`를 만들고 제공된 `debugY`를 유지하며 워커의 안정 상태를 `workerSettled`로 보고한다. 모듈 실패 시 `settled`는 거짓이다. 요청에는 해석된 URL과 근거가 포함된다. [회귀 사례](../../crates/dui-render-browserless/tests/experimental_runner.rs)는 입력, 콜백 순서, 오류 및 응답 부재를 검사한다.
+
 [창 규칙](../../adapters/browserless-execute/rules/document/window.rs)은 프레임이 상속할 전역 값과 실행 환경을 해제하거나 연결할 시점을 결정한다. 매핑된 대화상자는 소스 해시가 일치하고 제어 요소와 대상이 각각 하나이며 모달 열기가 관측되어야 한다. 호스트는 이벤트를 전달하고 콜백 후 실제 노드를 다시 읽는다. [워커 테스트](../../crates/dui-render-browserless/src/tests/windows.rs)는 프레임 격리, 취소, 포커스 복원과 오래된 바인딩을 검사한다. 전체 포커스 탐색과 합성은 아직 검증되지 않았다.
 
 [렌더링 텍스트 규칙](../../adapters/browserless-execute/rules/document/rendered_text.rs)은 `innerText`와 `outerText`의 UTF-16 입력을 분리하며 짝이 없는 서로게이트를 유지한다. CR, LF, CRLF는 각각 줄바꿈 하나가 된다. 자식이 있는 요소는 문서와 연결되지 않았거나 문서에 창이 없거나 측정 결과가 숨김일 때만 하위 텍스트를 반환할 수 있다. [워커 테스트](../../crates/dui-render-browserless/src/tests/rendered_text.rs)는 노드 순서와 미해결 읽기를 확인한다.
@@ -179,6 +181,14 @@ GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 
 
 `dui map . --entry src/App.tsx`는 TSX 소스 모델에서 화면과 이동 관계를 추출한다. 아카이브에는 `source-model.json`, 뷰어 그래프, 소스 위치와 미해결 이동 정보가 저장된다. 서버, 앱 빌드, 브라우저 없이 실행된다. `dui.json`이 없으면 `src/App.tsx` 또는 `App.tsx` 중 유일한 후보를 자동 선택한다. 해당 후보가 없으면 프로젝트 루트와 `src/` 바로 아래의 TSX 모듈이 하나일 때 이를 선택한다. 픽셀 증거는 실행 가능한 앱에서 `dui map . --capture`로 수집한다. `source-model.json`, `source-inputs.json`, `graph.json`, `report.json`은 compact JSON이다. `dui show RUN_DIR FILE`로 그중 아무 파일이나 사람이 읽기 쉬운 형태로 출력할 수 있다.
 
+라우트 탐색을 재현하려면 `npm ci --prefix fixtures/large-router`와 `dui map fixtures/large-router`를 차례로 실행한다. `screenDiscovery.routeExecution`, `source-model.json`의 소스 위치, `source-inputs.json`의 입력을 확인한다. 빌드 도구가 없거나 빌드가 중단되면 정적 결과와 사유가 남는다. 빌드 성공만으로는 픽셀 증거를 얻을 수 없다.
+
+Rust가 진입점과 라우터 연결을 계획한다. 같은 Vite 인스턴스에서 두 차례 빌드하는 사이에 동일한 `dui` 바이너리의 보조 프로세스가 첫 번째 빌드의 `.js.map` 파일을 하위 디렉터리 4단계까지 읽는다. 실제 경로가 프로젝트 안에 있고 `node_modules` 밖에 있는 모듈을 고른다. 같은 컴포넌트가 여러 모듈에 있으면 등록 순서를 보존한다. Rust WebAssembly 모듈은 프로젝트에 설치된 Vite를 호출하고 호스트 로캘에 따라 이름을 정렬한다. 같은 컴포넌트 객체와 지연 로더, 등록 내역, 탐색, 실패를 추적한다. 생성된 ECMAScript 모듈은 가져온 객체와 JavaScript 호출 스택을 전달해 소스 위치가 프로젝트를 가리키도록 한다. 이 빌드 경로는 아직 기존 TypeScript 패키지 탐색기에 의존한다. 격리된 워커는 두 번째 빌드가 완료된 번들만 실행한다. 두 빌드와 탐색이 CPU 시간 20초와 경과 시간 120초 한도를 공유한다. 탐색 한도는 맵당 32 MiB, 전체 128 MiB, 디렉터리 항목 100,000개, 소스 100,000개, 등록 목록 8 MiB다. 한도를 넘으면 계획 전체를 폐기한다.
+
+라우트 검사, 프레임워크 목록 수집, GraphQL 응답 구조 검사에 같은 프로세스 실행기를 사용한다. 실행기는 두 출력 파이프가 닫히거나 실행 시간이 끝날 때까지 읽는다. 표준 출력이 64 MiB를 넘으면 `output-size-cap-exceeded`로 결과를 거부한다. 표준 오류가 1 MiB를 넘으면 마지막 빌드 오류를 확인할 수 있도록 처음과 끝의 512 KiB씩을 남기고 그 사이에 생략 표시를 넣는다.
+
+내장 경로 탐색 모듈을 검증하려면 Rust `1.100.1`, `wasm32-unknown-unknown` 대상, `wasm-bindgen-cli 0.2.130`, Node `26`을 준비한다. `cargo run --locked -p dui-check --example route-bridge`로 생성한 바인딩과 모듈을 바이트 단위로 비교한다. `-- --test`를 붙이면 Rust 사례를 각각 새 Node 프로세스에서 실행한다. 모듈을 바꾼 뒤 생성 파일을 갱신할 때만 `-- --write`를 사용한다.
+
 정적 HTML 사이트에서 `dui map .`은 먼저 문서에 명시된 링크를 따라갑니다. 루트 `index.html`의 canonical 링크 또는 `og:url`이 해당 사이트의 공개 루트 URL을 가리키면 링크가 없는 하위 디렉터리의 인덱스도 검사합니다. 문서 head의 직계 자식인 모든 URL 선언이 같은 HTTP(S) 출처를 가리키고 마지막 슬래시를 제외한 경로가 파일의 디렉터리와 일치해야 합니다. 정적 문서만 추가하며 이동 관계, 실제 배포 여부와 픽셀 일치는 추정하지 않습니다. 프레임워크가 명시한 진입점 목록의 범위는 유지합니다. 브라우저 없이 실행할 때 디렉터리 경로가 해당 `index.html`과 유일하게 일치하면 마지막 슬래시를 유지해 그 디렉터리를 기준으로 상대경로 에셋을 찾습니다.
 
 추가 탐색에서는 숨김 디렉터리, 의존성 디렉터리, 심볼릭 링크와 ASCII 영문자, 숫자, 마침표, 하이픈, 밑줄 이외의 문자가 있는 경로를 건너뜁니다. 1 MiB를 넘는 후보 파일도 건너뜁니다. 디렉터리 항목이 16,384개를 넘거나 후보 HTML을 16 MiB 넘게 읽으면 기존 링크 탐색 결과를 유지하고 `static-page-inventory-limit`을 보고합니다.
@@ -253,15 +263,15 @@ iOS 증거를 수집할 때는 iPhone 시뮬레이터에 앱의 시뮬레이터 
 
 ```sh
 dui map examples/locale-products > products-map.json
-node scripts/viewer-coverage.mts viewer.json > coverage.json
-node scripts/viewer-coverage.mts viewer.json --app=products --route=/ko/products/rice > one.json
-node scripts/viewer-coverage.mts viewer.json --jobs=2 --reuse=coverage.json > next.json
-node scripts/viewer-coverage.mts --summary coverage.json
+npm run --silent check:viewer-coverage -- viewer.json > coverage.json
+npm run --silent check:viewer-coverage -- viewer.json --app=products --route=/ko/products/rice > one.json
+npm run --silent check:viewer-coverage -- viewer.json --jobs=2 --reuse=coverage.json > next.json
+npm run --silent check:viewer-coverage -- --summary coverage.json
 ```
 
 메모리에 여유가 있을 때만 `--jobs=2` 또는 `--jobs=3`을 사용합니다. 기본값은 작업 하나입니다. 각 작업은 모델 사본과 임시 홈에서 오프라인으로 실행하며 앱 인증 환경 변수를 상속하지 않습니다. 앱에 경로 없는 HTTP(S) `origin`과 명세 기준의 로컬 `inputs` 파일을 지정하면 선택한 환경을 재생합니다. 민감한 정보를 제거한 신뢰할 수 있는 입력만 사용합니다. 실행기는 매핑한 경로를 붙이고 시작 URL을 확인하며 설정의 해시를 기록합니다.
 
-반복 분석에는 신뢰할 수 있는 로컬 보고서를 `--reuse=coverage.json`으로 지정합니다. 일치하는 실행 사례의 기존 진단과 소요 시간을 유지합니다. 차단된 사례는 가능한 경우 다시 실행합니다. 필터에서 제외한 사례는 이전 결과로 채우지 않습니다. 도구, 빌드, 모델, 보관한 자산, 선택한 입력, 경로 목록, 기대값을 비교합니다. 체크섬으로 우발적인 변경을 감지합니다. 출시 검증 시 또는 외부 조건이 바뀌면 재사용 없이 새로 실행합니다. 셸 출력으로 입력 보고서를 덮어쓰지 마세요.
+반복 분석에는 신뢰할 수 있는 로컬 보고서를 `--reuse=coverage.json`으로 지정합니다. 일치하는 실행 사례의 기존 진단과 소요 시간을 유지합니다. 차단된 사례는 가능한 경우 다시 실행합니다. 필터에서 제외한 사례는 이전 결과로 채우지 않습니다. 도구, 빌드, 모델, 보관한 자산, 선택한 입력, 경로 목록, 기대값을 비교합니다. 이전 TypeScript 도구를 포함해 다른 빌드의 도구가 작성한 보고서는 재사용하지 않습니다. 체크섬으로 우발적인 변경을 감지합니다. 출시 검증 시 또는 외부 조건이 바뀌면 재사용 없이 새로 실행합니다. 셸 출력으로 입력 보고서를 덮어쓰지 마세요.
 
 `summary.projects`는 경로와 사례를 구분합니다. `missingScreenChecks`는 제목, 컨트롤, 링크를 검사하지 못한 사례 수로 원본만 검사한 경우도 포함합니다. `matchedScreenChecks`는 화면을 검사하고 선언한 모든 기대값과 일치한 사례 수입니다. 남은 문제는 `withBlockers`로 따로 확인합니다. `freshElapsedMs`는 새 실행 시간의 합으로 병렬 작업의 시간은 겹칠 수 있습니다.
 
@@ -309,7 +319,7 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 `dui expand --out` 요약과 실행된 커버리지 행의 `unknownSheetCount`는 선택한 화면에 적용될 수 있는 스타일시트 중 읽지 못했거나 가져오기가 불완전한 항목의 수입니다. 미디어 조건이 거짓으로 확인된 항목은 제외합니다. 양수이면 `unreadable-stylesheet`, 이전 보고서처럼 수치가 없거나 유효하지 않으면 `stylesheet-evidence-missing`을 기록합니다. 두 경우 모두 실행은 성공할 수 있지만 진단 없는 재생으로 인정하지 않습니다. 커버리지에는 URL과 CSS 원문을 기록하지 않습니다.
 
-커버리지 보고서는 기본적으로 `inputEvidenceVersion: 1`을 사용합니다. 직접 지정한 입력 파일의 SHA-256을 `inputsHash`로 고정합니다. 파일을 지정하지 않으면 모델과 같은 폴더의 `source-inputs.json`을 사용합니다. 외부 파일을 참조하는 에셋은 중복을 제거한 `[relativeFile, sha256]` 쌍을 JavaScript 문자열 순서로 파일명에 따라 정렬하고 JSON으로 인코딩한 뒤 SHA-256을 `inputAssetsHash`로 고정합니다. `scripts/viewer-coverage.mts`의 `inputEvidence`로 검토한 파일에서 두 해시를 계산할 수 있습니다. 대응하는 입력이 없을 때만 해시를 생략합니다. 이전 보고서는 입력 없음과 자동 선택을 구별할 수 없어 새로 실행해야 합니다.
+커버리지 보고서는 기본적으로 `inputEvidenceVersion: 1`을 사용합니다. 직접 지정한 입력 파일의 SHA-256을 `inputsHash`로 고정합니다. 파일을 지정하지 않으면 모델과 같은 폴더의 `source-inputs.json`을 사용합니다. 외부 파일을 참조하는 에셋은 중복을 제거한 `[relativeFile, sha256]` 쌍을 JavaScript 문자열 순서로 파일명에 따라 정렬하고 JSON으로 인코딩한 뒤 SHA-256을 `inputAssetsHash`로 고정합니다. `npm run --silent digest:viewer -- inputs FILE`로 검토한 파일에서 두 해시를 계산할 수 있습니다. 대응하는 입력이 없을 때만 해시를 생략합니다. 이전 보고서는 입력 없음과 자동 선택을 구별할 수 없어 새로 실행해야 합니다.
 
 오프라인 검증에서는 `dui expand --execute --out FILE --omit-expansion-report --omit-static-fallback`을 사용합니다. 모델과 실행 보고서에는 별도 경로를 사용합니다. 마지막 옵션은 `--cascade-report`와 함께 쓸 수 없습니다. 실행 실패 시 JSON 요약에 `status: "execution-failed"`, `output: null`, `execution.fallback: "omitted"`를 표시합니다. 실행 진단은 유지하고 대체 모델은 쓰지 않습니다. 기존 출력 파일을 읽기 전에 상태를 확인합니다. 일반 확장과 뷰어에서는 표시가 있는 정적 대체 화면을 유지합니다.
 
@@ -319,7 +329,7 @@ node scripts/viewer-coverage.mts --summary coverage.json
 - **글꼴:** 글꼴 콘텐츠 유형과 일치하는 시그니처를 가진 `200` 응답. 리디렉션 없이 `Access-Control-Allow-Origin: *`로 응답한 직접 HTTPS URL이어야 합니다. 최대 96개, 각 4 MiB, 합계 24 MiB.
 - **런타임 리소스:** 실행이 읽은 그 밖의 모든 `2xx` 응답(이미지, SVG, 스크립트 읽기). CLI 런타임 로더 예산을 따릅니다. 최대 96개, 각 8 MiB, 합계 32 MiB.
 
-URL이 같은 blob을 공유해도 URL마다 예산을 차지합니다. 모든 blob은 해시와 기록된 크기가 맞아야 하고, 참조되지 않은 blob이 있으면 안 됩니다. 관련 없는 파일과 심볼릭 링크는 거부합니다. `scripts/viewer-replay.mts`의 `stylesheetSnapshot(directory).hash`로 독립 검증 목록의 `stylesheetCacheHash`를 고정합니다. 보고서는 `inputEvidenceVersion: 2`와 해시를 기록합니다. 각 작업은 별도 복사본을 사용합니다. 바이트가 바뀌면 이전 결과를 재사용하지 않습니다. 옵션을 생략하면 캐시는 비어 있습니다. 빠진 글꼴과 측정하지 않은 픽셀은 미검증 상태로 남습니다.
+URL이 같은 blob을 공유해도 URL마다 예산을 차지합니다. 모든 blob은 해시와 기록된 크기가 맞아야 하고, 참조되지 않은 blob이 있으면 안 됩니다. 관련 없는 파일과 심볼릭 링크는 거부합니다. `npm run --silent digest:viewer -- stylesheets FOLDER`로 독립 검증 목록의 `stylesheetCacheHash`를 고정합니다. 보고서는 `inputEvidenceVersion: 2`와 해시를 기록합니다. 각 작업은 별도 복사본을 사용합니다. 바이트가 바뀌면 이전 결과를 재사용하지 않습니다. 옵션을 생략하면 캐시는 비어 있습니다. 빠진 글꼴과 측정하지 않은 픽셀은 미검증 상태로 남습니다.
 
 같은 캐시에 CSS와 함께 폰트 응답을 최대 96개까지 넣을 수 있습니다. 각 요청은 인증 정보, 프래그먼트, 리디렉션이 없는 직접 HTTPS URL을 사용해야 합니다. 응답 상태는 200이어야 하며 `Access-Control-Allow-Origin: *`로 익명 교차 출처 접근을 허용해야 합니다. 기록한 `font/woff`, `font/woff2`, `font/ttf` 또는 `font/otf` 응답의 바이트 수, SHA-256, 형식 시그니처가 일치해야 합니다. 폰트당 최대 4 MiB, 전체 최대 24 MiB이며 동일한 파일도 URL마다 계산합니다. 스냅샷 해시에는 모든 항목과 파일 본문이 포함됩니다. 시그니처만으로는 글꼴 디코딩이나 실제 글리프 사용을 확인할 수 없습니다.
 
@@ -442,15 +452,11 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > lo
 
 부하 검사 시작 전 보고서와 검증 목록이 다르면 중단합니다. 지도 생성 전후에 파일 내용과 메타데이터를 비교하고 새로고침 중에는 복사한 프로젝트에서 의도한 테스트 파일 변경만 허용합니다. 비교 시간은 지연 시간에서 제외되지만 파일 시스템 캐시가 미리 채워질 수 있습니다. `workload.checkedMaps`는 완료한 지도 비교 횟수입니다. 일시적인 쓰기까지 배제할 수 없어 `sourceWrites`는 미측정으로 둡니다.
 
-실행 파일 경로 뒤에 `--observe-inputs`를 추가하면 지도 생성, 새로고침, 요청한 뷰어 세션 중에 생성한 입력 디렉터리와 하위 경로를 감시합니다. 각 구간의 시작과 끝에 인접 디렉터리에서 만들고 바로 삭제한 파일을 감지해야 합니다. 감시 오류, 예상 밖의 경로, 확인용 파일이나 예정된 수정의 감지 누락이 발생하면 수집을 중단합니다. 반복 측정과 새로고침 구간에서만 각각 지정한 페이지와 소스 파일의 테스트 수정을 허용합니다. 기존 파일 비교도 유지합니다. `workload.inputWatch`에 `observedWindows`와 `transientProbes`를 기록합니다. 파일 시스템 알림은 늦게 도착하거나 합쳐지거나 누락될 수 있고 작성자를 식별할 수 없습니다. 별도 근거가 없으면 `sourceWrites`는 미측정으로 둡니다.
+실행 파일 경로 뒤에 `--observe-inputs`를 추가하면 지도 생성과 새로고침 중에 생성한 입력 디렉터리와 하위 경로를 감시합니다. Linux에서는 inotify를, macOS에서는 kqueue를 사용합니다. 각 구간의 시작과 끝에 인접 디렉터리에서 만들고 바로 삭제한 파일을 감지해야 합니다. 감시 오류, 예상 밖의 경로, 확인용 파일이나 예정된 수정의 감지 누락이 발생하면 수집을 중단합니다. 반복 측정과 새로고침 구간에서만 각각 지정한 페이지와 소스 파일의 테스트 수정을 허용합니다. 기존 파일 비교도 유지합니다. `workload.inputWatch`에 `observedWindows`와 `transientProbes`를 기록합니다. 파일 시스템 알림은 늦게 도착하거나 합쳐지거나 누락될 수 있고 작성자를 식별할 수 없습니다. 별도 근거가 없으면 `sourceWrites`는 미측정으로 둡니다.
 
-실행 파일 경로 뒤에 `--map-rss`를 추가하면 새 입력으로 지도를 네 번 더 생성합니다. `workload.mapRssBytes`에 10, 100, 1,000페이지와 항목 10,000개인 한 페이지의 최대 상주 메모리를 바이트로 기록합니다. macOS에서는 `/usr/bin/time`, Linux에서는 GNU time을 사용합니다. 측정값이 없거나 잘못되면 중단합니다. 각 지도 생성 명령만 측정하므로 뷰어 세션은 제외됩니다. 이 값으로 `normalPeakBytes`나 `largePeakBytes`를 판정하지 않습니다.
+실행 파일 경로 뒤에 `--map-rss`를 추가하면 새 입력으로 지도를 네 번 더 생성합니다. `workload.mapRssBytes`에 10, 100, 1,000페이지와 항목 10,000개인 한 페이지의 최대 상주 메모리를 바이트로 기록합니다. macOS에서는 `/usr/bin/time`, Linux에서는 GNU time을 사용합니다. 측정값이 없거나 잘못되면 중단합니다. 각 지도 생성 명령만 측정하므로 열려 있는 뷰어는 제외됩니다. 이 값으로 `normalPeakBytes`나 `largePeakBytes`를 판정하지 않습니다.
 
-같은 부하 검사 명령에 `--viewer-session`을 추가하면 macOS 또는 Linux에서 데스크톱 검사를 명시적으로 실행합니다. 생성한 10페이지와 1,000페이지 지도를 각각 별도의 헤드리스 Chromium 프로필에서 1440×920으로 엽니다. 검증 전용 옵션입니다. 캠페인마다 벤치마크 파일을 하나만 사용합니다.
-
-각 세션에서 합성 포인터 입력 12회로 예상 문구가 그려진 다른 카드를 선택합니다. 선택 표시가 다음 애니메이션 프레임까지 유지되면 측정을 끝냅니다. 이미 열린 지도에서 선택하는 시간만 재며 최초 탐색과 물리적 디스플레이 지연은 제외합니다. 휠과 Ctrl+휠을 각각 2초 이상 실행합니다. 멈춘 시간을 포함한 전체 구간에서 가로 위치 또는 배율이 바뀐 프레임을 세고 두 지도에서 가장 낮은 속도를 사용합니다. 실제 디스플레이 출력 시각은 측정하지 않습니다.
-
-`workload.session`에 기록, 브라우저 버전, RSS 표본 정보를 보관합니다. 탐색 전부터 조작이 끝날 때까지 100ms마다 `ps`로 서버와 브라우저 프로세스 트리를 함께 측정합니다. 세션별 관측 합계의 최댓값을 바이트로 보고합니다. 공유 페이지가 중복 집계되거나 표본 사이의 짧은 급증이 빠질 수 있습니다. 표본을 얻지 못하거나 조작 결과를 확인하지 못하면 수집을 중단합니다. 독립적인 픽셀 비교와 안전성 검증은 별도로 수행합니다. 종료 전에 생성한 모든 카드의 고유 제목과 목록 항목 60개, 첫 항목과 마지막 항목의 문구를 확인합니다. 대기 중인 미리보기가 모두 표시될 때까지 메모리를 측정합니다.
+카드 전환, 프레임 속도, 열려 있는 뷰어의 메모리를 측정하는 도구는 현재 없습니다. 이전 `--viewer-session` 옵션은 2026-12-21에 제거한 React 뷰어를 조작했습니다. GPUI 뷰어 검사가 값을 제공할 때까지 `switchMs`, `panZoomFps`, `normalPeakBytes`, `largePeakBytes`를 생략합니다. 배포 판정에는 각각 미측정으로 표시됩니다. 캠페인마다 벤치마크 파일을 하나만 사용합니다.
 
 ### 경로별 언어 계획
 
@@ -528,7 +534,23 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 ### 참조 비교의 출처 근거
 
-`scripts/audit-chrome-oracle.mts` 또는 `scripts/compare-geometry.mts`의 결과를 회귀 근거로 쓰기 전에 보고서의 `provenance`를 확인한다. 두 도구는 같은 선택 입력을 받으며 점수나 제외 규칙을 바꾸지 않는다.
+`tools/check/examples/chrome-oracle` 또는 `scripts/compare-geometry.mts`의 결과를 회귀 근거로 쓰기 전에 보고서의 `provenance`를 확인한다. 두 도구는 같은 선택 입력을 받으며 점수나 제외 규칙을 바꾸지 않는다. 스타일 감사는 다음과 같이 실행한다.
+
+```sh
+cargo run --locked -p dui-check --example chrome-oracle -- audit \
+  --model expanded.json --component COMPONENT --chrome chrome.json \
+  --out report.json --fail-on-wrong
+```
+
+참조 캡처를 명시적으로 실행하려면 다음 명령을 사용한다. 로컬 빌드에서는 `--url URL`을 `--html dist/index.html --root dist`로 바꾼다. 진입 파일과 리소스는 제공 루트 안에 둔다. 도구는 실행 중인 브라우저 버전과 UA 기준 자료 버전을 표준 오류에 구분해 출력한다. 글꼴 최솟값 두 개를 직접 지정하지 않으면 기준 자료를 사용한다. `npm run test:oracle-alignment`로 `en-US`와 `ko-KR`에서 워커와 Chrome을 비교한다. 브라우저 검사를 건너뛰면 동등성은 미검증 상태다.
+
+```sh
+cargo run --locked -p dui-check --example capture-chrome-reference -- --capture \
+  --url "http://127.0.0.1:PORT/route" \
+  --width 1440 --height 920 \
+  --locale en-US --timezone UTC \
+  --out reference.json
+```
 
 1. 확장에 쓴 프로덕션 빌드 산출물 전체와 참조를 캡처할 때 제공한 산출물 전체를 보존한다. 수집 시점에 각 불변 아카이브의 SHA-256을 기록하고 `--model-build-sha256 HEX --chrome-build-sha256 HEX`로 두 해시를 전달한다. 도구는 이 기록을 신뢰한다. 모르는 해시는 생략한다. 소스 리비전이나 스타일시트 해시, 같은 디렉터리 이름만으로 두 빌드를 식별할 수 없다.
 2. 기록한 확장 크기를 `--model-width PX --model-height PX`로 전달한다. `--boxes`를 쓰면 저장된 박스가 같은 확장과 뷰포트에서 나왔는지 확인한다. Chrome 덤프는 `viewport`와 최종 `url`을 제공한다. 최종 경로를 `executedDocument.url` 또는 컴포넌트의 유일한 화면 경로와 대조한다. 쿼리와 프래그먼트 차이도 반영한다.
@@ -755,13 +777,14 @@ CLI와 MCP 라이브 세션에서도 같은 값을 측정할 수 있다. 열린 
 ```sh
 work=$(mktemp -d)
 key=preact-www
-node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
-node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
-node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
-node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
-node scripts/showcase-site.mts
+cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
+cargo run --locked -p dui-check --example showcase -- reference --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+cargo run --locked -p dui-check --example showcase -- reconstruct --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+cargo run --locked -p dui-check --example showcase -- site
+cargo test --locked -p dui-check --example showcase
 node --test scripts/*showcase*.test.mts
-node scripts/showcase-site.mts --check
+cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
 비교 항목에 `chartCount`를 지정하면 Canvas 2D 영역 1–8개를 요구합니다. 원본 캡처는 해당 개수를 기다리고 필요하면 첫 차트로 스크롤합니다. 재구성은 기본 Canvas 2D 프레임 기록에 의존하고 `--execute-virtual-clock`을 적용하며 기록된 차트가 누락되면 거부합니다. 갤러리의 차트 전용 비교는 두 캔버스의 비트맵을 원래 크기에서 비교합니다. 주변 페이지의 정확성은 보장하지 않으며 전체 화면 캡처 검사도 그대로 유지합니다.
@@ -775,10 +798,10 @@ node scripts/showcase-site.mts --check
 `/`에서 시작하는 정적 앱은 위 절차에 따라 깨끗한 환경에서 고정된 버전을 준비합니다. 새 출력 디렉터리를 지정해 다음 명령을 실행합니다.
 
 ```sh
-node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+cargo run --locked -p dui-check --example showcase -- canvas --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
 ```
 
-PNG 두 장, 그래프, 라이선스 고지문을 검토한 후 해당 디렉터리를 `fixtures/showcase/$key`에 복사합니다. 출력된 그래프 해시를 `canvasSha256`으로 지정하고 `archive`는 생략한 뒤 `node scripts/showcase-site.mts`로 갤러리를 다시 생성합니다. 그래프에는 빌드와 이미지의 해시가 기록됩니다. Pages는 고정된 버전과 해시, 고지문, 경로, 크기, 요소 트리를 검증한 후 파일을 설치하고 개요를 생성합니다. 원본 앱은 다시 빌드하지 않습니다.
+PNG 두 장, 그래프, 라이선스 고지문을 검토한 후 해당 디렉터리를 `fixtures/showcase/$key`에 복사합니다. 출력된 그래프 해시를 `canvasSha256`으로 지정하고 `archive`는 생략한 뒤 `cargo run --locked -p dui-check --example showcase -- site`로 갤러리를 다시 생성합니다. 그래프에는 빌드와 이미지의 해시가 기록됩니다. Pages는 고정된 버전과 해시, 고지문, 경로, 크기, 요소 트리를 검증한 후 파일을 설치하고 개요를 생성합니다. 원본 앱은 다시 빌드하지 않습니다.
 
 ### 소스 컴파일러 없이 빌드 진입점 확인하기
 

@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-compose-sdk.md) | [한국어](../ko/an
 
 # Compose UI · release and owner checks
 
-[Screens](android-ui.md) · [Model inputs](android-inputs.md) · [Control bindings](android-controls.md) · [Host limits](android-host.md) · [Catalog](platform-inventory.md) · [Compose scenarios](android-compose.md) · [Overloads](android-compose-overloads.md)
+[Screens](android-ui.md) · [Model inputs](android-inputs.md) · [Control bindings](android-controls.md) · [Host limits](android-host.md) · [Catalog](platform-inventory.md) · [Compose scenarios](android-compose.md) · [Overloads](android-compose-overloads.md) · [Value sources](android-compose-values.md)
 
 Of the 1,481 registered Compose paths at [`38533d85c18ac2305fbf0c62f16a935dd6992317`](https://github.com/de-novo/dui/commit/38533d85c18ac2305fbf0c62f16a935dd6992317), 1,387 have a candidate in the stable Android artifacts, 80 only in the comparison prereleases and 14 lack an owner or member match. Begin with the application’s actual dependency graph. A property destination can exist even when the selected release has no corresponding API. All application observations, conversions and rendering checks remain unverified here.
 

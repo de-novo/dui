@@ -18,7 +18,7 @@ These are offscreen comparisons on Apple M5 Pro, macOS 26.5 (25F71), Xcode 26.6 
 
 Each row covers person.2.fill in rose and square.stack.3d.up.fill in blue, at 390×844 and 1440×920 points, each at 1× and 2×. These symbols select a monochrome appearance automatically. Only the nil call against a hierarchical parent earns automatic credit. A reset under monochrome and the two repetitions of the parent mode have zero visible effect and earn no credit. All 72 child removals across the run restore the independently converted omission byte for byte, retaining the parent or prior tint assignment.
 
-All 64 natural-size SDK/GPUI pairs have zero marks at the platform comparison's 24-level one-pixel neighborhood limit. They are **not byte-identical**. At identical coordinates, 956–2,224 pixels differ by more than two RGB levels, with peak errors of 60–197 around edges. The largest solid square exceeding two levels is 2 physical pixels on a side. [check.mts](check.mts) rejects any such square at least four points wide, any nonopaque pixel, a missing box or an open report. Override and omission must visibly differ in both pictures, with over eight shared marked pixels covering at least 85% of the larger change mask. The measured intersection ranges from 1,614 to 9,882 pixels.
+All 64 natural-size SDK/GPUI pairs have zero marks at the platform comparison's 24-level one-pixel neighborhood limit. They are **not byte-identical**. At identical coordinates, 956–2,224 pixels differ by more than two RGB levels, with peak errors of 60–197 around edges. The largest solid square exceeding two levels is 2 physical pixels on a side. [The Rust comparison](../../../tools/check/examples/apple-proofs/pictures.rs) rejects any such square at least four points wide, any nonopaque pixel, a missing box or an open report. Override and omission must visibly differ in both pictures, with over eight shared marked pixels covering at least 85% of the larger change mask. The measured intersection ranges from 1,614 to 9,882 pixels.
 
 [The second run](repeat.tsv) reproduced every GPUI hash, every control hash and all 24 effects. Two of 112 SwiftUI/AppKit hashes changed. Only one count moved, by one pixel in the over-two-level column. [Replay](repeat.mts) requires identical GPUI and control hashes and compares any new SDK raster directly against the archived SDK PNG. At most eight pixels may differ by over two levels, with no channel more than 24 levels away. The fresh SDK/GPUI pairs independently pass the same comparison and omission checks as the original run.
 
@@ -30,7 +30,7 @@ All 64 natural-size SDK/GPUI pairs have zero marks at the platform comparison's 
 
 ## Replay
 
-Check all required source rows, scores, omissions and negatives in both recorded runs with `bash .github/pr-evidence/apple-symbol-modes/replay.sh --check-records`. This check needs only Node. The existing platform test suite also runs it.
+Check all required source rows, scores, omissions and negatives in both recorded runs with `bash .github/pr-evidence/apple-symbol-modes/replay.sh --check-records`. This check uses Rust. Run `cargo test --locked -p dui-check --example apple-proofs` for the regression cases.
 
 For a fresh capture use the pinned SDK with Node 26, Rust 1.100.1, the wasm32-unknown-unknown target, FFmpeg and ffprobe. In the repository root run the following under the machine's build guard.
 

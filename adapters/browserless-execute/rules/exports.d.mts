@@ -19,8 +19,42 @@ export interface Rules {
   ): number;
   dui_bytes(): number;
   dui_canvas(length: number, count: number, tags: number): number;
+  dui_canvas_block(
+    transferred: boolean,
+    unsupported: boolean,
+    query: boolean,
+    read: boolean,
+    exported: boolean,
+    metrics: boolean,
+  ): number;
+  dui_canvas_context(transferred: boolean, length: number, empty: boolean): number;
+  dui_canvas_external(valid: boolean, segments: number, commands: number): number;
   dui_canvas_font(): number;
+  dui_canvas_gradient(count: number): number;
+  dui_canvas_height(height: number, expected: number): number;
+  dui_canvas_image(width: number, height: number): number;
+  dui_canvas_inverse(): void;
+  dui_canvas_keyword(length: number): number;
+  dui_canvas_length(value: number, fallback: number): number;
+  dui_canvas_metrics(width: number, size: number): void;
+  dui_canvas_multiply(): void;
+  dui_canvas_number(n: number): number;
+  dui_canvas_path(
+    length: number,
+    argc: number,
+    numeric: number,
+    last_undefined: boolean,
+    last_boolean: boolean,
+  ): number;
+  dui_canvas_pixels(bytes: number): number;
+  dui_canvas_point(x: number, y: number, w: number): void;
+  dui_canvas_rectangle(argc: number): number;
+  dui_canvas_rows(width: number, bytes: number): number;
+  dui_canvas_scalar(length: number, value: number): number;
   dui_canvas_spacing(font: number): number;
+  dui_canvas_text(units: number, argc: number, last_undefined: boolean): number;
+  dui_canvas_whole_rows(width: number, bytes: number): number;
+  dui_canvas_width(width: number): number;
   dui_capacity(): number;
   dui_clock_advance(deadline: number): void;
   dui_clock_changed(): void;
@@ -501,6 +535,12 @@ export interface Rules {
   dui_host_completed(): void;
   dui_host_quiet(): number;
   dui_host_started(): void;
+  dui_http_entity(status: number, defined: boolean, head: boolean): number;
+  dui_idb_advance(index: number, count: number): number;
+  dui_idb_bound(order: number, lower: boolean, open: boolean): number;
+  dui_idb_number(a: number, b: number): number;
+  dui_idb_slice(size: number, count: number): number;
+  dui_idb_units(split: number): number;
   dui_idle_claim(id: number): number;
   dui_idle_register(id: number, timeout: number): void;
   dui_idle_remaining(deadline: number): number;
@@ -728,6 +768,7 @@ export interface Rules {
     registration: boolean,
     repeatable: boolean,
   ): number;
+  dui_measure_canvas_font_size(): number;
   dui_media_empty(
     src: boolean,
     source_child: boolean,
@@ -760,7 +801,10 @@ export interface Rules {
   dui_params(state: number, fact: number, length: number): number;
   dui_parse(length: number): number;
   dui_popover_action(): number;
+  dui_popover_activation(input: boolean, form: boolean, kind: number): number;
+  dui_popover_advance(doc: number, answer: number): number;
   dui_popover_axis(relative: boolean, host: boolean): number;
+  dui_popover_begin(doc: number, id: number, fire: boolean, restore: boolean): number;
   dui_popover_button(input: boolean, command: boolean, in_select: boolean): number;
   dui_popover_candidate(
     disabled: boolean,
@@ -768,20 +812,35 @@ export interface Rules {
     editable: boolean,
     index: boolean,
   ): number;
+  dui_popover_child(): number;
   dui_popover_document(): number;
-  dui_popover_effective(doc: number, mode: number, ancestor: number): number;
-  dui_popover_end(doc: number, opening: boolean): void;
+  dui_popover_events(doc: number): number;
+  dui_popover_finish(doc: number): void;
   dui_popover_focus(dialog: boolean, autofocus: boolean): number;
-  dui_popover_hide_stacks(doc: number, id: number): number;
+  dui_popover_follow(depth: number, available: boolean, matched: boolean): number;
   dui_popover_ids(): number;
+  dui_popover_input_enabled(mutable: boolean): number;
+  dui_popover_insertion(doc: number): number;
   dui_popover_inspect(present: boolean, showing: boolean, expected: boolean): number;
   dui_popover_layer(doc: number, op: number, id: number, mode: number, ancestor: number): void;
+  dui_popover_leave(): void;
+  dui_popover_method(showing: boolean, forced: boolean, force: boolean): number;
   dui_popover_mode(): number;
   dui_popover_nth(a: number, b: number, index: number): number;
+  dui_popover_position(
+    a: number,
+    b: number,
+    position: number,
+    count: number,
+    reverse: boolean,
+  ): number;
+  dui_popover_pseudo(): number;
   dui_popover_request(showing: boolean, action: number, invoker: boolean): number;
   dui_popover_stack(doc: number, mode: number, until: number): number;
-  dui_popover_start(doc: number, id: number): number;
+  dui_popover_sweep(doc: number, until: number, second: boolean): number;
+  dui_popover_target(kind: number, disabled: boolean, form: boolean): number;
   dui_popover_toggle(previous: number, opening: boolean): number;
+  dui_popover_unit(count: number, depth: number, relative: boolean): number;
   dui_popover_valid(
     present: boolean,
     showing: boolean,
@@ -792,6 +851,8 @@ export interface Rules {
     fullscreen: boolean,
   ): number;
   dui_popover_visible(doc: number, id: number): number;
+  dui_popover_visit(answer: number): number;
+  dui_popover_walk(count: number, shadows: boolean): number;
   dui_port_effect(step: number): number;
   dui_port_pair(step: number): number;
   dui_port_step(pair: number, end: number, operation: number): number;
@@ -1029,9 +1090,24 @@ export interface Rules {
   dui_scroll_uses_offset(flow: boolean, relative: boolean, implicit: boolean): number;
   dui_scroll_view(axis: number): number;
   dui_scroll_viewport(x: number, y: number, behavior: number): number;
+  dui_served_age(): number;
+  dui_served_check_html(split: number): number;
   dui_served_destination(): number;
+  dui_served_html_body(): number;
   dui_served_import(key_len: number, requested: number, cached: boolean): number;
+  dui_served_separate(): number;
+  dui_storage_cookie(start: number): number;
+  dui_storage_equals(start: number, end: number): number;
+  dui_storage_named(): number;
+  dui_storage_read(): number;
+  dui_stream_close(handle: number): void;
   dui_stream_end(offset: number, length: number): number;
+  dui_stream_last_id(handle: number): number;
+  dui_stream_push(handle: number): number;
+  dui_stream_reset(handle: number): void;
+  dui_stream_result(): number;
+  dui_stream_retry(handle: number): number;
+  dui_stream_start(): number;
   dui_stylesheet_known(known: boolean, css: boolean, quirks: boolean, mode: boolean): number;
   dui_submit_action(): number;
   dui_submit_begin(): void;
@@ -1182,4 +1258,15 @@ export interface Rules {
   ): number;
   dui_worker_location(length: number): number;
   dui_worker_rejection(signal: number, alive: boolean, queued: boolean, notified: boolean): number;
+  dui_xhr_abort_event(state: number, sent: boolean): number;
+  dui_xhr_bom(first: number, second: number, third: number): number;
+  dui_xhr_credentials_allowed(state: number, sent: boolean): number;
+  dui_xhr_header(split: number): number;
+  dui_xhr_method(): number;
+  dui_xhr_mutation(state: number, synchronous: boolean): number;
+  dui_xhr_open_allowed(asynchronous: boolean, timeout: number, typed: boolean): number;
+  dui_xhr_readable(state: number, object: boolean): number;
+  dui_xhr_receiving(state: number): number;
+  dui_xhr_response_type(): number;
+  dui_xhr_unsent(state: number, sent: boolean): number;
 }

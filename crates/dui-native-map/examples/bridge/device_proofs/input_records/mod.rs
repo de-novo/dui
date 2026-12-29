@@ -79,3 +79,5 @@ fn every_recorded_widget_keeps_its_content_units_and_provenance() {
         }
     }
 }
+
+mod shared_styles;

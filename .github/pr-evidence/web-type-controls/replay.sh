@@ -15,7 +15,7 @@ for w in 390 1440; do
   h=844
   if [[ "$w" == 1440 ]]; then h=920; fi
   cp "$g/fixtures/picture-verdicts.json" "$out/ledger-$w.json"
-  draw=(node "$g/scripts/compare-chrome-pictures.mjs" --tool "$tool"
+  draw=(cargo run --locked -q -p dui-check --example gpui-pictures -- --tool "$tool"
         --width "$w" --height "$h" --line-height 24)
   "${draw[@]}" --dir "$v/fixtures/cell-sets" --filter style.fontVariantCaps,style.fontPalette,style.fontSynthesis \
     --out "$out/$w" --json "$out/results-$w.json" --verdicts "$out/ledger-$w.json"
