@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/flutter-input-defaults.md) | [한국어](../ko
 
 # Flutter omission, defaults and null
 
-[Position lookup](flutter-input-paths.md) · [Value checks](flutter-input-probes.md) · [Assertions](flutter-checks.md)
+[Position lookup](flutter-input-paths.md) · [Value checks](flutter-input-probes.md) · [Assertions](flutter-checks.md) · [Omitted arguments and selected receivers](flutter-omitted-inputs.md)
 
 [dui `756beee0e`](https://github.com/de-novo/dui/tree/756beee0ef1d747d103c7885ea95736e0f1b4133) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
 

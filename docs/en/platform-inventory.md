@@ -22,6 +22,8 @@ node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
 
+The [GTK look tools](../../crates/dui-native-map/examples/look/gtk) in Rust generate the palettes, marks, window frames and tooltips for both GTK themes. They check paint and text colors against the recorded scenes in order. Node passes live measurements through the existing WebAssembly binding. Run `node scripts/platforms/adwaita-look.mjs` and `node scripts/platforms/gtk-look.mjs` to compare both tables without recording new observations.
+
 The [platform converter tests](../../scripts/platforms/convert.test.mjs) run a [Rust check](../../crates/dui-native-map/examples/native-input-coverage/main.rs) for every native input linked from `modelProperties[].sourceInputs`. It sends each spelling, including aliases, through `convertElements` with and without just that fact. A passing example changes the final value of a declared property on the same part and state, with a resolved value that the v1 reader accepts. Fixed fallback constants such as border-box sizing alone do not count. This checks that at least one value reaches the model. Other values, other destinations and pixel accuracy need separate tests.
 
 The check reuses the [sample builder](../../scripts/platforms/native-samples.mjs). For a group or conditional input that needs more context, add one ordered array of facts per line in [compound-inputs.jsonl](../../crates/dui-native-map/examples/native-input-coverage/compound-inputs.jsonl). Each fact names its full `input` and supplies its SDK value and any required unit or context. The check removes one fact at a time and retains its neighbors in order. An incomplete group can be unresolved in the removal control.
@@ -693,7 +695,7 @@ A speed that the application hands a shared element with `prepareTransitionWithI
 
 A Compose layer that paints into a picture of its own has only its box to paint into, so it cuts what its content paints outside: with an opacity below 1, a blend mode, a color filter, a render effect or `CompositingStrategy.Offscreen`, and not with `ModulateAlpha` (`layerCuts` in [`samples.json`](../../fixtures/native-motion/samples.json)). The converter writes that cut as a `clipShape` of the box, or as `overflow: clip` where the shadow of the layer or the spread of a blur goes past the box. While an element fades, a track of `clipShape` with the composition `intersect` cuts it, and the clip goes when the opacity is 1 (`fadeCuts`). The layer cuts at its rectangle also where its shape is round, so `overflow: clip` then comes with `overflowClipRadius: 0`. A clip or a layer around a `scale` or a move, as in `alpha(0.5f).scale(1.5f)`, stays where it is while the element moves in it: the converter writes it as the rectangle that it is inside the transform, with its distances and radii divided by the scale, and a blur around a scale likewise. A shared element whose content is scaled is cut at the changing box while it fades (`clipsFading`; `sharedCuts`). One case stays open and is named: a cut around an element that turns, or around one whose blur or shadow it leaves whole.
 
-`scripts/platforms/motion-verdicts.mjs LIST OUT` gives every input of a list one verdict from [`rules/input/motion-inputs.v1.json`](../../rules/input/motion-inputs.v1.json): `converted`, `same-as`, `needs-context`, `not-visual` or `open`, the last three with the reason. [`fixtures/native-motion`](../../fixtures/native-motion) holds values at chosen times, computed from the documented formulas or measured, and the `native_motion` test in `dui-core` compares the sampler with them.
+`adapters/native-map/motion-report.mts LIST OUT` gives every input of a list one verdict from [`rules/input/motion-inputs.v1.json`](../../rules/input/motion-inputs.v1.json): `converted`, `same-as`, `needs-context`, `not-visual` or `open`, the last three with the reason. [`fixtures/native-motion`](../../fixtures/native-motion) holds values at chosen times, computed from the documented formulas or measured, and the `native_motion` test in `dui-core` compares the sampler with them.
 
 <a id="android-motion-host"></a>
 #### The framework's own motion on the Android host
@@ -1127,7 +1129,7 @@ A font chooser (`font-picker`) shows the installed fonts from the chosen one on,
 - GTK 4.24.1 has no titles for the sections of a `GtkGridView` and no `modifier-tap` in `GtkCellRendererAccelMode`, although lists of its API name them.
 - The editor of a cell lies over the cell, whose own text GTK draws below it. Two runs lay it out differently, so its pictures count as limited.
 
-A row of a shortcuts window for a gesture shows a hand in GTK. The hand is GTK's own drawing, so dui draws a ring for each finger and an arrow instead ([`gestures.mjs`](../../scripts/platforms/gtk-look/gestures.mjs)), and `open` says so. Those pictures stay `different`.
+A row of a shortcuts window for a gesture shows a hand in GTK. The hand is GTK's own drawing, so dui draws a ring for each finger and an arrow instead ([`glyphs.rs`](../../crates/dui-native-map/examples/look/gtk/glyphs.rs)), and `open` says so. Those pictures stay `different`.
 
 A list, a grid or a table that shows a model has parts of its own. The title of a section is a `list-section-header`; in a table its variant is `table`, and it takes the whole width. The arrow and the indent of a row in a tree are a `tree-expander` inside the row, with the numbers `depth`, `children` for a row that can open and `bare` without `indent-for-icon`. A column that can be sorted (`sortable`) keeps the room of the arrow. A cell of a `GtkGridView` takes `share` of the width. A cell of a `GtkIconView` has the variant `icons`: all are 62 points wide, their text wraps in that width, and each is as high as the highest of its line. In a header, `ascending` or `descending` is the place of the sorted column, whose arrow follows its title.
 
@@ -1611,7 +1613,7 @@ A widget that is no control shows its `content` as children. Something for anoth
 The text of a date or a time comes from the published format of its platform in [`rules/input/calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json), with the date, time zone and locale the application gives. No clock is read.
 
 ```sh
-node scripts/platforms/content-verdicts.mjs content-inputs.tsv verdicts.tsv
+node adapters/native-map/verdict-host.mts content-inputs.tsv verdicts.tsv
 ```
 
 The script reads lines of `platform<TAB>path` and names for each input where the converter puts it, from the same tables.

@@ -1,5 +1,9 @@
 //! Synchronous FontFaceSet binding. The host transfers one immutable
 //! snapshot of the request and live face descriptors per operation.
+#[path = "font/binary.rs"]
+pub mod binary;
+#[path = "font/loading.rs"]
+pub mod loading;
 use super::utf16;
 use std::cell::RefCell;
 
@@ -26,6 +30,24 @@ pub const INITIAL: [(&str, &str); 12] = [
     ("descentOverride", "normal"),
     ("lineGapOverride", "normal"),
     ("sizeAdjust", "100%"),
+];
+
+/// The CSS engine parses these descriptor grammars in the document realm.
+pub const GRAMMARS: [(&str, &str); 11] = [
+    (
+        "style",
+        "auto | normal | italic | left | right | oblique [ <angle [-90deg,90deg]>{1,2} ]?",
+    ),
+    ("weight", "<font-weight-absolute>{1,2} | auto"),
+    ("width", "auto | <'font-width'>{1,2}"),
+    ("variant", "normal | small-caps"),
+    ("featureSettings", "normal | <feature-tag-value>#"),
+    ("variationSettings", "normal | [ <string> <number> ]#"),
+    ("display", "auto | block | swap | fallback | optional"),
+    ("ascentOverride", "[ normal | <percentage [0,∞]> ]{1,2}"),
+    ("descentOverride", "[ normal | <percentage [0,∞]> ]{1,2}"),
+    ("lineGapOverride", "[ normal | <percentage [0,∞]> ]{1,2}"),
+    ("sizeAdjust", "<percentage [0,∞]>"),
 ];
 
 thread_local! {

@@ -3,9 +3,7 @@
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
 // @ts-expect-error jsdom ships no types for its own modules.
 import matchesQueries from "jsdom/lib/jsdom/living/css/match/media.js";
-// @ts-expect-error jsdom ships no types for its own modules.
 import parser from "jsdom/lib/jsdom/living/css/parse/parser.js";
-// @ts-expect-error jsdom ships no types for its own modules.
 import serializer from "jsdom/lib/jsdom/living/css/serialize.js";
 import { forWindow, viewportSize } from "./environment.mts";
 import type { WindowSize } from "./environment.mts";

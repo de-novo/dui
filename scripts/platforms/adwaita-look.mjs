@@ -9,9 +9,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ALIKE, CONTROLS } from "./gtk-look/controls.mjs";
-import { Facts } from "./gtk-look/facts.mjs";
-import { GLYPHS } from "./gtk-look/glyphs.mjs";
-import { colorsOf } from "./gtk-look/tokens.mjs";
+import { GtkFacts, gtkMarks, gtkPalette } from "../../target/look-tools/look-facts.cjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MEASURED = path("rules/controls/measured/gtk.v1.json");
@@ -27,8 +25,8 @@ function textStyles(facts) {
 const clean = (entry) => JSON.parse(JSON.stringify(entry));
 
 export function table(measured, known) {
-  const facts = new Facts(measured, {});
-  facts.colors = { window: { ...measured.colors.window, source: "measured" }, ...colorsOf(facts) };
+  const facts = new GtkFacts(measured, {});
+  facts.colors = { window: { ...measured.colors.window, source: "measured" }, ...gtkPalette(facts, false) };
   const controls = { ...known.controls };
   for (const [kind, build] of Object.entries(CONTROLS)) controls[kind] = clean(build(facts));
   for (const [kind, [other, change]] of Object.entries(ALIKE)) {
@@ -46,7 +44,7 @@ export function table(measured, known) {
     sources: known.sources,
     colors: facts.colors,
     text: { ...known.text, ...textStyles(facts) },
-    glyphs: GLYPHS,
+    glyphs: gtkMarks().adwaita,
     controls: Object.fromEntries(Object.entries(controls).sort(([a], [b]) => a.localeCompare(b))),
   };
 }

@@ -3,6 +3,8 @@
 
 #[path = "look/builders/mod.rs"]
 mod builders;
+#[path = "look/gtk/mod.rs"]
+mod gtk;
 #[cfg(target_arch = "wasm32")]
 #[path = "look/host.rs"]
 mod host;
@@ -76,3 +78,6 @@ mod tests {
         assert!(!near(channels("#000000fc"), channels("#000000")));
     }
 }
+
+#[path = "look/inactive.rs"]
+mod inactive;

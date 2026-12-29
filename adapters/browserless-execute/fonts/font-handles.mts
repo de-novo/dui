@@ -1,5 +1,7 @@
 // Only the DOM host can resolve live FontFace objects and the CSS grammar.
 // Collect all fields before touching the private WebAssembly buffers.
+import type { fontGrammars } from "../worker-rules.mts";
+export type Descriptor = keyof typeof fontGrammars | "unicodeRange";
 import { fontDescriptors, putUnits, rules } from "../worker-rules.mts";
 
 const decoder = new TextDecoder();
@@ -19,7 +21,7 @@ export function descriptorInputs(values: Record<string, unknown>) {
   const width = stretch === undefined ? values.width : stretch;
   return fontDescriptors.map(([name, initial]) => {
     const value = name === "width" ? width : values[name];
-    return [name, value ?? initial, initial] as const;
+    return [name as Descriptor, value ?? initial, initial] as const;
   });
 }
 
