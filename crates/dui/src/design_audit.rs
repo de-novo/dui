@@ -1,6 +1,13 @@
 //! Explicit CLI opt-in to running project-owned checkers on archived evidence.
 use crate::{Reply, audit, failure};
-use std::{ffi::OsString, path::Path, process::Command};
+use std::{ffi::OsString, path::Path};
+
+mod checker;
+mod manifest;
+mod report;
+
+#[cfg(test)]
+mod tests;
 
 pub fn command(args: &[OsString]) -> Reply {
     let usage = || {
@@ -35,32 +42,11 @@ pub fn command(args: &[OsString]) -> Reply {
     let Some(manifest) = manifest else {
         return Ok(report);
     };
-    let output = Command::new("node")
-        .args([
-            "--input-type=module",
-            "--eval",
-            include_str!("design_audit.mjs"),
-            "--",
-        ])
-        .arg(manifest)
-        .arg(run.join("report.json"))
-        .output()
-        .map_err(|e| failure(3, &format!("cannot start design audit: {e}")))?;
-    let code = match output.status.code() {
-        Some(0) => 0,
-        Some(5) => 5,
-        code => {
-            return Err(failure(
-                if code == Some(2) { 2 } else { 3 },
-                String::from_utf8_lossy(&output.stderr).trim(),
-            ));
-        }
-    };
-    report["designAudit"] = serde_json::from_slice(&output.stdout)
-        .map_err(|e| failure(3, &format!("invalid design audit report: {e}")))?;
-    if code == 0 {
-        Ok(report)
-    } else {
-        Err((code, report))
-    }
+    let config = manifest::load(Path::new(manifest)).map_err(|reason| failure(2, &reason))?;
+    let captured =
+        manifest::read_json(&run.join("report.json")).map_err(|reason| failure(3, &reason))?;
+    let design = report::check(&captured, &config).map_err(|reason| failure(3, &reason))?;
+    let clean = design["status"] == "passed";
+    report["designAudit"] = design;
+    if clean { Ok(report) } else { Err((5, report)) }
 }
