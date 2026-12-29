@@ -856,3 +856,168 @@ fn an_empty_name_or_a_false_animation_is_not_an_empty_result() {
         assert_eq!(reason, Some(why));
     }
 }
+
+/// The one reason for `given`, which must have no animation.
+fn only_reason(given: &F) -> String {
+    let result = converted("card", std::slice::from_ref(given));
+    assert_eq!(result.at("animations"), &F::List(vec![]), "{given:?}");
+    let reason = result.at("unresolved").items()[0].string("reason");
+    reason.unwrap_or_default().to_owned()
+}
+
+#[test]
+fn a_time_that_is_no_number_is_not_added_to_another() {
+    let wrong = [
+        json("[]"),
+        json("[1]"),
+        json("[null]"),
+        json("{}"),
+        json(r#""5""#),
+        json(r#""x""#),
+        handle(4.),
+    ];
+    let set = |outer: &F, inner: &F| {
+        let leaf = json(r#"{"type":"alpha","arguments":{"fromAlpha":0,"toAlpha":1}}"#);
+        let within = rec! {
+            "type" => "set",
+            "arguments" => rec!{"startOffset" => inner},
+            "children" => [leaf],
+        };
+        let whole = facts!({"platform": "Android", "motion": "effect", "type": "set"});
+        let more = rec! {
+            "arguments" => rec!{"duration" => 90., "startOffset" => outer},
+            "children" => [within],
+        };
+        with(&fact(whole), more)
+    };
+    let window = |waits: &F| {
+        let given = fact(facts!({
+            "platform": "Android", "motion": "windowTransition", "theme": "Theme.Material",
+            "attribute": "windowEnterTransition",
+            "items": {"windowEnterTransition": "side", "windowAllowEnterTransitionOverlap": false},
+            "density": 2, "root": [0, 0, 40, 60], "window": [40, 60], "node": [0],
+            "views": [{"box": [0, 0, 40, 60]}, {"box": [0, 0, 40, 60]}],
+            "transitions": {"side": {"type": "slide", "arguments": {"slideEdge": "start"}}},
+        }));
+        with(&given, rec! {"waitsMs" => waits})
+    };
+    let started = |after: &F| {
+        let given = fact(facts!({
+            "platform": "Compose", "motion": "started", "input": "translationX", "unit": "px",
+            "call": "DrawerState.snapTo", "values": {"from": -400, "to": 0},
+        }));
+        with(&given, rec! {"startsAfterMs" => after})
+    };
+    let pictures = |time: &F| {
+        let given = fact(facts!({
+            "platform": "Android", "motion": "pictures", "pictures": ["#111111", "#222222"],
+        }));
+        let arguments = rec! {"durations" => [time.clone(), F::numeric(100.)]};
+        with(
+            &given,
+            rec! {"spec" => rec!{"type" => "animation-list", "arguments" => arguments}},
+        )
+    };
+    let sparkle = |seed: &F| {
+        let given = fact(facts!({
+            "platform": "Flutter", "motion": "widget", "type": "InkSparkle",
+            "press": {"at": [-18, -6]},
+        }));
+        let arguments = rec! {
+            "color" => "#3366cc99", "containedInkWell" => true, "turbulenceSeed" => seed,
+        };
+        with(&given, rec! {"arguments" => arguments})
+    };
+    let ripple = |radius: &F| {
+        let given = fact(facts!({
+            "platform": "Flutter", "motion": "widget", "type": "InkRipple",
+            "press": {"at": [-30, 0], "held": true},
+        }));
+        let arguments = rec! {
+            "color" => "#0000ff", "containedInkWell" => true, "radius" => radius,
+        };
+        with(&given, rec! {"arguments" => arguments})
+    };
+    let push = |side: &F| {
+        let given = fact(facts!({
+            "platform": "iOS", "motion": "bodies", "seconds": 1,
+            "items": [{"center": {"x": 20, "y": 10}, "size": {"width": 10, "height": 10}}],
+        }));
+        let arguments = rec! {
+            "mode" => "continuous",
+            "pushDirection" => json(r#"{"dx":1,"dy":0}"#),
+            "targetOffsetFromCenter" => rec!{"vertical" => side},
+        };
+        let behavior = rec! {"type" => "UIPushBehavior", "arguments" => arguments};
+        with(&given, rec! {"behaviors" => [behavior]})
+    };
+    let [ten, none] = [10., 0.].map(F::numeric);
+    for usual in [
+        set(&ten, &ten),
+        window(&ten),
+        started(&ten),
+        pictures(&ten),
+        sparkle(&ten),
+        ripple(&ten),
+        push(&ten),
+    ] {
+        let result = converted("card", std::slice::from_ref(&usual));
+        assert_eq!(result.at("unresolved"), &F::List(vec![]), "{usual:?}");
+    }
+    for value in &wrong {
+        let not_known = |name: &str| format!("A motion value is not known: {name}");
+        let offset = not_known("startOffset");
+        for given in [
+            set(value, &none),
+            set(value, &ten),
+            set(&ten, value),
+            window(value),
+        ] {
+            assert_eq!(only_reason(&given), offset, "{given:?}");
+        }
+        assert_eq!(only_reason(&started(value)), not_known("startsAfterMs"));
+        assert_eq!(
+            only_reason(&pictures(value)),
+            "The time of each picture is not known"
+        );
+        assert_eq!(only_reason(&sparkle(value)), not_known("turbulenceSeed"));
+        assert_eq!(only_reason(&ripple(value)), not_known("radius"));
+        assert_eq!(only_reason(&push(value)), not_known("vertical"));
+    }
+}
+
+#[test]
+fn an_order_or_an_offset_that_is_not_known_says_so() {
+    let order = fact(facts!({
+        "platform": "Compose", "motion": "widget", "type": "renderInSharedTransitionScopeOverlay",
+    }));
+    let order = with(
+        &order,
+        rec! {"arguments" => rec!{"zIndexInOverlay" => handle(4.)}},
+    );
+    assert_eq!(
+        only_reason(&order),
+        "A motion value is not known: zIndexInOverlay"
+    );
+    let symbol = fact(facts!({
+        "platform": "iOS", "motion": "symbol", "effect": "bounce.down", "options": {"delay": "x"},
+    }));
+    assert!(only_reason(&symbol).ends_with(": delay"));
+    let push = |arguments: serde_json::Value| {
+        fact(facts!({
+            "platform": "iOS", "motion": "bodies", "seconds": 1,
+            "items": [{"center": {"x": 20, "y": 10}, "size": {"width": 10, "height": 10}}],
+            "behaviors": [{"type": "UIPushBehavior", "arguments": arguments}],
+        }))
+    };
+    let usual = push(facts!({"mode": "continuous", "pushDirection": {"dx": 1, "dy": 0}}));
+    let result = converted("card", &[usual]);
+    assert_eq!(result.at("unresolved"), &F::List(vec![]));
+    let unknown = push(facts!({
+        "mode": "continuous", "pushDirection": {"dx": 1, "dy": 0}, "targetOffsetFromCenter": null,
+    }));
+    assert_eq!(
+        only_reason(&unknown),
+        "A motion value is not known: targetOffsetFromCenter"
+    );
+}

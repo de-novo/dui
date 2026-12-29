@@ -1,7 +1,8 @@
 //! What each behavior of an animator adds to the world: forces, attachments and what its
 //! items may meet.
 use super::super::table::{FINAL, Known, Math, gap, gap_of, list_in};
-use super::super::value::{coerced, given, hypot, is, last, spelled, truth};
+use super::super::value::{coerced, given, hypot, is, joins, last, spelled, truth};
+use super::super::visual::missing;
 use super::super::{F, Read};
 use super::contacts::{Joint, Line, Spring, Touching};
 use super::shapes::{Pair, pair_of};
@@ -61,9 +62,10 @@ impl Force {
                     seconds,
                 } => {
                     let body = &mut world[item];
-                    let [h, v] = offset
-                        .as_ref()
-                        .map_or([0., 0.], |offset| from_mass(body, Some(offset)));
+                    let [h, v] = match offset {
+                        Some(offset) => from_mass(body, Some(offset))?,
+                        None => [0., 0.],
+                    };
                     body.speed[0] += 100. * x * seconds / body.mass;
                     body.speed[1] += 100. * y * seconds / body.mass;
                     body.spin += 100. * (h * y - v * x) * seconds / body.inertia;
@@ -76,17 +78,17 @@ impl Force {
 }
 
 /// An offset that the source leaves out is none.
-fn offset_of(value: Option<&F>) -> Pair {
-    ["horizontal", "vertical"].map(|side| {
-        value
-            .and_then(|value| value.field(side))
-            .map_or(0., |side| coerced(Some(side)))
-    })
+fn offset_of(value: Option<&F>) -> Read<Pair> {
+    let side = |name: &str| match value.and_then(|value| value.field(name)) {
+        Some(side) if joins(side) => missing(name),
+        side => Ok(side.map_or(0., |side| coerced(Some(side)))),
+    };
+    Ok([side("horizontal")?, side("vertical")?])
 }
 /// A point given from the middle of the item, from its centre of mass.
-fn from_mass(body: &Body, offset: Option<&F>) -> Pair {
-    let [x, y] = offset_of(offset);
-    [x + body.shape.middle[0], y + body.shape.middle[1]]
+fn from_mass(body: &Body, offset: Option<&F>) -> Read<Pair> {
+    let [x, y] = offset_of(offset)?;
+    Ok([x + body.shape.middle[0], y + body.shape.middle[1]])
 }
 
 fn amount(values: &F, key: &str, other: f64) -> f64 {
@@ -311,7 +313,7 @@ fn attached(math: Math, world: &World, item: usize, values: &F) -> Read<Joint> {
         (None, anchor) if truth(anchor) => pair_of(anchor, "attachedToAnchor")?,
         (None, _) => return gap("The anchor of the attachment is not known"),
     };
-    let offset = from_mass(&world[item], values.field("offsetFromCenter"));
+    let offset = from_mass(&world[item], values.field("offsetFromCenter"))?;
     let spring = Spring {
         length: given(values, "length").map(|length| coerced(Some(length))),
         frequency: amount(values, "frequency", 0.),
@@ -361,10 +363,11 @@ pub(super) fn part_of(
         }
         "push" if !is(values.field("active"), false) => {
             let way = way_of(math, values, "pushDirection", [0., 0.])?;
-            let offset = values
-                .field("targetOffsetFromCenter")
-                .filter(|offset| truth(Some(offset)))
-                .cloned();
+            let offset = values.field("targetOffsetFromCenter");
+            if offset == Some(&F::Null) {
+                return missing("targetOffsetFromCenter");
+            }
+            let offset = offset.filter(|offset| truth(Some(offset))).cloned();
             let push = |seconds| {
                 force(Law::Push {
                     way,

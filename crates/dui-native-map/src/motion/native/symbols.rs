@@ -331,6 +331,9 @@ fn rounds_of(platform: &str, effect: &Effect, options: &F, runs: Option<&F>) -> 
         None => given(&effect.rule, "pause").map_or(0., |v| coerced(Some(v))),
         Some(delay) => (coerced(Some(delay)) * 1000.) / FRAME,
     } * speed;
+    if rest.is_nan() {
+        return gap_at(FINAL, "delay");
+    }
     let form = effect.way().unwrap_or(&effect.rule);
     Ok(Rounds {
         speed,
