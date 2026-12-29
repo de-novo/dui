@@ -14,7 +14,7 @@ import {
   servedAddress,
   servedMode,
 } from "../host/options.mjs";
-import { wallClockNow } from "../host/wall-clock.mjs";
+import { wallClockNow } from "../host/wall-clock.mts";
 import { network } from "./ledger.mjs";
 import { noteServedInput } from "./served-inputs.mts";
 

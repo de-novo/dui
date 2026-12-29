@@ -24,7 +24,7 @@ import { bindObserverRealm } from './observers.mts';
 import { discardFrameWorkers, installDedicatedWorkers } from '../dedicated/worker.mts';
 import { attachBlobFrame, disposeBlobURLs, installBlobURLs } from '../network/blob-urls.mts';
 import { installPlatformNames } from './platform-names.mjs';
-import { languageGlobals } from './realms.mjs';
+import { languageGlobals } from './realms.mts';
 import { define, window } from './sandbox.mjs';
 
 // What this runtime put on the window of the document, before any script of the application ran.

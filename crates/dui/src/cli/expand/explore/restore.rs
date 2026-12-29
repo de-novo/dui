@@ -28,16 +28,82 @@ struct Graph {
     inputs_sha256: String,
     environment: Value,
     replays: Vec<PathRecord>,
+    #[serde(default)]
+    variants: Vec<Value>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PathRecord {
     id: String,
+    variant: Option<usize>,
+    forked_at: Option<Fork>,
     verification: String,
     explicit_steps: usize,
     artifacts_sha256: String,
     trace: Trace,
+}
+
+#[derive(Deserialize)]
+struct Fork {
+    replay: String,
+    visit: usize,
+}
+
+impl Graph {
+    /// Check both kinds of history before restoring a sample. A new sample
+    /// starts with the same inputs as its control except for the selected
+    /// declaration. A later action continues its parent's exact prefix.
+    fn check_variant_links(&self) -> Result<(), &'static str> {
+        let invalid = "invalid replay variant history";
+        if self.variants.is_empty() && self.replays.iter().all(|r| r.variant.is_none()) {
+            return Ok(());
+        }
+        for (index, record) in self.replays.iter().enumerate() {
+            record.trace.validate()?;
+            if record.verification != "matched" {
+                return Err(invalid);
+            }
+            let previous = &self.replays[..index];
+            if let Some(fork) = &record.forked_at {
+                let parent = previous
+                    .iter()
+                    .find(|r| r.id == fork.replay)
+                    .ok_or(invalid)?;
+                let last = record.trace.steps().last().ok_or(invalid)?;
+                if parent.variant != record.variant
+                    || parent.trace.pages.len().checked_sub(1) != Some(fork.visit)
+                    || !record.trace.extends(&parent.trace, &Action::from(last))
+                {
+                    return Err(invalid);
+                }
+            } else if let Some(slot) = record.variant {
+                let row = self.variants.get(slot).ok_or(invalid)?;
+                let control = previous
+                    .iter()
+                    .find(|r| row["observedIn"] == r.id && r.variant.is_none())
+                    .ok_or(invalid)?;
+                if row["status"] != "matched"
+                    || row["replay"] != record.id
+                    || !dui_app::explorer::same_sample_plan(&control.trace, &record.trace)
+                {
+                    return Err(invalid);
+                }
+            } else if index != 0 {
+                return Err(invalid);
+            }
+        }
+        for (slot, row) in self.variants.iter().enumerate() {
+            if row["status"] == "matched"
+                && !self.replays.iter().any(|r| {
+                    row["replay"] == r.id && r.forked_at.is_none() && r.variant == Some(slot)
+                })
+            {
+                return Err(invalid);
+            }
+        }
+        Ok(())
+    }
 }
 
 fn read(
@@ -79,6 +145,9 @@ fn read(
     {
         return Err(MISMATCH);
     }
+    let samples = super::samples::Samples::read(request)?;
+    samples.validate(&graph.variants)?;
+    graph.check_variant_links()?;
     let record = graph
         .replays
         .into_iter()
@@ -125,6 +194,10 @@ pub(in crate::cli::expand) fn run(
     let mut revision = Revision::open(request).map_err(|s| failure(3, s))?;
     let (record, environment) =
         read(path, id, request, &mut revision).map_err(|s| failure(2, s))?;
+    let samples = super::samples::Samples::read(request).map_err(|s| failure(2, s))?;
+    let supplied = samples
+        .apply(request.inputs, record.variant)
+        .map_err(|s| failure(2, s))?;
     let mut options = request.options.clone();
     options.keep_model = true;
     options.exploration = Some(
@@ -136,6 +209,7 @@ pub(in crate::cli::expand) fn run(
     let run = browserless_expand::prepare_model(
         model,
         &PrepareModelRequest {
+            inputs: supplied.as_ref().or(request.inputs),
             options: &options,
             ..*request
         },
@@ -146,6 +220,14 @@ pub(in crate::cli::expand) fn run(
     let (trace, clock) = observed(&run)
         .filter(|_| repeated(&run))
         .ok_or_else(|| failure(3, MISMATCH))?;
+    if let Some(index) = record.variant
+        && !samples
+            .matches(&run)
+            .map_err(|s| failure(3, s))?
+            .contains(&index)
+    {
+        return Err(failure(3, MISMATCH));
+    }
     let consumed = revision
         .include(run.dependencies, run.served.inputs, run.cache_reads)
         .map_err(|s| failure(3, s))?;

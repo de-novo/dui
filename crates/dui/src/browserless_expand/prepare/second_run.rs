@@ -58,6 +58,9 @@ fn difference(first: &Value, second: &Value) -> Option<String> {
     if first.get("replay") != second.get("replay") {
         return Some("the ordered action outcomes differ".to_owned());
     }
+    if first.get("observedVariants") != second.get("observedVariants") {
+        return Some("the observed input samples differ".to_owned());
+    }
     if first.get("replayPages") != second.get("replayPages") {
         return Some("the replay observations differ".to_owned());
     }

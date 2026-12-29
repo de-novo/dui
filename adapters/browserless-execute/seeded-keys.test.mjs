@@ -9,7 +9,7 @@ function seeded(body) {
     import crypto from 'node:crypto';
     import { promisify } from 'node:util';
     const original = { verify: crypto.webcrypto.subtle.verify.bind(crypto.webcrypto.subtle) };
-    import { seedHostRandomness } from ${JSON.stringify(new URL('./host-randomness.mjs', import.meta.url).href)};
+    import { seedHostRandomness } from ${JSON.stringify(new URL('./host-randomness.mts', import.meta.url).href)};
     const unseeded = [];
     seedHostRandomness(7, (name) => unseeded.push(name));
     const { subtle } = crypto.webcrypto;

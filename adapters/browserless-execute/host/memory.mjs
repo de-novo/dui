@@ -8,7 +8,7 @@ import { createMemoryCheckpoint } from '../memory-checkpoint.mts';
 import { rules as memoryRules } from '../worker-rules.mts';
 import { heapCapBytes, out, started } from './options.mjs';
 import { hostTaskBoundary } from './task-boundary.mjs';
-import { wallClockNow } from './wall-clock.mjs';
+import { wallClockNow } from './wall-clock.mts';
 
 // V8 exposes its GC hook only to contexts created while the flag is on. Capture the hook
 // in a host-only context, then turn the flag back off before the document context exists.

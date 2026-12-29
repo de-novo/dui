@@ -6,11 +6,10 @@ use syn::{FnArg, Item, Pat, ReturnType, Signature, Type};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-pub fn bindings(source: &Path) -> Result<String> {
+pub fn bindings(source: &Path, shared: Option<std::path::PathBuf>) -> Result<String> {
     let mut methods = BTreeMap::new();
     let local = glob::glob(&format!("{}/**/*.rs", source.display()))?;
-    let shared = source.with_file_name("memory.rs");
-    for path in local.chain([Ok(shared)]) {
+    for path in local.chain(shared.map(Ok)) {
         let file = syn::parse_file(&fs::read_to_string(path?)?)?;
         for item in file.items {
             let Item::Fn(function) = item else { continue };

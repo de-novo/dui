@@ -147,19 +147,28 @@ pub(super) fn graph(
         let trace = traces[edge.from.replay];
         let before = trace.pages.get(edge.from.visit).ok_or("missing start")?;
         let after = trace.pages.get(edge.to.visit).ok_or("missing end")?;
-        let step = trace
+        let (index, step) = trace
             .steps()
             .iter()
-            .filter(|step| step.effects.is_some())
+            .enumerate()
+            .filter(|(_, step)| step.effects.is_some())
             .nth(edge.from.visit)
             .ok_or("missing replay step")?;
-        transitions.push(json!({
+        let mut transition = json!({
             "from": edge.from, "to":edge.to, "action":edge.step.action,
             "step":edge.step.origin, "sampleRef":step.sample_id, "inputs":edge.step.inputs,
             "markupChanged":before.markup_sha256 != after.markup_sha256,
             "availableActionsChanged":from.observation.available_actions != to.observation.available_actions,
             "guard":edge.step.guard, "effects":edge.step.effects,
-        }));
+        });
+        if step.sample_id.is_some() {
+            transition["sampleOrigin"] = json!(if index < explicit {
+                "declared"
+            } else {
+                "generated"
+            });
+        }
+        transitions.push(transition);
     }
     let mut gaps = Vec::new();
     for (at, step) in &graph.gaps {

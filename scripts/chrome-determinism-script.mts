@@ -1,3 +1,4 @@
+import { inputBytes } from "../adapters/browserless-execute/input-rules.mts";
 // The script that gives a Chrome reference page the clock, the randomness and the navigator
 // facts of the browserless executor. A page runs the functions below from their source text: they
 // use nothing but their arguments, the page, and what `buildChromeDeterminismScript` defines.
@@ -12,7 +13,7 @@ import {
   formatUuid,
   hardwareConcurrency,
   INTEGER_TYPED_ARRAY_TAGS,
-} from "../adapters/browserless-execute/determinism.mjs";
+} from "../adapters/browserless-execute/determinism.mts";
 
 /** Defines members on the interface of a page object and on the object itself, where it can. */
 function redefine(name: string, instance: object | undefined, members: PropertyDescriptorMap) {
@@ -88,6 +89,7 @@ export function buildChromeDeterminismScript({
   ];
   return `(() => {
 'use strict';
+const inputs = new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array(${JSON.stringify([...inputBytes])}))).exports;
 const INTEGER_TYPED_ARRAY_TAGS = new Set(${JSON.stringify([...INTEGER_TYPED_ARRAY_TAGS])});
 ${pageFunctions.map(String).join("\n")}
 fixClock(${JSON.stringify(safeNow)}, ${JSON.stringify(safePerformanceNow)});
