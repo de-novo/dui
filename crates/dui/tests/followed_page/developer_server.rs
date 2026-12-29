@@ -521,7 +521,12 @@ impl Viewer {
 
     /// All cards, with the selected one shown.
     pub fn cards(&self) -> BTreeMap<String, Card> {
-        let answer = self.live();
+        self.cards_at(400)
+    }
+
+    /// The same in a window of this `width`.
+    pub fn cards_at(&self, width: u32) -> BTreeMap<String, Card> {
+        let answer = self.live_at(width);
         let screens = answer["screens"].as_array().expect("screens");
         let name = |screen: &Value| screen["screen"].as_str().unwrap_or_default().to_owned();
         let cards = screens.iter().map(|screen| (name(screen), card(screen)));

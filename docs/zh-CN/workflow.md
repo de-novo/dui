@@ -141,14 +141,20 @@ flowchart LR
 
 ### 4.3 保持 issue 最新
 
-2026-12-30 决定。没有读过其他内容的人，也应能仅凭 issue 继续工作。发生以下情况时，由引起该变化的人立即更新 issue，不要拖到当天结束。
+2026-12-30 决定。dui 是开源项目，工作以 issue 为依据。
+
+- 没有 issue 不开始工作，小改动和代理任务也不例外。每个 PR 都用 `Closes #N` 或 `Refs #N` 注明对应的 issue。
+- issue 是公开记录。计划、决定及理由、测量结果和剩余问题都写在 issue 中。贡献者看不到聊天和代理线程。
+- 不要在 issue 中写入私有路径、机器名称、费用或账户信息。
+
+没有读过其他内容的人，也应能仅凭 issue 继续工作。发生以下情况时，由引起该变化的人立即更新 issue，不要拖到当天结束。
 
 | 何时 | 更新内容 |
 |---|---|
-| 开始工作或更换负责人 | 看板状态，以及负责人或负责的线程。确认基线和完成标准在当前 `main` 上仍然成立 |
+| 开始工作或更换负责人 | 看板状态，以及负责人，或说明已有人接手的评论。确认基线和完成标准在当前 `main` 上仍然成立 |
 | 范围、顺序或方法改变 | 修改 issue 正文，只保留当前有效的内容。用带日期的评论说明改了什么、为什么；若由维护者决定，引用其原话 |
 | 某项决定取代了另一个 issue 的计划 | 两个 issue 互相链接。写明理由，搁置或关闭被取代的 issue |
-| 打开 PR | 完成整个任务用 `Closes #N`，完成一部分用 `Refs #N`。更新看板状态 |
+| 打开 PR | 完成整个任务用 `Closes #N`，完成一部分用 `Refs #N`。看板状态保持 `In progress` |
 | PR 合并 | 勾选该 PR 已证明的完成标准，并附 PR 链接。全部满足则关闭，否则写明下一步 |
 | 发现任务之外的问题 | 另开一个带复现方法的 issue。不要扩大当前 issue 的范围 |
 | 优先级改变 | 同时修改 priority 标签和 milestone |
@@ -184,15 +190,13 @@ flowchart LR
 stateDiagram-v2
   [*] --> Todo: issue planned
   Todo --> InProgress: work starts
-  InProgress --> InReview: PR opened
-  InReview --> InProgress: changes requested
-  InReview --> Done: PR merged
+  InProgress --> Done: PR merged, criteria met
   Done --> [*]
 ```
 
 | 规则 | 说明 |
 |---|---|
-| Status 值 | `Todo`、`In progress`、`In review`、`Done`。受阻用 `blocked` 标签，不是状态 |
+| Status 值 | `Todo`、`In progress`、`Done`。已打开 PR 的 issue 保持 `In progress`，评审状态见所链接的 PR。受阻用 `blocked` 标签，不是状态 |
 | 视图 | 按 milestone、按 area、`needs-decision`。视图可以增加，看板不增加 |
 | 额外字段 | 无 |
 | Issues | 所有开放 issue 都在看板上。issue 正文不写状态 |
