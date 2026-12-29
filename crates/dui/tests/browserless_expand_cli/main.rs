@@ -65,6 +65,7 @@ mod remote_fixture;
 mod remote_images;
 mod remote_resources;
 mod remote_stylesheets;
+mod replay_navigation;
 mod request_mocks;
 mod request_recovery;
 mod request_states;

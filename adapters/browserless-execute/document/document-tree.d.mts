@@ -12,3 +12,5 @@ export declare function serializeNode(
   exactTimeState?: boolean,
   nodePath?: string,
 ): Entry | null;
+
+export declare function serializeDocumentTree(exactTimeState?: boolean): Entry | null;
