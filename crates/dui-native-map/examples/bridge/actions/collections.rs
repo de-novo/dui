@@ -15,7 +15,7 @@ fn appearance(family: &str, value: Js) -> Outcome {
 /// while it serializes the layout, because their identity is lost on the wire.
 fn placement(action: &str, value: Js) -> Outcome {
     let request = object([("placement", text(action)), ("value", value)]);
-    let result = single(port("anchored"), request)?;
+    let result = pair(builtins::host("call"), request, builtins::host("anchor"))?;
     let error = result.field("error");
     if truth(error) {
         Err(missing(error))
@@ -118,19 +118,23 @@ fn grid(found: Js, cells: Js, rule: Js, given: Js) -> Outcome {
         if value == NONE { usual } else { value }
     };
     let columns = or("numberOfColumns", numeric(1.));
-    let size = single(port("two"), or("cellSize", array()))?;
+    let size = builtins::parted(or("cellSize", array()), 2)?;
     let apart = or("intercellSpacing", rule.field("apart"));
     if apart == NONE {
         return Err(unreadable("rule.apart is not iterable"));
     }
-    let apart = single(port("two"), apart)?;
+    let apart = builtins::parted(apart, 2)?;
     let (width, height) = (at(size, 0), at(size, 1));
     let (across, down) = (at(apart, 0), at(apart, 1));
     let some = as_number(columns) > 0.;
     if !is_array(cells) || !populated(cells).all(|(_, cell)| valid_node(cell)) || !some {
         return Ok(no());
     }
-    let selected = single(port("items"), or("selectedCells", array()))?;
+    let selected = builtins::items(
+        or("selectedCells", array()),
+        "selectedCells is not iterable",
+        None,
+    )?;
     let backdrop = rule.field("backdrop");
     let facts = projected(
         "grid_observations",

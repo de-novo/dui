@@ -3,7 +3,7 @@ use super::*;
 
 fn screen(platform: &str, kind: &str, given: V) -> V {
     let root = root(platform, "a.swift", widget(kind, given));
-    call("controls.controlScreen", json!([root, quiet()]))
+    call("@screen.screen", json!([root, quiet()]))
 }
 fn area(given: V) -> V {
     screen(
@@ -198,7 +198,7 @@ fn the_handles_of_a_flutter_field_are_those_of_the_controls_that_it_is_given() {
         let fact = |name: &str, value: V| json!({"platform":"Flutter","path":format!("widgets.EditableText.{name}"),"value":value,"from":{"syntax":"inline","text":"","location":place("a.swift")}});
         let mut facts = vec![fact("showSelectionHandles", json!(shows))];
         facts.extend(controls.map(|name| fact("selectionControls", json!(name))));
-        call("style-facts.convertNativeStyles", json!([facts]))
+        call("@styles.convertNativeStyles", json!([facts]))
     });
     for (rows, (shows, controls, expected)) in made(steps).iter().zip(cases) {
         let handles: Vec<_> = rows

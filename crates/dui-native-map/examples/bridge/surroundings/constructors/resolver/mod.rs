@@ -3,12 +3,6 @@
 use super::*;
 mod recipes;
 mod shapes;
-fn issue(reason: Js) -> Outcome {
-    single(port("problem"), reason)
-}
-fn marked(v: Js) -> Outcome {
-    single(port("problemOf"), v)
-}
 fn appearance(env: Js) -> Js {
     object([
         ("colorScheme", env.field("colorScheme")),
@@ -22,19 +16,22 @@ fn mentions(v: Js, depth: u32) -> bool {
         && depth < 24
         && (is_string(v.field("api")) || v.fields().any(|k| mentions(get(v, k), depth + 1)))
 }
+fn well_formed(v: Js) -> Result<bool, Js> {
+    Ok(truth(builtins::method(v, "isWellFormed", &[])?))
+}
 fn readable(v: Js, depth: u32) -> Result<bool, Js> {
     if !is_object(v) {
         return if is_string(v) {
-            Ok(truth(single(port("wellFormed"), v)?))
+            well_formed(v)
         } else {
-            Ok(!equal(single(port("kind"), v)?, text("bigint")))
+            Ok(!equal(builtins::kind(v), text("bigint")))
         };
     }
     if depth > 96 {
         return Ok(false);
     }
     for key in v.fields() {
-        if !truth(single(port("wellFormed"), key)?) || !readable(get(v, key), depth + 1)? {
+        if !well_formed(key)? || !readable(get(v, key), depth + 1)? {
             return Ok(false);
         }
     }
@@ -45,7 +42,7 @@ fn checked(fact: Js) -> Outcome {
         return Ok(fact);
     }
     let reason = text("Unreadable SDK value");
-    let rest = pair(port("without"), fact, text("environment"))?;
+    let rest = builtins::without(fact, list(&[text("environment")]))?;
     Ok(spread(
         spread(rest, issue(reason)?),
         object([("problem", reason)]),
@@ -68,7 +65,7 @@ fn problem(fact: Js) -> Outcome {
     Ok(NONE)
 }
 fn only(v: Js, names: &[Js]) -> Result<bool, Js> {
-    Ok(truth(pair(port("hasOnly"), v, list(names))?))
+    content::readers::names::only(v, list(names))
 }
 fn arg(item: Js, platform: Js, env: Js, depth: u32) -> Outcome {
     let v = item.field("value");
@@ -130,7 +127,14 @@ fn named(value: Js, platform: Js, env: Js, depth: u32) -> Outcome {
         for name in args.fields() {
             let arg = get(args, name);
             fields.push((name, arg));
-            append(items, if record(arg) { keys(arg) } else { Js(5) })
+            append(
+                items,
+                if record(arg) {
+                    keys(arg)
+                } else {
+                    builtins::nil()
+                },
+            )
         }
         items
     } else {
@@ -151,10 +155,7 @@ fn named(value: Js, platform: Js, env: Js, depth: u32) -> Outcome {
     if result.yes("colors") {
         let colors = array();
         for color in entries(result.field("colors")) {
-            append(
-                colors,
-                pair(port("typed"), text("color"), color)?.field("value"),
-            )
+            append(colors, typed(text("color"), color, NONE)?.field("value"))
         }
         return Ok(wrap(colors));
     }
@@ -165,11 +166,11 @@ fn named(value: Js, platform: Js, env: Js, depth: u32) -> Outcome {
         let v = result.field("value");
         let unit = result.field("unit");
         if truth(kind) {
-            return triple(port("typed"), kind, resolve(v, platform, env, next)?, unit);
+            return typed(kind, resolve(v, platform, env, next)?, unit);
         }
         return Ok(object([("value", v), ("unit", unit)]));
     }
-    let given = single(port("dictionary"), Js(5))?;
+    let given = single(builtins::global("Object").field("create"), builtins::nil())?;
     for (i, (name, item)) in fields.into_iter().enumerate() {
         if equal(numeric(i as f64), result.field("invalid")) {
             return issue(add(text("Unreadable arguments of "), result.field("api")));
@@ -219,15 +220,14 @@ fn fact(input: Js) -> Outcome {
     let out = spread(input, wrap(result.field("value")));
     let unit = result.field("unit");
     if unit == NONE {
-        pair(port("without"), out, text("unit"))
+        builtins::without(out, list(&[text("unit")]))
     } else {
         set(out, text("unit"), unit);
         Ok(out)
     }
 }
-fn dispatch() -> Outcome {
-    let v = Js(2);
-    match string_value(Js(1)).as_str() {
+pub(super) fn apply(op: &str, v: Js, edges: Js) -> Outcome {
+    match op {
         "entries" => recipes::catalog(),
         "tags" => tags(v, array(), array()),
         "checked" => {
@@ -238,11 +238,10 @@ fn dispatch() -> Outcome {
             }
         }
         "problem" => problem(v),
-        "clear" => pair(
-            port("prepareValue"),
-            text("clear"),
-            object([("by", v), ("edges", Js(3))]),
-        ),
+        "clear" => {
+            let given = object([("by", v), ("edges", edges)]);
+            content::actions::prepared_value(text("clear"), given)
+        }
         "resolve" => {
             let out = array();
             resize(out, length(v));
@@ -254,12 +253,8 @@ fn dispatch() -> Outcome {
             }
             Ok(out)
         }
-        _ => Ok(NONE),
+        _ => Err(content::actions::unknown(op)),
     }
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn named_values() -> u32 {
-    reply(dispatch())
 }
 
 // Inspect tags while the live SDK WeakMaps still contain their owners.

@@ -109,7 +109,7 @@ pub(super) fn filled(node: Js, read: Js, primary: Js, rest: Js) -> Result<(Js, J
             text("emptyText"),
             object([("kind", control.field("kind")), ("empty", empty)]),
         )?) {
-            pair(port("remove"), filled, text("text"))?;
+            filled = builtins::without(filled, list(&[text("text")]))?;
         }
     }
     if filled.yes("content") {
@@ -122,17 +122,17 @@ pub(super) fn filled(node: Js, read: Js, primary: Js, rest: Js) -> Result<(Js, J
                 &[
                     filled.field("content"),
                     select,
-                    pair(port("bind"), text("screen.kind"), platform)?,
+                    builtins::bound("screen.kind", &[platform]),
                 ],
             )?,
         )
     }
     let words = call("catalog.changes", &[platform])?.field("words");
-    filled = callback(
-        port("withWords"),
+    filled = call(
+        "words.withWords",
         &[filled, result, node.field("speaker"), words],
     )?;
-    let styled = pair(port("withThemeColors"), result, node.field("theme"))?;
+    let styled = call("themes.apply", &[result, node.field("theme")])?;
     let order = plan(text("slotOrder"), keys(filled))?;
     Ok((
         styled,

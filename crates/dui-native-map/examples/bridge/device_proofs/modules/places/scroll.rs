@@ -114,7 +114,7 @@ fn layouts(cases: Vec<(V, V, &str)>) -> Vec<Layout> {
             .all(|identical| *identical == true)
     );
     for (index, missing) in failed.into_iter().zip(&again[checks..]) {
-        out[index].missing = missing.clone();
+        out[index].missing = value(missing).clone();
     }
     out
 }
@@ -233,7 +233,7 @@ fn indicator_defaults_overrides_unrepresentable_pairs_and_extra_keys_are_distinc
     value(&rows[1]);
     value(&rows[2]);
     message(&rows[3]);
-    assert_eq!(rows[4], true);
+    assert_eq!(value(&rows[4]), true);
     assert_eq!(value(&rows[5]), false);
     assert_eq!(value(&rows[6]), false);
     assert_eq!(

@@ -11,7 +11,7 @@ fn plain(label: &str) -> V {
 }
 /// The rule of this dialog class, held as `rules`.
 fn dialog(platform: &str, kind: &str) -> V {
-    call_as("rules", "content.contentRules", json!([platform, kind]))
+    call_as("rules", "@catalog.rules", json!([platform, kind]))
 }
 fn slots(given: V, platform: &str) -> V {
     call(

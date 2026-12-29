@@ -260,7 +260,7 @@ impl<'a> Run<'a> {
                 obj! { "arguments" => arguments },
             ]
         };
-        let name = "adapters/native-map/app-tint.mts#tintAt";
+        let name = "@moments.tint";
         let said = &one["given"]["said"];
         let mut calls = Vec::new();
         let mut theme = Json::Absent;
@@ -278,7 +278,7 @@ impl<'a> Run<'a> {
             if let Some(path) = path {
                 calls.push(call(name, tint(obj! { path => seed.as_str() })));
             } else {
-                let colors = "adapters/native-map/theme-colors.mts#seedColors";
+                let colors = "@themes.seed";
                 calls.push(call(colors, [self.options.host.as_str(), seed]));
                 // A Cupertino app has the color itself as its primary color.
                 let own = obj! { "light" => seed.as_str(), "dark" => seed.as_str() };
@@ -323,7 +323,7 @@ impl<'a> Run<'a> {
             }
         }
         let before = calls.len();
-        let name = "adapters/native-map/theme-colors.mts#withThemeColors";
+        let name = "@themes.apply";
         calls.extend(
             found
                 .iter()

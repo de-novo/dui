@@ -237,25 +237,18 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
         Values => values::apply(slots(NONE)),
         Collections => collections::apply(known, [found, value, context, NONE, NONE]),
         Items => {
-            let tint = single(port("bind"), text("tree.tint"))?;
-            let slots = [name, found, value, context, tint, kit("items")];
+            let tint = builtins::bound("tree.tint", &[]);
+            let slots = [name, found, value, context, tint];
             replied("item_action", &slots)
         }
-        Navigation => navigation(slots(kit("navigation"))),
+        Navigation => navigation([name, found, value, context]),
         Prepared => written(known, found, value, context),
-        Dialogs => replied("dialog_action", &slots(kit("dialogs"))),
-        Rich => replied("rich_content", &slots(kit("rich"))),
-        Texts => replied("rich_content", &slots(kit("texts"))),
-        Windows => replied("window_action", &slots(kit("windows"))),
-        Pages => replied("window_content", &slots(kit("pages"))),
-        Shortcuts => replied(
-            "shortcut_action",
-            &[name, found, value, kit("shortcuts"), context],
-        ),
-        Drawing => {
-            let args = [text("partImage"), name, found, value, context];
-            callback(port("readers"), &args)
-        }
+        Dialogs => replied("dialog_action", &slots(NONE)),
+        Rich | Texts => rich::apply(known, found, value, context),
+        Windows => replied("window_action", &slots(NONE)),
+        Pages => replied("window_content", &slots(NONE)),
+        Shortcuts => replied("shortcut_action", &[name, found, value, NONE, context]),
+        Drawing => readers::run("partImage", [name, found, value, context, NONE]),
         Flutter => flutter::apply("content", [name, found, value, context, NONE]),
         Tables => tables::apply(known, [found, value, context, NONE, NONE]),
         Password => widgets::apply("password", [name, found, value, context, NONE]),
@@ -276,9 +269,21 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
         }
     }
 }
-fn navigation([name, a, b, c, ports]: [Js; 5]) -> Outcome {
-    let slots = [name, a, b, c, ports, port("indicators"), port("none")];
-    projected("navigation", &slots)
+fn navigation([name, a, b, c]: [Js; 4]) -> Outcome {
+    let ports = builtins::lasting("navigation", || {
+        Ok(object([
+            ("plan", builtins::bound("plans.control", &[])),
+            ("holds", builtins::bound("widgets.holds", &[])),
+            ("overlay", builtins::bound("tree.overlay", &[])),
+            ("topItem", builtins::bound("tree.top", &[])),
+            ("tabItemNumbers", builtins::bound("tree.tabNumbers", &[])),
+        ]))
+    })?;
+    let marks = builtins::lasting("indicators", || projected("navigation_indicators", &[]))?;
+    projected(
+        "navigation",
+        &[name, a, b, c, ports, marks, builtins::nil()],
+    )
 }
 /// The live table.
 fn table(bind: Js) -> Outcome {
@@ -294,7 +299,7 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
         "table" => table(a),
         "act" => act(&string_value(a), b, c, d),
         // The pages of a sidebar go through the same reader as its tabs.
-        "listed" => navigation([text("listed"), a, b, c, kit("navigation")]),
+        "listed" => navigation([text("listed"), a, b, c]),
         _ => Err(unknown(op)),
     }
 }

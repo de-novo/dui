@@ -12,7 +12,7 @@ fn transform(value: Js, leaves: Js, restore: bool) -> Outcome {
         }
         if is_object(item) {
             if active.iter().any(|&v| equal(v, item)) {
-                return callback(port("cycle"), &[]);
+                return Err(builtins::cycle());
             }
             active.push(item);
             todo.push((parent, key, item, true));
@@ -77,7 +77,7 @@ pub(super) fn hand(node: Js) -> Outcome {
     let input = mapped(facts, |_, fact| {
         let part = makes(fact)?;
         if part == NONE {
-            return Ok(port("none"));
+            return Ok(builtins::nil());
         }
         any = true;
         Ok(object([

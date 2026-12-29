@@ -1,5 +1,6 @@
 //! Platform control labels, translation fallback and screen provenance.
-use super::live_dates::{construct, failure, intl, method, prepared, read, week_start};
+use super::builtins::{bound, construct, data, failure, global, items};
+use super::live_dates::{intl, method, prepared, read, week_start};
 use super::*;
 use dui_native_map::{FactValue, preparation::Action as Text};
 use std::{cell::RefCell, collections::HashMap};
@@ -54,30 +55,32 @@ fn locale_names(locale: Js) -> Result<Names, Js> {
 }
 fn names(locale: Js) -> Result<Vec<Js>, Js> {
     let all = locale_names(locale)?.all;
+    let languages = languages()?;
     Ok(all
         .iter()
         .map(|name| text(name))
-        .filter(|&name| truth(member(port("languages"), name)))
+        .filter(|&name| truth(member(languages, name)))
         .collect())
 }
-/// A host function that runs `op` later, with these arguments before its own.
-fn bound(op: &str, held: &[Js]) -> Outcome {
-    pair(port("bound"), text(op), list(held))
+/// The words of every language that Flutter ships.
+fn languages() -> Outcome {
+    Ok(data("rules/input/flutter-words.v1.json")?.field("languages"))
 }
-fn lookup(locale: Js, label: Js) -> Js {
+fn lookup(languages: Js, locale: Js, label: Js) -> Js {
     let key = string_value(label);
     let mut parts = key.split('.');
     let library = text(parts.next().unwrap_or_default());
     let word = parts.next().map_or(NONE, text);
-    member(get(get(port("languages"), locale), library), word)
+    member(get(get(languages, locale), library), word)
 }
 fn word(locale: Js, label: Js) -> Outcome {
-    let usual = lookup(text("en"), label);
+    let languages = languages()?;
+    let usual = lookup(languages, text("en"), label);
     if !truth(usual) {
         return Ok(NONE);
     }
     for name in names(locale)? {
-        let found = lookup(name, label);
+        let found = lookup(languages, name, label);
         if is_string(found) {
             return Ok(found);
         }
@@ -157,7 +160,7 @@ fn without_placeholders(value: Js) -> Outcome {
     if absent(value.field("replaceAll")) {
         return Err(failure("TypeError", "text.replaceAll is not a function"));
     }
-    let names = construct(port("RegExp"), &[text(r"\$(\w+)"), text("g")])?;
+    let names = construct(global("RegExp"), &[text(r"\$(\w+)"), text("g")])?;
     method(value, "replaceAll", &[names, text("")])
 }
 fn create(env: Js, screen: Js, rules: Js) -> Outcome {
@@ -173,13 +176,13 @@ fn create(env: Js, screen: Js, rules: Js) -> Outcome {
         ("rules", rules),
     ]);
     // The speaker crosses other host modules, so its members are functions.
-    let act = |op| bound(op, &[state]);
+    let act = |op: &str| bound(&format!("words.{op}"), &[state]);
     Ok(object([
-        ("say", act("say")?),
-        ("isKnown", act("known")?),
+        ("say", act("say")),
+        ("isKnown", act("known")),
         ("targetPlatform", target),
-        ("dates", act("dates")?),
-        ("complete", act("complete")?),
+        ("dates", act("dates")),
+        ("complete", act("complete")),
     ]))
 }
 fn or_empty(v: Js) -> Js {
@@ -197,6 +200,6 @@ pub(super) fn run(op: &str, args: Js) -> Outcome {
         "known" => Ok(boolean(known(a, b))),
         "count" => dates::count(a, b, c, at(args, 3)),
         "dates" => dates::read(a, b),
-        _ => Ok(NONE),
+        _ => Err(super::actions::unknown(op)),
     }
 }

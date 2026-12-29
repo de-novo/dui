@@ -2,27 +2,31 @@
 //! gives what only it holds; the modules reach each other here, in Rust.
 use super::*;
 
-/// A live function of the value readers.
-fn reader(given: Js, name: &str) -> Outcome {
-    single(given.field("reader"), text(name))
+/// A live function of an operation that another converter owns.
+fn live(operation: &str) -> Js {
+    builtins::bound(operation, &[])
 }
-fn shared(given: Js) -> Outcome {
+/// A live function of the value readers.
+fn reader(name: &str) -> Js {
+    live(&format!("readers.{name}"))
+}
+fn shared() -> Js {
     let ports = object([
-        ("plan", given.field("control")),
-        ("resolve", given.field("resolve")),
-        ("serialize", host("serialize")),
-        ("number", host("number")),
+        ("plan", live("plans.control")),
+        ("resolve", live("plans.resolve")),
+        ("serialize", global("JSON").field("stringify")),
+        ("number", global("Number")),
         ("repeated", bind("modules.repeated", NONE)),
         ("member", bind("modules.member", NONE)),
         ("replace", bind("modules.replace", NONE)),
         ("channels", bind("modules.channels", NONE)),
-        ("expandBundles", given.field("expandBundles")),
-        ("bundle", bind("modules.bundle", given)),
-        ("map", given.field("map")),
-        ("kind", given.field("kind")),
-        ("lookup", given.field("lookup")),
-        ("changeRules", given.field("changeRules")),
-        ("stoppedValue", given.field("stoppedValue")),
+        ("expandBundles", live("plans.expandBundles")),
+        ("bundle", live("plans.bundle")),
+        ("map", bind("modules.map", NONE)),
+        ("kind", bind("modules.kind", NONE)),
+        ("lookup", bind("modules.lookup", NONE)),
+        ("changeRules", live("catalog.changes")),
+        ("stoppedValue", live("moments.stoppedValue")),
     ]);
     for name in [
         "place",
@@ -32,33 +36,29 @@ fn shared(given: Js) -> Outcome {
         "androidValue",
         "selection",
     ] {
-        set(ports, text(name), reader(given, name)?)
+        set(ports, text(name), reader(name))
     }
-    Ok(ports)
+    ports
 }
 /// Rules that change the paint and the mask of an Apple view.
-fn modifiers(given: Js) -> Outcome {
+fn modifiers() -> Outcome {
     let ports = object([
         ("plan", bind("plan", NONE)),
-        ("androidValue", reader(given, "androidValue")?),
-        ("withLayers", reader(given, "layers")?),
+        ("androidValue", reader("androidValue")),
+        ("withLayers", reader("layers")),
+        ("resolve", live("plans.resolve")),
+        ("pathOutline", live("drawings.pathOutline")),
+        ("definingInput", reader("defining")),
+        ("ruleFor", live("styles.ruleFor")),
+        ("inputWrites", live("styles.inputWrites")),
+        ("resolveValues", live("sdk.resolve")),
     ]);
-    for name in [
-        "resolve",
-        "definingInput",
-        "ruleFor",
-        "inputWrites",
-        "pathOutline",
-        "resolveValues",
-    ] {
-        set(ports, text(name), given.field(name))
-    }
-    let replaced = reader(given, "replaced")?;
+    let replaced = reader("replaced");
     let painted = |overlay: bool| {
         let held = list(&[ports, boolean(overlay), replaced]);
         bind("modules.painted", held)
     };
-    let mask = list(&[ports, reader(given, "accept")?]);
+    let mask = list(&[ports, reader("accept")]);
     Ok(object([
         ("composeModifiers", bind("modules.inner", ports)),
         ("arrangeModifiers", bind("modules.outer", ports)),
@@ -76,12 +76,12 @@ fn modifiers(given: Js) -> Outcome {
     ]))
 }
 /// The registry names a duplicate, so the order of the groups is part of it.
-fn surroundings(given: Js, ports: Js, found: Js) -> Outcome {
+fn surroundings(ports: Js, found: Js) -> Outcome {
     let callbacks = object([
-        ("callback", reader(given, "callback")?),
-        ("callbackPlace", reader(given, "callbackPlace")?),
+        ("callback", reader("callback")),
+        ("callbackPlace", reader("callbackPlace")),
     ]);
-    let notches = object([("notchedBar", reader(given, "notch")?)]);
+    let notches = object([("notchedBar", reader("notch"))]);
     let groups = array();
     for (module, names) in [
         (
@@ -129,14 +129,14 @@ fn surroundings(given: Js, ports: Js, found: Js) -> Outcome {
         }
     }
     append(groups, callbacks);
-    append(groups, given.field("flutterRules"));
+    append(groups, content::actions::call("flutter.rules", &[])?);
     for name in ["gtkDesktopRules", "gtkPlaceRules", "gtkSizeRules"] {
         append(groups, found.field("gtk-context").field(name))
     }
     append(groups, notches);
     let world = surrounded::world(
         groups,
-        given.field("platforms"),
+        builtins::data("rules/input/native-surroundings.v1.json")?.field("platforms"),
         spread(
             ports,
             object([
@@ -157,28 +157,24 @@ fn surroundings(given: Js, ports: Js, found: Js) -> Outcome {
         ("withSurroundings", bind("surrounded.facts", world)),
     ]))
 }
-fn modules(given: Js) -> Outcome {
-    let ports = shared(given)?;
+fn modules() -> Outcome {
+    let ports = shared();
     let visual = platforms::visual_tables(ports);
     set(visual, text("grayOf"), bind("modules.gray", NONE));
     let found = object([
-        ("appearance", given.field("appearance")),
+        ("appearance", views::apply("tables", NONE, NONE)?),
         ("visual-context", visual),
         ("scroll-facts", scroll::tables(ports)),
         ("android-context", platforms::android_tables(ports)),
         ("gtk-context", platforms::gtk_tables(ports)?),
-        ("modifiers", modifiers(given)?),
+        ("modifiers", modifiers()?),
     ]);
-    set(
-        found,
-        text("surroundings"),
-        surroundings(given, ports, found)?,
-    );
+    set(found, text("surroundings"), surroundings(ports, found)?);
     Ok(found)
 }
 /// The host creates the list, with its own error for an invalid length.
 fn repeated(count: Js, item: Js) -> Outcome {
-    let out = single(host("list"), count)?;
+    let out = single(global("Array"), count)?;
     for i in 0..length(out) {
         set(out, numeric(f64::from(i)), item)
     }
@@ -200,17 +196,34 @@ fn replaced(pattern: Js, key: Js) -> Outcome {
         &string_value(js_string(pattern)).replacen('*', &key, 1),
     ))
 }
+/// The first three parts of a color, which can lack some.
+fn channels(color: Js) -> Outcome {
+    let refusal = "observed is not iterable (cannot read property Symbol(Symbol.iterator))";
+    let parts = builtins::items(color, refusal, Some(3))?;
+    Ok(list(&[at(parts, 0), at(parts, 1), at(parts, 2)]))
+}
+fn four(color: Js) -> Outcome {
+    let parts = builtins::parted(color, 4)?;
+    Ok(list(&[
+        at(parts, 0),
+        at(parts, 1),
+        at(parts, 2),
+        at(parts, 3),
+    ]))
+}
 pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
     let (a, b) = (at(args, 0), at(args, 1));
     match name {
-        "all" => modules(a),
+        "all" => modules(),
         "repeated" => repeated(a, b),
         "member" => in_record(a, b),
         "replace" => replaced(a, b),
         // A color can be any iterable, such as a text or a typed array.
-        "channels" => single(host("rgb"), a),
-        "bundle" => pair(held.field("lookup"), held.field("bundles"), a),
-        "gray" => enter("visual_gray", &[single(host("rgba"), a)?]),
+        "channels" => channels(a),
+        "map" => builtins::construct(global("Map"), &[a]),
+        "lookup" => builtins::method(a, "get", &[b]),
+        "kind" => Ok(builtins::kind(a)),
+        "gray" => enter("visual_gray", &[four(a)?]),
         "inner" => enter("inner_modifiers", &[a, held]),
         "outer" => enter("outer_modifiers", &[a, held, b]),
         "painted" => {

@@ -35,7 +35,8 @@ fn unread(name: Js, theme: Js, read: Js, known: Js, extra: Js) -> Outcome {
     let facts = fresh();
     let usual = extra.field("usual");
     if absent(theme) {
-        single(port("keys"), theme)?;
+        let message = "Cannot convert undefined or null to object";
+        return Err(builtins::failure("TypeError", message));
     }
     for k in entries(keys(theme)) {
         let flag = if truth(usual) {
@@ -45,8 +46,7 @@ fn unread(name: Js, theme: Js, read: Js, known: Js, extra: Js) -> Outcome {
         };
         define(facts, k, object([("usual", flag)]))
     }
-    pair(
-        port("resolve"),
+    actions::resolved(
         text("unread"),
         object([
             ("name", name),
@@ -89,7 +89,7 @@ fn paired(looks: Js) -> Outcome {
     let scheme = at(looks, 0).field("scheme");
     let uniform = entries(looks).all(|one| equal(one.field("scheme"), scheme));
     Ok(object([
-        ("colors", single(port("colorPairs"), looks)?),
+        ("colors", actions::call("themes.pairs", &[looks])?),
         ("scheme", if uniform { scheme } else { NONE }),
     ]))
 }
@@ -116,14 +116,12 @@ fn decorate(out: Js, scope: Js, look: Js) -> Outcome {
 }
 fn visit(rules: Js, context: Js, original: Js, outer: Js, path: &mut Vec<Js>) -> Outcome {
     if path.iter().any(|&v| equal(original, v)) {
-        return callback(port("cycle"), &[]);
+        return Err(builtins::cycle());
     }
     path.push(original);
-    let source = triple(
-        port("adapted"),
-        rules.field("adaptive"),
-        original,
-        outer.field("theme"),
+    let source = actions::call(
+        "flutter.adapted",
+        &[rules.field("adaptive"), original, outer.field("theme")],
     )?;
     let kind = fallback(source.field("type"), || text(""));
     let compose = context.field("compose");
@@ -177,7 +175,7 @@ fn visit(rules: Js, context: Js, original: Js, outer: Js, path: &mut Vec<Js>) ->
 fn inside(rules: Js, context: Js, v: Js, scope: Js, path: &mut Vec<Js>) -> Outcome {
     if is_array(v) {
         if path.iter().any(|&old| equal(old, v)) {
-            return callback(port("cycle"), &[]);
+            return Err(builtins::cycle());
         }
         path.push(v);
         let out = mapped(v, |_, item| inside(rules, context, item, scope, path));
@@ -189,9 +187,9 @@ fn inside(rules: Js, context: Js, v: Js, scope: Js, path: &mut Vec<Js>) -> Outco
         Ok(v)
     }
 }
-fn start() -> Outcome {
-    let context = Js(4);
-    let rules = copy(Js(3));
+/// The widget tree with the values that its themes give it.
+pub(super) fn themed(root: Js, rules: Js, context: Js) -> Outcome {
+    let rules = copy(rules);
     for k in ["roots", "parts", "types"] {
         if rules.field(k) == NONE {
             set(rules, text(k), fresh())
@@ -226,12 +224,8 @@ fn start() -> Outcome {
     visit(
         rules,
         context,
-        Js(2),
+        root,
         object([("theme", NONE), ("parts", fresh())]),
         &mut Vec::new(),
     )
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn inherited_theme() -> u32 {
-    reply(start())
 }
