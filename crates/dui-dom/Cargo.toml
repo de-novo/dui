@@ -7,5 +7,4 @@ publish = false
 
 [dependencies]
 dui-core.workspace = true
-# Without `sheets`, which is C code and does not build for WebAssembly.
-dui-css = { path = "../dui-css", default-features = false }
+dui-css.workspace = true
