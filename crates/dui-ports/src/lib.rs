@@ -245,9 +245,10 @@ pub struct BrowserlessExecutionJob {
     /// The wall-clock limit when it is not that fixed multiple. A small budget needs one: on a
     /// loaded machine a busy worker may wait for the processor longer than a few budgets.
     pub wall_backstop: Option<Duration>,
-    /// Deterministic memory contract enforced inside the worker: V8 heap bytes plus external
-    /// bytes live after forced garbage collection at fixed checkpoints. The host also applies
-    /// a larger RSS safety cap; RSS is not part of the deterministic execution verdict.
+    /// Deterministic memory contract enforced inside the worker: live V8 heap bytes plus
+    /// external bytes at fixed checkpoints. Garbage is collected before a checkpoint fails.
+    /// The host also applies a larger RSS safety cap; RSS is not part of the deterministic
+    /// execution verdict.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
     /// Where a followed page leaves the errors that it opened with. The page that is opened after
@@ -318,8 +319,8 @@ pub struct BrowserlessServerRenderJob {
     pub state: Value,
     /// CPU-time work budget, as for [`BrowserlessExecutionJob::timeout`].
     pub timeout: Duration,
-    /// Deterministic memory contract enforced inside the server worker: V8 heap bytes plus
-    /// external bytes live after forced garbage collection at fixed checkpoints. The host
+    /// Deterministic memory contract enforced inside the server worker: live V8 heap bytes
+    /// plus external bytes after forced garbage collection at fixed checkpoints. The host
     /// also applies a larger RSS safety cap.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
