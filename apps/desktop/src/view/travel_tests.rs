@@ -441,6 +441,45 @@ fn a_notice_on_the_card_leaves_the_chosen_link_in_sight() {
 }
 
 #[test]
+fn a_notice_stands_below_a_page_whose_only_content_is_at_its_top() {
+    // The window, and the width of the page in it.
+    for (size, width) in [((1440, 920), 1440), ((390, 844), 390)] {
+        for lines in [1, 9] {
+            let mut desk = Desk::sized(false, size);
+            let reason: Vec<String> = (1..=lines).map(|line| format!("reason {line}")).collect();
+            let news = LiveNews {
+                screen: "route:/".into(),
+                condition: LiveCondition::Failed(reason.join("\n")),
+                awaited: false,
+                place: None,
+            };
+            desk.change(|view| {
+                view.selected_width = width;
+                // In detail, a notice stands at the bottom without this rule.
+                view.view_mode = ViewMode::Overview;
+            });
+            desk.change(|view| {
+                view.auto_fit = false;
+                (view.zoom, view.pan_x, view.pan_y) = (view.zoom.max(0.4), 60.0, 60.0);
+            });
+            let view = desk.view.clone();
+            desk.cx.update(|app| {
+                view.update(app, |view, cx| {
+                    view.live = Some(followed());
+                    view.hear_live(vec![news], cx);
+                });
+            });
+            desk.frame();
+            let notice = desk.places("live-notice")[0];
+            let card = desk.change(|view| view.card_sides(0)).expect("the card");
+            let below = card[3] - notice[3];
+            assert!((0.0..60.0).contains(&below), "{notice:?} {card:?}");
+            assert!(notice[1] > card[1] + 60.0, "{notice:?} {card:?}");
+        }
+    }
+}
+
+#[test]
 fn the_panel_lists_each_link_that_the_bar_counts() {
     let mut desk = Desk::open(false);
     let count = desk.change(|view| view.links_on_page().len());
