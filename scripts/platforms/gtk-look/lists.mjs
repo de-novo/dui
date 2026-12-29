@@ -1,5 +1,5 @@
 // Rows in lists, tables and trees.
-import { sortMarks } from "./model-lists.mjs";
+import { sortMarks } from "../../../target/look-tools/look-facts.cjs";
 import { DISABLED, look, mark, text } from "./shared.mjs";
 
 const rowColors = (facts) => [

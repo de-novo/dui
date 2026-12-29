@@ -88,12 +88,31 @@ function load() {
   }
 }
 type Operation =
+  | "gtk_font_picker"
+  | "gtk_about_dialog"
+  | "gtk_about_credit"
+  | "gtk_grid"
+  | "gtk_grid_cell"
+  | "gtk_section_title"
+  | "gtk_sort_marks"
+  | "gtk_tree_expander"
+  | "gtk_text_part"
+  | "gtk_icon_part"
+  | "gtk_mark_part"
+  | "gtk_ring_inside"
+  | "gtk_ring_outside"
+  | "gtk_look"
+  | "gtk_selected"
   | "gtk_app_picker"
   | "gtk_app_row"
   | "gtk_cell_bar"
   | "gtk_cell_wheel"
-  | "gtk_frame"
-  | "gtk_frame_width"
+  | "gtk_shortcut_label"
+  | "gtk_shortcuts_group"
+  | "gtk_shortcuts_column"
+  | "gtk_shortcuts_row"
+  | "gtk_shortcuts_section"
+  | "gtk_shortcuts_window"
   | "gtk_window"
   | "gtk_tooltip"
   | "gtk_faded"
@@ -203,14 +222,41 @@ class Cases {
   }
 }
 
+export const gtkFontPicker = (facts: GtkFacts, spec: object) =>
+  call("gtk_font_picker", facts, spec);
+export const aboutDialog = (facts: GtkFacts, spec: object) => call("gtk_about_dialog", facts, spec);
+export const aboutCredit = (facts: GtkFacts, link: string) => call("gtk_about_credit", facts, link);
+export const grid = (facts: GtkFacts, style: object) => call("gtk_grid", facts, style);
+export const gridCell = (facts: GtkFacts, chosen: object) =>
+  call("gtk_grid_cell", facts, chosen, facts.radiusScale);
+export const sectionTitle = (facts: GtkFacts, spec?: object) =>
+  call("gtk_section_title", facts, spec);
+export const treeExpander = (facts: GtkFacts, ink = "$text") =>
+  call("gtk_tree_expander", facts, ink);
+export const sortMarks = (facts: GtkFacts, colors: object) => call("gtk_sort_marks", facts, colors);
+export const gtkLook = (root: object, open?: unknown[]) => call("gtk_look", root, open);
+export const gtkText = (name: string, slot = name) => call("gtk_text_part", name, slot);
+export const gtkIcon = (name: string, slot = name) => call("gtk_icon_part", name, slot);
+export const gtkMark = (name: string, glyph: string, more?: object) =>
+  call("gtk_mark_part", name, glyph, more);
+export const gtkSelected = (only: string[], under?: boolean) => call("gtk_selected", only, under);
+export const gtkRingInside = (color: string) => call("gtk_ring_inside", color);
+export const gtkRingOutside = (color: string, radius: number, only?: string[]) =>
+  call("gtk_ring_outside", color, radius, only);
 export const gtkAppPicker = (facts: GtkFacts, gtk: boolean) => call("gtk_app_picker", facts, gtk);
 export const gtkAppRow = (facts: GtkFacts, gtk: boolean) => call("gtk_app_row", facts, gtk);
 export const gtkCellBar = (facts: GtkFacts) => call("gtk_cell_bar", facts);
 export const gtkCellWheel = (facts: GtkFacts) => call("gtk_cell_wheel", facts);
+export const shortcutLabel = (facts: GtkFacts, spec: object) =>
+  call("gtk_shortcut_label", facts, spec);
+export const shortcutsGroup = (facts: GtkFacts) => call("gtk_shortcuts_group", facts);
+export const shortcutsColumn = (facts: GtkFacts) => call("gtk_shortcuts_column", facts);
+export const shortcutsRow = (facts: GtkFacts, spec: object) =>
+  call("gtk_shortcuts_row", facts, spec);
+export const shortcutsSection = (facts: GtkFacts) => call("gtk_shortcuts_section", facts);
+export const shortcutsWindow = (facts: GtkFacts, spec: object) =>
+  call("gtk_shortcuts_window", facts, spec);
 export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
-export const gtkFrameWidth = () => call("gtk_frame_width", null);
-export const gtkFrame = (facts: GtkFacts, id: string, spec: object) =>
-  call("gtk_frame", facts, id, spec);
 export const gtkWindow = (facts: GtkFacts, spec: object) => call("gtk_window", facts, spec);
 export const gtkTooltip = (facts: GtkFacts, fill: string) =>
   call("gtk_tooltip", facts, fill, facts.radiusScale);

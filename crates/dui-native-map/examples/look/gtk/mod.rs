@@ -62,3 +62,43 @@ mod tests {
         }
     }
 }
+
+// The size slider runs from 6 to 72 points. Round to the nearest whole
+// point before expressing a measured mark as a fraction of the range.
+pub(crate) fn font_marks(xs: &[f64]) -> (f64, f64, Vec<f64>) {
+    const LEAST: f64 = 6.;
+    const SPAN: f64 = 72. - LEAST;
+    let share = |v: f64| crate::nearest(v * 1e5) / 1e5;
+    let marks = xs
+        .iter()
+        .map(|x| {
+            let size = crate::nearest(LEAST + (x - xs[0]) / (xs[xs.len() - 1] - xs[0]) * SPAN);
+            share((size - LEAST) / SPAN)
+        })
+        .collect();
+    (share(1. / SPAN), share(-LEAST / SPAN), marks)
+}
+#[test]
+fn font_marks_round_before_normalization() {
+    let (by, plus, marks) = font_marks(&[12., 18.2, 111.]);
+    assert_eq!((by, plus), (0.01515, -0.09091));
+    assert_eq!(marks, [0., 0.06061, 1.]);
+    assert!(font_marks(&[]).2.is_empty());
+    assert!(font_marks(&[2.]).2[0].is_nan());
+}
+
+// The second cell follows a margin, one full cell and a gap of the same size.
+pub(crate) fn grid_gap(x: f64, y: f64, width: f64, next: f64, height: f64) -> Result<f64, String> {
+    if next != height {
+        return Err("a grid has room between its lines".into());
+    }
+    Ok(x - y - width)
+}
+#[test]
+fn check_grid_spacing_before_deriving_the_gap() {
+    assert_eq!(grid_gap(24., 2., 20., 18., 18.), Ok(2.));
+    assert_eq!(
+        grid_gap(24., 2., 20., 19., 18.),
+        Err("a grid has room between its lines".into())
+    );
+}

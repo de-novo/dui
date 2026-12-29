@@ -1,5 +1,5 @@
 // Rows in lists, tables and trees of GTK's own theme.
-import { sortMarks } from "../gtk-look/model-lists.mjs";
+import { sortMarks } from "../../../target/look-tools/look-facts.cjs";
 import { look, mark } from "../gtk-look/shared.mjs";
 import { handing, rowLine, treeItem as plainTreeItem } from "../gtk-look/lists.mjs";
 

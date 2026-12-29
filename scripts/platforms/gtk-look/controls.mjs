@@ -1,18 +1,20 @@
 // One builder per kind of control the GTK host drew. Each reads the measured cases and returns
 // the entry of rules/controls/adwaita.v1.json.
+import {
+  aboutCredit, aboutDialog,
+  grid, gridCell, sectionTitle, treeExpander,
+  gtkFontPicker as fontPicker,
+  shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow,
+  gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip,
+} from "../../../target/look-tools/look-facts.cjs";
 import { button, colorButton, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
 import { list, listRow, table, tableRow, treeItem } from "./lists.mjs";
-import { aboutCredit, aboutDialog } from "./about.mjs";
-import { fontPicker } from "./font-picker.mjs";
-import { grid, gridCell, sectionTitle, treeExpander } from "./model-lists.mjs";
 import { alertDialog, dialogAction, menu, menuBar, menuBarItem, menuItem, menuSeparator, popover } from "./overlays.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
 import { calendar, palette } from "./pickers.mjs";
-import { shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow } from "./shortcuts.mjs";
 import { mark } from "./shared.mjs";
-import { gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip } from "../../../target/look-tools/look-facts.cjs";
 import { gauge, progress, ring, scrollbar, slider } from "./ranges.mjs";
 
 const PAGES = "keyboard-shortcuts-window-height-6";

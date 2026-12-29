@@ -1,11 +1,15 @@
 // One builder per kind of control the GTK host drew in GTK's own theme. Each reads the measured
 // cases and returns the entry of rules/controls/gtk.v1.json. A builder of ../gtk-look stands
 // here where only the colors differ, which it checks against the pictures of this theme.
+import {
+  aboutCredit, aboutDialog,
+  grid, gridCell, sectionTitle, treeExpander,
+  gtkFontPicker as fontPicker,
+  shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow,
+  gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip,
+} from "../../../target/look-tools/look-facts.cjs";
 import { alertDialog, menuBarItem } from "../gtk-look/overlays.mjs";
 import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
-import { aboutCredit, aboutDialog } from "../gtk-look/about.mjs";
-import { fontPicker } from "../gtk-look/font-picker.mjs";
-import { grid, gridCell, sectionTitle, treeExpander } from "../gtk-look/model-lists.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
@@ -13,9 +17,7 @@ import { list, listRow, table, tableRow, tree, treeItem } from "./lists.mjs";
 import { menu, menuBar, menuItem, menuSeparator, popover } from "./overlays.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, sidebar, sidebarItem, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
 import { calendar, palette } from "./pickers.mjs";
-import { shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow } from "../gtk-look/shortcuts.mjs";
 import { mark } from "../gtk-look/shared.mjs";
-import { gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip } from "../../../target/look-tools/look-facts.cjs";
 import { EDGE, SHADOW, flat, graded } from "./boxes.mjs";
 import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
 
