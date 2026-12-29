@@ -70,7 +70,7 @@ Use the selected state's [execution.replay plan](web-viewer.md#replay-example). 
 
 Each operation settles in the same bounded worker before the next target lookup. The [model](source-model.md#action-replay) records an outcome for every command. `disabled` and `readOnly` skip that command. `missing`, `ambiguous` and `unsupported` leave the remaining commands `unvisited`. A skipped command creates no edge. DOM dispatch alone cannot establish keyboard, trusted pointer or hit-test behavior.
 
-Run `cargo test --locked -p dui --test browserless_expand_cli exploration::` for guest and sample sessions at 390×844 and 1440×920, request variants, failure and recovery.
+Run `cargo test --locked -p dui --test browserless_expand_cli --test exploration_deadlines exploration::` for guest and sample sessions at 390×844 and 1440×920, request variants, failure and recovery.
 
 ## 7. Explore the next actions
 

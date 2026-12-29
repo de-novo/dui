@@ -70,7 +70,7 @@ jq '.executedDocument.replay.steps[] | [.kind, .targetId, .outcome]' "$run/searc
 
 每次操作后，在同一个受限工作进程中等待稳定，再查找下一个目标。[模型](source-model.md#action-replay)记录每条命令的结果。`disabled` 和 `readOnly` 只跳过当前命令。`missing`、`ambiguous` 和 `unsupported` 使剩余命令保持 `unvisited`。跳过的命令不产生转移边。仅凭 DOM 事件派发无法验证键盘、受信任的指针输入或命中测试行为。
 
-运行 `cargo test --locked -p dui --test browserless_expand_cli exploration::`，在 390×844 和 1440×920 下检查访客与示例会话，并检查请求变体、失败及恢复。
+运行 `cargo test --locked -p dui --test browserless_expand_cli --test exploration_deadlines exploration::`，在 390×844 和 1440×920 下检查访客与示例会话，并检查请求变体、失败及恢复。
 
 ## 7. 探索下一步操作
 

@@ -70,7 +70,7 @@ jq '.executedDocument.replay.steps[] | [.kind, .targetId, .outcome]' "$run/searc
 
 각 동작 후 같은 제한 워커에서 안정화를 기다린 뒤 다음 대상을 찾는다. [모델](source-model.md#action-replay)은 모든 명령의 결과를 기록한다. `disabled`와 `readOnly`는 해당 명령만 건너뛴다. `missing`, `ambiguous`, `unsupported`는 남은 명령을 `unvisited`로 남긴다. 건너뛴 명령에는 전이 간선이 생기지 않는다. DOM 이벤트 전달만으로는 키보드, 신뢰된 포인터 입력이나 히트 테스트 동작을 검증할 수 없다.
 
-`cargo test --locked -p dui --test browserless_expand_cli exploration::`로 390×844와 1440×920에서 게스트와 예제 세션을 확인하고 요청 변형, 실패와 복구를 검사한다.
+`cargo test --locked -p dui --test browserless_expand_cli --test exploration_deadlines exploration::`로 390×844와 1440×920에서 게스트와 예제 세션을 확인하고 요청 변형, 실패와 복구를 검사한다.
 
 ## 7. 다음 동작 탐색
 
