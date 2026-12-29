@@ -61,16 +61,6 @@ impl Rows {
         Ok(round(middle(&word(f, id, "OK")?)? - self.height / 2.))
     }
 }
-fn seen(case: &F, scheme: &str, name: &str) -> Read<[f64; 3]> {
-    let hex = case
-        .at("scenes")
-        .at(scheme)
-        .at("measured")
-        .string(name)
-        .ok_or("Cannot read properties of undefined (reading 'slice')")?;
-    let [r, g, b, _] = channels(hex);
-    Ok([r, g, b].map(f64::from))
-}
 fn fill(f: &impl Measurements) -> Read<F> {
     let case = f.case(WHOLE, &["scenes/light/measured", "scenes/dark/measured"])?;
     let over = |scheme: &str, base: f64, hex: &str| -> Read<F> {

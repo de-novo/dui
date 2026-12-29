@@ -61,8 +61,36 @@ pub(in super::super) const CONTROLS: &[(&str, &str)] = &[
 #[test]
 fn registry_has_unique_names() {
     let mut seen = std::collections::BTreeSet::new();
-    for &(kind, _) in CONTROLS {
+    for &(kind, _) in CONTROLS.iter().chain(PANELS) {
         assert!(seen.insert(kind));
     }
-    assert_eq!(seen.len(), 55);
+    assert_eq!(seen.len(), 78);
 }
+
+// Panels draw against the phone window and share one ordered table of tokens
+// and glyphs. In particular menu items establish the inks used by swatches.
+pub(in super::super) const PANELS: &[(&str, &str)] = &[
+    ("action-sheet", ""),
+    ("alert-dialog", ""),
+    ("dialog-action", ""),
+    ("sheet-action", ""),
+    ("bottom-sheet", "bottomSheet"),
+    ("color-picker", "colorSheet"),
+    ("font-picker", ""),
+    ("dictionary-panel", ""),
+    ("menu", ""),
+    ("menu-item", ""),
+    ("menu-palette", ""),
+    ("menu-separator", ""),
+    ("menu-swatch", ""),
+    ("paste-button", ""),
+    ("text-selection-toolbar", ""),
+    ("popover", ""),
+    ("share-sheet", ""),
+    ("file-picker", ""),
+    ("document-launch-screen", ""),
+    ("text-format-panel", "formatPanel"),
+    ("text-format-row", "formatRow"),
+    ("text-format-item", "formatItem"),
+    ("text-format-style", "formatStyle"),
+];

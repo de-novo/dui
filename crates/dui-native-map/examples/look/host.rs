@@ -423,8 +423,36 @@ operation!(mac_reason_for, |_f, one| Ok(
 ));
 operation!(case_sources, |_f, mac, phone| Ok(sources(mac, phone)));
 
-operation!(control_registry, |_f| {
-    let pairs = builders::CONTROLS
+// Only opaque system colors can be identified from a picture without knowing
+// the window behind the panel. Retain references to the original token pairs.
+operation!(panel_system, |facts| {
+    let system = facts.field("system");
+    let copy = Js::object();
+    for key in system.keys() {
+        copy.set(key, system.at(key));
+    }
+    let tokens = system.field("tokens");
+    let opaque = Js::object();
+    for key in tokens.keys() {
+        let pair = tokens.at(key);
+        if ["light", "dark"]
+            .iter()
+            .all(|scheme| pair.field(scheme).field("length").n() == 7.)
+        {
+            opaque.set(key, pair);
+        }
+    }
+    copy.write("tokens", opaque);
+    Ok(copy)
+});
+
+operation!(control_registry, |_f, panels| {
+    let rows = if panels.yes() {
+        builders::PANELS
+    } else {
+        builders::CONTROLS
+    };
+    let pairs = rows
         .iter()
         .map(|&(kind, binding)| F::List(vec![F::Text(kind.into()), F::Text(binding.into())]))
         .collect();

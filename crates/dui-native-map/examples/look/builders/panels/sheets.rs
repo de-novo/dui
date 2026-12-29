@@ -1,7 +1,7 @@
 //! Shared sheet header, title and close button. A scrolling sheet extends
 //! below the screen and therefore has no visible lower corners.
 use super::*;
-fn typography(style: F) -> F {
+pub(super) fn typography(style: F) -> F {
     extend(
         F::object([
             ("fontSize", number(17.)),

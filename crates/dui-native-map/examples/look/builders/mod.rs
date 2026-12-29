@@ -91,7 +91,7 @@ mod area;
 mod calendar;
 mod registry;
 #[cfg(target_arch = "wasm32")]
-pub(super) use registry::CONTROLS;
+pub(super) use registry::{CONTROLS, PANELS};
 mod containers;
 mod empty;
 mod fields;
@@ -102,13 +102,6 @@ mod segments;
 mod wheels;
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
-        "action-sheet" | "alert-dialog" | "dialog-action" | "sheet-action" => {
-            panels::build(f, kind)
-        }
-        "text-selection-toolbar" | "font-picker" | "dictionary-panel" => panels::build(f, kind),
-        "menu" | "menu-item" | "menu-separator" | "popover" | "menu-palette" | "menu-swatch" => {
-            panels::build(f, kind)
-        }
         "segment" => segments::segment(f),
         "segmented-control" => segments::track(f),
         "page-dot" => live::page_dot(f),
@@ -128,7 +121,7 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "password-field" | "text-field" => fields::field(f, kind == "password-field"),
         "text-area" => area::area(f),
         "empty-state" => empty::empty(f),
-        _ => Err(format!("unknown UIKit control {kind}")),
+        _ => panels::build(f, kind),
     }
 }
 

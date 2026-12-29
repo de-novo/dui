@@ -474,3 +474,56 @@ fn panel_header_and_font_list_keep_scroll_geometry() {
         &words(&["!first"])
     );
 }
+
+#[test]
+fn panel_paste_radius_overrides_and_link_actions() {
+    let f = phone_panels();
+    let paste = build(&f, "paste-button").expect("paste control");
+    let variants = paste.at("root").at("when").items();
+    assert_eq!(variants[6].at("if"), &words(&["variant:top|bottom"]));
+    assert_eq!(
+        variants[11].at("style").at("borderRadius").string("times"),
+        Some("radius")
+    );
+    assert!(
+        variants[12]
+            .at("style")
+            .at("opacity")
+            .number()
+            .is_some_and(|alpha| (0.0..1.0).contains(&alpha))
+    );
+    let share = build(&f, "share-sheet").expect("share sheet");
+    let parts = share.at("root").at("parts").items();
+    assert_eq!(parts[5].string("name"), Some("copy"));
+    assert_eq!(parts[6].at("only"), &words(&["!variant:link"]));
+    assert_eq!(parts[7].at("only"), &words(&["variant:link"]));
+    assert_eq!(parts[3].at("parts").items()[0].at("parts").items().len(), 3);
+}
+
+#[test]
+fn document_panels_scale_the_same_recents_page() {
+    let f = phone_panels();
+    let files = build(&f, "file-picker").expect("files");
+    let launch = build(&f, "document-launch-screen").expect("launch screen");
+    let modes = files.at("root").at("parts").items();
+    assert_eq!(modes[0].at("only"), &words(&["!variant:browser"]));
+    assert_eq!(modes[1].at("only"), &words(&["variant:browser"]));
+    let sheet = &launch.at("root").at("parts").items()[6];
+    assert_eq!(
+        sheet.at("when").items()[0]
+            .at("style")
+            .at("height")
+            .number(),
+        Some(530.67)
+    );
+    for (parent, width) in [
+        (&modes[0], 274.),
+        (&modes[1], 274.),
+        (sheet, round(274. * (386. / 402.))),
+    ] {
+        let bar = parent.at("parts").items().last().expect("ways");
+        assert_eq!(bar.at("style").at("width").number(), Some(width));
+        assert_eq!(bar.at("parts").items().len(), 4);
+    }
+    assert!(f.tokens.borrow().contains_key("launchSheet"));
+}

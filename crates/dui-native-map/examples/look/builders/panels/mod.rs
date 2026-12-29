@@ -2,9 +2,12 @@
 use super::*;
 mod alert;
 mod bubble;
+mod files;
 mod menu;
 mod palette;
+mod paste;
 mod popover;
+mod share;
 mod sheets;
 
 fn extend(mut base: F, more: F) -> F {
@@ -58,13 +61,17 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "dialog-action" | "sheet-action" => alert::action(f),
         "text-selection-toolbar" => menu::edit(f),
         "font-picker" | "dictionary-panel" => sheets::sheet(f, kind == "font-picker"),
+        "paste-button" => paste::build(f),
+        "share-sheet" => share::build(f),
+        "file-picker" => files::panel(f),
+        "document-launch-screen" => files::launch::build(f),
         "menu" => menu::panel(f),
         "menu-item" => menu::item(f),
         "menu-separator" => menu::separator(f),
         "menu-palette" => palette::palette(f),
         "menu-swatch" => palette::swatch(f),
         "popover" => popover::build(f),
-        _ => Err(format!("unknown UIKit panel {kind}")),
+        _ => Err(format!("unknown UIKit control {kind}")),
     }
 }
 
@@ -127,4 +134,15 @@ fn placed(f: &impl Measurements, key: &str, m: &F, shape: F, x: f64, y: f64) -> 
         ("glyph", text(key)),
         ("style", style),
     ]))
+}
+
+fn seen(case: &F, scheme: &str, name: &str) -> Read<[f64; 3]> {
+    let hex = case
+        .at("scenes")
+        .at(scheme)
+        .at("measured")
+        .string(name)
+        .ok_or("Cannot read properties of undefined (reading 'slice')")?;
+    let [r, g, b, _] = channels(hex);
+    Ok([r, g, b].map(f64::from))
 }
