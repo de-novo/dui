@@ -171,7 +171,7 @@ fn an_element_leads_where_the_nearest_link_around_it_does() {
         let link = links.leads_to(&card, id, &screens(0)).expect(id);
         assert_eq!((link.element.as_str(), link.to), ("a", screen(1)));
         assert_eq!(link.evidence, Evidence::Discovered);
-        assert_eq!(link.conflict, None);
+        assert_eq!(link.address, None);
     }
     for id in ["plain", "p", "script", "sheet", "root", "unknown"] {
         assert_eq!(links.leads_to(&card, id, &screens(0)), None, "{id}");
@@ -192,9 +192,35 @@ fn the_sources_link_of_an_element_decides_against_its_address() {
     let links = ModelLinks::new(&edges, &[]);
     let link = links.leads_to(&card, "a", &screens(0)).expect("a link");
     assert_eq!(link.to, screen(3));
-    assert_eq!(link.conflict.as_deref(), Some("/orders"));
+    assert_eq!(link.address, Some(Address::Conflict("/orders".into())));
     let link = links.leads_to(&card, "same", &screens(0)).expect("a link");
-    assert_eq!((link.to, link.conflict), (screen(1), None));
+    assert_eq!((link.to, link.address), (screen(1), None));
+}
+
+#[test]
+fn an_address_that_no_screen_has_is_no_conflict() {
+    let href = |href| json!({"href": href});
+    let card = card(json!([
+        node("order", "a", 2, href("/orders/7"), json!([])),
+        node("other", "a", 3, href("/orders"), json!([])),
+        node("second", "a", 4, href("/twice"), json!([])),
+    ]));
+    let edges = [
+        edge("1", "order", "link", 2, to_screen("route:/orders/:id")),
+        edge("2", "other", "link", 3, to_screen("route:/orders/:id")),
+        edge("3", "second", "link", 4, to_screen("second")),
+    ];
+    let links = ModelLinks::new(&edges, &[]);
+    let note = |id, to| {
+        let link = links.leads_to(&card, id, &screens(0)).expect(id);
+        assert_eq!(link.to, screen(to), "{id}");
+        link.address_note()
+    };
+    assert_eq!(note("order", 5).as_deref(), Some("Address: /orders/7"));
+    let conflict = "Its own address says /orders. The source's link decides.";
+    assert_eq!(note("other", 5).as_deref(), Some(conflict));
+    // Two screens have this address, and one of them is the target.
+    assert_eq!(note("second", 4), None);
 }
 
 #[test]
@@ -347,7 +373,7 @@ fn where_a_run_went_decides_and_is_observed() {
     let links = to("click", "open", "/orders", orders());
     let link = links.leads_to(&card, "t", &screens(0)).expect("a link");
     assert_eq!((link.to, link.evidence), (screen(1), Evidence::Observed));
-    assert_eq!(link.conflict.as_deref(), Some("/twice"));
+    assert_eq!(link.address, Some(Address::Conflict("/twice".into())));
     assert_eq!(links.went_to(&screens(0)), Some(1));
     let link = links.leads_to(&card, "other", &screens(0)).expect("a link");
     assert_eq!(link.evidence, Evidence::Discovered);

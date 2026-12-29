@@ -153,6 +153,9 @@ fn follow(walk: &mut Walk) -> Result<Value> {
 const ORDERS: &str = "/workspace/orders";
 const ORDER: &str = "/workspace/orders/:orderId";
 
+/// The inspector shows the address on the link. No card has it, so it is no conflict.
+const ORDER_NOTE: &str = "Address: /workspace/orders/ord-1001";
+
 /// Follow the link to `/workspace/orders/ord-1001`, whose screen has another address.
 fn follow_parameter(walk: &mut Walk) -> Result<Value> {
     let mut shown = walk.press([4., 240.], 0)?;
@@ -175,6 +178,12 @@ fn follow_parameter(walk: &mut Walk) -> Result<Value> {
     }
     assert_eq!(chosen["links"]["label"], label.as_str(), "{count} links");
     assert_eq!(chosen["links"]["leads"], true);
+    assert_eq!(chosen["links"]["note"], ORDER_NOTE);
+    if !walk.touch {
+        let inspected = walk.press(middle(&chosen), ALT)?;
+        assert_eq!(route(&inspected), ORDERS, "Alt+click only inspects");
+        assert_eq!(inspected["links"]["note"], ORDER_NOTE);
+    }
     let from = chosen["selected"].clone();
     let there = walk.press(middle(&chosen), 0)?;
     assert_eq!(route(&there), ORDER, "the click moves to the card");
