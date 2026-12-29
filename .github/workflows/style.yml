@@ -224,7 +224,8 @@ jobs:
           node scripts/check-browserless-map.mts
           node scripts/check-map-thumbnails.mts
           node scripts/check-fact-overlays.mts
-          node scripts/check-html-snapshots.mts
+          cargo test --locked -p dui-check --example html-cases
+          cargo run --locked --quiet -p dui-check --example html-cases
           node scripts/check-html-cards.mts
           node scripts/check-auth-and-pr-diff.mts
           node scripts/check-vite7.mts
