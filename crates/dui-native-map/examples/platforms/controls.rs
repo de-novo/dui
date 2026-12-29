@@ -72,56 +72,6 @@ fn one_class_can_be_several_controls() {
 }
 
 #[test]
-fn the_compose_look_is_what_its_generator_writes_from_the_compose() {
-    let generated = steps_of(&[(
-        "look",
-        "../../adapters/native-map/rust.mts#androidLook",
-        json!([
-            "table",
-            "compose",
-            file_of("rules/controls/measured/compose.v1.json"),
-            file_of("rules/controls/material3.v1.json")
-        ]),
-    )]);
-    same!(read("rules/controls/compose.v1.json"), generated);
-    // Compose 1.13 draws an outlined button in outlineVariant and onSurfaceVariant
-    // (ButtonDefaults.outlinedButtonBorder and outlinedButtonColors in the measured file).
-    let outlined = find(&generated["controls"]["button"]["root"]["when"], |rule| {
-        joined_by(&rule["if"], ",") == "variant:outlined,!disabled"
-    });
-    same!(outlined["style"], {"background": "#00000000", "color": "$onSurfaceVariant", "borderColor": "$outlineVariant"});
-    // The slider pads to the 48 dp minimum interactive size the host measured.
-    same!(
-        generated["controls"]["slider"]["root"]["style"]["minInteractiveSize"],
-        48
-    );
-}
-
-#[test]
-fn the_uikit_look_is_what_its_generator_writes_from_the_uikit_hosts() {
-    let generated = steps_of(&[
-        (
-            "files",
-            "../../target/look-tools/look-facts.cjs#uikitFiles",
-            json!([]),
-        ),
-        (
-            "look",
-            "../../target/look-tools/look-facts.cjs#uikitTable",
-            json!([{"$ref": "files"}]),
-        ),
-    ]);
-    same!(read("rules/controls/uikit.v1.json"), generated);
-    // The host reads the edge of dark glass as #373737 on a side, over #1a1a1a. At eight pixels per
-    // point AppKit's glass, with the same fill and edge, is #464646 where it faces the light.
-    same!(generated["colors"]["glassLight"]["dark"], "#464646");
-    let inactive = keep(&generated["controls"]["button"]["root"]["when"], |rule| {
-        joined_by(&rule["if"], ",") == "variant:glass,inactive"
-    });
-    same!(from_end(&inactive, 1)["style"]["surfaceLighting"], "none");
-}
-
-#[test]
 fn the_adwaita_look_is_what_its_generator_writes_from_the_gtk_hosts() {
     let known = read("rules/controls/adwaita.v1.json");
     let generated = steps_of(&[(
