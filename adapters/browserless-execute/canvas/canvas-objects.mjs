@@ -16,10 +16,11 @@ export class RecordingImageData {
       if (!rules.dui_canvas_width(sw)) {
         throw new window.DOMException('The source width is 0 or invalid.', 'IndexSizeError');
       }
-      if (first.length === 0 || !rules.dui_canvas_pixels(first.length) || !rules.dui_canvas_whole_rows(sw, first.length)) {
+      // Keep arithmetic coercion in this realm, including mixed BigInt errors.
+      if (first.length === 0 || !rules.dui_canvas_pixels(first.length * 1) || !rules.dui_canvas_whole_rows(sw, first.length * 1)) {
         throw new window.DOMException('The input data length is not a multiple of (4 * width).', 'IndexSizeError');
       }
-      const computedHeight = rules.dui_canvas_rows(sw, first.length);
+      const computedHeight = rules.dui_canvas_rows(sw, first.length * 1);
       const sh = third !== undefined && typeof third !== 'object' ? Math.trunc(Number(third)) : computedHeight;
       if (!rules.dui_canvas_height(sh, computedHeight)) {
         throw new window.DOMException('The source height does not match the input data length.', 'IndexSizeError');
