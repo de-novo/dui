@@ -114,6 +114,9 @@ function loadBinaryFontFace(internal: Face) {
 }
 
 export class SandboxFontFace {
+  // The generated descriptor accessors below supply the stretch alias target.
+  declare width: string;
+
   constructor(family: unknown, source: unknown, descriptors: Record<string, unknown> | null = {}) {
     if (arguments.length < 2) throw new TypeError("FontFace requires family and source arguments");
     if (descriptors !== null && typeof descriptors !== "object")
@@ -198,7 +201,6 @@ export class SandboxFontFace {
 }
 // Derive browser accessors from the same descriptor list used by the
 // constructor. Property access still goes through the original live face.
-export interface SandboxFontFace extends Record<Descriptor, string> {}
 for (const [key] of fontDescriptors) {
   const name = key as Descriptor;
   Object.defineProperty(SandboxFontFace.prototype, name, {
