@@ -61,13 +61,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         compression::bindings()?,
         write,
     )?;
-    let server = client.with_file_name("server-rules");
     generate(client, write, client_rules)?;
-    generate(
-        &server,
-        write,
-        |bytes| serde_json::json!({"rustc": COMPILER, "wasm": STANDARD.encode(bytes)}),
-    )
+    for name in ["server-rules", "input-rules"] {
+        generate(
+            &client.with_file_name(name),
+            write,
+            |bytes| serde_json::json!({"rustc": COMPILER, "wasm": STANDARD.encode(bytes)}),
+        )?;
+    }
+    Ok(())
 }
 
 fn artifact(file: &Path, content: String, write: bool) -> Result<(), Box<dyn std::error::Error>> {
@@ -93,6 +95,9 @@ fn generate(
     let output = target
         .canonicalize()?
         .join(format!("dui-worker-rules-{}.wasm", std::process::id()));
+    // The input functions operate only on scalar arguments. A default
+    // linear stack would charge another MiB against every worker's cap.
+    let scalar_inputs = source.ends_with("input-rules");
     let status = Command::new("rustup")
         .current_dir(source)
         .args([
@@ -108,9 +113,9 @@ fn generate(
             "-Cstrip=symbols",
             "-Clto=fat",
             "-Ccodegen-units=1",
-            "lib.rs",
-            "-o",
         ])
+        .args(scalar_inputs.then_some("-Clink-arg=-zstack-size=0"))
+        .args(["lib.rs", "-o"])
         .arg(&output)
         .status()?;
     if !status.success() {
@@ -120,7 +125,8 @@ fn generate(
     fs::remove_file(&output)?;
     let encoded = encode(&bytes);
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
-    let types = bindings::bindings(source)?;
+    let memory = (!scalar_inputs).then(|| source.with_file_name("memory.rs"));
+    let types = bindings::bindings(source, memory)?;
     artifact(&source.join("compiled.json"), generated, write)?;
     artifact(&source.join("exports.d.mts"), types, write)?;
     println!(
