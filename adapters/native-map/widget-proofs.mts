@@ -1,3 +1,4 @@
+import { verdictOf, verdicts } from "./verdict-host.mts";
 import { inputWrites, convertNativeStyles } from "./style-facts.mts";
 import { anchoredViews, withOwnConstraints } from "./geometry.mts";
 import { iconSymbol } from "./icon-host.mts";
@@ -65,6 +66,10 @@ const contentActions = {
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
 import { contentRules, changeRules } from "./content.mts";
 const api = {
+  verdictOf,
+  unproven: (rows: string[][]) => verdicts(rows, new Map()),
+  proven: (rows: string[][], key: string, where: string) =>
+    verdicts(rows, new Map([[key, { where }]])),
   observeHighlight(input: any) {
     const [part, selected] = input.parts;
     const color = selected.style[0];
