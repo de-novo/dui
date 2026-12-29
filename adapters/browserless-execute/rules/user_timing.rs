@@ -7,6 +7,7 @@ protocol! {
     DEFAULT = 3, NUMBER = 4, LOOKUP = 5,
     BY_TYPE = 6, BY_NAME = 7, CLEAR = 8, FIND_MARK = 9,
     FIRST = 10, CHECK_NAME = 11, CHECK_TYPE = 12, MATCH = 13, SKIP = 14,
+    HOST_DIFFERENCE = 15, HOST_ADD = 16, HOST_SUBTRACT = 17,
 }
 
 pub const MARK: &str = "mark";
@@ -103,6 +104,20 @@ pub extern "C" fn dui_timing_mode(start: bool, end: bool, duration: f64) -> u32 
     }
 }
 
+/// A page can replace a mark's startTime or change the duration on its
+/// final read. Coercing those values to f64 on entry would lose identity,
+/// reorder getters and turn JS concatenation into arithmetic. Only the
+/// operands actually consumed by this mode determine the host operation.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_timing_operands(mode: u32, start: bool, end: bool, duration: bool) -> u32 {
+    match mode {
+        START_AND_DURATION if !start || !duration => HOST_ADD,
+        END_AND_DURATION if !end || !duration => HOST_SUBTRACT,
+        EXPLICIT if !start || !end => HOST_DIFFERENCE,
+        _ => NUMBER,
+    }
+}
+
 fn span(mode: u32, start: f64, end: f64, duration: f64) -> [f64; 2] {
     let (from, to) = match mode {
         START_AND_DURATION => (start, start + duration),
@@ -165,7 +180,7 @@ mod tests {
         assert_eq!(NAVIGATION[29], ("redirectCount", None));
         assert_eq!(NAVIGATION.iter().filter(|p| p.1.is_none()).count(), 26);
         assert_eq!([MARK, MEASURE, RESOURCE], ["mark", "measure", "resource"]);
-        assert_eq!(CODES.len(), 15);
+        assert_eq!(CODES.len(), 18);
         for (expected, (_, code)) in CODES.iter().enumerate() {
             assert_eq!(*code as usize, expected);
         }
@@ -179,6 +194,35 @@ mod tests {
         }
         assert_eq!(dui_timing_source(true, f64::NAN), LOOKUP);
         assert_eq!(dui_timing_source(false, -1.5), NUMBER);
+    }
+
+    #[test]
+    fn only_used_non_numeric_operands_need_realm_coercion() {
+        for (mode, numeric, changing, effect) in [
+            (
+                EXPLICIT,
+                [true, true, false],
+                [false, true, false],
+                HOST_DIFFERENCE,
+            ),
+            (
+                START_AND_DURATION,
+                [true, false, true],
+                [true, false, false],
+                HOST_ADD,
+            ),
+            (
+                END_AND_DURATION,
+                [false, true, true],
+                [false, false, true],
+                HOST_SUBTRACT,
+            ),
+        ] {
+            let operation =
+                |[start, end, length]: [bool; 3]| dui_timing_operands(mode, start, end, length);
+            assert_eq!(operation(numeric), NUMBER);
+            assert_eq!(operation(changing), effect);
+        }
     }
 
     #[test]

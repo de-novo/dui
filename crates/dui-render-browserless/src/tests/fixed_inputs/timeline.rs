@@ -240,3 +240,42 @@ fn a_name_conversion_can_reenter_an_entry_query_without_changing_its_cursor() {
         ])
     );
 }
+
+#[test]
+fn changed_mark_values_and_duration_getters_keep_their_realm_coercions() {
+    let result = evaluate(
+        r#"
+        const p = performance, trace = [];
+        const held = { valueOf() { trace.push("start"); return 4; } };
+        p.mark('ready').startTime = held;
+        const entry = p.measure({
+            toString() {
+                trace.push("name");
+                p.measure('nested', {start: 200, end: 210});
+                return "outer";
+            }
+        }, 'ready', 11);
+        let reads = 0;
+        const other = p.measure('switch', {
+            start: 2,
+            get duration() {
+                trace.push("duration");
+                return ++reads === 3 ? "3" : 5;
+            }
+        });
+        return [trace, entry.startTime === held, entry.duration, other.startTime, other.duration,
+                p.getEntriesByType('measure').map(m => m.name)];
+        "#,
+    );
+    assert_eq!(
+        result,
+        json!([
+            ["name", "start", "duration", "duration", "duration"],
+            true,
+            7,
+            2,
+            21,
+            ["nested", "outer", "switch"]
+        ])
+    );
+}

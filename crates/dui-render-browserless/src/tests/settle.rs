@@ -104,3 +104,52 @@ fn the_final_scroll_returns_to_the_top_after_timers_at_each_stop() {
         json!({"scrolled":true,"positions":4,"scrollHeight":1500})
     );
 }
+
+#[test]
+fn reverse_host_completion_preserves_call_order_rejections_and_nested_work() {
+    let root = tempfile::tempdir().expect("worker files");
+    let html = root.path().join("index.html");
+    std::fs::write(&html, "<body></body>").expect("document");
+    // These promises belong to the host, outside the page's virtual queue.
+    let result = std::process::Command::new("node")
+        .current_dir(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../adapters/browserless-execute"
+        ))
+        .args([
+            "--input-type=module",
+            "--eval",
+            r#"
+import { hostTaskBoundary, hostWork } from './time/instant-host.mts';
+const a = Promise.withResolvers(), b = Promise.withResolvers();
+const order = [];
+await hostTaskBoundary();
+order.push('quiet');
+hostWork(a.promise).then(value => {
+  order.push(value);
+  const nested = Promise.withResolvers();
+  hostWork(nested.promise).then(value => order.push(value));
+  setImmediate(() => nested.resolve('nested'));
+});
+hostWork(b.promise).catch(error => order.push(error.message));
+b.reject(new Error('second'));
+setImmediate(() => a.resolve('first'));
+await hostTaskBoundary();
+order.push('done');
+console.log(JSON.stringify(order));
+"#,
+            "--",
+            "worker.mjs",
+            "--html",
+        ])
+        .arg(&html)
+        .output()
+        .expect("exercise the worker's host task boundary");
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let order: Value = serde_json::from_slice(&result.stdout).expect("host results");
+    assert_eq!(order, json!(["quiet", "first", "second", "nested", "done"]));
+}

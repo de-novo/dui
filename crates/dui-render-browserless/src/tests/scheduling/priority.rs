@@ -88,3 +88,25 @@ requestIdleCallback(d => mark('idle:' + d.didTimeout + ':' + d.timeRemaining()))
         "{output}"
     );
 }
+
+#[test]
+fn changing_priority_during_option_reads_cannot_enqueue_an_invalid_task() {
+    let output = run_timer_fixture(&order_recorder(
+        r#"let reads = 0;
+const options = {
+  get priority() {
+    mark('read' + ++reads);
+    return reads === 1 ? 'user-blocking' : undefined;
+  }
+};
+try { scheduler.postTask(() => mark('unexpected'), options); }
+catch (error) { mark(error.name + ':' + error.message); }
+scheduler.postTask(() => mark('valid'), {get priority(){mark('absent');}});
+setTimeout(() => mark('timer'), 0);"#,
+    ));
+    assert_eq!(
+        order_attribute(&output),
+        "read1;read2;TypeError:Invalid priority: undefined;absent;valid;timer;",
+        "{output}"
+    );
+}

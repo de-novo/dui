@@ -9,7 +9,7 @@ import { pageAddress } from '../document/address-reads.mts';
 import { fontFaceEvidence } from '../fonts/font-evidence.mts';
 import { baseUrl } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
-import { hostTaskBoundary } from '../host/task-boundary.mjs';
+import { hostTaskBoundary } from '../time/instant-host.mts';
 import {
   forgetPastReads,
   measurementReads,
@@ -36,7 +36,7 @@ import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { deliverTimers } from '../time/delivery-host.mts';
 import { lastMutationTime } from '../time/instant-host.mts';
-import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
+import { scriptAnimationCount, scriptEffects } from '../time/opacity.mts';
 import { restingChange } from '../time/shown-time.mts';
 import {
   SETTLE_QUIET_MS, executionTimeProvenance, executionTimeStateId, requestedSettleState,

@@ -4,7 +4,7 @@
 // The address must also be one that this document came from: the page itself, or the folder of a
 // script it loaded. Any other request of the page is the application's own and never gets here.
 import { window } from "../host/sandbox.mjs";
-import { hostTaskBoundary, hostWork } from "../host/task-boundary.mjs";
+import { hostTaskBoundary, hostWork } from "../time/instant-host.mts";
 import { network } from "./ledger.mts";
 import { signInAttempt } from "./sign-in-attempt.mts";
 import {

@@ -150,3 +150,69 @@ fn property_values_are_read_in_declaration_order_before_offsets_are_merged() {
         "{rule}"
     );
 }
+
+#[test]
+fn missing_and_explicit_offsets_keep_the_original_distances() {
+    let out = run_timer_fixture(
+        r#"for (const frames of [
+            [{},{},{},{}], [{opacity:0}], [{},{offset:0.8},{}],
+            {opacity:[0,.5,1],left:['0px','10px'],easing:['ease-in','ease-out']},
+            {opacity:[0,1,0],offset:[0,.2]}
+        ]) document.body.animate(frames, 100);"#,
+    );
+    let effects = out["scriptEffects"].as_array().expect("recorded effects");
+    let expected = [
+        ["0", "33.333333333", "66.666666667", "100"].as_slice(),
+        &["100"],
+        &["0", "80", "100"],
+        &["0", "50", "100"],
+        &["0", "20", "100"],
+    ];
+    assert_eq!(effects.len(), expected.len());
+    for (effect, expected) in effects.iter().zip(expected) {
+        let css = effect["rule"].as_str().expect("compiled keyframes");
+        let positions: Vec<_> = css
+            .split_once('{')
+            .expect("opening brace")
+            .1
+            .split('}')
+            .filter_map(|block| block.split_once("%{").map(|(offset, _)| offset))
+            .collect();
+        assert_eq!(positions, expected, "{css}");
+    }
+    assert_eq!(
+        effects[3]["rule"],
+        concat!(
+            "@keyframes dui-script-3{",
+            "0%{opacity:0;left:0px;animation-timing-function:ease-in}",
+            "50%{opacity:0.5;animation-timing-function:ease-out}",
+            "100%{opacity:1;left:10px;animation-timing-function:ease-in}}"
+        )
+    );
+}
+
+#[test]
+fn animation_listeners_can_replace_the_live_callback_before_dispatch() {
+    let output = run_timer_fixture(&order_recorder(
+        r#"
+const animation = document.body.animate([], 2);
+animation.addEventListener('finish', () => {
+  mark('listener');
+  let reads = 0;
+  Object.defineProperty(animation, 'onfinish', {get() {
+    const count = ++reads;
+    mark('read' + count);
+    const callback = function(event) {
+      mark([count, this === animation, event.target === animation].join(':'));
+    };
+    callback.call = () => mark('unexpected');
+    return callback;
+  }});
+});"#,
+    ));
+    assert_eq!(
+        order_attribute(&output),
+        "listener;read1;read2;2:true:true;",
+        "{output}"
+    );
+}
