@@ -1,11 +1,14 @@
 //! Join bounded framework route observations with source navigation, validate the
-//! neutral model and publish the archive. Build-tool preparation remains in the adapter.
+//! neutral model and publish the archive.
 
+mod angular;
 mod graph;
 mod navigation;
 mod prerender;
 mod probe;
+mod sveltekit;
 mod typescript_facts;
+mod writer;
 
 use crate::replay::io;
 use crate::{Reply, analysis, archive, failure};
@@ -14,10 +17,7 @@ use dui_render_browserless::budget::ProcessBudget;
 use graph::{attach_model_edges, attach_model_screens, projection};
 pub(crate) use graph::{navigation_graph_edges, redirect_graph_edges};
 use prerender::attach_server_execution_inputs;
-use probe::{
-    checked_body, package_declares_framework, probe_budget, probe_routes, run_inventory_step,
-    write_adapter,
-};
+use probe::{failed, observe, package_declares_framework, probe_budget};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::fs;
@@ -46,60 +46,42 @@ fn extract(
     project: &Path,
     probe_budget: ProcessBudget,
 ) -> Result<Option<(SourceModel, Value)>, (u8, Value)> {
-    // Unrelated projects must not need a Node installation merely to answer `unsupported`.
-    // Framework projects repeat the exact detection in the adapter; this static prefilter only
-    // avoids spawning that tooling for projects that cannot match its package evidence.
-    if !package_declares_framework(project) {
+    let package = fs::read(project.join("package.json")).ok();
+    let package = package.and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+    let Some(package) = package else {
         return Ok(None);
-    }
-    let work = tempfile::tempdir().map_err(io)?;
-    let script = write_adapter(work.path())?;
-
-    let prepared = run_inventory_step(&script, project, work.path(), "prepare")?;
-    if prepared["status"] == "unsupported" {
+    };
+    let declared = crate::stacks::by_adapter("route-inventory")
+        .find(|stack| crate::stacks::package_declares_any(&package, &stack.packages, true));
+    let Some((stack, spec)) =
+        declared.and_then(|stack| Some((stack, stack.route_inventory.as_ref()?)))
+    else {
         return Ok(None);
-    }
-    let prepared = checked_body(prepared)?;
-    let preparation = prepared.get("preparation").cloned().unwrap_or(Value::Null);
-    let artifact_root = preparation
-        .get("artifactRoot")
-        .and_then(Value::as_str)
-        .map(std::path::PathBuf::from)
-        .ok_or_else(|| {
-            failure(
-                3,
-                "framework route inventory did not prepare an artifact root",
-            )
-        })?;
-    let module = preparation
-        .get("module")
-        .and_then(Value::as_str)
-        .unwrap_or("/probe-entry.js")
-        .to_owned();
-    let html = work.path().join("index.html");
-    fs::write(&html, "<!doctype html><html><body></body></html>").map_err(io)?;
-
-    probe_routes(
-        project,
-        work.path(),
-        artifact_root,
-        html,
-        module,
-        probe_budget,
-    )?;
-
-    let mut body = checked_body(run_inventory_step(
-        &script,
-        project,
-        work.path(),
-        "finalize",
-    )?)?;
+    };
+    let folder = tempfile::tempdir().map_err(io)?;
+    // The bundler names its files by their real place.
+    let work = folder.path().canonicalize().map_err(io)?;
+    let artifact = work.join("artifact");
+    fs::create_dir_all(&artifact).map_err(io)?;
+    let seen = |evidence: &Value| observe(project, &work, &artifact, evidence, probe_budget);
+    let body = match spec.strategy.as_str() {
+        "sveltekit" => {
+            let (evidence, table) = sveltekit::prepare(project, &artifact, spec).map_err(failed)?;
+            table.finish(project, &seen(&evidence)?)
+        }
+        "angular" => {
+            let records = stack.route_records.as_ref();
+            let (evidence, router) = angular::prepare(project, &work, &artifact, spec, records)?;
+            router.finish(project, &seen(&evidence)?)
+        }
+        _ => return Ok(None),
+    };
+    let mut body = body.map_err(failed)?;
     // The routes stand in the order of the router until they are sorted.
     let routes: Vec<String> = (body["model"]["screens"].as_array().into_iter().flatten())
         .filter_map(|screen| screen["id"].as_str().map(str::to_owned))
         .collect();
-    navigation::attach(&mut body)
-        .map_err(|e| failure(3, &format!("framework route inventory failed: {e}")))?;
+    navigation::attach(&mut body).map_err(failed)?;
     let mut model = inventory_model(&body["model"])?;
     crate::map_links::resolve_in_order(project, &mut model, &routes);
     let mut discovery = body["discovery"].take();

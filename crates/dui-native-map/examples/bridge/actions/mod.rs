@@ -133,7 +133,6 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "parts" | "tree" => live_tree::apply(op, a, b, c),
         "registry" => registry::apply(op, args),
         "screen" => screens::apply(op, a, b),
-        "shortcuts" => shortcut(op, a, b),
         "tables" => tables::apply(op, args),
         "themes" => themes::apply(op, args),
         "values" => values::apply(args),
@@ -186,14 +185,6 @@ fn on_device(op: &str, a: Js, b: Js, c: Js) -> Outcome {
         }
         _ => return Err(unknown(op)),
     })
-}
-fn shortcut(op: &str, value: Js, options: Js) -> Outcome {
-    let options = match op {
-        "acceleratorOf" if options == NONE => array(),
-        "keySigns" if options == NONE => list(&[text("command")]),
-        _ => options,
-    };
-    shortcuts::label(op, value, options)
 }
 /// Call an operation of another area in this handle table.
 pub(in super::super) fn call(name: &str, args: &[Js]) -> Outcome {

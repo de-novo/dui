@@ -65,7 +65,7 @@ function recordedContent(name: string) {
   );
 }
 
-import { androidLook, checkedProject } from "./rust.mts";
+import { androidLook } from "./rust.mts";
 const api = {
   held: (value: unknown) => value,
   keys: (value: object) => Object.keys(value),
@@ -165,17 +165,6 @@ const api = {
   },
   observeSdk,
   recordedSdk,
-  fontOf: (value: unknown) => checkedProject("dialog_action", "fontOf", {}, value, {}),
-  contentAction(name: string, value: unknown, rule: object, given: object) {
-    const found = { slots: {}, numbers: {}, children: [] };
-    const answer = ACTIONS[name](found, value, { rule, given });
-    return { found, answer };
-  },
-  acceleratorKeys: op("shortcuts.acceleratorKeys"),
-  acceleratorOf: op("shortcuts.acceleratorOf"),
-  keySigns: op("shortcuts.keySigns"),
-  shortcut: (value: unknown, environment: object) =>
-    content("shortcuts.shortcutText", value, speakerAt(environment)),
   grayOf,
   visual(name: string, rule: object, value: unknown, near: unknown, scheme: unknown) {
     const calls: unknown[] = [];
