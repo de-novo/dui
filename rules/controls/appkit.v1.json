@@ -31,6 +31,7 @@
     "slider": "https://developer.apple.com/documentation/appkit/nsslider",
     "progress": "https://developer.apple.com/documentation/appkit/nsprogressindicator",
     "level": "https://developer.apple.com/documentation/appkit/nslevelindicator",
+    "levelTicks": "rules/controls/measured/appkit-level-ticks.json",
     "field": "https://developer.apple.com/documentation/appkit/nstextfield",
     "form": "https://developer.apple.com/documentation/swiftui/form",
     "iconLabel": "https://developer.apple.com/documentation/swiftui/label",
@@ -1363,6 +1364,16 @@
       "light": "#000000d8",
       "dark": "#ffffffd8",
       "source": "colors"
+    },
+    "levelMajor": {
+      "light": "#00000040",
+      "dark": "#ffffff40",
+      "source": "levelTicks"
+    },
+    "levelMinor": {
+      "light": "#00000031",
+      "dark": "#ffffff40",
+      "source": "levelTicks"
     },
     "link": {
       "light": "#0068da",
@@ -12881,9 +12892,20 @@
       "open": [
         {
           "if": [
-            "has:tickMarks"
+            "has:tickMarks",
+            "!variant:continuous"
           ],
           "what": "The tick marks under the bar"
+        },
+        {
+          "if": [
+            "variant:continuous",
+            "has:tickMarks",
+            "!is:tickMarks=0",
+            "has:mark-before",
+            "has:mark-after"
+          ],
+          "what": "Marks on both sides of a level indicator"
         },
         {
           "if": [
@@ -12915,6 +12937,29 @@
           "color": "$label"
         },
         "when": [
+          {
+            "if": [
+              "variant:continuous",
+              "has:tickMarks",
+              "!is:tickMarks=0"
+            ],
+            "style": {
+              "height": 23,
+              "justifyContent": "center"
+            }
+          },
+          {
+            "if": [
+              "variant:continuous",
+              "has:tickMarks",
+              "!is:tickMarks=0",
+              "has:mark-before",
+              "has:mark-after"
+            ],
+            "style": {
+              "height": 30
+            }
+          },
           {
             "if": [
               "variant:linear"
@@ -14009,6 +14054,75 @@
             "slot": "label"
           },
           {
+            "name": "before",
+            "source": "levelTicks",
+            "only": [
+              "variant:continuous",
+              "has:tickMarks",
+              "!is:tickMarks=0",
+              "has:mark-before"
+            ],
+            "style": {
+              "height": 7
+            },
+            "parts": [
+              {
+                "name": "tick",
+                "repeat": "tickMarks",
+                "style": {
+                  "position": "absolute",
+                  "pixelSnapping": "round",
+                  "width": 1,
+                  "right": {
+                    "times": "to-end",
+                    "percent": 100,
+                    "plus": 0.375,
+                    "floor": true
+                  },
+                  "top": 1.5,
+                  "height": 3,
+                  "background": "$levelMinor"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "first"
+                    ],
+                    "style": {
+                      "right": {
+                        "percent": 100,
+                        "plus": -1
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "first",
+                      "last"
+                    ],
+                    "style": {
+                      "right": {
+                        "percent": 50,
+                        "plus": -0.5,
+                        "floor": true
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "major-tick"
+                    ],
+                    "style": {
+                      "top": 0,
+                      "height": 6,
+                      "background": "$levelMajor"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "name": "row",
             "only": [
               "!variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity"
@@ -14252,6 +14366,75 @@
                   "whiteSpace": "nowrap"
                 },
                 "slot": "maximum-label"
+              }
+            ]
+          },
+          {
+            "name": "after",
+            "source": "levelTicks",
+            "only": [
+              "variant:continuous",
+              "has:tickMarks",
+              "!is:tickMarks=0",
+              "has:mark-after"
+            ],
+            "style": {
+              "height": 7
+            },
+            "parts": [
+              {
+                "name": "tick",
+                "repeat": "tickMarks",
+                "style": {
+                  "position": "absolute",
+                  "pixelSnapping": "round-half-down",
+                  "width": 1,
+                  "right": {
+                    "times": "to-end",
+                    "percent": 100,
+                    "plus": 0.375,
+                    "floor": true
+                  },
+                  "top": 2.5,
+                  "height": 3,
+                  "background": "$levelMinor"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "first"
+                    ],
+                    "style": {
+                      "right": {
+                        "percent": 100,
+                        "plus": -1
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "first",
+                      "last"
+                    ],
+                    "style": {
+                      "right": {
+                        "percent": 50,
+                        "plus": -0.5,
+                        "floor": true
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "major-tick"
+                    ],
+                    "style": {
+                      "top": 1,
+                      "height": 6,
+                      "background": "$levelMajor"
+                    }
+                  }
+                ]
               }
             ]
           },

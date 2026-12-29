@@ -10,22 +10,46 @@ use dui_ports::{
     BrowserlessServerRenderOutput, FollowEnd, Renderer,
 };
 use serde_json::Value;
-use std::{error::Error, path::PathBuf};
+use std::{
+    error::Error,
+    path::PathBuf,
+    sync::{Arc, Weak, atomic::AtomicBool, mpsc},
+};
 
 pub mod budget;
 mod client;
 mod follow;
+#[cfg(unix)]
+mod owner;
+#[cfg(unix)]
+pub use owner::init_worker_owner;
 mod process;
 mod running;
 mod server;
 mod snapshot;
 mod stuck;
 
+// The same standalone sources are compiled to Wasm for the worker.
+#[cfg(test)]
+#[path = "../../../adapters/browserless-execute/input-rules/lib.rs"]
+mod input_rules;
+#[cfg(test)]
+#[path = "../../../adapters/browserless-execute/server-rules/lib.rs"]
+mod server_rules;
+#[cfg(test)]
+#[path = "../../../adapters/browserless-execute/rules/lib.rs"]
+mod worker_rules;
+
 pub use running::end_workers;
+
+/// The initial bounded execution runs before the persistent worker can hear saves.
+/// Its observer receives the same input snapshot and completion flag as a long update.
+pub type OpeningWatch = Weak<mpsc::Sender<(Value, Arc<AtomicBool>)>>;
 
 #[derive(Default)]
 pub struct BrowserlessRenderer {
     node: Option<PathBuf>,
+    opening: Option<OpeningWatch>,
 }
 
 impl BrowserlessRenderer {
@@ -34,7 +58,14 @@ impl BrowserlessRenderer {
     }
 
     pub fn with_node(node: PathBuf) -> Self {
-        Self { node: Some(node) }
+        Self {
+            node: Some(node),
+            ..Self::default()
+        }
+    }
+
+    pub fn watch_opening(&mut self, watch: OpeningWatch) {
+        self.opening = Some(watch);
     }
 
     fn node(&self) -> PathBuf {
@@ -67,7 +98,7 @@ impl Renderer for BrowserlessRenderer {
         job: &BrowserlessExecutionJob,
         measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
-        client::execute(&self.node(), job, measure)
+        client::execute(&self.node(), job, measure, self.opening.as_ref())
     }
 
     fn follow_browserless(

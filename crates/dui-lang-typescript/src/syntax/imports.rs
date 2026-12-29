@@ -52,6 +52,7 @@ impl ImportScan {
     }
 
     pub(crate) fn store_in(self, file: &mut File) {
+        file.dynamic_aliases.take();
         file.imports = self.imports;
         file.ordered_imports = self.ordered_imports;
         file.bindings = self.bindings;

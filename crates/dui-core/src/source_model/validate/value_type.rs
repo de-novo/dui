@@ -253,6 +253,22 @@ const BACKGROUND_CLIP: &[&str] = &[
     "inherit",
 ];
 
+impl StyleProperty {
+    /// A concrete value must be a whole list of tracks, operations or layers.
+    /// An unresolved replacement cannot leave an older list available to `inherit`.
+    pub fn requires_list(self) -> bool {
+        self.simple().is_none()
+            && matches!(
+                ValueType::of(self),
+                ValueType::Tracks
+                    | ValueType::Transforms
+                    | ValueType::FillLayers
+                    | ValueType::MaskLayers
+                    | ValueType::Filters
+            )
+    }
+}
+
 impl ValueType {
     /// The keywords the type takes as a whole value. A scalar takes `inherit` too, and any
     /// keyword when its set is open.
@@ -260,8 +276,8 @@ impl ValueType {
         match self {
             Self::Scalar(scalar) => scalar.keywords.unwrap_or_default(),
             Self::GridLineStart | Self::GridLineEnd | Self::ScrollbarColor => AUTO,
+            Self::ForegroundLayers => &["none", "border", "inherit"],
             Self::GridAreas
-            | Self::ForegroundLayers
             | Self::ListImage
             | Self::BorderShape
             | Self::OffsetPath
@@ -279,14 +295,14 @@ impl ValueType {
             | Self::TextShadows
             | Self::BorderSpacing
             | Self::Position
-            | Self::UnderlinePosition => INHERIT,
-            Self::BackgroundClip => BACKGROUND_CLIP,
-            Self::Tracks
+            | Self::UnderlinePosition
+            | Self::Tracks
             | Self::Transforms
             | Self::FillLayers
             | Self::MaskLayers
-            | Self::Filters
-            | Self::BackdropFilters => &[],
+            | Self::Filters => INHERIT,
+            Self::BackgroundClip => BACKGROUND_CLIP,
+            Self::BackdropFilters => &[],
         }
     }
 
@@ -409,7 +425,7 @@ impl ValueType {
             P::LineHeight => length_or_number(&["normal"]),
             P::TextDecorationColor => color(&[]),
             P::TextDecorationStyle => keywords(&["solid", "double", "dotted", "dashed", "wavy"]),
-            P::TextDecorationThickness => length(&[]),
+            P::TextDecorationThickness => length(&["auto", "from-font"]),
             P::TextUnderlineOffset => length(&["auto"]),
             P::TextDecorationSkipInk => keywords(&["auto", "none", "all"]),
             P::BorderCollapse => keywords(&["collapse", "separate"]),

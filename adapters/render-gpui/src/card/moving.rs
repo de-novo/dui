@@ -28,6 +28,7 @@ pub struct Pace {
     /// pictures can take longer than all of it, and then each frame would paint one step.
     until: Option<Instant>,
     inexact: usize,
+    blank: usize,
     unprepared: usize,
 }
 
@@ -44,6 +45,7 @@ impl Pace {
             time,
             until: None,
             inexact: 0,
+            blank: 0,
             unprepared: 0,
         }
     }
@@ -51,6 +53,11 @@ impl Pace {
     /// How many cards showed something else than they will when the map rests.
     pub fn inexact(&self) -> usize {
         self.inexact
+    }
+
+    /// How many of those showed only their canvas.
+    pub fn blank(&self) -> usize {
+        self.blank
     }
 
     /// Whether something is left to paint. Draw another frame then.
@@ -101,6 +108,8 @@ pub(super) struct Kept {
     /// The last one with nothing cut off, while `picture` is not such a one. It shows, soft,
     /// where `picture` has gaps.
     whole: Option<Picture>,
+    /// What the screen showed before a change, until the first `picture` of this card is ready.
+    before: Option<Picture>,
     next: Option<Box<Next>>,
     /// The next `whole`, for a card without one.
     next_whole: Option<Box<Next>>,
@@ -183,6 +192,7 @@ impl Kept {
     /// Takes a new picture in. The one before stays when it is whole and the new one is not.
     fn replace(&mut self, picture: Picture) {
         let cut = picture.recording.cut;
+        self.before = None;
         let before = self.picture.replace(picture);
         if cut {
             self.whole = before
@@ -193,10 +203,22 @@ impl Kept {
         }
     }
 
+    /// The picture to show, which may be one from before a change.
+    fn last_picture(&self) -> Option<&Picture> {
+        self.picture.as_ref().or(self.before.as_ref())
+    }
+
+    /// Shows what `older` showed last until there is a picture.
+    fn stand_in(&mut self, older: Self) {
+        if self.picture.is_none() {
+            self.before = older.picture.or(older.before);
+        }
+    }
+
     /// Draws the last picture at the place of the card. Where it has gaps, the last whole one
     /// shows.
     fn paint(&self, card: Bounds<Pixels>, look: &Look, window: &mut Window) -> bool {
-        let Some(picture) = &self.picture else {
+        let Some(picture) = self.last_picture() else {
             return false;
         };
         let covered = picture.covered(look.place);
@@ -227,7 +249,7 @@ impl Card {
     /// Paints the screen on a map, as [`Card::paint`] does when the map rests. While the
     /// place changes from frame to frame, and until a new picture is ready, what the card drew
     /// before stands in, and `pace` counts it as inexact. A card that drew nothing yet shows
-    /// only its canvas.
+    /// what [`Card::replaces`] gave it, or only its canvas.
     pub fn paint_on_map(
         &self,
         origin: Point<Pixels>,
@@ -256,10 +278,21 @@ impl Card {
         }
         pace.inexact += usize::from(way(&kept.picture) != Way::Same);
         if !kept.paint(self.area(origin, zoom), &look, window) {
+            pace.blank += 1;
             self.paint_canvas(origin, zoom, window);
         }
         let picture = kept.picture.as_ref();
         picture.map_or_else(Vec::new, |picture| picture.refused.clone())
+    }
+
+    /// Takes over what `older`, the same screen before a change, drew last. It shows until this
+    /// card is painted, which can take several frames. A screen of another size shows nothing
+    /// of it.
+    pub fn replaces(&self, older: &Self) {
+        let size = |card: &Self| (card.env.width.to_bits(), card.env.height.to_bits());
+        if size(self) == size(older) {
+            self.kept.borrow_mut().stand_in(older.kept.take());
+        }
     }
 
     fn look(&self, place: Place, window: &Window) -> Look {
@@ -340,6 +373,7 @@ impl Card {
         let next = kept.next.iter().chain(&kept.next_whole);
         (kept.picture.iter())
             .chain(&kept.whole)
+            .chain(&kept.before)
             .chain(next.map(|next| &next.picture))
             .map(|picture| picture.recording.bytes())
             .sum()
@@ -420,6 +454,31 @@ mod tests {
         assert_eq!(then(4.0, true), (Some(4.0), Some(1.0)));
         assert_eq!(then(5.0, true), (Some(5.0), Some(1.0)));
         assert_eq!(then(0.5, false), (Some(0.5), None));
+    }
+
+    #[test]
+    fn the_picture_before_a_change_shows_until_the_new_one_is_ready() {
+        let zoom = |kept: &Kept| (kept.last_picture()).map(|shown| shown.recording.place.zoom);
+        let at = |zoom: f32| {
+            let mut picture = picture(false);
+            picture.recording.place.zoom = zoom;
+            picture
+        };
+        let mut old = Kept::default();
+        old.replace(at(1.0));
+        let mut second = Kept::default();
+        second.stand_in(old);
+        assert_eq!(zoom(&second), Some(1.0));
+        assert!(second.picture.is_none(), "it still has to be painted");
+        // Another change before the second one was painted.
+        let mut third = Kept::default();
+        third.stand_in(second);
+        assert_eq!(zoom(&third), Some(1.0));
+        third.replace(at(2.0));
+        assert_eq!(zoom(&third), Some(2.0));
+        assert!(third.before.is_none(), "its memory is free again");
+        third.stand_in(Kept::default());
+        assert_eq!(zoom(&third), Some(2.0));
     }
 
     #[test]

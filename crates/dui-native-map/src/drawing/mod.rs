@@ -1,4 +1,5 @@
 //! Resolved native drawing values, in source-model units.
+mod apple_paths;
 pub mod decoration;
 pub mod foreground;
 pub mod geometry;
@@ -19,7 +20,7 @@ pub mod shapes;
 pub mod superellipse;
 pub mod swift_mesh;
 
-pub(crate) use gradient::unit_gradient;
+pub(crate) use gradient::{unit_gradient, unit_mask};
 pub use image::{image_paint, particle_image};
 pub use mesh::compose_mesh;
 
@@ -32,10 +33,27 @@ use dui_core::source_model as sm;
 use serde::de::DeserializeOwned;
 
 pub static AREA: Area = Area {
+    selectors: &[],
     name: "drawing",
     controls: &[],
     groups: groups::GROUPS,
     kinds: &[
+        ValueKind {
+            name: "bezierDash",
+            convert: |v, c| style(apple_paths::dash(v, c)),
+        },
+        ValueKind {
+            name: "pathTrim",
+            convert: |v, c| style(apple_paths::trim(v, c)),
+        },
+        ValueKind {
+            name: "applePathRect",
+            convert: |v, c| style(apple_paths::rectangle(v, c)),
+        },
+        ValueKind {
+            name: "cgPathElements",
+            convert: |v, c| style(apple_paths::elements(v, c)),
+        },
         ValueKind {
             name: "givenOutline",
             convert: |v, c| {

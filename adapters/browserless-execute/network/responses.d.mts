@@ -15,3 +15,4 @@ export declare function declaredResource(
   url: string,
   facts?: RequestFacts | null,
 ): DeclaredResource;
+export declare function responseFor(file: string): Response;

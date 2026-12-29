@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertMotion } from "./convert-motion.mjs";
-import { progressAt } from "./play-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
+import { progressAt } from "./play-motion.mts";
 
 const { rows } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/uikit-running.json", import.meta.url), "utf8"));
 const from = { syntax: "call", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };

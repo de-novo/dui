@@ -1,0 +1,4438 @@
+[
+  {
+    "key": "390x844/1",
+    "id": "relative_above",
+    "change": [
+      0,
+      192,
+      192
+    ],
+    "all": [
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 936,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_below",
+    "change": [
+      352,
+      384,
+      352
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 352,
+        "issues": []
+      },
+      {
+        "diff": 32,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_toleftof",
+    "change": [
+      0,
+      192,
+      192
+    ],
+    "all": [
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 936,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_torightof",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_tostartof",
+    "change": [
+      0,
+      192,
+      192
+    ],
+    "all": [
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 936,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_toendof",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_alignstart",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_alignend",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_alignleft",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_alignright",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_aligntop",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "relative_alignbottom",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "sibling_pair",
+    "change": [
+      304,
+      384,
+      304
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 304,
+        "issues": []
+      },
+      {
+        "diff": 80,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "sibling_tie",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "frame_plain",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 2464,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 2464,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "row_plain",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "column_plain",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "frame_margins",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 2464,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 2464,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "row_margins",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 176,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "column_margins",
+    "change": [
+      2352,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 112,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2352,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "gravity_horizontal",
+    "change": [
+      4480,
+      4424,
+      4480
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4424,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "gravity_vertical",
+    "change": [
+      4480,
+      4480,
+      4480
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "frame_padding",
+    "change": [
+      1440,
+      2080,
+      1024
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1440,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1440,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2080,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "frame_paddingstart",
+    "change": [
+      672,
+      1120,
+      448
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 672,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 672,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1120,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "frame_paddingtop",
+    "change": [
+      1056,
+      1760,
+      704
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1056,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1056,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1760,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "frame_paddinghorizontal",
+    "change": [
+      672,
+      1120,
+      448
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 672,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 672,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1120,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "frame_paddingvertical",
+    "change": [
+      1056,
+      1760,
+      704
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1056,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1056,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1760,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "scale_fit",
+    "change": [
+      4256,
+      2800,
+      2800
+    ],
+    "all": [
+      {
+        "diff": 784,
+        "wrong": 4256,
+        "issues": []
+      },
+      {
+        "diff": 784,
+        "wrong": 4256,
+        "issues": []
+      },
+      {
+        "diff": 2548,
+        "wrong": 3612,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "scale_crop",
+    "change": [
+      192,
+      1920,
+      1792
+    ],
+    "all": [
+      {
+        "diff": 1569,
+        "wrong": 1569,
+        "issues": []
+      },
+      {
+        "diff": 1428,
+        "wrong": 1569,
+        "issues": []
+      },
+      {
+        "diff": 2548,
+        "wrong": 1569,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "scale_inside",
+    "change": [
+      1412,
+      0,
+      1412
+    ],
+    "all": [
+      {
+        "diff": 784,
+        "wrong": 1792,
+        "issues": []
+      },
+      {
+        "diff": 1120,
+        "wrong": 1792,
+        "issues": []
+      },
+      {
+        "diff": 2548,
+        "wrong": 2548,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "image_color",
+    "change": [
+      4060,
+      4060,
+      4060
+    ],
+    "all": [
+      {
+        "diff": 1820,
+        "wrong": 4060,
+        "issues": []
+      },
+      {
+        "diff": 2121,
+        "wrong": 4060,
+        "issues": []
+      },
+      {
+        "diff": 1428,
+        "wrong": 4060,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "image_blend",
+    "change": [
+      4060,
+      4060,
+      4060
+    ],
+    "all": [
+      {
+        "diff": 2657,
+        "wrong": 4060,
+        "issues": []
+      },
+      {
+        "diff": 2223,
+        "wrong": 4060,
+        "issues": []
+      },
+      {
+        "diff": 2188,
+        "wrong": 4060,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "image_inset",
+    "change": [
+      1104,
+      2380,
+      1354
+    ],
+    "all": [
+      {
+        "diff": 576,
+        "wrong": 1664,
+        "issues": []
+      },
+      {
+        "diff": 990,
+        "wrong": 1674,
+        "issues": []
+      },
+      {
+        "diff": 1428,
+        "wrong": 2940,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "bitmap_filter",
+    "change": [
+      63,
+      0,
+      63
+    ],
+    "all": [
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "bitmap_mipmap",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "baseline_child",
+    "change": [
+      1924,
+      754,
+      1170
+    ],
+    "all": [
+      {
+        "diff": 1025,
+        "wrong": 1328,
+        "issues": []
+      },
+      {
+        "diff": 1328,
+        "wrong": 1025,
+        "issues": []
+      },
+      {
+        "diff": 406,
+        "wrong": 1025,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "split_disabled",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "diff": 652,
+        "wrong": 652,
+        "issues": [
+          {
+            "property": "width",
+            "text": "width",
+            "reason": "a length calculation the painter cannot resolve",
+            "unrenderable": false
+          }
+        ]
+      },
+      {
+        "diff": 664,
+        "wrong": 664,
+        "issues": []
+      },
+      {
+        "diff": 652,
+        "wrong": 652,
+        "issues": [
+          {
+            "property": "width",
+            "text": "width",
+            "reason": "a length calculation the painter cannot resolve",
+            "unrenderable": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "split_enabled",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "seek_progressbackgroundtint",
+    "change": [
+      146,
+      146,
+      146
+    ],
+    "all": [
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "seek_thumbtint",
+    "change": [
+      132,
+      132,
+      132
+    ],
+    "all": [
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "seek_progresstint",
+    "change": [
+      92,
+      92,
+      92
+    ],
+    "all": [
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/1",
+    "id": "scroll_side",
+    "change": [
+      1600,
+      0,
+      1600
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1600,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      },
+      {
+        "diff": 0,
+        "wrong": 1600,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      },
+      {
+        "diff": 0,
+        "wrong": 0,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_above",
+    "change": [
+      0,
+      768,
+      768
+    ],
+    "all": [
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 3744,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_below",
+    "change": [
+      1408,
+      1536,
+      1408
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1408,
+        "issues": []
+      },
+      {
+        "diff": 128,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_toleftof",
+    "change": [
+      0,
+      768,
+      768
+    ],
+    "all": [
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 3744,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_torightof",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_tostartof",
+    "change": [
+      0,
+      768,
+      768
+    ],
+    "all": [
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 3744,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_toendof",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_alignstart",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_alignend",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_alignleft",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_alignright",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_aligntop",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "relative_alignbottom",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "sibling_pair",
+    "change": [
+      1216,
+      1536,
+      1216
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1216,
+        "issues": []
+      },
+      {
+        "diff": 320,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "sibling_tie",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "frame_plain",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 9856,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 9856,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "row_plain",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "column_plain",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "frame_margins",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 9856,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 9856,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "row_margins",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 704,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "column_margins",
+    "change": [
+      9408,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 448,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9408,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "gravity_horizontal",
+    "change": [
+      17920,
+      17696,
+      17920
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 17696,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "gravity_vertical",
+    "change": [
+      17920,
+      17920,
+      17920
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "frame_padding",
+    "change": [
+      5760,
+      8320,
+      4096
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 5760,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 5760,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 8320,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "frame_paddingstart",
+    "change": [
+      2688,
+      4480,
+      1792
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 2688,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2688,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "frame_paddingtop",
+    "change": [
+      4224,
+      7040,
+      2816
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 4224,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4224,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 7040,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "frame_paddinghorizontal",
+    "change": [
+      2688,
+      4480,
+      1792
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 2688,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2688,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "frame_paddingvertical",
+    "change": [
+      4224,
+      7040,
+      2816
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 4224,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4224,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 7040,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "scale_fit",
+    "change": [
+      17214,
+      11463,
+      11463
+    ],
+    "all": [
+      {
+        "diff": 3469,
+        "wrong": 17214,
+        "issues": []
+      },
+      {
+        "diff": 3469,
+        "wrong": 17214,
+        "issues": []
+      },
+      {
+        "diff": 10229,
+        "wrong": 14629,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "scale_crop",
+    "change": [
+      384,
+      7204,
+      6984
+    ],
+    "all": [
+      {
+        "diff": 5829,
+        "wrong": 5829,
+        "issues": []
+      },
+      {
+        "diff": 5829,
+        "wrong": 5829,
+        "issues": []
+      },
+      {
+        "diff": 10229,
+        "wrong": 5829,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "scale_inside",
+    "change": [
+      0,
+      5741,
+      5741
+    ],
+    "all": [
+      {
+        "diff": 6477,
+        "wrong": 6477,
+        "issues": []
+      },
+      {
+        "diff": 10533,
+        "wrong": 10533,
+        "issues": []
+      },
+      {
+        "diff": 10229,
+        "wrong": 13237,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "image_color",
+    "change": [
+      16279,
+      16279,
+      16279
+    ],
+    "all": [
+      {
+        "diff": 7404,
+        "wrong": 16279,
+        "issues": []
+      },
+      {
+        "diff": 8667,
+        "wrong": 16279,
+        "issues": []
+      },
+      {
+        "diff": 5829,
+        "wrong": 16279,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "image_blend",
+    "change": [
+      16279,
+      16279,
+      16279
+    ],
+    "all": [
+      {
+        "diff": 10654,
+        "wrong": 16279,
+        "issues": []
+      },
+      {
+        "diff": 9039,
+        "wrong": 16279,
+        "issues": []
+      },
+      {
+        "diff": 8921,
+        "wrong": 16279,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "image_inset",
+    "change": [
+      4612,
+      9676,
+      5572
+    ],
+    "all": [
+      {
+        "diff": 2400,
+        "wrong": 6813,
+        "issues": []
+      },
+      {
+        "diff": 4077,
+        "wrong": 6778,
+        "issues": []
+      },
+      {
+        "diff": 5829,
+        "wrong": 11877,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "bitmap_filter",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "bitmap_mipmap",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "baseline_child",
+    "change": [
+      7696,
+      3016,
+      4680
+    ],
+    "all": [
+      {
+        "diff": 4103,
+        "wrong": 5319,
+        "issues": []
+      },
+      {
+        "diff": 5319,
+        "wrong": 4103,
+        "issues": []
+      },
+      {
+        "diff": 1629,
+        "wrong": 4103,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "split_disabled",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "diff": 2524,
+        "wrong": 2524,
+        "issues": [
+          {
+            "property": "width",
+            "text": "width",
+            "reason": "a length calculation the painter cannot resolve",
+            "unrenderable": false
+          }
+        ]
+      },
+      {
+        "diff": 2580,
+        "wrong": 2580,
+        "issues": []
+      },
+      {
+        "diff": 2524,
+        "wrong": 2524,
+        "issues": [
+          {
+            "property": "width",
+            "text": "width",
+            "reason": "a length calculation the painter cannot resolve",
+            "unrenderable": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "split_enabled",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "seek_progressbackgroundtint",
+    "change": [
+      578,
+      578,
+      578
+    ],
+    "all": [
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "seek_thumbtint",
+    "change": [
+      484,
+      484,
+      484
+    ],
+    "all": [
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "seek_progresstint",
+    "change": [
+      364,
+      364,
+      364
+    ],
+    "all": [
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "390x844/2",
+    "id": "scroll_side",
+    "change": [
+      6400,
+      0,
+      6400
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 6400,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      },
+      {
+        "diff": 0,
+        "wrong": 6400,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      },
+      {
+        "diff": 0,
+        "wrong": 0,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_above",
+    "change": [
+      0,
+      192,
+      192
+    ],
+    "all": [
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 936,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_below",
+    "change": [
+      352,
+      384,
+      352
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 352,
+        "issues": []
+      },
+      {
+        "diff": 32,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_toleftof",
+    "change": [
+      0,
+      192,
+      192
+    ],
+    "all": [
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 936,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_torightof",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_tostartof",
+    "change": [
+      0,
+      192,
+      192
+    ],
+    "all": [
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 96,
+        "wrong": 96,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 936,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_toendof",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_alignstart",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_alignend",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_alignleft",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_alignright",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_aligntop",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "relative_alignbottom",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 1128,
+        "wrong": 1128,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "sibling_pair",
+    "change": [
+      304,
+      384,
+      304
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 304,
+        "issues": []
+      },
+      {
+        "diff": 80,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "sibling_tie",
+    "change": [
+      384,
+      384,
+      384
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 384,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "frame_plain",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 2464,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 2464,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "row_plain",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "column_plain",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "frame_margins",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 2464,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 2464,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "row_margins",
+    "change": [
+      2464,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 176,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "column_margins",
+    "change": [
+      2352,
+      2464,
+      2464
+    ],
+    "all": [
+      {
+        "diff": 112,
+        "wrong": 2464,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2352,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2464,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "gravity_horizontal",
+    "change": [
+      4480,
+      4424,
+      4480
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4424,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "gravity_vertical",
+    "change": [
+      4480,
+      4480,
+      4480
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "frame_padding",
+    "change": [
+      1440,
+      2080,
+      1024
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1440,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1440,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2080,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "frame_paddingstart",
+    "change": [
+      672,
+      1120,
+      448
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 672,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 672,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1120,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "frame_paddingtop",
+    "change": [
+      1056,
+      1760,
+      704
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1056,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1056,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1760,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "frame_paddinghorizontal",
+    "change": [
+      672,
+      1120,
+      448
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 672,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 672,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1120,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "frame_paddingvertical",
+    "change": [
+      1056,
+      1760,
+      704
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1056,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1056,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1760,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "scale_fit",
+    "change": [
+      4256,
+      2800,
+      2800
+    ],
+    "all": [
+      {
+        "diff": 784,
+        "wrong": 4256,
+        "issues": []
+      },
+      {
+        "diff": 784,
+        "wrong": 4256,
+        "issues": []
+      },
+      {
+        "diff": 2548,
+        "wrong": 3612,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "scale_crop",
+    "change": [
+      192,
+      1920,
+      1792
+    ],
+    "all": [
+      {
+        "diff": 1569,
+        "wrong": 1569,
+        "issues": []
+      },
+      {
+        "diff": 1428,
+        "wrong": 1569,
+        "issues": []
+      },
+      {
+        "diff": 2548,
+        "wrong": 1569,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "scale_inside",
+    "change": [
+      1412,
+      0,
+      1412
+    ],
+    "all": [
+      {
+        "diff": 784,
+        "wrong": 1792,
+        "issues": []
+      },
+      {
+        "diff": 1120,
+        "wrong": 1792,
+        "issues": []
+      },
+      {
+        "diff": 2548,
+        "wrong": 2548,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "image_color",
+    "change": [
+      4060,
+      4060,
+      4060
+    ],
+    "all": [
+      {
+        "diff": 1820,
+        "wrong": 4060,
+        "issues": []
+      },
+      {
+        "diff": 2121,
+        "wrong": 4060,
+        "issues": []
+      },
+      {
+        "diff": 1428,
+        "wrong": 4060,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "image_blend",
+    "change": [
+      4060,
+      4060,
+      4060
+    ],
+    "all": [
+      {
+        "diff": 2657,
+        "wrong": 4060,
+        "issues": []
+      },
+      {
+        "diff": 2223,
+        "wrong": 4060,
+        "issues": []
+      },
+      {
+        "diff": 2188,
+        "wrong": 4060,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "image_inset",
+    "change": [
+      1104,
+      2380,
+      1354
+    ],
+    "all": [
+      {
+        "diff": 576,
+        "wrong": 1664,
+        "issues": []
+      },
+      {
+        "diff": 990,
+        "wrong": 1674,
+        "issues": []
+      },
+      {
+        "diff": 1428,
+        "wrong": 2940,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "bitmap_filter",
+    "change": [
+      63,
+      0,
+      63
+    ],
+    "all": [
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "bitmap_mipmap",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "baseline_child",
+    "change": [
+      1924,
+      754,
+      1170
+    ],
+    "all": [
+      {
+        "diff": 1025,
+        "wrong": 1328,
+        "issues": []
+      },
+      {
+        "diff": 1328,
+        "wrong": 1025,
+        "issues": []
+      },
+      {
+        "diff": 406,
+        "wrong": 1025,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "split_disabled",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "diff": 652,
+        "wrong": 652,
+        "issues": [
+          {
+            "property": "width",
+            "text": "width",
+            "reason": "a length calculation the painter cannot resolve",
+            "unrenderable": false
+          }
+        ]
+      },
+      {
+        "diff": 664,
+        "wrong": 664,
+        "issues": []
+      },
+      {
+        "diff": 652,
+        "wrong": 652,
+        "issues": [
+          {
+            "property": "width",
+            "text": "width",
+            "reason": "a length calculation the painter cannot resolve",
+            "unrenderable": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "split_enabled",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "seek_progressbackgroundtint",
+    "change": [
+      146,
+      146,
+      146
+    ],
+    "all": [
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "seek_thumbtint",
+    "change": [
+      132,
+      132,
+      132
+    ],
+    "all": [
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "seek_progresstint",
+    "change": [
+      92,
+      92,
+      92
+    ],
+    "all": [
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      },
+      {
+        "diff": 720,
+        "wrong": 720,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/1",
+    "id": "scroll_side",
+    "change": [
+      1600,
+      0,
+      1600
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1600,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      },
+      {
+        "diff": 0,
+        "wrong": 1600,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      },
+      {
+        "diff": 0,
+        "wrong": 0,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_above",
+    "change": [
+      0,
+      768,
+      768
+    ],
+    "all": [
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 3744,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_below",
+    "change": [
+      1408,
+      1536,
+      1408
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1408,
+        "issues": []
+      },
+      {
+        "diff": 128,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_toleftof",
+    "change": [
+      0,
+      768,
+      768
+    ],
+    "all": [
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 3744,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_torightof",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_tostartof",
+    "change": [
+      0,
+      768,
+      768
+    ],
+    "all": [
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 384,
+        "wrong": 384,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 3744,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_toendof",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_alignstart",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_alignend",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_alignleft",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_alignright",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_aligntop",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "relative_alignbottom",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 4512,
+        "wrong": 4512,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "sibling_pair",
+    "change": [
+      1216,
+      1536,
+      1216
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1216,
+        "issues": []
+      },
+      {
+        "diff": 320,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "sibling_tie",
+    "change": [
+      1536,
+      1536,
+      1536
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 1536,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "frame_plain",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 9856,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 9856,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "row_plain",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "column_plain",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "frame_margins",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 9856,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 9856,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "row_margins",
+    "change": [
+      9856,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 704,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "column_margins",
+    "change": [
+      9408,
+      9856,
+      9856
+    ],
+    "all": [
+      {
+        "diff": 448,
+        "wrong": 9856,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9408,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 9856,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "gravity_horizontal",
+    "change": [
+      17920,
+      17696,
+      17920
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 17696,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "gravity_vertical",
+    "change": [
+      17920,
+      17920,
+      17920
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 17920,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "frame_padding",
+    "change": [
+      5760,
+      8320,
+      4096
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 5760,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 5760,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 8320,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "frame_paddingstart",
+    "change": [
+      2688,
+      4480,
+      1792
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 2688,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2688,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "frame_paddingtop",
+    "change": [
+      4224,
+      7040,
+      2816
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 4224,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4224,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 7040,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "frame_paddinghorizontal",
+    "change": [
+      2688,
+      4480,
+      1792
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 2688,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 2688,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4480,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "frame_paddingvertical",
+    "change": [
+      4224,
+      7040,
+      2816
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 4224,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 4224,
+        "issues": []
+      },
+      {
+        "diff": 0,
+        "wrong": 7040,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "scale_fit",
+    "change": [
+      17214,
+      11463,
+      11463
+    ],
+    "all": [
+      {
+        "diff": 3469,
+        "wrong": 17214,
+        "issues": []
+      },
+      {
+        "diff": 3469,
+        "wrong": 17214,
+        "issues": []
+      },
+      {
+        "diff": 10229,
+        "wrong": 14629,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "scale_crop",
+    "change": [
+      384,
+      7204,
+      6984
+    ],
+    "all": [
+      {
+        "diff": 5829,
+        "wrong": 5829,
+        "issues": []
+      },
+      {
+        "diff": 5829,
+        "wrong": 5829,
+        "issues": []
+      },
+      {
+        "diff": 10229,
+        "wrong": 5829,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "scale_inside",
+    "change": [
+      0,
+      5741,
+      5741
+    ],
+    "all": [
+      {
+        "diff": 6477,
+        "wrong": 6477,
+        "issues": []
+      },
+      {
+        "diff": 10533,
+        "wrong": 10533,
+        "issues": []
+      },
+      {
+        "diff": 10229,
+        "wrong": 13237,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "image_color",
+    "change": [
+      16279,
+      16279,
+      16279
+    ],
+    "all": [
+      {
+        "diff": 7404,
+        "wrong": 16279,
+        "issues": []
+      },
+      {
+        "diff": 8667,
+        "wrong": 16279,
+        "issues": []
+      },
+      {
+        "diff": 5829,
+        "wrong": 16279,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "image_blend",
+    "change": [
+      16279,
+      16279,
+      16279
+    ],
+    "all": [
+      {
+        "diff": 10654,
+        "wrong": 16279,
+        "issues": []
+      },
+      {
+        "diff": 9039,
+        "wrong": 16279,
+        "issues": []
+      },
+      {
+        "diff": 8921,
+        "wrong": 16279,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "image_inset",
+    "change": [
+      4612,
+      9676,
+      5572
+    ],
+    "all": [
+      {
+        "diff": 2400,
+        "wrong": 6813,
+        "issues": []
+      },
+      {
+        "diff": 4077,
+        "wrong": 6778,
+        "issues": []
+      },
+      {
+        "diff": 5829,
+        "wrong": 11877,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "bitmap_filter",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "bitmap_mipmap",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      },
+      {
+        "error": "bitmap XML drawable is not resolved by the application resource reader"
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "baseline_child",
+    "change": [
+      7696,
+      3016,
+      4680
+    ],
+    "all": [
+      {
+        "diff": 4103,
+        "wrong": 5319,
+        "issues": []
+      },
+      {
+        "diff": 5319,
+        "wrong": 4103,
+        "issues": []
+      },
+      {
+        "diff": 1629,
+        "wrong": 4103,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "split_disabled",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "diff": 2524,
+        "wrong": 2524,
+        "issues": [
+          {
+            "property": "width",
+            "text": "width",
+            "reason": "a length calculation the painter cannot resolve",
+            "unrenderable": false
+          }
+        ]
+      },
+      {
+        "diff": 2580,
+        "wrong": 2580,
+        "issues": []
+      },
+      {
+        "diff": 2524,
+        "wrong": 2524,
+        "issues": [
+          {
+            "property": "width",
+            "text": "width",
+            "reason": "a length calculation the painter cannot resolve",
+            "unrenderable": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "split_enabled",
+    "change": [
+      0,
+      0,
+      0
+    ],
+    "all": [
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "seek_progressbackgroundtint",
+    "change": [
+      578,
+      578,
+      578
+    ],
+    "all": [
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "seek_thumbtint",
+    "change": [
+      484,
+      484,
+      484
+    ],
+    "all": [
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "seek_progresstint",
+    "change": [
+      364,
+      364,
+      364
+    ],
+    "all": [
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      },
+      {
+        "diff": 2824,
+        "wrong": 2824,
+        "issues": []
+      }
+    ]
+  },
+  {
+    "key": "1440x920/2",
+    "id": "scroll_side",
+    "change": [
+      6400,
+      0,
+      6400
+    ],
+    "all": [
+      {
+        "diff": 0,
+        "wrong": 6400,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      },
+      {
+        "diff": 0,
+        "wrong": 6400,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      },
+      {
+        "diff": 0,
+        "wrong": 0,
+        "issues": [
+          {
+            "node": "layout.0",
+            "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+          }
+        ]
+      }
+    ]
+  }
+]

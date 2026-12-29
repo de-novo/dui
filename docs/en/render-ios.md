@@ -1,3 +1,5 @@
+> Optional reference only. The default viewer uses GPUI. See the [runtime contract](roadmap.md).
+
 # iOS render adapter
 
 The iOS render adapter is the explicit pixel-verification adapter for source model schema v1. It is not part of the default `dui map` or `dui open` path. It builds a small SwiftUI host, renders fixtures through UIKit/Core Graphics on an iPhone Simulator, captures official platform output with `xcrun simctl io screenshot`, and evaluates pixel assertions.

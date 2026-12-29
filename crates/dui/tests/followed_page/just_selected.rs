@@ -15,7 +15,13 @@ const EVENTS: &str = "/events";
 
 /// A script that draws `text` and beside it how wide it is, which dui's layout answers.
 fn measured(text: &str) -> String {
-    let draw = part(&format!("<b>{text}</b><i></i>"));
+    measured_at_depth(text, 0)
+}
+
+fn measured_at_depth(text: &str, depth: usize) -> String {
+    let before = "<div>".repeat(depth);
+    let after = "</div>".repeat(depth);
+    let draw = part(&format!("{before}<b>{text}</b><i></i>{after}"));
     format!(
         "{draw}
 document.querySelector('i').textContent =
@@ -69,6 +75,37 @@ fn a_screen_that_has_its_picture_needs_one_page_to_follow_the_server() {
 fn width(picture: &str) -> Option<f64> {
     let number = picture.split(" of ").nth(1)?.split('"').next()?;
     number.parse().ok()
+}
+
+#[test]
+fn nested_forms_open_on_every_route_and_the_selected_page_remeasures_a_save() {
+    let server = Server::default();
+    let settings = |label: &str| measured_at_depth(label, 24);
+    server.give(PART, Some(settings("Profile")));
+    let viewer = open(&server);
+    let forms = viewer.until_all("the settings screens open", is_current);
+    let first = viewer.card();
+    let base = width(&viewer.picture(&first)).expect("measured heading");
+    assert!(base.is_finite() && base > 0.);
+    assert!(forms.len() > 1);
+    for card in forms.values() {
+        let picture = viewer.picture(card);
+        assert!(picture.contains("Profile"));
+        assert!(width(&picture).is_some_and(|w| w.is_finite() && w > 0.));
+    }
+
+    server.wait_for_the_open_page();
+    let changed = settings("Your account information");
+    server.give(PART, Some(changed.clone()));
+    server.update("/part.js?t=1", &changed);
+    viewer.until("the wider heading has a new measurement", |card| {
+        if !is_current(card) || card.picture == first.picture {
+            return false;
+        }
+        let picture = viewer.picture(card);
+        picture.contains("Your account information")
+            && width(&picture).is_some_and(|w| w.is_finite() && w > base)
+    });
 }
 
 /// Saves after the page that stays open loaded the old file and before it listens. The server

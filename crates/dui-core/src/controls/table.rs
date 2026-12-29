@@ -123,6 +123,9 @@ pub(super) struct Part {
     pub style: Values,
     #[serde(default)]
     pub when: Vec<When>,
+    /// The app tints the fill through the opacity of this part in its current state.
+    #[serde(default)]
+    pub tint_fill: bool,
     /// What CSS `::selection` would hold for the text in this part.
     #[serde(default)]
     pub selection: Values,
@@ -137,6 +140,9 @@ pub(super) struct Part {
     /// Nothing in the slot is larger than this part.
     #[serde(default)]
     pub fits: bool,
+    /// The slot constrains the line box, but the glyph can paint outside it at its own size.
+    #[serde(default)]
+    pub natural_symbols: bool,
     /// Each repetition of the parts around holds the slot's nodes, copied.
     #[serde(default)]
     pub copies: bool,

@@ -37,6 +37,10 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 pub use value_sets::{ListCount, SavedValueSet, ValueSetStore};
 
+/// Logical card dimensions shared by the web switcher and the desktop viewer.
+pub const PHONE_VIEWPORT: (u32, u32) = (390, 844);
+pub const DESKTOP_VIEWPORT: (u32, u32) = (1440, 920);
+
 const TOP: f32 = 56.;
 const INSET: f32 = 10.;
 const PANEL: f32 = 340.;
@@ -100,6 +104,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: None,
             writable_comments: false,
             follows_server: false,
+            built_execution: false,
             glyph_fonts: false,
         },
         archive: Archive::read(&demo()),
@@ -140,6 +145,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: Some("showcase/workspace/comments.json".into()),
             writable_comments: false,
             follows_server: false,
+            built_execution: false,
             glyph_fonts: false,
         },
         archive: workspace_archive,
@@ -175,6 +181,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: Some("showcase/dispatch/comments.json".into()),
             writable_comments: false,
             follows_server: false,
+            built_execution: false,
             glyph_fonts: false,
         },
         archive: dispatch_archive,
@@ -209,12 +216,14 @@ enum Action {
     Overlay(Option<usize>),
     SelectScreen(usize),
     CopyLocation(String),
+    ReplaySource,
 }
 
 #[derive(Default)]
 struct InspectorFocus {
     controls: Vec<(FocusHandle, std::rc::Rc<std::cell::Cell<Pixels>>)>,
     visible: usize,
+    focused: Option<usize>,
     scroll: ScrollHandle,
 }
 
@@ -226,6 +235,8 @@ pub struct Viewer {
     active_project: usize,
     loading_project: Option<usize>,
     generation: u64,
+    /// Invalidates a local execution even when the selection changes away and back.
+    built_selection: u64,
     pending_size: Option<(u32, u32)>,
     pending_state: Option<PendingState>,
     project_loader: Option<ProjectLoader>,
@@ -290,6 +301,7 @@ impl Viewer {
                 comments: None,
                 writable_comments: false,
                 follows_server: false,
+                built_execution: false,
                 glyph_fonts: false,
             },
             archive: input,
@@ -320,6 +332,7 @@ impl Viewer {
                     comments: None,
                     writable_comments: false,
                     follows_server: false,
+                    built_execution: false,
                     glyph_fonts: false,
                 },
                 archive: Err("No projects in manifest".into()),
@@ -335,7 +348,10 @@ impl Viewer {
             Ok(data) => (data, None),
             Err(message) => (Archive::default(), Some(message)),
         };
-        let mut env = RenderEnv::default();
+        if projects[active_project].entry.built_execution {
+            archive.enable_local_build();
+        }
+        let mut env = RenderEnv::viewer();
         if let Some((w, h)) = archive.active_viewport {
             env.width = w as f32;
             env.height = h as f32;
@@ -344,7 +360,7 @@ impl Viewer {
         let value_sets = ValueSetStore::load_default();
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
-        Self {
+        let mut viewer = Self {
             rail_compact: None,
             inspector_open: false,
             visible: archive.places(),
@@ -353,6 +369,7 @@ impl Viewer {
             active_project,
             loading_project: None,
             generation: 0,
+            built_selection: 0,
             pending_size: None,
             pending_state: None,
             project_loader: None,
@@ -383,6 +400,14 @@ impl Viewer {
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
             live_awaited: false,
+        };
+        viewer.restore_visit(window);
+        viewer
+    }
+
+    fn restore_visit(&mut self, window: &Window) {
+        if let Some(replay) = &self.archive.replay {
+            self.select(replay.selected, window);
         }
     }
 
@@ -720,6 +745,7 @@ impl Viewer {
         }
         self.pending_state = None;
         self.generation += 1;
+        self.built_selection = self.built_selection.wrapping_add(1);
         self.error = None;
         match self.archive.cards[screen].state_request(index) {
             Ok(Some(request)) => {
@@ -744,6 +770,7 @@ impl Viewer {
                 );
             }
             Ok(None) => {
+                self.restore_preview(screen);
                 let card = &mut self.archive.cards[screen];
                 card.select_state(index);
                 if let Some(set) = preset {
@@ -822,6 +849,15 @@ impl Viewer {
         self.projects[index].loaded = true;
         match result {
             Ok(mut archive) => {
+                if self.projects[index].entry.built_execution {
+                    archive.enable_local_build();
+                }
+                if archive.is_replay()
+                    && let Some((w, h)) = archive.active_viewport
+                {
+                    self.env.width = w as f32;
+                    self.env.height = h as f32;
+                }
                 archive.layout(&self.env, window, None);
                 self.archive = archive;
                 self.error = None;
@@ -833,6 +869,7 @@ impl Viewer {
         }
         self.visible = self.archive.places();
         self.arrange(window);
+        self.restore_visit(window);
         cx.notify();
     }
 
@@ -867,6 +904,7 @@ impl Viewer {
         }
         self.active_project = index;
         self.live.clear();
+        self.built_selection = self.built_selection.wrapping_add(1);
         self.loading_project = None;
         self.filter.clear();
         self.searching = false;
@@ -888,6 +926,9 @@ impl Viewer {
         );
         match next {
             Ok(mut archive) => {
+                if self.projects[index].entry.built_execution {
+                    archive.enable_local_build();
+                }
                 let size = (self.env.width as u32, self.env.height as u32);
                 if archive.deferred.contains(&size) {
                     self.projects[index].archive = Ok(archive);
@@ -895,6 +936,12 @@ impl Viewer {
                     self.visible.clear();
                     self.request_project(size, window, cx);
                     return;
+                }
+                if archive.is_replay()
+                    && let Some((w, h)) = archive.active_viewport
+                {
+                    self.env.width = w as f32;
+                    self.env.height = h as f32;
                 }
                 archive.layout(&self.env, window, None);
                 self.archive = archive;
@@ -907,6 +954,14 @@ impl Viewer {
         }
         self.visible = self.archive.places();
         self.arrange(window);
+        self.restore_visit(window);
+    }
+
+    fn restore_preview(&mut self, index: usize) {
+        if self.projects[self.active_project].entry.built_execution {
+            self.live.forget(self.archive.cards[index].id());
+            self.archive.restore_preview(index);
+        }
     }
 
     fn select(&mut self, i: usize, window: &Window) {
@@ -919,7 +974,19 @@ impl Viewer {
         }
         if self.selected.is_none() {
             self.overview = Some(self.camera);
-            self.inspector_open = !self.small(window);
+            self.inspector_open = self.archive.is_replay() || !self.small(window);
+        }
+        if self.selected != Some(i) {
+            self.built_selection = self.built_selection.wrapping_add(1);
+        }
+        if let Some(replay) = self.archive.replay.as_mut() {
+            if replay.selected != i {
+                self.inspector_focus
+                    .get_mut()
+                    .scroll
+                    .set_offset(Point::default());
+            }
+            replay.selected = i;
         }
         self.selected = Some(i);
         self.node = None;
@@ -941,6 +1008,9 @@ impl Viewer {
     }
 
     fn close(&mut self, window: &Window) {
+        if self.selected.is_some() {
+            self.built_selection = self.built_selection.wrapping_add(1);
+        }
         self.selected = None;
         self.node = None;
         self.comment_source = None;

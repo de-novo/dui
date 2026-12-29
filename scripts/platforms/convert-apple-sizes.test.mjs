@@ -51,3 +51,58 @@ test("a guide moves a view against the largest one of its stack", () => {
   assert.deepEqual([guide(-15, 0), guide(15, 15), guide(0, 15)], [{ paddingStart: 15 }, { paddingStart: 0 }, { paddingStart: 15 }]);
   assert.match(guide(5, 5, "center"), /its content decides/);
 });
+
+// Converter checks against the SwiftUI 26.5 interface, without a host layout.
+// Lazy grids have separate spacing between items and between lines.
+test("unknown or unequal item spacing leaves just that gap open", () => {
+  for (const [axis, field, gap, other, template] of [
+    ["H", "rows", "rowGap", "columnGap", "gridTemplateRows"],
+    ["V", "columns", "columnGap", "rowGap", "gridTemplateColumns"],
+  ]) {
+    const path = `SwiftUI.Lazy${axis}Grid.init(${field}:alignment:spacing:pinnedViews:content:)`;
+    for (const gaps of [[null], [null, 2], [3, 4, null]]) {
+      const items = gaps.map((spacing) => ({
+        api: "SwiftUI.GridItem.init(_:spacing:alignment:)",
+        args: spacing === null ? {} : { spacing: dp(spacing) },
+      }));
+      const { style, open } = convert(path, { [field]: v(items), spacing: dp(11) }, undefined, []);
+      const values = Object.fromEntries(style);
+      assert.equal(values.display.value, "grid");
+      assert.deepEqual(values[template].tracks, gaps.map(() => ({ min: dp(10), max: { fr: 1 } })));
+      assert.deepEqual(values[other], { kind: "length", ...dp(11) });
+      assert.equal(values[gap].kind, "unresolved");
+      assert.deepEqual(open, [values[gap].reason]);
+      assert.match(open[0], /spacing between adjacent tracks/);
+    }
+  }
+});
+
+test("a text block width accounts only for its own selected type", () => {
+  const width = "AppKit.NSTextBlock.contentWidth";
+  const type = width + "ValueType";
+  const point = [width, 34, { unit: "dp" }];
+  const convertWidth = (...facts) => convertCase({ platform: "macOS", facts });
+  const orphan = [type, "percentageValueType"];
+  const [{ open }] = convertWidth(orphan);
+  assert.match(open[0], /one component/);
+  const [base, part] = convertWidth(orphan, [width, 34, { state: "selected" }]);
+  assert.deepEqual(base.open, open);
+  assert.equal(part.style[0][1].unit, "percent");
+  const [duplicate] = convertWidth(orphan, point, [type, "absoluteValueType"]);
+  assert.deepEqual(duplicate.open, open);
+  assert.deepEqual(duplicate.style, [["width", { kind: "length", ...dp(34) }]]);
+  assert.deepEqual(convertWidth(point, [type, "absoluteValueType", { unit: "dp" }])[0].open, open);
+});
+
+test("automatic line spacing and unequal track spacing keep their own reasons", () => {
+  const path = "SwiftUI.LazyVGrid.init(columns:alignment:spacing:pinnedViews:content:)";
+  const columns = [1, 3, 5].map((gap) => ({
+    api: "SwiftUI.GridItem.init(_:spacing:alignment:)",
+    args: { spacing: dp(gap) },
+  }));
+  const { style, open } = convert(path, { columns: v(columns) }, undefined, []);
+  const { columnGap, rowGap } = Object.fromEntries(style);
+  assert.match(columnGap.reason, /spacing between adjacent tracks/);
+  assert.match(rowGap.reason, /platform's own spacing/);
+  assert.deepEqual(open, [columnGap.reason + ". " + rowGap.reason]);
+});

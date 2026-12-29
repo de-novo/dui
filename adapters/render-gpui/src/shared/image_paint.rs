@@ -40,6 +40,18 @@ pub(super) fn fitted_rect(
         "scale-down" => scaled(contain.min(scale)),
         _ => return None,
     };
+    positioned_rect(area, (width, height), values, env, scale)
+}
+
+/// Position a replaced picture after its sizing rule has resolved both axes.
+pub(super) fn positioned_rect(
+    area: Rect,
+    (width, height): (f32, f32),
+    values: &Values,
+    env: &RenderEnv,
+    scale: f32,
+) -> Option<Rect> {
+    let (aw, ah) = (f32::from(area.size.width), f32::from(area.size.height));
     let axis = |name: &str, free: f32| -> Option<f32> {
         let Some(crate::RValue::Position(pos)) = values.get("replacedContentPosition") else {
             return Some(free * 0.5);

@@ -1,0 +1,698 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "property": "listMarkerGap",
+    "wrongDoseMarks": 88,
+    "trials": [
+      {
+        "px": 5,
+        "branch": "low",
+        "operands": [
+          5,
+          2,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "middle",
+        "operands": [
+          2,
+          5,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "high",
+        "operands": [
+          2,
+          9,
+          5
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "low",
+        "operands": [
+          10,
+          7,
+          14
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "middle",
+        "operands": [
+          7,
+          10,
+          14
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "high",
+        "operands": [
+          7,
+          14,
+          10
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "property": "listMarkerSize",
+    "wrongDoseMarks": 128,
+    "trials": [
+      {
+        "px": 5,
+        "branch": "low",
+        "operands": [
+          5,
+          2,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "middle",
+        "operands": [
+          2,
+          5,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "high",
+        "operands": [
+          2,
+          9,
+          5
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "low",
+        "operands": [
+          10,
+          7,
+          14
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "middle",
+        "operands": [
+          7,
+          10,
+          14
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "high",
+        "operands": [
+          7,
+          14,
+          10
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "property": "listMarkerGap",
+    "wrongDoseMarks": 328,
+    "trials": [
+      {
+        "px": 5,
+        "branch": "low",
+        "operands": [
+          5,
+          2,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "middle",
+        "operands": [
+          2,
+          5,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "high",
+        "operands": [
+          2,
+          9,
+          5
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "low",
+        "operands": [
+          10,
+          7,
+          14
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "middle",
+        "operands": [
+          7,
+          10,
+          14
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "high",
+        "operands": [
+          7,
+          14,
+          10
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "property": "listMarkerSize",
+    "wrongDoseMarks": 500,
+    "trials": [
+      {
+        "px": 5,
+        "branch": "low",
+        "operands": [
+          5,
+          2,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "middle",
+        "operands": [
+          2,
+          5,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "high",
+        "operands": [
+          2,
+          9,
+          5
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "low",
+        "operands": [
+          10,
+          7,
+          14
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "middle",
+        "operands": [
+          7,
+          10,
+          14
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "high",
+        "operands": [
+          7,
+          14,
+          10
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "property": "listMarkerGap",
+    "wrongDoseMarks": 88,
+    "trials": [
+      {
+        "px": 5,
+        "branch": "low",
+        "operands": [
+          5,
+          2,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "middle",
+        "operands": [
+          2,
+          5,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "high",
+        "operands": [
+          2,
+          9,
+          5
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "low",
+        "operands": [
+          10,
+          7,
+          14
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "middle",
+        "operands": [
+          7,
+          10,
+          14
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "high",
+        "operands": [
+          7,
+          14,
+          10
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "property": "listMarkerSize",
+    "wrongDoseMarks": 128,
+    "trials": [
+      {
+        "px": 5,
+        "branch": "low",
+        "operands": [
+          5,
+          2,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "middle",
+        "operands": [
+          2,
+          5,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "high",
+        "operands": [
+          2,
+          9,
+          5
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "low",
+        "operands": [
+          10,
+          7,
+          14
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "middle",
+        "operands": [
+          7,
+          10,
+          14
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "high",
+        "operands": [
+          7,
+          14,
+          10
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "property": "listMarkerGap",
+    "wrongDoseMarks": 328,
+    "trials": [
+      {
+        "px": 5,
+        "branch": "low",
+        "operands": [
+          5,
+          2,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "middle",
+        "operands": [
+          2,
+          5,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "high",
+        "operands": [
+          2,
+          9,
+          5
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "low",
+        "operands": [
+          10,
+          7,
+          14
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "middle",
+        "operands": [
+          7,
+          10,
+          14
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "high",
+        "operands": [
+          7,
+          14,
+          10
+        ],
+        "marker": [
+          13,
+          5
+        ]
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "property": "listMarkerSize",
+    "wrongDoseMarks": 500,
+    "trials": [
+      {
+        "px": 5,
+        "branch": "low",
+        "operands": [
+          5,
+          2,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "middle",
+        "operands": [
+          2,
+          5,
+          9
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 5,
+        "branch": "high",
+        "operands": [
+          2,
+          9,
+          5
+        ],
+        "marker": [
+          18,
+          5
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "low",
+        "operands": [
+          10,
+          7,
+          14
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "middle",
+        "operands": [
+          7,
+          10,
+          14
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      },
+      {
+        "px": 10,
+        "branch": "high",
+        "operands": [
+          7,
+          14,
+          10
+        ],
+        "marker": [
+          13,
+          10
+        ]
+      }
+    ]
+  }
+]

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { convertWidget } from "./input-proofs.mjs";
+import { convertWidget } from "../../adapters/native-map/proof-host.mts";
 
 const converted = (type, args) => convertWidget("gtk", { type, arguments: args });
 const child = { type: "GtkLabel", arguments: { label: "A" } };

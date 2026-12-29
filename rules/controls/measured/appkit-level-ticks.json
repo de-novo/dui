@@ -1,0 +1,9 @@
+{
+  "source": "NSLevelIndicator.Style.continuousCapacity, macOS 26, .github/pr-evidence/appkit-ticks/reference.swift",
+  "intrinsicHeight": 23,
+  "rowHeight": 7,
+  "width": 1,
+  "insetFromEnd": 0.375,
+  "minor": { "height": 3, "light": "#00000031", "dark": "#ffffff40" },
+  "major": { "height": 6, "light": "#00000040", "dark": "#ffffff40" }
+}

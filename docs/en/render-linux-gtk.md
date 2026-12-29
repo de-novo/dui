@@ -1,8 +1,10 @@
-# Linux GTK renderer (dui 0.4)
+> Optional reference only. The default viewer uses GPUI. See the [runtime contract](roadmap.md).
+
+# Linux GTK renderer
 
 English | [简体中文](../zh-CN/render-linux-gtk.md) | [한국어](../ko/render-linux-gtk.md)
 
-`adapters/render-gtk` is the dui 0.4 G3 adapter for Linux GTK. It reads a schema-v1 source model and draws it with GTK 4 rendering technology. The adapter is data-driven only: platform support is recorded in [`rules/render/gtk.json](../../rules/render/gtk.json), and shared crates are not changed.
+`adapters/render-gtk` is the adapter for Linux GTK. It reads a schema-v1 source model and draws it with GTK 4 rendering technology. The adapter is data-driven only: platform support is recorded in [`rules/render/gtk.json](../../rules/render/gtk.json), and shared crates are not changed.
 
 ## Renderer environment
 
@@ -36,7 +38,7 @@ The check builds the standalone Rust source-model validator when needed, validat
 
 ## Architecture
 
-- `tools/cells.py` derives the complete 1382-cell inventory from the merged schema and probes `dui-core` validation for accepted value kinds. It keeps the three `inherit` cells that the current validator rejects for `tracks`/`transforms`, because the 0.4 cell contract requires them; those cells are reported unsupported rather than hidden.
+- `tools/cells.py` derives the complete 1382-cell inventory from the merged schema and probes `dui-core` validation for accepted value kinds. It keeps the three `inherit` cells that the current validator rejects for `tracks`/`transforms`, because the cell contract requires them; those cells are reported unsupported rather than hidden.
 - `tools/model-validator` is a standalone Rust crate with its own workspace and lock file. It links `dui-core` by path and does not modify shared crates.
 - `tools/gtk_native.py` builds a real GTK widget tree. `Gtk.Widget` size requests, margins, alignment, visibility, expansion, and opacity, `Gtk.Box`, `Gtk.Grid`, `Gtk.Overlay`, and GTK CSS through `Gtk.CssProvider` produce layout and painting. GTK/GSK rasterizes the realized window in the official Linux environment.
 - `tools/generate_fixtures.py` writes schema-valid model JSON files and separate `.assert.json` pixel assertions.
@@ -69,4 +71,4 @@ GTK uses a native control widget only when the model requests platform appearanc
 
 `max-width` and `max-height` are the only custom-layout exceptions in the current supported set. GTK 4 has no native `max-width` or `max-height` API, so those cells use a documented custom `Gtk.LayoutManager` whose mapping says exactly that. Positive wrapping with `wrap` and weighted flex `shrink` are unsupported because `Gtk.FlowBox`/`Gtk.Box` did not reproduce the required CSS-flex geometry in proof captures; they are not falsely claimed as supported.
 
-This is not yet complete dui 0.4 perfect support. In particular, text layout beyond foreground color, general grid track sizing, transforms, motion, roles, `when` conditions, shadows, overflow behavior, table layout, writing direction, isolation, positive wrapping, weighted shrink, and most keyword/value-kind cells still require implementation and official-renderer proof.
+Text layout beyond foreground color, general grid track sizing, transforms, motion, roles, `when` conditions, shadows, overflow behavior, table layout, writing direction, isolation, positive wrapping, weighted shrink, and most keyword/value-kind cells still require implementation and official-renderer proof.

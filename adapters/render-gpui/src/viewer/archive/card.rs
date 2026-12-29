@@ -9,7 +9,6 @@ use super::{
     mock_values::generate_mock_value,
     overlay::composite_overlay,
     projection::project_node,
-    reading::without_screens,
     source_inputs::SourceInputTruncation,
 };
 use crate::{
@@ -44,6 +43,8 @@ pub struct Card {
     pub state_truncation: Option<SourceInputTruncation>,
     pub overlays: Vec<DeclaredOverlay>,
     pub active_overlay: Option<usize>,
+    /// Slot and list overrides are local to the preview. Execution cannot reproduce them.
+    pub(in crate::viewer) edited_inputs: bool,
     pub choices: Vec<Choice>,
     pub lists: Vec<ListControl>,
     pub frame: Result<Rc<Frame>, String>,
@@ -103,6 +104,7 @@ impl Card {
             state_truncation: None,
             overlays: Vec::new(),
             active_overlay: None,
+            edited_inputs: false,
             choices: Vec::new(),
             lists: Vec::new(),
             frame: Err(reason),
@@ -195,6 +197,7 @@ impl Card {
 
     pub fn select_state(&mut self, index: usize) {
         if index < self.states.len() {
+            self.edited_inputs = false;
             self.active_state = index;
             let state_slots = self.states[index].slots.clone();
             for choice in &mut self.choices {
@@ -206,6 +209,10 @@ impl Card {
                 list.restore_source(Some(&self.states[index]));
             }
         }
+    }
+
+    pub(in crate::viewer) fn accepts_built_picture(&self) -> bool {
+        !self.edited_inputs && self.active_overlay.is_none() && self.executed_state().is_none()
     }
 
     pub fn cycle_state(&mut self) {
@@ -297,6 +304,7 @@ impl Card {
                 list.restore_source(self.states.get(self.active_state));
             }
         }
+        self.edited_inputs = true;
     }
 
     pub fn matches_value_set(&self, set: &SavedValueSet) -> bool {
@@ -448,17 +456,7 @@ impl Card {
         }
         let put_away = self.component["root"].is_null();
         match &self.kept {
-            Some(kept) if put_away => {
-                let mut model = kept.open()?;
-                let components = model["components"].take();
-                let component = components
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .find(|component| component["id"] == self.component["id"])
-                    .ok_or("the kept model has no such screen")?;
-                Ok((without_screens(model), component.clone()))
-            }
+            Some(kept) if put_away => kept.open(&self.component["id"]),
             Some(_) | None => Ok(((*self.metadata).clone(), (*self.component).clone())),
         }
     }

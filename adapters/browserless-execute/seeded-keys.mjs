@@ -1,7 +1,7 @@
 // Private keys from seeded random bytes. OpenSSL draws its own and offers no way to give them.
 // The keys are ordinary ones: every implementation accepts them.
 import crypto from 'node:crypto';
-import { createSeededPrng, fillSeededBytes } from './determinism.mjs';
+import { createSeededPrng, fillSeededBytes } from './determinism.mts';
 
 export const curves = {
   'P-256': { name: 'prime256v1', bytes: 32, order: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n },

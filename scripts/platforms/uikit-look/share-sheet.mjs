@@ -1,8 +1,7 @@
 // The sheet that shares things (UIActivityViewController): what is shared, the applications that
 // take it, and what iOS itself does with it. A text and a link have different marks and actions.
 import { MIDDLE, layers, percent } from "../appkit-look/colors.mjs";
-import { DRAWN } from "../appkit-look/marks.mjs";
-import { round } from "../look-facts.mjs";
+import { DRAWN, round } from "../../../target/look-tools/look-facts.cjs";
 import { compass, cursor, folder, glasses, letterA, pages } from "./share-marks.mjs";
 import { apart, placed } from "./shared.mjs";
 import { bent, rim, SHEET, sheetCorners, words } from "./sheets.mjs";

@@ -1,4 +1,4 @@
-// Public fixture: the mounted card draws factory error titles and retry buttons
+// Public fixture: the expanded model draws factory error titles and retry buttons
 // at 1440×920 and 390×844, including ten source saves.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
@@ -7,7 +7,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
-import { findChrome, withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
+import { findChrome, type ChromiumPage } from "./chromium-page.mts";
+import { withGpuiChromium, gpuiViewports } from "./verify-gpui-viewer.mts";
+import { openFixture, sectionCard } from "./gpui-fixture.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
@@ -65,13 +67,9 @@ async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
   return result.result?.value as T;
 }
 
-function cardExpression(mounted: boolean) {
-  const rootExpr = mounted
-    ? `document.querySelector('.approximate-model-content')?.shadowRoot`
-    : `document`;
+function cardExpression() {
   return `(() => {
-    const root = ${rootExpr};
-    if (!root) return null;
+    const root = document;
     const text = (el) => (el ? (el.textContent || "").replace(/\\s+/g, " ").trim() : "");
     const sections = [...root.querySelectorAll("section")].map((section) => ({
       caseId: section.getAttribute("data-case"),
@@ -114,41 +112,6 @@ function assertCard(card: Card, title: string) {
   assert.equal(empty.detail, "There are no rows in this view.");
   assert.equal(empty.placeholders, 0);
   assert.deepEqual(empty.buttons, []);
-}
-
-async function openViewer(
-  page: ChromiumPage,
-  url: string,
-  screen: string,
-  width: number,
-  height: number,
-) {
-  const target = new URL(url);
-  target.searchParams.set("view", "overview");
-  target.searchParams.set("screen", screen);
-  target.searchParams.set("width", String(width));
-  target.searchParams.set("height", String(height));
-  await page.call("Emulation.setDeviceMetricsOverride", {
-    width,
-    height,
-    deviceScaleFactor: 1,
-    mobile: width < 600,
-  });
-  await page.call("Page.navigate", { url: String(target) });
-}
-
-async function waitMounted(page: ChromiumPage, title: string, timeout: number) {
-  const start = performance.now();
-  let card: Card | null = null;
-  for (;;) {
-    card = await evaluate<Card | null>(page, cardExpression(true));
-    const fallback = card?.sections.find((item) => item.caseId === "fallback");
-    if (card && fallback?.title === title && card.placeholders === 0) return card;
-    if (performance.now() - start > timeout) {
-      throw new Error(`mounted card did not show ${title}; last=${JSON.stringify(card)}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 40));
-  }
 }
 
 async function screenshot(page: ChromiumPage, file: string) {
@@ -272,7 +235,7 @@ try {
     saves: ReturnType<typeof summarize>;
   }[] = [];
 
-  await withChromiumPage(async (page) => {
+  await withGpuiChromium(gpuiViewports[0], async (page) => {
     for (const [width, height, name] of widths) {
       writeFileSync(sourcePath, original);
       await page.call("Emulation.setDeviceMetricsOverride", {
@@ -282,7 +245,7 @@ try {
         mobile: width < 600,
       });
       await page.call("Page.navigate", { url: nativeUrl });
-      const native = await evaluate<Card | null>(page, cardExpression(false));
+      const native = await evaluate<Card | null>(page, cardExpression());
       assert.ok(native, "native page has no card");
       assertCard(native, fallbackTitle);
       if (evidence) {
@@ -290,8 +253,8 @@ try {
         await screenshot(page, join(evidence, `native-${name}.png`));
       }
 
-      await openViewer(page, url, screen, width, height);
-      const mounted = await waitMounted(page, fallbackTitle, 20_000);
+      const read = await openFixture(page, url, screen, width, height);
+      const mounted = sectionCard((await read(fallbackTitle, 20_000)).root);
       assertCard(mounted, fallbackTitle);
       if (evidence) await screenshot(page, join(evidence, `${name}.png`));
 
@@ -304,11 +267,7 @@ try {
         const next = original.replace(`title: "${fallbackTitle}"`, `title: "${marker}"`);
         const started = performance.now();
         writeFileSync(sourcePath, next);
-        hot = await waitMounted(page, marker, 6_000);
-        await evaluate(
-          page,
-          "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-        );
+        hot = sectionCard((await read(marker, 6_000)).root);
         samples.push(performance.now() - started);
         assertCard(hot, marker);
       }
@@ -328,6 +287,7 @@ try {
     fixture: "fixtures/factory-defaults",
     chrome: execFileSync(findChrome(), ["--version"], { encoding: "utf8" }).trim(),
     platform: process.platform,
+    measurement: "Source write to expanded model response, excluding GPUI repaint",
     runs,
   };
   if (evidence) {
@@ -335,7 +295,7 @@ try {
     const lines = [
       "# Indexed factory error title and retry",
       "",
-      "Public fixture `fixtures/factory-defaults`. The mounted card was checked at both viewports against the native page. Ten source saves were timed on the same card. The save series is the raw measurement, including how many finished within 66 ms.",
+      "Public fixture `fixtures/factory-defaults`. The expanded model was checked at both viewports against the native page. Ten source saves were timed through the model API. The save series is the raw measurement, including how many finished within 66 ms.",
       "",
       "| Viewport | Fallback title | Retry | Explicit | Empty button | Saves ≤66 ms | Median / p95 |",
       "| --- | --- | --- | --- | --- | ---: | ---: |",

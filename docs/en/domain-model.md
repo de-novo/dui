@@ -2,7 +2,7 @@
 
 English | [简体中文](../zh-CN/domain-model.md) | [한국어](../ko/domain-model.md)
 
-> Status: decided 2026-11-21 · canonical DDD model for `dui-core`, storage adapters, screen maps, caching, diffs and review comments. Related: [Architecture](architecture.md) · [Web viewer](web-viewer.md) · [Roadmap](roadmap.md#v002).
+> Status: decided 2026-11-21 · canonical DDD model for `dui-core`, storage adapters, screen maps, caching, diffs and review comments. Related: [Architecture](architecture.md) · [Web viewer](web-viewer.md) · [Roadmap](roadmap.md).
 
 This document defines dui's four bounded contexts, aggregate roots, entities, immutable value objects, domain invariants, and context-scoped repository ports in `dui-core::model` and `dui-core::storage`. All types are pure Rust values with private fields, smart constructors, and zero database, filesystem or async dependency.
 

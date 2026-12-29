@@ -777,3 +777,63 @@ impl Context<'_> {
         true
     }
 }
+
+impl Context<'_> {
+    /// CSS Flexbox §4.5 and §9.2–9.4. A clipped column with a definite
+    /// zero basis and no content minimum gets its width from the outer
+    /// row. A stretched block whose only child is a fixed-height flex row
+    /// contributes that height to the column, even if a control overflows
+    /// the row. Its descendants still affect reads *inside* the block.
+    pub(super) fn fixed_row_in_column(&self, column: &str, item: &str, unknown: &str) -> bool {
+        if self.display(column) != Some("flex")
+            || self.style_keyword(column, P::Direction) != Some("column")
+            || self.overflow_values(column) != ("hidden", "hidden")
+            || self.display(item) != Some("block")
+            || self.may_scroll(item)
+        {
+            return false;
+        }
+        let panel = self.elements[column].element;
+        let block = self.elements[item].element;
+        let [sm::Node::Element(row)] = block.children.as_slice() else {
+            return false;
+        };
+        let Some(outer) = self.box_parents.get(column) else {
+            return false;
+        };
+        let nowrap = |key| matches!(self.style_keyword(key, P::Wrap), None | Some("nowrap"));
+        let auto = |el, p| keyword_is_auto(style_value(el, p));
+        self.display(outer) == Some("flex")
+            && matches!(
+                self.style_keyword(outer, P::Direction),
+                None | Some("row" | "row-reverse")
+            )
+            && self.elements[column].parent.as_ref() == Some(outer)
+            && self.box_parents.get(item).is_some_and(|id| id == column)
+            && self.box_parents.get(&row.id).is_some_and(|id| id == item)
+            && self.display(&row.id) == Some("flex")
+            && unknown != row.id
+            && self.ancestor_or_self(&row.id, unknown)
+            && [column, item, &row.id]
+                .into_iter()
+                .all(|id| self.grid_flow_box(id))
+            && [column, outer].into_iter().all(|id| {
+                nowrap(id) && stretch(style_value(self.elements[id].element, P::AlignItems))
+            })
+            && [panel, block].into_iter().all(|el| {
+                auto(el, P::AlignSelf)
+                    && auto(el, P::Width)
+                    && auto(el, P::MinWidth)
+                    && style_value(el, P::MaxWidth).is_none()
+            })
+            && zero(style_value(panel, P::FlexBasis))
+            && auto(block, P::Height)
+            && auto(block, P::FlexBasis)
+            && matches!(style_value(row, P::Height), Some(V::Length {
+                unit: LengthUnit::Px | LengthUnit::Rem, value
+            }) if *value > 0. && value.is_finite())
+            && auto(row, P::MinHeight)
+            && style_value(row, P::MaxHeight).is_none()
+            && self.independent_flow_width(outer)
+    }
+}

@@ -24,6 +24,13 @@ pub(super) fn paint(
     } else {
         px(near_size(full))
     };
+    // At a quarter-pixel tie Chrome takes the right sample for text.
+    // Colour sprites instead use whole pixels with exact ties toward zero.
+    let bias = if crate::transform::active() {
+        px(0.)
+    } else {
+        px(crate::transform::TIE / window.scale_factor())
+    };
     window.paint_layer(|window| {
         let shown = super::recording::shown(window);
         let top = baseline.y - line.ascent * scale;
@@ -45,7 +52,13 @@ pub(super) fn paint(
                 let _ = if glyph.is_emoji {
                     window.paint_emoji(place, run.font_id, glyph.id, size)
                 } else {
-                    window.paint_glyph(place, run.font_id, glyph.id, size, ink)
+                    window.paint_glyph(
+                        point(place.x + bias, place.y),
+                        run.font_id,
+                        glyph.id,
+                        size,
+                        ink,
+                    )
                 };
             }
         }

@@ -1,7 +1,7 @@
 // The styles of a window's bar (`NSWindow.ToolbarStyle`), which are numbers of the bar that it
 // hands to its items: `unified` is the bar without one.
 
-import { round } from "./facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 export const PLAIN = "navigation-bar";
 export const id = (name) => `${PLAIN}-${name}`;

@@ -2,7 +2,7 @@
 // the document or source file its expected values come from.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const from = {
   syntax: "inline",
@@ -68,6 +68,21 @@ test("tab stops of a paragraph style: a list, or edits of the twelve default sto
   const pango = { positionsInPixels: false, tabs: [{ alignment: "center", location: 65536 }] };
   assert.equal(stops(["GTK/Label.tabs", pango]), "center 64px");
   assert.equal(stops(["GTK/TextTag.tabs", null]), "none");
+});
+
+test("Pango show flags distinguish separators, line breaks and default ignorables", () => {
+  const input = "GTK/TextTag.show-spaces";
+  const marks = (flags) => drawn([input, flags]).invisibleCharacterMarks;
+  assert.equal(marks("none"), "none");
+  assert.equal(marks("spaces"), "spaces tabs separators");
+  assert.equal(marks("line-breaks"), "line-breaks");
+  assert.equal(marks("ignorables"), "ignorables");
+  assert.equal(
+    marks(["ignorables", "line-breaks", "spaces"]),
+    "spaces tabs separators line-breaks ignorables",
+  );
+  open([input, ["none", "ignorables"]]);
+  open([input, ["spaces", "unknown"]]);
 });
 
 test("SwiftUI shader effects name the kind of the app's shader", () => {

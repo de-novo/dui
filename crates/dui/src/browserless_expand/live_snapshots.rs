@@ -227,7 +227,7 @@ fn snapshot_feedback(
     .ok()?;
     let width = f64::from(context.width);
     let height = f64::from(context.height);
-    bind_executed_styles(&mut converted, snapshot, context);
+    bind_executed_styles(&mut converted, component, snapshot, context);
     let ContainerFixedPointExpansion {
         mut expanded,
         layout,

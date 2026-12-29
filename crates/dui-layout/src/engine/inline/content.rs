@@ -30,14 +30,17 @@ pub(in crate::engine) fn inline_content_for(
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
-    let parts: Vec<FlowInlineNode<'_>> = nodes
-        .iter()
-        .map(|node| FlowInlineNode {
-            node,
-            inherited: inherited.clone(),
-        })
-        .collect();
-    inline_content_for_parts(&parts, env, measurer)
+    let mut collector = Collector::new(measurer);
+    collector.collect(
+        nodes,
+        Surroundings {
+            inherited,
+            env,
+            item: None,
+            direct: false,
+        },
+    );
+    finish_inline(collector, nodes.first().map(|_| inherited))
 }
 
 pub(in crate::engine) fn inline_content_for_parts(
@@ -45,7 +48,7 @@ pub(in crate::engine) fn inline_content_for_parts(
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
-    let mut collector = Collector::new(&mut *measurer);
+    let mut collector = Collector::new(measurer);
     for part in parts {
         let around = Surroundings {
             inherited: &part.inherited,
@@ -55,26 +58,34 @@ pub(in crate::engine) fn inline_content_for_parts(
         };
         collector.collect(std::slice::from_ref(part.node), around);
     }
+    finish_inline(collector, parts.first().map(|part| &part.inherited))
+}
+
+/// A run may begin in a box with `display: contents`. Its first child
+/// supplies the paragraph direction and wrapping rules for the run.
+fn finish_inline(
+    collector: Collector<'_>,
+    first: Option<&ComputedStyle>,
+) -> (Vec<InlineItem>, Vec<InlineToken>) {
     let Collector {
-        mut items, chars, ..
+        mut items,
+        chars,
+        measurer,
     } = collector;
 
     let mut chars = collapse_across_boxes(&items, chars);
-    if let Some(part) = parts.first() {
-        bidi::resolve(
-            &mut chars,
-            &items,
-            bidi::Paragraph::of(&part.inherited),
-            |item| atomic_box_root(&items, item),
-        );
+    if let Some(style) = first {
+        bidi::resolve(&mut chars, &items, bidi::Paragraph::of(style), |item| {
+            atomic_box_root(&items, item)
+        });
     }
     glyph_space::mark_trailing(&mut chars);
     glyph_space::prepare(&mut chars, measurer);
     ruby::place(&mut chars, &items, measurer);
 
-    let block_wraps = parts.first().is_none_or(|part| {
+    let block_wraps = first.is_none_or(|style| {
         !matches!(
-            keyword(&part.inherited.values, sm::StyleProperty::WhiteSpace),
+            keyword(&style.values, sm::StyleProperty::WhiteSpace),
             Some("nowrap" | "pre")
         )
     });
@@ -102,6 +113,63 @@ mod tests {
     };
     use dui_core::source_model as sm;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn one_style_keeps_the_same_paragraph_across_text_and_fragment_boundaries() {
+        use super::{FlowInlineNode, inline_content_for_parts};
+        let env = LayoutEnvironment {
+            width: 390.0,
+            height: 844.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let inherited = compute_style(
+            &[
+                declaration(sm::StyleProperty::WhiteSpace, keyword("nowrap")),
+                declaration(sm::StyleProperty::WritingDirection, keyword("rtl")),
+            ],
+            &ComputedStyle::default(),
+            env,
+        );
+        let nodes = [
+            text("first", "אב "),
+            sm::Node::Fragment(sm::Fragment {
+                id: "middle".into(),
+                provides: None,
+                children: vec![text("part", "  cd ")],
+                location: element("source", "span", vec![]).location,
+            }),
+            text("last", " גד"),
+        ];
+        let mut measurer = DeterministicTextMeasurer::default();
+        let (items, empty) = inline_content_for(&[], &inherited, env, &mut measurer);
+        assert!(items.is_empty() && empty.is_empty());
+        let parts = nodes.each_ref().map(|node| FlowInlineNode {
+            node,
+            inherited: inherited.clone(),
+        });
+        let (_, single) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let (_, separate) = inline_content_for_parts(&parts, env, &mut measurer);
+        let line = |tokens: &[super::InlineToken]| {
+            let text: String = tokens
+                .iter()
+                .flat_map(|token| &token.segments)
+                .map(|segment| segment.text.as_str())
+                .collect();
+            let size = measure_inline_tokens(tokens, Some(5.0), false, false, 16.0, &[]);
+            (text, size)
+        };
+        let (text, size) = line(&single);
+        assert_eq!(text, "אב cd גד");
+        assert_eq!((text, size), line(&separate));
+        assert_eq!(
+            size,
+            measure_inline_tokens(&single, None, false, false, 16.0, &[])
+        );
+    }
 
     #[test]
     fn anywhere_has_its_own_minimum_but_uses_emergency_line_breaks() {

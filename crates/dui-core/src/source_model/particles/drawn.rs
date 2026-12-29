@@ -42,7 +42,7 @@ fn inverse(m: &Plane) -> Option<Plane> {
 
 fn at(m: &Plane, x: f64, y: f64) -> Option<[f64; 2]> {
     let [u, v, w] = m.map(|row| row[0] * x + row[1] * y + row[2]);
-    (w > 1e-9).then(|| [u / w, v / w])
+    if w > 1e-9 { Some([u / w, v / w]) } else { None }
 }
 
 impl Particles {

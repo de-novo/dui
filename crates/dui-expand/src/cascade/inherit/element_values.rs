@@ -70,13 +70,20 @@ impl ElementValues {
     }
 
     pub(super) fn env(&self, property: sm::StyleProperty) -> FontInheritanceEnv {
-        self.font_env(property == FontSize && font_size::only_monospace(&self.context))
+        let mut env =
+            self.font_env(property == FontSize && font_size::only_monospace(&self.context));
+        if self.is_html && property == FontSize {
+            // rem in the document element's own font-size uses the
+            // initial size, even if other properties have a known basis.
+            env.root_font_size = self.parent_font_size;
+        }
+        env
     }
 
     /// The font size of the document element is also the one `rem` counts from.
     pub(super) fn set_font_size(&mut self, size: Option<FontSizeState>) {
         self.own_font_size = size;
-        if self.is_html {
+        if self.is_html && !self.fonts.root_is_proven {
             self.root_font_size = size;
         }
     }

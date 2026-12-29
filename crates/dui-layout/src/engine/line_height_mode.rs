@@ -97,8 +97,10 @@ fn lines((ascent, descent): (f64, f64), height: f64, mode: Mode, share: Share) -
     }
     let above = match share {
         Share::Half => 0.5,
-        Share::Part(part) | Share::Whole(Some(part)) => part,
-        Share::Proportional | Share::Whole(None) => ascent / (ascent + descent),
+        Share::Part(part) | Share::Whole(Some(part)) | Share::FromBottom(Some(part)) => part,
+        Share::Proportional | Share::Whole(None) | Share::FromBottom(None) => {
+            ascent / (ascent + descent)
+        }
     };
     let under = extra * if extra > 0.0 { 1.0 - above } else { above };
     let descent = descent + under.ceil();

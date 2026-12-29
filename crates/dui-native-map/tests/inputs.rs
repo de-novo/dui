@@ -229,7 +229,23 @@ fn layer_anchor_after_frame_keeps_position_and_moves_the_edges() {
     let normal = run(&ctx);
     assert_eq!(normal[1]["value"]["value"].as_f64(), Some(-10.));
     assert_eq!(normal[2]["value"]["value"].as_f64(), Some(29.));
-    ctx.placed = true;
+    let key = "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:)";
+    ctx.siblings
+        .insert(key.into(), json!({"value":{"isActive":false}}));
+    assert_eq!(run(&ctx), normal);
+    // The view of an unresolved constraint could be this view. Its
+    // frame cannot silently take over the constraint's placement.
+    ctx.siblings.insert(key.into(), json!({"value":{}}));
+    assert_eq!(run(&ctx), &normal[6..]);
+    ctx.siblings.remove(key);
+    ctx.siblings.insert(
+        "mask".into(),
+        json!({"platform":"iOS","container":{"width":100,"height":80},"value":["flexibleWidth"]}),
+    );
+    ctx.siblings.insert(
+        "frame".into(),
+        json!({"value":{"x":5,"y":9,"width":30,"height":40}}),
+    );
     assert_eq!(run(&ctx), &normal[6..]);
 }
 
@@ -241,7 +257,7 @@ fn shadow_uses_its_outline_only_when_a_path_is_present() {
         |ctx: &ElementInputs| groups::combine("layerShadow", entries.items(), ctx).expect("shadow");
     assert_eq!(run(&ctx)[0]["property"], "filter");
     ctx.siblings
-        .insert("path".into(), json!({"value":{"path":"M0 0"}}));
+        .insert("path".into(), json!({"value":{"data":"M0 0H12L6 8Z"}}));
     let outlined = run(&ctx);
     assert_eq!(outlined[2]["property"], "shadowBlur");
     assert_eq!(outlined[2]["value"]["value"].as_f64(), Some(6.));
@@ -289,4 +305,136 @@ fn indent_is_relative_to_the_leading_margin() {
         Some(-6.)
     );
     assert!(run(3).is_none());
+}
+
+#[test]
+fn visual_format_requires_every_metric_before_writing_constraints() {
+    let read = |metrics: V| {
+        let entries = json!([{"rule":{"part":"format"},"fact":{
+            "platform":"iOS","value":{"format":"V:|-gap-[title(20)]",
+            "metrics": metrics,"views":{"title":"self"}}
+        }}]);
+        groups::combine(
+            "viewConstraints",
+            fact(&entries.to_string()).items(),
+            &ElementInputs::default(),
+        )
+    };
+    assert_eq!(read(json!({})), None);
+    let writes = read(json!({"gap":6})).expect("complete metrics");
+    assert_eq!(
+        writes[0]["value"]["value"],
+        r#""top = parent.top + 6, height = 20""#
+    );
+}
+
+#[test]
+fn an_affine_outline_preserves_the_matrix_entries() {
+    let v = fact(
+        r#"{"shape":{"value":{"\u0000sdk":"outline",
+        "of":{"value":{"\u0000sdk":"box","kind":{"value":"rectangle"}}},
+        "step":{"value":"transform"},"matrix":{"value":[1,0.5,0,1,2,3]}}},
+        "rect":{"value":{"x":0,"y":0,"width":100,"height":60}}}"#,
+    );
+    let result = shapes::read(
+        "shapePath",
+        &v,
+        &V::Null,
+        &F::Null,
+        &ElementInputs::default(),
+    )
+    .expect("transformed shape");
+    let path = &result["clips"][0]["shape"]["path"]["segments"];
+    assert_eq!(path[2]["x"].as_f64(), Some(102.));
+    assert_eq!(path[2]["y"].as_f64(), Some(113.));
+}
+
+#[test]
+fn matrix_cell_aliases_keep_source_order() {
+    let read = |source| {
+        let filter = shapes::read(
+            "matrixFields",
+            &fact(source),
+            &V::Null,
+            &F::Null,
+            &ElementInputs::default(),
+        )
+        .expect("matrix");
+        filter["operations"][0]["values"][0].as_f64()
+    };
+    assert_eq!(read(r#"{"r1":0.3,"m11":0.6}"#), Some(0.6));
+    assert_eq!(read(r#"{"m11":0.6,"r1":0.3}"#), Some(0.3));
+}
+
+#[test]
+fn system_face_metrics_use_only_an_exact_runtime_and_size() {
+    let runtime = json!({"os":"Version 26.5 (Build 23F77)", "catalyst":false, "idiom":"phone"});
+    let font = json!({"size":{"value":28,"unit":"dp"}, "design":{"value":"default"},
+        "weight":{"value":"regular"}, "leading":{"value":1.0234,"unit":"dp"}});
+    let measure = |platform: &str, runtime: &V, font: &V, style: bool| {
+        dui_native_map::inputs::font_gap("systemMetrics", &json!([platform, runtime, font, style]))
+    };
+    let measured = measure("iOS", &runtime, &font, true).expect("regular title");
+    assert_eq!(measured["ascentOverride"]["value"], 1950.0 / 2048.0);
+    assert_eq!(measured["descentOverride"]["value"], 494.0 / 2048.0);
+    assert_eq!(measured["leading"], json!({"value":0.5859,"unit":"dp"}));
+    let direct = measure("iOS", &runtime, &font, false).expect("explicit gap");
+    assert!(direct.get("leading").is_none());
+    assert!(measure("macOS", &runtime, &font, true).is_none());
+    assert!(measure("iOS", &V::Null, &font, true).is_none());
+    for (field, value) in [
+        ("size", json!({"value":28.01,"unit":"dp"})),
+        ("size", json!({"value":28,"unit":"px"})),
+        ("weight", json!({"value":"medium"})),
+        ("families", json!({"value":["Custom"]})),
+        ("descentOverride", json!({"value":0.25})),
+    ] {
+        let mut changed = font.clone();
+        changed[field] = value;
+        assert!(measure("iOS", &runtime, &changed, true).is_none());
+    }
+}
+
+#[test]
+fn apple_members_respect_the_receiver_and_sdk() {
+    let db = INPUTS.as_ref().expect("input tables");
+    let rules = converter().expect("converter").rules;
+    let resolve = |path: &str| {
+        rules
+            .rule(&db.lookup(path).2)
+            .map(|rule| rule.input.as_str())
+    };
+    for platform in ["iOS/UIKit", "macOS/AppKit"] {
+        for edit in ["addTabStop(_:)", "removeTabStop(_:)"] {
+            let target = format!("iOS/UIKit.NSMutableParagraphStyle.{edit}");
+            assert_eq!(
+                resolve(&format!("{platform}.NSMutableParagraphStyle.{edit}")),
+                Some(target.as_str())
+            );
+            assert_eq!(
+                resolve(&format!("{platform}.NSParagraphStyle.{edit}")),
+                None
+            );
+        }
+        for receiver in ["NSParagraphStyle", "NSMutableParagraphStyle"] {
+            assert_eq!(
+                resolve(&format!("{platform}.{receiver}.tabStops")),
+                Some("iOS/UIKit.NSParagraphStyle.tabStops")
+            );
+        }
+    }
+    let stripes = "macOS/SwiftUI.View.alternatingRowBackgrounds(_:)";
+    assert_eq!(resolve(stripes), Some(stripes));
+    assert_eq!(
+        resolve("macOS/SwiftUI.SwiftUICore.View.alternatingRowBackgrounds(_:)"),
+        Some(stripes)
+    );
+    assert_eq!(
+        resolve("iOS/SwiftUI.View.alternatingRowBackgrounds(_:)"),
+        None
+    );
+    assert_eq!(
+        resolve("macOS/SwiftUI.View.hidden()"),
+        Some("iOS/SwiftUI.View.hidden()")
+    );
 }

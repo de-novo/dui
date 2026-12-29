@@ -1,6 +1,6 @@
 // What an app says of single rows in a list of SwiftUI: a badge at the end, a view behind the row,
 // the color of an icon and the lines beside it; and the bands behind every second row.
-import { channels, round } from "./facts.mjs";
+import { channels, round } from "../../../target/look-tools/look-facts.cjs";
 import { bandCorner, restBands } from "./tables.mjs";
 
 const SIDEBAR = ["variant:sidebar"];

@@ -19,6 +19,17 @@ pub struct LiveQuery {
     pub entry: ProjectEntry,
     pub viewport: (u32, u32),
     pub screen: String,
+    /// Only local execution reads the declared state. Server pages share a run.
+    pub state: Option<String>,
+    pub selection: u64,
+}
+
+impl LiveQuery {
+    fn same_run(&self, other: &Self) -> bool {
+        self.entry == other.entry
+            && self.viewport == other.viewport
+            && (!self.entry.built_execution || self == other)
+    }
 }
 
 /// What the server said about a screen.
@@ -96,10 +107,27 @@ impl LiveView for Viewer {
         let there = |card: &usize| !self.archive.is_gone(*card);
         let mut others = self.shown().map(|(_, card)| card).filter(there);
         let index = self.selected.filter(there).or_else(|| others.next())?;
+        let card = self.archive.cards.get(index)?;
+        let (state, selection) = if entry.built_execution {
+            if self.pending_state.is_some()
+                || self.archive.awaiting_preview(index)
+                || !card.accepts_built_picture()
+            {
+                return None;
+            }
+            (
+                card.active_state_id().map(str::to_owned),
+                self.built_selection,
+            )
+        } else {
+            (None, 0)
+        };
         Some(LiveQuery {
             entry: entry.clone(),
             viewport: (self.env.width as u32, self.env.height as u32),
-            screen: self.archive.cards.get(index)?.id().to_owned(),
+            screen: card.id().to_owned(),
+            state,
+            selection,
         })
     }
 
@@ -115,7 +143,16 @@ impl LiveView for Viewer {
     }
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
-        self.live.hear(news);
+        if self.projects[self.active_project].entry.built_execution {
+            let archive = &mut self.archive;
+            self.live.hear_built(news, |screen| {
+                if let Some(index) = archive.cards.iter().position(|card| card.id() == screen) {
+                    archive.restore_preview(index);
+                }
+            });
+        } else {
+            self.live.hear(news);
+        }
         cx.notify();
     }
 

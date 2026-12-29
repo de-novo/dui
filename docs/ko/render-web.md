@@ -1,15 +1,12 @@
 [English](../en/render-web.md) | [简体中文](../zh-CN/render-web.md) | 한국어
-> 2026-12-23: 영어판에 `boxShape`를 `border-shape`로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `foregroundLayers`를 덮개 자식으로 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `imageSlice`를 img의 테두리 이미지로 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `imageResolution`을 `srcset` 밀도로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `imageCrop`을 `object-view-box`로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 flex·grid 생성 상자의 콘텐츠를 하나의 블록으로 감싸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 DOM 렌더러가 Chrome 자체의 다단 레이아웃(기본값 `nativeColumns`), `shape-outside`, `::first-letter`·`::first-line` 규칙을 쓴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
-# 웹 렌더 어댑터 (dui 0.4)
+> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/render-web.md)을 기준으로 본다.
 
-`adapters/render-web`는 `web` 플랫폼의 dui 0.4 G3 어댑터다. 스키마 v1 소스 모델을 읽어 DOM과 CSS로 그린다. 웹 소스 코드에서 모델을 추출하지 않으며 v0.3 근사 렌더러, `--built-css`, `apps/canvas`, #502 측정 경로를 사용하지 않는다.
+> 선택적 비교 검증용 문서다. 기본 뷰어는 GPUI를 사용한다. [실행 계약](roadmap.md)을 따른다.
+
+# 웹 렌더 어댑터
+
+`adapters/render-web`는 `web` 플랫폼에서 스키마 v1 소스 모델을 DOM과 CSS로 그린다.
 
 모델에 증명된 부모 색상이 없으면 `color: inherit`를 실제 CSS 상속 선언으로 보존한다. 따라서 렌더링된 자식은 링크나 버튼 색상 같은 UA 오버라이드가 아니라 부모 요소의 사용된 폴백 색상을 사용한다. 누락된 부모 선언은 여전히 알 수 없으므로 자식은 unresolved로 표시된 채로 둔다. 증명된 문서 `color` 선언이 이 상속 사슬을 초기화한다.
 
@@ -37,10 +34,24 @@ npm --prefix adapters/render-web run check:cell -- style.width=length:px
 
 검증기 크레이트는 의도적으로 루트 Cargo 워크스페이스 밖에 있고 자체 lock 파일을 가진다. TypeScript 패키지도 자체 lock 파일을 가진다. 의존성 버전은 정확히 고정되며 `dependency-catalog.json`에 표현된다.
 
+## 구조화된 값 상속
+
+`filter`, `transform`, `fillLayers`, `maskLayers`, `gridAutoRows`, `gridAutoColumns`, `gridTemplateRows`, `gridTemplateColumns`의 `inherit` 셀에서 부모는 비어 있지 않은 목록을 갖는다. 자식에는 검사할 속성의 선언이 하나만 있다. Chrome 참조는 부모의 실제 값을 자식에 직접 지정한다. 대조군에서는 자식의 해당 선언만 제거한다.
+
+[오프라인 비교 도구](../../tools/check/examples/structured_inherit.rs)는 세 모델을 Chrome과 GPUI에서 390×844 및 1440×920으로 그린다. 각 렌더러에서 상속한 그림과 값을 직접 지정한 그림이 정확히 일치해야 한다. 선언을 제거하면 256개 이상의 픽셀에서 RGB 채널 중 하나가 2를 초과해 달라져야 한다. 세 모델 모두에서 같은 좌표의 각 RGBA 채널 차이는 두 렌더러 간에 2 이하여야 한다. 모델별 렌더러 진단과 기존 GPUI 그림 판정도 확인한다. 결과표에는 렌더러 간 최대 채널 차이를 별도로 기록한다.
+
+픽스처를 생성한 뒤 macOS에서 `DUI_CHROME`을 기록된 Chrome 빌드로 설정하고 저장소 루트에서 아래 명령을 실행한다. 새 출력 디렉터리를 사용한다. 디렉터리 뒤에 `--record`를 붙이면 두 크기가 모두 통과한 경우에만 여덟 개 판정을 갱신한다.
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models
+cargo run --locked -p dui-check --example structured_inherit -- target/inherit
+```
+
 ## 범위 메모
 
 웹에 단일 네이티브 API가 없는 곳에는 어댑터가 플랫폼 의미를 직접 구현한다: 중립 flex/grid 매핑, 점 무늬, 다섯 부분 그림자 필드, 픽스처 글자 배율을 쓰는 `sp` 길이, 순서 있는 transform 연산, `lineSpacing`, layer 순서, role, 조건 선언, motion 트리거/easing이다. unresolved 값은 라벨 있는 placeholder로 그린다. 네이티브 속성 지원으로 세지 않고 placeholder로 증명한다.
 
 캡처 전에(`render-model`, 그 geometry 박스, `check`) render-web은 스타일시트의 CSS transition과 유한 CSS animation을 Web Animations(`document.getAnimations()`, 각 `CSSTransition`과 `CSSAnimation`의 `finish()`)로 끝 상태까지 진행한다. 그래서 캡처는 Chrome 레퍼런스와 모델이 설명하는 안정된 페이지를 보여 주고, 같은 모델은 같은 측정값을 낸다([#942](https://github.com/de-novo/dui/issues/942)). 스타일시트 텍스트는 고쳐 쓰지 않는다. 스타일시트가 멈춰 둔 animation은 그 자리에 둔다. 무한 CSS animation에는 끝 상태가 없으므로 시작 시점에 고정하고, `render-model` 출력과 해당 geometry 박스(`styleAnimation`)에 이유와 함께 unresolved로 보고한다. dui 자체 motion 기록은 픽스처가 시간을 제어하는 일반 Web Animations이며 건드리지 않는다.
 
-이미지 맞춤·선언 비율과 히트 테스트는 설계 노트에 기록된 maintainer 결정을 기다리므로 0.4 셀 목록 밖에 남아 있다.
+이미지 맞춤·선언 비율과 히트 테스트는 설계 노트에 기록된 maintainer 결정을 기다리므로 셀 목록 밖에 남아 있다.

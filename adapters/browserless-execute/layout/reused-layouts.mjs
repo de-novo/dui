@@ -1,4 +1,6 @@
 // When one live layout may answer more than one read.
+import { hostObserver } from '../host/observers.mts';
+import { isElement, isText } from '../host/node-type.mts';
 import { spaceSeparatedTokens } from '../dom/token-lists.mjs';
 import { window } from '../host/sandbox.mjs';
 import { controlStateRevision, scrollStyleRevision } from '../style/cssom-writes.mjs';
@@ -21,7 +23,7 @@ export function clearSweepLayout() {
 export const liveIntersections = { snapshots: 0, shared: 0, attemptLimit: 0, layoutLimit: 0 };
 export function saveSweepLayout(doc, digest, limited) {
   if (!checkingSweep) return;
-  const observer = new window.MutationObserver(clearSweepLayout);
+  const observer = hostObserver(window, clearSweepLayout);
   observer.observe(doc, { attributes: true, childList: true, subtree: true, characterData: true });
   sweepBatch = { observer, digest, limited, revision: scrollStyleRevision,
     url: window.location.href, x: viewportScroll.x, y: viewportScroll.y };
@@ -48,7 +50,7 @@ function isSafeNonPresentationalAttribute(name) {
 function indexDocumentElements(root, containedPaths) {
   const elements = new WeakMap();
   const containedRoots = new Set();
-  if (!root || root.nodeType !== 1) return { elements, containedRoots };
+  if (!root || !isElement(root)) return { elements, containedRoots };
   const visit = (el, path) => {
     elements.set(el, path);
     if (containedPaths.has(path)) containedRoots.add(el);
@@ -65,7 +67,7 @@ function indexDocumentElements(root, containedPaths) {
 }
 function containedAncestor(node, containedRoots) {
   if (!containedRoots.size) return null;
-  let cur = node?.nodeType === 1 ? node : node?.parentElement;
+  let cur = isElement(node) ? node : node?.parentElement;
   while (cur) {
     if (containedRoots.has(cur)) return cur;
     cur = cur.parentElement;
@@ -113,7 +115,7 @@ function processEquivalentRecords(state, records) {
       const added = [...record.addedNodes];
       const removed = [...record.removedNodes];
       if (!added.length || !removed.length) return false;
-      if (!added.every(n => n.nodeType === 3) || !removed.every(n => n.nodeType === 3)) return false;
+      if (!added.every(n => isText(n)) || !removed.every(n => isText(n))) return false;
       const oldText = removed.map(n => n.data ?? '').join('');
       const newText = added.map(n => n.data ?? '').join('');
       if (!isNonEmptyText(oldText) || !isNonEmptyText(newText)) return false;
@@ -218,7 +220,7 @@ export function saveEquivalentLayout(doc, digest, reply) {
     url: window.location.href,
     observer: null,
   };
-  state.observer = new window.MutationObserver((records) => {
+  state.observer = hostObserver(window, (records) => {
     if (equivalentLayout !== state) return;
     if (!processEquivalentRecords(state, records)) clearEquivalentLayout();
   });
@@ -271,7 +273,7 @@ export function saveSiblingLayout(doc, parent, boxes) {
   const batch = {
     parent, elements: new WeakSet(parent.children), boxes, revision: scrollStyleRevision,
     url: window.location.href, x: viewportScroll.x, y: viewportScroll.y,
-    observer: new window.MutationObserver(clear),
+    observer: hostObserver(window, clear),
   };
   batch.observer.observe(doc, { attributes: true, childList: true, subtree: true, characterData: true });
   siblingBatch = batch;

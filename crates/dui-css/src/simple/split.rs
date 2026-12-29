@@ -98,7 +98,7 @@ fn overflow_clip_margin(raw: &str) -> Option<Vec<(P, V)>> {
 }
 
 fn text_decoration_inset(raw: &str) -> Option<Vec<(P, V)>> {
-    let words: Vec<&str> = raw.split_ascii_whitespace().collect();
+    let words = crate::value::css_components(raw)?;
     let (start, end) = match words.as_slice() {
         [word] if word.eq_ignore_ascii_case("auto") => (auto(), auto()),
         [both] => (crate::value::length(both)?, crate::value::length(both)?),

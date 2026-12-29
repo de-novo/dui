@@ -27,3 +27,16 @@ test("the heights of a selection are Flutter's box heights", () => {
 test("the cursor is painted over or under the text", () => {
   assert.notEqual(valueOf("caret_over_text", "caretLayer").value, valueOf("caret_under_text", "caretLayer").value);
 });
+
+test("the line cases keep the fractional factors and scale until layout", () => {
+  for (const leading of ["even", "proportional"]) {
+    for (const [variant, factor, scale, height] of [["below", 1.6, 1, 132], ["above", 1.61, 1, 138], ["scaled", 1.63, 1.25, 174]]) {
+      const name = `line_${leading}_${variant}`;
+      assert.equal(valueOf(name, "fontMetricsRounding").value, "line-from-bottom");
+      assert.equal(valueOf(name, "leadingDistribution").value, leading === "even" ? 0.5 : leading);
+      assert.equal(valueOf(name, "lineHeight").value, factor);
+      assert.equal(valueOf(name, "textScale").value, scale);
+      assert.equal(cases[`style.${name}-material3`].geometry.frame.height, height);
+    }
+  }
+});

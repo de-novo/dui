@@ -1,9 +1,9 @@
 //! Parses the text of a property after its custom properties were substituted.
 
-use super::calc::{parse_calc_length_viewport, parse_length_text};
+use super::calc::LengthContext;
+use super::calc::{parse_calc_length, parse_length_text};
 use super::color::{parse_color_text, split_top_level_whitespace};
 use super::value_text::style_value_css_text;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,13 +11,13 @@ use std::rc::Rc;
 
 pub(super) fn parse_substituted_value(
     text: &str,
-    viewport: Option<Viewport>,
+    lengths: LengthContext,
 ) -> Option<sm::StyleValue> {
     let text = text.trim();
     if let Some(value) = parse_length_text(text) {
         return Some(value);
     }
-    if let Some(value) = parse_calc_length_viewport(text, viewport) {
+    if let Some(value) = parse_calc_length(text, lengths) {
         return Some(value);
     }
     if let Some(value) = parse_color_text(text) {
@@ -74,7 +74,7 @@ fn has_top_level_slash(text: &str) -> bool {
     false
 }
 
-pub(super) fn evaluate_shorthand_components(text: &str, viewport: Option<Viewport>) -> String {
+pub(super) fn evaluate_shorthand_components(text: &str, lengths: LengthContext) -> String {
     split_top_level_whitespace(text)
         .into_iter()
         .map(|token| {
@@ -85,7 +85,7 @@ pub(super) fn evaluate_shorthand_components(text: &str, viewport: Option<Viewpor
             if !math_function || has_top_level_slash(token) {
                 return token.to_owned();
             }
-            parse_substituted_value(token, viewport)
+            parse_substituted_value(token, lengths)
                 .filter(|value| {
                     matches!(
                         value,
@@ -141,9 +141,9 @@ pub(super) fn decomposed_shorthand_value(
     text: &str,
     css_properties: &BTreeSet<String>,
     from: &sm::StyleSource,
-    viewport: Option<Viewport>,
+    lengths: LengthContext,
 ) -> Option<sm::StyleValue> {
-    let evaluated = evaluate_shorthand_components(text, viewport);
+    let evaluated = evaluate_shorthand_components(text, lengths);
     let expanded = expanded_shorthand(declaration_css_property, &evaluated, from);
     expanded
         .longhands

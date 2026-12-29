@@ -25,6 +25,8 @@ pub(in crate::engine) struct InlineStrut {
     pub(in crate::engine) above: f64,
     /// Every line is exactly as tall as the strut (`lineStrutMode: exact`).
     pub(in crate::engine) exact: bool,
+    /// Round each complete line in logical pixels, keeping its descent.
+    pub(in crate::engine) round_from_bottom: bool,
 }
 
 impl InlineStrut {
@@ -56,6 +58,7 @@ pub(in crate::engine) fn fallback_inline_strut(line_height: f64) -> InlineStrut 
         under_first: 0.0,
         above: 0.0,
         exact: false,
+        round_from_bottom: false,
     }
 }
 
@@ -84,6 +87,7 @@ pub(in crate::engine) fn inline_strut_metrics(
         under_first: 0.0,
         above: 0.0,
         exact: false,
+        round_from_bottom: false,
     }
 }
 
@@ -99,6 +103,8 @@ pub(in crate::engine) struct InlineLine {
     pub(in crate::engine) width: f64,
     pub(in crate::engine) line_height: f64,
     pub(in crate::engine) baseline: f64,
+    /// Distance from the line metric to the origin used for drawing glyphs.
+    pub(super) ink_offset: f64,
     /// The baseline of each box on a line edge (`vertical-align: top` and `bottom`), from
     /// the top of the line.
     pub(in crate::engine) groups: Vec<(usize, f64)>,
@@ -114,6 +120,10 @@ pub(in crate::engine) struct InlineLine {
 }
 
 impl InlineLine {
+    pub(super) fn ink_baseline(&self) -> f64 {
+        self.baseline + self.ink_offset
+    }
+
     /// Size the line box by its contents.
     pub(in crate::engine) fn measure(
         &mut self,
@@ -136,6 +146,18 @@ impl InlineLine {
         } else {
             (self.line_height, self.baseline) =
                 strutless_line_metrics(&self.entries, tokens, floor);
+        }
+        // A line may get its ascent and descent from different runs. Round their
+        // sum once before advancing to the next line, never the running total.
+        self.ink_offset = 0.0;
+        if strut.is_some_and(|s| s.round_from_bottom) {
+            // The alphabetic origin is the original ascent rounded in logical
+            // pixels. The baseline reported for alignment keeps the descent.
+            let ink = self.baseline.round();
+            let height = self.line_height.round();
+            self.baseline += height - self.line_height;
+            self.line_height = height;
+            self.ink_offset = ink - self.baseline;
         }
     }
 }

@@ -1,5 +1,9 @@
 //! The confined server worker.
 
+mod compression;
+mod entry;
+mod inputs;
+mod request;
 use super::run_timer_fixture;
 use crate::BrowserlessRenderer;
 use dui_ports::{BrowserlessServerRenderJob, Renderer as _};
@@ -36,6 +40,55 @@ fn server_fixture(entry_source: &str) -> (tempfile::TempDir, BrowserlessServerRe
             cancellation: None,
         },
     )
+}
+
+#[test]
+fn server_failure_keeps_only_the_application_frames_and_recovers() {
+    let (_directory, job) = server_fixture(
+        r#"exports.handler = function list() {
+            throw new Error("missing item 📦");
+        };"#,
+    );
+    let mut renderer = BrowserlessRenderer::new();
+    let failed = renderer
+        .render_browserless_server(&job)
+        .expect("server reply")
+        .output;
+    let error = &failed["error"];
+    assert_eq!(failed["status"], 0, "{failed}");
+    assert_eq!(error["message"], "missing item 📦");
+    let frames = error["stack"].as_array().expect("application stack");
+    assert_eq!(frames[0], "Error: missing item 📦");
+    assert!(
+        frames.iter().any(|f| f
+            .as_str()
+            .is_some_and(|s| s.contains("at list (") && s.contains("server-entry.cjs:2:"))),
+        "{frames:?}"
+    );
+    assert!(frames.len() <= 8);
+    for frame in frames {
+        let line = frame.as_str().expect("frame");
+        assert!(
+            !line.contains("dui-runtime")
+                && !line.contains("server-worker.js")
+                && !line.contains("node:"),
+            "{line}"
+        );
+    }
+
+    let (_updated, ok) =
+        server_fixture(r#"exports.handler = (_, res) => res.end("<p>Ready</p>");"#);
+    let recovered = renderer
+        .render_browserless_server(&ok)
+        .expect("fresh server reply")
+        .output;
+    assert_eq!(recovered["status"], 200);
+    assert_eq!(recovered["html"], "<p>Ready</p>");
+    assert!(
+        recovered
+            .get("error")
+            .is_none_or(serde_json::Value::is_null)
+    );
 }
 
 #[test]
@@ -103,6 +156,35 @@ if (!document.querySelector('main > ' + branch)) throw new Error('different bran
 }
 
 #[test]
+fn retained_external_bytes_fail_after_the_handler_and_match_the_last_sample() {
+    let (_directory, mut job) = server_fixture(
+        r#"exports.handler = (_, res) => {
+  globalThis.retained = new Uint8Array(64 * 1024 * 1024);
+  res.end('done');
+};"#,
+    );
+    job.memory_cap_bytes = 64 * 1024 * 1024;
+    let output = BrowserlessRenderer::new()
+        .render_browserless_server(&job)
+        .expect("structured memory failure")
+        .output;
+    let error = &output["error"];
+    assert_eq!(error["code"], "memory-cap-exceeded", "{output}");
+    assert_eq!(error["checkpoint"], "render-complete", "{output}");
+    let checks = output["memory"]["checkpoints"].as_array().expect("samples");
+    let last = checks.last().expect("final sample");
+    assert_eq!(last["checkpoint"], error["checkpoint"]);
+    assert_eq!(last["measuredBytes"], error["measuredBytes"]);
+    assert_eq!(last, &output["memory"]["peak"]);
+    let external = last["externalBytes"].as_u64().expect("external");
+    assert!(external >= job.memory_cap_bytes);
+    assert_eq!(
+        last["measuredBytes"],
+        external + last["heapBytes"].as_u64().expect("heap")
+    );
+}
+
+#[test]
 fn server_worker_memory_cap_reports_the_measured_heap_and_checkpoint() {
     let (_directory, mut job) = server_fixture(
         r#"exports.handler = (req, res) => {
@@ -116,6 +198,7 @@ fn server_worker_memory_cap_reports_the_measured_heap_and_checkpoint() {
     let output = renderer
         .render_browserless_server(&job)
         .expect("structured memory failure");
+    super::limits::check_memory_evidence(&output.output);
     let error = output.output["error"].as_object().expect("memory error");
     assert_eq!(error["code"], "memory-cap-exceeded", "{error:?}");
     assert_eq!(error["capBytes"], 1024 * 1024, "{error:?}");
@@ -154,6 +237,7 @@ fn server_worker_renders_node_style_route_html_in_process() {
     let output = renderer
         .render_browserless_server(&job)
         .expect("server render");
+    super::limits::check_memory_evidence(&output.output);
     assert_eq!(output.output["status"], 200);
     assert!(
         output.output["html"]

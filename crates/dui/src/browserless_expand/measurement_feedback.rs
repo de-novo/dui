@@ -237,7 +237,7 @@ pub(super) fn measurement_feedback(
     component: &str,
     viewport: MeasurementViewport,
     cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
-    known: Option<PageLayout>,
+    mut known: Option<PageLayout>,
 ) -> Result<MeasurementFeedback, String> {
     let input = viewport.layout_input(component);
     let root = &model
@@ -260,8 +260,16 @@ pub(super) fn measurement_feedback(
         .executed_document
         .as_ref()
         .and_then(|document| document.time.as_ref());
-    let evidence = dui_layout_reads::geometry_evidence(root);
-    let index = dui_layout_reads::measurement_elements(
+    // A change to the expanded page (including image sizes) discards its
+    // layout. Consume the evidence once, before reads refine the proofs.
+    let (evidence, proofs) = match known
+        .as_mut()
+        .and_then(|page| page.take_evidence(&input, root))
+    {
+        Some((evidence, proofs)) => (evidence, Some(proofs)),
+        None => (dui_layout_reads::geometry_evidence(root), None),
+    };
+    let mut index = dui_layout_reads::measurement_elements(
         &evidence,
         cascade,
         cascade_report.map(cascade_decisions).as_ref(),
@@ -273,7 +281,12 @@ pub(super) fn measurement_feedback(
         .map(|rem| index.transform_animation_elements(cascade, Some(rem)));
     let known = known.filter(|known| known.answers(&input, &index.inline_containment));
     let mut layout = match known {
-        Some(known) => known,
+        Some(known) => {
+            if let Some(proofs) = proofs {
+                index.resume(proofs);
+            }
+            known
+        }
         None => PageLayout::of(fonts, model, input, index.inline_containment.clone())?,
     };
     let texts = std::mem::take(&mut layout.texts);

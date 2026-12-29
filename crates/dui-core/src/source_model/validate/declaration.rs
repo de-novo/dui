@@ -1,6 +1,6 @@
 //! Checks style declarations and the conditions they depend on.
 
-use super::accepts::{accepts, accepts_refinement};
+use super::accepts::accepts;
 use super::check::Check;
 use super::scope::Scope;
 use crate::source_model::declaration::{BuiltCssCascadeReference, StyleSyntax};
@@ -68,7 +68,7 @@ impl<'a> Check<'a> {
             refinement: Some(refinement),
             ..
         } = &declaration.value
-            && !accepts_refinement(declaration.property, refinement)
+            && !accepts(declaration.property, refinement)
         {
             self.error(
                 format!("{value_pointer}/refinement"),
@@ -228,7 +228,7 @@ impl<'a> Check<'a> {
             refinement: Some(refinement),
             ..
         } = &declaration.value
-            && !accepts_refinement(declaration.property, refinement)
+            && !accepts(declaration.property, refinement)
         {
             self.error(
                 format!("{value_pointer}/refinement"),

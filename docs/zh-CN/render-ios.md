@@ -1,3 +1,5 @@
+> 仅用于可选参考验证。默认查看器使用 GPUI。参见[运行约定](roadmap.md)。
+
 # iOS 渲染适配器
 
 iOS 渲染适配器是 source model schema v1 的显式像素验证适配器。它不属于默认的 `dui map` 或 `dui open` 路径。它构建一个小型 SwiftUI 宿主，在 iPhone Simulator 上通过 UIKit/Core Graphics 渲染 fixture，用 `xcrun simctl io screenshot` 捕获官方平台输出，并评估像素断言。

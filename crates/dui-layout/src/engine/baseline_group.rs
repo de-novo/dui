@@ -107,7 +107,10 @@ fn rows(builder: &Builder<'_>) -> Result<Vec<Row>, LayoutError> {
             }
         }
         let room_above = rules(parent).map_or(0.0, |rules| rules.room_above);
-        let chosen = |&index: &usize| rules(index).is_some_and(|own| own.baseline_child.is_some());
+        let chosen = |&index: &usize| {
+            rules(index)
+                .is_some_and(|own| own.baseline_child.is_some() || own.leaf_baseline.is_some())
+        };
         let whole = whole(&record.model_id);
         let shares = (room_above > 0.0 || whole) && !items.is_empty();
         if shares || !without.is_empty() || items.iter().any(chosen) {
@@ -200,10 +203,11 @@ fn share_room(builder: &mut Builder<'_>, row: &Row) -> Result<bool, LayoutError>
 
 /// The page position of the baseline of a box: the one of the child it names, or its own.
 fn baseline_of(builder: &Builder<'_>, node: &BoxNode, facts: &LayoutFacts) -> Option<f64> {
-    let chosen = builder
-        .box_rules
-        .get(&node.id)
-        .and_then(|rules| rules.baseline_child);
+    let rules = builder.box_rules.get(&node.id);
+    if let Some(distance) = rules.and_then(|own| own.leaf_baseline) {
+        return Some(node.y + distance);
+    }
+    let chosen = rules.and_then(|own| own.baseline_child);
     let Some(chosen) = chosen else {
         return atomic_baseline::of_box(node, facts);
     };

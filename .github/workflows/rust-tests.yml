@@ -65,13 +65,16 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            fixtures/large-router/package-lock.json
+            ${{ matrix.part == 'dui' && 'fixtures/large-router/package-lock.json' || '' }}
       - name: Install Node.js build dependencies
         run: |
           npm ci
-          npm ci --prefix fixtures/large-router
           node --version
           npm --version
+      # Only large_router_map and the executed_routes unit tests use this fixture.
+      - name: Install the router fixture
+        if: matrix.part == 'dui'
+        run: npm ci --prefix fixtures/large-router
       - name: Use the latest stable Rust toolchain
         run: |
           rustup update stable --no-self-update

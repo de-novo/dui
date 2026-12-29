@@ -1,9 +1,9 @@
 //! Which group effects the shared painter draws, and the CPU paint of a box's background
 //! when it needs one: mask layers, background blend modes and filters that need a group.
 //!
-//! GPUI has no offscreen group. A box whose only paint is its own background (no content,
-//! border, box shadow or outline) is drawn whole on the CPU, so masks and every filter
-//! function are exact for it. Colour filters that never clamp are exact for any subtree
+//! The shared painter can composite a subtree in a CPU raster. A box with only a background
+//! (no content, border, box shadow or outline) is drawn whole on the CPU, so masks and every
+//! filter are exact for it. Colour filters that never clamp are exact for any subtree
 //! (see `color_filter`). Everything else is reported with the reason it cannot be drawn.
 use crate::color_filter::{self, Matrix, Step};
 use crate::paint_order::Effect;
@@ -174,11 +174,16 @@ fn refused_declaration(declaration: &Value) -> bool {
         // Markers and truncated text are not drawn by the CPU group.
         || (property == "display" && word == Some("list-item"))
         || (property == "textOverflow" && word.is_some_and(|mode| mode != "clip"))
-        || (property == "blendMode" && word.is_some_and(|mode| !blend::known(mode)))
+        || (property == "blendMode" && word.is_some_and(|mode| !blend::known_layer(mode)))
         || (property == "visibility" && word.is_some_and(|mode| mode != "visible"))
         || ((property.ends_with("Style") && property.starts_with("border")
             || property == "outlineStyle")
             && word.is_some_and(|style| !matches!(style, "solid" | "none" | "hidden")))
+}
+
+/// A finite source surface, even if the group itself is fully opaque.
+pub(crate) fn bounded_group(values: &Values) -> bool {
+    keyword(values, "opacityCompositing") == Some("bounded-group")
 }
 
 /// Whether the model subtree has paint the CPU group raster of `shared::group` does not
@@ -378,13 +383,16 @@ pub(crate) fn support(
         "textStrokeWidth" | "textStrokeColor" => Ok(()),
         // Nothing inside the box blends with its backdrop, so isolating it changes nothing.
         "isolation" => Ok(()),
-        // `group` is the CPU group opacity is drawn as; `per-draw` fades each step on the GPU.
+        // A bounded source needs the CPU group even at full opacity.
+        "opacityCompositing" if bounded_group(values) && group_refusal(node, values) => {
+            Err(GROUP_REASON)
+        }
         "opacityCompositing" => Ok(()),
         // Drawn inside the CPU group of the isolated ancestor or the page; the painter
         // reports the ancestor groups it cannot draw.
         "blendMode" => match keyword(values, property) {
             None | Some("normal") => Ok(()),
-            Some(mode) if !blend::known(mode) => Err("unknown blend mode"),
+            Some(mode) if !blend::known_layer(mode) => Err("unknown blend mode"),
             Some(_) if group_refusal(node, values) => Err(BLEND_REASON),
             Some(_) => Ok(()),
         },

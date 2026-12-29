@@ -2,7 +2,7 @@
 // Expected values follow `GradientDrawable` and `InsetDrawable` of Android.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertAndroid, NOTHING } from "../../adapters/native-map/android-kinds.mjs";
+import { convertAndroid, NOTHING } from "../../adapters/native-map/android-host.mts";
 
 const dp = (value) => ({ value, unit: "dp" });
 const percent = (value) => ({ value, unit: "percent" });

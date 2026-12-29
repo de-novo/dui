@@ -129,6 +129,9 @@ impl Archive {
             }
             return;
         }
+        if only.is_none() && !self.has_room_to_spare() {
+            self.pack_plain_models();
+        }
         match only {
             Some(card) => self.draw(card, env, surface),
             None => {
@@ -273,6 +276,9 @@ impl Archive {
 
     fn end(&mut self, index: usize, frame: Result<Frame, String>) {
         let card = &mut self.cards[index];
+        if let (Ok(older), Ok(newer)) = (&card.frame, &frame) {
+            newer.replaces(older);
+        }
         card.frame = frame
             .map(Rc::new)
             .map_err(|error| format!("Unrenderable · {error}"));

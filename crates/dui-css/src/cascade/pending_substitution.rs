@@ -39,11 +39,7 @@ pub(super) fn shorthand_without_local_longhand_expansion(name: &str) -> bool {
             | "overscroll-behavior"
             | "position-try"
             | "scroll-margin"
-            | "scroll-margin-block"
-            | "scroll-margin-inline"
             | "scroll-padding"
-            | "scroll-padding-block"
-            | "scroll-padding-inline"
             | "scroll-timeline"
             | "text-box"
             | "text-emphasis"
@@ -75,9 +71,7 @@ fn pending_substitution_unexpanded_targets(name: &str) -> bool {
     matches!(
         name,
         // Legacy aliases expansion does not rewrite to the standard property.
-        "grid-column-gap"
-            | "grid-row-gap"
-            | "page-break-after"
+        "page-break-after"
             | "page-break-before"
             // Shorthands in current CSS specifications without a local longhand list.
             | "animation-delay"

@@ -303,7 +303,7 @@ pub(super) fn request_key(
     plan: &ExecutionPlan,
 ) -> Option<Value> {
     let context = &plan.context;
-    if context.redirect.is_some() {
+    if context.redirect.is_some() || super::super::action_replay::exploring(&context.state) {
         return None;
     }
     // A document that a server gave has a new place each time.

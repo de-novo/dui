@@ -3,7 +3,7 @@
 use super::built;
 use crate::viewer::{
     http::{JSON, NO_STORE, Request, Response},
-    live::{Frame, LiveServer, ScreenSource, Shown, TooManySizes},
+    live::{Frame, ScreenSource, Shown, TooManySizes},
     run_list::find_run,
     sessions::start_hot_session,
     state::{SharedState, lock},
@@ -40,7 +40,10 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
 
 /// The model of one numbered picture; a newer picture replaces it.
 pub(super) fn model(request: &Request, state: &SharedState) -> Result<Response, Response> {
-    let live = server(request, state)?;
+    require_viewer(request)?;
+    let Some(live) = lock(state)?.live.clone() else {
+        return built::model(request, state);
+    };
     request
         .query
         .get("number")
@@ -50,17 +53,17 @@ pub(super) fn model(request: &Request, state: &SharedState) -> Result<Response, 
         .ok_or_else(|| Response::error(404, "picture-replaced"))
 }
 
-fn server(request: &Request, state: &SharedState) -> Result<LiveServer, Response> {
-    require_viewer(request)?;
-    lock(state)?
-        .live
-        .clone()
-        .ok_or_else(|| Response::error(404, "no-server"))
+fn shown(request: &Request) -> Result<Shown, Response> {
+    let (frame, screen) = view(request)?;
+    Ok(Shown {
+        frame,
+        screen,
+        viewer: request.given("viewer").unwrap_or_default().to_owned(),
+    })
 }
 
-/// What the viewer draws, and the screen it shows. One that does not name itself is the same as
-/// every other one that does not.
-fn shown(request: &Request) -> Result<Shown, Response> {
+/// What the viewer draws, and the screen it shows.
+pub(super) fn view(request: &Request) -> Result<(Frame, String), Response> {
     let given = |name: &str| {
         let value = request.given(name).map(str::to_owned);
         value.ok_or_else(|| Response::error(400, "missing-run-or-screen"))
@@ -76,14 +79,10 @@ fn shown(request: &Request) -> Result<Shown, Response> {
         width: length("width")?,
         height: length("height")?,
     };
-    Ok(Shown {
-        frame,
-        screen: given("screen")?,
-        viewer: request.given("viewer").unwrap_or_default().to_owned(),
-    })
+    Ok((frame, given("screen")?))
 }
 
-fn source(frame: &Frame, state: &SharedState) -> Result<ScreenSource, Response> {
+pub(super) fn source(frame: &Frame, state: &SharedState) -> Result<ScreenSource, Response> {
     let (run_key, archive_root) = find_run(&mut *lock(state)?, Some(&frame.run))
         .ok_or_else(|| Response::error(404, "run-not-found"))?;
     let slot = lock(state)?.hot_sessions.reserve(&run_key);

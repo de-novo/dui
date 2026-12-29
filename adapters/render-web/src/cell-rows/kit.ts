@@ -21,6 +21,8 @@ export type CellRow = {
   contrast: Json;
   /** A scene in which the value visibly matters. Its target carries `target: true`. */
   scene: () => SceneNode;
+  /** When only a percentage needs a different basis and a measured contrast. */
+  percentScene?: { scene: () => SceneNode; minDifferentPixels: number };
   /** The browser-native CSS that draws a value, written from the specification. */
   css: ReferenceCss;
   mapping: string;

@@ -62,6 +62,7 @@ fn record_facts(
         })
         .unwrap_or_default();
     NodeLayoutFacts {
+        resolved_insets: record.resolved_insets.clone(),
         display: record.display.clone(),
         position: record.position.clone(),
         float: record.float.clone(),
@@ -123,6 +124,7 @@ fn record_facts(
 /// What the layout proves about an inline box, which has no record of its own.
 fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
     NodeLayoutFacts {
+        resolved_insets: None,
         display: Some(item.display.clone()),
         position: item.position.clone(),
         float: None,

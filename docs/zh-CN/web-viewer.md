@@ -1,60 +1,125 @@
-# Web 查看器架构
-> 2026-12-25：英文版新增说明：查看器按显示需要读取各屏幕的模型文件。本译文尚未同步。
-> 2026-12-25：英文版说明了 `--server` 与 `--no-execute` 不能同时使用。本译文尚未同步。
-> 2026-12-25：英文版新增规则：如何区分覆盖页面的文字是开发服务器的消息还是应用自己的对话框，以及 `unverified` 标记。本译文尚未同步。
-> 2026-12-25：英文版新增说明：保存后计算不会结束的画面（已打开页面的计算时间上限、只重新打开一次的规则）。本译文尚未同步。
-> 2026-12-25：英文版新增规则：最后一个窗口关闭五分钟后，跟随服务器的工作全部结束；dui 被中断时先删除自己的临时文件。本译文尚未同步。
-> 2026-12-25：英文版新增规则：服务器在每次被请求无法编译的文件时都会通知页面，dui 会先暂停（最长一秒）再重新查询。本译文尚未同步。
-> 2026-12-25：英文版新增规则：服务器不向页面发送任何消息时（例如只提供构建监视所写文件的服务器），如何重新打开画面。本译文尚未同步。
-> 2026-12-25：英文版新增 `dui desktop --server ORIGIN`（在桌面窗口中显示正在运行的本地服务器的更改）说明。本译文尚未同步。
-> 2026-12-25：英文版新增正在运行的服务器的屏幕传输格式（`sharedStyles`）和查看器内存上限（1 GB）说明。本译文尚未同步。
-> 2026-12-25：英文版新增说明：没有运行中的服务器时，若源代码比构建更新，界面上会显示"可能是旧画面：有更新的源码"标签。本译文尚未同步。
-> 2026-12-25：英文版新增了在其他地址结束的画面（`endsAt`）的规则和显示方式。本译文尚未同步。
-> 2026-12-25：英文版新增卡片下方的 `mock data` 标记和 Inspect 标签页中 **Mock data** 列表的说明。本译文尚未同步。
-> 2026-12-25：英文版新增说明：默认状态不绘制任何内容时，卡片显示另一状态及其名称。本译文尚未同步。
-> 2026-12-25：英文版新增说明：保存的代码在运行时使画面出错的情况（`page error` 标记、Inspect 标签页中的 **Page errors** 列表、修复后重新打开页面的规则）。本译文尚未同步。
-> 2026-12-25：英文版新增 `/api/glyph-fonts` 说明：查看器缺少的字符用本机已安装的字体绘制，以及其限制（只接受字符、仅限回环与同源、不写入归档、导出或静态站点）。本译文尚未同步。
-> 2026-12-23：英文版说明可选 Chrome 参考捕获还会将 `navigator.hardwareConcurrency` 固定为 8。本译文尚未同步。
-> 2026-12-23：英文版新增说明：桌面端标题栏只显示窗口放得下的控件，其余放在 **Map options** 中；并说明窄窗口中的侧栏与卡片布局，以及检查这些内容的 `layout_tests.rs`。本译文尚未同步。
-> 2026-12-23：英文版改为说明 `dui desktop` 的卡片与地图查看器使用同一个 GPUI 卡片绘制，且只构建窗口内的卡片。本译文尚未同步。
-> 2026-12-21：英文版新增 GPUI 查看器交互式画布切换说明（声明状态、槽位值、列表数量 `0`/`1`/`many` 及基于 schema 的确定性 mock 项生成、未证明类型保留占位符）与已保存值集合（Web 端 `localStorage`、桌面端本地 JSON 持久化及 `data-dui-gpui` 状态暴露，#359）。本译文尚未同步。
-> 2026-12-21：英文版新增 SvelteKit/Angular 框架路由清单与显式 `--capture`/`--url`/`--build-dir`/`dui.json` Web 配置集成说明（`screenDiscovery.mode: "route-inventory+links"`）：复用具体路由而非仅从根页爬取链接，将可证明的静态导航（`<a href="/...">`、静态 `routerLink`/`[routerLink]`、声明重定向）提取为带源位置证据的 `linksTo`/`redirectsTo` 边（包含 `layoutChain`），并将动态、参数化或仅脚本导航（`goto(...)`、`router.navigate(...)` 等）明确保留在 `unresolvedRelations` 中（#877）。本译文尚未同步。
-> 2026-12-21：英文版 Reference comparison provenance 小节新增可选 Chrome 参考捕获的确定性环境注入（`fixedNow`、`seed`、`locale`、`timezone`、`Accept-Language` 以及浏览器 `uiLanguage`/`fontMinimums` 记录并传递给 `dui expand`）、旧版未播种参考中时钟或随机数依赖行的 `unverified`（`legacy-unseeded-reference`）排除计数与重新捕获命令（#998）。本译文尚未同步。
-> 2026-12-20：英文版新增说明：保存的 `dui map` 归档会使用 `dui-expand` 在 `source-model.json` 旁附加经 schema-v1 校验的 `expanded-model.json`，并写入 `graph.expandedModel`、`report.expandedModel` 及屏幕节点引用（#1611、#1494）。本译文尚未同步。
-> 2026-12-20：英文版更新静态文档 shadow tree 行为：light DOM 永不充当 shadow 内容证据；只有精确 default-slot 或 empty-live-region projection 可保守使用，represented/closed/truncated 等未知内容保持 unverified，malformed execution evidence 保留 static fallback（#1350）。本译文尚未同步。
-> 2026-12-19：英文版新增说明：框架路由清单运行只扫描项目根 `tsconfig.json` 的官方 TypeScript 程序所选择的 TypeScript 源文件，不解析组件标记，并把缺失或不可用的配置/安装记录为 `compiler-oracle-unavailable` 诊断（#1562）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：没有绘制输出的 recorded Canvas 2D frame 是透明证据；查看器预览（包括空命令列表）按透明画布位图重放并保留下层内容，frame 不可用的画布仍显示带标签占位符及 `data-dui-canvas-frame-unavailable` 机器原因（#1571）。本译文尚未同步。
-> 2026-12-19：英文版更新 `sitePrefix` 静态路由绑定规则：比较原始元素与文本节点的对象身份、原始文档顺序、文本和隐藏标记；生成节点不参与该比较，但必须独立满足静态文档 mutation proof，因此生成 wrapper 可包住原始标记，而重排或替换原始节点仍使绑定无效（#1551）。本译文尚未同步。
-> 2026-12-18：英文版新增决定：渲染器与整个查看器（地图、卡片、侧边栏、检查器）是同一个 GPUI 应用，桌面端原生运行，浏览器中以 WebAssembly 运行；GPUI 只在 `dui-layout` 计算的位置绘制。另新增决定：原生技术栈也以无需模拟器的官方工具链执行为目标（#1493、#1494、#1495）。本译文尚未同步。
-> 2026-12-11：英文版新增说明：position-uncertain subtree 内部布局会相对于最近的 uncertain root 以单独的 relative geometry row 测量（#1030）。本译文尚未同步。
-
-> 2026-12-11：英文版新增规则说明：unresolved position/inset 不得当作初始值 `static`/`auto` 已证明；scheme 未证明时以 normal-flow 近似标明，scheme 已证明但 inset unresolved 时以 proven-scheme 近似标明，并记录 geometry exclusion reason（#1017）。本译文尚未同步。
-
-> ⚠️ 本译文可能已过时，请以[英文原文](../en/web-viewer.md)为准。
-> 2026-12-10：英文版新增声明的重定向不再显示为空卡片、而在目标屏幕卡片上显示“声明的重定向来源”的说明（#915）。
-> 2026-12-08：英文版新增 React Router 运行时注册路由、确定性参数输入和不受支持动态路由生成器说明。
-> 2026-12-04：英文版新增执行决定（#762）相关说明。
-> 2026-12-05：英文版新增 `dui expand --execute`、执行沙箱契约和回退标记说明。
-> 2026-12-05：英文版新增默认静态先显示、后台执行成功后替换及 `--no-execute` 说明。
-> 2026-12-05：英文版新增 Pages 演示验证也在 PR 上运行的说明（#800）。
-> 2026-12-05：英文版新增查看器不显示覆盖率百分比和目标的决定（#811）。
-> 2026-12-05：英文版新增源模型派生屏幕断言、重定向和原生录制分母说明。
-> 2026-12-06：英文版新增模型渲染卡片上的链接边锚点测量说明（#824）。
-
-> 2026-12-07：英文版新增屏幕级样式证据 incomplete 在现有 unresolved 标记中的显示说明。
-> 2026-12-07：英文版新增 SvelteKit 与 Angular 框架路由清单说明。
-> 2026-12-08：英文版新增执行结果 `unverified (layout-read-unknown)` 的卡片标签与整屏标记说明（#922）。
 [English](../en/web-viewer.md) | 简体中文 | [한국어](../ko/web-viewer.md)
 
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/web-viewer.md)为准。
+
+# Web 查看器架构
+
 ## 1. 范围与入口
+
+当有时间信息时，`dui expand` 会在 `execution.evidence.timing` 中记录。判断画面是否为最终状态时，比较 `selectedMs` 和 `settleMs`，并检查 `pendingRequests`、`scriptAnimations` 和 `drain`。如果所有计划任务在观测窗口内完成，8 个可选时间点会包含最后一个执行时间。数量限制仍可能导致中间状态缺失。没有响应的资源和未经验证的动画采样仍是待解决项。
+
+如果保存的运行只有归档图，桌面查看器会恢复已记录的屏幕链接。模型卡片使用 390×844 和 1440×920 查看器预设。当使用同一请求的最后一张图片更换来源时，该请求不再计入待处理列表。除非选定状态提供了结果，否则未收到响应的请求仍保持待处理。脚本读取计算后的不透明度时，可以对明确指定起止值的线性替换动画采样。最后一个生效的替换动画决定结果。延迟动画在填充区间之外时，先前生效的值保持不变。六位有效数字以及关键帧边界的处理遵循 Chromium 的行为。引擎差异和未处理的效果保留 `script-animation-unverified`。
+
+受限工作进程使用 [Rust 规则](../../adapters/browserless-execute/rules/lib.rs)计算不透明度、选择时间点和检查 Canvas 参数。Node 宿主通过 TypeScript 传递实时 CSSOM、时钟和对象标识信息。内嵌模块不需要额外的进程或运行时下载。修改规则时请安装指定版本的编译器并重新生成模块。CI 会将模块与 Rust 源码编译出的字节进行比较。
+
+[URL 参数规则](../../adapters/browserless-execute/rules/params.rs)决定 `new URLSearchParams(input)` 的 [Web IDL 转换](https://webidl.spec.whatwg.org/#create-sequence-from-iterable)步骤。在转换全部条目后才检查[每对参数的长度](https://url.spec.whatwg.org/#urlsearchparams-initialize)。[Window 绑定](../../adapters/browserless-execute/host/parameters.mts)将迭代器、访问器和异常对象保留在 JavaScript 中。每个 Window 使用自身的内建 `TypeError`。应用抛出的值会原样传递。
+
+宿主只将转换后的字符串和有序键值对传给现有的 `whatwg-url` 绑定一次。即使访问器更换了 `window.String`，也不会改变已转换的值。Rust 规则先检查迭代结果的 `done`，再根据需要读取 `value`。在最后一次迭代的访问器测试中，WebKit 和 Firefox 遵循此顺序，Chromium 先读取了 `value`。
+
+当特殊的 `newTarget` 的原型是原始值时，当前宿主和 Chromium 会使用其 Window 的 `Object.prototype`。[Web IDL](https://webidl.spec.whatwg.org/#internally-create-a-new-object-implementing-the-interface)、WebKit 和 Firefox 使用该 Window 的接口原型。此差异仍待解决。
+
+运行[回归测试](../../crates/dui-render-browserless/tests/url_parameters.rs)，并独立比较 [`params.pair-realm`](platform-inventory.md#web-api)。绑定在转换参数前读取一次自定义构造函数的原型，与 Chromium 和 Firefox 的观测结果一致。WebKit 有时会更晚读取。各浏览器在迭代器方法为 null 以及转换失败后的清理行为上也有差异。Window 的结果不能证明专用工作线程或其他 API 的行为。
+
+在每个 Window 中，HTML 元素的 [`hidden`](https://html.spec.whatwg.org/multipage/interaction.html#dom-hidden) 在属性缺失时返回 `false`。属性值按 ASCII 不区分大小写完整匹配关键字时返回 `"until-found"`，其余已设置的值（包括空属性）都返回 `true`。给该属性的 IDL 接口赋空字符串会移除属性。[`inert`](https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute) 只反映元素自身的属性。例如，给 `inert` 赋值 `"false"` 会设置一个空属性，因为这个字符串非空。[Rust 规则](../../adapters/browserless-execute/rules/reflection.rs) 决定转换方式和属性变更。宿主检查接收者，并处理实际的异常、字符串转换和自定义元素反应。
+
+比较 [`html.hidden-until-found` 和 `html.inert-reflection`](../../fixtures/web-api/cases.json) 并运行 [Window 测试](../../crates/dui-render-browserless/tests/html_reflection.rs)。这些观测无法证明继承的惰性、焦点、命中测试、无障碍、页内搜索、显示祖先元素或绘制行为。相关效果在 [#2047](https://github.com/de-novo/dui/issues/2047) 中单独跟踪。
+
+使用 `--execute-site-prefix` 运行文档时，分别比较每个原始元素在执行前后的 `hidden`、`inert` 和 `aria-hidden` 状态。将 `hidden` 替换为 `inert` 会使[文档绑定](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)失效，即使另一个标志一直处于设置状态。
+
+对于没有来源或媒体提供者且已确认处于初始状态的音频和视频，每次读取 `buffered`、`played` 或 `seekable` 都会创建新的空 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 快照。例如，`video.buffered.start(0)` 会抛出 `IndexSizeError`。[Rust 规则](../../adapters/browserless-execute/rules/media.rs)检查媒体状态，将数值索引转换为 unsigned long 并检查每个区间的边界。[Window 测试](../../crates/dui-render-browserless/tests/media_ranges.rs)涵盖参数转换和借用其他窗口的方法。
+
+如果时间范围未知，请在 `missingBrowserApis` 中查看对应的 `HTMLMediaElement` 访问器。读取该快照的长度或端点会抛出 `NotSupportedError`。之前取得的空快照仍然为空。将 [`media.empty-buffered-start`](../../fixtures/web-api/cases.json) 与 [CLI 示例](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs)进行比较。解码、播放和非空区间仍需运行时证据。
+
+[IntersectionObserver 构造函数](https://w3c.github.io/IntersectionObserver/#initialize-new-intersection-observer)在注册目标之前校验选项。例如，`rootMargin: '1em'` 会抛出 `SyntaxError`，而 `'10% 2px'` 会展开成 `10% 2px 10% 2px`。[Rust 规则](../../adapters/browserless-execute/rules/intersection.rs)对阈值排序并保留重复值，以实测根区域的宽度为基准计算百分比。可滚动的根区域可以同时应用 `rootMargin` 和 `scrollMargin`。如果裁剪区域未经测量、缺少布局框，或请求了正数 `delay` 或 `trackVisibility`，对应的检查会保留为未知。[示例](../../crates/dui-render-browserless/tests/intersection_options.rs)覆盖转换、取消和跨越阈值。重复布局和可见性随时间的变化仍由 [#1203](https://github.com/de-novo/dui/issues/1203) 跟踪。
+
+当 [DOM 节点](https://dom.spec.whatwg.org/#node)自定义 `nodeType` 时，页面仍然读取该属性。工作线程比较挂载后的文档、记录路径、测量内容和序列化树时，宿主将底层节点类型传给 [Rust](../../adapters/browserless-execute/rules/document.rs)。例如，访问器返回 `"panel"` 的元素仍然是元素。如果回调隐藏了构建产物中的内容，却没有证明发生了新的挂载，查看器将保留带标记的静态结果。[构建页面测试](../../crates/dui/tests/browserless_expand_cli/dom_node_identity.rs)分别对比运行中的文档、序列化节点和转换后的模型。[工作线程测试](../../crates/dui-render-browserless/tests/dom_node_identity.rs)覆盖克隆、影子树内容、测量和效果。直接访问表单的具名属性仍需单独验证。
+
+原生测试和工作线程中的 WebAssembly 使用[同一套 Rust 规则](../../adapters/browserless-execute/rules/document)。它们检查原始节点的顺序，比较文本与可见性，计算同级节点序号和变更次数，并判断页面如何选择路由。例如，检查链接时使用已记录的地址，不会改变 `addressReads.pathname`。只有页面直接读取时才记录该项。[生成器](../../tools/check/examples/worker-rules.rs)同时生成模块和 TypeScript 类型声明。Node 和 jsdom 仍负责运行构建后的应用并管理运行中的对象。移除该依赖的工作见 [#2037](https://github.com/de-novo/dui/issues/2037)。
+
+[Rust 图像规则](../../adapters/browserless-execute/rules/image.rs)根据观测到的视口、密度和 `sizes` 选择 `srcset` 候选项。宿主持有实时元素和响应字节。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/image_selection.rs)检查所选 URL、加载和错误事件、展开后的资源及按密度校正的尺寸。无法确定源尺寸、框架内的宽度候选项或前面带 `srcset` 的 `picture` 源都会使状态保持为 `srcset-selection-unknown`。此时不会请求任何候选项。
+
+`network.answered` 中的响应仍可能触发图像错误。Rust 读取 PNG、JPEG、GIF 和 WebP 文件头，并在有限范围内读取 SVG 根元素属性。损坏的光栅图像文件头会使 `decode()` 以 `EncodingError` 拒绝。可读取文件头无法证明像素解码成功。在[响应式图像](https://html.spec.whatwg.org/multipage/images.html#selecting-an-image-source)检查中，Chromium 有时选择了与 Firefox、WebKit 和 dui 不同的数据 URL。请分别检查 `currentSrc`、`naturalWidth` 和 `naturalHeight`。复制所选图像的字节时，模型保留测得的 CSS 尺寸。以 2 倍密度选择 37×23 的图像时，dui、Chromium 和 WebKit 报告了 18×11，Firefox 报告了 19×12。
+
+对于 SVG 图像，dui 先根据候选图像的密度换算绝对长度，再按 `viewBox` 的宽高比推算缺失的边长。只有宽高比时，图像按比例适配 300×150 CSS 像素的区域。对于 `viewBox="0 0 48 32"`，dui、Chromium 和 WebKit 返回 225×150，Firefox 返回 300×200。字体大小未知时，`em` 长度保留 `loaded-dimensions-unknown` 状态。各引擎的舍入方式和 `preserveAspectRatio="none"` 处理仍有差异。
+
+[月份输入框](https://html.spec.whatwg.org/multipage/input.html#month-state-(type=month))以 1970 年 1 月为零点。[Rust](../../adapters/browserless-execute/rules/month.rs)将带符号的月份偏移量转换为跨年份的月份。向 `valueAsNumber` 写入 `-1` 会选中 `1969-12`。后续步进和提交值应以该月为准。在 390×844 和 1440×920 下比较[窗口和框架测试](../../crates/dui-render-browserless/tests/month_value.rs)与[构建的表单](../../crates/dui/tests/browserless_expand_cli/month_value.rs)。分别检查小数偏移、年份上下限和整数偏移。
+
+[HTML 邮件输入框](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail))将 UTF-16 值传给 Rust，移除换行符、去除两端的 ASCII 空白并校验地址。开启 `multiple` 时，[Rust 规则](../../adapters/browserless-execute/rules/email_input.rs)保留末尾的逗号，并将缺失的地址标记为 `typeMismatch`。这与 Chromium、Firefox 和 WebKit 的观察结果一致。[Infra 的逗号拆分算法](https://infra.spec.whatwg.org/#split-on-commas)在该分隔符后结束，不会追加最后一个词元。整个值为空时，仍由 `required` 决定是否必填。
+
+切换 `multiple` 时会重新清理当前值，同时保留控件的编辑状态。无论标记中 `type`、`value` 和 `multiple` 的顺序如何，之后写入 `defaultValue` 仍会更新未经编辑的控件及其未经编辑的副本。这符合 [HTML 输入框的属性变更步骤](https://html.spec.whatwg.org/multipage/input.html#the-input-element)和 Firefox 的观察结果。对于相同的六种顺序，Chromium 和 WebKit 都保留了之前的值。
+
+在 390×844 和 1440×920 下比较 [`input.email-trailing-comma`](../../fixtures/web-api/cases.json)、[实时控件测试](../../crates/dui-render-browserless/tests/email_input.rs)和[执行后的表单](../../crates/dui/tests/browserless_expand_cli/email_input.rs)。检查已存储的值、同一个 `ValidityState` 对象、表单有效性和条目列表。可信编辑和导航需要单独验证。
+
+在 `new FormData(form, submitter)` 中，[Rust 构造规则](../../adapters/browserless-execute/rules/form_data.rs)检查提交按钮，并防止同一表单在构造过程中重入。冒泡的 `formdata` 事件提供当前条目列表。返回的列表包含监听器的修改。返回后，任一列表的后续修改只影响自身。构造对象本身不会提交表单。[属性处理规则](../../adapters/browserless-execute/rules/document/handlers.rs)让原生处理器管理 `onformdata`。插入表单或派发合成事件时，应保留后续替换或移除处理器的结果。
+
+比较 [`formdata.construct-event`](../../fixtures/web-api/cases.json)、[Window 和框架用例](../../crates/dui-render-browserless/tests/form_data.rs)和[执行的组件](../../crates/dui/tests/browserless_expand_cli/form_data.rs)。在 390×844 和 1440×920 下检查重复字段、所选按钮、条目顺序和网络报告。原生提交或导航需要单独验证。
+
+[Rust 范围规则](../../adapters/browserless-execute/rules/range_input.rs)根据边界、步长和步长基准选择当前值。在 [`input.range-step`](../../fixtures/web-api/cases.json) 中，`min=0`、`max=10`、`step=2` 和 `value=3` 得到 `4`。距离相同时取较大的值。`value` 属性保留 `3`。脚本写入当前值后，后续约束更改以当前值为准，直至表单重置。
+
+在 390×844 和 1440×920 下比较 [Window 用例](../../crates/dui-render-browserless/tests/range_input.rs)和[展开的模型](../../crates/dui/tests/browserless_expand_cli/range_input.rs)。对照 `valueAsNumber`、有效性和表单条目检查 `data-dui-control-value` 和 `data-dui-control-value-source`。设置 `step=any` 时，脚本调用 `stepUp()` 和 `stepDown()` 会抛出 `InvalidStateError`。可信方向键和指针输入需要单独验证。
+
+[变更通知](https://dom.spec.whatwg.org/#queue-a-mutation-record) 遵循页面自身的注册。写入不满足任何目标或筛选条件时，下一个 Promise 回调的顺序不变。[Rust 规则](../../adapters/browserless-execute/rules/observers.rs) 匹配祖先，在移除子树后保留临时观察，合并对旧值的请求，并按创建顺序安排通知。宿主监视器单独记录执行过程。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/observer_delivery.rs) 检查模型中的 `before/first/after/nested`。[运行时测试](../../crates/dui-render-browserless/tests/observer_order.rs) 涵盖框架、待发通知、插槽和通知期间的写入。[回调测试](../../crates/dui-render-browserless/tests/observer_order/realms.rs) 检查更改函数原型后由哪个窗口接收错误。跨窗口代理和原型被更改的不可构造回调仍有缺口。
+
+运行 `cargo test --locked -p dui --test browserless_expand_cli request_recovery:: -- --nocapture`，在 390×844 和 1440×920 下重放[同一个构建后的页面](../../crates/dui/tests/browserless_expand_cli/request_recovery.rs)。`written-empty` 和 `default@empty` 都显示 `Empty`。在 `mockValues` 中，前者记录所提供的响应，后者记录[清空列表的规则](../../crates/dui-core/src/page_requests/empty.rs)和原始来源。同一个客户端还会显示加载中、请求失败、`503` 响应，以及自动重试后返回的 `Plum`。使用提供的 `fixture-user` 状态后，客户端会再次显示 `Guest`。运行 `cargo test --locked -p dui --test browserless_expand_cli session_samples::generated_session_and_empty_orders_keep_their_separate_origins` 可检查[自动生成的会话](../../crates/dui/tests/browserless_expand_cli/session_samples.rs)。在 `default@session@empty` 中，账户保留示例标记，订单保留 `catalog schema` 来源。响应自身的来源优先于 `provenance.execution.resources`。此用例检查执行后的文本和请求记录。点击重放和查看器绘制需要另行验证。
+
+<a id="replay-example"></a>
+**重放下一个操作**
+
+运行 `cargo test --locked -p dui --test browserless_expand_cli action_replay:: -- --nocapture`，在 390×844 和 1440×920 下测试[构建后的重试页面](../../crates/dui/tests/browserless_expand_cli/action_replay.rs)。要让 `dui expand --execute` 重放这组操作，请在所选输入文件中把 `states.<name>.execution.replay` 设为以下对象。只使用虚构的样本。页面可能显示、保存该值，或通过请求发送它。
+
+```json
+{
+  "id": "find-orders",
+  "steps": [
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "focus", "targetId": "query" },
+    { "kind": "input", "targetId": "query", "sampleId": "fruit", "value": "pear" },
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "click", "targetId": "retry" }
+  ]
+}
+```
+
+第一次点击时按钮处于禁用状态。聚焦查询框并替换文字后，可以重试。收到预设的 503 响应后，两种状态在下一次点击后仍显示 `Busy`。最后一次点击时，仅 `member` 会请求 `/items?retry=1` 并显示 `Plum`。`guest` 仍显示 `Busy`。对照执行报告的请求记录检查[按顺序记录的观察结果](source-model.md#action-replay)。即使标记相同也应保留两个状态。
+
+每一步都按原样重新查找文档 ID，在同一个受限工作进程中等待页面稳定。替换文字时调用平台的 setter，再派发 `input` 和 `change`。示例使用 DOM 的 `focus()` 和 `click()`。指针命中测试、可信键盘事件、影子树、查看器绘制和保存后的效果需要单独验证。在[矩阵](support-matrix.md)生成相应的比较结果前，交互覆盖仍为未验证。
+
+自动选择样本会话时，`initialState` 标识该会话，并保留明确指定的响应变体。先前操作的观察截止于可以执行下一次操作的时刻。最后一次操作按报告所选时间比较。例如，`--execute-time-ms settle` 可能仍显示 `Busy`，此时原定在 1000 ms 发出的请求还没有开始。跟踪服务器上的编辑时，必须重新执行该用例。即使消息没有带来可见变化，也要进行一次受限检查，因为单独修改事件处理函数即可改变结果。[服务器测试](../../crates/dui/tests/followed_page/action_replay.rs)读取运行目录中准备好的 `source-inputs.json`。
+
+每次尝试均在当前虚拟时钟上重新计算静默期，即使目标不存在或已禁用。如果第一次点击在 1000 ms 后设置私有标志，第二次点击读取该标志，则第二次点击最早在 1500 ms 稳定。请求完整序列的 500 ms 时刻会返回 `time-before-settle`。要检查更早的步骤，请使用更短的计划。重复运行时，除了操作结果、URL 和文档树，还要比较记录的请求历史和所选时刻。
+
+[Rust 字体规则](../../adapters/browserless-execute/rules/font.rs)按宽度、样式和字重为每个请求的字体族选择字体，再检查样本文本。`FontFaceSet.check()` 检查加载状态，不会发起请求。`load()` 返回实际对象。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/font_selection.rs)在两次请求之间修改描述符并移除一个字体。宿主读取 CSS 语法并保留 DOM 对象身份。工作线程和布局共用[描述符匹配规则](../../crates/dui-core/src/font_matching.rs)和 [Unicode 范围解析器](../../crates/dui-core/src/font_unicode.rs)。省略 oblique 角度时使用 `14deg`。工作线程按[默认大小写折叠规则](https://drafts.csswg.org/css-fonts-4/#localized-name-matching)比较字体族名称，无需正规化。`Straße` 和 `STRASSE` 匹配。
+
+对于 `u+4?, U+0041`，页面读取 `U+40-4F, U+41`，执行报告保留输入写法。设置失败时保留原值。构造失败的字体不参与匹配。后续解码失败的字体仍留在集合中，对其覆盖的文本，`check()` 返回 `false`，`load()` 被拒绝。[字体匹配过程](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)受字体族顺序影响。请分别比较返回的对象和顺序。各参考引擎对重复字体族、倾斜样式、含非 ASCII 字符的字体族名称和构造失败的处理存在差异。WebKit 在重复运行时的顺序也有差异。这些差异仍待解决。
+
+页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。
+
+在执行报告的 `network.workers` 中查看每个脚本的 URL、状态和消息投递次数。已就绪但未回复的脚本不能提供响应证据。脚本和导入文件的哈希标识实际加载的本地字节。文件缺失会报告加载错误。未提供的来源保持未解析状态。此处无法使用嵌套工作线程、`SharedWorker` 或不受限的网络访问。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)仅更改一个导入文件，并检查模型中的新值。请独立比较[工作线程测试](platform-inventory.md#web-api)。
+
+[对象 URL](https://w3c.github.io/FileAPI/#url) 仅存在于一次受限执行中。[Rust 注册表](../../adapters/browserless-execute/rules/blob_urls.rs)检查创建者的存储键、字节预算和单个范围。宿主保留实际的 Blob 字节和 Request 句柄。在 `URL.revokeObjectURL()` 前已取得条目的请求可以完成，新的查找会失败。关闭框架或工作线程会移除它创建的有效名称。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/blob_urls.rs)在模型和报告中检查字节、媒体类型和失败结果。[工作线程测试](../../crates/dui-render-browserless/tests/blob_urls/workers.rs)覆盖经典脚本和模块脚本。使用对象 URL 的文档脚本、图像、XMLHttpRequest 和完整性检查仍未解析。找不到条目时不会改用文件、预设响应或网络。
+
+对于 `new Request(url, { method: "POST", body: form })` 和 `new Response(form)`，[Rust 多部分编码器](../../adapters/browserless-execute/rules/multipart.rs) 保留重复条目和文件字节，规范文本换行，并选取各部分均未出现的确定性边界。[请求测试](../../crates/dui-render-browserless/tests/blob_urls/requests.rs) 还检查相对来源网址、跨框架借用方法和克隆后不可变的响应头。构造带请求体的 Request 并不会允许通过 POST 读取对象 URL。
+
+经典脚本加载或解析失败时，没有处理器可以接收排队的消息。脚本在注册处理器后抛出异常，仍可能发送回复。请结合 `status`、`errors`、`sent` 和页面输出进行检查。克隆失败时，待转移的缓冲区仍与原对象关联。移除框架会终止该框架及其所有后代框架的工作线程。[Promise 拒绝测试](../../crates/dui-render-browserless/tests/worker_rejections.rs)检查处理器的注册时机和微任务之间运行的监听器。即使消息顺序相同，异常文本、位置、事件的可取消性和可信性也可能因引擎而异，需分别比较。
+
+```sh
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
+cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
+```
+
+```sh
+rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+cargo run --locked -p dui-check --example worker-rules -- --write
+cargo run --locked -p dui-check --example worker-rules
+cargo test --locked -p dui-render-browserless --test url_parameters
+cargo test --locked -p dui-render-browserless
+```
 
 对于含有 `viewportModels` 的 Web 项目，查看器在宽度小于 760 CSS 像素时先请求 390×844 模型，否则先请求 1440×920 模型。切换项目时保留所选视口。另一个模型按需加载，并在项目缓存期间复用。迟到的响应不会覆盖新的选择。
 
 Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedModel` 和 `sha256` 的 `stateModels` 条目。选择已声明的非默认状态时，查看器按需加载单屏模型，验证文件摘要、DOM 执行证据、屏幕 ID、路由和组件后仅更新对应卡片。返回默认状态时复用原始展开模型。切换视口会将这些卡片重置为默认状态。
 
-**已发布运行时（2026-12-18 决定；2026-12-20 发布，[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。** 查看器是同一个 GPUI 应用：桌面端原生运行（`apps/desktop` 中的 `dui desktop`），浏览器中以单线程 WebAssembly 运行（`adapters/render-gpui`）。`dui.sh/demo/` 运行单线程 GPUI WebAssembly 查看器，静态落地页（`site/src/pages/index.astro`）展示真实 GPUI 截图。`dui open` 提供 GPUI WebAssembly，发行构建（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。旧版 React 查看器 `apps/canvas` 已于 2026-12-21 从仓库中删除，任何构建都不再嵌入它。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪。
-
-**应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/src/pages/index.astro`、`site/public/architecture.html`、`site/public/cli.html`、`site/public/examples.html`、`site/public/showcase.html`）保持为静态 HTML。所有交互功能都运行在同一个 GPUI 应用上，桌面端原生运行，浏览器中以单线程 WebAssembly 运行，并按 `dui-layout` 几何位置直接绘制带版本的源模型：范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片（使用共享 `dui-layout` 多根几何和 GPUI 绘制器渲染 `expanded-model.json`）、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。`apps/canvas` 中的旧 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）以及默认的捕获 PNG 卡片（`CaptureCard.tsx`、早期 `dui desktop` 的 PNG `RenderImage` 卡片）已被替换，`apps/canvas` 已删除。`--capture` PNG 仅作为可选的像素验证证据保留。参见[路线图](roadmap.md#gpui-app-boundary)。
+桌面端和 WebAssembly 中的 [GPUI 查看器](../en/render-gpui.md#one-card-for-every-viewer) 按 `dui-layout` 计算的几何信息绘制带版本的模型。捕获的 PNG 用作可选验证证据。
 
 <a id="github-pages-demo"></a>
 ### GitHub Pages 演示
@@ -70,17 +135,33 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 `dui open [RUN_DIR...]` 通过回环 HTTP 提供已保存的运行。省略路径时列出本地归档。使用 `--no-browser`（或 `--no-open`）或 `dui serve` 可只打印 URL 而不打开浏览器。服务器不启动任何渲染器，查看器在访问该 URL 的浏览器中运行。
 
-使用 `--viewer gpui`（默认）或 `--viewer canvas`。命令行参数优先于 `DUI_VIEWER`。选择 GPUI 时依次检查 `DUI_GPUI_WEB_DIR`、可执行文件旁的 `gpui-web`、检出目录 `target/<profile>` 下二进制对应的 `adapters/render-gpui/target/web`，以及内嵌的 GPUI 包。运行时包必须包含 `index.html` 和顶层 `.wasm` 文件。由于其中脚本可访问本地查看器 API，请只使用受信任的构建目录。服务器拒绝目录遍历及指向该目录外部的符号链接，并以 `Cache-Control: no-store` 提供 HTML、以 `application/wasm` 提供 WebAssembly。发行构建（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。`apps/canvas` 已删除，因此任何构建都不再嵌入 Canvas 查看器：`--viewer canvas` 会返回错误；没有内嵌或可发现的 GPUI 包的构建会报告没有可用的查看器资源，直到 `DUI_GPUI_WEB_DIR` 指向已构建的包。参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
+使用 `--viewer gpui`。命令行参数优先于 `DUI_VIEWER`。选择 GPUI 时依次检查 `DUI_GPUI_WEB_DIR`、可执行文件旁的 `gpui-web`、检出目录 `target/<profile>` 下二进制对应的 `adapters/render-gpui/target/web`，以及内嵌的 GPUI 包。运行时包必须包含 `index.html` 和顶层 `.wasm` 文件。由于其中脚本可访问本地查看器 API，请只使用受信任的构建目录。服务器拒绝目录遍历及指向该目录外部的符号链接，并以 `Cache-Control: no-store` 提供 HTML、以 `application/wasm` 提供 WebAssembly。发行构建（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。`apps/canvas` 已删除，因此任何构建都不再嵌入 Canvas 查看器：`--viewer canvas` 会返回错误；没有内嵌或可发现的 GPUI 包的构建会报告没有可用的查看器资源，直到 `DUI_GPUI_WEB_DIR` 指向已构建的包。参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
 
 在桌面端，`dui desktop`（`apps/desktop`）使用共享 `dui-layout` 多根几何与 GPUI 绘制器渲染 `expanded-model.json`，缺少展开模型时回退到 `source-model.json`。捕获 PNG 仅作为可选验证证据保留。
+
+**打开本地 Web 构建。** 构建应用后运行 `dui map "$PROJECT"`。用 `dui serve "$RUN_DIR"` 或 `dui open "$RUN_DIR"` 打开保存的运行记录。要在桌面端打开同一条记录，请用 `dui desktop --run "$RUN_ID"`。查看器先显示保存的预览。如果记录仍与原本地 HTML 或 TypeScript 项目关联，查看器会按当前尺寸请求选中的屏幕。执行服务离线运行构建后的客户端，无需启动开发服务器。WebAssembly 查看器允许选择声明的状态，包括只提供执行输入的状态。桌面端请求保存的默认状态。GPUI 在共享布局给出的位置绘制结果模型。
+
+本地清单为仍有关联的记录设置 `builtExecution`。`/api/live` 报告加载、失败、构建过期或带编号的结果。`/api/live/model` 检查结果是否仍属于当前代次，以及输入和构建文件是否保持不变。更换状态或视口，或重新打开缓存的项目时，从保存的预览开始。本地修改槽位或列表控件后会保留该预览。对于关联的 Git 工作树，dui 会读取生成该记录的工作树中的构建。执行失败、构建过期或工作目录断开连接时，两个查看器都会恢复保存的预览，显示原因并清除上一次执行编号。输入恢复有效后，查看器可以显示下一次执行结果。重新构建后请再次运行 `dui map`。脱离原项目的副本无法启动本地执行。三个查看器命令都可用 `--no-execute` 仅显示静态预览。与 `--server` 同时使用会返回退出码 2。
+
+**连续保存。** 使用 `--server` 时，打开的页面按接收顺序处理服务器消息。若 dui 发布画面前已有新消息到达，就暂存该画面。下一次变更会替换它。如果同一页面的下一条消息没有改变画面，就可以确认暂存的画面。重新打开页面时会清除之前的确认记录。更新失败时仍显示上一次成功的画面。只有当 GPUI 绘制当前运行和视口中选中的卡片时，桌面查看器才记录绘制时间。
+
+两个查看器都为每个跟踪的屏幕记录 `paintSequence`。首次完整绘制的画面计为 1。此后每完整绘制一个不同编号的画面，计数就加 1，包括切回旧编号的情况。同一编号的画面移出窗口后重新绘制，计数不变。清除屏幕的实时记录时，计数归零。将计数与 `painted` 及对应编号的模型对照，即可发现两次采样之间显示过的其他画面。
+
+跟踪运行时，`dui desktop --snapshot-out` 会在 `pictures` 的每一项中记录 `liveCard`，描述这一帧实际绘制的选中卡片。将其 `screen`、`number`、`condition` 和 `paintSequence` 与 `live` 中对应的行对照，并确认 `painted` 等于 `number`。更新失败时，旧卡片可能仍然可见。通过该卡片的 `viewport`、`model`、`report` 和 `unverified` 查看绘制结果。预览、卡片被隐藏或替换、缺少报告时，结果为 `liveCard: null`。这不能证明绘制没有问题。`summary.modelCards` 仍然统计已保存的模型。
+
+离线验证时运行 `dui desktop --draw-cards LIST`。每行按 `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT` 排列，使用实际制表符分隔。读取器先验证完整模型，再通过第一个引用首个组件的屏幕绘制该组件。若没有屏幕引用它，桌面端会使用临时查找条目绘制该组件，模型保持不变。即使命令执行成功，也要逐一检查 `OUT.png.json` 中是否有 `error`。成功绘制只验证了桌面卡片的绘制路径。还需分别验证已保存的运行和 WebAssembly 查看器。
+
+<a id="plain-archive-memory"></a>
+
+**普通归档的内存管理。** 查看器加载图片和字体后，会在计算归档布局前检查内存占用。占用超过 1 GiB 上限的一半时，查看器会逐个压缩每个视口中可用的组件，保留已验证的文档元数据、源码链接和控件。选中屏幕后，查看器只重新打开对应视口的组件，优先绘制所选屏幕。压缩失败时保留原组件，缺失的组件仍标为缺失。共享样式的归档沿用已有的压缩文档。
+
+切换视口时，新画面绘制完成前可能仍显示旧画面。演示检查会等到 `selection.waiting` 为 `false` 才计入所选屏幕。[内存测试](../../adapters/render-gpui/tests/plain_memory.rs)将重新打开的各个布局与从头读取归档的结果进行比较。
 
 GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的运行键、项目名、版本以及指向 `<key>/graph.json` 的相对 `archive` 路径。图中的 `expandedModel`、`sourceModel` 和可选 `sourceInputs` 在 `/archive/<key>/` 下解析。既有的 `?run=<key>` 与 `/archive/r/<key>/` 归档路由仍然可用。
 
 为保持初始归档加载轻量化，`dui open` 会在所提供的 `graph.json` 的 `cells[]` 中省略体积较大的内联 `renderTree` 数组，将链接锚点几何信息（`href` 与 `rect`）以内联 `linkAnchors` 保留，并在包含渲染树的每个格子上记录 `renderTreePath`（`render-trees/<index>.json`）和 `renderTreeCount`。服务器通过 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 提供每个格子的渲染树。显式指定运行键时可使用不可变缓存。默认运行可能改变，因此其别名使用 `Cache-Control: no-store`。GPUI 尚未获取这些渲染树，首张卡片的显示时间也尚未测量。当客户端在 `Accept-Encoding` 中声明支持 `gzip`（且未以 `q=0` 拒绝）时，查看器会对至少 512 字节的 JSON、HTML、JavaScript、CSS、WebAssembly 和 SVG 响应启用压缩，并返回 `Content-Encoding: gzip` 与 `Vary: Accept-Encoding`。仍保留内联 `renderTree` 的静态 Pages 归档继续保持兼容。
 
 对于已保存的项目，清单中的 `comments` 成员解析为 `<key>/comments.json`。当按时间戳保存的多份报告属于同一项目时，`diffWith` 指向前一份报告的键。服务器将这些相对评审成员重定向到 `/api/comments?run=<key>` 和 `/api/diff?before=<before>&after=<key>&pixels=0`。检查器将两者作为可选证据读取。静态 Pages 直接读取导出的文件，不需要回环 API。相同条目带有 `"writableComments": true`。仅对这些运行，GPUI 的 Comments 标签页提供原生评论框，并通过 `POST /api/comments` 支持解决和重新打开。标签页可见时，查看器轮询 `/archive/runs.json` 和当前运行的评论，运行列表变化时提供 `Archive updated · Reload`。`?compare=<beforeKey>` 会请求 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` 并打开 Diff 标签页（[约定](render-gpui.md#deep-links-and-live-comments)）。
-
-**商业分发。** 发行二进制（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器。`apps/canvas` 及其 `@de-novo/canvas` 依赖已删除，因此任何 dui 构建都不再包含 `@de-novo/canvas`。从仍嵌入 Canvas 查看器的旧标签构建的二进制，须附上实际使用版本的版权 NOTICE 和 Apache-2.0 许可证。[Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### 共享屏幕地图
 
@@ -401,7 +482,7 @@ Web 截图会在 PNG 旁保存 `HASH-WIDTH.html`，并记录在 `observation.htm
 
 ### Canvas 验证
 
-`apps/canvas` 及其开发预览（`preview:archive`）和 Vite 构建已于 2026-12-21 删除（[#1611](https://github.com/de-novo/dui/issues/1611)）。请使用 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 中的 GPUI WebAssembly 验证套件验证查看器；参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
+用[本地资源包](render-gpui.md#serve-a-saved-run)运行 [GPUI 查看器检查](../../.github/workflows/gpui-viewer.yml)。
 
 使用 npmgraph 归档确认了两个界面节点、一条附带来源与选择器依据的发现链接（标注未回放验证），以及 375 和 1280 像素的四张截图。Chrome 检查覆盖展开状态与宽度、从所选界面打开实时会话、在双控件夹具中编辑 `boolean` 与 `enum` 值并保存已验证修订、返回总览时保留所选界面、键盘焦点恢复、刷新和后退。已安装的 CLI 仍打开独立图库。
 
@@ -451,20 +532,65 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 ### 查看器设计系统
 
-预览使用 Tailwind CSS 4.3.5 和 shadcn/ui 的 Base UI 预设（`base-nova`）。通用按钮与对话框由 shadcn CLI 4.23.0 生成，运行时使用 `@base-ui/react` 1.9.0。Tailwind 与屏幕地图共用主题变量。
-
 查看器在首次绘制前应用已保存的主题。选择系统主题时，即使归档仍在加载，也会跟随设备的外观变化。
 
-[tokens.rs](../../apps/desktop/src/tokens.rs) 保存调色板。本节最初描述的 React 源文件（`apps/canvas` 中的 `tokens.css`、`Button`、`Dialog` 和 `CaptureCard`）已在 [#1611](https://github.com/de-novo/dui/issues/1611) 中删除。
+使用[共享调色板](../../apps/desktop/src/tokens.rs)和 GPUI 控件。为图标按钮提供无障碍名称，关闭详情时恢复键盘焦点。在 390×844 和 1440×920 下检查两种主题的导航和界面间连线，确保标签清晰，控件无遮挡。
 
-- **色彩与材质** — 两种主题的画布底色均使用不透明黑白表面。橙色 `--primary` (#EF803F) 用于 dui 标记和主要操作。侧栏与状态/详情面板均悬浮在地图上方，使用更通透的磨砂玻璃表面（浅色主题为半透明白，深色主题为半透明炭灰），与截图卡片共用 `--blur` (16 px)。
-- **字体与间距** — 控件使用系统无衬线字体，路径使用系统等宽字体。默认字号下，元信息、正文和面板标题分别为 12 / 14 / 20 px，间距使用 4 / 8 / 12 / 16 / 24 px。控件圆角为 6 px，面板为 12 px。
-- **控件** — 面板操作复用 `Button` 的默认、主要或图标样式。纯图标控件需提供无障碍名称。轮廓线用于键盘焦点，位置和字重表示选中状态。
-- **截图与判定** — 两种地图视图均使用 `CaptureCard`。保持原始宽高比，路径名称位于截图下方。卡片显示待检查的格子数，详情面板显示记录的判定和原因。
-- **导航** — 侧栏顺序固定为工作区、主题、折叠。界面查找位于地图中。选择界面可放大截图，每页显示两个观测到的相邻界面。关闭详情可返回原地图视口。
-- **地图控件** — 导航按钮和地图选项在地图底边处底边对齐。在手机上，缩放控件和地图选项排成一行，每个按钮的触摸区域至少为 44 × 44 CSS 像素，按钮间距至少为 8 CSS 像素。查找屏幕位于卡片/二维地图切换按钮旁。卡片视图的控件可按需换行。自动适配的全图会随视口和侧栏尺寸调整。手动平移或缩放后，视图会保持原位，直到再次选择适配全图。
+<a id="document-preview-scheme"></a>
 
-在实际查看器中检查 375 和 1280 px 下两种主题的总览和选中界面。确认可以访问所有相邻界面，箭头方向与归档相符，截图保留原色，关闭详情后键盘焦点复原。
+### 重新打开屏幕时的文档颜色
+
+每张卡片打开时都会使用 `documentStyle.colorScheme` 中保存的[文档配色方案](source-model.md)。如果配色方案未经证实，卡片使用浅色并将 `colorScheme` 报告为未确定。查看器的初始主题不能证明文档的配色方案。在 WebAssembly 查看器中选择主题会覆盖预览设置，直至关闭查看器。重新选择浅色也会保留该显式选择。保存的模型保持不变。
+
+执行 `npm ci` 后，将 `DUI_GPUI_WEB_DIR` 指向构建好的查看器。在[搜索示例](state-machine.md)中加入一条不指定配色方案的[已编译规则](../../fixtures/state-replay/scheme.built.css)。
+
+```sh
+cargo build --locked -p dui
+app=$(mktemp -d)
+cp fixtures/state-replay/index.html "$app/"
+cat fixtures/state-replay/catalog.built.css fixtures/state-replay/scheme.built.css > "$app/catalog.built.css"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/client.ts
+home=$(mktemp -d)
+run=$(HOME="$home" target/debug/dui --offline map "$app" | jq -r .output)
+HOME="$home" target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/expanded-model.json"
+jq '.documentStyle | {rootFontSize, colorScheme}' "$run/expanded-model.json"
+cp "$run/expanded-model.json" "$home/before.json"
+HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no-execute
+```
+
+在输出的地址后加 `?reports=all` 并打开。在 390×844 下检查，然后在 1440×920 下重复。两个查看器都能从编译后的目录示例中确认 `rootFontSize` 为 16px。只有 `colorScheme` 尚未确定。聚焦 Web 查看器的主题按钮，按 Enter，再点击该按钮。两次选择后，未确定项均为 0。停止服务器后，运行 `cmp "$home/before.json" "$run/expanded-model.json"`，确认模型未变。
+
+作为对照，仅使用 `catalog.built.css`。该文件指定浅色，因此两个查看器的初始报告均有 0 个未确定项。较早的记录可能缺少根元素字号。比较[两个查看器的报告](https://github.com/de-novo/dui/issues/2320)时，请将 `colorScheme` 与其他缺失的证据分开。
+
+上面的 0 只统计 `unresolved` 项。在此目录示例中，GPUI Web 还会将 `system-ui` 的替换情况单独记录到 `unrenderable` 中。检查[换行位置](#system-ui-line-break)时一并核对这项记录。
+
+<a id="system-ui-line-break"></a>
+
+### 检查系统字体的换行位置
+
+使用[上面的目录示例](#document-preview-scheme)。编译客户端后，在映射前将样式表替换为[窄版示例](../../fixtures/state-replay/narrow.built.css)。分别以 390×844 和 1440×920 映射并展开。在两个查看器中打开各自保存的模型，对照同一台机器上浏览器运行的同一构建，比较 **Search** 和 **Retry** 所在的行。
+
+```sh
+f=fixtures/state-replay
+cat "$f/catalog.built.css" "$f/narrow.built.css" > "$app/catalog.built.css"
+cargo test --locked --manifest-path adapters/render-gpui/Cargo.toml --lib shared::system_ui::
+```
+
+为按钮指定[页面字体](../../fixtures/state-replay/page-face.built.css)后重复检查。使用查看器已锁定版本的常规字重字体文件。
+
+```sh
+manifest=$(cargo metadata --locked --manifest-path adapters/render-gpui/Cargo.toml --format-version 1 |
+  jq -r '.packages[] | select(.name == "damascene-fonts-roboto") | .manifest_path')
+cp "$(dirname "$manifest")/fonts/Roboto-Regular.ttf" "$app/control.ttf"
+cat "$f/page-face.built.css" >> "$app/catalog.built.css"
+```
+
+在 [macOS 对照测试](https://github.com/de-novo/dui/issues/2371)中，宽度为 167px 时，使用 `system-ui` 会让 **Retry** 换行。使用页面字体时，两个按钮在同一行。其他系统上的字体度量可能不同。
+
+当不带引号的 `system-ui` 选中内置的 Roboto 时，GPUI Web 对能确认字形边界的普通文本段使用宿主测得的宽度。由页面字体提供的字形仍使用该字体。由于轮廓和垂直度量仍来自 Roboto，Web 报告会将 `fontFamily` 标记为 `unrenderable`。如果宿主无法测量某个文本段，或样式明确指定了可变字体轴，报告也会说明查看器需要保留内置字体的宽度。即使两个按钮都使用页面字体，标题或输入框仍可能使用通用字体。桌面查看器保留原有的字体选择方式。此对照测试不改变[支持矩阵](support-matrix.md)的判定。
+
+在测量的文本段内，查看器按字形簇调整位置以适应测得的宽度。附加符号随基字符一起移动。无法确定安全边界时，保留内置字体的宽度。
 
 <a id="portable-source-map"></a>
 
@@ -487,37 +613,7 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 ## 2. 模块与依赖
 
-下面的目录树记录已删除的 React 查看器（`apps/canvas`，已在 [#1611](https://github.com/de-novo/dui/issues/1611) 中删除）。GPUI 查看器位于 `adapters/render-gpui`（WebAssembly）和 `apps/desktop`（原生）。
-
-```text
-apps/canvas/src/
-  routes/                        # TanStack Start
-  features/{history,map,inspector}/
-  model/                         # selection, records, projections
-  data/                          # HTTP, archive decoding, session client
-  components/ui/                 # shadcn/ui primitives
-  styles/                        # shared Tailwind tokens
-packages/schemas/                # archive and session JSON Schemas
-```
-
-路由组合功能并校验 URL 参数。功能模块依赖共享模型和基础控件，通过选择项或带类型的回调通信。模型只含纯函数与不可变值，不依赖 React 或 I/O。只有地图把记录转换为 `@de-novo/canvas` 节点和边。首次打开时加载地图与详情模块。生成的 shadcn/ui 代码和主题变量仅用于查看器。
-
-Rust 负责验证、覆盖率和归档写入。CLI 与 MCP 调用相同的应用操作。本地 HTTP 适配器向查看器提供数据。在核心架构规划的 crate 拆分之前，这些外层职责放在 `crates/dui`。保留已有的三个端口。功能有了第一个调用方时才创建模块。
-
-### 2.1 整洁架构边界
-
-按规则的归属组织变更。源码依赖指向内层。运行时需要外部工具时，通过内层定义的端口调用。
-
-| 边界 | 职责 | 允许的依赖 |
-|---|---|---|
-| 领域 | 带类型的观测值、格子判定与会话决策。相同输入产生相同结果。 | `dui-core` 内的纯值和函数。 |
-| 应用 | 查询、编辑和保存用例。协调命令顺序，调用端口，把观测值交给领域，返回带类型的结果。 | 领域及 `TypeOracle`、`Host`、`Renderer` 契约。 |
-| 适配与组装 | CLI、MCP、HTTP 转换输入及错误。编译器和 Chromium 适配器收集证据。二进制入口连接具体实现。 | 应用或端口契约、领域值及各适配器所用的工具。 |
-| 浏览器呈现 | URL 选择、视图模型和控件。路由加载器通过 `data/` 读取，组件接收模型值和回调。 | `data/` 将传输类型转为 `model/` 的值，`features/` 呈现模型。模型不依赖这两层。 |
-
-**一次编辑的路径。** CLI 和 MCP 将请求解码为同一个编辑命令。用例请求领域作出决策。过期修订号返回冲突，对渲染器的调用为零。获准的编辑产生待执行的效果。应用通过渲染端口执行，将观测结果转换为领域值后返回判定。仅由传输适配器将冲突映射为相应协议错误。用内存渲染器测试拒绝路径，用普通观测值测试判定。
-
-**迁移位置。** 当前 `ports.rs` 传递 JSON 值，`analysis.rs` 在核心验证结束后补充 `missing-screen-assertion`。实现实时验证时，将该判定移入共享验证器，在适配边界转换有关 JSON 字段。保持 CLI 和 MCP 结果兼容。领域输入不得包含 canvas 节点、CDP 响应或 HTTP 状态码。纯操作使用普通函数，trait 仅用于已有端口边界。
+网页查看器加载 GPUI WebAssembly 包，桌面端使用原生 GPUI 入口。两者均使用 `dui-layout` 计算的模型坐标。分别验证两个入口。参见[运行约定](roadmap.md)。
 
 ## 3. 数据与导航
 

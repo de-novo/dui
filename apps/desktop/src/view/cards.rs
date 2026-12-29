@@ -208,7 +208,7 @@ impl DuiDesktopView {
             CardModel::Painted(painted) => {
                 let gaps = painted.unverified.len();
                 frame
-                    .child(painted.card.clone().element())
+                    .child(self.visible_picture(&painted))
                     .when(gaps > 0, |el| {
                         el.children(status_badge(
                             format!("{} · {gaps}", tr.unverified),

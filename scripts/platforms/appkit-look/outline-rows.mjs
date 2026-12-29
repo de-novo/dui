@@ -1,8 +1,6 @@
 // Rows that hold others: those of SwiftUI (`outline`) and of AppKit's outline view (`tree`). The
 // first column goes in by how deep a row stands, and an arrow stands before a row with others in it.
-import { chevron } from "../shapes.mjs";
-import { round } from "./facts.mjs";
-import { placed } from "./marks.mjs";
+import { chevron, placed, round } from "../../../target/look-tools/look-facts.cjs";
 
 const TREE = "has:tree";
 const SIDEBAR = "variant:source-list";

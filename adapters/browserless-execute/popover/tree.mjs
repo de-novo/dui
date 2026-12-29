@@ -1,4 +1,5 @@
 // Walks of the node tree, the shadow-including tree and the flat tree.
+import { isElement, isFragment, nodeKind } from '../host/node-type.mts';
 import { asWrapper } from './state.mjs';
 
 function childNodesOf(node) {
@@ -7,7 +8,7 @@ function childNodesOf(node) {
   return [...(node.childNodes ?? [])];
 }
 export function elementChildren(node) {
-  return childNodesOf(node).filter((child) => child.nodeType === 1);
+  return childNodesOf(node).filter((child) => isElement(asWrapper(child)));
 }
 export function firstDescendantElement(element, predicate) {
   for (const child of elementChildren(element)) {
@@ -20,7 +21,7 @@ export function firstDescendantElement(element, predicate) {
 function shadowIncludingParent(node) {
   const parent = node?.parentNode ?? null;
   if (parent) return parent;
-  return node?.nodeType === 11 ? (node.host ?? null) : null;
+  return isFragment(node) ? (node.host ?? null) : null;
 }
 function isShadowIncludingInclusiveAncestor(ancestor, node) {
   for (let current = node; current; current = shadowIncludingParent(current)) {
@@ -44,10 +45,10 @@ export function shadowIncludingAncestors(node) {
 export function retarget(target, against) {
   let result = asWrapper(target);
   const other = asWrapper(against);
-  while (result?.nodeType) {
+  while (nodeKind(result)) {
     const root = result.getRootNode();
-    const rootIsShadow = root?.nodeType === 11 && root.host;
-    if (!rootIsShadow || (other?.nodeType && isShadowIncludingInclusiveAncestor(root, other))) return result;
+    const rootIsShadow = isFragment(root) && root.host;
+    if (!rootIsShadow || (nodeKind(other) && isShadowIncludingInclusiveAncestor(root, other))) return result;
     result = root.host;
   }
   return result;
@@ -55,7 +56,7 @@ export function retarget(target, against) {
 function flatTreeParent(node) {
   if (node?.assignedSlot) return node.assignedSlot;
   const parent = node?.parentNode ?? null;
-  if (parent?.nodeType === 11 && parent.host) return parent.host;
+  if (isFragment(parent) && parent.host) return parent.host;
   return parent;
 }
 export function isFlatTreeDescendant(node, ancestor) {

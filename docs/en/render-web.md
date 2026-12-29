@@ -1,8 +1,10 @@
+> Optional reference only. The default viewer uses GPUI. See the [runtime contract](roadmap.md).
+
 English | [简体中文](../zh-CN/render-web.md) | [한국어](../ko/render-web.md)
 
-# Web render adapter (dui 0.4)
+# Web render adapter
 
-`adapters/render-web` is the dui 0.4 G3 adapter for the `web` platform. It reads a schema-v1 source model and draws that model as DOM and CSS. It does not extract a model from web source code and does not use the v0.3 approximate renderer, `--built-css`, `apps/canvas`, or the #502 measurement path.
+`adapters/render-web` draws a schema-v1 source model as DOM and CSS for the `web` platform.
 
 `color: inherit` is preserved as a real CSS inheritance declaration when the model has no proven parent colour. The rendered child therefore uses the parent element's used fallback colour rather than a UA override such as a link or button colour; the child remains marked unresolved because the missing parent declaration is still unknown. Proven document `color` declarations initialize that inheritance chain.
 
@@ -32,10 +34,24 @@ npm --prefix adapters/render-web run check:cell -- style.width=length:px
 
 The validator crate is intentionally outside the root Cargo workspace and has its own lock file. The TypeScript package also has its own lock file; dependency versions are exact and represented in `dependency-catalog.json`.
 
+## Inheriting a structured value
+
+The `inherit` cells for `filter`, `transform`, `fillLayers`, `maskLayers`, `gridAutoRows`, `gridAutoColumns`, `gridTemplateRows` and `gridTemplateColumns` give the parent a nonempty list. The child has exactly one declaration of the tested property. The Chrome reference uses the parent's literal value on the child. The baseline omits only that declaration.
+
+The [offline comparison](../../tools/check/examples/structured_inherit.rs) draws all three models in Chrome and GPUI at 390×844 and 1440×920. In each renderer the inherited and literal pictures must match exactly. Omitting the declaration must change at least 256 pixels by more than 2 in an RGB channel. Between renderers, each RGBA channel at the same pixel must agree within 2 for all three models. The comparison also checks renderer diagnostics and the normal GPUI picture verdict for each model. The scores report the largest channel differences between renderers separately.
+
+After generating the fixtures, run these commands from the repository root on macOS with `DUI_CHROME` set to the recorded Chrome build. Use a fresh output directory. Add `--record` after the directory to update the eight verdicts only after both sizes pass.
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models
+cargo run --locked -p dui-check --example structured_inherit -- target/inherit
+```
+
 ## Coverage notes
 
 The adapter implements platform semantics itself where the web has no single native API: neutral flex/grid mapping, dot patterns, the five-part shadow fields, `sp` lengths with the fixture font scale, ordered transform operations, `lineSpacing`, layer order, roles, conditional declarations, and motion triggers/easings. Unresolved values are drawn as labelled placeholders. They are proven as placeholders rather than treated as native property support.
 
 Before a capture (`render-model`, its geometry boxes, and `check`), render-web brings stylesheet CSS transitions and finite CSS animations to their end state through Web Animations (`document.getAnimations()`, `finish()` on each `CSSTransition` and `CSSAnimation`), so the capture shows the settled page that Chrome references and the model describe, and identical models measure identically ([#942](https://github.com/de-novo/dui/issues/942)). Stylesheet text is never rewritten. An animation the stylesheet holds paused stays where it is. An infinite CSS animation has no end state: it is held at its start time and reported unresolved with a reason in the `render-model` output and on its geometry box (`styleAnimation`). dui's own motion records are plain Web Animations with fixture-controlled time and are not touched.
 
-Image fitting/declared aspect ratio and hit testing remain outside the 0.4 cell list pending the maintainer decision recorded in the design notes.
+Image fitting/declared aspect ratio and hit testing remain outside the cell list pending the maintainer decision recorded in the design notes.

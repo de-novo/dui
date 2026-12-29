@@ -1,0 +1,49 @@
+window	density	control	requested node	unavailable	affected nodes	additional unresolved
+1440x920	1	fading_edge_fadingedgelength_original-context	layout.0	missing face	layout.0,layout.0/0-content,layout.1,layout.2	fontExtentPadding (View)
+1440x920	1	fading_edge_fadingedgelength_original-context	layout.0	missing metric glyph	layout.0,layout.0/0-content,layout.1,layout.2	none
+1440x920	1	fading_edge_fadingedgelength_original-context	root	missing face	room,root	none
+1440x920	1	fading_edge_fadingedgelength_original-context	root	missing metric glyph	room,root	none
+1440x920	1	scroll_initial_x_scrollx_original-context	layout.0	missing face	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+1440x920	1	scroll_initial_x_scrollx_original-context	layout.0	missing metric glyph	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+1440x920	1	scroll_initial_x_scrollx_original-context	root	missing face	room,root	none
+1440x920	1	scroll_initial_x_scrollx_original-context	root	missing metric glyph	room,root	none
+1440x920	1	scroll_initial_y_scrolly_original-context	layout.0	missing face	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+1440x920	1	scroll_initial_y_scrolly_original-context	layout.0	missing metric glyph	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+1440x920	1	scroll_initial_y_scrolly_original-context	root	missing face	room,root	none
+1440x920	1	scroll_initial_y_scrolly_original-context	root	missing metric glyph	room,root	none
+1440x920	2	fading_edge_fadingedgelength_original-context	layout.0	missing face	layout.0,layout.0/0-content,layout.1,layout.2	fontExtentPadding (View)
+1440x920	2	fading_edge_fadingedgelength_original-context	layout.0	missing metric glyph	layout.0,layout.0/0-content,layout.1,layout.2	none
+1440x920	2	fading_edge_fadingedgelength_original-context	root	missing face	room,root	none
+1440x920	2	fading_edge_fadingedgelength_original-context	root	missing metric glyph	room,root	none
+1440x920	2	scroll_initial_x_scrollx_original-context	layout.0	missing face	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+1440x920	2	scroll_initial_x_scrollx_original-context	layout.0	missing metric glyph	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+1440x920	2	scroll_initial_x_scrollx_original-context	root	missing face	room,root	none
+1440x920	2	scroll_initial_x_scrollx_original-context	root	missing metric glyph	room,root	none
+1440x920	2	scroll_initial_y_scrolly_original-context	layout.0	missing face	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+1440x920	2	scroll_initial_y_scrolly_original-context	layout.0	missing metric glyph	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+1440x920	2	scroll_initial_y_scrolly_original-context	root	missing face	room,root	none
+1440x920	2	scroll_initial_y_scrolly_original-context	root	missing metric glyph	room,root	none
+390x844	1	fading_edge_fadingedgelength_original-context	layout.0	missing face	layout.0,layout.0/0-content,layout.1,layout.2	fontExtentPadding (View)
+390x844	1	fading_edge_fadingedgelength_original-context	layout.0	missing metric glyph	layout.0,layout.0/0-content,layout.1,layout.2	none
+390x844	1	fading_edge_fadingedgelength_original-context	root	missing face	room,root	none
+390x844	1	fading_edge_fadingedgelength_original-context	root	missing metric glyph	room,root	none
+390x844	1	scroll_initial_x_scrollx_original-context	layout.0	missing face	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+390x844	1	scroll_initial_x_scrollx_original-context	layout.0	missing metric glyph	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+390x844	1	scroll_initial_x_scrollx_original-context	root	missing face	room,root	none
+390x844	1	scroll_initial_x_scrollx_original-context	root	missing metric glyph	room,root	none
+390x844	1	scroll_initial_y_scrolly_original-context	layout.0	missing face	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+390x844	1	scroll_initial_y_scrolly_original-context	layout.0	missing metric glyph	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+390x844	1	scroll_initial_y_scrolly_original-context	root	missing face	room,root	none
+390x844	1	scroll_initial_y_scrolly_original-context	root	missing metric glyph	room,root	none
+390x844	2	fading_edge_fadingedgelength_original-context	layout.0	missing face	layout.0,layout.0/0-content,layout.1,layout.2	fontExtentPadding (View)
+390x844	2	fading_edge_fadingedgelength_original-context	layout.0	missing metric glyph	layout.0,layout.0/0-content,layout.1,layout.2	none
+390x844	2	fading_edge_fadingedgelength_original-context	root	missing face	room,root	none
+390x844	2	fading_edge_fadingedgelength_original-context	root	missing metric glyph	room,root	none
+390x844	2	scroll_initial_x_scrollx_original-context	layout.0	missing face	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+390x844	2	scroll_initial_x_scrollx_original-context	layout.0	missing metric glyph	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+390x844	2	scroll_initial_x_scrollx_original-context	root	missing face	room,root	none
+390x844	2	scroll_initial_x_scrollx_original-context	root	missing metric glyph	room,root	none
+390x844	2	scroll_initial_y_scrolly_original-context	layout.0	missing face	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+390x844	2	scroll_initial_y_scrolly_original-context	layout.0	missing metric glyph	layout.0,layout.1,layout.2,layout.3,layout.4,layout.5,layout.6,layout.7	none
+390x844	2	scroll_initial_y_scrolly_original-context	root	missing face	room,root	none
+390x844	2	scroll_initial_y_scrolly_original-context	root	missing metric glyph	room,root	none

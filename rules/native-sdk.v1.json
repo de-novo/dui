@@ -1,0 +1,231 @@
+{
+  "counters": [
+    "decimal",
+    "octal",
+    "lower-alpha",
+    "upper-alpha",
+    "lower-latin",
+    "upper-latin",
+    "lower-roman",
+    "upper-roman",
+    "lower-hexadecimal",
+    "upper-hexadecimal",
+    "disc",
+    "circle",
+    "square",
+    "box",
+    "check",
+    "diamond",
+    "hyphen"
+  ],
+  "blends": {
+    "Plus": "plus",
+    "SrcOver": "normal",
+    "Multiply": "multiply",
+    "Screen": "screen",
+    "Overlay": "overlay",
+    "Darken": "darken",
+    "Lighten": "lighten",
+    "ColorDodge": "color-dodge",
+    "ColorBurn": "color-burn",
+    "Hardlight": "hard-light",
+    "Softlight": "soft-light"
+  },
+  "fonts": {
+    "line": {
+      "default": 1.177734,
+      "monospaced": 1.177734,
+      "rounded": 1.177734,
+      "serif": 1.193359
+    },
+    "neverLoose": ["subheadline", "footnote"]
+  },
+  "luma": [0.2126, 0.7152, 0.0722],
+  "constraints": {
+    "attributes": {
+      "left": "left",
+      "right": "right",
+      "top": "top",
+      "bottom": "bottom",
+      "leading": "start",
+      "trailing": "end",
+      "centerX": "center-x",
+      "centerY": "center-y",
+      "width": "width",
+      "height": "height",
+      "firstBaseline": "baseline",
+      "lastBaseline": "last-baseline"
+    },
+    "members": {
+      "self": "firstAnchor",
+      "anchor": "secondAnchor",
+      "m": "multiplier",
+      "c": "constant",
+      "view1": "firstItem",
+      "attr1": "firstAttribute",
+      "view2": "secondItem",
+      "attr2": "secondAttribute"
+    },
+    "relations": {
+      "=": "=",
+      "<=": "<=",
+      ">=": ">=",
+      "equal": "=",
+      "lessThanOrEqual": "<=",
+      "greaterThanOrEqual": ">="
+    },
+    "priorities": {
+      "required": 1000,
+      "defaultHigh": 750,
+      "dragThatCanResizeScene": 510,
+      "dragThatCanResizeWindow": 510,
+      "sceneSizeStayPut": 500,
+      "windowSizeStayPut": 500,
+      "dragThatCannotResizeScene": 490,
+      "dragThatCannotResizeWindow": 490,
+      "defaultLow": 250,
+      "fittingSizeLevel": 50,
+      "fittingSizeCompression": 50
+    },
+    "hugging": {
+      "UISwitch": {
+        "contentHuggingX": 750,
+        "contentHuggingY": 750
+      },
+      "UIStepper": {
+        "contentHuggingX": 750,
+        "contentHuggingY": 750
+      },
+      "UIActivityIndicatorView": {
+        "contentHuggingX": 750,
+        "contentHuggingY": 750
+      },
+      "UIDatePicker": {
+        "contentHuggingX": 750,
+        "contentHuggingY": 750
+      },
+      "UIColorWell": {
+        "contentHuggingX": 750,
+        "contentHuggingY": 750
+      },
+      "UISlider": {
+        "contentHuggingY": 750
+      },
+      "UISegmentedControl": {
+        "contentHuggingY": 750
+      },
+      "UIProgressView": {
+        "contentHuggingY": 750
+      },
+      "UIPageControl": {
+        "contentHuggingY": 750
+      },
+      "UISearchBar": {
+        "contentHuggingY": 750
+      },
+      "UIToolbar": {
+        "contentHuggingY": 750
+      },
+      "UINavigationBar": {
+        "contentHuggingY": 750
+      },
+      "NSSwitch": {
+        "contentHuggingX": 750,
+        "contentHuggingY": 750
+      },
+      "NSStepper": {
+        "contentHuggingX": 750,
+        "contentHuggingY": 750
+      },
+      "NSTextField": {
+        "contentHuggingY": 750
+      },
+      "NSSecureTextField": {
+        "contentHuggingY": 750
+      },
+      "NSSearchField": {
+        "contentHuggingY": 750
+      },
+      "NSTokenField": {
+        "contentHuggingY": 750
+      },
+      "NSComboBox": {
+        "contentHuggingY": 750
+      },
+      "NSPopUpButton": {
+        "contentHuggingY": 750
+      },
+      "NSSlider": {
+        "contentHuggingY": 750
+      },
+      "NSSegmentedControl": {
+        "contentHuggingY": 750
+      },
+      "NSProgressIndicator": {
+        "contentHuggingY": 750
+      },
+      "NSLevelIndicator": {
+        "contentHuggingY": 750
+      },
+      "NSDatePicker": {
+        "contentHuggingY": 750
+      },
+      "NSTableView": {
+        "contentHuggingY": 750
+      },
+      "NSPathControl": {
+        "contentHuggingY": 750
+      }
+    },
+    "formatOptions": [
+      "alignAllLeft",
+      "alignAllRight",
+      "alignAllTop",
+      "alignAllBottom",
+      "alignAllLeading",
+      "alignAllTrailing",
+      "alignAllCenterX",
+      "alignAllCenterY",
+      "alignAllLastBaseline",
+      "alignAllFirstBaseline",
+      "directionLeadingToTrailing",
+      "directionLeftToRight",
+      "directionRightToLeft",
+      "spacingEdgeToEdge"
+    ]
+  },
+  "frames": {
+    "mask": {
+      "x": [
+        ["flexibleLeftMargin", "minXMargin"],
+        ["flexibleWidth", "width"],
+        ["flexibleRightMargin", "maxXMargin"]
+      ],
+      "down": [
+        ["flexibleTopMargin", "minYMargin"],
+        ["flexibleHeight", "height"],
+        ["flexibleBottomMargin", "maxYMargin"]
+      ],
+      "up": [["maxYMargin"], ["height"], ["minYMargin"]]
+    },
+    "attributes": {
+      "minX": ["x", "left"],
+      "midX": ["x", "center-x"],
+      "maxX": ["x", "right"],
+      "width": ["x", "width"],
+      "minY": ["y", "top"],
+      "midY": ["y", "center-y"],
+      "maxY": ["y", "bottom"],
+      "height": ["y", "height"]
+    },
+    "inputs": {
+      "frame": [
+        "iOS/UIKit.UIView.frame",
+        "macOS/AppKit.NSView.frame",
+        "iOS/QuartzCore.CALayer.frame"
+      ],
+      "mask": ["iOS/UIKit.UIView.autoresizingMask", "macOS/AppKit.NSView.autoresizingMask"],
+      "layer": ["macOS/QuartzCore.CALayer.constraints"]
+    }
+  }
+}

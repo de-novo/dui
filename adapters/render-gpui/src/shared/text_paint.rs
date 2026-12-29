@@ -9,7 +9,7 @@ use super::{
     projection::find_box,
     style_values::{Values, color_value, frame, keyword, with_opacity},
     text_font,
-    text_runs::{line_glyphs, styled_runs, tracked_layout},
+    text_runs::{apply_tracking, line_glyphs, styled_runs},
     vertical_forms, whole_pixels,
 };
 use crate::{decoration::DecoratingBox, hsla};
@@ -25,7 +25,7 @@ use unicode_segmentation::UnicodeSegmentation;
 /// A right-to-left fragment without a letter of that direction, such as a bracket on its own,
 /// looks left-to-right to it: the characters are put in visual order here and those with a
 /// mirrored form take it (Unicode Bidirectional Algorithm, rule L4).
-fn shown_text(fragment: &dui_layout::TextLineFragment) -> Cow<'_, str> {
+pub(super) fn shown_text(fragment: &dui_layout::TextLineFragment) -> Cow<'_, str> {
     use unicode_bidi::{BidiClass, bidi_class};
     let text = line_glyphs(&fragment.text);
     let reads_itself = |ch| matches!(bidi_class(ch), BidiClass::R | BidiClass::AL);
@@ -242,11 +242,18 @@ impl SharedPainter<'_> {
             |color: Option<u32>| color.map_or(ink, |color| with_opacity(hsla(color), opacity));
         // The browser's own color of a placeholder is a fill color too.
         let fill = color_value(owner, "textFillColor").filter(|_| own_color.is_none());
-        let mut runs = styled_runs(window.text_system(), &text, &fragment.style, context.web);
-        for run in &mut runs {
-            run.color = paint(fill);
+        if let Some(mark) = fragment.style.font.glyphs.and_then(|shape| shape.mark) {
+            super::invisible_marks::paint(node, fragment, mark, paint(fill), window, cx);
+            return;
         }
-        let (mut line, plain) = self.shaped_line(fragment, &text, &runs, window);
+        let (runs, line, _) = super::system_ui::shape(
+            window.text_system(),
+            &text,
+            &fragment.style,
+            context.web,
+            Some(paint(fill)),
+        );
+        let (mut line, plain) = self.shaped_line(fragment, &text, &runs, line, window);
         // The fragment baseline is exact shared-layout output. Painting with a line height of
         // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
@@ -266,6 +273,8 @@ impl SharedPainter<'_> {
                 *line = Arc::new(formula_text::on_rows(&line, (exact, baseline), device));
             }
         }
+        // How far over its own place the row put the text.
+        let drift = (node.y + fragment.baseline) as f32 - baseline;
         let origin: Point<Pixels> = point(
             px((node.x + fragment.x) as f32),
             px(baseline - f32::from(ascent)),
@@ -331,7 +340,7 @@ impl SharedPainter<'_> {
             return;
         }
         for lines in &lines {
-            lines.paint(origin, false, &paint, window);
+            lines.paint((origin, drift), false, &paint, window);
         }
         glyph_ink::GlyphInk {
             line: &line,
@@ -346,7 +355,7 @@ impl SharedPainter<'_> {
         }
         .paint(window, cx);
         for lines in &lines {
-            lines.paint(origin, true, &paint, window);
+            lines.paint((origin, drift), true, &paint, window);
         }
         if !fragment.list_marker
             && let Some(marks) = crate::emphasis::Marks::new(owner)
@@ -371,21 +380,15 @@ impl SharedPainter<'_> {
         fragment: &dui_layout::TextLineFragment,
         text: &str,
         runs: &[TextRun],
+        mut line: ShapedLine,
         window: &Window,
     ) -> (ShapedLine, Arc<LineLayout>) {
-        let mut line = super::web_line::shape(
-            window.text_system(),
-            text,
-            text_font::glyph_size(&fragment.style, self.context.web),
-            runs,
-        );
         vertical_forms::apply(&mut line, (text, runs), &fragment.style);
         formula_text::apply(&mut line, fragment);
         self.coverage.count_line(&line);
         let plain = (*line).clone();
         let font = &fragment.style.font;
-        let (spacing, word_spacing, shape) = (font.letter_spacing, font.word_spacing, font.glyphs);
-        if let Some(unit) = shape.and_then(|shape| shape.whole_advances) {
+        if let Some(unit) = font.glyphs.and_then(|shape| shape.whole_advances) {
             let units = (self.scale / self.env.device_scale, self.scale);
             *line = Arc::new(whole_pixels::advances(
                 &line,
@@ -395,9 +398,7 @@ impl SharedPainter<'_> {
                 units,
             ));
         }
-        if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {
-            *line = Arc::new(tracked_layout(&line, text, spacing, word_spacing, shape));
-        }
+        apply_tracking(&mut line, text, font);
         (line, plain)
     }
 

@@ -1,6 +1,7 @@
 // Helpers the UIKit control builders share.
-import { edgeLight } from "../glass-edge.mjs";
-import { near, over, round } from "../look-facts.mjs";
+import { between, byte, cornerAt, edgeLight, near, opacity, over, phonePosition, veilColor } from "../../../target/look-tools/look-facts.cjs";
+
+export { byte, opacity, cornerAt };
 
 /// A part that shows the text of one slot on one line.
 export const text = (name, slot, style = {}) => ({ name, style: { whiteSpace: "nowrap", ...style }, slot });
@@ -48,7 +49,7 @@ export function selectable(facts, part) {
 /// A glyph drawn at a measured mark, as an absolutely placed part. `from` moves its origin.
 export function placed(facts, name, mark, shape, from = { x: 0, y: 0 }) {
   if (!facts.glyphs[name]) facts.glyph(name, shape);
-  return { name, glyph: name, style: { position: "absolute", left: round(mark.x - from.x), top: round(mark.y - from.y), width: mark.width, height: mark.height } };
+  return { name, glyph: name, style: phonePosition(mark, from) };
 }
 
 /// What the table names as open when the host has not measured it.
@@ -56,23 +57,6 @@ export const unmeasured = (what, ...conditions) => ({
   ...(conditions.length ? { if: conditions } : {}),
   what: `${what}, which the UIKit host has not measured`,
 });
-
-/// The radius of a corner whose edge, `depth` points inside the top, lies `inset` points from
-/// where the corner's box begins: (r − inset)² + (r − depth)² = r².
-export const cornerAt = (inset, depth) => round(inset + depth + Math.sqrt(2 * inset * depth));
-
-const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-export const byte = (value) => Math.round(Math.min(Math.max(value, 0), 255)).toString(16).padStart(2, "0");
-const total = (values) => values.reduce((all, value) => all + value, 0);
-
-/// The translucent color that turns two grounds into two seen colors: what is left of their
-/// distance is what the color lets through.
-function between(grounds, colors) {
-  const [[ground, other], [color, second]] = [grounds.map(channels), colors.map(channels)];
-  const through = (total(second) - total(color)) / (total(other) - total(ground));
-  const own = color.map((value, at) => byte((value - through * ground[at]) / (1 - through)));
-  return `#${own.join("")}${byte(255 * (1 - through))}`;
-}
 
 /// A token for a translucent color, from what a probe shows of it over two grounds. The ground is
 /// the background of the case or, as `under`, the light and the dark color that lie behind it. `id`
@@ -90,17 +74,9 @@ export function film(facts, token, over) {
 
 /// A token for the black that dims a page, from what a probe shows of the white page of a case.
 export function veil(facts, token, id, name) {
-  const [light, dark] = ["light", "dark"].map((scheme) => `#000000${byte(255 - channels(facts.case(id).scenes[scheme].measured[name])[0])}`);
+  const [light, dark] = ["light", "dark"].map((scheme) => veilColor(facts.case(id).scenes[scheme].measured[name]));
   facts.add(token, { light, dark, source: "measured" });
   return `$${token}`;
-}
-
-/// The opacity that turns `color` over `window` into `seen`, from the channel that changes
-/// most, to two decimals.
-export function opacity(color, seen, window) {
-  const [from, to, base] = [channels(color), channels(seen), channels(window)];
-  const at = [0, 1, 2].reduce((best, one) => (Math.abs(from[one] - base[one]) > Math.abs(from[best] - base[best]) ? one : best), 0);
-  return round((to[at] - base[at]) / (from[at] - base[at]));
 }
 
 /// A probe of the light active picture of a case, as the scene recorded it.

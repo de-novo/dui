@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Text rendering · pixel inspection</title>
+<style>
+body{margin:0;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,inherit)}
+section{break-inside:avoid;padding:10px 0 14px;border-bottom:1px solid var(--border,#ccc)}
+h2{font-size:15px;margin:0 0 9px}span{color:var(--muted-foreground,#757575);font-weight:400;font-size:12px}
+article{display:flex;flex-wrap:wrap;gap:10px 18px}figure{margin:0;flex:0 1 170px}figcaption{margin-bottom:4px;font-weight:500;font-size:12px}
+div{overflow:hidden;position:relative;background:white;outline:1px solid var(--border,#ddd);outline-offset:-1px}img{display:block;position:absolute;max-width:none;image-rendering:pixelated}
+</style>
+<section><h2>All-small-caps <span> · 2× at (0, 4)</span></h2><article>
+<figure><figcaption>Chrome reference</figcaption><div style="width:166px;height:66px"><img style="width:780px;height:1688px;left:0px;top:-8px" src="chrome/390-after.png" alt="All-small-caps Chrome reference"></div></figure>
+<figure><figcaption>Parent · f9f46b186</figcaption><div style="width:166px;height:66px"><img style="width:780px;height:1688px;left:0px;top:-8px" src="parent/390-after.png" alt="All-small-caps Parent · f9f46b186"></div></figure>
+<figure><figcaption>Integrated GPUI</figcaption><div style="width:166px;height:66px"><img style="width:780px;height:1688px;left:0px;top:-8px" src="dui/390-after.png" alt="All-small-caps Integrated GPUI"></div></figure>
+</article></section>
+<section><h2>Layered outlines and the text fill <span> · 7× at (32, 8)</span></h2><article>
+<figure><figcaption>Chrome reference</figcaption><div style="width:168px;height:182px"><img style="width:2730px;height:5908px;left:-224px;top:-56px" src="chrome/390-palette.png" alt="Layered outlines and the text fill Chrome reference"></div></figure>
+<figure><figcaption>Parent · f9f46b186</figcaption><div style="width:168px;height:182px"><img style="width:2730px;height:5908px;left:-224px;top:-56px" src="parent/390-palette.png" alt="Layered outlines and the text fill Parent · f9f46b186"></div></figure>
+<figure><figcaption>Integrated GPUI</figcaption><div style="width:168px;height:182px"><img style="width:2730px;height:5908px;left:-224px;top:-56px" src="dui/390-palette.png" alt="Layered outlines and the text fill Integrated GPUI"></div></figure>
+</article></section>
+<section><h2>Light palette <span> · 7× at (32, 8)</span></h2><article>
+<figure><figcaption>Chrome reference</figcaption><div style="width:168px;height:182px"><img style="width:2730px;height:5908px;left:-224px;top:-56px" src="chrome/390-light.png" alt="Light palette Chrome reference"></div></figure>
+<figure><figcaption>Parent · f9f46b186</figcaption><div style="width:168px;height:182px"><img style="width:2730px;height:5908px;left:-224px;top:-56px" src="parent/390-light.png" alt="Light palette Parent · f9f46b186"></div></figure>
+<figure><figcaption>Integrated GPUI</figcaption><div style="width:168px;height:182px"><img style="width:2730px;height:5908px;left:-224px;top:-56px" src="dui/390-light.png" alt="Light palette Integrated GPUI"></div></figure>
+</article></section>
+<section><h2>Synthetic bold at 90px <span> · 13× at (0, 5)</span></h2><article>
+<figure><figcaption>Chrome reference</figcaption><div style="width:156px;height:182px"><img style="width:5070px;height:10972px;left:0px;top:-65px" src="chrome/390-weight.png" alt="Synthetic bold at 90px Chrome reference"></div></figure>
+<figure><figcaption>Parent · f9f46b186</figcaption><div style="width:156px;height:182px"><img style="width:5070px;height:10972px;left:0px;top:-65px" src="parent/390-weight.png" alt="Synthetic bold at 90px Parent · f9f46b186"></div></figure>
+<figure><figcaption>Integrated GPUI</figcaption><div style="width:156px;height:182px"><img style="width:5070px;height:10972px;left:0px;top:-65px" src="dui/390-weight.png" alt="Synthetic bold at 90px Integrated GPUI"></div></figure>
+</article></section>
+</html>

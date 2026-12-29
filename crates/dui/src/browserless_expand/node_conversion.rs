@@ -215,9 +215,9 @@ impl<'a> NodeConverter<'a> {
         let Some(attributes) = node.get("attributes").and_then(Value::as_object) else {
             return false;
         };
-        let is_canvas = node.get("tag").and_then(Value::as_str) == Some("canvas");
+        let tag = node.get("tag").and_then(Value::as_str);
         for (name, value) in attributes {
-            if name == "style" || is_reserved_prop(name, is_canvas) {
+            if name == "style" || is_reserved_prop(name, tag) {
                 continue;
             }
             // The model reads both spellings, because React sources have the other one.
@@ -243,12 +243,16 @@ impl<'a> NodeConverter<'a> {
     }
 }
 
-fn is_reserved_prop(name: &str, is_canvas: bool) -> bool {
+fn is_reserved_prop(name: &str, tag: Option<&str>) -> bool {
     name.eq_ignore_ascii_case("data-dui-execution-xpath")
         || name.eq_ignore_ascii_case(RUNTIME_INLINE_STYLE_PROP)
         || reserved_scroll_prop(name)
         || reserved_popover_prop(name)
-        || (is_canvas && name.starts_with("data-dui-canvas-"))
+        || (tag == Some("canvas") && name.starts_with("data-dui-canvas-"))
+        || (tag == Some("img")
+            && (name.starts_with("data-dui-image-")
+                || name == EXECUTED_ASSET_PREFIX_PROP
+                || name == "data-dui-lazy-intersection"))
 }
 
 fn insert_text(props: &mut Map<String, Value>, name: &str, value: &str) {
@@ -271,8 +275,10 @@ fn insert_image_props(props: &mut Map<String, Value>, image: &Value, base_url: &
             // Only an image that is not stored upright states it.
             ("orientation", "intrinsicOrientation"),
         ] {
+            // A measured zero is distinct from an unavailable dimension.
             if let Some(value) = image.get(source).and_then(Value::as_f64)
-                && value > 0.0
+                && (value > 0.0
+                    || (source != "orientation" && value == 0. && text("reason") == Some("loaded")))
             {
                 props.insert(prop.into(), literal(Value::Number(whole_or_float(value))));
             }

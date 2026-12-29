@@ -253,7 +253,7 @@ dependencies = [
 
 [[package]]
 name = "dui"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "damascene-fonts-roboto",
@@ -294,7 +294,7 @@ dependencies = [
 
 [[package]]
 name = "dui-app"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "dui-ports",
@@ -307,7 +307,7 @@ dependencies = [
 
 [[package]]
 name = "dui-built-css"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "brotli-decompressor",
  "dui-core",
@@ -323,17 +323,26 @@ dependencies = [
 
 [[package]]
 name = "dui-check"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
+ "base64 0.22.1",
+ "dui-core",
+ "flate2",
  "glob",
+ "png",
  "regex",
  "serde",
  "serde_json",
+ "sha2",
+ "syn 2.0.119",
+ "tempfile",
+ "ureq",
+ "url",
 ]
 
 [[package]]
 name = "dui-core"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "csv",
  "serde",
@@ -344,7 +353,7 @@ dependencies = [
 
 [[package]]
 name = "dui-css"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "serde_json",
@@ -355,7 +364,7 @@ dependencies = [
 
 [[package]]
 name = "dui-expand"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "dui-css",
@@ -369,7 +378,7 @@ dependencies = [
 
 [[package]]
 name = "dui-lang-html"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-built-css",
  "dui-core",
@@ -385,7 +394,7 @@ dependencies = [
 
 [[package]]
 name = "dui-lang-typescript"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-built-css",
  "dui-core",
@@ -394,6 +403,7 @@ dependencies = [
  "dui-ports",
  "insta",
  "ouroboros",
+ "serde",
  "serde_json",
  "sha2",
  "tempfile",
@@ -405,7 +415,7 @@ dependencies = [
 
 [[package]]
 name = "dui-layout"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "fontdb",
@@ -422,7 +432,7 @@ dependencies = [
 
 [[package]]
 name = "dui-layout-reads"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "dui-css",
@@ -433,7 +443,7 @@ dependencies = [
 
 [[package]]
 name = "dui-live-check"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "serde",
@@ -443,11 +453,11 @@ dependencies = [
 
 [[package]]
 name = "dui-loopback"
-version = "0.2.1"
+version = "0.0.1"
 
 [[package]]
 name = "dui-native-map"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "serde",
@@ -456,7 +466,7 @@ dependencies = [
 
 [[package]]
 name = "dui-ports"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "serde_json",
@@ -464,7 +474,7 @@ dependencies = [
 
 [[package]]
 name = "dui-render-browserless"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-ports",
  "libc",
@@ -475,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "dui-storage"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "dui-ports",

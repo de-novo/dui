@@ -1,7 +1,7 @@
 // The bar of tabs of an iPad, which stands over the top of the page: a capsule of glass with the
 // button of the sidebar and the title of each tab, and the picture of a tab that is pinned to its end.
 // The places and the colors come from the pictures of an iPad (ios-panels-host/Columns.swift).
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { apart, font, label, placed, unmeasured } from "./shared.mjs";
 import { sidebarMark } from "./split.mjs";
 

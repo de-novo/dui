@@ -365,6 +365,16 @@ impl Scene<'_> {
             if part.stretch {
                 children.iter_mut().for_each(app_size::widen);
             }
+            if part.natural_symbols {
+                let natural = self.declarations(app_size::bounded_symbol(), part);
+                for child in &mut children {
+                    if let Node::Element(element) = child
+                        && element.symbol.is_some()
+                    {
+                        element.style.splice(..0, natural.iter().cloned());
+                    }
+                }
+            }
             if part.fits {
                 let most = self.declarations(app_size::within(), part);
                 children
@@ -518,6 +528,7 @@ impl Scene<'_> {
         self.style(part, &mut style, slots)?;
         let mut own = self.app_style(part, &style, slots)?;
         let mut style = self.declarations(style, part);
+        app_size::tight_sides(&mut own);
         app_size::yield_minimums(&mut style, &own);
         style.append(&mut own);
         style.append(&mut selected);

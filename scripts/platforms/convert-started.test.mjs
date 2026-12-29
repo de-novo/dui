@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertMotion } from "./convert-motion.mjs";
-import { valueAt } from "./started-values.mjs";
+import { convertMotion } from "./convert-motion.mts";
+import { valueAt } from "./started-values.mts";
 
 const { rows } = JSON.parse(
   readFileSync(

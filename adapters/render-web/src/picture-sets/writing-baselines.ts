@@ -358,6 +358,63 @@ export function writingBaselinePictures(): void {
   }
 
   {
+    // Small capitals from a font that has them (cell-caps.ttf, `smcp` and `c2sc`) and from one
+    // that lacks them (cell-boxes.ttf), as expansion writes `font-variant-caps`: its keyword and
+    // its features. Without them the font's capitals are made up at 0.7 of the size.
+    const faces = {
+      own: { family: "DuiCellCaps", fonts: [cellFont("cell-caps.ttf", "DuiCellCaps")] },
+      made: { family: "DuiCellBoxes", fonts: [cellFont("cell-boxes.ttf", "DuiCellBoxes")] },
+    };
+    const tags: Record<string, string[]> = {
+      "small-caps": ["smcp"],
+      "all-small-caps": ["c2sc", "smcp"],
+      "petite-caps": ["pcap"],
+      unicase: ["unic"],
+      "titling-caps": ["titl"],
+    };
+    const features = (list: string[]) => ({
+      kind: "fontFeatures",
+      settings: list.map((tag) => ({ tag, value: 1 })),
+    });
+    const text = (family: string, style: Style) =>
+      div({ fontFamily: family, fontSize: "30px", lineHeight: "40px", ...style }, "Ab 1e");
+    for (const [face, { family, fonts }] of Object.entries(faces)) {
+      for (const [caps, list] of Object.entries(tags))
+        picture(
+          "fontVariantCaps",
+          `${caps} ${face}`,
+          [text(family, { fontVariantCaps: caps, fontFeatures: features(list) })],
+          {},
+          {},
+          fonts,
+        );
+      picture(
+        "fontSynthesisSmallCaps",
+        `none ${face}`,
+        [
+          text(family, {
+            fontVariantCaps: "small-caps",
+            fontFeatures: features(["smcp"]),
+            fontSynthesisSmallCaps: "none",
+          }),
+        ],
+        {},
+        {},
+        fonts,
+      );
+    }
+    // The same feature in font-feature-settings only: nothing is made up.
+    picture(
+      "fontFeatures",
+      "smcp without the font",
+      [text(faces.made.family, { fontFeatures: features(["smcp"]) })],
+      {},
+      {},
+      faces.made.fonts,
+    );
+  }
+
+  {
     // A colour font of our own whose three palettes are plain, for a light background and for
     // a dark background (cell-palette.ttf).
     const fonts = [cellFont("cell-palette.ttf", "DuiCellPalette")];

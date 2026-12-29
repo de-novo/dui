@@ -4,7 +4,7 @@
 
 > 本文是[英文原文](../en/workflow.md)的简体中文翻译。如有出入，以英文为准。
 
-> 状态：2026-11-20 决定 · `de-novo/dui` 中工作如何经由 GitHub 流转的权威来源。代码结构：[架构](architecture.md)。产品设计：[设计 v0](design-v0.md)。
+> 状态：2026-11-20 决定 · `de-novo/dui` 中工作如何经由 GitHub 流转的权威来源。代码结构：[架构](architecture.md)。产品设计：[运行约定](roadmap.md)。
 
 本文规定 dui 如何使用 GitHub Discussions、Issues、Labels、Milestones、Projects 看板和拉取请求（PR）。每个工具只负责一类信息。其他地方只链接，不复制。
 
@@ -12,7 +12,7 @@
 
 | 信息 | 权威来源 | 其他地方 |
 |---|---|---|
-| 产品定义、规格、原则 | 文档：[设计 v0](design-v0.md)、[架构](architecture.md)、[支持的框架](supported-frameworks.md) | 只链接 |
+| 产品定义、规格、原则 | 文档：[运行约定](roadmap.md)、[架构](architecture.md)、[支持的框架](supported-frameworks.md) | 只链接 |
 | 术语和翻译 | [术语表](../i18n.md) | 使用术语，不重新定义 |
 | 决定 | 记录该决定的英文文档章节，标注 "decided YYYY-MM-DD" | 只链接 |
 | 未决问题和提议 | Discussions | 从文档或 issue 链接；结束后关闭 |
@@ -82,11 +82,13 @@ flowchart LR
 |---|---|
 | 正文 | 以清单形式写完成标准，并链接所实现的文档章节 |
 | 不是 issue 的内容 | 想法和未决问题（→ Discussions）、状态笔记（→ 看板）、没有完成标准的 QA、元或史诗 issue |
-| 必需 | type、priority、area 标签各 1 个；milestone；加入看板 |
+| 必需 | type、priority、area、platform 标签各 1 个；milestone；加入看板 |
 | 父 / 子 issue | 仅当一项任务需要多个 PR 时使用。父 issue 有自己的完成标准。只有一层。父和子在同一个 milestone 内关闭 |
 | 语言 | 英文，让每位贡献者都能读懂 |
 | 关闭 | 用 GitHub 关闭原因（completed、not planned、duplicate）代替 `duplicate` / `wontfix` 标签。"Not planned" 要留下理由或链接 |
 | 受阻 | 不要猜。加 `needs-decision`，在 issue 中写下问题和推荐方案 |
+
+通过[任务模板](../../.github/ISSUE_TEMPLATE/task.md)记录基线、前置任务、负责文件、用例 ID 和验收命令。开始前检查项目看板。共享模式或生成器由一名负责人协调。使用 [PR 模板](../../.github/pull_request_template.md)交接证据与剩余问题。
 
 ### 4.2 标签
 
@@ -97,7 +99,10 @@ flowchart LR
 | type | `bug` `feature` `refactor` `chore` `docs` | 1 |
 | priority | `P0` `P1` `P2` | 1 |
 | area | 下列 8 个 | 1 |
+| platform | `platform:web` `platform:flutter` `platform:react-native` `platform:ios` `platform:android` `platform:desktop` `platform:shared` | 1 |
 | 辅助 | `needs-decision` `blocked` | 0~1，解决后移除 |
+
+每个 issue 和 PR 使用一个平台标签。桌面应用输入使用 `platform:desktop`，共享引擎、查看器和工具使用 `platform:shared`。版本范围由里程碑表示。
 
 **type** — 同时符合多个时，按此顺序取靠前的：
 
@@ -119,46 +124,39 @@ flowchart LR
 
 规模和难度不是优先级。
 
-**area** — 每个 issue 一个，对应[架构 §5](architecture.md#5-monorepo-布局)中的单元。最多 8 个。新增或修改 area 是一项决定（RFC）。
+**area** — 每个 issue 一个，对应[架构 §5](../en/architecture.md#5-workspace)中的单元。最多 8 个。新增或修改 area 是一项决定（RFC）。
 
 | 标签 | 范围 |
 |---|---|
 | `area:core` | `dui-core`：model、pipeline、规则引擎、session（Decider）、哈希 |
 | `area:ports` | `dui-ports`：`TypeOracle`、`Host`、`Renderer` 契约 |
 | `area:adapters` | `crates/adapters/*` 和 `packages/ts-sidecar`：语言、宿主和渲染器适配器 |
-| `area:app` | `dui-app` 和 `dui-cli`：effect 解释器、缓存、CLI、MCP 服务器、画布服务器 |
+| `area:app` | `dui-app` 和 `dui`：effect 解释器、缓存、CLI、MCP 服务器、画布服务器 |
 | `area:rules` | `rules/` 规则包和 schema、`stacks.toml`、`fixtures/` |
 | `area:canvas` | GPUI 查看器（`adapters/render-gpui`、`apps/desktop`）和 `packages/schemas` |
 | `area:docs` | `docs/`、README、`CONTRIBUTING.md`、`AGENTS.md` |
-| `area:tooling` | `xtask`、CI 工作流、许可证和依赖检查、Renovate 配置 |
+| `area:tooling` | `tools/check`、CI 工作流、许可证和依赖检查、Renovate 配置 |
 
 不使用其他标签，包括 `documentation`、`enhancement`、`question`、`duplicate`、`wontfix`、`invalid` 等 GitHub 默认标签。删除旧标签不可撤销，需要维护者批准（§8）。
 
 ## 5. Milestones 与版本
 
-一个 milestone = 一个版本。名称只用 `vX.Y.Z`。描述写 1~3 行目标，并链接文档中的目标章节。
+[模块边界与版本](modules.md)
 
-| Milestone | 版本 | 目标（依据[设计 v0 §13](design-v0.md#13-mvp-范围与里程碑)） |
-|---|---|---|
-| M0 spike | `v0.0.1` | 用手选状态证明真实渲染路径（[架构 §7](architecture.md#7-m0-和-m1-验收标准)） |
-| M1 自动状态 | `v0.0.2` | 自动计算状态和覆盖率（[架构 §7](architecture.md#7-m0-和-m1-验收标准)） |
-| M2 GPUI spike | `v0.0.3` | 渲染一个 pippip 界面 |
-| M3 序列状态 | `v0.0.4` | 通过回放验证的序列状态 |
-| M4 画布 | `v0.0.5` | 由 AI 代理打开的画布 |
-| M5 obora 99% 尝试 | `v0.0.6` | 每个界面的覆盖率报告 |
+一个 milestone = 一个版本。名称只用 `vX.Y.Z`。描述写 1~3 行目标，并链接文档中的目标章节。
 
 | 规则 | 说明 |
 |---|---|
 | 开放的 milestone | 最多 2 个：当前和下一个 |
 | 截止日期 | 仅在维护者设定时使用。超过截止日期时，把剩余 issue 移到下一个 milestone 并关闭 |
-| 版本号 | 初期 M0 至 M5 依次规划为 `v0.0.1` 至 `v0.0.6`。此后在 `0.x` 期间，范围、用法或兼容性有重大变化时升 minor，其他变化升 patch。 |
+| 版本号 | 只开放当前和下一个里程碑。更晚的工作以 P2 暂存于下一里程碑，直至对应版本开放。按[平台顺序](roadmap.md#visual-priority)分配。复用版本号时，在已关闭的里程碑名称前加归档标记以保留记录。 |
 | 渠道 | nightly `vX.Y.Z-nightly.YYYYMMDD.N` → 候选版 `vX.Y.Z-rc.N` → 正式版 `vX.Y.Z` |
-| 标签（tag） | nightly tag 无需批准。候选版和正式版 tag 需要维护者批准 |
+| 标签（tag） | 依据[平台验收条件](roadmap.md#release-gate)暂停所有产品发布。原有批准要求仍适用。 |
 | 发布说明 | 由该 milestone 中合并的 PR 生成。过去的 CHANGELOG 条目和 Releases 从不修改 |
 
 网站和源码安装程序选择公开的最高稳定标签，无稳定标签时使用 `main`。发行标签必须与该提交的 Cargo 工作区版本一致。无标签检出的版本为 `X.Y.Z-dev+<commit>`，其 `tag` 为 null；源码归档的版本为 `X.Y.Z-dev`。开发构建可以更新到同版本的稳定标签。三个语言版本的变更日志都将待发布内容记录在 `## [Unreleased] — vX.Y.Z` 下。发布经批准的标签后，将这些条目移到带日期的版本标题下并更新 Unreleased 比较链接。
 
-预构建二进制打包由 `.github/workflows/release.yml` 自动完成。工作流只构建一次 GPUI WebAssembly 查看器（`DUI_EMBED_GPUI_WASM=1`），使用 `scripts/package-release.mts` 为 `aarch64-apple-darwin`、`x86_64-apple-darwin`（两者均带 `--with-desktop` 以包含 `dui-desktop`）和 `x86_64-unknown-linux-gnu` 生成归档，校验 `.sha256` 校验和，并通过 `scripts/generate-homebrew-formula.mts` 生成确定性的 `Formula/dui.rb` 构建产物。维护者在打标签前可通过 `workflow_dispatch` 的 `dry_run: true` 验证打包。推送经批准的 `v*` 标签后，工作流会将 `.tar.gz`、`.sha256` 和 `install.sh` 上传到 GitHub Release；若为稳定标签且配置了 `HOMEBREW_TAP_TOKEN`，还会更新 Homebrew tap 仓库中的 `Formula/dui.rb`。
+`.github/workflows/release.yml` 仅手动验证包，不能发布文件或更新 Homebrew。
 
 ## 6. Projects 看板
 
@@ -211,7 +209,7 @@ flowchart LR
 | 文档 | 修改的文档，或“无文档变更”及理由 |
 | 批准 | 有不可撤销步骤时，引用维护者的批准原文和日期 |
 
-**适用的检查** — [架构 §6.2](architecture.md#62-自动检查任何违规都会让-ci-失败) 中的 CI 检查：工作区 lint、核心纯度、`npm run check:deps`、`npm run check:licenses`、`cargo xtask gen` 是否最新、fixture。crate 源码、Cargo 清单或 Rust 构建和测试读取的其他输入变化时，`Rust workspace tests` 工作流会运行 `cargo test --locked --workspace`；它覆盖被修改 crate 的测试和 `insta` 快照，包括 `dui` 的每个集成测试目标。仅文档的 PR 不需要 CI；作者确认链接有效、三种语言结构一致（见下）。检查失败时修代码，绝不放宽检查。
+**适用的检查** — [架构 §6.2](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation) 中的 CI 检查：工作区 lint、核心纯度、`npm run check:deps`、`npm run check:licenses`、`npm run support:matrix -- --check` 是否最新、fixture。crate 源码、Cargo 清单或 Rust 构建和测试读取的其他输入变化时，`Rust workspace tests` 工作流会运行 `cargo test --locked --workspace`；它覆盖被修改 crate 的测试和 `insta` 快照，包括 `dui` 的每个集成测试目标。仅文档的 PR 不需要 CI；作者确认链接有效、三种语言结构一致（见下）。检查失败时修代码，绝不放宽检查。
 
 **PR 验证编辑（2026-12-12 决定，[#1041](https://github.com/de-novo/dui/issues/1041)）** — `.github/workflows/pr-verification.yml` 保留触发类型中的 `pull_request` `edited`、`permissions: contents: read` 以及单个不跳过的 `Compare base and head captures` 作业。GitHub 没有单独的基准分支变更触发器，且允许作者同时修改 `title`、`body` 和 `base`；移除 `edited` 会丢失基准分支变更覆盖，工作流级并发控制在作业条件之前生效，条件跳过的 `skipped` 作业会被视为通过并可能掩盖先前的失败，而且在 `contents: read` 权限下没有原子且无提权的方式能在并发运行、重试、基准分支前移和 fork PR 场景中证明并复用 `(PR, base ref, base SHA, head SHA, verifier)` 的权威结论。
 
@@ -258,7 +256,7 @@ flowchart LR
 | 重写 issue、关闭已完成或重复的 issue | 推送候选版和正式版 tag、发布包 |
 | 合并满足 §7 的 PR | force-push、改写 `main` 历史、跳过检查（`--no-verify`） |
 | 文档清理、分支清理 | 删除标签、milestone、Discussion 或其他 GitHub 对象 |
-| nightly tag | 花钱、添加付费服务 |
+| 本地打包验证 | 花钱、添加付费服务 |
 
 代理的同意不是批准。多个不可撤销事项一次性打包询问。维护者 24 小时内未答复时，只执行推荐方案中可撤销的部分，其余继续等待。
 

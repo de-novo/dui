@@ -1,7 +1,5 @@
 // The palette of a menu: a row of items beside each other, as discs of a color or as pictures.
-import { check } from "../shapes.mjs";
-import { round } from "./facts.mjs";
-import { DRAWN, placed } from "./marks.mjs";
+import { DRAWN, check, placed, round } from "../../../target/look-tools/look-facts.cjs";
 
 const RING = 1;
 const PICTURE = ["slot:icon"];

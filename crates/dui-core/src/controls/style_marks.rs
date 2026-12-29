@@ -19,11 +19,42 @@ fn stated(element: &Element, property: P) -> Option<&V> {
     }
 }
 
-/// How many marks the style asks for.
-fn count(element: &Element) -> Option<f64> {
-    match stated(element, P::TickMarks)? {
-        V::Number { value } if *value > 0.0 => Some(*value),
-        _ => None,
+/// A division is major only when it coincides exactly with a tick. AppKit
+/// draws all ticks as major for one division, and none for zero.
+pub fn is_major_tick(index: usize, count: usize, major: usize) -> bool {
+    count > 1
+        && index < count
+        && major > 0
+        && (index as u128 * (major - 1) as u128).is_multiple_of((count - 1) as u128)
+}
+
+/// Only an explicit inherit takes these non-inheriting properties from the
+/// parent. Expansion precedes layout, where styles are normally resolved.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Marks {
+    count: Option<f64>,
+    major: Option<f64>,
+    sides: Option<&'static [&'static str]>,
+}
+
+impl Marks {
+    pub(super) fn on(self, element: &Element) -> Self {
+        let number = |property, parent| match stated(element, property) {
+            Some(V::Number { value }) if *value > 0.0 => Some(*value),
+            Some(V::Keyword { value }) if value == "inherit" => parent,
+            _ => None,
+        };
+        let sides: Option<&'static [&'static str]> = match stated(element, P::TickMarkSide) {
+            Some(V::Keyword { value }) if value == "inherit" => self.sides,
+            Some(V::Keyword { value }) if value == "before" => Some(&["mark-before"]),
+            Some(V::Keyword { value }) if value == "both" => Some(&["mark-before", "mark-after"]),
+            _ => None,
+        };
+        Self {
+            count: number(P::TickMarks, self.count),
+            major: number(P::MajorTickMarks, self.major),
+            sides,
+        }
     }
 }
 
@@ -38,54 +69,63 @@ fn places(element: &Element) -> Vec<f64> {
         .collect()
 }
 
-/// The names that a look has for marks on the sides of the track that the style names.
-fn sides(element: &Element) -> &'static [&'static str] {
-    match stated(element, P::TickMarkSide) {
-        Some(V::Keyword { value }) if value == "before" => &["mark-before"],
-        Some(V::Keyword { value }) if value == "both" => &["mark-before", "mark-after"],
-        _ => &["mark-after"],
-    }
-}
-
 fn states_marks(control: &Control) -> bool {
     let marks = [NUMBER, "mark-after-1", "mark-before-1"];
     (marks.iter()).any(|name| control.numbers.contains_key(*name))
 }
 
-pub(super) fn take(element: &mut Element, looks: &Looks) {
-    let (count, places, sides) = (count(element), places(element), sides(element));
-    let Some(control) = element.control.as_deref_mut() else {
-        return;
-    };
-    if (count.is_none() && places.is_empty()) || states_marks(control) {
-        return;
-    }
-    let chain = Chain::new(looks.chain(&control.look));
-    let Some((_, look)) = chain.control(&control.kind) else {
-        return;
-    };
-    if places.is_empty() {
-        control
-            .numbers
-            .extend(count.map(|count| (NUMBER.to_owned(), count)));
-        if control.variant.is_none() && look.knows("variant", VARIANT) {
-            control.variant = Some(VARIANT.to_owned());
+impl Marks {
+    pub(super) fn take(self, element: &mut Element, looks: &Looks) {
+        let count = self.count;
+        let sides = self.sides.unwrap_or(&["mark-after"]);
+        let places = places(element);
+        let Some(control) = element.control.as_deref_mut() else {
+            return;
+        };
+        if count.is_none() && places.is_empty() && !control.numbers.contains_key(NUMBER) {
+            return;
         }
-        return;
-    }
-    // A look reads the place of a mark in the range of the control.
-    let end = |name, plain| {
-        let number = control
-            .numbers
-            .get(name)
-            .or_else(|| look.defaults.get(name));
-        number.copied().unwrap_or(plain)
-    };
-    let (low, high) = (end("minimum", 0.0), end("maximum", 1.0));
-    for side in sides {
-        for (at, place) in places.iter().enumerate() {
-            let name = format!("{side}-{}", at + 1);
-            control.numbers.insert(name, low + place * (high - low));
+        let chain = Chain::new(looks.chain(&control.look));
+        let Some((_, look)) = chain.control(&control.kind) else {
+            return;
+        };
+        if places.is_empty() && look.knows("has", "mark-before") {
+            if let Some(major) = self.major {
+                control
+                    .numbers
+                    .entry("majorTickMarks".to_owned())
+                    .or_insert(major);
+            }
+            for side in sides {
+                control.numbers.entry((*side).to_owned()).or_insert(1.0);
+            }
+        }
+        if states_marks(control) {
+            return;
+        }
+        if places.is_empty() {
+            control
+                .numbers
+                .extend(count.map(|count| (NUMBER.to_owned(), count)));
+            if control.variant.is_none() && look.knows("variant", VARIANT) {
+                control.variant = Some(VARIANT.to_owned());
+            }
+            return;
+        }
+        // A look reads the place of a mark in the range of the control.
+        let end = |name, plain| {
+            let number = control
+                .numbers
+                .get(name)
+                .or_else(|| look.defaults.get(name));
+            number.copied().unwrap_or(plain)
+        };
+        let (low, high) = (end("minimum", 0.0), end("maximum", 1.0));
+        for side in sides {
+            for (at, place) in places.iter().enumerate() {
+                let name = format!("{side}-{}", at + 1);
+                control.numbers.insert(name, low + place * (high - low));
+            }
         }
     }
 }

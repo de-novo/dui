@@ -1,5 +1,5 @@
 // The names an application sees on the interfaces and functions of the platform.
-import { languageGlobals } from './realms.mjs';
+import { languageGlobals } from './realms.mts';
 import { window } from './sandbox.mjs';
 
 // Web IDL names an operation after its identifier (§3.7.7). The functions behind attributes
@@ -36,5 +36,5 @@ export function installPlatformNames(target = window) {
       nameOperations(value);
     }
   }
-  nameOperations(target.document);
+  if (target.document) nameOperations(target.document);
 }

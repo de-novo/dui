@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contentRules } from "./content-rules.mjs";
-import { offeredRoom, takenAxes } from "./offered-room.mjs";
+import { contentRules } from "./content.mts";
+import { offeredRoom } from "./widgets.mts";
 
 const { $offers: rules } = contentRules("macos", "SwiftUI.Sheet").exact;
 const view = (type, given = {}, facts) => ({ type, arguments: given, ...(facts && { facts }) });
-const axes = (node) => [...takenAxes(node, rules)];
+const axes = (node) => Object.keys(offeredRoom([node], rules, {}));
 const text = view("SwiftUICore.Text", { _: "A" });
 const spacer = view("SwiftUICore.Spacer");
 

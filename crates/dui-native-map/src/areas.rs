@@ -3,12 +3,20 @@
 
 use crate::foundation::convert::{BuildError, Converter};
 use crate::foundation::register::Area;
-use crate::not_ported::NOT_PORTED;
 use crate::{drawing, foundation, inputs};
 
-pub static AREAS: &[&Area] = &[&foundation::AREA, &drawing::AREA, &inputs::AREA];
+mod react_native;
 
-/// The converter of every area, with the kinds not ported yet.
+pub static AREAS: &[&Area] = &[
+    &foundation::AREA,
+    &drawing::AREA,
+    &inputs::AREA,
+    &inputs::declarations::AREA,
+    &crate::android::AREA,
+    &react_native::AREA,
+];
+
+/// Build all readers and verify coverage of every kind named by the tables.
 pub fn converter() -> Result<Converter, BuildError> {
-    Converter::new(AREAS, NOT_PORTED)
+    Converter::new(AREAS)
 }

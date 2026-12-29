@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { nativeAliases, nativeBundles, nativeGaps } from "../../adapters/native-map/inputs.mts";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const registry = read("rules/input/native.v1.json");
@@ -486,6 +486,7 @@ test("a strut style is the line strut, with the defaults StrutStyle documents", 
   // "Strut is defined independently from any text content or TextStyles": a field left out
   // takes the platform's default family, 14 logical pixels, w400 and normal.
   assert.deepEqual(resolved("Flutter", [strut({ forceStrutHeight: { value: true } })]), {
+    fontMetricsRounding: word("line-from-bottom"),
     lineStrutFontFamily: word("system-ui"),
     lineStrutFontSize: length(14, "dp"),
     lineStrutFontWeight: number(400),
@@ -558,4 +559,233 @@ test("a decoration image is a picture over the gradient of its box", () => {
   // `multiply` leaves the color where the picture is clear, which no matrix does.
   open("Flutter", [["painting.BoxDecoration.image", { image, ...tint("multiply") }]]);
   open("Flutter", [["painting.BoxDecoration.image", { fit: { value: "cover" } }]]);
+});
+
+test("a Flutter height keeps its factor and rounds only the completed line", () => {
+  const height = ["painting.TextStyle.height", 1.6];
+  const leading = ["painting.TextStyle.leadingDistribution", "even"];
+  const expected = { lineHeight: number(1.6), fontMetricsRounding: word("line-from-bottom"), leadingDistribution: number(0.5) };
+  assert.deepEqual(resolved("Flutter", [height, leading], unordered), expected);
+  assert.deepEqual(open("Flutter", [height]), {});
+  const style = { height: { value: 1.6 }, leadingDistribution: { value: "even" } };
+  for (const path of ["widgets.Text.style", "widgets.DefaultTextStyle.style"]) {
+    assert.deepEqual(resolved("Flutter", [[path, style]]), expected);
+    assert.equal(resolved("Flutter", [[path, { fontSize: dp(14) }]]).fontMetricsRounding, undefined);
+  }
+  assert.deepEqual(open("Flutter", [["widgets.Text.style", { height: style.height }]]), {});
+  assert.deepEqual(resolved("Flutter", [["widgets.DefaultTextStyle.style", { height: style.height }]]), {
+    ...expected,
+    leadingDistribution: word("proportional"),
+  });
+});
+
+test("a resolved multi-word strut family keeps its own style and weight", () => {
+  const strut = (name) => ["widgets.Text.strutStyle", {
+    fontFamily: { value: name },
+    fontWeight: { value: 700 },
+    fontStyle: { value: "italic" },
+  }];
+  const style = resolved("Flutter", [strut("Dui Strut")]);
+  assert.deepEqual(style.lineStrutFontFamily, word('"Dui Strut"'));
+  assert.deepEqual(style.lineStrutFontWeight, number(700));
+  assert.deepEqual(style.lineStrutFontStyle, word("italic"));
+  for (const name of ["O'Brien Sans", "Noto Sans (CJK)", "Mono-2.0", "思源 黑體"])
+    assert.deepEqual(resolved("Flutter", [strut(name)]).lineStrutFontFamily, word(`"${name}"`));
+  for (const name of ["", " A", "A ", "A\nB", "A\tB", "?font", "@font/name", 'A"B', "A,B", "A\\B", "漢".repeat(85)]) {
+    assert.deepEqual(open("Flutter", [strut(name)]), {});
+  }
+});
+
+test("an empty Flutter strut supplies no defaults and an unknown one stays open", () => {
+  assert.deepEqual(resolved("Flutter", []), {});
+  for (const path of ["widgets.Text.strutStyle", "widgets.RichText.strutStyle"]) {
+    for (const value of [null, {}, { fontStyle: { value: null } }])
+      assert.deepEqual(resolved("Flutter", [[path, value]]), {});
+    for (const value of [
+      undefined, "unknown", false, [],
+      { other: { value: null } },
+      { fontWeight: {} },
+      { fontWeight: undefined },
+      { fontStyle: { value: "slanted" } },
+      { fontFamily: { value: "Dui Strut", unit: "dp" } },
+      { fontSize: dp(20), extra: { value: true } },
+      // Flutter's kTextHeightNone is a sentinel, not a zero-height line.
+      { height: { value: 0 }, leadingDistribution: { value: "even" } },
+      { height: { value: 0 }, leading: { value: 0 } },
+    ]) assert.deepEqual(open("Flutter", [[path, value]]), {});
+  }
+});
+
+test("an explicit text rounding declaration wins over a Flutter strut default in either order", () => {
+  const style = ["widgets.Text.style", { height: { value: 1.25 }, leadingDistribution: { value: "even" } }];
+  const strut = ["widgets.Text.strutStyle", { fontSize: dp(20) }];
+  for (const facts of [[style, strut], [strut, style]]) {
+    for (const options of [undefined, unordered]) {
+      const inputs = facts.map(([path, value]) => ({ platform: "Flutter", path, value, from: { ...from, text: path } }));
+      const result = convertElement(inputs, undefined, options);
+      assert.deepEqual(result.unresolvedStyle, []);
+      const rounding = result.style.findLast(({ property }) => property === "fontMetricsRounding");
+      assert.deepEqual(rounding.value, word("line-from-bottom"));
+      assert.equal(rounding.from.text, style[0]);
+    }
+  }
+});
+
+test("a Flutter layer paint supplies the style operator, independently of image tint and drawing calls", () => {
+  const path = "dart:ui.Paint.blendMode";
+  const modes = {
+    srcOver: "normal", clear: "clear", src: "source", dst: "destination", dstOver: "destination-over",
+    srcIn: "source-in", dstIn: "destination-in", srcOut: "source-out", dstOut: "destination-out",
+    srcATop: "source-atop", dstATop: "destination-atop", xor: "xor", plus: "plus", modulate: "modulate",
+  };
+  for (const [mode, keyword] of Object.entries(modes)) {
+    assert.deepEqual(resolved("Flutter", [[path, mode]]), { blendMode: word(keyword) });
+  }
+  assert.deepEqual(resolved("Flutter", []), {});
+  open("Flutter", [[path, "notAMode"]]);
+});
+
+test("Pango descriptions keep original targets, fields, priority and desktop DPI", () => {
+  const description = { family: "Noto Sans", weight: "PANGO_WEIGHT_SEMIBOLD", size: 12288, style: 2, stretch: 6, variant: 1 };
+  const expected = resolved("GTK", [
+    ["TextTag.family", "Noto Sans"], ["TextTag.weight", 600], ["TextTag.size", 12288],
+    ["TextTag.style", "italic"], ["TextTag.stretch", "expanded"], ["TextTag.variant", "small-caps"],
+  ]);
+  for (const path of [
+    "CellRendererText.font", "CellRendererText.font-desc", "TextTag.font", "TextTag.font-desc",
+    "Settings.gtk-font-name", "FontChooser.font", "FontChooser.font-desc", "FontDialogButton.font-desc",
+  ]) {
+    const value = path.endsWith("-desc") ? description : "Noto Sans Semi-Bold Italic Expanded Small-Caps 12";
+    const result = convert("GTK", [[path, value, undefined, { on: "label", state: "hover" }]]);
+    assert.deepEqual(result.style, []);
+    assert.equal(result.parts.length, 1);
+    const [part] = result.parts;
+    assert.equal(part.on, path.startsWith("Font") ? "label/preview" : "label");
+    assert.equal(part.state, "hover");
+    assert.deepEqual(part.unresolvedStyle, []);
+    assert.deepEqual(styles(part), expected, path);
+    for (const declaration of part.style) assert.deepEqual(declaration.from, from);
+  }
+  assert.deepEqual(resolved("GTK", [["TextTag.font-desc", { ...description, set_fields: 9 }]]),
+    { fontFamily: word("Noto Sans"), fontWeight: number(600) });
+  for (const facts of [
+    [["TextTag.weight", 500], ["Settings.gtk-font-name", "Sans Bold 12"]],
+    [["Settings.gtk-font-name", "Sans Bold 12"], ["TextTag.weight", 500]],
+  ]) {
+    assert.deepEqual(resolved("GTK", facts), { fontFamily: word("Sans"), fontSize: length(16, "px"), fontWeight: number(500) });
+  }
+  assert.deepEqual(resolved("GTK", [["TextTag.font", "Sans 12"], ["Settings.gtk-xft-dpi", 120 * 1024]]).fontSize, length(20, "px"));
+  assert.deepEqual(resolved("GTK", [["TextTag.font-desc", { weight: { value: 700 }, style: { value: 2 } }]]),
+    { fontWeight: number(700), fontStyle: word("italic") });
+  for (const [path, value] of [
+    ["TextTag.font", "Sans 15px"], ["TextTag.font-desc", { size: 15360, size_is_absolute: true }],
+    ["Label.attributes", [{ type: "absolute-size", value: 15360 }]],
+  ]) assert.deepEqual(resolved("GTK", [[path, value], ["Settings.gtk-xft-dpi", 120 * 1024]]).fontSize, length(15, "px"));
+  for (const value of ["", "Sans Bold Light 12", "Sans -12px", "Sans 12 @wght=400", "Sans East 12",
+    { weight: 1001 }, { set_fields: 9, family: "Sans" }, { size: 15360, size_is_absolute: 1 }, { unknown: 1 }]) {
+    open("GTK", [["TextTag.font-desc", value]]);
+  }
+});
+
+test("only whole, unambiguous Pango attributes reach the element", () => {
+  const weight = { type: "PANGO_ATTR_WEIGHT", value: 600, start_index: 0, end_index: 0xffffffff };
+  const attributes = [
+    weight, { type: "Pango.AttrType.STYLE", value: 2 }, { type: 17, value: 1024 },
+    { type: "foreground", value: { red: 65535, green: 32768, blue: 0 } },
+    { type: "allow-breaks", value: 0 }, { type: "underline", value: "PANGO_UNDERLINE_DOUBLE" },
+  ];
+  for (const path of ["Entry.attributes", "Text.attributes", "Inscription.attributes", "Label.attributes", "CellRendererText.attributes"]) {
+    assert.deepEqual(resolved("GTK", [[path, attributes]]), {
+      fontWeight: number(600), fontStyle: word("italic"), letterSpacing: length(1, "px"),
+      color: { kind: "color", value: "#ff8000ff" }, whiteSpace: word("pre"),
+      textDecorationLine: word("underline"), textDecorationStyle: word("double"),
+    });
+    assert.deepEqual(resolved("GTK", [[path, []]]), {});
+  }
+  for (const value of [
+    [{ ...weight, start_index: 1 }], [{ ...weight, end_index: 6 }], [weight, { type: 4, value: 300 }],
+    [weight, { type: 99, value: 1 }], [{ type: "PANGO_ATTR_WEIGHT" }],
+    [{ type: "size", value: 2048 }, { type: "scale", value: 2 }],
+    [{ type: "foreground", value: { red: -1, green: 0, blue: 0 } }],
+  ]) assert.deepEqual(open("GTK", [["Label.attributes", value]]), {});
+});
+
+test("WinUI qualified and numeric enum values preserve alias, no-effect and failure cases", () => {
+  for (const [name, ty, n, member, property, expected] of [
+    ["Visibility", "Visibility", 1, "Collapsed", "display", "none"],
+    ["CompositeMode", "ElementCompositeMode", 2, "MinBlend", "blendMode", "darken"],
+    ["HighContrastAdjustment", "ElementHighContrastAdjustment", 0, "None", "systemColorOverride", "none"],
+    ["HighContrastAdjustment", "ElementHighContrastAdjustment", 0xffffffff, "Auto", "systemColorOverride", "auto"],
+  ]) {
+    for (const suffix of ["", "Property"]) {
+      const path = "UIElement." + name + suffix;
+      for (const value of [n, ty + "." + member]) assert.deepEqual(resolved("WinUI", [[path, value]]), { [property]: word(expected) });
+      for (const value of [0.5, 42, "Other." + member]) open("WinUI", [[path, value]]);
+    }
+  }
+  for (const [name, n] of [["Visibility", 0], ["CompositeMode", 0], ["HighContrastAdjustment", 0x80000000]])
+    assert.deepEqual(resolved("WinUI", [["UIElement." + name, n]]), {});
+  assert.deepEqual(resolved("WinUI", [["UIElement.UseLayoutRoundingProperty", false]]), { pixelSnapping: word("none") });
+});
+
+test("WinUI points, vectors, rectangles and XAML matrix objects preserve their coordinates", () => {
+  const win = (path, value) => resolved("WinUI", [["UIElement." + path, value]]);
+  assert.deepEqual(win("RenderTransformOriginProperty", { X: 0.25, Y: 1 }),
+    { transformOriginX: length(25, "percent"), transformOriginY: length(100, "percent") });
+  const clip = { type: "RectangleGeometry", Rect: { X: 1, Y: 0, Width: 10, Height: 20 } };
+  assert.deepEqual(win("ClipProperty", clip), win("Clip", { x: 1, y: 0, width: 10, height: 20 }));
+  assert.deepEqual(win("Translation", { X: 4, Y: 8, Z: 0 }), win("Translation", { x: 4, y: 8, z: 0 }));
+  const Matrix = { M11: 1, M12: 2, M21: 3, M22: 4, OffsetX: 14, OffsetY: 2 };
+  const child = { type: "MatrixTransform", Matrix };
+  assert.deepEqual(win("RenderTransform", { type: "TransformGroup", Children: [child] }).transform.operations,
+    [{ matrix: { a: 1, b: 2, c: 3, d: 4, e: 14, f: 2 } }]);
+  open("WinUI", [["UIElement.RenderTransform", { ...child, M11: 2 }]]);
+  open("WinUI", [["UIElement.RenderTransform", { ...child, Matrix: { M11: 1 } }]]);
+  open("WinUI", [["UIElement.Clip", { ...clip, Transform: child }]]);
+  open("WinUI", [["UIElement.Translation", { X: 1, Y: 2 }]]);
+});
+
+test("Qt and WinUI name matrix fields in different vector conventions", () => {
+  const values = [1, 2, 0, 0, 3, 4, 0, 0, 0, 0, 1, 0, 14, 5, 0, 1];
+  const qt = {};
+  const win = {};
+  for (let i = 0; i < 16; i++) {
+    const row = Math.floor(i / 4) + 1;
+    const column = i % 4 + 1;
+    qt["m" + column + row] = win["M" + row + column] = values[i];
+  }
+  const item = { type: "Matrix4x4", matrix: qt };
+  const result = resolved("Qt", [["Item.transform", [{ type: "Rotation", angle: 90 }, item]]]);
+  assert.deepEqual(result.transform.operations, [{ rotate: { degrees: 90 } }, { matrix3d: values }]);
+  assert.deepEqual(resolved("WinUI", [["UIElement.TransformMatrix", win]]).transform.operations, [{ matrix3d: values }]);
+  assert.deepEqual(resolved("Qt", [["Item.transformOrigin", "Item.BottomRight"]]),
+    { transformOriginX: length(100, "percent"), transformOriginY: length(100, "percent") });
+  open("Qt", [["Item.transformOrigin", "Other.BottomRight"]]);
+  open("Qt", [["Item.transform", { ...item, matrix: { ...qt, m14: "14" } }]]);
+  open("Qt", [["Item.transform", { ...item, extra: 5 }]]);
+  open("WinUI", [["UIElement.TransformMatrix", qt]]);
+});
+
+test("Pango insert-hyphens is an explicit reset distinct from absence and suppressed marks", () => {
+  // https://docs.gtk.org/Pango/func.attr_insert_hyphens_new.html
+  for (const path of ["CellRendererText.attributes", "Entry.attributes", "Inscription.attributes", "Label.attributes", "Text.attributes"]) {
+    const attribute = (value) => ({ type: "PANGO_ATTR_INSERT_HYPHENS", value });
+    const source = { ...from, text: path };
+    const read = (list) => convert("GTK", [[path, list, undefined, { from: source }]]);
+    for (const reset of [true, 1]) {
+      const result = read([attribute(reset)]);
+      assert.deepEqual(result.style, [{ property: "hyphenationCharacter", value: word("auto"), from: source }]);
+      assert.deepEqual(result.unresolvedStyle, []);
+    }
+    assert.deepEqual(read([]), convert("GTK", []));
+    for (const suppress of [false, 0]) {
+      const result = read([attribute(suppress), { type: "weight", value: 600 }]);
+      assert.deepEqual(styles(result), { fontWeight: number(600) });
+      assert.equal(result.unresolvedStyle.length, 1);
+      assert.equal(result.unresolvedStyle[0].text, path);
+      assert.match(result.unresolvedStyle[0].reason, /empty hyphenation character/);
+    }
+    for (const bad of [2, null, "true"]) assert.deepEqual(open("GTK", [[path, [attribute(bad)]]]), {});
+  }
+  for (const value of [false, "false"]) assert.deepEqual(open("GTK", [["TextTag.insert-hyphens", value]]), {});
 });

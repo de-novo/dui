@@ -39,7 +39,7 @@ use crate::cascade::font_shaping::resolve::{
     apply_font_shaping_resolution_node, initial_font_scalars,
 };
 use crate::cascade::font_shaping::states::compute_font_input_states;
-use crate::cascade::inherit::context::{UserAgentFonts, inherited_context, initial_root_font_size};
+use crate::cascade::inherit::context::inherited_context;
 use crate::cascade::inherit::explicit::resolve_explicit_inherit_node;
 use crate::cascade::inherit::initial::{ComputedValueProjection, spec_initial_model_projection};
 use crate::cascade::inherit::keywords::{ParentValues, resolve_inherited_keywords_node};
@@ -53,11 +53,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct MergedTableCascadeOptions<'a> {
     pub(super) complete_web_input: bool,
     pub(super) viewport: Option<Viewport>,
-    pub(super) base_initial_font_size: f64,
+    pub(super) fonts: super::FontDefaults,
     pub(super) color_scheme: Option<sm::ColorScheme>,
     pub(super) dom_facts: &'a BTreeMap<String, crate::dom_facts::DomFacts>,
     pub(super) settled_execution: bool,
-    pub(super) font_minimums: Option<sm::FontSizeMinimums>,
     pub(super) scrollbar: Option<sm::ScrollbarEnvironment>,
     pub(super) proven_container_inline_sizes: &'a BTreeMap<String, f64>,
 }
@@ -67,7 +66,7 @@ pub(super) fn decide_with_merged_table(
     source_model: &sm::SourceModel,
     mut table: sm::BuiltCssCascade,
     options: MergedTableCascadeOptions<'_>,
-) -> BuiltCssCascadeReport {
+) -> (BuiltCssCascadeReport, Option<super::DocumentFont>) {
     let MergedTableCascadeOptions {
         complete_web_input,
         viewport,
@@ -80,9 +79,8 @@ pub(super) fn decide_with_merged_table(
         && generated::extend_table(&mut table, root);
     let table = &table;
     let mut tree = decision_tree(root, source_model, table, generates_boxes, &options);
-    if generates_boxes {
-        generated::resolve_content(root, table, &tree, viewport, color_scheme);
-    }
+    let counter_inputs = generates_boxes
+        .then(|| generated::resolve_content(root, table, &tree, viewport, color_scheme));
     compute_rendered_states(table, &mut tree, viewport, color_scheme);
     let pass = CascadePass {
         table,
@@ -93,7 +91,14 @@ pub(super) fn decide_with_merged_table(
     };
     let mut log = apply_rules(root, pass);
     let mut unmodeled = collect_unmodeled(root, pass);
+    if let Some(inputs) = counter_inputs {
+        inputs.settle(&tree, &mut unmodeled);
+    }
+    let declared = (settled_execution && complete_web_input)
+        .then(|| super::DocumentFont::declaration(root))
+        .flatten();
     apply_inheritance(root, source_model, pass, &options, &mut unmodeled);
+    let document_font = declared.and_then(|value| super::DocumentFont::measured(root, value));
     let mut report = BuiltCssCascadeReport::default();
     apply_unmodeled_decisions(
         root,
@@ -103,7 +108,7 @@ pub(super) fn decide_with_merged_table(
         &mut report.elements_degraded_by_unmodeled,
     );
     if web_document_input(source_model) {
-        shape_fonts(root, source_model, pass, &options);
+        shape_fonts(root, pass, &options);
     }
     // CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp becomes a
     // block container with `maxLines`; every other legacy box stays unresolved.
@@ -151,7 +156,7 @@ pub(super) fn decide_with_merged_table(
     }
     // Only cross-round proof and what holds for the same tree can be reused after this pass.
     clear_custom_value_cache(tree.table_identity, true, Some(tree.evaluation_scope));
-    report
+    (report, document_font)
 }
 
 /// The tree every decision of the pass reads, with the boxes `::before` and `::after` rules
@@ -184,7 +189,8 @@ fn decision_tree(
             options.dom_facts,
             mount_ancestors,
         );
-        tree.font_minimums = options.font_minimums;
+        tree.font_minimums = options.fonts.minimums;
+        tree.root_font_size = options.fonts.root;
         tree.scrollbar = options.scrollbar;
         tree.subject_index = Some(SubjectIndex::new(table));
         tree.table_identity = table_id;
@@ -224,6 +230,7 @@ fn decision_tree(
         table_id,
         cascade_environment_key(
             options.viewport,
+            options.fonts.root,
             options.color_scheme,
             options.scrollbar.as_ref(),
             options.proven_container_inline_sizes,
@@ -291,11 +298,7 @@ fn apply_inheritance(
         ..
     } = pass;
     let (direction_contexts, initial_direction) = direction_contexts(pass);
-    let user_agent = UserAgentFonts {
-        base_initial_font_size: options.base_initial_font_size,
-        font_minimums: options.font_minimums,
-    };
-    let (inherited, fonts) = inherited_context(root, source_model, pass, user_agent);
+    let (inherited, fonts) = inherited_context(root, source_model, pass, options.fonts);
     MatchParent {
         directions: &direction_contexts,
         viewport,
@@ -324,7 +327,6 @@ fn apply_inheritance(
 
 fn shape_fonts(
     root: &mut sm::Node,
-    source_model: &sm::SourceModel,
     pass: CascadePass<'_>,
     options: &MergedTableCascadeOptions<'_>,
 ) {
@@ -347,10 +349,7 @@ fn shape_fonts(
         settled_execution,
         complete_web_input,
     );
-    let initial_scalars = initial_font_scalars(
-        tree,
-        initial_root_font_size(source_model, viewport, options.base_initial_font_size),
-    );
+    let initial_scalars = initial_font_scalars(tree, options.fonts.rem_basis());
     apply_font_shaping_resolution_node(
         root,
         &states,

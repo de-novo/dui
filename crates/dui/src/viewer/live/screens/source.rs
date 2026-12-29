@@ -23,7 +23,7 @@ impl ScreenSource {
     }
 
     /// The execution of `screen`, against the model that the source has now.
-    pub(in crate::viewer::live) fn work(
+    pub(in crate::viewer) fn work(
         &self,
         screen: &str,
         frame: &Frame,

@@ -25,18 +25,68 @@ impl Archive {
         Ok(archive)
     }
 
-    pub fn read(text: &str) -> Result<Self, String> {
+    fn validated(text: &str) -> Result<(SourceModel, Option<Value>), String> {
         // What dui wrote with shared styles is the canonical form of the model already.
-        let mut shared = shares_styles(text)
+        let shared = shares_styles(text)
             .then(|| serde_json::from_str(text).map_err(|error| error.to_string()))
             .transpose()?
             .map(unshare_styles)
             .transpose()?;
-        let mut model = match &shared {
+        let model = match &shared {
             Some(document) => SourceModel::from_document(document),
             None => SourceModel::from_json(text),
         }
         .map_err(first_error)?;
+        Ok((model, shared))
+    }
+
+    /// A native live picture draws from the document itself. Load the same siblings as the
+    /// map, without building another set of cards or expanding the shared styles twice.
+    pub async fn read_live_document(
+        text: &str,
+        mut read: impl AsyncFnMut(&str, usize) -> Option<Vec<u8>>,
+    ) -> Result<(Vec<Screen>, Value), String> {
+        // Drop the validated component trees before waiting for any sibling files.
+        let (screens, shared) =
+            Self::validated(text).map(|(model, shared)| (model.screens, shared))?;
+        let mut document = match shared {
+            Some(value) => value,
+            None => serde_json::from_str(text).map_err(|error| error.to_string())?,
+        };
+        // Only screen components contribute files. The order also determines which images
+        // can fit when the combined file budget is exhausted.
+        let components = document.get_mut("components").map(Value::take);
+        let by_id: BTreeMap<_, _> = components
+            .as_ref()
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|value| Some((value["id"].as_str()?, value)))
+            .collect();
+        let shown = screens
+            .iter()
+            .map(|screen| {
+                by_id
+                    .get(screen.component.as_str())
+                    .copied()
+                    .ok_or("Missing screen component")
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let fonts = Self::fonts_for(shown.iter().map(|&component| (&document, "", component)));
+        let mut cache = Self::load_fonts(fonts, &mut read).await;
+        for component in shown {
+            crate::viewer::images::Images::default()
+                .load(component, &mut cache, &mut read)
+                .await;
+        }
+        if let Some(components) = components {
+            document["components"] = components;
+        }
+        Ok((screens, document))
+    }
+
+    pub fn read(text: &str) -> Result<Self, String> {
+        let (mut model, mut shared) = Self::validated(text)?;
         let (edges, present_edges) = screen_links(&model);
         let item_schemas = Rc::new(
             model
@@ -217,6 +267,77 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dui_core::source_model::share_styles;
+
+    #[test]
+    fn a_live_document_reads_the_same_files_in_the_same_order_as_the_map() {
+        let mut model: Value =
+            serde_json::from_str(include_str!("../../../fixtures/basic.json")).expect("model");
+        let font = format!("asset-{}.woff2", "b".repeat(64));
+        let image = format!("asset-{}.png", "a".repeat(64));
+        let root = &mut model["components"][0]["root"];
+        root["tag"] = json!("img");
+        root["props"] = json!({"assetSrc": {"kind": "literal", "value": image}});
+        model["documentStyle"] = json!({"fontFaces": [{
+            "id": "face:brand", "family": "Brand", "origin": "syntax",
+            "location": model["components"][0]["location"],
+            "screenEvidence": {"status": "applies"},
+            "sources": [{"kind": "asset", "asset": font, "path": "brand.woff2",
+                         "sha256": "b".repeat(64), "bytes": 100}],
+        }]});
+        let mut unused = model["components"][0].clone();
+        unused["id"] = json!("component:Other");
+        unused["name"] = json!("Other");
+        unused["root"]["id"] = json!("node:other");
+        unused["root"]["children"] = json!([]);
+        unused["root"]["props"]["assetSrc"]["value"] =
+            json!(format!("asset-{}.png", "c".repeat(64)));
+        model["components"]
+            .as_array_mut()
+            .expect("components")
+            .push(unused);
+        for text in [model.to_string(), share_styles(model.clone()).to_string()] {
+            let mut archive = Archive::read(&text).expect("archive");
+            let mut expected = Vec::new();
+            gpui::block_on(archive.load_images(async |name, limit| {
+                expected.push((name.to_owned(), limit));
+                None
+            }));
+            let mut actual = Vec::new();
+            let (screens, document) =
+                gpui::block_on(Archive::read_live_document(&text, async |name, limit| {
+                    actual.push((name.to_owned(), limit));
+                    None
+                }))
+                .expect("live document");
+            assert_eq!(screens[0].id, "screen:app");
+            assert_eq!(document, model);
+            assert_eq!(actual, expected);
+            assert_eq!(
+                actual.iter().map(|(file, _)| file).collect::<Vec<_>>(),
+                [&font, &image]
+            );
+        }
+    }
+
+    #[test]
+    fn invalid_live_documents_do_not_start_file_reads() {
+        let text = include_str!("../../../fixtures/basic.json");
+        let model: Value = serde_json::from_str(text).expect("model");
+        let mut broken = share_styles(model);
+        broken["model"]["components"][0]["root"]["styleList"] = json!(99999);
+        for invalid in [
+            text.replacen('{', r#"{"schemaVersion": 1,"#, 1),
+            text.replace("\"schemaVersion\": 1", "\"schemaVersion\": 2"),
+            broken.to_string(),
+        ] {
+            let expected = Archive::read(&invalid).err().expect("invalid archive");
+            let actual = gpui::block_on(Archive::read_live_document(&invalid, async |_, _| {
+                panic!("read before validation")
+            }));
+            assert_eq!(actual.expect_err("invalid live document"), expected);
+        }
+    }
 
     #[test]
     fn a_screen_that_ends_elsewhere_points_to_the_screen_there() {

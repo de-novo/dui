@@ -120,7 +120,7 @@ struct Run<V, S> {
     source: Rc<S>,
     /// Which of the open viewers this is: `dui open` keeps the page open that was selected last.
     viewer: Rc<str>,
-    /// Any query of the run: what is loaded does not depend on the shown screen.
+    /// Server pages share a run. A built picture belongs to one selection.
     query: LiveQuery,
     heard: RefCell<Heard>,
 }
@@ -146,13 +146,26 @@ struct Awaited {
 
 impl Heard {
     /// Takes an answer in and gives what there is to say about it.
-    fn take(&mut self, answer: &Value) -> Vec<LiveNews> {
+    fn take(&mut self, answer: &Value, built_screen: Option<&str>) -> Vec<LiveNews> {
         self.revision = answer["revision"].as_u64();
         let screens = answer["screens"].as_array().into_iter().flatten();
         let news = screens.filter_map(|screen| {
             let name = screen["screen"].as_str()?.to_owned();
-            let condition = LiveCondition::parse(screen)?;
+            let mut condition = LiveCondition::parse(screen)?;
             let number = screen["picture"]["number"].as_u64();
+            // The archive can still be current after its local project is
+            // detached. Only the requested screen owes us a built picture.
+            if built_screen == Some(name.as_str())
+                && number.is_none()
+                && condition == LiveCondition::Current
+            {
+                condition = LiveCondition::Failed("Local execution unavailable".to_owned());
+            }
+            // Restoring the same files may revive the same execution number.
+            // A preview displayed in between retired the old picture.
+            if built_screen.is_some() && number.is_none() {
+                self.drawn.remove(&name);
+            }
             let new = number.filter(|new| self.drawn.get(&name) != Some(new));
             match new {
                 Some(number) => {
@@ -198,7 +211,7 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
     }
 
     fn shows(&self, query: &LiveQuery) -> bool {
-        self.query.entry == query.entry && self.query.viewport == query.viewport
+        self.query.same_run(query)
     }
 
     /// Asks for what is new, one long request after another.
@@ -224,13 +237,18 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
             if !self.is_shown(cx) {
                 continue;
             }
-            if answer["map"].is_object() {
+            if !agrees(query, &answer) {
+                cx.background_executor().timer(RETRY).await;
+                continue;
+            }
+            let built_screen = query.entry.built_execution.then_some(query.screen.as_str());
+            if built_screen.is_none() && answer["map"].is_object() {
                 let map = &answer["map"];
                 let _ = self
                     .view
                     .update_in(cx, |view, window, cx| view.follow_map(map, window, cx));
             }
-            let news = self.heard.borrow_mut().take(&answer);
+            let news = self.heard.borrow_mut().take(&answer, built_screen);
             let _ = self.view.update(cx, |view, cx| view.hear_live(news, cx));
             self.load_next(cx);
         }
@@ -251,6 +269,10 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
         let next = self.next(cx);
         if self.heard.borrow().loading == next {
             return;
+        }
+        if next.is_none() {
+            // A revoked picture can cancel a loader in mid-layout.
+            self.tell_whether_awaited(None, cx);
         }
         // The loader must not keep the run that owns it.
         let run = Rc::downgrade(self);
@@ -365,13 +387,35 @@ async fn load<S: LiveSource>(
     Ok((picture, times))
 }
 
+fn agrees(query: &LiveQuery, answer: &Value) -> bool {
+    !query.entry.built_execution
+        || answer["screens"].as_array().is_some_and(|screens| {
+            screens.iter().all(|screen| {
+                let picture = &screen["picture"];
+                picture.is_null()
+                    || (screen["screen"] == query.screen
+                        && screen["condition"] == "current"
+                        && picture["modelRevision"].is_u64()
+                        && picture["number"].is_u64()
+                        && picture["state"].as_str() == query.state.as_deref())
+            })
+        })
+}
+
 fn address(query: &LiveQuery, viewer: &str, since: Option<u64>) -> String {
     let (width, height) = query.viewport;
+    let viewer = if query.entry.built_execution { String::new() } else { format!("&viewer={}", encoded(viewer)) };
     let since = since.map(|since| format!("&since={since}"));
+    let state = query
+        .state
+        .as_deref()
+        .filter(|_| query.entry.built_execution)
+        .map(|name| format!("&state={}", encoded(name)));
     format!(
-        "/api/live?run={}&screen={}&width={width}&height={height}&viewer={viewer}{}",
+        "/api/live?run={}&screen={}&width={width}&height={height}{viewer}{}{}",
         encoded(&query.entry.key),
         encoded(&query.screen),
+        state.unwrap_or_default(),
         since.unwrap_or_default()
     )
 }
@@ -392,6 +436,48 @@ fn encoded(text: &str) -> String {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_built_picture_belongs_to_one_selected_state_and_viewport() {
+        let runs =
+            json!([{"key":"r", "version":"one", "followsServer":true, "builtExecution":true}]);
+        let mut query = LiveQuery {
+            entry: crate::viewer::ProjectManifest::from_value(&runs)
+                .expect("runs")
+                .projects
+                .remove(0),
+            screen: "route:/".into(),
+            viewport: (390, 844),
+            state: Some("guest & café".into()),
+            selection: 2,
+        };
+        assert_eq!(
+            address(&query, "window", Some(8)),
+            "/api/live?run=r&screen=route%3A%2F&width=390&height=844&state=guest%20%26%20caf%C3%A9&since=8"
+        );
+        let reply = json!({"screens":[{"screen":"route:/", "condition":"current",
+            "picture":{"number":3, "modelRevision":7, "state":"guest & café"}}]});
+        assert!(agrees(&query, &reply));
+        assert!(agrees(&query, &json!({"screens":[]})));
+        let mut next = query.clone();
+        next.selection += 2;
+        assert!(!query.same_run(&next));
+        next = query.clone();
+        next.state = Some("member".into());
+        assert!(!agrees(&next, &reply));
+        assert!(!query.same_run(&next));
+        next = query.clone();
+        next.viewport = (1440, 920);
+        assert!(!query.same_run(&next));
+        next = query.clone();
+        next.screen = "other".into();
+        assert!(!agrees(&next, &reply));
+        assert!(!query.same_run(&next));
+        query.entry.built_execution = false;
+        next.entry.built_execution = false;
+        assert!(query.same_run(&next));
+        assert!(!address(&query, "window", None).contains("&state="));
+    }
+
     fn answer(revision: u64, screens: &[(&str, &str, u64)]) -> Value {
         let screens: Vec<_> = screens
             .iter()
@@ -411,7 +497,7 @@ mod tests {
             ("b", "current", 2),
             ("c", "current", 3),
         ];
-        let news = heard.take(&answer(3, &all));
+        let news = heard.take(&answer(3, &all), None);
         assert!(news.iter().all(|news| news.awaited));
         let in_view = ["c", "other", "b"].map(str::to_owned);
         let mut order = Vec::new();
@@ -424,17 +510,46 @@ mod tests {
     }
 
     #[test]
+    fn a_cached_build_can_replace_the_preview_again_after_an_interrupted_write() {
+        let mut heard = Heard::default();
+        heard.drawn.insert("a".into(), 3);
+        let failed = json!({"revision": 7, "screens": [
+            {"screen":"a", "condition":"failed", "reason":"invalid inputs"}
+        ]});
+        heard.take(&failed, Some("a"));
+        assert!(heard.next(&[]).is_none());
+        let news = heard.take(&answer(8, &[("a", "current", 3)]), Some("a"));
+        assert!(news[0].awaited);
+        assert_eq!(heard.next(&[]), Some(("a".into(), 3)));
+    }
+
+    #[test]
+    fn only_the_selected_local_screen_needs_a_number_with_current() {
+        let mut heard = Heard::default();
+        let answer = json!({"revision":7,"screens":[
+            {"screen":"a", "condition":"current"},
+            {"screen":"b", "condition":"current"}
+        ]});
+        let news = heard.take(&answer, Some("a"));
+        assert!(matches!(news[0].condition, LiveCondition::Failed(_)));
+        assert_eq!(news[1].condition, LiveCondition::Current);
+        let ordinary = heard.take(&answer, None);
+        assert_eq!(ordinary[0].condition, LiveCondition::Current);
+        assert_eq!(ordinary[1].condition, LiveCondition::Current);
+    }
+
+    #[test]
     fn a_newer_picture_takes_the_place_of_the_awaited_one() {
         let mut heard = Heard::default();
-        heard.take(&answer(1, &[("a", "current", 1)]));
-        heard.take(&answer(2, &[("a", "current", 2)]));
+        heard.take(&answer(1, &[("a", "current", 1)]), None);
+        heard.take(&answer(2, &[("a", "current", 2)]), None);
         assert_eq!(heard.revision, Some(2));
         let picture = |number| ("a".to_owned(), number);
         assert!(!heard.awaits(&picture(1)) && heard.awaits(&picture(2)));
         heard.awaited.clear();
         heard.drawn.insert("a".to_owned(), 2);
         // An error names the last good picture, which is drawn already.
-        let news = heard.take(&answer(3, &[("a", "failed", 2)]));
+        let news = heard.take(&answer(3, &[("a", "failed", 2)]), None);
         assert!(!news[0].awaited && heard.next(&[]).is_none());
         assert_eq!(
             news[0].condition,

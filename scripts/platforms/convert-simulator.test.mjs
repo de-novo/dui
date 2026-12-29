@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { bodyPlaces } from "../../adapters/native-map/motion-bodies.mjs";
-import { convertMotion } from "./convert-motion.mjs";
-import { between, progressAt, shownAt } from "./play-motion.mjs";
+import { bodyPlaces } from "../../adapters/native-map/motion-bodies.mts";
+import { convertMotion } from "./convert-motion.mts";
+import { between, progressAt, shownAt } from "./play-motion.mts";
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../../fixtures/native-motion/${name}.json`, import.meta.url), "utf8"));
 const { snaps, pages, flash, zooms, keyboard, tilts, bounces, sections, alongside, pinches } = read("uikit-simulator");

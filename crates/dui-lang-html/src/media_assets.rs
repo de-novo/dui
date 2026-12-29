@@ -3,7 +3,12 @@
 use super::paths::{normalize_relative, project_relative, safe_project_path};
 use dui_core::source_model as m;
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::{self, Read},
+    path::Path,
+};
 
 /// A local image or media file materialized for an archive. `path` is project-relative source
 /// evidence; `asset` is the content-addressed archive name.
@@ -17,6 +22,19 @@ pub struct MediaAsset {
 
 pub(super) fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
+}
+
+/// Return no bytes for empty or oversized assets. Check the opened file before
+/// allocating, then cap the read in case the file grows after the size check.
+pub(super) fn read_asset(path: &Path, limit: u64) -> io::Result<Option<Vec<u8>>> {
+    let file = fs::File::open(path)?;
+    let size = file.metadata()?.len();
+    if size > limit {
+        return Ok(None);
+    }
+    let mut bytes = Vec::with_capacity(size as usize);
+    file.take(limit + 1).read_to_end(&mut bytes)?;
+    Ok((!bytes.is_empty() && bytes.len() as u64 <= limit).then_some(bytes))
 }
 
 fn image_extension(path: &str) -> Option<&'static str> {
@@ -56,15 +74,14 @@ pub(super) fn asset_for(
         return None;
     };
     let extension = image_extension(&relative)?;
-    let bytes = fs::read(&full).ok()?;
-    if bytes.is_empty() || bytes.len() > 8 * 1024 * 1024 {
+    let Some(bytes) = read_asset(&full, 8 * 1024 * 1024).ok()? else {
         diagnostics.push(m::Diagnostic {
             code: "unbounded-image".into(),
             message: format!("local image `{src}` is empty or exceeds the bounded extraction size"),
             location: Some(location),
         });
         return None;
-    }
+    };
     if !image_magic_matches(extension, &bytes) {
         diagnostics.push(m::Diagnostic {
             code: "invalid-image".into(),

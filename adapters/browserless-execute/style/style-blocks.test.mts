@@ -1,7 +1,6 @@
 // Style elements that a script writes rule by rule.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-// @ts-expect-error jsdom has no types.
 import { JSDOM } from "jsdom";
 // @ts-expect-error jsdom has no types.
 import StyleSheet from "jsdom/lib/generated/idl/CSSStyleSheet.js";

@@ -1,0 +1,682 @@
+{
+  "cases": {
+    "constrained-circular": {
+      "geometry": {
+        "frame": {
+          "height": 336,
+          "width": 380
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 336
+              },
+              "width": {
+                "unit": "dp",
+                "value": 380
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.UnevenRoundedRectangle.init(topLeadingRadius:bottomLeadingRadius:bottomTrailingRadius:topTrailingRadius:style:)",
+                  "args": {
+                    "bottomLeadingRadius": {
+                      "unit": "dp",
+                      "value": 152
+                    },
+                    "bottomTrailingRadius": {
+                      "unit": "dp",
+                      "value": 116
+                    },
+                    "style": {
+                      "value": "circular"
+                    },
+                    "topLeadingRadius": {
+                      "unit": "dp",
+                      "value": 170
+                    },
+                    "topTrailingRadius": {
+                      "unit": "dp",
+                      "value": 130
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    },
+    "constrained-continuous": {
+      "geometry": {
+        "frame": {
+          "height": 336,
+          "width": 380
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 336
+              },
+              "width": {
+                "unit": "dp",
+                "value": 380
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.UnevenRoundedRectangle.init(topLeadingRadius:bottomLeadingRadius:bottomTrailingRadius:topTrailingRadius:style:)",
+                  "args": {
+                    "bottomLeadingRadius": {
+                      "unit": "dp",
+                      "value": 152
+                    },
+                    "bottomTrailingRadius": {
+                      "unit": "dp",
+                      "value": 116
+                    },
+                    "style": {
+                      "value": "continuous"
+                    },
+                    "topLeadingRadius": {
+                      "unit": "dp",
+                      "value": 170
+                    },
+                    "topTrailingRadius": {
+                      "unit": "dp",
+                      "value": 130
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    },
+    "desktop-circular": {
+      "geometry": {
+        "frame": {
+          "height": 880,
+          "width": 1400
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 880
+              },
+              "width": {
+                "unit": "dp",
+                "value": 1400
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.RoundedRectangle.init(cornerRadius:style:)",
+                  "args": {
+                    "cornerRadius": {
+                      "unit": "dp",
+                      "value": 240
+                    },
+                    "style": {
+                      "value": "circular"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    },
+    "desktop-continuous": {
+      "geometry": {
+        "frame": {
+          "height": 880,
+          "width": 1400
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 880
+              },
+              "width": {
+                "unit": "dp",
+                "value": 1400
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.RoundedRectangle.init(cornerRadius:style:)",
+                  "args": {
+                    "cornerRadius": {
+                      "unit": "dp",
+                      "value": 240
+                    },
+                    "style": {
+                      "value": "continuous"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    },
+    "desktop-implicit": {
+      "geometry": {
+        "frame": {
+          "height": 880,
+          "width": 1400
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 880
+              },
+              "width": {
+                "unit": "dp",
+                "value": 1400
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.RoundedRectangle.init(cornerRadius:style:)",
+                  "args": {
+                    "cornerRadius": {
+                      "unit": "dp",
+                      "value": 240
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    },
+    "mobile-circular": {
+      "geometry": {
+        "frame": {
+          "height": 804,
+          "width": 350
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 804
+              },
+              "width": {
+                "unit": "dp",
+                "value": 350
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.RoundedRectangle.init(cornerRadius:style:)",
+                  "args": {
+                    "cornerRadius": {
+                      "unit": "dp",
+                      "value": 110
+                    },
+                    "style": {
+                      "value": "circular"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    },
+    "mobile-continuous": {
+      "geometry": {
+        "frame": {
+          "height": 804,
+          "width": 350
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 804
+              },
+              "width": {
+                "unit": "dp",
+                "value": 350
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.RoundedRectangle.init(cornerRadius:style:)",
+                  "args": {
+                    "cornerRadius": {
+                      "unit": "dp",
+                      "value": 110
+                    },
+                    "style": {
+                      "value": "continuous"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    },
+    "mobile-implicit": {
+      "geometry": {
+        "frame": {
+          "height": 804,
+          "width": 350
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 804
+              },
+              "width": {
+                "unit": "dp",
+                "value": 350
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.RoundedRectangle.init(cornerRadius:style:)",
+                  "args": {
+                    "cornerRadius": {
+                      "unit": "dp",
+                      "value": 110
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    },
+    "uneven-circular": {
+      "geometry": {
+        "frame": {
+          "height": 680,
+          "width": 840
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 680
+              },
+              "width": {
+                "unit": "dp",
+                "value": 840
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.UnevenRoundedRectangle.init(topLeadingRadius:bottomLeadingRadius:bottomTrailingRadius:topTrailingRadius:style:)",
+                  "args": {
+                    "bottomLeadingRadius": {
+                      "unit": "dp",
+                      "value": 200
+                    },
+                    "bottomTrailingRadius": {
+                      "unit": "dp",
+                      "value": 136
+                    },
+                    "style": {
+                      "value": "circular"
+                    },
+                    "topLeadingRadius": {
+                      "unit": "dp",
+                      "value": 232
+                    },
+                    "topTrailingRadius": {
+                      "unit": "dp",
+                      "value": 176
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    },
+    "uneven-continuous": {
+      "geometry": {
+        "frame": {
+          "height": 680,
+          "width": 840
+        }
+      },
+      "kind": "swiftui-corner",
+      "scenes": {
+        "light": {}
+      },
+      "source": "SwiftUI.View.clipShape",
+      "tree": {
+        "facts": [
+          {
+            "path": "SwiftUICore.View.frame(width:height:alignment:)",
+            "value": {
+              "height": {
+                "unit": "dp",
+                "value": 680
+              },
+              "width": {
+                "unit": "dp",
+                "value": 840
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+            "value": {
+              "style": {
+                "value": [
+                  0,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            }
+          },
+          {
+            "path": "SwiftUICore.View.clipShape(_:style:)",
+            "value": {
+              "shape": {
+                "value": {
+                  "api": "SwiftUICore.UnevenRoundedRectangle.init(topLeadingRadius:bottomLeadingRadius:bottomTrailingRadius:topTrailingRadius:style:)",
+                  "args": {
+                    "bottomLeadingRadius": {
+                      "unit": "dp",
+                      "value": 200
+                    },
+                    "bottomTrailingRadius": {
+                      "unit": "dp",
+                      "value": 136
+                    },
+                    "style": {
+                      "value": "continuous"
+                    },
+                    "topLeadingRadius": {
+                      "unit": "dp",
+                      "value": 232
+                    },
+                    "topTrailingRadius": {
+                      "unit": "dp",
+                      "value": 176
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tag": "div"
+      }
+    }
+  },
+  "colors": {
+    "window": {
+      "light": "#ffffff"
+    }
+  },
+  "source": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71)"
+}

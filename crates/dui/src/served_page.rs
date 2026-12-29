@@ -31,13 +31,25 @@ pub(crate) struct ServedPage {
 impl ServedPage {
     /// Reads what the server answers for `route`.
     pub(crate) fn open(origin: &Url, route: &str) -> Result<Self, String> {
+        Self::open_with_limits(origin, route, None)
+    }
+
+    pub(crate) fn open_with_limits(
+        origin: &Url,
+        route: &str,
+        limits: Option<loopback::Limits>,
+    ) -> Result<Self, String> {
         let url = origin.join(route).map_err(|error| error.to_string())?;
+        if limits.is_some() && (!url.username().is_empty() || url.password().is_some()) {
+            return Err("a replay server must have no embedded credentials".into());
+        }
         if url.origin() != origin.origin() {
             return Err(format!("{route} is not a page of {origin}"));
         }
         let target = &url[Position::BeforePath..Position::AfterQuery];
         let server = server_at(&url).ok_or("no server on this computer")?;
-        let page = loopback::get(server, target, "document").map_err(|error| error.to_string())?;
+        let page = loopback::get_with_limits(server, target, "document", limits)
+            .map_err(|error| error.to_string())?;
         let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
         let html = directory.path().join("index.html");
         fs::write(&html, page.body).map_err(|error| error.to_string())?;

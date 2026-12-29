@@ -27,7 +27,7 @@ pub(super) fn cascade_decisions(
 /// Content-box inline sizes that the current expanded model's layout proves for query
 /// containers, and that layout. This helper is the shell bridge between `dui-layout` and expansion; the
 /// expander receives the returned facts later as plain input and never depends on layout.
-fn layout_proven_container_sizes(
+pub(super) fn layout_proven_container_sizes(
     fonts: &mut crate::archive_text::FontSession<'_>,
     model: &sm::SourceModel,
     component: &str,
@@ -62,14 +62,15 @@ fn layout_proven_container_sizes(
         cascade_report.map(cascade_decisions).as_ref(),
         execution_time,
     );
-    let layout = PageLayout::of(fonts, model, input, index.inline_containment.clone())?;
-    let sizes = dui_layout_reads::proven_container_inline_sizes(
+    let mut layout = PageLayout::of(fonts, model, input, index.inline_containment.clone())?;
+    let (sizes, proofs) = dui_layout_reads::container_sizes_and_proofs(
         index,
         &layout.tree,
         &layout.facts,
         layout.texts.estimated_advances_only(),
         model.built_css_cascade.as_ref(),
     );
+    layout.keep_evidence(evidence, proofs);
     Ok((sizes, layout))
 }
 

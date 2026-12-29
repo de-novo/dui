@@ -1145,7 +1145,13 @@
     {
      "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
      "inputs": [
-      "androidx.compose.animation.TransformScope.alpha",
+      "androidx.compose.animation.TransformScope.alpha"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
+     "directAlso": ["clipShape"],
+     "inputs": [
       "androidx.compose.ui.graphics.layer.GraphicsLayer.alpha"
      ]
     },
@@ -1173,7 +1179,13 @@
      "as": "androidx.compose.ui.graphics.GraphicsLayerScope.blendMode",
      "inputs": [
       "androidx.compose.ui.graphics.AndroidPaint.blendMode",
-      "androidx.compose.ui.graphics.Paint.blendMode",
+      "androidx.compose.ui.graphics.Paint.blendMode"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.blendMode",
+     "directAlso": ["clipShape"],
+     "inputs": [
       "androidx.compose.ui.graphics.layer.GraphicsLayer.blendMode"
      ]
     },
@@ -3080,35 +3092,6 @@
     },
     {
      "reason": "component",
-     "needs": "AbsoluteCutCornerShapeKt.AbsoluteCutCornerShape",
-     "inputs": [
-      "androidx.compose.foundation.shape.AbsoluteCutCornerShape.createOutline"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "AbsoluteRoundedCornerShapeKt.AbsoluteRoundedCornerShape",
-     "inputs": [
-      "androidx.compose.foundation.shape.AbsoluteRoundedCornerShape.createOutline"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "RoundedCornerShapeKt.RoundedCornerShape",
-     "inputs": [
-      "androidx.compose.foundation.shape.CornerBasedShape.createOutline",
-      "androidx.compose.foundation.shape.RoundedCornerShape.createOutline"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "CutCornerShapeKt.CutCornerShape",
-     "inputs": [
-      "androidx.compose.foundation.shape.CutCornerShape.createOutline"
-     ]
-    },
-    {
-     "reason": "component",
      "needs": "AppearanceScope.background",
      "inputs": [
       "androidx.compose.foundation.style.AppearanceKt.appearance"
@@ -3159,31 +3142,6 @@
      "needs": "ToggleFloatingActionButtonDefaults.iconColor",
      "inputs": [
       "androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "ColumnKt.Column",
-     "inputs": [
-      "androidx.compose.ui.BiasAbsoluteAlignment.Horizontal.bias",
-      "androidx.compose.ui.BiasAlignment.Horizontal.bias"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "RowKt.Row",
-     "inputs": [
-      "androidx.compose.ui.BiasAlignment.Vertical.bias"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "BoxKt.Box",
-     "inputs": [
-      "androidx.compose.ui.BiasAbsoluteAlignment.horizontalBias",
-      "androidx.compose.ui.BiasAbsoluteAlignment.verticalBias",
-      "androidx.compose.ui.BiasAlignment.horizontalBias",
-      "androidx.compose.ui.BiasAlignment.verticalBias"
      ]
     },
     {
@@ -3253,15 +3211,6 @@
     },
     {
      "reason": "component",
-     "needs": "TextStyle.shadow",
-     "inputs": [
-      "androidx.compose.ui.graphics.Shadow.blurRadius",
-      "androidx.compose.ui.graphics.Shadow.color",
-      "androidx.compose.ui.graphics.Shadow.offset"
-     ]
-    },
-    {
-     "reason": "component",
      "needs": "TextStyle.drawStyle",
      "inputs": [
       "androidx.compose.ui.graphics.drawscope.Stroke.width"
@@ -3314,36 +3263,6 @@
     },
     {
      "reason": "component",
-     "needs": "LineHeightStyle.trim",
-     "inputs": [
-      "androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop",
-      "androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "TextStyle.lineHeightStyle",
-     "inputs": [
-      "androidx.compose.ui.text.style.LineHeightStyle.mode"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "TextStyle.textDecoration",
-     "inputs": [
-      "androidx.compose.ui.text.style.TextDecoration.mask"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "TextStyle.textIndent",
-     "inputs": [
-      "androidx.compose.ui.text.style.TextIndent.firstLine",
-      "androidx.compose.ui.text.style.TextIndent.restLine"
-     ]
-    },
-    {
-     "reason": "component",
      "needs": "SizeKt.sizeIn",
      "inputs": [
       "androidx.compose.ui.unit.Constraints.maxHeight",
@@ -3356,8 +3275,6 @@
      "reason": "component",
      "needs": "SizeKt.size",
      "inputs": [
-      "androidx.compose.ui.unit.DpSize.height",
-      "androidx.compose.ui.unit.DpSize.width",
       "androidx.compose.ui.unit.IntSize.height",
       "androidx.compose.ui.unit.IntSize.width"
      ]
@@ -3751,16 +3668,6 @@
     },
     {
      "reason": "component",
-     "needs": "BackgroundAnnotation.spread",
-     "inputs": [
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom"
-     ]
-    },
-    {
-     "reason": "component",
      "needs": "Builder.withBulletList",
      "inputs": [
       "androidx.compose.ui.text.Bullet.drawStyle",
@@ -3986,20 +3893,6 @@
     },
     {
      "as": "R.attr.background",
-     "on": "amPm",
-     "inputs": [
-      "R.attr.amPmBackgroundColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "scrim",
-     "inputs": [
-      "R.attr.backgroundDimColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "splitBar",
      "inputs": [
       "R.attr.backgroundSplit"
@@ -4104,13 +3997,6 @@
     },
     {
      "as": "R.attr.background",
-     "on": "dayOfWeek",
-     "inputs": [
-      "R.attr.dayOfWeekBackground"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "dial",
      "inputs": [
       "R.attr.dial"
@@ -4163,21 +4049,6 @@
      "on": "popup/selector",
      "inputs": [
       "R.attr.dropDownSelector"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "ripple",
-     "inputs": [
-      "R.attr.effectColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "searchResult",
-     "state": "focused",
-     "inputs": [
-      "R.attr.focusedSearchResultHighlightColor"
      ]
     },
     {
@@ -4289,27 +4160,6 @@
     },
     {
      "as": "R.attr.background",
-     "on": "navigationBar",
-     "inputs": [
-      "R.attr.navigationBarColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "numbers",
-     "inputs": [
-      "R.attr.numbersBackgroundColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "numbers/selector",
-     "inputs": [
-      "R.attr.numbersSelectorColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "popup",
      "inputs": [
       "R.attr.popupBackground"
@@ -4373,13 +4223,6 @@
     },
     {
      "as": "R.attr.background",
-     "on": "searchResult",
-     "inputs": [
-      "R.attr.searchResultHighlightColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "selectedDateBar",
      "inputs": [
       "R.attr.selectedDateVerticalBar"
@@ -4391,13 +4234,6 @@
      "state": "selected",
      "inputs": [
       "R.attr.selectedWeekBackgroundColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "statusBar",
-     "inputs": [
-      "R.attr.statusBarColor"
      ]
     },
     {
@@ -4426,13 +4262,6 @@
      "on": "tabStrip/right",
      "inputs": [
       "R.attr.tabStripRight"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "selectedText",
-     "inputs": [
-      "R.attr.textColorHighlight"
      ]
     },
     {
@@ -4530,30 +4359,9 @@
     },
     {
      "as": "R.attr.background",
-     "on": "splashScreen",
-     "inputs": [
-      "R.attr.windowSplashScreenBackground"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "splashScreen/icon",
-     "inputs": [
-      "R.attr.windowSplashScreenIconBackgroundColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "splashScreen/content",
      "inputs": [
       "R.attr.windowSplashscreenContent"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "yearList/selector",
-     "inputs": [
-      "R.attr.yearListSelectorColor"
      ]
     },
     {
@@ -4897,6 +4705,13 @@
       "R.attr.secondaryProgressTintMode",
       "R.attr.thumbTintMode",
       "R.attr.trackTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.searchResultHighlightColor",
+     "state": "focused",
+     "inputs": [
+      "R.attr.focusedSearchResultHighlightColor"
      ]
     },
     {
@@ -5850,45 +5665,9 @@
    ],
    "unconverted": [
     {
-     "reason": "component",
-     "needs": "a member of the resolved drawable",
+     "reason": "context",
+     "needs": "the drawing owner that acts on the drawable's initial visibility (a static Drawable.draw call does not hide it)",
      "inputs": [
-      "R.attr.angle",
-      "R.attr.bottom",
-      "R.attr.bottomLeftRadius",
-      "R.attr.bottomRightRadius",
-      "R.attr.centerColor",
-      "R.attr.centerX",
-      "R.attr.centerY",
-      "R.attr.color",
-      "R.attr.drawable",
-      "R.attr.end",
-      "R.attr.endColor",
-      "R.attr.gradientRadius",
-      "R.attr.innerRadius",
-      "R.attr.innerRadiusRatio",
-      "R.attr.inset",
-      "R.attr.insetBottom",
-      "R.attr.insetLeft",
-      "R.attr.insetRight",
-      "R.attr.insetTop",
-      "R.attr.left",
-      "R.attr.paddingMode",
-      "R.attr.radius",
-      "R.attr.right",
-      "R.attr.shape",
-      "R.attr.start",
-      "R.attr.startColor",
-      "R.attr.thickness",
-      "R.attr.thicknessRatio",
-      "R.attr.tileMode",
-      "R.attr.tileModeX",
-      "R.attr.tileModeY",
-      "R.attr.top",
-      "R.attr.topLeftRadius",
-      "R.attr.topRightRadius",
-      "R.attr.type",
-      "R.attr.useLevel",
       "R.attr.visible"
      ]
     },
@@ -6044,13 +5823,6 @@
       "R.attr.windowShowWallpaper",
       "R.attr.windowTranslucentNavigation",
       "R.attr.windowTranslucentStatus"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "the picture that the content rule of the image view reads",
-     "inputs": [
-      "R.attr.src"
      ]
     }
    ]

@@ -1,4 +1,4 @@
-// Sample values for the kinds of `adapters/native-map/open-property-kinds.mjs`.
+// Sample values for the kinds of `dui-native-map/src/inputs/sdk`.
 import { OPEN_ANDROID_INPUTS, OPEN_ANDROID_SAMPLES } from "./open-android-samples.mjs";
 
 const dp = (value) => ({ value, unit: "dp" });

@@ -10,6 +10,7 @@ mod store;
 mod tokens;
 mod view;
 
+use dui_render_gpui::viewer::{Archive, Viewer};
 use gpui_kit::{
     AppContext, Bounds, WindowBounds, WindowOptions,
     assets::Assets,
@@ -23,12 +24,14 @@ use view::DuiDesktopView;
 
 fn main() {
     let mut opts = LaunchOptions::parse(env::args().skip(1));
-    let done = if let Some(list) = opts.draw_cards.take() {
+    let done = if let Some(path) = opts.replay_view.take() {
+        replay(opts, &path)
+    } else if let Some(list) = opts.draw_cards.take() {
         draw_cards::draw_cards(&list)
     } else if let Some(out) = opts.snapshot_out.take() {
         snapshot::run_snapshot(opts, &out).map(|report| println!("{report}"))
     } else {
-        run_window(opts);
+        run_window(opts, None);
         Ok(())
     };
     if let Err(err) = done {
@@ -37,7 +40,21 @@ fn main() {
     }
 }
 
-fn run_window(opts: LaunchOptions) {
+fn replay(mut opts: LaunchOptions, path: &std::path::Path) -> Result<(), String> {
+    let input = Archive::open_scoped(path)?;
+    if !input.0.is_replay() {
+        return Err("Expected a replay view. Save visits with dui expand --replay-view.".into());
+    }
+    if let Some(out) = opts.snapshot_out.take() {
+        let report = snapshot::replay(opts, input, &out)?;
+        println!("{report}");
+    } else {
+        run_window(opts, Some(input));
+    }
+    Ok(())
+}
+
+fn run_window(opts: LaunchOptions, replay: Option<(Archive, String)>) {
     let platform = gpui_kit::platform::current_platform(false);
     let fonts = platform.text_system();
     gpui_kit::Application::with_platform(platform)
@@ -52,17 +69,25 @@ fn run_window(opts: LaunchOptions) {
             );
             let bounds = Bounds::centered(None, window_size, cx);
             // The window opens asynchronously; dropping the task would cancel it.
-            gpui_kit::TaskExt::detach_and_log_err(
-                gpui_kit::open_window(
-                    WindowOptions {
-                        window_bounds: Some(WindowBounds::Windowed(bounds)),
-                        ..TitleBar::window_options()
-                    },
+            let options = WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                ..TitleBar::window_options()
+            };
+            if let Some(input) = replay {
+                gpui_kit::TaskExt::detach_and_log_err(
+                    gpui_kit::open_window(options, cx, move |window, cx| {
+                        cx.new(|cx| Viewer::new(Ok(input), |_| {}, window, cx))
+                    }),
                     cx,
-                    move |window, cx| cx.new(|cx| DuiDesktopView::new(opts, window, cx)),
-                ),
-                cx,
-            );
+                );
+            } else {
+                gpui_kit::TaskExt::detach_and_log_err(
+                    gpui_kit::open_window(options, cx, move |window, cx| {
+                        cx.new(|cx| DuiDesktopView::new(opts, window, cx))
+                    }),
+                    cx,
+                );
+            }
             cx.activate(true);
         });
 }

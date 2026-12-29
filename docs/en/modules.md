@@ -1,0 +1,70 @@
+# Module boundaries and versions
+
+English | [简体中文](../zh-CN/modules.md) | [한국어](../ko/modules.md)
+
+Each row names a responsibility. A crate can serve several rows. Follow the [dependency rules](architecture.md#engine-boundaries) and keep the three interfaces in `dui-ports` (`TypeOracle`, `Host`, `Renderer`). Create a crate only for an independent consumer or dependency boundary.
+
+| Module | Implementation | Responsibility and test |
+|---|---|---|
+| Core | `dui-core`, `dui-expand` | Validate facts and expand models deterministically. Reject invalid references. |
+| Source analysis | `dui-lang-html`, `dui-lang-typescript` | Extract candidates and locations. Test missing types and keep candidates distinct from observations. |
+| Execution runtime | `dui-render-browserless`, `adapters/browserless-execute` | Own live DOM, events and queues. Test bounded execution, failure and cancellation. After a refused import, check that a new version of the same module restores the latest result. Other scripts retain their errors. Rust checks the response type and tracks unresolved imports. The host binds each exception to its generation. On Unix, the Rust CLI owns each worker in a separate process group. Check that killing the CLI ends a busy built server entry and a page whose server stops during startup within two seconds. When `TMPDIR` contains a symlink, the server worker’s `HOME` must resolve to the same physical path as its private write grant. Rust orders server timers by deadline and registration, pauses virtual time during host work and limits recurring callbacks. Node retains live callbacks, asynchronous contexts and codec hooks. Run `cargo test --locked -p dui-render-browserless --lib server` to check the rules and built entries. Both workers sample V8 across three host turns. Rust requests collection under pressure and on the last turn. Only a final heap plus external total above the cap fails the check. Both reports keep the first sample at the peak. When updates consume 50% of the space left at opening, the document worker waits for 2 seconds of quiet before restarting. At 75% it restarts immediately. Rust generates the four compression codec pairs. The host tracks pending writes and flushes so a timer between reads can still run. The server, document and optional reference capture use the same Rust rules for the initial time and seeded values. Each host keeps its own cursor and installs the native bindings. Rust selects request inputs, missing header defaults, query replacements, provenance and the recorded route matcher for both server interfaces. Node applies the built regular expression and binds the URL, request, response and streams. Rust prepares the construction contract and classifies declared server resources. An unanswered absolute URL still takes precedence over a pathname answer. Node loads the live exports and binds host I/O. |
+| State machine | `dui-core::state_machine`, `dui-app::explorer` | Project transitions in core and schedule exploration in app. Replay divergent histories with identical screens. |
+| Style engine | `dui-built-css`, `dui-css` | Resolve compiled declarations. Test cascade winners and unresolved values. |
+| Layout engine | `dui-layout`, `dui-layout-reads` | Compute geometry and text positions. Compare layout reads with a clean run. |
+| Renderer | `adapters/render-gpui` | Paint model geometry without relayout. Compare pixels and report unsupported drawing. |
+| Platform adapters | `dui-native-map`, `dui-loopback`, `adapters/native-map` | Translate native inputs or obtain local responses. Check provenance and host restrictions. |
+| Viewer | `apps/desktop`, `adapters/render-gpui/src/viewer`, `crates/dui/src/viewer` | Manage selection and revisions. Verify latest paint on desktop and WebAssembly independently. |
+| Storage | `dui-storage` | Persist runs and cache entries. Test upgrades and reopening old runs. |
+| CLI / MCP | `dui`, `dui-app` | Wire adapters in the CLI and coordinate use cases in app. Check command and tool outputs. |
+| Verification | `tools/check`, `tools/live-check` | Compare independent evidence. Test deliberate mismatches and stale results. |
+
+Before running the measured look generators, run `npm run build:native-map` with the Rust `wasm32-unknown-unknown` target installed. The Rust `look-tools` example reads Apple probes, checks color tokens and infers tints. Its TypeScript binding gives Wasm access to the live objects shared by the Node builders. Run `node scripts/platforms/uikit-look.mjs` to compare the generated table with the recorded one without writing it.
+
+Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
+
+Compare native renderer bounds from the repository root. The Android and iOS HTML export and the GTK model export explicitly launch the Chrome reference host. Build it first with `npm --prefix adapters/render-web run build`. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.
+
+```sh
+cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
+cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
+```
+
+## Version decisions
+
+Ship one `dui` product version. The root workspace and desktop package align with [Cargo.toml](../../Cargo.toml). Separate build manifests such as [GPUI](../../adapters/render-gpui/Cargo.toml), fixtures and internal tools do not define product releases. Consider independent SemVer only when a component gains an external consumer and needs a separate release cycle. Document its public API, owner and compatibility tests first.
+
+[Source model](source-model.md) v1 and the [exploration graph](state-machine.md) v1 evolve separately. Keep compatible additions in the current format. For breaking changes, version the affected format, retain old fixtures and test old readers, migration or explicit rejection. A product bump alone leaves these formats unchanged.
+
+Use ordered [database migrations](../../crates/dui-storage/src/migrations.rs) and the [MCP protocol date](../../crates/dui/src/mcp.rs). Track tool payload compatibility separately. Before changing viewer messages, saved archives or independently consumed adapter APIs incompatibly, document producer and reader versions, introduce an explicit discriminator where missing and test mixed versions. Internal Rust ports evolve together.
+
+## Evidence per module
+
+Record the module, platform, case, revision, command, result, gaps and next step in PR evidence. Use the following levels only for that scope. Keep task status on the board, generated verdicts in the matrix and publication under the [release gate](roadmap.md#release-gate).
+
+- **Planned** — Defined case
+- **Experimental** — prototype
+- **Implemented** — shipped path with regression test
+- **Verified** — independent comparison
+- **Stable** — repeated verification across supported revisions and recovery cases.
+
+Implement in Rust 2024. Keep only necessary host bindings outside Rust. Before removing legacy implementations compare outputs, failures, resource limits and performance. Run the applicable checks below and tests for the touched crates.
+
+```sh
+npm run check:version
+npm run check:deps
+npm run support:matrix -- --check
+```
+
+<a id="web-worker-evidence"></a>
+
+## Verify Web worker decisions
+
+Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust decisions directly. Run `cargo test --locked -p dui-render-browserless` to check how the bundled workers apply them.
+
+**Application errors.** The [stack filter](../../adapters/browserless-execute/application_stack.rs) removes worker frames from document and server traces. Only the loader can confirm a missing dependency. Compare a failed import with an application exception that has the same message. The [document rules](../../adapters/browserless-execute/rules/error.rs) keep their origins distinct.
+
+**Run inputs.** The [document options](../../adapters/browserless-execute/rules/options.rs) select the first occurrence of a repeated argument. Verify the selected viewport and execution mode with missing and repeated values. The host resolves paths and converts numbers in the original runtime.
+
+**Recorded times.** The [time choices](../../adapters/browserless-execute/rules/moments.rs) exclude any instant with unfinished work and every later instant. When a completed run exceeds the choice limit, check that the final observation survives. For an incomplete run check the earliest completed observations and the truncation report.

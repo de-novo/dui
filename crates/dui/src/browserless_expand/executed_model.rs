@@ -305,7 +305,7 @@ fn script_animation_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
     Some(sm::Diagnostic {
         code: SCRIPT_ANIMATION_UNVERIFIED.to_owned(),
         message: format!(
-            "The executor tracked {count} script animation(s) without interpolating keyframes. Intermediate reads and their effects are unverified. No row of this screen is compared."
+            "The executor tracked {count} script animation(s) with limited keyframe interpolation. Intermediate reads and their effects are unverified. No row of this screen is compared."
         ),
         location: None,
     })

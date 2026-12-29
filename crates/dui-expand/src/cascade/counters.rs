@@ -6,13 +6,17 @@ use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::Tri;
 use dui_core::source_model as sm;
-use dui_css::content::{Quotes, counter_list, quotes};
+use dui_css::content::{CounterEntry, Quotes, quotes};
+mod inputs;
+pub(super) use inputs::Inputs;
 
 pub(super) struct Counter {
     name: String,
     /// Parent of the element that created it. The counter's scope is that parent's subtree.
     scope: Option<usize>,
-    value: i64,
+    value: Result<i64, String>,
+    // Only operations on this particular instance can be consumed by a read.
+    pending: Vec<(usize, &'static str)>,
 }
 
 #[derive(Default)]
@@ -20,6 +24,7 @@ pub(super) struct Counters {
     /// Whether any content can read a counter; otherwise none is tracked.
     tracked: bool,
     live: Vec<Counter>,
+    pub(super) inputs: Inputs,
     quote_depth: usize,
     /// Once a counter or quote operation is not proven, no later value is.
     unknown: Option<String>,
@@ -27,19 +32,26 @@ pub(super) struct Counters {
 }
 
 fn reads_counters(table: &sm::BuiltCssCascade) -> bool {
+    // Escaped and mixed-case function tokens, and functions supplied
+    // through an inline custom property, must also enable tracking.
     table
         .rules
         .iter()
         .flat_map(|rule| &rule.declarations)
-        .filter(|declaration| {
-            declaration.css_property == "content" || declaration.css_property.starts_with("--")
-        })
         .any(|declaration| {
-            declaration.from.text.contains("counter")
-                || declaration.longhands.iter().any(|longhand| {
-                    super::value_text::raw_text(&longhand.value)
-                        .is_some_and(|text| text.contains("counter"))
-                })
+            let possible = |text: &str| {
+                text.contains('\\')
+                    || text
+                        .as_bytes()
+                        .windows(7)
+                        .any(|part| part.eq_ignore_ascii_case(b"counter"))
+                    || super::custom_properties::find_var_call(text).is_some()
+            };
+            declaration.css_property == "content"
+                && (possible(&declaration.from.text)
+                    || declaration.longhands.iter().any(|longhand| {
+                        super::value_text::raw_text(&longhand.value).is_some_and(possible)
+                    }))
         })
 }
 
@@ -59,7 +71,7 @@ impl Counters {
         inline: &[sm::UnmodeledStyle],
         rendered: Tri,
     ) {
-        if !self.tracked || self.unknown.is_some() || rendered == Tri::No {
+        if !self.tracked || self.unknown.is_some() {
             return;
         }
         let parent = ctx.tree.element(ctx.element).parent;
@@ -68,46 +80,73 @@ impl Counters {
                 .scope
                 .is_none_or(|scope| within(ctx.tree, parent, scope))
         });
-        for (property, default) in [
-            ("counter-reset", 0),
-            ("counter-increment", 1),
-            ("counter-set", 0),
-        ] {
-            let list = match counter_property(ctx, inline, property, default) {
+        for property in ["counter-reset", "counter-increment", "counter-set"] {
+            let Some(list) = self.inputs.property(ctx, inline, property) else {
+                continue;
+            };
+            // A display:contents parent has a computed value that its
+            // children can inherit, even though it performs no operations.
+            if rendered == Tri::No {
+                continue;
+            }
+            let list = match list {
                 Ok(list) => list,
                 Err(reason) => {
                     self.unknown = Some(reason);
+                    self.inputs.incomplete();
                     return;
                 }
             };
             if !list.is_empty() && rendered != Tri::Yes {
                 self.unknown = Some("whether a counting element has a box is not proven".into());
+                self.inputs.incomplete();
                 return;
             }
-            for (name, value) in list {
-                if property == "counter-reset" {
-                    self.create(name, parent, value);
-                    continue;
-                }
-                let at = match self.live.iter().rposition(|counter| counter.name == name) {
-                    Some(at) => at,
-                    None => {
-                        self.create(name, parent, 0);
-                        self.live.len() - 1
-                    }
-                };
-                let counter = &mut self.live[at];
-                counter.value = if property == "counter-set" {
-                    value
-                } else {
-                    counter.value.saturating_add(value)
-                };
+            for entry in list.iter() {
+                self.change(ctx.element, property, parent, entry);
             }
         }
     }
 
+    fn change(
+        &mut self,
+        element: usize,
+        property: &'static str,
+        parent: Option<usize>,
+        entry: &CounterEntry,
+    ) {
+        let name = &entry.name;
+        let index = if property == "counter-reset" {
+            let start = if entry.reversed && entry.value.is_none() {
+                Err(format!(
+                    "the automatic start of reversed({name}) is not proven"
+                ))
+            } else {
+                Ok(entry.value.unwrap_or(0))
+            };
+            self.create(name.clone(), parent, start)
+        } else {
+            self.live
+                .iter()
+                .rposition(|counter| counter.name == *name)
+                .unwrap_or_else(|| self.create(name.clone(), parent, Ok(0)))
+        };
+        let counter = &mut self.live[index];
+        counter.pending.push((element, property));
+        if property == "counter-reset" {
+            return;
+        }
+        if property == "counter-set" {
+            counter.value = Ok(entry.value.unwrap_or(0));
+        } else if let Ok(value) = &counter.value {
+            counter.value = value
+                .checked_add(entry.value.unwrap_or(1))
+                .ok_or_else(|| format!("counter {name} exceeds the supported integer range"));
+        }
+    }
+
     /// A new counter replaces one that an earlier sibling, or the same element, created.
-    fn create(&mut self, name: String, scope: Option<usize>, value: i64) {
+    fn create(&mut self, name: String, scope: Option<usize>, value: Result<i64, String>) -> usize {
         if let Some(at) = self
             .live
             .iter()
@@ -116,7 +155,13 @@ impl Counters {
         {
             self.live.remove(at);
         }
-        self.live.push(Counter { name, scope, value });
+        self.live.push(Counter {
+            name,
+            scope,
+            value,
+            pending: Vec::new(),
+        });
+        self.live.len() - 1
     }
 
     pub(super) fn text(
@@ -125,8 +170,9 @@ impl Counters {
         name: &str,
         separator: Option<&str>,
         style: &str,
+        visible: bool,
     ) -> Result<String, String> {
-        if name.eq_ignore_ascii_case("list-item") {
+        if name == "list-item" {
             return Err("the implicit list-item counter is not modeled in content".into());
         }
         if !self.tracked {
@@ -146,19 +192,25 @@ impl Counters {
         if !self.live.iter().any(|counter| counter.name == name) {
             // Reading a counter that does not exist creates it here with value 0.
             let parent = ctx.tree.element(ctx.element).parent;
-            self.create(name.to_owned(), parent, 0);
+            self.create(name.to_owned(), parent, Ok(0));
         }
         let mut values = self
             .live
-            .iter()
+            .iter_mut()
             .filter(|counter| counter.name == name)
-            .map(|counter| counter.value);
+            .map(|counter| {
+                let text = represent(counter.value.clone()?)?;
+                if visible {
+                    self.inputs
+                        .read(ctx.element, name, counter.pending.drain(..));
+                }
+                Ok::<_, String>(text)
+            });
         match separator {
-            Some(separator) => Ok(values
-                .map(represent)
-                .collect::<Result<Vec<_>, _>>()?
-                .join(separator)),
-            None => represent(values.next_back().unwrap_or_default()),
+            Some(separator) => Ok(values.collect::<Result<Vec<_>, _>>()?.join(separator)),
+            None => values
+                .next_back()
+                .ok_or_else(|| "missing counter".to_owned())?,
         }
     }
 
@@ -201,6 +253,7 @@ impl Counters {
 
     /// Content that is not proven may have used a counter or a quote.
     pub(super) fn content_unproven(&mut self) {
+        self.inputs.incomplete();
         let reason = "earlier generated content is not proven";
         self.unknown_quotes.get_or_insert_with(|| reason.to_owned());
     }
@@ -214,30 +267,6 @@ fn within(tree: &ElementTree, mut element: Option<usize>, ancestor: usize) -> bo
         element = tree.element(at).parent;
     }
     false
-}
-
-fn counter_property(
-    ctx: ElementCascadeCtx<'_>,
-    inline: &[sm::UnmodeledStyle],
-    property: &str,
-    default: i64,
-) -> Result<Vec<(String, i64)>, String> {
-    let unproven = || format!("the {property} value is not proven");
-    let written = inline
-        .iter()
-        .find(|style| style.css_property == property && style.syntax == sm::StyleSyntax::Inline);
-    let text = match super::substitution::property_text(ctx, property)? {
-        winner if written.is_none() => winner,
-        None => written
-            .and_then(|style| style.text.split_once(':'))
-            .map(|(_, value)| value.trim().trim_end_matches(';').to_owned()),
-        // The sheet's declaration may be important; the two are not compared here.
-        Some(_) => return Err(unproven()),
-    };
-    match text {
-        None => Ok(Vec::new()),
-        Some(text) => counter_list(&text, default).ok_or_else(unproven),
-    }
 }
 
 /// `quotes` is inherited: the nearest declaration decides.

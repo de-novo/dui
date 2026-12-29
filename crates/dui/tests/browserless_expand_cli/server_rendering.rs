@@ -109,8 +109,9 @@ main.appendChild(span);
     .expect("next inputs");
 }
 
-fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
-    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+fn next_expand(root: &Path, component: &str, out: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
         .arg("expand")
         .arg(root.join("next-model/source-model.json"))
         .arg("--component")
@@ -123,7 +124,12 @@ fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
         .arg("844")
         .arg("--out")
         .arg(out)
-        .arg("--execute")
+        .arg("--execute");
+    command
+}
+
+fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
+    let output = next_expand(root, component, out)
         .output()
         .expect("dui expand runs");
     serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
@@ -132,6 +138,96 @@ fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
             "stderr":String::from_utf8_lossy(&output.stderr)
         })
     })
+}
+
+#[cfg(unix)]
+#[test]
+fn killing_expand_ends_a_busy_server_renderer() {
+    let directory = tempfile::tempdir().expect("fixture");
+    check_busy_renderer_exit(directory.path(), directory.path());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_busy_server_renderer_can_use_home_through_a_symlinked_tmpdir() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let links = tempfile::tempdir().expect("temporary directory aliases");
+    let alias = links.path().join("tmp");
+    std::os::unix::fs::symlink(directory.path(), &alias).expect("link temporary directory");
+    check_busy_renderer_exit(directory.path(), &alias);
+}
+
+#[cfg(unix)]
+fn check_busy_renderer_exit(root: &Path, tmpdir: &Path) {
+    use std::{
+        thread,
+        time::{Duration, Instant},
+    };
+
+    write_next_shell_fixture(root);
+    fs::write(
+        root.join("next-project/server-entry.cjs"),
+        r#"exports.handler = () => {
+          require('node:fs').writeFileSync(process.env.HOME + '/entered', String(process.pid));
+          for (;;) {}
+        };"#,
+    )
+    .expect("busy entry");
+    let mut expand = next_expand(
+        root,
+        "src/routes/login.tsx#LoginPage",
+        &root.join("out.json"),
+    )
+    .env("TMPDIR", tmpdir)
+    .spawn()
+    .expect("expand");
+    let start = Instant::now();
+    let pid = loop {
+        let entered = fs::read_dir(root)
+            .expect("temporary root")
+            .flatten()
+            .filter(|d| d.file_name().to_string_lossy().starts_with("dui-"))
+            .flat_map(|d| fs::read_dir(d.path()).into_iter().flatten().flatten())
+            .find_map(|d| {
+                fs::read_to_string(d.path().join("entered"))
+                    .ok()?
+                    .parse::<u32>()
+                    .ok()
+            });
+        if let Some(pid) = entered {
+            break pid.to_string();
+        }
+        assert!(
+            expand.try_wait().expect("status").is_none(),
+            "entry never ran"
+        );
+        if start.elapsed() > Duration::from_secs(30) {
+            let _ = expand.kill();
+            let _ = expand.wait();
+            panic!("entry never ran");
+        }
+        thread::sleep(Duration::from_millis(10));
+    };
+    let running = || {
+        let ps = Command::new("ps")
+            .args(["-ww", "-p", &pid, "-o", "command="])
+            .output()
+            .expect("ps");
+        let command = String::from_utf8_lossy(&ps.stdout);
+        command.contains("server-worker.js")
+            && command.contains(root.file_name().expect("name").to_str().expect("path"))
+    };
+    assert!(running());
+    expand.kill().expect("kill expand");
+    expand.wait().expect("reap expand");
+    let killed = Instant::now();
+    while running() {
+        if killed.elapsed() >= Duration::from_secs(2) {
+            let _ = Command::new("kill").args(["-KILL", &pid]).status();
+            panic!("server worker {pid} still running two seconds after expand died");
+        }
+        thread::sleep(Duration::from_millis(25));
+    }
 }
 
 #[test]

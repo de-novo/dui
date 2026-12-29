@@ -1,0 +1,36 @@
+--- a/LengthWindows.java
++++ b/LengthWindows.java
+@@ -25,2 +25,7 @@
+     Studio studio = new Studio(new File(args[0]), Library.app(res));
++    var offsets = new java.util.TreeMap<String, int[]>();
++    for (String line : Files.readAllLines(Path.of(args[3]))) {
++      String[] parts = line.split("\t");
++      offsets.put(parts[0] + ".xml", new int[]{Integer.parseInt(parts[1]), Integer.parseInt(parts[2])});
++    }
+     List<Spec> files = LayoutCases.of(res);
+@@ -28,4 +33,4 @@
+     for (int scale : List.of(1, 2)) {
+-      draw(studio, files, Path.of(args[2]), 390, 844, scale);
+-      draw(studio, files, Path.of(args[2]), 1440, 920, scale);
++      draw(studio, files, offsets, Path.of(args[2]), 390, 844, scale);
++      draw(studio, files, offsets, Path.of(args[2]), 1440, 920, scale);
+     }
+@@ -35,3 +40,3 @@
+
+-  private static void draw(Studio studio, List<Spec> files, Path out, int w, int h, int scale) throws Exception {
++  private static void draw(Studio studio, List<Spec> files, java.util.Map<String, int[]> offsets, Path out, int w, int h, int scale) throws Exception {
+     Path folder = Files.createDirectories(out.resolve(w + "x" + h).resolve(Integer.toString(scale)));
+@@ -55,2 +60,7 @@
+         clock.frame();
++        session.execute(() -> {
++          FrameLayout room = (FrameLayout) page.getChildAt(0);
++          int[] position = offsets.get(file.source);
++          room.getChildAt(0).scrollTo(position[0] * scale, position[1] * scale);
++        });
+         clock.frame();
+@@ -64,2 +74,5 @@
+           View child = room.getChildAt(0);
++          int[] expected = offsets.get(file.source);
++          if (child.getScrollX() != expected[0] * scale || child.getScrollY() != expected[1] * scale)
++            throw new IllegalStateException(file.source + " did not reach the requested position");
+           System.out.printf("%s/%s %d %d %d %d %d %d%n", w + "x" + h + "/" + scale, stem,

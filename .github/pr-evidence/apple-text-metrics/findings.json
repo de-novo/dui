@@ -1,0 +1,22 @@
+{
+  "style.fixedGlyphAdvance=length:ch": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.fixedGlyphAdvance=length:ex": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.fixedGlyphAdvance=length:cap": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.fixedGlyphAdvance=length:ic": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.fixedGlyphAdvance=length:lh": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.fixedGlyphAdvance=length:rch": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.fixedGlyphAdvance=length:rex": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.fixedGlyphAdvance=length:rcap": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.fixedGlyphAdvance=length:ric": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.fixedGlyphAdvance=length:rlh": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+  "style.paragraphSpacingBefore=length:ch": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+  "style.paragraphSpacingBefore=length:ex": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+  "style.paragraphSpacingBefore=length:cap": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+  "style.paragraphSpacingBefore=length:ic": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+  "style.paragraphSpacingBefore=length:lh": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+  "style.paragraphSpacingBefore=length:rch": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+  "style.paragraphSpacingBefore=length:rex": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+  "style.paragraphSpacingBefore=length:rcap": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+  "style.paragraphSpacingBefore=length:ric": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+  "style.paragraphSpacingBefore=length:rlh": "same picture as the proven paragraphSpacingBefore (light) with 10 dp"
+}

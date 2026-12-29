@@ -1,6 +1,5 @@
 // The sheets on which iOS shows its own panels, from the pictures of a simulated iPhone.
-import { round } from "../look-facts.mjs";
-import { cross } from "../shapes.mjs";
+import { cross, round } from "../../../target/look-tools/look-facts.cjs";
 import { apart, placed } from "./shared.mjs";
 
 /// The corners of a sheet by the radius above and the one below: the continuous corners of iOS.

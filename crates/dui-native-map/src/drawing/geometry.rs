@@ -4,6 +4,10 @@ use dui_core::source_model::DrawSegment as S;
 use serde::{Deserialize, Serialize};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
+// (4 / 3) tan(π / 8). Native and Wasm libm round this tangent
+// differently. Keep quarter arcs and circular corners identical.
+pub(crate) const QUARTER_HANDLE: f64 = 0.552_284_749_830_793_3;
+
 mod measure;
 pub use measure::{Entry, contours, flatten, length, measured, parameter, point_at, trim};
 
@@ -102,7 +106,11 @@ fn arc(s: &S) -> Option<(Point, Vec<S>)> {
     let span = sweep(start, end, counterclockwise);
     let count = ((span.abs() / FRAC_PI_2 - 1e-9).ceil() as usize).max(1);
     let step = span / count as f64;
-    let k = 4. / 3. * (step / 4.).tan();
+    let k = if step.abs() == FRAC_PI_2 {
+        QUARTER_HANDLE.copysign(step)
+    } else {
+        4. / 3. * (step / 4.).tan()
+    };
     let (sin, cos) = rotation.sin_cos();
     let at = |angle: f64, d: f64| {
         let (a, b) = angle.sin_cos();

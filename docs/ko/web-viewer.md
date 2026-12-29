@@ -1,60 +1,125 @@
-# 웹 뷰어 아키텍처
-> 2026-12-25: 영어판에 뷰어가 화면의 모델 파일을 보이는 순서대로 읽는다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 `--server`와 `--no-execute`를 함께 쓸 수 없다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 페이지를 덮는 글이 개발 서버의 메시지인지 앱의 대화상자인지 가리는 규칙과 `unverified` 표시가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 저장 뒤 계산이 끝나지 않는 화면(열린 페이지의 계산 시간 한도, 한 번만 새로 여는 규칙) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 마지막 창이 닫히고 5분 뒤 서버를 따라가는 작업이 끝나는 규칙과 dui가 중단될 때 임시 파일을 지우는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 컴파일되지 않는 파일을 물을 때마다 알리는 서버를 최대 1초까지 쉬었다가 다시 묻는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 아무 신호도 보내지 않는 서버(빌드 감시가 쓴 파일을 내주는 서버 등)의 화면을 새로 여는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 `dui desktop --server ORIGIN`(실행 중인 로컬 서버의 변경을 데스크톱 창에 표시) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 실행 중인 서버의 화면을 보내는 형식(`sharedStyles`)과 뷰어의 메모리 한도(1 GB) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 실행 중인 서버가 없는 실행 기록에서 소스가 빌드보다 새로울 때 화면 위에 표시되는 "이전일 수도: 새 소스 있음" 라벨 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 다른 주소에서 끝나는 화면(`endsAt`)의 규칙과 표시가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 카드 아래의 `mock data` 표시와 Inspect 탭의 **Mock data** 목록 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 기본 상태가 아무것도 그리지 않을 때 카드가 다른 상태와 그 이름을 보여 주는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 실행 중에 화면을 깨뜨리는 저장(`page error` 표시, Inspect 탭의 **Page errors** 목록, 수정 뒤 페이지를 새로 여는 규칙) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 뷰어에 없는 글자를 이 컴퓨터에 설치된 글꼴로 그리는 `/api/glyph-fonts` 주소와 그 제한(글자만 받음, 루프백·같은 출처만, 아카이브·내보내기·정적 사이트에는 쓰지 않음) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 선택적 Chrome 레퍼런스 캡처가 `navigator.hardwareConcurrency`도 8로 고정한다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 데스크톱 제목 막대가 창에 들어가는 컨트롤만 보여 주고 나머지는 **Map options**에 둔다는 설명과, 좁은 창의 레일·카드 배치 및 이를 검사하는 `layout_tests.rs` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에서 `dui desktop` 카드가 지도 뷰어와 같은 GPUI 카드로 그려지고 창 안의 카드만 만든다는 설명으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-21: 영어판에 GPUI 뷰어의 인터랙티브 캔버스 토글(선언 상태·슬롯 값·리스트 개수 `0`/`1`/`many` 및 스키마 기반 결정적 목 항목 생성, 미증명 타입 플레이스홀더 유지)과 저장된 값 세트(웹 `localStorage`, 데스크톱 로컬 JSON 영속화 및 `data-dui-gpui` 상태 노출) 설명이 추가되었다(#359). 이 번역은 아직 반영하지 않았다.
-> 2026-12-21: 영어판에 SvelteKit/Angular 프레임워크 라우트 인벤토리와 명시적 `--capture`/`--url`/`--build-dir`/`dui.json` 웹 프로필 통합(`screenDiscovery.mode: "route-inventory+links"`), 증명 가능한 정적 내비게이션(`<a href="/...">`, 정적 `routerLink`/`[routerLink]`, 선언된 리디렉션)의 `linksTo`/`redirectsTo` 엣지 투영(`layoutChain` 포함), 그리고 동적/매개변수/스크립트 전용 내비게이션(`goto(...)`, `router.navigate(...)` 등)을 `unresolvedRelations`로 명시 유지하는 계약이 추가되었다(#877). 이 번역은 아직 반영하지 않았다.
-> 2026-12-21: 영어판의 Reference comparison provenance 절에 선택적 Chrome 레퍼런스 캡처의 결정적 환경 주입(`fixedNow`, `seed`, `locale`, `timezone`, `Accept-Language`, 브라우저 `uiLanguage`/`fontMinimums` 기록 및 `dui expand` 전달)과 레거시 미시드 레퍼런스의 시계·난수 의존 행 `unverified` (`legacy-unseeded-reference`) 분리 및 재캡처 명령이 추가되었다(#998). 이 번역은 아직 반영하지 않았다.
-> 2026-12-20: 영어판에 저장된 `dui map` 아카이브가 `source-model.json` 옆에 `dui-expand`로 생성한 추가적인 schema-v1 `expanded-model.json`과 `graph.expandedModel`/`report.expandedModel` 및 화면 노드 참조를 함께 기록한다는 설명이 추가되었다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
-> 2026-12-20: 영어판의 정적 문서 shadow tree 동작이 갱신되었다. light DOM은 shadow content의 증거가 되지 않으며, 정확한 default-slot 또는 empty-live-region projection만 보수적으로 사용할 수 있다. represented/closed/truncated 같은 미지의 내용은 unverified로 남고 malformed execution evidence는 static fallback을 유지한다(#1350). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 프레임워크 라우트 인벤토리 실행이 프로젝트 루트 `tsconfig.json`의 official TypeScript program에서 선택된 TypeScript source files만 검사하고 component markup은 파싱하지 않으며, 누락되거나 사용할 수 없는 설정/설치를 `compiler-oracle-unavailable` diagnostic으로 기록한다는 설명이 추가되었다(#1562). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 추가된 규칙: 그린 출력이 없는 recorded Canvas 2D frame은 투명한 증거이며, 뷰어 미리보기는 빈 command list를 포함해 투명한 캔버스 비트맵으로 재생해 아래 레이어를 유지한다. frame을 사용할 수 없는 캔버스는 레이블 플레이스홀더와 `data-dui-canvas-frame-unavailable` 기계 판독 이유를 유지한다(#1571). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판의 `sitePrefix` 정적 라우트 바인딩 규칙이 갱신되었다——원래 element/text node 객체 identity, 원래 문서 순서, 텍스트와 hidden 표시를 비교하고 생성 노드는 이 비교에서 제외하되 정적 문서 mutation proof를 독립적으로 만족해야 한다. 생성 wrapper는 원래 마크업을 감쌀 수 있지만 원래 노드의 재배치나 교체는 여전히 바인딩을 무효로 한다(#1551). 이 번역은 아직 반영하지 않았다.
-> 2026-12-18: 영어판에 렌더러와 뷰어 전체(맵, 카드, 사이드바, 인스펙터)를 하나의 GPUI 앱으로 만들어 데스크톱은 네이티브, 브라우저는 WebAssembly로 돌리고, GPUI는 `dui-layout`이 계산한 위치에만 그린다는 결정과, 네이티브 스택도 에뮬레이터 없는 공식 도구 실행을 목표로 한다는 결정이 추가되었다(#1493, #1494, #1495). 이 번역은 아직 반영하지 않았다.
-> 2026-12-11: 영어판에 position-uncertain subtree 내부 layout을 nearest uncertain root 기준 상대 좌표의 별도 relative geometry row로 측정한다는 설명이 추가되었다(#1030). 이 번역은 아직 반영하지 않았다.
-
-> 2026-12-11: 영어판에 unresolved position/inset을 초기값 `static`/`auto`로 간주하지 않고, scheme이 증명되지 않으면 normal-flow 근사치로, scheme은 증명됐지만 inset이 unresolved이면 proven-scheme 근사치로 표시하며 geometry exclusion reason을 남기는 규칙 설명이 추가되었다(#1017). 이 번역은 아직 반영하지 않았다.
-
-> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/web-viewer.md)을 기준으로 본다.
-> 2026-12-10: 영어판에 선언된 리디렉션을 빈 카드 대신 대상 화면 카드의 "선언된 리디렉션 출발 경로"로 보여주는 설명이 추가되었다(#915).
-> 2026-12-08: 영어판에 React Router 런타임 등록 라우트, 결정적 매개변수 입력 및 지원되지 않는 동적 라우트 생성기 설명이 추가되었다.
-> 2026-12-04: 영어판에 실행 결정(#762) 관련 문장이 추가되었다.
-> 2026-12-05: 영어판에 `dui expand --execute`, 실행 샌드박스 계약 및 폴백 표시 설명이 추가되었다.
-> 2026-12-05: 영어판에 정적 결과를 먼저 보여주고 백그라운드 실행 성공 시 교체하는 기본 동작과 `--no-execute` 설명이 추가되었다.
-> 2026-12-05: 영어판에 Pages 데모 검증이 PR에서도 실행된다는 문장(#800)이 추가되었다.
-> 2026-12-05: 영어판에 뷰어가 커버리지 비율과 목표치를 보여주지 않는다는 결정(#811)이 추가되었다.
-> 2026-12-05: 영어판에 소스 모델 기반 화면 단언, 리디렉션 및 네이티브 녹화 분모 설명이 추가되었다.
-> 2026-12-06: 영어판에 모델 렌더링 카드의 링크 가장자리 앵커 측정 설명이 추가되었다(#824).
-
-> 2026-12-07: 영어판에 화면 범위 스타일 증거 incomplete를 기존 unresolved 표시로 보여주는 설명이 추가되었다.
-> 2026-12-07: 영어판에 SvelteKit 및 Angular 프레임워크 라우트 인벤토리 설명이 추가되었다.
-> 2026-12-08: 영어판에 실행 결과 `unverified (layout-read-unknown)` 카드 라벨과 화면 전체 표시 설명(#922)이 추가되었다.
 [English](../en/web-viewer.md) | [简体中文](../zh-CN/web-viewer.md) | 한국어
 
+> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/web-viewer.md)을 기준으로 본다.
+
+# 웹 뷰어 아키텍처
+
 ## 1. 범위와 진입점
+
+`dui expand`는 시점 정보가 있으면 `execution.evidence.timing`에 기록한다. 최종 화면을 판단할 때 `selectedMs`와 `settleMs`를 비교하고 `pendingRequests`, `scriptAnimations`, `drain`을 확인한다. 예약된 작업이 관측 시간 안에 모두 끝나면 선택 가능한 8개 시점에 마지막 실행 시각을 포함한다. 개수 제한 때문에 중간 상태가 생략될 수 있다. 응답이 없는 리소스와 검증되지 않은 애니메이션 표본은 미해결로 남는다.
+
+저장된 실행에 아카이브 그래프만 있으면 데스크톱 뷰어가 기록된 화면 연결을 복원한다. 모델 카드는 390×844와 1440×920 뷰어 프리셋을 사용한다. 같은 이미지 요청을 사용하던 마지막 이미지가 소스를 바꾸면 해당 요청을 대기 목록에서 제외한다. 선택한 상태에 응답 결과가 없으면 요청은 계속 대기한다. 스크립트가 계산된 불투명도를 읽을 때 양 끝값이 명시된 선형 대체 애니메이션을 계산할 수 있다. 활성화된 애니메이션 중 마지막 값이 적용된다. 지연된 애니메이션이 값을 적용하는 구간 밖에 있으면 먼저 활성화된 값이 유지된다. 유효 숫자 여섯 자리와 키프레임 경계값은 Chromium의 동작을 따른다. 엔진별 차이와 처리하지 못한 효과에는 `script-animation-unverified`를 유지한다.
+
+제한된 실행 워커는 불투명도 계산, 시점 선택, Canvas 인수 검사에 [Rust 규칙](../../adapters/browserless-execute/rules/lib.rs)을 사용한다. Node 호스트는 실행 중인 CSSOM과 시계, 객체 식별 정보를 TypeScript를 통해 전달한다. 내장 모듈은 별도 프로세스나 실행 중 다운로드가 필요 없다. 규칙을 수정할 때는 아래 버전의 컴파일러를 설치하고 모듈을 다시 생성한다. CI에서 Rust 소스로 만든 바이트와 일치하는지 검사한다.
+
+[URL 매개변수 규칙](../../adapters/browserless-execute/rules/params.rs)은 `new URLSearchParams(input)`의 [Web IDL 변환](https://webidl.spec.whatwg.org/#create-sequence-from-iterable) 순서를 정한다. 모든 항목을 변환한 뒤 [각 쌍의 길이](https://url.spec.whatwg.org/#urlsearchparams-initialize)를 검사한다. [Window 바인딩](../../adapters/browserless-execute/host/parameters.mts)은 이터레이터와 접근자, 예외 객체를 JavaScript에 유지한다. 각 Window에서 생성한 오류는 해당 Window 고유의 `TypeError`를 사용한다. 앱이 던진 값은 그대로 전달한다.
+
+호스트는 변환한 문자열과 순서쌍을 기존 `whatwg-url` 바인딩에 한 번만 전달한다. 접근자가 `window.String`을 바꿔도 이미 변환한 값은 유지된다. Rust 규칙은 이터레이터 결과의 `done`을 확인한 뒤 필요한 경우에만 `value`를 읽는다. 마지막 항목의 접근자를 검사했을 때 WebKit과 Firefox는 이 순서를 따랐고 Chromium은 `value`를 먼저 읽었다.
+
+특수한 `newTarget`의 프로토타입이 원시값이면 현재 호스트와 Chromium은 해당 Window의 `Object.prototype`을 사용한다. [Web IDL](https://webidl.spec.whatwg.org/#internally-create-a-new-object-implementing-the-interface), WebKit과 Firefox는 해당 Window의 인터페이스 프로토타입을 사용한다. 이 차이는 아직 해결되지 않았다.
+
+[회귀 테스트](../../crates/dui-render-browserless/tests/url_parameters.rs)를 실행하고 [`params.pair-realm`](platform-inventory.md#web-api)을 독립적으로 비교한다. 바인딩은 Chromium과 Firefox에서 관측한 대로 인수 변환 전에 사용자 정의 생성자의 프로토타입을 한 번 읽는다. WebKit은 더 늦게 읽기도 한다. 이터레이터 메서드가 null인 경우와 변환 실패 후 정리 동작도 브라우저마다 다르다. Window 결과만으로 전용 워커나 다른 API의 동작을 확인할 수 없다.
+
+각 Window에서 HTML 요소의 [`hidden`](https://html.spec.whatwg.org/multipage/interaction.html#dom-hidden)은 속성이 없으면 `false`를 반환한다. 값이 ASCII 대소문자를 구분하지 않고 키워드 전체와 일치하면 `"until-found"`를 반환한다. 빈 속성을 포함해 그 밖의 값이 있으면 `true`를 반환한다. 프로퍼티에 빈 문자열을 대입하면 속성을 제거한다. [`inert`](https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute)는 해당 요소 자체의 속성만 반영한다. 예를 들어 `inert`에 `"false"`를 대입하면 문자열이 비어 있지 않으므로 값이 빈 속성이 설정된다. [Rust 규칙](../../adapters/browserless-execute/rules/reflection.rs)이 변환 방식과 속성 변경을 결정한다. 호스트는 호출 대상을 확인하고 실제 예외, 문자열 변환, 사용자 정의 요소의 반응을 처리한다.
+
+[`html.hidden-until-found`와 `html.inert-reflection`](../../fixtures/web-api/cases.json)을 비교하고 [Window 테스트](../../crates/dui-render-browserless/tests/html_reflection.rs)를 실행한다. 이 관측만으로는 조상에 따른 비활성화, 포커스, 적중 검사, 접근성, 페이지 내 검색, 조상 요소 표시, 그리기 동작을 확인할 수 없다. 해당 효과는 [#2047](https://github.com/de-novo/dui/issues/2047)에서 별도로 추적한다.
+
+`--execute-site-prefix`로 문서를 실행할 때는 원본 요소의 `hidden`, `inert`, `aria-hidden` 상태를 실행 전후에 각각 비교한다. `hidden`을 지우고 `inert`로 바꾸면 다른 상태가 그대로여도 [문서 연결 검사](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)를 통과하지 못한다.
+
+소스나 미디어 제공자가 없고 초기 상태가 확인된 오디오 또는 비디오에서 `buffered`, `played`, `seekable`을 읽을 때마다 새로 비어 있는 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 스냅샷을 만든다. 예를 들어 `video.buffered.start(0)`은 `IndexSizeError`를 던진다. [Rust 규칙](../../adapters/browserless-execute/rules/media.rs)은 미디어 상태를 확인하고 숫자 인덱스를 unsigned long으로 변환한 뒤 각 구간의 범위를 검사한다. [Window 테스트](../../crates/dui-render-browserless/tests/media_ranges.rs)에서 인자 변환과 다른 창의 메서드 호출을 확인한다.
+
+시간 범위를 알 수 없다면 `missingBrowserApis`에서 해당 `HTMLMediaElement` 접근자를 확인한다. 이 스냅샷의 길이나 양 끝점을 읽으면 `NotSupportedError`가 발생한다. 이전에 얻은 빈 스냅샷은 그대로 비어 있다. [`media.empty-buffered-start`](../../fixtures/web-api/cases.json)와 [CLI 예제](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs)를 비교한다. 디코딩, 재생, 비어 있지 않은 구간을 검증하려면 실행 증거가 더 필요하다.
+
+[IntersectionObserver 생성자](https://w3c.github.io/IntersectionObserver/#initialize-new-intersection-observer)는 대상을 등록하기 전에 옵션을 검사한다. 예를 들어 `rootMargin: '1em'`은 `SyntaxError`를 일으키고, `'10% 2px'`는 `10% 2px 10% 2px`로 펼쳐진다. [Rust 규칙](../../adapters/browserless-execute/rules/intersection.rs)은 중복 임계값을 유지한 채 정렬하고 측정한 루트 너비를 기준으로 백분율을 계산한다. 스크롤 가능한 루트에는 `rootMargin`과 `scrollMargin`을 함께 적용할 수 있다. 클리핑 영역이나 상자를 측정하지 못했거나 양수인 `delay` 또는 `trackVisibility`를 요청했다면 해당 검사는 미확인으로 남는다. [예제](../../crates/dui-render-browserless/tests/intersection_options.rs)에서 변환, 취소, 임계값 통과를 확인할 수 있다. 반복 레이아웃과 시간에 따른 가시성은 [#1203](https://github.com/de-novo/dui/issues/1203)에서 추적한다.
+
+[DOM 노드](https://dom.spec.whatwg.org/#node)가 자체 `nodeType`을 정의하면 페이지는 계속 그 값을 읽는다. 워커가 마운트된 문서를 비교하고 경로를 기록하고 콘텐츠를 측정하고 트리를 직렬화할 때, 호스트가 실제 노드 종류를 읽어 [Rust](../../adapters/browserless-execute/rules/document.rs)에 전달한다. 예를 들어 접근자가 `"panel"`을 반환해도 요소는 요소로 처리된다. 콜백이 빌드에 포함된 콘텐츠를 숨겼으나 새 마운트가 확인되지 않으면 뷰어는 정적 결과라는 표시를 유지한다. [빌드한 페이지 테스트](../../crates/dui/tests/browserless_expand_cli/dom_node_identity.rs)는 실행 중 문서, 직렬화된 노드, 변환된 모델을 각각 대조한다. [워커 테스트](../../crates/dui-render-browserless/tests/dom_node_identity.rs)는 복제, 섀도 트리, 측정, 효과를 확인한다. 이름으로 폼 속성에 직접 접근하는 동작은 별도 검증이 필요하다.
+
+네이티브 테스트와 워커의 WebAssembly가 [같은 Rust 규칙](../../adapters/browserless-execute/rules/document)을 사용한다. 원본 노드 순서와 텍스트, 표시 상태를 비교하고 형제 순번과 변경 횟수를 계산하며 페이지가 경로를 선택한 방식을 판정한다. 예를 들어 링크를 확인할 때는 저장된 주소를 사용해 `addressReads.pathname`을 바꾸지 않는다. 페이지가 직접 읽은 경우에만 기록한다. [생성기](../../tools/check/examples/worker-rules.rs)는 모듈과 TypeScript 타입 선언을 함께 만든다. 빌드된 앱 실행과 실제 객체 관리는 아직 Node와 jsdom이 담당한다. 이 의존성을 제거하는 작업은 [#2037](https://github.com/de-novo/dui/issues/2037)에서 추적한다.
+
+[Rust 이미지 규칙](../../adapters/browserless-execute/rules/image.rs)은 관측한 뷰포트, 픽셀 밀도와 `sizes`를 바탕으로 `srcset` 후보를 선택한다. 호스트는 실행 중인 요소와 응답 바이트를 보관한다. [CLI 예제](../../crates/dui/tests/browserless_expand_cli/image_selection.rs)는 선택한 URL, 로드와 오류 이벤트, 확장 결과의 이미지 파일과 밀도를 보정한 크기를 확인한다. 원본 크기를 결정할 수 없거나 프레임 안에 너비 후보가 있거나 앞선 `picture`의 소스에 `srcset`이 있으면 `srcset-selection-unknown` 상태를 유지한다. 이때는 어떤 후보도 요청하지 않는다.
+
+`network.answered`에 기록된 응답에서도 이미지 오류가 발생할 수 있다. Rust가 PNG, JPEG, GIF, WebP 헤더와 한정된 범위의 SVG 루트 속성을 읽는다. 래스터 이미지 헤더가 손상되면 `decode()`가 `EncodingError`로 거부될 수 있다. 헤더를 읽을 수 있어도 픽셀 디코딩 성공 여부는 별도로 확인해야 한다. [반응형 이미지](https://html.spec.whatwg.org/multipage/images.html#selecting-an-image-source) 검사에서 Chromium이 Firefox, WebKit, dui와 다른 데이터 URL을 고른 사례가 있었다. `currentSrc`를 `naturalWidth`, `naturalHeight`와 따로 확인한다. 선택한 이미지의 바이트를 복사할 때 모델은 측정한 CSS 크기를 유지한다. 37×23 이미지를 2배율로 선택하면 dui, Chromium, WebKit은 18×11을 보고했고 Firefox는 19×12를 보고했다.
+
+SVG 이미지에서는 절대 길이에 후보 배율을 먼저 적용한 뒤 `viewBox` 비율로 누락된 변의 길이를 구한다. 비율만 있으면 300×150 CSS 픽셀 안에 맞춘다. `viewBox="0 0 48 32"`에서 dui, Chromium, WebKit은 225×150을, Firefox는 300×200을 반환했다. 글꼴 크기를 알 수 없는 `em` 길이는 `loaded-dimensions-unknown`으로 남긴다. 반올림과 `preserveAspectRatio="none"` 처리는 엔진마다 다를 수 있다.
+
+[월 입력](https://html.spec.whatwg.org/multipage/input.html#month-state-(type=month))은 1970년 1월을 기준값 0으로 삼는다. [Rust](../../adapters/browserless-execute/rules/month.rs)가 연도 경계를 넘는 양수와 음수의 월 오프셋을 변환한다. `valueAsNumber`에 `-1`을 쓰면 `1969-12`가 선택된다. 이후의 단계 변경과 제출값도 같은 달을 기준으로 해야 한다. 390×844와 1440×920에서 [창과 프레임 테스트](../../crates/dui-render-browserless/tests/month_value.rs)와 [빌드한 폼](../../crates/dui/tests/browserless_expand_cli/month_value.rs)을 비교한다. 소수 오프셋과 연도 한계는 정수 오프셋과 별도로 확인한다.
+
+[HTML 이메일 입력](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail))은 UTF-16 값을 Rust로 보내 줄바꿈을 제거하고, 양 끝의 ASCII 공백을 다듬고, 주소를 검증한다. `multiple`이 있으면 [Rust 규칙](../../adapters/browserless-execute/rules/email_input.rs)은 마지막 쉼표를 유지하고 뒤의 주소가 비어 있으면 `typeMismatch`를 표시한다. Chromium, Firefox, WebKit에서 관측한 동작을 따른다. [Infra의 쉼표 분리 알고리즘](https://infra.spec.whatwg.org/#split-on-commas)은 해당 구분자 뒤에 마지막 항목을 추가하지 않고 끝난다. 값 전체가 비어 있을 때는 `required`가 필수 여부를 결정한다.
+
+`multiple`을 바꾸면 현재 값을 다시 정리하되 스크립트로 값을 편집한 것으로 처리하지 않는다. 마크업의 `type`, `value`, `multiple` 순서에 관계없이 이후 `defaultValue` 쓰기는 편집하지 않은 컨트롤과 편집하지 않은 복제본에 반영된다. 이는 [HTML 입력 속성 변경 절차](https://html.spec.whatwg.org/multipage/input.html#the-input-element)와 Firefox 관측 결과를 따른다. Chromium과 WebKit은 같은 여섯 가지 순서에서 이전 값을 유지했다.
+
+390×844와 1440×920에서 [`input.email-trailing-comma`](../../fixtures/web-api/cases.json), [실제 컨트롤 테스트](../../crates/dui-render-browserless/tests/email_input.rs), [실행한 폼](../../crates/dui/tests/browserless_expand_cli/email_input.rs)을 비교한다. 저장한 값, 동일한 `ValidityState` 객체, 폼의 유효성, 항목 목록을 확인한다. 신뢰된 편집 이벤트와 탐색은 별도로 검증해야 한다.
+
+`new FormData(form, submitter)`에서 [Rust 생성 규칙](../../adapters/browserless-execute/rules/form_data.rs)은 제출 버튼을 확인하고 같은 폼에서 생성 절차에 다시 진입하는 것을 막는다. 버블링하는 `formdata` 이벤트는 현재 항목 목록을 노출한다. 리스너가 수정한 내용은 반환된 목록에 반영된다. 반환 후에는 두 목록 중 하나를 바꿔도 다른 목록에 영향을 주지 않는다. 객체 생성만으로 폼을 제출하지 않는다. [속성 처리 규칙](../../adapters/browserless-execute/rules/document/handlers.rs)은 `onformdata`를 네이티브 이벤트 핸들러에 맡긴다. 폼을 삽입하거나 합성 이벤트를 전달할 때 이후에 교체하거나 제거한 핸들러가 원래대로 돌아가면 안 된다.
+
+[`formdata.construct-event`](../../fixtures/web-api/cases.json), [Window와 프레임 사례](../../crates/dui-render-browserless/tests/form_data.rs), [실행한 컴포넌트](../../crates/dui/tests/browserless_expand_cli/form_data.rs)를 비교한다. 390×844와 1440×920에서 중복 필드, 선택한 버튼, 항목 순서와 네트워크 보고서를 확인한다. 실제 제출과 탐색은 별도로 검증해야 한다.
+
+[Rust 범위 규칙](../../adapters/browserless-execute/rules/range_input.rs)은 최솟값과 최댓값, 간격과 기준점을 사용해 현재 값을 선택한다. [`input.range-step`](../../fixtures/web-api/cases.json)에서 `min=0`, `max=10`, `step=2`, `value=3`이면 `4`를 선택한다. 거리가 같으면 더 큰 값을 고른다. `value` 속성에는 `3`이 남는다. 스크립트가 프로퍼티에 값을 쓴 뒤에는 폼을 초기화할 때까지 현재 값을 기준으로 바뀐 제약을 적용한다.
+
+390×844와 1440×920에서 [Window 사례](../../crates/dui-render-browserless/tests/range_input.rs)와 [펼친 모델](../../crates/dui/tests/browserless_expand_cli/range_input.rs)을 비교한다. `data-dui-control-value`와 `data-dui-control-value-source`를 `valueAsNumber`, 유효성, 폼 제출 값과 함께 확인한다. `step=any`에서 스크립트로 `stepUp()`과 `stepDown()`을 호출하면 `InvalidStateError`가 발생한다. 실제 방향키와 포인터 입력은 별도로 검증해야 한다.
+
+[변경 알림](https://dom.spec.whatwg.org/#queue-a-mutation-record)은 페이지가 등록한 관찰자를 기준으로 처리한다. 등록 대상이나 필터에 맞지 않는 쓰기는 다음 Promise 콜백의 순서를 바꾸지 않는다. [Rust 규칙](../../adapters/browserless-execute/rules/observers.rs)이 조상 노드를 확인하고, 하위 트리 제거 후에도 임시 관찰을 유지하며, 이전 값 요청을 합쳐 관찰자 생성 순서대로 알림을 처리한다. 호스트는 실행 기록을 별도로 수집한다. [CLI 예제](../../crates/dui/tests/browserless_expand_cli/observer_delivery.rs)는 모델의 `before/first/after/nested`를 확인한다. [런타임 테스트](../../crates/dui-render-browserless/tests/observer_order.rs)는 프레임, 대기 중인 알림, 슬롯과 알림 중 쓰기를 다룬다. [콜백 테스트](../../crates/dui-render-browserless/tests/observer_order/realms.rs)는 함수의 프로토타입을 바꾼 후 어느 창이 오류를 받는지 확인한다. 창을 넘나드는 프록시와 프로토타입을 변경한 생성 불가능한 콜백에는 아직 차이가 있다.
+
+`cargo test --locked -p dui --test browserless_expand_cli request_recovery:: -- --nocapture`를 실행하면 390×844와 1440×920에서 [같은 빌드 화면](../../crates/dui/tests/browserless_expand_cli/request_recovery.rs)을 재현한다. `written-empty`와 `default@empty`는 모두 `Empty`를 표시한다. `mockValues`에서 전자는 입력으로 받은 응답을 기록하고, 후자는 [목록을 비운 규칙](../../crates/dui-core/src/page_requests/empty.rs)과 원래 출처를 기록한다. 같은 클라이언트에서 로딩, 요청 실패, `503` 응답과 자동 재시도 결과인 `Plum`도 확인한다. 직접 지정한 `fixture-user` 상태를 거친 뒤 다시 실행하면 `Guest`가 표시된다. [자동 생성한 세션](../../crates/dui/tests/browserless_expand_cli/session_samples.rs)은 `cargo test --locked -p dui --test browserless_expand_cli session_samples::generated_session_and_empty_orders_keep_their_separate_origins`로 확인한다. `default@session@empty`에서도 계정에는 예시 세션 표시가, 주문에는 `catalog schema` 출처가 남는다. 각 응답에 적은 출처가 `provenance.execution.resources`보다 우선한다. 이 사례는 실행 결과의 텍스트와 요청 기록을 검사한다. 클릭 재현과 뷰어 그리기는 따로 검증해야 한다.
+
+<a id="replay-example"></a>
+**다음 동작 재현하기**
+
+`cargo test --locked -p dui --test browserless_expand_cli action_replay:: -- --nocapture`를 실행하면 390×844와 1440×920에서 [빌드한 재시도 화면](../../crates/dui/tests/browserless_expand_cli/action_replay.rs)을 검사합니다. `dui expand --execute`에서 같은 순서를 실행하려면 선택한 입력 파일의 `states.<name>.execution.replay`에 아래 객체를 넣습니다. 페이지가 값을 표시하거나 저장하거나 요청에 포함할 수 있으므로 가상의 예제만 사용합니다.
+
+```json
+{
+  "id": "find-orders",
+  "steps": [
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "focus", "targetId": "query" },
+    { "kind": "input", "targetId": "query", "sampleId": "fruit", "value": "pear" },
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "click", "targetId": "retry" }
+  ]
+}
+```
+
+첫 클릭 때 버튼은 비활성 상태입니다. 검색란에 포커스를 주고 문구를 바꾸면 재시도할 수 있습니다. 미리 지정한 503 응답을 받은 두 상태는 다음 클릭까지 모두 `Busy`를 표시합니다. 마지막 클릭에서 `member`만 `/items?retry=1`을 요청하고 `Plum`을 표시합니다. `guest`는 계속 `Busy`를 표시합니다. [순서대로 기록한 관찰 결과](source-model.md#action-replay)를 실행 보고서의 요청 기록과 대조합니다. 마크업이 같아도 두 상태를 구별합니다.
+
+각 단계에서 문서 ID를 그대로 다시 찾고 같은 실행 한도 안에서 페이지가 안정되기를 기다립니다. 문구를 바꿀 때는 플랫폼의 값 설정 함수를 호출한 뒤 `input`과 `change` 이벤트를 보냅니다. 예제는 DOM의 `focus()`와 `click()`을 사용합니다. 포인터 적중 검사, 신뢰된 키보드 이벤트, 섀도 트리, 뷰어 그리기, 저장 후 변화는 별도로 확인해야 합니다. [매트릭스](support-matrix.md)에 해당 비교 결과가 자동 생성되기 전까지 상호작용 범위는 미검증으로 남습니다.
+
+예제 세션을 자동으로 고르면 `initialState`에 해당 세션을 표시하며, 응답 변형을 명시한 경우 그 이름도 보존합니다. 앞선 동작들은 다음 동작을 시작할 수 있는 시점까지 관찰하고 마지막 동작은 보고서에서 선택한 시점에 비교합니다. 예를 들어 `--execute-time-ms settle`을 선택하면 1000 ms 뒤에 보낼 요청이 아직 시작되지 않아 `Busy`가 보일 수 있습니다. 서버에서 수정된 사례는 다시 실행합니다. 이벤트 처리 함수만 바뀔 수 있으므로 화면 변화가 없는 메시지도 실행 한도 안에서 다시 확인합니다. [서버 시험](../../crates/dui/tests/followed_page/action_replay.rs)은 실행 폴더에 준비한 `source-inputs.json`을 읽습니다.
+
+대상이 없거나 비활성 상태여도 각 시도는 현재 가상 시각부터 화면이 안정될 때까지의 시간을 다시 잽니다. 첫 클릭 1000 ms 뒤에 내부 값이 바뀌고 다음 클릭이 그 값을 읽으면 두 번째 클릭이 안정되는 시각은 아무리 빨라도 1500 ms입니다. 전체 순서에 대해 500 ms를 요청하면 `time-before-settle`을 반환합니다. 앞선 단계를 확인할 때는 해당 단계에서 끝나는 계획을 사용합니다. 반복 실행 시 동작 결과, URL, 문서 트리와 함께 기록된 요청 이력과 선택한 시각도 비교합니다.
+
+[Rust 글꼴 규칙](../../adapters/browserless-execute/rules/font.rs)은 요청한 패밀리마다 너비, 스타일, 굵기로 후보를 선택한 뒤 표본 문자열과 대조한다. `FontFaceSet.check()`는 요청을 시작하지 않고 로드 상태를 확인한다. `load()`는 실제 객체를 반환한다. [CLI 예제](../../crates/dui/tests/browserless_expand_cli/font_selection.rs)는 요청 사이에 서술자를 바꾸고 글꼴 하나를 제거한다. 호스트가 CSS 문법을 읽고 DOM 객체의 동일성을 유지한다. 워커와 레이아웃은 [서술자 매칭 규칙](../../crates/dui-core/src/font_matching.rs)과 [유니코드 범위 파서](../../crates/dui-core/src/font_unicode.rs)를 공유한다. oblique 각도를 생략하면 `14deg`를 사용한다. 워커는 패밀리 이름을 정규화하지 않고 [기본 대소문자 접기](https://drafts.csswg.org/css-fonts-4/#localized-name-matching)로 비교한다. `Straße`와 `STRASSE`는 일치한다.
+
+`u+4?, U+0041`을 지정하면 페이지에서는 `U+40-4F, U+41`을 읽고 실행 보고서는 입력 표기를 보존한다. 설정에 실패하면 이전 값이 유지된다. 글꼴 생성에 실패하면 선택 후보에서 빠진다. 생성 후 디코딩에 실패한 글꼴은 집합에 남는다. 이 글꼴의 문자 범위에 해당하는 텍스트에서는 `check()`가 `false`를 반환하고 `load()`가 거부된다. [글꼴 선택 절차](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)는 패밀리 순서에 영향을 받는다. 반환된 객체와 순서를 따로 비교한다. 패밀리 중복, 기울임 스타일, 비ASCII 문자가 포함된 패밀리 이름, 생성 실패 처리에서 참조 엔진 간 차이가 있었다. WebKit은 반복 실행 시에도 순서가 달라졌다. 이 차이는 미해결로 남긴다.
+
+페이지는 선택한 빌드의 동일 출처 JavaScript 파일로 [전용 워커](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)를 시작할 수 있다. 클래식 스크립트는 `importScripts`를 호출할 수 있고 모듈 스크립트는 별도의 모듈 맵을 사용한다. 워커마다 자체 전역 객체가 있으며 문서는 없다. 호스트는 같은 실행 한도 안에서 고정 시각과 시드 기반 난수, 가상 작업 큐로 앱을 실행한다. 실시간 요청이나 브라우저, 별도 프로세스가 필요 없다. [Rust 생명 주기 규칙](../../adapters/browserless-execute/rules/dedicated.rs)은 실행당 워커를 최대 32개까지 허용하고, 일찍 도착한 메시지를 큐에 보관하며, `close()`와 `terminate()`를 구분한다. [메시지 규칙](../../adapters/browserless-execute/rules/messages.rs)은 변환 방법과 전송 검사를 결정한다. 바인딩은 실행 중인 VM, DOM 객체, 콜백과 버퍼를 보관한다.
+
+실행 보고서의 `network.workers`에서 각 스크립트의 URL, 상태, 메시지 전달 횟수를 확인한다. 준비된 스크립트에 회신이 없으면 응답 근거도 없다. 스크립트와 가져온 파일의 해시로 로컬 바이트를 확인한다. 파일이 없으면 불러오기 오류를 보고한다. 제공되지 않은 출처는 미해결로 남긴다. 중첩 워커와 `SharedWorker`, 제한 없는 네트워크 접근은 여기서 사용할 수 없다. [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)는 가져온 파일 하나만 변경하고 모델에서 새 값을 확인한다. [워커 테스트](platform-inventory.md#web-api)는 별도로 비교한다.
+
+[객체 URL](https://w3c.github.io/FileAPI/#url)은 한 번의 제한된 실행에서만 유효하다. [Rust 등록부](../../adapters/browserless-execute/rules/blob_urls.rs)는 생성자의 저장소 키, 바이트 한도와 단일 범위를 확인한다. 호스트는 실제 Blob 바이트와 Request 핸들을 보관한다. `URL.revokeObjectURL()` 전에 항목을 확보한 요청은 완료할 수 있다. 새 조회는 실패한다. 프레임이나 워커를 닫으면 그 환경에서 만든 유효한 이름을 제거한다. [CLI 예제](../../crates/dui/tests/browserless_expand_cli/blob_urls.rs)는 모델과 보고서의 바이트, 미디어 유형, 실패 결과를 검증한다. [워커 테스트](../../crates/dui-render-browserless/tests/blob_urls/workers.rs)는 클래식 스크립트와 모듈 스크립트를 다룬다. 객체 URL을 사용하는 문서 스크립트, 이미지, XMLHttpRequest와 무결성 검사는 미해결로 남는다. 항목을 찾지 못하면 파일, 사전 제공 응답이나 네트워크로 대체하지 않는다.
+
+`new Request(url, { method: "POST", body: form })`과 `new Response(form)`에 쓰이는 [Rust 멀티파트 인코더](../../adapters/browserless-execute/rules/multipart.rs)는 같은 이름의 항목과 파일 바이트를 보존하고 텍스트의 줄바꿈을 정규화한다. 각 부분에 나타나지 않는 경계 문자열을 결정론적으로 고른다. [요청 테스트](../../crates/dui-render-browserless/tests/blob_urls/requests.rs)는 상대 경로로 지정한 리퍼러, 프레임 간 메서드 호출, 복제 후 응답 헤더의 변경 차단도 확인한다. 본문이 있는 Request를 생성해도 객체 URL에 대한 POST 요청은 허용되지 않는다.
+
+클래식 스크립트를 불러오거나 파싱하지 못하면 대기 중인 메시지를 받을 핸들러가 없다. 핸들러를 등록한 뒤 예외를 던진 스크립트는 여전히 응답할 수 있다. `status`, `errors`, `sent`와 페이지 출력을 함께 확인한다. 복제에 실패하면 전송할 버퍼가 원본에 연결된 채로 남는다. 프레임을 제거하면 해당 프레임과 모든 하위 프레임의 워커가 종료된다. [Promise 거부 테스트](../../crates/dui-render-browserless/tests/worker_rejections.rs)는 핸들러가 등록되는 시점과 마이크로태스크 사이에 실행되는 리스너를 확인한다. 메시지 순서가 같아도 예외 문구와 위치, 이벤트 취소 가능 여부와 신뢰 여부는 엔진별로 다를 수 있으므로 따로 비교한다.
+
+```sh
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
+cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
+```
+
+```sh
+rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+cargo run --locked -p dui-check --example worker-rules -- --write
+cargo run --locked -p dui-check --example worker-rules
+cargo test --locked -p dui-render-browserless --test url_parameters
+cargo test --locked -p dui-render-browserless
+```
 
 웹 프로젝트에 `viewportModels`가 있으면 뷰어는 너비가 760 CSS 픽셀 미만일 때 390×844 모델을, 그 외에는 1440×920 모델을 먼저 요청합니다. 프로젝트를 전환해도 선택한 뷰포트를 유지합니다. 다른 모델은 필요할 때 불러오며 프로젝트가 캐시된 동안 재사용합니다. 늦게 도착한 응답은 새 선택을 덮어쓰지 않습니다.
 
 웹 프로젝트의 각 뷰포트는 `state`, `screenId`, `expandedModel`, `sha256`으로 구성된 `stateModels` 항목을 선언할 수 있습니다. 기본값이 아닌 선언된 상태를 선택하면 해당 화면의 모델을 불러옵니다. 뷰어는 파일 해시와 DOM 실행 증거, 화면 ID, 경로, 컴포넌트를 검증한 후 해당 카드만 바꿉니다. 기본 상태로 돌아가면 원래 확장 모델을 사용합니다. 뷰포트를 바꾸면 해당 카드의 상태가 기본값으로 초기화됩니다.
 
-**출시된 런타임(2026-12-18 결정; 2026-12-20 출시, [#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).** 뷰어는 하나의 GPUI 앱으로, 데스크톱에서는 네이티브(`apps/desktop`의 `dui desktop`), 브라우저에서는 단일 스레드 WebAssembly(`adapters/render-gpui`)로 동작한다. `dui.sh/demo/`는 단일 스레드 GPUI WebAssembly 뷰어를 실행하며, 랜딩 페이지(`site/src/pages/index.astro`)는 실제 GPUI 캡처를 표시한다. `dui open`은 GPUI WebAssembly를 제공하며, 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. 기존 React 뷰어 `apps/canvas`는 2026-12-21에 저장소에서 삭제되었고 어떤 빌드도 이를 내장하지 않는다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다.
-
-**앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/src/pages/index.astro`, `site/public/architecture.html`, `site/public/cli.html`, `site/public/examples.html`, `site/public/showcase.html`)만 정적 HTML로 남는다. 상호작용하는 기능은 모두 하나의 GPUI 앱에서 돌며, 데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly이고, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드(공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json` 렌더링), 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. `apps/canvas`의 기존 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 기본 캡처 PNG 카드(`CaptureCard.tsx`, 기존 `dui desktop`의 PNG `RenderImage` 카드)는 교체되었고, `apps/canvas`는 삭제되었다. `--capture` PNG는 선택적 픽셀 검증 증거로만 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
+데스크톱과 WebAssembly에서 [GPUI 뷰어](../en/render-gpui.md#one-card-for-every-viewer)는 버전이 명시된 모델을 `dui-layout`이 계산한 위치에 그린다. 캡처한 PNG는 선택적 검증 자료로 사용한다.
 
 <a id="github-pages-demo"></a>
 ### GitHub Pages 데모
@@ -70,17 +135,33 @@
 
 `dui open [RUN_DIR...]`은 저장된 실행을 루프백 HTTP로 제공한다. 경로를 생략하면 로컬 아카이브 목록을 표시한다. 브라우저를 열지 않고 URL만 출력하려면 `--no-browser`(또는 `--no-open`)나 `dui serve`를 사용한다. 서버는 렌더러를 시작하지 않는다. 뷰어는 URL을 연 브라우저 안에서 실행된다.
 
-`--viewer gpui`(기본값) 또는 `--viewer canvas`를 사용한다. 이 플래그는 `DUI_VIEWER`보다 우선한다. GPUI 선택은 `DUI_GPUI_WEB_DIR`, 실행 파일 옆의 `gpui-web`, 체크아웃의 `target/<profile>` 아래 바이너리의 경우 `adapters/render-gpui/target/web`, 마지막으로 내장 GPUI 번들 순으로 확인한다. 런타임 번들에는 `index.html`과 최상위 `.wasm` 파일이 필요하다. 스크립트가 로컬 뷰어 API에 접근하므로 신뢰할 수 있는 빌드 디렉터리를 사용해야 한다. 서버는 해당 디렉터리 밖으로 벗어나는 경로 탐색과 심볼릭 링크를 거부한다. HTML은 `Cache-Control: no-store`로, WebAssembly는 `application/wasm`으로 제공한다. 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. `apps/canvas`는 삭제되었으므로 어떤 빌드도 Canvas 뷰어를 내장하지 않는다. `--viewer canvas`는 오류를 반환하고, 내장되거나 발견된 GPUI 번들이 없는 빌드는 `DUI_GPUI_WEB_DIR`이 빌드된 번들을 가리킬 때까지 사용할 수 있는 뷰어 자산이 없다고 알린다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
+`--viewer gpui`를 사용한다. 이 플래그는 `DUI_VIEWER`보다 우선한다. GPUI 선택은 `DUI_GPUI_WEB_DIR`, 실행 파일 옆의 `gpui-web`, 체크아웃의 `target/<profile>` 아래 바이너리의 경우 `adapters/render-gpui/target/web`, 마지막으로 내장 GPUI 번들 순으로 확인한다. 런타임 번들에는 `index.html`과 최상위 `.wasm` 파일이 필요하다. 스크립트가 로컬 뷰어 API에 접근하므로 신뢰할 수 있는 빌드 디렉터리를 사용해야 한다. 서버는 해당 디렉터리 밖으로 벗어나는 경로 탐색과 심볼릭 링크를 거부한다. HTML은 `Cache-Control: no-store`로, WebAssembly는 `application/wasm`으로 제공한다. 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. `apps/canvas`는 삭제되었으므로 어떤 빌드도 Canvas 뷰어를 내장하지 않는다. `--viewer canvas`는 오류를 반환하고, 내장되거나 발견된 GPUI 번들이 없는 빌드는 `DUI_GPUI_WEB_DIR`이 빌드된 번들을 가리킬 때까지 사용할 수 있는 뷰어 자산이 없다고 알린다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
 
 데스크톱에서는 `dui desktop`(`apps/desktop`)이 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링하며, 확장 모델이 없으면 `source-model.json`으로 폴백한다. 캡처 PNG는 선택적 검증 증거로만 남는다.
+
+**로컬 Web 빌드 열기.** 앱을 빌드한 뒤 `dui map "$PROJECT"`를 실행한다. `dui serve "$RUN_DIR"` 또는 `dui open "$RUN_DIR"`로 저장한 실행을 연다. 데스크톱에서 같은 실행을 열려면 `dui desktop --run "$RUN_ID"`를 사용한다. 먼저 저장된 미리보기가 나타난다. 원래 로컬 HTML 또는 TypeScript 프로젝트에 연결된 경우 뷰어가 선택한 화면을 현재 크기로 요청한다. 실행 서비스는 개발 서버를 시작하지 않고 빌드된 클라이언트를 오프라인으로 실행한다. WebAssembly 뷰어에서는 실행 입력만 있는 상태도 선택할 수 있다. 데스크톱은 저장된 기본 상태를 요청한다. GPUI는 공유 레이아웃이 계산한 위치에 결과 모델을 그린다.
+
+로컬 매니페스트는 연결된 실행에 `builtExecution`을 설정한다. `/api/live`는 로딩, 실패, 오래된 빌드 또는 번호가 있는 결과를 알려 준다. `/api/live/model`은 결과가 현재 세대에 속하고 입력과 빌드 파일이 그대로인지 검사한다. 상태나 뷰포트를 바꾸거나 캐시에 있는 프로젝트를 다시 열면 저장된 미리보기에서 시작한다. 슬롯이나 목록 값을 직접 수정하면 그 미리보기를 유지한다. Git 작업 트리가 여러 개이면 실행 기록을 만든 작업 트리에서 빌드를 읽는다. 실행에 실패하거나 빌드가 오래되거나 작업 폴더와의 연결이 끊기면 두 뷰어 모두 저장된 미리보기와 사유를 표시하고 이전 실행 번호를 지운다. 입력이 다시 유효해지면 다음 결과를 표시할 수 있다. 새로 빌드한 뒤에는 `dui map`을 다시 실행한다. 원래 프로젝트와 분리된 복사본은 로컬 실행을 시작할 수 없다. 세 뷰어 명령에서 `--no-execute`를 사용하면 정적 미리보기만 표시한다. `--server`와 함께 사용하면 종료 코드 2를 반환한다.
+
+**연속 저장.** `--server`로 연 페이지는 서버 메시지를 도착 순서대로 처리한다. dui가 화면을 내보내기 전에 새 메시지가 도착하면 그 화면을 보류한다. 다음 변경이 보류한 화면을 대체한다. 같은 페이지에서 다음 메시지가 화면을 바꾸지 않았다면 보류한 화면을 확정할 수 있다. 페이지를 다시 열면 이전 확인 이력을 버린다. 갱신이 실패하면 마지막으로 성공한 화면을 유지한다. 데스크톱 뷰어는 GPUI가 현재 실행과 뷰포트에서 선택한 카드를 그렸을 때만 그리기 시점을 기록한다.
+
+두 뷰어는 추적 중인 화면마다 `paintSequence`를 기록한다. 처음으로 완전히 그린 화면을 1로 세고, 이후 다른 번호의 화면을 완전히 그릴 때마다 1씩 늘린다. 이전 번호로 돌아갈 때도 센다. 창에서 사라졌다가 같은 번호를 다시 그리면 값이 유지된다. 화면의 실시간 기록을 지우면 값이 초기화된다. 이 값을 `painted` 및 해당 번호의 모델과 대조해 관측 사이에 다른 화면이 표시됐는지 확인한다.
+
+실행을 추적하는 동안 `dui desktop --snapshot-out`은 `pictures`의 각 항목에 `liveCard`를 기록한다. 해당 프레임에서 그린 선택 카드의 정보다. `screen`, `number`, `condition`, `paintSequence`를 `live` 행과 대조하고 `painted`와 `number`가 같은지 확인한다. 갱신이 실패하면 이전 카드가 계속 보일 수 있다. 그 카드의 `viewport`, `model`, `report`, `unverified`로 그리기 결과를 확인한다. 미리보기이거나 카드가 가려지거나 교체된 경우, 또는 보고서가 없으면 `liveCard: null`로 기록한다. 이 값으로는 그리기에 문제가 없다고 판단할 수 없다. `summary.modelCards`는 계속 저장된 모델을 집계한다.
+
+오프라인 검증에는 `dui desktop --draw-cards LIST`를 사용한다. 각 줄은 실제 탭으로 구분한 `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT` 형식이다. 전체 모델을 먼저 검증하고 첫 번째 컴포넌트를 참조하는 첫 화면으로 해당 컴포넌트를 그린다. 참조하는 화면이 없으면 모델을 그대로 두고 데스크톱에서 임시 조회 항목을 사용한다. 명령이 성공해도 각 `OUT.png.json`에 `error`가 있는지 확인한다. 그리기에 성공하면 데스크톱 카드 경로가 검증된다. 저장된 실행과 WebAssembly 뷰어는 각각 별도로 검증한다.
+
+<a id="plain-archive-memory"></a>
+
+**일반 아카이브의 메모리 관리.** 뷰어는 이미지와 글꼴을 읽은 뒤 아카이브의 레이아웃을 계산하기 전에 메모리 사용량을 확인한다. 사용량이 1 GiB 한도의 절반을 넘으면 각 뷰포트의 컴포넌트를 개별 압축한다. 검증한 문서 메타데이터와 소스 링크, 조작 항목은 유지한다. 화면을 선택하면 해당 뷰포트의 컴포넌트만 다시 열고 기존 그림보다 먼저 그린다. 압축에 실패하면 원본 컴포넌트를 메모리에 남긴다. 누락된 컴포넌트는 누락 상태로 둔다. 스타일을 공유하는 아카이브는 기존처럼 압축한 문서를 보관한다.
+
+뷰포트를 바꿀 때 새 그림을 그리는 동안 이전 그림이 보일 수 있다. 데모 검사는 `selection.waiting`이 `false`가 되어야 선택한 화면을 집계한다. [메모리 테스트](../../adapters/render-gpui/tests/plain_memory.rs)는 다시 연 각 화면의 레이아웃을 처음부터 읽어 그린 결과와 비교한다.
 
 GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 안정적인 실행 키, 프로젝트, 버전, 상대 `archive` 경로(`<key>/graph.json`)를 갖는다. 그래프의 `expandedModel`, `sourceModel`, 선택적 `sourceInputs`는 `/archive/<key>/` 아래에서 해석된다. 기존 `?run=<key>`와 `/archive/r/<key>/` 아카이브 경로도 계속 사용할 수 있다.
 
 초기 아카이브 로드를 작게 유지하기 위해 `dui open`은 제공하는 `graph.json`의 `cells[]`에서 큰 인라인 `renderTree` 배열을 생략하고, 링크 앵커 기하(`href`와 `rect`)는 `linkAnchors`에 인라인으로 유지하며, 렌더 트리가 있는 각 셀에 `renderTreePath`(`render-trees/<index>.json`)와 `renderTreeCount`를 기록한다. 서버는 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 경로에서 각 트리를 제공한다. 실행 키를 명시하면 불변 캐시를 사용할 수 있다. 기본 실행은 바뀔 수 있으므로 별칭에는 `Cache-Control: no-store`를 사용한다. GPUI는 아직 이 트리를 가져오지 않는다. 첫 카드 표시 시간은 아직 측정하지 않았다. 클라이언트가 `Accept-Encoding`에 `gzip`을 포함하고(`q=0`으로 거부하지 않을 때), 뷰어는 512바이트 이상의 JSON·HTML·JavaScript·CSS·WebAssembly·SVG 응답을 `Content-Encoding: gzip` 및 `Vary: Accept-Encoding` 헤더와 함께 압축한다. 인라인 `renderTree`를 유지하는 정적 Pages 아카이브는 계속 호환된다.
 
 저장된 프로젝트에서는 매니페스트의 `comments` 필드가 `<key>/comments.json`으로 해석된다. 타임스탬프 보고서가 같은 프로젝트를 공유하면 `diffWith`가 직전 보고서의 키를 가리킨다. 서버는 이 상대 리뷰 멤버를 `/api/comments?run=<key>`와 `/api/diff?before=<before>&after=<key>&pixels=0`으로 리디렉션한다. 인스펙터는 둘 다 선택적 근거로 읽는다. 정적 Pages는 내보낸 파일을 읽으며 루프백 API가 필요 없다. 같은 항목에는 `"writableComments": true`가 붙는다. 해당 실행에 한해 GPUI Comments 탭은 `POST /api/comments`를 통한 네이티브 코멘트 입력란과 해결·재개 컨트롤을 추가한다. 뷰어는 탭이 보이는 동안 `/archive/runs.json`과 활성 실행의 코멘트를 폴링하며, 실행 목록이 바뀌면 `Archive updated · Reload`를 표시한다. `?compare=<beforeKey>`는 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0`을 가져와 Diff 탭을 연다([계약](render-gpui.md#deep-links-and-live-comments)).
-
-**유료 배포.** 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장한다. `apps/canvas`와 그 `@de-novo/canvas` 의존성은 삭제되었으므로 어떤 dui 빌드도 `@de-novo/canvas`를 포함하지 않는다. Canvas 뷰어를 아직 내장하는 이전 태그에서 빌드한 바이너리는 실제 사용한 패키지 버전의 저작권 고지와 Apache-2.0 라이선스를 동봉해야 한다. [Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### 공통 화면 지도
 
@@ -401,7 +482,7 @@ Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-mani
 
 ### Canvas 검증
 
-`apps/canvas`는 개발용 미리보기(`preview:archive`), Vite 빌드와 함께 2026-12-21에 삭제되었다([#1611](https://github.com/de-novo/dui/issues/1611)). 뷰어는 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)의 GPUI WebAssembly 검증 스위트로 확인한다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
+[로컬 번들](render-gpui.md#serve-a-saved-run)로 [GPUI 뷰어 검사](../../.github/workflows/gpui-viewer.yml)를 실행한다.
 
 npmgraph 기록에서 화면 노드 2개, 출처와 선택자 근거가 붙은 발견 링크 1개(재생 미검증 표시), 375px·1280px 캡처 총 4장을 확인했다. Chrome에서 상태와 폭 펼치기, 선택한 화면에서 라이브 세션 열기, 두 개 조작 요소 픽스처의 `boolean`·`enum` 값 편집 및 검증된 버전 저장, 선택한 화면을 유지한 채 전체 지도로 복귀, 키보드 포커스 복귀, 새로고침, 뒤로 가기를 검증했다. 설치된 CLI는 기존 독립 갤러리를 연다.
 
@@ -451,20 +532,65 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 ### 뷰어 디자인 시스템
 
-웹 뷰어는 Tailwind CSS 4.3.5와 shadcn/ui의 Base UI 프리셋(`base-nova`)을 쓴다. 공통 버튼과 대화상자는 shadcn CLI 4.23.0으로 생성하고 `@base-ui/react` 1.9.0으로 동작한다. Tailwind와 화면 지도는 같은 테마 토큰을 쓴다.
-
 뷰어는 첫 화면을 그리기 전에 저장된 테마를 적용한다. 시스템 설정을 선택하면 아카이브를 불러오는 동안에도 기기의 테마 변경을 반영한다.
 
-[tokens.rs](../../apps/desktop/src/tokens.rs)가 팔레트를 담는다. 이 절이 처음 설명한 React 소스(`apps/canvas`의 `tokens.css`, `Button`, `Dialog`, `CaptureCard`)는 [#1611](https://github.com/de-novo/dui/issues/1611)에서 삭제되었다.
+[공통 색상표](../../apps/desktop/src/tokens.rs)와 GPUI 컨트롤을 사용한다. 아이콘 버튼에 접근 가능한 이름을 지정하고 상세 화면을 닫을 때 키보드 포커스를 복원한다. 두 테마 모두 390×844와 1440×920에서 탐색과 화면 간 연결을 확인한다. 레이블을 읽을 수 있고 조작 요소가 가려지지 않아야 한다.
 
-- **색과 재질** — 두 테마 모두 캔버스 배경은 흑백 단색으로 한다. 오렌지 `--primary`(#EF803F)는 dui 마크와 주요 동작에 쓴다. 레일과 상태·상세 패널은 지도 위에 띄운 반투명 글래스 표면(라이트 모드는 반투명 흰색, 다크 모드는 반투명 차콜)으로 두고, 캡처 카드와 함께 `--blur`(16 px)를 적용한다.
-- **글꼴과 간격** — 조작 요소는 시스템 산세리프, 경로는 시스템 고정폭 글꼴로 한다. 기본 글자 크기에서 메타 정보·본문·패널 제목은 12 / 14 / 20 px, 간격은 4 / 8 / 12 / 16 / 24 px를 쓴다. 모서리 반경은 컨트롤 6 px, 패널 12 px로 한다.
-- **조작 요소** — 패널 동작은 공통 `Button`의 기본·주요·아이콘 유형을 쓴다. 아이콘 전용 조작에는 접근 가능한 이름을 준다. 외곽선은 키보드 포커스에 쓰고, 선택은 위치와 굵기로 구분한다.
-- **캡처와 판정** — 전체 지도와 선택 화면에 같은 `CaptureCard`를 쓴다. 원본 비율로 이미지를 맞추고 아래에 경로 이름을 둔다. 카드에는 검토할 칸 수, 상세 패널에는 기록된 판정과 이유를 표시한다.
-- **탐색** — 레일 순서는 작업 선택·테마·접기로 고정한다. 화면 찾기는 지도에 둔다. 선택하면 해당 화면을 크게 표시하고 관측된 이웃 화면을 두 개씩 넘겨본다. 상세를 닫으면 전체 지도의 이전 위치로 돌아간다.
-- **지도 도구** — 지도 조작 버튼과 지도 옵션의 하단을 지도 아래쪽 가장자리에서 맞춘다. 휴대폰에서는 배율 조작과 지도 옵션을 한 줄에 배치하고, 각 버튼에 최소 44 × 44 CSS 픽셀의 터치 영역과 버튼 사이 8 CSS 픽셀 이상의 간격을 둔다. 화면 찾기는 카드/2D 맵 전환 옆에 둔다. 카드 화면의 도구는 공간이 부족하면 다음 줄로 넘어간다. 전체 맞춤 상태에서는 화면과 사이드바 너비에 따라 지도를 다시 맞춘다. 사용자가 직접 이동하거나 확대·축소한 위치는 전체 맞춤을 다시 선택할 때까지 유지한다.
+<a id="document-preview-scheme"></a>
 
-실제 뷰어에서 375 px와 1280 px, 두 테마의 전체 지도와 선택 화면을 확인한다. 연결된 화면을 모두 열 수 있는지, 화살표가 기록된 방향과 일치하는지, 캡처 원색과 키보드 포커스 복귀가 유지되는지 검증한다.
+### 화면을 다시 열 때의 문서 색상
+
+각 카드는 `documentStyle.colorScheme`에 저장된 [문서 색상 모드](source-model.md)를 따른다. 색상 모드가 확인되지 않으면 밝은 색상으로 표시하고 `colorScheme`을 미확정 항목으로 보고한다. 뷰어의 초기 테마만으로 문서의 색상 모드를 판단하지 않는다. WebAssembly 뷰어에서 테마를 선택하면 뷰어를 닫을 때까지 미리보기에 그 선택을 적용한다. 밝은 테마를 다시 선택해도 명시적으로 선택한 설정이 유지된다. 저장된 모델은 바뀌지 않는다.
+
+`npm ci`를 실행한 뒤 `DUI_GPUI_WEB_DIR`에 빌드된 뷰어 경로를 지정한다. [검색 예제](state-machine.md)에 색상 모드를 지정하지 않는 [컴파일된 규칙](../../fixtures/state-replay/scheme.built.css)을 추가한다.
+
+```sh
+cargo build --locked -p dui
+app=$(mktemp -d)
+cp fixtures/state-replay/index.html "$app/"
+cat fixtures/state-replay/catalog.built.css fixtures/state-replay/scheme.built.css > "$app/catalog.built.css"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/client.ts
+home=$(mktemp -d)
+run=$(HOME="$home" target/debug/dui --offline map "$app" | jq -r .output)
+HOME="$home" target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/expanded-model.json"
+jq '.documentStyle | {rootFontSize, colorScheme}' "$run/expanded-model.json"
+cp "$run/expanded-model.json" "$home/before.json"
+HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no-execute
+```
+
+출력된 주소에 `?reports=all`을 붙여 연다. 390×844에서 확인한 뒤 1440×920에서 반복한다. 두 뷰어 모두 컴파일된 검색 예제에서 `rootFontSize`가 16px임을 확인할 수 있다. 미확정 항목은 `colorScheme`뿐이다. 웹 뷰어의 테마 버튼에 포커스를 두고 Enter 키를 누른 다음 버튼을 클릭한다. 두 번 모두 미확정 항목은 0개다. 서버를 중지한 뒤 `cmp "$home/before.json" "$run/expanded-model.json"`을 실행해 모델이 그대로인지 확인한다.
+
+대조군에는 `catalog.built.css`만 사용한다. 밝은 모드가 명시되어 있어 두 뷰어 모두 처음부터 미확정 항목이 0개다. 이전 기록에는 루트 글꼴 크기가 빠져 있을 수 있다. [두 뷰어의 보고서](https://github.com/de-novo/dui/issues/2320)에서 `colorScheme`을 다른 미확정 항목과 구분해 비교한다.
+
+위의 0개는 `unresolved` 항목 수다. 이 카탈로그에서 GPUI Web은 `system-ui` 대체 사실을 `unrenderable`에 별도로 기록한다. [줄바꿈](#system-ui-line-break)과 이 항목을 함께 확인한다.
+
+<a id="system-ui-line-break"></a>
+
+### 시스템 글꼴에 따른 줄바꿈 확인
+
+[위의 카탈로그](#document-preview-scheme)를 사용한다. 클라이언트를 컴파일한 뒤 매핑하기 전에 스타일시트를 [폭이 좁은 예제](../../fixtures/state-replay/narrow.built.css)로 교체한다. 390×844와 1440×920에서 각각 매핑하고 확장한다. 저장한 모델을 두 뷰어에서 열고 같은 기기의 브라우저에서 같은 빌드를 실행해 **Search**와 **Retry**가 어느 줄에 놓이는지 비교한다.
+
+```sh
+f=fixtures/state-replay
+cat "$f/catalog.built.css" "$f/narrow.built.css" > "$app/catalog.built.css"
+cargo test --locked --manifest-path adapters/render-gpui/Cargo.toml --lib shared::system_ui::
+```
+
+버튼에 [페이지 글꼴](../../fixtures/state-replay/page-face.built.css)을 적용해 반복한다. 뷰어가 이미 버전을 고정한 글꼴의 보통 굵기를 사용한다.
+
+```sh
+manifest=$(cargo metadata --locked --manifest-path adapters/render-gpui/Cargo.toml --format-version 1 |
+  jq -r '.packages[] | select(.name == "damascene-fonts-roboto") | .manifest_path')
+cp "$(dirname "$manifest")/fonts/Roboto-Regular.ttf" "$app/control.ttf"
+cat "$f/page-face.built.css" >> "$app/catalog.built.css"
+```
+
+[macOS 비교 결과](https://github.com/de-novo/dui/issues/2371)에서 폭이 167px일 때 `system-ui`를 쓰면 **Retry**가 다음 줄로 넘어간다. 페이지 글꼴을 쓰면 두 버튼이 한 줄에 들어간다. 운영체제에 따라 글꼴 치수가 다를 수 있다.
+
+따옴표 없는 `system-ui`에 내장 Roboto가 선택되면 GPUI Web은 글리프 경계를 확인할 수 있는 일반 텍스트 구간에 호스트가 측정한 폭을 사용한다. 페이지 글꼴이 제공한 글리프는 그대로 유지한다. 윤곽과 세로 치수에는 여전히 Roboto를 사용하므로 Web 보고서에 `fontFamily`가 `unrenderable`로 표시된다. 호스트가 측정할 수 없거나 스타일에 가변 글꼴 축이 명시된 경우처럼 내장 글꼴의 폭을 유지해야 할 때도 이유를 표시한다. 버튼에 페이지 글꼴을 적용해도 제목이나 입력란에는 여전히 시스템 글꼴이 지정될 수 있다. 데스크톱 뷰어는 기존 방식으로 글꼴을 선택한다. 이 비교로 [지원 매트릭스](support-matrix.md)의 판정은 바뀌지 않는다.
+
+측정한 구간 안에서는 해당 폭에 맞춰 글리프 묶음 단위로 위치를 조정한다. 기본 글자에 붙은 결합 부호는 함께 움직인다. 경계를 안전하게 판단할 수 없으면 내장 글꼴의 폭을 유지한다.
 
 <a id="portable-source-map"></a>
 
@@ -487,37 +613,7 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 ## 2. 모듈과 의존 방향
 
-아래 트리는 삭제된 React 뷰어(`apps/canvas`, [#1611](https://github.com/de-novo/dui/issues/1611)에서 삭제)를 기록한다. GPUI 뷰어는 `adapters/render-gpui`(WebAssembly)와 `apps/desktop`(네이티브)에 있다.
-
-```text
-apps/canvas/src/
-  routes/                        # TanStack Start
-  features/{history,map,inspector}/
-  model/                         # selection, records, projections
-  data/                          # HTTP, archive decoding, session client
-  components/ui/                 # shadcn/ui primitives
-  styles/                        # shared Tailwind tokens
-packages/schemas/                # archive and session JSON Schemas
-```
-
-라우트는 기능을 조립하고 URL 매개변수를 검사한다. 기능은 공통 모델과 UI 기본 요소를 가져오며, 선택 항목이나 타입이 정해진 콜백으로 통신한다. 모델은 순수 함수와 불변 값으로 구성하며 React와 I/O에 의존하지 않는다. 기록을 `@de-novo/canvas`의 노드와 선으로 바꾸는 곳은 지도뿐이다. 지도와 상세 보기는 처음 열 때 로드한다. 생성된 shadcn/ui 코드와 테마 토큰은 뷰어 안에 둔다.
-
-Rust가 검증, 커버리지 계산, 기록 저장을 맡는다. CLI와 MCP는 같은 작업 함수를 호출한다. 로컬 HTTP 어댑터는 뷰어에 데이터를 전달한다. 코어 아키텍처에 정한 크레이트 분리 전까지 이 책임은 `crates/dui`에 둔다. 기존 포트 세 개를 유지한다. 기능 모듈은 첫 사용처를 구현할 때 만든다.
-
-### 2.1 클린 아키텍처 경계
-
-변경하려는 규칙의 소유자부터 정한다. 소스 코드의 의존 방향은 안쪽을 향한다. 실행 중 바깥 도구가 필요하면 안쪽에서 정한 포트를 통해 호출한다.
-
-| 경계 | 맡는 일 | 허용하는 의존성 |
-|---|---|---|
-| 도메인 | 타입이 있는 관측값, 칸 판정, 세션 결정. 같은 입력은 같은 결과를 낸다. | `dui-core`의 순수 값과 함수. |
-| 애플리케이션 | 조회·편집·저장 유스케이스. 명령 순서를 정하고 포트를 호출한 뒤 관측값을 도메인에 넘겨 타입이 있는 결과를 반환한다. | 도메인과 `TypeOracle`, `Host`, `Renderer` 계약. |
-| 어댑터와 조립 | CLI·MCP·HTTP가 입력과 오류를 변환한다. 컴파일러와 Chromium 어댑터가 근거를 수집한다. 바이너리 진입점이 구체 구현을 연결한다. | 애플리케이션 또는 포트 계약, 도메인 값, 각 어댑터가 사용하는 도구. |
-| 브라우저 표현 | URL 선택, 화면 모델, 조작 요소. 라우트 로더는 `data/`를 통해 읽고 컴포넌트는 모델 값과 콜백을 받는다. | `data/`는 전송 타입을 `model/` 값으로 바꾸고 `features/`는 그 값을 그린다. 모델은 양쪽에 의존하지 않는다. |
-
-**편집 한 건의 흐름.** CLI와 MCP는 요청을 같은 편집 명령으로 바꾼다. 유스케이스가 도메인에 판단을 요청한다. 오래된 변경 번호는 충돌로 끝나며 렌더러 호출은 0회다. 허용된 편집은 실행할 효과를 낸다. 애플리케이션이 렌더러 포트로 실행하고 관측 결과를 도메인 값으로 바꿔 판정을 반환한다. 충돌을 각 프로토콜의 오류로 바꾸는 곳은 전송 어댑터다. 거절 경로는 메모리 렌더러로, 판정은 관측값만 넣어 테스트한다.
-
-**기존 코드 이행 지점.** 현재 `ports.rs`는 JSON 값을 전달하고 `analysis.rs`는 코어 검증이 끝난 뒤 `missing-screen-assertion`을 추가한다. 라이브 검증 구현 시 이 판정을 공통 검증기로 옮기고 해당 JSON 필드는 어댑터 경계에서 변환한다. CLI와 MCP의 기존 결과는 호환되게 유지한다. canvas 노드, CDP 응답, HTTP 상태 코드는 도메인 입력으로 쓰지 않는다. 순수 작업은 일반 함수로 두고 trait은 기존 포트 경계에서만 사용한다.
+웹 뷰어는 GPUI WebAssembly 번들을 불러오고 데스크톱은 네이티브 GPUI 진입점을 사용한다. 양쪽 모두 `dui-layout`이 계산한 모델 좌표를 사용한다. 각 경로를 따로 검증한다. [실행 계약](roadmap.md)을 참고한다.
 
 ## 3. 데이터와 탐색
 

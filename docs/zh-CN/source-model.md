@@ -1,376 +1,12 @@
-# dui 源码模型
-> 2026-12-25：英文版新增了保存后以上一张画面的容器尺寸开始计算样式的规则（`container-sizes`）。本译文尚未同步。
-> 2026-12-25：英文版新增规则：由运行中的服务器提供的页面，其 `servedRoot` 为该服务器的根地址。本译文尚未同步。
-> 2026-12-25：英文版新增了规则：内联背景图片未写明的尺寸、位置和重复方式取自样式表。本译文尚未同步。
-> 2026-12-25：英文版新增了图形内文字颜色的继承记录，以及声明为 `currentcolor` 的填充和描边的 `provenance`（`current-color`）规则。本译文尚未同步。
-> 2026-12-25：英文版新增规则：页面通过 `error` 和 `unhandledrejection` 事件得知自身的错误；事件被页面取消的错误列入 `loggedErrors`。本译文尚未同步。
-> 2026-12-25 路径读取和几何运算已移至 `crates/dui-native-map/src/drawing/path.rs` 和 `crates/dui-native-map/src/drawing/geometry.rs`。
-> 2026-12-25 圆角超椭圆的指数表位于 `rules/superellipse.v1.json`。
-> 2026-12-25：英文版新增了规则：执行页面时，框架若指向同一应用的界面，则执行该界面并存入 `embeddedDocument`。本译文尚未同步。
-> 2026-12-25：英文版新增了按各属性实测的关键词和长度判定 `@supports` 条件的规则。本翻译尚未同步。
-> 2026-12-25：英文版新增了后续执行何时为最后一次的条件，以及沿用上一次布局的规则（`layoutOfRound`）。本译文尚未同步。
-> 2026-12-25：英文版新增保存后以先前布局答案开始执行的规则（`layoutBridge.startingAnswers`）说明。本译文尚未同步。
-> 2026-12-25：英文版新增了在其他地址结束的画面（`endsAt`）的规则和显示方式。本译文尚未同步。
-> 2026-12-25：英文版新增了由应用自己的登录表单生成会话的规则，以及保存之后重新打开画面的规则。本译文尚未同步。
-> 2026-12-25：英文版新增了书写响应的字段（`status`、`headers` 等）、无人应答的请求的规则，以及画面的加载中、出错和空状态（`execution.requests`、`<state>@loading` 等）。本译文尚未同步。
-> 2026-12-25：英文版新增规则：默认状态不绘制任何内容时，卡片显示第一个能绘制的其他状态及其名称（`shownState`）。本译文尚未同步。
-> 2026-12-25：英文版改为不再为内容未知的存储键填入虚构文本，而是以 `needsSession` 报告，并新增用示例会话显示登录后画面的 `<state>@session` 状态。本译文尚未同步。
-> 2026-12-25：英文版的 `highlight` 新增了 `placeholder`（CSS `::placeholder`），用于空输入框的占位文字。本译文尚未同步。
-> 2026-12-24：英文版外观表的部件新增 `fills`，按比例把插槽中的图片放进一个框；`times` 可为多个数的列表并取其乘积；`hands` 也传给普通视图内的控件。本译文尚未同步。
-> 2026-12-24：英文版的平台控件一节新增了应用给控件某一部分（如滑块的滑柄、标签片的文字）的样式 `parts`、部分名称表、优先顺序以及外观条件 `part:`。本译文尚未同步。
-> 2026-12-24：英文版的 `fontMetricsRounding` 新增取值 `line`（Flutter）：取整的是加上行距后的行，而不是字体本身。本译文尚未同步。
-> 2026-12-24：英文版 §5 新增 `selectionHandles` 和 `selectionHandleColor`。本译文尚未同步。
-> 2026-12-24：英文版新增了应用绘入的 Compose 位图（`ImageBitmap`、`GraphicsLayer.toImageBitmap`、`decodeToImageBitmap`）转换为图片的规则及其宿主证明。本译文尚未同步。
-> 2026-12-24：英文版的 `fontOpticalSize` 新增说明：该值也作用于系统字体的 `opsz` 轴及其范围，以及没有字体文件的渲染器如何报告。本译文尚未同步。
-> 2026-12-24：英文版新增 `fontAscentOverride` 和 `fontDescentOverride`：以字号的比例替换字体的上升和下降高度；以及去掉字体自带字距的 `fontTracking`。本译文尚未同步。
-> 2026-12-25：英文版新增了逐个单独解析样式表的规则，以及像浏览器一样丢弃块内既非声明也非规则的文本直到分号的规则（`invalid-css-declaration`）。本译文尚未同步。
-> 2026-12-24：英文版新增了SVG 的 SMIL 动画（`animate`、`set`、`animateTransform`、`animateMotion`）转换为 `@keyframes` 规则和动画的规则。本译文尚未同步。
-> 2026-12-24：英文版的 `pixelSnapping` 新增取值 `text-nearest-point` 和 `round-half-down`，`tableLayout: grow` 新增按整点分配剩余宽度的规则。本译文尚未同步。
-> 2026-12-24：英文版新增了比盒子更长的行的起始位置 `overlongLineAlign`，以及没有省略号时末行延伸到盒子之外的 `truncationPosition: end-filled` 规则。本译文尚未同步。
-> 2026-12-24：英文版新增了 `textFitStep` 的 `auto` 所尝试的字号（0.25 像素的整数倍）、按每个尝试的字号重新测量文字宽度的规则，以及 `alignContent` 也会移动块自身文字的说明。本译文尚未同步。
-> 2026-12-24：英文版新增 `animations` 的 `speed`、样式属性 `activityOffset`，以及 `marquee` 和无值 `progress` 的动作说明。本译文尚未同步。
-> 2026-12-24：英文版新增了保存框架内文档的 `embeddedDocument` 的说明。本译文尚未同步。
-> 2026-12-24：英文版新增 Core Graphics 缩小图片方式（`stepped`）的实测说明，以及 GTK 的自动文字渲染等同于 `glyphHinting: slight` 的说明。本译文尚未同步。
-> 2026-12-24：英文版新增 `baselineChild` 的取值 `none`、`baselineGroupPosition` 与 `caretAspectRatio` 的整像素规则，以及 `glyphHinting`、`textBackgroundHeight` 的 GTK 4.24 实测说明。本译文尚未同步。
-> 2026-12-24：英文版新增 iPhone 的系统材质（`surfaceMaterialSystem: ios`）及其亮度曲线和模糊值的表格，以及材质上内容颜色（`contentVibrancy`，包括 iOS 26 玻璃上的 `glass-label`）的规则和表格。本译文尚未同步。
-> 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，`initialScrollTarget` 的 `into-view`，`listMarkerFormat` 的起始编号，以及把原生合成运算限制在图形之内的规则和 Apple 的绘图调用，以及 `imageSlice` 的 `repeatStart` 和 `repeatEnd`。本译文尚未同步。
-> 2026-12-24：英文版的平台控件一节新增了 macOS 应用强调色（`NSAccentColorName`、`tint`、`accentColor`）分别作用于哪些控件的规则。本译文尚未同步。
-> 2026-12-24：英文版的平台控件一节新增了 iOS 应用色调（`tintColor`、`tint`）传到内部控件的规则。本译文尚未同步。
-> 2026-12-24：英文版细化了 `pixelSnapping`（`text-point` 的基线）和 `caretAspectRatio` 的说明。本译文尚未同步。
-> 2026-12-24：英文版更新了 `leadingDistribution`、`textScale`（数字）、`lineHeightMode`（`between`）和 `selectionHighlightHeight` 的说明。本译文尚未同步。
-> 2026-12-24：英文版的 `pixelSnapping` 新增 `text-point` 和 `text-pixel` 两个值。本译文尚未同步。
-> 2026-12-24：英文版的盒子变化（`geometry`）新增 `clipsFading`：在不透明度低于 1 期间按变化中的盒子裁剪内容。本译文尚未同步。
-> 2026-12-24：英文版的 `edgeConstraint` 新增 `last-baseline`、按规则给定的宽度重新测量高度，以及随子元素增长的父元素。本译文尚未同步。
-> 2026-12-24：英文版新增了遮盖文字的宽度规则与 `contentPrivacy`、填满最后一行的 `truncationPosition: end-filled`，以及样式 `controlSize` 成为平台控件尺寸的规则。本译文尚未同步。
-> 2026-12-24：英文版新增了滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，以及 `initialScrollTarget` 的 `into-view`。本译文尚未同步。
-> 2026-12-24：英文版的平台控件表新增了 `colors`（按外观的令牌名记录应用主题的颜色）以及填写这些颜色的转换器说明。此译文尚未同步。
-> 2026-12-24：英文版新增了由应用自行放置的文字（TextKit、`TextRenderer`）以及应用预先绘制的图片的 `pixelsPerUnit`。本译文尚未同步。
-> 2026-12-24：英文版的 `wrapShape` 图片 alpha 现在也从 WebP（未旋转；动画取第一帧）和 GIF（透明逻辑画面上的第一帧）读取。本译文尚未同步。
-> 2026-12-24：英文版的 `wrapShape` 图片 alpha 新增 JPEG（整体不透明），并写明 GIF、WebP、SVG 图片没有 alpha 而被报告的原因。本译文尚未同步。
-> 2026-12-24：英文版说明 `embeddedContentSizing`（frame-sizing）不影响布局：Chrome 161 不会按此值调整框架大小。本译文尚未同步。
-> 2026-12-24：英文版的 `wrapShape` 新增由图片或渐变的 alpha 构成的 `image` 值，以及生产者写在 `asset` 引用上的 `alpha`。此译文尚未同步。
-> 2026-12-24：英文版玻璃一节新增了只改变亮度而保留色彩的计算（Display P3）、大块玻璃叠加的周围宽模糊，以及重新测量的阴影数值。本译文尚未同步。
-> 2026-12-24：英文版新增了按 SwiftUI 给出的曲线绘制 Apple 连续圆角（`continuous`）的说明。本译文尚未同步。
-> 2026-12-24：英文版新增了相近玻璃表面相连距离的角度规则及其测量范围。本译文尚未同步。
-> 2026-12-24：英文版的网格渐变 `smoothLevel` 新增了斜率不超过该点旁较小步长三倍的规则。本译文尚未同步。
-> 2026-12-24：英文版新增了日文和韩文按短语换行的 `wordBreak: auto-phrase`，以及带 `opacity` 的盒子的阴影位于整个组后面的规则（`elevationUnderBox`），以及系统材质 `surfaceMaterial` 与 `materialActivity` 的测量值，还有玻璃材质（`glass`、`glass-clear`）及其色调与合并的测量值。本译文尚未同步。
-> 2026-12-24：英文版新增了背景图片层的 `resolution`、`filter` 和尺寸 `scaleDown`，网格渐变 `meshGradient`、`boxShape` 的盒子路径，以及可拉伸的字形 `stretch`。本译文尚未同步。
-> 2026-12-24：英文版新增相邻玻璃相连的规则（`materialUnionDistance`）以及 `materialUnion` 所绘形状的说明。本译文尚未同步。
-
-> 2026-12-24：英文版的图片填充新增了只用图片一部分作为图块的 `part`。本译文尚未同步。
-> 2026-12-24：英文版的粒子（`particles`）新增了图片、叠加的光、深度、绘制顺序以及粒子放出的粒子。本译文尚未同步。
-> 2026-12-24：英文版新增了外观的数值 `start-rest`、`whole-名称` 和相除的 `名称/名称`，以及弧线的方形端点 `square`。本译文尚未同步。
-
-> 2026-12-24：英文版的 `executedDocument.determinism` 新增 `unseeded`：列出种子无法覆盖、结果仍为随机的操作（页面与服务器渲染）。存在该字段时会附加 `random-values-unseeded` 诊断，界面保持未验证。本译文尚未同步。
-> 2026-12-24：英文版新增了表示公式层级的 `mathDepth`，以及 `fontSize` 的 `math`、`textTransform` 的 `math-auto`、`display` 的 `math` 和 `block math`，并修改了“不布局公式”的说明。本翻译尚未同步。
-
-> 2026-12-24：英文版的 `opacityCompositing` 新增了阴影单独淡化的 `shadow-apart`，§6 的表格新增了决定内容裁剪边缘圆角的 `overflowClipRadius`。本译文尚未同步。
-> 2026-12-24：英文版新增了填充 `ripple`：从按下处扩散的光及其边缘的闪光。本译文尚未同步。
-> 2026-12-24：英文版的 `topLayerScope` 新增说明：Web 渲染器隔离该方框，并把其中的 `painted` 方框提升到其层叠上下文的最上方绘制。此译文尚未同步。
-> 2026-12-24：英文版的变换 `perspective` 新增了 `longerSides`，以盒子较长边的倍数表示距离。本译文尚未同步。
-> 2026-12-24：英文版中外观的部件可以带有自行运动的 `moves`（例如未知进度的进度条），以及带渐变和阴影的图形 `drawing`。本译文尚未同步。
-> 2026-12-23：英文版新增了去掉行首行尾字距的 `letterSpacingEdges`，以及 `pathTrimOffset` 越过轮廓终点后从起点继续的规则。本译文尚未同步。
-> 2026-12-23：英文版的 `backdropBlur` 除长度外还可以是 `filters` 列表（`backdrop-filter: saturate(180%) blur(20px)`）。本译文尚未同步。
-> 2026-12-24：英文版中外观的部件可以带有自行运动的 `moves`（例如未知进度的进度条）。本译文尚未同步。
-> 2026-12-23：英文版新增了半透明盒子下方的阴影 `elevationUnderBox`、把字形宽度取整到设备像素的 `glyphAdvanceRounding`、把整段文本宽度向上取整的 `textWidthRounding`，以及文本背景、`glyphPlacement` 和 `rowStripeColor` 的详细规则。本译文尚未同步。
-> 2026-12-23：英文版的 `geometry` 新增了以完整尺寸布局内容并按方框尺寸缩放绘制的 `scaled`，让周围方框始终看到最终尺寸的 `keepsPlace`，裁剪方框的圆角 `clipRadii`，在周围方框变化时保持最终位置或尺寸的 `holds`，立即带动方框的节点 `movesWith`，同时裁剪该方框的节点 `clipWithin`，以及内容始终按最终尺寸布局的 `keepsContent`；`topLayer` 新增了保留布局位置、只在屏幕上层绘制的 `painted`；并新增了在自身末尾绘制这类方框的 `topLayerScope`，以及在 `filter` 中把方框边缘像素向外重复的 `edgeExtend`。本译文尚未同步。
-> 2026-12-23：英文版补充了 `listMarkerFormat`、`symbolScale`、`symbolColorRenderingMode`、`shadowOutline`、`imageMinification`、`imageMinificationBias`、`edgeAntialiasing`、`rowStripeColor`、`borderDashLength` 与 `fontLeading` 的绘制说明。本译文尚未同步。
-> 2026-12-23：英文版中控件的 `hands` 现在也可以把固定的数字交给内部控件。本译文尚未同步。
-> 2026-12-23：英文版新增了 `gridAutoFlow` 的 `row-lanes` 与 `column-lanes`（交错网格）、`verticalAlign`、`wordBreak` 与 `replacedContentFit` 的新取值、`blurRamp` 的语法、滤镜 `colorMatrix` 与 `alphaThreshold`，以及 `baselineChild` 对网格行的说明。本译文尚未同步。
-> 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`），以及按容器尺寸百分比移动的变换 `translateInContainer`。本译文尚未同步。
-> 2026-12-23：英文版的 `geometry` 新增了以完整尺寸布局内容并按方框尺寸缩放绘制的 `scaled`，让周围方框始终看到最终尺寸的 `keepsPlace`，裁剪方框的圆角 `clipRadii`，在周围方框变化时保持最终位置或尺寸的 `holds`，以及立即带动方框的节点 `movesWith`；`topLayer` 新增了保留布局位置、只在屏幕上层绘制的 `painted`。本译文尚未同步。
-> 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`），以及按容器尺寸百分比移动的变换 `translateInContainer`，以及在滚动尽头拉伸内容的滤镜函数 `edgeStretch`。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增了绘制元素自身内容的 `content` 命令、图片的 `anchor`、`sourceRect` 与 `interpolation`、图层的 `projection`、线性光 `colorSpace`、图片填充与合成填充、`shadow` 与 `alphaThreshold` 滤镜、模糊的 `past`、`modulate` 混合，以及汇总各平台实测规则的“Measured rules of native drawings”一节。本译文尚未同步。
-> 2026-12-23：英文版的外观表新增了 `slot:each:`、可列出多个数字的 `has:a|b`、重复 `each:NAME` 与滑块刻度（`mark-after-N`、`mark-before-N`）、数字 `each`、`whole`、`hue`、`saturation`、`brightness`、`"as": "hue"`、`"floor"` 、数字 `opacity`、`wheel-left`、`wheel-right`、`wheel-top`、`wheel-bottom`、直接写出数值的 `less:brightness=0.5` 以及文本中的 `{accent}` 和 `{opacity}`。本译文尚未同步。
-> 2026-12-23：英文版外观表的条件新增了查看应用所给颜色的 `accent:`。本译文尚未同步。
-> 2026-12-23：英文版为 `pixelSnapping` 新增了取值 `half-down` 以及各取值含义的说明。本译文尚未同步。
-> 2026-12-23：英文版新增了字体来源 `unavailable`（归档中未附带的项目字体文件）。本译文尚未同步。
-
-> 2026-12-23：英文版外观表新增了形状之间的 `morph`、弧线的 `wave`，以及重复条件 `current:`、`before:`、`after:`、`below:`、`at:`、`weekday:`。本译文尚未同步。
-> 2026-12-23：英文版新增投射高度阴影的光源 `elevationLight`（`levels`、`window`、`overhead`），以及说明其定义、官方来源和测量结果的“Elevation shadows”一节。本译文尚未同步。
-> 2026-12-23：英文版外观表新增了 `use` 的 `inherit` 与 `shared` 说明：内层控件沿用外层控件的状态与数字。本译文尚未同步。
-> 2026-12-23：英文版外观表新增了形状之间的 `morph`、弧线的 `wave`，以及重复条件 `current:`、`before:`、`after:`、`below:`、`at:`、`column:`。本译文尚未同步。
-> 2026-12-23：英文版外观表的 `above:` 条件可以使用另一个数字的名称，长度的 `times` 增加了 `neutral`、`rest` 和 `neutral-rest`。本译文尚未同步。
-> 2026-12-23：英文版外观表的条件新增 `current:number`、`before:number`、`after:number` 和多个 `index-2`，长度可以省略 `times`。本译文尚未同步。
-> 2026-12-23：英文版新增了选中文本的输入状态 `textSelection`（文本节点与 UTF-8 字节偏移）以及只作用于选中文字的样式条件 `highlight: "selection"`（CSS `::selection`）的说明。本译文尚未同步。
-> 2026-12-23：英文版外观表新增条件 `more`、`is`、`before`、`after`、`column`、`below`、`less`、`reaches`、`item`、`previous`，部件的 `copies`，数字 `units`、`level`，以及传给内部控件的 `hands`。本译文尚未同步。
-> 2026-12-23：英文版外观表的颜色值新增将一种颜色叠在另一种之上的 `over`。本译文尚未同步。
-> 2026-12-23：英文版外观列表新增扩展 `material3` 的 `flutter` 外观。本译文尚未同步。
-> 2026-12-23：英文版 §5 新增控件的最小交互尺寸 `minInteractiveSize`。本译文尚未同步。
-> 2026-12-23：英文版新增了 Flutter `StrutStyle` 的行支柱（line strut）属性 `lineStrutFontFamily`、`lineStrutFontSize`、`lineStrutFontWeight`、`lineStrutFontStyle`、`lineStrutLineHeight`、`lineStrutLeading`、`lineStrutLeadingDistribution` 和 `lineStrutMode`。本译文尚未同步。
-> 2026-12-23：英文版新增了按字体自身常规行高倍数计算的 `lineHeightMultiple`（`NSParagraphStyle.lineHeightMultiple`）。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增了 GPUI 用 SVG 滤镜绘制 `lighter`、`xor`、`source-atop`、`destination-atop` 合成的规则，以及带顶点颜色的三角网格（`drawVertices`，`vertices` 事实）以及 UIKit `UIRectFrame` 的转换规则。本译文尚未同步。
-> 2026-12-23：英文版的静态 HTML 说明新增：`dialog` 内的 `dialog` 也是独立画面；无法读取的样式表（`@import` 的文件不存在，或地址不是 HTTP、HTTPS）会连同原因列为未读，站点其余部分仍会映射。本译文尚未同步。
-> 2026-12-23：英文版新增了百分比与长度相加的网格轨道如何确定尺寸的规则。此译文尚未同步。
-> 2026-12-23：英文版的 `clipShape` 新增了按盒子比例的路径 `boxPath`（CSS `shape()`）。本译文尚未同步。
-> 2026-12-23：英文版新增了 SwiftUI `lineHeight(_:)` 的行高映射（“Platform mapping for line heights”）。本译文尚未同步。
-> 2026-12-23：英文版改为规定：图标字形的 `families` 只有在 `asset` 携带字体文件时才可以为空。本译文尚未同步。
-> 2026-12-23：英文版新增了 `compose` 外观，以及应用声明的宽度或高度取代外观在该方向上的最小尺寸的规则。本译文尚未同步。
-> 2026-12-23：英文版外观表新增 `uikit` 外观、只允许一层的 `extends` 及将借用条目写入 `open` 的规则，以及 `system` 字段。本译文尚未同步。
-> 2026-12-23：英文版 `pathMarkerStart`、`pathMarkerMid`、`pathMarkerEnd` 一行新增了继承、弧上中间标记的差异以及上下文绘制（context paint）的说明。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增了用模型的裁剪写出路径外侧裁剪（`ClipOp.Difference`、SwiftUI `inverse`）的规则。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增了渐变在两端之外的延续方式（`spread`：`pad`、`repeat`、`reflect`）及其转换规则。本译文尚未同步。
-> 2026-12-23：英文版新增了在一条边上切出圆形缺口的 `edgeCutoutEdge`、`edgeCutoutCenter`、`edgeCutoutRadius`、`edgeCutoutMargin`、`edgeCutoutFilletRadius`、`edgeCutoutOffset` 及布局结果 `edgeCutout` 的说明。本译文尚未同步。
-> 2026-12-23：英文版新增了 `scrollEdgeEffect: soft`（Android 渐隐边缘）及布局结果 `edgeFade` 的说明。本译文尚未同步。
-> 2026-12-24：英文版的外观表新增了条件中的 `or`、长度的 `most` 与 `least` 上下限、把当前状态不显示的插槽保留为隐藏部分的规则，以及数字 `density-horizontal` 与 `density-vertical`。
-> 2026-12-23：英文版新增了布局与绘制如何应用 `subtreeFit`、`opacityCompositing`、`contentMirroring` 的段落。本译文尚未同步。
-> 2026-12-23：英文版平台控件新增 `appkit` 外观和非活动窗口状态 `inactive`。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增了图层滤镜（`blur`、`offset`、`colorMatrix`）及其转换规则，以及绘制的模糊遮罩滤镜的说明。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增说明：网页画布记录器会记录 `globalCompositeOperation` 与阴影属性，无法转换为绘图的帧会在 `data-dui-canvas-reason` 中留下原因。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增了 GPUI 按 HTML 画布阴影规则绘制绘制阴影的说明。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增了按点模式绘制的点（`points`）与重放的 Compose 图形层（`drawLayer`）的转换规则。本译文尚未同步。
-> 2026-12-24：英文版新增了 `repeatedCopies` 各副本动效依次延迟的时间 `repeatedCopyDelay`，以及存放内容不同的副本的元素 `dui:copy`。本译文尚未同步。
-> 2026-12-23：英文版新增了 `repeatedCopies` 的所有副本所乘的颜色 `repeatedCopyColor`。本译文尚未同步。
-> 2026-12-23：英文版的展开（expansion）说明新增了在 Chrome 161 中测得的 `:target-current` 判定规则。本译文尚未同步。
-> 2026-12-23：英文版新增了 `repeatedCopies` 的副本步进属性 `repeatedCopyOffsetX`、`repeatedCopyOffsetY`、`repeatedCopyScale`、`repeatedCopyTurn`、`repeatedCopyRedStep`、`repeatedCopyGreenStep`、`repeatedCopyBlueStep`、`repeatedCopyOpacityStep`。本译文尚未同步。
-> 2026-12-23：英文版中 `fontPalette` 现在也接受 `@font-palette-values` 规则的名称，`fontPaletteValues` 新增了已解析颜色的 `overrides`，GPUI 绘制部分改为说明会绘制页面字体。本译文尚未同步。
-> 2026-12-23：英文版 §9 的曲线列表新增了围绕终点逐渐衰减的摆动 `elastic`（`period`）。本译文尚未同步。
-> 2026-12-23：英文版新增了一节，说明填充图层、形状、阴影、滤镜、虚线、九宫格和网格轨道可以使用把多个单位相加的长度 `{"sum": […]}`（length sum）。本译文尚未同步。
-> 2026-12-23：英文版新增了 `dui expand --at-time MS,MS,…`（一次把多个时刻输出到文件夹）的说明。本译文尚未同步。
-> 2026-12-23：英文版新增了圆角的垂直半径属性 `borderTopLeftRadiusY`、`borderTopRightRadiusY`、`borderBottomRightRadiusY`、`borderBottomLeftRadiusY`。本译文尚未同步。
-> 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。
-> 2026-12-24：英文版的绘图（Drawings）新增了在三角形各顶点带颜色的填充 `mesh`，以及 SwiftUI 网格渐变的测量规则。本译文尚未同步。
-> 2026-12-24：英文版的绘图（Drawings）新增了运行应用着色器得到的图片（`execution`、`replacesElement`），以及用编译器的符号在应用代码中查找着色器调用的方法。本译文尚未同步。
-
-> 2026-12-24：英文版新增了运行 `NSCIImageRep` 的 Core Image 滤镜得到的图片（`filter`、`inputs`、`fromOrigin`），以及 Core Graphics 的放大方式（`interpolation` 的 `stepped`）。本译文尚未同步。
-> 2026-12-23：英文版为字体面新增了 `order`、`settings`、`local()` 与 `tech()` 来源、字体集合文件（`ttc`、`otc`）和 `fontPaletteValues`。本译文尚未同步。
-> 2026-12-23：英文版从布局尚未应用的样式示例中删去了 `initialLetterSize`（现在按首字下沉布局）。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增了由路径计算出的路径（布尔组合、反向、裁剪、展平、描边轮廓、另一区域内外的线条）的绘制规则，以及矢量图像路径裁剪的规则。本译文尚未同步。
-> 2026-12-23：英文版的绘图命令新增了由平台排版的段落 `textBox`、dui-layout 的断行规则，以及 Chrome 161 实测的画布文字基线落在整像素上的规则。本译文尚未同步。
-> 2026-12-23：英文版的绘图（Drawings）一节新增了 SVG 2 路径数据（路径字符串与 Compose `PathNode`）、矢量图像 `vectorImage`（Compose `ImageVector`、Android `VectorDrawable`），以及 GPUI 用 alpha 蒙版绘制的 Porter-Duff 运算符规则。本译文尚未同步。
-> 2026-12-23：英文版新增了样式属性 `pathData`（CSS `d`）、`vectorViewBox`、`strokeAlignment`、`strokeWaveAmplitude`、`strokeWaveLength`，说明其他平台的线条标记即 `pathMarker*`，并新增 GPUI 内联 SVG 将单侧描边、波浪描边和固定描边与填充分开绘制的规则。本译文尚未同步。
-> 2026-12-23：英文版中 `edgeConstraint` 的取值语法（线性规则、优先级、链）已更改。本译文尚未同步。
-> 2026-12-23：英文版新增了 `glyphScaleX`、`glyphSkewX`、`textWidthBasis`、`fontExtentPadding`、`truncationTightening` 的布局说明，以及中间截断先放尾部的规则。本译文尚未同步。
-> 2026-12-23：英文版新增不可见字符标记属性 `invisibleCharacterMarks`。本译文尚未同步。
-> 2026-12-23：英文版新增段落显式制表位属性 `tabStops`。本译文尚未同步。
-> 2026-12-23：英文版新增列表标记形状属性 `listMarkerGap`、`listMarkerSize`。本译文尚未同步。
-> 2026-12-23：英文版新增样式属性 `hangingPunctuation`、`lineGridSnap`、`avoidLineBreakInside`。本译文尚未同步。
-> 2026-12-23：英文版新增说明：竖排书写模式中 `paddingStart`、`paddingEnd`（以及外边距对）仍表示左右两边。本译文尚未同步。
-> 2026-12-23：英文版新增说明：行内声明在样式表层叠之前移到真实的边；同一边上的 `!important` 行内声明；样式对象数字转换为 `px`；`dir` 值不去除空白地比较；按 `input` 类型处理 `dir=auto`；挂载在文档中的组件继承的方向；HTML 用户代理规则给出的 `bidiMode`；以及静态位置规则的变化。本译文尚未同步。
-> 2026-12-22：英文版新增了 `-webkit-border-*-spacing`、`-webkit-transform-origin-x|y|z` 的层叠处理，以及 `contain-intrinsic-inline-size`、`contain-intrinsic-block-size` 的映射说明。本译文尚未同步。
-> 2026-12-22：英文版新增了 `writingMode` 属性，并改为先按元素计算 `direction` 和 `writing-mode`（包括 HTML `dir`、`dir=auto` 和 `<bdi>`），再按该方向把逻辑属性映射到物理边。本译文尚未同步。
-> 2026-12-23：英文版新增了 `boxShape`（border-shape）属性。本译文尚未同步。
-> 2026-12-23：英文版新增了 `foregroundLayers` 属性。本译文尚未同步。
-> 2026-12-23：英文版新增了 `imageSlice` 属性及其值。本译文尚未同步。
-> 2026-12-23：英文版新增了 `imageResolution` 属性。本译文尚未同步。
-> 2026-12-23：英文版新增了 `imageCrop`（`object-view-box`）属性。本译文尚未同步。
-> 2026-12-23：英文版新增了从 `servedRoot` 读取已执行页面的 CSS 图像（列表标记图像、`content: url()` 盒子的 `img`）并生成资源的规则。本译文尚未同步。
-> 2026-12-23：英文版修改了只有标点的首字母规则（仅当同一行后面还有行内文本时才成立），并规定在值未知的内容处停止的首字母查找记入 `unresolvedStyle`。本译文尚未同步。
-> 2026-12-23：英文版 §5 新增 `caretColor`、`caretShape`、`caretWidth`、`caretHeight`、`caretCornerRadius`、`selectionHighlightHeight`、`selectionHighlightWidth`、`tickMarks`、`tickMarkSide` 与 `outlineStyle: auto`，并说明把 `role` 读作同义 HTML 元素、用插槽初始值判定 `when.expr` 的规则。本译文尚未同步。
-> 2026-12-23：英文版 §5 新增图标（`symbol`）与粒子（`particles`）一节。本译文尚未同步。
-> 2026-12-23：英文版新增平台控件一节，说明元素的 `control` 字段、外观表（`rules/controls/<look>.v1.json`）的结构与条件、取值写法，以及把控件展开为普通盒子的规则。本译文尚未同步。
-> 2026-12-23：英文版 §9 新增绘制某一时刻画面的方法（`dui expand --at-time`、`--from-state`、`--start`、`--progress`）、状态变化时节点的配对规则、`animations` 的 `startMs` 与 `keyframes`，以及脚本效果（`Element.animate()`）。本译文尚未同步。
-> 2026-12-23：英文版新增动效的统一模型（`animations`：时间线、关键帧、曲线、盒子变化）、按时间计算取值的采样器说明（§9），以及 `builtCssCascade.keyframes[].frames`。本译文尚未同步。
-> 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。
-> 2026-12-23：英文版的多栏布局说明新增了以下规则：百分比与自动外边距按栏宽解析，`overflow: hidden` 的盒子不分割，平衡高度增大到不再违反孤行与寡行限制，强制分栏后保留上外边距，最后的下外边距计入平衡高度。本译文尚未同步。
-> 2026-12-22：英文版新增了 `content: url()` 图像成为生成盒的 `img` 子元素的规则，以及标记图像的 `fromContent` 字段。本译文尚未同步。
-> 2026-12-22：英文版新增了 `generatedBoxes.firstLetter` 与 `generatedBoxes.firstLine`（`::first-letter`、`::first-line`）。本译文尚未同步。
-> 2026-12-22：英文版新增了 `wrapShape`（CSS `shape-outside`）属性。本译文尚未同步。
-> 2026-12-22：英文版重写了多列布局的说明：行与块在列间的分段、`breakBefore`/`breakAfter: column`、孤行与寡行、Chrome 式的平衡、`columnHeight` 与 `columnWrap` 的列行、`column-span: all`、`boxDecorationBreak: clone`，以及仍未解决的情况。本译文尚未同步。
-> 2026-12-23：英文版新增了 GPUI 内联 SVG 中以 `fillBox`、`strokeBox` 为参照的变换、`strokeScaling: fixed`、线性光渐变、来自页面的文本方向，以及 HTML 文本 `paintOrder` 的绘制规则。本译文尚未同步。
-> 2026-12-23：英文版为元素新增了 `drawing`（用有序的绘制命令列表表示画布等以命令绘制的图形）。本译文尚未同步。
-> 2026-12-23：英文版新增了已结束动画下普通内联声明的处理、大写 `@KEYFRAMES` 的记录、关键帧声明的校验、样式声明的 `inherited` 来源（provenance），以及 `use` 引用的嵌套 `svg` 和 `symbol` 的变换与尺寸规则。本译文尚未同步。
-> 2026-12-23：英文版新增了输入状态环境的 `safeArea`（安全区域内边距）以及 `env(safe-area-inset-*)` 替换的说明。本译文尚未同步。
-> 2026-12-23：英文版新增了样式属性 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `wheelOffAxis`, `wheelCompactness`, `wheelPerspective`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`。本译文尚未同步。
-> 2026-12-23：英文版 `marginTrim` 的说明新增了只有块容器裁剪外边距的内容。本译文尚未同步。
-> 2026-12-23：英文版新增了 `dialog:modal` 的 `visibility: visible`，以及 `willChange` 的别名（`-webkit-*`、`offset`、`mask-image` 等）和 `view-transition-name`、`-webkit-box-reflect` 条目。本译文尚未同步。
-> 2026-12-22：英文版新增了 `topLayer` 属性、`dialog` 的用户代理样式、`:modal` 以及执行记录的 `data-dui-dialog-modal` 的说明。本译文尚未同步。
-> 2026-12-22：英文版新增了 `anchorName`、`anchorScope`、`placementAnchor`、`placementArea`、`placementFallbacks`、`placementFallbackOrder` 属性、`anchor` 计算节点，以及 `alignSelf` 与 `justifySelf` 的 `anchorCenter` 取值。本译文尚未同步。
-> 2026-12-22：英文版新增了 `initialScrollTarget`、`initialScrollPosition`、`scrollSnapType`、`scrollSnapAlign`、`scrollPadding*`、`scrollMargin*`、`scrollMarkerGroup` 属性。本译文尚未同步。
-> 2026-12-22：英文版新增了 `willChange` 属性。本译文尚未同步。
-> 2026-12-23：英文版新增了样式属性 `shadowBlurStyle`、`grainTexture`、`materialUnion`、`surfaceLighting` 和 `shaderEffect`。本译文尚未同步。
-> 2026-12-22：英文版新增文档根 `html` 的滤镜例外、`backdrop-filter` 和无法读取的滤镜的包含块规则、变换或滤镜祖先内 fixed 盒子的未解决记录，以及 `-webkit-box-reflect` 无效值规则。本译文尚未同步。
-> 2026-12-22：英文版新增蒙版边框 `maskBorder`（`-webkit-mask-box-image`）和倒影 `reflection`（`-webkit-box-reflect`）属性以及 `reflection` 值。本译文尚未同步。
-> 2026-12-23：英文版新增了关键帧字段 `webkitPrefixed`、已结束动画取值的新规则（无前缀 `@keyframes` 优先、中间块精简、important 规则优先、逻辑属性对应项保持未确定、填充的 `transform: none` 视为恒等变换、`currentcolor` 与内联值的处理），以及 GPUI 内联 SVG 的变换规则（按书写顺序的矩阵、外层 `svg` 为 CSS 盒子、嵌套 `svg` 用分组、`display` 与 `overflow`、报告指向其他图形的引用）。本译文尚未同步。
-> 2026-12-22：英文版新增了 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 属性，以及 GPUI 内联 SVG 的 CSS 变换原点组合、标记、嵌套 `svg` 几何、以虚线绘制的轮廓裁剪，和省略并报告无法表达的元素的规则。此译文尚未同步。
-> 2026-12-22：英文版新增 `builtCssCascade.keyframes[].frames`（关键帧块的偏移与声明）字段，以及 settled 展开在动画结束并以 forwards 填充时采用最后关键帧值的条件（方向、迭代次数、缓动端点、important 优先、适用属性列表）。本译文尚未同步。
-> 2026-12-22：英文版的 `display` 取值新增 `inline-table`、`table-column` 和 `table-column-group`，并说明表格布局适用于包含合并单元格在内的所有结构。本译文尚未同步。
-> 2026-12-22：英文版更新了 `min-width: fit-content` 的说明：近似布局现在会测量内容来应用该值。本译文尚未同步。
-> 2026-12-22：英文版样式表新增了 CSS Motion Path 属性（`offsetPath`、`offsetDistance`、`offsetRotateMode`、`offsetRotateAngle`、`offsetAnchorX/Y`、`offsetPositionX/Y`）、`path` 与 `ray` 裁剪形状，以及变换列表中的 `offset` 标记运算。本译文尚未同步。
-> 2026-12-22：英文版样式表新增了变换操作（skew、`matrix`、`rotate3d`、`perspective`、`matrix3d`、3D 平移和缩放）以及 `transformOriginZ`。本译文尚未同步。
-> 2026-12-22：英文版新增共享布局应用的行顺序与位置规则（UAX #9 双向顺序、行内块的基线与 `baselineSource`、`firstBaselineOffset` 与 `lastBaselineOffset`、`truncationPosition` 的 `start` 与 `middle`、着重号的行空间、行内文本之后绝对定位盒子的静态位置）的说明。本译文尚未同步。
-> 2026-12-22：英文版新增了保存 `::before` 和 `::after` 所生成盒子的 `generatedBoxes` 以及读取器特性 `GeneratedBoxes`。本译文尚未同步。
-> 2026-12-22：英文版新增蒙版图层（`maskLayers`）与滤镜列表（`filter`）一节，说明蒙版模式与合成运算符、`-webkit-mask-*` 别名、填充图层的 `blendMode` 以及 Filter Effects 1 函数的取值。本译文尚未同步。
-> 2026-12-22：英文版的 `cornerTopLeftShape` 条目新增说明：逻辑角形状属性只在已证明的书写模式下与对应的物理角竞争。本译文尚未同步。
-> 2026-12-22：英文版新增共享布局计算的字号规则（绝对字号关键字表、仅 `monospace` 时的 13px 默认值与字号换算、`larger`/`smaller`/`math`、字体属性中的容器查询单位、字距与词距百分比、`lineHeight` 中的 `lh`、低于字形的行框）。此译文尚未同步。
-> 2026-12-22：英文版的长度单位新增根字体单位 `rex`、`rch`、`rcap`、`ric`。此译文尚未同步。
-> 2026-12-22：英文版新增 GPUI 绘制器的字体选择规则（macOS Chrome 对通用字体名的解析、整个文档只有一个 `glyphSmoothing` 值）。此译文尚未同步。
-> 2026-12-22：英文版样式表新增 `fontSizeAdjust` 与 `fontSizeAdjustMetric`。此译文尚未同步。
-> 2026-12-22：英文版新增了 GPUI 绘制器报告无法绘制 `<ruby>` 和 `<math>` 及其原因的段落。本译文尚未同步。
-> 2026-12-22：英文版新增了 `borderImage` 属性、九宫格值 `nineSlice` 和边框图像的平台映射一节，并将 GPUI 轮廓映射更新为绘制所有线型。本译文尚未同步。
-> 2026-12-22：英文版的分层填充一节新增了渐变的角方向、显式半径、中点提示、插值色彩空间，以及各个 `background-*` 属性的合成规则和 GPUI 对 `space`/`round` 重复的支持。本译文尚未同步。
-> 2026-12-22: 对 Web 模型，`dui expand --all-screens` 默认尝试离线无浏览器执行。`--no-execute` 选择静态展开，单屏检查仍需 `--execute` 才执行。静态回退只显示固定原因类别，不公开原始错误。
-> 2026-12-22: 英文版已将 Chromium 支持数据更新为 `chromium-support-v1.2026-12-23`，并添加了 `(color:lab(0% 0 0))` 的实测结果。
-> 2026-12-21: 英文版新增静态 CSS 的 `defaultHost` 规则，仅在确认所有覆盖属性均未定义或为假时使用。
-> 2026-12-21: 英文版新增静态模型的 `selectionDisplay` 规则，区分选中项文本和空选择的占位文本。
-> 2026-12-21: 英文版新增透明的 `forceMountProvider` 角色，传递强制挂载设置，同时保留所有子节点。
-> 2026-12-21：英文版新增 SvelteKit/Angular 框架路由清单静态导航提取规则（`<a href="/...">`、静态 `routerLink`/`[routerLink]`、`templateUrl` 与声明重定向进入 schema-v1 `edges`，动态/参数化/相对路径与 `goto(...)`/`router.navigate(...)` 保持 `opaque`）、`SourceModel::screen_edges()` 包含 `layoutChain` 组件，以及显式 `--url`/`--build-dir`/`--capture`/`dui.json` 运行复用路由清单具体路由并附带源模型与导航证据的说明（#877）。本译文尚未同步。
-> 2026-12-21：英文版新增无浏览器 Next.js App Router 源码发现规则：无论项目根目录运行 `dui map PROJECT` 还是 `--entry app/layout.{tsx,ts,jsx,js}` / `src/app/layout.{tsx,ts,jsx,js}`，均在不启动服务器或浏览器的前提下确定性发现 `page.{tsx,ts,jsx,js}` 与嵌套 `layout.{tsx,ts,jsx,js}`；`(group)` 路由组从 URL 中省略但保留在各屏幕外层到内层的 `layoutChain` 中；动态段（`[id]`/`[...slug]`/`[[...slug]]`）保留为参数化 `routeTemplate` 且绝不编造运行时参数值；排除 `_private`、`@slot` 及拦截路由段；仅调用 `next/navigation` `redirect()`/`permanentRedirect()` 的具体页面输出为 `redirectEdges`（图投影为 `redirectsTo`），动态/外部/条件目标保持 unresolved；页面与共享布局中的静态 `next/link` `<Link href="/...">`、`<a href="/...">` 与字面量 `redirect("/...")` 归属其声明者并从共享布局投影至所有被包裹屏幕，动态链接保持 opaque/unresolved（#436）。本译文尚未同步。
-> 2026-12-21：英文版新增 `executedDocument.determinism` 附加证据（`schemaVersion`、`fixedNow`、`seed`、`locale`、`timezone`、`clockReads`、`randomReads`），供可选 Chrome 参考捕获比对校验确定性输入一致并在旧版未播种参考上区分依赖时钟或随机数的行（#998）。本译文尚未同步。
-> 2026-12-21：英文版扩展了 `rules/component-state.json` 规则模式说明：`parts` 除单个导出名外还支持别名数组（如 `Dialog`/`DialogContent`）与本地重命名导入，新增嵌套布尔 `subRoot`（`subDefaultOpenProp`）、选中值门控（`valueProp`/`defaultValueProp`/`itemValueProp`/`itemValueAutoGenerated`/`itemScopedRoles`/`item` 角色）以及宿主元素保留标志（`rootRendersElement`/`itemRendersElement`）；同时列出 AlertDialog、DropdownMenu、Popover、Tooltip、HoverCard、ContextMenu、Menubar、NavigationMenu、Tabs 的独立包与 `radix-ui` 伞包规则，并说明 Select/Toast 暂缓的原因（#1027）。本译文尚未同步。
-> 2026-12-21：英文版更新了生成状态预算与截断诊断规则：声明状态优先（不占预算），其次是独立保留上限（128）的测量有限域控件，最后是按组件规模受限扩展（基线 768、每组件 16、硬上限 1,536）且按组件公平轮询分配的普通模拟变体；发生截断时在 `source-inputs.json` 中输出顶层 `diagnostics`（含 `omitted` 与计数）并在查看器状态选择器中提示（#668）。本译文尚未同步。
-> 2026-12-21：英文版进一步完善了 “Session reads” 规则：明确了 `Storage.getItem` 经精确 `const` 副本进入平台 `JSON.parse`（含空值条件分支与 `const` 副本）以及经精确 `const` 副本传入 `Storage.setItem` 的 `JSON.stringify`（保留首参收窄类型）、`User | null` 等结构化联合读取证明、与读取顺序无关的证明聚合（未证明的存在性读取不掩盖一致的已证明读取形态，冲突的写入或读取证明保持不透明），并禁止任意包装调用、对象字面量、`!== null` 比较、活动 reviver、用户态 `JSON` 遮蔽和基础 `string | null` 标注生成证明（#1562）。本译文尚未同步。
-> 2026-12-20：英文版新增滚动指示器模型：`scrollbarWidth`/`scrollbarColor`/`scrollbarGutter` 三个属性、`scrollbarColor` 值 kind、输入状态的 `environment.scrollbar` 事实与滚动指示器平台映射小节，并更新了测量桥中的 `classic-scrollbars` 规则（#1585）。本译文尚未同步。
-> 2026-12-20: 英文版新增了 `outline` union 样式概念：`outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 四个属性的词汇表行、`outline` 简写分解与 `auto` 解析规则、纯绘制分类以及各平台映射表（#1584）。本译文尚未同步。
-> 2026-12-20：英文版新增矢量绘制 union 样式概念：SVG 2 §13 的 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 十个模型属性、`dashPattern` 值结构、呈现属性与样式表胜出者在同一级联中相遇的规则（SVG 2 §6.6）、`currentcolor` 的继承解析、`url()` 绘制服务器与 `context-fill`/`context-stroke` 的 unresolved 处理，以及各平台映射表（#1579）。本译文尚未同步。
-> 2026-12-22：英文版新增单值矢量样式：填充规则（`fillRule`、`clipFillRule`）、渐变色标、`textAnchor`、`paintOrder`、`edgeRendering`、`strokeScaling`、`textFillColor`、`glyphSmoothing`、两个基线属性、`maskChannel`、颜色空间与滤镜颜色、`shape*` 图形坐标、`transformReferenceBox` 和 `pathTrim*` 的允许值与含义，以及 GPUI 无法绘制的值。本译文尚未同步。
-> 2026-12-22：英文版新增共享布局应用的文本规则（`textMask`、软连字符与 `hyphenationCharacter`、`lineBreakStrictness`、`keep-all`、`break-spaces`、`leadingDistribution`、`lineSpacing`、`paragraphSpacing`、`textBoxTrim`），以及 GPUI 避让字形墨迹的下划线、装饰线内缩和着重号绘制的说明。本译文尚未同步。
-> 2026-12-22：英文版在 `wrap` 行新增 `balance` 与 `balance-reverse`，并说明 `containment`、`contentVisibility`、`textJustify` 目前只对部分取值应用布局。本译文尚未同步。
-> 2026-12-22：英文版新增 130 个单值样式：圆角形状、间隙分隔线、透视与 3D、竖排与注音、分段、包含、混合模式、图像、文字描边与连字符、断行、字体合成、着重号，以及原生专用属性（高度、材质、着色、符号、控件颜色）的允许值与含义；并说明共享布局尚未应用的样式按未验证处理的规则。本译文尚未同步。
-> 2026-12-23：英文版新增控件外观 `gtk`（GTK 默认主题）、把长度取整到整点的 `lengthExpression` `round` 节点、在可增长列之间分配剩余宽度的 `tableLayout: grow`，以及外观数值 `unit`、`later` 和 `kept` 列。本译文尚未同步。
-> 2026-12-20：英文版新增 `inlineTruncation`（CSS `text-overflow` 的行内溢出截断）模型属性、CSS 映射规则和省略号共享布局输出说明（#1582）。本译文尚未同步。
-> 2026-12-20：英文版新增 document ancestry proof 合约、version-1 build element mapping intake artifact、expansion-only `omittedComponentAncestors` 证据，以及缺失、过期、歧义、动态或 settled-only 证据保持保守边界的规则（#1035）。本译文尚未同步。
-> 2026-12-20：英文版新增 shadow host 边界证据规则：版本化 `shadowRoot` 记录 shadow tree、slot 分配、嵌套根、闭合/截断省略和 scoped stylesheet 顺序；缺少 slot/stylesheet 列表是证据不完整，未证明的 shadow host 保持 unverified/unknown 而不是空叶子（#1350）。本译文尚未同步。
-> 2026-12-20：英文版为观测重定向规则补充了 fail-closed 条款：只要状态集中任一状态播种了没有值形态证明的键（既不是声明 fixture，也没有编译器形态证明——`sessionWrites` 写入形态、`consumerShapeProof` 读取证明或 schema 证明的 typed mock——例如 `runtime-observed` 不透明字符串），即使所有状态都稳定在同一目标也不记录边。报告以 `state-input-unproven: <state>: <key> has no proven value shape` 失败关闭，相关状态条目携带 `unprovenInputs`（#1015）。本译文尚未同步。
-> 2026-12-19：英文版记录两项决定。(1) 观察到的导航只有在该路由确定性状态集（默认状态与所有适用的 `mock:` 状态）下的执行全部到达同一具体目标路由时，才成为 `evidence: "observed-all-states"` 的重定向边；状态不一致或任一状态在稳定前失败时不记录边，按状态分别报告（#1015）。实现细节已加入英文版：仅当默认状态执行因离开请求路由而失败时才进行证明，最多为默认执行加三个 mock 状态执行，每次执行都受相同的超时与内存上限约束；更大的状态集无法证明；只绑定 slot 或表达式的状态无法执行并阻止证明；只有一个可运行状态亦不能证明边。(2) 服务器数据始终是模拟状态：响应体形状已证明（与观察到的 method 和 URL 匹配的类型事实，或对 GraphQL 请求而言，所观察 operation 文档能通过验证的项目内唯一 GraphQL schema（introspection 结果或 SDL））的待处理请求，无论 method 与来源，默认获得带 `mock:` 来源的确定性模拟响应；形状无法证明的请求以 `response-shape-unproven` 原因保持待处理并报告为未解析；Fetch 标准网络错误（“后端不可达”）只是用户显式选择的可选状态，绝非默认（#1552）。本译文尚未同步。
-> 2026-12-19：英文版新增 `tableLayout`/`borderSpacing` 模型属性与 `borderSpacing` 复合值，并新增 fixed table layout 只读取类型化值的规则（#1565）。本译文尚未同步。
-> 2026-12-19：英文版新增一等模型值 `lengthExpression`：CSS Values and Units Level 4 §10 数学函数 `calc()`/`min()`/`max()`/`clamp()`（任意嵌套）经类型检查后表示为类型化表达式树（叶子为 `dimension`/`number`，运算符为 `sum`/`negate`/`product`/`invert`/`min`/`max`/`clamp`），在 `var()` 替换后由编译后 CSS 构建，下游永不重新解析文本；布局按属性的百分比基（CSS2 §10.1、§10.3.7、§10.5——绝对定位盒相对其包含块的 padding box）连同视口、字体度量与容器查询基求值；规范无法求值的输入（不支持的单位、`calc(10px + 5)` 或 `calc(1px * 1px)` 等类型不匹配、`attr()`、除以零）保持带精确原因的 unresolved；布局中不再有任何样式文本解析，`table-layout: fixed` 与 `border-spacing` 的布局行为随之移除，胜出声明作为受跟踪缺口保留在 `unmodeledStyle` 中（#1565）。本译文尚未同步。
-> 2026-12-20：英文版新增文本装饰颜色、线型、粗细、下划线偏移、下划线位置和 skip-ink 的模型属性、CSS 简写/长写映射、继承规则以及 paint-only 布局读取规则（#1580）。本译文尚未同步。
-
-> 2026-12-23：英文版新增动画 `composition` 的 `intersect` 值与样式属性 `decorationArea`。本译文尚未同步。
-
-> 2026-12-24：英文版新增样式属性 `shrinkOrder`。本译文尚未同步。
-
-> 2026-12-24：英文版的 `fontExtentPadding` 说明更新为按屏幕像素向外取整。本译文尚未同步。
-
-> 2026-12-24：英文版新增 `fontLeading` 的 `below` 值与长度值、`tabStops` 的全部对齐方式、`invisibleCharacterMarks` 的空格标记，以及 `edgeAntialiasing` 的取整方向，以及 SF Symbols 的宽度与 multicolor 颜色规则。本译文尚未同步。
-> 2026-12-24：英文版新增条件 `item:has:…`（格内控件所带的数）、值 `item:depth`（随该数变化的长度）、`styled:…`（应用自己给出的样式）以及 `hands` 的位置 `before-chosen`。本译文尚未同步。
-
-> 2026-12-24：英文版新增 `hands` 条目的条件（`if`）。本译文尚未同步。
-
-> 2026-12-24：英文版新增 `fontLeading` 的 `below` 值与 `edgeAntialiasing` 的取整方向。本译文尚未同步。
-> 2026-12-19：英文版新增规则：`:has()` 相对选择器在展开后的具体渲染树中求值；除后代默认与前置 child 外，前置 next-sibling/subsequent-sibling（包括其后的相对复杂选择器链）也得到支持，开放兄弟位置、opaque 属性和未证明 class 证据保持不确定（#1586）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：字体整形输入（`font-feature-settings`、`font-kerning`、`font-variant-*` 长写与简写、`font-variation-settings`、`font-optical-sizing`、`font-width`/`font-stretch`）按 CSS Fonts 4 §6–7 的两个并集概念 `fontFeatures`/`fontVariationAxes` 模型属性逐元素合成（#1583）。特性映射遵循 §7.2 优先级顺序（非零 `letter-spacing` 关闭连字，低级设置最后应用）；轴映射依次为 `font-weight`→`wght`（font-matching）、斜体→`ital`、`font-optical-sizing: auto`→按计算字体大小的 `opsz`（optical-sizing）、显式 `font-variation-settings`（explicit）最后应用。两个模型属性均可继承；无法解析的输入以精确原因和部分映射 refinement 保持 unresolved。归档测量器以解析后的特性与轴整形（`wght` 按 §7.4 钳制，未知轴与浏览器一致地忽略），并更新了针对无特性回退的守卫依据。本译文尚未同步。
-> 2026-12-19：英文版补充规则：容器查询与容器查询单位按未缩放 CSS 像素求值——单位基准与布局证明的查询宽度为缩放空间内容盒除以查询容器的有效 zoom，消费元素的有效 zoom 在其 used length 生成时恰好应用一次（#1575）。本译文尚未同步。
-> 2026-12-19：英文版补充说明：执行报告中的画布 laid-out size 使用缩放后坐标，而展开后的画布回退属性携带供原生 zoom 使用的未缩放 CSS 长度（#1575）。此译文尚未反映该更新。
-> 2026-12-19：英文版新增 `zoom` 模型属性、used-length effective-zoom 规则、百分比·`normal`·0 的计算规则、替代元素尺寸以及 CSSOM 测量读取规则（#1575）。本译文尚未同步。
-> 2026-12-19：英文版更新 “Session reads” 规则：任何方法与来源的挂起请求，只要响应体形状得到证明（编译器类型化 fetch 事实与观测到的方法和 URL 匹配，或 GraphQL 请求的操作文档通过项目中唯一模式的验证），默认获得确定性 mock 响应，`mock:` 来源命名形状证明；形状未证明的请求以 `response-shape-unproven` 原因保持挂起并报告为未解决（#1552）。本译文尚未同步。
-> 2026-12-19：英文版更新了解析期声明丢弃规则：值按规范机器可读值定义文法验证，被封闭文法拒绝的值在解析期无效并如浏览器一般丢弃（CSS Values 4）；文法数据或匹配器无法闭合的形式、含厂商前缀标识符的值、以及规范允许用户代理识别的遗留别名等引擎接受的形式永不构成无效证明，保留在级联中；丢弃不再静默——每个被丢弃的声明都记录为 `invalid-css-declaration` 诊断，指明属性、值文本与源位置，并由各提取路径带入模型 `diagnostics`（#1561）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：框架路由清单通过项目根 `tsconfig.json` 打开项目安装的官方 TypeScript 编译器程序，只扫描该程序选择的 TypeScript 源文件；只有 checker 将键表达式的类型证明为单个字符串字面量时才接受该键；不可用 tsconfig/TypeScript 或程序检查失败记录为 `compiler-oracle-unavailable` 诊断（#1562）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：可证明从未绘制的 Canvas 2D 位图（无调用、仅 `clearRect`/状态/变换，或仅 clipping）作为透明的 `recorded` frame 保留；`transferControlToOffscreen`、unsupported context request、未知像素 read/export、未证明的 path hit-test 分别保留精确的 `frameUnavailable` 原因，并新增 `data-dui-canvas-frame-unavailable`；渲染器将空 frame 绘成透明画布盒（#1571）。本译文尚未同步。
-> 2026-12-19：英文版更新规则：CSS Animations 1 §4.1 下无匹配 `@keyframes` 规则的动画在级联完整时不存在、不覆盖任何值；简写/长写竞争按所有计时通道赋值枚举取并集；相同值的厂商前缀重复项按任一胜出者等价解析；CSS Lists 3 下 outside 图像标记在图像为已证明的本地资源且固有尺寸不超过首行高度时不可改变所读几何而解除防护（#1549）。本译文尚未同步。
-> 2026-12-19：英文版在尺寸属性词表中新增 `max-content`/`min-content` 固有尺寸约束关键字，并在 GPUI 映射表中补充对应的 Taffy `max_content`/`min_content` 维度（#1561）。本译文尚未同步。
-> 2026-12-19：英文版更新 “Session reads” 规则并新增顶层 `sessionWrites`：编译器证明的 `Storage.setItem` 写入形状（值经平台 `JSON.stringify` 直接序列化且类型可表示）与读取侧 `consumerShapeProof`（`typeGuard`、`annotatedBinding` 等）证明，现在使相应键的种子为该形状的规范化 JSON 确定性 mock，`mock:` 来源命名证明位置；写入形状优先于读取形状，无证明的键保持确定性不透明字符串，未通过应用自身运行时检查的种子保持失败并附原因，绝不猜测（#1562）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：browserless 运行时按 HTML Standard §3.2.7 实现 `innerText`/`outerText` setter——每个 LF/CR/CRLF 产生一个 `br`、`innerText` 替换全部子节点、`outerText` 替换元素本身并双向合并相邻文本节点、无父元素时抛出 `NoModificationAllowedError`；getter 仅在事实可证明时作答（无子节点的元素、不在文档中的元素、或经布局反馈证明无盒的元素返回后代文本内容，即规范答案而非 `textContent` 替身），其余读取记为带 `rendered-text-unproven` 原因的 unknown 测量读取并计入 `nonFiniteAnswers`；对标准 WebIDL 接口定义而运行时缺失的可读写访问器的赋值（只读访问器不探测：其写入在参考浏览器中从不生效，且运行时内其值由平台实现自身建立，拦截会破坏实现并报告并非应用写入产生的证据），按 `rules/webidl-accessors.v1.json`（由 `scripts/generate-webidl-accessors.mts` 从固定版本与完整性、MIT 许可的 `@webref/idl` 数据包生成）记录为 `missingBrowserApis` 的 `Interface.member` 条目（#1557）。本译文尚未同步。
-> 2026-12-19：英文版新增 HTML popover 运行时与观察事实规则：browserless worker 实现标准 popover 方法、反射、按钮/输入激活、auto/hint/manual 栈、toggle 事件、移除步骤、焦点恢复与 `:popover-open` 匹配；执行结果以 `data-dui-popover-open` 决定级联，静态已证明的 popover 为关闭，未知证据保持 unresolved，并加入标准 popover UA 规则（#1556）。本译文尚未同步。
-> 2026-12-19：英文版更新 “Session reads” 规则：同源重定向恢复在没有匹配的显式 fixture 时，可使用静态派生或运行时观测到的 absent Web Storage 键作为有界种子，并在成功证据中记录种子来源、逐键来源和运行轮次（#1550）。本译文尚未同步。
-> 2026-12-19：英文版新增静态文档 additive runtime structure 证明规则：直接创建的 additive 文档结构可由最近的 shipped ancestor 所有，生成的包装元素可包含 shipped 元素，同文档片段链接与带文本按钮可按严格形状保留；同时按 DOM mutation-record 批次语义修正移动子树计数，且跨 task 随 shipped 子树移动的已见证 generated descendant 不重复计为新增，隐藏在 detached subtree 中的变更仍为 unproven（#1551）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：worker 按 CSS Font Loading Module Level 3 实现 `FontFace`/`document.fonts`——构造器语法解析、二进制源解析、`url()` 源经运行时远程资源通道（CORS 字体模式）读取、失败以 `NetworkError` 拒绝；执行证据记录 `fontFaces`，扩展将其转换为 `documentStyle.fontFaces` 条目，字节经哈希复核后按与样式表字体相同的路径测量，不可读的字节保持带原因的 unknown（#1543）。本译文尚未同步。
-> 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：未决 unmodeled 声明在 `unresolvedStyle` 中携带 additive `cssProperty` 证据，layout-read 防护对未决胜出者同样应用属性效果表中的 paint-only、`scrollContainerOnly` 与 `layoutDependsOn` 判定（#1519）。本译文尚未同步。
-> 2026-12-19：英文版新增与连接状态无关的 `img` 源写入令牌化执行生命周期、`srcset` 候选选择、detached image evidence、`decode()` 与 WebP 固有尺寸规则（#1540）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：远程字体获取是按 CSS Fonts font fetching requirements 的 CORS 模式请求，在 `Origin` 头中携带固定合成文档源 `https://dui.local`；样式表保持 no-cors；缓存按两种模式分别键控；provenance 新增 `requestOrigin` 字段（#1539）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：静态 HTML 提取通过有界远程读取获取文档声明的远程字体样式表与字体文件，将已证明的字节具体化到 `FontSource::External` 的内容寻址字段，并且执行路径也会读取内联与同源样式表中的 `@font-face` 源（#1539）。本译文尚未同步。
-> 2026-12-19：英文版新增动画声明的替换值暴露及按关键帧效果与结束状态划分 layout-read 防护范围的规则（#1526）。本译文尚未同步。
-> 2026-12-19：英文版新增 `textIndent`、`lineBreakStrategy`（`greedy`/`balance`/`pretty`）与 `fieldSizing`（`fixed`/`content`）三个模型属性：`text-wrap` 简写现在级联展开为已建模的 longhand 属性，`balance`/`pretty` 换行策略、首行缩进与表单控件内容尺寸在共享布局中实现；无法测量的子集保持 unresolved 而不是静默回退为 greedy（#1523）。本译文尚未同步。
-> 2026-12-19：英文版新增按规范不影响布局的未建模声明解除 layout-read 防护的规则（仅绘制、初始字面量值、display 适用范围、继承的非初始值保护）（#1522）。本译文尚未同步。
-> 2026-12-19：英文版样式属性表新增 `maxLines`（CSS Overflow 4 `max-lines`，行数限制容器）与可继承的 `blockEllipsis`（`ellipsis`/`no-ellipsis`）两行（#1520）。本译文尚未同步该表。
-> 2026-12-18：英文版新增容器查询长度单位 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` 与 `containerType` 属性；布局中每个单位按轴对最近的可接受尺寸查询的祖先查询容器的 content box 解析，无合格容器时使用 small-viewport 回退（#1511）。本译文尚未同步。
-> 2026-12-18：英文版新增规则：CSS border-width 关键字 `thin`/`medium`/`thick` 分别计算为 1/3/5px；当该边的 border-style 为 `none`/`hidden` 时计算宽度为 0，样式不确定时宽度保持 unresolved（#1510）。本译文尚未同步。
-> 2026-12-18：英文版新增说明：内联 `style` 声明列表和运行时 style 对象中的 `background`/`background-*` 值使用与构建后样式表相同的有界 layered-fill 合成（#1509）。本译文尚未同步。
-> 2026-12-18：英文版 `wordBreak` 关键字新增已弃用的 `break-word`，效果等同于 `normal` 加 `overflow-wrap: anywhere`（CSS Text 3 §5.2）。本译文尚未同步。
-> 2026-12-18：英文版新增规则：`lab()`/`lch()` 颜色按 CSS Color 4 转换公式转为模型的 sRGB 值（#1498）。本译文尚未同步。
-> 2026-12-18：英文版新增决定：模型样式词汇是各平台屏幕可见概念的并集，而非共同子集；模型尚无法表达的胜出声明保留在 `unmodeledStyle` 中作为受跟踪的缺口，不会按原文直接应用（#1491）。本译文尚未同步。
-> 2026-12-11：英文版将 browserless 执行内存上限改为在固定 checkpoint 强制 GC 后测量的 V8 heap+external 字节，并保留更大的 RSS 安全上限（#1023）。本译文尚未同步。
-> 2026-12-11：英文版新增规则说明：unresolved position/inset 不得当作初始值 `static`/`auto` 已证明；scheme 未证明时以 normal-flow 近似标明，scheme 已证明但 inset unresolved 时以 proven-scheme 近似标明，并记录 geometry exclusion reason（#1017）。本译文尚未同步。
-> 也未同步虚拟 MessageChannel/window postMessage 任务、确定性 requestIdleCallback、scheduler.postTask/TaskController 优先级与中止，以及缺失参考浏览器全局 API 的 missingBrowserApis 执行证据规则（#1002）。
-> 2026-12-11：英文版新增 component-state 规则的通用化说明（角色·状态·mounted-always override·modal 门控以 rule-pack 数据描述）、两条 radix dialog 规则，以及 presence 未证明的 package boundary 不得绘制为实心内容的规则（#994）。本译文尚未同步。
-> 2026-12-10：英文版新增 HTML tokenizer html5lib 校验、SVG/MathML 属性大小写调整以及 HTML tree-construction 支持子集与 `incomplete-document` 规则的说明（#879/#1013）。本译文尚未同步。
-> 也未同步“每个轴都有确定 inset 的 absolute/fixed 盒只依赖其包含块和自身子树”的布局读取证明规则（#958）。
-> 也未同步 Chromium 双重 font-size 状态、`fontSizeEvidence`、输入状态 `environment.fontMinimums` 及对应读取器功能协商规则（#957）。
-> 也未同步以下规则：在派发自动滚动扫描的 scroll 事件期间调度的任务及其后续调度的任务，其截止时刻不作为时间状态提供，只将其变更保留为 `time-dependent`（#1481）。
-> 也未同步以下说明：`executedDocument.remoteResources` 的 `icon` 类型仅在 #1484 之前写入的模型中有效，执行器不再请求图标链接（#1484）。
-> 也未同步以下规则：`link`、`a`、`area` 的 `relList.supports()` 按参考引擎（Chrome 158 headless）实测的支持令牌回答；运行时添加的 `preload`、`modulepreload`、`prefetch` 链接若指向已服务构建中的普通文件则触发 `load`，其他目标不触发事件并记录为待定请求（#1488）。
-> 也未同步 element-attached（inline）样式的层叠优先级的说明（#957）。
-> 也未同步 `captionSide`、`verticalAlign`、`overflowWrap` 词汇，以及 `display: contents` 子盒提升、原子 inline 内窄范围 float 提取和 emergency wrapping 边界说明（#957）。
-> 也未同步在派发视口 scroll 事件期间请求的 animation-frame 回调属于同一次渲染更新、不计为时间状态的规则（#957）。
-> 也未同步把声明的路由重定向记录为顶层 `redirectEdges`（`RedirectEdge` reader feature）而非屏幕、`stacks.toml` `[stack.route_records]` 数据、纯链解析（`resolve_redirect`）以及只接受在目标路由稳定的执行证明的规则（#915）。
-> 也未同步 `@container` 尺寸查询的结构化证据与逐元素求值、`scale`/`rotate` 独立属性合成、SVG transform 呈现属性的无单位语法和 document-root 已证明继承种子。
-> 也未同步 CSS multi-column（`columns`、`column-count`、`column-width`、`column-fill`、`column-span`、`break-inside`）模型以及已证明 whole-box 平衡布局规则。
-> 也未同步 `--screen` 屏幕寻址展开以及 viewer/card 执行传递共享路由屏幕 concrete route 的规则。
-> 也未同步 never-settled 执行报告中 `settled` 的 quiet-settle 含义、`completedWithoutFatalError` 字段，以及所有 virtual timer/animation-frame mutation 的 time-dependent/unverified 规则。
-
-> 2026-12-10：英文版新增 HTML `align` 提示的 `-webkit-left`/`-webkit-center`/`-webkit-right` 块级后代对齐模型说明（#937）。本译文尚未同步。
-> 也未同步执行器在 drain 入口、每个 timer/animation-frame 回调之后、viewport 滚动位置之间以及 snapshot/serialization 前都等待 host task boundary 的单一 event-loop 规则。
-> 也未同步元素附属 declaration 的可选 `important` 布尔值、inline `!important` 的层叠顺序，以及 unreadable stylesheet 规则（#934）。
-> 也未同步执行器在每个应用程序任务之后观察完整 microtask checkpoint、再选择下一个 virtual timer 的 event-loop 顺序规则。
-> 也未同步执行时间状态规则（`executedDocument.time`、`time:` 来源、最多 8 个状态、settle 后 10000 ms 范围、zero-delay continuation 归属，以及 `--execute-time-ms` 和 viewer `time` 选择）。
->
-> 2026-12-25：英文版新增规则：默认以一个时刻显示已执行的页面（所有工作结束时为最后一次变化之后，否则为稳定时），并新增诊断 `shown-before-the-end` 与 `--execute-time-ms combined`。本译文尚未同步。
-> 2026-12-25：英文版新增 `--execute-time-ms settle`（无需知道时间即可选择已稳定的状态）。本译文尚未同步。
-> 2026-12-25：英文版新增规则：若仅剩时间上限之后的工作，且页面此后静止的时间长于此前任意两次变化的间隔，则以最后一次变化之后的时刻显示。本译文尚未同步。
-> 也未同步 `clipShape` 剪辑形状 union 样式概念（`clip-path` 基本形状与遗留 `clip`）、其值结构说明与各平台映射表（#1566）。
-> 也未同步 `replacedContentFit`/`replacedContentPosition` 替换内容适配与位置 union 样式概念（CSS `object-fit`/`object-position`）、`position` 值结构说明与各平台映射表（#1581）。
-> ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
-> 也未同步 browserless worker 的 V8 battery-saver 模式及大 jsdom 应用在机器负载下 CPU 预算消耗的测量策略说明（#975）。
-> 2026-12-09：英文版新增静态远程样式表证据说明（#969）。本译文尚未同步。
-> 2026-12-24：英文版更新了 `listMarkerSize` 的位置说明和 `textBackgroundJoin` 对行尾空格的说明。本译文尚未同步。
-> 2026-12-24：英文版新增 `fontMetricsRounding` 和 `glyphAdvanceRounding: whole`，并更新了 `tabStops`、`caretAspectRatio`、`textBackgroundHeight` 的说明。本译文尚未同步。
-> 2026-12-24：英文版新增 `glyphPlacement: free`、`glyphPlacement: row-under` 和 `flexShareRounding`。本译文尚未同步。
-> 2026-12-25：英文版修改了规则：项目中有多个 GraphQL 模式时，只要它们给出相同的响应形状即可接受。本译文尚未同步。
-> 2026-12-25：英文版在 `lengthExpression` 的说明中新增常量 `infinity`、`-infinity`、`NaN`、`pi`、`e` 以及结果的上限。本译文尚未同步。
-> 也未同步执行路径将无 `Content-Type`、空 `Content-Type` 或 `application/x-unknown-content-type` 的远程样式表与远程 `@import` 保持为未知样式表的规则（#993）。
-> 也未同步样式表与内联 `style` declaration list 在 parse time 按 Chromium support baseline 丢弃未知非 custom property 名称的规则（#956）。
-> 也未同步 CSS `env()` 在展开捕获环境中的长度求值、safe-area inset 的 `0px` 矩形视口规则、fallback/invalid 规则以及声明级 `provenance: "environment"`（#955）。
-> 也未同步 runtime storage/cookie read 观察值播种、三轮上限、哈希路由行为证据以及 `execution-routing-unresolved` 规则。
-> 也未同步顶层 `fetchReads` 编译器事实、先观察执行请求再生成类型化响应，以及未类型化请求保持 pending/unresolved 的规则。
-> 也未同步顶层 `sessionReads` 编译器/语法事实、类型化会话 mock 来源，以及行为式认证会话重试规则。
-> 也未同步 `builtCssCascade.keyframes`、关键帧 `propertiesUnknown` 、媒体查询布尔形式 `booleanFeatures` 以及 `builtCssCascade.unknownSheets` 的 additive schema 规则。
-> 也未同步执行后表单控件 IDL 状态（`data-dui-control-*`、`markup`/`property` 来源）及其对 `:checked`、`:indeterminate`、`:placeholder-shown` 和 Chrome 审计的规则。
-> 也未同步远程样式表和字体输入（`executedDocument.remoteResources`、`environment.remoteResources`、`remote-resource-unavailable` 诊断、远程 `@import` 解析、未执行的 `onload`/`onerror` 属性规则、`$DUI_REMOTE_CACHE` 与 `--offline`、未加引号的 `url(…)` 按单个 url 记号解析、跨样式表边界的解析错误使相关样式表成为未知样式表（`css-parse:`），#935）。
-> 也未同步运行时公共远程资源输入与来源规则（#984：新的 `remoteResources` kind、请求合格性、`bodyBase64`、CORS/不透明/图片类型规则、最多三轮、最终执行未读取的回退响应不进入模型，以及默认 `img` credentials 解释）。
-> 也未同步已执行 `img` 通过 `data-dui-image-path` 从 `executedDocument.servedRoot` 读取字节的规则、GIF/WebP 固有尺寸，以及 render-web 不把固有尺寸写成 `width`/`height` 属性的规则。
-
-> 也未同步屏幕级 `documentStyle.styleEvidence`、缺失样式证据的 userAgent unresolved 降级，以及初始不可读样式表的 incomplete 标记规则。
-> 也未同步按样式表逐个判断的 readableStylesheets/cascadeFile 精确匹配，以及缺失已读样式表时 author winner、继承值和 user-agent 值一起降为 `style evidence missing` 的规则。
-> 也未同步 SvelteKit 生成路由清单与 Angular 可执行路由配置的框架路由清单提取、`svelte` 文件语言值，以及这些组件暂时保持占位符的说明。
-> 也未同步静态提取中的 served content type/compat mode 样式表拒绝、无规则样式表的 `cascadeFile` 表示，以及初始 unreadable sheet 的 positioned `unknownSheets` 模型。
-> 也未同步不完整 HTML 文档（`incomplete-document`）、未证明首访脚本（`unproven-script`）以及类属性缺失非内联样式规则时降为 `style evidence missing` 的规则。
-> 也未同步执行器按 `rules/served-content-types.v1.json` 内容类型与文档模式拒绝非 CSS 样式表（`stylesheet-load-failed`）以及由 `cascadeFile` 证明的样式表表示规则。
-> 也未同步文档级屏幕（`<page>.html#document`）的文档根执行证明与 `settledUrl` 路由/哈希重定向守卫规则。
-> 也未同步基于 `--seed` 确定性 PRNG 的 `crypto.getRandomValues()`/`crypto.randomUUID()`，以及入口挂载证明对 `settledUrl` 匹配和逐元素 `parentInitialMarkupReplaced` 的要求。
-> 也未同步无浏览器执行环境中仅记录不光栅化的 `CanvasRenderingContext2D`/`OffscreenCanvas` 2D 上下文、不支持上下文类型（如 `webgl`）返回 `null` 并记录、确定性/未解析 `measureText`、透明 `getImageData` 与确定性空 `toDataURL`/`toBlob`，以及每个 `<canvas>` 报告为 `unrenderable (canvas drawing not rasterized)` 并附带布局尺寸的规则。
-> 也未同步布局桥按节点身份（`measurementReads.lookups` 中的读取时/稳定 xpath）而非读取时 xpath 回答测量读取的规则及其不动点条件。
-> 也未同步近似渲染器将 `unrenderable` 画布绘制为其自身盒尺寸的带标签占位符的规则。
-> 也未同步非 sRGB 插值空间中已证明颜色的 `StyleValue::Color.css` 精确 CSS computed-value 序列化及 sRGB fallback 规则。
-> 也未同步样式表 load/error 内容属性处理器执行、字体 `screenEvidence` 屏幕适用性证据及未知字体依赖文本保持未解析的规则。
 [English](../en/source-model.md) | 简体中文 | [한국어](../ko/source-model.md)
 
-> 本文是[英文原文](../en/source-model.md)的简体中文翻译；也未同步分层背景填充 `fillLayers` 和有界纯表达式 `function`/`call`/`builtin`，以及静态资源 `staticAsset`、文件后盾状态和渲染作用域对象字面量。如有出入，以英文为准，以及 `@de-novo/canvas` 2D 相机适配规则；也未同步一次性静态 JSON 读取的 settled firstVisit 数据、静态 meta 证据、`number.toFixed` 与纯函数标量 invoke 结果；也未同步资源元素 load/error Promise 链经回调 prop/ref 触发父级 setState 的受控 settled firstVisit 证明。 也未同步已安装包 JavaScript 模块解析、选择性再导出跟随、通用 createElement/jsx 元素构造与包组件有界展开。也未同步静态 HTML 文档脚本执行与免 boot-data 分类。
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
 
-> 注意：本文档尚未同步英文版关于 `dui expand --execute`、无浏览器执行沙箱契约、执行来源置信标签和 `execution-failed` 回退标记的最新增补；也尚未同步英文版关于生产字体资源提取、远程字体物化、许可证证据、文档根字体类、静态 HTML 适配器与本地图片资源的最新增补，也尚未同步 v1 追加的 15 个样式属性、`sp`、`tracks`、`transforms`、`layer`、元素 `role`、`motion` 与读取器能力协商，以及规则化默认运行时输入状态；也未同步内置 CSS 级联候选表与声明级候选引用与逐实例级联决策；也未同步文档根字体大小证明、展开后的 `rootFontSize`、展开后的 `documentStyle.colorScheme` 与 `colorScheme` 样式属性；也未同步类型派生 mock 输入状态与展开后的 `mockValues` 证据、展开后的元素 `classEvidence` 三态类证据与调用方类来源，以及注册表安装包的静态数据/版本化渲染委托规则、版本化注册表类辅助函数求值、项目本地类辅助函数组合与 `extendTailwindMerge` 主题提取以及 SVG/运行时布局规则；也未同步视口媒体查询/尺寸宿主读取、展开后的 `viewportValues` 证据与外部存储首访快照；也未同步 zustand 版本化首访证明、每屏幕确定性组合 mock 状态与 declared > default > mock 优先级；也未同步元素测量运行时值的有限域可控制状态、首渲染测量默认值与 measured 来源标记；也未同步结构化 null/undefined 比较与模块级首访函数求值；也未同步 `justifyItems`、`justifySelf`、`alignSelf`、`alignContent`、schema evolution 规则和跨平台映射；也未同步展开 placeholder 的可选 `subject` 短标签与方案感知占位符绘制策略；也未同步视口长度在展开视口中的精确求值与声明级 `provenance: "viewport"` 证据；也未同步内置 CSS `@property` 注册表与简单 `box-shadow` 列表规范化；也未同步有界局部 mutation `program` 语句表达式；也未同步有界正则 `regexTest` 与 `appearance` 样式属性；也未同步 Base UI Dialog 的版本化组件状态规则；也未同步首访级联证明、兄弟组合器、autofocus 焦点证明、`font` 简写 CSS-wide 关键字分解以及继承文本值解析；也未同步多项目数组 mock 中逐项区分值的规则；也未同步内置 CSS 伪元素主体候选排除与版本化 Chromium `@supports` 基线求值和表单控件 `appearance` 的平台映射，也未同步未解析文本承载位置的平台中立规则和首访语言/外部资源可用性环境事实。也未同步展开后的 `executedDocument`（已执行文档 URL 与执行器所服务的构建输出根）及渲染器按该记录解析同源 `<link>` href 的规则；也未同步 CSS-wide 关键字在模型映射前的通用解析（`initial`/`inherit`/`unset`/`revert`/`revert-layer`）及按值类别命名的精确未解析原因。
-
-> 也未同步 React Router 对象路由的免浏览器执行发现、真实 leaf 组件与附加 `layoutChain` 证据、`dui expand` 对 `layoutChain` 的布局组合与 `--execute` 归属证明、懒加载路由跟随与 unresolved 路由占位符语义。
-
-> 也未同步 `--execute` 的 4 轮 dui-layout 测量桥、未知测量 `NaN`/unresolved 证据与执行轮次证据。
-> 也未同步布局读取污染规则：执行在 settle 前把非有限布局答案（`NaN`）交给应用代码时，`measurementReads.nonFiniteAnswers` 计数，整个屏幕标为 `unverified (layout-read-unknown)`，保留观察到的样式照常绘制并加整屏标记，审计与几何比较排除该屏幕的所有行，另计 `unverifiedLayoutReadUnknown`。
-> 也未同步测量桥的已证明盒规则（#943）：仅绘制类值未解析不再使盒变为未证明；属性表标记为 `scrollContainerOnly` 的属性（如 `scrollbar-width`）仅在元素可能成为滚动容器时计入；`display: none` 返回零值；`offsetLeft`/`offsetTop` 依据已证明的 `offsetParent` 求值；`scrollWidth`/`scrollHeight` 仅在子树全部已证明且不含文本时求值；整数度量按 Chrome 像素对齐；`ResizeObserver` 内容矩形原点为内边距偏移；布局范围内任一其他盒未知时，该范围（最近的 absolute/fixed 定位祖先或自身的子树，没有则为整个文档）内的所有盒均为未证明（仅变换未知的元素只影响自身子树；属于祖先内联内容的元素仅在自身声明含几何未解析值时才影响范围）；属性表 `layoutDependsOn` 条件（`classic-scrollbars`、`text-inflation`、`font-shaping`）由测量桥排除，不计入。
-
-> 也未同步 Next.js App Router 预渲染构建 HTML 作为执行 shell、逐路由 `routeShells` 证据与动态路由回退原因。
-
-> 也未同步网格起点/终点长属性中规范化 `span N` 关键字证据的规则。
-
-> 也未同步字体相对长度单位 `ch`、`ex`、`cap`、`ic`、`lh`、`rlh` 与 `FontRelativeLength` 读取器能力。
-
-> 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
-> 2026-12-25：英文版新增了从 `remoteResources` 取得跨源图片（`data-dui-image-url`）字节的规则，以及嵌套行内尺寸隔离的规则。本译文尚未同步。
-> 2026-12-25：英文版新增了静态构建中不存在的图片请求按失败处理的规则。本译文尚未同步。
-
-> 也未同步 TypeScript 编译器语义叠加的 1024 位置批处理、一次性/常驻服务生命周期、1024 MiB 默认内存上限、健康检查回退，以及类型派生 mock 状态的既有审查优先级。
-> 也未同步带默认 `@namespace` 声明的样式表中选择器 compound 的 `namespace` 字段，以及 HTML 与 SVG user-agent 规则只匹配各自命名空间元素的规则。
-
-> 也未同步 `--execute` 的 settled runtime stylesheet CSSOM/链接证据、按最终文档顺序重建的作者 built-CSS cascade，以及不可读 runtime stylesheet 使 cascade winner 降级的规则。
-
-> 也未同步 `--execute` 以 settled 文档实际引用的全部初始与运行时样式表构建执行 cascade、未引用 lazy sheet 不参与、初始不可读 sheet 同样使 cascade winner 降级，以及 settled `style` 属性按 CSS declaration list 解析的规则；也未同步 `-webkit-appearance` 作为 `appearance` 的 legacy alias。
-
-> 也未同步存在构建产物 CSS 时仅以 built CSS 作为层叠证据、无构建产物时按包解析裸 CSS `@import` 以及构建期专用 CSS 语法记为 `"stylesheet needs a build"` 的规则（#850）。
-
-> 也未同步新增的 `visibility`、`tabSize` 样式属性，以及将模型词汇表之外的 CSS 胜出声明记录到 `unmodeledStyle` 并依据带规范引用的数据表（`crates/dui-css/rules/css-property-effects.v1.json`）将可能影响绘制或布局的属性以 `"unmodeled property <name>"` 降级到 `unresolvedStyle` 的规则（#917）。
-> 也未同步以 CPU 时间（而非挂钟时间）计量执行工作预算的规则、挂钟兜底上限、`cpuMs` 证据以及 `resourceLimit` 标签（[#948](https://github.com/de-novo/dui/issues/948)）。
+# dui 源码模型
 
 > 状态：schema 版本 1，2026-11-27 决定（[#353](https://github.com/de-novo/dui/issues/353)）。[默认流水线](roadmap.md#default-pipeline)的第 1 阶段。相关：[架构](architecture.md) · [领域模型](domain-model.md) · [路线图](roadmap.md)。
 
-源码模型是源码对其 UI 的声明。语言适配器根据语法写出模型，官方编译器可以对其细化。近似渲染器、热重载、槽位与状态切换以及之后的导出只读取这个模型，因此新语言只需要一个写出该模型的适配器。
+源码分析提供声明结构、位置和候选状态。执行证据单独记录。所选状态的实际网页树来自成功执行的构建代码。[运行约定](roadmap.md)。
 
 | 部分 | 文件 |
 | --- | --- |
@@ -392,6 +28,14 @@
 使用 `--built-css FILE` 可读取项目内一个显式指定的 CSS 构建产物。自动提取依次检查 `dist/`、`build/` 和 `.next/`，列出第一个包含 `.css` 文件的输出目录中的样式表。若存在精确拼接的产物，发现过程先解析文档链接，再去重。链接到的合并文件在链接位置按顺序展开为各组成样式表。独立链接和已证实的依赖保留各自的位置，未链接的合并文件不能取代它们。没有入口文档时，带有本地样式表链接的各生成文档分别提供顺序证据。同一组文件顺序不一致时，可能出现并列。每个文件只有一个顺序等级，因此同一组成文件在另一张样式表前后都被引用时，两者也会并列。若文件集合冲突、本地链接有歧义或所属元素有条件限制，则记录 `unproven-built-css-applicability`，不选用任何构建样式表。此时构建仍然存在，不能用源 CSS 替代。没有文档或依赖证据时，保留独立合并文件的组成样式表。适配器按页面应用顺序合并它们：先按文档顺序取构建 HTML 中链接的样式表，再取 JS chunk 的预加载或依赖列表命名的 CSS；存在 `.vite/manifest.json` 时也使用其中的证据。文件名和哈希绝不能建立顺序；字节完全相同的副本只能用于识别构建输出已经命名的文件。诊断会列出所使用的文件以及任何无法证明的顺序。相对顺序无法证明的文件共享相同的层叠源码顺序，因此在其他层叠等级相同的情况下，跨文件冲突保持未解析，而不会凭空选出胜出者。适配器可为静态 HTML 元素解析弹性布局的方向、换行、扩展与对齐、间距、内外边距、尺寸及其上下限、前景色与背景色、不透明度、边框宽度、颜色与圆角、字号、行高和字间距。支持的规则按层、选择器优先级和声明顺序处理，并记录生效声明的字节位置。可能生效但条件或取值无法解析的规则保留为未解析值。模型记录元素上的声明，继承值和浏览器默认计算值不在此提取范围内。
 
 同一次样式表读取还可以添加可选的顶层 `documentStyle` 上下文，其中包含 `root` 和 `body` 的排版声明。只有锚定到文档的选择器参与：`html`、`body`、`:root`、它们受支持的复合选择器，以及 `html` 的直接子代或后代。`!important`、层、优先级、源码顺序和调用方提供的根属性共同决定生效声明。无法证明选择器、at-rule 或层叠结果时，声明会明确记为 `unresolved`，而不是猜测。没有文档锚点的裸类选择器或 ID 选择器不参与。
+
+只有扩展阶段会写入 `documentStyle.rootFontSize`。`dui expand` 以像素为单位记录在所请求视口下有证据的根字号。显式 `--font-size` 优先于匹配的 `documentStyle.root` 声明。若两者都无法提供字号，可依据执行后所选 `html` 元素在编译样式表中的唯一胜出声明确定。规则、来源和计算值必须与最终声明一致。即使最小字号提高了 `computedPx`，`rem` 和初始 `em` 仍以应用下限前的 `fontSizeEvidence.specifiedPx` 为准。若胜出声明未解析、只有继承值或浏览器默认值，则清除上次扩展留下的值并省略该字段。查看器会将 16px 回退值标为未解析。
+
+每次扩展都以当前输入为准，即使没有视口也是如此。根元素自身的 `font-size` 相对于初始字号计算。CLI 的初始字号为 16px，指定 `--font-size 22` 时，`html { font-size: 1.25rem }` 的计算结果为 20px。视口宽度为 390px 时，子元素的 `calc(1rem + 1vw)` 使用指定的 22px，计算结果为 25.9px。没有指定值时，其余长度可使用执行后确认的字号。向观察者传递变更之前的中间布局不能确定最终字号。
+
+[媒体查询](https://www.w3.org/TR/mediaqueries-4/#units)中的 `em` 和 `rem` 使用初始字号。初始字号为 16px 时，`20em` 和 `20rem` 均为 320px。声明中的 `calc(1rem + 2px)` 等混合单位表达式在文档的基准字号确定后计算。根字号为 19px 时，结果为 21px。
+
+执行时，可以在所选屏幕的 `documentStyle.styleEvidence[].observed` 中添加 `no-author-style-rules`。文档必须明确报告样式表列表，并且能逐一核对初始链接和样式块。规则表必须为空，且不存在无法读取或解析的输入，也没有选择器匹配限制。每个初始样式表的所属元素都必须仍然存在。即使多个链接指向同一文件，也要逐一核对。文档的基准 URL 发生变化后，原始 `href` 及其解析出的 URL 都必须与初始清单一致。空列表和只含注释的可读样式表都可能满足这些条件。该观察保留已有的类、脚本和样式表记录。页面读取布局时，用户代理默认值与内联声明也保留各自的来源。每个新快照都必须重新验证这些条件。如果缺少列表、文档不完整或 `@import` 无法解析，相关证据仍然不确定。
 
 添加 `--viewport-width PX` 可在指定视口下判断单个以像素为单位的宽度媒体条件。支持 `min-width`、`max-width` 和 `(width < 768px)` 等比较。其他媒体条件保留为未解析。
 
@@ -531,7 +175,6 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 默认的 `layout-boxes` 测量器和无浏览器布局反馈按声明的字体族顺序解析受支持的字符。只有适用于当前屏幕的字体通过 Unicode 范围排除了该字符，或其已验证的 Unicode 映射缺少相应字形时，才会使用后续字体族。如果缺少字体族、适用性未知、多个字体重叠或文件不可用，则保留该段文本的估算值。使用同一字体的相邻字符一起整形。TTF、OTF 和 WOFF2 文件必须具有可用的水平度量，且摘要和大小与记录相符。独立测量只读取模型同目录的文件。无浏览器执行也可在写入输出归档前使用已记录的字体字节。对于外部字体，两种路径都要求执行文档中恰好有一条匹配的 HTTPS 字体响应，包括原始和最终 URL、类型以及匿名跨源使用许可。临时测量快照遵循同样的规则来确定当时生效的样式表。此过程有资源上限，处理字距为零的正体可打印 ASCII 和预组合韩文音节。
 
-> 2026-12-25：英文版新增了多文件字体的测量文件选择规则和 WOFF 支持。本译文尚未同步。
 
 在单次展开期间，当资源摘要、字重、可变字重要求和文本相同时，可以复用成功计算的水平前进量。每次布局重新检查屏幕适用性、当前文件内容和字形覆盖范围。失败结果不会跨次复用。`fontAdvances` 统计包括重复调用在内的归档测量和估算次数。`secondaryRuns` 统计使用后续字体族的调用次数。`estimatedByReason` 按原因计数，不含原文。`uniqueShapes` 统计本次布局中去重后的请求，分为 `shapingAttempts` 和 `reusedShapes`。`verifiedAssets` 统计成功验证的字体读取次数。`reusedAssets` 统计验证文件后复用已解码字体数据的次数。每次展开最多缓存 8 个字体及 16 MiB 的解码数据。显式指定外部测量器时保留其原有行为。
 
@@ -603,11 +246,15 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 ## 2. 文档
 
+保存的 v1 屏幕可以在 `endsAt` 中记录执行结束时的路由。路由以 `/` 开头。Rust 读取器还会检查规范化后的路由是否与屏幕自身的路由不同。样式声明中的 `when.highlight` 指向选中的文字（`selection`）或空输入框的占位文字（`placeholder`）。单个绘制项和填充图层的外部图像引用均接受 `https://`、`http://` 和 `data:image/`。保存引用并不授权发起网络请求。
+
 v1 可选字段 `builtCssCascade.keyframes[].unconditionalEndTranslation` 记录编译后无条件定义中唯一显式 `to` 或 `100%` 端点的完整变换。`x` 和 `y` 均为有限的 `px` 长度。旧模型等缺少该字段时，端点仍未证实。提取器仅接受单个平移，且只允许写入 transform 和 opacity。条件定义、重复端点或不完整定义均省略此字段。 可选字段 `executionTimeState.quietMs` 表示截至该次捕获的已证实静默时长（毫秒），不能证明更早读取时的动画阶段。
 
 v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记录具有已证实终点的单个显式 `from` 或 `0%` 位移，单位为 `px` 或 `rem`。仅当延迟为零且初始缓动连续时，虚拟文档时间零点的实时相交读取才能使用它。它不提供不透明度或之后的几何信息。
 
 仅当文档时间轴上运行的单个动画具有唯一定义、方向为 normal、迭代 1 次、合成为 replace、延迟和时长均为 0、填充为 forwards 或 both 时，视觉测量才可将平移与祖先矩阵合成。此时结束后阶段始于时间 0。内联时长 0 可以覆盖已证实为普通优先级的样式表简写。变换冲突、时间或胜出声明不确定时，视觉几何仍未知。平移与原点无关。不透明度、滚动溢出和其他关键帧效果仍未经验证。
+
+如果根目录的 `index.html` 没有其他竞争入口，且 `dui.json` 只包含 `sourceInputs`，dui 仍按 HTML 发现页面。可以使用内联对象或相对于项目的 JSON 路径。`dui map PROJECT` 验证输入，将 `source-inputs.json` 保存在 `source-model.json` 旁边。`graph.json` 和 `report.json` 都指向保存的输入。将 `RUN` 换成映射的输出目录，运行 `dui expand RUN/source-model.json --screen route:/ --width 390 --height 844 --execute --out expanded.json` 即可重放。首次访问只补充缺少的槽位和表达式，保留项目提供的值、来源、环境、响应和重放步骤，包括在 `default` 中声明的内容。显式主机、其他发现设置、URL 或构建目标、`--capture` 和 `--html-dir` 各自沿用原有的发现规则。
 
 对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择具有显式 HTML 根元素、标题和正文内容的独立 UTF-8 `.html` 和 `.htm` 文件。跳过隐藏路径、依赖目录、符号链接和带有元刷新指令的文档。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项、每个文档 1 MiB、全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
 
@@ -641,7 +288,9 @@ v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记�
 
 工作进程在运行文档脚本前检查全部响应。仅接受直接返回 200、允许通配符 CORS 且采用 UTF-8 的 `text/javascript` 或 `application/javascript` 响应。若指定完整性摘要，必须匹配最强算法。每份文档最多 32 个请求，元数据上限 64 KiB，单个正文上限 2 MiB，去重后正文总量上限 8 MiB。报告按 URL 和摘要标识 `recorded-script`，缓存跟踪元数据和正文。遇到重定向、凭据、证据缺失、字节变化、异步或延迟执行、记录代码中的动态导入时，保留带标记的静态回退视图。不会发起网络请求。
 
-离线命令 `node scripts/package-viewer-scripts.mjs CAPTURES NEW_DIR URL HTML [URL HTML ...]` 将可信响应记录打包到新的 `dui-scripts` 目录。每一对参数是文档 URL 和构建后的 HTML 文件。对每个外部请求，使用含查询字符串的绝对 URL 的小写 SHA-256 作为文件名。无换行的精确 URL 使用 `.url` 后缀，含末尾空行的单个 HTTP 响应头块使用 `.headers`，未压缩的正文使用 `.body`。记录方必须实际观测到匿名 GET 直接返回的公开响应。工具先验证整批输入再创建目录，不拉取或执行脚本。缺少完整性信息时，后续记录不能证明早期构建收到的内容。
+离线命令 `cargo run --locked -p dui-check --example package-viewer-scripts -- CAPTURES NEW_DIR URL HTML [URL HTML ...]` 将可信响应记录打包到新的 `dui-scripts` 目录。每一对参数是文档 URL 和构建后的 HTML 文件。对每个外部请求，使用含查询字符串的绝对 URL 的小写 SHA-256 作为文件名。无换行的精确 URL 使用 `.url` 后缀，含末尾空行的单个 HTTP 响应头块使用 `.headers`，未压缩的正文使用 `.body`。记录方必须实际观测到匿名 GET 直接返回的公开响应。工具先验证整批输入再创建目录，不拉取或执行脚本。缺少完整性信息时，后续记录不能证明早期构建收到的内容。
+
+Rust 工具在禁用脚本的情况下解析构建后的 HTML。它不会发起网络请求，也不会执行记录的脚本。工作线程在执行前会再次验证包中的响应。
 
 文档执行要求根节点具有高置信度的 `static-html-document` 证据，且无运行时错误。工作进程在应用运行前按 DOM 对象身份记录原始路径。执行报告中的 `shippedXpath` 表示原始路径，`xpath` 表示当前位置。移动元素保留身份，克隆或设置属性不能获得原始身份。每次展开都按前序遍历为元素和非空文本分配各不相同的 `runtime-dom@` ID，作用域仅限该次展开。
 
@@ -653,8 +302,6 @@ v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记�
 
 只有当宿主确认元素及其原有样式属性匹配，且执行时的无条件声明具有相同的属性名、文本、值和重要性时，才保留内联声明的源码位置。运行时缺少属性不能证明其与无法确定的原始属性相同。仅在运行时存在的声明保留运行时位置。
 
-> 2026-12-25：英文版重写了接受静态文档脚本所改页面的规则：以执行结束时的页面为准；运行时添加的元素标为 `runtimeOnly`，并以 `data-dui-added-in`（最近的原始元素的位置）说明其所在；用相同输入运行两次，若结果不同则以 `executed-runs-differ` 标为未验证。旧规则的段落已删除。本译文尚未同步。
-> 2026-12-25：英文版新增规则：页面绘制之后出现的错误（无人处理的 promise 拒绝、计时器和事件中的错误、`reportError()`）不会终止执行，而是连同源码位置记录在 `errors` 和诊断 `page-errors` 中。本译文尚未同步。
 
 如果首次执行文档时只报告脚本错误，并记录了 `getBoundingClientRect()` 返回非有限值，布局桥可重试一次。仅传递请求的路径（最多 256 个）。重试时根据读取时刻的新快照计算布局（最多请求 6 次），包括变更回调前已添加的元素。实时测量结果使脚本得以继续调用 `getBoundingClientRect()` 时，同一次重试可在原有限制内测量新路径。最终执行也必须再次确认每条新增的实时测量路径。重试失败时，`requestedSites` 和 `confirmedSites` 以最初请求的路径为准。仍须通过原有的资源、DOM 和布局检查。重试和最终执行都必须确认每条请求路径在读取时的测量结果，且读取记录未截断、没有非有限值。成功时 `layoutBridge.recoveredRectangleSites` 记录路径数。失败时保留标明为静态结果的画面。 重试未成功时，原始失败报告的 `layoutBridge.rectangleRetry` 会记录请求路径数、快照数、回复数、读取时确认的路径数，以及可获得的非有限值答复数。未确认的路径按快照分别计数，并列出最多 32 个不同的未建模 CSS 属性名。跟踪记录区分模型属性值未确定和声明未建模两种情况。覆盖率报告只保留计数、标志和 `layoutIssues` 中的固定类别。这些诊断不提供几何数值，也不替换原始错误。
 
@@ -720,6 +367,27 @@ flowchart LR
 | `diagnostics` | 适配器要报告的其他内容：`code`、`message` 和可选的 `location` |
 
 **位置**由 `file`、从 1 开始的 `line` 和 `column`（column 按 Unicode 标量值计数），以及从 0 开始的 UTF-8 字节偏移 `start` 和 `end`（不含 `end`）组成。
+
+<a id="action-replay"></a>
+**操作重放。** 可选的 `executedDocument.replay` 用用例 `id` 和 `initialState` 标识一次执行。`steps` 按序保留全部 1–16 个操作，包括重复的操作。每步记录 `kind`（`focus`、`input`、`click`、`select`、`deselect`、`key`、`gesture`、`back` 或 `forward`）、`targetId` 和 `outcome`。只有 `input` 记录 `sampleId`。[输入计划](web-viewer.md#replay-example)提供样本值，最多 512 个 UTF-16 代码单元。轨迹省略该值、Cookie 和存储内容。用例、目标和样本 ID 各包含 1–128 个 Unicode 标量值，不含空白或控制字符。
+
+`select` 和 `deselect` 要求提供 `optionId`，限制与 `targetId` 相同。在支持的选择控件上执行操作时，可以记录 `selection.before`。若还能定位到相应的选择控件，也记录 `selection.after`。复选框提供 `checked` 和 `indeterminate`，单选按钮提供 `checked`。选择列表提供 `multiple`、按顺序记录各项 `targetId`、`disabled` 和 `selected` 的 `options` 以及遗漏数 `omitted`。单选列表最多选中一项。选择证据不含选项标签、字段值或组名。参见[原生选择控件](state-machine.md#native-choices)。
+
+只有 `key` 操作包含 `stroke`。`key` 可取 `Tab`（可加 `shift`）、`Enter`、`Space`，或带 `ctrl`、`alt` 或 `meta` 的小写 ASCII 字母（也可加 `shift`）。`notFocused` 表示目标没有焦点，停止后续操作且不分发事件。分发后，`keyboard` 记录 `trusted: false`、`focusBefore`、可选的 `focusAfter`、`defaultAction` 和最多 64 个有序 `events`。事件包含 `kind`、可选的 `targetId`、应用取消标记 `prevented`，提交时还可记录观察到的 `submitterId`。`submissionBlocked` 表示宿主拦截了应用未取消的提交。`invalid` 和 `submit` 记录实际结果。即使已分发按键事件，无法支持的默认行为仍会明确标出。参见[键盘重放](state-machine.md#keyboard-replay)。
+
+默认情况下 `targetId` 为顶层文档内的字面 ID。设置 `scoped: true` 时，它是有界的[树地址](state-machine.md#target-scope)，如 `@1.2.1.4.s.1~1`。`@` 后各正整数表示从 1 起计的元素序号。`s` 进入开放影子根，`f` 进入可访问的子文档。`~` 后是该位置的实时实例编号。每条路径最多 48 段，整个地址遵守 128 字符的标识上限。须使用同一修订版和前缀中观察到的确切地址。`click` 的可选 `clickTarget` 标识所属文档在重定向后观察到的事件目标。
+
+当 `kind: gesture` 时，[命令](state-machine.md#pointer-replay)给出 `gesture.kind`。`drag` 指定目标 ID `to` 和 1–8 次 `moves`。`scroll` 指定非零的垂直 `delta`，任一方向最多 4096 CSS 像素。`resize` 以文档元素为目标，`width` 和 `height` 范围均为 1–8192。已派发的步骤用 `motion` 记录 `trusted: false`、`viewport`、`finalViewport`、可选的一对 `scroll` 偏移量，以及最多 32 个有序 `events`。每个事件记录接收者、取消情况和指针输入时测得或插值得到的坐标点。命中失败 `missed` 时停止，未知的盒子记为 `unsupported`。
+
+**[会话历史记录](state-machine.md#history-replay)。** 可选的 `navigation` 列表按顺序记录每个操作最多 16 次移动。每次 `push`、`replace`、`fragment`、`back` 或 `forward` 的 `from` 和 `to` 包含文档编号、条目编号、从 0 开始的索引和长度。条目编号为 1 至 256。`pathChanged`、`queryChanged`、`fragmentChanged` 指出哪些部分发生了变化。轨迹省略地址、查询值和 `history.state`。移动后的 `executedDocument.url` 保留解析资源所需的路径，省略凭据、查询和片段。图中记录每次观测到的 `history` 位置。`blockedNavigation`、`documentUnavailable` 和 `historyUnavailable` 均为终止路径的缺口。
+
+**[输入样例](state-machine.md#input-variants)。** `execution.variants` 接受 1–16 个声明的样例，总计不超过 256 KiB。会话样例在 `storage`、`sessionStorage` 和 `cookies` 中涉及 1–32 个键。每个相关样例共享搜索预算，最多生成一个新根。图中 `variants` 记录声明索引、种类、范围、`observedIn` 和 `matched`、`unobserved`、`unvisited` 或 `failed` 结果。即使响应仍在等待或被拒绝，匹配也能证明可重复执行。路径 `variant` 传递到后代。`sampleOrigin` 区分 `declared` 和 `generated` 输入操作。样例报告保留请求记录位置和状态，省略提供的地址、键和载荷。应用实际显示的内容仍可出现在模型中。
+
+**[计划投递](state-machine.md#ordered-deliveries)。** 探索和重放接受 `execution.schedule`，可声明 1–16 次同源通道使用，最多 64 个事件，输入上限 64 KiB。`fetch` 延迟已声明的响应。`event-source` 与 `web-socket` 提供 `open`、文本 `message`（最多 4096 字节）和 `disconnect`。每个 `delayMs` 从请求或连接开始计时，范围为 0–10000 ms，按非递减顺序排列。匹配项按声明顺序消耗。受控执行不会开启应用流，也不会通过这些通道接收开发服务器更新。每页的 `deliveries.events` 保留全局顺序、虚拟时间、取消标志、来源、从 1 开始的通道编号或计时器句柄、从 0 开始的索引和到期时间。`pending` 保留未投递任务。无到期时间表示通道尚未启动。包括计时器在内超过 256 条记录的重放无法验证。图中省略消息数据。应用文本仍可见。
+
+**[访问选择](state-machine.md#replay-visit)。** [Rust 投影](../../crates/dui-core/src/state_machine/viewer.rs) 读取探索图 v1。`GraphView::from_graph` 把配置、转换、缺口和未解决的观测与轨迹对照。候选项、失败的尝试和未访问的选择分别保留。`VisitKey` 组合 `revision`、`replay` 和从 0 开始的 `visit`。CLI 返回带有 `selection` 的 `visitResult`，成功时附带 `matched` 和 `source`，失败时附带 `failed` 和 `reason`。输出仍为源模型 v1。只有文件摘要匹配且组件范围在项目内有效，`source.status` 才是 `verified`，并附带 `location` 和 `sha256`。`missing`、`stale` 和 `unsupported` 不提供文件链接。显示模型前仍须检查所选运行、组件、访问和当前选择代次。
+
+已执行的步骤在 `effects` 中用四个布尔值分别记录序列化的 `markup`、当前 `focus`、表单 `control` 的实时值或选项、网络记录中的 `requests` 是否变化。观测到导航，或任一项、窗口大小或观测到的滚动位置变化时记为 `changed`。其余情况记为 `unchanged`，隐藏状态和像素是否相同仍然未知。控件为 `disabled` 或修改时为 `readOnly` 只跳过该步。目标为 `missing`、`ambiguous` 或 `unsupported` 时停止，剩余步骤均为 `unvisited`。只有已执行的步骤才附带布尔值。没有轨迹时无法证明发生过交互。
 
 ## 3. 标识符
 

@@ -1,13 +1,16 @@
 // Classic scripts of the document, inline and external.
+import { hostObserver } from '../host/observers.mts';
 import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { checkIntegrity, classicScriptUrl, executableClassicScript } from '../document-scripts.mjs';
+import { checkIntegrity, classicScriptUrl } from '../document-scripts.mjs';
+import { executableClassicScript } from './module-types.mts';
 import { readArtifact, rootReal } from '../host/artifacts.mjs';
-import { errors, recordThrown, serializeError } from '../host/errors.mjs';
+import { errors, recordThrown, serializeError } from '../host/error-handles.mts';
+import { isElement } from '../host/node-type.mts';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
-} from '../host/options.mjs';
+} from '../host/options.mts';
 import { context, window } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mjs';
 import { scriptAddresses, servedAt } from '../network/served-origin.mts';
@@ -51,6 +54,12 @@ export function executeExternalClassicScript(script, initialUrl, recorded, defer
   const src = script.getAttribute('src') ?? '';
   const base = initialUrl === undefined ? null : window.document.querySelector('base[href]');
   const url = classicScriptUrl(script, base, window, baseUrl);
+  if (url?.protocol === 'blob:') {
+    const reason = 'blob URL unavailable for document scripts';
+    network.pending.push({ url: 'blob:', type: 'script', source: 'unavailable', reason });
+    documentScriptFailures.push({ type: 'external-script-unavailable', reason });
+    return;
+  }
   if (documentScriptsMode && initialUrl !== undefined && url?.href !== initialUrl) {
     documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-url-changed' });
     return;
@@ -122,17 +131,20 @@ function insertModuleScript(script) {
   runInsertedScript(script, () => runInsertedModule(script));
 }
 export function installScriptObserver() {
-  const scriptObserver = new window.MutationObserver((records) => {
+  const scriptObserver = hostObserver(window, (records) => {
     const added = [];
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node?.nodeType !== 1) continue;
+        if (!isElement(node)) continue;
         if (node.localName === 'script') added.push(node);
         if (node.querySelectorAll) added.push(...node.querySelectorAll('script'));
       }
     }
     for (const script of added) {
       if (isImportMap(script)) takeImportMap(script);
+      else if (script.src?.startsWith('blob:')) {
+        network.pending.push({ url: 'blob:', type: 'script', source: 'unavailable', reason: 'blob URL unavailable for document scripts' });
+      }
       else if (isModuleScript(script)) insertModuleScript(script);
       else if (script.src) {
         if (shellClassicScriptsMode) insertExternalClassicScript(script);

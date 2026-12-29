@@ -1,8 +1,6 @@
 // Checkboxes, radio buttons and switches.
-import { round, sized } from "./facts.mjs";
-import { DRAWN, markParts } from "./marks.mjs";
+import { DRAWN, check, markParts, round, sized } from "../../../target/look-tools/look-facts.cjs";
 import { layerShadows, shadowsOf } from "./paint.mjs";
-import { check } from "../shapes.mjs";
 import { plain, text, without } from "./shared.mjs";
 import { checkboxRoom, gapOf } from "./swiftui-choices.mjs";
 import { cardSwitch } from "./swiftui-forms.mjs";

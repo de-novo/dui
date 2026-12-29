@@ -51,7 +51,7 @@ impl Rect {
         })
     }
 
-    pub(super) fn corner(self, i: usize) -> (f64, f64, f64, f64) {
+    pub(crate) fn corner(self, i: usize) -> (f64, f64, f64, f64) {
         let (x, dx) = if matches!(i, 1 | 2) {
             (self.right, -1.)
         } else {
@@ -90,6 +90,10 @@ impl Rect {
                 *r = read(&values[if values.len() == 4 { i } else { 0 }])?;
             }
         }
+        Some(self.fit(corners))
+    }
+
+    pub(crate) fn fit(self, mut corners: [Radius; 4]) -> [Radius; 4] {
         for r in &mut corners {
             if r.x <= 0. || r.y <= 0. {
                 *r = Radius::default()
@@ -109,10 +113,10 @@ impl Rect {
                 scale = scale.min(length / total)
             }
         }
-        Some(corners.map(|r| Radius {
+        corners.map(|r| Radius {
             x: r.x * scale,
             y: r.y * scale,
-        }))
+        })
     }
 
     pub fn outline(self, radii: Option<[Radius; 4]>) -> Vec<S> {

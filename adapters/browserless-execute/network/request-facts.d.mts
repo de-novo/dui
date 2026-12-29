@@ -29,3 +29,8 @@ export declare function pendingRemoteRequest(
   facts: RequestFacts,
   reason: string,
 ): NetworkFact;
+export declare function fetchRequestFacts(
+  input: Request,
+  init: RequestInit | undefined,
+  urlText: string,
+): Promise<RequestFacts>;

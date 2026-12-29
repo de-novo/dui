@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 const tree = (type, args) => controlTree({ platform: "android", type, arguments: args, location: { file: "app", line: 1, column: 1 } }, () => ({ style: [], unresolvedStyle: [] }));
 const open = (node) => [...(node.unresolvedStyle ?? []).map(({ reason }) => reason), ...(node.children ?? []).flatMap(open)];

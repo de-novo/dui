@@ -1,4 +1,8 @@
 //! Tools only. Preserve member order and distinguish a missing result from a value.
+#[path = "parts.rs"]
+mod parts;
+#[path = "content.rs"]
+mod widgets;
 use dui_native_map::{
     FactValue as F,
     inputs::{self, AREA, ElementInputs, INPUTS, groups, shapes},
@@ -10,11 +14,27 @@ use serde_json::{Value as V, to_vec};
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Reader {
     Tables,
+    Parts {
+        action: parts::Parts,
+    },
+    Content,
+    Widget {
+        action: widgets::Widget,
+    },
+    Candidates {
+        prefixes: F,
+    },
+    Argument,
     Lookup,
     Resolve {
         theme: F,
     },
     Expand,
+    FilterChain,
+    Declaration {
+        action: inputs::declarations::Action,
+    },
+    ShadowConflict,
     Only {
         keys: Vec<String>,
     },
@@ -34,6 +54,12 @@ pub enum Reader {
         element: ElementInputs,
     },
     TextTab,
+    FontGap {
+        action: String,
+    },
+    OutlineGap {
+        size: Option<V>,
+    },
 }
 
 impl Reader {
@@ -42,7 +68,13 @@ impl Reader {
             .as_ref()
             .map_err(<serde_json::Error as serde::de::Error>::custom)?;
         let name = value.text().unwrap_or_default();
+        use dui_native_map::content;
         match self {
+            Self::Parts { action } => action.reply(&value, db),
+            Self::Content => widgets::install(&value),
+            Self::Widget { action } => action.reply(&value),
+            Self::Candidates { prefixes } => to_vec(&content::candidates(&prefixes, name)),
+            Self::Argument => to_vec(&content::argument(&value)),
             Self::Tables => {
                 let kinds = AREA.kinds.iter().map(|k| k.name).collect::<Vec<_>>();
                 let sets = AREA
@@ -50,15 +82,25 @@ impl Reader {
                     .iter()
                     .map(|g| (g.name, g.unresolved))
                     .collect::<Vec<_>>();
-                to_vec(&(db, kinds, sets, inputs::placement::siblings()))
+                to_vec(&(
+                    db,
+                    kinds,
+                    sets,
+                    inputs::placement::siblings(),
+                    inputs::frame_inputs(),
+                ))
             }
             Self::Lookup => {
                 let (candidates, family, defining) = db.lookup(name);
                 let layer = dui_native_map::drawing::layers::is_layer_input(name);
-                to_vec(&(candidates, family, defining, layer))
+                let arguments = db.arguments(&defining);
+                to_vec(&(candidates, family, defining, layer, arguments))
             }
             Self::Resolve { theme } => to_vec(&db.resolve(value.items(), &theme)),
             Self::Expand => to_vec(&db.expand(value.items())),
+            Self::FilterChain => to_vec(&groups::filter_chain(&value)),
+            Self::Declaration { action } => to_vec(&action.read(&value)),
+            Self::ShadowConflict => to_vec(&groups::shadow_conflict(value.items())),
             Self::Only { keys } => {
                 let names = keys.iter().map(String::as_str).collect::<Vec<_>>();
                 to_vec(&shapes::only(&value.to_json(), &names).is_some())
@@ -84,6 +126,11 @@ impl Reader {
             Self::Group { kind, element } => {
                 to_vec(&groups::combine(&kind, value.items(), &element))
             }
+            Self::FontGap { action } => to_vec(&inputs::font_gap(&action, &value.to_json())),
+            Self::OutlineGap { size } => to_vec(&inputs::outline_gap(
+                &value.to_json(),
+                &size.unwrap_or_default(),
+            )),
             Self::TextTab => to_vec(&groups::tab(&value.to_json())),
         }
     }

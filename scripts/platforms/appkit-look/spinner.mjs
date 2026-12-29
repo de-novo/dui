@@ -1,6 +1,6 @@
 // The spinner of an unknown progress. AppKit shows the frames of one picture in turn: spokes that
 // stay where they are, each with an opacity of its own in every frame. The host measures them.
-import { channels, SIZES, sizeName } from "./facts.mjs";
+import { SIZES, channels, sizeName } from "../../../target/look-tools/look-facts.cjs";
 
 const id = (size) => `progress-ring-at-10-${size}-indeterminate`;
 const percent = (share) => `${Math.round(share * 1e4) / 100}%`;

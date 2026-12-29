@@ -1,6 +1,6 @@
 // The button that pastes (UIPasteControl). Another process draws it, so its places and colors come
 // from the pictures of a simulated iPhone; the shares of its corners are UIKit's answers.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { pasteMark } from "./paste-mark.mjs";
 import { chosen, opacity, seen } from "./shared.mjs";
 

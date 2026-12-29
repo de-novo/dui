@@ -2,13 +2,13 @@
 
 English | [简体中文](../zh-CN/layout.md) | [한국어](../ko/layout.md)
 
-> Status: phase-2 GTK, macOS, and iOS renderer rollouts in review, 2026-12-04 · Issues: [#684](https://github.com/de-novo/dui/issues/684), [#713](https://github.com/de-novo/dui/issues/713), [#717](https://github.com/de-novo/dui/issues/717). Architectural context: [architecture](architecture.md). Input model: [source model](source-model.md).
+[Architecture](architecture.md) · [Source model](source-model.md)
 
 ## 1. Decision context
 
-Native renderers must stop recomputing CSS layout with platform layout systems. One shared engine computes a box for every expanded-model node once; renderers paint at those boxes and supply only platform text measurement.
+The shared engine computes geometry for the expanded model. Each renderer supplies platform text measurements and paints at the resulting positions.
 
-The phase-1 spike is `crates/dui-layout`. It is a pure Rust library: no file system, network, process, environment, clock, randomness, or async. Its only workspace dependency is `dui-core`. The caller passes the expanded model, component id, viewport, root font size, font scale, color scheme, and a text measurer. The output is a deterministic box tree keyed by the same node ids.
+`crates/dui-layout` is a pure Rust library: no file system, network, process, environment, clock, randomness, or async. Its only workspace dependency is `dui-core`. The caller passes the expanded model, component id, viewport, root font size, font scale, color scheme, and a text measurer. The output is a deterministic box tree keyed by the same node ids.
 
 ## 2. Crate placement and ports
 

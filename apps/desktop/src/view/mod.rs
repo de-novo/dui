@@ -15,6 +15,8 @@ mod open;
 mod overview;
 mod paint;
 mod rail;
+#[cfg(test)]
+mod save_frames_tests;
 mod screen_search;
 mod state;
 mod summary;
@@ -204,6 +206,7 @@ impl Render for DuiDesktopView {
                 live.forget_cards();
             }
         }
+        self.begin_live_frame(cx);
         let p = self.pal();
         self.fit_window(window);
         self.fit_title(cx);

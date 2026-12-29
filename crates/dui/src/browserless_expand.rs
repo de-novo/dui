@@ -19,6 +19,7 @@
 //!   `container_fixed_point`, `visual_rects`, `canvas_sizes`, `grid_preview`, `model_queries`
 //! - reuse: `expansion_cache`, `execution_dependencies`, `exact_json`, `hashing`, `evidence_values`
 
+mod action_replay;
 mod added_elements;
 mod artifacts;
 mod asset_prefix;
@@ -97,5 +98,5 @@ pub use request::{
     PreparedExpansion,
 };
 pub(crate) use routes::normalize_route_path;
-pub(crate) use selected_state::layered_values;
+pub(crate) use selected_state::{layered_values, selected_state_name};
 pub use verification::{executed_verification, label_fallback, label_success};

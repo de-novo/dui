@@ -18,7 +18,7 @@ use std::{borrow::Cow, fmt::Write, sync::Arc};
 
 /// Far less than the steps glyphs are placed in, and more than the error of a position, in
 /// device pixels.
-const TIE: f32 = 1.0 / 1024.0;
+pub(crate) const TIE: f32 = 1.0 / 1024.0;
 
 /// One glyph of a line: how to rasterize it and where its raster goes, in raster pixels
 /// from the start of the baseline.
@@ -114,9 +114,6 @@ pub(crate) fn line(
                 return;
             }
         }
-        // Glyphs stand at quarters of a pixel. Halfway between two of them GPUI takes the left
-        // one and Chrome the right one.
-        let origin = point(origin.x + px(TIE / device), origin.y);
         let above = (line_height - line.ascent - line.descent) / 2.0;
         let baseline = point(origin.x, origin.y + (above + line.ascent));
         crate::pen::line(window, line, baseline, color);

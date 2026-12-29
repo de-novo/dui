@@ -1,6 +1,7 @@
 //! Owns one executor run and the checks that turn its output into a model.
 
 use super::{
+    dialog,
     evidence_values::record_evidence,
     executed_model::model_with_executed_root,
     execution_evidence::{add_server_evidence, bind_executed_styles},
@@ -12,7 +13,7 @@ use super::{
     tree_validation::{
         ExecutedTreeValidation, validate_executed_tree, validate_page_without_screen,
     },
-    visible::{Page, draws_nothing},
+    visible::{Page, draws_nothing, has_plain_text},
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_ports::BrowserlessExecutionJob;
@@ -86,6 +87,9 @@ pub(super) fn execute_probe_detailed(
 ) -> Result<(Value, SourceModel), ProbeFailure> {
     let job = execution_job(context, measurement_feedback);
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    if let Some(watch) = &context.opening_watch {
+        renderer.watch_opening(watch.clone());
+    }
     let output = dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
         .map_err(|error| {
             let reason = error.to_string();
@@ -123,7 +127,16 @@ pub(super) fn converted_output(
     if let Some((reason, evidence)) = structured_runtime_failure(&output) {
         return Err(ProbeFailure::with_output(reason, output, Some(evidence)));
     }
-    let recorded = if context.served {
+    super::action_replay::record(&context.state, &mut output).map_err(|reason| {
+        ProbeFailure::without_output(format!("execution-proof-missing: {reason}"))
+    })?;
+    let recorded = if context.served && super::action_replay::exploring(&context.state) {
+        context
+            .build
+            .record_served(&output, &context.base_url)
+            .is_some()
+            && context.build.record(&context.executed_files(), reads)
+    } else if context.served {
         context.build.record_alone(&context.executed_files(), reads)
     } else {
         context.build.record(&context.executed_files(), reads)
@@ -146,6 +159,10 @@ pub(super) fn converted_output(
     };
     // Asked for a page without an element of the client: it can still have put a text into its shell.
     let is_empty = || {
+        // The model of a dialog is not the whole tree.
+        if dialog::binding(model, component).is_none() && has_plain_text(&output["tree"]) {
+            return false;
+        }
         let page = Page {
             component,
             width: f64::from(context.width),
@@ -240,7 +257,7 @@ fn model_of_output(
             }
         }
     }
-    bind_executed_styles(&mut converted, output, context);
+    bind_executed_styles(&mut converted, component, output, context);
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
     let notes = page_errors_diagnostics(output).chain(unproven_message_diagnostic(output));
     converted.diagnostics.extend(notes);

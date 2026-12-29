@@ -41,7 +41,9 @@ def definitions():
     fields = {r["input"][len(prefix):]: r
               for r in registry["entries"] + registry.get("unconverted", [])
               if r["input"].startswith(prefix)}
-    kept = set()
+    # ImageView still reads its own content even though bitmap resources
+    # also use the same attribute as a drawable field.
+    kept = {"src"}
     data = json.loads((rules / "native-inputs/android.v1.json").read_text())
     for group in data["platforms"]:
         if group["platform"] != "Android":
@@ -109,7 +111,12 @@ def parse(data, file):
                     break
             namespace, _, key = name.rpartition(" ")
             if namespace == ANDROID:
-                item["literals"][key] = raw
+                # A framework indicator names a control variant. Keep its API name
+                # separate from the drawable fact, whose theme value may be unresolved.
+                if key == "checkMark" and raw.startswith("?android:attr/") and (match := THEME.fullmatch(raw)):
+                    item["literals"][key] = "R.attr." + match[1]
+                else:
+                    item["literals"][key] = raw
             if namespace != ANDROID or key not in fields or key in kept:
                 item["attributes"][name] = raw
             if namespace != ANDROID or not (key in fields or key in WORDS):
@@ -126,6 +133,10 @@ def parse(data, file):
             if key not in fields:
                 continue
             value = literal(raw)
+            if tag == "inset" and key.startswith("inset") and re.fullmatch(f"{NUMBER}%", raw):
+                amount = float(raw[:-1])
+                if math.isfinite(amount):
+                    value = {"value": amount, "unit": "percent"}
             # A registry entry, or each property it writes, lists its named constants.
             # An assessed gap has neither writes nor a kind; the converter reports its reason.
             writes = fields[key].get("writes", [fields[key]])

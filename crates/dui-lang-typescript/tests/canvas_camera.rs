@@ -179,10 +179,9 @@ fn canvas_view_transform_reaches_edge_and_card_layers() {
     let card_transform = transform_of(cards[0]).expect("card transform written");
     assert!(!matches!(edge_transform, m::Expr::Opaque { .. }));
     assert!(!matches!(card_transform, m::Expr::Opaque { .. }));
+    assert_eq!(stage.len(), 1, "map stage");
     assert!(
-        stage
-            .first()
-            .is_none_or(|element| transform_of(element).is_none()),
+        transform_of(stage[0]).is_none(),
         "stage itself is not transformed"
     );
 }
@@ -212,70 +211,11 @@ fn missing_canvas_package_leaves_layers_untouched() {
     assert!(transform_of(cards[0]).is_none());
 }
 
-#[test]
-fn canvas_fit_compile_bisect() {
-    for (label, body) in [
-        ("trivial", "return { offset: [1, 2], zoom: 1 };"),
-        (
-            "viewport-only",
-            "const viewport = viewportOf(runtime); return { offset: [viewport.width, viewport.height], zoom: 1 };",
-        ),
-        (
-            "no-viewportof",
-            "const rect = runtime.canvas.getBoundingClientRect(); return { offset: [rect.width, rect.height], zoom: 1 };",
-        ),
-        (
-            "arith",
-            "const viewport = viewportOf(runtime); const w = Math.max(1, viewport.width - padding.left); return { offset: [w - ((bounds.minX + bounds.maxX) / 2)], zoom: 1 };",
-        ),
-    ] {
-        let source = SOURCE.replace(
-            "const viewport = viewportOf(runtime);\n  const contentWidth = Math.max(1, bounds.maxX - bounds.minX);\n  const contentHeight = Math.max(1, bounds.maxY - bounds.minY);\n  const availableWidth = Math.max(1, viewport.width - padding.left - padding.right);\n  const availableHeight = Math.max(1, viewport.height - padding.top - padding.bottom);\n  const zoom = clampZoom(Math.min(availableWidth / contentWidth, availableHeight / contentHeight));\n  const centreX = padding.left + availableWidth / 2;\n  const centreY = padding.top + availableHeight / 2;\n  return {\n    offset: [centreX - ((bounds.minX + bounds.maxX) / 2) * zoom, centreY - ((bounds.minY + bounds.maxY) / 2) * zoom],\n    zoom,\n  };",
-            body,
-        );
-        assert!(source.contains(body), "replacement applied for {label}");
-        let model = extract_source(&[("@de-novo/canvas", "0.2.0")], &source);
-        let mut cards = Vec::new();
-        for component in &model.components {
-            find_by_class(&component.root, "card-plane", &mut cards);
-        }
-        let written = cards
-            .first()
-            .and_then(|element| transform_of(element))
-            .is_some();
-        eprintln!("bisect {label}: transform written = {written}");
-    }
-}
-
-#[test]
-fn canvas_fit_compile_probe_literals() {
-    let source = SOURCE.replace(
-        "const next = fitView(runtime, sceneBounds, padding);",
-        "const next = fitView(runtime, { minX: 0, minY: 0, maxX: 100, maxY: 100 }, { left: 1, right: 1, top: 1, bottom: 1 });",
-    );
-    assert!(source.contains("maxX: 100"));
-    let model = extract_source(&[("@de-novo/canvas", "0.2.0")], &source);
-    let mut cards = Vec::new();
-    for component in &model.components {
-        find_by_class(&component.root, "card-plane", &mut cards);
-    }
-    let written = cards
-        .first()
-        .and_then(|element| transform_of(element))
-        .is_some();
-    eprintln!("probe literal-args: transform written = {written}");
-}
-
-fn expand_component(
-    model: &m::SourceModel,
-    component: &str,
-    width: f64,
-    height: f64,
-) -> dui_expand::ExpandedModel {
+fn expand_camera(model: &m::SourceModel, width: f64, height: f64) -> dui_expand::ExpandedModel {
     dui_expand::expand_model(
         model,
         &dui_expand::ExpandOptions {
-            component: component.into(),
+            component: model.components[0].id.clone(),
             values: dui_expand::input_values(
                 &serde_json::json!({"states":{"default":{"slots":{}}}}),
                 None,
@@ -334,22 +274,19 @@ fn expanded_root(expanded: &dui_expand::ExpandedModel) -> &m::Node {
         .root
 }
 
-fn expand_fixture(width: f64, height: f64) -> (m::SourceModel, dui_expand::ExpandedModel) {
+fn camera_model() -> m::SourceModel {
     let source = SOURCE.replace(
         "const next = fitView(runtime, sceneBounds, padding);",
         "const next = fitView(runtime, { minX: 0, minY: 0, maxX: 1000, maxY: 800 }, { left: 228, right: 18, top: 66, bottom: 18 });",
     );
-    let model = extract_source(&[("@de-novo/canvas", "0.2.0")], &source);
-    let component = model.components[0].id.clone();
-    let expanded = expand_component(&model, &component, width, height);
-    (model, expanded)
+    extract_source(&[("@de-novo/canvas", "0.2.0")], &source)
 }
 
 #[test]
 fn expansion_evaluates_camera_fit_for_known_viewports() {
     // width 1440, height 920: availW = 1440-246 = 1194, availH = 920-84 = 836
     // zoom = min(1194/1000, 836/800) = min(1.194, 1.045) = 1.045
-    let (_, expanded) = expand_fixture(1440.0, 920.0);
+    let expanded = expand_camera(&camera_model(), 1440.0, 920.0);
     let root = expanded_root(&expanded);
     let (x, y, zoom) = find_transform(root, "card-plane").expect("card transform");
     assert!((zoom - 1.045).abs() < 0.001, "zoom {zoom}");
@@ -367,11 +304,12 @@ fn expansion_evaluates_camera_fit_for_known_viewports() {
 
 #[test]
 fn expansion_clamps_zoom_at_the_project_limits() {
-    let (_, expanded) = expand_fixture(100.0, 100.0);
+    let model = camera_model();
+    let expanded = expand_camera(&model, 100.0, 100.0);
     let (_, _, zoom) =
         find_transform(expanded_root(&expanded), "card-plane").expect("card transform");
     assert!((zoom - 0.02).abs() < 0.0001, "lower clamp, got {zoom}");
-    let (_, expanded) = expand_fixture(20000.0, 20000.0);
+    let expanded = expand_camera(&model, 20000.0, 20000.0);
     let (_, _, zoom) =
         find_transform(expanded_root(&expanded), "card-plane").expect("card transform");
     assert!((zoom - 3.0).abs() < 0.0001, "upper clamp, got {zoom}");

@@ -6,9 +6,11 @@
 //!
 //! `fixtures/page-requests/cases.json` holds the rules as cases, for every runtime that loads.
 
+mod empty;
 mod graphql;
 mod written;
 
+pub use empty::{has_list_answer, with_empty_lists};
 use graphql::GraphqlDocument;
 use serde_json::{Map, Value};
 

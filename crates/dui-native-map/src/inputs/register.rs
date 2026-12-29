@@ -9,7 +9,7 @@ use crate::{
 };
 use serde_json::Value as V;
 
-fn unit(unit: &FactUnit) -> Option<F> {
+pub(super) fn unit(unit: &FactUnit) -> Option<F> {
     match unit {
         FactUnit::None => None,
         FactUnit::Known(u) => serde_json::to_value(u)
@@ -20,7 +20,7 @@ fn unit(unit: &FactUnit) -> Option<F> {
     }
 }
 
-fn options(rule: &Rule) -> F {
+pub(super) fn options(rule: &Rule) -> F {
     let mut opts = F::Record(rule.rest.clone().into_iter().collect());
     opts.assign("values", rule.values.as_ref());
     if let Some(key) = &rule.part {
@@ -42,6 +42,8 @@ fn convert(kind: &str, v: Option<&F>, ctx: &KindContext<'_>) -> Converted {
     let opts = options(ctx.rule);
     let missing = match kind {
         "popoverRoom" if v == Some(&F::Bool(false)) => Some("popover arrow height"),
+        "autoresizing" => Some("original frame"),
+        "shapePath" | "outlineBox" | "outlineClip" => Some("resolved shape constructors"),
         "maskedRadius" => Some("corner radius"),
         "castDepth" => Some("translation"),
         "circle" => Some("width and height"),
@@ -70,11 +72,32 @@ fn convert(kind: &str, v: Option<&F>, ctx: &KindContext<'_>) -> Converted {
 }
 
 fn combine(kind: &str, group: &[GroupEntry<'_>]) -> Option<Vec<Write>> {
+    // The typed projection below omits source locations. Member groups need a
+    // single declaration unless the host has already joined the XML spans.
+    if crate::android::members::handles(kind) || super::sdk::apple_members::handles(kind) {
+        let first = group.first()?;
+        for entry in group {
+            let rule = super::declarations::defining_rule(&entry.fact.input())?;
+            if entry.fact.from != first.fact.from
+                || rule.kind.as_deref() != Some(kind)
+                || rule.input != entry.rule.input
+                || rule.kind != entry.rule.kind
+                || rule.part != entry.rule.part
+                || rule.property != entry.rule.property
+            {
+                return None;
+            }
+        }
+    }
     let entries = group
         .iter()
         .map(|entry| {
             let mut fact = F::object([]);
             fact.put("platform", F::Text(entry.fact.platform.clone()));
+            fact.put("path", F::Text(entry.fact.path.clone()));
+            if let Some(problem) = &entry.fact.problem {
+                fact.put("problem", F::Text(problem.clone()));
+            }
             fact.assign("value", entry.fact.value.as_ref());
             fact.assign("unit", unit(&entry.fact.unit).as_ref());
             F::object([("fact", fact), ("rule", options(entry.rule))])
@@ -100,9 +123,35 @@ macro_rules! sets {
 }
 
 pub static AREA: Area = Area {
+    selectors: &[],
     name: "inputs",
     controls: &[],
     kinds: values! {
+        "outlineBox",
+        "outlineClip",
+        "shapePath",
+        "autoresizing",
+        "layerConstraints",
+        "markPositions",
+        "fontLeading",
+        "hundredths",
+        "multiplyFilter",
+        "luminanceFilter",
+        "matrixFields",
+        "layerPerspective",
+        "styleShadow",
+        "depthTurn",
+        "gridColor",
+        "byteMatrix",
+        "backdropBlur",
+        "mergedOutline",
+        "listMarker",
+        "surfaceLights",
+        "surfaceReflection",
+        "surfaceRelief",
+        "lightBlend",
+
+        "contextFilter",
         "filterAmount",
         "filterHue",
         "filterBlur",
@@ -171,6 +220,26 @@ pub static AREA: Area = Area {
         "surfaceTint",
     },
     groups: sets! {
+        "androidGradientStops" => "The gradient needs two resolved endpoint colors and a supported geometry",
+        "composeBias" => "Alignment needs the owning call, its complete bias and any required layout direction",
+        "composeDpSize" => "A size modifier needs both dimensions of its DpSize in dp",
+        "composeShapeResult" => "The shape needs its resolved outline and an unconditional shape consumer",
+        "composeTextIndents" => "The two paragraph indents need compatible text units",
+        "composeTrimEdges" => "Both line height trim flags must be known",
+        "composeShadowFields" => "The text shadow needs a resolved color, pixel offset and pixel blur radius",
+
+        "appleTransform3D" => "A layer transform needs all sixteen coefficients from one declaration",
+        "appleProjection" => "A projection needs all nine coefficients from one declaration",
+        "appleColorMatrix" => "A color matrix needs all twenty coefficients from one declaration",
+        "appleTextShadow" => "A text shadow needs its offset, blur radius and resolved color together",
+
+        "layerEdges" => "The edges that a layer smooths are a list of its four, for a layer that may smooth them",
+        "monochrome" => "A monochrome effect needs an opaque color, its amount and its bias",
+        "threshold" => "An alpha threshold needs its color and its amount",
+        "invisibleMarks" => "The marks of invisible characters are switched on or off",
+        "indicatorInsets" => "The insets of the two scroll indicators need equal shared edges and the text direction",
+        "viewConstraints" => "The other view of a constraint, its attribute or the insets of its guide are not known",
+
         "layerShadow" => "Layer shadow properties are invalid, or the direction of the y axis is not known",
         "layerFrame" => "A view position needs its size, and the direction of the superview's y axis",
         "paragraphIndent" => "A paragraph indent is invalid or needs the width of the text container",

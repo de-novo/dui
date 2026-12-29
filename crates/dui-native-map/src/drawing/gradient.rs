@@ -63,6 +63,11 @@ pub(super) fn axis(
     )
 }
 
+pub(crate) fn unit_mask(value: &FactValue) -> Option<FactValue> {
+    let fill = convert(read(value)?, false, true)?;
+    serde_json::from_slice(&serde_json::to_vec(&fill).ok()?).ok()
+}
+
 pub(crate) fn unit_gradient(v: serde_json::Value) -> Option<serde_json::Value> {
     serde_json::to_value(convert(serde_json::from_value(v).ok()?, false, false)?).ok()
 }

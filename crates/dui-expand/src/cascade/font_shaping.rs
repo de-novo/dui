@@ -1,6 +1,7 @@
 //! Font feature and variation settings an element is shaped with.
 
 mod axes;
+mod caps;
 mod composition;
 pub(super) mod evidence;
 pub(super) mod features;

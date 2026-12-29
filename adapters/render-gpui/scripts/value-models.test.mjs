@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { textPlaces } from "./picture-texts.mjs";
 import { compareWords } from "./picture-words.mjs";
-import { valueCases } from "./value-models.mjs";
+import { valueCases, valueModel } from "./value-models.mjs";
 
 const measured = JSON.parse(readFileSync(new URL("../../../rules/controls/measured/uikit-values.v1.json", import.meta.url), "utf8"));
 const { cases } = valueCases("uikit", measured);
@@ -29,4 +29,27 @@ test("the visible mark of a space is read, and one that is missing is found", ()
   assert.equal(wrong("text-marks-invisible", "one\u2423two\t", "three", "four"), 0);
   assert.equal(wrong("text-marks-invisible", "one two\t", "three", "four"), 1);
   assert.equal(wrong("text-marks-invisible", "one\u2423ten\t", "three", "four"), 1);
+});
+
+test("the value host passes the runtime through while retaining its default text size", () => {
+  const title = (host) => {
+    const model = valueModel(host, 8, () => "#ffffff")("text-style-title", cases["text-style-title"], "light", 176, 128);
+    const text = model.components[0].root.children[0].children[0].children[0];
+    return Object.fromEntries(text.style.map(({ property, value }) => [property, value.value]));
+  };
+  const runtime = readFileSync(new URL("../../../rules/controls/measured/iphone-values.v1.json", import.meta.url), "utf8");
+  const { system } = JSON.parse(runtime);
+  const phoneHost = JSON.parse(readFileSync(new URL("../../../rules/controls/measured/uikit-phone.v1.json", import.meta.url), "utf8"));
+  assert.equal(phoneHost.system.os, system.os);
+  assert.equal(phoneHost.system.catalyst, system.catalyst);
+  const mac = title("uikit");
+  const phone = title("iphone");
+  assert.equal(mac.fontSize, 28);
+  assert.equal(mac.fontLeading, 1.0234);
+  assert.equal(mac.fontAscentOverride, undefined);
+  assert.equal(mac.fontDescentOverride, undefined);
+  assert.equal(phone.fontSize, mac.fontSize);
+  assert.equal(phone.fontAscentOverride, 1950 / 2048);
+  assert.equal(phone.fontDescentOverride, 494 / 2048);
+  assert.equal(phone.fontLeading, 0.5859);
 });

@@ -12,7 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { convertMotion } from "./convert-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
 import * as flutter from "./flutter-controls.mjs";
 
 const path = (relative) => fileURLToPath(new URL("../../" + relative, import.meta.url));

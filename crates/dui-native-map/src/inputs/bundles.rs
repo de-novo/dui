@@ -1,5 +1,7 @@
 use super::{F, Inputs};
 
+mod desktop;
+
 pub(super) fn join(fact: &mut F, key: &str, extra: Option<&str>) {
     let name = [fact.string(key), extra]
         .into_iter()
@@ -133,6 +135,9 @@ impl Inputs {
             .field("value")
             .and_then(|form| adapt(input, form))
             .unwrap_or_else(|| input.clone());
+        if platform == "ReactNative" && !fact.has("unit") && !fact.has("problem") {
+            super::react_native::prepare(&key, &mut fact);
+        }
         if let Some(part) = entry.string("part") {
             join(&mut fact, "on", Some(part))
         } else {
@@ -143,6 +148,13 @@ impl Inputs {
         join(&mut fact, "on", inner.as_deref());
         fact.assign("inner", None);
         join(&mut fact, "state", entry.string("state"));
+        if !fact.has("unit") && !fact.has("problem") {
+            desktop::prepare(
+                &mut fact,
+                entry.string("as").unwrap_or(&key),
+                entry.string("type"),
+            );
+        }
         let ty = bundle
             .and_then(|b| b.string("type"))
             .and_then(|name| name.split_once('/'));
@@ -156,13 +168,35 @@ impl Inputs {
             fact.put("styled", F::Bool(true))
         }
         let members = fact.at("value").clone();
+        let problem = fact.field("problem").cloned();
         for (name, member) in members.pairs() {
+            // Absolute Pango sizes are pixels and must bypass desktop point scaling.
+            let path = if entry.string("type") == Some("GTK/TextTag")
+                && name == "size"
+                && member.string("unit") == Some("px")
+            {
+                "Gtk.font-size".to_owned()
+            } else {
+                format!("{base}.{name}")
+            };
             if member.field("value") == Some(&F::Null) {
-                continue;
+                let defining = self.lookup(&format!("{platform}/{path}")).2;
+                let needs_null = self.registry.rule(&defining).is_some_and(|rule| {
+                    ["nullResets", "groupUnresolved"]
+                        .iter()
+                        .any(|key| rule.rest.get(*key) == Some(&F::Bool(true)))
+                });
+                if !needs_null {
+                    continue;
+                }
             }
-            fact.put("path", F::Text(format!("{base}.{name}")));
+            fact.put("path", F::Text(path));
             fact.assign("value", member.field("value"));
             fact.assign("unit", member.field("unit"));
+            fact.assign(
+                "problem",
+                problem.as_ref().or_else(|| member.field("problem")),
+            );
             self.expand_at(&fact, depth + 1, out)
         }
     }

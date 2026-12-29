@@ -1,14 +1,16 @@
 // Runs the virtual task queue until it is empty or reaches a bound.
-import { recordThrown } from '../host/errors.mjs';
+import { recordThrown } from '../host/error-handles.mts';
+import { runWithWorker } from '../dedicated/rejections.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { captureRequestedTimeSnapshot, captureRest } from '../report/time-snapshot.mjs';
-import { advanceVirtualTime, lastMutationTime, virtualNow } from './clock.mjs';
-import { runFocusFixups } from './focus-fixup.mjs';
-import { attributeTimeMutations, timeObserver, timeObserverOptions } from './time-mutations.mjs';
+import { advanceVirtualTime, lastMutationTime, virtualNow } from './instant-host.mts';
+import { endTimer } from './delivery-host.mts';
+import { runFocusFixups } from './focus-host.mts';
+import { attributeTimeMutations, timeObserver, timeObserverOptions } from '../document/mutation-handles.mts';
 import {
   SETTLE_QUIET_MS, beyondHorizon, markTimeStateBeyondHorizon, notePostSettleTime, settleAfterQuiet, settleTime,
-} from './time-states.mjs';
+} from './time-states.mts';
 import {
   MAX_DISTANT_TIMER_DEPTH, beginVirtualTask, chooseVirtualTask, endVirtualTask,
   runningCallbackStateTime, virtualTimers,
@@ -45,7 +47,7 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
       continue;
     }
     virtualTimers.delete(chosen.id);
-    if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
+    if (settleTime === null && chosen.timer.time - lastMutationTime() >= SETTLE_QUIET_MS) {
       settleAfterQuiet();
       await captureRequestedTimeSnapshot('settle', settleTime);
     }
@@ -54,16 +56,20 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     if (chosen.timer.repeat) {
       // The active firing and any zero-delay continuations still own the
       // current deadline. clearInterval inside the callback cancels this copy.
-      const time = virtualNow + chosen.timer.interval;
+      const time = virtualNow() + chosen.timer.interval;
       virtualTimers.set(chosen.id, { ...chosen.timer, time, stateTime: time });
     }
     fired += 1;
     if (chosen.timer.recurring) recurringFired += 1;
+    endTimer(chosen.id, false);
     beginVirtualTask(chosen.timer);
     timeObserver.observe(window.document, timeObserverOptions);
     const { callback, args, owner, animationFrame } = chosen.timer;
     try {
-      Reflect.apply(callback, owner, animationFrame ? [virtualNow] : args);
+      const result = runWithWorker(owner, () => Reflect.apply(callback, owner, animationFrame ? [virtualNow()] : args));
+      // A trusted dispatcher can span several listener checkpoints. A
+      // promise returned by application code never holds the task open.
+      if (chosen.timer.hostCompletion) await result;
     } catch (error) {
       recordThrown(error, { type: 'timer-error' }, owner);
     }
@@ -81,5 +87,5 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     settleAfterQuiet();
     await captureRequestedTimeSnapshot('settle', settleTime);
   }
-  return { fired, recurringFired, remaining: virtualTimers.size, virtualNow };
+  return { fired, recurringFired, remaining: virtualTimers.size, virtualNow: virtualNow() };
 }

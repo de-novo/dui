@@ -3,7 +3,8 @@ import { statSync } from 'node:fs';
 import parseDataUrl from 'data-urls';
 import { corsDecision } from '../remote-rules.mjs';
 import { state } from '../host/artifacts.mjs';
-import { servedMode } from '../host/options.mjs';
+import { observingReplay } from './replay-requests.mts';
+import { servedMode } from '../host/options.mts';
 import { define, window } from '../host/sandbox.mjs';
 import { isWrittenAnswer } from './declared-answer.mts';
 import { network } from './ledger.mjs';
@@ -20,6 +21,7 @@ import {
 } from './served-resources.mjs';
 import { updateAnswer } from './update-requests.mts';
 import { recordStateFailure, requestsFail } from './request-mode.mts';
+import { scheduledAnswer } from './scheduled-connections.mts';
 import { waitForAnswer } from './waiting-request.mts';
 
 const { TypeError: PageTypeError } = window;
@@ -82,11 +84,19 @@ function inlineFetch(absolute, input, init, facts) {
   return withResponseUrl(response, absolute, 'basic');
 }
 function answerFetch(absolute, fact, input, init, redirects = 0) {
+  // Only a URL record acquired by the File API binding can read a blob.
+  if (absolute.startsWith('blob:')) {
+    network.failed.push({ url: 'blob:', type: 'fetch', source: 'blob', reason: 'blob URL unavailable' });
+    throw networkError();
+  }
   if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init, fact);
   const declared = answerDeclaredResource(absolute, fact);
   if (declared.response) {
-    network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance });
-    return declared.response;
+    return scheduledAnswer(absolute, requestSignal(input, init), () => {
+      network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance,
+        ...(observingReplay ? { status: declared.response.status } : {}) });
+      return declared.response;
+    });
   }
   if (declared.failed) {
     network.failed.push({ url: absolute, type: 'fetch', source: declared.failed });

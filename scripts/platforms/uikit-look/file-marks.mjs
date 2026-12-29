@@ -1,6 +1,6 @@
 // The marks of the panel of files, drawn from plain circles and boxes at the places that the
 // pictures give. No symbol of the system is copied.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 const at = (...values) => values.map(round).join(" ");
 const shape = (width, height, d) => ({ viewBox: `0 0 ${at(width, height)}`, d, source: "drawn" });

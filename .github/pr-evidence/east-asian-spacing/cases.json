@@ -1,0 +1,509 @@
+[
+  {
+    "name": "mixed-omitted",
+    "declaration": "",
+    "strings": [
+      "日本語ABC漢字12月",
+      "あA漢9カ。",
+      "漢A1字（2026）",
+      "漢 A 国 1 字",
+      "漢Ａ国１字",
+      "国é国",
+      "漢A1漢A1漢",
+      "漢A<br>1字"
+    ],
+    "extra": "p:nth-child(7){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}p:nth-child(7){width:84px}"
+  },
+  {
+    "name": "digits-omitted",
+    "declaration": "",
+    "strings": [
+      "漢႐国",
+      "あ႓カ",
+      "漢꧑国",
+      "国𑁦あ",
+      "漢၁国",
+      "漢௧国",
+      "国१字",
+      "国１字",
+      "漢①国",
+      "漢Ⅳ国",
+      "漢 ႐ 字",
+      "漢、႐。字"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}"
+  },
+  {
+    "name": "fractions-omitted",
+    "declaration": "",
+    "strings": [
+      "漢৴国",
+      "漢৵国",
+      "漢৶国",
+      "漢৷国",
+      "漢৸国",
+      "漢৹国",
+      "漢৭国",
+      "あ7カ",
+      "漢。৴、字",
+      "国 ৴ 国"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}"
+  },
+  {
+    "name": "scripts-omitted",
+    "declaration": "",
+    "strings": [
+      "漢𐒠国",
+      "漢𑁦国",
+      "あ𑃰カ",
+      "漢𑄶国",
+      "国𑇐字",
+      "国𑙐字",
+      "漢𖩠国",
+      "あ🯰国",
+      "国𝟙字",
+      "国７字"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}"
+  },
+  {
+    "name": "brahmi-omitted",
+    "declaration": "",
+    "strings": [
+      "漢𑁦国あ𑁩カ",
+      "東京𑁦年𑁧月",
+      "日本A𑁨語",
+      "漢𑁦漢𑁦漢",
+      "漢。𑁦、字",
+      "国 𑁦 国"
+    ],
+    "extra": "p:nth-child(4){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}p:nth-child(4){width:84px}"
+  },
+  {
+    "name": "mixed-normal",
+    "declaration": "text-autospace:normal",
+    "strings": [
+      "日本語ABC漢字12月",
+      "あA漢9カ。",
+      "漢A1字（2026）",
+      "漢 A 国 1 字",
+      "漢Ａ国１字",
+      "国é国",
+      "漢A1漢A1漢",
+      "漢A<br>1字"
+    ],
+    "extra": "p:nth-child(7){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:normal}p:nth-child(7){width:84px}"
+  },
+  {
+    "name": "digits-normal",
+    "declaration": "text-autospace:normal",
+    "strings": [
+      "漢႐国",
+      "あ႓カ",
+      "漢꧑国",
+      "国𑁦あ",
+      "漢၁国",
+      "漢௧国",
+      "国१字",
+      "国１字",
+      "漢①国",
+      "漢Ⅳ国",
+      "漢 ႐ 字",
+      "漢、႐。字"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:normal}"
+  },
+  {
+    "name": "fractions-normal",
+    "declaration": "text-autospace:normal",
+    "strings": [
+      "漢৴国",
+      "漢৵国",
+      "漢৶国",
+      "漢৷国",
+      "漢৸国",
+      "漢৹国",
+      "漢৭国",
+      "あ7カ",
+      "漢。৴、字",
+      "国 ৴ 国"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:normal}"
+  },
+  {
+    "name": "scripts-normal",
+    "declaration": "text-autospace:normal",
+    "strings": [
+      "漢𐒠国",
+      "漢𑁦国",
+      "あ𑃰カ",
+      "漢𑄶国",
+      "国𑇐字",
+      "国𑙐字",
+      "漢𖩠国",
+      "あ🯰国",
+      "国𝟙字",
+      "国７字"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:normal}"
+  },
+  {
+    "name": "brahmi-normal",
+    "declaration": "text-autospace:normal",
+    "strings": [
+      "漢𑁦国あ𑁩カ",
+      "東京𑁦年𑁧月",
+      "日本A𑁨語",
+      "漢𑁦漢𑁦漢",
+      "漢。𑁦、字",
+      "国 𑁦 国"
+    ],
+    "extra": "p:nth-child(4){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:normal}p:nth-child(4){width:84px}"
+  },
+  {
+    "name": "mixed-off",
+    "declaration": "text-autospace:no-autospace",
+    "strings": [
+      "日本語ABC漢字12月",
+      "あA漢9カ。",
+      "漢A1字（2026）",
+      "漢 A 国 1 字",
+      "漢Ａ国１字",
+      "国é国",
+      "漢A1漢A1漢",
+      "漢A<br>1字"
+    ],
+    "extra": "p:nth-child(7){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:no-autospace}p:nth-child(7){width:84px}"
+  },
+  {
+    "name": "digits-off",
+    "declaration": "text-autospace:no-autospace",
+    "strings": [
+      "漢႐国",
+      "あ႓カ",
+      "漢꧑国",
+      "国𑁦あ",
+      "漢၁国",
+      "漢௧国",
+      "国१字",
+      "国１字",
+      "漢①国",
+      "漢Ⅳ国",
+      "漢 ႐ 字",
+      "漢、႐。字"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:no-autospace}"
+  },
+  {
+    "name": "fractions-off",
+    "declaration": "text-autospace:no-autospace",
+    "strings": [
+      "漢৴国",
+      "漢৵国",
+      "漢৶国",
+      "漢৷国",
+      "漢৸国",
+      "漢৹国",
+      "漢৭国",
+      "あ7カ",
+      "漢。৴、字",
+      "国 ৴ 国"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:no-autospace}"
+  },
+  {
+    "name": "scripts-off",
+    "declaration": "text-autospace:no-autospace",
+    "strings": [
+      "漢𐒠国",
+      "漢𑁦国",
+      "あ𑃰カ",
+      "漢𑄶国",
+      "国𑇐字",
+      "国𑙐字",
+      "漢𖩠国",
+      "あ🯰国",
+      "国𝟙字",
+      "国７字"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:no-autospace}"
+  },
+  {
+    "name": "brahmi-off",
+    "declaration": "text-autospace:no-autospace",
+    "strings": [
+      "漢𑁦国あ𑁩カ",
+      "東京𑁦年𑁧月",
+      "日本A𑁨語",
+      "漢𑁦漢𑁦漢",
+      "漢。𑁦、字",
+      "国 𑁦 国"
+    ],
+    "extra": "p:nth-child(4){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:no-autospace}p:nth-child(4){width:84px}"
+  },
+  {
+    "name": "mixed-initial",
+    "declaration": "text-autospace:initial",
+    "strings": [
+      "日本語ABC漢字12月",
+      "あA漢9カ。",
+      "漢A1字（2026）",
+      "漢 A 国 1 字",
+      "漢Ａ国１字",
+      "国é国",
+      "漢A1漢A1漢",
+      "漢A<br>1字"
+    ],
+    "extra": "p:nth-child(7){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:initial}p:nth-child(7){width:84px}"
+  },
+  {
+    "name": "digits-initial",
+    "declaration": "text-autospace:initial",
+    "strings": [
+      "漢႐国",
+      "あ႓カ",
+      "漢꧑国",
+      "国𑁦あ",
+      "漢၁国",
+      "漢௧国",
+      "国१字",
+      "国１字",
+      "漢①国",
+      "漢Ⅳ国",
+      "漢 ႐ 字",
+      "漢、႐。字"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:initial}"
+  },
+  {
+    "name": "fractions-initial",
+    "declaration": "text-autospace:initial",
+    "strings": [
+      "漢৴国",
+      "漢৵国",
+      "漢৶国",
+      "漢৷国",
+      "漢৸国",
+      "漢৹国",
+      "漢৭国",
+      "あ7カ",
+      "漢。৴、字",
+      "国 ৴ 国"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:initial}"
+  },
+  {
+    "name": "scripts-initial",
+    "declaration": "text-autospace:initial",
+    "strings": [
+      "漢𐒠国",
+      "漢𑁦国",
+      "あ𑃰カ",
+      "漢𑄶国",
+      "国𑇐字",
+      "国𑙐字",
+      "漢𖩠国",
+      "あ🯰国",
+      "国𝟙字",
+      "国７字"
+    ],
+    "extra": "",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:initial}"
+  },
+  {
+    "name": "brahmi-initial",
+    "declaration": "text-autospace:initial",
+    "strings": [
+      "漢𑁦国あ𑁩カ",
+      "東京𑁦年𑁧月",
+      "日本A𑁨語",
+      "漢𑁦漢𑁦漢",
+      "漢。𑁦、字",
+      "国 𑁦 国"
+    ],
+    "extra": "p:nth-child(4){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:initial}p:nth-child(4){width:84px}"
+  },
+  {
+    "name": "trim-omitted",
+    "declaration": "",
+    "strings": [
+      "「国」「国」、（国）",
+      "漢。」「あ」",
+      "漢字漢「国」",
+      "漢字漢<br>「国」",
+      "漢字漢」「国",
+      "「国」「国」",
+      "漢字。漢字、漢字。",
+      "漢（A）「1」字"
+    ],
+    "extra": "p:nth-child(n+3):nth-child(-n+7){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}p:nth-child(n+3):nth-child(-n+7){width:84px}"
+  },
+  {
+    "name": "trim-normal",
+    "declaration": "text-spacing-trim:normal",
+    "strings": [
+      "「国」「国」、（国）",
+      "漢。」「あ」",
+      "漢字漢「国」",
+      "漢字漢<br>「国」",
+      "漢字漢」「国",
+      "「国」「国」",
+      "漢字。漢字、漢字。",
+      "漢（A）「1」字"
+    ],
+    "extra": "p:nth-child(n+3):nth-child(-n+7){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-spacing-trim:normal}p:nth-child(n+3):nth-child(-n+7){width:84px}"
+  },
+  {
+    "name": "trim-all",
+    "declaration": "text-spacing-trim:space-all",
+    "strings": [
+      "「国」「国」、（国）",
+      "漢。」「あ」",
+      "漢字漢「国」",
+      "漢字漢<br>「国」",
+      "漢字漢」「国",
+      "「国」「国」",
+      "漢字。漢字、漢字。",
+      "漢（A）「1」字"
+    ],
+    "extra": "p:nth-child(n+3):nth-child(-n+7){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-spacing-trim:space-all}p:nth-child(n+3):nth-child(-n+7){width:84px}"
+  },
+  {
+    "name": "trim-start",
+    "declaration": "text-spacing-trim:trim-start",
+    "strings": [
+      "「国」「国」、（国）",
+      "漢。」「あ」",
+      "漢字漢「国」",
+      "漢字漢<br>「国」",
+      "漢字漢」「国",
+      "「国」「国」",
+      "漢字。漢字、漢字。",
+      "漢（A）「1」字"
+    ],
+    "extra": "p:nth-child(n+3):nth-child(-n+7){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-spacing-trim:trim-start}p:nth-child(n+3):nth-child(-n+7){width:84px}"
+  },
+  {
+    "name": "trim-first",
+    "declaration": "text-spacing-trim:space-first",
+    "strings": [
+      "「国」「国」、（国）",
+      "漢。」「あ」",
+      "漢字漢「国」",
+      "漢字漢<br>「国」",
+      "漢字漢」「国",
+      "「国」「国」",
+      "漢字。漢字、漢字。",
+      "漢（A）「1」字"
+    ],
+    "extra": "p:nth-child(n+3):nth-child(-n+7){width:84px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-spacing-trim:space-first}p:nth-child(n+3):nth-child(-n+7){width:84px}"
+  },
+  {
+    "name": "edge-omitted",
+    "declaration": "",
+    "strings": [
+      "日本語 Agx 12",
+      "あいう ABC",
+      "漢A1漢A1漢"
+    ],
+    "extra": "p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}"
+  },
+  {
+    "name": "edge-cap",
+    "declaration": "text-box-edge:cap alphabetic",
+    "strings": [
+      "日本語 Agx 12",
+      "あいう ABC",
+      "漢A1漢A1漢"
+    ],
+    "extra": "p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-box-edge:cap alphabetic}p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}"
+  },
+  {
+    "name": "edge-ex",
+    "declaration": "text-box-edge:ex alphabetic",
+    "strings": [
+      "日本語 Agx 12",
+      "あいう ABC",
+      "漢A1漢A1漢"
+    ],
+    "extra": "p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-box-edge:ex alphabetic}p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}"
+  },
+  {
+    "name": "edge-text",
+    "declaration": "text-box-edge:text text",
+    "strings": [
+      "日本語 Agx 12",
+      "あいう ABC",
+      "漢A1漢A1漢"
+    ],
+    "extra": "p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-box-edge:text text}p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}"
+  },
+  {
+    "name": "edge-alphabetic",
+    "declaration": "text-box-edge:text alphabetic",
+    "strings": [
+      "日本語 Agx 12",
+      "あいう ABC",
+      "漢A1漢A1漢"
+    ],
+    "extra": "p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-box-edge:text alphabetic}p{text-box-trim:trim-both;line-height:60px;background:#dfeeff;margin-bottom:40px}"
+  },
+  {
+    "name": "alternate",
+    "declaration": "text-autospace:normal;text-spacing-trim:trim-start",
+    "strings": [
+      "漢A1「漢」「国」",
+      "漢A1「漢」「国」",
+      "漢A1「漢」「国」",
+      "漢A1「漢」「国」",
+      "漢A1「漢」「国」"
+    ],
+    "extra": "p:nth-child(2){text-autospace:no-autospace}p:nth-child(3){text-spacing-trim:space-all}p:nth-child(4){text-autospace:initial}p:nth-child(5){text-autospace:inherit;text-spacing-trim:inherit}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:normal;text-spacing-trim:trim-start}p:nth-child(2){text-autospace:no-autospace}p:nth-child(3){text-spacing-trim:space-all}p:nth-child(4){text-autospace:initial}p:nth-child(5){text-autospace:inherit;text-spacing-trim:inherit}"
+  },
+  {
+    "name": "boundary",
+    "declaration": "text-autospace:normal",
+    "strings": [
+      "漢A1漢A1漢",
+      "漢A1漢A1漢",
+      "漢A1漢A1漢",
+      "漢A1<br>漢A1漢",
+      "漢<span>A1</span>漢",
+      "漢<span> A1 </span>漢",
+      "漢<span>Ａ１</span>漢"
+    ],
+    "extra": "p:nth-child(1){width:84px}p:nth-child(2){width:61px}p:nth-child(3){width:62px}",
+    "compiledCSS": "body{margin:0;padding:24px;background:white;color:black;font:24px/40px \"Hiragino Sans\"}p{margin:0 0 12px}main{text-autospace:normal}p:nth-child(1){width:84px}p:nth-child(2){width:61px}p:nth-child(3){width:62px}"
+  }
+]

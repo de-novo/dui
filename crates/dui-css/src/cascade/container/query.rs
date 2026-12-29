@@ -1,6 +1,6 @@
 //! The boolean logic of a container query.
 
-use super::size::WidthRange;
+use crate::cascade::size::SizeRange;
 use dui_core::source_model as m;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -181,7 +181,7 @@ fn container_logic_leaf(inner: &str) -> m::BuiltCssContainerLogic {
             reason: format!("container-feature:style:({inner})"),
         };
     }
-    if let Some(range) = WidthRange::from_feature(inner) {
+    if let Some(range) = SizeRange::from_feature(inner) {
         let split = |bound: Option<(m::Length, bool)>| {
             bound.map_or((None, false), |(length, exclusive)| {
                 (Some(length), exclusive)

@@ -162,6 +162,8 @@ fn shown(server: &Server, later: Option<Value>) -> (HeadlessAppContext, impl Siz
     let view = Slow {
         query: LiveQuery {
             entry: runs.remove(0),
+            state: None,
+            selection: 0,
             viewport: (390, 844),
             screen: "home".to_owned(),
         },

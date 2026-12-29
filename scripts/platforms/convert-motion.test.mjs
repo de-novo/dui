@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { complexOf } from "../../adapters/native-map/android-complex.mjs";
-import { timingOf } from "../../adapters/native-map/motion-timing.mjs";
-import { convertMotion } from "./convert-motion.mjs";
+import { complexOf } from "../../adapters/native-map/motion-table.mts";
+import { stretchReference } from "../../adapters/native-map/rust.mts";
+import { timingOf } from "../../adapters/native-map/motion-timing.mts";
+import { convertMotion } from "./convert-motion.mts";
 import { verdictOf } from "./motion-verdicts.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
@@ -564,27 +565,13 @@ function stretches(impact, more) {
 }
 
 test("an edge of Android stretches the content since version 12", () => {
-  // The equation of the spring in small steps, by the numbers of EdgeEffect.
-  const [frequency, ratio, length] = [24.657, 0.98, 2000];
-  const followed = (distance, speed) => {
-    const seen = [];
-    for (let step = 0; step < 200000; step++) {
-      if (step % 10 === 0) seen.push(0.016 * (distance + 1 - Math.exp((-distance * Math.E) / 0.33)));
-      if (speed < 0 && speed * length >= -200 && distance * length < 8) distance = Math.max(distance - (200 / length) * 1e-5, 0);
-      else {
-        speed -= (frequency * frequency * distance + 2 * ratio * frequency * speed) * 1e-5;
-        distance += speed * 1e-5;
-        if (distance > 1) [distance, speed] = [1, 0];
-      }
-    }
-    return (time) => seen[Math.round(time * 10000)];
-  };
+  const length = 2000;
   for (const [impact, start] of [
     [{ velocity: 4000 }, [0, (4000 * 13) / length]],
     [{ velocity: -20000 }, [0, (20000 * 13) / length]],
     [{ pulled: 0.4, velocity: 900 }, [0.4, 0]],
   ]) {
-    const expected = followed(...start);
+    const expected = stretchReference(...start, length);
     for (const { time, x, y } of stretches({ side: "top", length, ...impact })) {
       assert.equal(x, 0);
       assert.ok(Math.abs(y - expected(time)) < 3e-4, `${JSON.stringify(impact)} at ${time}: ${y}, not ${expected(time)}`);
@@ -715,7 +702,7 @@ test("a window that slides away has its edges extended", () => {
   const extend = (given, size) => ({ platform: "Android", motion: "effect", type: "extend", arguments: given, size });
   const [{ timing, tracks: [{ property, keyframes }] }] = animations(extend({ fromExtendRight: "10%", toExtendRight: "10%", toExtendTop: 5, fromExtendLeft: -3, duration: 450 }, { width: 400, height: 800 }));
   const sides = keyframes.map(({ value: { operations: [{ kind, ...lengths }] } }) => [kind, ...Object.values(lengths).map(({ value }) => value)]);
-  // A compiled resource holds 10% as 0.10000002 (android-complex.mjs).
+  // A compiled resource holds 10% as 0.10000002 (motion-table.mts).
   const tenth = complexOf(10, 0.01) * 400;
   assert.deepEqual([property, timing.durationMs, sides], ["filter", 450, [["edgeExtend", 0, tenth, 0, 0], ["edgeExtend", 5, tenth, 0, 0]]]);
   assert.match(reason(extend({ toExtendLeft: "10%", duration: 450 })), /size of the window/);

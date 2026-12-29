@@ -5,19 +5,32 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     sync::LazyLock,
 };
+mod arguments;
 mod bundles;
 mod colors;
+mod constraints;
+pub mod declarations;
 pub mod groups;
 mod named;
 mod paint;
 pub mod placement;
+mod react_native;
 mod register;
 mod sdk;
 pub mod shapes;
 mod transforms;
 
+pub use constraints::inputs as frame_inputs;
 pub use named::{canonical, every_state};
 pub use register::AREA;
+pub use sdk::{font_gap, outline_gap};
+
+fn table() -> Option<&'static serde_json::Value> {
+    static TABLE: LazyLock<serde_json::Result<serde_json::Value>> = LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../../../rules/native-sdk.v1.json"))
+    });
+    TABLE.as_ref().ok()
+}
 
 // Lookup is indexed, iteration follows the declaration order of the SDK
 // tables. The inventory and the proof fixtures both visit rows in this order.
@@ -173,6 +186,21 @@ impl Inputs {
                 }
                 for name in entry.at("inputs").items().iter().filter_map(F::text) {
                     let key = format!("{platform}/{name}");
+                    if self.registry.rule(&key).is_some()
+                        || self.registry.unconverted(&key).is_some()
+                    {
+                        return Err(format!("Duplicate style binding {key}"));
+                    }
+                    if let Some(alias) = spec.string("as")
+                        && self.registry.rule(alias).is_none()
+                    {
+                        return Err(format!("Unknown defining input {alias}"));
+                    }
+                    if let Some(reason) = spec.string("reason")
+                        && self.registry.reason(reason).is_none()
+                    {
+                        return Err(format!("Unknown reason {reason}"));
+                    }
                     if self.direct(&key) {
                         return Err(format!("Duplicate native input {key}"));
                     }
@@ -195,6 +223,7 @@ impl Inputs {
     /// Breadth first, most specific family first at each level.
     pub fn candidates(&self, input: &str) -> Vec<String> {
         let mut queue = vec![input.to_string()];
+        queue.extend(self.inherited_view_style(input));
         let mut i = 0;
         while i < queue.len() {
             for (prefix, from) in &self.families {
@@ -255,8 +284,6 @@ pub struct ElementInputs {
     /// Constructor identity supplied by the SDK reader, independent of the value.
     #[serde(rename = "sdkType")]
     pub sdk_type: Option<String>,
-    /// An existing constraint or autoresizing mask owns this frame.
-    pub placed: bool,
     pub direction: Option<String>,
     /// Resolved facts keyed by their role in the rule. A role such as
     /// surface can be supplied by the last of several named inputs.

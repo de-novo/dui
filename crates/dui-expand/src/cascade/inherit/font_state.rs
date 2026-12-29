@@ -65,6 +65,7 @@ impl FontSizeState {
 #[derive(Clone, Copy, Debug)]
 pub(in crate::cascade) struct InheritedFontContext {
     pub(in crate::cascade) base_initial_font_size: f64,
+    pub(super) root_is_proven: bool,
     pub(in crate::cascade) root_font_size: Option<FontSizeState>,
     pub(super) parent_font_size: Option<FontSizeState>,
     pub(in crate::cascade) font_minimums: Option<sm::FontSizeMinimums>,

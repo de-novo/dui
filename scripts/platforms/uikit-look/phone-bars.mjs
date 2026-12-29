@@ -1,7 +1,7 @@
 // The bars of an iPhone where they differ from those of the UIKit host under Mac Catalyst: the room
 // at the sides, and the texts, which stand on the pixels of a screen with three for a point. The
 // labels of the pictures say where.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { film, label, pair } from "./shared.mjs";
 
 /// How far the first capsule stands from the side of the screen, in all the pictures of the bar.

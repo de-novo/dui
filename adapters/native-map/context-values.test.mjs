@@ -1,7 +1,7 @@
 // What code of the application or the platform made: rows, texts and runs.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 const location = { file: "app", line: 1, column: 1 };
 const tree = (platform, type, args) => controlTree({ platform, type, arguments: args, location }, () => ({ style: [], unresolvedStyle: [] }));

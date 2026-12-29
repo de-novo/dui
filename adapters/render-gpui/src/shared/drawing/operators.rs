@@ -7,29 +7,22 @@ use dui_core::source_model::DrawBlend;
 
 /// What `source` composited onto `destination` leaves.
 pub(super) fn composite(blend: DrawBlend, destination: Pixel, source: Pixel) -> Pixel {
+    use crate::blend::Operator as Op;
     use DrawBlend as B;
-    let (from, onto) = (source[3], destination[3]);
-    let weigh = |of_source: f32, of_destination: f32| -> Pixel {
-        std::array::from_fn(|channel| {
-            (source[channel] * of_source + destination[channel] * of_destination).min(1.0)
-        })
-    };
     let mode = match blend {
-        B::SourceOver => return weigh(1.0, 1.0 - from),
-        B::SourceIn => return weigh(onto, 0.0),
-        B::SourceOut => return weigh(1.0 - onto, 0.0),
-        B::SourceAtop => return weigh(onto, 1.0 - from),
-        B::DestinationOver => return weigh(1.0 - onto, 1.0),
-        B::DestinationIn => return weigh(0.0, from),
-        B::DestinationOut => return weigh(0.0, 1.0 - from),
-        B::DestinationAtop => return weigh(1.0 - onto, from),
-        B::Copy => return source,
-        B::Xor => return weigh(1.0 - onto, 1.0 - from),
-        B::Lighter => return weigh(1.0, 1.0),
-        B::Clear => return [0.0; 4],
-        B::Modulate => {
-            return std::array::from_fn(|channel| source[channel] * destination[channel]);
-        }
+        B::SourceOver => return Op::SourceOver.apply(destination, source),
+        B::SourceIn => return Op::SourceIn.apply(destination, source),
+        B::SourceOut => return Op::SourceOut.apply(destination, source),
+        B::SourceAtop => return Op::SourceAtop.apply(destination, source),
+        B::DestinationOver => return Op::DestinationOver.apply(destination, source),
+        B::DestinationIn => return Op::DestinationIn.apply(destination, source),
+        B::DestinationOut => return Op::DestinationOut.apply(destination, source),
+        B::DestinationAtop => return Op::DestinationAtop.apply(destination, source),
+        B::Copy => return Op::Source.apply(destination, source),
+        B::Xor => return Op::Xor.apply(destination, source),
+        B::Lighter => return Op::Plus.apply(destination, source),
+        B::Clear => return Op::Clear.apply(destination, source),
+        B::Modulate => return Op::Modulate.apply(destination, source),
         B::Multiply => "multiply",
         B::Screen => "screen",
         B::Overlay => "overlay",

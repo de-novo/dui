@@ -1,6 +1,6 @@
 // The ruler over a scroll view: a line with ticks and numbers, the markers of the app that
 // stand on it, and a view of the app over both.
-import { round } from "./facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 /// The points between two numbers and how much the number grows there, as AppKit counts in
 /// each of its units.

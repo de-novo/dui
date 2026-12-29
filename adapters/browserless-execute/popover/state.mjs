@@ -1,5 +1,6 @@
 // What the runtime keeps about popovers and their documents (HTML §6.12).
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
+import { isElement } from '../host/node-type.mts';
 
 const HTML_NS = 'http://www.w3.org/1999/xhtml';
 const elementStates = new WeakMap();
@@ -9,7 +10,7 @@ export function asWrapper(node) {
   return node ? (idlUtils.tryWrapperForImpl(node) ?? node) : null;
 }
 export function isHtmlElement(node) {
-  return node?.nodeType === 1 && node.namespaceURI === HTML_NS;
+  return isElement(node) && node.namespaceURI === HTML_NS;
 }
 export function elementState(element) {
   element = asWrapper(element);

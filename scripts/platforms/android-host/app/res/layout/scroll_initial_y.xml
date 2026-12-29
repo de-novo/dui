@@ -1,0 +1,35 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="120dp"
+    android:layout_height="84dp"
+    android:scrollY="41dp">
+    <LinearLayout
+        android:layout_width="120dp"
+        android:layout_height="156dp"
+        android:orientation="vertical">
+        <View
+            android:layout_width="120dp"
+            android:layout_height="52dp"
+            android:background="#175278" />
+        <LinearLayout
+            android:layout_width="120dp"
+            android:layout_height="36dp"
+            android:orientation="horizontal">
+            <View
+                android:layout_width="76dp"
+                android:layout_height="36dp"
+                android:background="#db6935" />
+            <View
+                android:layout_width="44dp"
+                android:layout_height="36dp"
+                android:background="#f4cb6c" />
+        </LinearLayout>
+        <View
+            android:layout_width="120dp"
+            android:layout_height="28dp"
+            android:background="#394575" />
+        <View
+            android:layout_width="120dp"
+            android:layout_height="40dp"
+            android:background="#0c8577" />
+    </LinearLayout>
+</FrameLayout>

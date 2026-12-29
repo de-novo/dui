@@ -3,10 +3,10 @@ import { dimensionWriteEvidence } from '../layout/dimension-writes.mjs';
 import { intersectionEvidence } from '../layout/intersection-observer.mjs';
 import { rectangleMisses } from '../layout/live-rectangles.mjs';
 import {
-  measurementReadCount, measurementReadsTruncated, nonFiniteLayoutAnswers, pendingResizes,
+  measurementReadsTruncated, nonFiniteLayoutAnswers, pendingResizes, reportedReadCount,
   viewportScrollReads,
 } from '../layout/reads.mjs';
-import { boxLookupCount, layoutMeasurements } from '../layout/replay.mjs';
+import { layoutMeasurements, reportedLookupCount } from '../layout/replay.mjs';
 import { hasElementScroll } from '../layout/scroll-state.mjs';
 import { unresolvedScrolls } from '../layout/scrolling.mjs';
 import { deliverySnapshot } from '../layout/snapshot-exchange.mjs';
@@ -26,13 +26,13 @@ export function bindReadsToNodes(reads, lookups) {
 export function measurementReport(snapshot, lookups, reads) {
   return {
     round: layoutMeasurements.round,
-    count: snapshot?.measurementReadCount ?? measurementReadCount,
+    count: snapshot?.measurementReadCount ?? reportedReadCount(),
     truncated: snapshot?.measurementReadsTruncated ?? measurementReadsTruncated,
     reads,
     viewportScrollReads: snapshot?.viewportScrollReads ?? viewportScrollReads,
     intersections: snapshot ? snapshot.intersections : intersectionEvidence(),
-    lookupCount: snapshot?.boxLookupCount ?? boxLookupCount,
-    lookups,
+    lookupCount: snapshot?.boxLookupCount ?? reportedLookupCount(),
+    lookups: lookups.filter(Boolean),
     unresolvedScrolls: snapshot?.unresolvedScrolls ?? unresolvedScrolls,
     elementScrollMoved: snapshot?.elementScrollMoved ?? hasElementScroll,
     pendingResizes: snapshot?.pendingResizes ?? pendingResizes,

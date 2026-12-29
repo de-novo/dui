@@ -1,7 +1,8 @@
 // Where each element came from: the shipped document or a creating call in the build.
 import path from 'node:path';
-import { xpath } from '../dom/xpath.mjs';
-import { documentScriptsMode, htmlPath, servedMode } from '../host/options.mjs';
+import { xpath } from '../host/paths.mts';
+import { isElement } from '../host/node-type.mts';
+import { documentScriptsMode, htmlPath, servedMode } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { servedAt } from '../network/served-origin.mts';
 import { artifactFile, artifactFrames } from './frames.mts';
@@ -78,7 +79,7 @@ export function installCreationProvenance() {
       writable: true,
       value(deep = false) {
         const clone = originalClone.call(this, deep);
-        if (clone?.nodeType === 1) {
+        if (isElement(clone)) {
           elementProvenance.set(clone, {
             mechanism: 'cloneNode',
             inheritedFrom: xpath(this),

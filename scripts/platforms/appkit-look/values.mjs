@@ -1,5 +1,5 @@
 // Controls that show a value: sliders and progress indicators.
-import { round, SIZES, sized, sizeName } from "./facts.mjs";
+import { SIZES, round, sizeName, sized } from "../../../target/look-tools/look-facts.cjs";
 import { spinner, spinnerSizes } from "./spinner.mjs";
 import { movingBar } from "./moving-bar.mjs";
 import { layerShadows } from "./paint.mjs";

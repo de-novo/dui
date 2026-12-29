@@ -1,0 +1,554 @@
+{
+  "head": "e9592b84709c58f7d5b9b8ee73a0f2da290c52fe",
+  "chrome": "Google Chrome for Testing 161.0.8219.4",
+  "comparisons": {
+    "390x844": {
+      "owner": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [15888, 15888, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 20},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        }
+      },
+      "points": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [15888, 15888, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "pt", "value": 15},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        }
+      },
+      "list": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [21328, 21328, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 20},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1}, "y": {"unit": "em", "value": 0.5}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "px", "value": 10}}}]}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "px", "value": 10}}}]}
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "px", "value": 10}}}]}
+          }
+        }
+      },
+      "mixed": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [26976, 26976, 203],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 20},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1}, "y": {"unit": "percent", "value": 25}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "percent", "value": 25}}}]}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "percent", "value": 25}}}]}
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 20}, "y": {"unit": "percent", "value": 25}}}]}
+          }
+        }
+      },
+      "shorthand": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [14856, 14856, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 18},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        }
+      },
+      "variables": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [17504, 17504, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 16},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1.5}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 24}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 24}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 24}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        }
+      },
+      "nested": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [18320, 18320, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 18},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1.5}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 27}, "y": {"unit": "px", "value": 0}}}]},
+            "fontSize": {"kind": "length", "unit": "px", "value": 35}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 27}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "div": {
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 27}, "y": {"unit": "px", "value": 0}}}]},
+            "fontSize": {"kind": "length", "unit": "px", "value": 42}
+          }
+        }
+      },
+      "important": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [16404, 16404, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 21},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 21}, "y": {"unit": "px", "value": 0}}}]},
+            "fontSize": {"kind": "length", "unit": "px", "value": 35}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 21}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "div": {
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 21}, "y": {"unit": "px", "value": 0}}}]},
+            "fontSize": {"kind": "length", "unit": "px", "value": 42}
+          }
+        }
+      },
+      "inlinevar": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [17504, 17504, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1.5}, "y": {"unit": "px", "value": 0}}}]},
+            "fontSize": {"kind": "length", "unit": "px", "value": 16}
+          },
+          "section": {
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 24}, "y": {"unit": "px", "value": 0}}}]},
+            "fontSize": {"kind": "length", "unit": "px", "value": 35}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 24}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "div": {
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 24}, "y": {"unit": "px", "value": 0}}}]},
+            "fontSize": {"kind": "length", "unit": "px", "value": 42}
+          }
+        }
+      },
+      "fontchain": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [18048, 18048, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 26},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 26}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 26}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 26}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        }
+      },
+      "restart": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [6480, 6480, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 20},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 0.4}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 14}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 14}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        }
+      },
+      "unknown-metric": {
+        "host": [10880, 10880, 215],
+        "literal": [15888, 15888, 215],
+        "omission": [0, 0, 0],
+        "actual": [9320, 9320, 215],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [
+          "unresolved:transform Cannot prove inherited CSS translate: font metrics are required",
+          "unresolved:transform Cannot prove inherited CSS translate: font metrics are required",
+          "unresolved:transform Cannot prove inherited CSS translate: font metrics are required"
+        ],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 20},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "ch", "value": 1}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {"kind": "unresolved", "reason": "Cannot prove inherited CSS translate: font metrics are required", "text": "translate:inherit"}
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {"kind": "unresolved", "reason": "Cannot prove inherited CSS translate: font metrics are required", "text": "translate:inherit"}
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {"kind": "unresolved", "reason": "Cannot prove inherited CSS translate: font metrics are required", "text": "translate:inherit"}
+          }
+        }
+      },
+      "unknown-size": {
+        "host": [12480, 12480, 215],
+        "literal": [15888, 15888, 215],
+        "omission": [0, 0, 0],
+        "actual": [18768, 18768, 203],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [
+          "unresolved:transform Cannot prove inherited CSS translate: the declaring element's font size is unproven",
+          "unresolved:transform Cannot prove inherited CSS translate: the declaring element's font size is unproven",
+          "unresolved:transform Cannot prove inherited CSS translate: the declaring element's font size is unproven"
+        ],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "ch", "value": 4},
+            "transform": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "em", "value": 1}, "y": {"unit": "px", "value": 0}}}]}
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {
+              "kind": "unresolved",
+              "reason": "Cannot prove inherited CSS translate: the declaring element's font size is unproven",
+              "text": "translate:inherit"
+            }
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {
+              "kind": "unresolved",
+              "reason": "Cannot prove inherited CSS translate: the declaring element's font size is unproven",
+              "text": "translate:inherit"
+            }
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {
+              "kind": "unresolved",
+              "reason": "Cannot prove inherited CSS translate: the declaring element's font size is unproven",
+              "text": "translate:inherit"
+            }
+          }
+        }
+      },
+      "percent": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [29330, 29330, 203],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [],
+        "style": {
+          "main": {
+            "fontSize": {"kind": "length", "unit": "ch", "value": 4},
+            "transform": {
+              "kind": "transforms",
+              "operations": [{"translate": {"x": {"unit": "percent", "value": 25}, "y": {"unit": "percent", "value": 25}}}]
+            }
+          },
+          "section": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 35},
+            "transform": {
+              "kind": "transforms",
+              "operations": [{"translate": {"x": {"unit": "percent", "value": 25}, "y": {"unit": "percent", "value": 25}}}]
+            }
+          },
+          "article": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 9},
+            "transform": {
+              "kind": "transforms",
+              "operations": [{"translate": {"x": {"unit": "percent", "value": 25}, "y": {"unit": "percent", "value": 25}}}]
+            }
+          },
+          "div": {
+            "fontSize": {"kind": "length", "unit": "px", "value": 42},
+            "transform": {
+              "kind": "transforms",
+              "operations": [{"translate": {"x": {"unit": "percent", "value": 25}, "y": {"unit": "percent", "value": 25}}}]
+            }
+          }
+        }
+      }
+    },
+    "1440x920": {
+      "owner": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [15888, 15888, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "points": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [15888, 15888, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "list": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [21328, 21328, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "mixed": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [26976, 26976, 203],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "shorthand": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [14856, 14856, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "variables": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [17504, 17504, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "nested": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [18320, 18320, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "important": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [16404, 16404, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "inlinevar": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [17504, 17504, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "fontchain": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [18048, 18048, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "restart": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [6480, 6480, 215],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      },
+      "unknown-metric": {
+        "host": [10880, 10880, 215],
+        "literal": [15888, 15888, 215],
+        "omission": [0, 0, 0],
+        "actual": [9320, 9320, 215],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [
+          "unresolved:transform Cannot prove inherited CSS translate: font metrics are required",
+          "unresolved:transform Cannot prove inherited CSS translate: font metrics are required",
+          "unresolved:transform Cannot prove inherited CSS translate: font metrics are required"
+        ]
+      },
+      "unknown-size": {
+        "host": [12480, 12480, 215],
+        "literal": [15888, 15888, 215],
+        "omission": [0, 0, 0],
+        "actual": [18768, 18768, 203],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": [
+          "unresolved:transform Cannot prove inherited CSS translate: the declaring element's font size is unproven",
+          "unresolved:transform Cannot prove inherited CSS translate: the declaring element's font size is unproven",
+          "unresolved:transform Cannot prove inherited CSS translate: the declaring element's font size is unproven"
+        ]
+      },
+      "percent": {
+        "host": [0, 0, 0],
+        "literal": [0, 0, 0],
+        "omission": [29330, 29330, 203],
+        "actual": [0, 0, 0],
+        "control": [0, 0, 0],
+        "empty": [0, 0, 0],
+        "warnings": []
+      }
+    }
+  }
+}

@@ -1,6 +1,8 @@
 // Shadow trees: what of them is proven, and their serialization inside the boundary.
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import { popoverSupport } from '../dom/popover-host.mjs';
+import { dom, isElement, localName, nodeKind, nodeValue } from '../host/node-type.mts';
+import { childPaths } from '../host/paths.mts';
 import { window } from '../host/sandbox.mjs';
 import {
   cssomStylesheetText, linkedStylesheetEvidence, styleElementEvidence, stylesheetMedia,
@@ -8,17 +10,11 @@ import {
 } from '../style/stylesheets.mjs';
 import { scriptEffectNames } from '../time/script-animations.mjs';
 import {
-  timeInsertedNodes, timeMutatedElements, timerInsertedNodes, timerMutatedElements,
-} from '../time/time-mutations.mjs';
-import { settleTime } from '../time/time-states.mjs';
+  hasShadowTree, timeInsertedNodes, timeMutatedElements, timerInsertedNodes, timerMutatedElements,
+} from './mutation-handles.mts';
+import { settleTime } from '../time/time-states.mts';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
-import { formControlState } from './form-controls.mjs';
-
-// The public shadowRoot accessor hides closed roots. Neither mode is in
-// the light DOM, so neither can be counted as an empty box.
-export function hasShadowTree(element) {
-  return !!idlUtils.implForWrapper(element)?._shadowRoot;
-}
+import { formControlState } from './control-handles.mts';
 
 // Snapshot the boundary together with the light tree. Never serialize closed
 // contents or expose shadow-local text, form state, selectors or CSS as document
@@ -84,7 +80,10 @@ function shadowOmission(base, cause, reason) {
   };
 }
 function slottableLightChildren(host) {
-  return [...host.childNodes].filter((node) => node.nodeType === 1 || node.nodeType === 3);
+  return [...host.childNodes].filter((node) => {
+    const type = nodeKind(node);
+    return type === dom.ELEMENT || type === dom.TEXT;
+  });
 }
 function inspectShadowTree(root) {
   const out = {
@@ -98,13 +97,14 @@ function inspectShadowTree(root) {
       return out;
     }
     const node = pending.pop();
+    const type = nodeKind(node);
     out.nodes += 1;
-    if (node.nodeType === 3 && (node.nodeValue ?? '').length > MAX_SHADOW_TEXT_CHARS) {
+    if (type === dom.TEXT && (nodeValue(node) ?? '').length > MAX_SHADOW_TEXT_CHARS) {
       out.truncated = true;
       return out;
     }
     if (node instanceof window.HTMLSlotElement) out.slots += 1;
-    if (node instanceof window.Element) {
+    if (type === dom.ELEMENT) {
       if (hasShadowTree(node)) out.nestedHosts += 1;
       if (node.localName === 'style' || node.localName === 'link') out.styleOwners += 1;
     }
@@ -141,7 +141,7 @@ function collectShadowStylesheets(root, pathByNode, adopted) {
   const owners = [];
   const visit = (parent) => {
     for (const child of parent.childNodes) {
-      if (child instanceof window.Element) {
+      if (isElement(child)) {
         if (stylesheetOwner(child)) owners.push(child);
         visit(child);
       }
@@ -185,7 +185,7 @@ function collectShadowSlots(root, host, pathByNode) {
   const slots = [];
   const visit = (parent) => {
     for (const child of parent.childNodes) {
-      if (!(child instanceof window.Element)) continue;
+      if (!isElement(child)) continue;
       if (child instanceof window.HTMLSlotElement) {
         let assigned;
         try {
@@ -195,13 +195,14 @@ function collectShadowSlots(root, host, pathByNode) {
         }
         const entries = [];
         for (const node of assigned) {
-          if (!(node instanceof window.Element) && node.nodeType !== 3) {
+          const type = nodeKind(node);
+          if (type !== dom.ELEMENT && type !== dom.TEXT) {
             return { error: 'slot assignment contains a non-slottable node' };
           }
           const lightIndex = hostChildren.indexOf(node);
           if (lightIndex < 0) return { error: 'slot assignment does not identify a direct light child' };
           entries.push({
-            kind: node.nodeType === 1 ? 'element' : 'text',
+            kind: type === dom.ELEMENT ? 'element' : 'text',
             lightIndex,
           });
         }
@@ -234,15 +235,7 @@ function exceededShadowBound(host, inspection) {
   return null;
 }
 function serializeShadowChildren(root, insertedByTimer, exactTimeState, pathByNode) {
-  const ordinals = new Map();
-  return [...root.childNodes].map((child, childIndex) => {
-    let path = '';
-    if (child.nodeType === 1) {
-      const tag = child.localName;
-      const index = (ordinals.get(tag) ?? 0) + 1;
-      ordinals.set(tag, index);
-      path = `/${tag}[${index}]`;
-    }
+  return childPaths(root, '').map(({ child, path }, childIndex) => {
     const serialized = serializeShadowNode(child, insertedByTimer, exactTimeState, path, pathByNode);
     if (serialized) serialized.childIndex = childIndex;
     return serialized;
@@ -353,18 +346,18 @@ export function serializationTimeState(node, insertedByTimer, exactTimeState) {
 }
 
 function serializeShadowNode(node, insertedByTimer = false, exactTimeState = false, nodePath = '', pathByNode = new Map()) {
-  if (node.nodeType === 3) {
-    return { kind: 'text', value: node.nodeValue ?? '' };
+  const type = nodeKind(node);
+  if (type === dom.TEXT) {
+    return { kind: 'text', value: nodeValue(node) ?? '' };
   }
-  if (node.nodeType !== 1) return null;
+  if (type !== dom.ELEMENT) return null;
   const { inserted, timeDependent } = serializationTimeState(node, insertedByTimer, exactTimeState);
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
   if (nodePath) pathByNode.set(node, nodePath);
-  const ordinals = new Map();
   return {
     kind: 'element',
-    tag: node.localName,
+    tag: localName(node),
     attributes: attrs,
     control: formControlState(node),
     popover: popoverSupport.serializableState(node),
@@ -372,14 +365,7 @@ function serializeShadowNode(node, insertedByTimer = false, exactTimeState = fal
     shadowBoundary: shadowBoundary(node, inserted, exactTimeState),
     timeDependent: timeDependent || undefined,
     scriptEffects: scriptEffectNames(node),
-    children: [...node.childNodes].map((child, childIndex) => {
-      let path = '';
-      if (child.nodeType === 1) {
-        const tag = child.localName;
-        const index = (ordinals.get(tag) ?? 0) + 1;
-        ordinals.set(tag, index);
-        path = `${nodePath}/${tag}[${index}]`;
-      }
+    children: childPaths(node, nodePath).map(({ child, path }, childIndex) => {
       const serialized = serializeShadowNode(child, inserted, exactTimeState, path, pathByNode);
       if (serialized) serialized.childIndex = childIndex;
       return serialized;

@@ -6,7 +6,7 @@ use super::{
 };
 use dui_core::source_model::DrawSegment as S;
 use serde_json::Value as V;
-use std::f64::consts::PI;
+use std::{f64::consts::PI, sync::LazyLock};
 
 pub fn map(parts: &mut [S], f: impl Fn(P) -> P) {
     let change = |x: &mut f64, y: &mut f64| {
@@ -179,10 +179,12 @@ pub fn named(name: &str, angle: f64) -> Option<Vec<S>> {
     if angle.fract() != 0. {
         return None;
     }
-    let data: V = serde_json::from_str(include_str!(
-        "../../../../rules/input/material-shapes.v1.json"
-    ))
-    .ok()?;
+    static SHAPES: LazyLock<serde_json::Result<V>> = LazyLock::new(|| {
+        serde_json::from_str(include_str!(
+            "../../../../rules/input/material-shapes.v1.json"
+        ))
+    });
+    let data = SHAPES.as_ref().ok()?;
     let (first, curves) = data["shapes"][name].as_array()?.split_first()?;
     let start = P {
         x: first[0].as_f64()?,
@@ -216,4 +218,18 @@ pub fn named(name: &str, angle: f64) -> Option<Vec<S>> {
         map(&mut out, |p| p.plus(d))
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::named;
+
+    #[test]
+    fn named_outlines_are_independent_across_rotations_and_misses() {
+        let arrow = named("Arrow", 0.).expect("arrow");
+        assert_ne!(named("Arrow", 90.).expect("rotated"), arrow);
+        assert!(named("unknown", 0.).is_none());
+        assert!(named("Arrow", 0.5).is_none());
+        assert_eq!(named("Arrow", 0.).expect("original"), arrow);
+    }
 }

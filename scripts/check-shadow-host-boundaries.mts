@@ -1,16 +1,13 @@
-// Public fixture: the viewer's executed source-model card preserves shadow host
-// boundaries at 1440×920 and 390×844. The exact default-slot control keeps its
-// light children, represented and closed hosts render placeholders instead of
-// crediting light children, closed content never leaks, and the empty live
-// region proof renders nothing. Recording starts at the static fallback so the
-// video shows execution replacing it with boundary-aware evidence.
+// Compare shadow projections with the shared layout of the executed model at both sizes.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { findChrome, withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
+import { findChrome, type ChromiumPage } from "./chromium-page.mts";
+import { withGpuiChromium, gpuiViewports } from "./verify-gpui-viewer.mts";
+import { openFixture, layoutBoxes } from "./gpui-fixture.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
@@ -36,34 +33,7 @@ async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
   return result.result?.value as T;
 }
 
-function cardExpression() {
-  return `(() => {
-    const frame = document.querySelector('.approximate-model-content');
-    const root = frame && frame.shadowRoot;
-    const status = document.querySelector('[data-execution-status]');
-    if (!frame || !root || !status) return null;
-    return {
-      text: root.textContent || '',
-      status: status.textContent || '',
-      placeholders: root.querySelectorAll('.dui-placeholder').length
-    };
-  })()`;
-}
-
 type Card = { text: string; status: string; placeholders: number };
-
-async function waitExecuted(page: ChromiumPage, timeout: number): Promise<Card> {
-  const start = performance.now();
-  let last: Card | null = null;
-  for (;;) {
-    last = await evaluate<Card | null>(page, cardExpression());
-    if (last && /Executed/.test(last.status)) return last;
-    if (performance.now() - start > timeout) {
-      throw new Error(`card did not execute; last=${JSON.stringify(last)}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-}
 
 async function screenshot(page: ChromiumPage, file: string) {
   const shot = (await page.call("Page.captureScreenshot", { format: "png" })) as { data?: string };
@@ -270,35 +240,6 @@ try {
     });
   });
 
-  const runsIndex = (await (
-    await fetch(`${url}/archive/runs.json`, { cache: "no-store" })
-  ).json()) as { key: string }[];
-  assert.ok(runsIndex.length > 0, "archive has no runs");
-  const runKey = runsIndex[0].key;
-
-  async function executedModel(width: number, height: number) {
-    const params = new URLSearchParams({
-      execute: "1",
-      revision: "0",
-      component: "index.html#document",
-      route: "/",
-      width: String(width),
-      height: String(height),
-    });
-    const response = await fetch(`${url}/api/source-model?run=${runKey}&${params}`, {
-      cache: "no-store",
-    });
-    assert.ok(response.ok, `execution api ${response.status}`);
-    const body = (await response.json()) as any;
-    assert.equal(body.execution?.status, "executed", JSON.stringify(body.execution?.reason));
-    assert.equal(
-      body.execution?.verification?.reason,
-      "shadow-root-unresolved",
-      `${width}: execution verification`,
-    );
-    return body.model;
-  }
-
   const runs: {
     name: string;
     width: number;
@@ -307,7 +248,7 @@ try {
     hosts: HostEvidence[];
   }[] = [];
 
-  await withChromiumPage(async (page) => {
+  await withGpuiChromium(gpuiViewports[0], async (page) => {
     for (const [width, height, name] of widths) {
       const video = evidence ? record(page) : undefined;
       await page.call("Emulation.setDeviceMetricsOverride", {
@@ -317,12 +258,20 @@ try {
         mobile: width < 600,
       });
       await video?.start(width, height);
-      const target = new URL(url);
-      target.searchParams.set("uiLang", "en");
-      target.searchParams.set("width", String(width));
-      target.searchParams.set("height", String(height));
-      await page.call("Page.navigate", { url: String(target) });
-      const card = await waitExecuted(page, 60_000);
+      const read = await openFixture(page, url, "route:/", width, height);
+      const { model, execution } = await read("Exact light child", 60000);
+      assert.equal(execution.status, "executed", execution.reason ?? "no execution");
+      const boxes = layoutBoxes(binary, stage, model, width, height);
+      const card = {
+        status: execution.verification?.reason ?? "",
+        placeholders: boxes.filter((box) =>
+          box.unresolved.includes("shadow root content is unknown"),
+        ).length,
+        text: boxes
+          .filter((box) => box.visible)
+          .flatMap((box) => box.textLines.map((line) => line.text))
+          .join(" "),
+      };
       await evaluate(
         page,
         "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
@@ -337,7 +286,6 @@ try {
         encodeVideo(video.frames, video.stopAt(), width, height, join(evidence, `${name}.mp4`));
       }
 
-      const model = await executedModel(width, height);
       const hosts = hostEvidence(model);
       const byControl = new Map(hosts.map((host) => [host.control, host]));
       assert.equal(byControl.get("exact")?.projection, "default-slot", `${width}: exact`);
@@ -376,7 +324,7 @@ try {
     const lines = [
       "# Shadow host boundary controls",
       "",
-      "Public fixture `fixtures/shadow-host-boundaries`. The viewer's browserless execution replaced the static fallback at both viewports; recordings start at the static fallback and end after the executed card is unverified with `shadow-root-unresolved`.",
+      "Public fixture `fixtures/shadow-host-boundaries`. Recordings show the GPUI archive. The execution API and shared layout verify projection and the `shadow-root-unresolved` reason at both viewports.",
       "",
       "| Viewport | Placeholders | Exact light child | Closed/scoped light children | Closed content |",
       "| --- | ---: | --- | --- | --- |",

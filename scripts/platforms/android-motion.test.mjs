@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertMotion } from "./convert-motion.mjs";
-import { progressAt } from "./play-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
+import { progressAt } from "./play-motion.mts";
 
 const { takes } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/android.json", import.meta.url), "utf8"));
 const halfCosine = (share) => (1 - Math.cos(Math.PI * share)) / 2;

@@ -102,7 +102,8 @@ pub(super) fn unresolved_custom_text(text: &str) -> sm::StyleValue {
 }
 
 fn custom_value_from_raw(raw: &str, element: Option<usize>) -> CustomEnvironmentValue {
-    let typed = parse_substituted_value(raw, None).unwrap_or_else(|| unresolved_custom_text(raw));
+    let typed = parse_substituted_value(raw, Default::default())
+        .unwrap_or_else(|| unresolved_custom_text(raw));
     CustomEnvironmentValue::Value {
         raw: raw.trim().to_owned(),
         typed,

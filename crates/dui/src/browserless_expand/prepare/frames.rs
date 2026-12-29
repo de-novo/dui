@@ -320,7 +320,8 @@ fn may_nest(address: &Url, around: &[Url]) -> Result<(), String> {
 /// Whether the caller or the selected state opens one named document whatever the route is.
 fn names_one_document(request: &PrepareModelRequest<'_>) -> bool {
     let (_, _, execution) = execution_overlay(request.inputs, request.state);
-    request.options.html.is_some()
+    request.options.exploration.is_some()
+        || request.options.html.is_some()
         || request.options.module.is_some()
         || (["url", "html", "module"].iter()).any(|field| execution.contains_key(*field))
 }

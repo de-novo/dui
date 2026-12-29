@@ -1,8 +1,13 @@
 //! `transform`, `translate`, `rotate` and `scale` composed into one transform.
 
+pub(super) mod font;
+
+use super::animation_override::css_animation_may_override;
+use super::css_wide::unresolved_css_wide_decision;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::Decision;
+use super::inline::Sheets;
 use super::longhand::decide_longhand;
 use super::presentation::{svg_presentation_attribute_applies, svg_presentation_attribute_name};
 use super::rule_lookup::exact_rule_ids;
@@ -112,12 +117,114 @@ pub(super) fn independent_transform_property_decision(
     {
         return Decision::Absent;
     }
-    let decision = decide_longhand(ctx, &rule_ids, sm::StyleProperty::Transform, css_property);
-    initial_transform_none_decision(decision)
+    // Keep an important `none` until inline competition has finished.
+    decide_longhand(ctx, &rule_ids, sm::StyleProperty::Transform, css_property)
 }
 
-pub(super) fn independent_translate_decision(ctx: ElementCascadeCtx<'_>) -> Decision {
-    independent_transform_property_decision(ctx, "translate")
+/// CSS Cascade 5 §7.2: inherit the computed value of this longhand alone.
+/// An omitted value stops the search at `none`. Only another explicit request
+/// continues the chain. Keep the requesting declaration as the child's source.
+pub(super) fn resolve_transform_inherit(
+    mut sheets: Sheets<'_>,
+    name: &str,
+    decision: Decision,
+) -> Decision {
+    let Decision::Winner {
+        value: sm::StyleValue::Keyword { value },
+        from,
+        ..
+    } = &decision
+    else {
+        return decision;
+    };
+    if value != "inherit" {
+        return decision;
+    }
+    let unknown = |reason: &str| {
+        unresolved_css_wide_decision(
+            format!("Cannot prove inherited CSS {name}: {reason}"),
+            from.clone(),
+        )
+    };
+    while let Some(parent) = sheets.ctx.tree.element(sheets.ctx.element).parent {
+        sheets.ctx = sheets.ctx.at(parent);
+        if css_animation_may_override(sheets.ctx, sheets.settled_execution, name) {
+            return unknown("an animation may change the parent's value");
+        }
+        let input = &sheets.ctx.tree.element(parent).inline_transform;
+        match input.part(sheets, name) {
+            Decision::Winner {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } if value == "inherit" => continue,
+            Decision::Absent => break,
+            Decision::Unresolved { reason, .. } => return unknown(&reason),
+            Decision::Winner { mut value, .. } => {
+                if let sm::StyleValue::Transforms { operations } = &mut value
+                    && let Err(reason) = freeze_distances(sheets, operations)
+                {
+                    return unknown(reason);
+                }
+                return decision.with_value(value);
+            }
+        }
+    }
+    decision.with_value(sm::StyleValue::Keyword {
+        value: "none".into(),
+    })
+}
+
+/// Only local units need the declaring element. Percentages stay relative
+/// to the inheriting element's reference box, even beside a frozen distance.
+fn freeze_distances(
+    sheets: Sheets<'_>,
+    operations: &mut [sm::TransformOperation],
+) -> Result<(), &'static str> {
+    use sm::{LengthUnit as U, TransformOperation as Op};
+    let mut size = None;
+    let mut freeze = |length: &mut sm::Length| {
+        if length.unit == U::Em {
+            let px = size
+                .get_or_insert_with(|| font::specified_px(sheets))
+                .ok_or("the declaring element's font size is unproven")?;
+            length.value *= px;
+            if !length.value.is_finite() {
+                return Err("the inherited distance is not finite");
+            }
+            length.unit = U::Px;
+        } else if matches!(length.unit, U::Ex | U::Ch | U::Cap | U::Ic | U::Lh) {
+            return Err("font metrics are required");
+        } else if super::inherit::length::container_unit(length.unit) {
+            return Err("container metrics are required");
+        }
+        Ok(())
+    };
+    for operation in operations {
+        match operation {
+            Op::Translate(op) => {
+                freeze(&mut op.translate.x)?;
+                freeze(&mut op.translate.y)?;
+                if let Some(z) = &mut op.translate.z {
+                    freeze(z)?;
+                }
+            }
+            Op::Perspective(op) => {
+                if let Some(distance) = &mut op.perspective.distance {
+                    freeze(distance)?;
+                }
+            }
+            Op::Scale(_)
+            | Op::Rotate(_)
+            | Op::Rotate3d(_)
+            | Op::Skew(_)
+            | Op::Matrix(_)
+            | Op::Matrix3d(_) => {}
+            Op::Offset(_) | Op::TranslateInContainer(_) => {
+                return Err("layout geometry is required");
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Whether the `offset-path` decision puts the element on a path. `none` has no offset

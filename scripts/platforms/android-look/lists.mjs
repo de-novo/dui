@@ -38,7 +38,7 @@ export function listRow(facts) {
   return look({
     name: "row",
     style: { alignItems: "center", minHeight: plain.height, width: "fill", paddingX: side, gap: 16, color },
-    when: [rule(["slot:supporting-text"], { minHeight: double.height }), rule(["selected"], { background: "$highlight" }), rule(["disabled"], { color: "$disabled" }), isChoice({ minHeight: choice.height, paddingStart: inset, gap: inset, color: facts.textColor("list-row.choice", "$choice") })],
+    when: [rule(["variant:multiple-choice|checked-text"], { paddingX: 0, gap: 7, minHeight: 0 }), rule(["slot:supporting-text"], { minHeight: double.height }), rule(["selected"], { background: "$highlight" }), rule(["disabled"], { color: "$disabled" }), isChoice({ minHeight: choice.height, paddingStart: inset, gap: inset, color: facts.textColor("list-row.choice", "$choice") })],
     parts: [
       { name: "choice", only: ["variant:choice"], style: { square: mark }, parts: [{ name: "radio", use: { kind: "radio-button", inherit: ["checked", "disabled"] } }] },
       { name: "icon", style: { square: 24, color: "$control" }, slot: "icon" },
@@ -48,10 +48,13 @@ export function listRow(facts) {
         style: { direction: "column", grow: 1, shrink: 1 },
         // Two lines begin below the top of the row, whatever is left under them.
         when: [rule(["slot:supporting-text"], { alignSelf: "start", marginTop: facts.label("list-row-two-lines").frame.y })],
-        parts: [...["title", "content"].map((name) => ({ ...text(name, "subhead"), when: [isChoice({ fontSize: 18 })] })), text("supporting-text", "body1", { color: facts.textColor("list-row-two-lines", "$textPrimary", 1) })],
+        parts: [...["title", "content"].map((name) => ({ ...text(name, "subhead"), when: [isChoice({ fontSize: 18 }), rule(["variant:multiple-choice|checked-text"], { fontSize: 14 })] })), text("supporting-text", "body1", { color: facts.textColor("list-row-two-lines", "$textPrimary", 1) })],
       },
       { name: "trailing", slot: "trailing" },
-      { name: "mark", only: ["checked", "!slot:trailing", "!variant:choice"], style: { square: 18, color: "$accent" }, glyph: "check" },
+      { name: "mark", only: ["checked", "!slot:trailing", "!variant:choice|multiple-choice|checked-text"], style: { square: 18, color: "$accent" }, glyph: "check" },
+      // A CheckedTextView with the multiple-choice indicator reserves a 32dp target.
+      { name: "checked-box", only: ["variant:multiple-choice", "checked"], style: { square: 18, marginEnd: 7, color: "$accent" }, glyph: "checkedBox" },
+      { name: "empty-box", only: ["variant:multiple-choice", "!checked"], style: { square: 18, marginEnd: 7, borderRadius: 2, border: 2, borderColor: "$control" } },
     ],
   });
 }

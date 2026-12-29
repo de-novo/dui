@@ -257,6 +257,7 @@ impl TreeBuilder<'_> {
             evaluation_scope: 0,
             container_inline_sizes: BTreeMap::new(),
             font_minimums: None,
+            root_font_size: None,
             scrollbar: None,
             execution_quiet_ms: None,
             scroll_markers: Default::default(),
@@ -304,6 +305,8 @@ impl ElementRecord {
             declaration.property == sm::StyleProperty::Display
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
         });
+        self.inline_font_size = super::transform::font::InlineSize::read(element);
+        self.inline_transform = super::inline::TransformInput::read(element);
         self.inline_custom_properties = inline_custom_properties(element);
         self.inline_animation_declarations = inline_animation_declarations(element);
         self.strong_text = directionality::auto_text_evidence(element);

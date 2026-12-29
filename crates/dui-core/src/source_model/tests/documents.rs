@@ -347,3 +347,29 @@ fn a_font_file_the_archive_does_not_ship_keeps_its_path() {
         );
     }
 }
+
+#[test]
+fn executed_action_evidence_uses_only_references_and_verified_outcomes() {
+    let mut model = reference();
+    model["executedDocument"] = json!({
+        "url":"https://app.example.test/",
+        "servedRoot":"file:///app/",
+        "replay":{"id":"orders","initialState":"guest","steps":[
+            {"kind":"click","targetId":"more","outcome":"unchanged","effects":{"markup":false,"focus":false,"control":false,"requests":false}},
+            {"kind":"focus","targetId":"query","outcome":"missing"},
+            {"kind":"input","targetId":"query","sampleId":"fruit","outcome":"unvisited"}
+        ]}
+    });
+    assert!(rust_errors(&model).is_empty(), "{:?}", rust_errors(&model));
+    let typed: SourceModel = serde_json::from_value(model.clone()).expect("model");
+    let copy = serde_json::to_value(typed).expect("model JSON");
+    assert_eq!(
+        model["executedDocument"]["replay"],
+        copy["executedDocument"]["replay"]
+    );
+    let mut forged = model.clone();
+    forged["executedDocument"]["replay"]["steps"][0]["effects"]["focus"] = json!(true);
+    assert!(!rust_errors(&forged).is_empty());
+    model["executedDocument"]["replay"]["steps"][2]["value"] = json!("private");
+    assert!(serde_json::from_value::<SourceModel>(model).is_err());
+}

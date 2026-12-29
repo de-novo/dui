@@ -2,10 +2,13 @@ import csv
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
-from catalog import (INPUT_FILES, ROOT, build, canonical, extract, generic_inputs, native_inputs, native_values, properties,
-                     shared_types, through_families, web_inputs, write_crosswalk)
+from catalog import (INPUT_FILES, ROOT, build, canonical, check_inheritance, extract, generate, generic_inputs,
+                     linked_bindings, native_inputs, native_values, properties, sdk_values, shared_types,
+                     through_families, web_inputs, write_crosswalk)
+from snapshot import apple_symbol, public_getters
 
 
 class Inventory(unittest.TestCase):
@@ -51,6 +54,75 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len(set(modifiers)), 2)
         self.assertEqual(modifiers[0][2], "example.ui.Example.alpha")
         self.assertIn(("Compose", "property", "example.ui.Color.alpha", ""), rows)
+
+    def test_methods_need_the_declared_android_owner_and_signature(self):
+        page = ('<meta itemprop="name" content="android.widget.TextView" />'
+                '<h3 class="api-name" id="setWidth(int)">'
+                '<a href="#setHeight(int)">setHeight</a>')
+        self.assertEqual(list(extract("android-text-view.html", page)), [
+            ("Android", "method", "android.widget.TextView.setWidth", "setWidth(int)")])
+        for bad in [page + page, page.replace("TextView", "View")]:
+            with self.assertRaisesRegex(ValueError, "owner"):
+                list(extract("android-text-view.html", bad))
+
+    def test_inherited_links_need_one_indexed_origin_and_the_right_member(self):
+        page = ('<title>Child class - material library - Dart API</title>'
+                '<dt id="color" class="property inherited">'
+                '<span class="name"><a href="material/Base/color.html">color</a>')
+        row, = extract("flutter-Child.html", page)
+        self.assertEqual(row[2], "material.Child.color")
+        child = ("Flutter", "dartdoc-3", "material.Child", "material/Child-class.html")
+        base = ("Flutter", "dartdoc-16", "material.Base.color", "material/Base/color.html")
+        other = ("Flutter", "dartdoc-16", "material.Other.color", "material/Other/color.html")
+        check_inheritance([child, base, row])
+        for bad in [[child, other, row], [base, row], [child, base, row, other, (*row[:3], other[3])],
+                    [child, base, (*row[:2], "material.Child.width", row[3])],
+                    [child, base, row, (*other[:3], base[3])],
+                    [child, base, row, ("Flutter", "dartdoc-16", row[2], "material/Child/color.html")]]:
+            with self.assertRaises(ValueError):
+                check_inheritance(bad)
+        with self.assertRaisesRegex(ValueError, "receiver"):
+            list(extract("flutter-Other.html", page))
+
+    def test_kotlin_getter_needs_public_facade_metadata_and_matching_source(self):
+        method = "  public static final T getLocalSize();"
+        metadata = ('  Compiled from "Size.kt"\npublic final class pkg.SizeKt\n' + method +
+                    '\nkotlin.Metadata(\n k=2\n d2=["LocalSize","getLocalSize"]\n)')
+        owner = "pkg.SizeKt"
+        self.assertEqual(list(public_getters(owner, metadata)), [(owner, "LocalSize", "getLocalSize()")])
+        for stale in [metadata.replace("public static", "private static"), metadata.replace('"LocalSize"', '"other"')]:
+            self.assertEqual(list(public_getters(owner, stale)), [])
+        for bad in [metadata.replace("k=2", "k=1"), metadata.replace("Size.kt", "Other.kt"), metadata + "\n" + method]:
+            with self.assertRaises(ValueError):
+                list(public_getters(owner, bad))
+        with tempfile.TemporaryDirectory() as tmp, patch("catalog.web_inputs", return_value=[]):
+            path = Path(tmp)
+            (path / "material3-accessors.csv").write_text("pkg.SizeKt,LocalSize,getLocalSize()\n")
+            doc = path / "material3.html"
+            link = 'href="https://cs.android.com/search?q=file:pkg/Size.kt+symbol:LocalSize"'
+            doc.write_text(link)
+            sources = ["material3-accessors.csv", doc.name]
+            rows, hashes = build(path, sources, {})
+            self.assertEqual(set(hashes), set(sources))
+            self.assertEqual(rows[0][2], "pkg.SizeKt.LocalSize")
+            with self.assertRaisesRegex(ValueError, "Stale Kotlin accessor"):
+                list(extract("material3-accessors.csv", "pkg.SizeKt,LocalSize,getOther()"))
+            doc.write_text(link.replace("Size.kt", "Other.kt"))
+            with self.assertRaisesRegex(ValueError, "documented Kotlin source"):
+                build(path, sources, {})
+
+    def test_apple_imports_keep_extension_identity_and_availability(self):
+        symbol = {"kind": {"identifier": "swift.type.property"},
+                  "pathComponents": ["NSAttributedString", "Key", "superscript"],
+                  "identifier": {"precise": "c:@NSSuperscriptAttributeName"},
+                  "availability": [{"domain": "iOS", "isUnconditionallyUnavailable": True}]}
+        self.assertIsNone(apple_symbol(symbol, "iOS"))
+        record = ",".join(apple_symbol(symbol, "macOS"))
+        self.assertEqual(list(extract("macosx-AppKit-symbols.csv", record)), [
+            ("macOS", "swift.type.property", "AppKit.NSAttributedString.Key.superscript",
+             "c:@NSSuperscriptAttributeName")])
+        with self.assertRaisesRegex(ValueError, "Unknown Apple SDK"):
+            list(extract("other-AppKit-symbols.csv", record))
 
     def test_references(self):
         fixtures = [
@@ -126,6 +198,46 @@ class Inventory(unittest.TestCase):
         bindings, assessed = native_inputs(registry, [json.loads(f.read_text()) for f in INPUT_FILES])
         self.assertFalse(bindings.keys() & assessed.keys())
         self.assertGreater(len(bindings), len(registry["entries"]))
+
+    def test_measurements_do_not_hide_registered_sdk_values(self):
+        self.assertIn("iOS/SwiftUICore.Color.accentColor", sdk_values())
+
+    def test_routes_follow_each_spelling_without_changing_the_shared_entry(self):
+        entry = {"property": "left", "kind": "dp"}
+        bindings = {"Kit/A.x": entry, "Kit/B.x": entry}
+        rows = [{"property": "right", "sourceInputs": {"Kit": ["Kit/A.x"]}},
+                {"property": "left", "sourceInputs": {"Kit": list(bindings), "Web": ["left"]}}]
+        linked = linked_bindings(bindings, rows)
+        self.assertEqual(properties(linked["Kit/A.x"]), ["left", "right"])
+        self.assertEqual(properties(linked["Kit/B.x"]), ["left"])
+        self.assertEqual(properties(entry), ["left"])
+        with self.assertRaisesRegex(ValueError, "Stale native support matrix"):
+            linked_bindings(bindings, rows[:1])
+
+    def test_catalog_matches_all_native_routes_including_color_only_parts(self):
+        registry = json.loads((ROOT / "rules/input/native.v1.json").read_text())
+        bindings, _ = native_inputs(registry, [json.loads(f.read_text()) for f in INPUT_FILES])
+        rows = json.loads((ROOT / "rules/support-matrix.v1.json").read_text())["modelProperties"]
+        linked = linked_bindings(bindings, rows)
+        self.assertEqual({(name, p) for name, binding in linked.items() for p in properties(binding)},
+                         {(name, row["property"]) for row in rows
+                          for platform, names in row["sourceInputs"].items() if platform != "Web"
+                          for name in names})
+        self.assertEqual(properties(linked["Android/R.attr.focusedSearchResultHighlightColor"]), ["background"])
+        self.assertEqual(properties(linked["Android/R.attr.textColorHighlight"]), ["background"])
+        self.assertIn("fillLayers", properties(linked["Android/R.attr.background"]))
+
+    def test_missing_sdk_names_still_fail_and_keep_diagnostics_separate(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("catalog.build", return_value=([], {})):
+            out = Path(tmp)
+            with self.assertRaisesRegex(ValueError, "Bindings missing from SDK snapshots"):
+                generate(out, out)
+            self.assertFalse((out / "catalog.csv").exists())
+            self.assertIn("Android/R.attr.statusBarColor", (out / "incomplete/missing.txt").read_text().splitlines())
+            self.assertTrue((out / "incomplete/bindings.csv").is_file())
+            hashes = json.loads((out / "incomplete/sources.json").read_text())
+            self.assertIn("rules/input/native-values/apple-font-traits.v1.json", hashes)
+            self.assertIn("rules/input/native-values/apple-system-font.v1.json", hashes)
 
     def test_fail_on_markup_drift(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import { calendarFacts, dateOf } from "../../adapters/native-map/calendar-values.mjs";
-import { acceleratorKeys } from "../../adapters/native-map/accelerators.mjs";
-import { controlTree } from "../../adapters/native-map/controls.mjs";
-import { placesOfItems } from "./look-places.mjs";
-import { convertWidget, proofFiles, proofOf, provenInputs, readCases } from "./input-proofs.mjs";
+import { calendarFacts, dateOf } from "../../adapters/native-map/calendar-values.mts";
+import { acceleratorKeys } from "../../adapters/native-map/shortcut-host.mts";
+import { controlTree } from "../../adapters/native-map/controls.mts";
+import { convertWidget, placesOfItems, proofFiles, proofOf, provenInputs, readCases } from "../../adapters/native-map/proof-host.mts";
 
 for (const name of proofFiles())
   test(`the widgets of ${name} give the recorded content`, () => {
@@ -136,4 +135,29 @@ test("content over the screen or beside its widget is placed there", () => {
 test("a fact of a row counts when the list around it draws it", () => {
   const list = { root: { repeat: "slot:content", when: [{ if: ["item:has:line-start", "!next:has:hidden"], style: {} }, { if: ["item:selected", "has:own"], style: {} }] } };
   assert.deepEqual([...placesOfItems(list)], ["number line-start", "number hidden", "state selected"]);
+});
+
+test("a compact input chip keeps selection and density under a visible tooltip", () => {
+  // Flutter 3.50.4 InputChip.build gates RawChip.isEnabled on all three actions.
+  const chip = (args) => {
+    const target = convertWidget("flutter", {
+      type: "material.InputChip",
+      arguments: { label: "One", tooltip: "Add a row", isTooltipVisible: true, visualDensity: "VisualDensity.compact", selected: true, ...args },
+    });
+    assert.equal(target.tag, "tooltip target");
+    const { control } = target.content[0];
+    assert.equal(control.numbers["density-horizontal"], -2);
+    assert.equal(control.numbers["density-vertical"], -2);
+    assert.ok(control.state.includes("selected"));
+    return control;
+  };
+  const passive = chip({ isEnabled: true });
+  assert.ok(passive.state.includes("disabled"));
+  assert.equal(passive.numbers["no-action"], 1);
+  for (const action of ["onPressed", "onSelected", "onDeleted"]) {
+    const enabled = chip({ [action]: true });
+    assert.ok(!enabled.state.includes("disabled"));
+    assert.equal(enabled.numbers["no-action"], undefined);
+    assert.ok(chip({ isEnabled: false, [action]: true }).state.includes("disabled"));
+  }
 });

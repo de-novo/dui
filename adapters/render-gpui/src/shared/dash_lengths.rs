@@ -33,11 +33,7 @@ fn lengths(values: &Values, width: f32, device: f32) -> Option<(f32, f32)> {
     let usual = line_pattern::dash_and_gap(width, width * device);
     let (dash, gap) = (dash.unwrap_or(usual.0), gap.unwrap_or(usual.1));
     // Without a dash there is no pattern, and the line is solid.
-    Some(if dash <= 0.0 {
-        (1.0, 0.0)
-    } else {
-        (dash, gap.max(0.0))
-    })
+    Some((dash.max(0.0), gap.max(0.0)))
 }
 
 /// The middle of the border from where the dashes start, closed.
@@ -89,7 +85,7 @@ fn part(points: &[Point<Pixels>], from: f32, to: f32) -> Vec<Point<Pixels>> {
 }
 
 /// The outline of a stroke `width` wide along `points`, with mitred corners.
-fn stroke(points: &[Point<Pixels>], width: f32) -> Vec<Point<Pixels>> {
+fn stroke(points: &[Point<Pixels>], width: f32, closed: bool) -> Vec<Point<Pixels>> {
     let half = width / 2.0;
     let normals: Vec<(f32, f32)> = points
         .windows(2)
@@ -104,8 +100,13 @@ fn stroke(points: &[Point<Pixels>], width: f32) -> Vec<Point<Pixels>> {
     };
     let shifts: Vec<(f32, f32)> = (0..points.len())
         .map(|index| {
-            let before = index.checked_sub(1).map_or(first, |index| normals[index]);
-            let after = normals.get(index).copied().unwrap_or(last);
+            let before = index
+                .checked_sub(1)
+                .map_or(if closed { last } else { first }, |index| normals[index]);
+            let after = normals
+                .get(index)
+                .copied()
+                .unwrap_or(if closed { first } else { last });
             // The mitre of two unit normals n and m is (n + m) / (1 + n·m).
             let share = half / (1.0 + before.0 * after.0 + before.1 * after.1).max(0.1);
             ((before.0 + after.0) * share, (before.1 + after.1) * share)
@@ -121,6 +122,16 @@ fn stroke(points: &[Point<Pixels>], width: f32) -> Vec<Point<Pixels>> {
     side(1.0).chain(back.into_iter().rev()).collect()
 }
 
+/// Touching dashes form a continuous stroke unless a cap lands exactly
+/// on a turn. Drawing separate pieces elsewhere leaves antialiasing seams.
+fn cap_at_turn(points: &[Point<Pixels>], dash: f32) -> bool {
+    let mut along = 0.;
+    points.windows(3).any(|triple| {
+        along += distance(triple[0], triple[1]);
+        along % dash == 0.
+    })
+}
+
 /// The dashes along a line, as outlines to fill.
 fn dashes(
     points: &[Point<Pixels>],
@@ -131,15 +142,39 @@ fn dashes(
         .windows(2)
         .map(|pair| distance(pair[0], pair[1]))
         .sum();
-    if gap <= 0.0 {
-        return vec![stroke(points, width)];
+    if dash <= 0.0 || whole <= 0.0 {
+        return Vec::new();
     }
-    (0..MOST)
-        .map(|index| index as f32 * (dash + gap))
-        .take_while(|from| *from < whole)
-        .map(|from| stroke(&part(points, from, (from + dash).min(whole)), width))
-        .filter(|outline| !outline.is_empty())
-        .collect()
+    // A closed contour has no cap where the path starts. If the last
+    // dash continues into the first, stroke them as one run to make a
+    // mitre at the seam. Elsewhere even a zero gap separates two caps.
+    if dash >= whole || (gap == 0. && !cap_at_turn(points, dash)) {
+        return vec![stroke(points, width, points.first() == points.last())];
+    }
+    let period = dash + gap;
+    let last = (whole / period).ceil() - 1.0;
+    let join = points.first() == points.last()
+        && last > 0.0
+        && last < MOST as f32
+        && last * period + dash >= whole;
+    let mut result = Vec::new();
+    for index in 0..MOST {
+        let from = index as f32 * period;
+        if from >= whole || (join && index as f32 == last) {
+            break;
+        }
+        let mut run = part(points, from, (from + dash).min(whole));
+        if index == 0 && join {
+            let mut tail = part(points, last * period, whole);
+            tail.extend(run.into_iter().skip(1));
+            run = tail;
+        }
+        let outline = stroke(&run, width, false);
+        if !outline.is_empty() {
+            result.push(outline);
+        }
+    }
+    result
 }
 
 /// The middle of one side, for a border whose sides differ.
@@ -185,9 +220,12 @@ pub(super) fn paint(
         let Some(lengths) = lengths(values, width, device) else {
             return;
         };
+        if lengths.0 == 0.0 {
+            sides.iter_mut().for_each(|side| side.style = "solid");
+            return;
+        }
         let ink = with_opacity(hsla(first.color), opacity);
         let line = middle(rect, radii, first.width);
-        // Each dash is its own shape, so that the last one may lie over the first.
         for outline in dashes(&line, width, lengths) {
             fill_polygons(&[outline], ink, window);
         }
@@ -199,6 +237,10 @@ pub(super) fn paint(
         let Some(lengths) = lengths(values, width, device) else {
             return;
         };
+        if lengths.0 == 0.0 {
+            side.style = "solid";
+            continue;
+        }
         let ink = with_opacity(hsla(side.color), opacity);
         let line = side_line(rect, widths, index);
         fill_polygons(&dashes(&line, width, lengths), ink, window);
@@ -250,10 +292,10 @@ mod tests {
         let line = middle(rect(60., 40.), EllipticalRadii::default(), px(2.0));
         let outlines = dashes(&line, 2.0, (7.0, 3.0));
         let top = drawn(&outlines, &|x| (x, 0.5), 60);
-        // The first corner pixel belongs to the last dash there, which the end cuts here.
+        // The last dash wraps across the first corner.
         assert_eq!(
-            top[1..],
-            "########...#######...#######...#######...#######...#######.."[1..]
+            top,
+            "########...#######...#######...#######...#######...#######.."
         );
         let right = drawn(&outlines, &|y| (59.5, y), 40);
         assert_eq!(right, "...#######...#######...#######...#######");
@@ -263,7 +305,23 @@ mod tests {
             "#####...#######...#######...#######...#######...#######...##"
         );
         let left = drawn(&outlines, &|y| (0.5, y), 40);
-        assert_eq!(left[1..], "###...#######...#######...#######...####"[1..]);
+        assert_eq!(left, "###...#######...#######...#######...####");
+    }
+
+    #[test]
+    fn closing_mitre_depends_on_the_remaining_dash() {
+        let line = middle(rect(90., 50.), EllipticalRadii::default(), px(2.));
+        for lengths in [(7., 3.), (7., 8.), (12., 3.), (7., 0.), (280., 3.)] {
+            let outlines = dashes(&line, 2., lengths);
+            assert!(covered(&outlines, 0.5, 0.5));
+            assert!(covered(&outlines, 1.5, 1.5));
+        }
+        // 272 px around. The last two pixels fall in this pattern's gap.
+        assert!(!covered(&dashes(&line, 2., (6., 2.)), 0.5, 0.5));
+        // With a zero gap, a dash ends exactly at the lower left turn.
+        let touching = dashes(&line, 2., (7., 0.));
+        assert!(!covered(&touching, 0.5, 49.5));
+        assert!(covered(&touching, 1.5, 48.5));
     }
 
     #[test]

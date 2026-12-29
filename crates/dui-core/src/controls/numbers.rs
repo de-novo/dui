@@ -28,6 +28,10 @@ impl Scene<'_> {
             "item" => self.item.map(Repetition::place),
             // How many of the repetitions of a part come after this one, as a share of all.
             "later" => self.item.map(Repetition::later),
+            // As above, but the first and last repetitions lie at the endpoints.
+            "to-end" => self.item.map(|item| {
+                (item.count - 1 - item.index) as f64 / item.count.saturating_sub(1).max(1) as f64
+            }),
             // Where the number a repetition of `each:` stands for lies in the range.
             "each" => self.each,
             // How often the part up to the value fits into the whole range.

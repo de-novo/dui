@@ -3,9 +3,8 @@
 use dui_core::source_model::DrawSegment as S;
 use dui_native_map::FactValue;
 use dui_native_map::drawing::{
-    decoration, foreground,
-    geometry::{self as g, Point as P},
-    groups, inside, layers, moves, notch, outlines, particles, parts, polygon, swift_mesh,
+    foreground, geometry as g, groups, inside, layers, moves, notch, outlines, particles, parts,
+    polygon, swift_mesh,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Value as V, json};
@@ -51,22 +50,12 @@ fn geometry(name: &str, a: &V) -> Option<V> {
         "contourCount" => json!(g::contours(&segments()?)),
         "trimSegments" => json!(g::trim(&segments()?, a[1].as_f64()?, a[2].as_f64()?)),
         "flattenSegments" => json!(g::flatten(&segments()?, a[1].as_f64().unwrap_or(0.6))),
-        "pathShapeSegments" => json!(outlines::shape_segments(&segments()?)),
         "pathOutline" if a[1].is_null() => json!(outlines::path(
             first,
             a[2]["space"] == "layer",
             a[2]["yAxis"] == "down"
         )?),
         "givenOutline" if a[1].is_null() => json!(outlines::given(first)?),
-        "sideBySide" => json!(outlines::union(segments()?, path(&a[1])?)?),
-        "allBut" => {
-            let others = a[1]
-                .as_array()?
-                .iter()
-                .map(path)
-                .collect::<Option<Vec<_>>>()?;
-            json!(outlines::inverse(&segments()?, &others)?)
-        }
         "boundsOf" => json!(moves::bounds(&segments()?, a[1]["handles"] == true)?),
         "namedOutline" => json!(moves::named(
             first.as_str()?,
@@ -77,7 +66,6 @@ fn geometry(name: &str, a: &V) -> Option<V> {
         "polygonCorners" => polygon::corners(first)?,
         "polygonPoints" => polygon::points(first, &a[1], &a[2])?,
         "needsSize" => json!(polygon::needs_size(first, &a[1])),
-        "shares" => json!(outlines::coordinates(get(first)?, Some(get(&a[1])?))),
         _ => return transform(name, a),
     })
 }
@@ -85,26 +73,6 @@ fn geometry(name: &str, a: &V) -> Option<V> {
 fn transform(name: &str, a: &V) -> Option<V> {
     let mut parts = path(&a[0])?;
     match name {
-        "shifted" => {
-            let d = P {
-                x: a[1].as_f64()?,
-                y: a[2].as_f64()?,
-            };
-            moves::map(&mut parts, |p| p.plus(d));
-        }
-        "turned" => moves::turn(&mut parts, a[1].as_f64()?, get(&a[2])?),
-        "scaled" => moves::scale(&mut parts, get(&a[1])?, get(&a[2])?),
-        "affine" => {
-            let [aa, b, c, d, x, y]: [f64; 6] = get(&a[1])?;
-            moves::map(&mut parts, |p| P {
-                x: aa * p.x + c * p.y + x,
-                y: b * p.x + d * p.y + y,
-            });
-        }
-        "mirror" => {
-            let w = a[1].as_f64()?;
-            moves::map(&mut parts, |p| P { x: w - p.x, y: p.y })
-        }
         "moved" => moves::transform(&mut parts, &a[1], get(&a[2])?, &V::Null)?,
         "scaledToFit" => {
             moves::transform(&mut parts, &json!({"scaleToFit":a[1]}), get(&a[2])?, &a[3])?
@@ -155,9 +123,6 @@ pub fn convert(name: &str, input: &FactValue) -> Option<V> {
             combine(name, v)?
         }
         "composeForeground" if b.is_null() => foreground::solid(v)?,
-        "byteMatrix" if b.is_null() => {
-            json!({"kind":"filters","operations":[decoration::matrix(v)?]})
-        }
         "notchedBar" => notch::outline(v, b, &a[2], &a[3]).unwrap_or_else(V::String),
         "across" | "byState" | "pictureWidth" => parts::updates(name, v.get("value")?, b)?,
         _ => return geometry(name, &a),

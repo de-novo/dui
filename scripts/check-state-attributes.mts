@@ -1,4 +1,4 @@
-// Public fixture: native Chrome and the mounted source-model card expose the same
+// Public fixture: native Chrome and the expanded model expose the same
 // source-proven state attributes at 1440×920 and 390×844, including a hot render.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
@@ -7,7 +7,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
-import { findChrome, withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
+import { findChrome, type ChromiumPage } from "./chromium-page.mts";
+import { withGpuiChromium, gpuiViewports } from "./verify-gpui-viewer.mts";
+import { openFixture, attr, nodes, text, type ModelNode } from "./gpui-fixture.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
@@ -29,7 +31,6 @@ type Attrs = {
   onclick: string | null;
   heading: string;
   sections: number;
-  inert?: boolean;
 };
 
 const stage = mkdtempSync(join(tmpdir(), "dui-state-attributes-"));
@@ -68,27 +69,6 @@ async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
   return result.result?.value as T;
 }
 
-function mountedExpression() {
-  return `(() => {
-    const frame = document.querySelector('.approximate-model-content');
-    const root = frame && frame.shadowRoot;
-    const section = root && root.querySelector('section');
-    if (!frame || !root || !section) return null;
-    return {
-      ariaBusy: section.getAttribute('aria-busy'),
-      progress: section.getAttribute('data-progress-state'),
-      label: section.getAttribute('aria-label'),
-      note: section.getAttribute('data-note'),
-      modelNode: section.getAttribute('data-model-node'),
-      privateAttr: section.getAttribute('data-dui-private'),
-      onclick: section.getAttribute('onclick'),
-      heading: (section.querySelector('h1') || {}).textContent || '',
-      sections: root.querySelectorAll('section').length,
-      inert: frame.inert === true
-    };
-  })()`;
-}
-
 function nativeExpression() {
   return `(() => {
     const section = document.querySelector('section');
@@ -107,6 +87,31 @@ function nativeExpression() {
   })()`;
 }
 
+function modelAttributes(root: ModelNode): Attrs {
+  const sections = nodes(root, "section");
+  const section = sections[0];
+  assert.equal(sections.length, 1);
+  return {
+    sections: sections.length,
+    heading: text(nodes(section, "h1")[0]),
+    ariaBusy: attr(section, "aria-busy"),
+    progress: attr(section, "data-progress-state"),
+    label: attr(section, "aria-label"),
+    note: attr(section, "data-note"),
+    modelNode: attr(section, "data-model-node"),
+    privateAttr: attr(section, "data-dui-private"),
+    onclick: attr(section, "onclick"),
+  };
+}
+
+async function assertIsolation(page: ChromiumPage) {
+  const leaked = await evaluate<number>(
+    page,
+    `document.querySelectorAll('[data-model-node="reserved"], [data-dui-private], [onclick], section[aria-label="Shipment status"]').length`,
+  );
+  assert.equal(leaked, 0, "fixture attributes leaked into the viewer document");
+}
+
 function assertShared(attrs: Attrs, heading: string) {
   assert.equal(attrs.ariaBusy, "true");
   assert.equal(attrs.progress, "busy");
@@ -115,39 +120,6 @@ function assertShared(attrs: Attrs, heading: string) {
   assert.equal(attrs.onclick, null);
   assert.equal(attrs.heading, heading);
   assert.equal(attrs.sections, 1);
-}
-
-async function openViewer(
-  page: ChromiumPage,
-  url: string,
-  screen: string,
-  width: number,
-  height: number,
-) {
-  const target = new URL(url);
-  target.searchParams.set("view", "overview");
-  target.searchParams.set("screen", screen);
-  target.searchParams.set("width", String(width));
-  target.searchParams.set("height", String(height));
-  await page.call("Emulation.setDeviceMetricsOverride", {
-    width,
-    height,
-    deviceScaleFactor: 1,
-    mobile: width < 600,
-  });
-  await page.call("Page.navigate", { url: String(target) });
-}
-
-async function waitMounted(page: ChromiumPage, heading: string, timeout: number) {
-  const start = performance.now();
-  for (;;) {
-    const attrs = await evaluate<Attrs | null>(page, mountedExpression());
-    if (attrs && attrs.heading.trim() === heading) return attrs;
-    if (performance.now() - start > timeout) {
-      throw new Error(`mounted card did not show ${heading}; last=${JSON.stringify(attrs)}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 40));
-  }
 }
 
 async function screenshot(page: ChromiumPage, file: string) {
@@ -273,7 +245,7 @@ try {
     saves: ReturnType<typeof summarize>;
   }[] = [];
 
-  await withChromiumPage(async (page) => {
+  await withGpuiChromium(gpuiViewports[0], async (page) => {
     for (const [width, height, name] of widths) {
       writeFileSync(sourcePath, original);
       await page.call("Emulation.setDeviceMetricsOverride", {
@@ -289,12 +261,11 @@ try {
       assert.equal(native.modelNode, "reserved");
       assert.equal(native.privateAttr, "hidden");
 
-      await openViewer(page, url, screen, width, height);
-      const mounted = await waitMounted(page, "Dispatching", 20_000);
+      const read = await openFixture(page, url, screen, width, height);
+      const mounted = modelAttributes((await read("Dispatching", 20_000)).root);
       assertShared(mounted, "Dispatching");
-      assert.equal(mounted.inert, true);
-      assert.ok(mounted.modelNode && mounted.modelNode !== "reserved");
-      assert.equal(mounted.privateAttr, null);
+      assert.deepEqual(mounted, native);
+      await assertIsolation(page);
       if (evidence) {
         mkdirSync(evidence, { recursive: true });
         await screenshot(page, join(evidence, `${name}.png`));
@@ -314,11 +285,7 @@ try {
         }
         const started = performance.now();
         writeFileSync(sourcePath, next);
-        hot = await waitMounted(page, marker, 6_000);
-        await evaluate(
-          page,
-          "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-        );
+        hot = modelAttributes((await read(marker, 6_000)).root);
         samples.push(performance.now() - started);
       }
       await video?.stop();
@@ -328,8 +295,9 @@ try {
       assert.equal(hot.note, note);
       assert.equal(hot.sections, 1);
       assert.equal(hot.onclick, null);
-      assert.equal(hot.privateAttr, null);
-      assert.ok(hot.modelNode && hot.modelNode !== "reserved");
+      assert.equal(hot.privateAttr, "hidden");
+      assert.equal(hot.modelNode, "reserved");
+      await assertIsolation(page);
       assert.equal(samples.length, 10);
       if (evidence && video) {
         assert.ok(video.frames.length > 0, `${name} recording has no frames`);
@@ -345,6 +313,7 @@ try {
     fixture: "fixtures/state-attributes",
     chrome: execFileSync(findChrome(), ["--version"], { encoding: "utf8" }).trim(),
     platform: process.platform,
+    measurement: "Source write to expanded model response, excluding GPUI repaint",
     runs,
   };
   if (evidence) {
@@ -352,9 +321,9 @@ try {
     const lines = [
       "# Source-proven state attributes",
       "",
-      "Public fixture `fixtures/state-attributes`. Native Chrome and the mounted card were compared at both viewports. Ten source saves were observed on the same card.",
+      "Public fixture `fixtures/state-attributes`. Native Chrome and the expanded model were compared at both viewports. Ten source saves were observed through the model API.",
       "",
-      "| Viewport | Native and mounted `aria-busy` / `data-progress-state` / label | Hot `aria-busy` | Hot data state | Saves | Median / p95 |",
+      "| Viewport | Native and model `aria-busy` / `data-progress-state` / label | Hot `aria-busy` | Hot data state | Saves | Median / p95 |",
       "| --- | --- | --- | --- | ---: | ---: |",
     ];
     for (const run of runs) {
@@ -364,7 +333,7 @@ try {
     }
     lines.push(
       "",
-      "Reserved `data-model-*` and `data-dui-*` values from the source stay off the mounted element. The viewer keeps its own `data-model-node`. The shadow host stays inert. Attribute values that contain quotes, `<`, and `&` round-trip through `getAttribute`.",
+      "Reserved attributes stay in the source model and never enter the GPUI viewer document.",
       "",
     );
     writeFileSync(join(evidence, "README.md"), lines.join("\n"));

@@ -1,0 +1,9 @@
+{
+  "host": "mac-catalyst-attributed-text",
+  "source": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift",
+  "options": ["--metric-lengths"],
+  "groups": [
+    { "picture": "fixedGlyphAdvance", "controls": { "fixedGlyphAdvance": 24 } },
+    { "picture": "paragraphSpacingBefore", "controls": { "paragraphSpacingBefore": 10 } }
+  ]
+}

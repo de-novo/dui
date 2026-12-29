@@ -157,13 +157,13 @@ fn simple(input: &[S]) -> Option<f64> {
     Some(area)
 }
 
-pub fn union(mut a: Vec<S>, b: Vec<S>) -> Option<Vec<V>> {
+pub(crate) fn joined(mut a: Vec<S>, b: Vec<S>) -> Option<Vec<S>> {
     if simple(&a)? * simple(&b)? > 0. {
         a.extend(b)
     } else {
         a.extend(g::reverse(&b))
     }
-    Some(shape_segments(&a))
+    Some(g::segments(g::subpaths(&a)))
 }
 
 pub fn inverse(input: &[S], other: &[Vec<S>]) -> Option<Vec<S>> {

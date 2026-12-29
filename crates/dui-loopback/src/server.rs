@@ -90,24 +90,30 @@ impl Server {
         }
     }
 
-    pub(crate) fn connect(self) -> std::io::Result<TcpStream> {
-        self.connect_at(Instant::now())
+    pub(crate) fn connect(self, deadline: Option<Instant>) -> std::io::Result<TcpStream> {
+        self.connect_at(Instant::now(), deadline)
     }
 
-    fn connect_at(self, now: Instant) -> std::io::Result<TcpStream> {
+    fn connect_at(self, now: Instant, deadline: Option<Instant>) -> std::io::Result<TcpStream> {
+        let open = |address: IpAddr| match deadline {
+            Some(end) => {
+                TcpStream::connect_timeout(&(address, self.port).into(), super::remaining(end)?)
+            }
+            None => TcpStream::connect((address, self.port)),
+        };
         if let Some(address) = self.address() {
-            let stream = TcpStream::connect((address, self.port));
+            let stream = open(address);
             if self.name != Name::Localhost || !self.is_gone(stream.as_ref().err(), now) {
                 return stream;
             }
             let other = if address == V4 { V6 } else { V4 };
-            let stream = TcpStream::connect((other, self.port))?;
+            let stream = open(other)?;
             let gone = None;
             let address = other;
             answered().insert(self.port, Answered { address, gone });
             return Ok(stream);
         }
-        let stream = TcpStream::connect(&[(V4, self.port).into(), (V6, self.port).into()][..])?;
+        let stream = open(V4).or_else(|_| open(V6))?;
         let address = stream.peer_addr()?.ip();
         // Another thread may have been first.
         let first = Answered {
@@ -118,7 +124,7 @@ impl Server {
         if stream.peer_addr()?.ip() == address {
             return Ok(stream);
         }
-        TcpStream::connect((address, self.port))
+        open(address)
     }
 
     /// Whether nobody has listened at the known address for long, now that a connection ended with
@@ -255,7 +261,7 @@ mod tests {
         let named = Server::named("127.0.0.1", port).expect("this computer");
         let start = Instant::now();
         let connects = |server: Server, seconds| {
-            let stream = server.connect_at(start + Duration::from_secs(seconds));
+            let stream = server.connect_at(start + Duration::from_secs(seconds), None);
             stream.ok().map(|_| localhost.address())
         };
         assert_eq!(connects(localhost, 0), Some(Some(V4)));

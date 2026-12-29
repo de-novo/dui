@@ -224,7 +224,10 @@ pub fn read(
     if !unit.is_null()
         && !matches!(
             kind,
-            "filterBlur"
+            "fontLeading"
+                | "styleShadow"
+                | "surfaceRelief"
+                | "filterBlur"
                 | "filterShadow"
                 | "turn"
                 | "frameOriginY"
@@ -249,6 +252,9 @@ pub fn read(
             };
             return serde_json::to_value(style).ok();
         }
+    }
+    if kind == "matrixFields" {
+        return super::sdk::cells(input);
     }
     let v = &input.to_json();
     let o = &options.to_json();

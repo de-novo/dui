@@ -1,6 +1,18 @@
 //! Derive the GPUI column from web cells, picture comparisons and host evidence.
+mod apple;
+pub(crate) mod apple_controls;
+pub(crate) mod apple_safe;
+pub(crate) mod arrows;
+mod catalyst;
+mod compose;
 mod docs;
-use crate::{Result, output};
+mod ledger;
+mod replicators;
+pub(crate) mod shape_controls;
+use crate::{Result, gpui_style, output};
+pub(crate) use apple::FIXTURE as APPLE_METRICS;
+pub(crate) use catalyst::{FIXTURE as CATALYST_METRICS, HOST as CATALYST_HOST};
+pub(crate) use compose::FIXTURE as COMPOSE_METRICS;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -19,12 +31,50 @@ struct Verdicts {
     options: Vec<String>,
     pictures: BTreeMap<String, String>,
 }
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Serialize, Default)]
+#[serde(deny_unknown_fields)]
 struct Proofs {
+    #[serde(deserialize_with = "ledger::unique")]
     hosts: BTreeMap<String, Host>,
+    #[serde(deserialize_with = "ledger::unique")]
     cells: BTreeMap<String, String>,
+    #[serde(
+        default,
+        deserialize_with = "ledger::series",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    series: Series,
 }
-#[derive(Deserialize)]
+
+/// Optional required comparisons across all scales of a host. A passing
+/// example remains a raw observation even when another control fails.
+pub(crate) type Series = BTreeMap<String, BTreeMap<String, String>>;
+
+pub(crate) fn incomplete_series(series: &Series, host: &str, cell: &str) -> Option<String> {
+    let rows = series.get(&format!("{host} {cell}"))?;
+    let passed = rows.values().filter(|outcome| *outcome == "equal").count();
+    (passed < rows.len()).then(|| format!("{passed}/{} required comparisons equal", rows.len()))
+}
+
+impl Proofs {
+    fn validate_series(&self) -> Result {
+        for (key, rows) in &self.series {
+            let (host, cell) = key
+                .split_once(' ')
+                .ok_or_else(|| format!("invalid comparison series {key}"))?;
+            if rows.is_empty()
+                || !self.hosts.iter().any(|(variant, entry)| {
+                    entry.host == host && self.cells.contains_key(&format!("{variant} {cell}"))
+                })
+            {
+                return Err(format!("empty or unknown comparison series {key}").into());
+            }
+        }
+        Ok(())
+    }
+}
+#[derive(Clone, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
 struct Host {
     host: String,
     source: String,
@@ -56,12 +106,81 @@ fn unsupported<'a>(cell: &'a str, reason: &'static str, detail: impl Into<String
         detail: Some(detail.into()),
     }
 }
+const LEDGER: &str = "adapters/render-gpui/fixtures/platform-verdicts.json";
+
+fn register(proofs: &mut Proofs, write: bool, platform: gpui_style::Platform) -> Result {
+    let host = gpui_style::HOST;
+    let row = Host {
+        host: host.into(),
+        source: platform.source(),
+        options: vec![],
+    };
+    let key = format!("{host} {}", gpui_style::CELL);
+    let prefix = format!("{host} ");
+    if proofs
+        .cells
+        .keys()
+        .any(|name| name.starts_with(&prefix) && name != &key)
+        || proofs
+            .hosts
+            .iter()
+            .any(|(name, h)| name != host && h.host == host)
+    {
+        return Err("unverified GPUI Style claim in host ledger".into());
+    }
+    if write {
+        proofs.hosts.insert(host.into(), row);
+        proofs.cells.insert(key, gpui_style::FINDING.into());
+    } else if proofs.hosts.get(host) != Some(&row)
+        || proofs.cells.get(&key).map(String::as_str) != Some(gpui_style::FINDING)
+    {
+        return Err("missing or stale GPUI Style ledger entry".into());
+    }
+    Ok(())
+}
+
+fn verified_proofs(write: bool) -> Result<Proofs> {
+    let platform = gpui_style::check()?;
+    let mut proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
+    register(&mut proofs, write, platform)?;
+    validate_proofs(&proofs)?;
+    Ok(proofs)
+}
+
+fn validate_proofs(proofs: &Proofs) -> Result {
+    proofs.validate_series()?;
+    replicators::verify(proofs)?;
+    let web = serde_json::from_slice(&fs::read("rules/render/web.json")?)?;
+    apple::verify(proofs, &web)?;
+    arrows::verify(proofs, &web)?;
+    apple_controls::verify(proofs)?;
+    shape_controls::verify(proofs, &web)?;
+    apple_safe::verify(proofs)?;
+    catalyst::verify(proofs, &web)?;
+    compose::verify(proofs, &web)
+}
+
+pub(crate) fn style_ledger(write: bool) -> Result {
+    let proofs = verified_proofs(write)?;
+    if write {
+        fs::write(
+            LEDGER,
+            format!("{}\n", serde_json::to_string_pretty(&proofs)?),
+        )?;
+    }
+    Ok(())
+}
+
 fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
     let mut notes = vec![];
     for (key, host) in &proofs.hosts {
         let Some(finding) = proofs.cells.get(&format!("{key} {cell}")) else {
             continue;
         };
+        if let Some(summary) = incomplete_series(&proofs.series, &host.host, cell) {
+            notes.push(format!("{key} host: {finding} ({summary})"));
+            continue;
+        }
         let (picture, detail) = if let Some(picture) = finding.strip_prefix("shown in ") {
             (
                 picture,
@@ -84,12 +203,49 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
             }
             continue;
         };
+        if key == gpui_style::HOST {
+            return Row {
+                cell,
+                status: "supported",
+                mapping: Some(
+                    "GPUI Style paints the frame border above its child and below the later sibling"
+                        .into(),
+                ),
+                fixture: Some(gpui_style::FIXTURE.into()),
+                check: Some("cargo run --locked --quiet -p dui-check -- gpui-style".into()),
+                reason: None,
+                detail: Some(detail),
+            };
+        }
+        if shape_controls::HOSTS.contains(&key.as_str()) {
+            return shape_controls::comparison(key, cell, detail);
+        }
+        if apple_controls::HOSTS.contains(&key.as_str()) {
+            return apple_controls::comparison(key, cell, detail);
+        }
+        if apple_safe::HOSTS.contains(&key.as_str()) {
+            return apple_safe::comparison(key, cell, detail);
+        }
+        if key == arrows::HOST {
+            return Row {
+                cell,
+                status: "supported",
+                mapping: Some("Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst".into()),
+                fixture: Some(arrows::FIXTURE.into()),
+                check: Some("cargo run --locked --quiet -p dui-check -- custom-arrows".into()),
+                reason: None,
+                detail: Some(detail),
+            };
+        }
         let mut command = vec![
             "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host",
             &host.host,
         ];
         command.extend(host.options.iter().map(String::as_str));
-        command.extend(["--filter", picture.split(' ').next().unwrap_or(picture)]);
+        // The Android XML checker accepts only the entire capture set.
+        if host.host != "android-lengths" {
+            command.extend(["--filter", picture.split(' ').next().unwrap_or(picture)]);
+        }
         return Row {
             cell,
             status: "supported",
@@ -97,7 +253,15 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
                 "dui paints the cell's model as the {} host's toolkit draws it",
                 host.host
             )),
-            fixture: Some(format!("rules/controls/measured/{}.v1.json", host.host)),
+            fixture: Some(if key == apple::KEY {
+                APPLE_METRICS.into()
+            } else if key == catalyst::KEY {
+                CATALYST_METRICS.into()
+            } else if key == compose::KEY {
+                COMPOSE_METRICS.into()
+            } else {
+                format!("rules/controls/measured/{}.v1.json", host.host)
+            }),
             check: Some(command.join(" ")),
             reason: None,
             detail: Some(detail),
@@ -135,6 +299,13 @@ fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) 
         .get(&name)
         .ok_or_else(|| format!("no picture verdict for {cell}; run the comparison"))?;
     if verdict == "equal" {
+        // A second proof does not move a native cell into the Chrome count.
+        // Require the Web verdict first so a missing or failed comparison
+        // cannot be hidden by a successful host picture.
+        let native = from_host(cell, proofs);
+        if native.status == "supported" {
+            return Ok(native);
+        }
         return Ok(Row {
             cell,
             status: "supported",
@@ -301,11 +472,7 @@ pub fn run(write_column: bool, list: bool) -> Result {
         );
         return Ok(());
     }
-    let proofs = match fs::read("adapters/render-gpui/fixtures/platform-verdicts.json") {
-        Ok(bytes) => serde_json::from_slice(&bytes)?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Proofs::default(),
-        Err(e) => return Err(e.into()),
-    };
+    let proofs = verified_proofs(false)?;
     let verdicts = verdicts()?;
     let mut rows = vec![];
     for (cell, entry) in items {
@@ -331,6 +498,56 @@ pub use docs::update;
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn android_length_commands_replay_the_whole_sdk_set() -> Result {
+        let proofs: Proofs = serde_json::from_str(
+            r#"{
+            "hosts":{"android-lengths":{"host":"android-lengths","source":"SDK","options":["--metric-lengths"]}},
+            "cells":{"android-lengths style.initialScrollOffsetX=length:ch":"same picture as the proven layout.scroll_initial_x (light) with 27 dp"}
+        }"#,
+        )?;
+        let row = from_host("style.initialScrollOffsetX=length:ch", &proofs);
+        assert_eq!(
+            row.check.as_deref(),
+            Some(
+                "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths"
+            )
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_required_series_needs_every_control_and_a_visible_effect() -> Result {
+        let cell = "style.scrollEdgeLine=start end";
+        let mut proofs: Proofs = serde_json::from_value(json!({
+            "hosts":{"android@2x":{"host":"android","source":"SDK","options":[]}},
+            "cells":{"android@2x style.scrollEdgeLine=start end":"shown in narrow"},
+            "series":{"android style.scrollEdgeLine=start end":{"narrow":"equal","wide":"near"}}
+        }))?;
+        proofs.validate_series()?;
+        let row = from_host(cell, &proofs);
+        assert_eq!(row.status, "unsupported");
+        assert!(
+            row.detail
+                .is_some_and(|s| s.contains("1/2 required comparisons equal"))
+        );
+        let key = "android style.scrollEdgeLine=start end";
+        proofs
+            .series
+            .get_mut(key)
+            .expect("series")
+            .insert("wide".into(), "equal".into());
+        assert_eq!(from_host(cell, &proofs).status, "supported");
+        proofs.cells.insert(
+            format!("android@2x {cell}"),
+            "no visible effect in narrow".into(),
+        );
+        assert_eq!(from_host(cell, &proofs).status, "unsupported");
+        proofs.series.get_mut(key).expect("series").clear();
+        assert!(proofs.validate_series().is_err());
+        Ok(())
+    }
+
     #[test]
     fn supported_requires_an_equal_picture() -> Result {
         let mut verdicts = Verdicts {
@@ -365,6 +582,35 @@ mod tests {
         assert_eq!(
             derive("style.a=unresolved", &Value::Null, &verdicts, &proofs)?.reason,
             Some("placeholder-only")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_second_picture_keeps_the_native_proof_and_requires_both_checks() -> Result {
+        let proofs: Proofs = serde_json::from_value(json!({
+            "hosts":{"compose":{"host":"compose","source":"Compose","options":[]}},
+            "cells":{"compose style.fontSynthesisStyle=none":"shown in style.synthesis (dark)"}
+        }))?;
+        let mut verdicts = Verdicts {
+            chrome: "chrome".into(),
+            options: vec![],
+            pictures: BTreeMap::new(),
+        };
+        let web = json!({"status":"supported","fixture":"web"});
+        let cell = "style.fontSynthesisStyle=none";
+        let id = "style.fontSynthesisStyle--none";
+        assert!(derive(cell, &web, &verdicts, &proofs).is_err());
+        verdicts.pictures.insert(id.into(), "equal".into());
+        let row = derive(cell, &web, &verdicts, &proofs)?;
+        assert_eq!(
+            serde_json::to_value(row)?,
+            serde_json::to_value(from_host(cell, &proofs))?
+        );
+        verdicts.pictures.insert(id.into(), "differs".into());
+        assert_eq!(
+            derive(cell, &web, &verdicts, &proofs)?.reason,
+            Some("assertion-failed")
         );
         Ok(())
     }
@@ -418,6 +664,33 @@ mod tests {
                 .detail
                 .is_some_and(|s| s.ends_with("; no host picture uses it"))
         );
+        Ok(())
+    }
+
+    #[test]
+    fn gpui_style_records_only_the_verified_order_cell() -> Result {
+        let mut proofs = Proofs::default();
+        assert!(register(&mut proofs, false, gpui_style::Platform::Linux).is_err());
+        register(&mut proofs, true, gpui_style::Platform::Linux)?;
+        assert!(register(&mut proofs, false, gpui_style::Platform::MacOS).is_err());
+        register(&mut proofs, false, gpui_style::Platform::Linux)?;
+        let web = serde_json::json!({"status":"unsupported","reason":NO_PROOF});
+        let verdicts = Verdicts {
+            chrome: String::new(),
+            options: vec![],
+            pictures: BTreeMap::new(),
+        };
+        let row = derive(gpui_style::CELL, &web, &verdicts, &proofs)?;
+        assert_eq!(row.status, "supported");
+        assert!(row.check.is_some_and(|s| s.ends_with("-- gpui-style")));
+        assert_eq!(row.fixture.as_deref(), Some(gpui_style::FIXTURE));
+        let extra = "style.opacity=number";
+        assert_eq!(from_host(extra, &proofs).status, "unsupported");
+        proofs.cells.insert(
+            format!("{} {extra}", gpui_style::HOST),
+            gpui_style::FINDING.into(),
+        );
+        assert!(register(&mut proofs, false, gpui_style::Platform::Linux).is_err());
         Ok(())
     }
 }

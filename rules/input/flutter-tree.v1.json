@@ -1,0 +1,19 @@
+{
+  "arrow": {
+    "type": "widgets.Icon",
+    "arguments": { "icon": { "type": "widgets.IconData", "arguments": { "codePoint": 9658, "fontFamily": "Roboto" } } },
+    "declares": [["fontSize", 14]]
+  },
+  "turn": ["transform", { "kind": "transforms", "operations": [{ "rotate": { "degrees": 90 } }] }],
+  "place": {
+    "type": "SizedBox",
+    "declares": [["display", "flex"], ["alignItems", "center"], ["justifyContent", "center"], ["width", 30], ["height", 24]]
+  },
+  "row": {
+    "type": "Row",
+    "declares": [
+      ["display", "flex"], ["alignItems", "center"], ["gap", 8], ["height", 40],
+      ["paddingTop", 8], ["paddingBottom", 8], ["paddingStart", 8], ["paddingEnd", 8]
+    ]
+  }
+}

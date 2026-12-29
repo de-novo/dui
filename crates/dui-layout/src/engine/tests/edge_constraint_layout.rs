@@ -349,3 +349,27 @@ fn the_order_of_rules_does_not_change_a_layout_they_fix() {
         assert_eq!(frames(order), expected, "{order:?}");
     }
 }
+
+#[test]
+fn sibling_baselines_use_the_declared_distance_of_each_empty_box() {
+    let marker = |id: &str, distance, rules: &str| {
+        let mut view = element(id, "div", vec![]);
+        view.style = vec![
+            declaration(P::Width, px(26.0)),
+            declaration(P::Height, px(22.0)),
+            declaration(P::FirstBaselineOffset, px(distance)),
+            declaration(P::EdgeConstraint, quoted(rules)),
+        ];
+        sm::Node::Element(view)
+    };
+    let tree = layout(
+        vec![
+            marker("anchor", 16.0, "left = 44, top = 20"),
+            marker("child", 8.0, "left = 0, baseline = #anchor.baseline"),
+        ],
+        None,
+        false,
+    );
+    assert_eq!(frame(&tree, "child"), (0.0, 28.0, 26.0, 22.0));
+    assert!(reasons(&tree, "child").is_empty());
+}

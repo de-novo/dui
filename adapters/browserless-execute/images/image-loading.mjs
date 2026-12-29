@@ -1,7 +1,9 @@
 // The load state of img elements, from the request to the load event.
+import { hostObserver } from '../host/observers.mts';
 import path from 'node:path';
 import { imageResponseDecision } from '../remote-rules.mjs';
 import { assetPrefix, readArtifact, rootReal, servedContentType } from '../host/artifacts.mjs';
+import { isElement } from '../host/node-type.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { computeIntersection } from '../layout/intersection-observer.mjs';
 import { network } from '../network/ledger.mjs';
@@ -11,11 +13,11 @@ import {
   absoluteRequestUrl, documentBaseUrl, executedOrigin, remoteResourceEntry, resolveLocal,
   resourceEntry,
 } from '../network/served-resources.mjs';
-import { noteStyleInputChange } from '../time/clock.mjs';
+import { noteStyleInputChange } from '../time/instant-host.mts';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
-import { imageDimensions, isNoImage } from './image-headers.mjs';
-import { selectImageSource } from './image-sources.mjs';
+import { inspectImage, selectImageSource } from './image-handles.mts';
 import { missingFile } from './missing-files.mts';
+import { pendingImages } from './pending.mts';
 
 const imageStates = new WeakMap();
 export const trackedImages = new Set();
@@ -68,6 +70,8 @@ function noteImageNetwork(status, url, extra = {}) {
   imageNetworkLedger.add(key);
   network[status].push({ url, type: 'img', ...extra });
 }
+
+const { waitForImage, releaseImage } = pendingImages(imageStates, network.pending);
 
 function imageBytesFromDataUrl(src) {
   if (!src.startsWith('data:image/')) return null;
@@ -130,13 +134,12 @@ function settleImage(element, token, outcome) {
   const state = imageStates.get(element);
   if (!state || state.token !== token) return;
   if (outcome.loaded) {
-    const density = state.density ?? 1;
     state.status = 'loaded';
     state.servedPath = outcome.servedPath;
-    state.width = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.width / density) : 0;
-    state.height = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.height / density) : 0;
+    state.width = outcome.dimensions?.width ?? 0;
+    state.height = outcome.dimensions?.height ?? 0;
     state.orientation = outcome.dimensions?.orientation;
-    state.reason = outcome.dimensions && density > 0 ? 'loaded' : 'loaded-dimensions-unknown';
+    state.reason = outcome.dimensions ? 'loaded' : 'loaded-dimensions-unknown';
     element.dispatchEvent(new state.view.Event('load'));
     settleImageDecodeWaiters(state, true);
   } else if (outcome.failed) {
@@ -146,7 +149,11 @@ function settleImage(element, token, outcome) {
     settleImageDecodeWaiters(state, false);
   }
 }
-function requestImage(element, src, token) {
+function requestImage(element, src, token, density) {
+  if (src.startsWith('blob:')) {
+    waitForImage(element, token, src, { source: 'unavailable', reason: 'blob URL unavailable for images' });
+    return;
+  }
   const declaredExact = resourceEntry(src);
   const declared = answerDeclaredResource(src);
   const local = resolveLocal(src, false, 'image');
@@ -157,7 +164,7 @@ function requestImage(element, src, token) {
     outcome = { failed: true, reason: 'declared-failure' };
   } else if (data) {
     noteImageNetwork('answered', src.slice(0, 128), { source: 'data-url' });
-    outcome = { loaded: true, dimensions: imageDimensions(data.bytes, data.contentType) };
+    outcome = inspectImage(data.bytes, data.contentType, density);
   } else if (declared.response) {
     noteImageNetwork('answered', src, { source: 'declared' });
     outcome = { loaded: true, dimensions: null };
@@ -166,9 +173,8 @@ function requestImage(element, src, token) {
       const bytes = readArtifact(local);
       noteImageNetwork('answered', src, { source: 'local-file', file: local });
       const type = servedContentType(local);
-      outcome = isNoImage(bytes, type) ? { failed: true, reason: 'not-an-image' } : { loaded: true,
-        dimensions: imageDimensions(bytes, type),
-        servedPath: assetPrefix ? '/' + path.relative(rootReal, local).split(path.sep).join('/') : undefined };
+      outcome = inspectImage(bytes, type, density, true);
+      if (outcome.loaded && assetPrefix) outcome.servedPath = '/' + path.relative(rootReal, local).split(path.sep).join('/');
     } catch {
       outcome = { failed: true, reason: 'local-file-unreadable' };
     }
@@ -190,14 +196,12 @@ function requestImage(element, src, token) {
       });
       if (decision.outcome === 'accepted') {
         noteImageNetwork('answered', absolute, { source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
-        outcome = { loaded: true, dimensions: imageDimensions(decision.bytes, decision.contentType) };
+        outcome = inspectImage(decision.bytes, decision.contentType, density);
       } else if (decision.outcome === 'refused') {
         noteImageNetwork('failed', absolute, { source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
         outcome = { failed: true, reason: decision.reason };
       } else {
-        noteImageNetwork('pending', absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
-        const state = imageStates.get(element);
-        if (state?.token === token) state.reason = decision.reason;
+        waitForImage(element, token, absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
         return;
       }
     } else if (missing?.fails) {
@@ -205,13 +209,11 @@ function requestImage(element, src, token) {
       outcome = { failed: true, reason: missing.reason };
     } else {
       const reason = missing?.reason ?? ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response');
-      noteImageNetwork('pending', absolute ?? src, {
+      waitForImage(element, token, absolute ?? src, {
         source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
         ...fact,
         reason,
       });
-      const state = imageStates.get(element);
-      if (state?.token === token) state.reason = reason;
       return;
     }
   }
@@ -231,9 +233,8 @@ function startImageRequest(element, state) {
     scheduleVirtual(() => settleImage(element, state.token, { failed: true, reason: 'no-image-source' }), 0, [], false);
     return;
   }
-  state.density = selection.density;
   state.currentSrc = resolvedImageUrl(element, selection.url) ?? '';
-  requestImage(element, state.view === window ? selection.url : state.currentSrc, state.token);
+  requestImage(element, state.view === window ? selection.url : state.currentSrc, state.token, selection.density);
 }
 function reconsiderLazyImage(element) {
   const state = imageStates.get(element);
@@ -286,6 +287,7 @@ function processImage(element) {
   const prior = imageStates.get(element);
   if (prior && sameImageUpdateInput(prior, input)) return;
   const token = (prior?.token ?? 0) + 1;
+  releaseImage(prior);
   rejectImageDecodeWaiters(prior);
   const state = {
     token,
@@ -296,7 +298,6 @@ function processImage(element) {
     reason: input.src || input.srcset ? 'pending' : 'no-src',
     width: 0,
     height: 0,
-    density: 1,
     currentSrc: '',
     requestStarted: false,
     lazyWaiting: false,
@@ -385,11 +386,11 @@ function trackImageWrites(target) {
   }
 }
 function observeImages(target) {
-  const observer = new target.MutationObserver((records) => {
+  const observer = hostObserver(target, (records) => {
     for (const record of records) {
       if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
       for (const node of record.addedNodes ?? []) {
-        if (node?.nodeType !== 1) continue;
+        if (!isElement(node)) continue;
         if (node.localName === 'img') processInsertedImage(node);
         if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processInsertedImage(image);
       }

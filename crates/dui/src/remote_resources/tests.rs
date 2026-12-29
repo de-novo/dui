@@ -28,7 +28,7 @@ fn initial_styles_keep_document_order_and_skip_templates() {
         .iter()
         .map(|style| match style {
             InitialStyle::Link(url) => format!("link {url}"),
-            InitialStyle::Inline(text) => format!("style {}", text.trim()),
+            InitialStyle::Inline(_, text) => format!("style {}", text.trim()),
         })
         .collect();
     assert_eq!(
@@ -543,4 +543,64 @@ fn served_limits_keep_script_requests_out_of_remote_intake() {
             );
         }
     }
+}
+
+#[test]
+fn local_imports_use_their_own_base_and_discover_cached_remote_dependencies_once() {
+    let _lock = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+    let dir = tempfile::tempdir().expect("tempdir");
+    let cache = dir.path().join("cache");
+    let root = dir.path().join("dist");
+    fs::create_dir_all(root.join("assets/theme")).expect("mkdir");
+    let html = root.join("index.html");
+    fs::write(
+        &html,
+        r#"<base href="/assets/"><style>@import "theme/app.css";</style>"#,
+    )
+    .expect("html");
+    fs::write(
+        root.join("assets/theme/app.css"),
+        r#"@import "../fonts.css";"#,
+    )
+    .expect("app");
+    let url = "https://cdn.example.test/inter.css";
+    fs::write(
+        root.join("assets/fonts.css"),
+        format!(r#"@import "theme/app.css#cycle";@import "{url}";"#),
+    )
+    .expect("fonts");
+    seed_remote_stylesheet(
+        &cache,
+        url,
+        Some("text/css"),
+        b"@font-face{font-family:A;src:local(A)}",
+    );
+    let _env = RemoteEnv::set(&cache);
+    let intake = read_document_resources(&html, &root, "https://app.example.test/");
+    assert!(intake.unavailable.is_empty(), "{:?}", intake.unavailable);
+    assert_eq!(intake.records.len(), 1);
+    assert_eq!(intake.worker.len(), 1);
+    assert_eq!(intake.worker[url]["status"], "fetched");
+}
+
+#[test]
+fn nested_local_imports_stop_at_the_depth_bound_without_inventing_a_response() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    let html = root.join("index.html");
+    fs::write(&html, r#"<style>@import "1.css";</style>"#).expect("html");
+    for n in 1..=4 {
+        fs::write(
+            root.join(format!("{n}.css")),
+            format!("@import \"{}.css\";", n + 1),
+        )
+        .expect("sheet");
+    }
+    let intake = read_document_resources(&html, root, "https://app.example.test/");
+    assert!(intake.worker.is_empty());
+    assert!(intake.records.is_empty());
+    assert_eq!(
+        intake.unavailable,
+        ["https://app.example.test/5.css: local stylesheet import bound exceeded"]
+    );
 }

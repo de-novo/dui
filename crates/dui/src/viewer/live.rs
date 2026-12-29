@@ -15,6 +15,7 @@ mod sources;
 mod turns;
 mod views;
 
+pub(super) use page::sent_model;
 pub(super) use screens::ScreenSource;
 
 use crate::{
@@ -409,12 +410,17 @@ impl Inner {
         if ended(cancel) {
             return false;
         }
+        self.commit(&mut state, change);
+        true
+    }
+
+    /// The caller holds the viewer lock and has checked cancellation and any worker receipt.
+    fn commit(&self, state: &mut LiveState, change: impl FnOnce(&mut LiveState)) {
         state.revision = self.common.next_revision();
-        change(&mut state);
+        change(state);
         if state.screens.take_need() {
             self.source.session.need_sources();
         }
         self.changed.notify_all();
-        true
     }
 }

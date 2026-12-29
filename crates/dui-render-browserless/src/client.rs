@@ -66,7 +66,10 @@ pub(crate) fn worker_command(
         .arg("--state-json")
         .arg(directory.join("state.json"))
         .arg("--heap-cap-bytes")
-        .arg(job.memory_cap_bytes.to_string());
+        .arg(job.memory_cap_bytes.to_string())
+        // The worker ends when this process is gone.
+        .arg("--caller")
+        .arg(std::process::id().to_string());
     if let Some(project_root) = &job.project_root {
         command.arg("--project-root").arg(project_root);
     }
@@ -119,6 +122,7 @@ pub(crate) fn execute(
     node: &Path,
     job: &BrowserlessExecutionJob,
     measure: Option<&mut ResizeMeasurement<'_>>,
+    watch: Option<&crate::OpeningWatch>,
 ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
     let directory = worker_directory(job)?;
     let mut command = worker_command(node, job, directory.path());
@@ -126,6 +130,15 @@ pub(crate) fn execute(
         command.arg("--resize-measurement").stdin(Stdio::piped());
     }
     let (child, _running) = running::start(&mut command)?;
+    let mut work = watch.map(|_| stuck::Work::opening(job.timeout));
+    let mut sample = |usage| {
+        if let (Some(work), Some(watch)) = (&mut work, watch)
+            && let Some(stuck::Found::Long(over)) = work.sample(usage)
+            && let Some(send) = watch.upgrade()
+        {
+            let _ = send.send((stuck::loaded_so_far(directory.path()), over));
+        }
+    };
     let ended = run_bounded_process(
         child,
         ProcessBudget::cpu(job.timeout)
@@ -133,7 +146,11 @@ pub(crate) fn execute(
             .with_memory_cap(rss_safety_cap_bytes(job.memory_cap_bytes)),
         job.cancellation.as_ref(),
         measure,
+        &mut sample,
     );
+    if let Some(mut work) = work {
+        work.end();
+    }
     let (output, cpu) = match ended {
         Ok(ended) => ended,
         Err(error) => {

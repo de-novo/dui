@@ -68,3 +68,31 @@ fn a_picture_between_two_pixels_goes_to_whole_ones() {
         assert!(near(at(&out, x, 5), expected), "{x}: {:?}", at(&out, x, 5));
     }
 }
+
+#[test]
+fn a_symbol_keeps_its_ink_and_group_opacity_without_an_image_tag() {
+    let specs = [
+        (
+            "g",
+            None,
+            [0., 0., 24., 24., 0.],
+            json!({"opacity":opacity(0.5)}),
+        ),
+        (
+            "symbol",
+            Some("g"),
+            [2., 2., 20., 20., 0.],
+            json!({"#tag":"Icon", "color":color("#ff0000"),
+              "fontSize":{"kind":"length","value":12,"unit":"px"},
+              "#symbol":{"set":"custom", "name":"square",
+                "drawing":{"width":12,"height":12,"paths":[{"data":"M0 0H12V12H0Z"}]}}
+            }),
+        ),
+    ];
+    for scale in [1., 2.] {
+        let out = draw(&specs, area(24., 24.), scale);
+        let mid = (12. * scale) as i32;
+        assert!(near(at(&out, mid, mid), [0.5, 0., 0., 0.5]));
+        assert!(near(at(&out, 3, mid), [0.; 4]));
+    }
+}

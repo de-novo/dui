@@ -3,8 +3,8 @@
 //!
 //! Android draws the content, then erases it with a linear gradient from fully erased at
 //! the edge to untouched `fadingEdgeLength` inside it, over the padding box less the
-//! padding. The length is `ViewConfiguration`'s 12 dp unless set, and at most half the
-//! faded side. Each edge's gradient is shortened by its strength: the part of the length
+//! padding. The length is `ViewConfiguration`'s 12 dp unless set. Only the first half of
+//! the side is painted, without rescaling a longer gradient. Each edge's gradient is shortened by its strength: the part of the length
 //! the content can still scroll that way, at most one, and an edge whose fade is not longer
 //! than one pixel is not drawn
 //! (https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/view/View.java
@@ -36,6 +36,10 @@ pub struct EdgeFade {
     pub right: f64,
     pub bottom: f64,
     pub left: f64,
+    /// Unclipped gradient lengths, clockwise from the top. Only present
+    /// when the half-side clip cuts a ramp before it reaches full opacity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gradients: Option<[f64; 4]>,
 }
 
 /// The fade a scroll container asks for: its full length, before strengths.
@@ -87,20 +91,26 @@ pub(super) fn of(
     if width <= 0.0 || height <= 0.0 {
         return None;
     }
-    let across = length.min(width / 2.0);
-    let down = length.min(height / 2.0);
-    // The part of the length the content can still scroll past an edge.
-    let strength = |room: f64, length: f64| {
-        if length <= 0.0 {
-            0.0
-        } else {
-            (room / length).clamp(0.0, 1.0)
-        }
-    };
     // Content is scrolled from one side only, so the other term is zero.
     let before = port.left - extent.left + offset.x;
     let after = extent.right - port.right - offset.x;
     let drawn = |fade: f64| if fade > 1.0 { fade } else { 0.0 };
+    let gradients = [
+        offset.y,
+        after,
+        extent.bottom - port.bottom - offset.y,
+        before,
+    ]
+    .map(|room| drawn(room.min(length)));
+    let [top, right, bottom, left] = gradients;
+    let clips = [
+        top.min(height / 2.),
+        right.min(width / 2.),
+        bottom.min(height / 2.),
+        left.min(width / 2.),
+    ]
+    .map(drawn);
+    let [top, right, bottom, left] = clips;
     let fade = EdgeFade {
         area: BoxArea {
             x: area.left - node.x,
@@ -108,10 +118,11 @@ pub(super) fn of(
             width,
             height,
         },
-        top: drawn(down * strength(offset.y, down)),
-        bottom: drawn(down * strength(extent.bottom - port.bottom - offset.y, down)),
-        left: drawn(across * strength(before, across)),
-        right: drawn(across * strength(after, across)),
+        top,
+        right,
+        bottom,
+        left,
+        gradients: (gradients != clips).then_some(gradients),
     };
     (fade.top + fade.bottom + fade.left + fade.right > 0.0).then_some(fade)
 }

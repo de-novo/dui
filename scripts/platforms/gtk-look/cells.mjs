@@ -1,7 +1,7 @@
 // What the cells of a tree view draw while something goes on: a bar in which a block goes to and
 // fro, and a wheel of spokes. The app moves both by the number `pulse` of its cell renderer.
 
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 /// A block is a fifth of its bar.
 const BLOCK = 20;

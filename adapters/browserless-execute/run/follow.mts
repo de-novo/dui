@@ -1,10 +1,13 @@
 // Keeps the settled document of a running local server open: the page's own update client gets
 // what the server sends, applies it, and every settled change is written as a new result.
-import { out } from "../host/options.mjs";
+import { hostObserver } from "../host/observers.mts";
+import { out } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
-import { wallClockNow } from "../host/wall-clock.mjs";
+import { wallClockNow } from "../host/wall-clock.mts";
+import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
 import {
   connections,
+  hasQueuedMessage,
   serverLost,
   serverSpoke,
   takeServerEvents,
@@ -13,9 +16,9 @@ import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
 import { failures } from "../report/page-errors.mts";
 import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
-import { noteStyleInputChange } from "../time/clock.mjs";
+import { noteStyleInputChange } from "../time/instant-host.mts";
 import { allowAnimationsAgain } from "../time/script-animations.mjs";
-import { settleAgain } from "../time/time-states.mjs";
+import { settleAgain } from "../time/time-states.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
 import { needsRenewal } from "./renewal.mts";
@@ -27,7 +30,7 @@ type Write = (file: string) => Promise<void>;
 export async function followServer(progress: object, write: Write) {
   let changed = false;
   let number = 0;
-  const observer = new window.MutationObserver(() => {
+  const observer = hostObserver(window, () => {
     changed = true;
   });
   observer.observe(window.document, {
@@ -54,11 +57,15 @@ export async function followServer(progress: object, write: Write) {
     requests: servedStatistics.requests,
     fetchMs: servedStatistics.waitedMs,
   });
+  endOpening();
   // A page that worked first takes in the repair itself, and keeps its state, as an open tab does.
   const isRepaired = repairOfOpening();
+  let renewal: "memory" | "errors" | undefined;
   for (;;) {
-    // The caller keeps the picture: the new page shows the same.
-    if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
+    // A fresh document cannot replay a message this host already received.
+    // Check after the await, in the same turn as the decision to close.
+    if (!renewal && (await needsRenewal(serverSpoke))) renewal = "memory";
+    if (renewal && !hasQueuedMessage()) return say({ follow: "reload", because: renewal });
     await serverSpoke();
     // The caller makes room before the page takes the change in. From here to the next result the
     // page computes, and whoever reads this limits that.
@@ -99,9 +106,10 @@ export async function followServer(progress: object, write: Write) {
       isRedrawn ||
       fails.length !== failed.length ||
       fails.some((error, at) => error !== failed[at]);
+    forgetPastReads();
     if (isNews) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
     const isNewer = servedStatistics.scripts > scripts;
-    if (isNewer && isRepaired(isRedrawn)) return say({ follow: "reload", because: "errors" });
+    if (isNewer && isRepaired(isRedrawn)) renewal = "errors";
   }
 }

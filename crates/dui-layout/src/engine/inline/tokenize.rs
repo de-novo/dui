@@ -104,7 +104,7 @@ impl Tokenizer<'_> {
                 .is_some_and(|last| last.tail || last.space && !last.hard_break)
         {
             self.single(part, false).tail = true;
-        } else if wrapping_space(part.ch) {
+        } else if wrapping_space(part.ch) || matches!(part.ch, '\u{2028}' | '\u{2029}') {
             self.end_word();
             self.single(part, true);
         } else {

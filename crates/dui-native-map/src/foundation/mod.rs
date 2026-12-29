@@ -9,6 +9,7 @@ pub mod fields;
 pub mod kinds;
 pub mod matrix;
 pub mod number;
+pub(crate) mod owner;
 pub mod reason;
 mod records;
 pub mod register;
@@ -20,6 +21,7 @@ use register::Area;
 pub static AREA: Area = Area {
     name: "foundation",
     kinds: kinds::KINDS,
+    selectors: &[owner::SELECTOR],
     groups: &[],
     controls: &[],
 };
