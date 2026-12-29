@@ -1,6 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, clone, extend, frame, part, styled, withVariants } = android.compose;
 // The bars at the top and the bottom of a page in the `compose` look: the top bar with one row,
 // with two and with a search bar, the bar at the bottom and its flexible form.
-import { answer, clone, extend, frame, part, styled, withVariants } from "./entries.mjs";
 
 const NO_ROOM = { padding: 0, paddingTop: 0, paddingBottom: 0, gap: 0 };
 const ROW = "navigation-bar-compose";

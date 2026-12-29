@@ -5,6 +5,7 @@ mod actions;
 mod bindings;
 mod buttons;
 mod choices;
+mod compose;
 mod entries_cli;
 mod facts;
 mod material;
@@ -88,6 +89,7 @@ fn dispatch() -> Outcome {
             a,
             bindings::module("android-look/probes")?.field("INSET"),
         ),
+        op if op.starts_with("compose-") => compose::apply(op, a, b, c, d),
         op if op.starts_with("fact-") => facts::apply(op, a, b, c, d),
         op if op.starts_with("view-") => views::apply(op, a, b, c),
         op => material::apply(op, a, b, c, d),
