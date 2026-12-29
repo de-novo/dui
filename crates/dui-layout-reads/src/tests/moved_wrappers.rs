@@ -531,6 +531,7 @@ fn a_box_larger_than_the_room_in_its_line_moves_the_block() {
     // A limit that fits is no reason yet to call the block known.
     let limited = &[(P::MaxHeight, "150px")];
     assert_eq!(found(tall, limited), Answer::SizeOnly);
+}
 
 /// The rows of a grid share the room that is left, so the second one starts by the unknown
 /// height. Its table and its block keep the size that their own contents give them.
