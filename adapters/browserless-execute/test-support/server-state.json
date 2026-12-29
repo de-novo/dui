@@ -1,5 +1,31 @@
 [
-  { "serverContract": { "export": "handler", "construct": "direct", "invoke": "node" } },
+  {
+    "contract": {
+      "export": ["handler"],
+      "construct": "direct",
+      "invoke": "node",
+      "node": true,
+      "initialize": false,
+      "assetReader": false,
+      "assetRoots": [""],
+      "manifest": null
+    },
+    "env": null,
+    "workingDirectory": null,
+    "readRoots": null,
+    "blocked": [
+      "net",
+      "tls",
+      "http",
+      "https",
+      "http2",
+      "dns",
+      "dns/promises",
+      "child_process",
+      "worker_threads",
+      "dgram"
+    ]
+  },
   {
     "method": "GET",
     "headers": null,
@@ -13,6 +39,12 @@
     "searchParams": {},
     "applied": [],
     "route": "/",
-    "matcher": { "page": "/", "regex": "^/$", "namedRegex": "^/$", "routeKeys": {} }
-  }
+    "matcher": {
+      "page": "/",
+      "regex": "^/$",
+      "namedRegex": "^/$",
+      "routeKeys": {}
+    }
+  },
+  {}
 ]
