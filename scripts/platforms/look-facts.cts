@@ -334,7 +334,10 @@ export const caseSources = (mac: object, phone: object) => call("case_sources", 
 // Bind live module exports only after the first generator invocation.
 type Builder = (facts: Facts) => unknown;
 export const panelSystem = (facts: Facts) => call("panel_system", facts);
-export function controlRegistry(bindings: Record<string, Builder>, panels = false): [string, Builder][] {
+export function controlRegistry(
+  bindings: Record<string, Builder>,
+  panels = false,
+): [string, Builder][] {
   const rows: [string, string][] = call("control_registry", null, panels);
   return rows.map(([kind, name]) => [kind, name ? bindings[name] : controlBuilder(kind)]);
 }
