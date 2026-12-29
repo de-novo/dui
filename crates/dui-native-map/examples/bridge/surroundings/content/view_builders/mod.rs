@@ -8,6 +8,7 @@ mod choices;
 mod entries_cli;
 mod facts;
 mod fields;
+mod lists;
 mod material;
 mod registry;
 mod table;
@@ -89,6 +90,7 @@ fn dispatch() -> Outcome {
             a,
             bindings::module("android-look/probes")?.field("INSET"),
         ),
+        op if op.starts_with("list-") => lists::apply(op, a),
         op if op.starts_with("field-") => fields::apply(op, a, b),
         op if op.starts_with("fact-") => facts::apply(op, a, b, c, d),
         op if op.starts_with("view-") => views::apply(op, a, b, c),
