@@ -7,6 +7,7 @@ mod burst;
 mod developer_server;
 mod echoes;
 mod ended;
+mod filling_map;
 mod just_selected;
 mod map_of_routes;
 mod order_of_work;

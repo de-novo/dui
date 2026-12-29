@@ -23,6 +23,8 @@ pub(super) struct Turns {
     echoed: Option<[Instant; 2]>,
     /// Since when the shown page takes something in.
     taking_in: Option<Instant>,
+    /// Since when one save after the other has kept the others waiting.
+    busy_since: Option<Instant>,
     /// Whether that can be an echo.
     is_unclear: bool,
 }
@@ -31,6 +33,10 @@ impl Turns {
     /// The shown page heard something from the server and takes it in from now on. When that can be
     /// an echo, it is known only then what was said.
     pub(super) fn hear(&mut self, now: Instant, can_be_echo: bool) {
+        if self.taking_in.is_none() && self.asked().is_none() {
+            self.busy_since = None;
+        }
+        self.busy_since.get_or_insert(now);
         if can_be_echo {
             self.echo(now);
         } else {
@@ -88,6 +94,13 @@ impl Turns {
         self.looked = words;
         let later = self.echoed.filter(|[_, last]| *last >= started);
         self.echoed = later.map(|[_, last]| [last; 2]);
+    }
+
+    /// Whether saves have followed each other for so long, without a moment that was free, that
+    /// one other screen may load beside them.
+    pub(super) fn are_kept_waiting(&self, now: Instant) -> bool {
+        self.busy_since
+            .is_some_and(|since| now.duration_since(since) >= PATIENCE)
     }
 
     /// Whether a screen may load that nobody waits for: what the server says now can make another
@@ -152,6 +165,31 @@ mod tests {
         turns.look(1, start);
         assert!(!turns.are_free(start + PATIENCE / 2));
         assert!(turns.are_free(start + PATIENCE));
+    }
+
+    #[test]
+    fn saves_without_a_pause_hold_the_others_back_for_a_limited_time() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        let save = |turns: &mut Turns, at: Instant| {
+            let earlier = turns.asked();
+            turns.hear(at, false);
+            // The look for the save before ends only after this one came.
+            earlier.inspect(|words| turns.look(*words, at));
+            turns.rest();
+            turns.ask();
+            assert!(!turns.are_free(at));
+        };
+        for second in [0, 3, 6, 9] {
+            save(&mut turns, start + Duration::from_secs(second));
+        }
+        assert!(!turns.are_kept_waiting(start + PATIENCE / 2));
+        assert!(turns.are_kept_waiting(start + PATIENCE));
+        // A moment that was free starts the time again.
+        turns.look(turns.words, start + PATIENCE);
+        assert!(turns.are_free(start + PATIENCE));
+        save(&mut turns, start + PATIENCE);
+        assert!(!turns.are_kept_waiting(start + PATIENCE + PATIENCE / 2));
     }
 
     #[test]

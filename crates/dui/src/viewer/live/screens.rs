@@ -18,6 +18,7 @@ use crate::{
     served_changes::{Harmless, Recorded, ServedAnswers},
     served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal, replaced},
 };
+pub(super) use order::Room;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 

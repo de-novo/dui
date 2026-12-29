@@ -25,9 +25,13 @@ fn taken(names: &[&str]) -> BTreeMap<String, Cancel> {
         .collect()
 }
 
+const ANY: Room = Room::All {
+    first_pictures: false,
+};
+
 /// The name of the screen to draw next, and whether it loads.
 fn next(screens: &Screens, shown: &str, names: &[&str]) -> Option<(String, bool)> {
-    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), false)?;
+    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), ANY)?;
     Some((name, matches!(job, Job::Load)))
 }
 
@@ -248,6 +252,37 @@ fn a_screen_without_a_picture_says_that_its_mistake_is_repaired_and_loads_before
         order.push(name);
     }
     assert_eq!(order, ["d", "b", "c"]);
+}
+
+#[test]
+fn a_map_goes_on_filling_while_saves_change_the_screens_that_have_a_picture() {
+    let names = ["a", "b", "c", "d"].map(str::to_owned).to_vec();
+    let mut screens = Screens::new(names, 1);
+    for name in ["a", "b"] {
+        screens.finish(name, outcome(Ok(()), &[("/shared", Some("1"))]), 2);
+    }
+    screens.compare("a", &answers(&[("/shared", Some("2"))]), 3);
+    let next = |screens: &Screens, room| {
+        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), room);
+        next.map(|(name, _)| name)
+    };
+    assert_eq!(next(&screens, ANY).as_deref(), Some("b"));
+    let first = Room::All {
+        first_pictures: true,
+    };
+    assert_eq!(next(&screens, first).as_deref(), Some("c"));
+    assert_eq!(next(&screens, Room::FirstPictures).as_deref(), Some("c"));
+    assert_eq!(next(&screens, Room::Added), None);
+    // One that failed is no longer without an answer: a save can repair it.
+    screens.finish("c", outcome(Err("throws"), &[("/c", Some("1"))]), 4);
+    let saved = answers(&[("/c", Some("2")), ("/shared", Some("2"))]);
+    screens.compare("a", &saved, 5);
+    assert_eq!(condition(&screens, "c"), Condition::Loading);
+    assert!(!screens.waits_for_its_first_picture("c"));
+    assert_eq!(next(&screens, Room::FirstPictures).as_deref(), Some("d"));
+    screens.finish("d", outcome(Ok(()), &[]), 6);
+    assert_eq!(next(&screens, Room::FirstPictures), None);
+    assert_eq!(next(&screens, first).as_deref(), Some("b"));
 }
 
 /// A page with one class, and whether its picture refutes a size that it was told.
@@ -561,7 +596,7 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
         "nothing loads beside it"
     );
     let busy = |screens: &Screens| {
-        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), true);
+        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), Room::Added);
         next.map(|(name, _)| name)
     };
     assert_eq!(busy(&screens), Some("new".to_owned()));
