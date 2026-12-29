@@ -140,18 +140,18 @@ const SHEETS = `link[rel~="stylesheet" i][href]:is(:not([type]), [type=""], [typ
 /** Tells each style sheet link of the document whether its sheet came. */
 function loadStyleSheets(load: Load) {
   const page = current();
-  const asked = new Map<number, string>();
+  const asked = new WeakMap<Element, string>();
   const read = (name: string, link: number) => page.member("HTMLLinkElement", name, link) as string;
   const look = () => {
     const links = page.member("Document", "querySelectorAll", DOCUMENT, SHEETS) as Element[];
     for (let i = 0; i < links.length; i++) {
       const link = page.handle(links[i])!;
       const href = read("href", link);
-      if (!href || asked.get(link) === href) continue;
-      asked.set(link, href);
+      if (!href || asked.get(links[i]) === href) continue;
+      asked.set(links[i], href);
       const tell = (event: string, text?: string) => {
         page.call("sheet_came", [link], text);
-        page.call("tell", [link], event);
+        page.call("tell", [page.handle(links[i])!], event);
       };
       load(href, links[i])
         .then(async (answer) => (answer.ok ? { text: await answer.text() } : undefined))
