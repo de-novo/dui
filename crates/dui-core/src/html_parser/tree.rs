@@ -55,6 +55,8 @@ pub(super) struct Parser {
     pub(super) body_index: Option<usize>,
     /// Whether a start tag was joined with the `html` or `body` that was already there.
     pub(super) joined_structure: bool,
+    /// The templates that held a tag of the document structure.
+    pub(super) bodies_in_templates: Vec<usize>,
     /// The element that was open when the body ended, and whether a text was its last content.
     pub(super) body_end: Option<(usize, bool)>,
 }
@@ -85,6 +87,7 @@ impl Parser {
             head_index: None,
             body_index: None,
             joined_structure: false,
+            bodies_in_templates: Vec::new(),
             body_end: None,
         }
     }
@@ -128,6 +131,10 @@ impl Parser {
         if let Some(entry) = self.stack.pop() {
             self.nodes[entry.index].end = end;
         }
+    }
+
+    pub(super) fn has_pending_text(&self) -> bool {
+        self.pending_text.is_some()
     }
 
     pub(super) fn flush_text(&mut self) {
@@ -328,7 +335,7 @@ impl Parser {
             };
             if !follows {
                 self.pending_ignored_end = None;
-                self.note_error(at);
+                self.note_recovery(at, HtmlRecovery::IgnoredTag);
             }
         }
         self.note_document_mode_token(&token);
@@ -384,7 +391,7 @@ impl Parser {
         }
         self.flush_text();
         if let Some(at) = self.pending_ignored_end.take() {
-            self.note_error(at);
+            self.note_recovery(at, HtmlRecovery::IgnoredTag);
         }
         self.finish_document_structure();
         self.finish_raw_capture(self.input_len);

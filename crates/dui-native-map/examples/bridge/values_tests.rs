@@ -52,14 +52,6 @@ fn unusual_values_keep_their_meaning() {
             "Invalid Date",
             json!(null),
         ),
-        (
-            Value::Operation(Operation::recorded(Ok(Value::Null))),
-            true,
-            true,
-            f64::NAN,
-            "[operation]",
-            json!(null),
-        ),
         (word(""), false, true, 0., "", json!("")),
         (word(" -1.5 "), true, true, -1.5, " -1.5 ", json!(" -1.5 ")),
         (

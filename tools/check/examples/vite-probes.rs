@@ -66,7 +66,6 @@ fn stage(dir: &Path) -> Result {
 }
 
 fn compile(out: &Path) -> Result {
-    // discover.mts imports the emitted parser and resolver by their .mjs URLs.
     output(
         Command::new("node")
             .args([
@@ -77,8 +76,6 @@ fn compile(out: &Path) -> Result {
             ])
             .arg(out),
     )?;
-    let discovery = "typescript-compiler-discovery.mjs";
-    fs::copy(Path::new("adapters").join(discovery), out.join(discovery))?;
     Ok(())
 }
 fn transform(dir: &Path, adapters: &Path, scan: &Value) -> Result {
@@ -113,7 +110,12 @@ fn transform(dir: &Path, adapters: &Path, scan: &Value) -> Result {
 fn discovery(dir: &Path, adapters: &Path) -> Result {
     let discover = |profile: Value| -> Result<Value> {
         fs::write(dir.join("dui.json"), profile.to_string())?;
-        Ok(vite_routes::discover(dir, &adapters.join("vite"))?)
+        let tools = vite_routes::Toolchain {
+            binding: &adapters.join("vite"),
+            vite: &|app| Ok(app.join("package.json")),
+            typescript: &|_, _| Err("this Vite has a parser".into()),
+        };
+        Ok(vite_routes::discover(dir, &tools)?)
     };
     let entry = discover(json!({}))?;
     assert_eq!(entry["path"], "/");

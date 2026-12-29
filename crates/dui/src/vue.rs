@@ -76,15 +76,7 @@ pub(crate) fn is_vue_project(project: &Path) -> bool {
 
 pub(crate) fn discover(project: &Path) -> Reply {
     let root = project.canonicalize().map_err(io)?;
-    discovery::discover(&root, |paths| {
-        if paths.len() < 2 {
-            return Ok(paths.into_iter().map(str::to_owned).collect());
-        }
-        let mut host = compiler::Host::start(&root, true)?;
-        let ordered = host.call(json!({"op":"locale","paths":paths}))?;
-        serde_json::from_value(ordered).map_err(|e| e.to_string())
-    })
-    .map_err(|message| failure(3, &message))
+    discovery::discover(&root).map_err(|message| failure(3, &message))
 }
 
 pub(crate) fn extract_source_model(project: &Path) -> Result<SourceModel, (u8, Value)> {

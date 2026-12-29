@@ -25,7 +25,7 @@ Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러�
 
 Rust AppKit 생성기는 측정된 경계에서 펼침 표시, 경로 화살표와 규칙 편집기 버튼을 계산한다. 테스트는 글리프 13개를 기록된 AppKit 표와 비교한다.
 
-Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material Components의 두 디자인, 곧 Material 3와 그 이전 디자인, 그리고 Jetpack Compose의 룩을 생성한다. `node adapters/native-map/look-colors.mts`에 `android-views`, `android-material`, `android-material2`, `compose` 중 하나를 주어 실행하면 파일을 쓰지 않고 해당 표를 기록된 표와 비교한다. 이 예제의 테스트는 모든 플랫폼 변환기를 툴킷에서 기록한 측정값과 대조한다. 이 예제의 Wasm 빌드를 Node 프로세스 하나(`adapters/native-map/widget-proofs.mts`)로 호출한다. `npm run build:native-map`으로 빌드한 뒤 `cargo test -p dui-native-map --example native-map-tools`를 실행한다.
+Rust 예제 `android-looks`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material Components의 두 디자인, 곧 Material 3와 그 이전 디자인, 그리고 Jetpack Compose의 룩을 생성한다. `cargo run -p dui-native-map --example android-looks --`에 `android-views`, `android-material`, `android-material2`, `compose` 중 하나를 주어 실행하면 파일을 쓰지 않고 해당 표를 기록된 표와 비교한다. 예제 `native-map-tools`의 테스트는 모든 플랫폼 변환기를 툴킷에서 기록한 측정값과 대조한다. 이 예제의 Wasm 빌드를 Node 프로세스 하나(`adapters/native-map/widget-proofs.mts`)로 호출한다. `npm run build:native-map`으로 빌드한 뒤 `cargo test -p dui-native-map --example native-map-tools`를 실행한다.
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 
@@ -101,7 +101,7 @@ cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
-Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을 선택하고 선언을 읽어 캡처 매니페스트를 구성합니다. 바인딩 `adapters/vite/discover.mts`는 지정된 파일을 프로젝트의 Vite로, Vite 7에서는 프로젝트의 공식 TypeScript로 파싱해 노드를 나열합니다.
+Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을 선택하고 선언을 읽어 캡처 매니페스트를 구성합니다. 바인딩 `adapters/vite/discover.mts`는 지정된 파일을 프로젝트의 Vite로 파싱해 노드를 나열합니다. Vite 7에는 파서가 없으므로 `crates/dui/src/vite_typescript.rs`가 프로젝트의 공식 TypeScript로 파싱하고 노드에 같은 이름을 붙입니다. `crates/dui/src/vite_package.rs`는 설치된 Vite를 찾고 버전을 확인합니다. Vue 경로와 모델은 `crates/dui/src/vue`가 읽습니다. 프로젝트의 Vue 컴파일러는 `adapters/vue/model.mts`를 통해 호출하고, 스크립트와 표현식은 프로젝트의 공식 TypeScript로 파싱합니다.
 
 ```sh
 cargo test --locked -p dui --bin dui -- vite_routes::
