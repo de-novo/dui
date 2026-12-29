@@ -168,4 +168,5 @@ fn project() -> Outcome {
 pub extern "C" fn widget_content() -> u32 {
     reply(project())
 }
+mod geometry;
 mod rich;

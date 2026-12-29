@@ -1,3 +1,4 @@
+import { anchoredViews, withOwnConstraints } from "./geometry.mts";
 import { iconSymbol } from "./icon-host.mts";
 import { pangoMarkup, annotatedTextActions } from "./rich-text.mts";
 import { readContent } from "./content-host.mts";
@@ -63,6 +64,12 @@ const contentActions = {
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
 import { contentRules } from "./content.mts";
 const api = {
+  anchorBindings(elements: object[], direction: string, types: unknown[]) {
+    const { constraints, inBar } = anchoredViews(elements, [direction], types);
+    return [[...constraints], [...inBar]];
+  },
+  withOwnConstraints,
+  convertElement,
   iconSymbol,
   pangoMarkup,
   markupReferences(first: string, second: string) {

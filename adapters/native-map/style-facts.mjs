@@ -5,7 +5,7 @@ import { call } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { shapeDeclaration, outlineGap, SHAPE_KINDS, inputGroups, definingInput } from "./inputs.mts";
 import { groups as drawingGroups } from "./drawing.mts";
-import { RELATIVE_GROUPS } from "./relative-layout.mjs";
+import { RELATIVE_GROUPS } from "./geometry.mts";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING, convertView, VIEW_KINDS } from "./android-host.mts";
 
 // The native register checks definitions, aliases, bundles and reasons.
