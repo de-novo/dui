@@ -296,7 +296,8 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff
           cargo run --locked -p dui-check --example cli-cases -- vite7
   # The Chrome proofs of every cell take longer than one job may run, so three jobs check
-  # interleaved thirds of the cells; each also regenerates the fixtures and runs the tests.
+  # interleaved thirds of the cells; each also regenerates the fixtures. The adapter tests do not
+  # depend on the shard, so only the first job runs them.
   render-web-cells:
     name: render-web cells ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
@@ -328,9 +329,9 @@ jobs:
         run: |
           export DUI_CHROME="$(command -v google-chrome)"
           "$DUI_CHROME" --version
-          npm --prefix adapters/render-web run check -- --shard ${{ matrix.shard }}/3
-          npm --prefix adapters/render-web test
+          npm --prefix adapters/render-web run check -- --shard ${{ matrix.shard }}/3 --workers 4
           if [ "${{ matrix.shard }}" = "1" ]; then
+            npm --prefix adapters/render-web test
             cargo test --locked -p dui-check --example platform-bounds -- --include-ignored
           fi
           git diff --exit-code -- adapters/render-web/fixtures rules/render/web.json
