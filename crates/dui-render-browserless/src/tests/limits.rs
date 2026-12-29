@@ -139,26 +139,47 @@ fn document_job(build: std::path::PathBuf, html: std::path::PathBuf) -> Browserl
     }
 }
 
-/// The backstop is so far away that also a busy machine gives the page its budget before it.
-#[test]
-fn an_endless_script_ends_at_its_processor_budget() {
+/// Why a page with `script` ends, which never ends by itself.
+fn end_of(script: &str, timeout: Duration, wall_backstop: Duration) -> String {
     let directory = tempfile::tempdir().expect("fixture");
     let artifact_root = directory.path().to_owned();
     let html = artifact_root.join("index.html");
-    fs::write(&html, "<!doctype html><script>for (;;);</script>").expect("html");
+    fs::write(&html, format!("<!doctype html><script>{script}</script>")).expect("html");
     let job = BrowserlessExecutionJob {
         artifact_root,
         html,
         document_scripts: true,
         state: serde_json::json!({"environment": {}}),
-        timeout: Duration::from_millis(500),
-        wall_backstop: Some(Duration::from_secs(120)),
+        timeout,
+        wall_backstop: Some(wall_backstop),
         ..BrowserlessExecutionJob::default()
     };
     let error = BrowserlessRenderer::new()
         .execute_browserless(&job)
         .expect_err("the page never ends by itself");
-    let reason = error.to_string();
+    error.to_string()
+}
+
+/// The backstop is so far away that also a busy machine gives the page its budget before it.
+#[test]
+fn an_endless_script_ends_at_its_processor_budget() {
+    let reason = end_of(
+        "for (;;);",
+        Duration::from_millis(500),
+        Duration::from_secs(120),
+    );
     assert!(reason.contains("timeout-exceeded: cpu time"), "{reason}");
     assert!(reason.contains("the 500 ms work budget"), "{reason}");
+}
+
+/// The budget is so large that also a slow machine starts the page with less of it.
+#[test]
+fn a_script_that_waits_without_end_ends_at_the_wall_clock_backstop() {
+    let reason = end_of(
+        "Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 600000);",
+        Duration::from_secs(60),
+        Duration::from_secs(3),
+    );
+    let expected = "timeout-exceeded: wall-clock backstop 3000 ms";
+    assert!(reason.contains(expected), "{reason}");
 }

@@ -290,6 +290,7 @@ impl Page {
         let served = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"), cancel)?;
         let mut execute = ExecuteOptions {
             archive_navigation: true,
+            needs_picture: true,
             route: work.route.clone(),
             language: expand.values.environment.language.clone(),
             cancellation: Some(Arc::clone(cancel)),

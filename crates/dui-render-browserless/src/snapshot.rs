@@ -21,6 +21,31 @@ pub(crate) fn decode_snapshot(request: &[u8]) -> Option<Value> {
     }
 }
 
+/// The bytes of a request of `len` bytes.
+pub(crate) fn request(from_worker: &mut impl std::io::Read, len: u32) -> std::io::Result<Vec<u8>> {
+    let len = len as usize;
+    if len > wire::FRAME {
+        return Err(std::io::Error::from(ErrorKind::InvalidData));
+    }
+    let mut request = vec![0; len];
+    from_worker.read_exact(&mut request)?;
+    Ok(request)
+}
+
+/// Answers a request. An answer that is too large is none.
+pub(crate) fn reply(
+    to_worker: &mut impl std::io::Write,
+    answer: Option<&Value>,
+) -> std::io::Result<()> {
+    let reply = answer
+        .and_then(|answer| serde_json::to_vec(answer).ok())
+        .filter(|bytes| bytes.len() <= wire::REPLY)
+        .unwrap_or_default();
+    to_worker.write_all(&(reply.len() as u32).to_be_bytes())?;
+    to_worker.write_all(&reply)?;
+    to_worker.flush()
+}
+
 // Only the host worker can issue these length-prefixed frames. The normal
 // completion line starts with JSON and is drained without invoking layout.
 pub(crate) fn snapshot_exchange(
@@ -38,26 +63,16 @@ pub(crate) fn snapshot_exchange(
         if header[0] != 0 {
             break;
         }
-        let len = u32::from_be_bytes(header) as usize;
-        if len > wire::FRAME {
-            return Err(std::io::Error::from(ErrorKind::InvalidData));
-        }
-        let mut request = vec![0; len];
-        from_worker.read_exact(&mut request)?;
+        let request = request(&mut from_worker, u32::from_be_bytes(header))?;
         let snapshot = decode_snapshot(&request);
-        let compact = len <= wire::COMPACT
+        let compact = request.len() <= wire::COMPACT
             && request.first() != Some(&0)
             && snapshot.as_ref().is_some_and(|s| s["rectangle"] == true);
         units = units
             .checked_sub(if compact { 1 } else { 2 })
             .ok_or(ErrorKind::InvalidData)?;
-        let reply = snapshot
-            .and_then(|snapshot| measure(&snapshot))
-            .and_then(|answer| serde_json::to_vec(&answer).ok())
-            .filter(|bytes| bytes.len() <= wire::REPLY)
-            .unwrap_or_default();
-        to_worker.write_all(&(reply.len() as u32).to_be_bytes())?;
-        to_worker.write_all(&reply)?;
+        let answer = snapshot.and_then(|snapshot| measure(&snapshot));
+        reply(&mut to_worker, answer.as_ref())?;
         // A clean close has no next byte. A partial header is a truncated frame.
         match from_worker.read_exact(&mut header[..1]) {
             Ok(()) => from_worker.read_exact(&mut header[1..])?,

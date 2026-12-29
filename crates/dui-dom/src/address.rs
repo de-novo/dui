@@ -1,61 +1,51 @@
-//! The address of the page. Only absolute addresses and absolute paths, as the screen uses.
+//! Addresses. The host has the URL standard, so the document asks it for the parts.
+use super::value::Answer;
+use super::{DOCUMENT, Dom, host};
+
+/// What the host answers, in this order.
+pub const PARTS: [&str; 11] = [
+    "href", "protocol", "username", "password", "host", "hostname", "port", "pathname", "search",
+    "hash", "origin",
+];
 
 #[derive(Clone, Default)]
-pub struct Address {
-    pub origin: String,
-    pub path: String,
-    pub search: String,
-    pub hash: String,
+pub struct Address(Vec<String>);
+impl Address {
+    pub fn parse(text: &str, base: &str) -> Answer<Self> {
+        let parts = host()?.address(text, base, None);
+        parts
+            .map(Self)
+            .ok_or_else(|| format!("SyntaxError: '{text}' is not a valid URL."))
+    }
+    /// An address whose parts the host answered.
+    pub fn of(parts: Vec<String>) -> Self {
+        Self(parts)
+    }
+    pub fn part(&self, name: &str) -> &str {
+        let at = PARTS.iter().position(|part| *part == name);
+        at.and_then(|at| self.0.get(at)).map_or("", String::as_str)
+    }
+    pub fn href(&self) -> &str {
+        self.part("href")
+    }
+}
+/// The whole address, or None if the text is no address.
+pub fn resolve(text: &str, base: &str) -> Answer<Option<String>> {
+    Ok(Address::parse(text, base)
+        .ok()
+        .map(|address| address.href().to_owned()))
 }
 
-impl Address {
-    pub fn parse(text: &str, base: Option<&Self>) -> Result<Self, String> {
-        let unsupported = || format!("the Rust DOM cannot resolve the address {text:?}");
-        let plain = |text: &str| {
-            text.bytes()
-                .all(|b| b.is_ascii_graphic() && !b"\\\"<>`{}|^".contains(&b))
-        };
-        let (origin, rest) = match (text.split_once("://"), base) {
-            (Some((scheme @ ("http" | "https"), rest)), _) => {
-                let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-                let host = &rest[..end];
-                let ordinary =
-                    |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b".-:".contains(&b);
-                if host.is_empty() || !host.bytes().all(ordinary) {
-                    return Err(unsupported());
-                }
-                (format!("{scheme}://{host}"), &rest[end..])
-            }
-            (None, Some(base)) if text.starts_with('/') && !text.starts_with("//") => {
-                (base.origin.clone(), text)
-            }
-            _ => return Err(unsupported()),
-        };
-        let (rest, hash) = rest.split_at(rest.find('#').unwrap_or(rest.len()));
-        let (path, search) = rest.split_at(rest.find('?').unwrap_or(rest.len()));
-        // Dot segments and characters that need encoding have rules that the screen does not reach.
-        if !plain(rest) || !plain(hash) || path.split('/').any(|part| part == "." || part == "..") {
-            return Err(unsupported());
-        }
-        let shown = |part: &str| {
-            if part.len() > 1 {
-                part.to_owned()
-            } else {
-                String::new()
-            }
-        };
-        Ok(Self {
-            origin,
-            path: if path.is_empty() {
-                "/".into()
-            } else {
-                path.to_owned()
-            },
-            search: shown(search),
-            hash: shown(hash),
-        })
-    }
-    pub fn href(&self) -> String {
-        format!("{}{}{}{}", self.origin, self.path, self.search, self.hash)
+impl Dom {
+    /// The address that the addresses of a node are relative to.
+    pub fn base(&self, id: u32) -> String {
+        let document = self.node(id).map_or(DOCUMENT, |node| node.owner);
+        let own = self.address.href();
+        let base = self
+            .elements_below(document)
+            .filter(|id| self.is(*id, "base"))
+            .find_map(|id| self.attribute(id, "href").ok()?);
+        base.and_then(|base| resolve(base, own).ok()?)
+            .unwrap_or_else(|| own.to_owned())
     }
 }

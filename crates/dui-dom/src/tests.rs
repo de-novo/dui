@@ -1,547 +1,404 @@
-use super::value::{Answer, Host, Value};
+use super::value::{Host, THROWN};
 use super::*;
-use api::{INTERFACES, absent, assign, describe, invoke};
-use report::report;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
-const SVG: &str = "http://www.w3.org/2000/svg";
+const NOTHING: u32 = u32::MAX;
 
 /// JavaScript functions are numbers here. Each call is kept, and some functions act.
 struct Page;
-/// Returns `false`.
-const REFUSES: u32 = 50;
 /// Prevents the default action.
 const PREVENTS: u32 = 51;
-/// Removes the listener 1 from the root element.
-const REMOVES: u32 = 52;
-/// An options object with `once`, another with `signal`.
-const ONCE: u32 = 60;
-const SIGNAL: u32 = 61;
+/// Throws.
+const THROWS: u32 = 52;
+/// Options with `once`, `subtree` and `childList`.
+const OPTIONS: u32 = 60;
 
 thread_local! {
-    static CALLS: RefCell<Vec<(u32, u32, u32)>> = const { RefCell::new(Vec::new()) };
+    static DATE: Cell<f64> = const { Cell::new(0.0) };
+    static CALLS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+fn note(text: String) {
+    CALLS.with_borrow_mut(|calls| calls.push(text));
+}
+fn calls() -> String {
+    CALLS.take().join(" ")
 }
 
 impl Host for Page {
-    fn call(&self, function: u32, this: Option<u32>, arguments: &[Value]) -> bool {
-        let (event, phase) = match arguments {
-            [Value::Object(event)] => (*event, number(get(*event, "Event", "eventPhase"))),
-            _ => (0, 0),
-        };
-        CALLS.with_borrow_mut(|calls| calls.push((function, this.unwrap_or_default(), phase)));
+    fn call(&self, function: u32, _: Value, arguments: &[Value]) -> Answer {
+        let event = arguments.first().and_then(Value::object);
+        let kind = event.map(|event| get(event, "type"));
+        note(format!(
+            "{function}:{}",
+            kind.as_ref().map_or("", Value::text)
+        ));
         if function == PREVENTS {
-            call(event, "Event", "preventDefault", &[]).expect("an event");
+            call(event.expect("an event"), "preventDefault", &[]).expect("an event");
         }
-        if function == REMOVES {
-            listen("removeEventListener", root(), 1, Value::Undefined);
+        if function == THROWS {
+            Err(THROWN.into())
+        } else {
+            Ok(Value::Undefined)
         }
-        function == REFUSES
     }
-    fn property(&self, object: u32, name: &str) -> Answer {
-        Ok(match (object, name) {
-            (ONCE, "once") => Value::Bool(true),
-            (SIGNAL, "signal") => Value::Held(70),
-            _ => Value::Undefined,
+    fn property(&self, object: u32, name: &str, _: char) -> Answer {
+        let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name);
+        Ok(if known {
+            Value::Bool(true)
+        } else {
+            Value::Undefined
         })
     }
-    fn copy(&self, value: u32) -> u32 {
-        value + 100
+    fn report(&self) {
+        note("reported".into());
     }
-    fn stack(&self) -> String {
-        "Error\n    at Object.stack (/dui/entry.mts:4:5)\n    at make (/app/assets/index.js:8:21)\n"
-            .into()
+    fn microtask(&self, own: bool) {
+        note(format!("microtask:{own}"));
     }
-    fn file(&self, path: &str) -> Option<String> {
-        (path == "/a.css").then(|| {
-            "/* .no{animation:x} */ @keyframes in{to{animation-name:y}} @layer u{.go,.in{animation:in 1s}}\
-             @media (width>1px){.wide{animation:in 1s}} .in:open{animation:none}"
-                .into()
-        })
+    fn leave(&self, address: &str, _: bool) -> Answer<()> {
+        note(format!("leave:{address}"));
+        Ok(())
+    }
+    fn reload(&self) -> Answer<()> {
+        Ok(())
+    }
+    fn traverse(&self, _: i32) -> Answer<()> {
+        Ok(())
+    }
+    fn queue(&self, task: usize, _: f64) {
+        note(format!("queue:{task}"));
+    }
+    fn throw(&self, _: &Value) {}
+    fn not_implemented(&self, what: &str) {
+        note(what.into());
+    }
+    fn lose_focus(&self) {
+        note("lost".into());
+    }
+    fn now(&self) -> f64 {
+        7.0
+    }
+    fn date(&self) -> f64 {
+        DATE.get()
+    }
+    fn activate(&self, element: u32, event: u32) -> Answer<()> {
+        events::activate(element, event).map(drop)
+    }
+    fn supports(&self, _: u32, _: &str, _: &str) -> Answer {
+        Ok(Value::Bool(true))
+    }
+    /// Good enough for the addresses of these tests.
+    fn address(&self, text: &str, base: &str, _: Option<(&str, &str)>) -> Option<Vec<String>> {
+        let origin = "https://app.test";
+        let href = match text.chars().next() {
+            Some('#') => format!("{}{text}", base.split('#').next()?),
+            Some('/') => format!("{origin}{text}"),
+            _ => text.to_owned(),
+        };
+        let path = href.strip_prefix(origin)?;
+        let (path, hash) = path.split_once('#').unwrap_or((path, ""));
+        let hash = if hash.is_empty() {
+            String::new()
+        } else {
+            format!("#{hash}")
+        };
+        let parts = [
+            &href, "https:", "", "", "app.test", "app.test", "", path, "", &hash, origin,
+        ];
+        Some(parts.map(str::to_owned).to_vec())
     }
 }
 
-fn start() {
+fn start(body: &str) {
     use_host(&Page);
-    open(PAGE, "https://app.test/start?a=1#top", 1440.0).expect("a page");
+    let page = PAGE.replace("<div id=\"root\"></div>", body);
+    open(&page, "https://app.test/start", 390.0, 844.0).expect("a page");
+    calls();
 }
-/// Finds the member as the host does, by its line in `describe`.
-fn member(interface: &str, kind: &str, name: &str) -> usize {
-    let lines = describe();
-    let line = format!("M {interface} {kind} {name}");
-    let mut members = lines.lines().filter(|line| line.starts_with("M "));
-    members.position(|other| other == line).expect("a member")
+/// The number of a member, which the host reads in its line.
+fn member(this: u32, name: &str, kind: &str, column: usize) -> usize {
+    let own = members::known(dom(|dom| dom.interface(this))).expect("an interface");
+    let lines = members::describe();
+    let found = lines.lines().find_map(|line| {
+        let line: Vec<_> = line.split('\t').collect();
+        let fits = line[0] == kind && line[2] == name && members::inherits(own, line[1]);
+        fits.then(|| line[column].parse().expect("a number that is built"))
+    });
+    found.unwrap_or_else(|| panic!("no {name}"))
 }
-fn call(this: u32, interface: &str, name: &str, arguments: &[Value]) -> Answer {
-    invoke(member(interface, "call", name), this, arguments)
+fn call(this: u32, name: &str, arguments: &[Value]) -> Answer {
+    members::invoke(member(this, name, "F", 3), this, arguments)
 }
-fn get(this: u32, interface: &str, name: &str) -> Answer {
-    invoke(member(interface, "get", name), this, &[])
+fn get(this: u32, name: &str) -> Value {
+    members::invoke(member(this, name, "G", 3), this, &[]).expect("a value")
 }
-fn set(this: u32, interface: &str, name: &str, value: Value) {
-    invoke(member(interface, "set", name), this, &[value]).expect("a setter");
+fn set(this: u32, name: &str, value: Value) {
+    members::invoke(member(this, name, "G", 4), this, &[value]).expect("a setter");
 }
-fn text(value: &str) -> Value {
-    Value::Text(value.into())
+fn new(interface: &str, arguments: &[Value]) -> u32 {
+    let Ok(Value::Number(index)) = members::find(interface, "") else {
+        panic!("no {interface}")
+    };
+    id(members::invoke(index as usize, NOTHING, arguments))
 }
 fn id(answer: Answer) -> u32 {
-    match answer {
-        Ok(Value::Object(id)) => id,
-        other => panic!("an object expected: {other:?}"),
-    }
+    answer.expect("an object").object().expect("an object")
 }
-fn number(answer: Answer) -> u32 {
-    match answer {
-        Ok(Value::Number(number)) => number as u32,
-        other => panic!("a number expected: {other:?}"),
-    }
+fn query(selector: &str) -> u32 {
+    id(call(DOCUMENT, "querySelector", &[selector.into()]))
 }
-fn root() -> u32 {
-    id(call(
+fn listen(this: u32, event: &str, function: u32, options: Value) {
+    let arguments = [event.into(), Value::Held(function), options];
+    call(this, "addEventListener", &arguments).expect("a listener");
+}
+fn html(this: u32) -> String {
+    get(this, "innerHTML").text().to_owned()
+}
+
+#[test]
+fn an_event_passes_the_window_and_comes_back() {
+    start(r#"<p><button>go</button></p>"#);
+    let (button, body) = (query("button"), query("body"));
+    listen(WINDOW, "click", 1, Value::Bool(true));
+    listen(body, "click", THROWS, Value::Undefined);
+    listen(body, "click", 2, Value::Held(OPTIONS));
+    listen(button, "click", 3, Value::Undefined);
+    call(button, "click", &[]).expect("a click");
+    assert_eq!(calls(), "1:click 3:click 52:click reported 2:click");
+    // `once` was for one click only.
+    call(button, "click", &[]).expect("a click");
+    assert_eq!(calls(), "1:click 3:click 52:click reported");
+}
+
+#[test]
+fn a_prevented_click_leaves_a_box_as_it_was() {
+    start(r#"<input type="checkbox">"#);
+    let field = query("input");
+    call(field, "click", &[]).expect("a click");
+    assert_eq!(get(field, "checked"), Value::Bool(true));
+    listen(field, "click", PREVENTS, Value::Undefined);
+    call(field, "click", &[]).expect("a click");
+    assert_eq!(get(field, "checked"), Value::Bool(true));
+}
+
+#[test]
+fn observers_of_the_worker_wait_apart_from_those_of_the_page() {
+    start("");
+    let body = query("body");
+    let [own, other] = [70, 71].map(|run| new("MutationObserver", &[Value::Held(run)]));
+    observers::own(own).expect("an observer");
+    for observer in [own, other] {
+        let arguments = [Value::Object(body), Value::Held(OPTIONS)];
+        call(observer, "observe", &arguments).expect("options");
+    }
+    set(body, "innerHTML", "<i></i><b></b>".into());
+    assert_eq!(calls(), "microtask:true microtask:false");
+    observers::notify(false).expect("records");
+    assert_eq!(calls().split(' ').next(), Some("71:"));
+    observers::notify(true).expect("records");
+    assert_eq!(calls(), "70:");
+    call(body, "replaceChildren", &[]).expect("no children");
+    assert!(!calls().is_empty());
+    call(body, "replaceChildren", &[]).expect("no children");
+    assert_eq!(calls(), "");
+}
+
+fn children_of(node: u32) -> usize {
+    lists::length(id(Ok(get(node, "childNodes")))).expect("children")
+}
+
+#[test]
+fn markup_goes_in_and_comes_out() {
+    start("");
+    let body = query("body");
+    let text =
+        r#"<ul><li a="&quot;">1 &lt; 2</li><!--c--><li>3</li></ul><template><p>x</p></template>"#;
+    set(body, "innerHTML", text.into());
+    assert_eq!(html(body), text);
+    assert_eq!(
+        get(query("template"), "childNodes")
+            .object()
+            .map(lists::length),
+        Some(Ok(0))
+    );
+    let made = id(call(
         DOCUMENT,
-        "Document",
-        "getElementById",
-        &[text("root")],
-    ))
-}
-fn create(name: &str) -> u32 {
-    id(call(DOCUMENT, "Document", "createElement", &[text(name)]))
-}
-fn append(parent: u32, child: u32) -> Answer {
-    call(parent, "Node", "appendChild", &[Value::Object(child)])
-}
-fn listen(what: &str, this: u32, function: u32, options: Value) {
-    let arguments = [text("click"), Value::Held(function), options];
-    call(this, "EventTarget", what, &arguments).expect("a listener");
-}
-fn calls() -> Vec<(u32, u32, u32)> {
-    CALLS.take()
-}
-
-#[test]
-fn the_page_becomes_a_tree_with_the_place_of_each_creation() {
-    start();
-    let link = create("A");
+        "createElement",
+        &["template".into(), Value::Undefined],
+    ));
+    set(made, "innerHTML", "<b></b>".into());
+    let content = id(Ok(get(made, "content")));
+    let copy = id(call(content, "cloneNode", &[true.into()]));
+    assert_eq!([made, content, copy].map(children_of), [0, 1, 1]);
+    let rows = call(
+        DOCUMENT,
+        "querySelectorAll",
+        &["ul > li:not([a]), li:first-child".into()],
+    );
+    assert_eq!(lists::length(id(rows)), Ok(2));
     call(
-        link,
-        "Element",
-        "setAttribute",
-        &[text("HREF"), text("/x\"y")],
+        query("li"),
+        "insertAdjacentHTML",
+        &["afterend".into(), "<li>2</li>".into()],
     )
-    .expect("an attribute");
-    append(root(), link).expect("a child");
-    set(link, "Node", "textContent", text("Go"));
-    let report = report();
-    assert!(report.starts_with(r##"{"location":{"href":"https://app.test/start?a=1#top","pathname":"/start","search":"?a=1","hash":"#top"},"elementCount":"##));
-    let made = r#"{"kind":"element","tag":"a","attributes":{"href":"/x\"y"},"xpath":"/html[1]/body[1]/div[1]/a[1]","provenance":{"label":"generated-module","confidence":"medium","generated":{"file":"/app/assets/index.js","line":8,"column":21}},"children":[{"kind":"text","value":"Go","childIndex":0}],"childIndex":0}"#;
-    assert!(report.contains(made), "{report}");
-    assert!(report.contains(r#""tag":"title","attributes":{},"xpath":"/html[1]/head[1]/title[1]","provenance":{"label":"html-shell"}"#));
+    .expect("markup");
+    assert_eq!(get(query("ul"), "textContent"), "1 < 223".into());
 }
 
 #[test]
-fn a_node_has_one_parent_and_no_cycle() {
-    start();
-    let (outer, inner) = (create("div"), create("span"));
-    append(root(), inner).expect("a child");
-    append(outer, inner).expect("a move");
-    assert_eq!(get(root(), "Node", "firstChild"), Ok(Value::Null));
-    assert_eq!(get(outer, "Node", "firstChild"), Ok(Value::Object(inner)));
-    assert_eq!(
-        call(inner, "Node", "getRootNode", &[]),
-        Ok(Value::Object(outer))
-    );
-    assert!(append(inner, outer).is_err());
-    assert!(append(outer, outer).is_err());
-    let child = [Value::Object(inner)];
-    assert!(call(root(), "Node", "removeChild", &child).is_err());
-    call(outer, "Node", "removeChild", &child).expect("a removal");
-    assert_eq!(get(outer, "Node", "firstChild"), Ok(Value::Null));
+fn a_parsed_element_knows_its_place() {
+    start("é<style>a{}</style>");
+    let page = PAGE.replace("<div id=\"root\"></div>", "é<style>a{}</style>");
+    let at = page.find("<style").expect("a style");
+    let own = [at, at + 7, at + 10].map(|end| end.to_string()).to_vec();
+    assert_eq!(place(query("style")), Ok(Value::Texts(own)));
+    let made = id(call(
+        DOCUMENT,
+        "createElement",
+        &["style".into(), Value::Undefined],
+    ));
+    assert_eq!(place(made), Ok(Value::Null));
 }
 
 #[test]
-fn names_follow_the_namespace() {
-    start();
-    let div = create("DIV");
-    assert_eq!(get(div, "Element", "tagName"), Ok(text("DIV")));
-    assert_eq!(get(div, "Element", "localName"), Ok(text("div")));
-    let svg = [text(SVG), text("svg")];
-    let svg = id(call(DOCUMENT, "Document", "createElementNS", &svg));
-    assert_eq!(get(svg, "Node", "nodeName"), Ok(text("svg")));
-    // An SVG attribute keeps its case.
-    call(
-        svg,
-        "Element",
-        "setAttribute",
-        &[text("viewBox"), text("0 0 1 1")],
-    )
-    .expect("set");
-    assert_eq!(
-        call(svg, "Element", "hasAttribute", &[text("viewbox")]),
-        Ok(Value::Bool(false))
-    );
-    assert_eq!(
-        call(svg, "Element", "hasAttribute", &[text("viewBox")]),
-        Ok(Value::Bool(true))
-    );
+fn a_field_that_gets_disabled_loses_the_focus_later() {
+    start("<input>");
+    let field = query("input");
+    call(field, "focus", &[Value::Undefined]).expect("focus");
+    listen(field, "blur", 1, Value::Undefined);
+    set(field, "disabled", true.into());
+    assert_eq!(calls(), "lost");
+    assert_eq!(get(DOCUMENT, "activeElement"), Value::Object(field));
+    focus::fix().expect("a blur");
+    assert_eq!(calls(), "1:blur");
+    assert_eq!(get(DOCUMENT, "activeElement"), Value::Object(query("body")));
 }
 
 #[test]
-fn a_click_goes_down_and_up_through_the_listeners() {
-    start();
-    let button = create("div");
-    append(root(), button).expect("a child");
-    listen("addEventListener", root(), 1, Value::Undefined);
-    listen("addEventListener", root(), 2, Value::Bool(true));
-    // The same listener again changes nothing.
-    listen("addEventListener", root(), 2, Value::Bool(true));
-    listen("addEventListener", button, 3, Value::Undefined);
-    listen("addEventListener", button, 4, Value::Bool(true));
-    listen("addEventListener", WINDOW, 5, Value::Held(ONCE));
-    let root = root();
-    let all = [
-        (2, root, 1),
-        (4, button, 2),
-        (3, button, 2),
-        (1, root, 3),
-        (5, WINDOW, 3),
+fn the_history_keeps_its_states() {
+    start("");
+    let state = Value::Held(9);
+    let to = [state.clone(), "".into(), "/two".into()];
+    call(HISTORY, "pushState", &to).expect("a state");
+    assert_eq!(get(LOCATION, "pathname"), "/two".into());
+    assert_eq!(get(HISTORY, "state"), state);
+    window::traverse(-1).expect("a move");
+    assert_eq!(calls(), "queue:0");
+    listen(WINDOW, "popstate", 1, Value::Undefined);
+    window::run(0).expect("a task");
+    assert_eq!(
+        (calls(), get(LOCATION, "pathname")),
+        ("1:popstate".into(), "/start".into())
+    );
+    set(LOCATION, "href", "/three".into());
+    assert_eq!(calls(), "leave:https://app.test/three");
+    window::navigate("https://app.test/three", false).expect("another page");
+    assert_eq!(calls(), "navigation to another Document");
+}
+
+#[test]
+fn an_api_that_is_not_built_has_no_number() {
+    start("");
+    assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));
+    let error = members::find("Document", "createRange").expect_err("no function");
+    assert_eq!(error, "the Rust DOM has no Document.createRange");
+}
+
+#[test]
+fn media_queries_follow_the_screen_and_the_reader() {
+    let chosen = [
+        ("prefers-color-scheme".into(), "dark".into(), true),
+        ("hover".into(), "none".into(), false),
     ];
-    click("@1.2.1.1").expect("a click");
-    assert_eq!(calls(), all);
-    // The window's listener was there for one event.
-    click("@1.2.1.1").expect("a click");
-    assert_eq!(calls(), all[..4]);
-    listen("addEventListener", button, REMOVES, Value::Undefined);
-    click("@1.2.1.1").expect("a click");
-    assert_eq!(calls().last(), Some(&(REMOVES, button, 2)));
-}
-
-#[test]
-fn a_link_needs_a_listener_that_handles_it() {
-    start();
-    let link = create("a");
-    call(link, "Element", "setAttribute", &[text("href"), text("/x")]).expect("an attribute");
-    append(root(), link).expect("a child");
-    assert!(click("@1.2.1.1").is_err_and(|error| error.contains("following a link")));
-    listen("addEventListener", root(), PREVENTS, Value::Undefined);
-    click("@1.2.1.1").expect("a handled link");
-    listen("removeEventListener", root(), PREVENTS, Value::Undefined);
-    set(link, "HTMLElement", "onclick", Value::Held(REFUSES));
-    assert_eq!(
-        get(link, "HTMLElement", "onclick"),
-        Ok(Value::Held(REFUSES))
-    );
-    click("@1.2.1.1").expect("a handler that returns false");
-}
-
-#[test]
-fn the_history_changes_the_address() {
-    start();
-    let to = |name, address: &str| {
-        call(
-            HISTORY,
-            "History",
-            name,
-            &[Value::Held(9), text(""), text(address)],
-        )
+    let screen = media::Screen {
+        width: 390.0,
+        height: 844.0,
+        chosen: &chosen,
     };
-    to("pushState", "/next?b=2").expect("a push");
-    assert_eq!(get(LOCATION, "Location", "pathname"), Ok(text("/next")));
-    assert_eq!(get(LOCATION, "Location", "hash"), Ok(text("")));
-    // The state is a copy.
-    assert_eq!(get(HISTORY, "History", "state"), Ok(Value::Held(109)));
-    to("replaceState", "/last").expect("a replacement");
-    assert!(report().contains(r#""pathname":"/last","search":"","hash":""},"#));
-    assert!(to("pushState", "https://other.test/").is_err_and(|e| e.starts_with("SecurityError")));
-    for unbuilt in ["next", "../up", "/a/../b", "/한", "//host/x"] {
-        assert!(to("pushState", unbuilt).is_err(), "{unbuilt}");
-    }
-    assert_eq!(get(LOCATION, "Location", "pathname"), Ok(text("/last")));
-}
-
-#[test]
-fn messages_wait_for_their_turn() {
-    start();
-    let channel = id(invoke(member("MessageChannel", "new", ""), WINDOW, &[]));
-    let first = id(get(channel, "MessageChannel", "port1"));
-    let second = id(get(channel, "MessageChannel", "port2"));
-    set(first, "MessagePort", "onmessage", Value::Held(8));
-    call(second, "MessagePort", "postMessage", &[Value::Null]).expect("a message");
-    assert_eq!(calls(), []);
-    assert_eq!(task(), Ok(Value::Bool(true)));
-    assert_eq!(calls(), [(8, first, 2)]);
-    assert_eq!(task(), Ok(Value::Bool(false)));
-    assert!(call(second, "MessagePort", "postMessage", &[text("data")]).is_err());
-}
-
-/// The error for an API that is not built.
-fn lacks(answer: Answer, name: &str) {
-    assert_eq!(answer, Err(format!("the Rust DOM has no {name}")));
-}
-fn kind(name: &str) -> usize {
-    let mut all = INTERFACES.iter();
-    all.position(|(other, _)| *other == name)
-        .expect("an interface")
-}
-/// A read of a name that no member has.
-fn read(object: u32, name: &str) -> Answer {
-    absent(interface_of(object) as usize, Some(object), name)
-}
-
-#[test]
-fn what_is_not_built_fails_with_its_name() {
-    start();
-    let of = |interface, name| absent(kind(interface), None, name);
-    lacks(of("HTMLDivElement", "animate"), "Element.animate");
-    lacks(
-        of("CSSStyleDeclaration", "color"),
-        "CSSStyleDeclaration.color",
-    );
-    lacks(call(WINDOW, "Window", "fetch", &[]), "Window.fetch");
-    lacks(of("Window", "WebSocket"), "WebSocket");
-    // A write that has no rule fails too.
-    lacks(
-        assign(root(), "title", &text("x")),
-        "HTMLElement.title to write",
-    );
-    // A page finds what a browser has. A name of its own is not among them.
-    let lines = describe();
-    let listed = |line: &str| lines.lines().any(|other| other == line);
-    assert!(listed("U Window WebSocket") && listed("U Element animate"));
-    assert!(!listed("U HTMLElement _reactRootContainer"));
-    // The parent has this one.
-    assert!(!lines.contains("U HTMLDivElement addEventListener"));
-    let video = call(DOCUMENT, "Document", "createElement", &[text("video")]);
-    lacks(video, "<video> element in http://www.w3.org/1999/xhtml");
-    let signal = [text("click"), Value::Held(1), Value::Held(SIGNAL)];
-    lacks(
-        call(WINDOW, "EventTarget", "addEventListener", &signal),
-        "addEventListener option signal",
-    );
-    let load = [text("load"), Value::Held(1)];
-    lacks(
-        call(WINDOW, "EventTarget", "addEventListener", &load),
-        "load event",
-    );
-    assert!(get(DOCUMENT, "Element", "tagName").is_err_and(|error| error.contains("Illegal")));
-    for page in [
-        "<body>x<script>1</script>",
-        "<body><svg></svg>",
-        "<body><video></video>",
+    let ask = |text: &str| media::matches(text, &screen).expect("a query");
+    for (query, normal, matches) in [
+        ("", "", true),
+        (
+            "screen and (MIN-width:390px)",
+            "screen and (min-width: 390px)",
+            true,
+        ),
+        ("(min-width: 24.375em)", "(min-width: 24.375em)", true),
+        ("(max-width: 389.9px)", "(max-width: 389.9px)", false),
+        ("(300px<width<=390px)", "(300px < width <= 390px)", true),
+        (
+            "(300px < width >= 390px)",
+            "(300px < width >= 390px)",
+            false,
+        ),
+        (
+            "print, (orientation:portrait)",
+            "print, (orientation: portrait)",
+            true,
+        ),
+        ("not screen", "not screen", false),
+        ("not (hover)", "not (hover)", true),
+        (
+            "(prefers-color-scheme: dark) and (hover: none)",
+            "(prefers-color-scheme: dark) and (hover: none)",
+            true,
+        ),
+        (
+            "((width < 1px) or (color)) and (grid: 0)",
+            "((width < 1px) or (color)) and (grid: 0)",
+            true,
+        ),
+        (
+            "(min-aspect-ratio: 1/2)",
+            "(min-aspect-ratio: 1 / 2)",
+            false,
+        ),
+        (
+            "(-webkit-min-device-pixel-ratio: 1.5)",
+            "(-webkit-min-device-pixel-ratio: 1.5)",
+            false,
+        ),
+        ("(min-resolution: 96dpi)", "(min-resolution: 96dpi)", true),
+        // An unknown feature is neither true nor false.
+        ("not (made-up)", "not (made-up)", false),
+        ("(width: 1px) and", "not all", false),
+        ("(width: 1px) and (color) or (color)", "not all", false),
     ] {
-        assert!(open(page, "https://app.test/", 1440.0).is_err(), "{page}");
+        assert_eq!(ask(query), (normal.to_owned(), matches), "{query}");
     }
+    let error = media::matches("(width > calc(1px))", &screen).expect_err("calc");
+    assert_eq!(error, "the Rust DOM has no calc() in a media query");
 }
 
 #[test]
-fn a_selector_finds_the_first_element_in_tree_order() {
-    start();
-    let (outer, inner) = (create("nav"), create("a"));
-    append(root(), outer).expect("a child");
-    append(outer, inner).expect("a child");
-    let classes = id(get(inner, "Element", "classList"));
-    let add = [text("a:b"), text("c"), text("c")];
-    call(classes, "DOMTokenList", "add", &add).expect("classes");
-    call(classes, "DOMTokenList", "remove", &[text("c")]).expect("classes");
-    assert_eq!(
-        get(classes, "DOMTokenList", "length"),
-        Ok(Value::Number(1.0))
-    );
-    let find = |selector: &str| call(DOCUMENT, "Document", "querySelector", &[text(selector)]);
-    let found = Ok(Value::Object(inner));
-    for selector in [
-        "a",
-        ".a\\:b",
-        "nav>a",
-        "#root a",
-        "b, [class='a:b']",
-        "body > div .a\\:b",
+fn a_page_sees_its_cookies_in_order_until_they_end() {
+    start("");
+    let write = |text: &str| set(DOCUMENT, "cookie", text.into());
+    for text in [
+        "a=1; path=/",
+        "b=2; max-age=60",
+        "c=3; path=/start",
+        "d=4; path=/other",
     ] {
-        assert_eq!(find(selector), found, "{selector}");
+        write(text);
     }
-    for selector in ["div > a", ".a", "[id=nav]", "b:hover"] {
-        assert_eq!(find(selector), Ok(Value::Null), "{selector}");
-    }
-    // An element could match this one, so the answer would be a guess.
-    lacks(find("a:hover"), "selector :hover");
-    let closest = call(inner, "Element", "closest", &[text("div")]);
-    assert_eq!(closest, Ok(Value::Object(root())));
+    write("a=5; path=/");
+    assert_eq!(get(DOCUMENT, "cookie"), "c=3; a=5; b=2".into());
+    DATE.set(60_000.0);
+    assert_eq!(get(DOCUMENT, "cookie"), "c=3; a=5".into());
+    write("a=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT");
+    assert_eq!(get(DOCUMENT, "cookie"), "c=3".into());
 }
 
 #[test]
-fn a_style_writes_its_attribute() {
-    start();
-    let style = id(get(root(), "HTMLElement", "style"));
-    let attribute = || call(root(), "Element", "getAttribute", &[text("style")]);
-    for (name, value) in [("zIndex", text("99999999999")), ("top", Value::Number(0.0))] {
-        assert_eq!(assign(style, name, &value), Ok(Value::Undefined));
-    }
-    call(
-        style,
-        "CSSStyleDeclaration",
-        "setProperty",
-        &[text("--a"), text("1px")],
-    )
-    .expect("a value");
-    assert_eq!(
-        attribute(),
-        Ok(text("z-index: 2147483647; top: 0px; --a: 1px;"))
-    );
-    assert_eq!(read(style, "top"), Ok(text("0px")));
-    assign(style, "top", &text("")).expect("a removal");
-    assign(style, "margin", &text("1px")).expect("a value");
-    assert_eq!(
-        attribute(),
-        Ok(text("z-index: 2147483647; --a: 1px; margin: 1px;"))
-    );
-    lacks(
-        read(style, "marginTop"),
-        "style.margin-top beside its shorthand",
-    );
-}
-
-#[test]
-fn a_compiled_sheet_gives_the_animation() {
-    start();
-    let link = create("link");
-    for (name, value) in [("rel", "stylesheet"), ("href", "/a.css")] {
-        call(link, "Element", "setAttribute", &[text(name), text(value)]).expect("an attribute");
-    }
-    append(root(), link).expect("a child");
-    let name = |class: &str| {
-        let element = create("div");
-        call(
-            element,
-            "Element",
-            "setAttribute",
-            &[text("class"), text(class)],
-        )
-        .expect("a class");
-        let computed = call(
-            WINDOW,
-            "Window",
-            "getComputedStyle",
-            &[Value::Object(element)],
-        );
-        read(id(computed), "animationName")
-    };
-    assert_eq!(name("no"), Ok(text("none")));
-    assert_eq!(name("go"), Ok(text("in")));
-    let several = "computed animation-name from several or conditional rules";
-    lacks(name("wide"), several);
-    lacks(name("in"), "selector :open");
-}
-
-#[test]
-fn timers_move_the_clock_in_their_order() {
-    start();
-    let later = |name, function, delay| {
-        let arguments = [Value::Held(function), Value::Number(delay)];
-        number(call(WINDOW, "Window", name, &arguments))
-    };
-    later("setTimeout", 3, 40.0);
-    call(WINDOW, "Window", "requestAnimationFrame", &[Value::Held(2)]).expect("a frame");
-    let gone = later("setTimeout", 9, 1.0);
-    call(
-        WINDOW,
-        "Window",
-        "clearTimeout",
-        &[Value::Number(gone.into())],
-    )
-    .expect("a timer");
-    later("setTimeout", 1, 0.0);
-    let mut times = Vec::new();
-    while task() == Ok(Value::Bool(true)) {
-        times.push(now());
-    }
-    assert_eq!(times, [0.0, 16.0, 40.0]);
-    let ran: Vec<_> = calls().into_iter().map(|(function, ..)| function).collect();
-    assert_eq!(ran, [1, 2, 3]);
-    later("setInterval", 4, 4000.0);
-    assert_eq!(
-        [task(), task()],
-        [Ok(Value::Bool(true)), Ok(Value::Bool(true))]
-    );
-    lacks(task(), "timer that goes on after ten seconds");
-}
-
-#[test]
-fn an_image_that_the_build_lacks_fails_in_its_turn() {
-    start();
-    let image = create("img");
-    let arguments = [text("error"), Value::Held(7)];
-    call(image, "EventTarget", "addEventListener", &arguments).expect("a listener");
-    set(image, "HTMLImageElement", "src", text("/none.png"));
-    let complete = || get(image, "HTMLImageElement", "complete");
-    assert_eq!(complete(), Ok(Value::Bool(false)));
-    assert_eq!(task(), Ok(Value::Bool(true)));
-    assert_eq!(
-        (complete(), calls()),
-        (Ok(Value::Bool(true)), vec![(7, image, 2)])
-    );
-    // No image is decoded, so one of the build is refused.
-    set(image, "HTMLImageElement", "src", text("/a.css"));
-    lacks(task(), "image /a.css, which the build has");
-}
-
-#[test]
-fn a_fragment_gives_its_children_away() {
-    start();
-    let fragment = id(invoke(member("DocumentFragment", "new", ""), WINDOW, &[]));
-    let (first, second) = (create("option"), create("option"));
-    let select = create("select");
-    append(fragment, first).expect("a child");
-    append(fragment, second).expect("a child");
-    let options = id(get(select, "HTMLSelectElement", "options"));
-    let count = || get(options, "HTMLCollection", "length");
-    assert_eq!(count(), Ok(Value::Number(0.0)));
-    append(select, fragment).expect("the children");
-    // The list is always as the document is now.
-    assert_eq!(count(), Ok(Value::Number(2.0)));
-    assert_eq!(read(options, "1"), Ok(Value::Object(second)));
-    assert_eq!(read(options, "2"), Ok(Value::Undefined));
-    assert_eq!(get(fragment, "Node", "firstChild"), Ok(Value::Null));
-}
-
-#[test]
-fn an_unknown_size_marks_its_element() {
-    start();
-    let size = id(call(root(), "Element", "getBoundingClientRect", &[]));
-    assert!(matches!(read(size, "width"), Ok(Value::Number(width)) if width.is_nan()));
-    let mark = r#""measurement":{"status":"unresolved","reads":["getBoundingClientRect"]}"#;
-    assert!(report().contains(mark), "{}", report());
-}
-
-#[test]
-fn a_read_of_the_session_finds_what_the_state_declares() {
-    start();
-    seed("key", "value").expect("an entry");
-    assert_eq!(
-        call(SESSION, "Storage", "getItem", &[text("key")]),
-        Ok(text("value"))
-    );
-    assert_eq!(
-        call(SESSION, "Storage", "getItem", &[text("none")]),
-        Ok(Value::Null)
-    );
-}
-
-#[test]
-fn markup_escapes_what_a_parser_would_read_as_something_else() {
-    start();
-    let link = create("a");
-    set(link, "Node", "textContent", text("a < b & c\u{a0}"));
-    let value = [text("title"), text("\"<x>&")];
-    call(link, "Element", "setAttribute", &value).expect("an attribute");
-    append(root(), link).expect("a child");
-    append(root(), create("img")).expect("a child");
-    let style = create("style");
-    set(style, "Node", "textContent", text("a > b {}"));
-    append(root(), style).expect("a child");
-    assert_eq!(
-        get(root(), "Element", "innerHTML"),
-        Ok(text(concat!(
-            r#"<a title="&quot;&lt;x&gt;&amp;">a &lt; b &amp; c&nbsp;</a><img>"#,
-            "<style>a > b {}</style>"
-        )))
-    );
+fn a_repeated_html_or_body_tag_adds_what_is_missing() {
+    let text = "<html lang=en><body class=page><html lang=ko dir=ltr><body class=other id=orders>";
+    use_host(&Page);
+    open(text, "https://app.test/", 390.0, 844.0).expect("a page");
+    let shown = |name: &str| get(query(name), "outerHTML");
+    let body = r#"<body class="page" id="orders"></body>"#;
+    assert_eq!(shown("body"), body.into());
+    let html = format!(r#"<html lang="en" dir="ltr"><head></head>{body}</html>"#);
+    assert_eq!(shown("html"), html.into());
 }

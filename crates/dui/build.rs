@@ -397,7 +397,6 @@ fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
     let mut seen_ids = BTreeSet::new();
     let mut rendered_stacks = Vec::with_capacity(stacks.len());
     let mut rendered_build_configs = Vec::new();
-    let mut rendered_route_records = Vec::new();
 
     for stack in &stacks {
         let stack_id = stack.id();
@@ -405,7 +404,7 @@ fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
             seen_ids.insert(stack_id.to_owned()),
             "duplicate stack id {stack_id:?} in stacks.toml"
         );
-        let packages = stack.packages();
+        stack.packages();
         rendered_stacks.push(stack.to_json());
 
         if let Some(build_config) = stack.subtables.get("build_config") {
@@ -413,24 +412,11 @@ fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
             pairs.extend(json_pairs(build_config));
             rendered_build_configs.push(render_json_object(&pairs));
         }
-
-        if let Some(route_records) = stack.subtables.get("route_records") {
-            let mut pairs = vec![
-                ("stack_id".to_owned(), json_escape(stack_id)),
-                (
-                    "packages".to_owned(),
-                    TomlValue::StringArray(packages.to_vec()).to_json(),
-                ),
-            ];
-            pairs.extend(json_pairs(route_records));
-            rendered_route_records.push(render_json_object(&pairs));
-        }
     }
 
     for (name, items) in [
         ("stacks-metadata.json", rendered_stacks),
         ("stacks-build-configs.json", rendered_build_configs),
-        ("stacks-route-records.json", rendered_route_records),
     ] {
         fs::write(out_dir.join(name), format!("[{}]\n", items.join(",")))
             .unwrap_or_else(|error| panic!("write {name}: {error}"));
