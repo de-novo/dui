@@ -460,6 +460,7 @@ version = "0.0.1"
 name = "dui-native-map"
 version = "0.0.1"
 dependencies = [
+ "base64 0.22.1",
  "dui-core",
  "serde",
  "serde_json",

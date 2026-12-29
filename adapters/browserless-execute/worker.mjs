@@ -20,7 +20,7 @@ import { installNavigatorState } from './host/navigator.mjs';
 import { installPlatformNames } from './host/platform-names.mjs';
 import { installStandardInterfaces } from './host/standard-interfaces.mts';
 import { installFrames } from './host/frames.mjs';
-import { installTimers } from './time/virtual-tasks.mjs';
+import { installTimers } from './time/timer-arguments.mts';
 import { installFocusFixup } from './time/focus-host.mts';
 import { installBroadcastChannel } from './time/broadcast-channel.mts';
 import { installMessaging } from './time/messages.mjs';

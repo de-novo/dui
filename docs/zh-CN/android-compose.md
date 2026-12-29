@@ -2,7 +2,7 @@
 
 # Compose UI · 从首个开关到可重复的屏幕
 
-[入口](android-ui.md) · [构建产物与宿主](android-host.md) · [SDK 对照](android-compose-sdk.md) · [源码行](../evidence/android/trials/sources.tsv) · [成员分组](../evidence/android/compose/probes.tsv) · [控件分组](../evidence/android/compose/binding-probes.tsv)
+[入口](android-ui.md) · [构建产物与宿主](android-host.md) · [SDK 对照](android-compose-sdk.md) · [源码行](../evidence/android/trials/sources.tsv) · [成员分组](../evidence/android/compose/probes.tsv) · [控件分组](../evidence/android/compose/binding-probes.tsv) · [重载](android-compose-overloads.md) · [值的来源](android-compose-values.md)
 
 从 `AC02` 开始。先验证一次完整变化再扩展。在 [`e6388ddaaca178b3c4a2e1e1cb8857c5649a98b4`](https://github.com/de-novo/dui/commit/e6388ddaaca178b3c4a2e1e1cb8857c5649a98b4) 这些均为**未验证**的场景规范。默认值限于所引重载、所有者、状态与版本。需读取实际解析的配置。所引源码支持输入约束和预期结果。本次审查未运行应用、编译器或宿主。
 

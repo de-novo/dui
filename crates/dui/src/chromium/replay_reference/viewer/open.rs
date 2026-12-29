@@ -1,6 +1,6 @@
 //! Opt-in check of a Workspace map served by the local CLI.
-mod progress;
-mod surface;
+pub(super) mod progress;
+pub(super) mod surface;
 use super::{
     super::{Browser, Engine, Reference, Result, STANDARD, Value, executable, fs, json},
     state,
@@ -55,7 +55,7 @@ fn latest(body: &[u8]) -> Result<Value> {
     Ok(first)
 }
 
-fn trace<'a>(page: &'a Reference<'_>) -> Result<&'a OpenTrace> {
+pub(super) fn trace<'a>(page: &'a Reference<'_>) -> Result<&'a OpenTrace> {
     let (id, events) = page
         .browser
         .open_trace

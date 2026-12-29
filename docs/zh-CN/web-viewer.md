@@ -96,6 +96,10 @@ Rust [字体加载规则](../../adapters/browserless-execute/rules/font/loading.
 
 [窗口规则](../../adapters/browserless-execute/rules/document/window.rs) 决定框架继承哪些全局值，以及何时释放或连接执行环境。映射的对话框需要匹配的源摘要、唯一的控件和目标，并且必须观测到模态打开。宿主派发事件并在回调后重新读取实时节点。[工作线程测试](../../crates/dui-render-browserless/src/tests/windows.rs) 检查框架隔离、取消、焦点恢复和过期绑定。完整的焦点遍历与合成仍未验证。
 
+[渲染文本规则](../../adapters/browserless-execute/rules/document/rendered_text.rs) 拆分 `innerText` 和 `outerText` 的 UTF-16 输入，保留孤立的代理码元。每个 CR、LF 或 CRLF 产生一个换行。对于有子节点的元素，只有断开连接、文档没有窗口或测量结果为隐藏时，才能返回后代文本。[工作线程测试](../../crates/dui-render-browserless/src/tests/rendered_text.rs) 检查节点顺序与未解析的读取。
+
+工作线程在观测缺失的写入之前[检查最近的实际属性描述符](../../adapters/browserless-execute/rules/document/accessors.rs)。已有的设置器或数据属性优先。[已记录响应规则](../../adapters/browserless-execute/rules/document/remote.rs) 区分缺少输入、不透明响应、拒绝和类型未证实的样式表。宿主解码已记录的字节并提供实时对象。[正文测试](../../crates/dui-render-browserless/src/tests/bodies.rs) 检查流式传输、多部分边界以及文档内的对象身份。
+
 对于 `u+4?, U+0041`，页面读取 `U+40-4F, U+41`，执行报告保留输入写法。设置失败时保留原值。构造失败的字体不参与匹配。后续解码失败的字体仍留在集合中，对其覆盖的文本，`check()` 返回 `false`，`load()` 被拒绝。[字体匹配过程](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)受字体族顺序影响。请分别比较返回的对象和顺序。各参考引擎对重复字体族、倾斜样式、含非 ASCII 字符的字体族名称和构造失败的处理存在差异。WebKit 在重复运行时的顺序也有差异。这些差异仍待解决。
 
 页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。
@@ -174,6 +178,14 @@ GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的�
 **地图默认不启动浏览器（2026-11-27 决定，取代此前默认截图的决定；参见[禁止事项](../../AGENTS.md#never)）。** `dui map` 规划界面、状态和宽度但不截图：每个格子保持原因为 `not-rendered` 的 `unverified`，覆盖率不计为已捕获。报告给出 `planned`、`captured` 与 `verified` 数量。验证覆盖率以 `capturedRenderable`（已捕获且可渲染的格子）为分母；`renderable` 仍表示全部计划可渲染格子的兼容计数，`attempted` 仍是 `captured` 的兼容别名。CLI 摘要、审计输出和查看器都把该分母标为已捕获可渲染。查看器在卡片和格子状态中区分开 **未捕获** 与 **捕获后未验证**。链接发现对每个可达页面读取一次应用服务器发送的 HTML，不运行脚本。静态产物由 dui 的临时进程内回环文件服务器提供，`--url` 指向的应用必须已经在运行；默认地图不会启动应用命令或开发服务器。只由脚本添加的链接会缺失，`screenDiscovery.limitations` 会说明这一点。Vite 应用的界面来自其路由器。`--no-capture` 表示默认行为。`dui map . --capture` 为像素验证截取所有计划的格子，因此查看器用浏览者的浏览器绘制已保存的 PNG 和 HTML 快照，无需运行中的应用。只有在请求时才在运行中的应用里从源码渲染：没有截图的卡片提供 **从源码渲染**，宽度预览和响应式预览在打开期间渲染。渲染所有者进程在最后一个会话后保留 20 秒。`dui run` 和显式设置 `capture: true` 的 MCP map 调用截取所有计划的格子；截图缓存使未变化的格子没有开销。
 
 运行 `dui map . --entry src/App.tsx` 从 TSX 源模型提取界面和导航关系。归档保存 `source-model.json`、查看器图、源码位置和未解析的导航。该路径无需服务器、构建产物或浏览器。没有 `dui.json` 时，自动选择 `src/App.tsx` 或 `App.tsx` 中唯一存在的入口。若均不存在，则选择项目根目录及 `src/` 直属目录中唯一的 TSX 模块。在可运行的应用上使用 `dui map . --capture` 获取像素证据。`source-model.json`、`source-inputs.json`、`graph.json` 和 `report.json` 使用紧凑 JSON；`dui show RUN_DIR FILE` 可以按易读形式打印其中任意文件。
+
+依次运行 `npm ci --prefix fixtures/large-router` 和 `dui map fixtures/large-router` 可复现路由检查。检查 `screenDiscovery.routeExecution`、`source-model.json` 中的源码位置和 `source-inputs.json` 中的输入。缺少构建工具或构建中断时，保留静态结果并说明原因。仅凭构建成功无法获得像素证据。
+
+Rust 规划入口和路由绑定。同一 Vite 实例的两次构建之间，同一个 `dui` 二进制文件启动的辅助进程读取首次构建的 `.js.map` 文件，最多深入 4 层子目录。它根据真实路径选择项目中位于 `node_modules` 之外的模块，并在多个模块共享组件标识时保留注册顺序。Rust WebAssembly 模块调用项目安装的 Vite，按宿主环境的区域设置对名称排序，并跟踪组件对象的标识、延迟加载器、注册、导航和失败。生成的 ECMAScript 模块传递导入的对象和 JavaScript 调用栈，使源位置仍指向项目。该构建路径仍依赖现有的 TypeScript 包解析器。隔离的工作进程只执行第二次构建完成的包。两次构建和扫描共用 20 秒 CPU 时间和 120 秒总时限。扫描限制为每个映射文件 32 MiB、总计 128 MiB、100,000 个目录项、100,000 个源条目和 8 MiB 注册列表。超出限制则丢弃整个计划。
+
+路由探测、框架清单和 GraphQL 响应结构检查共用同一个有资源限制的进程执行器。它会读取两个输出管道，直到管道关闭或达到实际时间上限。标准输出超过 64 MiB 时，执行器会以 `output-size-cap-exceeded` 拒绝结果。标准错误超过 1 MiB 时，执行器保留开头和末尾各 512 KiB，在中间标记省略的内容，以便查看最后的构建错误。
+
+使用 Rust `1.100.1`、`wasm32-unknown-unknown` 目标、`wasm-bindgen-cli 0.2.130` 和 Node `26` 验证内嵌路由模块。运行 `cargo run --locked -p dui-check --example route-bridge` 逐字节比较生成的绑定和模块。追加 `-- --test` 可在独立的 Node 进程中逐一运行 Rust 用例。仅在改动模块后需要更新生成文件时使用 `-- --write`。
 
 对静态 HTML 站点，`dui map .` 先跟踪文档中的字面链接。如果根目录的 `index.html` 通过 canonical 链接或 `og:url` 指明本站的公开根 URL，dui 还会检查未链接的目录索引。文档 head 直属的所有此类声明必须指向同一 HTTP(S) 来源，并匹配本地目录路径，末尾斜杠可选。只添加静态文档，不推断导航关系、实际部署或像素一致性。框架明确指定的入口列表保持原有范围。无浏览器执行时，若目录路由与其 `index.html` 唯一匹配，则保留末尾斜杠，以便在该目录内解析相对资源。
 

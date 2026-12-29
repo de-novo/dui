@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // What stands over a page: dialogs, menus, messages, cards, sheets and marks.
-import { extend, part, rule, text } from "./shared.mjs";
+const { extend, part, rule, text } = android.older;
 
 export const card = ({ facts }) => ({
   root: {

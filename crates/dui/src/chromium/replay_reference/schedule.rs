@@ -120,11 +120,11 @@ impl Server {
                 let (mime, body) = match path {
                     "/" => ("text/html", html.as_str()),
                     "/schedule.js" => ("text/javascript", script.as_str()),
-                    "/old" => {
+                    "/old" | "/waiting" => {
                         old.push(stream);
                         continue;
                     }
-                    "/retry" => ("application/json", "[]"),
+                    "/retry" | "/ready" => ("application/json", "[]"),
                     "/left" | "/right" if path == first => ("application/json", "[]"),
                     "/left" | "/right" => {
                         later = Some(stream);
@@ -166,6 +166,88 @@ impl Drop for Server {
             let _ = worker.join();
         }
     }
+}
+
+#[path = "../../../../../fixtures/state-replay/focus_timers.rs"]
+mod focus_timers;
+
+#[test]
+#[ignore = "requires opt-in Chromium verification of blur and timer cancellation"]
+fn native_focus_timers() -> Result<()> {
+    let profile = tempfile::tempdir()?;
+    let mut browser = Browser::local(&executable(), profile.path(), 0)?;
+    eprintln!("Chromium reference {}", browser.version()?["product"]);
+    for (width, height) in [(390, 844), (1440, 920)] {
+        for synchronous in [false, true] {
+            let client = Client {
+                html: r#"<!doctype html><body><output id="result"></output></body>"#.into(),
+                script: format!(
+                    "const mark = name => document.getElementById('result').textContent += name + ';';\n{}",
+                    focus_timers::input(synchronous)
+                ),
+            };
+            let mut page = Reference::open(&mut browser, &client, width, height)?;
+            wait(&mut page, "blur;reaction;last;", "")?;
+            eprintln!(
+                "{width}x{height} sync={synchronous} {}",
+                page.text("result")?
+            );
+        }
+        let client = Client {
+            html: "<!doctype html><body></body>".into(),
+            script: focus_timers::LATE_FOCUS.into(),
+        };
+        let mut page = Reference::open(&mut browser, &client, width, height)?;
+        wait(&mut page, "blurred;yes", "")?;
+        eprintln!("{width}x{height} late blur {}", page.text("result")?);
+        let client = Client {
+            html: "<!doctype html><body></body>".into(),
+            script: focus_timers::repeat(2),
+        };
+        let page = Reference::open(&mut browser, &client, width, height)?;
+        let stop = Instant::now() + Duration::from_secs(8);
+        loop {
+            let blurs = page
+                .browser
+                .evaluate(&page.session, "document.body.dataset.blurs")?;
+            if blurs == "2" {
+                eprintln!("{width}x{height} blurs={blurs}");
+                break;
+            }
+            if Instant::now() >= stop {
+                return Err(format!("expected a second blur, got {blurs}").into());
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires opt-in Chromium verification with an unanswered loopback request"]
+fn native_blur_abort() -> Result<()> {
+    for immediate in [false, true] {
+        let client = Client {
+            html: "<!doctype html><body></body>".into(),
+            script: focus_timers::abort_on_blur(immediate),
+        };
+        let server = Server::start(&client, "ready")?;
+        let profile = tempfile::tempdir()?;
+        let mut browser = Browser::local(&executable(), profile.path(), server.port)?;
+        for (width, height) in [(390, 844), (1440, 920)] {
+            let mut page = Reference::attach(&mut browser, width, height)?;
+            page.call(
+                "Page.navigate",
+                json!({"url":format!("http://127.0.0.1:{}/",server.port)}),
+            )?;
+            wait(&mut page, "lost-focus", "")?;
+            eprintln!(
+                "{width}x{height} immediate={immediate} rejection {}",
+                page.text("result")?
+            );
+        }
+    }
+    Ok(())
 }
 
 fn wait(page: &mut Reference<'_>, expected: &str, control: &str) -> Result<()> {
