@@ -106,13 +106,23 @@ jobs:
               lists="$(mktemp -d)"
               cargo test --locked -p dui --test browserless_expand_cli -- --list --format terse > "$lists/names"
               sed -n 's/: test$//p' "$lists/names" > "$lists/all"
-              awk -v i="${shard%/*}" -v n="${shard#*/}" 'NR % n == i % n' "$lists/all" > "$lists/mine"
-              echo "$(wc -l < "$lists/mine") of $(wc -l < "$lists/all") tests"
-              test -s "$lists/mine"
-              mapfile -t tests < "$lists/mine"
-              cargo test --locked -p dui --test browserless_expand_cli -- --exact "${tests[@]}" | tee "$lists/out"
-              # --exact ignores a name it does not find.
-              grep -qx "running $(wc -l < "$lists/mine") tests" "$lists/out" ;;
+              failed=0
+              deal() { # NAMES THREADS: run this job's share of the tests in the file NAMES
+                awk -v i="${shard%/*}" -v n="${shard#*/}" 'NR % n == i % n' "$1" > "$lists/mine"
+                echo "$(wc -l < "$lists/mine") of $(wc -l < "$1") tests, $2 at a time"
+                test -s "$lists/mine" || failed=1
+                mapfile -t tests < "$lists/mine"
+                cargo test --locked -p dui --test browserless_expand_cli -- --test-threads="$2" --exact "${tests[@]}" | tee "$lists/out" || failed=1
+                # --exact ignores a name it does not find.
+                grep -qx "running $(wc -l < "$lists/mine") tests" "$lists/out" || failed=1
+              }
+              # An exploration has 30 seconds for all its worker processes. With one on every core
+              # they take over twice as long as alone, so only half as many run side by side.
+              grep '^exploration::' "$lists/all" > "$lists/explorations"
+              grep -v '^exploration::' "$lists/all" > "$lists/others"
+              deal "$lists/explorations" 2
+              deal "$lists/others" "$(nproc)"
+              exit "$failed" ;;
             dui)
               # Named one by one from the files, so that a new test file is run here.
               targets=(--bins)
