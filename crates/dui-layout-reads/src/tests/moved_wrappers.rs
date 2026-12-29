@@ -1,0 +1,329 @@
+//! A block and an unknown box after it, in a wrapper that a box further out can move.
+
+use super::*;
+use crate::measurement_boxes;
+use sm::{LengthUnit, StyleProperty as P};
+
+const READ: &str = "/html[1]/body[1]/main[1]/div[2]/div[1]";
+
+type Styles<'a> = &'a [(P, &'a str)];
+
+/// A keyword, a number of pixels, a percentage or a plain number.
+fn set(element: &mut sm::Element, styles: Styles) {
+    for (property, value) in styles {
+        if let Some(px) = value.strip_suffix("px") {
+            px_style(element, *property, px.parse().expect("pixels"));
+        } else if let Some(part) = value.strip_suffix('%') {
+            let part = part.parse().expect("percentage");
+            length_style(element, *property, "test", part, LengthUnit::Percent);
+        } else if let Ok(number) = value.parse() {
+            number_style(element, *property, "test", number);
+        } else {
+            keyword_style(element, *property, "test", value);
+        }
+    }
+}
+
+fn block(id: &str, tag: &str, styles: Styles, children: Vec<sm::Element>) -> sm::Element {
+    let children = children.into_iter().map(sm::Node::Element).collect();
+    let mut element = element(id, tag, children);
+    if !styles.iter().any(|(property, _)| *property == P::Display) {
+        display(&mut element, "block");
+    }
+    set(&mut element, styles);
+    element
+}
+
+/// What the worker learns about the first block of the wrapper.
+#[derive(Debug, PartialEq)]
+enum Answer {
+    Known,
+    SizeOnly,
+    Unknown,
+}
+
+/// The page of #2786. `beside` is the block before the wrapper.
+struct Page<'a> {
+    main: Styles<'a>,
+    beside: Styles<'a>,
+    wrapper: Styles<'a>,
+    read: Styles<'a>,
+}
+
+const PAGE: Page = Page {
+    main: &[],
+    beside: &[(P::Height, "1200px")],
+    wrapper: &[],
+    read: &[(P::Height, "100px")],
+};
+
+const COLUMN: [(P, &str); 3] = [
+    (P::Display, "flex"),
+    (P::Direction, "column"),
+    (P::Height, "5000px"),
+];
+
+impl Page<'_> {
+    fn answer(&self) -> Answer {
+        let mut read = block("read", "div", self.read, vec![]);
+        xpath(&mut read, READ);
+        let mut unknown = block("unknown", "div", &[], vec![]);
+        unresolved_style(&mut unknown, P::Height, "height", "var(--h)");
+        let main = block(
+            "main",
+            "main",
+            self.main,
+            vec![
+                block("beside", "div", self.beside, vec![]),
+                block("wrapper", "div", self.wrapper, vec![read, unknown]),
+            ],
+        );
+        answer(main)
+    }
+}
+
+fn answer(main: sm::Element) -> Answer {
+    let root = sm::Node::Element(block("body", "body", &[], vec![main]));
+    let model = sm::SourceModel {
+        components: vec![
+            serde_json::from_value(serde_json::json!({
+                "id": "page", "name": "Page", "root": root, "slots": [],
+                "location": location(),
+            }))
+            .expect("component"),
+        ],
+        ..serde_json::from_value(serde_json::json!({
+            "schemaVersion": 1, "extractor": {"name": "test", "version": "0"}, "files": [],
+            "screens": [], "components": [], "edges": [],
+        }))
+        .expect("model")
+    };
+    let input = dui_layout::LayoutInput {
+        component: "page".to_owned(),
+        width: 800.0,
+        height: 600.0,
+        root_font_size: None,
+        font_scale: None,
+        color_scheme: None,
+        zoom: None,
+    };
+    let mut measurer = dui_layout::DeterministicTextMeasurer::default();
+    let (tree, facts) =
+        dui_layout::layout_model_with_facts(&model, &input, &mut measurer).expect("layout");
+    let (boxes, unresolved) = measurement_boxes(
+        measurement_elements(&model.components[0].root, None, None, None),
+        &tree,
+        &facts,
+        &Default::default(),
+        false,
+        None,
+        &BTreeSet::from(["read"]),
+    );
+    let Some(found) = boxes.get(READ) else {
+        assert!(!unresolved.is_empty());
+        return Answer::Unknown;
+    };
+    if found["sizeOnly"] != true {
+        return Answer::Known;
+    }
+    assert_eq!(found["offsetHeight"], 100.0);
+    assert!(found.get("offsetTop").is_none() && found.get("x").is_none());
+    Answer::SizeOnly
+}
+
+fn in_column(more: Styles) -> Answer {
+    let main = [&COLUMN[..], more].concat();
+    Page {
+        main: &main,
+        ..PAGE
+    }
+    .answer()
+}
+
+#[test]
+fn a_centered_column_moves_the_block_and_keeps_its_size() {
+    for value in [
+        "center",
+        "end",
+        "spaceAround",
+        "spaceEvenly",
+        "spaceBetween",
+    ] {
+        let found = in_column(&[(P::JustifyContent, value)]);
+        assert_eq!(found, Answer::SizeOnly, "{value}");
+    }
+}
+
+#[test]
+fn a_column_that_starts_at_its_top_keeps_the_block_known() {
+    for value in ["start", "normal"] {
+        let found = in_column(&[(P::JustifyContent, value)]);
+        assert_eq!(found, Answer::Known, "{value}");
+    }
+    assert_eq!(in_column(&[]), Answer::Known);
+}
+
+#[test]
+fn a_centered_column_as_tall_as_its_contents_moves_nothing() {
+    let main = [
+        (P::Display, "flex"),
+        (P::Direction, "column"),
+        (P::JustifyContent, "center"),
+    ];
+    let page = Page {
+        main: &main,
+        ..PAGE
+    };
+    assert_eq!(page.answer(), Answer::Known);
+}
+
+#[test]
+fn a_wrapper_with_its_own_height_does_not_move() {
+    let main = [&COLUMN[..], &[(P::JustifyContent, "center")]].concat();
+    let page = Page {
+        main: &main,
+        wrapper: &[(P::Height, "900px")],
+        ..PAGE
+    };
+    assert_eq!(page.answer(), Answer::Known);
+}
+
+#[test]
+fn a_block_that_takes_the_rest_of_a_column_leaves_nothing_to_center() {
+    let main = [&COLUMN[..], &[(P::JustifyContent, "center")]].concat();
+    let page = Page {
+        main: &main,
+        wrapper: &[(P::Grow, "1")],
+        ..PAGE
+    };
+    assert_eq!(page.answer(), Answer::Known);
+}
+
+#[test]
+fn auto_margins_center_like_the_column_does() {
+    let main = COLUMN;
+    let page = Page {
+        main: &main,
+        wrapper: &[(P::MarginTop, "auto")],
+        ..PAGE
+    };
+    assert_eq!(page.answer(), Answer::SizeOnly);
+}
+
+#[test]
+fn a_row_moves_the_block_by_its_cross_alignment() {
+    let found = |align| {
+        Page {
+            main: &[
+                (P::Display, "flex"),
+                (P::Height, "5000px"),
+                (P::AlignItems, align),
+            ],
+            wrapper: &[(P::Width, "300px")],
+            ..PAGE
+        }
+        .answer()
+    };
+    assert_eq!(found("center"), Answer::SizeOnly);
+    assert_eq!(found("end"), Answer::SizeOnly);
+    assert_eq!(found("start"), Answer::Known);
+    assert_eq!(found("stretch"), Answer::Known);
+}
+
+#[test]
+fn content_alignment_moves_what_is_in_a_block() {
+    let found = |height, align| {
+        let mut main = vec![(P::AlignContent, align)];
+        main.extend(height);
+        Page {
+            main: &main,
+            ..PAGE
+        }
+        .answer()
+    };
+    let tall = Some((P::Height, "5000px"));
+    assert_eq!(found(tall, "center"), Answer::SizeOnly);
+    assert_eq!(found(tall, "end"), Answer::SizeOnly);
+    assert_eq!(found(tall, "start"), Answer::Known);
+    assert_eq!(found(tall, "normal"), Answer::Known);
+    assert_eq!(found(None, "center"), Answer::Known);
+}
+
+#[test]
+fn content_alignment_moves_what_is_in_a_grid() {
+    let found = |align| {
+        Page {
+            main: &[
+                (P::Display, "grid"),
+                (P::Height, "5000px"),
+                (P::AlignContent, align),
+            ],
+            ..PAGE
+        }
+        .answer()
+    };
+    assert_eq!(found("center"), Answer::SizeOnly);
+    assert_eq!(found("start"), Answer::Known);
+    // The rows share the room that is left.
+    assert_eq!(found("normal"), Answer::SizeOnly);
+}
+
+#[test]
+fn alignment_moves_what_is_in_a_table_cell() {
+    let found = |align: Styles| {
+        let mut read = block("read", "div", &[(P::Height, "100px")], vec![]);
+        xpath(&mut read, READ);
+        let mut unknown = block("unknown", "div", &[], vec![]);
+        unresolved_style(&mut unknown, P::Height, "height", "var(--h)");
+        let styles = [&[(P::Display, "table-cell"), (P::Height, "5000px")], align].concat();
+        let wrapper = block("wrapper", "div", &[], vec![read, unknown]);
+        let cell = block("cell", "td", &styles, vec![wrapper]);
+        let row = block("row", "tr", &[(P::Display, "table-row")], vec![cell]);
+        let table = [(P::Display, "table"), (P::Width, "400px")];
+        answer(block("main", "table", &table, vec![row]))
+    };
+    assert_ne!(found(&[(P::AlignContent, "center")]), Answer::Known);
+    assert_ne!(found(&[(P::VerticalAlign, "middle")]), Answer::Known);
+    assert_eq!(found(&[(P::VerticalAlign, "top")]), Answer::Known);
+    assert_eq!(found(&[(P::AlignContent, "start")]), Answer::Known);
+}
+
+#[test]
+fn a_box_fixed_to_the_window_does_not_move_with_the_column() {
+    let main = [&COLUMN[..], &[(P::JustifyContent, "center")]].concat();
+    let page = Page {
+        main: &main,
+        read: &[
+            (P::Height, "100px"),
+            (P::Width, "100px"),
+            (P::Position, "fixed"),
+            (P::Top, "0px"),
+            (P::Left, "0px"),
+        ],
+        ..PAGE
+    };
+    assert_eq!(page.answer(), Answer::Known);
+}
+
+#[test]
+fn a_size_that_depends_on_the_place_or_the_contents_stays_unknown() {
+    let main = [&COLUMN[..], &[(P::JustifyContent, "center")]].concat();
+    for read in [
+        &[(P::Height, "100.5px")][..],
+        &[(P::Height, "100px"), (P::MinHeight, "10%")],
+    ] {
+        let page = Page {
+            main: &main,
+            read,
+            ..PAGE
+        };
+        assert_eq!(page.answer(), Answer::Unknown, "{read:?}");
+    }
+    // The items of this column are as wide as what they hold.
+    let main = [&main[..], &[(P::AlignItems, "start")]].concat();
+    let page = Page {
+        main: &main,
+        ..PAGE
+    };
+    assert_eq!(page.answer(), Answer::Unknown);
+}
