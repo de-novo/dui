@@ -263,8 +263,8 @@ SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `pr
 
 | 文字 | 含义 |
 |---|---|
-| `Discovered · <route>` | 模型声明了该链接。地图连线为虚线 |
-| `Observed · <route>` | 某次运行执行了该转换。连线为实线 |
+| `<route> · Discovered` | 模型声明了该链接。地图连线为虚线 |
+| `<route> · Observed` | 某次运行执行了该转换。连线为实线 |
 | `Stays on this screen` | 地址是卡片自身的路由，包括仅查询或片段不同的地址 |
 | `Unresolved, no screen · <address>` | 地图中没有该地址的屏幕 |
 | `Unresolved · address computed at run time` | 模型中没有字面地址 |
@@ -272,7 +272,7 @@ SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `pr
 
 地址必须与地图中的路由匹配。相对地址以卡片的路由为基准解析。查看器先比较完整地址，再去掉片段比较，最后去掉查询比较。忽略末尾斜杠，区分大小写。基路径保留在地址中，不读取 `<base href>`，所有绝对 URL 均视为外部地址。查看器不匹配路由模式：如果地图只有 `/orders/:id`，指向 `/orders/1` 的链接保持未解析。如果多个屏幕具有同一地址，则使用地图顺序中的第一个，底栏显示 `first of <N> screens`。如果模型的边与元素的地址不一致，以边为准，**Inspect** 同时显示两者。
 
-目前尚未针对单个元素观测转换，因此元素的链接始终为 `Discovered`（[#2716](https://github.com/de-novo/dui/issues/2716)）。在较窄的 `dui desktop` 窗口中，检查器会遮住地图，请在 1:1 预览中使用链接。屏幕阅读器不会读出底栏的文字。
+目前尚未针对单个元素观测转换，因此元素的链接始终为 `Discovered`（[#2716](https://github.com/de-novo/dui/issues/2716)）。在较窄的 `dui desktop` 窗口中，检查器会遮住地图，直到选择或跟随某个链接。轻触卡片上链接以外的位置会重新打开检查器。屏幕阅读器不会读出底栏的文字。
 
 ### 只读查看器覆盖情况
 

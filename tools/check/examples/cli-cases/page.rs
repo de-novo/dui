@@ -81,13 +81,14 @@ pub(super) struct Page(chrome::Page<'static>, Rc<RefCell<Watch>>);
 impl Page {
     /// GPUI paints with WebGPU or WebGL2, so the page needs a graphics backend.
     pub(super) fn open() -> Result<Self> {
+        Self::scaled(1)
+    }
+    /// GPUI measures the canvas in real pixels, so an emulated pixel ratio needs a real one.
+    fn scaled(ratio: u8) -> Result<Self> {
         let (width, height, _) = VIEWPORTS[0];
         let size = format!("--window-size={width},{height}");
-        let mut options = vec![
-            size.as_str(),
-            "--force-device-scale-factor=1",
-            "--hide-scrollbars",
-        ];
+        let ratio = format!("--force-device-scale-factor={ratio}");
+        let mut options = vec![size.as_str(), ratio.as_str(), "--hide-scrollbars"];
         if cfg!(target_os = "linux") {
             options.extend(["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]);
         }
@@ -132,7 +133,8 @@ impl Page {
     ) -> Result<(Self, Value)> {
         let label = format!("{url} at {width}x{height}");
         let phone = width < 600;
-        let mut page = Self::open()?;
+        let ratio = if phone { 2 } else { 1 };
+        let mut page = Self::scaled(ratio)?;
         page.1.borrow_mut().origin = url::Url::parse(url)?.origin().ascii_serialization();
         for (method, params) in [
             ("Network.enable", json!({})),
@@ -141,7 +143,7 @@ impl Page {
             ("Log.enable", json!({})),
             (
                 "Emulation.setDeviceMetricsOverride",
-                json!({"width":width,"height":height,"deviceScaleFactor":if phone { 2 } else { 1 },"mobile":phone}),
+                json!({"width":width,"height":height,"deviceScaleFactor":ratio,"mobile":phone}),
             ),
         ] {
             page.0.call(method, params)?;
@@ -160,6 +162,7 @@ impl Page {
             let shown = count == 0 || state["visible"].as_u64() > Some(0);
             if state["ready"] == true && seen["controls"] == true && expected && shown {
                 assert_eq!(state["renderer"], "gpui", "{label}");
+                assert_eq!(state["width"], f64::from(width), "{label}");
                 assert!(seen["overflow"].as_i64() <= Some(0), "{label}: {seen}");
                 break seen["state"].take();
             }

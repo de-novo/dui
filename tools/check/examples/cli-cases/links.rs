@@ -118,7 +118,7 @@ fn follow(walk: &mut Walk) -> Result<Value> {
     }
     let label = string(&chosen["links"]["label"]).to_owned();
     let target = label
-        .strip_prefix("Discovered · ")
+        .strip_suffix(" · Discovered")
         .ok_or_else(|| format!("{source}: no link leads to another screen: {label}"))?;
 
     let there = walk.enter()?;

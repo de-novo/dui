@@ -154,8 +154,15 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
     let _ = line.paint(origin, px(16.), TextAlign::Left, None, window, cx);
 }
 
-/// Lines over the top of a screen whose picture is not what the source says.
-fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
+/// Lines over the top of a screen whose picture is not what the source says, or over its bottom.
+fn notice(
+    lines: &[String],
+    rect: Rect,
+    low: bool,
+    colors: &Palette,
+    window: &mut Window,
+    cx: &mut App,
+) {
     const LINE: f32 = 18.;
     const EDGE: f32 = 8.;
     let width = f32::from(rect.size.width) - 2. * EDGE;
@@ -163,13 +170,15 @@ fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, c
         return;
     }
     let height = px(LINE * lines.len() as f32 + EDGE);
+    let down = rect.size.height - height;
+    let place = point(px(0.), if low { down.max(px(0.)) } else { px(0.) });
     let band = Rect {
-        origin: rect.origin,
+        origin: rect.origin + place,
         size: size(rect.size.width, height),
     };
     window.paint_quad(fill(band, rgb(colors.surface)));
     let mark = Rect {
-        origin: rect.origin,
+        origin: band.origin,
         size: size(px(3.), height),
     };
     window.paint_quad(fill(mark, rgb(colors.removed)));
@@ -178,7 +187,7 @@ fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, c
             f32::from(label_line(text, 12., colors.text, window).width)
         });
         let line = label_line(&text, 12., colors.text, window);
-        let origin = rect.origin + point(px(EDGE), px(EDGE * 0.5 + LINE * row as f32));
+        let origin = band.origin + point(px(EDGE), px(EDGE * 0.5 + LINE * row as f32));
         let _ = line.paint(origin, px(LINE), TextAlign::Left, None, window, cx);
     }
 }
@@ -464,8 +473,10 @@ impl Viewer {
             }
         }
         self.paint_badges(card, rect, &colors, window);
+        // The links of a page are mostly at its top. The chosen one is always in sight.
+        let low = self.selected == Some(i) && !self.link_is_low();
         window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
-            notice(&self.live_notice(card), rect, &colors, window, cx);
+            notice(&self.live_notice(card), rect, low, &colors, window, cx);
         });
         if let Some(label) = self.screen_label(card, rect) {
             window.with_content_mask(Some(ContentMask { bounds: shell }), |window| {

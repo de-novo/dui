@@ -204,11 +204,13 @@ impl DuiDesktopView {
             .w(px(28.0))
             .h(px(28.0))
             .on_click(cx.listener(|this, _, window, cx| this.open_screen_search(window, cx)));
+        // The link bar takes the bottom of a narrow window.
+        let over_bar = self.narrow() && self.view_mode == ViewMode::Detail;
         let controls = column()
             .id("desktop-zoom-controls")
             .absolute()
             .left(px(self.rail_room() + 12.0))
-            .bottom(px(12.0))
+            .bottom(px(if over_bar { 60.0 } else { 12.0 }))
             .gap_1()
             .child(button("zoom-in", "+", tr.zoom_in, |this| {
                 this.adjust_zoom(1.25);

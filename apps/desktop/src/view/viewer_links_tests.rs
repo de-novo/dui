@@ -186,7 +186,7 @@ fn the_keyboard_follows_links_and_comes_back_to_where_it_was() {
         let home = map.press("right l");
         assert_eq!(home["links"]["count"], 4);
         assert_eq!(home["links"]["chosen"], "a-home:0");
-        assert_eq!(home["links"]["label"], "Discovered · /orders");
+        assert_eq!(home["links"]["label"], "/orders · Discovered");
         let orders = map.press("enter");
         assert_eq!(steps(&orders), [1, 1, 0]);
         assert_eq!(orders["links"]["chosen"], Value::Null);

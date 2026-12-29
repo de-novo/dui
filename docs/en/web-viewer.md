@@ -297,8 +297,8 @@ The bar below the selected card describes the link under the pointer, which has 
 
 | Text | Meaning |
 |---|---|
-| `Discovered · <route>` | The model declares the link. Its line on the map is dashed |
-| `Observed · <route>` | A run made this transition. Its line is solid |
+| `<route> · Discovered` | The model declares the link. Its line on the map is dashed |
+| `<route> · Observed` | A run made this transition. Its line is solid |
 | `Stays on this screen` | The address is the card's own route, also with another query or fragment |
 | `Unresolved, no screen · <address>` | No screen of the map has this address |
 | `Unresolved · address computed at run time` | The model has no literal address |
@@ -306,7 +306,7 @@ The bar below the selected card describes the link under the pointer, which has 
 
 An address must match a route of the map. The viewer resolves a relative address against the card's route. It compares the whole address first, then without the fragment, then without the query. A trailing slash does not matter. Case does. A base path stays part of the address, `<base href>` is not read and every absolute URL is external. The viewer matches no route pattern: a link to `/orders/1` stays unresolved when the map only has `/orders/:id`. If several screens have the address, the first in map order is used and the bar says `first of <N> screens`. If an edge of the model and the address of the element disagree, the edge wins and **Inspect** shows both.
 
-No transition is observed for a single element yet, so an element's link is always `Discovered` ([#2716](https://github.com/de-novo/dui/issues/2716)). In a narrow `dui desktop` window the inspector covers the map. Use the 1:1 preview there. Screen readers do not hear the text of the bar.
+No transition is observed for a single element yet, so an element's link is always `Discovered` ([#2716](https://github.com/de-novo/dui/issues/2716)). In a narrow `dui desktop` window the inspector covers the map until a link is chosen or followed. A tap on the card beside its links opens the inspector again. Screen readers do not hear the text of the bar.
 
 ### Read-only viewer coverage
 

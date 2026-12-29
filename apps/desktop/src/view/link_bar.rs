@@ -81,8 +81,8 @@ impl DuiDesktopView {
         Some(bar.test_support())
     }
 
-    /// A few words about where a link leads. What it is comes first, because a long address is
-    /// cut at its end.
+    /// A few words about where a link leads. The end is cut where there is no room, so the screen
+    /// comes first, and before an address that leads to none comes why.
     pub(super) fn destination_label(&self, link: &Link) -> String {
         let tr = i18n::strings(self.lang);
         let path = |screen: usize| {
@@ -101,7 +101,7 @@ impl DuiDesktopView {
                 } else {
                     String::new()
                 };
-                format!("{how}{several} · {}", path(*screen))
+                format!("{} · {how}{several}", path(*screen))
             }
             Destination::Here => tr.link_here.to_owned(),
             Destination::External(address) => format!("{} · {address}", tr.link_external),

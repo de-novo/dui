@@ -1,5 +1,5 @@
 //! Draws both viewers while somebody follows the links of a saved run.
-use super::{capture, headless_app, open_offscreen, open_view, render_frame};
+use super::{capture, drawn_app, open_offscreen, open_view, render_frame};
 use crate::options::{LaunchOptions, ViewMode};
 use dui_render_gpui::viewer::{Archive, Viewer};
 use gpui_kit::{AnyWindowHandle, AppContext as _, HeadlessAppContext, test::TestWindowExt as _};
@@ -43,7 +43,7 @@ fn draw_the_links_of_a_saved_run() {
     for size in SIZES {
         let name = format!("{}x{}", size.0, size.1);
         let archive = Archive::read(&model).expect("cards");
-        let mut cx = headless_app();
+        let mut cx = drawn_app();
         let (handle, _) = open_view(&mut cx, size, move |window, cx| {
             let input = Ok((archive, "links".to_owned()));
             cx.new(|cx| Viewer::new(input, |_| {}, window, cx))
@@ -60,7 +60,7 @@ fn draw_the_links_of_a_saved_run() {
         ];
         draw(&mut cx, handle, &format!("viewer-{name}"), &keys);
         for full_1x in [false, true] {
-            let mut cx = headless_app();
+            let mut cx = drawn_app();
             let opts = LaunchOptions {
                 dui_home: folder("DUI_LINK_HOME"),
                 viewport_width: size.0,
@@ -70,7 +70,7 @@ fn draw_the_links_of_a_saved_run() {
                 ..LaunchOptions::default()
             };
             let (handle, _) = open_offscreen(&mut cx, opts).expect("window");
-            let keys = ["l", "l", "enter", "backspace"];
+            let keys = ["l", "l", "enter", "backspace", "shift-backspace"];
             draw(&mut cx, handle, &format!("desktop-{name}-{full_1x}"), &keys);
         }
     }

@@ -142,8 +142,8 @@ impl Viewer {
         matches!(link.to, Destination::Screen { .. })
     }
 
-    /// A few words about where a link leads. What it is comes first, because a long address is
-    /// cut at its end.
+    /// A few words about where a link leads. The end is cut where there is no room, so the screen
+    /// comes first, and before an address that leads to none comes why.
     pub(super) fn destination_label(&self, link: &Link) -> String {
         match &link.to {
             Destination::Screen { screen, of } => {
@@ -159,9 +159,9 @@ impl Viewer {
                     Evidence::Observed => "Observed",
                 };
                 if *of > 1 {
-                    format!("{how} · first of {of} screens at {route}")
+                    format!("{route} · {how}, first of {of} screens")
                 } else {
-                    format!("{how} · {route}")
+                    format!("{route} · {how}")
                 }
             }
             Destination::Here => "Stays on this screen".into(),
@@ -271,6 +271,12 @@ impl Viewer {
             by(bounds.left(), bounds.right(), area.left(), area.right()),
             by(bounds.top(), bounds.bottom(), area.top(), area.bottom()),
         );
+    }
+
+    /// Whether the chosen link is in the lower half of the selected screen.
+    pub(super) fn link_is_low(&self) -> bool {
+        let sides = self.link_bounds().zip(self.selected_rect());
+        sides.is_some_and(|(link, screen)| link.center().y > screen.center().y)
     }
 
     /// The part of the window that the chosen link takes.

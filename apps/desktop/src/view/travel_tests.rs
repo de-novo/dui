@@ -49,12 +49,16 @@ fn run(home: &TempDir) -> RunItem {
 
 impl Desk {
     fn open(full: bool) -> Self {
+        Self::sized(full, (1440, 920))
+    }
+
+    fn sized(full: bool, (width, height): (u32, u32)) -> Self {
         let home = tempfile::tempdir().expect("example folder");
         let mut cx = snapshot::undrawn_app();
         let opts = LaunchOptions {
             dui_home: home.path().join("nothing"),
-            viewport_width: 1440,
-            viewport_height: 920,
+            viewport_width: width,
+            viewport_height: height,
             ..LaunchOptions::default()
         };
         let (handle, view) = snapshot::open_offscreen(&mut cx, opts).expect("window");
@@ -123,7 +127,14 @@ impl Desk {
     /// Clicks the middle of the chosen link.
     fn click(&mut self, modifiers: Modifiers) -> (usize, (usize, usize)) {
         let sides = self.change(|view| view.link_sides()).expect("a link");
-        let [left, top, right, bottom] = sides;
+        self.click_at(sides, modifiers)
+    }
+
+    fn click_at(
+        &mut self,
+        [left, top, right, bottom]: [f32; 4],
+        modifiers: Modifiers,
+    ) -> (usize, (usize, usize)) {
         let position = point(px((left + right) / 2.0), px((top + bottom) / 2.0));
         let button = MouseButton::Left;
         self.send(PlatformInput::MouseMove(MouseMoveEvent {
@@ -146,6 +157,23 @@ impl Desk {
         self.at()
     }
 
+    /// Where each element with an ID like this is.
+    fn places(&mut self, id: &str) -> Vec<[f32; 4]> {
+        self.cx
+            .update_window(self.handle, |_, window, cx| {
+                window.render_frame(cx);
+                let found = window.elements().into_iter().filter(|element| {
+                    let last = element.path().last().map(ToString::to_string);
+                    last.is_some_and(|last| last.starts_with(id))
+                });
+                let sides = |b: gpui_kit::Bounds<gpui_kit::Pixels>| {
+                    [b.left(), b.top(), b.right(), b.bottom()].map(f32::from)
+                };
+                found.map(|element| sides(element.bounds())).collect()
+            })
+            .expect("window")
+    }
+
     fn label(&mut self) -> String {
         self.change(|view| {
             let link = view.shown_link().expect("a link");
@@ -159,12 +187,12 @@ fn the_keyboard_follows_links_and_comes_back() {
     for full in [false, true] {
         let mut desk = Desk::open(full);
         desk.press("l");
-        assert_eq!(desk.label(), "Discovered · /orders");
+        assert_eq!(desk.label(), "/orders · Discovered");
         let camera = desk.change(|view| (view.pan_x, view.pan_y, view.zoom));
         assert_eq!(desk.press("enter"), (1, (1, 0)));
         assert_eq!(desk.press("l enter"), (2, (2, 0)));
         assert_eq!(desk.press("backspace backspace"), (0, (0, 2)));
-        assert_eq!(desk.label(), "Discovered · /orders");
+        assert_eq!(desk.label(), "/orders · Discovered");
         let back = desk.change(|view| (view.pan_x, view.pan_y, view.zoom));
         assert_eq!(back, camera);
         assert_eq!(desk.change(|view| view.full_1x_detail), full);
@@ -227,7 +255,7 @@ fn a_text_field_keeps_the_keys_for_links() {
         .expect("window");
     desk.frame();
     assert_eq!(desk.press("shift-l enter backspace"), (0, (0, 0)));
-    assert_eq!(desk.label(), "Discovered · /orders");
+    assert_eq!(desk.label(), "/orders · Discovered");
 }
 
 #[test]
@@ -249,16 +277,52 @@ fn the_bar_with_the_destination_fits_beside_the_panels() {
     for full in [false, true] {
         let mut desk = Desk::open(full);
         desk.press("l enter l enter backspace l");
-        let [left, right] = desk
-            .cx
-            .update_window(desk.handle, |_, window, cx| {
-                window.render_frame(cx);
-                let bar = window.elements().into_iter();
-                let bar = bar.filter(|e| e.path().last() == Some(&BAR.into()));
-                let bounds = bar.map(|e| e.bounds()).next().expect("the bar");
-                [bounds.left(), bounds.right()].map(f32::from)
-            })
-            .expect("window");
+        let [left, _, right, _] = desk.places(BAR)[0];
         assert!(left > 52.0 && right < 1440.0 - 332.0, "{left} {right}");
     }
+}
+
+#[test]
+fn a_narrow_window_shows_the_move_and_the_way_back() {
+    let mut desk = Desk::sized(false, (390, 844));
+    assert_eq!(desk.places("desktop-inspector").len(), 1);
+    // The first line of the panel leads to the orders.
+    let line = desk.places("insp-link-")[0];
+    desk.click_at(line, Modifiers::default());
+    assert_eq!(desk.at(), (1, (1, 0)));
+    assert!(desk.places("desktop-inspector").is_empty());
+    let [bar, back] = [BAR, "link-back"].map(|id| desk.places(id)[0]);
+    assert!(
+        bar[0] >= 52.0 && bar[2] <= 390.0 && bar[3] <= 844.0,
+        "{bar:?}"
+    );
+    let zoom = desk.places("zoom-1x")[0];
+    assert!(zoom[3] <= bar[1], "{zoom:?} {bar:?}");
+    let card = desk.change(|view| view.card_sides(1)).expect("the card");
+    assert!(card[0] >= 52.0 && card[2] <= 390.0, "{card:?}");
+    assert!(card[2] - card[0] >= 120.0, "{card:?}");
+
+    desk.click_at(back, Modifiers::default());
+    assert_eq!(desk.at(), (0, (0, 1)));
+    assert!(desk.places("desktop-inspector").is_empty());
+    // A link on the uncovered card can be followed, and one that is inspected opens the panel.
+    assert_eq!(desk.click(Modifiers::default()), (1, (1, 0)));
+    assert_eq!(desk.press("backspace"), (0, (0, 1)));
+    desk.click(Modifiers::alt());
+    assert_eq!(desk.at(), (0, (0, 1)));
+    assert_eq!(desk.places("desktop-inspector").len(), 1);
+}
+
+#[test]
+fn the_panel_lists_each_link_that_the_bar_counts() {
+    let mut desk = Desk::open(false);
+    let count = desk.change(|view| view.links_on_page().len());
+    assert_eq!(count, 4);
+    assert_eq!(desk.places("insp-link-").len(), count);
+    // No element of the page has the link that only the run knows.
+    assert_eq!(desk.places("insp-edge-").len(), 1);
+    desk.press("l enter");
+    // The run's link to the settings is on this page.
+    assert_eq!(desk.places("insp-link-").len(), 2);
+    assert!(desk.places("insp-edge-").is_empty());
 }

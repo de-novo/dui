@@ -296,6 +296,10 @@ impl DuiDesktopView {
     }
 
     pub(super) fn open_map_screen(&mut self, index: usize, cx: &mut Context<Self>) {
+        // A press on the uncovered card can be the start of a click on one of its links.
+        if index != self.selected_screen || !self.has_links() {
+            self.travel.uncovers_map = false;
+        }
         self.show_screen(index);
         self.full_1x_detail = false;
         self.view_mode = ViewMode::Detail;

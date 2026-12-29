@@ -40,7 +40,8 @@ impl DuiDesktopView {
     }
 
     pub(super) fn inspector_width(&self) -> f32 {
-        if self.view_mode == ViewMode::Detail && !self.full_1x_detail {
+        let uncovered = self.narrow() && self.travel.uncovers_map;
+        if self.view_mode == ViewMode::Detail && !self.full_1x_detail && !uncovered {
             INSPECTOR_WIDTH
         } else {
             0.0

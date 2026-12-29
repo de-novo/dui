@@ -38,6 +38,9 @@ pub(super) struct Travel {
     hovered: Option<String>,
     /// Whether a click on a link only chooses it.
     inspects: bool,
+    /// Whether the inspector of a narrow window leaves the map to the links, so that a move is
+    /// seen.
+    pub(super) uncovers_map: bool,
     history: History<Stop>,
     /// The card that this frame shows, and where the last one drew it.
     card: Option<Rc<PaintedCard>>,
@@ -62,6 +65,7 @@ impl Travel {
     /// Another run has other screens.
     pub(super) fn reset(&mut self) {
         self.deselect();
+        self.uncovers_map = false;
         self.history.clear();
     }
 
@@ -168,7 +172,7 @@ impl DuiDesktopView {
     }
 
     /// Where the element `id` of the selected screen leads.
-    fn leads_to(&self, id: &str) -> Option<Link> {
+    pub(super) fn leads_to(&self, id: &str) -> Option<Link> {
         let card = self.travel.card.as_ref()?;
         let screens = self.active_run()?.screens.iter().enumerate();
         let screens = Screens {
@@ -198,10 +202,25 @@ impl DuiDesktopView {
 
     fn click_link(&mut self, at: Point<Pixels>, inspect: bool) {
         let link = self.link_under(at);
+        let follows = !inspect && !self.travel.inspects;
+        self.travel.uncovers_map = follows && link.as_ref().is_some_and(goes);
         self.travel.chosen = link.map(|link| link.element);
-        if !inspect && !self.travel.inspects {
+        if follows {
             self.follow_link();
         }
+    }
+
+    /// Whether the card of the selected screen can be clicked for its links.
+    pub(super) fn has_links(&self) -> bool {
+        self.view_mode == ViewMode::Detail && self.travel.card.is_some()
+    }
+
+    /// Goes where a link leads, or only chooses it.
+    pub(super) fn open_link(&mut self, link: String) {
+        self.travel.chosen = Some(link);
+        self.follow_link();
+        self.travel.uncovers_map = true;
+        self.show_link();
     }
 
     pub(super) fn links_on_page(&self) -> Rc<[String]> {
@@ -239,12 +258,33 @@ impl DuiDesktopView {
             self.travel.history.leave(left);
         }
         self.show_screen(screen);
+        self.travel.uncovers_map = true;
         self.travel.scroll.set_offset(Point::default());
         self.show_card();
     }
 
+    /// The map of a narrow window is too small to tell its screens apart. Fills the window with
+    /// the selected one, and says whether the map changed.
+    fn enlarge_card(&mut self) -> bool {
+        const READABLE: f32 = 120.0;
+        if !self.narrow() || self.full_1x_detail {
+            return false;
+        }
+        let Some([left, top, right, _]) = self.card_sides(self.selected_screen) else {
+            return false;
+        };
+        let width = right - left;
+        if width >= READABLE {
+            return false;
+        }
+        let room = self.viewport_w - self.rail_room() - 84.0;
+        self.adjust_zoom_at(room / width.max(1.0), left, top);
+        true
+    }
+
     /// The map moves to the selected screen. The 1:1 preview shows it anyway.
     fn show_card(&mut self) {
+        self.enlarge_card();
         if !self.full_1x_detail
             && let Some(sides) = self.card_sides(self.selected_screen)
         {
@@ -266,9 +306,17 @@ impl DuiDesktopView {
             None if step < 0 => count - 1,
             None => 0,
         };
+        self.travel.uncovers_map = true;
         self.travel.hovered = None;
         self.travel.chosen = Some(links[next as usize].clone());
         self.show_link();
+    }
+
+    /// Whether the chosen link is in the lower half of the selected screen.
+    pub(super) fn link_is_low(&self) -> bool {
+        let middle = f32::from(self.travel.area.get().center().y);
+        self.link_sides()
+            .is_some_and(|[_, top, _, bottom]| (top + bottom) / 2.0 > middle)
     }
 
     /// The left, top, right and bottom of the chosen link in the window.
@@ -289,6 +337,11 @@ impl DuiDesktopView {
     }
 
     fn show_link(&mut self) {
+        // The next frame says where the links of a larger card are.
+        if self.enlarge_card() {
+            self.show_card();
+            return;
+        }
         let Some([left, top, right, bottom]) = self.link_sides() else {
             return;
         };
@@ -354,12 +407,16 @@ impl DuiDesktopView {
         self.full_1x_detail = stop.full;
         self.selected_width = stop.width;
         self.show_screen(screen);
+        self.travel.uncovers_map = true;
         self.travel.hovered = None;
         self.travel.chosen = stop.chosen;
         self.travel.scroll.set_offset(stop.scroll);
         if self.room() == stop.room {
             (self.pan_x, self.pan_y, self.zoom, self.auto_fit) = stop.camera;
         } else {
+            self.show_card();
+        }
+        if self.enlarge_card() {
             self.show_card();
         }
     }
