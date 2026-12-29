@@ -10,28 +10,13 @@ const reader =
   (name: string) =>
   (...args: unknown[]) =>
     operation(name, ...args);
-export const polygonCorners = reader("polygonCorners");
-export const polygonPoints = reader("polygonPoints");
-export const needsSize = reader("needsSize");
 export const pathOutline = reader("pathOutline");
 export const subpaths = reader("subpaths");
-export const segmentsOf = reader("segmentsOf");
-export const contourCount = reader("contourCount");
-export const reverseSegments = reader("reverseSegments");
-export const trimSegments = reader("trimSegments");
 export const flattenSegments = reader("flattenSegments");
 export const pointAt = reader("pointAt");
-export const tAtLength = reader("tAtLength");
-export const measured = reader("measured");
-export const meshLayers = reader("meshLayers");
-export const meshPoints = reader("meshPoints");
-export const meshSource = reader("meshSource");
 export const meshView = reader("meshView");
 export const particles = reader("particles");
-export const layerOf = reader("layerOf");
 
-export const clipInside = reader("clipInside");
-export const filterInside = reader("filterInside");
 
 type Animation = { geometry?: object; tracks?: unknown[] };
 type Fade = { index: number; geometry?: object; track?: object };

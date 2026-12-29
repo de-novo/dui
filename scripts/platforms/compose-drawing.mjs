@@ -1,5 +1,5 @@
 // Pictures that a Compose application makes of its own drawing and draws again, proved by the
-// Compose host: each case is what a recorder writes for its calls (drawing.mjs), the host draws
+// Compose host: each case is what a recorder writes for its calls (docs/en/source-model.md, Drawings), the host draws
 // the case with the application's own calls and replays the commands they convert to
 // (DrawnBitmaps.kt), and the two pictures must be the same. The record is
 // fixtures/native-drawing/compose-bitmaps.json. Opt-in, with the variables of compose-controls.mjs:
@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPng, rgbaPixels } from "../../adapters/render-gpui/scripts/png.mjs";
 import * as compose from "./compose-controls.mjs";
-import { convertDrawing } from "./drawing.mjs";
+import { convertDrawing } from "../../adapters/native-map/rust.mts";
 
 const path = (relative) => fileURLToPath(new URL("../../" + relative, import.meta.url));
 const RECORD = path("fixtures/native-drawing/compose-bitmaps.json");
