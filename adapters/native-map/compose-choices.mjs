@@ -5,7 +5,7 @@
 import { androidValue } from "./android-host.mts";
 import { display, measurement } from "./observations.mts";
 import { Missing } from "./missing-fact.mts";
-import { numberOf } from "./scroll-facts.mjs";
+import { numberOf } from "./scroll-facts.mts";
 
 const inner = (item) => (item !== null && typeof item === "object" && "value" in item ? item.value : item);
 const lengthOf = (item) => (item === undefined || item === null ? 0 : numberOf(inner(item), "an inset"));

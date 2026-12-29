@@ -29,6 +29,17 @@ function load() {
         truth: (a: number) => !!handles[a],
         null: (a: number) => handles[a] === null,
         finite: (a: number) => Number.isFinite(handles[a]),
+        integer: (a: number) => Number.isInteger(handles[a]),
+        negative_zero: (a: number) => Object.is(handles[a], -0),
+        is_object: (a: number) => handles[a] !== null && typeof handles[a] === "object",
+        invoke: (f: number, args: number) => {
+          try {
+            const callback = handles[f];
+            return hold({ value: callback(...handles[args]) });
+          } catch (error) {
+            return hold({ failed: true, error });
+          }
+        },
         is_array: (a: number) => Array.isArray(handles[a]),
         boolean: (a: number) => hold(!!a),
         numeric: hold,
@@ -89,6 +100,13 @@ function load() {
   }
 }
 type Projection =
+  | "parent_child"
+  | "parent_view"
+  | "compose_view"
+  | "change_parent"
+  | "viewport_pages"
+  | "viewport_number"
+  | "viewport_action"
   | "theme_source"
   | "theme_result"
   | "theme_unread"

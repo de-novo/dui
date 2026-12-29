@@ -4,7 +4,7 @@
 // height of its rectangle, and the drawing context then holds the scale that it took.
 import { clearOf } from "./prepared-values.mjs";
 import { Missing } from "./missing-fact.mts";
-import { numberOf } from "./scroll-facts.mjs";
+import { numberOf } from "./scroll-facts.mts";
 
 const length = (value) => ({ kind: "length", value, unit: "dp" });
 

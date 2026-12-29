@@ -1,6 +1,6 @@
 // Facts that mean something only with another fact of the same element.
 import { Missing } from "./missing-fact.mts";
-import { numberOf } from "./scroll-facts.mjs";
+import { numberOf } from "./scroll-facts.mts";
 
 export const pairRules = {
   /** A mode that turns the clip of the same widget off or keeps it. */

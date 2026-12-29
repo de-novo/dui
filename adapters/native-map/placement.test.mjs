@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { siblingConstraint, marginsOf } from "./relative-layout.mjs";
-import { composeRules } from "./compose-places.mjs";
+import { composeRules } from "./scroll-facts.mts";
 import { androidWindowRules } from "./android-windows.mjs";
 import { composeChoices } from "./compose-choices.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";

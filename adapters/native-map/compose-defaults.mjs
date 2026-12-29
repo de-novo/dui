@@ -7,7 +7,7 @@
 // (Chip.kt, SearchBar.kt, InteractiveComponentSize.kt, TextFieldDefaults.kt, Ripple.kt and
 // tokens/FilledTextFieldTokens.kt, tokens/StateTokens.kt).
 import { Missing } from "./missing-fact.mts";
-import { numberOf } from "./scroll-facts.mjs";
+import { numberOf } from "./scroll-facts.mts";
 
 import { selection } from "./android-host.mts";
 

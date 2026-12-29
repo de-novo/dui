@@ -6,7 +6,7 @@
 // ClipDrawable, ScaleDrawable, StateListDrawable, FastScroller, ListView, ActionBar.
 import { Missing } from "./missing-fact.mts";
 import { selection } from "./android-host.mts";
-import { numberOf } from "./scroll-facts.mjs";
+import { numberOf } from "./scroll-facts.mts";
 
 const select = (part, value) => selection({ part }, value);
 const plan = (write, value) => select({ write }, value);
