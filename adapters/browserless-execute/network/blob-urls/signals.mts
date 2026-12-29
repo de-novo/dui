@@ -5,6 +5,7 @@ import { types } from "node:util";
 import signalBinding from "jsdom/lib/generated/idl/AbortSignal.js";
 // @ts-expect-error jsdom does not publish its registry types.
 import idl from "jsdom/lib/generated/idl/utils.js";
+import { rules } from "../../worker-rules.mts";
 
 const { AbortController: Controller } = globalThis;
 const realms = new WeakMap<Request, typeof globalThis>();
@@ -48,7 +49,11 @@ export function installSignalReaders(page: typeof globalThis) {
           const handle = idl.implForWrapper(signal);
           const abort = () => handle._signalAbort(native.reason);
           if (native.aborted) abort();
-          else native.addEventListener("abort", abort, { once: true });
+          else {
+            native.addEventListener("abort", abort, { once: true });
+            // Node's Request follows its source weakly, so a collection can lose the abort.
+            rules.dui_memory_observed();
+          }
           return signal;
         },
       }),

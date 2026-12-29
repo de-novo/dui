@@ -3,8 +3,9 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 // Use before a collection is never below live memory, so a sample within
-// the cap needs none. Only `WeakRef` and `FinalizationRegistry` show a page
-// when its garbage goes. Once it constructs one, collect at fixed points.
+// the cap needs none. A page sees its garbage go through `WeakRef`,
+// `FinalizationRegistry` or the signal of a `Request`, which follows its
+// source weakly. From the first of these on, collect at fixed points.
 static OBSERVED: AtomicBool = AtomicBool::new(false);
 
 #[unsafe(no_mangle)]

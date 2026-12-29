@@ -264,6 +264,34 @@ setTimeout(() => { order.push('timer'); show(order); }, 10);",
     }
 }
 
+/// Node's `Request` follows its source signal through a `WeakRef`. That a dropped one loses the
+/// abort is a fault of its own (#2760). Until then the moment at least stays fixed.
+#[test]
+fn the_signal_of_a_request_fixes_the_later_checkpoints() {
+    let page = |start: &str| {
+        format!(
+            "const source = new AbortController();
+const order = [];
+(() => {{ {start} }})();
+setTimeout(() => {{ source.abort(); setTimeout(() => show(order), 10); }}, 10);"
+        )
+    };
+    for start in [
+        "fetch(new Request('/none', { signal: source.signal })).catch((e) => order.push(e.name));",
+        "new Request('/none', { signal: source.signal }).signal.onabort = () => order.push('abort');",
+    ] {
+        for _ in 0..2 {
+            let output = run_module(&page(start), 512, "");
+            assert_eq!(shown(&output), serde_json::json!([]), "{start}");
+            assert!(collected_at(&output, "module-evaluated"), "{start}");
+        }
+    }
+    let direct = "fetch('/none', { signal: source.signal }).catch((e) => order.push(e.name));";
+    let output = run_module(&page(direct), 512, "");
+    assert_eq!(shown(&output), serde_json::json!(["AbortError"]));
+    assert!(!collected_at(&output, "output"));
+}
+
 #[test]
 fn observers_of_garbage_look_like_the_ones_of_the_engine() {
     let output = run_module(
