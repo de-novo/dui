@@ -47,7 +47,7 @@ check = "cargo test --locked -p dui --test framework_route_inventory"
 
 [stack.route_inventory]
 strategy = "angular"
-source_glob = "src/**/*.ts"
+source_dir = "src"
 provider_calls = ["provideRouter"]
 entry_candidates = ["src/app/app.routes.ts", "src/app/app-routing.module.ts", "src/app/routes.ts"]
 bundler_packages = ["@angular/build", "@angular-devkit/build-angular"]

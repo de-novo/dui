@@ -6986,6 +6986,10 @@
             }
           ]
         },
+        "address": {
+          "type": "string",
+          "description": "The concrete address of the link inside the app, as the source writes it. Web: a path or a hash route."
+        },
         "origin": {
           "$ref": "#/$defs/origin"
         },

@@ -10,6 +10,7 @@ use crate::viewer::{
     evidence::{CommentList, DiffReport},
     load::model_paths,
 };
+use dui_core::screen_names::screen_path;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -153,9 +154,12 @@ impl<'a> RunIndex<'a> {
         id: &str,
         models: &BTreeMap<String, Result<Archive, String>>,
     ) -> Result<Card, String> {
-        let route = screen[if self.is_graph { "label" } else { "path" }]
-            .as_str()
-            .ok_or("Missing screen path")?;
+        let route = if self.is_graph {
+            screen_path(screen)
+        } else {
+            screen["path"].as_str()
+        };
+        let route = route.ok_or("Missing screen path")?;
         let paths = model_paths(self.index, screen);
         let mut available = paths.iter().filter_map(|path| models.get(path));
         let model = available
@@ -250,6 +254,20 @@ mod tests {
                 .as_ref()
                 .is_err_and(|e| e.contains("unverified · not-rendered"))
         );
+    }
+
+    #[test]
+    fn a_stored_component_name_gives_way_to_the_route_template() {
+        let graph = json!({
+            "nodes":[{"kind":"screen","id":"route-template:/orders/:id","label":"OrderPage",
+                "name":"OrderPage","routeTemplate":"/orders/:id"}],
+            "edges":[]
+        });
+        let mut run = Archive::from_run(&graph, &BTreeMap::new()).expect("graph");
+        assert_eq!(run.cards[0].route, "/orders/:id");
+        assert_eq!(run.cards[0].name, "OrderPage");
+        run.follow_map(&graph, None).expect("a map");
+        assert_eq!(run.cards[0].route, "/orders/:id");
     }
 
     #[test]

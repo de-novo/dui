@@ -273,6 +273,8 @@ SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `pr
 
 地址必须与地图中的路由匹配。相对地址以卡片的路由为基准解析。查看器先比较完整地址，再去掉片段比较，最后去掉查询比较。忽略末尾斜杠，区分大小写。基路径保留在地址中，不读取 `<base href>`，所有绝对 URL 均视为外部地址。查看器不匹配路由模式：如果地图只有 `/orders/:id`，指向 `/orders/1` 的链接保持未解析。如果多个屏幕具有同一地址，则使用地图顺序中的第一个，底栏显示 `first of <N> screens`。如果模型的边与元素的地址不一致，以边为准，**Inspect** 同时显示两者。
 
+**卡片上的提示。** 当图片已过时、仍在计算或缺失时，卡片上会显示说明以及最多八行原因。提示位于卡片顶部。如果顶部会遮挡内容，而底部同样大小的空间空闲，提示就放在底部，因此短页面仍然可见。在较小的卡片上，如果页面旁只放得下部分行，就只显示这些行。选中的链接始终可见。**Inspect** 选项卡和 `dui desktop` 的面板会完整显示全部原因。在窄窗口的 Web 查看器中，先轻触卡片，再轻触 **Inspect**，或按 Enter 和 `i`。`Current page not drawn` 表示没有服务器当前页面的图片，原因文本会说明为什么。
+
 回放中[离开屏幕的步骤](state-machine.md#replay-departure)优先于模型的边和元素的地址，并始终标为已观测。查看器从该屏幕的已执行模型中读取它。包含所有屏幕的已保存地图只保留诊断，因此其链接为 `Discovered`。目标为树地址（`scoped`）的步骤不关联任何元素。在较窄的 `dui desktop` 窗口中，检查器会遮住地图，直到选择或跟随某个链接。轻触卡片上链接以外的位置会重新打开检查器。屏幕阅读器不会读出底栏的文字。
 
 ### 只读查看器覆盖情况
@@ -319,6 +321,8 @@ npm run --silent check:viewer-coverage -- --summary coverage.json
 每次执行的 `timeEvidence` 记录稳定时刻、工作进程的上限（8 个状态，稳定后 10000 ms）和两个截断标志。`offeredTimes` 的首项必须等于稳定时刻，后续时刻必须在范围内严格递增。所选时刻必须在列表中。覆盖率和就绪度报告的 `timeGroups` 将每次受影响的执行仅计入 `count`、`horizon`、`count+horizon` 或 `missing` 中的一组。就绪度只统计与计划匹配的新执行。证据缺失或矛盾时，包括旧报告缺少标志的情况，添加 `time-evidence-missing`，该次回放不能通过验证。确认超限时仍添加 `truncated-states`。
 
 本地加载器确认模块文件缺失时，`missing-module-entry` 表示客户端入口缺失，`missing-module-dependency` 表示导入的依赖缺失，包括动态导入。入口缺失时，请选择对应的编译输出目录。依赖缺失时，请检查是否已复制完整的构建产物。仅凭应用错误消息、无法访问的路径或没有加载器证据的旧报告，无法确定这两种原因。原有的失败状态和带标记的静态回退结果保持不变。
+
+**什么都不绘制的页面。** 页面运行后，如果正文中没有任何可见内容，卡片会显示 `execution-mount-unproven` 以及页面什么都不绘制的原因。构建产物的页面与运行中服务器的页面相同。卡片保留带标记的静态预览，其中可能显示已被脚本移除的文本。对构建产物执行 `dui expand --execute` 时，返回的是测量后的模型而不是图片，因此状态仍为 `executed`，并在 `execution.evidence.drawsNothing` 中记录同样的原因。框架内的空页面是外层图片的一部分。参见[什么算作没有内容](../en/source-model.md#shown-state)。
 
 用 `heading` 指定一个必须存在的 `h1`，或用 `headings` 按文档顺序列出全部预期的 `h1` 文本，列表不能为空。列表保留重复标题，先拼接行内文本再归一化空白。标题缺失、多出或顺序改变都会导致检查失败。两种形式都使用相同的内容过滤器排除隐藏的子树。像素可见性仍需单独验证。
 
@@ -564,6 +568,8 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 在 `chrome-oracle geometry` 的报告中，渲染器定位未验证的每个模型元素在 `positioningSources` 中按节点 ID 存储一次。每条记录包含 `reason`、`approximation`、`properties` 和 `parentSourceNodeId`。从 `positioningExclusions` 或 `rows[].positionUncertainty` 中的 `sourceNodeId` 开始，沿 `parentSourceNodeId` 查找到 `null`，即可按由近到远的顺序列出定位不确定的元素。如果受影响的元素自身定位不确定，就从它开始。没有匹配 Chrome 元素的祖先也会列出。`relativeRows` 和 `relativeExclusions` 中的 `rootNodeId` 指向同一个最近来源。
 
 按最近来源分组统计得到的是指向该来源的行数。如果路径上还有其他来源，仅消除最近来源的不确定性后，该行仍会被排除在页面坐标测量之外。即使消除了最后一个来源的不确定性，也不能证明框的几何信息正确。请重新运行比较进行测量。
+
+无法读取样式表时，任何元素的 `display` 都可能保持未解析。此时，对于 `head`、`style`、`script`、`title`、`template` 等由 HTML 隐藏的元素，布局采用 [HTML 标准 §15.3.1](https://html.spec.whatwg.org/multipage/rendering.html#hidden-elements) 的默认值，因此不会绘制其源文本。这并不是证明：该值仍为未解析，样式表仍会被报告，源文本也保留在模型中。如果有已证明的 `display`，例如 `style { display: block }`，元素仍会显示。HTML 不隐藏的元素保留其盒子。
 
 ### 参考比较的来源证据
 

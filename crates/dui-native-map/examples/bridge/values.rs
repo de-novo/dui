@@ -8,6 +8,7 @@
 //! A read copies the member and holds nothing, so a write during a walk is safe. `length` and
 //! `keys` answer for the time of the call: a walk skips what is added later and reads what was
 //! removed as missing.
+use super::words::Speech;
 use dui_native_map::foundation::number::js_text;
 use serde_json::{Map, Value as Json};
 use std::{
@@ -23,9 +24,64 @@ pub(crate) enum Value {
     Bool(bool),
     Number(f64),
     Text(Rc<str>),
+    /// The time of a date in milliseconds, NaN for a date without one.
+    Instant(f64),
+    Operation(Rc<Operation>),
     List(Rc<Shared<Vec<Value>>>),
     Record(Rc<Shared<Fields>>),
 }
+/// What a value of the application can run. A new operation is a new case here.
+pub(crate) enum Operation {
+    /// Code that ran elsewhere: it always gives this answer, or fails with this message.
+    Recorded {
+        answer: Result<Value, String>,
+        /// The arguments of each call.
+        calls: RefCell<Vec<Json>>,
+    },
+    /// The name under which the tables of this platform list a class.
+    ClassName { platform: Value },
+    /// An operation of the words, with the values that it holds.
+    Words { speech: Speech, held: Vec<Value> },
+}
+impl Operation {
+    pub(crate) fn recorded(answer: Result<Value, String>) -> Rc<Self> {
+        let calls = RefCell::default();
+        Rc::new(Self::Recorded { answer, calls })
+    }
+    pub(crate) fn words(speech: Speech, held: Vec<Value>) -> Rc<Self> {
+        Rc::new(Self::Words { speech, held })
+    }
+    fn run(&self, args: &[Js]) -> Result<Value, String> {
+        match self {
+            Self::Words { speech, held } => {
+                let all = held.iter().cloned().map(hold);
+                let all: Vec<_> = all.chain(args.iter().copied()).collect();
+                let made = speech.run(list(&all)).map_err(string_value)?;
+                Ok(value(made))
+            }
+            Self::ClassName { platform } => {
+                let arg = |place: usize| args.get(place).copied().unwrap_or(NONE);
+                let name = super::actions::class_name(hold(platform.clone()), arg(0), arg(1));
+                name.map(value).map_err(string_value)
+            }
+            Self::Recorded { answer, calls } => {
+                let args = args.iter().map(|&arg| value(arg).json());
+                calls.borrow_mut().push(args.collect());
+                answer.clone()
+            }
+        }
+    }
+}
+/// Run an operation of the application. A failure is its message, and any other value is an
+/// error too.
+pub(crate) fn callback(operation: Js, args: &[Js]) -> Result<Js, Js> {
+    if let Value::Operation(operation) = value(operation) {
+        return operation.run(args).map(hold).map_err(|e| text(&e));
+    }
+    let given = string_value(operation);
+    Err(text(&format!("TypeError: {given} is not a function")))
+}
+
 type Fields = Vec<(Rc<str>, Value)>;
 
 thread_local! {
@@ -66,7 +122,7 @@ pub(crate) fn scope<R>(args: &[Value], run: impl FnOnce(&[Js]) -> R) -> R {
     let args: Vec<_> = args.iter().cloned().map(hold).collect();
     run(&args)
 }
-fn hold(value: Value) -> Js {
+pub(crate) fn hold(value: Value) -> Js {
     if matches!(value, Value::Missing) {
         return NONE;
     }
@@ -110,6 +166,8 @@ impl Value {
             Value::Bool(value) => value.to_string(),
             Value::Number(value) => js_text(*value),
             Value::Text(text) => text.to_string(),
+            Value::Instant(time) => iso_text(*time).unwrap_or("Invalid Date".into()),
+            Value::Operation(_) => "[operation]".into(),
             Value::List(items) => {
                 let items = items.0.borrow().clone();
                 let items = items.iter().map(|item| match item {
@@ -139,9 +197,33 @@ impl Value {
                 let found = fields.iter().find(|(known, _)| **known == *name);
                 found.map(|(_, value)| value.clone()).unwrap_or_default()
             }
-            Value::Missing | Value::Null | Value::Bool(_) | Value::Number(_) | Value::Text(_) => {
-                Value::Missing
+            // The length of a text counts in UTF-16.
+            Value::Text(text) if name.name() == "length" => {
+                Value::Number(text.encode_utf16().count() as f64)
             }
+            Value::Missing
+            | Value::Null
+            | Value::Bool(_)
+            | Value::Number(_)
+            | Value::Text(_)
+            | Value::Instant(_)
+            | Value::Operation(_) => Value::Missing,
+        }
+    }
+    /// The items of a list as they are now. Any other value has none.
+    pub(crate) fn items(&self) -> Vec<Value> {
+        if let Value::List(items) = self {
+            items.0.borrow().clone()
+        } else {
+            Vec::new()
+        }
+    }
+    /// The members of a record as they are now. Any other value has none.
+    pub(crate) fn fields(&self) -> Vec<(Rc<str>, Value)> {
+        if let Value::Record(fields) = self {
+            fields.0.borrow().clone()
+        } else {
+            Vec::new()
         }
     }
     /// Read JSON. A record keeps the order that its map gives.
@@ -161,11 +243,11 @@ impl Value {
             }
         }
     }
-    /// Write JSON. A record leaves a missing member out. A missing item, and a number that is
-    /// not finite, is null.
+    /// Write JSON. A record leaves a missing member and an operation out. As an item they are
+    /// null, and so are a number that is not finite and a date without a time.
     pub(crate) fn json(&self) -> Json {
         match self {
-            Value::Missing | Value::Null => Json::Null,
+            Value::Missing | Value::Null | Value::Operation(_) => Json::Null,
             Value::Bool(value) => (*value).into(),
             // JSON tells 4 from 4.0, and a whole number is written without a fraction.
             Value::Number(value) if value.fract() == 0. && value.abs() < 1e15 => {
@@ -173,12 +255,13 @@ impl Value {
             }
             Value::Number(value) => (*value).into(),
             Value::Text(text) => text.as_ref().into(),
+            Value::Instant(time) => iso_text(*time).into(),
             Value::List(items) => items.0.borrow().iter().map(Value::json).collect(),
             Value::Record(fields) => {
                 let fields = fields.0.borrow();
                 let known = fields
                     .iter()
-                    .filter(|(_, value)| !matches!(value, Value::Missing));
+                    .filter(|(_, value)| !matches!(value, Value::Missing | Value::Operation(_)));
                 let known = known.map(|(name, value)| (name.to_string(), value.json()));
                 Json::Object(known.collect::<Map<_, _>>())
             }
@@ -230,17 +313,39 @@ pub(crate) fn keys(v: Js) -> Js {
             let fields = fields.0.borrow();
             fields.iter().map(|(name, _)| name.clone()).collect()
         }
-        Value::Missing | Value::Null | Value::Bool(_) | Value::Number(_) | Value::Text(_) => {
-            Vec::<Rc<str>>::new()
-        }
+        Value::Missing
+        | Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::Text(_)
+        | Value::Instant(_)
+        | Value::Operation(_) => Vec::<Rc<str>>::new(),
     };
     hold(Value::list(names.into_iter().map(Value::Text).collect()))
 }
 /// Write a member of a record. No converter writes into any other value by a name.
+/// Only [`define`] writes into a list, at a place that it has.
 pub(crate) fn set(v: Js, name: Js, item: Js) {
     if let Value::Record(fields) = value(v) {
         let (name, item) = (value(name).name(), value(item));
         put(&mut fields.0.borrow_mut(), &name, item)
+    }
+}
+/// Write a member of a record, or an item at a place of a list.
+pub(crate) fn define(v: Js, name: Js, item: Js) {
+    let Value::List(items) = value(v) else {
+        return set(v, name, item);
+    };
+    let (place, item) = (index(&string_value(name)), value(item));
+    let mut items = items.0.borrow_mut();
+    if let Some(known) = place.and_then(|place| items.get_mut(place)) {
+        *known = item
+    }
+}
+/// Give a list this number of items. The new ones are missing.
+pub(crate) fn resize(v: Js, count: u32) {
+    if let Value::List(items) = value(v) {
+        items.0.borrow_mut().resize(count as usize, Value::Missing)
     }
 }
 pub(crate) fn append(v: Js, item: Js) {
@@ -250,7 +355,7 @@ pub(crate) fn append(v: Js, item: Js) {
     }
 }
 
-/// Whether two values are the same: one shared list or record, or equal plain values. Missing
+/// Whether two values are the same: one shared list, record or operation, or equal plain values. Missing
 /// is not null, NaN equals nothing and 0 equals -0.
 pub(crate) fn equal(a: Js, b: Js) -> bool {
     match (value(a), value(b)) {
@@ -258,10 +363,42 @@ pub(crate) fn equal(a: Js, b: Js) -> bool {
         (Value::Bool(a), Value::Bool(b)) => a == b,
         (Value::Number(a), Value::Number(b)) => a == b,
         (Value::Text(a), Value::Text(b)) => a == b,
+        (Value::Instant(a), Value::Instant(b)) => a == b,
+        (Value::Operation(a), Value::Operation(b)) => Rc::ptr_eq(&a, &b),
         (Value::List(a), Value::List(b)) => Rc::ptr_eq(&a, &b),
         (Value::Record(a), Value::Record(b)) => Rc::ptr_eq(&a, &b),
         (_, _) => false,
     }
+}
+/// Whether two values have equal content. The order of members does not count, a missing member
+/// is not the same as none, NaN equals NaN and 0 is not -0.
+pub(crate) fn deep_equal(a: Js, b: Js) -> bool {
+    fn alike(a: &Value, b: &Value) -> bool {
+        match (a, b) {
+            (Value::Number(a), Value::Number(b)) | (Value::Instant(a), Value::Instant(b)) => {
+                a.is_nan() && b.is_nan() || a == b && a.is_sign_negative() == b.is_sign_negative()
+            }
+            (Value::List(one), Value::List(other)) => {
+                Rc::ptr_eq(one, other) || {
+                    let (one, other) = (a.items(), b.items());
+                    one.len() == other.len()
+                        && one.iter().zip(&other).all(|(one, other)| alike(one, other))
+                }
+            }
+            (Value::Record(one), Value::Record(other)) => {
+                Rc::ptr_eq(one, other) || {
+                    let (one, other) = (a.fields(), b.fields());
+                    one.len() == other.len()
+                        && one.iter().all(|(name, item)| {
+                            let known = other.iter().find(|(known, _)| known == name);
+                            known.is_some_and(|(_, known)| alike(item, known))
+                        })
+                }
+            }
+            (_, _) => equal(hold(a.clone()), hold(b.clone())),
+        }
+    }
+    alike(&value(a), &value(b))
 }
 /// Whether a value counts as yes: not missing, null, false, 0, NaN or an empty text.
 pub(crate) fn truth(v: Js) -> bool {
@@ -270,7 +407,7 @@ pub(crate) fn truth(v: Js) -> bool {
         Value::Bool(value) => value,
         Value::Number(value) => value != 0. && !value.is_nan(),
         Value::Text(text) => !text.is_empty(),
-        Value::List(_) | Value::Record(_) => true,
+        Value::Instant(_) | Value::Operation(_) | Value::List(_) | Value::Record(_) => true,
     }
 }
 pub(crate) fn null(v: Js) -> bool {
@@ -289,13 +426,27 @@ pub(crate) fn js_string(v: Js) -> Js {
 /// The value as a number, and NaN for what is none. An empty text and null are 0.
 pub(crate) fn as_number(v: Js) -> f64 {
     match value(v) {
-        Value::Missing | Value::Record(_) => f64::NAN,
+        Value::Missing | Value::Record(_) | Value::Operation(_) => f64::NAN,
         Value::Null => 0.,
         Value::Bool(value) => f64::from(u8::from(value)),
-        Value::Number(value) => value,
+        Value::Number(value) | Value::Instant(value) => value,
         Value::Text(text) => parsed(&text),
         list @ Value::List(_) => parsed(&list.name()),
     }
+}
+/// A date as ISO text in UTC. Nothing for a date without a time.
+pub(crate) fn iso_text(time: f64) -> Option<String> {
+    let at = super::language::fields(time)?;
+    let year = match at.year {
+        year @ 0..=9999 => format!("{year:04}"),
+        year => format!("{year:+07}"),
+    };
+    let rest = (time.trunc() as i64).rem_euclid(1000);
+    let (month, day) = (at.month + 1, at.day);
+    let (hour, minute, second) = (at.hour, at.minute, at.second);
+    Some(format!(
+        "{year}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{rest:03}Z"
+    ))
 }
 fn parsed(text: &str) -> f64 {
     let text = text.trim();
@@ -311,7 +462,99 @@ fn parsed(text: &str) -> f64 {
     }
 }
 
+pub(crate) fn is_string(v: Js) -> bool {
+    matches!(value(v), Value::Text(_))
+}
+pub(crate) fn is_number(v: Js) -> bool {
+    matches!(value(v), Value::Number(_))
+}
+pub(crate) fn finite(v: Js) -> bool {
+    matches!(value(v), Value::Number(number) if number.is_finite())
+}
+pub(crate) fn integer(v: Js) -> bool {
+    matches!(value(v), Value::Number(number) if number.fract() == 0.)
+}
+pub(crate) fn is_object(v: Js) -> bool {
+    matches!(
+        value(v),
+        Value::List(_) | Value::Record(_) | Value::Instant(_)
+    )
+}
+pub(crate) fn boolean(yes: bool) -> Js {
+    hold(Value::Bool(yes))
+}
+pub(crate) fn fresh() -> Js {
+    object([])
+}
+/// Whether a record or a list has this member.
+pub(crate) fn own(v: Js, name: Js) -> bool {
+    let name = string_value(name);
+    match value(v) {
+        Value::List(items) => {
+            name == "length" || index(&name).is_some_and(|at| at < items.0.borrow().len())
+        }
+        Value::Record(fields) => fields.0.borrow().iter().any(|(known, _)| **known == *name),
+        Value::Missing
+        | Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::Text(_)
+        | Value::Instant(_)
+        | Value::Operation(_) => false,
+    }
+}
+/// Whether a list has this item. NaN is found too.
+pub(crate) fn includes(v: Js, item: Js) -> bool {
+    let is_nan = |v: Js| matches!(value(v), Value::Number(number) if number.is_nan());
+    (0..length(v)).any(|place| {
+        let known = at(v, place);
+        equal(known, item) || is_nan(known) && is_nan(item)
+    })
+}
+/// Copy the members of one record into another. What has none changes nothing.
+pub(crate) fn assign(target: Js, source: Js) {
+    for (name, item) in value(source).fields() {
+        set(target, text(&name), hold(item))
+    }
+}
+pub(crate) fn spread(first: Js, second: Js) -> Js {
+    let out = fresh();
+    assign(out, first);
+    assign(out, second);
+    out
+}
+/// A part of a list or of a text, whose places count in UTF-16.
+pub(crate) fn slice(v: Js, start: f64, end: f64) -> Js {
+    let part = |count: usize| {
+        let end = end.min(count as f64) as usize;
+        (start as usize).min(end)..end
+    };
+    if let Value::Text(words) = value(v) {
+        let units: Vec<_> = words.encode_utf16().collect();
+        return text(&String::from_utf16_lossy(&units[part(units.len())]));
+    }
+    let items = value(v).items();
+    hold(Value::list(items[part(items.len())].to_vec()))
+}
+/// The items of a list, with those of the lists in it at their place.
+pub(crate) fn flat_one(v: Js) -> Js {
+    let mut out = Vec::new();
+    for item in value(v).items() {
+        if let Value::List(_) = item {
+            out.extend(item.items())
+        } else {
+            out.push(item)
+        }
+    }
+    hold(Value::list(out))
+}
+
 impl Js {
+    /// The names of the members.
+    pub(crate) fn fields(self) -> impl Iterator<Item = Js> {
+        let names = keys(self);
+        (0..length(names)).map(move |place| at(names, place))
+    }
     pub(crate) fn field(self, name: &str) -> Self {
         get(self, text(name))
     }

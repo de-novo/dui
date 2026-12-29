@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 dui-core.workspace = true
-dui-css.workspace = true
+dui-css = { workspace = true, features = ["sheets"] }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

@@ -51,6 +51,8 @@ pub struct FontUnitMetrics {
     /// of the small viewport without one (CSS Conditional 5 §container-lengths).
     pub cqi: Option<f64>,
     pub cqb: Option<f64>,
+    /// What `100vw` stands for is not proven. It is resolved to the whole width.
+    pub viewport_width_unproven: bool,
 }
 
 /// The font units of the root element, for the root-relative units.

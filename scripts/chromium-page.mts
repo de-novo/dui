@@ -45,6 +45,7 @@ export async function withChromiumPage<T>(
       "--use-mock-keychain",
       "--password-store=basic",
       "--no-startup-window",
+      "--disable-extensions",
       "--disable-dev-shm-usage",
       "--remote-debugging-port=0",
       `--user-data-dir=${userDataDir}`,

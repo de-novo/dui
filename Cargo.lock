@@ -332,6 +332,7 @@ dependencies = [
  "glob",
  "png",
  "regex",
+ "rusqlite",
  "rustix",
  "serde",
  "serde_json",
@@ -370,6 +371,7 @@ name = "dui-dom"
 version = "0.0.1"
 dependencies = [
  "dui-core",
+ "dui-css",
 ]
 
 [[package]]

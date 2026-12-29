@@ -12,11 +12,12 @@
 
 | 작업 | 입력과 결과 | 검증 근거 |
 |---|---|---|
-| 타입이 있는 UI 상태 추출 | `dui scan`은 프로젝트의 TypeScript 프로그램을 읽는다. 규칙은 특정 심볼을 찾아 컴파일러가 제공하는 타입으로 상태 슬롯, 경로 매개변수 등의 정보를 추출한다. | [추출기](../../adapters/typescript/facts.mts) · [규칙 검사](../../tools/check/examples/cli-cases/rules.rs) |
+| 타입이 있는 UI 상태 추출 | `dui scan`은 프로젝트의 TypeScript 프로그램을 읽는다. 규칙은 특정 심볼을 찾아 컴파일러가 제공하는 타입으로 상태 슬롯, 경로 매개변수 등의 정보를 추출한다. | [추출기](../../crates/dui/src/typescript/extract.rs) · [규칙 검사](../../tools/check/examples/cli-cases/rules.rs) |
 | 웹에서 이동 가능한 페이지 탐색 | `dui map`에 로컬 URL(`--url`)이나 정적 빌드(`--build-dir`)를 넘기면 dui가 브라우저 없이 서버가 보낸 HTML의 동일 출처 링크를 따라간다. `--capture`를 주면 Chromium이 렌더링된 페이지의 링크를 따라가며 지정한 너비로 페이지를 캡처한다. 실행 중인 Angular 앱에는 URL을 쓸 수 있다. Vue Router, SvelteKit, Astro, Preact는 빌드한 예제 앱으로 정적 빌드 경로를 검사한다. | [URL 검사](../../tools/check/examples/cli-cases/map_url.rs) · [빌드한 앱 검사](../../tools/check/examples/cli-cases/frameworks.rs) |
-| 네이티브 화면 선언 탐색 | `dui map`은 프로젝트의 TypeScript 도구로 React Navigation과 Expo Router 선언을, Dart 분석기로 Flutter 경로를 읽는다. Xcode가 있는 macOS에서는 앱의 인덱스 스토어와 swift-syntax로 SwiftUI 화면을 읽는다([규칙](roadmap.md#swiftui-screen-discovery), 실험 단계). 카드마다 소스 위치를 표시한다. 기기 없이 실행할 수 있으며 이 단계의 캡처 시도는 0건이다. | [탐색 어댑터](../../adapters/native-map) · [오픈소스 앱 검사](../../scripts/check-native-map.mts) |
+| 프레임워크 라우트 목록 작성 | 브라우저를 쓰지 않는 기본 지도에서 SvelteKit 프로젝트는 빌드가 만든 라우트 매니페스트를 평가하고, Angular 프로젝트는 지연 로딩을 포함한 라우터 설정을 실행한다. 둘 다 프로젝트의 빌드 도구가 산출물을 만든 뒤 dui의 격리된 브라우저리스 워커 안에서 이루어진다. `source-model.json`은 고정 라우트와 매개변수 라우트, 입증할 수 있는 소스 컴포넌트와 레이아웃 체인을 기록한다. 찾지 못한 컴포넌트는 명시적으로 남긴다. 선언된 리디렉션은 대상 카드에 표시하는 리디렉션 간선이 되고, 와일드카드 라우트는 진단이 된다. 템플릿 확장은 언어 어댑터가 생길 때까지 자리표시자로 남는다. | [라우트 목록 어댑터](../../crates/dui/src/route_inventory.rs) · [회귀 테스트](../../crates/dui/tests/framework_route_inventory/main.rs) |
+| 네이티브 화면 선언 탐색 | `dui map`은 프로젝트의 TypeScript 도구로 React Navigation과 Expo Router 선언을, Dart 분석기로 Flutter 경로를 읽는다. Xcode가 있는 macOS에서는 앱의 인덱스 스토어와 swift-syntax로 SwiftUI 화면을 읽는다([규칙](roadmap.md#swiftui-screen-discovery), 실험 단계). 카드마다 소스 위치를 표시한다. 기기 없이 실행할 수 있으며 이 단계의 캡처 시도는 0건이다. | [탐색 어댑터](../../adapters/native-map) · [오픈소스 앱 검사](../../tools/check/examples/cli-cases/native.rs) |
 | 네이티브 컴포넌트 소스 미리보기 | 미리보기 도구는 제한된 UI 기본 요소를 제공하고 `swiftc` 또는 `kotlinc`로 SwiftUI·Compose 컴포넌트를 컴파일한다. `dui map`은 관찰한 상태와 스위치를 저장하고, 지원하지 않는 호출이 있으면 그 이유를 저장한다. 뷰어는 아직 이를 보여 주지 않는다([#2781](https://github.com/de-novo/dui/issues/2781)). 미리보기 도구로 독립 HTML 파일을 만들 수도 있다. | [내보내기 도구](../../scripts/source-preview.mts) · [상호작용 검사](../../scripts/check-source-preview.mts) · [지도에서 열기](web-viewer.md#portable-source-map) |
-| 네이티브 모바일 UI 캡처 | Android는 연결한 기기나 에뮬레이터를, iOS는 macOS의 시뮬레이터에 설치한 앱을 사용한다. 촬영한 PNG를 소스 카드에 연결하려면 `dui map attach`를 쓴다. 가져온 칸은 미검증(`unverified`)으로 남고 검증 커버리지는 늘지 않는다. 캡처에 필요한 실행 환경이 없으면 해당 칸을 렌더 불가(`unrenderable`)로 표시하고 이유를 기록한다. | [Compose 에뮬레이터 검사](../../tools/check/examples/cli-cases/compose.rs) · [iOS 시뮬레이터 검사](../../.github/workflows/ios-simulator.yml) · [캡처 연결 검사](../../scripts/check-native-map-recordings.mts) |
+| 네이티브 모바일 UI 캡처 | Android는 연결한 기기나 에뮬레이터를, iOS는 macOS의 시뮬레이터에 설치한 앱을 사용한다. 촬영한 PNG를 소스 카드에 연결하려면 `dui map attach`를 쓴다. 가져온 칸은 미검증(`unverified`)으로 남고 검증 커버리지는 늘지 않는다. 캡처에 필요한 실행 환경이 없으면 해당 칸을 렌더 불가(`unrenderable`)로 표시하고 이유를 기록한다. | [Compose 에뮬레이터 검사](../../tools/check/examples/cli-cases/compose.rs) · [iOS 시뮬레이터 검사](../../.github/workflows/ios-simulator.yml) · [캡처 연결 검사](../../tools/check/examples/cli-cases/native.rs) |
 | 데스크톱·터미널 UI 캡처 | GPUI 예제는 선언된 상태를 렌더링하고 요소 트리를 기록한다. Electron 호스트는 Chromium으로 웹 렌더러의 콘텐츠를 캡처하며 IPC 목을 지정할 수 있다. 가상 터미널에서 명령을 실행하면 문자 격자와 PNG를 얻는다. | [GPUI](../../tools/check/examples/gpui-kit/capture.rs) · [Electron](../../tools/check/examples/cli-cases/electron.rs) · [터미널](../../tools/check/examples/cli-cases/terminal.rs) |
 
 ## 라이브러리 규칙의 역할
@@ -29,7 +30,7 @@
 
 ## 컴파일러와 호스트 요구 사항
 
-설계 기준은 공식 TypeScript 7이다. 현재 CLI에는 공식 안정판 6.x 프로젝트용 호환 경로도 있다. `dui check-ts PROJECT`로 프로젝트의 컴파일러를 확인한다. TypeScript 스캔은 설치된 React·React DOM의 안정판 18+와 Vite 7+를 검사하고, Next 호스트에서 Next.js가 설치되어 있으면 16+를 검사한다. 라이브러리 규칙은 버전에 따라 진단 메모를 남기고 스캔을 계속할 수 있다. [컴파일러 검사](../../crates/dui/src/cli.rs) · [스캔 버전 검사](../../adapters/typescript/facts.mts)
+설계 기준은 공식 TypeScript 7이다. 현재 CLI에는 공식 안정판 6.x 프로젝트용 호환 경로도 있다. `dui check-ts PROJECT`로 프로젝트의 컴파일러를 확인한다. TypeScript 스캔은 설치된 React·React DOM의 안정판 18+와 Vite 7+를 검사하고, Next 호스트에서 Next.js가 설치되어 있으면 16+를 검사한다. 라이브러리 규칙은 버전에 따라 진단 메모를 남기고 스캔을 계속할 수 있다. [컴파일러 검사](../../crates/dui/src/cli.rs) · [스캔 버전 검사](../../crates/dui/src/typescript/versions.rs)
 
 `dui check-ts PROJECT`는 Rust로 설치된 매니페스트를 읽고 컴파일러를 선택한다. 이 탐색 단계에서 Node를 실행하지 않는다. 선택한 패키지의 `tsc --version`을 실행하고 설치 정보와 대조한다. 컴파일러 실행기에 따라 Node가 필요할 수 있다. TypeScript 6 래퍼는 실제 API 버전을 확인할 때 여전히 Node를 쓴다. 팩트 추출, 시맨틱, Vite 및 네이티브 어댑터는 아직 Node 탐색 모듈을 쓴다. 설치된 컴파일러가 없으면 다운로드 없이 `unsupported`를 반환한다. [탐색 코드](../../crates/dui-lang-typescript/src/discovery.rs) · [CLI 테스트](../../crates/dui/tests/check_ts_cli.rs)
 

@@ -211,6 +211,7 @@ impl<F: FnMut(&str, &BoxNode, bool) -> bool> Measurement<'_, F> {
             .or_else(|| ctx.control_height_size(id))
             .or_else(|| ctx.independent_row_resize(id))
             .or_else(|| ctx.grid_client_width(id))
+            .or_else(|| ctx.moved_block_size(id))
             .or_else(|| {
                 was_read
                     .then(|| ctx.independent_rect_size(id, &mut self.verify))

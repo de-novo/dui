@@ -154,6 +154,9 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
     let _ = line.paint(origin, px(16.), TextAlign::Left, None, window, cx);
 }
 
+const NOTICE_LINE: f32 = 18.;
+const NOTICE_EDGE: f32 = 8.;
+
 /// Lines over the top of a screen whose picture is not what the source says, or over its bottom.
 fn notice(
     lines: &[String],
@@ -163,13 +166,11 @@ fn notice(
     window: &mut Window,
     cx: &mut App,
 ) {
-    const LINE: f32 = 18.;
-    const EDGE: f32 = 8.;
-    let width = f32::from(rect.size.width) - 2. * EDGE;
+    let width = f32::from(rect.size.width) - 2. * NOTICE_EDGE;
     if lines.is_empty() || width < 80. {
         return;
     }
-    let height = px(LINE * lines.len() as f32 + EDGE);
+    let height = px(notice_height(lines.len()));
     let down = rect.size.height - height;
     let place = point(px(0.), if low { down.max(px(0.)) } else { px(0.) });
     let band = Rect {
@@ -187,9 +188,17 @@ fn notice(
             f32::from(label_line(text, 12., colors.text, window).width)
         });
         let line = label_line(&text, 12., colors.text, window);
-        let origin = band.origin + point(px(EDGE), px(EDGE * 0.5 + LINE * row as f32));
-        let _ = line.paint(origin, px(LINE), TextAlign::Left, None, window, cx);
+        let origin = band.origin
+            + point(
+                px(NOTICE_EDGE),
+                px(NOTICE_EDGE * 0.5 + NOTICE_LINE * row as f32),
+            );
+        let _ = line.paint(origin, px(NOTICE_LINE), TextAlign::Left, None, window, cx);
     }
+}
+
+fn notice_height(lines: usize) -> f32 {
+    NOTICE_LINE * lines as f32 + NOTICE_EDGE
 }
 
 fn placeholder_label(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
@@ -350,8 +359,13 @@ impl Viewer {
         }
         let mut painted = Painted::default();
         // A saved picture that is on its way does not wait for such a long frame.
-        if self.laying_out && !self.live_awaited && self.rest.rests() {
-            painted.pace = crate::Pace::with_time(BETWEEN_LAYOUTS);
+        let began = web_time::Instant::now();
+        if !self.live_awaited && self.rest.rests() {
+            painted.pace = if self.laying_out {
+                crate::Pace::with_time(BETWEEN_LAYOUTS)
+            } else {
+                crate::Pace::with_least(self.next_frame.time(began))
+            };
         }
         let canvas = Rect {
             origin: point(px(0.), px(0.)),
@@ -400,7 +414,7 @@ impl Viewer {
             }
         });
         let pace = &painted.pace;
-        if (self.next_frame).follows(pace.inexact(), pace.needs_frame()) {
+        if (self.next_frame).follows(began, pace.inexact(), pace.needs_frame()) {
             window.request_animation_frame();
         }
         let selected = self.selected.and_then(|i| rects[i]);
@@ -480,11 +494,27 @@ impl Viewer {
             }
         }
         self.paint_badges(card, rect, &colors, window);
-        // The links of a page are mostly at its top. The chosen one is always in sight.
-        let low = self.selected == Some(i) && !self.link_is_low();
-        window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
-            notice(&self.live_notice(card), rect, low, &colors, window, cx);
-        });
+        let words = self.live_notice(card);
+        if !words.is_empty() {
+            // The links of a page are mostly at its top. The chosen one is always in sight.
+            let selected = self.selected == Some(i);
+            let prefers_low = selected && !self.link_is_low();
+            let frame = card.frame.as_ref().ok();
+            let frame = frame.filter(|_| !(selected && self.travel.link.is_some()));
+            let place = frame.map(|frame| {
+                let zoom = f64::from(self.camera.zoom);
+                let height = f64::from(f32::from(rect.size.height)) / zoom;
+                frame.words_place(prefers_low, height, words.len(), |lines| {
+                    let room = f64::from(notice_height(lines)) / zoom;
+                    (room, room)
+                })
+            });
+            let low = place.map_or(prefers_low, |place| place.low);
+            let words = &words[..place.map_or(words.len(), |place| place.lines)];
+            window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
+                notice(words, rect, low, &colors, window, cx);
+            });
+        }
         if let Some(label) = self.screen_label(card, rect) {
             window.with_content_mask(Some(ContentMask { bounds: shell }), |window| {
                 caption(&label, rect, colors.text, window, cx)

@@ -12,6 +12,10 @@ pub struct Edge {
     pub from: String,
     pub kind: EdgeKind,
     pub to: EdgeTarget,
+    /// The concrete address of the link inside the app, as the source writes it. Web: a path or
+    /// a hash route. Only beside a screen, and only when no element keeps the address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
     pub origin: Origin,
     pub location: Location,
 }
