@@ -181,6 +181,13 @@ fn svg_intrinsic_evidence_follows_css_images_sizing_rules() {
     let ratio_only = svg_intrinsic_evidence(svg(r#"viewBox="0 0 10 20""#).as_bytes());
     assert_eq!(ratio_only.width, None);
     assert_eq!(ratio_only.ratio, Some(0.5));
+    // The ratio of a viewBox wins over that of the two sides.
+    let differs =
+        svg_intrinsic_evidence(svg(r#"width="4" height="8" viewBox="0 0 3 1""#).as_bytes());
+    assert_eq!(
+        (differs.width, differs.height, differs.ratio),
+        (Some(4.0), Some(8.0), Some(3.0))
+    );
     // One axis plus the ratio determines the concrete size exactly.
     let partial = svg_intrinsic_evidence(svg(r#"width="5" viewBox="0 0 1 2""#).as_bytes());
     assert_eq!(partial.width, Some(5.0));
