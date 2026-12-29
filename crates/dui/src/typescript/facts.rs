@@ -194,7 +194,15 @@ pub(super) fn assemble(result: &mut Value, report: Value) -> Result<(), (u8, Val
     let Value::Array(rows) = result["facts"].take() else {
         return Err(failure(3, "missing facts"));
     };
-    result["facts"] = Value::Array(finish(rows));
+    let mut expanded = Vec::with_capacity(rows.len());
+    for row in rows {
+        if row["kind"] == "primitiveObservation" {
+            expanded.push(super::primitives::assemble(row));
+        } else {
+            super::controls::expand(row, list(&report["controlRules"]), &mut expanded);
+        }
+    }
+    result["facts"] = Value::Array(finish(expanded));
     let Some(graph) = result["moduleGraph"].as_object_mut() else {
         return Err(failure(3, "missing module graph"));
     };

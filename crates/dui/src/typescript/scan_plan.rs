@@ -141,7 +141,23 @@ pub(super) fn prepare(root: &Path, path: &Path, dir: &Path) -> Reply {
             })
         })
         .collect();
-    let plan = json!({"scopes":scopes,"queries":queries(&spec),"rules":rules,"compiler":discovery["compiler"]});
+    report["controlRules"] = Value::Array(
+        rules
+            .iter()
+            .filter(|row| row["kind"] == "control")
+            .cloned()
+            .collect(),
+    );
+    let symbols: Vec<_> = rules
+        .iter()
+        .filter(|r| r["kind"] == "control")
+        .map(|r| &r["symbol"])
+        .collect();
+    let plan = json!({
+        "controlSymbols":symbols,
+        "scopes":scopes, "queries":queries(&spec), "rules":rules,
+        "literalKinds":super::controls::LITERALS, "attributes":super::controls::attributes(), "compiler":discovery["compiler"]
+    });
     fs::write(dir.join("plan.json"), plan.to_string()).map_err(|e| failure(3, &e.to_string()))?;
     Ok(report)
 }
