@@ -90,6 +90,47 @@ fn framework_and_material_coverage() {
 }
 
 #[test]
+fn the_design_before_material_3_refuses_each_kind_of_wrong_measurement() {
+    let look = "android-material2";
+    let known = read(look);
+    let measured = read(&format!("measured/{look}"));
+    for (place, value, reason) in [
+        (
+            "checkbox-checked/scenes/light/measured/row",
+            json!([[0, 40, "#112233"]]),
+            "checkbox-checked is not $secondary",
+        ),
+        (
+            "checkbox-checked/scenes/light/measured/row",
+            json!([]),
+            "undefined is not iterable",
+        ),
+        // The track starts in the second run; a broken run behind it is refused as well.
+        (
+            "slider/scenes/light/measured/row/3",
+            V::Null,
+            "object null is not iterable",
+        ),
+        (
+            "slider/scenes/light/measured/row",
+            json!([[30, 4, "#112233"]]),
+            "the start of the track is 30, not 14",
+        ),
+        (
+            "tab-strip/geometry/frame/height",
+            json!(100),
+            "the mark is not below",
+        ),
+    ] {
+        let mut changed = measured.clone();
+        let target = changed.pointer_mut(&format!("/cases/{place}"));
+        *target.expect("a recorded value") = value;
+        let error = build(look, &changed, &known).expect_err(place);
+        assert!(error.contains(reason), "{place}: {error}");
+    }
+}
+
+#[test]
 fn framework_buttons_round_toward_positive_infinity_and_span_paint_gaps() {
     let mut input = read("measured/android");
     let known = read("android-views");
