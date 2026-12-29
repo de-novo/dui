@@ -1,6 +1,5 @@
 //! Offline motion proof sampler. Preserve the toolkit comparison's arithmetic
 //! separately from the production model sampler. Host keyframes stay live.
-use super::clock::{along, platform_pow};
 use std::f64::consts::PI;
 
 #[cfg(target_arch = "wasm32")]
@@ -15,10 +14,19 @@ pub(super) fn sin_cos(t: f64) -> (f64, f64) {
 #[link(wasm_import_module = "math")]
 unsafe extern "C" {
     pub(super) safe fn platform_exp(x: f64) -> f64;
+    safe fn platform_pow(x: f64, y: f64) -> f64;
 }
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn platform_exp(t: f64) -> f64 {
     t.exp()
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn platform_pow(x: f64, y: f64) -> f64 {
+    x.powf(y)
+}
+
+fn along(a: f64, b: f64, t: f64) -> f64 {
+    3. * a * t * (1. - t).powi(2) + 3. * b * t.powi(2) * (1. - t) + platform_pow(t, 3.)
 }
 
 // The proof host takes the lower bound after forty bisections. Scrubbing
