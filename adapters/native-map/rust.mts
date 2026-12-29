@@ -154,8 +154,6 @@ type Projection =
   | "surrounding_finish"
   | "state_blocks"
   | "surrounding_pick"
-  | "navigation"
-  | "navigation_indicators"
   | "case_layer"
   | "case_colors"
   | "value_inputs"
