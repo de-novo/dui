@@ -343,7 +343,15 @@ HTML에서 `data-*` 속성이 반복되면 첫 값과 `html-parse-recovered` 진
 
 다음 두 경우에도 `html-parse-recovered` 진단과 원본 바이트 위치를 유지한다. 일반 HTML 요소나 HTML 안의 SVG 루트에 `class` 속성이 여러 번 나오면 첫 값이 비어 있어도 그 값만 사용한다. 클래스 목록을 합치지 않는다. 스크립트와 스타일 요소, 문서 루트, MathML, 외부 네임스페이스 내부의 속성에는 이 예외를 적용하지 않는다.
 
-`<html>` 앞에 `<meta>` 같은 태그가 있으면 `html`과 `head`는 이미 암시적으로 만들어진다. 문서에 이미 있는 `html`이나 `body`의 시작 태그가 뒤에 또 나오면 그 요소에 없는 속성만 더하고, 속성의 첫 값은 그대로 둔다. 두 번째 `<head>`는 무시한다. [HTML 표준 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)을 따른다. 다른 파싱 오류나 열린 템플릿이 없으면 문서는 `html-parse-recovered` 진단과 구조 근거를 유지한다. 빌드의 페이지를 실행할 때도 값은 같다. jsdom은 마지막 값을 남기므로, 호스트가 이 파서로 읽은 값을 워커에 전달한다. 실행 중인 서버의 페이지는 워커만 읽으므로 아직 마지막 값이 남는다([#2797](https://github.com/de-novo/dui/issues/2797)).
+`<html>` 앞에 `<meta>` 같은 태그가 있으면 `html`과 `head`는 이미 암시적으로 만들어진다. 문서에 이미 있는 `html`이나 `body`의 시작 태그가 뒤에 또 나오면 그 요소에 없는 속성만 더하고, 속성의 첫 값은 그대로 둔다. 두 번째 `<head>`는 무시한다. [HTML 표준 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)을 따른다. 다른 종류의 파싱 오류가 없으면 문서는 `html-parse-recovered` 진단과 구조 근거를 유지한다. 빌드의 페이지를 실행할 때도 값은 같다. jsdom은 마지막 값을 남기므로, 호스트가 이 파서로 읽은 값을 워커에 전달한다. 실행 중인 서버의 페이지는 워커만 읽으므로 아직 마지막 값이 남는다([#2797](https://github.com/de-novo/dui/issues/2797)).
+
+표준이 무시하는 태그가 있으면 트리는 그 태그가 없을 때와 같다. 이런 페이지는 `html-parse-recovered` 진단과 구조 근거를 유지하고, 태그 양쪽의 텍스트는 하나의 텍스트가 된다. 해당하는 경우는 다음과 같다.
+
+- 닫을 수 있는 열린 요소가 없는 종료 태그. `div` 안의 짝 없는 `</span>`이 그 예다. 그 요소를 찾는 범위는 [§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)을 따른다. 예를 들어 `</span>`은 `div`에서, `</div>`는 표의 셀에서 찾기를 멈춘다. `</p>`와 `</br>`은 요소를 삽입하므로 해당하지 않는다.
+- 열린 표가 없는 곳에 있는 `<tr>`, `<td>` 같은 표의 구성 요소(같은 절).
+- `<template>` 안의 `html`, `head`, `body` 태그(같은 절과 [§13.2.6.4.16](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intemplate)).
+
+종료 태그나 문서 구조 태그가 외부 네임스페이스 안에 있거나, 태그가 `colgroup` 바로 안, 본문이 끝난 뒤에 있거나 페이지에 다른 종류의 파싱 오류가 있으면 문서는 불완전한 상태로 남는다.
 
 일반 HTML 흐름에서 비어 있는 인라인 요소 다음에 대응하는 시작 태그가 없는 일반 종료 태그가 나오고, HTML 공백만 사이에 둔 채 바로 위 블록이 닫히면 해당 종료 태그를 무시할 수 있다. 공백은 부모 블록이 닫힐 때까지 인라인 요소에 속한다. 태그 이름을 추측해 바꾸지 않는다. 서식 요소, 표, 템플릿, 외부 네임스페이스, 중간에 다른 내용이 있는 경우, 복구 유형이 섞인 경우에는 문서를 계속 미확정으로 둔다.
 
