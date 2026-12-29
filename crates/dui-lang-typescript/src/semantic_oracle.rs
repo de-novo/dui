@@ -225,7 +225,8 @@ impl TypeScriptSemanticSession {
         let discovery = crate::discovery::discover_typescript_compiler(&root, Default::default())
             .map_err(|e| format!("cannot resolve TypeScript compiler: {e}"))?;
         let selection = temp.path().join("selection.json");
-        std::fs::write(&selection, discovery["compiler"].to_string()).map_err(|e| e.to_string())?;
+        std::fs::write(&selection, crate::discovery::loader(&discovery).to_string())
+            .map_err(|e| e.to_string())?;
         let mut command = Command::new("node");
         command
             .arg(script)

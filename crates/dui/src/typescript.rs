@@ -6,7 +6,7 @@ mod queries;
 mod scan_plan;
 mod versions;
 
-pub(crate) use compiler_check::scan;
+pub(crate) use compiler_check::{scan, write_vite_selection};
 
 use crate::{Reply, failure, ports::TypeOracle};
 use serde_json::{Value, json};

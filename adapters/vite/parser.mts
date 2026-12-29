@@ -1,9 +1,10 @@
 // Unified AST parser for Vite 8 (Oxc) and Vite 7 (official TypeScript fallback).
+import { readFileSync } from "node:fs";
 import { Buffer } from "node:buffer";
 import { extname } from "node:path";
 import {
   createTypeScriptCompilerRequire,
-  discoverTypeScriptCompiler,
+  type TypeScriptCompilerCandidate,
   importTypeScriptApi,
   typeScriptApiDisplayName,
 } from "../typescript-compiler-discovery.mjs";
@@ -396,11 +397,9 @@ function convertSourceFile(sf: TsSourceFile, enums: TsSyntaxEnums): AstNode {
   };
 }
 
-function resolveTypeScriptCompiler(app: string, root: string) {
-  const discovery = discoverTypeScriptCompiler(app, {
-    allowTypeScript6: true,
-    dependencyRoots: [app, root],
-  });
+function resolveTypeScriptCompiler() {
+  const discovery: { compiler: TypeScriptCompilerCandidate | null; reason?: string } =
+    JSON.parse(readFileSync(new URL("../typescript-selection.json", import.meta.url), "utf8"));
   if (discovery.compiler) {
     return {
       compiler: discovery.compiler,
@@ -420,8 +419,8 @@ function normalizedExt(file: string): string {
     : ".tsx";
 }
 
-async function createTypeScriptAstParser(app: string, root: string): Promise<AstParser> {
-  const { compiler: tsCompiler, require: tsRequire } = resolveTypeScriptCompiler(app, root);
+async function createTypeScriptAstParser(app: string): Promise<AstParser> {
+  const { compiler: tsCompiler, require: tsRequire } = resolveTypeScriptCompiler();
   const tsVersion = tsCompiler.version ?? "";
   const Visitor = createVisitorClass();
 
@@ -576,7 +575,6 @@ async function createTypeScriptAstParser(app: string, root: string): Promise<Ast
 export async function createAstParser({
   vite,
   app,
-  root,
 }: {
   vite: ViteModule;
   app: string;
@@ -589,5 +587,5 @@ export async function createAstParser({
       close() {},
     };
   }
-  return createTypeScriptAstParser(app, root);
+  return createTypeScriptAstParser(app);
 }
