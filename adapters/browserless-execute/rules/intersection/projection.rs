@@ -1,5 +1,6 @@
 //! Project a measured target into its current viewport. A moved observer
 //! may read its own visual sample but cannot update the settled rectangle.
+use super::super::readback::retention;
 use super::{AFTER_RESIZE, INITIAL, LAYOUT_BOX, LIVE_READ, MARK_INTERSECTION, NO_BOX, VISUAL_BOX};
 use std::cell::Cell;
 
@@ -81,16 +82,17 @@ pub extern "C" fn dui_intersection_read(
     moving: bool,
     now: f64,
 ) -> u32 {
-    if !observer {
-        return 0;
-    }
-    let mut flags = MARK_INTERSECTION;
-    if resized {
-        flags |= AFTER_RESIZE;
-    }
+    let open = retention::is_open();
     let starting = moving && now == 0.0;
-    if live && (moved || starting) && !disconnected && !delivery && !flow {
+    let mut flags = 0;
+    if live && (open || observer && (moved || starting)) && !disconnected && !delivery && !flow {
         flags |= LIVE_READ;
+    }
+    if observer {
+        flags |= MARK_INTERSECTION;
+        if resized {
+            flags |= AFTER_RESIZE;
+        }
     }
     flags
 }
@@ -262,6 +264,20 @@ mod tests {
         assert!(!live(true, false, 0.));
         assert!(!live(true, true, 1.));
         assert!(!live(true, true, f64::NAN));
+    }
+    #[test]
+    fn a_document_that_stays_open_is_sampled_at_every_moment_of_its_clock() {
+        let read = |observer, moving, now, flow| {
+            dui_intersection_read(
+                observer, false, true, false, false, false, flow, moving, now,
+            )
+        };
+        assert_eq!(read(true, false, 1., false), MARK_INTERSECTION);
+        retention::dui_read_opened(0, 0, true);
+        assert_eq!(read(true, false, 1., false), MARK_INTERSECTION | LIVE_READ);
+        assert_eq!(read(true, true, 0., false), MARK_INTERSECTION | LIVE_READ);
+        assert_eq!(read(false, false, 1., false), LIVE_READ);
+        assert_eq!(read(true, true, 0., true), MARK_INTERSECTION);
     }
     #[test]
     fn the_clock_origin_layout_is_local_and_requires_every_visual_dimension() {

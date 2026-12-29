@@ -2,11 +2,16 @@
 use super::*;
 use serde_json::json;
 
+const PAGE: &str = r#"<!doctype html><html><head><script type="module" src="/a.js"></script></head><body><div id="root"></div></body></html>"#;
+
 /// Runs `script` as the module of a page.
 fn page(script: &str, state: Value) -> Result<Value, String> {
+    document(PAGE, script, state)
+}
+fn document(text: &str, script: &str, state: Value) -> Result<Value, String> {
     let root = tempfile::tempdir().expect("built page");
     let html = root.path().join("index.html");
-    fs::write(&html, r#"<!doctype html><html><head><script type="module" src="/a.js"></script></head><body><div id="root"></div></body></html>"#).expect("document");
+    fs::write(&html, text).expect("document");
     fs::write(root.path().join("a.js"), script).expect("script");
     fs::write(root.path().join("b.js"), "export default import.meta.url;").expect("script");
     let job = BrowserlessExecutionJob {
@@ -49,7 +54,8 @@ fn a_built_page_runs() {
             root.setAttribute("data-later", `${other === address} ${Date.now()}`);
         }, 40);
     "#;
-    let state = json!({"environment": {"sessionStorage": {"who": "세계 🌍"}}});
+    let state =
+        json!({"virtualClock": true, "environment": {"sessionStorage": {"who": "세계 🌍"}}});
     let result = page(script, state).expect("a result");
     let html = result["html"].as_str().expect("markup");
     let start = 1_735_689_600_000_i64;
@@ -64,28 +70,41 @@ fn a_built_page_runs() {
 }
 
 #[test]
-fn every_way_to_an_api_that_is_not_built_fails_with_its_name() {
-    fails("document.body.animate({});", "Element.animate");
-    fails("typeof document.body.animate;", "Element.animate");
-    fails("document.title = 'x';", "Document.title to write");
-    fails("new WebSocket('/');", "WebSocket");
-    fails("new XMLHttpRequest();", "new XMLHttpRequest");
+fn an_api_that_is_not_built_fails_with_its_name() {
+    fails("document.createRange();", "Document.createRange");
+    fails(
+        "getComputedStyle(document.body);",
+        "Window.getComputedStyle",
+    );
+    fails(
+        "document.body.innerText; document.body.scrollLeft;",
+        "Element.scrollLeft",
+    );
+    fails("new Worker('/b.js');", "Worker constructor");
+    fails("document.dir = 'rtl';", "Document.dir to write");
     // The page goes on, but its result would be wrong.
-    fails("try { localStorage; } catch {}", "Window.localStorage");
-    let focus = "description of focus";
     fails(
-        "Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'focus');",
-        focus,
+        "try { document.createRange(); } catch {}",
+        "Document.createRange",
     );
-    fails(
-        "Reflect.getOwnPropertyDescriptor(HTMLElement.prototype, 'focus');",
-        focus,
+}
+
+#[test]
+fn a_page_finds_the_names_that_are_not_built() {
+    let script = r#"
+        const names = [Object.keys(Document.prototype), Reflect.ownKeys(Document.prototype)];
+        const own = Object.getOwnPropertyDescriptor(Document.prototype, "createRange");
+        document.body.textContent = [
+            ...names.map((all) => all.includes("createRange")),
+            typeof own.value, "createRange" in document, typeof document.createRange,
+        ].join();
+    "#;
+    let result = page(script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    assert!(
+        html.contains("<body>true,true,function,true,function</body>"),
+        "{html}"
     );
-    fails(
-        "Object.getOwnPropertyDescriptors(Storage.prototype);",
-        "description of clear",
-    );
-    fails("({ ...Storage.prototype });", "Storage.clear");
 }
 
 #[test]
@@ -93,13 +112,39 @@ fn a_state_that_the_document_cannot_show_is_refused() {
     let state = json!({"environment": {"cookies": {"theme": "dark"}}});
     let error = page("", state).expect_err("cookies");
     assert!(
-        error.contains("the Rust DOM has no use of the state's cookies"),
+        error.contains("the Rust DOM has no Document.cookie to write"),
         "{error}"
     );
 }
 
 #[test]
-fn an_error_of_the_page_ends_the_run() {
-    let error = page("null.x;", json!({})).expect_err("an error");
-    assert!(error.contains("Cannot read properties of null"), "{error}");
+fn a_page_hears_of_its_own_error() {
+    let script = r#"
+        addEventListener("error", (event) => {
+            document.body.dataset.told = [event.message, event.isTrusted, event.error.name].join();
+        });
+        setTimeout(() => null.x);
+    "#;
+    let result = page(script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    let told = "Uncaught TypeError: Cannot read properties of null (reading 'x'),true,TypeError";
+    assert!(
+        html.contains(&told.replace('\'', "&#39;")) || html.contains(told),
+        "{html}"
+    );
+}
+
+#[test]
+fn a_repeated_html_or_body_tag_only_adds_attributes() {
+    let text = r#"<!doctype html><meta charset="utf-8"><html lang="en"><head><script type="module" src="/a.js"></script></head><body class="page"><html lang="ko" dir="ltr"><body class="other" id="orders"><p id="told"></p></body></html>"#;
+    let script = r#"
+        const { documentElement, head, body } = document;
+        told.textContent = [
+            documentElement.lang, documentElement.dir, body.className, body.id,
+            head.children.length, document.querySelectorAll("html, head, body").length,
+        ].join("|");
+    "#;
+    let result = document(text, script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    assert!(html.contains(">en|ltr|page|orders|2|3</p>"), "{html}");
 }

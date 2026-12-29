@@ -1,6 +1,7 @@
 //! Presentation attributes: SVG attributes and the HTML `align` attribute as CSS declarations.
 
 use super::element_tree::{ElementRecord, ElementTree};
+use super::inherit::initial::written_place;
 use super::inline_evidence::{literal, scalar_text};
 use super::property_names::{inherited_property_css, model_properties_for_css_property};
 use super::report::FONT_WEIGHT_CSS_PROPERTY;
@@ -459,17 +460,10 @@ pub(super) fn html_presentation_rule(
     if declarations.is_empty() {
         return None;
     }
-    // A document element that no source writes has no place of its own, so the first written
-    // element stands for the document it is in.
-    let written = |element: &ElementRecord| {
-        let location = element.location.as_ref();
-        location
-            .filter(|location| !location.file.is_empty())
-            .cloned()
-    };
-    if written(element).is_none()
-        && let Some(location) = elements.iter().find_map(written)
-    {
+    // A document element that no source writes has no place of its own.
+    let is_written = (element.location.as_ref()).is_some_and(|location| !location.file.is_empty());
+    if !is_written {
+        let location = written_place(elements);
         for declaration in &mut declarations {
             declaration.from.location = location.clone();
         }
