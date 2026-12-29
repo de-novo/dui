@@ -4,10 +4,14 @@
 mod content;
 mod ident;
 mod importance;
+#[cfg(feature = "sheets")]
 mod layers;
+#[cfg(feature = "sheets")]
 mod recovery;
 mod string;
+#[cfg(feature = "sheets")]
 mod unclosed;
+#[cfg(feature = "sheets")]
 mod unread_declarations;
 
 pub use content::{ContentQuoteUse, content_quote_use};
@@ -17,15 +21,22 @@ pub use ident::{
     consume_css_escape, is_css_ident, is_css_ident_char, is_css_ident_start,
     is_css_ident_with_escapes, is_escaped_dashed_ident, unescape_css,
 };
+#[cfg(feature = "sheets")]
 pub(crate) use importance::declaration_keywords;
 pub use importance::{
     INLINE_COMPOSITION_REASON, STYLE_OBJECT_IMPORTANT_REASON, split_declaration_importance,
 };
+#[cfg(feature = "sheets")]
 pub use layers::{DottedLayer, LayerTree, is_layer_name, parse_dotted_layer_at};
+#[cfg(feature = "sheets")]
 pub use recovery::{has_structural_error, unrecoverable_errors};
-pub(crate) use string::{decode_string_token, find_subslice, skip_string};
+pub(crate) use string::decode_string_token;
+#[cfg(feature = "sheets")]
+pub(crate) use string::{find_subslice, skip_string};
 pub use string::{literal_content, strip_css_comments};
+#[cfg(feature = "sheets")]
 pub use unclosed::ends_inside_an_open_construct;
+#[cfg(feature = "sheets")]
 pub(crate) use unread_declarations::{unread_declarations, without_unread_declarations};
 
 #[cfg(test)]
