@@ -109,3 +109,53 @@ fn layer_and_body_expansion_rejects_unbounded_or_invalid_inputs() {
         Ok(F::object([("from", number(-2.)), ("to", number(0.))]))
     );
 }
+
+#[test]
+fn recorded_transition_pivots_keep_their_original_track_values() {
+    let mut checked = 0;
+    for line in include_str!("../../../tests/motion_preparation.jsonl").lines() {
+        let row: F = serde_json::from_str(line).expect("recorded preparation");
+        let [name, args, expected] = row.items() else {
+            panic!("bad row")
+        };
+        let part = match name.text() {
+            Some("scaleTracks") => "scale",
+            Some("rotateTracks") => "rotate",
+            _ => continue,
+        };
+        let [platform, frames, pivot] = args.items() else {
+            panic!("missing transform")
+        };
+        let amounts = Action::Track
+            .read(&F::object([
+                ("platform", platform.clone()),
+                ("rule", F::object([("part", text(part))])),
+                ("frames", frames.clone()),
+            ]))
+            .expect("amounts");
+        let tracks = expected.at("ok").items();
+        assert_eq!(tracks[0].string("part"), Some(part));
+        assert_eq!(
+            amounts.items().len(),
+            tracks[0].at("keyframes").items().len()
+        );
+        for (amount, frame) in amounts
+            .items()
+            .iter()
+            .zip(tracks[0].at("keyframes").items())
+        {
+            assert_eq!(amount, frame.at("value"), "{line}");
+        }
+        let shifted = Action::Pivot
+            .read(&F::object([
+                ("pivot", pivot.clone()),
+                ("origin", numbers([0.5, 0.5])),
+                ("rotate", F::Bool(part == "rotate")),
+                ("frames", frames.clone()),
+            ]))
+            .expect("pivot");
+        assert_eq!(shifted == F::Null, tracks.len() == 1, "{line}");
+        checked += 1;
+    }
+    assert_eq!(checked, 4);
+}
