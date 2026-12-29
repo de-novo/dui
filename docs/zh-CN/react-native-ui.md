@@ -27,6 +27,7 @@
 [起始界面和 Android 弹出菜单](react-native-companions.md)
 [应用专有视图、标签与嵌套根视图](react-native-app-views.md)
 [宿主字段与视图配置](react-native-host-inputs.md)
+[Android 视图更新](react-native-android-writes.md)
 
 <a id="layers"></a>
 
