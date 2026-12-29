@@ -313,3 +313,50 @@ fn merge_style_evidence(
     }
     *target = by_screen.into_values().collect();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const REFERENCE: &str = include_str!("../../../../fixtures/source-model/model.json");
+
+    /// A node can navigate to two items that one screen shows. Both links stay, with their
+    /// own address. A third link with a known address says nothing new.
+    #[test]
+    fn two_addresses_from_one_node_stay_two_links() {
+        let mut model = sm::SourceModel::from_json(REFERENCE).expect("valid model");
+        let template = model.edges.first().expect("an edge").clone();
+        let target = target_screen(&template).expect("a screen").to_owned();
+        model.edges = [("a", "/orders/1"), ("b", "/orders/2"), ("c", "/orders/1")]
+            .map(|(id, address)| sm::Edge {
+                id: id.to_owned(),
+                address: Some(address.to_owned()),
+                ..template.clone()
+            })
+            .to_vec();
+
+        let mut combined = CombinedScreens::new(&model);
+        for screen in &model.screens {
+            let mut expanded = model.clone();
+            expanded.edges.clear();
+            expanded
+                .components
+                .retain(|item| item.id == screen.component);
+            combined.add(expanded);
+        }
+        let edges = combined.into_model().expect("an expanded model").edges;
+
+        let links: Vec<_> = edges
+            .iter()
+            .map(|edge| {
+                (
+                    edge.from.as_str(),
+                    target_screen(edge),
+                    edge.address.as_deref(),
+                )
+            })
+            .collect();
+        let link = |address| (template.from.as_str(), Some(target.as_str()), Some(address));
+        assert_eq!(links, [link("/orders/1"), link("/orders/2")]);
+    }
+}

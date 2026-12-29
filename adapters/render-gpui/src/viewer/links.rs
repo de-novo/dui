@@ -41,6 +41,19 @@ pub struct Screens<'a> {
     pub state: &'a str,
 }
 
+impl Screens<'_> {
+    /// The address of the screen that something leads to.
+    fn route_of(&self, to: &Destination) -> Option<&str> {
+        let wanted = match to {
+            Destination::Screen { screen, .. } => *screen,
+            Destination::Here => self.here,
+            Destination::External(_) | Destination::Unresolved(_) => return None,
+        };
+        let mut all = self.all.iter();
+        all.find(|(i, ..)| *i == wanted).map(|(.., route)| *route)
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Destination {
     /// The first of the screens `of` that have the address.
@@ -81,8 +94,30 @@ pub struct Link {
     pub element: String,
     pub to: Destination,
     pub evidence: Evidence,
-    /// The address on the element when it leads elsewhere. The link of the source decides.
-    pub conflict: Option<String>,
+    /// The address on the element when it says something else than where the link leads.
+    pub address: Option<Address>,
+}
+
+/// The address on an element whose link leads where a run or the source says.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Address {
+    /// Another screen has it.
+    Conflict(String),
+    /// No screen has it, so nobody can say here whether it leads to the same one. It can be an
+    /// address of a route with parameters.
+    NoScreen(String),
+}
+
+impl Link {
+    /// What the inspector says of the address on the element.
+    pub fn address_note(&self) -> Option<String> {
+        Some(match self.address.as_ref()? {
+            Address::Conflict(address) => {
+                format!("Its own address says {address}. The source's link decides.")
+            }
+            Address::NoScreen(address) => format!("Address: {address}"),
+        })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -326,12 +361,18 @@ impl ModelLinks {
         let own = one(self.own(element).into_iter().map(|t| t.find(screens)));
         let written = one(self.written(element).into_iter().map(|t| t.find(screens)));
         let address = element.address.map(|address| find(address, screens));
-        let mut conflict = None;
-        if let (Some(sure), Some(said)) = (went.as_ref().or(own.as_ref()), &address)
+        let mut other = None;
+        if let (Some(sure), Some(said), Some(text)) =
+            (went.as_ref().or(own.as_ref()), &address, element.address)
             && sure.is_known()
             && said != sure
         {
-            conflict = element.address.map(str::to_owned);
+            let said = screens.route_of(said);
+            if said.is_none() {
+                other = Some(Address::NoScreen(text.to_owned()));
+            } else if said != screens.route_of(sure) {
+                other = Some(Address::Conflict(text.to_owned()));
+            }
         }
         let found: Vec<_> = [own, address, written].into_iter().flatten().collect();
         let known = found.iter().find(|to| to.is_known());
@@ -344,7 +385,7 @@ impl ModelLinks {
             element: element.id.to_owned(),
             to: to.unwrap_or(Destination::Unresolved(Unresolved::Computed)),
             evidence,
-            conflict,
+            address: other,
         }
     }
 

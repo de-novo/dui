@@ -194,7 +194,7 @@ impl Viewer {
                 element: String::new(),
                 to: seen.to,
                 evidence: Evidence::Observed,
-                conflict: None,
+                address: None,
             });
             let element = match seen.no_element {
                 None => "",
@@ -429,6 +429,7 @@ impl Viewer {
             "bounds": bounds,
             "label": link.as_ref().map(|link| self.destination_label(link)),
             "departures": self.departure_lines(),
+            "note": link.as_ref().and_then(Link::address_note),
             "leads": link.as_ref().is_some_and(Self::goes),
             "follows": self.travel.follows,
             "back": back,

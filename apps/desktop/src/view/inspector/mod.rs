@@ -240,7 +240,7 @@ impl DuiDesktopView {
                 element: String::new(),
                 to: seen.to,
                 evidence: Evidence::Observed,
-                conflict: None,
+                address: None,
             });
             let why = seen.no_element.map(|reason| match reason {
                 NoElement::TreeAddress => tr.no_element_tree,

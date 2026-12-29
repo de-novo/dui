@@ -417,15 +417,10 @@ impl Viewer {
             ))
             .children(source.map(|source| div().text_color(rgb(p.secondary)).child(source)));
         if let Some(link) = self.travel.link.as_ref().and_then(|id| self.leads_to(id)) {
-            let conflict = link.conflict.as_ref();
             body = body
                 .child(heading("Link", p.secondary))
                 .child(p.notice(12., self.destination_label(&link)))
-                .children(conflict.map(|address| {
-                    let text =
-                        format!("Its own address says {address}. The source's link decides.");
-                    p.notice(12., text)
-                }));
+                .children(link.address_note().map(|text| p.notice(12., text)));
         }
         let departures = self.departure_lines();
         if !departures.is_empty() {
