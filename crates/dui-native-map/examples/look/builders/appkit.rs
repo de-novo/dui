@@ -36,6 +36,8 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "menu" | "menu-item" | "menu-separator" | "menu-palette" | "menu-swatch" | "popover" => {
             menus::build(f, kind)
         }
+        "rating-bar" => values::levels::rating(f),
+        "gauge-input" => values::levels::accessory_input(f),
         "button-capsule" => options::capsule(f),
         "button-tinted" => options::tinted(f),
         "button-hover-border" => Ok(options::hover()),
@@ -271,6 +273,9 @@ fn continuous(mut style: F) -> F {
 // The existing row and field builders supply the contents. Keep their order
 // when adding the two swipe directions or attaching the three popup variants.
 pub(crate) fn layer(f: &impl Measurements, kind: &str, mut look: F) -> Read<F> {
+    if kind == "gauge" {
+        return values::levels::gauge(f, look);
+    }
     if kind == "field-variants" {
         let condition = values::marks::condition_control(f, "field", look)?;
         let entry = values::forms::layer(f, "form-entry", condition)?;

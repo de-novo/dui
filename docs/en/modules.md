@@ -45,6 +45,8 @@ The AppKit panel checks cover the find and replace rows, sheet sizes, font tools
 
 Menu measurements determine shortcut columns, state marks, palette spacing and popover arrow placement. Off-center arrows remain an explicit measurement error.
 
+The AppKit gauge reads the recorded tick sizes, tests both threshold directions and shares accessory shapes with the other Apple host.
+
 The AppKit look builder derives drawer bevels, swipe actions and suggestion lists from the recorded cases. Compare the full table with `node scripts/platforms/appkit-look.mjs` after the native map build.
 
 Compare native renderer bounds from the repository root. The Android and iOS HTML export and the GTK model export explicitly launch the Chrome reference host. Build it first with `npm --prefix adapters/render-web run build`. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.
