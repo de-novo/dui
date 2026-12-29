@@ -12,6 +12,9 @@ use std::{
 
 /// How often somebody saves. The page takes in none of the saves before the next one is there.
 const SAVE_PAUSE: Duration = Duration::from_millis(250);
+/// Somebody saves at least so many times, and goes on until a picture is shown, but not for ever.
+const SAVES: usize = 20;
+const MOST_SAVES: usize = 240;
 
 struct Held<'a>(&'a Server, &'static str);
 
@@ -58,9 +61,13 @@ new EventSource('/events').onmessage = ({data}) => import(data);
     // this module to finish, including a final event with no DOM change.
     let mut pictures = Vec::new();
     let mut last = initial.picture;
-    for n in 2..=21 {
+    let mut n = 1;
+    let mut is_last = false;
+    while !is_last {
+        n += 1;
+        is_last = n > SAVES && (!pictures.is_empty() || n > MOST_SAVES);
         let path = format!("/save.js?{n}");
-        let script = if n == 21 {
+        let script = if is_last {
             String::new()
         } else {
             format!("applySave({n});")
@@ -80,14 +87,14 @@ new EventSource('/events').onmessage = ({data}) => import(data);
         previous = path;
     }
     server.release(&previous);
+    let all: Vec<_> = (1..n).map(|save| save.to_string()).collect();
+    let all = format!("saves {} clock 0", all.join(","));
     let latest = viewer.until("all saves in order", |card| {
-        is_current(card)
-            && viewer
-                .picture(card)
-                .contains("saves 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 clock 0")
+        is_current(card) && viewer.picture(card).contains(&all)
     });
     let model = viewer.picture(&latest);
     assert!(model.contains(r#""color":"rgb(18, 52, 86)""#), "{model}");
+    assert!(!pictures.is_empty(), "nothing was shown for {n} saves");
     // One was in flight when the first save came.
     let most = 1 + started.elapsed().as_secs() / FOLLOW_PATIENCE.as_secs();
     assert!(pictures.len() as u64 <= most, "{pictures:?} in {most}");
