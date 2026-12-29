@@ -825,3 +825,34 @@ fn an_element_too_small_for_the_corners_of_the_screen_says_so() {
     let small = "The element is too small for the corners of the screen";
     assert_eq!(first_reason(&sheet(1.)), small);
 }
+
+#[test]
+fn an_empty_name_or_a_false_animation_is_not_an_empty_result() {
+    let glyph = facts!({
+        "text": "A", "x": 0, "y": 0, "width": 40, "height": 47,
+        "ink": {"x": 0, "y": 3, "width": 40, "height": 40},
+    });
+    let cases = [
+        (
+            facts!({
+                "platform": "iOS", "motion": "change", "inputs": "",
+                "spec": {"type": "UIView.animate", "arguments": {"withDuration": 1}},
+            }),
+            "The input writes no style value",
+        ),
+        (
+            facts!({
+                "platform": "iOS", "motion": "transition", "spec": false,
+                "transition": {"type": "ContentTransition.interpolate"},
+                "glyphs": {"before": [glyph.clone()], "after": [glyph]},
+            }),
+            "The animation is not known",
+        ),
+    ];
+    for (given, why) in cases {
+        let result = converted("card", &[fact(given)]);
+        assert_eq!(result.at("animations"), &F::List(vec![]));
+        let reason = result.at("unresolved").items()[0].string("reason");
+        assert_eq!(reason, Some(why));
+    }
+}
