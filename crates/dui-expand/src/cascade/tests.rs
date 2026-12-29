@@ -2,6 +2,7 @@
 
 mod declarations;
 mod determinism;
+mod document_font;
 mod inheritance;
 mod media;
 mod selectors;

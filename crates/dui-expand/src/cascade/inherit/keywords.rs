@@ -243,7 +243,20 @@ impl<'a> KeywordInheritance<'a> {
                 value,
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::LengthExpression { .. }
             );
-        if absolute || computed_size {
+        // A computed stroke length applies to the declaring drawing too.
+        // Leave a percentage or other symbolic term for its layout context.
+        let stroke_math = matches!(
+            property,
+            sm::StyleProperty::StrokeWidth | sm::StyleProperty::StrokeDashOffset
+        ) && matches!(value, sm::StyleValue::LengthExpression { .. })
+            && matches!(
+                computed,
+                sm::StyleValue::Length {
+                    unit: sm::LengthUnit::Px,
+                    ..
+                }
+            );
+        if absolute || computed_size || stroke_math {
             declaration.value = computed.clone();
         }
         if property == FontSize {

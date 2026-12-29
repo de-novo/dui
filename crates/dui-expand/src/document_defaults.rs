@@ -3,6 +3,21 @@
 use crate::options::Viewport;
 use dui_core::source_model as sm;
 
+#[derive(Clone, Copy)]
+pub(crate) enum RootFontSize {
+    Explicit(f64),
+    Document(f64),
+    Executed(f64),
+}
+
+impl RootFontSize {
+    pub(crate) fn px(self) -> f64 {
+        match self {
+            Self::Explicit(px) | Self::Document(px) | Self::Executed(px) => px,
+        }
+    }
+}
+
 fn viewport_length_px(
     length: &sm::Length,
     viewport: Option<Viewport>,

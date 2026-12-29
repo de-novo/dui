@@ -1,6 +1,7 @@
 //! Reduces the model to the one expanded screen and records what the expansion proved.
 
 use crate::cascade::web_document_input;
+use crate::document_defaults::RootFontSize;
 use crate::expander::state::Expander;
 use crate::options::{InputValues, Viewport};
 use crate::static_media::refine_static_font_screen_evidence;
@@ -117,8 +118,7 @@ pub(crate) fn record_document_defaults(
     output: &mut sm::SourceModel,
     notes: &mut Vec<String>,
     color_scheme: Option<sm::ColorScheme>,
-    root_font_size: Option<f64>,
-    explicit_root_font_size: bool,
+    root_font_size: Option<RootFontSize>,
 ) {
     if let Some(color_scheme) = color_scheme {
         let document_style = output.document_style.get_or_insert_with(Default::default);
@@ -132,6 +132,14 @@ pub(crate) fn record_document_defaults(
         ));
     }
     let Some(root_font_size) = root_font_size else {
+        // A model may already have been expanded at a different viewport.
+        // Its recorded result is not an input to the current cascade.
+        if let Some(document) = &mut output.document_style {
+            document.root_font_size = None;
+            if document.is_empty() {
+                output.document_style = None;
+            }
+        }
         notes.push(
             "document root font size is unproven; renderers use their visible 16px fallback"
                 .to_owned(),
@@ -140,13 +148,17 @@ pub(crate) fn record_document_defaults(
     };
     let document_style = output.document_style.get_or_insert_with(Default::default);
     document_style.root_font_size = Some(sm::Length {
-        value: root_font_size,
+        value: root_font_size.px(),
         unit: sm::LengthUnit::Px,
     });
-    notes.push(if explicit_root_font_size {
-        format!("root font size uses the explicit {root_font_size}px override")
-    } else {
-        format!("root font size proven from documentStyle.root: {root_font_size}px")
+    notes.push(match root_font_size {
+        RootFontSize::Explicit(px) => format!("root font size uses the explicit {px}px override"),
+        RootFontSize::Document(px) => {
+            format!("root font size proven from documentStyle.root: {px}px")
+        }
+        RootFontSize::Executed(px) => {
+            format!("root font size proven from the executed html element: {px}px")
+        }
     });
 }
 

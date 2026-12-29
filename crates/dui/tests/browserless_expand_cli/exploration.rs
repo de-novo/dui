@@ -2,6 +2,7 @@
 mod archived;
 mod cached;
 mod choices;
+mod document_font;
 mod history;
 mod keyboard;
 mod live;

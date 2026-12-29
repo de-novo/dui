@@ -156,7 +156,9 @@ fn expand_options(
         viewport: arguments.width.map(|width| Viewport {
             width,
             height: arguments.height,
-            initial_font_size: arguments.font_size.unwrap_or(16.0),
+            // --font-size overrides the document basis, not the initial
+            // size used to resolve the root element's own declaration.
+            initial_font_size: 16.0,
             color_scheme: None,
             media: arguments.execute.media,
         }),
