@@ -45,7 +45,8 @@ fn route(url: &Url) -> Option<Value> {
             suffix.push_str(part);
         }
     }
-    let path = url.path();
+    // The path percent-encode set of the URL Standard holds `^`, which this parser leaves as is.
+    let path = url.path().replace('^', "%5E");
     if suffix.is_empty() {
         return Some(path.into());
     }

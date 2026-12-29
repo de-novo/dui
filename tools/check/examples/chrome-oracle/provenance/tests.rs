@@ -220,3 +220,16 @@ fn seeded_mismatched_and_legacy_references_are_distinguished() {
     assert_eq!(legacy.determinism.status, "legacy-unseeded");
     assert!(legacy.summary().contains("reference legacy/unseeded"));
 }
+
+#[test]
+fn routes_are_spelled_as_the_url_standard_serializes_them() {
+    for (url, expected) in [
+        ("http://h", "/"),
+        ("http://h/a^b`{c}/한", "/a%5Eb%60%7Bc%7D/%ED%95%9C"),
+        ("http://h/a/../b/./c//d", "/b/c//d"),
+        ("http://h/?#", "/"),
+    ] {
+        assert_eq!(page_route(&json!(url)), Some(json!(expected)), "{url}");
+    }
+    assert_eq!(page_route(&json!("file:///a")), None);
+}
