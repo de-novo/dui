@@ -16,13 +16,6 @@ fn read_control(widget: V) -> V {
     let name = "@widgets.control";
     call(name, json!([widget]))
 }
-/// What a generator says to a file that its measurements do not bear out.
-fn refusal(export: &str, args: V) -> V {
-    let export = json!({"$export": format!("scripts/platforms/{export}")});
-    let reply = call("$call", json!([null, export, args]));
-    assert!(known(&reply["error"]), "{export} accepted it");
-    reply["error"]["message"].clone()
-}
 fn tree(root: impl Js) -> V {
     let node = converted_tree(&root);
     let valid = "adapters/native-map/offline-styles.mts#validateNode";
@@ -68,68 +61,6 @@ fn one_class_can_be_several_controls() {
     same!(
         kind("ios", "Picker", json!({"pickerStyle": "wheel"}))["kind"],
         "picker-wheel"
-    );
-}
-
-#[test]
-fn the_adwaita_look_is_what_its_generator_writes_from_the_gtk_hosts() {
-    let known = read("rules/controls/adwaita.v1.json");
-    let generated = steps_of(&[(
-        "look",
-        "adwaita-look.mjs#table",
-        json!([
-            file_of("rules/controls/measured/gtk.v1.json"),
-            file_of("rules/controls/adwaita.v1.json")
-        ]),
-    )]);
-    same!(known, generated);
-    same!(
-        json!([
-            generated["colors"]["view"]["light"],
-            generated["colors"]["view"]["dark"]
-        ]),
-        ["#ffffff", "#1d1d20"]
-    );
-    let made2 = generated["controls"]["switch"]["root"]["style"].clone();
-    same!(json!([made2["width"], made2["height"]]), [46, 26]);
-}
-
-#[test]
-fn a_look_value_that_the_gtk_pictures_do_not_show_is_refused() {
-    let mut measured = read("rules/controls/measured/gtk.v1.json").clone();
-    let shown = &mut measured["cases"]["switch-checked"]["scenes"]["dark"]["measured"];
-    shown["track"] = json!("#112233");
-    let known = read("rules/controls/adwaita.v1.json");
-    says(
-        &refusal("adwaita-look.mjs#table", json!([measured, known])),
-        &["switch-checked shows #112233 at track in dark"],
-    );
-}
-
-#[test]
-fn the_gtk_look_is_what_its_generator_writes_from_the_pictures_of() {
-    let file = "rules/controls/measured/gtk-default.v1.json";
-    let generated = steps_of(&[("look", "gtk-look.mjs#table", json!([file_of(file)]))]);
-    same!(read("rules/controls/gtk.v1.json"), generated);
-    // Its colors are opaque and its boxes have an edge, unlike those of libadwaita.
-    assert!(!known(&generated["extends"]));
-    same!(
-        json!([
-            generated["colors"]["view"]["light"],
-            generated["colors"]["view"]["dark"]
-        ]),
-        ["#ffffff", "#2d2d2d"]
-    );
-    same!(
-        generated["controls"]["button"]["root"]["style"]["border"],
-        1
-    );
-    let mut changed = read(file).clone();
-    let shown = &mut changed["cases"]["button-hovered"]["scenes"]["dark"]["measured"];
-    shown["column"]["edge"][0] = json!("#112233");
-    says(
-        &refusal("gtk-look.mjs#table", json!([changed])),
-        &["button-hovered shows #112233 at column.edge.0 in dark"],
     );
 }
 

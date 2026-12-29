@@ -36,7 +36,7 @@ fn places(f: Js) -> Result<Places, String> {
     let stack = frame(f, FIRST, "stack", 0)?;
     let view = frame(f, CREDITS, "viewport", 0)?;
     let above = y(logo) - low(frame(f, FIRST, "headerbar", 0)?);
-    let below_logo = required(name, t("y")).n() - low(logo);
+    let below_logo = required(name, t("y"))?.n() - low(logo);
     let narrowest = frame(f, PLAIN, "stack", 0)?.field("width");
     let height = first.field("geometry").field("frame").field("height").n();
     Ok(Places {
@@ -313,7 +313,7 @@ fn body(p: Places, spec: Js, above: Js) -> Js {
 fn dialog(f: Js, spec: Js) -> Reply {
     let p = places(f)?;
     let above = frame(f, FIRST, "headerbar", 0)?;
-    let frame = transfer(&window_host::frame(f, FIRST, above, spec)?.framed())?;
+    let frame = plain(&window_host::frame(f, FIRST, above, spec)?.framed())?;
     facts::paint(f, CREDITS, "edge", spec.field("edge"), Js::UNDEFINED)?;
     facts::paint(f, CREDITS, "view", t("$view"), Js::UNDEFINED)?;
     facts::paint(

@@ -19,7 +19,7 @@ Each row names a responsibility. A crate can serve several rows. Follow the [dep
 | CLI / MCP | `dui`, `dui-app` | Wire adapters in the CLI and coordinate use cases in app. Check command and tool outputs. |
 | Verification | `tools/check`, `tools/live-check` | Compare independent evidence. Test deliberate mismatches and stale results. |
 
-Before running the measured look generators, run `npm run build:native-map` with the Rust `wasm32-unknown-unknown` target installed. The Rust `look-tools` example reads Apple probes, checks color tokens and infers tints. It builds the UIKit page dots, page indicator, refresh indicator, scrollbar and text cursor from the recorded measurements. It also builds UIKit segments, AppKit boxes, row selection, image frames, text areas, status items, sliders, progress bars and rings, and expands inactive colors and motion conditions in both tables. Rust also orders the UIKit panel builders, selects opaque system colors and builds alerts, action sheets, menus, popovers, dictionary and font panels, the paste button, the share sheet, the file picker and the document launch screen. Rust builds the remaining bottom sheet, color picker and text formatting entries, then applies measured split views, navigation backgrounds and phone and tablet tab styles. Rust also selects Apple control size overrides and assembles measured glyph layers. It derives AppKit shadow profiles, button states and color proofs, and builds UIKit row and stepper styles. Its TypeScript binding gives Wasm access to the live objects shared by the Node builders. The [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs) example builds the whole UIKit and AppKit tables in Rust, including the merge of the iPhone and Mac Catalyst cases, the line heights and the shades of the tint. It needs neither Node nor the Wasm build. Run `cargo run -p dui-native-map --example apple-looks -- uikit` to compare the generated table with the recorded one without writing it.
+Before running the measured look generators, run `npm run build:native-map` with the Rust `wasm32-unknown-unknown` target installed. The Rust `look-tools` example reads Apple probes, checks color tokens and infers tints. It builds the UIKit page dots, page indicator, refresh indicator, scrollbar and text cursor from the recorded measurements. It also builds UIKit segments, AppKit boxes, row selection, image frames, text areas, status items, sliders, progress bars and rings, and expands inactive colors and motion conditions in both tables. Rust also orders the UIKit panel builders, selects opaque system colors and builds alerts, action sheets, menus, popovers, dictionary and font panels, the paste button, the share sheet, the file picker and the document launch screen. Rust builds the remaining bottom sheet, color picker and text formatting entries, then applies measured split views, navigation backgrounds and phone and tablet tab styles. Rust also selects Apple control size overrides and assembles measured glyph layers. It derives AppKit shadow profiles, button states and color proofs, and builds UIKit row and stepper styles. Its TypeScript binding passes tables and measurements to Rust as JSON. The [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs) example builds the whole UIKit and AppKit tables in Rust, including the merge of the iPhone and Mac Catalyst cases, the line heights and the shades of the tint. It needs neither Node nor the Wasm build. Run `cargo run -p dui-native-map --example apple-looks -- uikit` to compare the generated table with the recorded one without writing it. The [`gtk-looks`](../../crates/dui-native-map/examples/gtk-looks.rs) example builds the `adwaita` and `gtk` tables the same way, and reads the curves of GTK's animations from what the GTK host saw.
 
 Rust builds the AppKit column browser, ruler and scrubber from the recorded probes. Run `cargo run -p dui-native-map --example apple-looks -- appkit` to compare the complete table without writing it.
 
@@ -30,6 +30,8 @@ The Rust `native-map-tools` example builds the Android framework controls, both 
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
 
 Run `cargo test --locked -p dui-check --example apple-proofs` to check the recorded symbol modes and AppKit and Catalyst metric lengths. The live comparison still needs the SDK evidence and the existing Node model converter.
+
+The Rust `gpui-pictures platform` example compares what dui paints of platform controls with the recorded pictures of each host. It judges the texts, their colors and places, and writes what the pictures prove with `--proofs`. `--metric-lengths` replays lengths written in other units. `gpui-pictures sizes MODELS` checks the size an AppKit control takes by itself, on macOS only. The converters of native inputs still run in Node through `adapters/native-map/widget-proofs.mts`. The scripts left in `adapters/render-gpui/scripts` serve recorded evidence, other platform scripts and the two opt-in Chrome comparisons.
 
 For opt-in iOS panel references, run `cargo run --locked -p dui-check --example ios-panels -- capture` on macOS with Xcode. Set `DUI_SIMULATOR` to the UDID of an already booted simulator with English as its first language before capture. The Swift host presents UIKit panels. Run `cargo run --locked -p dui-check --example ios-panels -- measure` offline to replace the crops and update the iPhone and iPad tables. A missing light or dark picture keeps the previous measurement. The tables retain their historical source identifier.
 
@@ -89,12 +91,25 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
+State probes are written into the sources by `crates/dui-lang-typescript/src/instrument`, at positions from the project’s official compiler. A source that no longer matches those positions is refused. The Vite host receives the finished text and parses nothing.
+
+```sh
+cargo test --locked -p dui-lang-typescript --lib instrument
+npm run check:capture
+```
+
 Vue route selection, template conversion and table evidence live in `crates/dui/src/vue`. The project compiler binding supplies syntax trees. Node supplies the installed locale order for route names. `crates/dui/src/route_inventory/navigation` resolves declarative Svelte and Angular links and records dynamic calls as opaque syntax evidence. Framework preparation and route inventory assembly still use the existing host.
 
 ```sh
 npm ci --prefix fixtures/web-frameworks/vue
 cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
 cargo test --locked -p dui --test framework_route_inventory
+```
+
+Astro page models come from `crates/dui/src/astro_map`. It reads the static build in Rust, matches each route with its page source and applies an edit only when exactly one static text changed. Other edits hide the affected pages until the next build. No Node process runs.
+
+```sh
+cargo test --locked -p dui --bin dui -- astro_map
 ```
 
 <a id="web-worker-evidence"></a>

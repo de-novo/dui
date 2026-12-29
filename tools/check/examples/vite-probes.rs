@@ -1,13 +1,18 @@
 //! Exercise the official compiler, the same Vite adapter as the CLI and the actual browser probe.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
+use instrument::{Fact, Helpers, instrument};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     env, fs,
-    io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
 };
+
+/// The transformation `dui` applies before a build.
+#[path = "../../../crates/dui-lang-typescript/src/instrument/mod.rs"]
+mod instrument;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 fn output(cmd: &mut Command) -> Result<Vec<u8>> {
@@ -69,9 +74,8 @@ fn compile(out: &Path) -> Result {
             ])
             .arg(out),
     )?;
-    for file in ["typescript-compiler-discovery.mjs", "vite/probe-helpers.ts"] {
-        fs::copy(Path::new("adapters").join(file), out.join(file))?;
-    }
+    let discovery = "typescript-compiler-discovery.mjs";
+    fs::copy(Path::new("adapters").join(discovery), out.join(discovery))?;
     Ok(())
 }
 fn transform(dir: &Path, adapters: &Path, scan: &Value) -> Result {
@@ -83,44 +87,23 @@ fn transform(dir: &Path, adapters: &Path, scan: &Value) -> Result {
             .iter()
             .any(|f| f["file"] == "guards.tsx" && f["kind"] == "branch")
     );
-    let mut grouped: BTreeMap<&str, Vec<&Value>> = BTreeMap::new();
-    for fact in facts {
-        grouped
-            .entry(fact["file"].as_str().ok_or("fact file")?)
-            .or_default()
-            .push(fact);
+    let mut grouped: BTreeMap<String, Vec<Fact>> = BTreeMap::new();
+    for fact in Vec::<Fact>::deserialize(&scan["facts"])? {
+        grouped.entry(fact.file.clone()).or_default().push(fact);
     }
-    // Load the real Node module from the fixture's own package resolution context.
-    let host = r#"import {readFileSync} from 'node:fs';
-import {pathToFileURL} from 'node:url';
-import {createRequire} from 'node:module';
-const {instrument}=await import(pathToFileURL(process.argv[1]).href);
-const vite=await import(pathToFileURL(createRequire(process.argv[2]).resolve('vite')).href);
-const [source,facts]=JSON.parse(readFileSync(0,'utf8'));
-process.stdout.write(instrument(source,facts,vite));"#;
-    for (file, group) in grouped {
-        let target = dir.join(file).canonicalize()?;
+    let typed = fs::read_to_string("adapters/vite/probe-helpers.ts")?;
+    let plain = fs::read_to_string(adapters.join("vite/probe-helpers.js"))?;
+    let helpers = Helpers {
+        typed: &typed,
+        plain: &plain,
+    };
+    for (file, facts) in grouped {
+        let target = dir.join(&file).canonicalize()?;
         if !target.starts_with(dir) || target.starts_with(dir.join("node_modules")) {
             return Err(format!("unexpected source {file}").into());
         }
-        let mut child = Command::new("node")
-            .args(["--input-type=module-typescript", "--eval", host])
-            .arg(adapters.join("vite/instrument.mjs"))
-            .arg(dir.join("package.json"))
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()?;
         let source = fs::read_to_string(&target)?;
-        child
-            .stdin
-            .take()
-            .ok_or("adapter stdin")?
-            .write_all(&serde_json::to_vec(&(source, group))?)?;
-        let result = child.wait_with_output()?;
-        if !result.status.success() {
-            return Err(format!("instrument {file}: {}", result.status).into());
-        }
-        fs::write(target, result.stdout)?;
+        fs::write(target, instrument(&source, &facts, helpers)?)?;
     }
     Ok(())
 }

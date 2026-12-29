@@ -101,7 +101,7 @@ fn search(entry: Js, button: Js, spec: Js) -> Js {
 fn fonts(facts: Js, above: Js, scroll: Js, spec: Js) -> Reply {
     let row = frame(facts, ID, "row", 0)?;
     let labels = case(facts, t(ID))?.field("parts").field("labels");
-    let name = required(labels.at(n(2.)), t("frame"));
+    let name = required(labels.at(n(2.)), t("frame"))?;
     let root = part(
         "list",
         object([
@@ -166,7 +166,7 @@ fn size(facts: Js, above: Js) -> Reply {
     let spin = frame(facts, ID, "spinbutton", 0)?;
     let parts = case(facts, t(ID))?.field("parts");
     let labels = parts.field("labels");
-    let name = required(labels.at(n(labels.field("length").n() - 2.)), t("frame"));
+    let name = required(labels.at(n(labels.field("length").n() - 2.)), t("frame"))?;
     let down = y(trough) - y(scale) - y(frame(facts, "slider-marks", "trough", 0)?);
     let root = part(
         "size",

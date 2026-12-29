@@ -31,12 +31,12 @@ fn places(f: Js) -> Result<Places, String> {
             node.field("name").text() == "shortcuts-group" && x(node.field("frame")) > x(group)
         })
         .unwrap_or(Js::UNDEFINED);
-    let besides = required(other, t("frame"));
+    let besides = required(other, t("frame"))?;
     let label = |i| at("label", i);
     let (title, key, plus, single, name) = (label(0)?, label(1)?, label(2)?, label(3)?, label(4)?);
     let first = at("shortcut", 0)?;
     let next = at("shortcut", 2)?;
-    let word = required(parts.field("labels").at(n(1.)), t("frame"));
+    let word = required(parts.field("labels").at(n(1.)), t("frame"))?;
     let section = at("shortcuts-section", 0)?;
     let stack = at("stack", 0)?;
     Ok(Places {
@@ -411,7 +411,7 @@ fn window(f: Js, spec: Js) -> Reply {
         .items()
         .filter(|&node| has_class(node, "text-button"))
         .map(|node| node.field("frame"));
-    let frame = transfer(&window_host::frame(f, PAGE, above, spec)?.framed())?;
+    let frame = plain(&window_host::frame(f, PAGE, above, spec)?.framed())?;
     let parts = frame.field("parts");
     push(parts, header(f, spec, above, padding)?);
     let content = part("content", object([("grow", n(1.)), ("padding", n(room))]));
@@ -426,7 +426,7 @@ fn window(f: Js, spec: Js) -> Reply {
     push(parts, content);
     let first = buttons.next().unwrap_or(Js::UNDEFINED);
     let second = buttons.next().unwrap_or(Js::UNDEFINED);
-    required(second, t("x"));
+    required(second, t("x"))?;
     push(parts, pages(spec.field("page"), first, second, body));
     let root = object([("name", t("window")), ("type", t("body"))]);
     merge(root, frame);

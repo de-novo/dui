@@ -106,7 +106,7 @@ fn gtk_paint(f: Js) -> Result<Paint, String> {
                 ("edge", t(edge)),
                 ("fill", t(fill)),
                 ("at", t("knobColumn")),
-                ("round", Js(2)),
+                ("round", Js::TRUE),
             ]),
         )
     };
@@ -230,7 +230,7 @@ fn along(inset: f64, each: bool, less: f64) -> Js {
     out.write("by", n(by));
     out.write("plus", n(plus));
     if !each {
-        out.write("floor", Js(2))
+        out.write("floor", Js::TRUE)
     }
     out
 }

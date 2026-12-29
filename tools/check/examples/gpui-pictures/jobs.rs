@@ -41,7 +41,7 @@ pub fn job_list(
     Ok(list)
 }
 
-fn shares(list: &Path, parallelism: usize) -> io::Result<Vec<PathBuf>> {
+pub fn shares(list: &Path, parallelism: usize) -> io::Result<Vec<PathBuf>> {
     let contents = fs::read_to_string(list)?;
     let jobs: Vec<_> = contents.lines().filter(|line| !line.is_empty()).collect();
     let count = parallelism.saturating_sub(2).clamp(1, 4).min(jobs.len());
@@ -169,7 +169,7 @@ pub fn draw(
     tool: &Path,
     width: &str,
     height: &str,
-) -> Result<PathBuf, Box<dyn std::error::Error>> {
+) -> Result<PathBuf, Box<dyn std::error::Error + Send + Sync>> {
     if names.is_empty() {
         return Err("no pictures selected".into());
     }

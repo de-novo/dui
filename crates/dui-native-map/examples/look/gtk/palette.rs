@@ -1,5 +1,6 @@
 //! Token order is observable in the generated JSON and in the first failing probe.
 use super::*;
+use crate::gtk::paint;
 
 enum Source {
     Node(&'static str, usize, bool),
@@ -30,22 +31,18 @@ fn read_pair(
     let [light, dark] = scenes(inactive);
     Ok([read(light)?, read(dark)?])
 }
-fn asked(gtk: bool, facts: Js, id: &str, index: usize, inactive: bool) -> Result<[Js; 2], String> {
+fn asked(facts: Js, id: &str, index: usize, inactive: bool) -> Result<[Js; 2], String> {
     let scenes = case(facts, Js::str(id))?.field("scenes");
     read_pair(
         |scheme| {
             let scene = scenes.field(scheme);
-            let colors = if gtk {
-                required(scene, Js::literal("colors"))
-            } else {
-                destructured_colors(scene, "facts.case(...).scenes[scheme]")
-            };
-            let colors = if colors == Js::UNDEFINED || colors == Js::NULL {
+            let colors = required(scene, Js::literal("colors"))?;
+            let colors = if colors.absent() {
                 scenes.field("light").field("colors")
             } else {
                 colors
             };
-            Ok(required(colors, Js::num(index as f64)))
+            required(colors, Js::num(index as f64))
         },
         inactive,
     )
@@ -56,12 +53,14 @@ fn grade(out: Js, facts: Js, name: &str, id: &str) -> Result<(), String> {
     let low = read_pair(|s| fill(2, s), false)?;
     let end = read_pair(
         |s| {
-            let a = fill(2, s)?;
-            let b = fill(3, s)?;
+            let color = |seen: Js| match seen.is_text() {
+                true => Ok(seen.text()),
+                false => Err(format!("{} is no color", seen.text())),
+            };
+            let (a, b) = (color(fill(2, s)?)?, color(fill(3, s)?)?);
             let mut color = String::from("#");
             for start in [1, 3, 5] {
-                let channel =
-                    crate::gtk::endpoint(parse_channel(a, start), parse_channel(b, start));
+                let channel = crate::gtk::endpoint(paint::byte(&a, start), paint::byte(&b, start));
                 if channel.is_nan() {
                     color.push_str("NaN")
                 } else {
@@ -84,7 +83,7 @@ pub(super) fn colors(facts: Js, gtk: bool) -> Reply {
     let out = Js::object();
     for &(name, ref source) in if gtk { GTK } else { ADWAITA } {
         let value = match *source {
-            Node(id, index, inactive) => entry(asked(gtk, facts, id, index, inactive)?, "measured"),
+            Node(id, index, inactive) => entry(asked(facts, id, index, inactive)?, "measured"),
             Probe(id, key, inactive) => entry(
                 read_pair(
                     |s| {
@@ -93,9 +92,9 @@ pub(super) fn colors(facts: Js, gtk: bool) -> Reply {
                         } else {
                             let scene = case(facts, Js::str(id))?.field("scenes").field(s);
                             Ok(required(
-                                required(scene, Js::literal("measured")),
+                                required(scene, Js::literal("measured"))?,
                                 Js::str(key),
-                            ))
+                            )?)
                         }
                     },
                     inactive,
@@ -105,8 +104,8 @@ pub(super) fn colors(facts: Js, gtk: bool) -> Reply {
             Measured(light, dark) => entry([light, dark].map(Js::literal), "measured"),
             Variables(light, dark) => entry([light, dark].map(Js::literal), "variables"),
             LinkInText => {
-                let link = asked(gtk, facts, "link", 1, false)?;
-                let text = asked(gtk, facts, "button", 1, false)?;
+                let link = asked(facts, "link", 1, false)?;
+                let text = asked(facts, "button", 1, false)?;
                 entry(
                     [0, 1].map(|i| {
                         Js::str(&(link[i].text() + text[i].text().get(7..).unwrap_or_default()))

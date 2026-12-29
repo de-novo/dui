@@ -25,7 +25,7 @@ const path = (relative) => fileURLToPath(new URL(relative, root));
 const OUTPUT = path("rules/controls/measured/compose.v1.json");
 const HOST = path("scripts/platforms/compose-host/");
 /// `--seed #2e7d32` draws the cases in an app with the colors that Material makes from that color.
-/// The pictures and the facts stay in a folder of their own, for compare-platform-pictures.mjs
+/// The pictures and the facts stay in a folder of their own, for gpui-pictures platform
 /// with the same option, and nothing is recorded.
 const SEED = process.argv.includes("--seed") ? process.argv[process.argv.indexOf("--seed") + 1] : undefined;
 const TARGET = path(SEED ? "target/compose-host-seeded/" : "target/compose-host/");

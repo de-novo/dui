@@ -6,7 +6,7 @@ Two boxes stand for the application's pages. Each pixel of a box says where it l
 and in which box, so a picture shows how far each page moved, what is cut off and which page is
 on top. After each frame the widget is drawn offscreen, and the pieces along its middle row and
 column are recorded with the time of the frame clock, so a sample belongs to one exact moment.
-Only the public API and drawn pixels are used; gtk-motion.mjs finds the curves.
+Only the public API and drawn pixels are used; the gtk-looks example of dui-native-map finds the curves.
 """
 import json
 import math

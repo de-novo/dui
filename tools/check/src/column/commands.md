@@ -10,12 +10,12 @@ cargo run --locked -q -p dui-check --example gpui-pictures -- {options} --verdic
 cargo run --locked -q -p dui-check --example gpui-pictures -- {options} --verdicts --filter style.wrapShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
-# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
-node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+# (a whole run in the host's own look; see gpui-pictures platform for each host).
+cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host gtk --proofs
 
 # Replay the AppKit alignment and Core Animation copy controls at both sizes and scales.
 npm run build:native-map
-node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths
+cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host appkit-values --metric-lengths
 
 # Optional offscreen Apple and Android publication, from the repository root.
 # Use the native map and draw-models built above, with JDK 21 and macOS 26.5.
