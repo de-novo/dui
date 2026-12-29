@@ -310,6 +310,13 @@ impl Cache {
                         "--no-fund",
                         "--cache=/npm-cache",
                     ][..],
+                    // Mirror build:native-map with a frozen, bounded Cargo invocation.
+                    &[
+                        "node",
+                        "node_modules/typescript/bin/tsc",
+                        "--project",
+                        "scripts/platforms",
+                    ],
                     &[
                         "cargo",
                         "build",
