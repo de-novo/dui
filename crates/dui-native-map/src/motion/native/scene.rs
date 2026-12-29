@@ -1,8 +1,8 @@
 //! Whole resources and scenes: the plan of a navigation, a window, a scene or a vector drawable
 //! as the animations of its elements.
 use super::animates::{animate, effect, shared};
-use super::table::{gap, gap_of, plan, prep};
-use super::value::{coerced, entries, given, rec, spelled, truth, with, without};
+use super::table::{gap, gap_of, list_in, plan, prep};
+use super::value::{coerced, entries, given, is_known, rec, spelled, truth, with, without};
 use super::{Cx, F, Read, prepare};
 use crate::motion::assembly::Action;
 
@@ -97,7 +97,7 @@ pub(super) fn window_move(c: &Cx, fact: &F) -> Read<Vec<F>> {
 }
 
 /// The facts of a view that a transition reads.
-fn view_facts(view: &F) -> F {
+fn view_facts(view: &F) -> Read<F> {
     let mut facts = pick(
         view,
         &[
@@ -119,16 +119,18 @@ fn view_facts(view: &F) -> F {
     for flag in ["background", "shared"] {
         facts.put(flag, F::Bool(truth(view.field(flag))));
     }
-    facts.assign("children", views(view.field("children")).as_ref());
-    facts
+    facts.assign("children", views(view, "children")?.as_ref());
+    Ok(facts)
 }
-fn views(list: Option<&F>) -> Option<F> {
-    match list {
-        Some(F::List(views)) => Some(F::List(views.iter().map(view_facts).collect())),
-        _ => None,
+/// A view tree may say with a null that it has none.
+fn views(fact: &F, name: &str) -> Read<Option<F>> {
+    if given(fact, name).is_none() {
+        return Ok(None);
     }
+    let views = list_in(fact, name)?.iter().map(view_facts);
+    Ok(Some(F::List(views.collect::<Read<_>>()?)))
 }
-fn observations(fact: &F) -> F {
+fn observations(fact: &F) -> Read<F> {
     let mut seen = pick(
         fact,
         &[
@@ -147,8 +149,11 @@ fn observations(fact: &F) -> F {
             "epicenter",
         ],
     );
-    seen.assign("views", views(fact.field("views")).as_ref());
-    seen.assign("view", fact.field("view").map(view_facts).as_ref());
+    seen.assign("views", views(fact, "views")?.as_ref());
+    seen.assign(
+        "view",
+        fact.field("view").map(view_facts).transpose()?.as_ref(),
+    );
     if let Some(waits) = given(fact, "waitsMs") {
         let known = waits.number().filter(|waits| waits.is_finite());
         seen.put("waitsMs", known.map_or(F::Bool(true), F::numeric));
@@ -156,11 +161,11 @@ fn observations(fact: &F) -> F {
     if given(fact, "matched").is_some() {
         seen.put("matched", F::Bool(true));
     }
-    seen
+    Ok(seen)
 }
 /// How long the transition of a fact runs.
 pub(super) fn transition_length(fact: &F) -> Read<f64> {
-    Ok(coerced(Some(&plan(Action::Length, observations(fact))?)))
+    Ok(coerced(Some(&plan(Action::Length, observations(fact)?)?)))
 }
 
 fn play(c: &Cx, fact: &F, plan: &F) -> Read<Vec<F>> {
@@ -201,7 +206,7 @@ fn play(c: &Cx, fact: &F, plan: &F) -> Read<Vec<F>> {
 
 /// The views of a window move by the transition of a side of the navigation.
 pub(super) fn window_transition(c: &Cx, fact: &F) -> Read<Vec<F>> {
-    play(c, fact, &plan(Action::Window, observations(fact))?)
+    play(c, fact, &plan(Action::Window, observations(fact)?)?)
 }
 /// An Android popup comes or goes by the transition of its style.
 pub(super) fn popup_transition(c: &Cx, fact: &F) -> Read<Vec<F>> {
@@ -209,7 +214,7 @@ pub(super) fn popup_transition(c: &Cx, fact: &F) -> Read<Vec<F>> {
     play(
         c,
         fact,
-        &plan(Action::Popup, with(&observations(fact), more))?,
+        &plan(Action::Popup, with(&observations(fact)?, more))?,
     )
 }
 /// The views of an Android scene root change to those of another scene.
@@ -222,9 +227,9 @@ pub(super) fn scene_transition(c: &Cx, fact: &F) -> Read<Vec<F>> {
         "toScene",
         "gone",
     ];
-    let mut input = with(&observations(fact), pick(fact, &names));
+    let mut input = with(&observations(fact)?, pick(fact, &names));
     for side in ["before", "after"] {
-        input.assign(side, views(fact.field(side)).as_ref());
+        input.assign(side, views(fact, side)?.as_ref());
     }
     play(c, fact, &plan(Action::Scene, input)?)
 }
@@ -245,22 +250,26 @@ pub(super) fn color_of(value: Option<&F>) -> Read<F> {
 }
 
 /// An animator with its infinite clocks and unknown ends spelled out.
-fn resource(call: &F) -> F {
+fn resource(call: &F) -> Read<F> {
     let observed = |value: &F| match value.number() {
         Some(n) if !n.is_finite() => rec! {"nonFinite" => spelled(Some(value))},
         _ => value.clone(),
     };
     let arguments = entries(call.at("arguments")).iter();
     let arguments = arguments.map(|(key, value)| (key.clone(), observed(value)));
-    let children = match call.field("children") {
-        Some(F::List(children)) => Some(children.iter().map(resource).collect::<Vec<_>>()),
-        _ => None,
-    };
-    rec! {
+    let children = given(call, "children")
+        .map(|_| {
+            list_in(call, "children")?
+                .iter()
+                .map(resource)
+                .collect::<Read<Vec<_>>>()
+        })
+        .transpose()?;
+    Ok(rec! {
         "type" => call.field("type"),
         "arguments" => F::Record(arguments.collect()),
         "children" => children,
-    }
+    })
 }
 /// The numbers that `resource` spelled out.
 pub(super) fn read_back(values: &F, names: &[&str]) -> F {
@@ -330,10 +339,10 @@ pub(super) fn vector(c: &Cx, fact: &F) -> Read<Vec<F>> {
     let called: Vec<F> = targets
         .iter()
         .map(|target| {
-            let animation = resource(target.at("animation"));
-            rec! {"name" => target.field("name"), "animation" => animation}
+            let animation = resource(target.at("animation"))?;
+            Ok(rec! {"name" => target.field("name"), "animation" => animation})
         })
-        .collect();
+        .collect::<Read<_>>()?;
     let leaves = leaves_of(fact, called, known)?;
     let mut ids: Vec<Option<F>> = Vec::new();
     let mut found = Vec::new();
@@ -401,6 +410,9 @@ pub(super) fn vector(c: &Cx, fact: &F) -> Read<Vec<F>> {
 
 /// The transition between two items of a selector, and whether it runs back.
 pub(super) fn chosen(transitions: &[F], from: &F, to: &F) -> Read<Option<(usize, bool)>> {
+    if !transitions.iter().all(is_known) {
+        return gap("A transition of the selector is not known");
+    }
     let keys: Vec<F> = transitions
         .iter()
         .map(|transition| {
@@ -480,7 +492,7 @@ mod tests {
             "type" => "set", "arguments" => rec!{"ordering" => "sequentially"},
             "children" => [leaf(f64::INFINITY), leaf(5.)],
         };
-        let called = vec![rec! {"name" => "v", "animation" => resource(&set)}];
+        let called = vec![rec! {"name" => "v", "animation" => resource(&set).expect("animator")}];
         let known = rec! {"v" => rec!{"type" => "vector"}};
         let leaves = leaves_of(&rec! {"platform" => "Android"}, called, known).expect("leaves");
         let times: Vec<_> = leaves

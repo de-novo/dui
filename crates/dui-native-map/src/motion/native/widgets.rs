@@ -2,7 +2,7 @@
 use super::animates::{all_holding, change, holding, phases, platform_of};
 use super::release::{bounce_motion, overscroll_motion, pulled_bar_motion};
 use super::shared::{Around, box_change, held_motion, raised_motion};
-use super::table::{gap_of, plan};
+use super::table::{gap_of, list_in, plan};
 use super::value::{coerced, given, is, named, rec, spelled, truth, with};
 use super::{Cx, F, Read, bars, filled, ink, marks, pictures, visual};
 use crate::motion::arguments::by_name;
@@ -140,15 +140,14 @@ pub(super) fn widget(c: &Cx, fact: &F) -> Read<Vec<F>> {
     } = plan_of(fact)?;
     match handler.as_str() {
         "animates" => {
-            let Some(inputs) = given(fact, "inputs") else {
+            if given(fact, "inputs").is_none() {
                 return gap_of(
                     "The arguments the widget animates are not known",
                     fact.field("type"),
                 );
-            };
+            }
             let owner = spelled(rule.field("animates"));
-            let inputs: Vec<String> = inputs
-                .items()
+            let inputs: Vec<String> = list_in(fact, "inputs")?
                 .iter()
                 .map(|name| format!("{owner}.{}", spelled(Some(name))))
                 .collect();

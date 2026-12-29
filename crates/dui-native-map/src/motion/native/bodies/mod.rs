@@ -14,7 +14,7 @@ mod laws;
 mod shapes;
 mod step;
 
-use super::table::{Known, Math, gap, gap_at, gap_of, list_of, number_of, prep, rule_of};
+use super::table::{Known, Math, gap, gap_at, gap_of, list_in, list_of, number_of, prep, rule_of};
 use super::tracks::part_track;
 use super::value::{coerced, finite, is, nearest, rec, spelled, truth};
 use super::{Cx, F, Read, prepare};
@@ -127,9 +127,7 @@ fn bodies_of(items: &[F]) -> Read<World> {
         })
         .collect::<Read<_>>()?;
     for (index, item) in items.iter().enumerate().filter(|(_, item)| is_group(item)) {
-        let held = item
-            .at("members")
-            .items()
+        let held = list_in(item, "members")?
             .iter()
             .map(|place| {
                 place_of(&world, place)
@@ -224,8 +222,7 @@ fn behavior_of(platform: &str, world: &World, free: &[usize], call: &F) -> Read<
     }
     let items = match super::value::given(call, "items") {
         None => free.to_vec(),
-        Some(items) => items
-            .items()
+        Some(_) => list_in(call, "items")?
             .iter()
             .map(|place| {
                 let place =
@@ -345,6 +342,9 @@ impl State {
     /// again made of what the others say.
     fn without(&mut self, removes: &F) -> Read<()> {
         let all = removes.text() == Some("all");
+        if !all && !matches!(removes, F::List(_)) {
+            return gap("The behaviors that end are not known");
+        }
         for index in 0..self.calls.len() {
             let named = removes
                 .items()
@@ -409,7 +409,10 @@ fn thrown(world: &mut World, call: &Behavior) -> Read<()> {
 pub(crate) fn body_places(math: Math, fact: &F, steps: usize) -> Read<Vec<Places>> {
     let mut state = State::new(math, fact)?;
     let mut places = vec![places_of(math, &state.world)];
-    let changes = fact.at("changes").items();
+    let changes = match super::value::given(fact, "changes") {
+        Some(_) => list_in(fact, "changes")?,
+        None => &[],
+    };
     let begins = |change: &F| (nearest(coerced(change.field("at")) / STEP) - 1.).max(0.);
     for count in 0..steps {
         for change in changes.iter().filter(|one| begins(one) == count as f64) {

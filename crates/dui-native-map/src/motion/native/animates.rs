@@ -6,7 +6,7 @@ use super::outlines::{along_path, frames_along, smooth_frames};
 use super::release::{is_simulation, simulated};
 use super::shared::{Shared, bent, changed_box, is_shared, shared_element};
 use super::solved::layout_start;
-use super::table::{Known, gap, gap_at, gap_of, plan, prep, rule_of};
+use super::table::{Known, gap, gap_at, gap_of, list_in, plan, prep, rule_of};
 use super::timing::{change_timing, timing_of};
 use super::tracks::{changed_properties, part_track, tracks_of};
 use super::transitions::{rotate_tracks, scale_tracks, transition_effects};
@@ -530,7 +530,7 @@ pub(super) fn effect(c: &Cx, fact: &F) -> Read<Vec<F>> {
         let inherit = inherited(values)?;
         let outer = without(fact, &["type", "children", "unset"]);
         let mut animations = Vec::new();
-        for child in fact.at("children").items() {
+        for child in list_in(fact, "children")? {
             let mut inner = with(&outer, child.clone());
             inner.put("arguments", inherit(child.at("arguments")));
             animations.extend(effect(c, &inner)?);

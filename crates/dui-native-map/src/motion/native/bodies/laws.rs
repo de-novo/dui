@@ -1,6 +1,6 @@
 //! What each behavior of an animator adds to the world: forces, attachments and what its
 //! items may meet.
-use super::super::table::{FINAL, Known, Math, gap, gap_of};
+use super::super::table::{FINAL, Known, Math, gap, gap_of, list_in};
 use super::super::value::{coerced, given, hypot, is, last, spelled, truth};
 use super::super::{F, Read};
 use super::contacts::{Joint, Line, Spring, Touching};
@@ -241,9 +241,7 @@ fn boundaries(values: &F, bounds: &F) -> Read<Vec<Line>> {
     if inside && size.contains(&None) {
         return gap("The size of the reference view is not known");
     }
-    let mut lines = values
-        .at("boundaries")
-        .items()
+    let mut lines = list_in(values, "boundaries")?
         .iter()
         .map(|line| {
             line_of(

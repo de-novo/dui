@@ -590,3 +590,238 @@ fn a_scroll_to_a_place_without_a_timing_jumps() {
     let timing = jump.at("animations").items()[0].at("timing");
     assert_eq!(timing.at("durationMs").number(), Some(0.));
 }
+
+/// `v` with `value` in place of what `path` leads to, or without it.
+fn changed(v: &F, path: &[&str], value: Option<&F>) -> F {
+    let [name, rest @ ..] = path else {
+        return value.cloned().unwrap_or(F::Null);
+    };
+    let next = |inner: &F| changed(inner, rest, value);
+    if let F::List(items) = v {
+        let index: usize = name.parse().expect("a place in the list");
+        let mut items = items.clone();
+        items[index] = next(&items[index]);
+        return F::List(items);
+    }
+    let mut v = v.clone();
+    let inner = next(v.at(name));
+    let kept = !rest.is_empty() || value.is_some();
+    v.assign(name, kept.then_some(&inner));
+    v
+}
+
+#[test]
+fn a_value_of_the_wrong_type_never_ends_without_a_reason() {
+    let view = || facts!({"box": [0, 0, 40, 60]});
+    let window = |attribute: &str| {
+        fact(facts!({
+            "platform": "Android", "motion": "windowTransition", "attribute": attribute,
+            "theme": "Theme.Material", "items": {(attribute): "side"}, "density": 2,
+            "root": [0, 0, 40, 60], "window": [40, 60], "node": [0], "views": [view(), view()],
+            "transitions": {"side": {"type": "slide", "arguments": {"slideEdge": "start"}}},
+        }))
+    };
+    let scene = fact(facts!({
+        "platform": "Android", "motion": "sceneTransition", "node": [0], "refreshRate": 60, "matched": "a",
+        "root": [0, 0, 40, 60], "before": [{"id": "a", "box": [0, 0, 40, 60]}],
+        "after": [{"id": "a", "box": [2, 0, 40, 60]}],
+    }));
+    let set = fact(facts!({
+        "platform": "Android", "motion": "effect", "type": "set", "arguments": {"duration": 90},
+        "children": [{"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1}}],
+    }));
+    let widget = fact(facts!({
+        "platform": "Flutter", "motion": "widget", "type": "AnimatedOpacity",
+        "arguments": {"duration": 100}, "inputs": ["opacity"],
+    }));
+    let animator = facts!({
+        "type": "set", "arguments": {}, "children": [{
+            "type": "objectAnimator", "arguments": {
+                "propertyName": "alpha", "valueFrom": 0, "valueTo": 1, "duration": 10,
+            },
+        }],
+    });
+    let vector = facts!({
+        "platform": "Android", "motion": "animatedVector",
+        "targets": [{"name": "v", "animation": animator}],
+        "nodes": {"v": {"id": "v", "type": "vector"}},
+    });
+    let selector = fact(facts!({
+        "platform": "Android", "motion": "animatedSelector", "fromId": "a", "toId": "b",
+        "shown": {"from": "x", "to": "y", "transition": "z"},
+        "transitions": [{"fromId": "a", "toId": "b", "drawable": vector}],
+    }));
+    let bodies = fact(facts!({
+        "platform": "iOS", "motion": "bodies", "seconds": 0.1,
+        "bounds": {"width": 400, "height": 800},
+        "items": [
+            {"center": {"x": 20, "y": 10}, "size": {"width": 10, "height": 10}},
+            {"center": {"x": 90, "y": 10}, "size": {"width": 10, "height": 10}},
+            {"members": [0, 1]},
+        ],
+        "behaviors": [{"type": "UICollisionBehavior", "items": [2], "arguments": {
+            "boundaries": [{"from": {"x": 0, "y": 90}, "to": {"x": 100, "y": 90}}],
+        }}],
+        "changes": [{"at": 0.05, "removes": [0]}],
+    }));
+    let sequence = fact(facts!({
+        "platform": "Flutter", "motion": "animate", "input": "opacity",
+        "spec": {"type": "TweenSequence", "arguments": {"duration": 1000, "items": [
+            {"tween": {"begin": 0.5, "end": 1}, "weight": 40}, {"tween": {"begin": 1}, "weight": 20},
+        ]}},
+    }));
+    let piece = |node: &str, x: i32| facts!({"node": node, "x": x, "y": 0, "width": 100, "height": 60, "cornerRadius": 20});
+    let glass = fact(facts!({
+        "platform": "iOS", "motion": "transition",
+        "transition": "GlassEffectTransition.matchedGeometry",
+        "spec": {"type": "linear", "arguments": {"duration": 1}},
+        "glass": {
+            "node": "a", "before": [piece("a", 0)], "after": [piece("b", 200)], "spacing": 40,
+            "content": [piece("c", 10)],
+        },
+    }));
+    let wrong = [
+        F::Bool(true),
+        text("x"),
+        F::numeric(1.),
+        rec! {},
+        handle(3.),
+    ];
+    let nothing = [F::Null, handle(0.)];
+    let enter = window("windowEnterTransition");
+    let reenter = window("windowReenterTransition");
+    // Each place with whether a null there says that there is none.
+    let lists: [(&F, &[&str], bool); 17] = [
+        (&enter, &["views"], true),
+        (&reenter, &["views"], true),
+        (&enter, &["views", "1", "children"], true),
+        (&scene, &["before"], true),
+        (&scene, &["after"], true),
+        (&scene, &["after", "0", "children"], true),
+        (&set, &["children"], false),
+        (&widget, &["inputs"], false),
+        (&selector, &["transitions"], false),
+        (
+            &selector,
+            &[
+                "transitions",
+                "0",
+                "drawable",
+                "targets",
+                "0",
+                "animation",
+                "children",
+            ],
+            true,
+        ),
+        (&bodies, &["items", "2", "members"], true),
+        (&bodies, &["behaviors", "0", "items"], true),
+        (
+            &bodies,
+            &["behaviors", "0", "arguments", "boundaries"],
+            false,
+        ),
+        (&bodies, &["changes"], true),
+        (&bodies, &["changes", "0", "removes"], true),
+        (&glass, &["glass", "before"], false),
+        (&glass, &["glass", "content"], false),
+    ];
+    let refused = |given: &F, path: &[&str], value: &F| {
+        let result = converted("card", &[changed(given, path, Some(value))]);
+        assert!(
+            !result.at("unresolved").items().is_empty(),
+            "{path:?} {value:?}: {result:?}"
+        );
+        assert_eq!(
+            result.at("animations"),
+            &F::List(vec![]),
+            "{path:?} {value:?}"
+        );
+    };
+    for given in [
+        &enter, &reenter, &scene, &set, &selector, &bodies, &sequence, &glass,
+    ] {
+        // The styles that the widget writes are those of the caller.
+        let usual = converted("card", std::slice::from_ref(given));
+        assert_eq!(usual.at("unresolved"), &F::List(vec![]), "{given:?}");
+    }
+    for (given, path, may_be_null) in lists {
+        for value in wrong.iter().chain(nothing.iter().filter(|_| !may_be_null)) {
+            refused(given, path, value);
+        }
+    }
+    let items: [(&F, &[&str]); 9] = [
+        (&enter, &["views", "1"]),
+        (&reenter, &["views", "0"]),
+        (&scene, &["before", "0"]),
+        (&scene, &["after", "0"]),
+        (&set, &["children", "0"]),
+        (&selector, &["transitions", "0"]),
+        (&glass, &["glass", "before", "0"]),
+        (&glass, &["glass", "after", "0"]),
+        (&glass, &["glass", "content", "0"]),
+    ];
+    for (given, path) in items {
+        for value in &nothing {
+            refused(given, path, value);
+        }
+    }
+    let tween: &[&str] = &["spec", "arguments", "items", "1", "tween"];
+    for value in wrong[..3].iter().chain(&wrong[4..]).chain(&nothing) {
+        refused(&sequence, tween, value);
+    }
+    let without = converted("card", &[changed(&sequence, tween, None)]);
+    assert_eq!(first_reason(&without), "A motion value is not known: tween");
+}
+
+#[test]
+fn a_null_in_place_of_a_whole_call_says_that_it_gives_nothing() {
+    let cases = [
+        (
+            facts!({
+                "platform": "Compose", "motion": "shared", "type": "sharedElement", "matched": "other",
+            }),
+            "arguments",
+        ),
+        (
+            facts!({"platform": "iOS", "motion": "symbol", "effect": "bounce.down"}),
+            "options",
+        ),
+        (
+            facts!({
+                "platform": "iOS", "motion": "animate", "input": "opacity",
+                "spec": {"type": "CABasicAnimation", "arguments": {"duration": 1}},
+            }),
+            "values",
+        ),
+        (
+            facts!({
+                "platform": "iOS", "motion": "change", "box": "both",
+                "spec": {"type": "UIView.animate", "arguments": {"withDuration": 1}},
+            }),
+            "inputs",
+        ),
+    ];
+    for (given, name) in cases {
+        let given = fact(given);
+        let usual = converted("card", std::slice::from_ref(&given));
+        let nothing = changed(&given, &[name], Some(&F::Null));
+        assert_eq!(converted("card", &[nothing]), usual, "{name}");
+    }
+}
+
+#[test]
+fn an_element_too_small_for_the_corners_of_the_screen_says_so() {
+    let sheet = |height: f64| {
+        let given = fact(facts!({
+            "platform": "Flutter", "motion": "widget",
+            "type": "CupertinoSheetRoute.delegatedTransition",
+            "arguments": {"topViewPadding": 0, "brightness": "Brightness.light"},
+        }));
+        let size = rec! {"size" => rec!{"width" => 390., "height" => height}};
+        converted("card", &[with(&given, size)])
+    };
+    assert_eq!(sheet(844.).at("unresolved"), &F::List(vec![]));
+    let small = "The element is too small for the corners of the screen";
+    assert_eq!(first_reason(&sheet(1.)), small);
+}

@@ -5,7 +5,9 @@
 //! after it.
 use super::outlines::box_of;
 use super::table::{gap, gap_of, number_of};
-use super::value::{count, given, keyword, length, moved, px, rec, scaled, transform, truth, way};
+use super::value::{
+    count, given, is_known, keyword, length, moved, px, rec, scaled, transform, truth, way,
+};
 use super::{Cx, F, Read};
 use crate::motion::solvers::Solver;
 
@@ -224,6 +226,9 @@ pub(super) fn glass_effects(c: &Cx, rule: &F, phase: &str, context: &F) -> Read<
     let F::List(content) = glass.at("content") else {
         return gap("The nodes on the glass are not known");
     };
+    if !content.iter().all(is_known) {
+        return gap("The nodes on the glass are not known");
+    }
     let enters = phase == "enter";
     // The pieces of the side that has this one are read first.
     let read = |list: &'_ [F]| -> Read<()> { list.iter().try_for_each(|p| known(p).map(|_| ())) };
