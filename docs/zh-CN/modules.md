@@ -25,7 +25,7 @@ Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择�
 
 Rust AppKit 生成器根据测量边界计算展开标记、路径箭头和规则编辑器按钮。测试将 13 个字形与已记录的 AppKit 表进行比较。
 
-Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计，还生成 Jetpack Compose 的外观。运行 `node adapters/native-map/look-colors.mts` 并指定 `android-views`、`android-material`、`android-material2` 或 `compose`，可在不写入文件的情况下将相应的表与已记录的表进行比较。
+Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计，还生成 Jetpack Compose 的外观。运行 `node adapters/native-map/look-colors.mts` 并指定 `android-views`、`android-material`、`android-material2` 或 `compose`，可在不写入文件的情况下将相应的表与已记录的表进行比较。该示例的测试还会用工具包的记录测量值核对每个平台转换器。测试通过一个 Node 进程（`adapters/native-map/widget-proofs.mts`）调用该示例的 Wasm 构建。先运行 `npm run build:native-map` 构建，再运行 `cargo test -p dui-native-map --example native-map-tools`。
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
