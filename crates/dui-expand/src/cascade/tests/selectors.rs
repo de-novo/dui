@@ -92,6 +92,7 @@ fn content_language_uses_nearest_closed_ancestor_and_nested_selectors() {
         font_minimums: None,
         root_font_size: None,
         scrollbar: None,
+        viewport_gutter: crate::cascade::PageGutter::NONE,
         execution_quiet_ms: None,
         scroll_markers: Default::default(),
     };
@@ -155,6 +156,7 @@ fn browserless_autofill_pseudo_classes_do_not_match() {
         font_minimums: None,
         root_font_size: None,
         scrollbar: None,
+        viewport_gutter: crate::cascade::PageGutter::NONE,
         execution_quiet_ms: None,
         scroll_markers: Default::default(),
     };
@@ -236,6 +238,7 @@ fn canonical_foreign_object_case_returns_children_to_the_html_namespace() {
         font_minimums: None,
         root_font_size: None,
         scrollbar: None,
+        viewport_gutter: crate::cascade::PageGutter::NONE,
         execution_quiet_ms: None,
         scroll_markers: Default::default(),
     };

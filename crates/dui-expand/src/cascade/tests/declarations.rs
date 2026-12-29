@@ -64,6 +64,7 @@ fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
             font_minimums: None,
             root_font_size: None,
             scrollbar: None,
+            viewport_gutter: crate::cascade::PageGutter::NONE,
             execution_quiet_ms: None,
             scroll_markers: Default::default(),
         };
