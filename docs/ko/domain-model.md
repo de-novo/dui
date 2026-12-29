@@ -124,7 +124,7 @@ pub trait CommentRepository {
 
 구체 스토리지 백엔드는 `dui-core` 바깥의 어댑터 계층에서 이 포트들을 구현한다.
 
-- **로컬 SQLite + Drizzle 어댑터 ([#10](https://github.com/de-novo/dui/issues/10)):** `crates/dui-storage/src/lib.rs`(번들 SQLite WAL 모드의 `rusqlite`)와 `packages/db/`(`drizzle-orm` `1.0.0-rc.5` SQLite 방언)가 동일한 전방 전용 SQL 마이그레이션(`packages/db/migrations/`)을 공유한다. 메타데이터는 `~/.dui/dui.db`에, 내용 주소 지정 이미지는 `~/.dui/blobs/<sha256>.png`에 저장한다. `~/.dui/projects/`의 기존 실행은 자동으로 가져오며 DB 파일을 삭제해도 디스크 파일에서 무손실로 복원할 수 있다.
+- **로컬 SQLite + Drizzle 어댑터 ([#10](https://github.com/de-novo/dui/issues/10)):** `crates/dui-storage/src/lib.rs`(번들 SQLite WAL 모드의 `rusqlite`)와 `packages/db/`(`drizzle-orm` `1.0.0-rc.5` SQLite 방언)가 동일한 전방 전용 SQL 마이그레이션(`packages/db/migrations/`)을 공유한다. 메타데이터는 `~/.dui/dui.db`에, 내용 주소 지정 이미지는 `~/.dui/blobs/<sha256>.png`에 저장한다. `~/.dui/projects/`의 기존 실행은 자동으로 가져오며 DB 파일을 삭제해도 디스크 파일에서 무손실로 복원할 수 있다. `npm test --prefix packages/db`로 마이그레이션, 다시 열기, CLI 가져오기와 복구를 확인한다. Rust가 Node 전용 Drizzle API 호출을 생성하고 반환된 행을 검사한다.
 - **내용 주소 지정 캡처 캐시 ([#8](https://github.com/de-novo/dui/issues/8)):** `crates/dui/src/cache.rs`가 칸별 `CacheInputs`(소스 파일 해시, 컴파일러 사실, 목, 상태, 폭, 로케일, `dui` 버전, 규칙 팩, 렌더러 환경)를 계산해 적중 시 저장된 `ImageBlob`(실행 디렉터리로 하드 링크)과 `Evidence`를 브라우저 재렌더 0회로 재사용하고, 미스 시 변경된 입력을 보고한다. `--force` / MCP `force: true`로 강제 재렌더하며 `dui prune [--max-bytes N]` / MCP `prune`으로 미참조 블롭을 정리한다(`npm run check:cache`).
 - **인메모리 테스트 어댑터:** `dui_core::storage::MemoryStore`(`BTreeMap` 기반, I/O 0).
 - **향후 원격 Postgres 동기화:** SQLite 파일을 공유하지 않고 동일한 텍스트 ID·epoch 밀리초 시각·JSON 컬럼 구조로 API를 통해 동기화한다.
@@ -132,5 +132,7 @@ pub trait CommentRepository {
 ### 아카이브 인코딩과 실행 보존
 
 실행 산출물은 텍스트 레이아웃이 아니라 데이터다. 새 아카이브는 `source-model.json`, `source-inputs.json`, `graph.json`, `report.json`을 의미 없는 공백이 없는 compact JSON으로 쓴다. 모든 reader는 JSON 값을 파싱하므로 compact 인코딩과 pretty 인코딩은 서로 바꿔 사용할 수 있다. 사람이 직접 볼 때는 `dui show FILE` 또는 `dui show RUN_DIR FILE`을 사용한다. 이 명령은 읽기 쉬운 pretty 형태를 stdout에 출력할 뿐 아카이브를 바꾸지 않는다.
+
+`npm run check:cache`로 콜드·웜 실행의 셀, 작업 트리 간 하드 링크, 선택적 무효화와 정리를 비교한다. `npm run check:recheck`로 실패한 셀만 다시 방문하고 원본 아카이브는 그대로 유지하는지 확인한다.
 
 `dui prune [--max-bytes N]`과 MCP `prune`은 먼저 지도 실행 보존 규칙을 적용한다. 프로젝트와 브랜치마다 최신 archived run 20개는 항상 남는다. `DUI_MAP_RUNS_TO_KEEP`을 음이 아닌 정수로 설정해 이 기본값을 바꿀 수 있다. 그보다 오래된 실행은 listed cell이 하나도 없는 evidence-free source-map capture일 때만 삭제된다. listed cell이 하나라도 있는 실행은 캡처 증거이므로 지도 보존 정리 후보가 아니며, 따라서 history나 diff pair에 쓰는 캡처는 이 정리 대상이 아니다. prune은 코멘트가 참조하거나 live save의 source로 참조되는 실행을 절대 삭제하지 않는다. 삭제 가능한 실행에서는 `~/.dui/projects/` 아래의 실행 디렉터리와 SQLite row를 함께 지운다. 이어지는 미참조 blob 정리가 참조가 없어진 blob을 회수한다. 결과는 캐시 필드 `removedBlobs`, `remainingBlobs`, `remainingBytes` 외에 `removedRuns`, `removedRunBytes`, `protectedMapRuns`, `mapRunKeepPerBranch`, 그리고 전체 `freedBytes`(실행 산출물 바이트 + blob 바이트)를 보고한다.
