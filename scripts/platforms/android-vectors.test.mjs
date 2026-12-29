@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { chosen } from "../../adapters/native-map/motion-assembly.mts";
+import { chosen } from "../../adapters/native-map/motion-facts.mts";
 import { from } from "./android-vectors.mjs";
 import { convertMotion } from "./convert-motion.mts";
 

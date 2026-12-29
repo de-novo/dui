@@ -286,5 +286,6 @@ fn reply(result: Outcome) -> u32 {
 mod constructors;
 mod content;
 mod dialogs;
+mod motion;
 mod shortcuts;
 mod windows;

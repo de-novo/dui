@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { transitionLength } from "../../adapters/native-map/motion-assembly.mts";
+import { transitionLength } from "../../adapters/native-map/motion-facts.mts";
 import { convertMotion } from "./convert-motion.mts";
 import { windowAt } from "./window-values.mts";
 
