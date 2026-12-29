@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-library-ui-calls.md) | [한국어](../
 
 # Android Views · Library controls and calls
 
-[Library inputs](android-libraries.md) · [Host prerequisites](android-view-host.md) · [Framework calls](android-view-calls.md) · [XML](android-attribute-owners.md)
+[Library inputs](android-libraries.md) · [Host prerequisites](android-view-host.md) · [Framework calls](android-view-calls.md) · [XML](android-attribute-owners.md) · [Styles and colors](android-library-resources.md)
 
 **Start with `LC13`.** In `members.tsv` line 4014, `setOffscreenPageLimit(int)` appears once. Look up `choices.tsv` lines 344–345 and 353–354. Both versions of `ViewPager2` accept `-1` (default retention policy) or any integer ≥ 1. The method rejects 0. Intersecting the two annotations would discard every valid input. Keep the sentinel, range, exception and current page separate.
 
