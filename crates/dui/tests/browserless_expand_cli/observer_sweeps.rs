@@ -893,3 +893,30 @@ fn an_entrance_animation_that_waits_for_its_check_is_checked_where_it_starts() {
         check_cards(start, &style, "watch();", first);
     }
 }
+
+/// A script can give each element of a row its own delay.
+#[test]
+fn an_entrance_animation_with_an_inline_delay_is_checked_where_it_starts() {
+    for (timing, inline, first) in [
+        ("1s both", "animationDelay='60ms'", Some(12.0)),
+        (
+            "1s both",
+            "cssText='animation-delay:0ms;transition-delay:0ms'",
+            Some(12.0),
+        ),
+        // Without a backwards fill the delay decides, and an important rule could replace it.
+        ("1s forwards", "animationDelay='60ms'", None),
+        ("1s both", "animationDelay='-60ms'", None),
+        // Any property that changes now starts a transition.
+        (
+            "1s both",
+            "cssText='animation-delay:60ms;transition-delay:60ms'",
+            None,
+        ),
+        ("1s both", "animationDuration='2s'", None),
+    ] {
+        let watch =
+            format!("for(const c of host.querySelectorAll('.card')) c.style.{inline};watch();");
+        check_cards("12px", &format!("animation:enter {timing}"), &watch, first);
+    }
+}

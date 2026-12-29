@@ -779,9 +779,8 @@ fn inline_transform(element: &sm::Element) -> bool {
 
 /// Only the document-clock origin proves zero progress. A paused animation is there as well.
 /// During a delay the first keyframe applies only with a backwards fill, otherwise the
-/// element is where its own `transform` puts it. The cascade order of
-/// a shorthand and separate declarations is not known here, so each possible delay has to give
-/// the same place.
+/// element is where its own `transform` puts it. The cascade order of a shorthand and of
+/// separate or inline delays is not known here, so each of them has to give the same place.
 pub(super) fn first_frame(
     element: &sm::Element,
     table: &sm::BuiltCssCascade,
@@ -797,20 +796,24 @@ pub(super) fn first_frame(
         return None;
     }
     let mut shorthand = None;
-    let mut separate_delay = None;
-    for entry in animation_entries(element) {
-        if entry.syntax != sm::StyleSyntax::Stylesheet {
+    let mut delays = Vec::new();
+    let entries = animation_entries(element);
+    for entry in &entries {
+        let inline_delay = entry.syntax == sm::StyleSyntax::Inline
+            && entry.css_property == "animation-delay"
+            && inline_animation_evidence_valid(element, &entries);
+        if entry.syntax != sm::StyleSyntax::Stylesheet && !inline_delay {
             return None;
         }
         let value = winner_value(entry)?;
         match entry.css_property.as_str() {
             "animation" => shorthand = Some(dui_css::animation::first_keyframe_timing(&value)?),
             "animation-delay" => {
-                let delays = dui_css::animation::animation_delay_values(&value)?;
-                let [delay] = delays.as_slice() else {
+                let values = dui_css::animation::animation_delay_values(&value)?;
+                let [delay] = values.as_slice() else {
                     return None;
                 };
-                separate_delay = Some(*delay);
+                delays.push(*delay);
             }
             // Paused or running, the progress is zero.
             "animation-play-state" => {
@@ -834,7 +837,7 @@ pub(super) fn first_frame(
         _ => own_offset(element, rules, rem),
     };
     let first = place(timing.delay_ms)?;
-    (separate_delay.is_none_or(|delay| place(delay) == Some(first))).then_some(first)
+    (delays.into_iter().all(|delay| place(delay) == Some(first))).then_some(first)
 }
 
 /// Evaluate the element's winning animation declarations. The input values are the
