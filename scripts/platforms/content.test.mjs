@@ -8,7 +8,7 @@ import { conceptTables, contentRule, platforms } from "../../adapters/native-map
 import { controlTree } from "../../adapters/native-map/controls.mts";
 import { atPlace, isNaming, prepare } from "../../adapters/native-map/widgets.mts";
 import { iconSymbol } from "../../adapters/native-map/icon-host.mts";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");

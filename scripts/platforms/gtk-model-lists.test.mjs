@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { controlTree } from "../../adapters/native-map/controls.mts";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const location = { file: "window.ui", line: 1, column: 1, start: 0, end: 1 };
 const widget = (type, given = {}, more = {}) => ({ type, arguments: given, ...more });

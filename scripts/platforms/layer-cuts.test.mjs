@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { nativeMotion } from "../../adapters/native-map/motion-facts.mts";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const { layerCuts: measured, fadeCuts: faded, sharedCuts: shared } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/samples.json", import.meta.url))).compose;
 const from = { syntax: "modifier", text: "sample", location: { file: "a.kt", line: 1, column: 1, start: 0, end: 6 } };

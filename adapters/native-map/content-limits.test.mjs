@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
+import { convertElement } from "./offline-styles.mts";
 import { controlScreen } from "./controls.mts";
 
 const location = { file: "Screen", line: 12, column: 3, start: 54, end: 56 };

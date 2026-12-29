@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertElements } from "../../scripts/platforms/convert.mjs";
+import { convertElements } from "./offline-styles.mts";
 import { controlTree, type ControlNode } from "./controls.mts";
 import { withFlutterStyles } from "./flutter.mts";
 

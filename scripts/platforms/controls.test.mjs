@@ -5,7 +5,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { platforms as content } from "../../adapters/native-map/content.mts";
 import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mts";
 import { androidLayout } from "./android.mjs";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { table as adwaitaTable } from "./adwaita-look.mjs";
 import { table as androidTable } from "./android-look.mjs";
