@@ -17,7 +17,6 @@ export const pointAt = reader("pointAt");
 export const meshView = reader("meshView");
 export const particles = reader("particles");
 
-
 type Animation = { geometry?: object; tracks?: unknown[] };
 type Fade = { index: number; geometry?: object; track?: object };
 
