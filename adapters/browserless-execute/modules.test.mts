@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const entries = ["worker.mjs", "server-worker.mjs"];
+const entries = ["worker.mjs", "server-worker.mts"];
 const modules = readdirSync(here, { recursive: true, encoding: "utf8" })
   .filter(
     (file) =>

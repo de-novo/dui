@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const worker = fileURLToPath(new URL('../worker.mjs', import.meta.url));
-const serverWorker = fileURLToPath(new URL('../server-worker.mjs', import.meta.url));
+const serverWorker = fileURLToPath(new URL('../server-worker.mts', import.meta.url));
 
 function inFixture(files, state, commandLine) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'dui-worker-test-')));

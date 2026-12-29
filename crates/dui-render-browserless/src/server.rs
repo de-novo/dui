@@ -1,5 +1,6 @@
 //! The confined server worker: renders the HTML of one route from the built server entry.
 
+mod entry;
 mod request;
 
 use crate::budget::ProcessBudget;
