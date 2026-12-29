@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertElement } from "./convert.mjs";
-import { pointAt } from "./play-motion.mjs";
+import { pointAt } from "./play-motion.mts";
 
 const from = { syntax: "inline", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 const BOX = { width: 100, height: 100 };

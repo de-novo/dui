@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { complexOf } from "../../adapters/native-map/android-complex.mjs";
 import { timingOf } from "../../adapters/native-map/motion-timing.mts";
-import { convertMotion } from "./convert-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
 import { verdictOf } from "./motion-verdicts.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));

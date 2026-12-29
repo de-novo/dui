@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
+import { convertMotion } from "../../scripts/platforms/convert-motion.mts";
 import { framesAlong, decayOf, flingOf, creeps, restSeconds, restingAfter, springAt, springOf, settlingSpring, alongPath } from "./motion-solvers.mts";
 import { pathOf, smoothFrames, thinned } from "./motion-outlines.mts";
 import { MotionGap } from "./motion-table.mts";

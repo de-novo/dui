@@ -171,3 +171,56 @@ pub(super) fn widget(v: &F) -> Read<F> {
     out.put("rule", way);
     Ok(out)
 }
+/// One converted fact may emit many animations. Only accepted emissions
+/// consume an order. Never serialize the host node, trigger or source here:
+/// a node may be an opaque handle and a source may contain cycles.
+pub(super) fn output(v: &F) -> F {
+    let start = v.at("start").number().unwrap_or_default() as usize;
+    let rows = v
+        .at("rows")
+        .items()
+        .iter()
+        .enumerate()
+        .map(|(index, row)| {
+            let order = start + index;
+            let target = if yes(row, "part") {
+                "part"
+            } else if yes(row, "node") {
+                "node"
+            } else {
+                "element"
+            };
+            obj([
+                ("suffix", text(&format!("/motion-{}", order + 1))),
+                ("order", n(order as f64)),
+                ("target", text(target)),
+                ("trigger", F::Bool(yes(row, "trigger"))),
+            ])
+        })
+        .collect();
+    F::List(rows)
+}
+
+#[cfg(test)]
+#[test]
+fn output_keeps_part_precedence_and_continues_source_order() {
+    let input = obj([
+        ("start", n(2.)),
+        (
+            "rows",
+            F::List(vec![
+                obj([("node", F::Bool(true)), ("part", F::Bool(true))]),
+                obj([("node", F::Bool(true))]),
+                obj([("trigger", F::Bool(true))]),
+            ]),
+        ),
+    ]);
+    let plans = output(&input);
+    let rows = plans.items();
+    assert_eq!(rows[0].string("suffix"), Some("/motion-3"));
+    assert_eq!(rows[0].string("target"), Some("part"));
+    assert_eq!(rows[1].string("target"), Some("node"));
+    assert_eq!(rows[2].string("target"), Some("element"));
+    assert_eq!(rows[2].at("order").number(), Some(4.));
+    assert!(yes(&rows[2], "trigger"));
+}

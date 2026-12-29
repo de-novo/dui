@@ -1,5 +1,5 @@
 type Data = Record<string, any>;
-import { clock } from "./rust.mts";
+import { clock, play } from "./rust.mts";
 // Animations of UIKit that the application holds, turns around or lets go on, and transitions that
 // a finger drives (source model §9). UIKit then starts the way anew, `shown` of it being done: a
 // curve goes on from where it has that value, and a spring takes the rest of the way. The laws
@@ -34,7 +34,7 @@ function goesOn(easing: any, { shown, whole, left, reversed }: Data) {
 
   return clean({
     delayMs: clock.running_delay(from, whole, !!reversed),
-    durationMs: whole * 1000,
+    durationMs: play.seconds(whole),
     easing,
     direction: reversed ? "reverse" : undefined,
     fill: "both",
@@ -42,7 +42,7 @@ function goesOn(easing: any, { shown, whole, left, reversed }: Data) {
 }
 
 const held = (share: number, durationMs: number, easing?: Data) =>
-  clean({ delayMs: 0 - share * durationMs, durationMs, easing, fill: "both", paused: true });
+  clean({ delayMs: play.delay(share, durationMs), durationMs, easing, fill: "both", paused: true });
 
 /** A way that stands at a share the running application has: `progress` names it, or for a tilt
  * the axis of the device, where 0 is one looked at from the front. */
@@ -105,7 +105,7 @@ export function animatorState(platform: string, values: Data, timing: any, timin
   if (!isRunning || finalPosition !== undefined)
     return held(share, timing.durationMs, scrubsLinearly ? undefined : timing.easing);
   const seconds = timing.durationMs / 1000;
-  const rest = reversed ? share : 1 - share;
+  const rest = reversed ? share : play.flip(share);
   const next =
     timingParameters === undefined
       ? timing.easing
@@ -145,7 +145,7 @@ export function drivenTiming({ platform, rule, values }: Data, timingOf: any) {
     timing: goesOn(next, {
       shown: isAnimator ? share : valueOf(timing.easing, share),
       whole: seconds,
-      left: (reversed ? share : 1 - share) * seconds,
+      left: (reversed ? share : play.flip(share)) * seconds,
       reversed,
     }),
   };

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
+import { convertMotion } from "../../scripts/platforms/convert-motion.mts";
 import { curveOf } from "./motion-solvers.mts";
 import { argumentsOf, MotionGap, ruleOf } from "./motion-table.mts";
 import { milliseconds, timingOf } from "./motion-timing.mts";

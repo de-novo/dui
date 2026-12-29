@@ -219,6 +219,105 @@ const wasm = load().exports as {
   group_offset(parent: number, child: number): number;
   group_path(delay: number, repeated: number, same: number): number;
   body_outline(count: number): number;
+  play_cubic(x1: number, y1: number, x2: number, y2: number, share: number): number;
+  play_path(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    x: number,
+    y: number,
+    share: number,
+  ): number;
+  play_mix(a: number, b: number, t: number): number;
+  play_fraction(t: number, start: number, end: number): number;
+  play_interval(t: number, start: number, end: number): number;
+  play_split(t: number, at: number, first: boolean): number;
+  play_flip(t: number): number;
+  play_cosine(t: number): number;
+  play_power(t: number, exponent: number): number;
+  play_teeth(t: number, count: number): number;
+  play_cycle(t: number, count: number): number;
+  play_elastic(t: number, period: number): number;
+  play_spring(
+    mass: number,
+    stiffness: number,
+    damping: number,
+    velocity: number,
+    time: number,
+  ): number;
+  play_share(time: number, duration: number): number;
+  play_progress(
+    time: number,
+    delay: number,
+    duration: number,
+    paused: boolean,
+    back: boolean,
+  ): number;
+  play_repeat(time: number, duration: number): number;
+  play_run(
+    time: number,
+    delay: number,
+    duration: number,
+    count: number,
+    infinite: boolean,
+    alternate: boolean,
+    reverse: boolean,
+    paused: boolean,
+  ): number;
+  play_symbol(time: number, delay: number, duration: number, rounds: number, hold: boolean): number;
+  play_difference(one: number, other: number, angle: boolean): number;
+  play_tween(a: number, b: number, t: number): number;
+  play_mean(a: number, b: number): number;
+  play_delay(share: number, duration: number): number;
+  play_seconds(seconds: number): number;
+  play_length(value: number, size: number, percent: boolean): number;
+  play_blend(a: number, b: number, from: boolean, to: boolean, t: number): number;
+  play_scale(
+    px: number,
+    py: number,
+    pz: number,
+    w: number,
+    x: number,
+    y: number,
+    u: number,
+    v: number,
+    t: number,
+  ): number;
+  play_translate(
+    px: number,
+    py: number,
+    pz: number,
+    w: number,
+    x: number,
+    y: number,
+    z: number,
+  ): number;
+  play_rotate(px: number, py: number, pz: number, w: number, degrees: number): number;
+  play_axis(
+    px: number,
+    py: number,
+    pz: number,
+    w: number,
+    degrees: number,
+    x: number,
+    y: number,
+    z: number,
+    length: number,
+  ): number;
+  play_depth(
+    px: number,
+    py: number,
+    pz: number,
+    w: number,
+    distance: number,
+    longer: number,
+    width: number,
+    height: number,
+  ): number;
+  play_project(px: number, py: number, w: number): number;
   pace_reserve(length: number): number;
   pace_offsets(width: number): number;
   window_map(...values: number[]): number;
@@ -601,5 +700,58 @@ export const physics = {
     }
     if (!wasm.body_outline(points.length)) throw new RangeError("Invalid outline");
     return data.slice(0, 4);
+  },
+};
+
+// Copy the transformed point before another operation reuses its Wasm slot.
+export const play = {
+  cubic: wasm.play_cubic,
+  path: wasm.play_path,
+  mix: wasm.play_mix,
+  fraction: wasm.play_fraction,
+  interval: wasm.play_interval,
+  split: wasm.play_split,
+  flip: wasm.play_flip,
+  cosine: wasm.play_cosine,
+  power: wasm.play_power,
+  teeth: wasm.play_teeth,
+  cycle: wasm.play_cycle,
+  elastic: wasm.play_elastic,
+  spring: wasm.play_spring,
+  share: wasm.play_share,
+  progress: wasm.play_progress,
+  repeat: wasm.play_repeat,
+  run: wasm.play_run,
+  symbol: wasm.play_symbol,
+  difference: wasm.play_difference,
+  tween: wasm.play_tween,
+  mean: wasm.play_mean,
+  delay: wasm.play_delay,
+  seconds: wasm.play_seconds,
+  length: wasm.play_length,
+  blend: wasm.play_blend,
+  scale(...args: Parameters<typeof wasm.play_scale>) {
+    const ptr = wasm.play_scale(...args);
+    return Array.from(new Float64Array(wasm.memory.buffer, ptr, 4));
+  },
+  translate(...args: Parameters<typeof wasm.play_translate>) {
+    const ptr = wasm.play_translate(...args);
+    return Array.from(new Float64Array(wasm.memory.buffer, ptr, 4));
+  },
+  rotate(...args: Parameters<typeof wasm.play_rotate>) {
+    const ptr = wasm.play_rotate(...args);
+    return Array.from(new Float64Array(wasm.memory.buffer, ptr, 4));
+  },
+  axis(...args: Parameters<typeof wasm.play_axis>) {
+    const ptr = wasm.play_axis(...args);
+    return Array.from(new Float64Array(wasm.memory.buffer, ptr, 4));
+  },
+  depth(...args: Parameters<typeof wasm.play_depth>) {
+    const ptr = wasm.play_depth(...args);
+    return Array.from(new Float64Array(wasm.memory.buffer, ptr, 4));
+  },
+  project(...args: Parameters<typeof wasm.play_project>) {
+    const ptr = wasm.play_project(...args);
+    return Array.from(new Float64Array(wasm.memory.buffer, ptr, 2));
   },
 };

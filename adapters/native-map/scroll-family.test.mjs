@@ -2,7 +2,7 @@
 // JavaScript when a conversion uses an opaque SDK object more than once.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
+import { convertMotion } from "../../scripts/platforms/convert-motion.mts";
 import { controlTree } from "./controls.mjs";
 import { Missing } from "./missing-fact.mjs";
 import { scrollToMotion, scrolled as phases } from "./motion-solvers.mts";

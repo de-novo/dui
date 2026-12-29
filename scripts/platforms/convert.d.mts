@@ -19,3 +19,8 @@ type Output = {
 export function convertElements(
   elements: Fact[][],
 ): (Output & { parts?: (Output & { on?: string; state?: string })[] })[];
+export function convertElement(
+  facts: Fact[],
+  sourceForGroup?: (...args: any[]) => Source,
+  options?: Record<string, unknown>,
+): ReturnType<typeof convertElements>[number];

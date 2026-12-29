@@ -549,7 +549,7 @@ Concepts without a model property include a size that comes from both the conten
 
 ### Motion
 
-A motion fact becomes items of the model's [`animations`](source-model.md#animations). `scripts/platforms/convert-motion.mjs` reads `{"target": NODE, "facts": [...]}` from standard input. A fact has a `platform`, its source in `from` and one `motion`:
+A motion fact becomes items of the model's [`animations`](source-model.md#animations). `scripts/platforms/convert-motion.mts` reads `{"target": NODE, "facts": [...]}` from standard input. A fact has a `platform`, its source in `from` and one `motion`:
 
 | `motion` | Meaning |
 | --- | --- |
@@ -1520,7 +1520,7 @@ The bars of Flutter take parts from the route they are on ([`route-bars.mjs`](..
 
 Values that move or come from above are read at the moment on show:
 
-- An animation of Flutter (`AlwaysStoppedAnimation`, `AnimationController`, `CurvedAnimation`, `ReverseAnimation` and the others of `flutter-animations.v1.json`) is its `value`, or follows from the animations it is made of ([`stopped-animations.mjs`](../../adapters/native-map/stopped-animations.mjs)). One without either stays open.
+- An animation of Flutter (`AlwaysStoppedAnimation`, `AnimationController`, `CurvedAnimation`, `ReverseAnimation` and the others of `flutter-animations.v1.json`) is its `value`, or follows from the animations it is made of ([`stopped-animations.mts`](../../adapters/native-map/stopped-animations.mts)). One without either stays open.
 - `flutter-handed-down.v1.json` names what a widget hands down: `MediaQueryData.alwaysUse24HourFormat` decides over the language in a time picker, and `DefaultTabController` gives its position to the tabs and pages without a controller. `TabBarView` and `CupertinoTabScaffold` show the page of that tab only.
 - A field with `maxLength` writes its counter, such as "3/10", unless the decoration or the `result` of `buildCounter` gives one.
 - A widget of the application stands for the `result` that its code returned. Without it the widget is reported.
