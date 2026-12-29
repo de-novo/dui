@@ -515,3 +515,102 @@ fn compiler_private_symbol_names_are_run_independent_and_sorted() {
         json!("#nested")
     );
 }
+
+#[test]
+fn query_batches_preserve_aliases_duplicates_and_unavailable_positions() {
+    let rows = [
+        json!({"file":"z.ts","id":"last","start":0,"end":1}),
+        json!({"file":"a.ts","id":1,"start":0,"end":1}),
+        json!({"file":"./a.ts","id":"same","start":0,"end":2,"slotKind":"prop","name":"x","extra":7}),
+        json!({"file":"src/../a.ts","id":"same","start":3,"end":4}),
+        json!({"file":"b.ts","id":"missing","start":0,"end":1}),
+    ];
+    let plan = queries::Plan::new(Path::new("root"), &rows);
+    let request = plan.request();
+    assert_eq!(request.len(), 3);
+    assert_eq!(
+        request[0]["ranges"][0],
+        json!({"start":0,"end":2,"prop":true,"name":"x"})
+    );
+    let mut response = json!({"inputTypes":[
+        {"type":"string","shape":{"kind":"string"},"targetIdentifier":false},
+        {"targetIdentifier":true},null,{"type":"unknown","shape":{"kind":"unknown"}}
+    ]});
+    plan.apply(&mut response).expect("reassemble");
+    let output = &response["inputTypes"];
+    assert_eq!(output[0]["extra"], 7);
+    assert_eq!(output[1]["file"], "src/../a.ts");
+    assert_eq!(output[1]["targetIdentifier"], true);
+    assert_eq!(output[1]["evidence"], "unavailable");
+    assert_eq!(output[2]["targetIdentifier"], false);
+    assert_eq!(output[2]["shape"], json!({"kind":"unknown"}));
+    assert_eq!(output[3]["evidence"], "checked");
+    assert_eq!(output[3]["id"], "last");
+}
+
+#[test]
+fn query_limit_precedes_utf16_sort_and_truncated_replies_fail() {
+    let row = |file: &str| json!({"file":file,"id":"q","start":0,"end":1});
+    let mut rows = vec![Value::Null, row("\u{e000}.ts")];
+    rows.extend(std::iter::repeat_n(row("😀.ts"), 2047));
+    rows.push(row("a.ts"));
+    let plan = queries::Plan::new(Path::new("root"), &rows);
+    let request = plan.request();
+    assert_eq!(request.len(), 2);
+    assert_eq!(request[0]["ranges"].as_array().expect("ranges").len(), 2047);
+    assert_eq!(
+        plan.apply(&mut json!({"inputTypes":[]}))
+            .expect_err("missing answers"),
+        "compiler returned 0 answers for 2048 queries"
+    );
+}
+
+#[test]
+fn compiler_observations_keep_first_proof_and_reject_conflicts() {
+    let location = json!({"file":"a.ts","start":10,"end":20,"line":1,"column":11});
+    let shape = json!({"kind":"union","members":[{"kind":"string"},{"kind":"object","fields":[]}]});
+    let mut row = json!({"location":location,"mechanism":"sessionStorage","parsed":true,
+        "consumers":[{"shape":shape,"proof":{"kind":"assertion","location":location}},
+                     {"shape":shape,"proof":{"kind":"typeGuard","location":location}}]});
+    let read = browser::read(&row).expect("read");
+    assert_eq!(read.id, "a.ts#session-read.10");
+    assert_eq!(read.consumer_shape, Some(shape));
+    assert_eq!(
+        read.consumer_shape_proof.expect("proof").kind,
+        dui_core::source_model::SessionShapeProofKind::Assertion
+    );
+    row["parsed"] = json!(false);
+    assert!(
+        browser::read(&row)
+            .expect("raw")
+            .consumer_shape_proof
+            .is_none()
+    );
+    row["parsed"] = json!(true);
+    row["consumers"][1]["shape"] = json!({"kind":"number"});
+    let conflict = browser::read(&row).expect("conflict");
+    assert_eq!(conflict.consumer_shape, Some(json!({"kind":"string"})));
+    assert!(conflict.consumer_shape_proof.is_none());
+    let fetch = browser::fetch(&json!({"location":location,"responseShape":{"kind":"unknown"}}))
+        .expect("fetch");
+    assert_eq!(
+        fetch.unresolved.as_deref(),
+        Some(
+            "fetch URL is dynamic or not a checker string literal; fetch JSON body consumer type is not proven"
+        )
+    );
+    assert!(browser::write(&json!({"location":location,"mechanism":"localStorage","key":"x","valueShape":{"kind":"unknown"}})).is_none());
+}
+
+#[test]
+fn touching_type_regions_retain_outermost_kind() {
+    let ranges = type_only_regions(&json!({"typeOnlyRegions":[
+        {"start":5,"end":8,"kind":"inner"},{"start":10,"end":12,"kind":"next"},
+        {"start":5,"end":10,"kind":"outer"},{"start":14,"end":15,"kind":"separate"}
+    ]}));
+    assert_eq!(ranges.len(), 2);
+    assert_eq!(
+        (ranges[0].start, ranges[0].end, ranges[0].kind.as_str()),
+        (5, 12, "outer")
+    );
+}

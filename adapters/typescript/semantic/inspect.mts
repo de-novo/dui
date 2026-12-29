@@ -1,6 +1,7 @@
+import type { ProjectSession } from "./project.mjs";
 // The compiler facts of whole files.
 import { isAbsolute, relative, resolve } from "node:path";
-import { browserFactsForFile } from "./browser-facts.mjs";
+import { browserFactsForFile } from "./browser-facts.mts";
 import { root } from "./compiler.mjs";
 import { resolveFileJsxSymbols } from "./jsx-symbols.mjs";
 import {
@@ -9,7 +10,7 @@ import {
   moduleResolutionsForFile,
 } from "./modules.mjs";
 import { clampPosition, conversionForText } from "./text.mjs";
-import { findTypeOnlyRegions } from "./type-only-regions.mjs";
+import { findTypeOnlyRegions } from "./type-only-regions.mts";
 
 /** The answer for a file no project has. */
 function unknownFile() {
@@ -23,7 +24,11 @@ function unknownFile() {
   };
 }
 
-function syntaxError(sf, bytesAt, diagnostic) {
+function syntaxError(
+  sf: any,
+  bytesAt: Uint32Array,
+  diagnostic: { pos: number; end: number; text?: string },
+) {
   const start = clampPosition(diagnostic.pos, sf.text.length);
   const end = clampPosition(diagnostic.end, sf.text.length);
   const { line, character } = sf.getLineAndCharacterOfPosition(start);
@@ -36,10 +41,14 @@ function syntaxError(sf, bytesAt, diagnostic) {
   };
 }
 
-function inspectFile(session, item, jsxCaches) {
+function inspectFile(
+  session: ProjectSession,
+  item: { file: string; path: string; errorRanges: number[][] },
+  jsxCaches: { symbols: Map<any, any>; modules: Map<any, any> },
+) {
   const fileProject = item.path ? session.projectForFile(item.path) : undefined;
   const sf = fileProject?.program?.getSourceFile?.(item.path);
-  if (!sf) return unknownFile();
+  if (!fileProject || !sf) return unknownFile();
   const { program, checker } = fileProject;
   const diagnostics = program.getSyntacticDiagnostics?.(item.path) ?? [];
   const syntaxOk = diagnostics.length === 0;
@@ -49,10 +58,12 @@ function inspectFile(session, item, jsxCaches) {
   return {
     inProgram: true,
     syntaxOk,
-    syntaxErrors: diagnostics.map((diagnostic) => syntaxError(sf, bytesAt, diagnostic)),
+    syntaxErrors: diagnostics.map((diagnostic: { pos: number; end: number; text?: string }) =>
+      syntaxError(sf, bytesAt!, diagnostic),
+    ),
     typeOnlyRegions:
       syntaxOk && item.errorRanges.length > 0
-        ? findTypeOnlyRegions(sf, bytesAt, item.errorRanges)
+        ? findTypeOnlyRegions(sf, bytesAt!, item.errorRanges)
         : [],
     resolutions: moduleResolutionsForFile(fileProject, sf),
     defaultExport: defaultExportResolution(fileProject, sf),
@@ -63,7 +74,10 @@ function inspectFile(session, item, jsxCaches) {
   };
 }
 
-export function inspectFiles(session, request) {
+export function inspectFiles(
+  session: ProjectSession,
+  request: { files?: { file: string; errorRanges: number[][] }[] },
+) {
   session.open(request);
   const items = (Array.isArray(request.files) ? request.files : []).map((item) => {
     const file = typeof item?.file === "string" ? item.file : "";
@@ -78,21 +92,22 @@ export function inspectFiles(session, request) {
   return items.map((item) => inspectFile(session, item, jsxCaches));
 }
 
-function projectRelativeFile(filePath) {
+function projectRelativeFile(filePath: string) {
   if (typeof filePath !== "string" || !filePath) return undefined;
   const relativePath = relative(root, filePath);
   if (!relativePath || relativePath.startsWith("..") || isAbsolute(relativePath)) return undefined;
   return relativePath.replaceAll("\\", "/");
 }
 
-function programTypeScriptSource(open, name) {
+function programTypeScriptSource(open: any, name: string) {
   let sf;
   try {
     sf = open.program.getSourceFile(name);
   } catch {
     return undefined;
   }
-  const filePath = typeof sf?.fileName === "string" ? sf.fileName : typeof name === "string" ? name : undefined;
+  const filePath =
+    typeof sf?.fileName === "string" ? sf.fileName : typeof name === "string" ? name : undefined;
   if (!filePath || sf?.isDeclarationFile || !/\.[cm]?tsx?$/i.test(filePath)) return undefined;
   if (isNodeModulesPath(filePath)) return undefined;
   let metadata;
@@ -119,7 +134,10 @@ function programTypeScriptSource(open, name) {
 // Declaration files, default libraries, external packages and non-TypeScript component
 // markup are not sources; framework ambient declarations still participate through the
 // program's normal type resolution.
-export function inspectProgramFiles(session, request) {
+export function inspectProgramFiles(
+  session: ProjectSession,
+  request: { files?: { file: string; errorRanges: number[][] }[] },
+) {
   const open = session.open(request);
   const rows = [];
   const seen = new Set();
@@ -127,7 +145,12 @@ export function inspectProgramFiles(session, request) {
     const item = programTypeScriptSource(open, name);
     if (!item || seen.has(item.relativeFile)) continue;
     seen.add(item.relativeFile);
-    const browserFacts = browserFactsForFile(item.sf, item.relativeFile, open.program, open.checker);
+    const browserFacts = browserFactsForFile(
+      item.sf,
+      item.relativeFile,
+      open.program,
+      open.checker,
+    );
     rows.push({
       file: item.relativeFile,
       inProgram: true,

@@ -11,7 +11,7 @@ import {
   consumerEvidenceForRead,
   isInertJsonSecondArgument,
   resolveConstJsonStringify,
-} from "./json-consumers.mjs";
+} from "./json-consumers.mts";
 import { shapeFromType } from "./shapes.mjs";
 import { forEachNode, isConstIdentifierDeclaration, nodeStart } from "./syntax.mjs";
 import { byteRange, conversionForText } from "./text.mjs";
@@ -30,14 +30,17 @@ const PLATFORM_WRITES = {
   storage: { owner: "Storage", members: ["setItem"] },
 };
 // Default-library globals whose value is a `Storage`; the checker symbol name selects which.
-const STORAGE_GLOBALS = { localStorage: "localStorage", sessionStorage: "sessionStorage" };
+const STORAGE_GLOBALS: Record<string, string> = {
+  localStorage: "localStorage",
+  sessionStorage: "sessionStorage",
+};
 const COOKIE_STORE_GLOBALS = ["cookieStore"];
 
 /** Tells where nodes of a file are. Byte offsets are only computed for files that actually contain a
  * fact; a byte map for every inspected file would hold memory for the whole project. */
-function locator(sf, file) {
+function locator(sf: any, file: string) {
   let data;
-  return (node) => {
+  return (node: any) => {
     data ??= { text: sf.text, bytesAt: conversionForText(sf.text) };
     const start = nodeStart(sf, node);
     const { line, character } = sf.getLineAndCharacterOfPosition(start);
@@ -45,42 +48,45 @@ function locator(sf, file) {
   };
 }
 
-function calleeName(callee) {
+function calleeName(callee: any) {
   if (callee?.kind === SyntaxKind.Identifier) return callee.text;
   return callee?.kind === SyntaxKind.PropertyAccessExpression ? callee.name?.text : undefined;
 }
 
-function literalKey(checker, argument) {
+function literalKey(checker: any, argument: any) {
   const type = argument && checker.getTypeAtLocation(argument);
   return type?.flags & TypeFlags.StringLiteral ? String(type.value) : undefined;
 }
 
 /** What asks and answers about one file share. */
 class FileFacts {
-  sessionReads = [];
-  sessionWrites = [];
-  fetchReads = [];
-  #variableDeclarations = [];
-  #callExpressions = [];
-  #constInitializers;
+  readonly sf: any;
+  readonly program: any;
+  readonly checker: any;
+  readonly locationFor: ReturnType<typeof locator>;
+  sessionReads: object[] = [];
+  sessionWrites: object[] = [];
+  fetchReads: object[] = [];
+  #variableDeclarations: any[] = [];
+  #callExpressions: any[] = [];
+  #constInitializers?: Map<unknown, any>;
 
-  constructor(sf, file, program, checker) {
+  constructor(sf: any, file: string, program: any, checker: any) {
     this.sf = sf;
-    this.file = file;
     this.program = program;
     this.checker = checker;
     this.locationFor = locator(sf, file);
     // Value-flow proofs need the whole file because a guard call or alias binding can
     // appear after the read it narrows. Collection is syntactic; checker queries still
     // happen only for candidate reads, writes, and guard calls.
-    forEachNode(sf, (node) => {
+    forEachNode(sf, (node: any) => {
       if (node.kind === SyntaxKind.VariableDeclaration) this.#variableDeclarations.push(node);
       if (node.kind === SyntaxKind.CallExpression) this.#callExpressions.push(node);
     });
   }
 
   collect() {
-    forEachNode(this.sf, (node) => {
+    forEachNode(this.sf, (node: any) => {
       if (node.kind === SyntaxKind.CallExpression && node.arguments?.length >= 1) {
         const name = calleeName(node.expression);
         if (node.expression?.kind === SyntaxKind.PropertyAccessExpression) {
@@ -99,26 +105,26 @@ class FileFacts {
     };
   }
 
-  #isMember(callee, member) {
+  #isMember(callee: any, member: { owner?: string; members: string[] }) {
     return isDefaultLibraryMember(this.program, symbolAt(this.checker, callee), member);
   }
 
-  #global(callee) {
+  #global(callee: any) {
     return defaultLibraryGlobal(this.program, this.checker, callee.expression);
   }
 
-  #readMechanism(callee, name) {
+  #readMechanism(callee: any, name: string) {
     const { storage, cookieStore } = PLATFORM_READS;
     if (storage.members.includes(name) && this.#isMember(callee, storage)) {
-      return STORAGE_GLOBALS[this.#global(callee)];
+      return STORAGE_GLOBALS[this.#global(callee) ?? ""];
     }
     if (cookieStore.members.includes(name) && this.#isMember(callee, cookieStore)) {
-      return COOKIE_STORE_GLOBALS.includes(this.#global(callee)) ? "cookieStore" : undefined;
+      return COOKIE_STORE_GLOBALS.includes(this.#global(callee) ?? "") ? "cookieStore" : undefined;
     }
     return undefined;
   }
 
-  #storageRead(node, name) {
+  #storageRead(node: any, name: string) {
     const mechanism = this.#readMechanism(node.expression, name);
     if (!mechanism) return;
     const key = literalKey(this.checker, node.arguments[0]);
@@ -126,7 +132,6 @@ class FileFacts {
       node,
       mechanism,
       key,
-      key === undefined ? "storage or cookie key is dynamic or not a checker string literal" : undefined,
       consumerEvidenceForRead(
         this.sf,
         this.program,
@@ -138,59 +143,48 @@ class FileFacts {
     );
   }
 
-  #documentCookieRead(node) {
+  #documentCookieRead(node: any) {
     if (!PLATFORM_READS.documentCookie.members.includes(node.name?.text)) return;
     const isWrite = node.parent?.kind === SyntaxKind.BinaryExpression && node.parent.left === node;
     if (isWrite || !this.#isMember(node, PLATFORM_READS.documentCookie)) return;
-    this.#pushSessionRead(
-      node,
-      "documentCookie",
-      undefined,
-      "document.cookie exposes an aggregate string; no key is statically proven",
-      { shape: { kind: "string" } },
-    );
+    this.#pushSessionRead(node, "documentCookie", undefined, { parsed: false, consumers: [] });
   }
 
-  #pushSessionRead(node, mechanism, key, unresolved, evidence) {
-    const location = this.locationFor(node);
+  #pushSessionRead(
+    node: any,
+    mechanism: string,
+    key: string | undefined,
+    {
+      parsed,
+      consumers,
+    }: { parsed: boolean; consumers: { shape: unknown; proof?: { kind: string; node: any } }[] },
+  ) {
     this.sessionReads.push({
-      id: `${this.file}#session-read.${location.start}`,
       mechanism,
       key,
-      consumerType: { kind: "unknown" },
-      consumerShape: evidence.shape,
-      consumerShapeProof: evidence.proof
-        ? { kind: evidence.proof.kind, location: this.locationFor(evidence.proof.node) }
-        : undefined,
-      origin: "compiler",
-      location,
-      unresolved,
+      location: this.locationFor(node),
+      parsed,
+      consumers: consumers.map(({ shape, proof }) => ({
+        shape,
+        proof: proof ? { kind: proof.kind, location: this.locationFor(proof.node) } : undefined,
+      })),
     });
   }
 
-  #storageWrite(node, name) {
+  #storageWrite(node: any, name: string) {
     const { storage } = PLATFORM_WRITES;
     if (!storage.members.includes(name) || node.arguments.length < 2) return;
     if (!this.#isMember(node.expression, storage)) return;
-    const mechanism = STORAGE_GLOBALS[this.#global(node.expression)];
+    const mechanism = STORAGE_GLOBALS[this.#global(node.expression) ?? ""];
     const key = mechanism && literalKey(this.checker, node.arguments[0]);
     if (key === undefined) return;
     const valueShape = this.#serializedShape(node.arguments[1]);
-    // Only a representable serialized type is a proof; `any`, `unknown` and
-    // unserializable types record nothing rather than guessing a seed.
-    if (!valueShape || valueShape.kind === "unknown") return;
-    const location = this.locationFor(node);
-    this.sessionWrites.push({
-      id: `${this.file}#session-write.${location.start}`,
-      mechanism,
-      key,
-      valueShape,
-      origin: "compiler",
-      location,
-    });
+    if (valueShape) {
+      this.sessionWrites.push({ mechanism, key, valueShape, location: this.locationFor(node) });
+    }
   }
 
-  #serializedShape(expression) {
+  #serializedShape(expression: any) {
     this.#constInitializers ??= this.#readConstInitializers();
     const call = resolveConstJsonStringify(
       this.program,
@@ -217,30 +211,17 @@ class FileFacts {
     return initializers;
   }
 
-  #fetchRead(node, name) {
+  #fetchRead(node: any, name: string) {
     const { fetch } = PLATFORM_READS;
     if (!fetch.members.includes(name) || !this.#isMember(node.expression, fetch)) return;
     const url = literalKey(this.checker, node.arguments[0]);
     const method = literalMethodForFetch(this.checker, node);
-    const shape = responseShapeForFetch(this.checker, node);
-    const responseShape = shape?.kind === "unknown" ? undefined : shape;
-    const unresolved = [];
-    if (url === undefined) unresolved.push("fetch URL is dynamic or not a checker string literal");
-    if (!responseShape) unresolved.push("fetch JSON body consumer type is not proven");
-    const location = this.locationFor(node);
-    this.fetchReads.push({
-      id: `${this.file}#fetch-read.${location.start}`,
-      url,
-      method,
-      responseShape,
-      origin: "compiler",
-      location,
-      unresolved: unresolved.length ? unresolved.join("; ") : undefined,
-    });
+    const responseShape = responseShapeForFetch(this.checker, node);
+    this.fetchReads.push({ url, method, responseShape, location: this.locationFor(node) });
   }
 }
 
-export function browserFactsForFile(sf, relativeFile, program, checker) {
+export function browserFactsForFile(sf: any, relativeFile: string, program: any, checker: any) {
   if (typeof checker?.getSymbolAtLocation !== "function") {
     return { sessionReads: [], sessionWrites: [], fetchReads: [] };
   }

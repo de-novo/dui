@@ -1,10 +1,12 @@
+import type { Checker, Type } from "typescript/sync";
+import type { ProjectSession } from "./project.mjs";
 // The checked types of source ranges.
 import { resolve } from "node:path";
 import { root, TypeFlags } from "./compiler.mjs";
 import { describeType } from "./shapes.mjs";
 import { byteToPosition, fileData, isIdentifierText, rangeData } from "./text.mjs";
 
-function propertyTypeOf(checker, type, name) {
+function propertyTypeOf(checker: Checker, type: Type | undefined, name: unknown) {
   if (!type || !(type.flags & TypeFlags.Object) || typeof name !== "string" || !name)
     return undefined;
   const property = checker.getPropertiesOfType(type).find((candidate) => candidate.name === name);
@@ -16,7 +18,7 @@ function propertyTypeOf(checker, type, name) {
   }
 }
 
-function typeAtPositions(checker, file, positions) {
+function typeAtPositions(checker: Checker, file: string, positions: number[]) {
   try {
     return checker.getTypeAtPosition(file, positions);
   } catch {
@@ -30,40 +32,20 @@ function typeAtPositions(checker, file, positions) {
   }
 }
 
-export function queryTypes(session, request) {
+type Range = { start: number; end: number; name?: string | null; prop: boolean };
+export type Batch = { file: string; ranges: Range[] };
+
+export function queryTypes(session: ProjectSession, request: { queries: Batch[] }) {
   const { checker } = session.open(request);
-  const queries = (Array.isArray(request.queries) ? request.queries : [])
-    .filter(
-      (query) =>
-        typeof query?.id === "string" &&
-        typeof query.file === "string" &&
-        Number.isFinite(query.start) &&
-        Number.isFinite(query.end),
-    )
-    .slice(0, 2048);
-  const byFile = new Map();
-  for (const query of queries) {
-    const file = resolve(root, query.file);
-    const rows = byFile.get(file) ?? [];
-    rows.push(query);
-    byFile.set(file, rows);
-  }
   const inputTypes = [];
-  for (const [file, fileQueries] of [...byFile.entries()].sort()) {
+  for (const batch of request.queries) {
+    const file = resolve(root, batch.file);
     const data = fileData(file);
     if (!data) {
-      for (const query of fileQueries) {
-        inputTypes.push({
-          ...query,
-          type: "unknown",
-          shape: { kind: "unknown" },
-          evidence: "unavailable",
-          targetIdentifier: false,
-        });
-      }
+      inputTypes.push(...batch.ranges.map(() => null));
       continue;
     }
-    const positioned = fileQueries.map((query) => {
+    const positioned = batch.ranges.map((query) => {
       const range = rangeData(data, query);
       return {
         query,
@@ -81,14 +63,12 @@ export function queryTypes(session, request) {
       let type = types[index];
       const directBinding =
         range.nameOffset >= 0 || (typeof query.name !== "string" && isIdentifierText(range.range));
-      if (query.slotKind === "prop" && !directBinding) {
+      if (query.prop && !directBinding) {
         type = propertyTypeOf(checker, type, query.name) ?? type;
       }
       inputTypes.push({
-        ...query,
-        type: type ? checker.typeToString(type) : "unknown",
-        shape: type ? describeType(checker, type, 0, undefined, new Set()) : { kind: "unknown" },
-        evidence: type ? "checked" : "unavailable",
+        type: type ? checker.typeToString(type) : undefined,
+        shape: type ? describeType(checker, type, 0, undefined, new Set()) : undefined,
         targetIdentifier: directBinding,
       });
     }
