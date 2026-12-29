@@ -50,7 +50,7 @@ fn layouts(cases: Vec<(V, V, &str)>) -> Vec<Layout> {
             hold(&found, json!({"children":[reference("child")]})),
             call_as(
                 &reply,
-                "window-host.scrollViewActions.scrollers",
+                "content-host.ACTIONS.scrollers",
                 json!([reference(&found), style, {"rule":{"scrollers":{
                     "down":"v","across":"h","hides":"auto","frame":"frame","document":"doc","knobStyle":"ink"
                 }},"given":given}]),
@@ -216,7 +216,7 @@ fn indicator_defaults_overrides_unrepresentable_pairs_and_extra_keys_are_distinc
     let indicate = |args: V| {
         call_as(
             "reply",
-            "window-host.scrollViewActions.indicators",
+            "content-host.ACTIONS.indicators",
             json!([reference("found"),{"arguments":args},{"rule":{"indicators":["v","h"]}}]),
         )
     };
@@ -243,7 +243,7 @@ fn indicator_defaults_overrides_unrepresentable_pairs_and_extra_keys_are_distinc
 }
 
 fn scrolled(name: &str, node: V, rule: &V) -> V {
-    call_as(name, "window-host.scrolled", json!([node, rule]))
+    call_as(name, "actions.windows.scrolled", json!([node, rule]))
 }
 fn unread(reply: &V) -> &V {
     &value(reply)["unread"]

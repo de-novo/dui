@@ -257,6 +257,6 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
         "pairs" => pairs(a),
         "seed" => seeded(a, b),
         "apply" => applied(a, b),
-        _ => Ok(NONE),
+        _ => Err(unknown(op)),
     }
 }

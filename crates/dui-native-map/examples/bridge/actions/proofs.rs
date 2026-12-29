@@ -62,20 +62,20 @@ fn a_repeated_fact_is_replaced_once_by_its_index() {
         ),
         call_as(
             "styled",
-            "flutter.withFlutterStyles",
+            "actions.flutter.styles",
             json!([held("node"), "switch"]),
         ),
         json!(["$same", [held("node"), held("styled")]]),
         hold("slots", json!({"content":["A"]})),
         call_as(
             "bands",
-            "flutter.withWheelBands",
+            "actions.flutter.wheels",
             json!([{"kind":"wheel"}, held("slots")]),
         ),
         same("bands.slots", "slots"),
         call_as(
             "node2",
-            "flutter.adapted",
+            "actions.flutter.adapted",
             json!([undefined(), held("node"), {}]),
         ),
         same("node2", "node"),
@@ -93,19 +93,19 @@ fn separators_share_the_control_and_leave_short_lists_alone() {
         hold("control", json!({"kind":"divider"})),
         call_as(
             "out",
-            "widgets.withBetween",
+            "actions.widgets.between",
             json!([held("control"), held("items")]),
         ),
         same("out.1.control", "control"),
         same("out.4", "items.2"),
         call_as(
             "plain",
-            "widgets.withBetween",
+            "actions.widgets.between",
             json!([undefined(), held("items")]),
         ),
         same("plain", "items"),
-        call("widgets.declarations", json!([[], {}])),
-        call("widgets.statesAt", json!([undefined(), "ios", {}])),
+        call("actions.widgets.declarations", json!([[], {}])),
+        call("actions.widgets.states", json!([undefined(), "ios", {}])),
     ]);
     let line = json!({"control":{"kind":"divider"}});
     assert_eq!(rows[2]["value"], json!(["a", line, "b", line, ["c"]]));
@@ -124,15 +124,15 @@ fn a_gap_raises_the_exception_of_the_converter_after_the_earlier_writes() {
     let rows = run(vec![
         hold("found", json!({"children":[],"style":[],"numbers":{}})),
         call(
-            "collections.collectionActions.laidOut",
+            "content-host.ACTIONS.laidOut",
             json!([held("found"), "layout", {"given":{},"rule":{}}]),
         ),
         call(
-            "collections.collectionActions.laidOut",
+            "content-host.ACTIONS.laidOut",
             json!([held("found"), layout, {"given":{},"rule":{}}]),
         ),
         call(
-            "collections.grid",
+            "content-host.ACTIONS.grid",
             json!([held("found"), [{"type":"A"}], {"rule":{"apart":[1,2]},"given":{"numberOfColumns":0}}]),
         ),
         call("theme-colors.seedColors", json!(["flutter", "unknown"])),
@@ -154,7 +154,11 @@ fn a_class_that_no_table_lists_passes_through_unchanged() {
             "view",
             json!({"platform":platform,"type":"App.Unlisted","arguments":{}}),
         ));
-        steps.push(call_as("parts", "tables.withParts", json!([held("view")])));
+        steps.push(call_as(
+            "parts",
+            "actions.tables.parts",
+            json!([held("view")]),
+        ));
         steps.push(same("parts", "view"));
     }
     for step in run(steps).iter().skip(2).step_by(3) {
@@ -169,7 +173,7 @@ fn repeated_unreadable_inputs_leave_the_module_usable() {
         steps.push(call("theme-colors.seedColors", json!(["nowhere", null])));
     }
     steps.push(call(
-        "widgets.dialogSlots",
+        "actions.widgets.dialog",
         json!([{"actions":[null]}, {}, "macos"]),
     ));
     steps.push(call("theme-colors.colorPairs", json!([[]])));

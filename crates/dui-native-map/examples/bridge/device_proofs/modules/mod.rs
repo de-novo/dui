@@ -13,11 +13,26 @@ mod values;
 
 /// Call an export such as `controls.controlTree`. The reply is
 /// `{"value": ..}` or `{"error": {"name", "message"}}`.
+///
+/// `dates.<op>` and `actions.<op>` name an operation of Rust, which has one
+/// entry for all of them.
 fn call(export: &str, args: V) -> V {
+    let (export, args) = entry(export, args);
     json!(["$call", [null, { "$export": export }, args]])
+}
+fn entry(export: &str, args: V) -> (&str, V) {
+    let (entry, op) = match export.split_once('.') {
+        Some(("dates", op)) => ("calendar-interop.dates", op),
+        Some(("actions", op)) => ("content-host.content", op),
+        _ => return (export, args),
+    };
+    let mut all = vec![json!(op)];
+    all.extend(args.as_array().expect("arguments").iter().cloned());
+    (entry, json!(all))
 }
 /// The same call. Its live result stays available to `reference(name)`.
 fn call_as(name: &str, export: &str, args: V) -> V {
+    let (export, args) = entry(export, args);
     json!(["$call", [name, { "$export": export }, args]])
 }
 /// Hold a live value for later steps.

@@ -137,6 +137,6 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
             object([("exact", exact), ("any", any)])
         }
         "argument" => return argument(a, b, c, d),
-        _ => NONE,
+        _ => return Err(unknown(op)),
     })
 }

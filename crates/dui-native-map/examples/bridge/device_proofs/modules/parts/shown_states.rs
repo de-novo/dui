@@ -9,7 +9,7 @@ fn check(cases: &[(&str, &[&str])]) {
             let view =
                 json!({"platform":"macos","type":"AppKit.NSButton","arguments":ordered(given)});
             [
-                call_as("button", "widgets.prepare", json!([view])),
+                call_as("button", "actions.widgets.prepare", json!([view])),
                 text(reference("button.arguments")),
             ]
         })

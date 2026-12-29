@@ -32,11 +32,9 @@ pub(super) fn begin(
         ("text", fallback(tag, || text(""))),
         ("location", location),
     ]);
-    let outer = triple(
-        port("factsOfOuter"),
-        platform,
-        kind,
-        fallback(node.field("facts"), array),
+    let outer = call(
+        "parts.outer",
+        &[platform, kind, fallback(node.field("facts"), array)],
     )?;
     let facts = array();
     for v in entries(outer).chain(entries(prepared.field("inside"))) {
@@ -46,10 +44,9 @@ pub(super) fn begin(
     }
     let (general, told) = if truth(read) {
         let control = read.field("control");
-        let parts = pair(
-            port("splitFacts"),
-            write(control, "platform", platform),
-            facts,
+        let parts = call(
+            "parts.split",
+            &[write(control, "platform", platform), facts],
         )?;
         let sizes = fallback(parts.field("numbers"), fresh);
         if length(keys(sizes)) > 0 {
@@ -81,7 +78,7 @@ pub(super) fn begin(
     })) {
         append(defaults, list(&[text("textMask"), text("none")]))
     }
-    let style = pair(port("declarations"), defaults, from)?;
+    let style = call("widgets.declarations", &[defaults, from])?;
     extend_array(style, fallback(declared.field("style"), array));
     let element = object([
         ("kind", text("element")),
@@ -162,7 +159,7 @@ pub(super) fn finish(
             ("facts", facts),
             ("icons", slots::icons(control, children)),
         ]);
-        triple(port("controlParts"), styled, convert, children)?
+        call("parts.control", &[styled, convert, children])?
     } else {
         NONE
     };
@@ -188,13 +185,11 @@ pub(super) fn finish(
     let rows = if truth(read) {
         reported
     } else {
-        pair(port("withChildParts"), dressed, children)?
+        call("parts.children", &[dressed, children])?
     };
-    let shown = triple(
-        port("shownParts"),
-        rows,
-        element.field("tag"),
-        element.field("control"),
+    let shown = call(
+        "parts.shown",
+        &[rows, element.field("tag"), element.field("control")],
     )?;
     extend_array(style, shown.field("style"));
     extend_array(problems, shown.field("unresolvedStyle"));
@@ -202,13 +197,13 @@ pub(super) fn finish(
         set(element, text("style"), style)
     }
     pair(port("withModelNames"), children, names)?;
-    triple(port("withoutLimit"), children, style, from)?;
+    call("tree.scroll", &[children, style, from])?;
     if length(children) > 0 {
         set(element, text("children"), children)
     }
     let selected = fallback(p.primary.field("selected"), || p.rest.field("selected"));
     if truth(selected) {
-        let reason = triple(port("selectIn"), screen, element, selected)?;
+        let reason = call("tree.select", &[screen, element, selected])?;
         if truth(reason) {
             append(problems, write(from, "reason", reason))
         }

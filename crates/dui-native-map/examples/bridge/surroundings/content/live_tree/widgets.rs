@@ -9,7 +9,7 @@ fn tree(action: &str, input: Js) -> Outcome {
     Ok(fallback(transfer(reader, input)?, || NONE))
 }
 fn rules(platform: Js) -> Outcome {
-    single(port("changeRules"), platform)
+    actions::call("catalog.changes", &[platform])
 }
 fn window(view: Js, parent: Js, root: Js) -> Outcome {
     let platform = parent.field("platform");
@@ -17,7 +17,7 @@ fn window(view: Js, parent: Js, root: Js) -> Outcome {
     let kind = fallback(view.field("type"), || text(""));
     if !changes.yes("windows")
         && !truth(get(changes.field("tooltips").field("holders"), kind))
-        && !triple(port("contentRules"), platform, kind, text(""))?
+        && !actions::call("catalog.rules", &[platform, kind, text("")])?
             .field("exact")
             .yes("$opens")
     {
@@ -45,7 +45,10 @@ fn layout(platform: Js, view: Js) -> Outcome {
             let table = changes.field(key);
             if truth(table)
                 && truth(kind)
-                && own(table, triple(port("nameIn"), platform, kind, table)?)
+                && own(
+                    table,
+                    actions::call("catalog.name", &[platform, kind, table])?,
+                )
             {
                 applies = true;
                 break;
@@ -242,9 +245,16 @@ pub(super) fn apply(op: &str, a: Js, b: Js, c: Js) -> Outcome {
             }
             Ok(NONE)
         }
+        "settle" => tree(op, a),
+        "call" => tree(op, object([("platform", a), ("type", b), ("name", c)])),
+        "overlay" => tree(op, object([("place", a), ("items", b)])),
+        "anchored" => tree(op, object([("place", a)])),
+        "bar" => tree(op, object([("slots", a), ("kind", b), ("values", c)])),
+        "top" => tree(op, object([("items", a), ("bar", b)])),
+        "tabNumbers" => tree(op, object([("bar", a)])),
         "tint" if absent(a) => Ok(NONE),
         "tint" => tree(op, object([("view", a)])),
         "beside" => tree(op, spread(object([("view", a), ("items", b)]), c)),
-        _ => unreachable!(),
+        _ => Err(actions::unknown(op)),
     }
 }

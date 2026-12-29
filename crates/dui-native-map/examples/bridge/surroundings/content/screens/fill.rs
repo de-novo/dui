@@ -4,27 +4,25 @@ use super::*;
 pub(super) fn filled(node: Js, read: Js, primary: Js, rest: Js) -> Result<(Js, Js), Js> {
     let mut filled = slots::join(
         &[read, primary, rest],
-        single(port("defaultContent"), node)?,
+        call("content.defaultContent", &[node])?,
         read.field("hidden"),
     )?;
     let platform = node.field("platform");
-    let exact = pair(port("contentRules"), platform, node.field("type"))?.field("exact");
+    let exact = call("catalog.rules", &[platform, node.field("type")])?.field("exact");
     let dialog = exact.field("$dialog");
     let bar = exact.field("$bar");
     let offers = exact.field("$offers");
     let args = fallback(node.field("arguments"), fresh);
     let control = read.field("control");
     if truth(dialog) {
-        filled = triple(port("dialogSlots"), filled, dialog, platform)?
+        filled = call("widgets.dialog", &[filled, dialog, platform])?
     }
     if truth(offers) {
         assign(
             primary.field("numbers"),
-            triple(
-                port("offeredRoom"),
-                fallback(filled.field("content"), array),
-                offers,
-                args,
+            call(
+                "widgets.offered",
+                &[fallback(filled.field("content"), array), offers, args],
             )?,
         )
     }
@@ -32,7 +30,7 @@ pub(super) fn filled(node: Js, read: Js, primary: Js, rest: Js) -> Result<(Js, J
         && (!(equal(bar, text("page")) || equal(bar, text("screen")))
             || control.is("kind", "navigation-bar"))
     {
-        let arranged = triple(port("barSlots"), filled, bar, args)?;
+        let arranged = call("tree.bar", &[filled, bar, args])?;
         filled = arranged.field("slots");
         set(
             primary,
@@ -50,25 +48,29 @@ pub(super) fn filled(node: Js, read: Js, primary: Js, rest: Js) -> Result<(Js, J
     let local = fallback(variant, || {
         fallback(primary.field("variant"), || rest.field("variant"))
     });
-    let here = triple(
-        port("statesAt"),
-        node.field("environment"),
-        platform,
-        object([("kind", control.field("kind")), ("variant", local)]),
+    let here = call(
+        "widgets.states",
+        &[
+            node.field("environment"),
+            platform,
+            object([("kind", control.field("kind")), ("variant", local)]),
+        ],
     )?;
     let states = array();
     extend_array(states, fallback(gives.field("states"), array));
     extend_array(states, here);
-    let facts = callback(
-        port("withFacts"),
+    let facts = call(
+        "widgets.facts",
         &[
             control,
-            object([("states", states), ("numbers", gives.field("numbers"))]),
-            primary,
-            rest,
-            object([
-                ("states", array()),
-                ("variant", fallback(variant, || gives.field("variant"))),
+            list(&[
+                object([("states", states), ("numbers", gives.field("numbers"))]),
+                primary,
+                rest,
+                object([
+                    ("states", array()),
+                    ("variant", fallback(variant, || gives.field("variant"))),
+                ]),
             ]),
         ],
     )?;
@@ -80,11 +82,9 @@ pub(super) fn filled(node: Js, read: Js, primary: Js, rest: Js) -> Result<(Js, J
         )
     }
     let resolved = fallback(dated, || facts);
-    let banded = triple(
-        port("withWheelBands"),
-        resolved,
-        filled,
-        primary.field("bands"),
+    let banded = call(
+        "flutter.wheels",
+        &[resolved, filled, primary.field("bands")],
     )?;
     if !truth(banded) {
         append(primary.field("unresolved"), text("selectionOverlayBuilder"))
@@ -95,16 +95,17 @@ pub(super) fn filled(node: Js, read: Js, primary: Js, rest: Js) -> Result<(Js, J
         filled = banded.field("slots");
         banded.field("control")
     };
-    filled = pair(
-        port("withLastLetter"),
-        filled,
-        fallback(primary.field("lastShows"), || rest.field("lastShows")),
+    filled = call(
+        "widgets.lastLetter",
+        &[
+            filled,
+            fallback(primary.field("lastShows"), || rest.field("lastShows")),
+        ],
     )?;
     let labels = filled.field("text");
     if truth(labels) {
         let empty = mapped(labels, |_, v| Ok(boolean(equal(v, text("")))))?;
-        if truth(pair(
-            port("plan"),
+        if truth(plan(
             text("emptyText"),
             object([("kind", control.field("kind")), ("empty", empty)]),
         )?) {
@@ -116,21 +117,23 @@ pub(super) fn filled(node: Js, read: Js, primary: Js, rest: Js) -> Result<(Js, J
         set(
             filled,
             text("content"),
-            triple(
-                port("withSelected"),
-                filled.field("content"),
-                select,
-                single(port("bindingKind"), platform)?,
+            call(
+                "content.withSelected",
+                &[
+                    filled.field("content"),
+                    select,
+                    pair(port("bind"), text("screen.kind"), platform)?,
+                ],
             )?,
         )
     }
-    let words = single(port("changeRules"), platform)?.field("words");
+    let words = call("catalog.changes", &[platform])?.field("words");
     filled = callback(
         port("withWords"),
         &[filled, result, node.field("speaker"), words],
     )?;
     let styled = pair(port("withThemeColors"), result, node.field("theme"))?;
-    let order = pair(port("plan"), text("slotOrder"), keys(filled))?;
+    let order = plan(text("slotOrder"), keys(filled))?;
     Ok((
         styled,
         mapped(order, |_, slot| Ok(list(&[slot, get(filled, slot)])))?,

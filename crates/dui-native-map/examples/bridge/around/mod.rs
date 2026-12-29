@@ -5,6 +5,7 @@ use super::*;
 use crate::views::live;
 mod choices;
 mod easing;
+mod modules;
 mod platforms;
 mod scroll;
 mod stopped;
@@ -192,8 +193,9 @@ fn run() -> Outcome {
                 "views" => views::apply(name, held, a),
                 "choices" => choices::apply(name, a),
                 "scroll" => scroll::apply(name, held, args),
-                "platforms" => platforms::apply(name, held, a, b),
+                "platforms" => platforms::apply(name, held, a),
                 "surrounded" => surrounded::apply(name, held, args),
+                "modules" => modules::apply(name, held, args),
                 _ => Err(failure("Error", text("Unknown surrounding operation"))),
             }
         }

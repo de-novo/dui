@@ -3,16 +3,13 @@ import { nativeMotion } from "./motion-facts.mts";
 import { inputWrites, convertNativeStyles } from "./style-facts.mts";
 import { anchoredViews, withOwnConstraints } from "./geometry.mts";
 import { iconSymbol } from "./icon-host.mts";
-import { pangoMarkup, annotatedTextActions } from "./rich-text.mts";
-import { readContent } from "./content-host.mts";
-import { sharedItems } from "./content-items.mts";
-import { preparedActions } from "./prepared-host.mts";
-import { pagedRowsActions } from "./tables.mts";
+import { pangoMarkup } from "./rich-text.mts";
+import { ACTIONS, content, readContent } from "./content-host.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
 import { createInterface } from "node:readline";
 import { factProblem, resolveValues, sdkTags } from "./native-values.mts";
-import { convertElement, foldSelection } from "./offline-styles.mts";
+import { convertElement, foldSelection, modules } from "./offline-styles.mts";
 function observeSdk(raw: string) {
   const facts = JSON.parse(raw, (_, v) => (v?.$bigint !== undefined ? BigInt(v.$bigint) : v));
   const values = resolveValues(facts) as { value: unknown; unit?: string }[];
@@ -26,8 +23,6 @@ function recordedSdk(line: string) {
   const [{ value, unit }] = resolveValues([fact]) as { value: unknown; unit?: string }[];
   return [JSON.stringify([value, unit, sdkTags(value)]), JSON.stringify(expected)];
 }
-import { calendarFacts, calendarOf, isCalendarValue } from "./calendar-values.mts";
-import { closedDays, dateIn, dateOf, secondsOf, yearsOf } from "./calendar-host.mts";
 import {
   daysAround,
   daysOf,
@@ -36,15 +31,11 @@ import {
   weekOf,
   weekStartOf,
   weekdayNames,
+  dates,
 } from "./calendar-interop.mts";
-import { numbersAround, wheelsOf } from "./wheel-rows.mts";
 import { controlTree, controlScreen } from "./controls.mts";
 import { convertWidget } from "./proof-host.mts";
-
-import { composedArguments } from "./device.mts";
-import { layout } from "./tree.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
-import { androidPartRules } from "./android-context.mts";
 import { definingInput } from "./inputs.mts";
 import {
   convertCase,
@@ -53,25 +44,10 @@ import {
   surroundingFiles,
   contextResults,
 } from "./context-proof.mts";
-import { applePlaceRules, transformedColorRules, grayOf } from "./visual-context.mts";
+const { applePlaceRules, transformedColorRules, grayOf } = modules["visual-context"];
 const visualRules = { ...applePlaceRules, ...transformedColorRules };
-import {
-  acceleratorKeys,
-  acceleratorOf,
-  keySigns,
-  shortcutText,
-  gtkAppsActions,
-  shortcutActions,
-} from "./shortcut-host.mts";
 import { speakerAt } from "./local-words.mts";
-import { gtkAboutActions, gtkFontsActions, fontOf } from "./dialog-host.mts";
-const contentActions = {
-  ...gtkAppsActions,
-  ...shortcutActions,
-  ...gtkAboutActions,
-  ...gtkFontsActions,
-};
-import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
+import { constructorPorts } from "./constructor-host.mts";
 import { contentRules, changeRules } from "./content.mts";
 import {
   proofFiles,
@@ -105,7 +81,7 @@ function recordedContent(name: string) {
   );
 }
 
-import { androidLook } from "./rust.mts";
+import { androidLook, checkedProject } from "./rust.mts";
 import { colorsOf } from "./look-colors.mts";
 const api = {
   held: (value: unknown) => value,
@@ -170,30 +146,29 @@ const api = {
     const b = pangoMarkup(second)[0].declares;
     return [a[0] === b[0], a[1] === b[1], a[1][1] === b[1][1]];
   },
-  richAction(name: keyof typeof annotatedTextActions, value: unknown, rule: object, given: object) {
+  richAction(name: string, value: unknown, rule: object, given: object) {
     const found = { children: [] };
-    const answer = annotatedTextActions[name](found, value, { rule, given });
+    const answer = ACTIONS[name](found, value, { rule, given });
     return { found, answer };
   },
   readContent,
-  prepared(
-    name: keyof typeof preparedActions | "sharedItems",
-    value: unknown,
-    rule: object,
-    given: object,
-  ) {
+  prepared(name: string, value: unknown, rule: object, given: object) {
     const found = { slots: {}, numbers: {}, style: [] };
-    const answer = { ...preparedActions, sharedItems }[name](found, value, { rule, given });
+    const answer = ACTIONS[name](found, value, { rule, given });
     return { found, answer };
   },
-  sheetNumbers,
+  sheetNumbers: content.bind(undefined, "windows.sheetNumbers"),
   pictureFrame(view: { type: string }) {
-    const result = framed(view, contentRules("macos", view.type, "").exact.$frame);
+    const result = content(
+      "windows.framed",
+      view,
+      contentRules("macos", view.type, "").exact.$frame,
+    );
     return { result, same: result === view };
   },
   tablePage(source: object, given: object, environment: object) {
     const found = { numbers: {}, slots: {} };
-    const result = pagedRowsActions.pagedRows(found, source, {
+    const result = ACTIONS.pagedRows(found, source, {
       platform: "flutter",
       rule: { pagedRows: { rows: ["child"], cells: "cells" } },
       given,
@@ -203,29 +178,35 @@ const api = {
   },
   windowScroll(style: string, rule: object, given: object) {
     const found = { children: [{ type: "document", arguments: {} }], style: [] };
-    scrollViewActions.scrollers(found, style, { rule, given });
+    ACTIONS.scrollers(found, style, { rule, given });
     return found;
   },
   observeSdk,
   recordedSdk,
-  fontOf,
-  contentAction(name: keyof typeof contentActions, value: unknown, rule: object, given: object) {
+  fontOf: (value: unknown) =>
+    checkedProject(
+      "dialog_action",
+      "fontOf",
+      {},
+      value,
+      {},
+      {
+        string: String,
+        request: constructorPorts.request,
+      },
+    ),
+  contentAction(name: string, value: unknown, rule: object, given: object) {
     const found = { slots: {}, numbers: {}, children: [] };
-    const answer = contentActions[name](found, value, { rule, given });
+    const answer = ACTIONS[name](found, value, { rule, given });
     return { found, answer };
   },
-  acceleratorKeys,
-  acceleratorOf,
-  keySigns,
-  shortcut: (value: unknown, environment: object) => shortcutText(value, speakerAt(environment)),
+  acceleratorKeys: content.bind(undefined, "shortcuts.acceleratorKeys"),
+  acceleratorOf: content.bind(undefined, "shortcuts.acceleratorOf"),
+  keySigns: content.bind(undefined, "shortcuts.keySigns"),
+  shortcut: (value: unknown, environment: object) =>
+    content("shortcuts.shortcutText", value, speakerAt(environment)),
   grayOf,
-  visual(
-    name: keyof typeof visualRules,
-    rule: object,
-    value: unknown,
-    near: unknown,
-    scheme: unknown,
-  ) {
+  visual(name: string, rule: object, value: unknown, near: unknown, scheme: unknown) {
     const calls: unknown[] = [];
     try {
       const operation: (context: any) => unknown = visualRules[name];
@@ -248,21 +229,21 @@ const api = {
   },
   convertCase,
   problemOf,
-  androidPartNames: () => Object.keys(androidPartRules),
-  layout,
+  androidPartNames: () => Object.keys(modules["android-context"].androidPartRules),
+  layout: content.bind(undefined, "tree.layout"),
   androidLayout,
   composed(node: { arguments: object }) {
-    const value = composedArguments(node);
+    const value = content("device.composed", node);
     return [value, value === node.arguments];
   },
-  calendarFacts,
-  calendarOf,
-  isCalendarValue,
-  closedDays,
-  dateIn,
-  dateOf,
-  secondsOf,
-  yearsOf,
+  calendarFacts: dates.bind(undefined, "calendarFacts"),
+  calendarOf: dates.bind(undefined, "calendarOf"),
+  isCalendarValue: dates.bind(undefined, "isCalendarValue"),
+  closedDays: dates.bind(undefined, "closedDays"),
+  dateIn: dates.bind(undefined, "dateIn"),
+  dateOf: dates.bind(undefined, "dateOf"),
+  secondsOf: dates.bind(undefined, "secondsOf"),
+  yearsOf: dates.bind(undefined, "yearsOf"),
   daysAround,
   daysOf,
   decorationsOf,
@@ -270,8 +251,8 @@ const api = {
   weekOf,
   weekStartOf,
   weekdayNames,
-  numbersAround,
-  wheelsOf,
+  numbersAround: dates.bind(undefined, "numbersAround"),
+  wheelsOf: dates.bind(undefined, "wheelsOf"),
   controlTree,
   convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
   convertedScreen: (root: Parameters<typeof controlScreen>[0]) =>
@@ -302,6 +283,7 @@ const follow = (root: any, path: string[]) =>
   path.reduce((at, key) => (at instanceof Map ? [...at] : at)[key], root);
 async function sibling(name: string) {
   const [file, ...path] = name.split(".");
+  if (Object.hasOwn(modules, file)) return follow(modules[file], path);
   // `platforms/<file>` names a script converter. Other names are siblings.
   const from = file.startsWith("platforms/") ? "../../scripts/" : "./";
   return follow(await import(`${from}${file}.mts`), path);

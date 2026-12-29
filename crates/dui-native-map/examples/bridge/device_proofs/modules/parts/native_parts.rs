@@ -13,7 +13,7 @@ fn uikit(kind: &str, inputs: &[(&str, V)]) -> V {
         })
         .collect();
     call(
-        "parts.controlParts",
+        "actions.parts.control",
         json!([{"platform":"ios","kind":kind,"facts":facts}, convert()]),
     )
 }
@@ -46,7 +46,7 @@ fn the_normal_state_of_uikit_holds_always_and_gives_way_to_the_state_of_the_cont
         steps.extend([
             hold("child", json!({"control":{"kind":"segment","state":state}})),
             call(
-                "parts.controlParts",
+                "actions.parts.control",
                 json!([{"platform":"ios","kind":"segmented-control","facts":facts},
                     convert(), [reference("child")]]),
             ),
@@ -104,7 +104,7 @@ fn attributes(inputs: &[(&str, V)]) -> V {
 }
 fn android(kind: &str, inputs: &[(&str, V)]) -> V {
     call(
-        "parts.controlParts",
+        "actions.parts.control",
         json!([{"platform":"android","kind":kind,"facts":attributes(inputs)}, convert()]),
     )
 }
@@ -168,7 +168,7 @@ fn the_insets_of_a_toolbar_are_numbers_of_the_bar_and_none_of_its_style() {
         ("titleTextColor", json!(RED)),
     ]);
     let rows = run(vec![call(
-        "parts.splitFacts",
+        "actions.parts.split",
         json!([{"platform":"android","kind":"navigation-bar"}, facts]),
     )]);
     let split = value(&rows[0]);

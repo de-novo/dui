@@ -17,7 +17,7 @@ fn offered(cases: &[(V, V)]) -> Vec<(V, V)> {
     for (content, given) in cases {
         steps.push(call_as(
             "room",
-            "widgets.offeredRoom",
+            "actions.widgets.offered",
             json!([content, reference("rules.exact.$offers"), given]),
         ));
         steps.push(text(reference("room")));

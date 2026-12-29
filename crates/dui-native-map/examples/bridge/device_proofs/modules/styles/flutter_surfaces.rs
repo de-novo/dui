@@ -130,7 +130,7 @@ fn size_selects_one_action_style_without_copying_its_color_or_inventing_a_fallba
                 hold("data", data.clone()),
                 call_as(
                     "framed",
-                    "flutter.withFlutterStyles",
+                    "actions.flutter.styles",
                     json!([{"platform":"flutter","type":"app.CupertinoButton","facts":[reference("data")]},"button"]),
                 ),
                 same(reference("framed.facts.0"), reference("data")),

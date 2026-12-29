@@ -72,7 +72,7 @@ fn a_parent_constraint_follows_its_child_into_a_slot_keeping_its_source() {
 fn a_custom_collection_group_requires_its_applications_frames() {
     let frames = || {
         call(
-            "collections.framesOf",
+            "actions.collections.frames",
             json!([reference("layout"), [1], {"width":72,"height":72}]),
         )
     };

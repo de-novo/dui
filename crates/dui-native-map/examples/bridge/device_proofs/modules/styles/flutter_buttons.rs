@@ -166,7 +166,7 @@ fn state_text_keeps_its_state_and_a_bad_value_or_unrelated_receiver_never_paints
         vec![
             call_as(
                 "framed",
-                "flutter.withFlutterStyles",
+                "actions.flutter.styles",
                 json!([reference(input), "button"]),
             ),
             same(reference("framed"), reference(input)),

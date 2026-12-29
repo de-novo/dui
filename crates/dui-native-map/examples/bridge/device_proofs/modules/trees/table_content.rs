@@ -27,7 +27,7 @@ fn table_content_matches_every_captured_call() {
         steps.push(text(reference(&format!("{node}.2"))));
         if op == "parts" {
             let given = reference(&format!("{node}.1"));
-            steps.push(call_as(&was, "tables.withParts", json!([given])));
+            steps.push(call_as(&was, "actions.tables.parts", json!([given])));
             steps.push(text(reference(&was)));
             continue;
         }
@@ -44,7 +44,11 @@ fn table_content_matches_every_captured_call() {
         });
         let given = reference(&format!("{node}.1.arguments.{name}"));
         let args = json!([reference(&was), given, context]);
-        steps.push(call_as(&thrown, &format!("tables.{op}"), args));
+        steps.push(call_as(
+            &thrown,
+            &format!("content-host.ACTIONS.{op}"),
+            args,
+        ));
         steps.push(text(reference(&was)));
         // Only a missing fact may stop a reader.
         if case[2].get("missing").is_some() {
@@ -92,7 +96,7 @@ fn section_lookup_uses_style_explicit_kind_class_content_and_then_binding() {
         json!({"platform":"ios"}),
         widget("UIKit.UITableView", json!({"subviews":subviews})),
     );
-    let [table] = made([call("tables.withParts", json!([table]))]);
+    let [table] = made([call("actions.tables.parts", json!([table]))]);
     let line = json!({"variant":"plain","numbers":{"line":1}});
     let gives: Vec<_> = got(&table, "arguments.subviews")
         .as_array()
@@ -117,7 +121,7 @@ fn a_supplied_null_stops_cell_lookup_while_an_absent_result_allows_the_next_argu
         let context = json!({"platform":"flutter","rule":{"rows":["first","second"]},"given":{}});
         steps.push(hold(&name, found()));
         steps.push(call(
-            "tables.rows",
+            "content-host.ACTIONS.rows",
             json!([reference(&name), [cell], context]),
         ));
         steps.push(show(reference(&name)));

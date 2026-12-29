@@ -80,7 +80,7 @@ fn each_argument_has_one_owner() {
 #[test]
 fn each_non_naming_rule_has_one_action() {
     let tables = run(vec![
-        json!(["adapters/native-map/content-actions.mts#ACTIONS", []]),
+        json!(["adapters/native-map/content-host.mts#ACTIONS", []]),
         json!(["keys",[{"$reply":[0]}]]),
         json!(["adapters/native-map/content.mts#platforms", []]),
         json!(["readContent",[{"platform":"plan9","type":"x","arguments":{"a":1}}]]),
@@ -102,7 +102,12 @@ fn each_non_naming_rule_has_one_action() {
     }
     let named = run(rules
         .iter()
-        .map(|(_, rule)| json!(["adapters/native-map/widgets.mts#isNaming", [rule]]))
+        .map(|(_, rule)| {
+            json!([
+                "adapters/native-map/content-host.mts#content",
+                ["widgets.naming", rule]
+            ])
+        })
         .collect());
     for ((path, rule), naming) in rules.iter().zip(named) {
         let count = fields(rule)
