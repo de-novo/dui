@@ -37,6 +37,16 @@ impl Measurements for Recorded {
     fn system_background(&self) -> Read<String> {
         Ok("#ffffff".to_owned())
     }
+    fn panel_color(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        _field: Option<&str>,
+        _apart: bool,
+    ) -> Read<String> {
+        self.color(token, id, name)
+    }
     fn color_field(&self, token: &str, id: &str, name: &str, _: &str) -> Read<String> {
         self.color(token, id, name)
     }
@@ -317,3 +327,82 @@ fn segment_validation_precedes_color_registration() {
 }
 
 mod appkit_controls;
+
+fn phone_panels() -> Recorded {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rules/controls/measured/ios-panels.v1.json");
+    let measured: F = serde_json::from_slice(&std::fs::read(file).expect("read iOS panels"))
+        .expect("decode panels");
+    Recorded {
+        cases: measured.at("cases").clone(),
+        tokens: RefCell::default(),
+    }
+}
+
+#[test]
+fn panel_menus_keep_column_and_palette_precedence() {
+    let f = phone_panels();
+    let root = |kind| build(&f, kind).expect("build menu").at("root").clone();
+    let row = root("menu-item");
+    let states = row.at("when").items();
+    assert_eq!(
+        states[2].at("if"),
+        &words(&["has:state-column", "has:icon-column"])
+    );
+    assert_eq!(states[2].at("style").at("paddingStart").number(), Some(79.));
+    assert_eq!(
+        states.last().expect("disabled last").at("if"),
+        &words(&["disabled"])
+    );
+    let parts = row.at("parts").items();
+    assert_eq!(
+        parts
+            .iter()
+            .map(|p| p.string("name").expect("part"))
+            .collect::<Vec<_>>(),
+        ["menu-check", "menu-mixed", "icon", "words", "arrow", "line"]
+    );
+    let palette = root("menu-palette");
+    let width = value(palette.at("style"), "width").expect("palette width");
+    for variant in palette.at("when").items() {
+        assert_eq!(variant.at("style").at("width").number(), Some(width + 20.));
+    }
+    assert_eq!(
+        root("menu-swatch").at("parts").items()[0].at("only"),
+        &words(&["checked", "!has:small|medium"])
+    );
+    assert_eq!(
+        root("menu-separator").at("parts").items()[0]
+            .at("style")
+            .at("height")
+            .number(),
+        Some(1.)
+    );
+    assert_eq!(root("menu").at("style").string("color"), Some("$menuInk"));
+}
+
+#[test]
+fn anchored_panel_arrows_and_background_overrides() {
+    let mut f = phone_panels();
+    let popover = build(&f, "popover").expect("popover");
+    let root = popover.at("root");
+    let parts = root.at("parts").items();
+    for (arrow, side) in parts.iter().zip(["bottom", "top", "right", "left"]) {
+        assert_eq!(arrow.at("glyph"), &text(&format!("bubbleArrow-{side}")));
+        assert_eq!(arrow.at("only").items()[1], text("!slot:background"));
+    }
+    assert_eq!(
+        root.at("when").items()[5].at("style").string("boxShadow"),
+        Some("none")
+    );
+    assert!(f.tokens.borrow().contains_key("alertSurface"));
+    f.cases = F::object([]);
+    assert_eq!(
+        build(&f, "popover").expect_err("missing first ground"),
+        "no measured case alert"
+    );
+    assert_eq!(
+        build(&f, "menu-item").expect_err("missing arrow"),
+        "no measured case menu-items"
+    );
+}

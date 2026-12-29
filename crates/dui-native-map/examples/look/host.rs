@@ -190,6 +190,36 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn panel_color(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        field: Option<&str>,
+        apart: bool,
+    ) -> Result<String, String> {
+        // A phone panel has no inactive window. A separate token must also
+        // bypass the system palette, even if its measured pair matches.
+        let view = Js::object();
+        for key in ["tokens", "inactive", "cases"] {
+            view.write(key, self.field(key));
+        }
+        if !apart {
+            view.write("system", self.field("system"));
+        }
+        let opts = Js::object();
+        opts.write("inactive", Js(3));
+        apple::color(
+            view,
+            Js::str(token),
+            Js::str(id),
+            Js::str(name),
+            field.map_or(Js::UNDEFINED, Js::str),
+            Js::UNDEFINED,
+            opts,
+        )
+        .map(Js::text)
+    }
     fn appkit_window(&self) -> Result<[String; 2], String> {
         Ok(self.field("colors").field("windowBackgroundColor").colors())
     }

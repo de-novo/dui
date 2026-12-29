@@ -30,6 +30,14 @@ pub(super) trait Measurements {
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;
     fn labeled_case(&self, id: &str, paths: &[&str], labels: &[&str]) -> Read<F>;
     fn color(&self, token: &str, id: &str, probe: &str) -> Read<String>;
+    fn panel_color(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        field: Option<&str>,
+        apart: bool,
+    ) -> Read<String>;
     fn color_field(&self, token: &str, id: &str, name: &str, field: &str) -> Read<String>;
     fn border(&self, token: &str, id: &str) -> Read<String> {
         self.color_field(token, id, "border", "color")
@@ -87,11 +95,15 @@ mod containers;
 mod empty;
 mod fields;
 mod live;
+mod panels;
 mod plain;
 mod segments;
 mod wheels;
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "menu" | "menu-item" | "menu-separator" | "popover" | "menu-palette" | "menu-swatch" => {
+            panels::build(f, kind)
+        }
         "segment" => segments::segment(f),
         "segmented-control" => segments::track(f),
         "page-dot" => live::page_dot(f),
