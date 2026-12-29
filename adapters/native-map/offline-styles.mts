@@ -23,7 +23,7 @@ import {
 import * as appearance from "./appearance.mts";
 import { plan, resolve } from "./observations.mts";
 import { changeRules } from "./content.mts";
-import { flutterRules } from "./flutter.mts";
+import { content } from "./content-host.mts";
 import { pathOutline } from "./drawing.mts";
 import { stoppedValue } from "./stopped-animations.mts";
 import surroundings from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
@@ -84,7 +84,7 @@ export const modules = appearance.around("modules.all", undefined, {
   expandBundles,
   bundles: nativeBundles,
   changeRules,
-  flutterRules,
+  flutterRules: content("flutter.rules"),
   stoppedValue,
   definingInput,
   ruleFor,

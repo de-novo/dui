@@ -2,7 +2,7 @@
 //! record stay in the handle table of one invocation. Only reduced requests
 //! cross the serializing reader, because opaque SDK objects travel by identity.
 use super::*;
-use crate::views::live::collection::extend;
+use crate::views::live::{collection::extend, content_items::device};
 mod catalog;
 mod collections;
 mod flutter;
@@ -89,24 +89,97 @@ fn push_slots(found: Js, slots: Js) {
         extend(slot(found, key), get(slots, key))
     }
 }
-fn run() -> Outcome {
-    let args: [Js; 5] = std::array::from_fn(|i| at(Js(2), i as u32));
-    let name = string_value(Js(1));
-    let (area, op) = name.split_once('.').unwrap_or((&name, ""));
+/// The same, for the readers that answer with `{value}` or `{failed, error}`.
+fn replied(name: &str, args: &[Js]) -> Outcome {
+    let reply = projected(name, args)?;
+    if reply.yes("failed") {
+        Err(reply)
+    } else {
+        Ok(reply.field("value"))
+    }
+}
+/// The ports of a reader with a handle table of its own.
+fn kit(name: &str) -> Js {
+    port("kits").field(name)
+}
+fn run(name: &str, args: [Js; 5]) -> Outcome {
+    let (area, op) = name.split_once('.').unwrap_or((name, ""));
+    let [a, b, c, ..] = args;
     match area {
         "catalog" => catalog::apply(op, args),
-        "values" => values::apply(args),
         "collections" => collections::apply(op, args),
-        "tables" => tables::apply(op, args),
-        "widgets" => widgets::apply(op, args),
+        "content" => written(op, a, b, c),
+        "dates" => replied(
+            "live_dates",
+            &[text(op), arguments(args), NONE, NONE, port("dates")],
+        ),
+        "device" => on_device(op, a, b, c),
         "flutter" => flutter::apply(op, args),
-        "themes" => themes::apply(op, args),
+        "icons" => replied("rich_content", &[text(op), a, b, c, kit("icons")]),
+        "parts" | "tree" => live_tree::apply(op, a, b, c),
         "programs" => programs::apply(op, args),
         "registry" => registry::apply(op, args),
+        "screen" => screens::apply(op, a, b),
+        "shortcuts" => shortcut(op, a, b),
+        "tables" => tables::apply(op, args),
+        "texts" => replied("rich_content", &[text(op), a, b, c, kit("texts")]),
+        "themes" => themes::apply(op, args),
+        "values" => values::apply(args),
+        "widgets" => widgets::apply(op, args),
+        "windows" => replied("window_action", &[text(op), fresh(), a, b, kit("windows")]),
         _ => Ok(NONE),
     }
 }
+/// The given arguments. A callee can see how many there are.
+fn arguments(args: [Js; 5]) -> Js {
+    let given = args
+        .iter()
+        .rposition(|&v| v != NONE)
+        .map_or(0, |last| last + 1);
+    list(&args[..given])
+}
+fn on_device(op: &str, a: Js, b: Js, c: Js) -> Outcome {
+    Ok(match op {
+        "parts" => {
+            let locale = b.field("environment").field("locale");
+            let timed = call("dates.withClockText", &[a.field("clocks"), b, locale])?;
+            device::parts(a, timed)
+        }
+        "route" => device::route(a, b, c),
+        "bar" => device::bar(a, b, c),
+        "composed" => {
+            let rule = call("catalog.composed", &[a.field("platform"), a.field("type")])?;
+            device::composed(a, fallback(b, array), rule)
+        }
+        _ => NONE,
+    })
+}
+fn shortcut(op: &str, value: Js, options: Js) -> Outcome {
+    let options = match op {
+        "acceleratorOf" if options == NONE => array(),
+        "keySigns" if options == NONE => list(&[text("command")]),
+        _ => options,
+    };
+    replied(
+        "shortcut_label",
+        &[text(op), value, options, kit("shortcuts")],
+    )
+}
+/// Call an operation of another area in this handle table.
+pub(super) fn call(name: &str, args: &[Js]) -> Outcome {
+    run(
+        name,
+        std::array::from_fn(|i| args.get(i).copied().unwrap_or(NONE)),
+    )
+}
+/// A plan of the converter, by its name.
+pub(super) fn plan(name: Js, value: Js) -> Outcome {
+    resolved(object([("control", name)]), value)
+}
+pub(super) use registry::{act, action_of};
+
 #[unsafe(no_mangle)]
 pub extern "C" fn live_actions() -> u32 {
-    reply(run())
+    let args = std::array::from_fn(|i| at(Js(2), i as u32));
+    reply(run(&string_value(Js(1)), args))
 }

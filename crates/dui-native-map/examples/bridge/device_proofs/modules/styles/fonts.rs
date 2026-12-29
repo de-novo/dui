@@ -295,7 +295,7 @@ fn the_transport_replaces_duplicate_inputs_in_place_and_leaves_others_intact() {
     checks.then(
         vec![call_as(
             "result",
-            "flutter.flutterRules.flutterOpenType",
+            "actions.flutter.surroundings",
             json!([{
                 "rule":{"by":"flutterOpenType","field":"fontFeatures"},
                 "facts":names(&["a", "other", "twin", "unknown", "last"]),

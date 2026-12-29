@@ -27,139 +27,37 @@ export type ControlNode = {
 // Turns the facts of a platform widget into the `control` of a source-model element. The
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
-import {
-  barSlots,
-  settled,
-  windowAt,
-  arranged,
-  listContent,
-  layout,
-  contextual,
-  withoutLimit,
-  selectIn,
-} from "./tree.mts";
-import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } from "./content.mts";
-import { plan } from "./observations.mts";
+import { bindingFor } from "./content.mts";
 import { tintAt } from "./app-tint.mts";
 import { withModelNames, withOwnConstraints } from "./geometry.mts";
-import { dates } from "./calendar-interop.mts";
-import { asCall, withContentColors } from "./content-host.mts";
-import { iconsInside, usualIcons, withIcons } from "./icon-host.mts";
-import { defaultContent, readContent, withSelected } from "./content-host.mts";
+import { content, provide } from "./content-host.mts";
 import { themed } from "./theme-arguments.mts";
 import { colorReaders, withThemeColors } from "./theme-colors.mts";
-import { withInlineContent } from "./rich-text.mts";
-import { withFlutterStyles, withWheelBands } from "./flutter.mts";
 import { speakerAt, withLanguage, withWords } from "./local-words.mts";
-import { withRoute, withImpliedParts, withDeviceParts, composedArguments } from "./device.mts";
-import {
-  shownParts,
-  withChildParts,
-  controlParts,
-  factsOfInner,
-  factsOfOuter,
-  splitFacts,
-} from "./parts.mts";
-import {
-  atPlace,
-  statesAt,
-  declarations,
-  dialogSlots,
-  offeredRoom,
-  withLastLetter,
-  entryControl,
-  prepare,
-  readControl,
-  withBetween,
-  withFacts,
-} from "./widgets.mts";
 import { withStoppedValues } from "./stopped-animations.mts";
-import { withParts } from "./tables.mts";
 
-export { bindingFor, readControl };
-
-import { checkedProject } from "./rust.mts";
-const ports = {
-  barSlots,
-  settled,
-  windowAt,
-  arranged,
-  listContent,
-  layout,
-  contextual,
-  withoutLimit,
-  selectIn,
-  bindingFor,
-  changeRules,
-  contentRules,
-  lookOf,
-  nameIn,
-  themeRules,
-  plan,
+export { bindingFor };
+export const readControl = (node: object) => content("widgets.control", node);
+provide({
   tintAt,
   withModelNames,
   withOwnConstraints,
-  calendarOf: dates.bind(undefined, "calendarOf"),
-  calendarParts: dates.bind(undefined, "calendarParts"),
-  asCall,
-  withContentColors,
-  iconsInside,
-  usualIcons,
-  withIcons,
-  defaultContent,
-  readContent,
-  withSelected,
   themed,
   colorReaders,
   withThemeColors,
-  withInlineContent,
-  withFlutterStyles,
-  withWheelBands,
   speakerAt,
   withLanguage,
   withWords,
-  withRoute,
-  withImpliedParts,
-  withDeviceParts,
-  composedArguments,
-  shownParts,
-  withChildParts,
-  controlParts,
-  factsOfInner,
-  factsOfOuter,
-  splitFacts,
-  atPlace,
-  statesAt,
-  declarations,
-  dialogSlots,
-  offeredRoom,
-  withLastLetter,
-  entryControl,
-  prepare,
-  readControl,
-  withBetween,
-  withFacts,
   withStoppedValues,
-  withParts,
-  map: () => new Map(),
-  record: (map: Map<unknown, unknown>, key: unknown, value: unknown) => map.set(key, value),
-  items: (source: Iterable<unknown>) => [...source],
-  remove: (row: Record<string, unknown>, key: string) => delete row[key],
   fail: (message: string) => {
     throw new Error(message);
   },
-  names: (platform: string) => (type: string, rules: Record<string, unknown>) =>
-    nameIn(platform, type, rules),
-  bindingKind: (platform: string) => (node: object) =>
-    checkedProject("control_screen", "binding-kind", node, platform, undefined, ports),
-  composer: (platform: string) => (node: object) =>
-    checkedProject("control_screen", "compose", node, platform, undefined, ports),
-};
+});
 export function controlScreen(
   root: Widget,
   convert: Convert,
 ): { node: ControlNode; textSelection?: { start: Point; end: Point } } {
-  return checkedProject("control_screen", "screen", root, convert, undefined, ports);
+  return content("screen.screen", root, convert);
 }
 export function controlTree(root: Widget, convert: Convert): ControlNode {
   return controlScreen(root, convert).node;

@@ -2,9 +2,8 @@ import { verdictOf, verdicts } from "./verdict-host.mts";
 import { inputWrites, convertNativeStyles } from "./style-facts.mts";
 import { anchoredViews, withOwnConstraints } from "./geometry.mts";
 import { iconSymbol } from "./icon-host.mts";
-import { pangoMarkup, annotatedTextActions } from "./rich-text.mts";
-import { ACTIONS, readContent } from "./content-host.mts";
-import { pagedRowsActions } from "./tables.mts";
+import { pangoMarkup } from "./rich-text.mts";
+import { ACTIONS, content, readContent } from "./content-host.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
 import { createInterface } from "node:readline";
@@ -35,9 +34,6 @@ import {
 } from "./calendar-interop.mts";
 import { controlTree, controlScreen } from "./controls.mts";
 import { convertWidget } from "./proof-host.mts";
-
-import { composedArguments } from "./device.mts";
-import { layout } from "./tree.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
 import { definingInput } from "./inputs.mts";
 import {
@@ -49,24 +45,8 @@ import {
 } from "./context-proof.mts";
 const { applePlaceRules, transformedColorRules, grayOf } = modules["visual-context"];
 const visualRules = { ...applePlaceRules, ...transformedColorRules };
-import {
-  acceleratorKeys,
-  acceleratorOf,
-  keySigns,
-  shortcutText,
-  gtkAppsActions,
-  shortcutActions,
-} from "./shortcut-host.mts";
 import { speakerAt } from "./local-words.mts";
 import { constructorPorts } from "./constructor-host.mts";
-const contentActions = {
-  ...gtkAppsActions,
-  ...shortcutActions,
-  aboutPages: ACTIONS.aboutPages,
-  license: ACTIONS.license,
-  pickedFont: ACTIONS.pickedFont,
-};
-import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
 import { contentRules, changeRules } from "./content.mts";
 import {
   proofFiles,
@@ -176,9 +156,9 @@ const api = {
     const b = pangoMarkup(second)[0].declares;
     return [a[0] === b[0], a[1] === b[1], a[1][1] === b[1][1]];
   },
-  richAction(name: keyof typeof annotatedTextActions, value: unknown, rule: object, given: object) {
+  richAction(name: string, value: unknown, rule: object, given: object) {
     const found = { children: [] };
-    const answer = annotatedTextActions[name](found, value, { rule, given });
+    const answer = ACTIONS[name](found, value, { rule, given });
     return { found, answer };
   },
   readContent,
@@ -187,14 +167,18 @@ const api = {
     const answer = ACTIONS[name](found, value, { rule, given });
     return { found, answer };
   },
-  sheetNumbers,
+  sheetNumbers: content.bind(undefined, "windows.sheetNumbers"),
   pictureFrame(view: { type: string }) {
-    const result = framed(view, contentRules("macos", view.type, "").exact.$frame);
+    const result = content(
+      "windows.framed",
+      view,
+      contentRules("macos", view.type, "").exact.$frame,
+    );
     return { result, same: result === view };
   },
   tablePage(source: object, given: object, environment: object) {
     const found = { numbers: {}, slots: {} };
-    const result = pagedRowsActions.pagedRows(found, source, {
+    const result = ACTIONS.pagedRows(found, source, {
       platform: "flutter",
       rule: { pagedRows: { rows: ["child"], cells: "cells" } },
       given,
@@ -204,7 +188,7 @@ const api = {
   },
   windowScroll(style: string, rule: object, given: object) {
     const found = { children: [{ type: "document", arguments: {} }], style: [] };
-    scrollViewActions.scrollers(found, style, { rule, given });
+    ACTIONS.scrollers(found, style, { rule, given });
     return found;
   },
   observeSdk,
@@ -221,15 +205,16 @@ const api = {
         request: constructorPorts.request,
       },
     ),
-  contentAction(name: keyof typeof contentActions, value: unknown, rule: object, given: object) {
+  contentAction(name: string, value: unknown, rule: object, given: object) {
     const found = { slots: {}, numbers: {}, children: [] };
-    const answer = contentActions[name](found, value, { rule, given });
+    const answer = ACTIONS[name](found, value, { rule, given });
     return { found, answer };
   },
-  acceleratorKeys,
-  acceleratorOf,
-  keySigns,
-  shortcut: (value: unknown, environment: object) => shortcutText(value, speakerAt(environment)),
+  acceleratorKeys: content.bind(undefined, "shortcuts.acceleratorKeys"),
+  acceleratorOf: content.bind(undefined, "shortcuts.acceleratorOf"),
+  keySigns: content.bind(undefined, "shortcuts.keySigns"),
+  shortcut: (value: unknown, environment: object) =>
+    content("shortcuts.shortcutText", value, speakerAt(environment)),
   grayOf,
   visual(name: string, rule: object, value: unknown, near: unknown, scheme: unknown) {
     const calls: unknown[] = [];
@@ -255,10 +240,10 @@ const api = {
   convertCase,
   problemOf,
   androidPartNames: () => Object.keys(modules["android-context"].androidPartRules),
-  layout,
+  layout: content.bind(undefined, "tree.layout"),
   androidLayout,
   composed(node: { arguments: object }) {
-    const value = composedArguments(node);
+    const value = content("device.composed", node);
     return [value, value === node.arguments];
   },
   calendarFacts: dates.bind(undefined, "calendarFacts"),

@@ -36,8 +36,7 @@ pub(super) fn join(found: &[Js], defaults: Js, hidden: Js) -> Outcome {
     } else {
         (defaults, defaults)
     };
-    let plan = pair(
-        port("plan"),
+    let plan = plan(
         text("slots"),
         object([
             ("groups", groups),
@@ -79,26 +78,28 @@ pub(super) fn calendar(control: Js, node: Js, filled: Js, primary: Js, rest: Js)
     let kind = node.field("type");
     let look = control.field("look");
     let k = control.field("kind");
-    let usual = pair(port("contentRules"), platform, kind)?
+    let usual = call("catalog.rules", &[platform, kind])?
         .field("exact")
         .field("$calendar");
     let speaker = node.field("speaker");
     let dates = copy(single(speaker.field("dates"), list(&[look, k]))?);
     let today = node.field("environment").field("today");
     if truth(today) {
-        assign(dates, pair(port("calendarParts"), text("today"), today)?)
+        assign(dates, call("dates.calendarParts", &[text("today"), today])?)
     }
     assign(dates, usual);
     assign(dates, given);
-    let shown = pair(
-        port("calendarOf"),
-        object([
-            ("platform", platform),
-            ("look", look),
-            ("kind", k),
-            ("variant", control.field("variant")),
-        ]),
-        dates,
+    let shown = call(
+        "dates.calendarOf",
+        &[
+            object([
+                ("platform", platform),
+                ("look", look),
+                ("kind", k),
+                ("variant", control.field("variant")),
+            ]),
+            dates,
+        ],
     )?;
     if !truth(shown) {
         return Ok(NONE);
@@ -106,7 +107,7 @@ pub(super) fn calendar(control: Js, node: Js, filled: Js, primary: Js, rest: Js)
     let open = shown.field("open");
     let args = fresh();
     if open.yes("length") {
-        let rules = triple(port("contentRules"), platform, kind, k)?;
+        let rules = call("catalog.rules", &[platform, kind, k])?;
         let rows = spread(rules.field("any"), rules.field("exact"));
         for name in entries(keys(rows)) {
             define(args, name, get(rows, name).field("calendar"))
@@ -119,8 +120,7 @@ pub(super) fn calendar(control: Js, node: Js, filled: Js, primary: Js, rest: Js)
         }
     }
     let slots = shown.field("slots");
-    let plan = pair(
-        port("plan"),
+    let plan = plan(
         text("calendarSlots"),
         object([
             ("open", open),
@@ -139,13 +139,15 @@ pub(super) fn calendar(control: Js, node: Js, filled: Js, primary: Js, rest: Js)
     for key in entries(plan.field("slots")) {
         define(filled, key, get(slots, key))
     }
-    let facts = pair(
-        port("withFacts"),
-        control,
-        object([
-            ("states", fallback(shown.field("states"), array)),
-            ("numbers", shown.field("numbers")),
-        ]),
+    let facts = call(
+        "widgets.facts",
+        &[
+            control,
+            list(&[object([
+                ("states", fallback(shown.field("states"), array)),
+                ("numbers", shown.field("numbers")),
+            ])]),
+        ],
     )?;
     let out = write(
         facts,

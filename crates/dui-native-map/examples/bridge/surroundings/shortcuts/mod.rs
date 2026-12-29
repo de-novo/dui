@@ -185,7 +185,7 @@ fn flutter_key(name: &str, say: Js) -> Outcome {
     Ok(text(mark))
 }
 fn flutter(value: Js, speaker: Js) -> Outcome {
-    let value = pair(Js(4).field("activator"), value, speaker)?;
+    let value = if value == NONE { fresh() } else { value };
     let kind = string_value(js_string(value.field("type")));
     let single_key = match kind.rsplit('.').next() {
         Some("SingleActivator") => true,
@@ -193,7 +193,8 @@ fn flutter(value: Js, speaker: Js) -> Outcome {
         _ => return Ok(NONE),
     };
     let args = value.field("arguments");
-    let say = value.field("say");
+    let args = if args == NONE { fresh() } else { args };
+    let say = speaker.field("say");
     let last = if single_key {
         let trigger = args.field("trigger");
         if !is_string(trigger) {
@@ -210,7 +211,7 @@ fn flutter(value: Js, speaker: Js) -> Outcome {
         return Ok(NONE);
     }
     let held = |key: &str| equal(args.field(key), boolean(true)) && (single_key || key != "shift");
-    let apple = value.is("targetPlatform", "macos") || value.is("targetPlatform", "ios");
+    let apple = speaker.is("targetPlatform", "macos") || speaker.is("targetPlatform", "ios");
     let names = array();
     if apple {
         for (name, mark) in [
@@ -224,7 +225,7 @@ fn flutter(value: Js, speaker: Js) -> Outcome {
             }
         }
     } else {
-        let meta = if value.is("targetPlatform", "windows") {
+        let meta = if speaker.is("targetPlatform", "windows") {
             "MetaWindows"
         } else {
             "Meta"

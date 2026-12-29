@@ -5,10 +5,15 @@ use super::*;
 fn ask(action: Js, value: Js) -> Outcome {
     wire(object([("flutter", action), ("value", value)]))
 }
-fn bindings(names: &[&str], bind: Js) -> Outcome {
+/// The live rules by name. A rule finds its own name in its scope.
+fn rules() -> Outcome {
     let out = fresh();
-    for name in names {
-        define(out, text(name), single(bind, text(name))?)
+    for name in dui_native_map::flutter::names().0 {
+        define(
+            out,
+            text(name),
+            single(port("bind"), text("flutter.surroundings"))?,
+        )
     }
     Ok(out)
 }
@@ -189,10 +194,8 @@ fn styles(node: Js, kind: Js) -> Outcome {
     Ok(write(out, "facts", facts))
 }
 pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
-    use dui_native_map::flutter::names;
     match op {
-        "rules" => bindings(&names().0, a),
-        "actions" => bindings(names().1, a),
+        "rules" => rules(),
         "surroundings" => surroundings(a),
         "content" => content(a, b, c, d),
         "adapted" => adapted(a, b, c),

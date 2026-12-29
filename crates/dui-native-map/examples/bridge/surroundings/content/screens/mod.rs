@@ -1,6 +1,7 @@
 //! Assemble the source-model tree, retaining each live widget reference
 //! until its children, constraints and selection have been resolved.
 use super::*;
+use actions::{call, plan};
 mod children;
 mod fill;
 mod prepare;
@@ -15,21 +16,21 @@ struct Tree {
 impl Tree {
     fn build(&mut self, written: Js, id: Js, parent: Js) -> Outcome {
         let platform = parent.field("platform");
-        let mut item = pair(port("layout"), platform, written)?;
+        let mut item = call("tree.layout", &[platform, written])?;
         if is_string(item) {
-            item = triple(
-                port("asCall"),
-                single(port("changeRules"), platform)?.field("contentColors"),
-                item,
-                parent.field("texts"),
+            item = call(
+                "content.asCall",
+                &[
+                    call("catalog.changes", &[platform])?.field("contentColors"),
+                    item,
+                    parent.field("texts"),
+                ],
             )?
         }
         if !is_string(item) {
-            let pair = triple(
-                port("windowAt"),
-                item,
-                parent,
-                boolean(equal(id, self.root)),
+            let pair = call(
+                "tree.window",
+                &[item, parent, boolean(equal(id, self.root))],
             )?;
             item = at(pair, 0);
             if truth(at(pair, 1)) {
@@ -61,26 +62,25 @@ impl Tree {
         styles::finish(&style, &p, children, self.convert, names, self.screen)
     }
 }
-fn run() -> Outcome {
-    let root = Js(2);
-    if equal(Js(1), text("binding-kind")) {
-        let binding = pair(port("bindingFor"), Js(3), strict_get(root, text("type")))?;
-        return Ok(binding.field("kind"));
-    }
-    if equal(Js(1), text("compose")) {
-        let platform = Js(3);
-        let inner = triple(
-            port("factsOfInner"),
-            platform,
-            root.field("type"),
-            root.field("facts"),
-        )?;
-        return pair(
-            port("composedArguments"),
-            write(root, "platform", platform),
-            inner,
-        );
-    }
+/// The class of control that a widget is.
+fn kind(platform: Js, node: Js) -> Outcome {
+    let binding = call(
+        "catalog.binding",
+        &[platform, strict_get(node, text("type"))],
+    )?;
+    Ok(binding.field("kind"))
+}
+fn compose(platform: Js, node: Js) -> Outcome {
+    let inner = call(
+        "parts.inner",
+        &[platform, node.field("type"), node.field("facts")],
+    )?;
+    call(
+        "device.composed",
+        &[write(node, "platform", platform), inner],
+    )
+}
+fn screen(root: Js, convert: Js) -> Outcome {
     if !root.yes("location") {
         return single(port("fail"), text("A widget tree needs a source location"));
     }
@@ -89,19 +89,25 @@ fn run() -> Outcome {
     let mut tree = Tree {
         root: id,
         screen: fresh(),
-        convert: Js(3),
+        convert,
     };
-    let source = single(port("settled"), root)?;
-    let rules = single(port("themeRules"), platform)?;
+    let source = call("tree.settle", &[root])?;
+    let rules = call("catalog.themes", &[platform])?;
     let context = object([
-        ("compose", single(port("composer"), platform)?),
-        ("nameOf", single(port("names"), platform)?),
+        (
+            "compose",
+            pair(port("bind"), text("screen.compose"), platform)?,
+        ),
+        (
+            "nameOf",
+            pair(port("bind"), text("catalog.name"), platform)?,
+        ),
         ("colors", single(port("colorReaders"), platform)?),
     ]);
     let ready = triple(port("themed"), source, rules, context)?;
-    let icons = single(
-        port("usualIcons"),
-        single(port("changeRules"), platform)?.field("icons"),
+    let icons = call(
+        "icons.usualIcons",
+        &[call("catalog.changes", &[platform])?.field("icons")],
     )?;
     let node = tree.build(
         single(port("withOwnConstraints"), ready)?,
@@ -110,7 +116,10 @@ fn run() -> Outcome {
     )?;
     Ok(spread(object([("node", node)]), tree.screen))
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn control_screen() -> u32 {
-    reply(run())
+pub(super) fn apply(op: &str, a: Js, b: Js) -> Outcome {
+    match op {
+        "kind" => kind(a, b),
+        "compose" => compose(a, b),
+        _ => screen(a, b),
+    }
 }

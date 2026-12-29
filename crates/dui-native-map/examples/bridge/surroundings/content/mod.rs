@@ -45,15 +45,11 @@ fn mapped(v: Js, mut apply: impl FnMut(u32, Js) -> Outcome) -> Outcome {
 }
 fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
     if equal(plan, NONE) {
-        plan = pair(port("contentPlan"), node, pass)?
+        plan = actions::call("widgets.plan", &[node, pass])?
     }
     let platform = node.field("platform");
-    let rules = triple(
-        port("contentRules"),
-        platform,
-        node.field("type"),
-        node.field("kind"),
-    )?;
+    let kind = node.field("kind");
+    let rules = actions::call("catalog.rules", &[platform, node.field("type"), kind])?;
     let exact = fallback(rules.field("exact"), fresh);
     let given = fallback(node.field("arguments"), fresh);
     let facts = fallback(node.field("facts"), array);
@@ -72,8 +68,6 @@ fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
         ("replaced", callback(port("set"), &[])?),
         ("handed", array()),
     ]);
-    let actions = port("actions");
-    let keys = keys(actions);
     for entry in entries(plan.field("actions")) {
         let name = at(entry, 0);
         let rule = get(
@@ -95,7 +89,7 @@ fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
         if value == NONE {
             append(found.field("uncalled"), name)
         } else {
-            let action = entries(keys).find(|&k| own(rule, k)).unwrap_or(NONE);
+            let action = actions::action_of(rule).unwrap_or_default();
             let context = object([
                 ("platform", platform),
                 ("name", name),
@@ -104,14 +98,14 @@ fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
                 ("apple", node.field("apple")),
                 ("speaker", node.field("speaker")),
                 ("facts", facts),
-                ("read", port("read")),
+                ("read", port("readContent")),
             ]);
-            match triple(get(actions, action), found, value, context) {
+            match actions::act(action, found, value, context) {
                 Ok(answer) if !equal(answer, boolean(false)) => continue,
                 Ok(_) => {}
                 Err(err) => {
                     let error = err.field("error");
-                    if !truth(single(port("missing"), error)?) {
+                    if !truth(single(port("isMissing"), error)?) {
                         return Err(err);
                     }
                     append(found.field("missing"), error.field("message"));
@@ -152,25 +146,20 @@ fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
     }
     Ok(found)
 }
-fn project() -> Outcome {
-    let (a, b, c) = (Js(2), Js(3), Js(4));
-    match string_value(Js(1)).as_str() {
+fn written(op: &str, a: Js, b: Js, c: Js) -> Outcome {
+    match op {
         "withContentColors" => colors::project(a, b, c),
         "asCall" => Ok(colors::as_call(a, b, c)),
         "withSelected" => selected::mark(a, b, c),
-        "readContent" => read(a, b, c),
+        "readContent" => read(a, fallback(b, || text("all")), c),
         "defaultContent" => Ok(fallback(
-            pair(port("contentRules"), a.field("platform"), a.field("type"))?
+            actions::call("catalog.rules", &[a.field("platform"), a.field("type")])?
                 .field("exact")
                 .field("$content"),
             fresh,
         )),
-        _ => prepared::run(Js(1), a, b, c),
+        _ => prepared::run(text(op), a, b, c),
     }
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn widget_content() -> u32 {
-    reply(project())
 }
 mod convert;
 mod geometry;

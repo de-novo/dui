@@ -40,30 +40,20 @@ fn omit(args: Js, keys: &[Js]) -> Js {
 fn put(v: Js, k: &str, x: Js) {
     set(v, text(k), x)
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn device_parts() -> u32 {
-    let (rules, node) = (Js(1), Js(2));
-    let timed = apply_three(
-        Js(3).field("withClockText"),
-        rules.field("clocks"),
-        node,
-        node.field("environment").field("locale"),
-    );
-    let action = menu::apply(rules.field("actionItems"), timed);
-    splash::apply(rules.field("startWindow"), action).0
+fn plan(kind: &str, data: Js) -> Js {
+    apply_pair(Js(5).field("plan"), text(kind), data)
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn device_composed() -> u32 {
-    let (node, facts) = (Js(1), Js(2));
+pub(super) use route::{bar, route};
+
+pub(super) fn parts(rules: Js, timed: Js) -> Js {
+    let action = menu::apply(rules.field("actionItems"), timed);
+    splash::apply(rules.field("startWindow"), action)
+}
+pub(super) fn composed(node: Js, facts: Js, rule: Js) -> Js {
     let args = node.field("arguments");
     let args = if args == NONE { fresh() } else { args };
-    let rule = apply_pair(
-        Js(3).field("composedRule"),
-        node.field("platform"),
-        node.field("type"),
-    );
     if !truth(rule) {
-        return args.0;
+        return args;
     }
     let (side, beside) = (rule.field("side"), rule.field("beside"));
     let side_key = side.field("argument");
@@ -106,6 +96,6 @@ pub extern "C" fn device_composed() -> u32 {
         put(part, "facts", facts)
     }
     set(own, at(places, u32::from(turned)), part);
-    own.0
+    own
 }
 mod modifiers;

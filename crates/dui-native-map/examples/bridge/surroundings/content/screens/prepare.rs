@@ -5,13 +5,13 @@ fn kind_of(platform: Js, v: Js) -> Outcome {
     let mut kind = v.field("control").field("kind");
     let t = v.field("type");
     if absent(kind) {
-        kind = pair(port("contentRules"), platform, t)?
+        kind = call("catalog.rules", &[platform, t])?
             .field("exact")
             .field("$control")
             .field("kind")
     }
     if absent(kind) {
-        kind = pair(port("bindingFor"), platform, t)?.field("kind")
+        kind = call("catalog.binding", &[platform, t])?.field("kind")
     }
     Ok(kind)
 }
@@ -28,16 +28,18 @@ pub(super) struct Prepared {
 }
 pub(super) fn prepare(item: Js, parent: Js, screen: Js, location: Js) -> Result<Prepared, Js> {
     let platform = parent.field("platform");
-    let names = single(port("names"), platform)?;
+    let names = pair(port("bind"), text("catalog.name"), platform)?;
     let theme = triple(port("tintAt"), platform, item, parent.field("theme"))?;
-    let rules = single(port("changeRules"), platform)?;
-    let still = pair(
-        port("contextual"),
-        platform,
-        pair(port("withStoppedValues"), rules.field("animations"), item)?,
+    let rules = call("catalog.changes", &[platform])?;
+    let still = call(
+        "tree.context",
+        &[
+            platform,
+            pair(port("withStoppedValues"), rules.field("animations"), item)?,
+        ],
     )?;
     let route = rules.field("routeBars");
-    let routed = triple(port("withRoute"), route, still, names)?;
+    let routed = call("device.route", &[route, still, names])?;
     let input = spread(
         object([
             ("platform", platform),
@@ -51,7 +53,7 @@ pub(super) fn prepare(item: Js, parent: Js, screen: Js, location: Js) -> Result<
     let environment = parent.field("environment");
     let spoken = triple(port("withLanguage"), input, environment, words)?;
     let placed = write(
-        triple(port("atPlace"), spoken, environment, platform)?,
+        call("widgets.place", &[spoken, environment, platform])?,
         "speaker",
         NONE,
     );
@@ -62,58 +64,53 @@ pub(super) fn prepare(item: Js, parent: Js, screen: Js, location: Js) -> Result<
         words,
     )?;
     set(placed, text("speaker"), speaker);
-    let implied = triple(
-        port("withImpliedParts"),
-        route,
-        pair(port("withDeviceParts"), rules, placed)?,
-        names,
+    let implied = call(
+        "device.bar",
+        &[route, call("device.parts", &[rules, placed])?, names],
     )?;
-    let whole = single(
-        port("withParts"),
-        single(speaker.field("complete"), implied)?,
+    let whole = call(
+        "tables.parts",
+        &[single(speaker.field("complete"), implied)?],
     )?;
-    let complete = triple(port("arranged"), platform, whole, theme)?;
-    let inline = triple(
-        port("withInlineContent"),
-        rules.field("inlineContent"),
-        complete,
-        names,
+    let complete = call("tree.arrange", &[platform, whole, theme])?;
+    let inline = call(
+        "texts.withInlineContent",
+        &[rules.field("inlineContent"), complete, names],
     )?;
-    let colored = triple(
-        port("withContentColors"),
-        rules.field("contentColors"),
-        inline,
-        object([("around", parent.field("texts")), ("nameOf", names)]),
+    let colored = call(
+        "content.withContentColors",
+        &[
+            rules.field("contentColors"),
+            inline,
+            object([("around", parent.field("texts")), ("nameOf", names)]),
+        ],
     )?;
-    let icons = callback(
-        port("withIcons"),
+    let icons = call(
+        "icons.withIcons",
         &[
             rules.field("icons"),
             colored.field("node"),
-            parent.field("icons"),
-            names,
+            object([("around", parent.field("icons")), ("nameOf", names)]),
         ],
     )?;
     let decorated = icons.field("node");
     let kind = kind_of(decorated.field("platform"), decorated)?;
-    let node = pair(port("withFlutterStyles"), decorated, kind)?;
-    let prepared = single(port("prepare"), write(node, "kind", kind))?;
+    let node = call("flutter.styles", &[decorated, kind])?;
+    let prepared = call("widgets.prepare", &[write(node, "kind", kind)])?;
     let named = spread(
         node,
         object([("kind", kind), ("arguments", prepared.field("arguments"))]),
     );
-    let primary = triple(
-        port("readContent"),
-        named,
-        text("class"),
-        prepared.field("class"),
+    let primary = call(
+        "content.readContent",
+        &[named, text("class"), prepared.field("class")],
     )?;
     let drawn = fallback(primary.field("symbol"), || primary.field("image"));
     let control = primary.field("control");
     let mut given = node.field("control");
     if absent(given) {
         given = if truth(control) {
-            pair(port("entryControl"), control, parent)?
+            call("widgets.entry", &[control, parent])?
         } else {
             control
         }
@@ -122,7 +119,7 @@ pub(super) fn prepare(item: Js, parent: Js, screen: Js, location: Js) -> Result<
     let read = if truth(given) {
         let mut look = fallback(control.field("look"), || parent.field("look"));
         if absent(look) {
-            look = single(port("lookOf"), node.field("platform"))?
+            look = call("catalog.look", &[node.field("platform")])?
         }
         object([
             ("control", spread(object([("look", look)]), given)),
@@ -148,17 +145,19 @@ pub(super) fn prepare(item: Js, parent: Js, screen: Js, location: Js) -> Result<
     } else {
         prepared.field("shared")
     };
-    let rest = triple(
-        port("readContent"),
-        spread(
-            named,
-            object([
-                ("arguments", others),
-                ("kind", read.field("control").field("kind")),
-            ]),
-        ),
-        text("shared"),
-        shared,
+    let rest = call(
+        "content.readContent",
+        &[
+            spread(
+                named,
+                object([
+                    ("arguments", others),
+                    ("kind", read.field("control").field("kind")),
+                ]),
+            ),
+            text("shared"),
+            shared,
+        ],
     )?;
     Ok(Prepared {
         node,

@@ -20,20 +20,3 @@ export const withFadeCuts = (platform: string, items: Animation[]): Animation[] 
 type Result = { index: number; input: string; style?: { property: string; value: unknown } };
 export const withLayers = (items: Result[], pass?: string): Result[] =>
   readers("layers", items, pass);
-
-type Control = { slots: Record<string, unknown>; numbers: Record<string, number> };
-const update =
-  (action: string) =>
-  (found: Control, value: unknown, context: { rule: object }): false | undefined =>
-    readers("partImage", action, found, value, context);
-export const partImageActions = {
-  across: update("across"),
-  byState: update("byState"),
-  pictureWidth: update("pictureWidth"),
-};
-export const notchRules = (Missing: new (message: string) => Error) => ({
-  notchedBar: (context: object) =>
-    readers("notch", context, (message: string) => {
-      throw new Missing(message);
-    }),
-});

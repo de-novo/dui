@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { androidValue } from "../../adapters/native-map/android-host.mts";
-import { controlParts, splitFacts } from "../../adapters/native-map/parts.mts";
+import { content } from "../../adapters/native-map/content-host.mts";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mts";
 import { clipAtPadding, placeChildren } from "./android-placement.mts";
 import { anchoredViews, isSiblingRule, siblingConstraint, siblingFacts } from "../../adapters/native-map/geometry.mts";
@@ -159,7 +159,7 @@ function controlOf({ type, design, place = {}, upright, attributes, literals }) 
 
 /// Gives a control what the layout says of its parts, and reports what has no place in the model.
 function styleParts(control, facts, converted, convert) {
-  const told = controlParts({ platform: "android", kind: control.kind, states: control.state, facts }, convert);
+  const told = content("parts.control", { platform: "android", kind: control.kind, states: control.state, facts }, convert);
   if (!told) return;
   if (told.parts.length) control.parts = told.parts;
   const open = [...(converted.parts ?? []).filter(({ on }) => !on), ...told.open];
@@ -259,7 +259,7 @@ export function androidLayout(file, input, { direction, values, theme, resources
     }));
     const drawn = controlOf(library[index]);
     const convert = (given) => convertElement(given, span, { unordered: true, values });
-    const { rest, facts, numbers = {} } = drawn.control ? splitFacts({ platform: "android", kind: drawn.control.kind }, known) : { rest: known };
+    const { rest, facts, numbers = {} } = drawn.control ? content("parts.split", { platform: "android", kind: drawn.control.kind }, known) : { rest: known };
     if (Object.keys(numbers).length) drawn.control.numbers = { ...drawn.control.numbers, ...numbers };
     const converted = convert(rest);
     if (parents.has(index)) clipAtPadding(source, converted, convert);

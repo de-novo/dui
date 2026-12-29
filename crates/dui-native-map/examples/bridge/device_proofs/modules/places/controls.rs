@@ -62,7 +62,7 @@ fn an_unchosen_segment_still_wraps_its_original_content_and_looks_up_the_kind_be
         hold("item", item.clone()),
         call_as(
             "out",
-            "content-host.withSelected",
+            "actions.content.withSelected",
             json!([[reference("item")],
                 {"rule":{"item":"segment"},"is":named("is",json!(false))},
                 named("kind",json!("label"))]),
@@ -148,7 +148,7 @@ fn a_dialog_speaks_once_and_a_supplied_leading_widget_suppresses_that_request() 
     let implied = |name: &str, node: V| {
         call_as(
             name,
-            "device.withImpliedParts",
+            "actions.device.bar",
             json!([
                 reference("rules.routeBars"),
                 node,
@@ -271,7 +271,7 @@ fn unselected_values_need_no_control_or_node_lookup() {
         hold("item", json!({"control":{"$getter":unused()}})),
         call_as(
             "selected",
-            "content-host.withSelected",
+            "actions.content.withSelected",
             json!([[null, undefined(), reference("item")],
                 {"rule":{},"is":returns("is",json!(false))}, unused()]),
         ),
@@ -378,7 +378,7 @@ fn a_key_name_starts_with_a_whole_capital_letter() {
         "arguments":{"trigger":"LogicalKeyboardKey.\u{10428}a"}});
     let rows = run(vec![
         call(
-            "shortcut-host.shortcutText",
+            "actions.shortcuts.shortcutText",
             json!([key, {"say":{"$log":"say","returns":"spoken"}}]),
         ),
         json!(["$calls", ["say"]]),

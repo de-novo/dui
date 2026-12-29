@@ -3,7 +3,7 @@
 //! does not understand.
 use super::*;
 
-/// Who reads the value. Each reader has a handle table of its own.
+/// Who reads the value.
 #[derive(Clone, Copy)]
 enum Family {
     Values,
@@ -13,31 +13,43 @@ enum Family {
     Collections,
     Dialogs,
     Rich,
-    /// A module that still has a host file. The caller supplies the function.
-    Host,
+    Drawing,
+    Flutter,
+    Pages,
+    Password,
+    Shortcuts,
+    Tables,
+    /// Text with attributes, whose readers need no picture or date.
+    Texts,
+    Tree,
+    Widgets,
+    Windows,
 }
-use Family::{Collections, Dialogs, Host, Items, Navigation, Prepared, Rich, Values};
+use Family::{
+    Collections, Dialogs, Drawing, Flutter, Items, Navigation, Pages, Password, Prepared, Rich,
+    Shortcuts, Tables, Texts, Tree, Values, Widgets, Windows,
+};
 
 /// A rule that has the names of several actions runs the first one here.
 const ACTIONS: [(&str, Family); 129] = [
     ("accessories", Navigation),
     ("tabs", Navigation),
     ("stack", Navigation),
-    ("column", Host),
+    ("column", Tree),
     ("buttons", Navigation),
-    ("table", Host),
-    ("columns", Host),
-    ("panes", Host),
+    ("table", Tables),
+    ("columns", Tables),
+    ("panes", Tree),
     ("outline", Navigation),
-    ("selects", Host),
-    ("selectsTexts", Host),
+    ("selects", Tree),
+    ("selectsTexts", Tree),
     ("grid", Collections),
-    ("windowTabs", Host),
-    ("hosted", Host),
+    ("windowTabs", Windows),
+    ("hosted", Windows),
     ("browse", Items),
     ("sharedItems", Items),
-    ("sharePreview", Host),
-    ("card", Host),
+    ("sharePreview", Windows),
+    ("card", Windows),
     // Child widgets, or a text written as one.
     ("children", Values),
     // What code of the app makes of the content, which shows in its place.
@@ -92,48 +104,48 @@ const ACTIONS: [(&str, Family); 129] = [
     ("through", Values),
     // Something the control draws itself while the value is true, such as a busy ring.
     ("shows", Values),
-    ("decorations", Host),
-    ("masked", Host),
-    ("sign", Host),
-    ("lastShows", Host),
+    ("decorations", Windows),
+    ("masked", Password),
+    ("sign", Password),
+    ("lastShows", Password),
     ("ownSize", Collections),
     ("laidOut", Collections),
     ("laidIn", Collections),
     ("paging", Items),
     ("opensAt", Items),
     ("zoomsTo", Items),
-    ("indicators", Host),
-    ("scrollers", Host),
+    ("indicators", Windows),
+    ("scrollers", Windows),
     ("attachedAt", Items),
     ("insetBeside", Items),
     ("offsets", Items),
     ("equalWidths", Items),
-    ("startsAs", Host),
-    ("swipedAside", Host),
-    ("pulled", Host),
-    ("ground", Host),
+    ("startsAs", Widgets),
+    ("swipedAside", Windows),
+    ("pulled", Windows),
+    ("ground", Tree),
     ("pagePictures", Navigation),
     ("insets", Items),
     ("titleShadow", Items),
     ("shadowOffset", Items),
-    ("across", Host),
-    ("byState", Host),
-    ("pictureWidth", Host),
-    ("detents", Host),
-    ("tabItems", Host),
-    ("lying", Host),
-    ("fieldLines", Host),
-    ("spelling", Host),
-    ("panels", Host),
-    ("treeRows", Host),
-    ("wheelBands", Host),
-    ("gesture", Host),
-    ("shownSection", Host),
-    ("keyColumns", Host),
-    ("keys", Host),
-    ("shortcut", Host),
-    ("activator", Host),
-    ("signs", Host),
+    ("across", Drawing),
+    ("byState", Drawing),
+    ("pictureWidth", Drawing),
+    ("detents", Windows),
+    ("tabItems", Flutter),
+    ("lying", Flutter),
+    ("fieldLines", Flutter),
+    ("spelling", Flutter),
+    ("panels", Flutter),
+    ("treeRows", Flutter),
+    ("wheelBands", Flutter),
+    ("gesture", Shortcuts),
+    ("shownSection", Shortcuts),
+    ("keyColumns", Shortcuts),
+    ("keys", Shortcuts),
+    ("shortcut", Shortcuts),
+    ("activator", Shortcuts),
+    ("signs", Shortcuts),
     ("pieces", Prepared),
     ("runs", Prepared),
     ("output", Prepared),
@@ -144,22 +156,22 @@ const ACTIONS: [(&str, Family); 129] = [
     ("formatWord", Prepared),
     ("evenTicks", Prepared),
     ("stepTicks", Prepared),
-    ("pagedRows", Host),
+    ("pagedRows", Pages),
     ("bounces", Items),
     ("turns", Items),
     ("aboutPages", Dialogs),
     ("license", Dialogs),
-    ("installed", Host),
-    ("appButtons", Host),
-    ("cellMasks", Host),
+    ("installed", Shortcuts),
+    ("appButtons", Shortcuts),
+    ("cellMasks", Widgets),
     ("swatches", Items),
     ("widthOf", Items),
     ("shareOf", Items),
     ("numberCell", Items),
     ("pickedFont", Dialogs),
-    ("styled", Host),
-    ("piece", Host),
-    ("resource", Host),
+    ("styled", Texts),
+    ("piece", Texts),
+    ("resource", Texts),
     // One name or a list of names, each of which is a state, the variant or a number of the
     // control, 1 for a part that is there. Content of its own class, such as another track,
     // goes by the name of the class. `beside` has other marks for a widget that has that
@@ -203,80 +215,86 @@ const ACTIONS: [(&str, Family); 129] = [
     ("entries", Values),
     // A closed list shows the item that is chosen, by its value or its place.
     ("chosen", Values),
-    ("rows", Host),
+    ("rows", Tables),
     ("mesh", Rich),
     ("particles", Rich),
 ];
-fn enter(projection: &str, slots: &[Js]) -> Outcome {
-    let all = list(&[text(projection)]);
-    for &slot in slots {
-        append(all, slot)
-    }
-    callback(port("project"), &entries(all).collect::<Vec<_>>())
+/// The action that a rule names.
+pub(in super::super) fn action_of(rule: Js) -> Option<&'static str> {
+    ACTIONS
+        .iter()
+        .map(|(name, _)| *name)
+        .find(|name| own(rule, text(name)))
 }
-/// These readers answer with `{value}` or `{failed, error}`.
-fn replied(projection: &str, slots: &[Js]) -> Outcome {
-    let reply = enter(projection, slots)?;
-    if reply.yes("failed") {
-        Err(reply)
-    } else {
-        Ok(reply.field("value"))
-    }
-}
-fn act(name: Js, found: Js, value: Js, context: Js) -> Outcome {
-    let known = string_value(name);
+pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> Outcome {
     let family = ACTIONS.iter().find(|(action, _)| *action == known);
-    let kit = |key: &str| port("kits").field(key);
-    match family.map_or(Host, |(_, family)| *family) {
-        Values => values::apply([name, found, value, context, NONE]),
-        Collections => collections::apply(&known, [found, value, context, NONE, NONE]),
+    let Some((_, family)) = family else {
+        return Err(unreadable(&format!("{known} is not an action")));
+    };
+    let name = text(known);
+    let slots = |ports: Js| [name, found, value, context, ports];
+    match family {
+        Values => values::apply(slots(NONE)),
+        Collections => collections::apply(known, [found, value, context, NONE, NONE]),
         Items => {
-            let (tint, ports) = (port("tintColor"), kit("items"));
-            replied("item_action", &[name, found, value, context, tint, ports])
+            let tint = single(port("bind"), text("tree.tint"))?;
+            let slots = [name, found, value, context, tint, kit("items")];
+            replied("item_action", &slots)
         }
-        Navigation => {
-            let (ports, shared) = (kit("navigation"), port("indicators"));
-            let slots = [name, found, value, context, ports, shared, port("none")];
-            enter("navigation", &slots)
+        Navigation => navigation(slots(kit("navigation"))),
+        Prepared => written(known, found, value, context),
+        Dialogs => replied("dialog_action", &slots(kit("dialogs"))),
+        Rich => replied("rich_content", &slots(kit("rich"))),
+        Texts => replied("rich_content", &slots(kit("texts"))),
+        Windows => replied("window_action", &slots(kit("windows"))),
+        Pages => replied("window_content", &slots(kit("pages"))),
+        Shortcuts => replied(
+            "shortcut_action",
+            &[name, found, value, kit("shortcuts"), context],
+        ),
+        Drawing => {
+            let args = [text("partImage"), name, found, value, context];
+            callback(port("readers"), &args)
         }
-        Prepared => replied(
-            "widget_content",
-            &[name, found, value, context, port("widgets")],
-        ),
-        Dialogs => replied(
-            "dialog_action",
-            &[name, found, value, context, kit("dialogs")],
-        ),
-        Rich => replied("rich_content", &[name, found, value, context, kit("rich")]),
-        Host => triple(get(port("hosted"), name), found, value, context),
+        Flutter => flutter::apply("content", [name, found, value, context, NONE]),
+        Tables => tables::apply(known, [found, value, context, NONE, NONE]),
+        Password => widgets::apply("password", [name, found, value, context, NONE]),
+        Widgets => {
+            let op = if known == "cellMasks" {
+                "mask"
+            } else {
+                "starts"
+            };
+            widgets::apply(op, [found, value, context, NONE, NONE])
+        }
+        Tree => {
+            let op = match known {
+                "selects" | "selectsTexts" => "selection",
+                _ => known,
+            };
+            live_tree::apply(op, found, value, context)
+        }
     }
 }
-/// The live table. Actions of a host file keep their own function.
+fn navigation([name, a, b, c, ports]: [Js; 5]) -> Outcome {
+    let slots = [name, a, b, c, ports, port("indicators"), port("none")];
+    projected("navigation", &slots)
+}
+/// The live table.
 fn table(bind: Js) -> Outcome {
     let out = fresh();
-    for (name, family) in ACTIONS {
+    for (name, _) in ACTIONS {
         let name = text(name);
-        let action = if matches!(family, Host) {
-            get(port("hosted"), name)
-        } else {
-            single(bind, name)?
-        };
-        set(out, name, action)
+        set(out, name, single(bind, name)?)
     }
     Ok(out)
 }
 pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
     match op {
         "table" => table(a),
-        "act" => act(a, b, c, d),
+        "act" => act(&string_value(a), b, c, d),
         // The pages of a sidebar go through the same reader as its tabs.
-        "listed" => {
-            let (ports, shared) = (port("kits").field("navigation"), port("indicators"));
-            enter(
-                "navigation",
-                &[text("listed"), a, b, c, ports, shared, port("none")],
-            )
-        }
+        "listed" => navigation([text("listed"), a, b, c, kit("navigation")]),
         _ => Ok(NONE),
     }
 }

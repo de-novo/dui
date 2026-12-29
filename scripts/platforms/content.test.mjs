@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import { ACTIONS, readContent } from "../../adapters/native-map/content-host.mts";
+import { ACTIONS, content, readContent } from "../../adapters/native-map/content-host.mts";
 import { conceptTables, contentRule, platforms } from "../../adapters/native-map/content.mts";
 import { controlTree } from "../../adapters/native-map/controls.mts";
-import { atPlace, isNaming, prepare } from "../../adapters/native-map/widgets.mts";
 import { iconSymbol } from "../../adapters/native-map/icon-host.mts";
 import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
@@ -24,30 +23,30 @@ const styles = (node) => Object.fromEntries((node.style ?? []).map(({ property, 
 const texts = (node) => (node.kind === "text" ? [node.parts[0].value] : (node.children ?? []).flatMap(texts));
 
 test("a class that says an argument changes nothing keeps it from the rule of every class", () => {
-  const given = (type) => prepare({ platform: "gtk", type, arguments: { "icon-name": "go-home" } }).arguments["icon-name"];
+  const given = (type) => content("widgets.prepare", { platform: "gtk", type, arguments: { "icon-name": "go-home" } }).arguments["icon-name"];
   assert.deepEqual(given("GtkButton"), { type: "GtkImage", arguments: { "icon-name": "go-home" } });
   assert.equal(given("GtkStackPage"), "go-home");
 });
 
 test("a callback without a result keeps its argument name through the tool boundary", () => {
   const widget = { platform: "ios", type: "UIKit.UIAlertAction", arguments: { title: undefined } };
-  const prepared = prepare(widget);
-  const content = readContent({ ...widget, arguments: prepared.arguments }, "class", prepared.class);
-  assert.deepEqual(content.uncalled, ["title"]);
-  assert.deepEqual(content.unresolved, ["title"]);
+  const prepared = content("widgets.prepare", widget);
+  const shown = readContent({ ...widget, arguments: prepared.arguments }, "class", prepared.class);
+  assert.deepEqual(shown.uncalled, ["title"]);
+  assert.deepEqual(shown.unresolved, ["title"]);
 });
 
 test("missing Flutter results neither mask a tab index nor pass a new value to descendants", () => {
   const outer = { initialIndex: 2 };
   const tabs = { type: "material.TabBarView", arguments: { controller: undefined } };
-  assert.deepEqual(atPlace(tabs, outer, "flutter"), {
+  assert.deepEqual(content("widgets.place", tabs, outer, "flutter"), {
     ...tabs, environment: outer, arguments: { initialIndex: 2, controller: undefined },
   });
   const controller = { type: "material.DefaultTabController", arguments: { initialIndex: undefined } };
-  assert.deepEqual(atPlace(controller, outer, "flutter"), { ...controller, environment: outer });
+  assert.deepEqual(content("widgets.place", controller, outer, "flutter"), { ...controller, environment: outer });
   const data = { type: "widgets.MediaQueryData", arguments: { alwaysUse24HourFormat: undefined } };
   const query = { type: "widgets.MediaQuery", arguments: { data } };
-  assert.deepEqual(atPlace(query, {}, "flutter"), query);
+  assert.deepEqual(content("widgets.place", query, {}, "flutter"), query);
 });
 
 // Compare complete models with the pre-migration reader. The short proof form omits
@@ -405,7 +404,7 @@ test("every rule has one known action", () => {
     for (const [type, rules] of [...Object.entries(types), ...Object.entries(kinds)])
       for (const [name, rule] of Object.entries(rules)) {
         if (rule === null || name.startsWith("$")) continue;
-        const named = isNaming(rule);
+        const named = content("widgets.naming", rule);
         assert.equal(actions.filter((action) => rule[action] !== undefined).length, named ? 0 : 1, `${platform} ${type} ${name}`);
       }
   assert.equal(contentRule("macos", "Image", "systemName").rule.symbol, "sf-symbols");

@@ -236,7 +236,7 @@ fn a_nearer_slider_theme_replaces_the_app_theme_and_the_widget_controls_its_year
             vec![
                 call_as(
                     "wrong",
-                    "flutter.withFlutterStyles",
+                    "actions.flutter.styles",
                     json!([{"platform":"flutter","type":kind,"facts":[reference("app")]}, family]),
                 ),
                 same(reference("wrong.facts.0"), reference("app")),
