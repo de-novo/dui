@@ -368,19 +368,31 @@ impl Edits<'_> {
             self.previous = next;
             self.expected = stamp(self.file)?;
             let start = Instant::now();
-            state = wait(state["revision"].count())?;
+            let before = state["revision"].count();
+            state = wait(before)?;
             times.push(milliseconds(start.elapsed()));
             self.unchanged("during reload")?;
             let patch = &state["patch"];
+            let files = &patch["changedFiles"];
+            // One save makes one revision, whose patch starts at the one before.
+            let revisions = format!(
+                "save {run}, revision {} after {}, patch from {}",
+                state["revision"].text(),
+                before.map_or("none".into(), |n| n.to_string()),
+                patch["baseRevision"].text(),
+            );
             require(
-                patch["changedFiles"] == Json::from(vec!["src/Orders.tsx"]),
-                "Unexpected files in the revision",
+                *files == Json::from(vec!["src/Orders.tsx"]),
+                format!(
+                    "Unexpected files in the revision: {} ({revisions})",
+                    files.text()
+                ),
             )?;
             require(
                 patch["components"]["upsert"]
                     .text()
                     .contains(&format!("\"{marker}\"")),
-                "Revision did not include the saved literal",
+                format!("Revision did not include the saved literal ({revisions})"),
             )?;
         }
         Ok(times)
