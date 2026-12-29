@@ -578,7 +578,13 @@ A count grouped by nearest source tells how many rows point to it. If another so
 
 ### Reference comparison provenance
 
-Before using `scripts/audit-chrome-oracle.mts` or `scripts/compare-geometry.mts` as regression evidence, check the report’s `provenance`. Both tools accept the same optional evidence without changing scores or exclusions.
+Before using `tools/check/examples/chrome-oracle` or `scripts/compare-geometry.mts` as regression evidence, check the report’s `provenance`. Both tools accept the same optional evidence without changing scores or exclusions. Run the style audit with:
+
+```sh
+cargo run --locked -p dui-check --example chrome-oracle -- audit \
+  --model expanded.json --component COMPONENT --chrome chrome.json \
+  --out report.json --fail-on-wrong
+```
 
 1. Freeze the complete production output used for expansion and the output served during reference capture. Record each immutable archive’s SHA-256 at collection time and pass the two digests as `--model-build-sha256 HEX --chrome-build-sha256 HEX`. The tools trust these records. Leave unknown digests out. A source revision, a stylesheet hash or a shared directory name cannot identify both builds.
 2. Pass the recorded expansion size as `--model-width PX --model-height PX`. For `--boxes`, confirm the saved boxes came from that same expansion and viewport. The Chrome dump supplies `viewport` and final `url`. Check the final route against `executedDocument.url` or the component’s unique screen route. Query and fragment differences count.
@@ -592,7 +598,7 @@ Both reports retain the mode and counts in `provenance.chrome.styleAnimations`. 
 
 Opt-in Chrome oracle references captured for comparison must share the browserless executor's deterministic environment (`adapters/browserless-execute/determinism.mts` via `applyChromeDeterminism` in `scripts/chrome-reference-determinism.mts` or `scripts/capture-chrome-reference.mts --capture`, [#998](https://github.com/de-novo/dui/issues/998)). Before navigation, the capture helper sets `Accept-Language`, `Emulation.setLocaleOverride`, `Emulation.setTimezoneOverride` (`UTC` by default), and `Page.addScriptToEvaluateOnNewDocument` injecting the executor's `Date` (`fixedNow`, default `1735689600000`), `performance.now()`/`timeOrigin`, seeded `Math.random()`, `crypto.getRandomValues()`/`crypto.randomUUID()` (`seed`, default `0x762762`), `navigator.language`/`languages` and `navigator.hardwareConcurrency` (8). Reference JSON files record those inputs in `determinism` (`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`, `acceptLanguage`, plus the capture browser's `uiLanguage` and effective `fontMinimums`). When expanding a model against a reference, derive `dui expand` language and `fontMinimums` from `determinism.uiLanguage` / `determinism.fontMinimums` (`referenceExpandEnvironment`) rather than the document's `lang` attribute.
 
-`scripts/oracle-provenance.mts`, `scripts/audit-chrome-oracle.mts` and `scripts/compare-geometry.mts` validate `determinism` inputs across model and reference:
+`scripts/oracle-provenance.mts`, `tools/check/examples/chrome-oracle` and `scripts/compare-geometry.mts` validate `determinism` inputs across model and reference:
 
 - A reference with matching `fixedNow`, `seed`, `locale` and `timezone` reports `provenance.determinism.status: "matched"` and compares every row normally.
 - Conflicting recorded values mark `provenance.determinism.status: "mismatched"` and `provenance.status: "inconsistent"` (`exploratory: true`).

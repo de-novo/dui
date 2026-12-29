@@ -538,7 +538,13 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 ### 참조 비교의 출처 근거
 
-`scripts/audit-chrome-oracle.mts` 또는 `scripts/compare-geometry.mts`의 결과를 회귀 근거로 쓰기 전에 보고서의 `provenance`를 확인한다. 두 도구는 같은 선택 입력을 받으며 점수나 제외 규칙을 바꾸지 않는다.
+`tools/check/examples/chrome-oracle` 또는 `scripts/compare-geometry.mts`의 결과를 회귀 근거로 쓰기 전에 보고서의 `provenance`를 확인한다. 두 도구는 같은 선택 입력을 받으며 점수나 제외 규칙을 바꾸지 않는다. 스타일 감사는 다음과 같이 실행한다.
+
+```sh
+cargo run --locked -p dui-check --example chrome-oracle -- audit \
+  --model expanded.json --component COMPONENT --chrome chrome.json \
+  --out report.json --fail-on-wrong
+```
 
 1. 확장에 쓴 프로덕션 빌드 산출물 전체와 참조를 캡처할 때 제공한 산출물 전체를 보존한다. 수집 시점에 각 불변 아카이브의 SHA-256을 기록하고 `--model-build-sha256 HEX --chrome-build-sha256 HEX`로 두 해시를 전달한다. 도구는 이 기록을 신뢰한다. 모르는 해시는 생략한다. 소스 리비전이나 스타일시트 해시, 같은 디렉터리 이름만으로 두 빌드를 식별할 수 없다.
 2. 기록한 확장 크기를 `--model-width PX --model-height PX`로 전달한다. `--boxes`를 쓰면 저장된 박스가 같은 확장과 뷰포트에서 나왔는지 확인한다. Chrome 덤프는 `viewport`와 최종 `url`을 제공한다. 최종 경로를 `executedDocument.url` 또는 컴포넌트의 유일한 화면 경로와 대조한다. 쿼리와 프래그먼트 차이도 반영한다.
