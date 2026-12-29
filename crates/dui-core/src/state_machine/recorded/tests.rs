@@ -215,3 +215,81 @@ fn reject_impossible_hit_evidence_and_a_dispatch_in_another_tree() {
     trace.pages[0].controls[0].scoped = true;
     trace.validate().expect("exact scoped action");
 }
+
+#[test]
+fn viewer_keys_keep_identical_visits_distinct_and_require_observed_edges() {
+    use crate::state_machine::viewer::{GraphView, SourceProof, VisitKey, VisitResult};
+    let mut trace = sample();
+    trace.pages[0].requests.clear();
+    let revision = "b".repeat(64);
+    let projected = GraphView::project("example", &revision, vec![], &[&trace], 1, vec![], vec![])
+        .expect("project");
+    assert_eq!(projected.configurations.len(), 2);
+    let first = projected.key(&projected.configurations[0].id);
+    let second = projected.key(&projected.configurations[1].id);
+    assert_ne!(first, second);
+    assert_eq!(projected.visit(&second).expect("destination").id.visit, 1);
+    assert!(
+        projected
+            .visit(&VisitKey {
+                revision: "a".repeat(64),
+                ..first.clone()
+            })
+            .is_err()
+    );
+    for path in ["r00", "r-1", "R1", "r+1", "r64", "r 1"] {
+        assert!(
+            !VisitKey {
+                replay: path.into(),
+                ..first.clone()
+            }
+            .valid(),
+            "{path}"
+        );
+    }
+    let mut graph = json!(projected);
+    graph["inputsSha256"] = json!("c".repeat(64));
+    graph["sourceModelSha256"] = json!("d".repeat(64));
+    graph["replays"] = json!([{"id":"r0","verification":"matched","explicitSteps":1,"trace":trace,"artifactsSha256":"a".repeat(64)}]);
+    assert_eq!(
+        GraphView::from_graph(&graph).expect("checked view"),
+        projected
+    );
+    graph["transitions"][0]["effects"] = json!(["inferred"]);
+    assert!(GraphView::from_graph(&graph).is_err());
+    for source in [
+        SourceProof::Missing,
+        SourceProof::Stale,
+        SourceProof::Unsupported,
+    ] {
+        let result = VisitResult::Matched {
+            selection: first.clone(),
+            source,
+        };
+        let read = serde_json::from_value::<VisitResult>(json!(result)).expect("wire result");
+        assert_eq!(read.selection(), &first);
+    }
+}
+
+#[test]
+fn a_stopped_action_is_a_gap_without_a_destination() {
+    use crate::state_machine::viewer::GraphView;
+    let mut trace = sample();
+    trace.pages.pop();
+    let step = &mut trace.replay.as_mut().expect("replay").steps[0];
+    step.outcome = ActionOutcome::Missing;
+    step.effects = None;
+    let view = GraphView::project(
+        "example",
+        &"a".repeat(64),
+        vec![],
+        &[&trace],
+        1,
+        vec![],
+        vec![],
+    )
+    .expect("project gap");
+    assert_eq!(view.configurations.len(), 1);
+    assert_eq!(view.gaps[0].reason, "missing");
+    assert!(view.transitions.is_empty());
+}

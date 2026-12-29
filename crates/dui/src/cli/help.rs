@@ -47,7 +47,9 @@ dui — real UI state capture, screen map, and diff
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
   dui expand --all-screens MODEL --width PX --height PX --out FILE [--scrollbar overlay|classic] [--execute | --no-execute] [--execute-timeout-ms N]  Web screens execute offline by default, with labelled static fallback
   dui expand MODEL --component ID --execute --explore --width PX --height PX --out GRAPH [--server ORIGIN] [--follow] [--inputs FILE] [--state NAME] [--explore-depth N] [--explore-runs N]  Explore a local build or served page. Add --follow to refresh on changes
-  dui expand MODEL --component ID --execute --replay GRAPH --replay-id ID --width PX --height PX --out FILE [--server ORIGIN] [--inputs FILE] [--state NAME]  Reproduce a verified path
+  dui expand MODEL --component ID --execute --replay GRAPH --replay-id ID [--replay-revision SHA --replay-visit INDEX [--replay-view [--replay-source]]] --width PX --height PX --out FILE [--server ORIGIN] [--inputs FILE] [--state NAME]  Reproduce a verified path
+      --replay-view                       Save verified visit models to a separate DIR/graph.json for both viewers
+      --replay-source                     Include the verified input component's first source line locally
   dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
   dui transitions PROJECT MANIFEST [RUN]  Replay actions and verify screen transitions
@@ -67,6 +69,7 @@ VIEW
                                            Bind port / skip browser / keep cards static
   dui serve [RUN_DIR...] [OPTIONS]        Same as `dui open --no-open`
   dui desktop [ARGS...]                   Open native GPUI desktop viewer (--theme, --lang, --no-execute)
+      --replay-view DIR                   Open a saved visit archive without running the application
       --server ORIGIN                      Follow the project's running local server, as `dui open`
 
 DIFF & QUALITY

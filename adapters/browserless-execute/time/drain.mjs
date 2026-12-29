@@ -1,5 +1,5 @@
 // Runs the virtual task queue until it is empty or reaches a bound.
-import { recordThrown } from '../host/errors.mjs';
+import { recordThrown } from '../host/error-handles.mts';
 import { runWithWorker } from '../dedicated/rejections.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';

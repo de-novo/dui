@@ -1,7 +1,7 @@
 // Which box answers a read of an element, in replay order.
 import { hostObserver } from '../host/observers.mts';
 import { xpath } from '../host/paths.mts';
-import { liveResizeEnabled } from '../host/options.mjs';
+import { liveResizeEnabled } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';
 import { currentRectangle } from './live-rectangles.mjs';

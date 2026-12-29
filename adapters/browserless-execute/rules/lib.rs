@@ -3,6 +3,8 @@
 //! buffers before calling a rule. Never retain views across a Wasm call.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
+#[path = "../application_stack.rs"]
+mod application_stack;
 pub mod blob_urls;
 mod canvas;
 mod clock;
@@ -11,6 +13,7 @@ pub mod dedicated;
 mod delivery;
 pub mod document;
 mod email_input;
+pub mod error;
 pub mod font;
 pub mod form_data;
 pub mod image;
@@ -24,6 +27,7 @@ mod month;
 mod multipart;
 pub mod observers;
 mod opacity;
+pub mod options;
 pub mod params;
 mod protocol;
 pub mod range_input;
@@ -31,6 +35,7 @@ pub mod range_state;
 pub mod reflection;
 mod renewal;
 pub mod script;
+#[path = "../utf16.rs"]
 pub mod utf16;
 
 use std::cell::RefCell;

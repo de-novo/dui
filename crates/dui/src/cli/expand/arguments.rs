@@ -37,6 +37,10 @@ pub(super) struct ExpandArguments<'a> {
     pub(super) explore: bool,
     pub(super) replay: Option<&'a Path>,
     pub(super) replay_id: Option<&'a str>,
+    pub(super) replay_revision: Option<&'a str>,
+    pub(super) replay_visit: Option<usize>,
+    pub(super) replay_view: bool,
+    pub(super) replay_source: bool,
     pub(super) depth: Option<usize>,
     pub(super) runs: Option<usize>,
     /// The origin of a running local server that serves the application.
@@ -84,7 +88,11 @@ impl<'a> ExpandArguments<'a> {
         match option {
             "--explore" => self.explore = true,
             "--replay" => self.replay = Some(arguments.path(option)?),
+            "--replay-view" => self.replay_view = true,
+            "--replay-source" => self.replay_source = true,
             "--replay-id" => self.replay_id = Some(arguments.text(option)?),
+            "--replay-revision" => self.replay_revision = Some(arguments.text(option)?),
+            "--replay-visit" => self.replay_visit = Some(arguments.number(option)?),
             "--explore-depth" => self.depth = Some(arguments.number(option)?),
             "--explore-runs" => self.runs = Some(arguments.number(option)?),
             "--component" => self.component = Some(arguments.text(option)?.to_owned()),
@@ -138,6 +146,22 @@ impl<'a> ExpandArguments<'a> {
             return Err(failure(
                 2,
                 "use --replay GRAPH and --replay-id ID together, without --explore",
+            ));
+        }
+        if (self.replay_source && !self.replay_view)
+            || (self.replay_view && self.replay_visit.is_none())
+        {
+            return Err(failure(
+                2,
+                "use --replay-view with --replay-revision SHA and --replay-visit INDEX to open a recorded visit. --replay-source requires --replay-view",
+            ));
+        }
+        if self.replay_revision.is_some() != self.replay_visit.is_some()
+            || (self.replay_visit.is_some() && self.replay.is_none())
+        {
+            return Err(failure(
+                2,
+                "use --replay-revision SHA and --replay-visit INDEX together with --replay and --replay-id",
             ));
         }
         if self.follow && self.replay.is_some() {

@@ -1,7 +1,7 @@
 // Nobody wants the result of a page once its caller is gone, however that went. The page itself
 // may never see it, because it waits or computes without an end: a thread ends the process.
 import { Worker } from "node:worker_threads";
-import { callerProcess, servedMode } from "./options.mjs";
+import { callerProcess, servedMode } from "./options.mts";
 
 // The CLI supervises its private worker group outside the page. Standalone
 // workers still need the pipe or parent check below.

@@ -6,7 +6,7 @@ use dui_core::{
 };
 use std::{collections::VecDeque, time::Duration};
 
-pub const MAX_RUNS: usize = 64;
+pub const MAX_RUNS: usize = dui_core::state_machine::recorded::MAX_PATHS;
 pub const MAX_STEPS: usize = 256;
 const MAX_TRACE_BYTES: usize = 8 * 1024 * 1024;
 

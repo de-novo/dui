@@ -711,19 +711,9 @@ async function main() {
     !fs.existsSync(path.join(demoDir, "index.html"))
   ) {
     execFileSync(
-      "trunk",
-      [
-        "build",
-        "--release",
-        "--locked",
-        "--cargo-profile",
-        "release-wasm",
-        "--public-url",
-        "./",
-        "--dist",
-        demoDir,
-      ],
-      { cwd: path.join(root, "adapters/render-gpui"), stdio: "inherit" },
+      "cargo",
+      ["run", "--locked", "-p", "dui-check", "--", "gpui-web-build", "--pages"],
+      { cwd: root, stdio: "inherit" },
     );
   }
   fs.mkdirSync(archiveDir, { recursive: true });

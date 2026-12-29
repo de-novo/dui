@@ -4,9 +4,17 @@ mod lists;
 fn flags(v: Js) -> Js {
     js_string(fallback(v, || text("")))
 }
-fn size(v: Js, what: &str) -> Js {
-    let n = |k: &str| number(v.field(k), text(&format!("the {k} of {what}")));
-    object([("width", n("width")), ("height", n("height"))])
+fn size(v: Js, what: &str) -> Outcome {
+    Ok(object([
+        (
+            "width",
+            number(v.field("width"), text(&format!("the width of {what}")))?,
+        ),
+        (
+            "height",
+            number(v.field("height"), text(&format!("the height of {what}")))?,
+        ),
+    ]))
 }
 fn padding(v: Js) -> Js {
     let out = fresh();
@@ -24,15 +32,15 @@ fn padding(v: Js) -> Js {
     }
     out
 }
-fn share(k: &str) -> Js {
-    let v = given(k);
-    if v == NONE {
+fn share(k: &str) -> Outcome {
+    let v = given(k)?;
+    Ok(if v == NONE {
         NONE
     } else if is_object(v) || null(v) {
-        object([("percent", number(strict_get(v, text("value")), text(k)))])
+        object([("percent", number(strict_get(v, text("value")), text(k))?)])
     } else {
-        number(v, text(k))
-    }
+        number(v, text(k))?
+    })
 }
 fn resource(prefix: &str, v: Js) -> Js {
     let raw = string_value(js_string(v));
@@ -41,59 +49,67 @@ fn resource(prefix: &str, v: Js) -> Js {
         raw.rsplit('/').next().unwrap_or_default()
     ))
 }
-pub(super) fn pick(v: Js, theme: Js) -> Js {
+pub(super) fn pick(v: Js, theme: Js) -> Outcome {
     if is_array(v) {
         let out = array();
         resize(out, length(v));
         for i in 0..length(v) {
             let key = numeric(f64::from(i));
             if has(v, key) {
-                set(out, key, pick(at(v, i), theme))
+                set(out, key, pick(at(v, i), theme)?)
             }
         }
-        return out;
+        return Ok(out);
     }
     if !is_object(v) {
-        return v;
+        return Ok(v);
     }
     if is_string(v.field("api")) {
-        let key = plan("themeLink", v.field("api")).field("key");
+        let key = plan("themeLink", v.field("api"))?.field("key");
         if key != NONE {
-            return if own(theme, key) { get(theme, key) } else { v };
+            return Ok(if own(theme, key) { get(theme, key) } else { v });
         }
     }
     let out = fresh();
     for k in v.fields() {
-        define(out, k, pick(get(v, k), theme))
+        define(out, k, pick(get(v, k), theme)?)
     }
-    out
+    Ok(out)
 }
-fn levels(kind: &str) -> Js {
+fn levels(kind: &str) -> Outcome {
     let clipped = kind == "clippedByLevel";
-    let level = || around("level", "the level of the drawable");
-    let raw = if clipped {
-        level()
+    let mut raw = if clipped {
+        NONE
     } else {
-        fallback(
-            apply_one(context("around").field("ifGiven"), rule("level")),
-            || fallback(given("level"), level),
-        )
+        single(context("around").field("ifGiven"), rule("level"))?
     };
-    let level = number(raw, rule("level"));
-    let bounds = size(around("bounds", "the size of the drawable"), "the drawable");
+    if !clipped && absent(raw) {
+        raw = given("level")?
+    }
+    if absent(raw) {
+        raw = around("level", "the level of the drawable")?
+    }
+    let level = number(raw, rule("level"))?;
+    let bounds = size(
+        around("bounds", "the size of the drawable")?,
+        "the drawable",
+    )?;
     if clipped {
         return write(
             kind,
             object([
                 ("level", level),
                 ("bounds", bounds),
-                ("axes", flags(given("clipOrientation"))),
-                ("gravity", flags(fallback(near("gravity"), || text("left")))),
+                ("axes", flags(given("clipOrientation")?)),
+                (
+                    "gravity",
+                    flags(fallback(near("gravity")?, || text("left"))),
+                ),
             ]),
         );
     }
-    let least = if yes(given("useIntrinsicSizeAsMinimum")) {
-        size(around("picture", "the size of the picture"), "the picture")
+    let least = if yes(given("useIntrinsicSizeAsMinimum")?) {
+        size(around("picture", "the size of the picture")?, "the picture")?
     } else {
         NONE
     };
@@ -103,27 +119,27 @@ fn levels(kind: &str) -> Js {
             ("level", level),
             ("bounds", bounds),
             ("least", least),
-            ("width", share("scaleWidth")),
-            ("height", share("scaleHeight")),
+            ("width", share("scaleWidth")?),
+            ("height", share("scaleHeight")?),
             (
                 "gravity",
-                flags(fallback(given("scaleGravity"), || text("left"))),
+                flags(fallback(given("scaleGravity")?, || text("left"))),
             ),
         ]),
     )
 }
-fn animator() -> Js {
-    let file = given("stateListAnimator");
+fn animator() -> Outcome {
+    let file = given("stateListAnimator")?;
     if null(file) {
-        return fresh();
+        return Ok(fresh());
     }
     let states = if is_array(file) {
         file
     } else {
-        read(resource("R.animator.", file), "the states of the animator")
+        read(resource("R.animator.", file), "the states of the animator")?
     };
     if !is_array(states) {
-        return apply_one(port("invalidStates"), states);
+        return single(port("invalidStates"), states);
     }
     let (fields, rows) = (array(), array());
     for row in entries(states) {
@@ -151,28 +167,28 @@ fn animator() -> Js {
         rows,
     )
 }
-pub(super) fn apply(k: &str) -> Option<Js> {
-    Some(match k {
+pub(super) fn apply(k: &str) -> Outcome {
+    Ok(match k {
         "themed" => {
             let theme = read(
                 resource("R.style.", last().field("value")),
                 "the values of the theme",
-            );
+            )?;
             object([("theme", theme), ("scope", rule("on"))])
         }
         "ratioOfPicture" => {
-            if !yes(given("adjustViewBounds")) {
-                return Some(fresh());
+            if !yes(given("adjustViewBounds")?) {
+                return Ok(fresh());
             }
-            let picture = size(around("picture", "the size of the picture"), "the picture");
+            let picture = size(around("picture", "the size of the picture")?, "the picture")?;
             if negative_zero(picture.field("height")) {
                 put(picture, "height", text("-0"))
             }
-            write(k, picture)
+            write(k, picture)?
         }
-        "clippedByLevel" | "scaledByLevel" => levels(k),
+        "clippedByLevel" | "scaledByLevel" => levels(k)?,
         "statePadding" => {
-            let values = around("paddings", "the padding of each state of the drawable");
+            let values = around("paddings", "the padding of each state of the drawable")?;
             let names = keys(values);
             let states = array();
             for key in entries(names) {
@@ -181,33 +197,33 @@ pub(super) fn apply(k: &str) -> Option<Js> {
             write(
                 k,
                 object([
-                    ("variable", boolean(yes(given("variablePadding")))),
+                    ("variable", boolean(yes(given("variablePadding")?))),
                     ("names", names),
                     ("states", states),
                 ]),
-            )
+            )?
         }
         "opticalBounds" => {
-            if !equal(given("layoutMode"), text("opticalBounds")) {
-                return Some(fresh());
+            if !equal(given("layoutMode")?, text("opticalBounds")) {
+                return Ok(fresh());
             }
-            let insets = around("insets", "the optical insets of the child");
-            write(k, object([("states", list(&[padding(insets)]))]))
+            let insets = around("insets", "the optical insets of the child")?;
+            write(k, object([("states", list(&[padding(insets)]))]))?
         }
         "iconSpace" => write(
             k,
             object([
                 ("gives", rule("gives")),
-                ("reserved", given("iconSpaceReserved")),
+                ("reserved", given("iconSpaceReserved")?),
             ]),
-        ),
-        "stateAnimator" => animator(),
+        )?,
+        "stateAnimator" => animator()?,
         "outline" => {
-            let provider = given("outlineProvider");
+            let provider = given("outlineProvider")?;
             let back = if equal(provider, text("background")) || equal(provider, text("none")) {
                 NONE
             } else {
-                near("background")
+                near("background")?
             };
             write(
                 k,
@@ -218,36 +234,36 @@ pub(super) fn apply(k: &str) -> Option<Js> {
                     ("corners", boolean(back.yes("corners"))),
                     ("shape", fallback(back.field("shape"), || text("rectangle"))),
                 ]),
-            )
+            )?
         }
-        "clippedChildren" => write(k, object([("clip", given("clipChildren"))])),
+        "clippedChildren" => write(k, object([("clip", given("clipChildren")?)]))?,
         "otherAnchor" => {
             let anchor = read(
-                field_name(rule("bounds"), "@", given("dropDownAnchor")),
+                field_name(rule("bounds"), "@", given("dropDownAnchor")?),
                 "the place of the view from which the list hangs",
-            );
-            let base = around("bounds", "the place of the view itself");
-            let pos = |v: Js, k: &str| number(v.field(k), text(k));
+            )?;
+            let base = around("bounds", "the place of the view itself")?;
+
             write(
                 k,
                 object([
-                    ("left", pos(anchor, "left")),
-                    ("x", pos(base, "left")),
-                    ("bottom", pos(anchor, "bottom")),
-                    ("y", pos(base, "top")),
-                    ("right", pos(anchor, "right")),
+                    ("left", number(anchor.field("left"), text("left"))?),
+                    ("x", number(base.field("left"), text("left"))?),
+                    ("bottom", number(anchor.field("bottom"), text("bottom"))?),
+                    ("y", number(base.field("top"), text("top"))?),
+                    ("right", number(anchor.field("right"), text("right"))?),
                 ]),
-            )
+            )?
         }
         "barParts" => write(
             k,
             object([
-                ("flags", flags(given("displayOptions"))),
+                ("flags", flags(given("displayOptions")?)),
                 ("parts", rule("parts")),
                 ("gives", rule("gives")),
             ]),
-        ),
-        "selectorOrder" => write(k, object([("top", given("drawSelectorOnTop"))])),
-        _ => return lists::apply(k),
+        )?,
+        "selectorOrder" => write(k, object([("top", given("drawSelectorOnTop")?)]))?,
+        _ => lists::apply(k)?,
     })
 }

@@ -4,6 +4,9 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{fs, path::Path, process::Command};
 
+#[cfg(test)]
+#[path = "../../../adapters/browserless-execute/application_stack.rs"]
+mod application_stack;
 #[path = "worker_rules/bindings.rs"]
 mod bindings;
 #[path = "../../../adapters/browserless-execute/rules/blob_urls.rs"]
@@ -17,6 +20,8 @@ pub mod dedicated;
 mod delivery;
 #[path = "../../../adapters/browserless-execute/rules/document.rs"]
 pub mod document;
+#[path = "../../../adapters/browserless-execute/rules/error.rs"]
+pub mod error;
 #[path = "../../../adapters/browserless-execute/rules/font.rs"]
 pub mod font;
 #[path = "../../../adapters/browserless-execute/rules/form_data.rs"]
@@ -32,6 +37,8 @@ pub mod intersection;
 pub mod messages;
 #[path = "../../../adapters/browserless-execute/rules/observers.rs"]
 pub mod observers;
+#[path = "../../../adapters/browserless-execute/rules/options.rs"]
+pub mod options;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
@@ -44,7 +51,7 @@ pub mod range_state;
 pub mod reflection;
 #[path = "../../../adapters/browserless-execute/rules/script.rs"]
 pub mod script;
-#[path = "../../../adapters/browserless-execute/rules/utf16.rs"]
+#[path = "../../../adapters/browserless-execute/utf16.rs"]
 pub mod utf16;
 
 const COMPILER: &str = "1.100.1";
@@ -127,8 +134,12 @@ fn generate(
     fs::remove_file(&output)?;
     let encoded = encode(&bytes);
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
-    let memory = (!scalar_inputs).then(|| source.with_file_name("memory.rs"));
-    let types = bindings::bindings(source, memory)?;
+    // The scalar input module owns no text buffers or memory checkpoints.
+    let shared = ["memory.rs", "application_stack.rs", "utf16.rs"]
+        .into_iter()
+        .filter(|_| !scalar_inputs)
+        .map(|file| source.with_file_name(file));
+    let types = bindings::bindings(source, shared)?;
     artifact(&source.join("compiled.json"), generated, write)?;
     artifact(&source.join("exports.d.mts"), types, write)?;
     println!(
@@ -148,6 +159,17 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
     };
     serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
+        "errorEvents": codes(error::CODES),
+        "options": {
+            "keys": options::keys(),
+            "out": "browserless-dom.json",
+            "url": "https://dui.local/",
+            "usage": concat!(
+                "usage: execute-browserless.mjs --html index.html --root DIR ",
+                "[--module assets/x.js] [--state-json state.json] ",
+                "[--bootstrap-js bootstrap.js] --out dom.json"
+            ),
+        },
         "params": codes(params::CODES),
         "rangeInput": codes(range_input::CODES),
         "rangeState": codes(range_state::CODES),

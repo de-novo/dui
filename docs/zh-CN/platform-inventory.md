@@ -4,7 +4,7 @@
 
 # 平台清单
 
-[Flutter 移动端分析](flutter-audit.md) · [React Native 移动端 UI](react-native-ui.md) · [iOS UI](ios-ui.md) · [Android UI](android-ui.md)
+[Flutter 移动端分析](flutter-audit.md) · [React Native 移动端 UI](react-native-ui.md) · [iOS UI](ios-ui.md) · [Android UI](android-ui.md) · [移动端演示候选](mobile-demos.md) · [移动端首批对照](mobile-comparison.md)
 
 [iOS 面板核对](ios-controls.md#panels)区分已有测量但仍有限制的 7 种类型和缺少基本外观的 5 种类型。
 

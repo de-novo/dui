@@ -288,7 +288,9 @@ v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记�
 
 工作进程在运行文档脚本前检查全部响应。仅接受直接返回 200、允许通配符 CORS 且采用 UTF-8 的 `text/javascript` 或 `application/javascript` 响应。若指定完整性摘要，必须匹配最强算法。每份文档最多 32 个请求，元数据上限 64 KiB，单个正文上限 2 MiB，去重后正文总量上限 8 MiB。报告按 URL 和摘要标识 `recorded-script`，缓存跟踪元数据和正文。遇到重定向、凭据、证据缺失、字节变化、异步或延迟执行、记录代码中的动态导入时，保留带标记的静态回退视图。不会发起网络请求。
 
-离线命令 `node scripts/package-viewer-scripts.mjs CAPTURES NEW_DIR URL HTML [URL HTML ...]` 将可信响应记录打包到新的 `dui-scripts` 目录。每一对参数是文档 URL 和构建后的 HTML 文件。对每个外部请求，使用含查询字符串的绝对 URL 的小写 SHA-256 作为文件名。无换行的精确 URL 使用 `.url` 后缀，含末尾空行的单个 HTTP 响应头块使用 `.headers`，未压缩的正文使用 `.body`。记录方必须实际观测到匿名 GET 直接返回的公开响应。工具先验证整批输入再创建目录，不拉取或执行脚本。缺少完整性信息时，后续记录不能证明早期构建收到的内容。
+离线命令 `cargo run --locked -p dui-check --example package-viewer-scripts -- CAPTURES NEW_DIR URL HTML [URL HTML ...]` 将可信响应记录打包到新的 `dui-scripts` 目录。每一对参数是文档 URL 和构建后的 HTML 文件。对每个外部请求，使用含查询字符串的绝对 URL 的小写 SHA-256 作为文件名。无换行的精确 URL 使用 `.url` 后缀，含末尾空行的单个 HTTP 响应头块使用 `.headers`，未压缩的正文使用 `.body`。记录方必须实际观测到匿名 GET 直接返回的公开响应。工具先验证整批输入再创建目录，不拉取或执行脚本。缺少完整性信息时，后续记录不能证明早期构建收到的内容。
+
+Rust 工具在禁用脚本的情况下解析构建后的 HTML。它不会发起网络请求，也不会执行记录的脚本。工作线程在执行前会再次验证包中的响应。
 
 文档执行要求根节点具有高置信度的 `static-html-document` 证据，且无运行时错误。工作进程在应用运行前按 DOM 对象身份记录原始路径。执行报告中的 `shippedXpath` 表示原始路径，`xpath` 表示当前位置。移动元素保留身份，克隆或设置属性不能获得原始身份。每次展开都按前序遍历为元素和非空文本分配各不相同的 `runtime-dom@` ID，作用域仅限该次展开。
 
@@ -382,6 +384,8 @@ flowchart LR
 **[输入样例](state-machine.md#input-variants)。** `execution.variants` 接受 1–16 个声明的样例，总计不超过 256 KiB。会话样例在 `storage`、`sessionStorage` 和 `cookies` 中涉及 1–32 个键。每个相关样例共享搜索预算，最多生成一个新根。图中 `variants` 记录声明索引、种类、范围、`observedIn` 和 `matched`、`unobserved`、`unvisited` 或 `failed` 结果。即使响应仍在等待或被拒绝，匹配也能证明可重复执行。路径 `variant` 传递到后代。`sampleOrigin` 区分 `declared` 和 `generated` 输入操作。样例报告保留请求记录位置和状态，省略提供的地址、键和载荷。应用实际显示的内容仍可出现在模型中。
 
 **[计划投递](state-machine.md#ordered-deliveries)。** 探索和重放接受 `execution.schedule`，可声明 1–16 次同源通道使用，最多 64 个事件，输入上限 64 KiB。`fetch` 延迟已声明的响应。`event-source` 与 `web-socket` 提供 `open`、文本 `message`（最多 4096 字节）和 `disconnect`。每个 `delayMs` 从请求或连接开始计时，范围为 0–10000 ms，按非递减顺序排列。匹配项按声明顺序消耗。受控执行不会开启应用流，也不会通过这些通道接收开发服务器更新。每页的 `deliveries.events` 保留全局顺序、虚拟时间、取消标志、来源、从 1 开始的通道编号或计时器句柄、从 0 开始的索引和到期时间。`pending` 保留未投递任务。无到期时间表示通道尚未启动。包括计时器在内超过 256 条记录的重放无法验证。图中省略消息数据。应用文本仍可见。
+
+**[访问选择](state-machine.md#replay-visit)。** [Rust 投影](../../crates/dui-core/src/state_machine/viewer.rs) 读取探索图 v1。`GraphView::from_graph` 把配置、转换、缺口和未解决的观测与轨迹对照。候选项、失败的尝试和未访问的选择分别保留。`VisitKey` 组合 `revision`、`replay` 和从 0 开始的 `visit`。CLI 返回带有 `selection` 的 `visitResult`，成功时附带 `matched` 和 `source`，失败时附带 `failed` 和 `reason`。输出仍为源模型 v1。只有文件摘要匹配且组件范围在项目内有效，`source.status` 才是 `verified`，并附带 `location` 和 `sha256`。`missing`、`stale` 和 `unsupported` 不提供文件链接。显示模型前仍须检查所选运行、组件、访问和当前选择代次。
 
 已执行的步骤在 `effects` 中用四个布尔值分别记录序列化的 `markup`、当前 `focus`、表单 `control` 的实时值或选项、网络记录中的 `requests` 是否变化。观测到导航，或任一项、窗口大小或观测到的滚动位置变化时记为 `changed`。其余情况记为 `unchanged`，隐藏状态和像素是否相同仍然未知。控件为 `disabled` 或修改时为 `readOnly` 只跳过该步。目标为 `missing`、`ambiguous` 或 `unsupported` 时停止，剩余步骤均为 `unvisited`。只有已执行的步骤才附带布尔值。没有轨迹时无法证明发生过交互。
 

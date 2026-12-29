@@ -3,12 +3,12 @@ import test from "node:test";
 import surroundings from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
 import { changeRules, contentRules } from "./content.mts";
 import { controlTree } from "./controls.mjs";
-import { ACTIONS } from "./content-actions.mjs";
-import { withSelected } from "./content-facts.mjs";
+import { ACTIONS } from "./content-actions.mts";
+import { withSelected } from "./content-host.mts";
 import { calendarParts } from "./calendar-values.mts";
 import { withStateBlocks } from "./surroundings.mts";
 import { withImpliedParts } from "./device.mts";
-import { directionRules } from "./own-direction.mjs";
+import { directionRules } from "./visual-context.mts";
 import { pagesInSidebar } from "./navigation.mts";
 
 test("a state callback decides before the key and still visits the nested facts in place", () => {

@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. Replay cases and evidence
 
-The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 20 cases at 390×844 and 1440×920 give 40 expectations. None establishes Web qualification.
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 21 cases at 390×844 and 1442×920 give 40 expectations. None establishes Web qualification.
 
 | ID | Session | Expected output |
 | --- | --- | --- |
@@ -150,6 +150,7 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | `history` | guest | `Cart` |
 | `variants` | sample | `Ready` |
 | `schedule` | sample | `tick tick timeout abort retry left right feed news offline feed restored socket update closed socket online` |
+| `graph` | sample | `tick tick timeout abort retry left right` |
 
 The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.
 
@@ -398,3 +399,104 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 At 12 ms the application aborts the request. At 30 ms the screen offers `inspect-right` and `listen`. Exchange `delayMs` values 6 and 14 in a copy of the input and explore again to see `inspect-left`. `listen` reconnects an EventSource and opens a second WebSocket after the first closes. At 48 ms the next action is `done`. The first interval’s cancelled third tick and an unopened channel remain distinct. The [regression](../../crates/dui/tests/browserless_expand_cli/exploration/schedule.rs) also checks that an incompatible schedule preserves the last verified screen.
 
 Run `cargo test --locked -p dui --bin dui chromium::replay_reference::schedule:: -- --ignored --nocapture` with Chromium and `openssl` available. The [opt-in loopback origin](../../crates/dui/src/chromium/replay_reference/schedule.rs) releases the second reply after observing the first. It checks [application events and next actions](../../fixtures/state-replay/schedule-expected.json) independently of the worker’s virtual timestamps. See [evidence and limits](source-model.md#action-replay).
+
+<a id="replay-visit"></a>
+
+## 18. Reopen a visit
+
+The [same two-action client](../../fixtures/state-replay/schedule.ts) provides three visits on `r0`. After §6, build the client, record the whole path and reopen visit 1 at the recorded revision. Run both commands with the same viewport.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/schedule.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/schedule.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --explore --explore-runs 1 --out "$run/schedule-graph.json"
+revision=$(jq -r .revision "$run/schedule-graph.json")
+jq '.transitions[] | {from, action, to, guard, effects}' "$run/schedule-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --replay "$run/schedule-graph.json" --replay-id r0 \
+  --replay-revision "$revision" --replay-visit 1 --out "$run/visit.json" | jq .visitResult
+```
+
+Visit 0 offers `start`. Visit 1 shows `tick tick timeout abort retry left right` with `inspect-right` and `listen`. Visit 2 offers `done`. The [selected visit expectation](../../fixtures/state-replay/graph-expected.json) points to the input component in `index.html`, line 2, column 1. The link identifies the component. The handler, guard and inferred effects remain unknown. Source paths resolve inside the mapped application in the recorded checkout. A matching file at the repository root or in another checkout cannot substitute for a missing source.
+
+The CLI validates the recorded path and its build, then executes a shorter prefix on a fresh page when needed. Only dependencies already observed on that path are eligible. A changed input, unknown visit, altered edge, stale build or failed comparison leaves the previous model in place. Omitting both selection options restores the whole path as before. Run the [selected visit regressions](../../crates/dui/tests/browserless_expand_cli/exploration/graph.rs) with `cargo test --locked -p dui --test browserless_expand_cli exploration::graph::`. This checks the [viewer input](source-model.md#action-replay). Desktop and WebAssembly display, focus and paint require their own comparisons.
+
+<a id="replay-view"></a>
+
+### Inspect recorded visits in both viewers
+
+Use the build and `run` above. Point `DUI_GPUI_WEB_DIR` to the [built viewer](web-viewer.md) and `DUI_DESKTOP_BIN` to the matching native build. Keep the original run and the two local views separate. Close the desktop window before starting the WebAssembly viewer.
+
+```sh
+views=$(mktemp -d)
+export DUI_REPLAY_VIEWS="$views"
+export DUI_BIN="$PWD/target/debug/dui"
+for size in 390x844 1440x920; do
+  record="$views/$size.json"
+  "$DUI_BIN" --offline expand "$run/source-model.json" --component 'index.html#document' \
+    --execute --width "${size%x*}" --height "${size#*x}" --inputs fixtures/state-replay/schedule.json \
+    --explore --explore-runs 1 --out "$record"
+  revision=$(jq -r .revision "$record")
+  "$DUI_BIN" --offline expand "$run/source-model.json" --component 'index.html#document' \
+    --execute --width "${size%x*}" --height "${size#*x}" --inputs fixtures/state-replay/schedule.json \
+    --replay "$record" --replay-id r0 --replay-revision "$revision" --replay-visit 1 \
+    --replay-view --replay-source --out "$views/$size/graph.json"
+done
+"$DUI_BIN" desktop --replay-view "$views/390x844" --width 390 --height 844
+"$DUI_BIN" --offline serve "$views/1440x920" --viewer gpui --no-execute
+```
+
+The CLI checks the build and all recorded paths, then replays the prefix for each preview. Each local `graph.json` contains a version 1 `replayView` and its `replaySha256` checksum. The checksum detects edits and cannot authenticate a sender. The limits are 32 previews and 64 MiB per archive. If either limit is exceeded, reduce the run or depth budget and record again. A failed check leaves the previous graph intact.
+
+The viewer opens the selected revision, replay and zero-based visit at the recorded viewport. Arrow keys move between previews. Tab and Shift+Tab move between controls. Enter selects a visit or toggles the source line. Both viewers use the same models and run no application code to switch visits. The inspector separates observed states and actions from source candidates, blocked actions, failures and unvisited branches. Missing guard and effect evidence stays unknown.
+
+For a scheduled replay, **Scheduled events** shows the virtual time and the last delivery for the selected visit. Delivered and cancelled events are counted since the previous visit. Queued events have a deadline. Unclaimed events belong to a request or connection that has not started. Visit 1 has 6 deliveries, 2 cancellations and 12 unclaimed events. Fetch 4 arrives last at 30 ms. With the two delays reversed, Fetch 3 arrives last and `inspect-left` becomes available.
+
+`--replay-source` includes one verified local source line. Omit it to keep that line out of the archive. The inspector identifies missing, stale and unsupported locations. A saved excerpt describes its recorded revision and does not read later edits. Treat the archive and captures as local project data.
+
+Run the [native check](../../apps/desktop/src/snapshot/replay_tests.rs) and the [WebAssembly check](../../crates/dui/src/chromium/replay_reference/viewer/visits.rs) independently. The latter requires an explicit local Chromium installation for verification. Both exercise the [fixture](../../fixtures/state-replay/graph-expected.json) and save pictures at 390×844 and 1440×920.
+
+```sh
+DUI_REPLAY_PICTURES=$(mktemp -d) cargo test --locked --manifest-path apps/desktop/Cargo.toml \
+  -- navigate_verified_visits --ignored --test-threads=1
+DUI_REPLAY_WEB_PICTURES=$(mktemp -d) cargo test --locked -p dui --bin dui \
+  -- visit_tour --ignored --test-threads=1
+```
+
+<a id="project-replay"></a>
+
+## 19. Compare replay with independent observations
+
+The [case file](../../fixtures/state-replay/projects.json) fixes the build revision, lockfile, sessions, action order, expected results and a 2 CSS pixel tolerance for each component of the last control rectangles. Run on a machine with the [viewer build tools](web-viewer.md), a desktop GPU or supported software backend, Chrome and pnpm 10.34.10. Set `DUI_CHROMIUM` if Chrome is outside the usual paths. Only `--reference` launches a browser. Keep the output directory private. It contains local archives, built files and screenshots.
+
+Use the [catalog](../../fixtures/state-replay/client.ts) for guest and failure recovery runs. The dashboard input is a compiled build. Its source compiler supplies no types to this test. Both engines get the same pinned, comment-only remote stylesheet. The reference drives native focus, typing and clicks and reads the accessibility tree and control geometry. The CLI records bounded execution and restores every visit from the beginning. At each visit the check compares the displayed result or selected tab, control names, roles, selection, availability and focus. It checks the exact action history even when the text stays the same. It compares the final layout with a clean run, then rejects a stale revision and an edited edge.
+
+```sh
+npm ci
+root=$(mktemp -d)
+git clone https://github.com/satnaing/shadcn-admin.git "$root/project"
+git -C "$root/project" checkout --detach e16c87f213a5ba5e45964e9b67c792105ec74d26
+(cd "$root/project" && pnpm install --frozen-lockfile && pnpm run build)
+cargo build --locked --manifest-path apps/desktop/Cargo.toml
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web)
+export DUI_DESKTOP_BIN="$PWD/apps/desktop/target/debug/dui-desktop"
+export DUI_GPUI_WEB_DIR="$PWD/adapters/render-gpui/target/web"
+cargo run --locked -p dui-check -- replay-project --reference "$root/project" "$root/evidence"
+cargo run --locked -p dui-check -- replay-project --check "$root/evidence"
+cp -R "$root/evidence" "$root/wrong"
+case_dir="$root/wrong/web.replay.project.guest.390x844"
+cp "$case_dir/invalid-edge.json" "$case_dir/graph.json"
+cargo run --locked -p dui-check -- replay-project --check "$root/wrong"
+```
+
+The first two checks should succeed. The last command should fail on the modified copy. `--check` compares the retained evidence with `project-replay.json` again without rebuilding. Missing observations, changed inputs and mismatched reports fail. Check the file hashes, attempts, search and restore times, retained graph bytes and peak worker RSS in each row. Each viewer must reproduce its own cold render. Compare control positions and issue counts separately. Five successive saves per size provide median and nearest-rank p95 times to a numbered WebAssembly paint. A missing update fails the comparison.
+
+Read `knownGaps` beside the issue totals. The catalog can show one Web-only [system font substitution](web-viewer.md#system-ui-line-break). The viewer records the first short report entry in `firstUnrenderable`. The check requires the exact property, value and reason from `catalogWebFont` whenever that difference appears. A count alone, a different fallback or another failure fails the comparison. The dashboard gets no such exception.
+
+`web.replay.project` indexes 3 paths at 390×844 and 1440×920. A disabled attempt has no outgoing edge. An unchanged action can still change the next choice. The CLI uses a fixed clock and seed. The independent observations cover only the specified steps. The total number of possible actions remains unknown. These results do not certify Web or establish pixel parity between viewers.

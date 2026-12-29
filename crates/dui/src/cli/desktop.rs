@@ -73,7 +73,10 @@ impl Followed {
                 window.push(value.clone());
                 Ok::<_, Failure>(value.clone())
             };
-            if argument == "--home" {
+            if argument == "--replay-view" {
+                value("--replay-view")?;
+                followed.static_only = true;
+            } else if argument == "--home" {
                 followed.home = Some(value("--home")?.into());
             } else if argument == "--run" {
                 followed.run = Some(value("--run")?.to_string_lossy().into_owned());
@@ -84,7 +87,7 @@ impl Followed {
         if followed.static_only && followed.server.is_some() {
             return Err(failure(
                 2,
-                "--server requires execution and cannot be used with --no-execute",
+                "--server requires execution and cannot be used with --no-execute or --replay-view",
             ));
         }
         Ok((followed, window))
@@ -221,6 +224,21 @@ mod tests {
             ["--server", "http://localhost:5173", "--no-execute"],
         ] {
             assert!(Followed::parse(&args.map(OsString::from)).is_err());
+        }
+    }
+
+    #[test]
+    fn a_saved_replay_window_never_starts_execution() {
+        let (options, args) = followed("--replay-view visits --width 390");
+        assert!(options.execution_run().expect("replay").is_none());
+        assert_eq!(args, ["--replay-view", "visits", "--width", "390"]);
+        for line in [
+            "--replay-view",
+            "--server http://localhost:5173 --replay-view visits",
+            "--replay-view visits --server http://localhost:5173",
+        ] {
+            let args: Vec<_> = line.split_whitespace().map(OsString::from).collect();
+            assert!(Followed::parse(&args).is_err());
         }
     }
 

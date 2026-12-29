@@ -326,6 +326,8 @@ name = "dui-check"
 version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
+ "dui-core",
+ "flate2",
  "glob",
  "png",
  "regex",
@@ -333,6 +335,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "syn 2.0.119",
+ "tempfile",
  "ureq",
  "url",
 ]

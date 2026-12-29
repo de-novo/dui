@@ -4,7 +4,7 @@ import { executableClassicScript } from "../scripts/module-types.mts";
 import { assetPrefix, html, state } from "../host/artifacts.mjs";
 import { sha256Hex } from "../host/digest.mjs";
 import { content, isElement, nodeValue } from "../host/node-type.mts";
-import { documentScriptsMode, entryOverride } from "../host/options.mjs";
+import { documentScriptsMode, entryOverride } from "../host/options.mts";
 import { mountedFlags } from "../host/reflection.mts";
 import { window } from "../host/sandbox.mjs";
 import { dom, rules } from "../worker-rules.mts";
