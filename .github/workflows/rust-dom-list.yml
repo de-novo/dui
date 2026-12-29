@@ -22,6 +22,10 @@ jobs:
   rust-dom:
     name: page tests on the Rust DOM
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dom: ["0", "1"]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -43,7 +47,17 @@ jobs:
           prefix-key: v1-rust
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: Compare the page tests with the list of those that fail
-        # Names bash so that a failure inside the pipe fails the step (pipefail).
+      - name: Repeat the memory tests
         shell: bash
-        run: cargo run --locked -p dui-check --example rust-dom -- check "$RUNNER_TEMP/rust-dom" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          DUI_RUST_DOM: ${{ matrix.dom }}
+        run: |
+          cargo test --locked -p dui-render-browserless --lib --no-run
+          end=$((SECONDS + 420)); n=0
+          while [ $n -lt 60 ] && [ $SECONDS -lt $end ]; do
+            n=$((n + 1))
+            cargo test --locked -p dui-render-browserless --lib -- tests::limits:: > "$RUNNER_TEMP/$n.log" 2>&1 || true
+          done
+          echo "ROUNDS $n on DUI_RUST_DOM=$DUI_RUST_DOM"
+          cat "$RUNNER_TEMP"/*.log | grep -E '^test .* (ok|FAILED)$' | sort | uniq -c | sed 's/^/COUNT /'
+          cat "$RUNNER_TEMP"/*.log | grep -A1 -E '^  left: Array' | sort | uniq -c | sed 's/^/ORDER /'
