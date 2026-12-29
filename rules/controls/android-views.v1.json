@@ -64,7 +64,7 @@
     "keyPreview": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/keyboard_key_preview.xml",
     "keyFeedback": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-xhdpi/keyboard_key_feedback_background.9.png",
     "measured": "rules/controls/measured/android.v1.json (scripts/platforms/android-host: the framework's own views, drawn by layoutlib)",
-    "drawn": "scripts/platforms/android-look/glyphs.mjs: plain geometry at the places the host measured"
+    "drawn": "crates/dui-native-map/examples/look/android/glyphs.rs: plain geometry at the places the host measured"
   },
   "colors": {
     "textPrimary": {"light": "#30323a", "dark": "#e4e5f0", "source": "measured"},
