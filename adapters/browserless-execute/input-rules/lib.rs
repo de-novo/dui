@@ -1,6 +1,13 @@
 //! Reproducible application inputs, never a source of secure randomness.
 //! Each caller holds its own cursor. The document, Node host and reference
 //! page can therefore share these rules without sharing draws.
+use std::sync::atomic::{AtomicU8, Ordering};
+
+#[cfg(not(target_arch = "wasm32"))]
+use super::seeded_words as words;
+#[cfg(target_arch = "wasm32")]
+#[path = "../seeded_words.rs"]
+mod words;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_epoch() -> f64 {
@@ -24,14 +31,12 @@ pub extern "C" fn dui_processors() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_advance(cursor: u32) -> u32 {
-    cursor.wrapping_add(0x6d2b79f5)
+    words::advance(cursor)
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_word(cursor: u32) -> u32 {
-    let z = (cursor ^ (cursor >> 15)).wrapping_mul(cursor | 1);
-    let z = z ^ z.wrapping_add((z ^ (z >> 7)).wrapping_mul(z | 61));
-    z ^ (z >> 14)
+    words::word(cursor)
 }
 
 #[unsafe(no_mangle)]
@@ -44,14 +49,51 @@ pub extern "C" fn dui_integer(fraction: f64, min: f64, max: f64) -> f64 {
     min + (fraction * (max - min)).floor()
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_version(byte: u32, version: u32) -> u32 {
-    (byte & 15) | (version << 4)
+/// The text form of a UUID (RFC 9562 §4). A static holds it, so the module
+/// needs no allocator.
+static UUID: [AtomicU8; 36] = [const { AtomicU8::new(b'-') }; 36];
+
+fn uuid(version: u8, byte: impl Fn(usize) -> u8) -> *const u8 {
+    let digits = UUID.iter().enumerate();
+    let digits = digits.filter(|(place, _)| !matches!(place, 8 | 13 | 18 | 23));
+    for (digit, (_, letter)) in digits.enumerate() {
+        let index = digit / 2;
+        let byte = match index {
+            6 => byte(index) & 15 | version << 4,
+            8 => byte(index) & 63 | 128,
+            _ => byte(index),
+        };
+        let value = if digit % 2 == 0 { byte >> 4 } else { byte & 15 };
+        let first = if value < 10 { b'0' } else { b'a' - 10 };
+        letter.store(first + value, Ordering::Relaxed);
+    }
+    UUID.as_ptr().cast()
 }
 
+/// One byte of four words, low byte first, as in a fill with random values.
+fn random_byte(a: u32, b: u32, c: u32, d: u32, index: usize) -> u8 {
+    let word = match index / 4 {
+        0 => a,
+        1 => b,
+        2 => c,
+        _ => d,
+    };
+    (word >> (8 * (index % 4))) as u8
+}
+
+/// Version 4 from four words. The result is 36 characters.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_variant(byte: u32) -> u32 {
-    (byte & 63) | 128
+pub extern "C" fn dui_uuid(a: u32, b: u32, c: u32, d: u32) -> *const u8 {
+    uuid(4, |index| random_byte(a, b, c, d, index))
+}
+
+/// Version 7. Its first six bytes are the time in milliseconds, high byte first.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_uuid_at(time: f64, a: u32, b: u32, c: u32, d: u32) -> *const u8 {
+    uuid(7, |index| match index {
+        0..6 => (time as u64 >> (40 - 8 * index)) as u8,
+        _ => random_byte(a, b, c, d, index),
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -80,13 +122,35 @@ mod tests {
         }
     }
     #[test]
-    fn ranges_quota_and_identifier_fields() {
+    fn ranges_and_quota() {
         assert_eq!(dui_integer(dui_fraction(0), -3., 4.), -3.);
         assert_eq!(dui_integer(dui_fraction(u32::MAX), -3., 4.), 3.);
         assert!(!dui_quota_exceeded(65536.));
         assert!(dui_quota_exceeded(65537.));
-        assert_eq!(dui_variant(255), 191);
-        assert_eq!(dui_version(0xab, 4), 0x4b);
-        assert_eq!(dui_version(0xab, 7), 0x7b);
+    }
+    #[test]
+    fn identifiers_keep_their_fields_whatever_the_words() {
+        let text = |address: *const u8| {
+            // The static has this length and nobody writes it during the test.
+            let bytes = unsafe { std::slice::from_raw_parts(address, 36) };
+            String::from_utf8_lossy(bytes).into_owned()
+        };
+        let bits = u32::MAX;
+        assert_eq!(
+            text(dui_uuid(bits, bits, bits, bits)),
+            "ffffffff-ffff-4fff-bfff-ffffffffffff"
+        );
+        assert_eq!(
+            text(dui_uuid(0x03020100, 0xab060504, 0x0b0a0908, 0x0f0e0d0c)),
+            "00010203-0405-46ab-8809-0a0b0c0d0e0f"
+        );
+        assert_eq!(
+            text(dui_uuid_at(1_735_689_600_000., 0, 0, 0, 0)),
+            "01941f29-7c00-7000-8000-000000000000"
+        );
+        assert_eq!(
+            text(dui_uuid_at(281_474_976_710_655., 0, bits, 0, bits)),
+            "ffffffff-ffff-7fff-8000-0000ffffffff"
+        );
     }
 }
