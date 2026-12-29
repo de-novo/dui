@@ -2,6 +2,7 @@
 
 /// The opacity libadwaita documents for a disabled control and for dimmed icons in a field.
 export const DISABLED = 0.5;
+export const disabled = { if: ["disabled"], style: { opacity: DISABLED } };
 /// A control without a box of its own is dimmer when disabled.
 export const FLAT_DISABLED = 0.3;
 /// The opacity of the text that stands in an empty field and of the number beside a slider.

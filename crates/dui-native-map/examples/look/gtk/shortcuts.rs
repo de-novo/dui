@@ -570,6 +570,13 @@ operation!(gtk_shortcut_label, |f, gtk| cap(f, gtk.yes())
     .and_then(|cap| places(f).map(|p| label(p, cap))));
 operation!(gtk_shortcuts_row, |f, gtk| cap(f, gtk.yes())
     .and_then(|cap| row(f, cap)));
-operation!(gtk_shortcuts_window, |f, width, button| keys(
-    f, width, button
-));
+fn shortcut_window(f: Js, gtk: bool) -> Reply {
+    let width = frame(f, PAGES, "button", 3)?.field("width");
+    let plain = if gtk {
+        buttons::button(f, true, "icon-button")?.field("root")
+    } else {
+        Js::UNDEFINED
+    };
+    keys(f, width, plain)
+}
+operation!(gtk_shortcuts_window, |f, gtk| shortcut_window(f, gtk.yes()));

@@ -352,8 +352,9 @@ fn dialog(f: Js, gtk: bool, button: Js) -> Reply {
     spec.write("bar", bars::window_parts(f, gtk)?.field("bar"));
     picker(f, spec)
 }
-operation!(gtk_font_picker, |f, gtk, button| dialog(
+operation!(gtk_font_picker, |f, gtk| buttons::button(
     f,
     gtk.yes(),
-    button
-));
+    "icon-button"
+)
+.and_then(|entry| dialog(f, gtk.yes(), entry.field("root"))));

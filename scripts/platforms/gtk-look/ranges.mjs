@@ -1,7 +1,7 @@
 // Controls that show a number as a length.
 import { FAINT, HALF_ON, KNOB_EDGE, KNOB_SHADOW, look, ringOutside } from "./shared.mjs";
 import { round, gtkCellBar as cellBar, gtkCellWheel as cellWheel } from "../../../target/look-tools/look-facts.cjs";
-import { disabled } from "./buttons.mjs";
+import { disabled } from "./shared.mjs";
 
 const VALUES = ["top", "bottom", "left", "right"];
 const caseOf = (side) => `slider-value-${side}-value-${side}-1`;

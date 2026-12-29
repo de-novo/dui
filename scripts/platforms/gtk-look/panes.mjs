@@ -1,6 +1,6 @@
 // Bars, frames and pages: what holds other controls.
 import { ALIKE_WIDE, icon, look, mark, text } from "./shared.mjs";
-import { disabled } from "./buttons.mjs";
+import { disabled } from "./shared.mjs";
 
 const EDGE = 1;
 

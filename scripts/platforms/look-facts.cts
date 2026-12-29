@@ -147,12 +147,17 @@ type Operation =
   | "gtk_radio"
   | "gtk_segments"
   | "gtk_segment"
-  | "gtk_button_states"
   | "gtk_text_field"
   | "gtk_number_field"
   | "gtk_password_field"
   | "gtk_search_field"
   | "gtk_text_area"
+  | "gtk_button"
+  | "gtk_color_button"
+  | "gtk_drop_down_list"
+  | "gtk_link"
+  | "gtk_menu_button"
+  | "gtk_volume_button"
   | "gtk_palette"
   | "gtk_calendar"
   | "gtk_chooser"
@@ -283,10 +288,8 @@ export const gtkMenuSeparator = (facts: GtkFacts, gtk: boolean) =>
 export const gtkPopover = (facts: GtkFacts, gtk: boolean) => call("gtk_popover", facts, gtk);
 export const gtkMenuBarItem = (facts: GtkFacts) => call("gtk_menu_bar_item", facts);
 export const gtkAlertDialog = (facts: GtkFacts) => call("gtk_alert_dialog", facts);
-export const gtkDialogAction = (facts: GtkFacts, button: object) =>
-  call("gtk_dialog_action", facts, button);
-export const gtkFontPicker = (facts: GtkFacts, gtk: boolean, button: object) =>
-  call("gtk_font_picker", facts, gtk, button);
+export const gtkDialogAction = (facts: GtkFacts, gtk: boolean) => call("gtk_dialog_action", facts, gtk);
+export const gtkFontPicker = (facts: GtkFacts, gtk: boolean) => call("gtk_font_picker", facts, gtk);
 export const aboutDialog = (facts: GtkFacts, spec: object) => call("gtk_about_dialog", facts, spec);
 export const aboutCredit = (facts: GtkFacts, link: string) => call("gtk_about_credit", facts, link);
 export const grid = (facts: GtkFacts, gtk: boolean) => call("gtk_grid", facts, gtk);
@@ -315,8 +318,7 @@ export const shortcutsColumn = (facts: GtkFacts) => call("gtk_shortcuts_column",
 export const shortcutsRow = (facts: GtkFacts, gtk: boolean) =>
   call("gtk_shortcuts_row", facts, gtk);
 export const shortcutsSection = (facts: GtkFacts) => call("gtk_shortcuts_section", facts);
-export const shortcutsWindow = (facts: GtkFacts, width: number, button?: object) =>
-  call("gtk_shortcuts_window", facts, width, button);
+export const shortcutsWindow = (facts: GtkFacts, gtk: boolean) => call("gtk_shortcuts_window", facts, gtk);
 export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
 export const gtkWindow = (facts: GtkFacts, spec: object) => call("gtk_window", facts, spec);
 export const gtkTooltip = (facts: GtkFacts, fill: string) =>
@@ -586,9 +588,14 @@ export const gtkCheckbox = (facts: GtkFacts, gtk: boolean) => call("gtk_checkbox
 export const gtkRadio = (facts: GtkFacts, gtk: boolean) => call("gtk_radio", facts, gtk);
 export const gtkSegments = (facts: GtkFacts, gtk: boolean) => call("gtk_segments", facts, gtk);
 export const gtkSegment = (facts: GtkFacts, gtk: boolean) => call("gtk_segment", facts, gtk);
-export const gtkButtonStates = (facts: GtkFacts) => call("gtk_button_states", facts);
 export const gtkTextField = (facts: GtkFacts, gtk: boolean) => call("gtk_text_field", facts, gtk);
 export const gtkNumberField = (facts: GtkFacts, gtk: boolean) => call("gtk_number_field", facts, gtk);
 export const gtkPasswordField = (facts: GtkFacts, gtk: boolean) => call("gtk_password_field", facts, gtk);
 export const gtkSearchField = (facts: GtkFacts, gtk: boolean) => call("gtk_search_field", facts, gtk);
 export const gtkTextArea = (facts: GtkFacts, gtk: boolean) => call("gtk_text_area", facts, gtk);
+export const gtkButton = (facts: GtkFacts, gtk: boolean) => call("gtk_button", facts, gtk);
+export const gtkColorButton = (facts: GtkFacts, gtk: boolean) => call("gtk_color_button", facts, gtk);
+export const gtkDropDownList = (facts: GtkFacts, gtk: boolean) => call("gtk_drop_down_list", facts, gtk);
+export const gtkLink = (facts: GtkFacts, gtk: boolean) => call("gtk_link", facts, gtk);
+export const gtkMenuButton = (facts: GtkFacts, gtk: boolean) => call("gtk_menu_button", facts, gtk);
+export const gtkVolumeButton = (facts: GtkFacts, gtk: boolean) => call("gtk_volume_button", facts, gtk);

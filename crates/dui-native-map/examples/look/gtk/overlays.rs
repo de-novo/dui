@@ -360,7 +360,7 @@ fn alert(f: Js) -> Reply {
     );
     Ok(out)
 }
-fn action(f: Js, button: Js) -> Reply {
+pub(super) fn action(f: Js, button: Js) -> Reply {
     let out = Js::object();
     for key in button.keys() {
         if key.text() != "root" {
@@ -390,4 +390,3 @@ operation!(gtk_menu_separator, |f, gtk| separator(f, gtk.yes()));
 operation!(gtk_popover, |f, gtk| popover(f, gtk.yes()));
 operation!(gtk_menu_bar_item, |f| bar_item(f));
 operation!(gtk_alert_dialog, |f| alert(f));
-operation!(gtk_dialog_action, |f, button| action(f, button));

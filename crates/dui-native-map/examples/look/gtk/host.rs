@@ -7,6 +7,8 @@ mod about;
 mod bars;
 #[path = "boxes.rs"]
 mod boxes;
+#[path = "buttons.rs"]
+mod buttons;
 #[path = "calendar.rs"]
 mod calendar;
 #[path = "choices.rs"]

@@ -528,7 +528,7 @@ fn interior(style: Js) -> Js {
     }
     out
 }
-fn states(f: Js, segment: bool) -> Reply {
+pub(super) fn states(f: Js, segment: bool) -> Reply {
     let rules = Js::array();
     let selected = if segment { "selected" } else { "checked" };
     let rule = |terms: &[&'static str],
@@ -741,4 +741,3 @@ fn segment(f: Js, gtk: bool) -> Reply {
 }
 operation!(gtk_segment, |f, gtk| segment(f, gtk.yes()));
 operation!(gtk_segments, |f, gtk| segments(f, gtk.yes()));
-operation!(gtk_button_states, |f| states(f, false));
