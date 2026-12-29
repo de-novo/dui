@@ -8,7 +8,10 @@ publish = false
 [dependencies]
 dui-core.workspace = true
 serde.workspace = true
-serde_json = { workspace = true, features = ["float_roundtrip"] }
+serde_json = { workspace = true, features = ["float_roundtrip", "unbounded_depth"] }
+
+[dev-dependencies]
+base64.workspace = true
 
 [[example]]
 name = "native-map-tools"

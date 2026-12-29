@@ -61,7 +61,7 @@
 | `contentMask` | `rendering.RenderShaderMask.shaderCallback`, `rendering.ShaderMaskLayer.shader`, `widgets.ShaderMask.shaderCallback` |
 | `calls` | `widgets.SnapshotWidget.painter` |
 
-[原生接收者清单](flutter-declarations.md)中也出现的只有 `rendering.RenderShaderMask.shaderCallback` 和 `widgets.ShaderMask.shaderCallback`。此表没有 `widgets.CustomPaint.painter` 和 `rendering.RenderCustomPaint.painter` 的独立键。[调用转换器](../../scripts/platforms/drawing.mjs) 接收已记录的调用。计入观测前需单独证明各生产端。
+[原生接收者清单](flutter-declarations.md)中也出现的只有 `rendering.RenderShaderMask.shaderCallback` 和 `widgets.ShaderMask.shaderCallback`。此表没有 `widgets.CustomPaint.painter` 和 `rendering.RenderCustomPaint.painter` 的独立键。[调用转换器](../../crates/dui-native-map/src/drawing/calls/mod.rs) 接收已记录的调用。计入观测前需单独证明各生产端。
 
 [PictureRecorder](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8612) 结束记录。[Picture](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8444) 声明的公开方法 `toImage`、`toImageSync`、`dispose` 管理栅格化与生命周期。没有遍历原始调用的公开接口。离屏图像可以对照像素，无法还原路径、输入名称、事件目标或归属。
 
