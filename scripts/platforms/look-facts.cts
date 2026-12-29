@@ -70,6 +70,9 @@ const objects = {
   copy_bytes(value: number, ptr: number, len: number) {
     memory().write(String(values[value]), ptr, len, "utf8");
   },
+  type_error(message: number) {
+    throw new TypeError(values[message]);
+  },
   failure(value: number) {
     failure = values[value];
   },
@@ -85,6 +88,36 @@ function load() {
   }
 }
 type Operation =
+  | "gtk_app_picker"
+  | "gtk_app_row"
+  | "gtk_cell_bar"
+  | "gtk_cell_wheel"
+  | "gtk_frame"
+  | "gtk_frame_width"
+  | "gtk_window"
+  | "gtk_tooltip"
+  | "gtk_faded"
+  | "gtk_resolve"
+  | "gtk_fill_of"
+  | "gtk_flat"
+  | "gtk_graded"
+  | "gtk_box_style"
+  | "gtk_ring"
+  | "gtk_inner_ring"
+  | "gtk_with_lock"
+  | "gtk_marks"
+  | "gtk_palette"
+  | "gtk_font"
+  | "gtk_node"
+  | "gtk_probe"
+  | "gtk_radius"
+  | "gtk_shows"
+  | "gtk_paint"
+  | "gtk_dims"
+  | "gtk_share"
+  | "gtk_ink"
+  | "gtk_shown"
+  | "gtk_box"
   | "plain_shape"
   | "brightest"
   | "edge_light"
@@ -167,6 +200,82 @@ class Cases {
   }
   case(id: string) {
     return call("lookup", this, id);
+  }
+}
+
+export const gtkAppPicker = (facts: GtkFacts, gtk: boolean) => call("gtk_app_picker", facts, gtk);
+export const gtkAppRow = (facts: GtkFacts, gtk: boolean) => call("gtk_app_row", facts, gtk);
+export const gtkCellBar = (facts: GtkFacts) => call("gtk_cell_bar", facts);
+export const gtkCellWheel = (facts: GtkFacts) => call("gtk_cell_wheel", facts);
+export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
+export const gtkFrameWidth = () => call("gtk_frame_width", null);
+export const gtkFrame = (facts: GtkFacts, id: string, spec: object) =>
+  call("gtk_frame", facts, id, spec);
+export const gtkWindow = (facts: GtkFacts, spec: object) => call("gtk_window", facts, spec);
+export const gtkTooltip = (facts: GtkFacts, fill: string) =>
+  call("gtk_tooltip", facts, fill, facts.radiusScale);
+export const gtkWithLock = (facts: GtkFacts, entry: object, id = "button-lock-held") =>
+  call("gtk_with_lock", facts, entry, id);
+export const gtkFillOf = (facts: GtkFacts, color: string) => call("gtk_fill_of", facts, color);
+export const gtkFlat = (color: string) => call("gtk_flat", color);
+export const gtkGraded = (name: string) => call("gtk_graded", name);
+export const gtkBox = (facts: GtkFacts, id: string, spec: object) =>
+  call("gtk_box_style", facts, id, spec);
+export const gtkRing = (color: string, radius: number, conditions?: string[], more?: object) =>
+  call("gtk_ring", color, radius, conditions, more);
+export const gtkInnerRing = (facts: GtkFacts, id = "button-flat-focused") =>
+  call("gtk_inner_ring", facts, id);
+export const gtkMarks = () => call("gtk_marks", null);
+
+export class GtkFacts extends Cases {
+  radiusScale = 2;
+  size(id: string) {
+    return this.case(id).geometry.frame;
+  }
+  node(id: string, name: string, at = 0) {
+    return call("gtk_node", this, id, name, at);
+  }
+  label(id: string, at = 0) {
+    return this.case(id).parts.labels[at];
+  }
+  font(id: string, at = 0) {
+    return call("gtk_font", this, id, at);
+  }
+  probe(id: string, name: string, scene = "light") {
+    return call("gtk_probe", this, id, name, scene);
+  }
+  radius(id: string, name = "radius") {
+    return call("gtk_radius", this, id, name, this.radiusScale);
+  }
+  resolve(color: string, scheme: string) {
+    return call("gtk_resolve", this, color, scheme);
+  }
+  faded(color: string, opacity: number, scheme: string) {
+    return call("gtk_faded", this, color, opacity, scheme);
+  }
+  shows(color: string, paint: string, scheme: string) {
+    return call("gtk_shows", this, color, paint, scheme);
+  }
+  paint(id: string, name: string, color: string, options?: object) {
+    return call("gtk_paint", this, id, name, color, options);
+  }
+  dims(id: string, color: string, opacity: number) {
+    return call("gtk_dims", this, id, color, opacity);
+  }
+  share(id: string, name: string, token = "text") {
+    return call("gtk_share", this, id, name, token);
+  }
+  ink(id: string, node: string, color: string, at = 0, inactive = false) {
+    return call("gtk_ink", this, id, node, color, at, inactive);
+  }
+}
+export class GtkBoxFacts extends GtkFacts {
+  override radiusScale = 1;
+  shown(id: string, places: object, options?: object) {
+    return call("gtk_shown", this, id, places, options);
+  }
+  box(id: string, spec: object, options?: object) {
+    return call("gtk_box", this, id, spec, options);
   }
 }
 
