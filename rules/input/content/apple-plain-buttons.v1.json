@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "A UIButton without a configuration (`UIButton(type:)`): what the application sets of its title, its picture and what lies behind them (plain-buttons.mjs). A button with a configuration ignores all of it (UIButton.h).",
+  "description": "A UIButton without a configuration (`UIButton(type:)`): what the application sets of its title, its picture and what lies behind them (content_items.rs). A button with a configuration ignores all of it (UIButton.h).",
   "platforms": {
     "ios": {
       "types": {

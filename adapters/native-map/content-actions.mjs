@@ -1,47 +1,45 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { appearance } from "./appearance.mts";
 import { plan } from "./observations.mts";
+import { accessories, buttons, outline, pagePictureActions, stack, tabs } from "./navigation.mts";
 import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts";
 import { meshView, partImageActions, particles } from "./drawing.mts";
 import { isDeepStrictEqual } from "node:util";
-import { attachedImageActions } from "./attached-images.mjs";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
 import { annotatedTextActions } from "./annotated-texts.mjs";
 import { flutterActions } from "./flutter.mts";
-import { browse } from "./browser-columns.mjs";
-import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mts";
 import { preparedActions } from "./prepared-widgets.mjs";
 import { contentValue } from "./content-values.mts";
 import { iconSymbol } from "./icon-names.mjs";
 import { grid, collectionActions } from "./collections.mts";
-import { stack } from "./page-bars.mjs";
-import { cellPulseActions } from "./cell-pulses.mjs";
+import {
+  cellPulseActions,
+  paletteActions,
+  gtkCellActions,
+  plainButtonActions,
+  sharedItems,
+  edgeActions,
+  stripActions,
+  attachedImageActions,
+  browse,
+  pagingActions,
+  sceneWindowActions,
+} from "./content-items.mts";
 import { gtkAboutActions } from "./gtk-about.mjs";
 import { gtkAppsActions } from "./gtk-apps.mjs";
-import { paletteActions } from "./menu-palettes.mjs";
-import { gtkCellActions } from "./gtk-cells.mjs";
 import { gtkFontsActions } from "./gtk-fonts.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
-import { pagePictureActions } from "./page-pictures.mjs";
-import { plainButtonActions } from "./plain-buttons.mjs";
-import { sharedItems } from "./shared-items.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
 import { sheetActions } from "./sheet-detents.mjs";
-import { outline } from "./snapshot-rows.mjs";
-import { edgeActions } from "./edge-rooms.mjs";
 import { sizingActions, maskActions, hiddenTextActions } from "./widgets.mts";
-import { stripActions } from "./strip-items.mjs";
-import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./tables.mts";
 import { decorations } from "./window-decorations.mjs";
 import { shortcutText } from "./flutter-shortcuts.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { movedContentActions } from "./moved-content.mjs";
-import { pagingActions } from "./paging-view.mjs";
-import { sceneWindowActions } from "./scene-windows.mjs";
 import { scrollViewActions } from "./scroll-views.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

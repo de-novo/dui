@@ -5,8 +5,8 @@ import { declare, location, px, textNode } from "./picture-content.mjs";
 import { controlTree } from "../../native-map/controls.mjs";
 import { withOwnConstraints } from "../../native-map/auto-layout-tree.mjs";
 import { convertElement } from "../../../scripts/platforms/convert.mjs";
-import { cases } from "../../../scripts/platforms/value-cases/index.mjs";
-import { pictures } from "../../../scripts/platforms/value-cases/pictures.mjs";
+import { cases } from "../../../scripts/platforms/value-cases/index.mts";
+import { pictures } from "../../../scripts/platforms/value-cases/pictures.mts";
 
 const from = { syntax: "inline", text: "host", location };
 const keyword = (value) => ({ kind: "keyword", value });

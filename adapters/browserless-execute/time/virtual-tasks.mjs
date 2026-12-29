@@ -1,6 +1,7 @@
 // The virtual task queue: timers, frames, messages and idle work in one deterministic order.
 import { define, window } from '../host/sandbox.mjs';
 import { virtualNow } from './instant-host.mts';
+import { observeTimer, endTimer } from './delivery-host.mts';
 import { timerArguments } from './timer-arguments.mts';
 import { TIME_STATE_HORIZON_MS, settleTime } from './time-states.mjs';
 
@@ -166,14 +167,19 @@ export function scheduleVirtual(callback, delay, args, repeat, animationFrame = 
 }
 export function cancelVirtualTask(id, kinds, owner) {
   const task = virtualTimers.get(id);
-  if (task && (owner === undefined || task.owner === owner) && kinds.includes(task.kind)) virtualTimers.delete(id);
+  if (task && (owner === undefined || task.owner === owner) && kinds.includes(task.kind)) {
+    endTimer(id, true);
+    virtualTimers.delete(id);
+  }
 }
 /** Puts the timers and the frames of one window on the virtual task queue. `handlerOf` turns text into a function. */
 export function installTimers(target, handlerOf) {
   const { timerLong, frameHandle } = timerArguments(target);
   const schedule = (repeat) => (handler, delay, ...args) => {
     const callback = typeof handler === 'function' ? handler : handlerOf(handler);
-    return scheduleVirtual(callback, timerLong(delay), args, repeat, false, target);
+    const id = scheduleVirtual(callback, timerLong(delay), args, repeat, false, target);
+    if (id) observeTimer(id, repeat, virtualTimers.get(id).interval);
+    return id;
   };
   define('setTimeout', schedule(false), target);
   define('setInterval', schedule(true), target);
@@ -184,5 +190,8 @@ export function installTimers(target, handlerOf) {
 }
 /** Drops what a window scheduled, when its document goes away. */
 export function dropTimers(owner) {
-  for (const [id, task] of virtualTimers) if (task.owner === owner) virtualTimers.delete(id);
+  for (const [id, task] of virtualTimers) if (task.owner === owner) {
+    endTimer(id, true);
+    virtualTimers.delete(id);
+  }
 }

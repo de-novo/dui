@@ -1,6 +1,7 @@
 //! Translate checked model observations into the common projection.
 //! This layer makes no inference about guards, effects or equivalence.
 use super::{Gap, Input, Observation, Replay, Selection, Step};
+pub mod delivery;
 mod target;
 pub use target::{Access, Omission, OmittedTarget, TargetAccess};
 mod trace;

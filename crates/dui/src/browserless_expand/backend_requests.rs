@@ -103,6 +103,9 @@ pub(super) fn mocked_answers(worker_state: &Value, output: &Value) -> Vec<Value>
     if worker_state[super::action_replay::BINDING]
         .get("selectors")
         .is_some()
+        || worker_state[super::action_replay::BINDING]
+            .get("schedule")
+            .is_some()
     {
         return output["network"]["answered"]
             .as_array()

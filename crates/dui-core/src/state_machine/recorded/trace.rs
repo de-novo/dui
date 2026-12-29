@@ -137,6 +137,8 @@ pub struct Observation {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub omissions: Vec<OmittedTarget>,
     pub requests: Vec<Request>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deliveries: Option<super::delivery::Batch>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -323,6 +325,7 @@ impl Trace {
                 }
             }
         }
+        super::delivery::validate(&self.pages)?;
         let mut last = 0;
         let (mut answered, mut failed) = (None, None);
         for page in &self.pages {

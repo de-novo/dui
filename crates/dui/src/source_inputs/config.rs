@@ -252,6 +252,9 @@ fn check_scrollbar(scrollbar: &Section<'_>) -> Checked<()> {
 
 fn check_replay_inputs(execution: &Section<'_>) -> Checked<()> {
     super::variants::parse(execution.fields.get("variants")).map_err(invalid)?;
+    if let Some(raw) = execution.fields.get("schedule") {
+        super::schedule::prepare(raw).map_err(invalid)?;
+    }
     if let Some(raw) = execution.fields.get("replay") {
         dui_core::action_replay::ReplayPlan::parse(raw)
             .map_err(|reason| invalid(format!("{}.replay: {reason}", execution.path)))?;
@@ -269,6 +272,7 @@ fn check_execution(state: &str, execution: &Section<'_>) -> Checked<()> {
         "requests",
         "replay",
         "variants",
+        "schedule",
     ])?;
     if execution.fields.contains_key("requests")
         && !matches!(execution.text("requests"), Some("waiting" | "failed"))
