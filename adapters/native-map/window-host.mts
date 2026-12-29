@@ -22,26 +22,18 @@ const ports = {
     for (const key of keys) delete out[key];
     return out;
   },
+  gap: (error: unknown) => error instanceof MotionGap,
+  missing: (message: string) => new Missing(message),
   declarations: (original: unknown[] | undefined, size: unknown[]) => [
     ...(original ?? []),
     ...size,
   ],
 };
 function project(name: string, found: object, value: unknown, context: object) {
-  return checkedProject("window_content", name, found, value, context, ports);
+  return checkedProject("window_action", name, found, value, context, ports);
 }
 function action(name: string) {
   return (found: object, value: unknown, context: object) => project(name, found, value, context);
-}
-function scroll(name: string) {
-  return (found: object, value: unknown, context: object) => {
-    try {
-      return project(name, found, value, context);
-    } catch (error) {
-      if (error instanceof MotionGap) throw new Missing(error.message);
-      throw error;
-    }
-  };
 }
 export const windowTabs = action("windowTabs");
 export const hosted = action("hosted");
@@ -51,8 +43,8 @@ export const sharePreview = action("sharePreview");
 export const sheetActions = { detents: action("detents") };
 export const movedContentActions = { swipedAside: action("swipedAside"), pulled: action("pulled") };
 export const scrollViewActions = {
-  indicators: scroll("indicators"),
-  scrollers: scroll("scrollers"),
+  indicators: action("indicators"),
+  scrollers: action("scrollers"),
 };
 export const sheetNumbers = (value: unknown, options: object) =>
   project("sheetNumbers", {}, value, options);
