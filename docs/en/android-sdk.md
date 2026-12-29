@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-sdk.md) | [한국어](../ko/android-sd
 
 # Android Views and XML · SDK inventory
 
-[Screens](android-ui.md) · [View trials](android-views.md) · [Model inputs](android-inputs.md) · [Control bindings](android-controls.md)
+[Screens](android-ui.md) · [View trials](android-views.md) · [Model inputs](android-inputs.md) · [Control bindings](android-controls.md) · [Attribute owners](android-attribute-owners.md) · [Programmatic calls](android-view-calls.md)
 
 At [`1232aca5cf56483d1d358603b933c987cc89561f`](https://github.com/de-novo/dui/commit/1232aca5cf56483d1d358603b933c987cc89561f), 660 of 1,567 public [`R.attr`](https://developer.android.com/reference/android/R.attr) fields have an exact input path. Of the other 907, 438 have clues in separate rules. Start by checking the owner on the actual screen. Even a perfect name match can mean something else in a different parent or resource. All proposed screen checks remain unverified.
 

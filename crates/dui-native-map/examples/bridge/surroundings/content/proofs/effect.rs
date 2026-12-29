@@ -1,7 +1,7 @@
 //! The control must have a visible place for the change. An identical
 //! result or a gap in either required conversion cannot establish proof.
 use super::*;
-fn other(widget: Js, path: &str, replacement: Js) -> Outcome {
+pub(super) fn other(widget: Js, path: &str, replacement: Js) -> Outcome {
     let copy = single(port("clone"), widget)?;
     let mut keys = path.split('/');
     let last = text(keys.next_back().unwrap_or_default());

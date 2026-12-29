@@ -30,6 +30,16 @@ pub(super) trait Measurements {
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;
     fn labeled_case(&self, id: &str, paths: &[&str], labels: &[&str]) -> Read<F>;
     fn color(&self, token: &str, id: &str, probe: &str) -> Read<String>;
+    fn inactive_token(&self, key: &str, twin: &str);
+    fn panel_tint(&self, token: &str, id: &str, name: &str) -> Read<String>;
+    fn panel_color(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        field: Option<&str>,
+        apart: bool,
+    ) -> Read<String>;
     fn color_field(&self, token: &str, id: &str, name: &str, field: &str) -> Read<String>;
     fn border(&self, token: &str, id: &str) -> Read<String> {
         self.color_field(token, id, "border", "color")
@@ -87,6 +97,7 @@ mod containers;
 mod empty;
 mod fields;
 mod live;
+pub(crate) mod panels;
 mod plain;
 mod segments;
 mod wheels;
@@ -111,9 +122,19 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "password-field" | "text-field" => fields::field(f, kind == "password-field"),
         "text-area" => area::area(f),
         "empty-state" => empty::empty(f),
-        _ => Err(format!("unknown UIKit control {kind}")),
+        _ => panels::build(f, kind),
     }
 }
 
 #[cfg(test)]
 mod tests;
+
+// Complete the panel table in measurement order. Earlier builders establish
+// the glyphs and tokens referenced by later entries.
+pub(super) fn panel_table(f: &impl Measurements) -> Read<F> {
+    let mut table = F::object([]);
+    for &kind in registry::PANELS {
+        table.put(kind, panels::build(f, kind)?);
+    }
+    Ok(table)
+}

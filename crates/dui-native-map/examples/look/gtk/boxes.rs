@@ -1,7 +1,7 @@
 //! The final point of a graded GTK fill has its own stop. Preserve declaration
 //! order when a control overlays a change of fill or a focus ring.
 use super::*;
-use facts::{check_box, paint};
+use facts::check_box;
 fn fill(color: Js, layers: Js) -> Js {
     object([
         ("background", color),
@@ -11,10 +11,10 @@ fn fill(color: Js, layers: Js) -> Js {
         ),
     ])
 }
-fn flat(color: Js) -> Js {
+pub(super) fn flat(color: Js) -> Js {
     fill(color, Js::array())
 }
-fn graded(name: &str) -> Js {
+pub(super) fn graded(name: &str) -> Js {
     let stop = |suffix: &str| Js::str(&format!("${name}{suffix}"));
     let length = |value, unit| object([("value", Js::num(value)), ("unit", Js::literal(unit))]);
     let start = object([("sum", list([length(100., "percent"), length(-1., "dp")]))]);
@@ -31,7 +31,7 @@ fn graded(name: &str) -> Js {
     ]);
     fill(low, list([object([("paint", gradient)])]))
 }
-fn style(facts: Js, id: Js, spec: Js) -> Reply {
+pub(super) fn style(facts: Js, id: Js, spec: Js) -> Reply {
     let edge = spec.field("edge");
     let color = spec.field("fill");
     let below = spec.field("below");
@@ -75,8 +75,7 @@ fn fill_of(facts: Js, color: Js) -> Js {
         flat(color)
     }
 }
-operation!(gtk_fill_of, |facts, color| Ok(fill_of(facts, color)));
-fn ring(color: Js, radius: Js, conditions: Js, more: Js) -> Js {
+pub(super) fn ring(color: Js, radius: Js, conditions: Js, more: Js) -> Js {
     let style = object([
         ("inset", Js::num(-1.)),
         ("border", Js::num(2.)),
@@ -99,26 +98,9 @@ fn ring(color: Js, radius: Js, conditions: Js, more: Js) -> Js {
         ("style", style),
     ])
 }
-operation!(gtk_flat, |color| Ok(flat(color)));
-operation!(gtk_graded, |name| Ok(graded(&name.text())));
-operation!(gtk_box_style, |facts, id, spec| style(facts, id, spec));
-operation!(gtk_ring, |color, radius, conditions, more| Ok(ring(
-    color, radius, conditions, more
-)));
-operation!(gtk_inner_ring, |facts, id| paint(
-    facts,
-    &id.text(),
-    "ring",
-    Js::literal("$ring"),
-    Js::UNDEFINED
-)
-.map(|_| object([(
-    "boxShadow",
-    Js::literal("inset 0px 0px 0px 2px $ring")
-)])));
 
 // Both words occupy the same slot. The hidden one still contributes its width.
-fn with_lock(facts: Js, entry: Js, id: Js) -> Reply {
+pub(super) fn with_lock(facts: Js, entry: Js, id: Js) -> Reply {
     let image = facts::node(facts, id, Js::literal("image"), Js::num(0.))?;
     let label = required(
         case(facts, id)?
@@ -196,6 +178,3 @@ fn with_lock(facts: Js, entry: Js, id: Js) -> Reply {
     out.write("root", root);
     Ok(out)
 }
-operation!(gtk_with_lock, |facts, entry, id| with_lock(
-    facts, entry, id
-));

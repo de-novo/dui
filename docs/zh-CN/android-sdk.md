@@ -2,7 +2,7 @@
 
 # Android Views 与 XML · SDK 清单
 
-[屏幕](android-ui.md) · [View 场景](android-views.md) · [模型输入](android-inputs.md) · [控件绑定](android-controls.md)
+[屏幕](android-ui.md) · [View 场景](android-views.md) · [模型输入](android-inputs.md) · [控件绑定](android-controls.md) · [属性使用方](android-attribute-owners.md) · [程序调用](android-view-calls.md)
 
 在 [`1232aca5cf56483d1d358603b933c987cc89561f`](https://github.com/de-novo/dui/commit/1232aca5cf56483d1d358603b933c987cc89561f)，1,567 个公开 [`R.attr`](https://developer.android.com/reference/android/R.attr) 字段中，有 660 个精确匹配输入路径。其余 907 个中，438 个在其他规则中有线索。先确认实际屏幕上的所有者。即使同名，含义也可能因父级或资源而异。所有拟议的屏幕检查均未验证。
 

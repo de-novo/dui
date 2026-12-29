@@ -2,7 +2,7 @@
 
 # Android Views와 XML · SDK 인벤토리
 
-[화면](android-ui.md) · [View 시나리오](android-views.md) · [모델 입력](android-inputs.md) · [컨트롤 바인딩](android-controls.md)
+[화면](android-ui.md) · [View 시나리오](android-views.md) · [모델 입력](android-inputs.md) · [컨트롤 바인딩](android-controls.md) · [속성 사용 위치](android-attribute-owners.md) · [코드 호출](android-view-calls.md)
 
 [`1232aca5cf56483d1d358603b933c987cc89561f`](https://github.com/de-novo/dui/commit/1232aca5cf56483d1d358603b933c987cc89561f) 기준 공개 [`R.attr`](https://developer.android.com/reference/android/R.attr) 필드 1,567개 중 660개에 정확히 일치하는 입력 경로가 있다. 나머지 907개 중 438개는 별도 규칙에 단서가 있다. 실제 화면에서 소유자부터 확인한다. 이름이 완전히 같아도 부모나 리소스에 따라 의미가 달라진다. 제안한 화면 검증은 모두 미검증이다.
 

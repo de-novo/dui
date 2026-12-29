@@ -1,14 +1,46 @@
 //! Reuse the look-tools handle table so scene reads preserve missing values and key order.
 use super::*;
 use crate::gtk::glyphs;
+#[path = "about.rs"]
+mod about;
+#[path = "bars.rs"]
+mod bars;
 #[path = "boxes.rs"]
 mod boxes;
+#[path = "buttons.rs"]
+mod buttons;
+#[path = "calendar.rs"]
+mod calendar;
+#[path = "choices.rs"]
+mod choices;
+#[path = "chooser.rs"]
+mod chooser;
 #[path = "facts.rs"]
 mod facts;
+#[path = "fields.rs"]
+mod fields;
+#[path = "font.rs"]
+mod font;
+#[path = "model_lists.rs"]
+mod model_lists;
+#[path = "overlays.rs"]
+mod overlays;
 #[path = "palette.rs"]
 mod palette;
+#[path = "panes.rs"]
+mod panes;
+#[path = "parts.rs"]
+mod parts;
 #[path = "picker.rs"]
 mod picker;
+#[path = "ranges.rs"]
+mod ranges;
+#[path = "registry.rs"]
+mod registry;
+#[path = "rows.rs"]
+mod rows;
+#[path = "shortcuts.rs"]
+mod shortcuts;
 #[path = "window_host.rs"]
 mod window_host;
 #[link(wasm_import_module = "objects")]
@@ -65,14 +97,9 @@ fn mark(size: u8, path: &str, stroke: f64) -> Js {
 operation!(gtk_palette, |facts, gtk| palette::colors(facts, gtk.yes()));
 operation!(gtk_marks, |_receiver| {
     let out = Js::object();
-    let gestures = Js::array();
     let plain = Js::object();
-    for (i, (name, path)) in glyphs::gestures().into_iter().enumerate() {
+    for (name, path) in glyphs::gestures() {
         let key = Js::str(&format!("gesture-{name}"));
-        let entry = Js::object();
-        entry.write("name", Js::literal(name));
-        entry.write("glyph", key);
-        gestures.set(Js::num(i as f64), entry);
         plain.set(key, mark(64, &path, 4.));
     }
     plain.write("apps", mark(48, &glyphs::apps(), 0.));
@@ -86,13 +113,11 @@ operation!(gtk_marks, |_receiver| {
         "dash",
         mark(16, "M4 6H10A2 2 0 0 1 10 10H4A2 2 0 0 1 4 6Z", 0.),
     );
-    out.write("gestures", gestures);
     out.write("adwaita", plain);
     out.write("gtk", gtk);
     Ok(out)
 });
 
-operation!(gtk_cell_bar, |facts| cell_bar(facts));
 fn cell_bar(facts: Js) -> Reply {
     let id = "tree-progress-center";
     let ground = object([("ground", Js::literal("$view"))]);
@@ -100,7 +125,6 @@ fn cell_bar(facts: Js) -> Reply {
     facts::paint(facts, id, "fill", Js::literal("$accent"), Js::UNDEFINED)?;
     transfer(&crate::gtk::cells::bar())
 }
-operation!(gtk_cell_wheel, |facts| cell_wheel(facts));
 fn cell_wheel(facts: Js) -> Reply {
     let ground = object([("ground", Js::literal("$view"))]);
     let wheel = crate::gtk::cells::wheel(|i, color| {
