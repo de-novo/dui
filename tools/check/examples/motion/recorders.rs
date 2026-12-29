@@ -285,13 +285,15 @@ fn names(tables: &Json, shown: &Json) -> Result<()> {
         out
     };
     let symbols = |items: &Json, owner: &str| -> Result<Vec<Json>> {
-        Ok(listed(items, owner)?.iter().map(symbol).collect())
+        let items = items.arr();
+        let items = items.ok_or_else(|| format!("the table has no content for {owner}"))?;
+        Ok(items.iter().map(symbol).collect())
     };
     same("tabBarItem", &all("tabBarItem"), &shown["tabBarItem"])?;
     let search = &types["UIKit.UISearchTab"]["$content"];
     let search = obj! {
         "label" => &search["label"][0],
-        "symbols" => symbols(&search["icon"], "symbols of UISearchTab")?,
+        "symbols" => symbols(&search["icon"], "the icon of UIKit.UISearchTab")?,
     };
     same("searchTab", &search, &shown["searchTab"]["search"])?;
     let table = all("cellAccessory");

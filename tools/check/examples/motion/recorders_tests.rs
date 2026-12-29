@@ -151,7 +151,7 @@ fn each_table_of_names_is_compared() {
         (
             "UICellAccessory",
             "multiselect",
-            "the host gave no UIKit.UICellAccessory.multiselect",
+            "the table has no content for UIKit.UICellAccessory.multiselect",
         ),
     ] {
         let mut shown = shown();
@@ -161,6 +161,30 @@ fn each_table_of_names_is_compared() {
         let error = names(&tables, &shown).expect_err(name).to_string();
         assert!(error.starts_with(place), "{error}");
     }
+}
+
+/// The same value with the keys of each object from last to first.
+fn turned(value: &Json) -> Json {
+    match value {
+        Json::Obj(entries) => {
+            let entries = entries.iter().rev();
+            Json::Obj(
+                entries
+                    .map(|(name, one)| (name.clone(), turned(one)))
+                    .collect(),
+            )
+        }
+        Json::Arr(items) => Json::Arr(items.iter().map(turned).collect()),
+        other => other.clone(),
+    }
+}
+
+#[test]
+fn the_order_of_keys_makes_no_difference() {
+    let (_, tables) = fixture("rules/input/content.v1.json");
+    let other = turned(&shown());
+    assert_ne!(other.text(), shown().text());
+    names(&tables, &other).expect("the same names");
 }
 
 #[test]
