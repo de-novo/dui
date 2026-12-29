@@ -2,7 +2,7 @@
 
 # React Native 스타일 선언과 변환 대응표
 
-[UI 분석](react-native-ui.md) · [화면 속성](react-native-props.md) · [스타일 시나리오](react-native-style-cases.md) · [SDK 출처](react-native-entry.md#inputs)
+[UI 분석](react-native-ui.md) · [화면 속성](react-native-props.md) · [스타일 시나리오](react-native-style-cases.md) · [SDK 출처](react-native-entry.md#inputs) · [스타일 전달](react-native-style-admission.md)
 
 `0.89.1`과 [dui `0d2c221f5`](https://github.com/de-novo/dui/blob/0d2c221f513986378a7378bc096552c2b4f87983/rules/input/native.v1.json) 기준이다. 컴포넌트에 선언한 스타일 레코드에서 시작한다. [받는 레코드](../evidence/react-native/0.89.1/style/receivers.tsv)에서 필드를 찾고 `path`로 [목록](../evidence/react-native/0.89.1/style/inventory.tsv)을 조회한다. [입력값](../evidence/react-native/0.89.1/style/atoms.tsv)을 확인한 뒤 [쓰기 규칙](../evidence/react-native/0.89.1/style/writes.tsv)과 [대상 후보](../evidence/react-native/0.89.1/style/links.tsv)를 따라간다. 실제 입력, 방향, 순서와 미해결 사유를 화면과 함께 남긴다.
 

@@ -125,10 +125,10 @@ impl SharedPainter<'_> {
         let content = content_box(node);
         let web = self.context.web;
         let style = self.control_text_style(values);
-        let regular = Setting::option(window, web, style.clone());
+        let regular = Setting::option(window, web, style.clone(), f64::from(self.scale));
         let mut heavy = style;
         heavy.font.weight = 700.0;
-        let bold = Setting::option(window, web, heavy);
+        let bold = Setting::option(window, web, heavy, f64::from(self.scale));
         let row_height = list_line_height(
             regular.line_height,
             regular.style.font.size,
@@ -226,7 +226,12 @@ impl SharedPainter<'_> {
         let unit = f64::from(self.css_pixel(&node.id));
         let content = content_box(node);
         let web = self.context.web;
-        let setting = Setting::new(window, web, self.control_text_style(values));
+        let setting = Setting::new(
+            window,
+            web,
+            self.control_text_style(values),
+            f64::from(self.scale),
+        );
         let live = |name: &str| match name {
             "value" => text_attribute(entry, "data-dui-control-value")
                 .or_else(|| text_attribute(entry, "value")),
@@ -310,7 +315,12 @@ impl SharedPainter<'_> {
         let unit = self.css_pixel(&node.id);
         let content = content_box(node);
         let web = self.context.web;
-        let setting = Setting::normal(window, web, self.control_text_style(values));
+        let setting = Setting::normal(
+            window,
+            web,
+            self.control_text_style(values),
+            f64::from(self.scale),
+        );
         let label = if text_attribute(entry, "multiple").is_some() {
             "Choose Files"
         } else {

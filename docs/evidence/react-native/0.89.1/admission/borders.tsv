@@ -1,0 +1,10 @@
+spelling	literalSites	duiRule	writes	kind	precedence	ltr	rtl	defaults	controls	candidates
+borderBlockEndWidth	cssom@124,header@106,ios@271	dui/rules/input/native.v1.json#L23135	4	dp	5	borderBottomWidth	borderBottomWidth	borderWidth,borderStyle,borderColor	borderBottomWidth	4
+borderBlockStartWidth	cssom@128,header@107,ios@267	dui/rules/input/native.v1.json#L23180	4	dp	5	borderTopWidth	borderTopWidth	borderWidth,borderStyle,borderColor	borderTopWidth	4
+borderBlockWidth	header@105,ios@248	dui/rules/input/native.v1.json#L23215	5	dp	2	borderTopWidth,borderBottomWidth	borderTopWidth,borderBottomWidth	borderWidth,borderStyle,borderColor	borderTopWidth,borderBottomWidth	5
+borderInlineColor	-	dui/rules/input/native.v1.json#L23479	2	rgba	2	borderLeftColor,borderRightColor	borderLeftColor,borderRightColor	-	borderStartColor,borderEndColor	2
+borderInlineEndColor	cssom@144	dui/rules/input/native.v1.json#L23494	1	rgba	5	borderRightColor	borderLeftColor	-	borderEndColor	2
+borderInlineEndWidth	cssom@146	dui/rules/input/native.v1.json#L23505	4	dp	5	borderRightWidth	borderLeftWidth	borderWidth,borderStyle,borderColor	borderEndWidth	5
+borderInlineStartColor	cssom@148	dui/rules/input/native.v1.json#L23541	1	rgba	5	borderLeftColor	borderRightColor	-	borderStartColor	2
+borderInlineStartWidth	cssom@150	dui/rules/input/native.v1.json#L23552	4	dp	5	borderLeftWidth	borderRightWidth	borderWidth,borderStyle,borderColor	borderStartWidth	5
+borderInlineWidth	-	dui/rules/input/native.v1.json#L23588	5	dp	2	borderLeftWidth,borderRightWidth	borderLeftWidth,borderRightWidth	borderWidth,borderStyle,borderColor	borderStartWidth,borderEndWidth	5
