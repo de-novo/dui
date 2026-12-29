@@ -143,6 +143,8 @@ fn app(c: &Case, media: u64, container: u64) -> Result<Value> {
     let original = fs::read(&archive)?;
 
     let mut command = c.command(&[], &["open", "--no-open", folder]);
+    // The server opens live sessions only for the project it was started in.
+    command.current_dir(&c.site);
     let (_server, url) = viewer::start(&mut command, Duration::from_secs(15))?;
     let runs = viewer::read(&format!("{url}/archive/runs.json"))?;
     let run = array(&runs).first().ok_or("the server lists no run")?;
