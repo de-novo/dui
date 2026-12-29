@@ -1,3 +1,6 @@
+import { readContent } from "./content-host.mts";
+import { sharedItems } from "./content-items.mts";
+import { preparedActions } from "./prepared-host.mts";
 import { pagedRowsActions } from "./tables.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
@@ -58,6 +61,17 @@ const contentActions = {
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
 import { contentRules } from "./content.mts";
 const api = {
+  readContent,
+  prepared(
+    name: keyof typeof preparedActions | "sharedItems",
+    value: unknown,
+    rule: object,
+    given: object,
+  ) {
+    const found = { slots: {}, numbers: {}, style: [] };
+    const answer = { ...preparedActions, sharedItems }[name](found, value, { rule, given });
+    return { found, answer };
+  },
   sheetNumbers,
   pictureFrame(view: { type: string }) {
     const result = framed(view, contentRules("macos", view.type, "").exact.$frame);

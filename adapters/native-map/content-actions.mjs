@@ -19,7 +19,7 @@ import { shortcutActions } from "./shortcut-host.mts";
 import { annotatedTextActions } from "./annotated-texts.mjs";
 import { flutterActions } from "./flutter.mts";
 import { calendarParts, isCalendarValue } from "./calendar-values.mts";
-import { preparedActions } from "./prepared-widgets.mjs";
+import { preparedActions } from "./prepared-host.mts";
 import { contentValue } from "./content-values.mts";
 import { iconSymbol } from "./icon-names.mjs";
 import { grid, collectionActions } from "./collections.mts";
