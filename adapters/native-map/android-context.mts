@@ -2,11 +2,22 @@
 // JS iterator and method ports also preserve native malformed-input errors.
 import { checkedProject } from "./rust.mts";
 import { Missing } from "./missing-fact.mts";
-import { selection } from "./android-host.mts";
+import { selection, androidValue } from "./android-host.mts";
 import { display, measurement, placed } from "./observations.mts";
 import { numberOf } from "./scroll-facts.mts";
 const ports = {
   selection,
+  androidValue,
+  serialize: JSON.stringify,
+  missing: (message: string) => {
+    throw new Missing(message);
+  },
+  repeated: (count: number, item: object) => Array(count).fill(item),
+  cycle: () => {
+    throw new RangeError("Maximum call stack size exceeded");
+  },
+  member: (name: string, args: object) => name in args,
+  replace: (pattern: string, key: string) => pattern.replace("*", key),
   display,
   measurement,
   placed,
@@ -66,4 +77,21 @@ export const androidWindowRules = {
   betweenBars: operation("betweenBars"),
   splitBar: operation("splitBar"),
   rightToLeft: operation("rightToLeft"),
+};
+
+// Compose results can themselves be live app objects, including cyclic values.
+function choice(name: string) {
+  return (context: object) => checkedProject("compose_choice", name, context, ports, null);
+}
+export const composeChoices = {
+  insets: choice("insets"),
+  greatestInsets: choice("greatestInsets"),
+  hairline: choice("hairline"),
+  tonalSurface: choice("tonalSurface"),
+  wallpaper: choice("wallpaper"),
+  cells: choice("cells"),
+  shiftOfAscent: choice("shiftOfAscent"),
+  family: choice("family"),
+  outlineResult: choice("outlineResult"),
+  callbackResult: choice("callbackResult"),
 };

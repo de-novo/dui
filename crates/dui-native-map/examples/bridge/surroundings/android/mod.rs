@@ -1,6 +1,7 @@
 //! Bind display measurements and observed Android SDK resources to the
 //! existing part and window planners. Keep live values out of JSON plans.
 use super::*;
+mod compose;
 mod views;
 mod windows;
 #[link(wasm_import_module = "objects")]
