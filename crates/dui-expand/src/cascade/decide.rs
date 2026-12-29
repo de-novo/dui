@@ -551,6 +551,25 @@ fn compose_layers(
     decision
 }
 
+/// The declaration that alone gives the winning transform, as written. A composed value, a
+/// substituted one and an inherited one have no such declaration.
+fn whole_declaration(ctx: ElementCascadeCtx<'_>, decision: &Decision) -> Option<sm::StyleSource> {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        ..
+    } = decision
+    else {
+        return None;
+    };
+    let index = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id)?;
+    (ctx.table.rules[index].declarations.iter())
+        .filter(|d| d.css_property == "transform" && d.from == *from)
+        .any(|d| matches!(d.longhands.as_slice(), [only] if only.value == *value))
+        .then(|| from.clone())
+}
+
 /// The value after the element's animations settled, or undecided when a keyframe effect
 /// may replace it.
 fn settle(
@@ -582,14 +601,11 @@ fn settle(
                     .iter()
                     .chain(&["mask"])
                     .any(|css_property| may_override(css_property)));
-    settled_animation::settle_decision(
-        ctx,
-        property,
-        css_property,
-        decision,
-        animated,
-        animation_uncertainty_decision,
-    )
+    let source = (animated && css_property == "transform")
+        .then(|| whole_declaration(ctx, &decision))
+        .flatten();
+    let uncertain = || animation_uncertainty_decision().with_source(source);
+    settled_animation::settle_decision(ctx, property, css_property, decision, animated, uncertain)
 }
 
 /// `-webkit-match-parent` is the prefixed spelling of `match-parent`; Chromium computes
