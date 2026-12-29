@@ -16,6 +16,13 @@ const host = {
   number: Number,
   list: Array,
   parse: JSON.parse,
+  // Only the host can run the iterator of a color.
+  rgb: (value: Iterable<unknown>) => {
+    const observed = () => ({ value });
+    const [r, g, b] = observed().value;
+    return [r, g, b];
+  },
+  rgba: ([r, g, b, a]: Iterable<unknown>) => [r, g, b, a],
   enter: (reader: Reader, ...args: unknown[]) => project(reader, ...args),
   bind:
     (operation: string, held: unknown) =>

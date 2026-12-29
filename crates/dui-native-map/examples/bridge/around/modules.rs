@@ -200,13 +200,6 @@ fn replaced(pattern: Js, key: Js) -> Outcome {
         &string_value(js_string(pattern)).replacen('*', &key, 1),
     ))
 }
-fn channels(value: Js) -> Outcome {
-    if is_array(value) {
-        return Ok(list(&[at(value, 0), at(value, 1), at(value, 2)]));
-    }
-    let value = string_value(js_string(value));
-    Err(type_error(&format!("{value} is not a list of channels")))
-}
 pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
     let (a, b) = (at(args, 0), at(args, 1));
     match name {
@@ -214,9 +207,10 @@ pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
         "repeated" => repeated(a, b),
         "member" => in_record(a, b),
         "replace" => replaced(a, b),
-        "channels" => channels(a),
+        // A color can be any iterable, such as a text or a typed array.
+        "channels" => single(host("rgb"), a),
         "bundle" => pair(held.field("lookup"), held.field("bundles"), a),
-        "gray" => enter("visual_gray", &[a]),
+        "gray" => enter("visual_gray", &[single(host("rgba"), a)?]),
         "inner" => enter("inner_modifiers", &[a, held]),
         "outer" => enter("outer_modifiers", &[a, held, b]),
         "painted" => {

@@ -295,6 +295,6 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
         "act" => act(&string_value(a), b, c, d),
         // The pages of a sidebar go through the same reader as its tabs.
         "listed" => navigation([text("listed"), a, b, c, kit("navigation")]),
-        _ => Ok(NONE),
+        _ => Err(unknown(op)),
     }
 }

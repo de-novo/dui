@@ -170,6 +170,6 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
         "laidOut" => Ok(no()),
         "laidIn" => laid_in(a, b, rule, given),
         "grid" => grid(a, b, rule, given),
-        _ => Ok(NONE),
+        _ => Err(unknown(op)),
     }
 }

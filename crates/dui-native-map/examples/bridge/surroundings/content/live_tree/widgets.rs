@@ -255,6 +255,6 @@ pub(super) fn apply(op: &str, a: Js, b: Js, c: Js) -> Outcome {
         "tint" if absent(a) => Ok(NONE),
         "tint" => tree(op, object([("view", a)])),
         "beside" => tree(op, spread(object([("view", a), ("items", b)]), c)),
-        _ => Ok(NONE),
+        _ => Err(actions::unknown(op)),
     }
 }

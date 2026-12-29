@@ -9,6 +9,7 @@ mod desktop;
 mod gtk_sizes;
 mod gtk_styles;
 mod motion;
+mod operations;
 mod scroll;
 mod surroundings;
 mod winui;

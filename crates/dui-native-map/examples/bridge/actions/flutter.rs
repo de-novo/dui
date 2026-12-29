@@ -209,6 +209,6 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
             Ok(fallback(ask(text("wheels"), value)?, || NONE))
         }
         "styles" => styles(a, b),
-        _ => Ok(NONE),
+        _ => Err(unknown(op)),
     }
 }

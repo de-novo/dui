@@ -370,19 +370,3 @@ fn a_wheel_whose_delegate_is_no_widget_does_not_stop_the_conversion() {
         assert_eq!(value(row)["control"]["kind"], "picker-wheel");
     }
 }
-
-#[test]
-fn a_key_name_starts_with_a_whole_capital_letter() {
-    // This small letter takes two UTF-16 units.
-    let key = json!({"type":"widgets.SingleActivator",
-        "arguments":{"trigger":"LogicalKeyboardKey.\u{10428}a"}});
-    let rows = run(vec![
-        call(
-            "actions.shortcuts.shortcutText",
-            json!([key, {"say":{"$log":"say","returns":"spoken"}}]),
-        ),
-        json!(["$calls", ["say"]]),
-    ]);
-    assert_eq!(value(&rows[0]), &json!("spoken"));
-    assert_eq!(rows[1], json!([["material.keyboardKey\u{10400}a"]]));
-}

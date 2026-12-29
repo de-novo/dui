@@ -72,6 +72,7 @@ const kits = {
     count: (items: unknown[]) => items.length,
     characters: (key: string) => [...key],
     join: (names: unknown[], separator: string) => names.join(separator),
+    typeError,
   },
   windows: {
     cycle: () => {

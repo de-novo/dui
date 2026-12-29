@@ -63,6 +63,10 @@ fn required(v: Js, key: Js) -> Outcome {
         string_value(js_string(key)),
     )))
 }
+/// A name that no caller may use. It must not pass as an empty answer.
+pub(super) fn unknown(op: &str) -> Js {
+    unreadable(&format!("{op} is not an operation"))
+}
 fn missing(message: Js) -> Js {
     raised("missing", message)
 }
@@ -127,7 +131,7 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "values" => values::apply(args),
         "widgets" => widgets::apply(op, args),
         "windows" => replied("window_action", &[text(op), fresh(), a, b, kit("windows")]),
-        _ => Ok(NONE),
+        _ => Err(unknown(name)),
     }
 }
 /// The given arguments. A callee can see how many there are.
@@ -151,7 +155,7 @@ fn on_device(op: &str, a: Js, b: Js, c: Js) -> Outcome {
             let rule = call("catalog.composed", &[a.field("platform"), a.field("type")])?;
             device::composed(a, fallback(b, array), rule)
         }
-        _ => NONE,
+        _ => return Err(unknown(op)),
     })
 }
 fn shortcut(op: &str, value: Js, options: Js) -> Outcome {

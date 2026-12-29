@@ -170,6 +170,6 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
             object([("env", a), ("platform", b), ("control", c)]),
         ),
         "states" => Ok(array()),
-        _ => Ok(NONE),
+        _ => Err(unknown(op)),
     }
 }

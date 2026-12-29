@@ -184,7 +184,23 @@ fn flutter_key(name: &str, say: Js) -> Outcome {
     };
     Ok(text(mark))
 }
+/// The label callback and the platform. An app can compute both, so each is
+/// read once, before the first label is asked for.
+fn speaking(speaker: Js) -> Result<(Js, Js), Js> {
+    if !equal(speaker, NONE) && !null(speaker) {
+        return Ok((speaker.field("say"), speaker.field("targetPlatform")));
+    }
+    let (source, name) = if null(speaker) {
+        ("object null", "null")
+    } else {
+        ("undefined", "undefined")
+    };
+    let message = format!("Cannot destructure property 'say' of '{source}' as it is {name}.");
+    let error = single(Js(4).field("typeError"), text(&message))?;
+    Err(object([("failed", boolean(true)), ("error", error)]))
+}
 fn flutter(value: Js, speaker: Js) -> Outcome {
+    let (say, platform) = speaking(speaker)?;
     let value = if value == NONE { fresh() } else { value };
     let kind = string_value(js_string(value.field("type")));
     let single_key = match kind.rsplit('.').next() {
@@ -194,7 +210,6 @@ fn flutter(value: Js, speaker: Js) -> Outcome {
     };
     let args = value.field("arguments");
     let args = if args == NONE { fresh() } else { args };
-    let say = speaker.field("say");
     let last = if single_key {
         let trigger = args.field("trigger");
         if !is_string(trigger) {
@@ -211,7 +226,8 @@ fn flutter(value: Js, speaker: Js) -> Outcome {
         return Ok(NONE);
     }
     let held = |key: &str| equal(args.field(key), boolean(true)) && (single_key || key != "shift");
-    let apple = speaker.is("targetPlatform", "macos") || speaker.is("targetPlatform", "ios");
+    let on = |name: &str| equal(platform, text(name));
+    let apple = on("macos") || on("ios");
     let names = array();
     if apple {
         for (name, mark) in [
@@ -225,11 +241,7 @@ fn flutter(value: Js, speaker: Js) -> Outcome {
             }
         }
     } else {
-        let meta = if speaker.is("targetPlatform", "windows") {
-            "MetaWindows"
-        } else {
-            "Meta"
-        };
+        let meta = if on("windows") { "MetaWindows" } else { "Meta" };
         for (name, label) in [
             ("alt", "Alt"),
             ("control", "Control"),

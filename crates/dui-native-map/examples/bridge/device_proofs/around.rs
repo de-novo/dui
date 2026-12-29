@@ -122,6 +122,43 @@ fn rules_ask_in_order_and_pass_a_callback_failure_on() {
 }
 
 #[test]
+fn a_color_can_be_any_iterable() {
+    let gray = "visual-context.grayOf";
+    let bar = |color: V| {
+        let around = json!([["android.R.color.system_neutral2_900", color]]);
+        let facts = json!([
+            ["R.attr.windowTranslucentNavigation", true],
+            ["R.attr.alpha", 0.5]
+        ]);
+        let view = json!([{"platform":"Android","facts":facts,"around":around}]);
+        call("context-proof.convertCase", view)
+    };
+    let rows = run(vec![
+        call(gray, json!([[51, 102, 204, 128]])),
+        call(gray, json!([{"$set":[51, 102, 204, 128]}])),
+        call(gray, json!([5])),
+        bar(json!([1, 2, 3, 255])),
+        bar(json!({"$set":[1, 2, 3, 255]})),
+        bar(json!("#ff112233")),
+        bar(json!("")),
+    ]);
+    assert_eq!(rows[0], rows[1]);
+    assert!(rows[0]["value"][0].is_number());
+    assert_eq!(rows[2]["error"]["name"], "TypeError");
+    assert_eq!(rows[3], rows[4]);
+    assert!(rows[3].to_string().contains("#010203"));
+    // A text is no color here. The other facts of the view must stay.
+    for row in &rows[5..] {
+        let row = row.to_string();
+        assert!(
+            row.contains("Unresolved native style value or unit"),
+            "{row}"
+        );
+        assert!(row.contains(r#""opacity""#), "{row}");
+    }
+}
+
+#[test]
 fn surroundings_keep_facts_that_no_rule_reads() {
     let facts = "surroundings.withSurroundings";
     let fact = json!({"platform":"iOS","path":"unknown","value":{"a":1}});

@@ -25,6 +25,6 @@ fn report(url: Js, motion: Js, arguments: Js) -> Outcome {
 pub(super) fn apply(op: &str, [a, b, c, _, _]: [Js; 5]) -> Outcome {
     match op {
         "report" => report(a, b, c),
-        _ => Ok(NONE),
+        _ => Err(unknown(op)),
     }
 }
