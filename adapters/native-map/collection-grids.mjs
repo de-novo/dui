@@ -2,7 +2,7 @@
 // were measured on macOS: a grid layout shares the room of the view among its columns and rows,
 // and a flow layout spreads as many items as fit over the width of the view.
 import { compositional } from "./compositional-layouts.mjs";
-import { appearance } from "./appearance.mjs";
+import { appearance } from "./appearance.mts";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 

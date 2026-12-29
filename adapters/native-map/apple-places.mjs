@@ -2,7 +2,7 @@
 // a scene gives its content, a scroll view that leaves its content whole, the border of a scroll
 // view and a label that is off in the appearance around them, and the shadow of a view. The
 // numbers are in rules/input/native-surroundings.v1.json, as the reference hosts measured them.
-import { view } from "./appearance.mjs";
+import { view } from "./appearance.mts";
 import { Missing } from "./missing-fact.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

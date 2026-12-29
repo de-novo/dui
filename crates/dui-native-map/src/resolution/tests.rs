@@ -151,3 +151,19 @@ fn compound_ties_and_missing_reasons_keep_conversion_order() {
         Some(&F::numeric(3.))
     );
 }
+
+#[test]
+fn incomplete_style_tables_report_missing_facts_instead_of_trapping_wasm() {
+    for request in [
+        r#"{"rule":{},"foreground":null,"prominence":"standard"}"#,
+        r#"{"rule":{"prominent":[]},"foreground":null,"prominence":"increased"}"#,
+        r#"{"rule":{"only":{"test":{"usual":[]}}},"name":"test"}"#,
+    ] {
+        let reply = read(Action::Family(appearance::Action::Role), request).expect("diagnostic");
+        assert!(
+            reply
+                .string("error")
+                .is_some_and(|s| s.contains("not given"))
+        );
+    }
+}
