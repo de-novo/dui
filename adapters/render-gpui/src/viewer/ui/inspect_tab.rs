@@ -125,6 +125,10 @@ impl Viewer {
                 Err(message) => body.child(message.clone()),
             };
         }
+        if let Some((title, reason)) = self.live_reason(card) {
+            let reason: Vec<&str> = reason.iter().map(String::as_str).collect();
+            body = body.children(notes_section(title, &reason, &p));
+        }
         body = body.children(notes_section("Unverified", &card.unverified(), &p));
         body = body.children(notes_section("Page errors", &card.page_errors(), &p));
         body = body.children(mocked_section(&card.mocked_data(), &p));

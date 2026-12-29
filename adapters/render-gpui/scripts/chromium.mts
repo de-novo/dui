@@ -41,6 +41,7 @@ export async function launchChrome(width: number, height: number) {
       "--use-mock-keychain",
       "--password-store=basic",
       "--no-startup-window",
+      "--disable-extensions",
       "--disable-dev-shm-usage",
       "--remote-debugging-port=0",
       `--window-size=${width},${height}`,

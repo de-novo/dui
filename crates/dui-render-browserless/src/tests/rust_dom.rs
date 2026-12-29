@@ -9,6 +9,10 @@ fn page(script: &str, state: Value) -> Result<Value, String> {
     document(PAGE, script, state)
 }
 fn document(text: &str, script: &str, state: Value) -> Result<Value, String> {
+    let cap = BrowserlessExecutionJob::default().memory_cap_bytes;
+    capped(text, script, state, cap)
+}
+fn capped(text: &str, script: &str, state: Value, cap: u64) -> Result<Value, String> {
     let root = tempfile::tempdir().expect("built page");
     let html = root.path().join("index.html");
     fs::write(&html, text).expect("document");
@@ -21,6 +25,7 @@ fn document(text: &str, script: &str, state: Value) -> Result<Value, String> {
         height: 844,
         base_url: "https://app.test/one".into(),
         state,
+        memory_cap_bytes: cap,
         ..BrowserlessExecutionJob::default()
     };
     let ran = BrowserlessRenderer::new().execute_browserless(&job);
@@ -73,8 +78,8 @@ fn a_built_page_runs() {
 fn an_api_that_is_not_built_fails_with_its_name() {
     fails("document.createRange();", "Document.createRange");
     fails(
-        "getComputedStyle(document.body);",
-        "Window.getComputedStyle",
+        "getComputedStyle(document.body).width;",
+        "computed width (it depends on the layout)",
     );
     fails(
         "document.body.innerText; document.body.scrollLeft;",
@@ -149,6 +154,22 @@ fn a_page_asks_what_css_the_browser_has() {
 }
 
 #[test]
+fn a_page_reads_computed_styles_of_its_sheets() {
+    let script = r#"
+        const style = document.head.appendChild(document.createElement("style"));
+        style.textContent = "@media (width > 1px) { body { --gap: 2em; margin: var(--gap); color: red } }";
+        const { marginTop, color, display } = getComputedStyle(document.body);
+        document.body.dataset.told = [marginTop, color, display].join();
+    "#;
+    let result = page(script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    assert!(
+        html.contains(r#"told="32px,rgb(255, 0, 0),block""#),
+        "{html}"
+    );
+}
+
+#[test]
 fn a_page_hears_of_its_own_error() {
     let script = r#"
         addEventListener("error", (event) => {
@@ -178,4 +199,26 @@ fn a_repeated_html_or_body_tag_only_adds_attributes() {
     let result = document(text, script, json!({})).expect("a result");
     let html = result["html"].as_str().expect("markup");
     assert!(html.contains(">en|ltr|page|orders|2|3</p>"), "{html}");
+}
+
+/// V8 does not know the memory of WebAssembly, where the document keeps its nodes.
+#[test]
+fn what_the_document_keeps_counts_toward_the_memory_cap() {
+    let keeps = |mebibytes: usize, cap: u64| {
+        let script = format!(
+            "globalThis.kept = Array.from({{ length: {mebibytes} }}, () =>
+                document.createTextNode('x'.repeat(1 << 20)));
+            document.body.dataset.kept = kept.length;"
+        );
+        capped(PAGE, &script, json!({}), cap << 20).expect("a report")
+    };
+    let under = keeps(16, 96);
+    assert_eq!(under["failure"], Value::Null);
+    let over = keeps(80, 96);
+    assert_eq!(over["failure"]["code"], "memory-cap-exceeded", "{over}");
+    // The cap decides, and no lower limit of WebAssembly.
+    let large = keeps(160, 384);
+    assert_eq!(large["failure"], Value::Null);
+    let html = large["html"].as_str().expect("markup");
+    assert!(html.contains(r#"data-kept="160""#), "{html}");
 }

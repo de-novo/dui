@@ -78,8 +78,6 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
         .args(["--lib", "--crate-type", "cdylib"])
         .args(["--target", "wasm32-unknown-unknown", "--target-dir"])
         .arg(&target)
-        // The whole document of a page stays below 128 MiB.
-        .args(["--", "-Clink-arg=--max-memory=134217728"])
         .current_dir(root)
         // Those of this build are for another target.
         .env_remove("CARGO_ENCODED_RUSTFLAGS")
@@ -93,6 +91,7 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
     let wasm = format!("--alias:dui-dom.wasm={}", wasm.display());
     let stage = out_dir.join("rust-dom-worker");
     let jsdom = stage_worker(root, &stage);
+    let v8 = stage.join("adapters/rust-dom/engine/v8.mts");
     bundle(
         esbuild,
         &stage.join("adapters/browserless-execute/worker.mjs"),
@@ -101,6 +100,7 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
             "--loader:.wasm=binary",
             &wasm,
             &format!("--alias:jsdom={}", jsdom.display()),
+            &format!("--alias:node:v8={}", v8.display()),
         ],
     );
 }
