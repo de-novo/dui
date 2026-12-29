@@ -29,8 +29,13 @@ pub mod routing;
 pub mod targets;
 #[path = "document/traversal.rs"]
 pub mod traversal;
+#[path = "document/window.rs"]
+pub mod window;
 
 protocol! {
+    FRAME_DISPOSE = 1, FRAME_ATTACH = 2,
+    DIALOG_IGNORE = 0, DIALOG_THROW = 1, DIALOG_BEFORE = 2, DIALOG_OPEN = 3,
+    DIALOG_RESTORE = 4, DIALOG_CANCEL = 5, DIALOG_BLOCK = 6, DIALOG_CLOSE = 7, DIALOG_REPLACE = 8,
     ABSENT = 0, ELEMENT = 1, TEXT = 2, DOCUMENT = 3, FRAGMENT = 4, OTHER = 5,
     REPLAY_FOCUS = 1, REPLAY_INPUT = 2, REPLAY_CLICK = 3,
     REPLAY_DISABLED = 4, REPLAY_READ_ONLY = 5,

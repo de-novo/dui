@@ -1,4 +1,5 @@
 // The windows of frames. The DOM engine creates them as the document grows, with timers of its own.
+import { rules, putUnits } from '../worker-rules.mts';
 import windowFactory from 'jsdom/lib/jsdom/browser/Window.js';
 import { installBlobStreams } from '../dom/blob-streams.mjs';
 import { installInnerOuterText } from '../dom/inner-text.mjs';
@@ -29,12 +30,11 @@ import { define, window } from './sandbox.mjs';
 
 // What this runtime put on the window of the document, before any script of the application ran.
 const additions = new Map();
-// Each frame has one of its own, because its answers depend on the size of the window.
-const WINDOW_ONLY = new Set(['matchMedia']);
 function collectAdditions() {
   for (const name of Object.getOwnPropertyNames(window)) {
     const { value } = Object.getOwnPropertyDescriptor(window, name);
-    if (value !== undefined && !/^\d+$/.test(name) && !languageGlobals.has(name) && !WINDOW_ONLY.has(name)) additions.set(name, value);
+    putUnits(name);
+    if (rules.dui_frame_global(value !== undefined, languageGlobals.has(name))) additions.set(name, value);
   }
 }
 

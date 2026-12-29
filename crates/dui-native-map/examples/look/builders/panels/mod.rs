@@ -1,11 +1,16 @@
 //! UIKit panels measured separately against opaque system colors.
 use super::*;
 mod alert;
+mod bottom;
 mod bubble;
+mod color;
 mod files;
+mod formats;
 mod menu;
+pub(crate) mod pad;
 mod palette;
 mod paste;
+pub(crate) mod phone;
 mod popover;
 mod share;
 mod sheets;
@@ -57,6 +62,13 @@ fn gap(conditions: &[&str], what: &str) -> F {
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
         "alert-dialog" => alert::over(f, true),
+        "split-view" => pad::split(f),
+        "bottom-sheet" => bottom::build(f),
+        "color-picker" => color::build(f),
+        "text-format-panel" => formats::panel(f),
+        "text-format-item" => formats::item(f),
+        "text-format-row" => Ok(formats::row()),
+        "text-format-style" => Ok(formats::style()),
         "action-sheet" => alert::over(f, false),
         "dialog-action" | "sheet-action" => alert::action(f),
         "text-selection-toolbar" => menu::edit(f),
@@ -91,6 +103,12 @@ fn n(m: &F, key: &str) -> Read<f64> {
     value(m, key).map(round)
 }
 fn shape(m: &F, draw: &str) -> Read<F> {
+    directed_shape(m, draw, "right")
+}
+fn directed_shape(m: &F, draw: &str, direction: &str) -> Read<F> {
+    mark_shape(m, draw, direction, 0.)
+}
+fn mark_shape(m: &F, draw: &str, direction: &str, arg: f64) -> Read<F> {
     let x = n(m, "x")?;
     let y = n(m, "y")?;
     let width = n(m, "width")?;
@@ -105,7 +123,7 @@ fn shape(m: &F, draw: &str) -> Read<F> {
         top: optional("topX") - x,
         bottom: optional("bottomX") - x,
     }
-    .draw(draw, "right", 0., [[0.; 2]; 2])?;
+    .draw(draw, direction, arg, [[0.; 2]; 2])?;
     let mut shape = F::object([
         ("viewBox", text(&glyph.view)),
         ("d", text(&glyph.path)),
@@ -145,4 +163,25 @@ fn seen(case: &F, scheme: &str, name: &str) -> Read<[f64; 3]> {
         .ok_or("Cannot read properties of undefined (reading 'slice')")?;
     let [r, g, b, _] = channels(hex);
     Ok([r, g, b].map(f64::from))
+}
+
+fn scrim(f: &impl Measurements) -> Read<()> {
+    let data = f.case(
+        "sheet-swiftui-medium",
+        &["scenes/light/measured/scrim", "scenes/dark/measured/scrim"],
+    )?;
+    let veil = |scheme| -> Read<F> {
+        Ok(text(&format!(
+            "#000000{}",
+            crate::marks::byte(255. - seen(&data, scheme, "scrim")?[0])
+        )))
+    };
+    f.add(
+        "sheetScrim",
+        F::object([
+            ("light", veil("light")?),
+            ("dark", veil("dark")?),
+            ("source", text("measured")),
+        ]),
+    )
 }

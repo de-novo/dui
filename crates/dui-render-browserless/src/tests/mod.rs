@@ -19,6 +19,7 @@ mod server;
 mod snapshot;
 mod timers;
 mod viewport;
+mod windows;
 
 fn tree_node_with_id<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
     if node
