@@ -257,8 +257,8 @@ jobs:
           cargo run --locked -p dui-check --example cache-cases -- recheck
           cargo run --locked -p dui-check --example cli-cases -- diff
           node scripts/check-viewer.mts
-          node scripts/check-viewer-renders.mts
-          node scripts/check-responsive-preview.mts
+          cargo run --locked -p dui-check --example cli-cases -- viewer-renders
+          cargo run --locked -p dui-check --example cli-cases -- responsive-preview
           npm run build:site
           node scripts/verify-pages-demo.mts --layout-only
           node scripts/check-dispatch.mts
@@ -284,7 +284,7 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- reliability
           cargo run --locked -p dui-check --example cli-cases -- settle
           cargo run --locked -p dui-check --example cli-cases -- browserless-map
-          node scripts/check-map-thumbnails.mts
+          cargo run --locked -p dui-check --example cli-cases -- map-thumbnails
           cargo run --locked -p dui-check --example cli-cases -- fact-overlays
           cargo test --locked -p dui-check --example html-cases
           cargo run --locked --quiet -p dui-check --example html-cases
