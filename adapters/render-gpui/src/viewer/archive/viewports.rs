@@ -49,6 +49,7 @@ impl Archive {
                 metadata: other.metadata,
                 images: other.images,
                 component: other.component,
+                links: other.links,
                 kept: other.kept,
             });
         }
@@ -84,6 +85,7 @@ impl Archive {
             std::mem::swap(&mut card.images, &mut model.images);
             std::mem::swap(&mut card.metadata, &mut model.metadata);
             std::mem::swap(&mut card.component, &mut model.component);
+            std::mem::swap(&mut card.links, &mut model.links);
             std::mem::swap(&mut card.kept, &mut model.kept);
             card.overlays.clear();
             if !card.has_model() && card.frame.is_ok() {

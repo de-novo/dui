@@ -1,6 +1,6 @@
 ## Outcome
 
-Closes #<!-- issue number -->
+Closes #<!-- issue number. Use "Refs #" for a part of an issue. Every PR needs one. -->
 
 Link the governing decision and describe the affected runtime path. Identify dependencies and shared files.
 

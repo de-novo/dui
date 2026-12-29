@@ -60,6 +60,21 @@ pub(crate) struct RouteExecutionSpec {
     pub(crate) redirect_component: String,
 }
 
+/// Which route a router takes when several fit an address.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum RouteOrderRule {
+    /// The one that names the address most closely.
+    Closest,
+    /// The first one in the order of their declarations.
+    Declared,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub(crate) struct RouteMatchingSpec {
+    pub(crate) order: RouteOrderRule,
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 pub(crate) struct BootstrapSpec {
     #[serde(default)]
@@ -83,6 +98,8 @@ pub(crate) struct StackMetadata {
     pub(crate) detection: Option<DetectionSpec>,
     #[serde(default)]
     pub(crate) route_execution: Option<RouteExecutionSpec>,
+    #[serde(default)]
+    pub(crate) route_matching: Option<RouteMatchingSpec>,
     #[serde(default)]
     pub(crate) bootstrap: Option<BootstrapSpec>,
 }
@@ -133,6 +150,16 @@ pub(crate) fn route_execution_stacks()
     all()
         .iter()
         .filter_map(|stack| stack.route_execution.as_ref().map(|spec| (stack, spec)))
+}
+
+/// The rule that the chosen stacks agree on. A router without a documented order has none.
+pub(crate) fn route_order_rule(
+    is_chosen: impl Fn(&StackMetadata) -> bool,
+) -> Option<RouteOrderRule> {
+    let chosen = all().iter().filter(|stack| is_chosen(stack));
+    let mut rules = chosen.filter_map(|stack| stack.route_matching.map(|spec| spec.order));
+    let rule = rules.next()?;
+    rules.all(|other| other == rule).then_some(rule)
 }
 
 pub(crate) fn route_factories() -> &'static [String] {

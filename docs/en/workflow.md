@@ -137,6 +137,30 @@ Size and difficulty are not priority.
 
 Other labels are not used, including GitHub's defaults such as `documentation`, `enhancement`, `question`, `duplicate`, `wontfix`, and `invalid`. Deleting old labels is irreversible and needs maintainer approval (§8).
 
+### 4.3 Keep issues current
+
+Decided 2026-12-30. dui is open source, and work is driven by issues.
+
+- No work starts without an issue, small changes and agent tasks included. Every PR names its issue with `Closes #N` or `Refs #N`.
+- The issue is the public record. The plan, decisions with their reasons, measured results and remaining gaps go there. Chats and agent threads are not visible to contributors.
+- Never write private paths, machine names, costs or account data into an issue.
+
+An issue must let someone who has read nothing else continue the work. Whoever causes one of these events updates the issue at that time, not at the end of the day.
+
+| When | Update |
+|---|---|
+| Work starts or changes owner | Board status, and the assignee or a comment that says the work is taken. Check that the baseline and the done criteria still hold on current `main` |
+| The scope, order or approach changes | Edit the issue body so that it states only what is valid now. Add a dated comment with what changed, why, and the maintainer's words if they decided it |
+| A decision replaces another issue's plan | Link both issues. Park or close the replaced one with the reason |
+| A PR opens | `Closes #N` for the full task, `Refs #N` for a part. The board status stays `In progress` |
+| A PR merges | Tick the done criteria that it proved, with the PR link. Close the issue when all are met. Otherwise name the next step |
+| A problem is found outside the task | Open its own issue with a reproducer. Do not widen the current one |
+| A priority changes | Priority label and milestone together |
+
+- **Pinned issues**: at most 3. They hold the current plan and the largest running work. The lead unpins them when they close.
+- **Regular check**: before each scheduled status report, the lead compares open PRs, merged PRs and the maintainer's decisions since the last report with the issues, milestones and board, and corrects the differences. The report names what could not be corrected.
+- **Lasting rules** still go into the owning doc (§1). The issue links to them.
+
 ## 5. Milestones and versions
 
 [Module boundaries and versions](modules.md)
@@ -164,15 +188,13 @@ One board for the repo. Progress state lives only in its `Status` field.
 stateDiagram-v2
   [*] --> Todo: issue planned
   Todo --> InProgress: work starts
-  InProgress --> InReview: PR opened
-  InReview --> InProgress: changes requested
-  InReview --> Done: PR merged
+  InProgress --> Done: PR merged, criteria met
   Done --> [*]
 ```
 
 | Rule | Detail |
 |---|---|
-| Status values | `Todo`, `In progress`, `In review`, `Done`. Being blocked is the `blocked` label, not a status |
+| Status values | `Todo`, `In progress`, `Done`. An issue with an open PR stays `In progress`; the linked PR shows the review. Being blocked is the `blocked` label, not a status |
 | Views | By milestone, by area, `needs-decision`. More views are fine; more boards are not |
 | Extra fields | None |
 | Issues | Every open issue is on the board. Issue bodies do not carry status |
@@ -245,6 +267,8 @@ Any future change that reuses results across metadata-only edits must preserve r
 3. No unresolved review blockers.
 
 Then the lead (the maintainer, or an agent assigned to the repo) may merge without further approval. One PR, one purpose.
+
+A temporary exception to these conditions needs the maintainer's decision. Record its scope, its end and the checks that replace it in the pinned plan issue. It never covers DCO, conflicts or review blockers.
 
 ## 8. Approvals
 

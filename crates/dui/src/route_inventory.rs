@@ -9,7 +9,7 @@ mod typescript_facts;
 
 use crate::replay::io;
 use crate::{Reply, analysis, archive, failure};
-use dui_core::source_model::{ScreenEdge, SourceModel};
+use dui_core::source_model::{Edge, EdgeTarget, ScreenEdge, SourceModel};
 use dui_render_browserless::budget::ProcessBudget;
 use graph::{attach_model_edges, attach_model_screens, projection};
 pub(crate) use graph::{navigation_graph_edges, redirect_graph_edges};
@@ -94,10 +94,20 @@ fn extract(
         work.path(),
         "finalize",
     )?)?;
+    // The routes stand in the order of the router until they are sorted.
+    let routes: Vec<String> = (body["model"]["screens"].as_array().into_iter().flatten())
+        .filter_map(|screen| screen["id"].as_str().map(str::to_owned))
+        .collect();
     navigation::attach(&mut body)
         .map_err(|e| failure(3, &format!("framework route inventory failed: {e}")))?;
-    let model = inventory_model(&body["model"])?;
-    Ok(Some((model, body["discovery"].clone())))
+    let mut model = inventory_model(&body["model"])?;
+    crate::map_links::resolve_in_order(project, &mut model, &routes);
+    let mut discovery = body["discovery"].take();
+    let is_resolved = |edge: &&Edge| matches!(edge.to, EdgeTarget::Screen { .. });
+    let resolved = model.edges.iter().filter(is_resolved).count();
+    discovery["navigation"]["resolved"] = json!(resolved);
+    discovery["navigation"]["unresolved"] = json!(model.edges.len() - resolved);
+    Ok(Some((model, discovery)))
 }
 
 pub(crate) struct RouteInventory {

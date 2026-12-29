@@ -9,6 +9,8 @@ export declare const state: {
   _duiStaticFiles?: boolean;
   [name: string]: unknown;
 };
+/** Every file that the page used, with its digest. */
+export declare const artifactReads: Map<string, { kind: string; relative: string; sha256: string }>;
 export declare const html: string;
 /** Where the files of the build are served, when that is not the root of the address. */
 export declare const assetPrefix: string | undefined;
