@@ -571,10 +571,10 @@ fn has(dom: &Dom, id: u32, joined: Joined, selector: &Selector) -> Answer<bool> 
         }
     }
     for found in all {
-        if selector.matches(dom, found, Some(id))? {
-            if !deep || starts_in(dom, selector, found, &starts)? {
-                return Ok(true);
-            }
+        if selector.matches(dom, found, Some(id))?
+            && (!deep || starts_in(dom, selector, found, &starts)?)
+        {
+            return Ok(true);
         }
     }
     Ok(false)

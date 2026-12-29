@@ -394,7 +394,7 @@ impl Screen<'_> {
         }
     }
     fn range(&self, name: &str) -> Option<f64> {
-        RANGES.contains(&name).then(|| match name {
+        RANGES.contains(&name).then_some(match name {
             "width" | "device-width" => self.width,
             "height" | "device-height" => self.height,
             "aspect-ratio" | "device-aspect-ratio" => self.width / self.height,
