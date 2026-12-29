@@ -25,10 +25,7 @@ function requireOf(from: NodeJS.Require, name: string) {
 }
 function find(): Any {
   const project = createRequire(join(job.app, "package.json"));
-  const places = [
-    () => project,
-    ...job.packages.map((name) => () => requireOf(project, name)),
-  ];
+  const places = [() => project, ...job.packages.map((name) => () => requireOf(project, name))];
   for (const place of places) {
     try {
       return place()("esbuild");

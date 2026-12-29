@@ -68,7 +68,8 @@ const manifest = (value: Any) => ({
 async function read(evidence: Evidence, module: Any) {
   const declared = module.routes ?? module.default;
   const published = module.manifest?.prerendered_routes;
-  const pages = published instanceof Set ? [...published].filter((path) => typeof path === "string") : [];
+  const pages =
+    published instanceof Set ? [...published].filter((path) => typeof path === "string") : [];
   let full: Any;
   if (published instanceof Set && published.size && evidence.full)
     full = await import(evidence.full).then(
@@ -86,7 +87,7 @@ async function read(evidence: Evidence, module: Any) {
   };
 }
 
-async function observe(evidence: Evidence, name: string) {
+export async function observe(evidence: Evidence, name: string) {
   const probe: Any = { status: "running", setupErrors: [] };
   Reflect.set(globalThis, name, probe);
   try {
