@@ -28,7 +28,7 @@ use std::{
 pub use dui_core::page_requests;
 
 mod follow;
-pub use follow::{FollowQueue, FollowRevision};
+pub use follow::{FollowQueue, FollowRevision, OpenLayout};
 
 pub type Reply = Result<Value, (u8, Value)>;
 
@@ -397,12 +397,15 @@ pub trait Renderer {
     /// Keep the served document of `job` open: `take` gets its settled result, and then a new
     /// step after each change that the server sent. While `take` works, changes gather and only
     /// the last one is given. Ends when `take` answers false or the page asks for a full reload.
+    /// `layout` answers what the page measures after it opened, on a thread of its own, so a
+    /// picture that `take` draws holds no script up. Without it those reads stay unknown.
     fn follow_browserless(
         &mut self,
         job: &BrowserlessExecutionJob,
+        layout: Option<&mut dyn OpenLayout>,
         take: &mut dyn FnMut(FollowStep) -> bool,
     ) -> Result<FollowEnd, Box<dyn std::error::Error>> {
-        let _ = (job, take);
+        let _ = (job, layout, take);
         Err("this renderer does not follow a served document".into())
     }
 
