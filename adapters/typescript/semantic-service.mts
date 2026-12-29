@@ -13,8 +13,8 @@ import {
   version,
 } from "./semantic/compiler.mjs";
 import { inspectFiles, inspectProgramFiles } from "./semantic/inspect.mts";
-import { memoryBytes } from "./semantic/memory.mjs";
-import { ProjectSession } from "./semantic/project.mjs";
+import { memorySample } from "./semantic/memory.mts";
+import { ProjectSession, type Refresh } from "./semantic/project.mts";
 import { queryTypes } from "./semantic/queries.mts";
 
 const PROTOCOL = 1;
@@ -40,7 +40,7 @@ send({
   capabilities,
   compilerProvenance: compilerEvidence,
   compilerDiscovery: discoveryEvidence,
-  memoryBytes: memoryBytes(),
+  memorySample: memorySample(),
 });
 
 function health() {
@@ -49,7 +49,7 @@ function health() {
     compiler: version ?? null,
     capabilities,
     compilerProvenance: compilerEvidence,
-    memoryBytes: memoryBytes(true),
+    memorySample: memorySample(true),
   };
 }
 
@@ -59,28 +59,34 @@ function closeSession() {
   } catch {}
 }
 
-type Request = {
-  op: string;
-  queries: import("./semantic/queries.mts").Batch[];
-  files?: { file: string; errorRanges: number[][] }[];
-};
-const operations: Record<string, (request: Request) => object> = {
-  inspectFiles: (request) => ({ files: inspectFiles(session!, request) }),
-  inspectProgramFiles: (request) => ({ files: inspectProgramFiles(session!, request) }),
-  query: (request) => ({ inputTypes: queryTypes(session!, request), diagnostics: [] }),
-};
+type Request = Refresh &
+  (
+    | { op: "health" }
+    | { op: "query"; queries: import("./semantic/queries.mts").Batch[] }
+    | { op: "inspectFiles"; files: import("./semantic/inspect.mts").FileProbe[] }
+    | { op: "inspectProgramFiles" }
+  );
 
 function answer(request: Request) {
   if (request.op === "health") return { status: "ok", health: health() };
-  if (!Object.hasOwn(operations, request.op))
+  if (!["inspectFiles", "inspectProgramFiles", "query"].includes(request.op))
     return { status: "error", reason: "unknown operation" };
-  if (unavailable) throw Error(unavailable);
+  if (!session) throw Error(unavailable ?? "compiler service unavailable");
+  const result =
+    request.op === "query"
+      ? { inputTypes: queryTypes(session, request), diagnostics: [] }
+      : {
+          files:
+            request.op === "inspectFiles"
+              ? inspectFiles(session, request)
+              : inspectProgramFiles(session, request),
+        };
   return {
     status: "ok",
     compiler: version,
     compilerProvenance: compilerEvidence,
-    ...operations[request.op](request),
-    memoryBytes: memoryBytes(),
+    ...result,
+    memorySample: memorySample(),
   };
 }
 
@@ -103,7 +109,7 @@ lines.on("line", (line) => {
   try {
     send({ id, ...answer(request) });
   } catch (error) {
-    send({ id, status: "error", reason: String(error), memoryBytes: memoryBytes() });
+    send({ id, status: "error", reason: String(error), memorySample: memorySample() });
   }
 });
 lines.on("close", closeSession);

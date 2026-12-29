@@ -1,6 +1,6 @@
-import type { ProjectSession } from "./project.mjs";
+import type { ProjectSession, Refresh } from "./project.mts";
 // The compiler facts of whole files.
-import { isAbsolute, relative, resolve } from "node:path";
+import { isAbsolute, relative } from "node:path";
 import { browserFactsForFile } from "./browser-facts.mts";
 import { root } from "./compiler.mjs";
 import { resolveFileJsxSymbols } from "./jsx-symbols.mjs";
@@ -8,21 +8,11 @@ import {
   defaultExportResolution,
   isNodeModulesPath,
   moduleResolutionsForFile,
-} from "./modules.mjs";
+} from "./modules.mts";
 import { clampPosition, conversionForText } from "./text.mjs";
-import { findTypeOnlyRegions } from "./type-only-regions.mts";
+import { typeCandidates } from "./type-only-regions.mts";
 
-/** The answer for a file no project has. */
-function unknownFile() {
-  return {
-    inProgram: false,
-    syntaxOk: false,
-    syntaxErrors: [],
-    typeOnlyRegions: [],
-    resolutions: {},
-    jsxSymbols: {},
-  };
-}
+export type FileProbe = { file: string; path: string; recoverTypes: boolean };
 
 function syntaxError(
   sf: any,
@@ -43,17 +33,17 @@ function syntaxError(
 
 function inspectFile(
   session: ProjectSession,
-  item: { file: string; path: string; errorRanges: number[][] },
+  item: FileProbe,
   jsxCaches: { symbols: Map<any, any>; modules: Map<any, any> },
 ) {
   const fileProject = item.path ? session.projectForFile(item.path) : undefined;
   const sf = fileProject?.program?.getSourceFile?.(item.path);
-  if (!fileProject || !sf) return unknownFile();
+  if (!fileProject || !sf) return {};
   const { program, checker } = fileProject;
   const diagnostics = program.getSyntacticDiagnostics?.(item.path) ?? [];
   const syntaxOk = diagnostics.length === 0;
   const isJsxFile = /\.[cm]?[jt]sx$/i.test(sf.fileName ?? "");
-  const needPositions = !syntaxOk || item.errorRanges.length > 0 || isJsxFile;
+  const needPositions = !syntaxOk || isJsxFile;
   const bytesAt = needPositions ? conversionForText(sf.text) : null;
   return {
     inProgram: true,
@@ -61,10 +51,7 @@ function inspectFile(
     syntaxErrors: diagnostics.map((diagnostic: { pos: number; end: number; text?: string }) =>
       syntaxError(sf, bytesAt!, diagnostic),
     ),
-    typeOnlyRegions:
-      syntaxOk && item.errorRanges.length > 0
-        ? findTypeOnlyRegions(sf, bytesAt!, item.errorRanges)
-        : [],
+    typeOnlyRegions: syntaxOk && item.recoverTypes ? typeCandidates(sf) : [],
     resolutions: moduleResolutionsForFile(fileProject, sf),
     defaultExport: defaultExportResolution(fileProject, sf),
     ...browserFactsForFile(sf, item.file, program, checker),
@@ -74,19 +61,9 @@ function inspectFile(
   };
 }
 
-export function inspectFiles(
-  session: ProjectSession,
-  request: { files?: { file: string; errorRanges: number[][] }[] },
-) {
+export function inspectFiles(session: ProjectSession, request: Refresh & { files: FileProbe[] }) {
   session.open(request);
-  const items = (Array.isArray(request.files) ? request.files : []).map((item) => {
-    const file = typeof item?.file === "string" ? item.file : "";
-    return {
-      file,
-      path: typeof item?.file === "string" ? resolve(root, file) : "",
-      errorRanges: Array.isArray(item?.errorRanges) ? item.errorRanges : [],
-    };
-  });
+  const items = request.files;
   session.openExtraFiles(items.map((item) => item.path).filter(Boolean));
   const jsxCaches = { symbols: new Map(), modules: new Map() };
   return items.map((item) => inspectFile(session, item, jsxCaches));
@@ -134,10 +111,7 @@ function programTypeScriptSource(open: any, name: string) {
 // Declaration files, default libraries, external packages and non-TypeScript component
 // markup are not sources; framework ambient declarations still participate through the
 // program's normal type resolution.
-export function inspectProgramFiles(
-  session: ProjectSession,
-  request: { files?: { file: string; errorRanges: number[][] }[] },
-) {
+export function inspectProgramFiles(session: ProjectSession, request: Refresh) {
   const open = session.open(request);
   const rows = [];
   const seen = new Set();

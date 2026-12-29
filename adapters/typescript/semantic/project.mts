@@ -1,9 +1,11 @@
 // The open project of one compiler service.
-import { resolve } from "node:path";
-import { root, tsconfig } from "./compiler.mjs";
-import { isNodeModulesPath } from "./modules.mjs";
+import { tsconfig } from "./compiler.mjs";
+import { isNodeModulesPath } from "./modules.mts";
 
-function configuredProject(snapshotValue, config) {
+export type Refresh = { refresh?: { changed: string[] } | { invalidateAll: true } | null };
+type Project = { program: any; checker: import("typescript/sync").Checker };
+// The two supported API generations expose different snapshot handles.
+function configuredProject(snapshotValue: any, config: string): Project | undefined {
   if (typeof snapshotValue?.getConfiguredProject === "function") {
     return snapshotValue.getConfiguredProject(config);
   }
@@ -13,12 +15,12 @@ function configuredProject(snapshotValue, config) {
 
 /** The compiler's current snapshot of a project; a request may tell which files changed. */
 export class ProjectSession {
-  #api;
-  #snapshot = null;
-  #project = null;
-  #openedExtraFiles = new Set();
+  #api: any;
+  #snapshot: any;
+  #project?: Project;
+  #openedExtraFiles = new Set<string>();
 
-  constructor(api) {
+  constructor(api: unknown) {
     this.#api = api;
   }
 
@@ -26,14 +28,10 @@ export class ProjectSession {
     this.#api.close?.();
   }
 
-  open(request) {
-    const changed = Array.isArray(request.fileChanges)
-      ? request.fileChanges.map((file) => resolve(root, file))
-      : [];
-    const invalidateAll = request.invalidateAll === true;
-    if (this.#project && !changed.length && !invalidateAll) return this.#project;
+  open({ refresh }: Refresh) {
+    if (this.#project && !refresh) return this.#project;
     const next = this.#project
-      ? this.#update({ fileChanges: invalidateAll ? { invalidateAll: true } : { changed } })
+      ? this.#update({ fileChanges: refresh })
       : this.#create({ openProjects: [tsconfig] });
     const project = configuredProject(next, tsconfig);
     if (!project) throw Error("compiler did not open " + tsconfig);
@@ -43,12 +41,12 @@ export class ProjectSession {
   }
 
   /** Opens files the project's own program does not have. */
-  openExtraFiles(files) {
+  openExtraFiles(files: string[]) {
     const missing = files.filter(
       (file) =>
         !this.#openedExtraFiles.has(file) &&
         !isNodeModulesPath(file) &&
-        !this.#project.program.getSourceFile(file),
+        !this.#project?.program.getSourceFile(file),
     );
     if (!missing.length) return;
     const next = this.#update({ openFiles: missing });
@@ -58,25 +56,25 @@ export class ProjectSession {
     for (const file of missing) this.#openedExtraFiles.add(file);
   }
 
-  projectForFile(file) {
-    return this.#project.program?.getSourceFile(file)
+  projectForFile(file: string): Project | undefined {
+    return this.#project?.program?.getSourceFile(file)
       ? this.#project
       : this.#snapshot.getDefaultProjectForFile?.(file);
   }
 
-  #replace(next) {
+  #replace(next: any) {
     const previous = this.#snapshot;
     if (previous && previous !== next && typeof previous.dispose === "function") previous.dispose();
     this.#snapshot = next;
   }
 
-  #create(params) {
+  #create(params: { openProjects: string[] }) {
     if (typeof this.#api.createSnapshot === "function") return this.#api.createSnapshot(params);
     if (typeof this.#api.updateSnapshot === "function") return this.#api.updateSnapshot(params);
     throw Error("compiler API does not expose createSnapshot or updateSnapshot");
   }
 
-  #update(params) {
+  #update(params: { fileChanges?: Refresh["refresh"]; openFiles?: string[] }) {
     if (typeof this.#snapshot.update === "function") {
       const { fileChanges, ...rest } = params;
       return this.#snapshot.update(

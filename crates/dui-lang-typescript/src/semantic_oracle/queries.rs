@@ -8,7 +8,7 @@ use std::{
 
 const LIMIT: usize = 2048;
 
-fn resolve(root: &Path, file: &str) -> PathBuf {
+pub(super) fn resolve(root: &Path, file: &str) -> PathBuf {
     let mut path = PathBuf::new();
     for component in root.join(file).components() {
         match component {
@@ -20,6 +20,24 @@ fn resolve(root: &Path, file: &str) -> PathBuf {
         }
     }
     path
+}
+
+pub(super) fn refresh(root: &Path, changed: &[PathBuf], invalidate_all: bool) -> Value {
+    if invalidate_all {
+        json!({"invalidateAll":true})
+    } else if changed.is_empty() {
+        Value::Null
+    } else {
+        let files: Vec<_> = changed
+            .iter()
+            .map(|file| {
+                resolve(root, &file.to_string_lossy())
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        json!({"changed":files})
+    }
 }
 
 pub(super) struct Plan<'a> {
@@ -67,7 +85,7 @@ impl<'a> Plan<'a> {
                         })
                     })
                     .collect();
-                json!({"file":file, "ranges":ranges})
+                json!({"file":file.to_string_lossy(), "ranges":ranges})
             })
             .collect()
     }
@@ -101,5 +119,21 @@ impl<'a> Plan<'a> {
             *answer = row;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn full_refresh_supersedes_changes_and_no_change_reuses_the_snapshot() {
+        let root = Path::new("app");
+        let changed = [PathBuf::from("src/../file.ts"), PathBuf::from("file.ts")];
+        assert_eq!(refresh(root, &[], false), Value::Null);
+        assert_eq!(refresh(root, &changed, true), json!({"invalidateAll":true}));
+        assert_eq!(
+            refresh(root, &changed, false),
+            json!({"changed":[root.join("file.ts"),root.join("file.ts")]})
+        );
     }
 }

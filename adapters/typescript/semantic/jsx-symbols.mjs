@@ -4,7 +4,7 @@ import {
   isNodeModulesPath,
   matchesCompilerPaths,
   packageNameFromExternalPath,
-} from "./modules.mjs";
+} from "./modules.mts";
 import { isConstList, nodeStart, unwrapExpression } from "./syntax.mjs";
 
 function enclosingAmbientModule(node) {

@@ -161,7 +161,7 @@ fn boot_and_close(root: &Path, with_query: bool) -> Vec<Value> {
         .spawn()
         .expect("spawn compiler service");
     let request = if with_query {
-        br#"{"id":1,"op":"query","queries":[{"file":"src/index.ts","ranges":[{"start":13,"end":18,"prop":false}]}],"fileChanges":[],"invalidateAll":false}
+        br#"{"id":1,"op":"query","queries":[{"file":"src/index.ts","ranges":[{"start":13,"end":18,"prop":false}]}],"refresh":null}
 {"id":2,"op":"close"}
 "#
         .as_slice()

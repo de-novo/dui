@@ -5,12 +5,14 @@
 //! `sync`/`ast` subpath declared by that package (`unstable/sync` and `unstable/ast`
 //! on 7.0); unsupported or failing installations produce no evidence.
 mod browser;
+mod memory;
 mod queries;
+mod regions;
+mod resolutions;
 
 use dui_ports::{
     CompilerDefaultExport, CompilerDiagnostic, CompilerExternalSymbol, CompilerFileFacts,
-    CompilerFileRequest, CompilerModuleResolution, CompilerTextRange, Reply, TypeOracle,
-    TypeOracleHealth, TypeOracleSession, failure,
+    CompilerFileRequest, Reply, TypeOracle, TypeOracleHealth, TypeOracleSession, failure,
 };
 use serde_json::{Value, json};
 use std::{
@@ -54,16 +56,16 @@ const SERVICE_MODULES: &[(&str, &str)] = &[
         include_str!("../../../adapters/typescript/semantic/jsx-symbols.mjs"),
     ),
     (
-        "memory.mjs",
-        include_str!("../../../adapters/typescript/semantic/memory.mjs"),
+        "memory.mts",
+        include_str!("../../../adapters/typescript/semantic/memory.mts"),
     ),
     (
-        "modules.mjs",
-        include_str!("../../../adapters/typescript/semantic/modules.mjs"),
+        "modules.mts",
+        include_str!("../../../adapters/typescript/semantic/modules.mts"),
     ),
     (
-        "project.mjs",
-        include_str!("../../../adapters/typescript/semantic/project.mjs"),
+        "project.mts",
+        include_str!("../../../adapters/typescript/semantic/project.mts"),
     ),
     (
         "queries.mts",
@@ -155,6 +157,7 @@ impl TypeOracle for TypeScriptSemanticOracle {
 
 struct TypeScriptSemanticSession {
     root: PathBuf,
+    samples: memory::Samples,
     child: Child,
     stdin: std::process::ChildStdin,
     responses: Receiver<std::io::Result<String>>,
@@ -293,6 +296,7 @@ impl TypeScriptSemanticSession {
         };
         Ok(Self {
             root,
+            samples: memory::Samples::default(),
             child,
             stdin,
             responses: read_lines(stdout),
@@ -328,8 +332,7 @@ impl TypeScriptSemanticSession {
         self.write_request(json!({
             "op": "query",
             "queries": [],
-            "fileChanges": [],
-            "invalidateAll": false,
+            "refresh": null,
         }))
         .map(|_| ())
     }
@@ -340,7 +343,8 @@ impl TypeScriptSemanticSession {
             .recv_timeout(self.timeout)
             .map_err(|_| "compiler service startup timed out".to_owned())?
             .map_err(|error| error.to_string())?;
-        let value: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
+        let mut value: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
+        self.samples.normalize(self.child.id(), &mut value);
         let ready = value.get("status").and_then(Value::as_str) == Some("ready");
         let reason = if ready {
             None
@@ -385,10 +389,11 @@ impl TypeScriptSemanticSession {
                     return Err(self.fail("compiler service query timed out".into()));
                 }
             };
-            let value: Value = match serde_json::from_str(&line) {
+            let mut value: Value = match serde_json::from_str(&line) {
                 Ok(value) => value,
                 Err(_) => continue,
             };
+            self.samples.normalize(self.child.id(), &mut value);
             if value.get("id").and_then(Value::as_u64) == Some(id) {
                 return Ok(value);
             }
@@ -552,45 +557,6 @@ fn compiler_diagnostic(item: &Value) -> Option<CompilerDiagnostic> {
     })
 }
 
-fn compiler_text_range(item: &Value) -> Option<CompilerTextRange> {
-    Some(CompilerTextRange {
-        start: offset(item, "start")?,
-        end: offset(item, "end")?,
-        kind: text(item, "kind")?.to_owned(),
-    })
-}
-
-fn type_only_regions(value: &Value) -> Vec<CompilerTextRange> {
-    let mut ranges = rows(value, "typeOnlyRegions", compiler_text_range);
-    ranges.sort_by_key(|range| (range.start, std::cmp::Reverse(range.end)));
-    let mut merged: Vec<CompilerTextRange> = Vec::new();
-    for range in ranges {
-        if let Some(previous) = merged.last_mut()
-            && range.start <= previous.end
-        {
-            previous.end = previous.end.max(range.end);
-        } else {
-            merged.push(range);
-        }
-    }
-    merged
-}
-
-fn module_resolution(entry: &Value) -> Option<CompilerModuleResolution> {
-    match text(entry, "status")? {
-        "file" => Some(CompilerModuleResolution::File {
-            path: PathBuf::from(text(entry, "path")?),
-            is_declaration: flag(entry, "isDeclaration"),
-            is_external_library: flag(entry, "isExternalLibrary"),
-        }),
-        "ambient" => Some(CompilerModuleResolution::Ambient),
-        "unresolved" => Some(CompilerModuleResolution::Unresolved {
-            matches_paths: flag(entry, "matchesPaths"),
-        }),
-        _ => None,
-    }
-}
-
 fn default_export(export: &Value) -> Option<CompilerDefaultExport> {
     match text(export, "status")? {
         "resolved" => Some(CompilerDefaultExport::Resolved {
@@ -616,7 +582,7 @@ fn external_symbol(entry: &Value) -> Option<CompilerExternalSymbol> {
     })
 }
 
-fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
+fn parse_compiler_file_facts(value: &Value, errors: &[(u32, u32)]) -> CompilerFileFacts {
     let entries = |name: &str| {
         value
             .get(name)
@@ -634,10 +600,8 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
         in_program: flag(value, "inProgram"),
         syntax_ok: flag(value, "syntaxOk"),
         syntax_errors: rows(value, "syntaxErrors", compiler_diagnostic),
-        type_only_regions: type_only_regions(value),
-        resolutions: entries("resolutions")
-            .filter_map(|(specifier, entry)| Some((specifier.clone(), module_resolution(entry)?)))
-            .collect(),
+        type_only_regions: regions::recover(&value["typeOnlyRegions"], errors),
+        resolutions: resolutions::collect(&value["resolutions"]),
         default_export: value.get("defaultExport").and_then(default_export),
         jsx_symbols: entries("jsxSymbols")
             .filter_map(|(start, entry)| Some((start.parse().ok()?, external_symbol(entry)?)))
@@ -654,8 +618,7 @@ impl TypeOracleSession for TypeScriptSemanticSession {
         self.write_request(json!({
             "op": "query",
             "queries": [],
-            "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
-            "invalidateAll": invalidate_all,
+            "refresh": queries::refresh(&self.root, changed_files, invalidate_all),
         }))
         .map(|_| ())
     }
@@ -670,8 +633,7 @@ impl TypeOracleSession for TypeScriptSemanticSession {
         let mut response = self.request(json!({
             "op": "query",
             "queries": plan.request(),
-            "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
-            "invalidateAll": invalidate_all,
+            "refresh": queries::refresh(&self.root, changed_files, invalidate_all),
         }))?;
         plan.apply(&mut response)?;
         normalize_type_query_response(&mut response);
@@ -692,24 +654,27 @@ impl TypeOracleSession for TypeScriptSemanticSession {
             .map(|request| {
                 json!({
                     "file": request.file.to_string_lossy(),
-                    "errorRanges": request
-                        .error_ranges
-                        .iter()
-                        .map(|(start, end)| [*start, *end])
-                        .collect::<Vec<_>>(),
+                    "path": queries::resolve(&self.root, &request.file.to_string_lossy()).to_string_lossy(),
+                    "recoverTypes": !request.error_ranges.is_empty(),
                 })
             })
             .collect();
         let response = self.request(json!({
             "op": "inspectFiles",
             "files": files,
-            "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
-            "invalidateAll": invalidate_all,
+            "refresh": queries::refresh(&self.root, changed_files, invalidate_all),
         }))?;
         let Some(rows) = response.get("files").and_then(Value::as_array) else {
             return Err("compiler inspectFiles response missing files".into());
         };
-        Ok(rows.iter().map(parse_compiler_file_facts).collect())
+        if rows.len() != requests.len() {
+            return Err("compiler inspectFiles response length mismatch".into());
+        }
+        Ok(rows
+            .iter()
+            .zip(requests)
+            .map(|(row, request)| parse_compiler_file_facts(row, &request.error_ranges))
+            .collect())
     }
 
     fn inspect_program_files(
@@ -719,13 +684,15 @@ impl TypeOracleSession for TypeScriptSemanticSession {
     ) -> Result<Vec<CompilerFileFacts>, String> {
         let response = self.request(json!({
             "op": "inspectProgramFiles",
-            "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
-            "invalidateAll": invalidate_all,
+            "refresh": queries::refresh(&self.root, changed_files, invalidate_all),
         }))?;
         let Some(rows) = response.get("files").and_then(Value::as_array) else {
             return Err("compiler inspectProgramFiles response missing files".into());
         };
-        Ok(rows.iter().map(parse_compiler_file_facts).collect())
+        Ok(rows
+            .iter()
+            .map(|row| parse_compiler_file_facts(row, &[]))
+            .collect())
     }
 
     fn health(&mut self) -> Result<TypeOracleHealth, String> {

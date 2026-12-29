@@ -186,8 +186,8 @@ fn boot_and_query(root: &Path) -> Vec<Value> {
         .as_mut()
         .expect("service stdin")
         .write_all(
-            br#"{"id":1,"op":"query","queries":[{"file":"src/index.ts","ranges":[{"start":13,"end":18,"prop":false}]}],"fileChanges":[],"invalidateAll":false}
-{"id":2,"op":"query","queries":[{"file":"src/index.ts","ranges":[{"start":13,"end":18,"prop":false}]}],"fileChanges":["src/index.ts"],"invalidateAll":false}
+            br#"{"id":1,"op":"query","queries":[{"file":"src/index.ts","ranges":[{"start":13,"end":18,"prop":false}]}],"refresh":null}
+{"id":2,"op":"query","queries":[{"file":"src/index.ts","ranges":[{"start":13,"end":18,"prop":false}]}],"refresh":{"changed":["src/index.ts"]}}
 {"id":3,"op":"close"}
 "#,
         )

@@ -6,7 +6,7 @@ import {
   symbolAt,
   symbolKey,
 } from "./default-library.mjs";
-import { isNodeModulesPath } from "./modules.mjs";
+import { isNodeModulesPath } from "./modules.mts";
 import { describeType, isNullishExpression } from "./shapes.mjs";
 import { declarationNode } from "./syntax.mjs";
 import {
@@ -141,26 +141,19 @@ function typeGuardEvidenceForParse(
     if (!predicate || !indexes.includes(predicate.parameterIndex)) continue;
     matches.push({ call, predicate });
   }
-  if (!matches.length) return { status: "none" };
-  const proven = new Map();
-  for (const match of matches) {
-    const shape = describeType(checker, match.predicate.type, 0, match.call, new Set());
-    if (!shape || shape.kind === "unknown") continue;
-    const key = JSON.stringify(shape);
-    if (!proven.has(key)) proven.set(key, { shape, match });
+  const proofs = [];
+  for (const { call, predicate } of matches) {
+    const shape = describeType(checker, predicate.type, 0, call, new Set());
+    if (shape.kind !== "unknown") proofs.push({ shape, proof: { kind: "typeGuard", node: call } });
   }
-  if (proven.size === 0) return { status: "none" };
-  if (proven.size > 1) return { status: "conflict" };
-  const first = proven.values().next().value;
-  return {
-    status: "proven",
-    evidence: { shape: first.shape, proof: { kind: "typeGuard", node: first.match.call } },
-  };
+  return proofs;
 }
 
+type Evidence = { shape: unknown; proof: { kind: string; node: unknown } };
+
 function aliasConsumerEvidenceForParse(sf: any, checker: any, parseAliases: Set<unknown>) {
-  if (!parseAliases.size) return undefined;
-  const proven = new Map();
+  const proofs: Evidence[] = [];
+  if (!parseAliases.size) return proofs;
   const visit = (node: any) => {
     if (!node) return;
     if (
@@ -171,16 +164,12 @@ function aliasConsumerEvidenceForParse(sf: any, checker: any, parseAliases: Set<
       parseAliases.has(symbolKey(symbolAt(checker, node)))
     ) {
       const evidence = directConsumerEvidenceForValue(checker, node, false);
-      if (evidence) {
-        const key = JSON.stringify(evidence.shape);
-        if (!proven.has(key)) proven.set(key, evidence);
-      }
+      if (evidence) proofs.push(evidence);
     }
     if (typeof node.forEachChild === "function") node.forEachChild(visit);
   };
   visit(sf);
-  if (proven.size !== 1) return undefined;
-  return proven.values().next().value;
+  return proofs;
 }
 
 function consumerEvidenceForParse(
@@ -193,10 +182,9 @@ function consumerEvidenceForParse(
 ) {
   const parseAliases = collectConstAliases(checker, parseCall, declarations, false);
   const guard = typeGuardEvidenceForParse(program, checker, parseCall, parseAliases, calls);
-  if (guard.status === "proven") return guard.evidence;
-  if (guard.status === "conflict") return undefined;
+  if (guard.length) return guard;
   const direct = directConsumerEvidenceForValue(checker, parseCall, false);
-  if (direct) return direct;
+  if (direct) return [direct];
   return aliasConsumerEvidenceForParse(sf, checker, parseAliases);
 }
 
@@ -211,13 +199,13 @@ export function consumerEvidenceForRead(
   const parsed = jsonParseConsumersForRead(program, checker, readCall, calls, declarations);
   if (parsed.sawActiveReviver) return { parsed: true, consumers: [] };
   if (parsed.inert.length) {
-    const consumers = parsed.inert
-      .map((call) => consumerEvidenceForParse(sf, program, checker, call, calls, declarations))
-      .filter(Boolean);
+    const consumers = parsed.inert.map((call) =>
+      consumerEvidenceForParse(sf, program, checker, call, calls, declarations),
+    );
     return { parsed: true, consumers };
   }
   const direct = directConsumerEvidenceForValue(checker, readCall, true);
-  return { parsed: false, consumers: direct ? [direct] : [] };
+  return { parsed: false, consumers: direct ? [[direct]] : [] };
 }
 
 export function resolveConstJsonStringify(

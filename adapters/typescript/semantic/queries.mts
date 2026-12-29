@@ -1,5 +1,5 @@
 import type { Checker, Type } from "typescript/sync";
-import type { ProjectSession } from "./project.mjs";
+import type { ProjectSession, Refresh } from "./project.mts";
 // The checked types of source ranges.
 import { resolve } from "node:path";
 import { root, TypeFlags } from "./compiler.mjs";
@@ -35,7 +35,7 @@ function typeAtPositions(checker: Checker, file: string, positions: number[]) {
 type Range = { start: number; end: number; name?: string | null; prop: boolean };
 export type Batch = { file: string; ranges: Range[] };
 
-export function queryTypes(session: ProjectSession, request: { queries: Batch[] }) {
+export function queryTypes(session: ProjectSession, request: Refresh & { queries: Batch[] }) {
   const { checker } = session.open(request);
   const inputTypes = [];
   for (const batch of request.queries) {

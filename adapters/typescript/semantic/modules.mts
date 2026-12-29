@@ -3,14 +3,14 @@ import { SymbolFlags, SyntaxKind } from "./compiler.mjs";
 
 const programFileNamesCache = new WeakMap();
 
-export function isNodeModulesPath(filePath) {
+export function isNodeModulesPath(filePath: unknown) {
   return (
     typeof filePath === "string" &&
     (filePath.includes("/node_modules/") || filePath.includes("\\node_modules\\"))
   );
 }
 
-export function packageNameFromExternalPath(filePath) {
+export function packageNameFromExternalPath(filePath: unknown) {
   if (typeof filePath !== "string") return null;
   const normalized = filePath.replaceAll("\\", "/");
   const marker = "/node_modules/";
@@ -25,7 +25,7 @@ export function packageNameFromExternalPath(filePath) {
   return parts[0];
 }
 
-function lookupProgramFileName(program, canonicalPath) {
+function lookupProgramFileName(program: any, canonicalPath: string) {
   let byLower = programFileNamesCache.get(program);
   if (!byLower) {
     byLower = new Map();
@@ -37,7 +37,7 @@ function lookupProgramFileName(program, canonicalPath) {
   return byLower.get(canonicalPath.toLowerCase());
 }
 
-export function matchesCompilerPaths(compilerOptions, specifier) {
+export function matchesCompilerPaths(compilerOptions: { paths?: unknown }, specifier: string) {
   const paths = compilerOptions?.paths;
   if (!paths || typeof paths !== "object") return false;
   for (const pattern of Object.keys(paths)) {
@@ -59,13 +59,7 @@ export function matchesCompilerPaths(compilerOptions, specifier) {
   return false;
 }
 
-function resolutionPriority(status) {
-  if (status === "file") return 3;
-  if (status === "ambient") return 2;
-  return 1;
-}
-
-export function defaultExportResolution(fileProject, sf) {
+export function defaultExportResolution(fileProject: any, sf: any) {
   const checker = fileProject?.checker;
   if (
     !checker ||
@@ -81,7 +75,7 @@ export function defaultExportResolution(fileProject, sf) {
     if (!moduleSymbol) return undefined;
     const exported = checker
       .getExportsOfModule(moduleSymbol)
-      .find((symbol) => symbol.name === "default");
+      .find((symbol: { name: string }) => symbol.name === "default");
     if (!exported) return { status: "missing" };
     let target = exported;
     if (SymbolFlags && exported.flags & SymbolFlags.Alias) {
@@ -102,7 +96,9 @@ export function defaultExportResolution(fileProject, sf) {
     const name = target.name === "default" ? (declaredName ?? "default") : target.name;
     const resolvedSf = fileProject.program.getSourceFile(handle.path);
     const path =
-      resolvedSf?.fileName ?? lookupProgramFileName(fileProject.program, handle.path) ?? handle.path;
+      resolvedSf?.fileName ??
+      lookupProgramFileName(fileProject.program, handle.path) ??
+      handle.path;
     return {
       status: "resolved",
       path,
@@ -117,13 +113,13 @@ export function defaultExportResolution(fileProject, sf) {
   }
 }
 
-export function moduleResolutionsForFile(fileProject, sf) {
+export function moduleResolutionsForFile(fileProject: any, sf: any) {
   const imports = sf.imports ?? [];
   const symbols =
     imports.length > 0 && typeof fileProject.checker?.getSymbolAtLocation === "function"
       ? fileProject.checker.getSymbolAtLocation(imports)
       : [];
-  const resolutions = {};
+  const resolutions = [];
   for (let index = 0; index < imports.length; index += 1) {
     const imp = imports[index];
     const spec = imp?.text;
@@ -135,18 +131,13 @@ export function moduleResolutionsForFile(fileProject, sf) {
       const resolvedSf = fileProject.program.getSourceFile(decl.path);
       const resolvedPath =
         resolvedSf?.fileName ?? lookupProgramFileName(fileProject.program, decl.path) ?? decl.path;
-      const isDeclaration =
-        typeof resolvedSf?.isDeclarationFile === "boolean"
-          ? resolvedSf.isDeclarationFile
-          : /\.(d\.mts|d\.cts|d\.ts)$/i.test(resolvedPath);
-      const isExternalLibrary = resolvedSf
-        ? Boolean(fileProject.program.isSourceFileFromExternalLibrary?.(resolvedSf))
-        : resolvedPath.includes("/node_modules/") || resolvedPath.includes("\\node_modules\\");
       entry = {
         status: "file",
         path: resolvedPath,
-        isDeclaration,
-        isExternalLibrary,
+        isDeclaration: resolvedSf?.isDeclarationFile,
+        isExternalLibrary: resolvedSf
+          ? Boolean(fileProject.program.isSourceFileFromExternalLibrary?.(resolvedSf))
+          : undefined,
       };
     } else if (decl && decl.kind === SyntaxKind.ModuleDeclaration) {
       entry = { status: "ambient" };
@@ -156,10 +147,7 @@ export function moduleResolutionsForFile(fileProject, sf) {
         matchesPaths: matchesCompilerPaths(fileProject.compilerOptions, spec),
       };
     }
-    const existing = resolutions[spec];
-    if (!existing || resolutionPriority(entry.status) > resolutionPriority(existing.status)) {
-      resolutions[spec] = entry;
-    }
+    resolutions.push({ specifier: spec, ...entry });
   }
   return resolutions;
 }

@@ -10,3 +10,5 @@ export const capabilities: string[];
 export const compilerProblem: string | null;
 export const TypeFlags: typeof import("typescript/sync").TypeFlags;
 export const SyntaxKind: typeof import("typescript/ast").SyntaxKind;
+export const SymbolFlags: typeof import("typescript/sync").SymbolFlags;
+export const tsconfig: string;

@@ -19,7 +19,7 @@ struct Read {
     mechanism: SessionReadMechanism,
     key: Option<String>,
     parsed: bool,
-    consumers: Vec<Consumer>,
+    consumers: Vec<Vec<Consumer>>,
 }
 
 fn structured(shape: &Value) -> bool {
@@ -32,6 +32,15 @@ fn structured(shape: &Value) -> bool {
     }
 }
 
+// A conflict inside one parse discards only that parse. Two independently
+// proven parses of the same storage value must then agree as well.
+fn unique_shape(mut evidence: impl Iterator<Item = Consumer>) -> Option<Consumer> {
+    let first = evidence.next()?;
+    evidence
+        .all(|other| other.shape == first.shape)
+        .then_some(first)
+}
+
 pub(super) fn read(row: &Value) -> Option<SessionRead> {
     let Read {
         location,
@@ -40,12 +49,10 @@ pub(super) fn read(row: &Value) -> Option<SessionRead> {
         parsed,
         consumers,
     } = serde_json::from_value(row.clone()).ok()?;
-    // Repeated proofs for one shape retain the first site. Conflicting consumers
-    // and active revivers cannot prove a value beyond the storage string.
-    let mut candidates = consumers.into_iter();
-    let consumer = candidates.next().filter(|first| {
-        (parsed || !structured(&first.shape)) && candidates.all(|other| other.shape == first.shape)
-    });
+    let candidates = consumers
+        .into_iter()
+        .filter_map(|group| unique_shape(group.into_iter()));
+    let consumer = unique_shape(candidates).filter(|first| parsed || !structured(&first.shape));
     let (shape, proof) = consumer.map_or_else(
         || (json!({"kind":"string"}), None),
         |consumer| (consumer.shape, consumer.proof),

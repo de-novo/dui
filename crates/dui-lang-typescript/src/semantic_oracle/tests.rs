@@ -570,8 +570,8 @@ fn compiler_observations_keep_first_proof_and_reject_conflicts() {
     let location = json!({"file":"a.ts","start":10,"end":20,"line":1,"column":11});
     let shape = json!({"kind":"union","members":[{"kind":"string"},{"kind":"object","fields":[]}]});
     let mut row = json!({"location":location,"mechanism":"sessionStorage","parsed":true,
-        "consumers":[{"shape":shape,"proof":{"kind":"assertion","location":location}},
-                     {"shape":shape,"proof":{"kind":"typeGuard","location":location}}]});
+        "consumers":[[{"shape":shape,"proof":{"kind":"assertion","location":location}},
+                     {"shape":shape,"proof":{"kind":"typeGuard","location":location}}]]});
     let read = browser::read(&row).expect("read");
     assert_eq!(read.id, "a.ts#session-read.10");
     assert_eq!(read.consumer_shape, Some(shape));
@@ -587,10 +587,30 @@ fn compiler_observations_keep_first_proof_and_reject_conflicts() {
             .is_none()
     );
     row["parsed"] = json!(true);
-    row["consumers"][1]["shape"] = json!({"kind":"number"});
+    row["consumers"][0][1]["shape"] = json!({"kind":"number"});
     let conflict = browser::read(&row).expect("conflict");
     assert_eq!(conflict.consumer_shape, Some(json!({"kind":"string"})));
     assert!(conflict.consumer_shape_proof.is_none());
+    row["consumers"]
+        .as_array_mut()
+        .expect("groups")
+        .push(json!([{"shape":{"kind":"boolean"}}]));
+    assert_eq!(
+        browser::read(&row)
+            .expect("independent proof")
+            .consumer_shape,
+        Some(json!({"kind":"boolean"}))
+    );
+    row["consumers"]
+        .as_array_mut()
+        .expect("groups")
+        .push(json!([{"shape":{"kind":"number"}}]));
+    assert_eq!(
+        browser::read(&row)
+            .expect("conflicting parses")
+            .consumer_shape,
+        Some(json!({"kind":"string"}))
+    );
     let fetch = browser::fetch(&json!({"location":location,"responseShape":{"kind":"unknown"}}))
         .expect("fetch");
     assert_eq!(
@@ -604,10 +624,13 @@ fn compiler_observations_keep_first_proof_and_reject_conflicts() {
 
 #[test]
 fn touching_type_regions_retain_outermost_kind() {
-    let ranges = type_only_regions(&json!({"typeOnlyRegions":[
-        {"start":5,"end":8,"kind":"inner"},{"start":10,"end":12,"kind":"next"},
-        {"start":5,"end":10,"kind":"outer"},{"start":14,"end":15,"kind":"separate"}
-    ]}));
+    let ranges = regions::recover(
+        &json!({"text":"0123456789abcdef","candidates":[
+            {"start":5,"end":8,"kind":"inner"},{"start":10,"end":12,"kind":"next"},
+            {"start":5,"end":10,"kind":"outer"},{"start":14,"end":15,"kind":"separate"}
+        ]}),
+        &[(0, 16)],
+    );
     assert_eq!(ranges.len(), 2);
     assert_eq!(
         (ranges[0].start, ranges[0].end, ranges[0].kind.as_str()),

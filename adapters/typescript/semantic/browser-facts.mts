@@ -157,17 +157,19 @@ class FileFacts {
     {
       parsed,
       consumers,
-    }: { parsed: boolean; consumers: { shape: unknown; proof?: { kind: string; node: any } }[] },
+    }: { parsed: boolean; consumers: { shape: unknown; proof?: { kind: string; node: any } }[][] },
   ) {
     this.sessionReads.push({
       mechanism,
       key,
       location: this.locationFor(node),
       parsed,
-      consumers: consumers.map(({ shape, proof }) => ({
-        shape,
-        proof: proof ? { kind: proof.kind, location: this.locationFor(proof.node) } : undefined,
-      })),
+      consumers: consumers.map((group) =>
+        group.map(({ shape, proof }) => ({
+          shape,
+          proof: proof ? { kind: proof.kind, location: this.locationFor(proof.node) } : undefined,
+        })),
+      ),
     });
   }
 
