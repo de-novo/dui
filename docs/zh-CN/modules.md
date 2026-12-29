@@ -23,6 +23,8 @@
 
 Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择器。运行 `node scripts/platforms/appkit-look.mjs` 可比较完整的表格，无需写入文件。
 
+Rust AppKit 生成器根据测量边界计算展开标记、路径箭头和规则编辑器按钮。测试将 13 个字形与已记录的 AppKit 表进行比较。
+
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
 运行 `cargo test --locked -p dui-check --example apple-proofs` 检查已记录的符号模式以及 AppKit 和 Catalyst 的度量长度。实时比较仍需要 SDK 证据和现有的 Node 模型转换器。
@@ -88,6 +90,10 @@ cargo test --locked -p dui --test framework_route_inventory
 **应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
 
 **运行输入。** [文档选项](../../adapters/browserless-execute/rules/options.rs) 选取重复参数中首次出现的值。用缺失值和重复值检查选定的视口及执行模式。宿主在原运行时中解析路径并转换数值。
+
+**布局读取。** 打开页面并测量子元素，在同一路径替换该元素后再次保存。将新报告与从头执行的结果进行比较。[读取记录](../../adapters/browserless-execute/rules/readback.rs)保留未知读数的原始顺序，并移除已失效的查询。路径可用于请求测量。[快照规则](../../adapters/browserless-execute/rules/rectangles.rs)要求先取得当前文档的证据，再复用坐标。要区分测量值为零、缺少布局框和无法读取响应这三种情况。
+
+**几何与观察器。** 宿主持有运行中的元素，并按顺序调用访问器和回调。Rust 选择[矩形或度量值](../../adapters/browserless-execute/rules/geometry.rs)，计算[文本估计值和支持的 SVG 边界](../../adapters/browserless-execute/rules/measurement.rs)，并检查[滚动位置](../../adapters/browserless-execute/rules/scroll.rs)。曲线路径指令缺少实测极值时，边界保持未知。比较滚动、样式变更以及回调替换目标前后的[相交](../../adapters/browserless-execute/rules/intersection.rs)和[尺寸变化](../../adapters/browserless-execute/rules/resize.rs)通知。等待中的测量无法证明已观察到的转换。
 
 **记录时间。** [时间选项](../../adapters/browserless-execute/rules/moments.rs) 排除仍有未完成工作的时刻及所有后续时刻。已完成的运行超出选项上限时，确认保留了最后一次观测。运行未完成时，检查最早完成的观测和截断报告。
 

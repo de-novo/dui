@@ -12,6 +12,8 @@
 
 运行 `cargo run --locked -p dui-check -- icon-tables --check DIR` 比对 6 张[图标表](../../rules/icons)。省略 `--check` 可重新生成。两种模式都会将缺失的固定版本源文件下载至 `DIR`（默认为 `target/icon-sources`）。[缺少 6 条移动指令](flutter-animated-icons.md)的问题仍未解决。
 
+在仓库根目录运行 `cargo run --locked -p dui-check --example motion-host -- samples compose flutter`，将两个框架的动画测量值写入 [samples.json](../../fixtures/native-motion/samples.json)。为 Compose 设置 `DUI_GRADLE` 和 `JAVA_HOME`，为 Flutter 设置 `DUI_FLUTTER`。仅指定其中一个框架时，另一个框架的原有测量值会保留。
+
 Node 平台工具使用 `dui-native-map` 的 WebAssembly 构建。只需安装一次 Rust 目标。首次使用前及每次修改转换器后，请在仓库根目录运行 `npm run build:native-map`。
 
 ```sh
@@ -25,6 +27,8 @@ python3 -B scripts/platforms/test_catalog.py
 node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
+
+Rust 选择规则文件，检查周围事实并生成内容和动画报告。`context-proof.mts` 绑定运行中的转换器和 Node 文件 API。`verdict-host.mts` 提供已安装的回调、原生异常和控制台输出。`motion-report.mts` 选择同一 Node 宿主的动画入口。Wasm 构建没有文件系统或模块加载器。只有完全匹配的 `--write` 参数才会启用周围事实样例更新。
 
 Rust [GTK 外观工具](../../crates/dui-native-map/examples/look/gtk) 为两种 GTK 主题生成调色板、标记、窗口边框、标题栏、工具提示、菜单、弹出框、对话框、日历、颜色和字体选择器、键盘快捷键、列表、网格、表格和树。同一注册表还生成按钮、选择控件、文本框、窗格、滑块和进度指示器。工具按顺序对照已记录的场景检查绘制颜色和文本颜色。Node 通过现有 WebAssembly 绑定传递测量对象。运行 `node scripts/platforms/adwaita-look.mjs` 和 `node scripts/platforms/gtk-look.mjs` 即可比较两张表，无需重新采集。
 

@@ -263,15 +263,15 @@ SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `pr
 
 ```sh
 dui map examples/locale-products > products-map.json
-node scripts/viewer-coverage.mts viewer.json > coverage.json
-node scripts/viewer-coverage.mts viewer.json --app=products --route=/ko/products/rice > one.json
-node scripts/viewer-coverage.mts viewer.json --jobs=2 --reuse=coverage.json > next.json
-node scripts/viewer-coverage.mts --summary coverage.json
+npm run --silent check:viewer-coverage -- viewer.json > coverage.json
+npm run --silent check:viewer-coverage -- viewer.json --app=products --route=/ko/products/rice > one.json
+npm run --silent check:viewer-coverage -- viewer.json --jobs=2 --reuse=coverage.json > next.json
+npm run --silent check:viewer-coverage -- --summary coverage.json
 ```
 
 请仅在内存充足时使用 `--jobs=2` 或 `--jobs=3`。默认一次运行一个任务。每个任务使用独立的模型副本和临时主目录离线执行，不继承应用凭据环境变量。应用可指定不含路径的 HTTP(S) `origin` 和相对于规范的本地 `inputs` 文件来重放选定的环境。请仅使用经过脱敏的可信输入。执行器附加映射路径，检查初始 URL 并记录设置的哈希值。
 
-重复分析时可用 `--reuse=coverage.json` 指定可信的本地报告。匹配的已执行用例保留原有诊断和耗时。受阻的用例在条件允许时重新执行。筛选排除的用例不会用历史结果填充。匹配依据包括工具、构建、模型、归档资源、所选输入、路径清单和预期值。校验和可以检测意外修改。发布验证或外部条件变化后请重新执行，不复用旧结果。请勿通过 shell 重定向覆盖输入报告。
+重复分析时可用 `--reuse=coverage.json` 指定可信的本地报告。匹配的已执行用例保留原有诊断和耗时。受阻的用例在条件允许时重新执行。筛选排除的用例不会用历史结果填充。匹配依据包括工具、构建、模型、归档资源、所选输入、路径清单和预期值。由其他构建版本的工具（包括早期的 TypeScript 工具）生成的报告不会被复用。校验和可以检测意外修改。发布验证或外部条件变化后请重新执行，不复用旧结果。请勿通过 shell 重定向覆盖输入报告。
 
 `summary.projects` 区分路径和用例。`missingScreenChecks` 统计未执行标题、控件或链接检查的用例，包括仅检查源文件的情况。`matchedScreenChecks` 要求此类页面检查及全部已声明的预期值都匹配。请另行查看 `withBlockers`。`freshElapsedMs` 汇总新执行的耗时，并行任务的时间可能重叠。
 
@@ -319,7 +319,7 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 `dui expand --out` 摘要和已执行的覆盖率记录包含 `unknownSheetCount`，统计可能适用于所选屏幕但无法读取或导入不完整的样式表。已确认媒体条件为假的样式表不计入。正数会添加 `unreadable-stylesheet`，计数缺失或无效（包括旧报告）会添加 `stylesheet-evidence-missing`。两种情况均可执行成功，但不能计为无诊断回放。覆盖率记录不包含 URL 或 CSS 原文。
 
-覆盖率报告默认使用 `inputEvidenceVersion: 1`。将 `inputsHash` 固定为显式指定的输入文件的 SHA-256。未指定时使用模型同目录的 `source-inputs.json`。对于引用文件的资源，将去重后的 `[relativeFile, sha256]` 对按文件名以 JavaScript 字符串顺序排序，计算其 JSON 编码的 SHA-256 并固定为 `inputAssetsHash`。使用 `scripts/viewer-coverage.mts` 中的 `inputEvidence` 从已审核的文件计算两项哈希。仅在对应输入不存在时省略哈希。旧报告无法区分无输入与自动选择，需要重新运行。
+覆盖率报告默认使用 `inputEvidenceVersion: 1`。将 `inputsHash` 固定为显式指定的输入文件的 SHA-256。未指定时使用模型同目录的 `source-inputs.json`。对于引用文件的资源，将去重后的 `[relativeFile, sha256]` 对按文件名以 JavaScript 字符串顺序排序，计算其 JSON 编码的 SHA-256 并固定为 `inputAssetsHash`。使用 `npm run --silent digest:viewer -- inputs FILE` 从已审核的文件计算两项哈希。仅在对应输入不存在时省略哈希。旧报告无法区分无输入与自动选择，需要重新运行。
 
 离线验证使用 `dui expand --execute --out FILE --omit-expansion-report --omit-static-fallback`。请为模型与执行报告使用不同的路径。最后一个选项不能与 `--cascade-report` 同时使用。执行失败时，JSON 摘要返回 `status: "execution-failed"`、`output: null` 和 `execution.fallback: "omitted"`。命令保留可用的执行诊断并跳过写入替代模型。读取已有输出文件前请检查状态。普通展开和查看器保留带标记的静态回退视图。
 
@@ -329,7 +329,7 @@ node scripts/viewer-coverage.mts --summary coverage.json
 - **字体：**带字体内容类型且签名匹配的 `200` 响应，来自未经重定向、以 `Access-Control-Allow-Origin: *` 应答的直接 HTTPS URL；最多 96 个，每个 4 MiB，合计 24 MiB。
 - **运行时资源：**执行读取的其他所有 `2xx` 响应（图片、SVG、脚本读取），遵循 CLI 运行时加载器预算：最多 96 个，每个 8 MiB，合计 32 MiB。
 
-即使多个 URL 共享一个 blob，每个 URL 也各自计入预算。每个 blob 必须与其哈希和记录的大小一致，且不得有未被引用的 blob。无关文件和符号链接会被拒绝。使用 `scripts/viewer-replay.mts` 中的 `stylesheetSnapshot(directory).hash` 在独立清单中固定 `stylesheetCacheHash`。报告使用 `inputEvidenceVersion: 2` 并记录摘要。每个任务使用独立副本。字节发生变化后不能复用旧结果。省略此选项时缓存为空。缺失的字体和未测量的像素仍未验证。
+即使多个 URL 共享一个 blob，每个 URL 也各自计入预算。每个 blob 必须与其哈希和记录的大小一致，且不得有未被引用的 blob。无关文件和符号链接会被拒绝。使用 `npm run --silent digest:viewer -- stylesheets FOLDER` 在独立清单中固定 `stylesheetCacheHash`。报告使用 `inputEvidenceVersion: 2` 并记录摘要。每个任务使用独立副本。字节发生变化后不能复用旧结果。省略此选项时缓存为空。缺失的字体和未测量的像素仍未验证。
 
 同一缓存还可以在 CSS 之外包含最多 96 个字体响应。每个请求必须使用无凭据、无片段且无重定向的直接 HTTPS URL。响应状态必须是 200，并以 `Access-Control-Allow-Origin: *` 允许匿名跨域访问。字节数、SHA-256 和格式签名必须与记录的 `font/woff`、`font/woff2`、`font/ttf` 或 `font/otf` 响应一致。每个字体上限为 4 MiB，合计不超过 24 MiB，相同文件也按 URL 分别计算。快照摘要涵盖所有条目和文件内容。仅凭签名无法确认解码成功或字形实际被使用。
 
@@ -452,15 +452,11 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > lo
 
 负载检查开始前会核对报告与清单，不一致时中止。每次生成地图前后都会比较文件内容和元数据，重新加载时只允许对项目副本进行预期的测试文件修改。比较耗时不计入延迟，但可能预热文件系统缓存。`workload.checkedMaps` 记录已完成的地图比较次数。这种方法无法排除临时写入，因此 `sourceWrites` 仍未测量。
 
-在可执行文件路径后添加 `--observe-inputs`，即可在批量生成地图、重新加载和所请求的查看器会话期间递归监视生成的输入目录。每段监视开始和结束时都必须检测到在同级目录中创建后立即删除的文件。监视出错、出现意外路径、遗漏探测文件或未检测到预期修改时会中止采集。仅在重复测量和重新加载各自的时段内允许测试程序修改指定页面和源文件，仍会比较文件快照。`workload.inputWatch` 记录 `observedWindows` 和 `transientProbes`。文件系统通知可能延迟、合并或丢失，也无法识别写入者。没有独立证据时，`sourceWrites` 仍未测量。
+在可执行文件路径后添加 `--observe-inputs`，即可在批量生成地图和重新加载期间递归监视生成的输入目录。此选项在 Linux 上使用 inotify，在 macOS 上使用 kqueue。每段监视开始和结束时都必须检测到在同级目录中创建后立即删除的文件。监视出错、出现意外路径、遗漏探测文件或未检测到预期修改时会中止采集。仅在重复测量和重新加载各自的时段内允许测试程序修改指定页面和源文件，仍会比较文件快照。`workload.inputWatch` 记录 `observedWindows` 和 `transientProbes`。文件系统通知可能延迟、合并或丢失，也无法识别写入者。没有独立证据时，`sourceWrites` 仍未测量。
 
-在可执行文件路径后添加 `--map-rss`，使用新输入额外生成四次地图。`workload.mapRssBytes` 以字节为单位记录 10、100、1,000 个页面以及含 10,000 个条目的单页的峰值常驻内存。macOS 使用 `/usr/bin/time`，Linux 使用 GNU time。读数缺失或无效时中止。峰值只覆盖单次地图生成命令，不包括查看器会话，因此不能用于判定 `normalPeakBytes` 或 `largePeakBytes`。
+在可执行文件路径后添加 `--map-rss`，使用新输入额外生成四次地图。`workload.mapRssBytes` 以字节为单位记录 10、100、1,000 个页面以及含 10,000 个条目的单页的峰值常驻内存。macOS 使用 `/usr/bin/time`，Linux 使用 GNU time。读数缺失或无效时中止。峰值只覆盖单次地图生成命令，不包括已打开的查看器，因此不能用于判定 `normalPeakBytes` 或 `largePeakBytes`。
 
-在同一负载检查命令后添加 `--viewer-session`，即可在 macOS 或 Linux 上显式运行桌面检查。分别在独立的无头 Chromium 配置中以 1440×920 打开生成的 10 页和 1,000 页地图。此选项仅用于验证。每次评估只使用一个基准测试文件。
-
-每个会话通过 12 次合成指针输入选中不同的卡片，并确认已渲染预期文本。选中标记持续到下一动画帧时结束计时。仅测量已加载地图中的选择时间，排除首次导航和物理显示延迟。分别记录至少 2 秒的滚轮和 Ctrl+滚轮操作。在包含停顿的整个区间内统计水平位置或缩放比例改变的帧数，取两张地图中最低的速率。这里观测的是变换更新，无法反映硬件实际显示时间。
-
-`workload.session` 保留轨迹、浏览器版本和 RSS 采样详情。从导航前到交互结束，每隔 100 毫秒用 `ps` 同时对服务器与浏览器进程树采样。按字节报告各会话中观测到的最大总和。共享页可能重复计算，采样间隔内的短暂峰值可能遗漏。无法采样或无法确认交互时中止收集。独立的像素和安全证据仍需另行收集。 结束前，检查每张生成的卡片是否包含对应的标题、60 个列表项以及首尾标签。内存采样持续到所有排队的预览挂载完成。
+目前没有工具测量卡片切换、帧率或已打开查看器的内存。原有的 `--viewer-session` 选项操作的是 2026-12-21 移除的 React 查看器。在 GPUI 查看器检查提供这些值之前，请将 `switchMs`、`panZoomFps`、`normalPeakBytes` 和 `largePeakBytes` 留空。发布判定会将它们逐项报告为未测量。每次评估只使用一个基准测试文件。
 
 ### 按路径规划语言
 
@@ -544,6 +540,16 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --model expanded.json --component COMPONENT --chrome chrome.json \
   --out report.json --fail-on-wrong
+```
+
+使用以下命令显式采集参考数据。对于本地构建，将 `--url URL` 替换为 `--html dist/index.html --root dist`。入口文件及其资源须位于服务根目录中。工具将运行中的浏览器版本与 UA 基准资料版本分别输出到标准错误流。未显式指定两个最小字号时使用基准资料。运行 `npm run test:oracle-alignment`，在 `en-US` 和 `ko-KR` 下比较工作进程和 Chrome。跳过浏览器检查时，一致性仍未验证。
+
+```sh
+cargo run --locked -p dui-check --example capture-chrome-reference -- --capture \
+  --url "http://127.0.0.1:PORT/route" \
+  --width 1440 --height 920 \
+  --locale en-US --timezone UTC \
+  --out reference.json
 ```
 
 1. 冻结展开所用的完整生产构建产物和采集参考时服务器提供的完整产物。采集时记录各自不可变归档的 SHA-256，通过 `--model-build-sha256 HEX --chrome-build-sha256 HEX` 传入两个摘要。工具信任这些记录。未知的摘要请省略。源码修订号、样式表哈希或相同的目录名都无法确定两个构建的身份。

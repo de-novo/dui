@@ -54,8 +54,6 @@ pub(super) trait Measurements {
     fn tint(&self, token: &str, id: &str, probe: &str) -> Read<String>;
     fn add(&self, token: &str, entry: F) -> Read<()>;
     fn ink(&self, token: &str, color: &F) -> Read<String>;
-    // AppKit owns its arrows once. Unlike shared panel glyphs, duplicates are errors.
-    fn register_glyph(&self, key: &str, shape: F) -> Read<()>;
 }
 
 fn probe<'a>(case: &'a F, id: &str, key: &str) -> Read<&'a F> {

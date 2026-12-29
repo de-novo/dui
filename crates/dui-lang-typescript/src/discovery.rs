@@ -251,3 +251,22 @@ pub fn evidence(discovery: &Value, include_candidates: bool) -> Value {
     }
     result
 }
+
+/// Minimal inputs for the live Node loader. Prefer the package's stable
+/// subpaths and leave absent exports unresolved, including for npm aliases.
+pub fn loader(discovery: &Value) -> Value {
+    let compiler = &discovery["compiler"];
+    if compiler.is_null() {
+        return Value::Null;
+    }
+    let exports = &compiler["manifest"]["exports"];
+    let mut api = json!({});
+    for part in ["sync", "ast"] {
+        let specifier = [part.to_owned(), format!("unstable/{part}")]
+            .into_iter()
+            .find(|path| exports.get(format!("./{path}")).is_some())
+            .map(|path| format!("typescript/{path}"));
+        api[part] = json!(specifier);
+    }
+    json!({"directory":compiler["directory"],"version":compiler["version"],"api":api})
+}

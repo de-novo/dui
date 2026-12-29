@@ -113,3 +113,19 @@ return result;
         json!([true, 2, true, 3, true, 4, true, true, true, true, true])
     );
 }
+
+#[test]
+fn canvas_font_validation_and_measured_size_are_separate_results() {
+    let actual = observe(
+        r#"
+const ctx = document.createElement('canvas').getContext('2d');
+ctx.font = '12px sans-serif';
+const small = ctx.measureText('한').width;
+ctx.font = '24px sans-serif';
+const large = ctx.measureText('한').width;
+ctx.font = '10.px sans';
+return [small, large, ctx.font, ctx.measureText('한').width];
+"#,
+    );
+    assert_eq!(actual, json!([12, 24, "24px sans-serif", 24]));
+}

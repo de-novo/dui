@@ -67,6 +67,26 @@ fn write_scripts(temp: &Path) -> std::io::Result<std::path::PathBuf> {
 impl Host {
     /// Open the compiler that `root` installs for these files. No file is parsed yet.
     pub(super) fn open(root: &str, files: &[String]) -> Result<Self, Stop> {
+        use dui_lang_typescript::discovery::{
+            DiscoveryOptions, discover_typescript_compiler, loader,
+        };
+        let discovery = discover_typescript_compiler(
+            Path::new(root),
+            DiscoveryOptions {
+                allow_typescript6: true,
+                ..Default::default()
+            },
+        )
+        .map_err(failed)?;
+        let compiler = loader(&discovery);
+        if compiler.is_null() {
+            let reason = discovery["reason"]
+                .as_str()
+                .unwrap_or("The project's official typescript package is required");
+            return Err(Stop::Limitation(
+                reason.split('\n').next().unwrap_or_default().to_owned(),
+            ));
+        }
         let stopped = |error| Stop::Failed(io(error));
         let temp = tempfile::tempdir().map_err(stopped)?;
         let script = write_scripts(temp.path()).map_err(stopped)?;
@@ -88,7 +108,7 @@ impl Host {
             numbers: Numbers::new(&BTreeMap::new(), 0),
             temp,
         };
-        let reply = host.ask(&json!({"root": root, "files": files, "fields": FIELDS}))?;
+        let reply = host.ask(&json!({"files": files, "fields": FIELDS, "compiler": compiler}))?;
         host.numbers = Numbers::new(&reply.kinds, reply.const_flag);
         Ok(host)
     }

@@ -7,22 +7,15 @@ import { extname } from "node:path";
 import { createInterface } from "node:readline";
 import {
   createTypeScriptCompilerRequire,
-  discoverTypeScriptCompiler,
   importTypeScriptApi,
   typeScriptApiDisplayName,
 } from "../typescript-compiler-discovery.mjs";
 
 // The TypeScript 7 API reads ASTs from a program snapshot. Give it only the
 // collected sources and a private in-memory config so imports are never loaded.
-async function open(root, files) {
-  const discovery = discoverTypeScriptCompiler(root, { allowTypeScript6: true });
-  const compiler = discovery.compiler;
-  if (!compiler) {
-    throw Error(discovery.reason ?? "The project's official typescript package is required");
-  }
+async function open(files, compiler) {
   const req = createTypeScriptCompilerRequire(compiler);
-  const pkg = compiler.manifest;
-  if (pkg.version.startsWith("6.")) {
+  if (compiler.version.startsWith("6.")) {
     const ts = req("typescript");
     return {
       kinds: ts.SyntaxKind,
@@ -35,8 +28,8 @@ async function open(root, files) {
       close() {},
     };
   }
-  if (!pkg.version.startsWith("7."))
-    throw Error("Unsupported TypeScript syntax API " + pkg.version);
+  if (!compiler.version.startsWith("7."))
+    throw Error("Unsupported TypeScript syntax API " + compiler.version);
   const load = async (name) => {
     const loaded = await importTypeScriptApi(compiler, name);
     if (!loaded.module) {
@@ -175,7 +168,7 @@ for await (const line of createInterface({ input: process.stdin })) {
       send({ parsed: Boolean(sf) });
     } else {
       fields = request.fields;
-      compiler = await open(request.root, request.files);
+      compiler = await open(request.files, request.compiler);
       send({ kinds: compiler.kinds, constFlag: compiler.constFlag });
     }
   } catch (error) {

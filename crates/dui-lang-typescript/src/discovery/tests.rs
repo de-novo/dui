@@ -231,3 +231,19 @@ fn evidence_exposes_only_the_requested_candidate_summary() {
     assert!(summary["candidates"][0].get("manifest").is_none());
     assert!(super::evidence(&result, false).get("candidates").is_none());
 }
+
+#[test]
+fn loader_selects_each_subpath_independently_and_omits_the_manifest() {
+    let mut result = json!({"compiler":{"directory":"/work/node_modules/alias","version":"7.1.2","manifest":{"exports":{"./unstable/sync":{},"./sync":{},"./unstable/ast":{}}}}});
+    let value = super::loader(&result);
+    assert_eq!(
+        value,
+        json!({"directory":"/work/node_modules/alias","version":"7.1.2","api":{"sync":"typescript/sync","ast":"typescript/unstable/ast"}})
+    );
+    result["compiler"]["manifest"]["exports"] = json!({});
+    assert_eq!(
+        super::loader(&result)["api"],
+        json!({"sync":null,"ast":null})
+    );
+    assert!(super::loader(&json!({"compiler":null})).is_null());
+}

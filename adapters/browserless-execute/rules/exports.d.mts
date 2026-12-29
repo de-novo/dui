@@ -38,6 +38,7 @@ export interface Rules {
   dui_canvas_rectangle(argc: number): number;
   dui_canvas_rows(width: number, bytes: number): number;
   dui_canvas_scalar(length: number, value: number): number;
+  dui_canvas_spacing(font: number): number;
   dui_canvas_text(units: number, argc: number, last_undefined: boolean): number;
   dui_canvas_whole_rows(width: number, bytes: number): number;
   dui_canvas_width(width: number): number;
@@ -119,6 +120,8 @@ export interface Rules {
     hidden: boolean,
     controls: boolean,
   ): number;
+  dui_dimension_candidate(property: number, value: number): number;
+  dui_dimension_write(name_length: number, count: number): number;
   dui_document_argument(key: number): number;
   dui_document_number(key: number, number: number, fallback: number): number;
   dui_dom_add(
@@ -242,6 +245,40 @@ export interface Rules {
   dui_email_resanitize(was_multiple: boolean, multiple: boolean, email: boolean): number;
   dui_email_sanitize(multiple: boolean): number;
   dui_email_valid(multiple: boolean): number;
+  dui_equivalence_apply(id: number, action: number): number;
+  dui_equivalence_attribute(
+    id: number,
+    html: boolean,
+    namespaced: boolean,
+    new_value: boolean,
+  ): number;
+  dui_equivalence_batch(
+    same_element: boolean,
+    same_css: boolean,
+    same_url: boolean,
+    same_scroll: boolean,
+    changed: boolean,
+  ): number;
+  dui_equivalence_classes(old_length: number, unchanged: boolean): number;
+  dui_equivalence_content(previous: number, text: boolean): number;
+  dui_equivalence_delay(): number;
+  dui_equivalence_element(parent: number, contained: boolean): number;
+  dui_equivalence_extent(id: number, same: boolean, extent: number): number;
+  dui_equivalence_intersection(
+    scroll: boolean,
+    present: boolean,
+    scheduled: boolean,
+    finite: boolean,
+    size_only: boolean,
+  ): number;
+  dui_equivalence_revision(same_css: boolean, same_control: boolean, same_url: boolean): number;
+  dui_equivalence_scroll(displaced: boolean, proven: boolean): number;
+  dui_equivalence_selector(kind: number): void;
+  dui_equivalence_start(complete: boolean, timing: boolean): void;
+  dui_equivalence_style(count: number, exact: boolean): number;
+  dui_equivalence_target(id: number, same: boolean): number;
+  dui_equivalence_text(owner: number, child_list: boolean, removed: number, added: number): number;
+  dui_equivalence_watch(sweep: boolean, checking: boolean, children: number): number;
   dui_error_fault(loader: boolean, rejection: boolean, stack: boolean): number;
   dui_error_lists(
     event: number,
@@ -295,6 +332,108 @@ export interface Rules {
   dui_form_owner(select: boolean, group: boolean, enclosing_select: boolean): number;
   dui_frame_change(previous: boolean, current: boolean, same: boolean): number;
   dui_frame_global(defined: boolean, language: boolean): number;
+  dui_geometry_access(kind: number, root: boolean, standards: boolean): number;
+  dui_geometry_client(live: boolean, aligned: boolean, recorded: boolean): number;
+  dui_geometry_flow(live: boolean, bounds: boolean, capturing: boolean, prewrite: boolean): number;
+  dui_geometry_flow_box(measured: boolean, x: boolean, y: boolean, anchored: boolean): number;
+  dui_geometry_fragments(connected: boolean, own: boolean, shadow: boolean): number;
+  dui_geometry_hint(disconnected: boolean, supplied: boolean): number;
+  dui_geometry_in_flow(): number;
+  dui_geometry_kind(property: number): number;
+  dui_geometry_list(hidden: boolean, inline: boolean): number;
+  dui_geometry_measured(plan: number, measured: boolean, bounds: boolean): number;
+  dui_geometry_metric(
+    kind: number,
+    live: boolean,
+    blocked: boolean,
+    moved: boolean,
+    follow: boolean,
+    viewport: boolean,
+    measured: boolean,
+    path: number,
+    tracked: boolean,
+    scheduled: boolean,
+    count: number,
+  ): number;
+  dui_geometry_origin(position: number, viewport: number, ancestors: number): number;
+  dui_geometry_prewrite(
+    read: number,
+    index: number,
+    unknown: boolean,
+    previous: boolean,
+    path: boolean,
+    same_api: boolean,
+    companion: boolean,
+  ): number;
+  dui_geometry_proof(
+    first: boolean,
+    current: boolean,
+    answered: boolean,
+    digest: boolean,
+    finite: boolean,
+  ): number;
+  dui_geometry_recheck(aligned: boolean, recorded: boolean, same: boolean): number;
+  dui_geometry_rect(
+    measured: boolean,
+    visual: boolean,
+    unresolved: boolean,
+    offset: boolean,
+    bounds: boolean,
+    w: number,
+    h: number,
+  ): number;
+  dui_geometry_replay(
+    connected: boolean,
+    moved: boolean,
+    truncated: boolean,
+    same_writes: boolean,
+  ): number;
+  dui_geometry_sample_bytes(bytes: number): number;
+  dui_geometry_schedule(
+    live: boolean,
+    capturing: boolean,
+    follow: boolean,
+    bounds: boolean,
+    measured: boolean,
+    recheck: boolean,
+    tracked: boolean,
+    scheduled: boolean,
+    count: number,
+  ): number;
+  dui_geometry_sibling(
+    parent: boolean,
+    connected: boolean,
+    measured: boolean,
+    hidden: boolean,
+    inline: boolean,
+    seen: boolean,
+  ): number;
+  dui_geometry_source(
+    rejected: boolean,
+    scheduled_text: boolean,
+    delivery: boolean,
+    flow: boolean,
+    live: boolean,
+    moved: boolean,
+    capturing: boolean,
+  ): number;
+  dui_geometry_value(
+    kind: number,
+    root: boolean,
+    standards: boolean,
+    disconnected: boolean,
+    value: number,
+    width: number,
+    height: number,
+  ): number;
+  dui_geometry_visual(): number;
+  dui_geometry_write_matches(
+    property: boolean,
+    read: number,
+    previous_read: number,
+    preceded_by: number,
+    previous_error: number,
+  ): number;
   dui_gesture_check(
     kind: number,
     source: number,
@@ -315,6 +454,48 @@ export interface Rules {
     moves: number,
   ): number;
   dui_gesture_units(): number;
+  dui_glyph_add(): void;
+  dui_glyph_changed(check: number, same: boolean, nodes: number, texts: number): number;
+  dui_glyph_content(children: number, first: boolean, text: boolean): number;
+  dui_glyph_count(which: number): number;
+  dui_glyph_eligible(absolute: boolean, pre: boolean, left: boolean, top: boolean): number;
+  dui_glyph_frame(bytes: number): number;
+  dui_glyph_layout(attempt: boolean, count: number, requested: boolean, measured: boolean): number;
+  dui_glyph_leaf(body: boolean, supported: boolean, html: boolean): number;
+  dui_glyph_length(which: number, index: number): number;
+  dui_glyph_live(
+    enabled: boolean,
+    previous: number,
+    length: number,
+    capturing: boolean,
+    scrolled: boolean,
+  ): number;
+  dui_glyph_mutation(
+    target: boolean,
+    attributes: boolean,
+    style: boolean,
+    children: boolean,
+    character: boolean,
+  ): number;
+  dui_glyph_next(): number;
+  dui_glyph_observe(): void;
+  dui_glyph_path(): number;
+  dui_glyph_report(): number;
+  dui_glyph_reuse(
+    node: boolean,
+    path: boolean,
+    changed: boolean,
+    revision: boolean,
+    url: boolean,
+    x: boolean,
+    y: boolean,
+  ): number;
+  dui_glyph_run(which: number, index: number): number;
+  dui_glyph_schedule(): void;
+  dui_glyph_scheduled(): number;
+  dui_glyph_start(previous: number): number;
+  dui_glyph_track(path: number, text: number, lookup: boolean): number;
+  dui_glyph_valid(): number;
   dui_history_begin(): void;
   dui_history_observe(
     signal: number,
@@ -349,12 +530,146 @@ export interface Rules {
   dui_import_repaired(generation: number): number;
   dui_inline_request(get: boolean, body: boolean, integrity: boolean, bytes: number): number;
   dui_input_number(mode: number, value: number): number;
+  dui_intersection_active(): number;
+  dui_intersection_ancestors(margins: boolean, hidden: boolean): number;
+  dui_intersection_begin(id: number, generation: number): number;
+  dui_intersection_checked(
+    ticket: number,
+    previous: number,
+    reason: number,
+    intersects: boolean,
+    threshold: number,
+  ): number;
   dui_intersection_clip(): number;
+  dui_intersection_coordinate(index: number): number;
+  dui_intersection_disconnect(id: number): void;
+  dui_intersection_end(): void;
+  dui_intersection_enqueue(id: number, ticket: number): number;
+  dui_intersection_evidence(): number;
+  dui_intersection_group(): number;
   dui_intersection_init(split: number, ms: number, track: boolean): number;
   dui_intersection_measure(hidden: boolean, kind: number): number;
+  dui_intersection_notify(entries: number): number;
   dui_intersection_numbers(count: number): number;
+  dui_intersection_observe(id: number, existing: number): number;
+  dui_intersection_observer(): number;
+  dui_intersection_project(step: number, fact: number): number;
+  dui_intersection_read(
+    observer: boolean,
+    resized: boolean,
+    live: boolean,
+    moved: boolean,
+    disconnected: boolean,
+    delivery: boolean,
+    flow: boolean,
+  ): number;
+  dui_intersection_rect(
+    measured: boolean,
+    hidden: boolean,
+    visual: boolean,
+    required: boolean,
+    unresolved: boolean,
+    offset: boolean,
+    scroll_x: number,
+    scroll_y: number,
+    ancestor_x: number,
+    ancestor_y: number,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    vx: number,
+    vy: number,
+    vw: number,
+    vh: number,
+  ): number;
+  dui_intersection_sample(
+    viewport_x: number,
+    viewport_y: number,
+    anchored: boolean,
+    at_origin: boolean,
+    now: number,
+    count: number,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ): number;
+  dui_intersection_source(
+    target: boolean,
+    present: boolean,
+    document: boolean,
+    own: boolean,
+    same: boolean,
+    contains: boolean,
+  ): number;
   dui_intersection_step(action: number, fact: number, number: number): number;
+  dui_intersection_target(): number;
   dui_intersection_text(length: number): number;
+  dui_intersection_unobserve(id: number, ticket: number): void;
+  dui_layout_action(
+    purpose: number,
+    plan: number,
+    bytes: number,
+    count: number,
+    cached: boolean,
+  ): number;
+  dui_layout_allowed(
+    purpose: number,
+    current: boolean,
+    capturing: boolean,
+    scroll: boolean,
+    viewport: boolean,
+  ): number;
+  dui_layout_answer(
+    purpose: number,
+    retry: boolean,
+    reply: boolean,
+    finite: boolean,
+    size_only: boolean,
+    client: boolean,
+    extent: boolean,
+  ): number;
+  dui_layout_attempt(): number;
+  dui_layout_compact(enabled: boolean): number;
+  dui_layout_count(kind: number): number;
+  dui_layout_delivery(plan: number, cached: boolean, limited: boolean, sampling: boolean): number;
+  dui_layout_frame(bytes: number): number;
+  dui_layout_limit(plan: number, skipped: boolean): void;
+  dui_layout_metadata(
+    purpose: number,
+    follow: boolean,
+    requested: boolean,
+    scheduled: boolean,
+    initial: boolean,
+  ): number;
+  dui_layout_misses(reason: number): number;
+  dui_layout_open(purpose: number): number;
+  dui_layout_plan(
+    purpose: number,
+    follow: boolean,
+    compact: boolean,
+    sampling: boolean,
+    count: number,
+  ): number;
+  dui_layout_possible(attributes: number): number;
+  dui_layout_reply(length: number): number;
+  dui_layout_retain(purpose: number, reply: boolean): number;
+  dui_layout_sample(source: number, finite: boolean, size_only: boolean, width: boolean): number;
+  dui_layout_sampling(
+    pending: boolean,
+    compact: boolean,
+    captured: boolean,
+    count: number,
+    index: number,
+    pair: boolean,
+  ): number;
+  dui_layout_share(limited: boolean, measured: boolean, size_only: boolean): number;
+  dui_layout_skip(plan: number, can_deliver: boolean, possible_hit: boolean): number;
+  dui_layout_slot(reserve: boolean, bytes: number, attributes: number): number;
+  dui_layout_source(elements: number, units: number, bytes: number): number;
+  dui_layout_track(kind: number): void;
+  dui_layout_tracked(kind: number): number;
   dui_link_default(same_origin: boolean, same_document: boolean, leaves_context: boolean): number;
   dui_link_kind(): number;
   dui_local_source(
@@ -365,6 +680,64 @@ export interface Rules {
     served: boolean,
     exact: boolean,
   ): number;
+  dui_lookup_aligned(): number;
+  dui_lookup_answer(
+    flow: number,
+    has_flow: boolean,
+    delivery: boolean,
+    size_marker: boolean,
+    size_flag: boolean,
+    finite: boolean,
+    allow_size: boolean,
+    bounding: boolean,
+  ): number;
+  dui_lookup_displaced(same: boolean): void;
+  dui_lookup_fallback(bounds: boolean, rects: boolean): number;
+  dui_lookup_flow(delivery: boolean, flow: boolean, registered: boolean, live: boolean): number;
+  dui_lookup_fresh(
+    same_style: boolean,
+    same_url: boolean,
+    scrolled: boolean,
+    x: boolean,
+    y: boolean,
+  ): number;
+  dui_lookup_intersection(
+    moved: boolean,
+    intersection: boolean,
+    resized: boolean,
+    connected: boolean,
+  ): number;
+  dui_lookup_keep(index: number): number;
+  dui_lookup_needed(index: number, removed: boolean): number;
+  dui_lookup_next(): number;
+  dui_lookup_prepare(
+    current: boolean,
+    bounds: boolean,
+    rects: boolean,
+    prior: boolean,
+    sampled: boolean,
+  ): number;
+  dui_lookup_prior(): number;
+  dui_lookup_remember(
+    repeatable: boolean,
+    measured: boolean,
+    at_read: boolean,
+    size_only: boolean,
+    hidden: boolean,
+    inline: boolean,
+  ): number;
+  dui_lookup_repeatable(connected: boolean, stationary: boolean, through: number): number;
+  dui_lookup_reported(): number;
+  dui_lookup_reuse(read: number, fresh: boolean, path: boolean, api: boolean): number;
+  dui_lookup_round(round: number): number;
+  dui_lookup_route(
+    path: boolean,
+    attachment: boolean,
+    live: boolean,
+    registration: boolean,
+    repeatable: boolean,
+  ): number;
+  dui_measure_canvas_font_size(): number;
   dui_media_empty(
     src: boolean,
     source_child: boolean,
@@ -397,7 +770,10 @@ export interface Rules {
   dui_params(state: number, fact: number, length: number): number;
   dui_parse(length: number): number;
   dui_popover_action(): number;
+  dui_popover_activation(input: boolean, form: boolean, kind: number): number;
+  dui_popover_advance(doc: number, answer: number): number;
   dui_popover_axis(relative: boolean, host: boolean): number;
+  dui_popover_begin(doc: number, id: number, fire: boolean, restore: boolean): number;
   dui_popover_button(input: boolean, command: boolean, in_select: boolean): number;
   dui_popover_candidate(
     disabled: boolean,
@@ -405,20 +781,35 @@ export interface Rules {
     editable: boolean,
     index: boolean,
   ): number;
+  dui_popover_child(): number;
   dui_popover_document(): number;
-  dui_popover_effective(doc: number, mode: number, ancestor: number): number;
-  dui_popover_end(doc: number, opening: boolean): void;
+  dui_popover_events(doc: number): number;
+  dui_popover_finish(doc: number): void;
   dui_popover_focus(dialog: boolean, autofocus: boolean): number;
-  dui_popover_hide_stacks(doc: number, id: number): number;
+  dui_popover_follow(depth: number, available: boolean, matched: boolean): number;
   dui_popover_ids(): number;
+  dui_popover_input_enabled(mutable: boolean): number;
+  dui_popover_insertion(doc: number): number;
   dui_popover_inspect(present: boolean, showing: boolean, expected: boolean): number;
   dui_popover_layer(doc: number, op: number, id: number, mode: number, ancestor: number): void;
+  dui_popover_leave(): void;
+  dui_popover_method(showing: boolean, forced: boolean, force: boolean): number;
   dui_popover_mode(): number;
   dui_popover_nth(a: number, b: number, index: number): number;
+  dui_popover_position(
+    a: number,
+    b: number,
+    position: number,
+    count: number,
+    reverse: boolean,
+  ): number;
+  dui_popover_pseudo(): number;
   dui_popover_request(showing: boolean, action: number, invoker: boolean): number;
   dui_popover_stack(doc: number, mode: number, until: number): number;
-  dui_popover_start(doc: number, id: number): number;
+  dui_popover_sweep(doc: number, until: number, second: boolean): number;
+  dui_popover_target(kind: number, disabled: boolean, form: boolean): number;
   dui_popover_toggle(previous: number, opening: boolean): number;
+  dui_popover_unit(count: number, depth: number, relative: boolean): number;
   dui_popover_valid(
     present: boolean,
     showing: boolean,
@@ -429,6 +820,8 @@ export interface Rules {
     fullscreen: boolean,
   ): number;
   dui_popover_visible(doc: number, id: number): number;
+  dui_popover_visit(answer: number): number;
+  dui_popover_walk(count: number, shadows: boolean): number;
   dui_query_error(
     object: boolean,
     present: boolean,
@@ -457,6 +850,33 @@ export interface Rules {
   ): number;
   dui_range_mode(length: number): number;
   dui_range_parse(length: number, step: boolean): number;
+  dui_read_bind(unknown: boolean, at_read: boolean, same: boolean, moved: boolean): number;
+  dui_read_count(): number;
+  dui_read_done(): void;
+  dui_read_finite(x: number, y: number, width: number, height: number): number;
+  dui_read_first_unknown(): number;
+  dui_read_label(): number;
+  dui_read_label_length(): number;
+  dui_read_last_unknown(): number;
+  dui_read_lookups(): void;
+  dui_read_needed(at: number, index: number, removed: boolean): number;
+  dui_read_nonfinite(frame: boolean): number;
+  dui_read_opened(reads: number, lookups: number): void;
+  dui_read_reported(): number;
+  dui_read_resize(): number;
+  dui_read_round(value: number): number;
+  dui_read_sample(
+    retained: number,
+    deterministic: boolean,
+    known: boolean,
+    probe: boolean,
+    already_unresolved: boolean,
+  ): number;
+  dui_read_select(): number;
+  dui_read_source(selected: boolean, present: boolean, follow: boolean): number;
+  dui_read_truncated(): number;
+  dui_read_unknown_total(): number;
+  dui_read_viewport(height: boolean, value: number): number;
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
   dui_rel_supported(link: boolean): number;
   dui_remote_allows(include: boolean): number;
@@ -517,9 +937,114 @@ export interface Rules {
   dui_replay_text_control(): number;
   dui_request_body_limit(): number;
   dui_request_member(index: number): number;
+  dui_resize_accept(limited: boolean): number;
+  dui_resize_available(): number;
+  dui_resize_cancel(id: number): number;
+  dui_resize_capture(id: number): void;
+  dui_resize_changed(delivery_read: boolean, flow: boolean, moved: boolean): void;
+  dui_resize_checkpoint(same_url: boolean, same_digest: boolean, moved: boolean): number;
+  dui_resize_commit(client: boolean): number;
+  dui_resize_connected(connected: boolean, member: boolean): number;
+  dui_resize_current(
+    records: boolean,
+    same_style: boolean,
+    same_url: boolean,
+    element_scroll: boolean,
+    x: number,
+    y: number,
+  ): number;
+  dui_resize_delivered(): number;
+  dui_resize_delivery_mode(live: boolean, measured: boolean, id: number): number;
+  dui_resize_device(value: number, ratio: number): number;
+  dui_resize_enqueue(id: number): number;
+  dui_resize_enter(count: number, live: boolean): number;
+  dui_resize_finish(): number;
+  dui_resize_gather(group: number): number;
+  dui_resize_has_target(id: number): number;
+  dui_resize_invalidate(): void;
+  dui_resize_known(w: number, h: number, x: number, y: number, bw: number, bh: number): number;
+  dui_resize_live(enabled: boolean, aligned: boolean): number;
+  dui_resize_matches(id: number): number;
+  dui_resize_next(after: number): number;
+  dui_resize_path(index: number): number;
+  dui_resize_paths(): number;
+  dui_resize_plan(client: boolean): number;
+  dui_resize_previous(id: number, delivery: boolean): void;
+  dui_resize_register(group: number, present: boolean, previous: number): number;
+  dui_resize_request(
+    id: number,
+    connected: boolean,
+    own: boolean,
+    element_scroll: boolean,
+    x: number,
+    y: number,
+    capturing: boolean,
+  ): number;
+  dui_resize_requested(): number;
+  dui_resize_reuse(id: number, cancelled: boolean, same_element: boolean): number;
+  dui_resize_saved(same_digest: boolean, same_element: boolean): number;
+  dui_resize_target(id: number, client: boolean, same: boolean, connected: boolean): number;
+  dui_resize_ticket(index: number): number;
   dui_response_kind(cross: boolean, no_cors: boolean): number;
   dui_rest(count: number, settled: number, horizon: number): number;
   dui_script_mime(classic: boolean, no_module: boolean): number;
+  dui_scroll_aligned(flow: boolean, identical: boolean, lookups: boolean, aligned: boolean): number;
+  dui_scroll_alignment(
+    given: boolean,
+    index: number,
+    horizontal: boolean,
+    truthy: boolean,
+    null_input: boolean,
+  ): number;
+  dui_scroll_arity(count: number, empty: boolean, object: boolean): number;
+  dui_scroll_axes(x: number, y: number): number;
+  dui_scroll_behavior(given: boolean, index: number): number;
+  dui_scroll_bound(scroll: number, client: number): number;
+  dui_scroll_clip(position: number, bound: number): number;
+  dui_scroll_container(given: boolean, index: number): number;
+  dui_scroll_coordinate(
+    relative: boolean,
+    omitted: boolean,
+    current: number,
+    value: number,
+  ): number;
+  dui_scroll_destination(
+    start: number,
+    size: number,
+    current: number,
+    viewport: number,
+    alignment: number,
+    extent: number,
+  ): number;
+  dui_scroll_extent(
+    extent: number,
+    hidden: boolean,
+    inside: boolean,
+    at: number,
+    size: number,
+  ): number;
+  dui_scroll_into(hidden: boolean, box_known: boolean, behavior: number): number;
+  dui_scroll_local_target(
+    measured: boolean,
+    root: boolean,
+    body: boolean,
+    connected: boolean,
+    owner: boolean,
+  ): number;
+  dui_scroll_move(behavior: number, known: boolean, x: number, y: number): number;
+  dui_scroll_offset_known(moved: boolean, current: boolean): number;
+  dui_scroll_options(behavior: number, block: number, container: number, inline: number): number;
+  dui_scroll_overflow(axis: number): number;
+  dui_scroll_proof(field: number, expected: number, observed: number): number;
+  dui_scroll_reject(property: number): number;
+  dui_scroll_relative(method: number): number;
+  dui_scroll_remember(left: number, top: number): number;
+  dui_scroll_same_bounds(left: number, top: number, x: number, y: number): number;
+  dui_scroll_target(attached: boolean, own_document: boolean): number;
+  dui_scroll_unresolved(): number;
+  dui_scroll_uses_offset(flow: boolean, relative: boolean, implicit: boolean): number;
+  dui_scroll_view(axis: number): number;
+  dui_scroll_viewport(x: number, y: number, behavior: number): number;
   dui_served_age(): number;
   dui_served_check_html(split: number): number;
   dui_served_destination(): number;
@@ -542,6 +1067,36 @@ export interface Rules {
   dui_submit_action(): number;
   dui_submit_begin(): void;
   dui_submit_observe(same_form: boolean, disabled: boolean): number;
+  dui_svg_alignment(parent: number, baseline: boolean, present: boolean): number;
+  dui_svg_cascade(size: boolean, resolved: boolean, svg: boolean): number;
+  dui_svg_child(
+    have_parent: boolean,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+  ): number;
+  dui_svg_depth(depth: number, span: boolean): number;
+  dui_svg_factor(): number;
+  dui_svg_font_base(scale: number): number;
+  dui_svg_font_size(computed: boolean): number;
+  dui_svg_kind(): number;
+  dui_svg_number(fallback: number): number;
+  dui_svg_parent(svg: boolean, available: boolean, declared: boolean, scale: number): number;
+  dui_svg_pixel_text(): number;
+  dui_svg_pixels(value: number): number;
+  dui_svg_presentation(scale: number): number;
+  dui_svg_shape(kind: number, x: number, y: number, a: number, b: number): number;
+  dui_svg_span(children: number, inspecting: boolean): number;
+  dui_svg_substring(font: number, start: number, length: number, supplied: boolean): number;
+  dui_svg_text(x: number, y: number, width: number, font: number, alignment: number): number;
+  dui_sweep_action(previous: number, next: number): number;
+  dui_sweep_next(height: number, extent: number, previous: number): number;
+  dui_sweep_source(observed: boolean, live: boolean, moved: boolean, root: boolean): number;
   dui_target_access(
     disabled: boolean,
     invisible: boolean,
@@ -618,6 +1173,7 @@ export interface Rules {
   dui_text_read(children: boolean, connected: boolean, view: boolean, local: boolean): number;
   dui_text_runs(): number;
   dui_text_split(outer: boolean): number;
+  dui_text_width(font: number, letter: number): number;
   dui_time_beyond(): number;
   dui_time_capped(unfinished: number): number;
   dui_time_choice(index: number, unfinished: number): number;

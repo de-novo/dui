@@ -2,6 +2,7 @@
 //! that differ from the regular size.
 use super::*;
 mod linear;
+pub(super) mod marks;
 mod motion;
 pub(crate) mod options;
 pub(super) use linear::slider;

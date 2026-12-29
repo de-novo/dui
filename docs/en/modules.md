@@ -23,6 +23,8 @@ Before running the measured look generators, run `npm run build:native-map` with
 
 Rust builds the AppKit column browser, ruler and scrubber from the recorded probes. Run `node scripts/platforms/appkit-look.mjs` to compare the complete table without writing it.
 
+The Rust AppKit builders derive disclosure marks, path arrows and rule editor buttons from the measured bounds. Tests compare the 13 glyphs with the recorded AppKit table.
+
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
 
 Run `cargo test --locked -p dui-check --example apple-proofs` to check the recorded symbol modes and AppKit and Catalyst metric lengths. The live comparison still needs the SDK evidence and the existing Node model converter.
@@ -88,6 +90,10 @@ Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust d
 **Application errors.** The [stack filter](../../adapters/browserless-execute/application_stack.rs) removes worker frames from document and server traces. Only the loader can confirm a missing dependency. Compare a failed import with an application exception that has the same message. The [document rules](../../adapters/browserless-execute/rules/error.rs) keep their origins distinct.
 
 **Run inputs.** The [document options](../../adapters/browserless-execute/rules/options.rs) select the first occurrence of a repeated argument. Verify the selected viewport and execution mode with missing and repeated values. The host resolves paths and converts numbers in the original runtime.
+
+**Layout reads.** Open a page, measure a child, replace it at the same path and save again. Compare the new report with a clean run. The [read history](../../adapters/browserless-execute/rules/readback.rs) keeps the original order of unknown reads and drops obsolete lookups. A path can request a measurement. The [snapshot rules](../../adapters/browserless-execute/rules/rectangles.rs) require evidence from the current document before reusing coordinates. A measured zero, a missing box and an unreadable reply have different consequences.
+
+**Geometry and observers.** The host holds live elements and calls their getters and callbacks in order. Rust selects the [rectangle or metric](../../adapters/browserless-execute/rules/geometry.rs), computes [text estimates and supported SVG bounds](../../adapters/browserless-execute/rules/measurement.rs) and checks [scroll positions](../../adapters/browserless-execute/rules/scroll.rs). Curved path commands without measured extrema leave the bounds unknown. Compare [intersection](../../adapters/browserless-execute/rules/intersection.rs) and [resize](../../adapters/browserless-execute/rules/resize.rs) deliveries before and after a scroll, a style change and a callback that replaces a target. A pending measurement cannot prove an observed transition.
 
 **Recorded times.** The [time choices](../../adapters/browserless-execute/rules/moments.rs) exclude any instant with unfinished work and every later instant. When a completed run exceeds the choice limit, check that the final observation survives. For an incomplete run check the earliest completed observations and the truncation report.
 

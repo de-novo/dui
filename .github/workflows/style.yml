@@ -90,6 +90,8 @@ jobs:
           done
       - name: Test offline script packaging
         run: cargo test --locked -p dui-check --example package-viewer-scripts
+      - name: Test the viewer coverage, readiness, measurement and load tools
+        run: cargo test --locked -p dui-check --example viewer-evidence
       - name: Test PR capture preparation and verdicts
         run: cargo test --locked -p dui-check --example pr-captures
       - name: Test the showcase catalog, packs and gallery
@@ -123,6 +125,7 @@ jobs:
         run: cargo test --locked -p dui-check borrowed_controls
       - name: Test the GPUI fixture checks without a display
         run: cargo test --locked -p dui-check --example gpui-fixtures
+      - run: cargo test --locked -p dui-check --example flutter-replay -- --test-threads=1
       - name: Test GPUI picture comparisons without a display
         run: cargo test --locked -p dui-check --example gpui-pictures
       - name: Test the GPUI Kit capture and live editing checks without a display
@@ -204,8 +207,9 @@ jobs:
           tsc --project scripts
           cargo build --locked
           DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example package-viewer-scripts -- --ignored
+          DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example viewer-evidence -- --ignored
           cargo run --locked -p dui-check --example vite-probes
-          node scripts/check-inspect.mts
+          cargo run --locked -p dui-check --example check-inspect
           node scripts/check-m1-gates.mts
           node scripts/check-i18n.mts
           cargo run --locked -p dui-check --example cache-cases -- cache
@@ -237,7 +241,7 @@ jobs:
           node scripts/check-electron.mts
           node scripts/check-radix-nextjs.mts
           cargo run --locked -p dui-check --example cli-cases -- box-model
-          node scripts/check-compiler-oracles.mts
+          cargo run --locked -p dui-check --example compiler-oracles
           node scripts/check-reliability.mts
           cargo run --locked -p dui-check --example cli-cases -- settle
           node scripts/check-browserless-map.mts

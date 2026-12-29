@@ -1,4 +1,4 @@
-import { dom, rules } from "../worker-rules.mts";
+import { dom, geometry, rules } from "../worker-rules.mts";
 import frames from "jsdom/lib/jsdom/living/nodes/HTMLFrameElement-impl.js";
 
 type Page = Window & typeof globalThis;
@@ -28,4 +28,36 @@ export function observeFrameLifetime(dispose: (page: Page) => void, attach: (pag
     notify(previous, this.contentWindow);
     return result;
   };
+}
+
+// Frame elements have their own realm. Its constructors and accessor
+// receiver must remain there even when the answer is unknown.
+import { NUMBER_PROPERTIES, rectObject, unknownRect } from "../run/replay-access.mts";
+import { nodeConnected, unknownFrameAnswer } from "../layout/past-reads.mts";
+
+function answer<T>(element: Element, api: string, withoutBox: T, unknown: T) {
+  const kind = rules.dui_geometry_fragments(!!nodeConnected.call(element), true, false);
+  return kind === geometry.codes.EMPTY ? withoutBox : unknownFrameAnswer(element, api, unknown);
+}
+
+export function installFrameGeometry(frame: typeof globalThis) {
+  for (const { prototype } of [frame.Element, frame.HTMLElement]) {
+    for (const [name, read] of Object.entries({
+      getBoundingClientRect(this: Element) {
+        return answer(this, "getBoundingClientRect", rectObject(0, 0, 0, 0), unknownRect());
+      },
+      getClientRects(this: Element) {
+        return answer(this, "getClientRects", [], [unknownRect()]);
+      },
+    }))
+      Object.defineProperty(prototype, name, { configurable: true, writable: true, value: read });
+    for (const name of NUMBER_PROPERTIES) {
+      Object.defineProperty(prototype, name, {
+        configurable: true,
+        get(this: Element) {
+          return answer(this, name, 0, NaN);
+        },
+      });
+    }
+  }
 }

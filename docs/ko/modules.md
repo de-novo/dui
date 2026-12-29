@@ -23,6 +23,8 @@
 
 Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러버를 생성한다. `node scripts/platforms/appkit-look.mjs`를 실행하면 파일을 쓰지 않고 전체 표를 비교한다.
 
+Rust AppKit 생성기는 측정된 경계에서 펼침 표시, 경로 화살표와 규칙 편집기 버튼을 계산한다. 테스트는 글리프 13개를 기록된 AppKit 표와 비교한다.
+
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 
 `cargo test --locked -p dui-check --example apple-proofs`로 기록된 심벌 모드와 AppKit 및 Catalyst 측정 단위를 검증한다. 실시간 비교에는 SDK 증거와 기존 Node 모델 변환기가 필요하다.
@@ -88,6 +90,10 @@ cargo test --locked -p dui --test framework_route_inventory
 **애플리케이션 오류.** [스택 필터](../../adapters/browserless-execute/application_stack.rs)는 문서와 서버의 호출 스택에서 워커 프레임을 제거한다. 누락된 의존성은 로더만 확인할 수 있다. 가져오기에 실패한 경우와 애플리케이션에서 같은 메시지로 예외를 발생시킨 경우를 비교한다. [문서 규칙](../../adapters/browserless-execute/rules/error.rs)은 두 오류의 출처를 구분한다.
 
 **실행 입력.** [문서 옵션](../../adapters/browserless-execute/rules/options.rs)은 중복 인자 중 처음 등장한 값을 선택한다. 값이 빠지거나 반복될 때 뷰포트와 실행 모드가 어떻게 선택되는지 확인한다. 호스트가 기존 런타임에서 경로를 해석하고 숫자를 변환한다.
+
+**레이아웃 읽기.** 페이지를 열어 자식 요소를 측정하고 같은 경로의 요소를 교체한 뒤 다시 저장한다. 새 보고서를 처음부터 실행한 결과와 비교한다. [읽기 기록](../../adapters/browserless-execute/rules/readback.rs)은 값을 알 수 없었던 읽기 순서를 유지하고 유효 기간이 끝난 조회를 제거한다. 경로로 측정을 요청할 수 있다. [스냅샷 규칙](../../adapters/browserless-execute/rules/rectangles.rs)은 현재 문서에서 근거를 확인한 뒤에만 좌표를 재사용한다. 측정한 값이 0인 경우, 상자가 없는 경우, 응답을 읽을 수 없는 경우를 구분한다.
+
+**기하 정보와 관찰자.** 호스트는 실행 중인 요소를 보관하고 접근자와 콜백을 순서대로 호출한다. Rust가 [사각형이나 측정값](../../adapters/browserless-execute/rules/geometry.rs)을 선택하고 [텍스트 추정치와 지원하는 SVG 경계](../../adapters/browserless-execute/rules/measurement.rs)를 계산하며 [스크롤 위치](../../adapters/browserless-execute/rules/scroll.rs)를 확인한다. 곡선 경로의 극값을 측정할 수 없으면 경계를 미확정으로 남긴다. 스크롤, 스타일 변경, 관찰 대상을 교체하는 콜백의 전후로 [교차](../../adapters/browserless-execute/rules/intersection.rs) 및 [크기 변경](../../adapters/browserless-execute/rules/resize.rs) 알림을 비교한다. 측정 대기 중에는 해당 측정값으로 관찰된 전이를 입증할 수 없다.
 
 **기록 시점.** [시간 선택 규칙](../../adapters/browserless-execute/rules/moments.rs)은 작업이 끝나지 않은 시점부터 이후의 모든 시점을 제외한다. 실행을 마쳤지만 선택지 수가 한도를 넘었다면 마지막 관측이 남는지 확인한다. 실행이 끝나지 않았다면 먼저 완료된 관측과 잘림 보고를 확인한다.
 

@@ -51,7 +51,7 @@ import {
   problemOf,
   surroundingProofs,
   surroundingFiles,
-  readSurroundings,
+  contextResults,
 } from "./context-proof.mts";
 import { applePlaceRules, transformedColorRules, grayOf } from "./visual-context.mts";
 const visualRules = { ...applePlaceRules, ...transformedColorRules };
@@ -116,18 +116,7 @@ const api = {
   definingInput,
   surroundingFiles,
   surroundingEntries: () => [...surroundingProofs()],
-  contextResults: (name: string) => {
-    const { platform, cases } = readSurroundings(name);
-    return {
-      platform,
-      cases: cases.map(
-        (entry: Omit<Parameters<typeof convertCase>[0], "platform"> & { gives: unknown }) => ({
-          entry,
-          matches: isDeepStrictEqual(convertCase({ platform, ...entry }), entry.gives),
-        }),
-      ),
-    };
-  },
+  contextResults,
   proofFiles,
   recordedContent,
   proofOf,

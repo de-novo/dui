@@ -6,12 +6,17 @@ import { CanvasFrame } from '../canvas-frame.mjs';
 import { xpath } from '../host/paths.mts';
 import { state } from '../host/artifacts.mjs';
 import { window } from '../host/sandbox.mjs';
-import { recordMeasurementRead } from '../layout/box-lookups.mjs';
-import { noteNonFiniteLayoutAnswer, recordDeterministicMeasurement } from '../layout/reads.mjs';
-import { rectFrom } from '../svg/svg-geometry.mjs';
 import {
-  deterministicTextWidth, parseCanvasFontSize, parseCanvasLetterSpacing,
-} from '../text/deterministic-text.mjs';
+  noteNonFiniteLayoutAnswer,
+  recordDeterministicMeasurement,
+  recordMeasurementRead,
+} from '../layout/past-reads.mts';
+import {
+  deterministicTextWidth,
+  parseCanvasFontSize,
+  parseCanvasLetterSpacing,
+  textMeasurementRect,
+} from '../fonts/font-handles.mts';
 import {
   RecordingCanvasGradient, RecordingCanvasPattern, RecordingImageData, RecordingTextMetrics,
   gradientStops,
@@ -349,7 +354,7 @@ export function createRecordingContext2DClass(tagName) {
         && internal.canvas.isConnected
       ) {
         recordDeterministicMeasurement(internal.canvas, 'CanvasRenderingContext2D.measureText',
-          rectFrom(0, 0, widthValue, fontSize * 1.2));
+          textMeasurementRect(widthValue, fontSize));
       }
       return new RecordingTextMetrics(CANVAS_TOKEN, widthValue, fontSize);
     }

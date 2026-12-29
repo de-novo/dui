@@ -4,15 +4,18 @@ import { isFlatTreeDescendant } from "./tree.mts";
 
 // Copy the handles before following a node or invoking application code.
 // A reentrant call may replace the shared Wasm snapshot at any point.
-export function stack(document: Document, mode: number = p.NONE, until: HTMLElement | null = null) {
-  const { doc, nodes } = documentState(document);
-  const count = rules.dui_popover_stack(doc, mode, until ? elementState(until).id : 0);
+function snapshot(nodes: Map<number, HTMLElement>, count: number) {
   const ids = new Uint32Array(rules.memory.buffer, rules.dui_popover_ids(), count);
   return Array.from(ids, (id) => nodes.get(id)!);
 }
+export function sweep(document: Document, until: number, second: boolean) {
+  const { doc, nodes } = documentState(document);
+  return snapshot(nodes, rules.dui_popover_sweep(doc, until, second));
+}
 export function topmostPopoverAncestor(element: HTMLElement, source: Element | null) {
   let ancestor: HTMLElement | null = null;
-  for (const node of stack(element.ownerDocument)) {
+  const { doc, nodes } = documentState(element.ownerDocument);
+  for (const node of snapshot(nodes, rules.dui_popover_stack(doc, p.NONE, 0))) {
     if (isFlatTreeDescendant(element, node) || (source && isFlatTreeDescendant(source, node)))
       ancestor = node;
   }
@@ -29,7 +32,4 @@ export function remove(document: Document, element: HTMLElement, defer: boolean)
   const { id } = elementState(element);
   rules.dui_popover_layer(doc, defer ? p.DEFER : p.REMOVE, id, 0, 0);
   nodes.delete(id);
-}
-export function flush(document: Document) {
-  rules.dui_popover_layer(documentState(document).doc, p.FLUSH, 0, 0, 0);
 }
