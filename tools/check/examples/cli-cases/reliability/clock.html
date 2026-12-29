@@ -1,0 +1,4 @@
+<html><body><style>.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}</style>
+      <h1>Orders</h1><p>Updated <span id="clock">0</span></p>
+      <svg class="spin" width="40" height="40" aria-label="Loading"><rect width="40" height="12"/></svg>
+      <script>setInterval(() => { clock.textContent = String(Date.now()); }, 50);</script></body></html>

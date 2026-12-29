@@ -27,7 +27,7 @@ tempfile.workspace = true
 windows-sys = { workspace = true, features = ["Win32_Networking_WinHttp"] }
 
 [target.'cfg(unix)'.dev-dependencies]
-rustix = { workspace = true, features = ["event", "fs", "process"] }
+rustix = { workspace = true, features = ["event", "fs", "process", "termios"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
