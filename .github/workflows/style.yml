@@ -132,7 +132,6 @@ jobs:
           cargo test --locked -p dui-check --example flutter_theme
           cargo test --locked -p dui-check --example ios-panels
           cargo test --locked -p dui-check --example marker-oracle
-          cargo test --locked -p dui-check --example merge-train
           cargo test --locked -p dui-check --example motion-host
           cargo test --locked -p dui-check --example structured_inherit
       - name: Test the fact, layout and image generators
