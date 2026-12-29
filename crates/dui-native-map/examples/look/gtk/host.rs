@@ -27,6 +27,8 @@ mod model_lists;
 mod overlays;
 #[path = "palette.rs"]
 mod palette;
+#[path = "panes.rs"]
+mod panes;
 #[path = "parts.rs"]
 mod parts;
 #[path = "picker.rs"]
