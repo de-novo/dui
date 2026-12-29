@@ -19,7 +19,7 @@
 | CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
 | 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
 
-실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. `node scripts/platforms/uikit-look.mjs`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
+실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역과 이미지 프레임을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. `node scripts/platforms/uikit-look.mjs`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 

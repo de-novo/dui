@@ -273,3 +273,91 @@ fn uneven_page_dots_fail_before_registering_colors() {
     );
     assert!(f.tokens.borrow().is_empty());
 }
+#[test]
+fn segment_validation_precedes_color_registration() {
+    let mut cases = serde_json::from_str::<F>(
+        r#"{
+        "segmented-control":{
+            "geometry":{"frame":{"height":32}},
+            "scenes":{"light":{"measured":{"selected":{"x":12,"y":2,"at":{"y":16}}}}},
+            "parts":{"labels":[{"font":{"pointSize":13}},{"font":{"pointSize":14}}]}
+        }
+    }"#,
+    )
+    .expect("segment input");
+    let run = |cases: F| {
+        let f = Recorded {
+            cases,
+            tokens: RefCell::default(),
+        };
+        let message = build(&f, "segment").expect_err("invalid segment");
+        assert!(f.tokens.borrow().is_empty());
+        message
+    };
+    assert_eq!(
+        run(cases.clone()),
+        "the segment labels differ in size: 13,14"
+    );
+    let mut case = cases.at("segmented-control").clone();
+    case.put(
+        "parts",
+        F::object([(
+            "labels",
+            list([case.at("parts").at("labels").items()[0].clone()]),
+        )]),
+    );
+    cases.put("segmented-control", case);
+    assert_eq!(
+        run(cases),
+        "the selected capsule starts at 12, not at the track's inset"
+    );
+}
+
+#[test]
+fn appkit_boxes_row_and_image_frame_keep_measured_order() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rules/controls/measured/appkit.v1.json");
+    let measured: F =
+        serde_json::from_slice(&std::fs::read(file).expect("read AppKit measurements"))
+            .expect("decode AppKit measurements");
+    let f = Recorded {
+        cases: measured.at("cases").clone(),
+        tokens: RefCell::default(),
+    };
+    let root = |kind| {
+        appkit::build(&f, kind)
+            .expect("build AppKit control")
+            .at("root")
+            .clone()
+    };
+    assert_eq!(
+        root("divider").at("parts").items()[0]
+            .at("style")
+            .at("top")
+            .number(),
+        Some(1.5)
+    );
+    let group = root("group-box");
+    let title = group.at("parts").items()[0].at("style");
+    assert_eq!(title.at("paddingStart").number(), Some(11.));
+    assert_eq!(title.at("paddingEnd").number(), Some(7.));
+    assert_eq!(
+        root("list-row").at("when").items()[1].at("if"),
+        &words(&["selected", "inactive"])
+    );
+    let image = root("image-view");
+    let parts = image.at("parts").items();
+    assert_eq!(parts.len(), 19);
+    assert_eq!(parts[17].string("name"), Some("bed"));
+    assert_eq!(
+        parts[18].at("when").items()[1]
+            .at("style")
+            .at("left")
+            .number(),
+        Some(8.)
+    );
+    assert_eq!(
+        f.tokens.borrow()["imageBezelLine"].string("light"),
+        Some("#0000000b")
+    );
+}

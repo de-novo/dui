@@ -76,6 +76,7 @@ fn weight(s: &str) -> Read<F> {
     }))
 }
 
+pub(super) mod appkit;
 mod area;
 mod calendar;
 mod registry;
@@ -86,9 +87,12 @@ mod empty;
 mod fields;
 mod live;
 mod plain;
+mod segments;
 mod wheels;
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "segment" => segments::segment(f),
+        "segmented-control" => segments::track(f),
         "page-dot" => live::page_dot(f),
         "page-indicator" => live::page_indicator(f),
         "refresh-indicator" => live::loading(f),

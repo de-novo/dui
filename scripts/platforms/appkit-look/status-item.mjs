@@ -1,5 +1,5 @@
 // The button of a status item in the menu bar: a picture, a text or both, on no fill of its own.
-import { text } from "./shared.mjs";
+import { text } from "../../../target/look-tools/look-facts.cjs";
 
 export function statusItem(facts) {
   const frame = facts.frame("status-item");

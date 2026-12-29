@@ -76,3 +76,6 @@ mod tests {
         assert!(!near(channels("#000000fc"), channels("#000000")));
     }
 }
+
+#[path = "look/inactive.rs"]
+mod inactive;

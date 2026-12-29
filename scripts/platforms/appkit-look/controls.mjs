@@ -1,9 +1,9 @@
 // One builder per control kind. Each reads the measured cases of the AppKit host and
 // returns the control's entry of rules/controls/appkit.v1.json.
+import { appkitBuilder } from "../../../target/look-tools/look-facts.cjs";
 import { buttonGroup, toolbarButton, withToolbarSearch } from "./bars.mjs";
 import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
-import { divider, groupBox } from "./containers.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
@@ -14,7 +14,6 @@ import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { menuPalette, menuSwatch } from "./palettes.mjs";
-import { imageView } from "./image-frames.mjs";
 import { iconLabel } from "./icon-label.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { radioGroup, radioItem } from "./radio-group.mjs";
@@ -56,7 +55,7 @@ export const CONTROLS = {
   checkbox,
   "date-field": dateField,
   "date-picker": datePicker,
-  divider,
+  divider: appkitBuilder("divider"),
   expander,
   "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
   "circular-slider": circularSlider,
@@ -66,9 +65,9 @@ export const CONTROLS = {
   "find-bar": findBar,
   form,
   gauge,
-  "group-box": groupBox,
+  "group-box": appkitBuilder("group-box"),
   "icon-label": iconLabel,
-  "image-view": imageView,
+  "image-view": appkitBuilder("image-view"),
   list,
   "list-row": listRow,
   "list-section": listSection,

@@ -1,6 +1,6 @@
 // The area of several lines of text. AppKit's text view has no edge of its own: a scroll view
 // around it draws one where the app asks for it.
-import { selectable } from "./shared.mjs";
+import { selectable } from "../../../target/look-tools/look-facts.cjs";
 
 /// The words of the text view are Helvetica until the app gives a font, as AppKit answers it.
 export function textArea(facts) {
