@@ -533,7 +533,7 @@ test(
   },
 );
 
-test("audit and geometry CLIs exclude clock/random-dependent rows on legacy unseeded references without faking them as passing", () => {
+test("geometry comparison excludes clock/random-dependent boxes on legacy unseeded references", () => {
   const stage = mkdtempSync(join(tmpdir(), "dui-legacy-det-"));
   try {
     const rect = { x: 0, y: 0, width: 800, height: 40 };
@@ -593,88 +593,11 @@ test("audit and geometry CLIs exclude clock/random-dependent rows on legacy unse
         },
       ],
     };
-    const seededChrome = {
-      ...legacyChrome,
-      determinism: {
-        schemaVersion: 1,
-        fixedNow: defaultNow,
-        seed: defaultSeed,
-        locale: "en-US",
-        timezone: "UTC",
-      },
-    };
     writeFileSync(join(stage, "model.json"), JSON.stringify(model));
     writeFileSync(join(stage, "legacy-chrome.json"), JSON.stringify(legacyChrome));
-    writeFileSync(join(stage, "seeded-chrome.json"), JSON.stringify(seededChrome));
     writeFileSync(join(stage, "boxes.json"), JSON.stringify([{ ...rect, id: "body", x: 25 }]));
 
-    // 1. Legacy unseeded reference + clock/random execution: audit excludes rows, does not report wrong or fake match.
-    const legacyAudit = spawnSync(
-      process.execPath,
-      [
-        join(import.meta.dirname, "audit-chrome-oracle.mts"),
-        "--model",
-        "model.json",
-        "--component",
-        component,
-        "--chrome",
-        "legacy-chrome.json",
-        "--out",
-        "legacy-audit.json",
-        "--fail-on-wrong",
-      ],
-      { cwd: stage, encoding: "utf8" },
-    );
-    assert.equal(legacyAudit.status, 0, legacyAudit.stderr + legacyAudit.stdout);
-    const legacyAuditReport = JSON.parse(readFileSync(join(stage, "legacy-audit.json"), "utf8"));
-    assert.equal(legacyAuditReport.referenceDeterminism.status, "legacy-unseeded");
-    assert.equal(legacyAuditReport.referenceDeterminism.legacy, true);
-    assert.equal(legacyAuditReport.referenceDeterminism.unseeded, true);
-    assert.equal(legacyAuditReport.provenance.determinism.status, "legacy-unseeded");
-    assert.equal(legacyAuditReport.counts.wrong, 0);
-    assert.equal(legacyAuditReport.counts.match, 0);
-    assert.equal(legacyAuditReport.counts.unverifiedLegacyUnseededReference, 2);
-    assert.equal(legacyAuditReport.referenceDeterminism.excludedRows, 2);
-    assert.deepEqual(
-      legacyAuditReport.rows.map((r: any) => [
-        r.property,
-        r.outcome,
-        r.outcomeIfVerified,
-        r.exclusion,
-      ]),
-      [
-        ["borderRadius", "unverified", "wrong", "legacy-unseeded-reference"],
-        ["paddingTop", "unverified", "match", "legacy-unseeded-reference"],
-      ],
-    );
-    assert.ok(legacyAuditReport.rows[0].reason.includes("clock- and random-dependent"));
-
-    // 2. Seeded reference + same model: mismatch is honestly reported as wrong (exit 1 with --fail-on-wrong).
-    const seededAudit = spawnSync(
-      process.execPath,
-      [
-        join(import.meta.dirname, "audit-chrome-oracle.mts"),
-        "--model",
-        "model.json",
-        "--component",
-        component,
-        "--chrome",
-        "seeded-chrome.json",
-        "--out",
-        "seeded-audit.json",
-        "--fail-on-wrong",
-      ],
-      { cwd: stage, encoding: "utf8" },
-    );
-    assert.equal(seededAudit.status, 1, seededAudit.stderr + seededAudit.stdout);
-    const seededAuditReport = JSON.parse(readFileSync(join(stage, "seeded-audit.json"), "utf8"));
-    assert.equal(seededAuditReport.referenceDeterminism.status, "seeded");
-    assert.equal(seededAuditReport.referenceDeterminism.legacy, false);
-    assert.equal(seededAuditReport.counts.wrong, 1);
-    assert.equal(seededAuditReport.counts.match, 1);
-    assert.equal(seededAuditReport.counts.unverifiedLegacyUnseededReference, 0);
-
-    // 3. Geometry comparison on legacy unseeded reference excludes clock/random-dependent box explicitly.
+    // Geometry comparison on legacy unseeded reference excludes clock/random-dependent box explicitly.
     const legacyGeo = spawnSync(
       process.execPath,
       [
@@ -796,32 +719,6 @@ test("per-element clock/random markers exclude only affected rows on legacy refe
         { ...dynamicRect, id: "clock-row", x: 50 },
       ]),
     );
-
-    const audit = spawnSync(
-      process.execPath,
-      [
-        join(import.meta.dirname, "audit-chrome-oracle.mts"),
-        "--model",
-        "model.json",
-        "--component",
-        component,
-        "--chrome",
-        "chrome.json",
-        "--out",
-        "audit.json",
-        "--fail-on-wrong",
-      ],
-      { cwd: stage, encoding: "utf8" },
-    );
-    assert.equal(audit.status, 0, audit.stderr + audit.stdout);
-    const auditReport = JSON.parse(readFileSync(join(stage, "audit.json"), "utf8"));
-    assert.equal(auditReport.counts.match, 1);
-    assert.equal(auditReport.counts.wrong, 0);
-    assert.equal(auditReport.counts.unverifiedLegacyUnseededReference, 1);
-    const clockRow = auditReport.rows.find((r: any) => r.nodeId === "clock-row");
-    assert.equal(clockRow.outcome, "unverified");
-    assert.equal(clockRow.outcomeIfVerified, "wrong");
-    assert.ok(clockRow.reason.includes("clock-dependent"));
 
     const geo = spawnSync(
       process.execPath,

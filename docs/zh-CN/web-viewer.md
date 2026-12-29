@@ -522,7 +522,13 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 ### 参考比较的来源证据
 
-将 `scripts/audit-chrome-oracle.mts` 或 `scripts/compare-geometry.mts` 的结果用作回归证据前，先检查报告中的 `provenance`。两个工具接受相同的可选证据，不改变评分或排除规则。
+将 `tools/check/examples/chrome-oracle` 或 `scripts/compare-geometry.mts` 的结果用作回归证据前，先检查报告中的 `provenance`。两个工具接受相同的可选证据，不改变评分或排除规则。使用以下命令运行样式审计：
+
+```sh
+cargo run --locked -p dui-check --example chrome-oracle -- audit \
+  --model expanded.json --component COMPONENT --chrome chrome.json \
+  --out report.json --fail-on-wrong
+```
 
 1. 冻结展开所用的完整生产构建产物和采集参考时服务器提供的完整产物。采集时记录各自不可变归档的 SHA-256，通过 `--model-build-sha256 HEX --chrome-build-sha256 HEX` 传入两个摘要。工具信任这些记录。未知的摘要请省略。源码修订号、样式表哈希或相同的目录名都无法确定两个构建的身份。
 2. 通过 `--model-width PX --model-height PX` 传入已记录的展开尺寸。使用 `--boxes` 时，确认保存的框来自同一次展开和同一视口。Chrome 转储提供 `viewport` 和最终 `url`。对照 `executedDocument.url` 或组件唯一的屏幕路由检查最终路由。查询参数和片段的差异也计入比较。
