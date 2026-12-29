@@ -279,6 +279,70 @@ const api = {
   convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
   convertWidget,
 };
+// Run one Rust test step against the live modules. Rust names the exports,
+// supplies the inputs and checks the replies. This part only carries values
+// that JSON cannot: references, callbacks, undefined and non-finite numbers.
+const values = new Map<string, any>();
+const logs = new Map<string, unknown[]>();
+const follow = (root: any, path: string[]) => path.reduce((at, key) => at[key], root);
+async function exported(name: string) {
+  const [file, ...path] = name.split(".");
+  return follow(await import(`./${file}.mts`), path);
+}
+async function live(v: any): Promise<any> {
+  if (Array.isArray(v)) {
+    const out: unknown[] = [];
+    for (const item of v) out.push(await live(item));
+    return out;
+  }
+  if (v === null || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype)
+    return v;
+  if (v.$export) return exported(v.$export);
+  if (v.$ref) {
+    const [name, ...path] = v.$ref.split(".");
+    return follow(values.get(name), path);
+  }
+  if (v.$log) {
+    const { returns, table, throws } = await live({ ...v, $log: undefined });
+    return (...args: unknown[]) => {
+      logs.set(v.$log, [...(logs.get(v.$log) ?? []), args]);
+      if (throws !== undefined) throw new Error(throws);
+      return table ? table[String(args[0])] : returns;
+    };
+  }
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(v)) out[key] = await live(v[key]);
+  return out;
+}
+function wire(v: any, above: unknown[] = []): unknown {
+  if (v === undefined) return { $undefined: true };
+  if (typeof v === "number" && (!Number.isFinite(v) || Object.is(v, -0)))
+    return { $number: Object.is(v, -0) ? "-0" : String(v) };
+  if (typeof v === "function") return { $function: true };
+  if (v === null || typeof v !== "object" || v instanceof Date) return v;
+  if (above.includes(v)) return { $cycle: true };
+  const within = [...above, v];
+  if (v instanceof Map || v instanceof Set) return [...v].map((item) => wire(item, within));
+  if (Array.isArray(v)) return Array.from(v, (item) => wire(item, within));
+  return Object.fromEntries(Object.keys(v).map((key) => [key, wire(v[key], within)]));
+}
+const steps: Record<string, (...args: any[]) => unknown> = {
+  $let: (name: string, value: unknown) => (values.set(name, value), wire(value)),
+  $call(name: string | null, operation: (...args: unknown[]) => unknown, args: unknown[]) {
+    try {
+      const value = operation(...args);
+      if (name !== null) values.set(name, value);
+      return { value: wire(value) };
+    } catch (error) {
+      const { name: kind, message } = error as Error;
+      return { error: { name: kind, message } };
+    }
+  },
+  $same: (a: unknown, b: unknown) => a === b,
+  $show: (value: unknown) => wire(value),
+  $text: (value: unknown) => JSON.stringify(value) ?? null,
+  $calls: (name: string) => wire(logs.get(name) ?? []),
+};
 type Query = [keyof typeof api, unknown[]];
 const batch: Query[] = JSON.parse(readFileSync(0, "utf8"), (_, v) => {
   if (v && typeof v === "object") {
@@ -288,10 +352,16 @@ const batch: Query[] = JSON.parse(readFileSync(0, "utf8"), (_, v) => {
   if (v?.$intl) return new Intl.DateTimeFormat(v.$intl, { timeZone: "UTC" });
   if (v?.$callback) return () => v.$callback;
   if (v?.$number === "infinity") return Infinity;
+  if (typeof v?.$number === "string") return Number(v.$number);
   return v;
 });
-const replies = batch.map(([name, args]) => {
+const replies: unknown[] = [];
+for (const [name, args] of batch) {
+  if (Object.hasOwn(steps, name)) {
+    replies.push(steps[name](...(await live(args))));
+    continue;
+  }
   const value = Reflect.apply(api[name], undefined, args);
-  return value === undefined ? { $undefined: true } : value;
-});
+  replies.push(value === undefined ? { $undefined: true } : value);
+}
 process.stdout.write(JSON.stringify(replies));
