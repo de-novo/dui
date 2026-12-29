@@ -64,6 +64,11 @@ fn call(name: &str, args: &[Js]) -> Outcome {
         Some(("flutter", op)) => flutter::apply(op, all),
         Some(("tables", op)) => tables::apply(op, all),
         Some(("values", _)) => values::apply(all),
+        Some(("tree", "overlay")) => {
+            let request = object([("place", arg(0)), ("items", arg(1))]);
+            transfer(object([("tree", text("overlay"))]), request)
+        }
+        Some(("windows", op)) => windows::act(op, fresh(), arg(0), arg(1)),
         Some(("widgets", op)) => widgets::apply(op, all),
         _ => Err(unknown(name)),
     }

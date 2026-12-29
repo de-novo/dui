@@ -73,9 +73,14 @@ fn rows_without_data_fill_a_page_up_to_a_limit() {
 }
 
 #[test]
-fn an_action_that_did_not_move_yet_says_so() {
-    let view = of(json!({"platform":"ios","type":"UIKit.UITableView","arguments":{}}));
-    let failed = failure_of("tables.parts", &[view]);
-    let expected = "TypeError: windows.scrolled is not an operation";
-    assert_eq!(failed.as_deref(), Some(expected));
+fn an_unknown_operation_says_so() {
+    for (name, reason) in [
+        (
+            "windows.other",
+            "TypeError: windows.other is not an operation",
+        ),
+        ("other.rows", "TypeError: other.rows is not an operation"),
+    ] {
+        assert_eq!(failure_of(name, &[]).as_deref(), Some(reason))
+    }
 }
