@@ -464,6 +464,7 @@ export interface Rules {
     scheduled: boolean,
     count: number,
   ): number;
+  dui_geometry_settled(measures: boolean, prior: number, recorded: number): number;
   dui_geometry_sibling(
     parent: boolean,
     connected: boolean,

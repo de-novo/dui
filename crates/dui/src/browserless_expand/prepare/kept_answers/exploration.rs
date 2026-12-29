@@ -63,10 +63,22 @@ fn page_reads_layout(output: &Value) -> bool {
     !only_targets
 }
 
-/// Whether each target got the layout of its own document.
-pub(in super::super) fn targets_are_measured(reads: &Value) -> bool {
+/// Whether another run would tell the targets nothing new: each one got the layout of its own
+/// document, or has no box in `now`, the boxes of the last one, either.
+pub(in super::super) fn targets_are_measured(reads: &Value, now: &Value) -> bool {
     let mut rows = reads["reads"].as_array().into_iter().flatten();
-    rows.all(|read| read["status"] == "known" && read["readTime"] == true)
+    rows.all(|read| {
+        if read["status"] == "known" {
+            return read["readTime"] == true;
+        }
+        let stayed = read.get("settledXpath").is_none();
+        let place = if stayed {
+            &read["xpath"]
+        } else {
+            &read["settledXpath"]
+        };
+        place.as_str().is_none_or(|path| now[path].is_null())
+    })
 }
 
 impl StartingAnswers {
@@ -126,12 +138,22 @@ mod tests {
 
     #[test]
     fn one_run_does_only_when_every_target_was_measured_at_its_moment() {
-        let measured = |reads: &[Value]| targets_are_measured(&output(reads)["measurementReads"]);
-        assert!(measured(&[check()]));
-        for (part, other) in [("status", json!("unknown")), ("readTime", Value::Null)] {
-            let mut read = check();
-            read[part] = other;
-            assert!(!measured(&[check(), read]), "{part}");
-        }
+        let now = json!({"/html[1]/p[1]": {"x": 0.0}});
+        let measured =
+            |reads: &[Value]| targets_are_measured(&output(reads)["measurementReads"], &now);
+        let mut read = check();
+        read["xpath"] = json!("/html[1]/p[1]");
+        assert!(measured(&[check(), read.clone()]));
+        read["readTime"] = Value::Null;
+        assert!(!measured(&[check(), read.clone()]));
+        read["status"] = json!("unknown");
+        assert!(!measured(&[check(), read.clone()]));
+        // Nobody knows more about an element that has no box, or that is gone.
+        read["settledXpath"] = Value::Null;
+        assert!(measured(&[check(), read.clone()]));
+        read["settledXpath"] = json!("/html[1]/p[1]");
+        assert!(!measured(&[check(), read.clone()]));
+        read["settledXpath"] = json!("/html[1]/p[2]");
+        assert!(measured(&[check(), read]));
     }
 }

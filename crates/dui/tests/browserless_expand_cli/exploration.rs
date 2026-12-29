@@ -8,6 +8,7 @@ mod graph;
 mod history;
 mod keyboard;
 mod live;
+mod moved_targets;
 mod pointer;
 mod schedule;
 mod targets;

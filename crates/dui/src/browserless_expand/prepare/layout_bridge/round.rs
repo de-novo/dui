@@ -365,7 +365,7 @@ impl LayoutBridge<'_> {
         runtime_fonts::blobs(&run.output).is_empty()
             && self.start.as_ref().is_some_and(|start| {
                 if exploring(&self.context.state) {
-                    targets_are_measured(round.reads)
+                    targets_are_measured(round.reads, round.boxes)
                 } else {
                     start.are_confirmed(round.reads, round.lookups, round.boxes)
                 }

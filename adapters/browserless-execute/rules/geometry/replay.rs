@@ -264,3 +264,10 @@ pub extern "C" fn dui_geometry_write_matches(
 pub extern "C" fn dui_geometry_target(measures: bool, disconnected: bool) -> bool {
     measures && !disconnected
 }
+
+/// The report reads the last visit once more, after every read of the run before. That
+/// document is the settled one, so the settled box at the path of the target is its own.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_geometry_settled(measures: bool, prior: u32, recorded: u32) -> bool {
+    measures && recorded > 0 && prior >= recorded
+}

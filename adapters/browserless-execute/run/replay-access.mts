@@ -48,11 +48,17 @@ export function accessReader(survey: Survey) {
       // Retain the lookup for layout feedback without attributing an
       // unknown probe to the application or invoking its DOM overrides.
       const api = "getBoundingClientRect";
-      const found = rectangleLookup(node, api);
-      const current = rules.dui_geometry_target(measures, !!found.disconnected)
+      const found = measures ? measurementBoxFor(node, false, api) : rectangleLookup(node, api);
+      const live = rules.dui_geometry_target(measures, !!found.disconnected)
         ? liveMetric(node, found)
         : found;
-      result = measuredRectFrom(node, api, { ...(current.box ? current : found), probe: true });
+      // Without a layout of this document, the box of the last one is what there is.
+      const { boxes: settled, lookups } = layoutMeasurements;
+      const last = rules.dui_geometry_settled(measures, priorLookupIndex, lookups.length)
+        ? settled[found.key]
+        : null;
+      const box = live.box ?? found.box ?? last;
+      result = measuredRectFrom(node, api, { ...(live.box ? live : found), box, probe: true });
       boxes.set(node, result);
     }
     return result;

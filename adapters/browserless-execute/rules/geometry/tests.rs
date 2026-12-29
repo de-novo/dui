@@ -243,3 +243,11 @@ fn only_a_connected_replay_target_is_measured_in_the_current_document() {
     assert!(!dui_geometry_target(true, true));
     assert!(!dui_geometry_target(false, false));
 }
+
+#[test]
+fn a_settled_box_answers_a_target_only_after_the_last_recorded_read() {
+    assert!(dui_geometry_settled(true, 9, 9));
+    assert!(!dui_geometry_settled(true, 8, 9));
+    assert!(!dui_geometry_settled(true, 0, 0));
+    assert!(!dui_geometry_settled(false, 9, 9));
+}
