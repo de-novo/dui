@@ -44,7 +44,17 @@ impl DuiDesktopView {
             },
         )
         .size_full();
-        let picture = self.full_picture(&run, &screen);
+        let picture = self.full_picture(&run, &screen, cx);
+        let link_bar = self.link_bar(cx).map(|bar| {
+            div()
+                .absolute()
+                .left(px(16.0))
+                .right(px(16.0))
+                .bottom(px(58.0))
+                .flex()
+                .justify_center()
+                .child(bar)
+        });
         let stage = div()
             .id("detail-neighborhood-area")
             .relative()
@@ -54,6 +64,7 @@ impl DuiDesktopView {
             .overflow_hidden()
             .child(dots)
             .child(div().absolute().inset_0().child(picture))
+            .children(link_bar)
             .child(self.stage_buttons(cx));
         let inspector = (!self.narrow()).then(|| self.render_floating_inspector(&run, &screen, cx));
         div()
@@ -70,7 +81,12 @@ impl DuiDesktopView {
 
     /// The model card at its logical viewport with all of its content, or the reason there
     /// is none in the middle of the stage.
-    fn full_picture(&mut self, run: &RunItem, screen: &ScreenItem) -> Stateful<Div> {
+    fn full_picture(
+        &mut self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         let p = self.pal();
         let width = self.card_viewport_width(screen);
         let height = crate::layout::viewport_height(width);
@@ -96,16 +112,20 @@ impl DuiDesktopView {
             BADGE_ROOM
         };
         let shown_height = (card.content_height() * scale).min(2400.0) + badge;
+        // The picture has to know which link is chosen.
+        let links = self.link_layer(run, screen, aspect, cx);
         let visual = self.card_visual(run, screen, shown_width, shown_height, aspect, false);
+        let visual = div().relative().child(visual).children(links);
         div()
             .id("full-1x-scroll")
+            .track_scroll(&self.travel.scroll)
             .size_full()
             .overflow_y_scroll()
             .p_6()
             .flex()
             .justify_center()
             .items_start()
-            .child(framed_screen(visual, &p))
+            .child(framed_screen(visual.into_any_element(), &p))
     }
 
     /// The width the stage leaves a screen, so that it is not clipped: a narrow window gives

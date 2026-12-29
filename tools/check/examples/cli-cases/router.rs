@@ -4,8 +4,8 @@ use super::{
     string,
 };
 
-struct Map {
-    report: Value,
+pub(super) struct Map {
+    pub report: Value,
     model: Value,
 }
 fn map(c: &Case, project: &Path, home: &str) -> Result<Map> {
@@ -191,16 +191,22 @@ fn built(map: &Map) -> Result<usize> {
     Ok(rules)
 }
 
-pub(super) fn check(c: &Case) -> Result<Value> {
+/// Build a copy of the fixture and map it in the home `home-built`.
+pub(super) fn build(c: &Case) -> Result<Map> {
     let fixture = env::current_dir()?.join("fixtures/large-router");
-    let source = map(c, &fixture, "home-unbuilt")?.model;
-    unbuilt(&source);
     // The npm install replaces dependencies anyway, so `copy` leaves them out.
     copy(&fixture, &c.site)?;
     for args in [["ci", "--ignore-scripts"], ["run", "build"]] {
         output(Command::new("npm").args(args).current_dir(&c.site))?;
     }
-    let map = map(c, &c.site, "home-built")?;
+    map(c, &c.site, "home-built")
+}
+
+pub(super) fn check(c: &Case) -> Result<Value> {
+    let fixture = env::current_dir()?.join("fixtures/large-router");
+    let source = map(c, &fixture, "home-unbuilt")?.model;
+    unbuilt(&source);
+    let map = build(c)?;
     let rules = built(&map)?;
     Ok(json!({
         "status": "ok",
