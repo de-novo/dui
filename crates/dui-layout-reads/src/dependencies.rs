@@ -222,31 +222,29 @@ impl<'a> Context<'a> {
         self.unknown_affects_read_axis(unknown, read, taint, DependencyAxis::Full)
     }
 
-    /// Whether a box around both aligns its contents, so that `read` moves with the size of
-    /// `unknown`.
+    /// Whether `read` moves or gets another width because the size of `unknown` moves or widens
+    /// a box around both.
     fn unknown_shifts(&self, unknown: &str, read: &str) -> bool {
         let ancestry = self.ancestry();
-        let (Some(shift), Some(place)) = (self.outermost_shift(unknown), ancestry.place(read))
+        let (Some(unknown_place), Some(place)) = (ancestry.place(unknown), ancestry.place(read))
         else {
             return false;
         };
         // A box out of the flow with a definite inset on each axis starts at its containing
         // block, which can be further out than what moves.
-        for item in ancestry.upwards(place) {
-            if item == shift {
-                break;
-            }
-            if ancestry.is_out_of_flow(item) {
-                match self.out_of_flow_containing_block(ancestry.id(item)) {
-                    Some(ContainingBlock::Viewport) => return false,
-                    Some(ContainingBlock::Element(block)) => {
-                        return self.unknown_shifts(unknown, &block);
-                    }
-                    None => {}
+        let apart = ancestry
+            .upwards(place)
+            .take_while(|item| !ancestry.holds(*item, unknown_place));
+        for item in apart.filter(|item| ancestry.is_out_of_flow(*item)) {
+            match self.out_of_flow_containing_block(ancestry.id(item)) {
+                Some(ContainingBlock::Viewport) => return false,
+                Some(ContainingBlock::Element(block)) => {
+                    return self.unknown_shifts(unknown, &block);
                 }
+                None => {}
             }
         }
-        shift != place && ancestry.holds(shift, place)
+        self.shifted_by(unknown, read, place)
     }
 
     pub(super) fn unknown_affects_read_axis(
