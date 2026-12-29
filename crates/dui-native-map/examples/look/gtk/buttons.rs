@@ -247,7 +247,7 @@ fn gtk_rules(f: Js) -> Reply {
         ("edge", t("$dimLine")),
         ("fill", t("$onInactive")),
         ("below", t("none")),
-        ("inactive", Js(2)),
+        ("inactive", Js::TRUE),
     ]);
     push(
         rules,
@@ -322,7 +322,7 @@ pub(super) fn button(f: Js, gtk: bool, id: &'static str) -> Reply {
         )
     }
     if id == "menu-button" {
-        let word = required(label(f, id)?, t("frame"));
+        let word = required(label(f, id)?, t("frame"))?;
         let arrow = frame(f, id, "arrow", 0)?;
         style.write("gap", n(x(arrow) - x(word) - word.field("width").n()));
         let arrow = mark("arrow", "down");
@@ -367,7 +367,7 @@ fn color_button(f: Js, gtk: bool) -> Reply {
         required(
             case(f, t(id))?.field("parts").field("nodes").at(n(1.)),
             t("content"),
-        )
+        )?
     };
     let accent = || -> Reply {
         Ok(object([
@@ -511,7 +511,7 @@ fn link(f: Js, gtk: bool) -> Reply {
     style.write("minHeight", size(f, "link")?.field("height"));
     style.write(
         "paddingX",
-        required(label(f, "link")?, t("frame")).field("x"),
+        required(label(f, "link")?, t("frame"))?.field("x"),
     );
     style.write("borderRadius", radius(f, BUTTON)?);
     style.write(
@@ -529,7 +529,7 @@ fn link(f: Js, gtk: bool) -> Reply {
             "link-pressed",
             "fill",
             t("$onInactive"),
-            object([("inactive", Js(2))]),
+            object([("inactive", Js::TRUE)]),
         )?;
         push(
             rules,

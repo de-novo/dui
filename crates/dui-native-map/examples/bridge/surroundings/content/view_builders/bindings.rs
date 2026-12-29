@@ -27,30 +27,8 @@ pub(super) fn module(name: &str) -> Outcome {
         text(&format!("../../scripts/platforms/{name}.mjs")),
     )
 }
-pub(super) fn constructor() -> Outcome {
-    let class = single(port("derive"), module("gtk-look/facts")?.field("Facts"))?;
-    for (method, op) in [
-        ("node", "fact-node"),
-        ("view", "fact-view"),
-        ("drawable", "fact-drawable"),
-        ("elevation", "fact-elevation"),
-        ("corner", "fact-corner"),
-        ("run", "fact-run"),
-        ("opacity", "fact-opacity"),
-        ("textColor", "fact-text"),
-    ] {
-        let function = single(port("receiver"), text(op))?;
-        triple(
-            port("install"),
-            class.field("prototype"),
-            text(method),
-            function,
-        )?;
-    }
-    Ok(class)
-}
-pub(super) fn facts(measured: Js, colors: Js) -> Outcome {
-    triple(port("construct"), constructor()?, measured, colors)
+pub(super) fn facts(measured: Js, colors: Js) -> Js {
+    object([("cases", measured.field("cases")), ("colors", colors)])
 }
 pub(super) fn controls() -> Outcome {
     let callbacks = fresh();

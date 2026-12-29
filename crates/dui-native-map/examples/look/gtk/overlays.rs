@@ -10,10 +10,10 @@ fn size(f: Js, id: &'static str) -> Reply {
     Ok(case(f, t(id))?.field("geometry").field("frame"))
 }
 fn label(f: Js, id: &'static str, index: f64) -> Reply {
-    Ok(required(
+    required(
         case(f, t(id))?.field("parts").field("labels").at(n(index)),
         t("frame"),
-    ))
+    )
 }
 fn column() -> Js {
     object([("direction", t("column"))])
@@ -47,11 +47,12 @@ fn popup(f: Js, id: &'static str, gtk: bool) -> Reply {
     } else {
         let area = size(f, id)?;
         let samples = probe(f, id, "shadow", "light")?;
-        let sides = ["above", "beside", "below"].map(|side| {
+        let side = |side| -> Result<Vec<f64>, String> {
             let values = samples.field(side);
-            required(values, t("filter"));
-            values.items().map(Js::n).collect()
-        });
+            required(values, t("filter"))?;
+            Ok(values.items().map(Js::n).collect())
+        };
+        let sides = [side("above")?, side("beside")?, side("below")?];
         shadow::check(id, area.field("width").n(), area.field("height").n(), sides)?;
         Ok(object([
             ("direction", t("column")),
@@ -337,7 +338,7 @@ fn alert(f: Js) -> Reply {
     );
     action.write("repeat", t("slot:actions"));
     action.write("slot", t("item"));
-    action.write("stretch", Js(2));
+    action.write("stretch", Js::TRUE);
     let spacing = object([
         ("padding", padding),
         ("gap", n(x(second) - x(first) - first.field("width").n())),

@@ -87,7 +87,7 @@ pub(super) fn ring(color: Js, radius: Js, conditions: Js, more: Js) -> Js {
             style.set(key, more.at(key))
         }
     }
-    let only = if unsafe { equal(conditions, Js::UNDEFINED) } {
+    let only = if conditions.same(Js::UNDEFINED) {
         list([Js::literal("focused")])
     } else {
         conditions
@@ -108,7 +108,7 @@ pub(super) fn with_lock(facts: Js, entry: Js, id: Js) -> Reply {
             .field("labels")
             .at(Js::num(0.)),
         Js::literal("frame"),
-    );
+    )?;
     let root = entry.field("root").copy();
     let lock = Js::literal("variant:lock");
     let held = list([lock, Js::literal("has:held")]);

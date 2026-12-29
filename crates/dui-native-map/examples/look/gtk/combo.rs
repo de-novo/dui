@@ -158,7 +158,7 @@ fn rules(f: Js, gtk: bool) -> Reply {
 }
 fn dropdown(f: Js, gtk: bool) -> Reply {
     let children = list([ordinary(f, gtk)?]);
-    let word = required(label(f, ID)?, t("frame"));
+    let word = required(label(f, ID)?, t("frame"))?;
     let arrow = frame(f, ID, "arrow", 0)?;
     let style = base(f, gtk, ID)?;
     style.write("justifyContent", t("spaceBetween"));

@@ -126,7 +126,7 @@ fn knob(f: Js, gtk: bool, off: Js, on: Js, radius: Js) -> Reply {
                     ("edge", t(edge)),
                     ("fill", t(fill)),
                     ("at", t("knobColumn")),
-                    ("round", Js(2)),
+                    ("round", Js::TRUE),
                 ]),
             )
         };
@@ -269,7 +269,7 @@ fn choice_box(f: Js, gtk: bool, id: &'static str, width: Js, marks: Js) -> Reply
                 ("edge", t(edge)),
                 ("fill", t(token)),
                 ("below", t(if pressed { "none" } else { shadow })),
-                ("round", Js(2)),
+                ("round", Js::TRUE),
             ]);
             let s = boxes::style(f, Js::str(&name), options)?;
             s.write(
@@ -517,7 +517,7 @@ fn segments(f: Js, gtk: bool) -> Reply {
     style.write("color", t("$text"));
     item.write("repeat", t("slot:content"));
     item.write("slot", t("item"));
-    item.write("stretch", Js(2));
+    item.write("stretch", Js::TRUE);
     group.write("parts", list([item]));
     Ok(measured(group, gaps))
 }
@@ -552,7 +552,7 @@ pub(super) fn states(f: Js, segment: bool) -> Reply {
             spec.write("below", t("none"))
         }
         if inactive {
-            spec.write("inactive", Js(2))
+            spec.write("inactive", Js::TRUE)
         }
         let style = boxes::style(f, t(id), spec)?;
         if let Some(token) = ink {
@@ -648,7 +648,7 @@ fn segment(f: Js, gtk: bool) -> Reply {
     let button = frame(f, id, "button", 0)?;
     let around = frame(f, id, "label", 1)?;
     let parts = case(f, t(id))?.field("parts");
-    let word = required(parts.field("labels").at(n(1.)), t("frame"));
+    let word = required(parts.field("labels").at(n(1.)), t("frame"))?;
     let dot = probe(f, id, "dot", "light")?;
     let size = if gtk {
         crate::nearest(dot.field("width").n())
@@ -677,7 +677,10 @@ fn segment(f: Js, gtk: bool) -> Reply {
             .items()
             .find(|p| p.field("name").text() == "button")
             .unwrap_or(NONE);
-        style.write("paddingX", required(required(first, t("content")), t("x")));
+        style.write(
+            "paddingX",
+            required(required(first, t("content"))?, t("x"))?,
+        );
         let share = |id, key| facts::share(f, t(id), t(key), t("text"));
         style.write("background", share(SEG, "fills.1")?);
         list([

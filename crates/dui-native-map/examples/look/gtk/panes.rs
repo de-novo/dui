@@ -9,10 +9,10 @@ fn size(f: Js, id: &'static str) -> Reply {
     Ok(case(f, t(id))?.field("geometry").field("frame"))
 }
 fn label(f: Js, id: &'static str) -> Reply {
-    Ok(required(
+    required(
         case(f, t(id))?.field("parts").field("labels").at(n(0.)),
         t("frame"),
-    ))
+    )
 }
 fn paint(f: Js, id: &str, key: &str, token: &'static str) -> Reply {
     facts::paint(f, id, key, t(token), NONE)
@@ -87,7 +87,7 @@ fn tab(f: Js, gtk: bool) -> Reply {
     let word = frame(f, PAGE, "label", 0)?;
     let line = probe(f, PAGE, if gtk { "tabLine" } else { "line" }, "light")?;
     let color = line.at(n(2.));
-    if gtk && !unsafe { equal(color, f.field("colors").field("accent").field("light")) } {
+    if gtk && !color.same(f.field("colors").field("accent").field("light")) {
         return Err(format!("the line of a tab is {}", color.text()));
     }
     let style = object([
@@ -187,7 +187,7 @@ fn sidebar(f: Js, gtk: bool) -> Reply {
             .find(|p| p.field("name").text() == "list")
             .unwrap_or(NONE);
         style.write("paddingX", first.field("x"));
-        style.write("paddingY", required(pane, t("content")).field("y"));
+        style.write("paddingY", required(pane, t("content"))?.field("y"));
         style.write("height", t("fill"))
     }
     merge(

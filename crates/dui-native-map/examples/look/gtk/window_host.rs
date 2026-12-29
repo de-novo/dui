@@ -20,7 +20,7 @@ pub(super) fn frame(facts: Js, id: &str, above: Js, spec: Js) -> Result<Frame, S
 pub(super) fn build_window(f: Js, gtk: bool) -> Reply {
     let spec = bars::window_parts(f, gtk)?;
     if gtk {
-        spec.write("bare", Js(2))
+        spec.write("bare", Js::TRUE)
     }
     app_window(f, spec)
 }
@@ -32,7 +32,7 @@ fn app_window(facts: Js, spec: Js) -> Reply {
         Js::literal("headerbar"),
         Js::num(0.),
     )?;
-    transfer(&frame(facts, id, above, spec)?.window(spec.field("bare").yes()))
+    plain(&frame(facts, id, above, spec)?.window(spec.field("bare").yes()))
 }
 pub(super) fn build_tooltip(f: Js, gtk: bool) -> Reply {
     let fill = Js::literal(if gtk { "#000000cc" } else { "#000006cc" });
@@ -45,7 +45,7 @@ fn tooltip(facts: Js, fill: Js, scale: Js) -> Reply {
         .field("parts")
         .field("labels")
         .at(Js::num(0.));
-    let label = required(first, Js::literal("frame"));
+    let label = required(first, Js::literal("frame"))?;
     let wide = case(facts, Js::literal("tooltip-long"))?
         .field("geometry")
         .field("frame");
@@ -64,9 +64,9 @@ fn tooltip(facts: Js, fill: Js, scale: Js) -> Reply {
         Js::literal("label"),
         Js::literal("#ffffff"),
         Js::num(0.),
-        Js(3),
+        Js::FALSE,
     )?;
-    transfer(&window::tooltip(
+    plain(&window::tooltip(
         wide.field("width").n(),
         label.field("x").n(),
         label.field("y").n(),
