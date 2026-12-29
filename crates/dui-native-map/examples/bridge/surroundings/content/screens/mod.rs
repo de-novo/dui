@@ -50,7 +50,7 @@ impl Tree {
         let p = prepare::prepare(item, parent, self.screen, location)?;
         let style = styles::begin(&p, self.convert, id, location, parent)?;
         let children = array();
-        let names = callback(port("map"), &[])?;
+        let names = builtins::construct(builtins::global("Map"), &[])?;
         let family = children::Family {
             prepared: &p,
             style: &style,
@@ -82,7 +82,10 @@ fn compose(platform: Js, node: Js) -> Outcome {
 }
 fn screen(root: Js, convert: Js) -> Outcome {
     if !root.yes("location") {
-        return single(port("fail"), text("A widget tree needs a source location"));
+        return Err(builtins::failure(
+            "Error",
+            "A widget tree needs a source location",
+        ));
     }
     let platform = root.field("platform");
     let id = fallback(root.field("id"), || text("root"));
@@ -94,23 +97,17 @@ fn screen(root: Js, convert: Js) -> Outcome {
     let source = call("tree.settle", &[root])?;
     let rules = call("catalog.themes", &[platform])?;
     let context = object([
-        (
-            "compose",
-            pair(port("bind"), text("screen.compose"), platform)?,
-        ),
-        (
-            "nameOf",
-            pair(port("bind"), text("catalog.name"), platform)?,
-        ),
-        ("colors", single(port("colorReaders"), platform)?),
+        ("compose", builtins::bound("screen.compose", &[platform])),
+        ("nameOf", builtins::bound("catalog.name", &[platform])),
+        ("colors", call("themes.readers", &[platform])?),
     ]);
-    let ready = triple(port("themed"), source, rules, context)?;
+    let ready = call("themes.tree", &[source, rules, context])?;
     let icons = call(
         "icons.usualIcons",
         &[call("catalog.changes", &[platform])?.field("icons")],
     )?;
     let node = tree.build(
-        single(port("withOwnConstraints"), ready)?,
+        geometry::apply("withOwnConstraints", ready, NONE, NONE)?,
         id,
         write(root, "icons", icons),
     )?;

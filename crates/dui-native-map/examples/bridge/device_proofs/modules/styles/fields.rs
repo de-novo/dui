@@ -9,12 +9,12 @@ fn arguments(kind: &str, args: V) -> V {
     ])
 }
 fn tree(kind: &str, args: V) -> V {
-    call("controls.controlTree", arguments(kind, args))
+    call("content-host.controlTree", arguments(kind, args))
 }
 /// The tree, and its serialized text.
 fn tree_text(kind: &str, args: V) -> [V; 2] {
     [
-        call_as("tree", "controls.controlTree", arguments(kind, args)),
+        call_as("tree", "content-host.controlTree", arguments(kind, args)),
         text(reference("tree")),
     ]
 }
@@ -82,7 +82,7 @@ fn a_field_with_an_empty_text_shows_its_placeholder_and_its_label_rests_in_it() 
             vec![
                 call_as(
                     "field",
-                    "controls.controlTree",
+                    "content-host.controlTree",
                     arguments(
                         "material.TextField",
                         json!({"controller":controller,"decoration":decoration}),

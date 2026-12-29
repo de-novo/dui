@@ -47,11 +47,11 @@ fn every_sibling_rule_writes_its_own_edge_orientation_and_margin() {
             steps.extend([
                 convert(sibling(name, id, "ltr")),
                 call(
-                    "geometry.siblingConstraint",
+                    "@geometry.siblingConstraint",
                     json!([rules, returns("read", undefined()), "ltr"]),
                 ),
                 call(
-                    "observations.place",
+                    "@readers.place",
                     json!(["siblingEdges",{"direction":"ltr","rules":rules,"facts":{}}]),
                 ),
             ]);
@@ -113,7 +113,7 @@ fn an_aspect_frame_consumes_the_assigned_ratio_before_reading_an_overriding_chil
             }]),
         )
     };
-    let place = |input: V| call("observations.place", json!([{"gtk":"childRatio"}, input]));
+    let place = |input: V| call("@readers.place", json!([{"gtk":"childRatio"}, input]));
     let size = json!({"width":7,"height":3});
     let rows = run(vec![
         ratio(undefined(), false, undefined(), "calls"),

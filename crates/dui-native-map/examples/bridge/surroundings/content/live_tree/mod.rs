@@ -21,7 +21,7 @@ fn by_index(source: Js, indices: Js) -> Outcome {
     mapped(indices, |_, key| Ok(get(source, key)))
 }
 fn transfer(reader: Js, value: Js) -> Outcome {
-    pair(port("transfer"), reader, value)
+    actions::transferred(reader, value)
 }
 pub(super) fn apply(op: &str, a: Js, b: Js, c: Js) -> Outcome {
     match op {

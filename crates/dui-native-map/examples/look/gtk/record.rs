@@ -5,7 +5,7 @@ use super::{
     pictures::{MARGIN, Picture, Shot, hex},
     probes,
 };
-use crate::{indented, lines};
+use crate::{flat::flat, indented::without};
 use dui_native_map::foundation::fact::FactValue as F;
 use std::{fs, path::Path};
 
@@ -16,22 +16,15 @@ fn text(file: &Path) -> Read<String> {
 fn json(file: &Path) -> Read<F> {
     serde_json::from_str(&text(file)?).map_err(|error| format!("{}: {error}", file.display()))
 }
-fn without(record: &F, names: &[&str]) -> F {
-    let kept = record
-        .pairs()
-        .iter()
-        .filter(|(name, _)| !names.contains(&name.as_str()));
-    F::Record(kept.cloned().collect())
-}
 fn same(one: &F, other: &F) -> bool {
-    lines::flat(one, "") == lines::flat(other, "")
+    flat(one, "") == flat(other, "")
 }
 /// Says where the two scales differ: a size that GTK lays out in whole pixels of the screen would.
 fn compare(cases: &F, twice: &F) {
     for (id, one) in cases.pairs() {
         let (one, two) = (one.at("geometry"), twice.at(id).at("geometry"));
         if !same(one, two) {
-            let [one, two] = [one, two].map(|size| lines::flat(size, "").unwrap_or_default());
+            let [one, two] = [one, two].map(|size| flat(size, "").unwrap_or_default());
             eprintln!("{id}: 1x is {one} and 2x is {two}");
         }
     }
@@ -212,26 +205,6 @@ pub(crate) fn styles(dir: &Path) -> Read<F> {
     let colors = F::object([("window", window)]);
     document(system, &toolkit, colors, cases.clone())
 }
-/// One case per line, so a change shows as the lines of the cases it touches.
-pub(crate) fn format(document: &F) -> Read<String> {
-    let line = |(id, one): &(String, F)| {
-        let id = serde_json::to_string(id).map_err(|error| error.to_string())?;
-        Ok(format!("    {id}: {}", lines::flat(one, "")?))
-    };
-    let cases = document
-        .at("cases")
-        .pairs()
-        .iter()
-        .map(line)
-        .collect::<Read<Vec<_>>>()?;
-    let head = indented::json(&without(document, &["cases"]), 2, |_| false)?;
-    let head = head.trim_end_matches("\n}");
-    Ok(format!(
-        "{head},\n  \"cases\": {{\n{}\n  }}\n}}\n",
-        cases.join(",\n")
-    ))
-}
-
 #[cfg(test)]
 #[path = "record_tests.rs"]
 mod tests;

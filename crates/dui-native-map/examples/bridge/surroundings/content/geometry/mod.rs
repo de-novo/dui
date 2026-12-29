@@ -5,7 +5,7 @@ mod placement;
 mod siblings;
 mod tree;
 fn plan(action: &str, value: Js) -> Outcome {
-    pair(port("place"), text(action), value)
+    readers::wire::accept(readers::wire::place(text(action), value)?)
 }
 fn id(raw: Js) -> Option<String> {
     if !is_string(raw) {
@@ -41,14 +41,10 @@ fn lookup(v: Js, key: &str) -> Js {
         .unwrap_or(NONE)
 }
 fn put(map: Js, i: u32, value: Js) -> Outcome {
-    triple(port("put"), map, numeric(f64::from(i)), value)
+    builtins::method(map, "set", &[numeric(f64::from(i)), value])
 }
-fn dispatch() -> Outcome {
-    let (a, b, c) = (Js(2), Js(3), Js(4));
-    match string_value(Js(1)).as_str() {
-        "unknownSibling" => Ok(text(
-            "The other child of the layout, or a margin, is not known",
-        )),
+pub(super) fn apply(op: &str, a: Js, b: Js, c: Js) -> Outcome {
+    match op {
         "marginsOf" => siblings::margins(siblings::Reader::Callback(a), b),
         "siblingConstraint" => siblings::constraint(a, siblings::Reader::Callback(b), c),
         "siblingEdges" => siblings::edges(a),
@@ -59,10 +55,6 @@ fn dispatch() -> Outcome {
         "alignmentDimensions" => tree::dimensions(a, b),
         "withOwnConstraints" => tree::apply(a),
         "withModelNames" => tree::names(a, b),
-        _ => Ok(NONE),
+        _ => Err(actions::unknown(op)),
     }
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn view_geometry() -> u32 {
-    reply(dispatch())
 }

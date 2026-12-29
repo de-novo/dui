@@ -44,7 +44,7 @@ impl Family<'_> {
         let name = child.field("id");
         let actual = built.field("id");
         if name != NONE {
-            triple(port("record"), self.names, name, actual)?;
+            builtins::method(self.names, "set", &[name, actual])?;
         }
         Ok(actual)
     }
@@ -181,7 +181,7 @@ impl Family<'_> {
                 &[
                     inside,
                     p.primary.field("select"),
-                    pair(port("bind"), text("screen.kind"), p.node.field("platform"))?,
+                    builtins::bound("screen.kind", &[p.node.field("platform")]),
                 ],
             )?
         }

@@ -26,16 +26,15 @@ pub(super) fn zoned(locale: Js, options: Js) -> Outcome {
     if !is_string(locale) || !is_string(options.field("timeZone")) || !options.fields().all(plain) {
         return build();
     }
-    let caches = port("caches");
     let key = wire(list(&[locale, options]))?;
-    let mut writers = caches.field("writers");
+    let mut writers = builtins::lasting("writers", || Ok(fresh()))?;
     if own(writers, key) {
         return Ok(get(writers, key));
     }
     let writer = build()?;
     if length(keys(writers)) as usize >= MOST {
         writers = fresh();
-        set(caches, text("writers"), writers)
+        builtins::replace("writers", writers)
     }
     define(writers, key, writer);
     Ok(writer)

@@ -1,7 +1,7 @@
 //! Keep the picture's declarations and source facts inside its own control.
 use super::*;
 pub(super) fn omit(v: Js, keys: &[Js]) -> Outcome {
-    pair(port("omit"), v, list(keys))
+    builtins::without(v, list(keys))
 }
 pub(super) fn frame(view: Js, rule: Js) -> Outcome {
     let args = view.field("arguments");
@@ -72,7 +72,7 @@ pub(super) fn card(value: Js, rule: Js) -> Outcome {
             size = rule.field("declares")
         }
     }
-    let declares = pair(port("declarations"), value.field("declares"), size)?;
+    let declares = declarations(value.field("declares"), size)?;
     append(declares, list(&[text("replacedContentFit"), text("cover")]));
     set(
         slots(),
@@ -99,7 +99,7 @@ pub(super) fn preview(value: Js, context: Js) -> Outcome {
         ("slots", slots),
         ("content", array()),
     ]);
-    let overlay = pair(port("overlay"), text("bottom"), list(&[content]))?;
+    let overlay = overlay("bottom", list(&[content]))?;
     append(Js(2).field("children"), overlay);
     Ok(NONE)
 }

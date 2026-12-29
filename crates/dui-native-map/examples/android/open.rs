@@ -44,10 +44,7 @@ fn convert(facts: &[V]) -> V {
         "unordered": facts[0]["platform"] == "Android", "values": {"$reply": [0]}
     });
     batch(vec![
-        json!([
-            "adapters/native-map/inputs.mts#sdkTheme",
-            ["Compose", "light"]
-        ]),
+        json!(["@readers.theme", ["Compose", "light"]]),
         json!(["convertElement", [facts, undef(), options]]),
     ])
     .remove(1)

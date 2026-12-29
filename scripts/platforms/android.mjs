@@ -1,10 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { androidValue } from "../../adapters/native-map/android-host.mts";
-import { content } from "../../adapters/native-map/content-host.mts";
-import { bindingFor, readControl } from "../../adapters/native-map/controls.mts";
-import { anchoredViews, clipAtPadding, placeChildren, siblingFacts } from "../../adapters/native-map/geometry.mts";
+import { anchoredViews, androidValue, bindingFor, clipAtPadding, content, placeChildren, readControl, siblingFacts } from "../../adapters/native-map/content-host.mts";
 import { textSizing } from "./android-sizing.mts";
 import { onRowBaseline } from "./android-baselines.mjs";
 import { isOptical, layOutOptically } from "./android-optical.mjs";

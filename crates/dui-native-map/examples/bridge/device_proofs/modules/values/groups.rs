@@ -193,7 +193,7 @@ fn registry_precedence_direction_and_the_last_assignment_are_preserved() {
     let input = "ReactNative/ViewStyle.paddingLeft";
     let mut steps = Steps::default();
     steps.add(hold("left", fact(input, json!(8), Some("dp"), 1)));
-    let writes = steps.add(call("style-facts.inputWrites", json!([input])));
+    let writes = steps.add(call("@styles.inputWrites", json!([input])));
     steps.add(spread("open", "left", json!({"swapSides":false})));
     let open = steps.add(styles("row", refs(&["open"])));
     let sides = [false, true].map(|swap| {

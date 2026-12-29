@@ -44,9 +44,10 @@ permissions:
   contents: read
 
 concurrency:
-  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
-  # get their own group (the run id), so they are never cancelled or queued behind another run.
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # A new commit on the same pull request cancels the superseded run. On main the running commit
+  # finishes and only the newest waiting push is kept, so main always reaches a result.
+  # Each manual run has its own group.
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -66,6 +67,12 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             fixtures/toggle/package-lock.json
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true

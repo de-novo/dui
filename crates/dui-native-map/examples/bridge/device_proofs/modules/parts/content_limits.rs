@@ -6,7 +6,7 @@ fn location() -> V {
 }
 fn screen(platform: &str, kind: &str, given: V) -> V {
     call(
-        "controls.controlScreen",
+        "@screen.screen",
         json!([{"platform":platform,"type":kind,"arguments":given,"location":location()},
             convert()]),
     )

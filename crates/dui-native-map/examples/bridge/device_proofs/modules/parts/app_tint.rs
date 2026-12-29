@@ -87,7 +87,7 @@ fn a_control_has_only_the_colors_that_its_look_draws_it_with() {
 fn tint_at(name: &str, platform: &str, given: V, around: Option<V>) -> V {
     let mut args = vec![json!(platform), json!({"arguments":given})];
     args.extend(around);
-    call_as(name, "app-tint.tintAt", json!(args))
+    call_as(name, "actions.moments.tint", json!(args))
 }
 fn tokens(reply: &V) -> Vec<&str> {
     value(reply)["colors"]
@@ -179,7 +179,7 @@ fn every_color_of_the_rules_is_one_of_the_look() {
     }
     let rows = run(names
         .iter()
-        .map(|(look, name)| call("look-colors.colorIn", json!([look, name, "light"])))
+        .map(|(look, name)| call("actions.looks.color", json!([look, name, "light"])))
         .collect());
     for ((_, name), row) in names.iter().zip(&rows) {
         let color = value(row);

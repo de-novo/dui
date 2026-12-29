@@ -36,8 +36,7 @@ fn footer(size: f64, total: f64, given: Js, speaker: Js) -> Outcome {
         set(slots(), text("page-size-widest"), list(&[widest]))
     }
     let key = text("material.rowsPerPageTitle");
-    if truth(triple(
-        port("apply"),
+    if truth(builtins::apply(
         speaker.field("isKnown"),
         speaker,
         list(&[key]),
@@ -45,8 +44,7 @@ fn footer(size: f64, total: f64, given: Js, speaker: Js) -> Outcome {
         set(
             slots(),
             text("page-size-label"),
-            list(&[triple(
-                port("apply"),
+            list(&[builtins::apply(
                 speaker.field("say"),
                 speaker,
                 list(&[key]),
@@ -103,7 +101,10 @@ pub(super) fn apply(value: Js, rule: Js, given: Js, context: Js) -> Outcome {
         ("rule", rule.field("pagedRows")),
         ("given", fresh()),
     ]);
-    if equal(triple(port("rows"), Js(2), shown, details)?, boolean(false)) {
+    if equal(
+        content::actions::call("tables.rows", &[Js(2), shown, details])?,
+        boolean(false),
+    ) {
         return Ok(boolean(false));
     }
     let mut content = slots().field("content");
@@ -121,7 +122,7 @@ pub(super) fn apply(value: Js, rule: Js, given: Js, context: Js) -> Outcome {
         ("content", array()),
         ("platform", platform),
     ]);
-    triple(port("fill"), content, numeric(empty), template)?;
+    content::actions::call("tables.fill", &[content, numeric(empty), template])?;
     set(slots(), text("page-range"), list(&[words]));
     if !absent(given.field("onRowsPerPageChanged"))
         && equal(footer(size, total, given, speaker)?, boolean(false))

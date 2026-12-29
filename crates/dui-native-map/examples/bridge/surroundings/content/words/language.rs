@@ -115,13 +115,12 @@ pub(super) fn slots(slots: Js, control: Js, speaker: Js, rules: Js) -> Outcome {
     )?;
     for key in plan.fields() {
         let label = get(plan, key);
-        let known = truth(triple(
-            port("apply"),
+        let known = truth(builtins::apply(
             speaker.field("isKnown"),
             speaker,
             list(&[label]),
         )?);
-        let word = triple(port("apply"), speaker.field("say"), speaker, list(&[label]))?;
+        let word = builtins::apply(speaker.field("say"), speaker, list(&[label]))?;
         if known {
             set(out, key, list(&[word]))
         }

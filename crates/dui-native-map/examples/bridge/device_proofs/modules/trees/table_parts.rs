@@ -68,7 +68,11 @@ fn a_table_controller_that_is_edited_edits_its_table() {
     };
     let edited = controller(table(json!({})), json!({}));
     let rows = run(vec![
-        call_as("edited", "controls.controlTree", json!([edited, bare()])),
+        call_as(
+            "edited",
+            "content-host.controlTree",
+            json!([edited, bare()]),
+        ),
         tree(
             controller(table(json!({"isEditing":false})), json!({})),
             bare(),
@@ -270,7 +274,7 @@ fn the_data_of_a_list_tells_which_of_its_rows_hold_others() {
     let short = root("ios", "a.swift", list_of(json!([data[1]])));
     let rows = run(vec![
         shown(list_of(data.clone())),
-        call_as("short", "controls.controlTree", json!([short, bare()])),
+        call_as("short", "content-host.controlTree", json!([short, bare()])),
         text(reference("short")),
         shown(list(json!([group]))),
     ]);
