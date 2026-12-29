@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertElements } from "../../scripts/platforms/convert.mjs";
-import { controlTree, type ControlNode } from "./controls.mjs";
+import { convertElements } from "./offline-styles.mts";
+import { controlTree, type ControlNode } from "./controls.mts";
 import { withFlutterStyles } from "./flutter.mts";
 
 type Fact = Parameters<typeof convertElements>[0][number][number];

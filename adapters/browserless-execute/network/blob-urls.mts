@@ -7,7 +7,7 @@ import idl from "jsdom/lib/generated/idl/utils.js";
 import blob from "jsdom/lib/generated/idl/Blob.js";
 import { sha256Hex } from "../host/digest.mjs";
 import { blobs as op } from "../worker-rules.mts";
-import { network, type NetworkFact } from "./ledger.mjs";
+import { network, type NetworkFact } from "./ledger.mts";
 import { Realm, realm } from "./blob-urls/handles.mts";
 import { bindRequests } from "./blob-urls/requests.mts";
 export { attachBlobFrame, disposeBlobURLs } from "./blob-urls/handles.mts";

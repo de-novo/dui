@@ -5,10 +5,9 @@ import { beforeEndlessTimers, renderNodeStyle, renderWebStyle } from "./server-h
 import { AsyncLocalStorage } from "node:async_hooks";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
-import { applicationStack } from "./application-stack.mjs";
 import { wallClockNow } from "./host/wall-clock.mts";
 import { monitorMemory } from "./memory-checkpoint.mts";
-import { rules as memoryRules } from "./server-rules.mts";
+import { applicationStack, rules as memoryRules } from "./server-rules.mts";
 import { confine, type Settings, type Resources, type Diagnostics } from "./server-io.mts";
 import { bindRequest } from "./server-request.mts";
 import { fixServerInputs } from "./server-inputs.mts";

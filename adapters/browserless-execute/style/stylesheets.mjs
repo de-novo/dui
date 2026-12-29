@@ -3,12 +3,12 @@ import { remoteStylesheetDecision } from '../remote-rules.mjs';
 import { xpath } from '../host/paths.mts';
 import { html, readArtifact } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
-import { baseUrl } from '../host/options.mjs';
+import { baseUrl } from '../host/options.mts';
 import { dom, window } from '../host/sandbox.mjs';
 import { initialSheetOwners, styleSourceRanges } from './style-blocks.mts';
 import {
   documentBaseUrl, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
-} from '../network/served-resources.mjs';
+} from '../network/served-resources.mts';
 import { cssomModifiedSheets, ruleText } from './cssom-writes.mjs';
 
 const initialStylesheetOwners = initialSheetOwners(

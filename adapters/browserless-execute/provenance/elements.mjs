@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { xpath } from '../host/paths.mts';
 import { isElement } from '../host/node-type.mts';
-import { documentScriptsMode, htmlPath, servedMode } from '../host/options.mjs';
+import { documentScriptsMode, htmlPath, servedMode } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { servedAt } from '../network/served-origin.mts';
 import { artifactFile, artifactFrames } from './frames.mts';

@@ -8,7 +8,7 @@ mod viewer_package;
 // Use the worker's Rust MIME inventory for the producer as well.
 #[path = "../../../../adapters/browserless-execute/rules/script.rs"]
 pub mod script;
-#[path = "../../../../adapters/browserless-execute/rules/utf16.rs"]
+#[path = "../../../../adapters/browserless-execute/utf16.rs"]
 pub mod utf16;
 
 use std::{env, error::Error, process::ExitCode};

@@ -32,6 +32,10 @@ cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-ren
 
 Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/` 目录。静态落地页（`site/src/pages/index.astro`）展示真实 GPUI 截图并链接至 `./demo/`。导出的证据和交互说明见 [Pages 约定](web-viewer.md#github-pages-demo)。
 
+在仓库根目录运行 `cargo run --locked -p dui-check -- gpui-web-build --viewer` 可替换 `adapters/render-gpui/target/web`，且不写入报告。准备归档前，将 `--viewer` 换成 `--pages` 可替换 `site/demo`。省略这两个选项时，命令会构建本地查看器，并将耗时（秒）、选中的 Wasm 路径、字节数及使用级别 9 的 gzip 压缩后的大小写入 `adapters/render-gpui/evidence/web-build.json`。添加 `--offline` 可使用已缓存的工具和依赖。
+
+Rust 命令用相对 URL 运行 Trunk。替换现有查看器之前，命令会在暂存目录检查生成的模块引用及其完整性值。构建失败或产物无效时会保留原目录。
+
 <a id="serve-a-saved-run"></a>
 ### 打开已保存的运行
 
@@ -39,7 +43,7 @@ Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/
 
 ```sh
 rustup target add wasm32-unknown-unknown
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
@@ -70,7 +74,7 @@ DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-brow
 构建好包与 CLI 后，在仓库根目录运行闸门检查。需要 Chromium；若不在默认路径中，请设置 `DUI_CHROMIUM`。
 
 ```sh
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 node adapters/render-gpui/scripts/verify-gates.mjs
 ```
@@ -191,7 +195,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`compare-platform-pictures.mjs --proofs`）。 |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 使用 `dui-core` 验证源模型，使用 GPUI 查看器的解析器验证归档元数据。 |
+| [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | 使用 `validate-fixture`（`GPUI_VALIDATOR`）检查源模型和查看器元数据。添加 `--layout` 后，`dui-render-gpui`（`GPUI_BINARY`）会打开原生窗口，使用在 390×844 下新记录的逻辑边界验证换行、最大宽度和链接继承。此检查不比较像素。 |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver。需要已构建的 fixture binary 和 Screen Recording 权限。 |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 用于识别该进程拥有的屏幕上 GPUI 窗口的 CoreGraphics window-list probe。 |
 | [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | 在 pixel 检查前，根据 shared-layout evidence 将紧凑 probe recipe 具体化。 |
@@ -243,7 +247,10 @@ npm run support:matrix -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-node adapters/render-gpui/scripts/check-fixtures.mjs
+cargo run --locked -p dui-check --example gpui-fixtures
+
+# Optional native windows for logical bounds at 390x844.
+cargo run --locked -p dui-check --example gpui-fixtures -- --layout
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \

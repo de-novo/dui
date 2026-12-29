@@ -4,7 +4,7 @@
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
 import { hostObserver } from "../host/observers.mts";
 import { isElement, nodeKind } from "../host/node-type.mts";
-import { documentScriptsMode } from "../host/options.mjs";
+import { documentScriptsMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { shippedPaths } from "../provenance/elements.mjs";
 import { noteStyleInputChange } from "../time/instant-host.mts";

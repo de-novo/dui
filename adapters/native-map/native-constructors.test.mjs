@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { problem, problemOf, typeOf, typed } from "./inputs.mts";
-import { fitArguments, resolveValues, withDeclared } from "./native-values.mjs";
+import { fitArguments, resolveValues, withDeclared } from "./native-values.mts";
 
 const arg = (value) => ({ value });
 const dp = (value) => ({ value, unit: "dp" });

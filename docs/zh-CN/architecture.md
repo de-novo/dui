@@ -53,3 +53,27 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 [运行约定](roadmap.md)区分当前行为和迁移目标。`dui-core` 不执行 I/O，相同输入产生相同结果。`dui-ports` 定义边界，CLI 连接适配器。`dui-layout` 计算几何与文字位置，GPUI 绘制模型。
 
 [决策](../en/architecture.md#4-finalized-decisions-2026-11-20) · [依赖与检查](../en/architecture.md#6-dependency-direction-and-enforcement) · [工作流程](workflow.md)
+
+<a id="63-project-owned-design-audit"></a>
+### 6.3 项目提供的设计检查
+
+只有通过 `dui audit RUN_DIR --design MANIFEST` 明确指定可信清单时，CLI 才会运行项目代码。请将以下字段加入采集清单。
+
+```json
+{ "designSpec": "./tokens.json", "plugins": ["./token-check.mjs"] }
+```
+
+路径必须指向清单目录内的文件。Rust 读取清单和已保存的报告。对于渲染树非空且已经验证的每个单元格，CLI 都以清单目录为工作目录，按清单顺序运行每个插件一次。CLI 仅在插件的实际路径以 `.mjs` 结尾时启动 Node.js。其他可执行文件直接运行，可能需要自己的运行时。插件拥有调用者的本地权限。每次调用从标准输入读取一个 JSON 对象，并向标准输出写入一个 JSON 对象。标准输出与标准错误合计上限为 8 MiB。
+
+- 输入包含 `version`（1）、`index`（从 0 开始的单元格位置）、`path`、`width`、`state`、`locale`、`scenario`、`renderTree`、`keyboard`、`dismissal` 和 `designSpec`。`keyboard` 和 `dismissal` 在缺少证据时为 `null`。`designSpec` 包含配置的 `path` 和 `content`。`.json` 文件按 JSON 解析，`DESIGN.md` 等文件按 UTF-8 文本读取。
+- 输出必须包含 `findings`，还可以包含未验证原因列表 `unverified`。每项发现均包含 `rule`、`severity`（`info`、`warning` 或 `error`）、`nodeId`、`rect`、`summary`、`measured`、`expected` 和可选的 `specRef`。节点 ID 和矩形必须与采集时的同一节点匹配。
+- 覆盖率报告的 `designAudit` 包含单元格位置和插件路径。通过时退出码为 0，发现问题或缺少证据时为 5，配置无效时为 2，插件运行失败、响应格式错误或超过 30 秒时为 3。
+
+[示例检查器](../../examples/design-audit/token-check.mjs) 从[项目规范](../../examples/design-audit/tokens.json)读取标签、计算样式属性和令牌。它接受计算样式字符串和 6 位 sRGB 十六进制颜色。
+
+```sh
+dui run examples/design-audit examples/design-audit/dui.json ./capture
+dui audit ./capture --design examples/design-audit/dui.json
+```
+
+使用 `cargo test --locked -p dui --test design_audit_cli` 运行[可执行插件测试](../../crates/dui/tests/design_audit_cli.rs)。测试会构建 Rust 检查器，在启动 CLI 时清空 `PATH` 并检查插件调用、报告及退出码。

@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/flutter-next.md) | [한국어](../ko/flutter-n
 
 # Flutter decisions for the next version
 
-[Assessment](flutter-audit.md) · [Evidence by topic](flutter-topics.md) · [Scenario register](flutter-scenario-index.md) · [First comparison](flutter-evidence.md)
+[Assessment](flutter-audit.md) · [Evidence by topic](flutter-topics.md) · [Scenario register](flutter-scenario-index.md) · [First comparison](flutter-evidence.md) · [Beyond the style list](flutter-public-inputs.md)
 
 **Keep Flutter static by default.** Follow the [roadmap](roadmap.md) order, Web first and Flutter next. Resolve the official host boundary before starting integration. Leave release on hold. The SDK review supplies source evidence and test design. The execution, integration and qualification decisions remain open.
 

@@ -2,9 +2,9 @@
 // that failed, also after the repair. But many pages raise an error at every opening and are whole all
 // the same, as after a request that nobody answers: loading such a page again would help nobody.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { loggedErrors, errors as raisedErrors } from "../host/errors.mjs";
-import type { ErrorEvidence } from "../host/errors.mjs";
-import { openedWithPath } from "../host/options.mjs";
+import { loggedErrors, errors as raisedErrors } from "../host/error-handles.mts";
+import type { ErrorEvidence } from "../host/error-handles.mts";
+import { openedWithPath } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { servedAt } from "../network/served-origin.mts";
 import { artifactFrames } from "../provenance/frames.mts";

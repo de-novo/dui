@@ -2,6 +2,7 @@
 // this private Rust instance, which has no imports or access to the page.
 import source from "./rules/compiled.json" with { type: "json" };
 import type { Rules } from "./rules/exports.d.mts";
+import { bindText } from "./worker-text.mts";
 
 const binary = new WebAssembly.Module(Buffer.from(source.wasm, "base64"));
 export function createRules() {
@@ -9,6 +10,8 @@ export function createRules() {
 }
 export const rules = createRules();
 export const scriptTypes = source.scriptTypes;
+export const errorEvents = source.errorEvents;
+export const documentOptions = source.options;
 export const blobs = source.blobs;
 export const requestMembers = source.requestMembers as [string, number][];
 export const observers = source.observers;
@@ -24,26 +27,10 @@ export const rangeState = source.rangeState;
 export const reflection = source.reflection;
 export const workers = source.workers;
 export const messages = source.messages;
+export const moments = source.moments;
 export const workerStatus = source.workerStatus;
 
-export function putUnits(text: string) {
-  const address = rules.dui_utf16(text.length);
-  if (!address) throw new RangeError("Worker input buffer unavailable");
-  const input = new Uint16Array(rules.memory.buffer, address, text.length);
-  for (let i = 0; i < text.length; ++i) input[i] = text.charCodeAt(i);
-  return address;
-}
-
-// Obtain a fresh view after the rule runs. TextDecoder would replace
-// isolated surrogates, which DOMString must retain.
-export function readUnits(address: number, length: number) {
-  const output = new Uint16Array(rules.memory.buffer, address, length);
-  let value = "";
-  for (let i = 0; i < output.length; i += 8192) {
-    value += String.fromCharCode(...output.subarray(i, i + 8192));
-  }
-  return value;
-}
+export const { putUnits, readUnits, applicationStack } = bindText(rules);
 
 export function scriptType(type: string, classic: boolean, noModule: boolean) {
   putUnits(type);
@@ -99,3 +86,4 @@ export function isIgnored(operation: string, args: readonly unknown[]) {
   for (let i = 0; i < Math.min(args.length, 4); ++i) tags |= tag(args[i]) << (i * 8);
   return rules.dui_canvas(putText(operation), args.length, tags) !== 0;
 }
+export const networkRules = source.network;

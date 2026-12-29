@@ -86,9 +86,7 @@ jobs:
           dart run test/discover_test.dart ../../../.samples/compass_app/app
       - uses: ./.github/actions/setup-trunk
       - name: Build GPUI WebAssembly bundle
-        working-directory: adapters/render-gpui
-        run: |
-          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
+        run: cargo run --locked -p dui-check -- gpui-web-build --viewer
       - name: Build and check the archives on desktop and mobile
         run: |
           npm ci --prefix fixtures/toggle

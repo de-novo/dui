@@ -4,7 +4,7 @@
 // window that asks. This module must load before the engine itself.
 import { freeze } from "./unfrozen.mts";
 import engineEnvironment from "./engine-environment.mts";
-import { height, width } from "../../host/options.mjs";
+import { height, width } from "../../host/options.mts";
 
 Object.freeze = freeze;
 if (Object.isFrozen(engineEnvironment))

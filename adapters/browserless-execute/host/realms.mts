@@ -5,7 +5,7 @@ import { fixPerformanceClock, fixRealmClock, fixedDate } from "../clock.mts";
 import { seedHostRandomness } from "../host-randomness.mts";
 import { clockInstant, readClockInstant, virtualNow } from "../time/instant-host.mts";
 import { seededRandom, unseededOperations } from "../time/randomness.mts";
-import { fixedNow, seed } from "./options.mjs";
+import { fixedNow, seed } from "./options.mts";
 
 /** The globals of the language itself, as a new context has them. */
 export const languageGlobals = new Set<string>();

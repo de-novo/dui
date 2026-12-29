@@ -1,6 +1,6 @@
 // The registry and counters are private to this document's Wasm instance.
 // Only the VM can retain Blob bytes and associate native Requests with reads.
-import { seed } from "../../host/options.mjs";
+import { seed } from "../../host/options.mts";
 import { recordMissingBrowserApi } from "../../host/sandbox.mjs";
 import { blobs as op, createRules, putText } from "../../worker-rules.mts";
 

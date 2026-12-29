@@ -1,7 +1,7 @@
 // The lists that a field and a combo box of GTK open, and a window that fills the screen.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 const location = { file: "app", line: 1, column: 1 };
 const tree = (type, args) => controlTree({ platform: "gtk", type, arguments: args, location }, () => ({ style: [], unresolvedStyle: [] }));

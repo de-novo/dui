@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { controlTree } from "../../adapters/native-map/controls.mjs";
-import { convertElement } from "./convert.mjs";
+import { controlTree } from "../../adapters/native-map/controls.mts";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const location = { file: "a.swift", line: 1, column: 1, start: 0, end: 1 };
 const dp = (value) => ({ value, unit: "dp" });

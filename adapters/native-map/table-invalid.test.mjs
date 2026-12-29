@@ -1,8 +1,8 @@
 // Exercise the public tree, including slot expansion and source diagnostics.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
-import { controlScreen } from "./controls.mjs";
+import { convertElement } from "./offline-styles.mts";
+import { controlScreen } from "./controls.mts";
 
 const location = { file: "app", line: 1, column: 1, start: 0, end: 1 };
 const screen = (platform, type, given) => controlScreen({ platform, type, arguments: given, location }, convertElement).node;

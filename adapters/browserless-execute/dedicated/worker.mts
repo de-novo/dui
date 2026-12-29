@@ -11,9 +11,9 @@ import {
 import { define, recordMissingBrowserApi } from "../host/sandbox.mjs";
 // @ts-expect-error The DOM host exposes its document tree through this registry.
 import idl from "jsdom/lib/generated/idl/utils.js";
-import { recordThrown } from "../host/errors.mjs";
+import { recordThrown } from "../host/error-handles.mts";
 import { recordWorkerFailure, runWithWorker } from "./rejections.mts";
-import { network, type NetworkFact, type WorkerRecord } from "../network/ledger.mjs";
+import { network, type NetworkFact, type WorkerRecord } from "../network/ledger.mts";
 import { acquireBlobScript, disposeBlobURLs, releaseBlobScript } from "../network/blob-urls.mts";
 import {
   dropTimers,

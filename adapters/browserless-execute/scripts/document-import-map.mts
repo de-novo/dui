@@ -1,5 +1,5 @@
 // The import map of the document: the maps of its scripts, put together in the order they run.
-import { errors, serializeError } from "../host/errors.mjs";
+import { errors, serializeError } from "../host/error-handles.mts";
 import { window } from "../host/sandbox.mjs";
 import { emptyImportMap, mergeImportMap, parseImportMap, resolveImport } from "./import-maps.mts";
 
