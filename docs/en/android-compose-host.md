@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-compose-host.md) | [한국어](../ko/a
 
 # Compose UI · Which screen can the Android host exercise?
 
-[Android host](android-host.md) · [Material Views](android-view-host.md) · [Compose](android-compose.md) · [SDK](android-compose-sdk.md) · [#1495](https://github.com/de-novo/dui/issues/1495)
+[Android host](android-host.md) · [Material Views](android-view-host.md) · [Compose](android-compose.md) · [SDK](android-compose-sdk.md) · [#1495](https://github.com/de-novo/dui/issues/1495) · [Compose frame evidence](android-compose-observations.md)
 
 For `AC03`, inspect the recorded control and its typeface. For `AC02`, locate the application build first. The [host](https://github.com/de-novo/dui/blob/26c6fe60389fa7884a05565451ca4b009087b67b/scripts/platforms/compose-android-host/src/main/kotlin/ComposePage.kt#L20-L65) constructs its own content, restores an empty saved state and supplies a resumed lifecycle when one is missing. Its [58 libraries](https://github.com/de-novo/dui/blob/26c6fe60389fa7884a05565451ca4b009087b67b/scripts/platforms/android-host/compose.txt#L1-L58) omit both `activity-compose` and `material3-android` used by the [settings screen](https://github.com/de-novo/dui/blob/26c6fe60389fa7884a05565451ca4b009087b67b/fixtures/android-compose/src/main/java/sh/dui/fixture/SettingsActivity.kt#L26-L55). Replaying this list cannot establish the state or pixels of that activity.
 

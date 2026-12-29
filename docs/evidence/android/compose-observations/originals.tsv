@@ -1,0 +1,17 @@
+styleRow	controlRow	name	sha256	imageRow
+4	50	style.bullets_default-dark-on-black@2x.png	83255e52ef11c9e3b52db5e1fc52b26268291463bea4495ddcf2b335dbb4c3d4	-
+4	50	style.bullets_default-dark-on-white@2x.png	ecacdf98dbf531433a0d27ed8e613bddfbcac829024d4e5de4d105a09789c25b	-
+4	50	style.bullets_default-dark@1x.png	d08334252bfe23ea9285aedc62c7326fad8cf6ca4994c65261414f0a194662e3	-
+4	50	style.bullets_default-dark@2x.png	bfb9b48b28cc13ba14f9e71a32632e322f0840c3d189e64628e7e7dee1dcfc30	-
+4	50	style.bullets_default-light-on-black@2x.png	83255e52ef11c9e3b52db5e1fc52b26268291463bea4495ddcf2b335dbb4c3d4	-
+4	50	style.bullets_default-light-on-white@2x.png	ecacdf98dbf531433a0d27ed8e613bddfbcac829024d4e5de4d105a09789c25b	-
+4	50	style.bullets_default-light@1x.png	35f398f56b544138e74c6a23554d6bbdc244adfba448ed93c1d4704a0a63acc6	2
+4	50	style.bullets_default-light@2x.png	7e9231b19b83ff57202bb50d2540c534e82d2d09fc5e5cde0214e262e06b6212	3
+42	62	style.text_background_border-dark-on-black@2x.png	0c36cab8fceadbaa169c7adacd8da777a3246b17a833f80e3ee2ded0f23aa9f4	-
+42	62	style.text_background_border-dark-on-white@2x.png	8add8e86fee98e1fa383c03623005a671add38a206e4ea0a78c18328aaa88c1e	-
+42	62	style.text_background_border-dark@1x.png	7f94f4de266f67e2a69923a3add0cc746e810bb29cb9d8f70224cb90211bdf2c	-
+42	62	style.text_background_border-dark@2x.png	5e959ac02eb0e2d1d3f43556d63bbab9c3c292302746d686afd053f7f0af281c	-
+42	62	style.text_background_border-light-on-black@2x.png	0c36cab8fceadbaa169c7adacd8da777a3246b17a833f80e3ee2ded0f23aa9f4	-
+42	62	style.text_background_border-light-on-white@2x.png	8add8e86fee98e1fa383c03623005a671add38a206e4ea0a78c18328aaa88c1e	-
+42	62	style.text_background_border-light@1x.png	749c9b817c47ef3b31884a39b3b3dba0a61d7bd46884c20917617138e2d9657b	26
+42	62	style.text_background_border-light@2x.png	e8906fa795b7719c8c75c7dbdcac884f8a3d183a33c05a8f5fd88b94fa9d29e4	27
