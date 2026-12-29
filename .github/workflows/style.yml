@@ -98,9 +98,11 @@ jobs:
           cargo check --locked --manifest-path fixtures/web-api/Cargo.toml --target wasm32-unknown-unknown
       - name: Run html5lib tokenizer conformance tests
         run: cargo test --locked -p dui-core --test html5lib_tokenizer
-      - name: Keep the source model reader building for wasm
+      - name: Keep the source model reader and the CSS rules building for wasm
         run: |
           cargo check --locked -p dui-core --target wasm32-unknown-unknown
+          cargo clippy --locked -p dui-css --no-default-features --target wasm32-unknown-unknown -- -D warnings
+          cargo check --locked -p dui-dom --target wasm32-unknown-unknown
   style-native:
     runs-on: ubuntu-latest
     timeout-minutes: 30

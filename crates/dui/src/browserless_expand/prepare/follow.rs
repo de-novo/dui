@@ -25,6 +25,7 @@ use super::{
 use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
+use dui_layout::BoxTree;
 use dui_ports::{BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, Renderer as _};
 use serde_json::{Value, json};
 use std::{
@@ -392,6 +393,7 @@ impl<'a> ServedDocument<'a> {
             return (step, run.output);
         }
         let started = Instant::now();
+        let mut layout = None;
         let expanded = self.request.expand_options.map(|options| {
             let mut bridge = prepared(LayoutBridge::new(
                 self.model,
@@ -402,6 +404,7 @@ impl<'a> ServedDocument<'a> {
                 self.recovered,
             ));
             let expanded = bridge.settle(&mut run, self.recovered);
+            layout = bridge.take_layout();
             let (known, steps) = bridge.into_known();
             *self.known() = known;
             times["steps"] = json!(steps);
@@ -417,7 +420,12 @@ impl<'a> ServedDocument<'a> {
                 return (step, run.output);
             }
         };
-        self.note_requests(&mut run.output, expanded.as_ref());
+        let blank = self.note_requests(&mut run.output, expanded.as_ref(), layout.as_ref());
+        if let Some(reason) = blank {
+            let evidence = run.output.get("metrics").cloned();
+            let step = refused(self.model, reason, evidence, &run.output);
+            return (step, run.output);
+        }
         // The last execution is the one that the picture shows.
         let served = ServedFacts::of(&run.output);
         let preparation = ExecutionPreparation {
@@ -434,15 +442,24 @@ impl<'a> ServedDocument<'a> {
         (step, run.output)
     }
 
-    /// Notes which states the page has beside this one, and whether there is anything to see.
-    fn note_requests(&self, output: &mut Value, expanded: Option<&ExpandedModel>) {
+    /// Notes which states the page has beside this one, and gives the reason when there is
+    /// nothing to see.
+    fn note_requests(
+        &self,
+        output: &mut Value,
+        expanded: Option<&ExpandedModel>,
+        layout: Option<&BoxTree>,
+    ) -> Option<String> {
         let context = &self.plan.context;
         if let Some(states) = offered_states(self.state, &context.state, output) {
             record_evidence(output, REQUEST_STATES, states);
         }
-        if let (Some(expanded), Some(options)) = (expanded, self.request.expand_options) {
-            note_empty_page(output, &expanded.model, options);
-        }
+        note_empty_page(
+            output,
+            &expanded?.model,
+            self.request.expand_options?,
+            layout,
+        )
     }
 }
 

@@ -191,10 +191,16 @@ fn prepare_executed<'a>(
         .output
         .pointer("/metrics/runtimeResourceRounds")
         .cloned();
+    let mut layout = None;
     let expanded = match request.expand_options {
-        Some(options) => LayoutBridge::new(model, request, &plan, &active, options, &recovered)
-            .settle(&mut run, &recovered)
-            .map_err(|stop| stopped_bridge(request, stop, &run.output, observed_redirect))?,
+        Some(options) => {
+            let mut bridge = LayoutBridge::new(model, request, &plan, &active, options, &recovered);
+            let expanded = bridge
+                .settle(&mut run, &recovered)
+                .map_err(|stop| stopped_bridge(request, stop, &run.output, observed_redirect))?;
+            layout = bridge.take_layout();
+            expanded
+        }
         None => None,
     };
     forget_late_changes(&run.output, &mut run.model);
@@ -205,9 +211,12 @@ fn prepare_executed<'a>(
     if let Some(states) = offered_states(shown_state.as_deref(), &plan.context.state, &run.output) {
         record_evidence(&mut run.output, REQUEST_STATES, states);
     }
-    if let (Some(expanded), Some(options)) = (&expanded, request.expand_options) {
-        note_empty_page(&mut run.output, &expanded.model, options);
-    }
+    let blank = expanded
+        .as_ref()
+        .zip(request.expand_options)
+        .and_then(|(expanded, options)| {
+            note_empty_page(&mut run.output, &expanded.model, options, layout.as_ref())
+        });
     record_session_states(&mut run.output, chosen.offered.as_deref());
     let answers = mocked_answers(&active.state, &run.output);
     if !answers.is_empty() {
@@ -237,6 +246,12 @@ fn prepare_executed<'a>(
         &run.output,
         observed_redirect,
     )?;
+    if let Some(reason) = blank {
+        return Err(Stop::Fallback {
+            reason,
+            evidence: run.output.get("metrics").cloned(),
+        });
+    }
     forget_server_document(&mut dependencies, &plan.context);
     dependencies.extend(plan.context.build.pinned.clone());
     let mut served = crate::served_inputs::ServedFacts::default();

@@ -1,7 +1,9 @@
 //! Splits declaration text and reads strings.
 
+#[cfg(feature = "sheets")]
 use super::selector::css_unescape;
 
+#[cfg(feature = "sheets")]
 pub(super) fn keyframes_name_text(raw: &str) -> String {
     let raw = raw.trim();
     if raw.len() >= 2
@@ -50,6 +52,7 @@ pub fn split_declarations(text: &str) -> Vec<&str> {
     out.into_iter().filter(|part| !part.is_empty()).collect()
 }
 
+#[cfg(feature = "sheets")]
 pub(super) fn string_contents(raw: &str) -> Option<String> {
     let raw = raw.trim();
     let quote = raw.chars().next()?;
