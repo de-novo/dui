@@ -1028,7 +1028,7 @@ Desktop Compose pads every clickable control to the 48 dp `minimumInteractiveCom
 - checkboxes and radio buttons grow from 24 × 24 to 48 × 48;
 - text fields (56 dp) and progress indicators are not padded.
 
-Compose 1.13 follows newer Material 3 tokens than Flutter 3.50 in several places, so Compose bindings take the `compose` look. [`rules/controls/compose.v1.json`](../../rules/controls/compose.v1.json) extends `material3`, and `node scripts/platforms/compose-look.mjs --write` generates it from the measured file. A kind Compose draws otherwise starts from its `material3` entry and adds, after that entry's rules, the colors the `…Defaults` objects answer. Each color is named by the Material 3 token whose light and dark values it has. These kinds change:
+Compose 1.13 follows newer Material 3 tokens than Flutter 3.50 in several places, so Compose bindings take the `compose` look. [`rules/controls/compose.v1.json`](../../rules/controls/compose.v1.json) extends `material3`, and `node adapters/native-map/look-colors.mts compose --write` generates it from the measured file. A kind Compose draws otherwise starts from its `material3` entry and adds, after that entry's rules, the colors the `…Defaults` objects answer. Each color is named by the Material 3 token whose light and dark values it has. These kinds change:
 - The outlined button and the filter chip take `outlineVariant` and `onSurfaceVariant`. Disabled filled and elevated buttons take `onSurface/0.1` and `onSurfaceVariant/0.38`.
 - A disabled filled field keeps its container. A disabled checked box keeps the enabled mark color: `CheckboxDefaults` names another one, but the pictures do not show it.
 - The checkbox box is 20 dp across, because Compose centres its 2 dp stroke on an 18 dp square. The check takes the vertices the host drew.
@@ -1048,7 +1048,7 @@ Compose 1.13 follows newer Material 3 tokens than Flutter 3.50 in several places
 - A date picker shows a month, the months of a range, or one or two fields to type into. A dialog can hold a date or time picker.
 - A carousel has the variant `centered-hero`.
 
-These kinds are not in `material3`, so `compose` describes them from the measurements alone: `split-button`, `split-button-leading`, `split-button-trailing`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item` and `search-view` (the variants `docked`, `docked-gap`, `full-screen` and `contained`), `menu-group`, `menu-label`, `pane-divider`, `scrim`, `time-input`, `time-scroll` and `picker-wheel`, and the variants `floating` and `floating-vertical` of a `toolbar`. The builders are in `scripts/platforms/compose-look`, one file for each family.
+These kinds are not in `material3`, so `compose` describes them from the measurements alone: `split-button`, `split-button-leading`, `split-button-trailing`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item` and `search-view` (the variants `docked`, `docked-gap`, `full-screen` and `contained`), `menu-group`, `menu-label`, `pane-divider`, `scrim`, `time-input`, `time-scroll` and `picker-wheel`, and the variants `floating` and `floating-vertical` of a `toolbar`. The builders are in `view_builders/compose` of the `native-map-tools` example, one file for each family.
 
 `--only a,b` draws only those kinds and records nothing, which is quicker while a look is being written. The pictures of the other kinds stay.
 

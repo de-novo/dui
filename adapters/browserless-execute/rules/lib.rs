@@ -36,7 +36,10 @@ mod multipart;
 pub mod network;
 pub mod observers;
 mod opacity;
+#[path = "effects/track.rs"]
+pub mod opacity_track;
 pub mod options;
+pub mod page;
 pub mod params;
 pub mod popover;
 pub mod posting;

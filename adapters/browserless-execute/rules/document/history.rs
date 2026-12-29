@@ -11,6 +11,14 @@ use std::cell::RefCell;
 mod order;
 use order::{Change, MAX_MOVES, Order};
 
+pub const MOVES: &[(u32, &str)] = &[
+    (HISTORY_PUSH, "push"),
+    (HISTORY_REPLACE, "replace"),
+    (HISTORY_FRAGMENT, "fragment"),
+    (REPLAY_BACK, "back"),
+    (REPLAY_FORWARD, "forward"),
+];
+
 struct Recorder {
     order: Order,
     changes: usize,
@@ -108,14 +116,30 @@ pub extern "C" fn dui_history_request(action: u32) -> u32 {
     })
 }
 
+/// Whether a link opens outside this document. The units are its `target`.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_link_elsewhere(downloads: bool, foreign: bool) -> bool {
+    downloads
+        || foreign
+        || super::super::utf16::read(|name| {
+            !name.is_empty()
+                && !String::from_utf16(name).is_ok_and(|name| name.eq_ignore_ascii_case("_self"))
+        })
+}
+
 /// A full-document navigation needs a new execution and its own evidence.
 /// Never fetch a destination just to infer that the old path succeeded.
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_link_default(
     same_origin: bool,
-    same_document: bool,
+    opaque: bool,
+    credentials: bool,
+    fragment: bool,
+    same_page: bool,
     leaves_context: bool,
 ) -> u32 {
+    let same_origin = same_origin && !opaque && !credentials;
+    let same_document = fragment && same_page;
     if !same_origin || leaves_context {
         REPLAY_BLOCKED_NAVIGATION
     } else if !same_document {
@@ -128,6 +152,49 @@ pub extern "C" fn dui_link_default(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_recorded_move_has_one_name() {
+        for code in [
+            HISTORY_PUSH,
+            HISTORY_REPLACE,
+            HISTORY_FRAGMENT,
+            REPLAY_BACK,
+            REPLAY_FORWARD,
+        ] {
+            assert_eq!(MOVES.iter().filter(|(known, _)| *known == code).count(), 1);
+        }
+        assert!(
+            MOVES
+                .iter()
+                .all(|(code, _)| *code != REPLAY_HISTORY_UNAVAILABLE)
+        );
+    }
+    #[test]
+    fn an_opaque_origin_or_a_password_in_an_address_blocks_a_link() {
+        for (opaque, credentials) in [(true, false), (false, true)] {
+            assert_eq!(
+                dui_link_default(true, opaque, credentials, true, true, false),
+                REPLAY_BLOCKED_NAVIGATION
+            );
+        }
+        assert_eq!(
+            dui_link_default(true, false, false, true, false, false),
+            REPLAY_DOCUMENT_UNAVAILABLE
+        );
+    }
+    #[test]
+    fn a_link_stays_only_in_its_own_context() {
+        for (name, elsewhere) in [
+            ("", false),
+            ("_SELF", false),
+            ("_top", true),
+            ("_self ", true),
+        ] {
+            super::super::super::utf16::write(name);
+            assert_eq!(dui_link_elsewhere(false, false), elsewhere, "{name}");
+            assert!(dui_link_elsewhere(true, false) && dui_link_elsewhere(false, true));
+        }
+    }
     #[test]
     fn observe_only_moves_confirmed_by_distinct_entries_and_real_lengths() {
         dui_history_start(1);
@@ -160,17 +227,17 @@ mod tests {
             assert_eq!(replace(), HISTORY_REPLACE);
         }
         assert_eq!(replace(), REPLAY_HISTORY_UNAVAILABLE);
-        assert_eq!(dui_link_default(true, true, false), 0);
+        assert_eq!(dui_link_default(true, false, false, true, true, false), 0);
         assert_eq!(
-            dui_link_default(false, false, false),
+            dui_link_default(false, false, false, false, false, false),
             REPLAY_BLOCKED_NAVIGATION
         );
         assert_eq!(
-            dui_link_default(true, true, true),
+            dui_link_default(true, false, false, true, true, true),
             REPLAY_BLOCKED_NAVIGATION
         );
         assert_eq!(
-            dui_link_default(true, false, false),
+            dui_link_default(true, false, false, false, true, false),
             REPLAY_DOCUMENT_UNAVAILABLE
         );
     }
