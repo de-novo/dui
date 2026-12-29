@@ -89,10 +89,10 @@ pub extern "C" fn dui_canvas_block(
     unsupported: bool,
     query: bool,
     read: bool,
-    export: bool,
+    exported: bool,
     metrics: bool,
 ) -> usize {
-    [transferred, unsupported, query, read, export, metrics]
+    [transferred, unsupported, query, read, exported, metrics]
         .iter()
         .position(|&v| v)
         .map_or(0, |i| i + 1)

@@ -10,7 +10,7 @@ export interface Rules {
     unsupported: boolean,
     query: boolean,
     read: boolean,
-    export: boolean,
+    exported: boolean,
     metrics: boolean,
   ): number;
   dui_canvas_context(transferred: boolean, length: number, empty: boolean): number;
