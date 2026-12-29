@@ -301,7 +301,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "messages": page::words::MESSAGES, "length": page::words::LENGTH,
         "signIn": codes(page::sign_in::CODES), "outcomes": page::sign_in::OUTCOMES,
         "opening": codes(page::opening::CODES),
-        "follow": codes(page::follow::CODES),
+        "follow": codes(page::follow::CODES), "held": page::held::REASONS,
         "startup": codes(page::startup::CODES), "failures": page::startup::failures(),
     });
     let labels = |pairs: &[(u32, &'static str)]| {

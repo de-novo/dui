@@ -565,6 +565,13 @@ export interface Rules {
   dui_glyph_start(previous: number): number;
   dui_glyph_track(path: number, text: number, lookup: boolean): number;
   dui_glyph_valid(): number;
+  dui_held_ms(): number;
+  dui_held_published(followed: boolean): void;
+  dui_held_reason(): number;
+  dui_held_sends(): void;
+  dui_held_takes(first: boolean): void;
+  dui_held_wait(changed: boolean): number;
+  dui_held_waited(answered: boolean, ms: number): void;
   dui_history_begin(): void;
   dui_history_observe(
     signal: number,

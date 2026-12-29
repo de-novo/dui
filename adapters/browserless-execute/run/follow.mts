@@ -10,6 +10,7 @@ import {
   hasQueuedMessage,
   serverLost,
   serverSpoke,
+  serverSpokeWithin,
   takeServerEvents,
 } from "../network/live-connections.mts";
 import { serverReturned } from "../network/lost-server.mts";
@@ -74,22 +75,48 @@ export async function followServer(progress: Progress, write: Write) {
     const started = wallClockNow();
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();
-    settleAgain();
-    allowAnimationsAgain();
-    noteStyleInputChange();
     changed = false;
     const style = scrollStyleRevision;
     const controls = controlStateRevision;
-    const open = connections.open;
-    const events = await takeServerEvents();
-    // What the server said before that reached nobody here.
-    if (connections.open > open) say({ follow: "listens" });
-    if (serverLost()) {
-      say({ follow: "lost", events, connections });
-      await serverReturned();
-      return say({ follow: "reload" });
+    let events = 0;
+    let outcome: number;
+    let next: ReturnType<typeof nextDocument>;
+    let isRedrawn: boolean;
+    // Rust decides how long a changed page waits for the rest of its change.
+    for (let first = true; ; first = false) {
+      settleAgain();
+      allowAnimationsAgain();
+      noteStyleInputChange();
+      const open = connections.open;
+      rules.dui_held_takes(first);
+      events += await takeServerEvents();
+      // What the server said before that reached nobody here.
+      if (connections.open > open) say({ follow: "listens" });
+      if (serverLost()) {
+        say({ follow: "lost", events, connections });
+        await serverReturned();
+        return say({ follow: "reload" });
+      }
+      await settleDocument(progress);
+      next = nextDocument();
+      const fails = failures();
+      isRedrawn = changed || style !== scrollStyleRevision || controls !== controlStateRevision;
+      outcome = rules.dui_follow_outcome(
+        !!next,
+        isRedrawn,
+        failed.length,
+        fails.length,
+        fails.every((error, at) => error === failed[at]),
+      );
+      const patience = rules.dui_held_wait(outcome === page.follow.CHANGED);
+      if (!patience) break;
+      const since = wallClockNow();
+      const answered = await serverSpokeWithin(patience);
+      rules.dui_held_waited(answered, wallClockNow() - since);
+      if (!answered) break;
+      // Without this the picture would count as older than the answer in it.
+      say({ follow: "heard" });
     }
-    await settleDocument(progress);
     const facts = {
       events,
       requests: servedStatistics.requests - requests,
@@ -97,21 +124,15 @@ export async function followServer(progress: Progress, write: Write) {
       receivedAt: started,
       applyMs: wallClockNow() - started,
       fetchMs: servedStatistics.waitedMs - waitedMs,
+      heldMs: rules.dui_held_ms(),
+      heldFor: page.held[rules.dui_held_reason()],
     };
-    const next = nextDocument();
-    const fails = failures();
-    const isRedrawn = changed || style !== scrollStyleRevision || controls !== controlStateRevision;
-    const outcome = rules.dui_follow_outcome(
-      !!next,
-      isRedrawn,
-      failed.length,
-      fails.length,
-      fails.every((error, at) => error === failed[at]),
-    );
     if (outcome === page.follow.RELOAD) return say({ follow: "reload", ...next, ...facts });
     forgetPastReads();
-    if (outcome === page.follow.CHANGED) await publish({ follow: "changed", ...facts });
-    else say({ follow: "unchanged", ...facts });
+    if (outcome === page.follow.CHANGED) {
+      await publish({ follow: "changed", ...facts });
+      rules.dui_held_published(hasQueuedMessage());
+    } else say({ follow: "unchanged", ...facts });
     const isNewer = servedStatistics.scripts > scripts;
     if (isNewer && isRepaired(isRedrawn)) renewal = "errors";
   }

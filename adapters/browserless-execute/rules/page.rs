@@ -5,6 +5,8 @@
 pub mod client;
 #[path = "page/follow.rs"]
 pub mod follow;
+#[path = "page/held.rs"]
+pub mod held;
 #[path = "page/opening.rs"]
 pub mod opening;
 #[path = "page/scripts.rs"]
