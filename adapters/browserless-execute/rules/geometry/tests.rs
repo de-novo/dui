@@ -104,12 +104,56 @@ fn metric_proofs_are_axis_specific() {
 }
 
 #[test]
+fn rechecks_require_the_same_aligned_read() {
+    for mask in 0u8..8 {
+        assert_eq!(
+            dui_geometry_recheck(mask & 1 != 0, mask & 2 != 0, mask & 4 != 0),
+            mask == 7,
+        );
+    }
+}
+
+#[test]
+fn only_live_flow_siblings_can_request_a_fresh_box() {
+    let sibling = dui_geometry_sibling;
+    assert_eq!(sibling(false, true, false, false, false, true), 0);
+    assert_eq!(sibling(true, false, false, false, false, true), 0);
+    assert_eq!(sibling(true, true, false, false, false, false), 0);
+    assert_eq!(sibling(true, true, true, true, false, true), 0);
+    assert_eq!(sibling(true, true, true, false, true, true), 0);
+    assert_eq!(sibling(true, true, true, false, false, false), CONFIRM);
+    assert_eq!(sibling(true, true, false, false, false, true), READ);
+    for (position, flow) in [
+        ("absolute", false),
+        ("fixed", false),
+        ("sticky", true),
+        ("relative", true),
+        ("", true),
+        ("fixed-offset", true),
+    ] {
+        utf16::write(position);
+        assert_eq!(dui_geometry_in_flow(), flow);
+    }
+    let accept = dui_geometry_flow_box;
+    assert!(!accept(false, false, false, false));
+    assert!(!accept(true, false, true, true));
+    assert!(!accept(true, true, false, true));
+    assert!(accept(true, true, true, false));
+    assert!(accept(true, false, false, true));
+}
+
+#[test]
 fn recovered_paths_share_one_budget_and_need_a_new_read() {
     let schedule = |count, recheck| {
         dui_geometry_schedule(true, false, true, true, false, recheck, true, false, count)
     };
     assert_eq!(schedule(0, false), 0);
-    dui_geometry_recovered();
+    assert!(!dui_geometry_measured(0, true, true));
+    assert!(!dui_geometry_measured(READ, false, true));
+    assert!(dui_geometry_measured(READ | CONFIRM, false, true));
+    assert!(dui_geometry_measured(READ, true, false));
+    assert_eq!(schedule(0, false), 0);
+    assert!(dui_geometry_measured(READ, true, true));
     assert_eq!(schedule(255, false), RETRY | READ);
     assert_eq!(schedule(255, true), RETRY | READ | CONFIRM);
     assert_eq!(schedule(256, false), 0);

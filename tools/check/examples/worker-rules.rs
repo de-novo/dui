@@ -240,6 +240,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "requestMembers": blob_urls::request::FIELDS,
         "observers": codes(observers::CODES),
     });
+    worker["intersection"]["outcomes"] = serde_json::json!(intersection::projection::outcomes());
     worker["readback"] = serde_json::json!({
         "operations": codes(readback::CODES),
         "labels": readback::LABELS, "rect": readback::RECT,
@@ -268,7 +269,6 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
     });
     worker["geometry"] = serde_json::json!({
         "codes": codes(geometry::CODES), "numbers": geometry::NUMBERS,
-        "outOfFlow": geometry::OUT_OF_FLOW,
     });
     worker["measurement"] = serde_json::json!({
         "shapes": codes(measurement::CODES), "fonts": codes(measurement::fonts::CODES),

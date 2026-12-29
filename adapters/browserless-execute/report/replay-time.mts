@@ -148,16 +148,24 @@ function changedTextBatch(batch: TextBatch, element: Element) {
       row.type === "childList",
       row.type === "characterData",
     );
+    let same = false;
+    let nodes = 0;
+    let texts = 0;
     switch (check) {
       case glyphs.STYLE:
-        return batch.style !== element.getAttribute("style");
+        same = batch.style === element.getAttribute("style");
+        break;
       case glyphs.CHILDREN:
-        return ![...row.addedNodes, ...row.removedNodes].every(isText);
+        for (const list of [row.addedNodes, row.removedNodes]) {
+          nodes += list.length;
+          for (const node of list) texts += Number(isText(node));
+        }
+        break;
       case glyphs.CHARACTER:
-        return row.target !== element.firstChild;
-      default:
-        return true;
+        same = row.target === element.firstChild;
+        break;
     }
+    return !!rules.dui_glyph_changed(check, same, nodes, texts);
   });
 }
 

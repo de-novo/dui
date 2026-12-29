@@ -260,14 +260,18 @@ function scheduledText(element: Element, found: Found, text: string | null): Fou
 
 function scheduled(element: Element, api: string, found: Found, prior: Prior) {
   const row = boxLookups[found.lookupIndex];
-  const recheck = boxLookupsAligned && !!prior?.measuredAtRead && prior.xpath === found.key;
+  const recheck = rules.dui_geometry_recheck(
+    boxLookupsAligned,
+    !!prior?.measuredAtRead,
+    prior?.xpath === found.key,
+  );
   const plan = rules.dui_geometry_schedule(
     liveResizeEnabled,
     capturingReadTime,
     !!layoutMeasurements.followRectangleReads,
     api === bounding,
     !!found.box,
-    recheck,
+    !!recheck,
     !!row,
     rectanglePaths.has(found.key),
     rectanglePaths.size,
@@ -275,8 +279,7 @@ function scheduled(element: Element, api: string, found: Found, prior: Prior) {
   if (plan & code.RETRY) rectanglePaths.add(found.key);
   if (!(plan & code.READ)) return;
   const box = currentRectangle(element, found.key);
-  if (!box && !(plan & code.CONFIRM)) return;
-  if (box && api === bounding) rules.dui_geometry_recovered();
+  if (!rules.dui_geometry_measured(plan, !!box, api === bounding)) return;
   if (row) row.measuredAtRead = true;
   return { ...found, box, readTime: box ? true : undefined };
 }
@@ -292,22 +295,29 @@ function sibling(element: Styled, api: string, found: Found) {
   )
     return;
   const parent = element.parentElement;
-  if (!parent || !element.isConnected) return;
   const action = rules.dui_geometry_sibling(
+    !!parent,
+    !!parent && element.isConnected,
     !!found.box,
     !!found.box?.hidden,
     !!found.box?.inline,
-    measuredParents.has(parent),
+    measuredParents.has(parent!),
   );
-  if (action === code.CONFIRM) measuredParents.add(parent);
-  if (action !== code.READ || geometry.outOfFlow.includes(element.style?.position ?? "")) return;
+  if (action === code.CONFIRM) measuredParents.add(parent!);
+  if (action !== code.READ) return;
+  putUnits(element.style?.position ?? "");
+  if (!rules.dui_geometry_in_flow()) return;
   const box = currentRectangle(element, found.key, "siblings");
   if (
-    !box ||
-    rules.dui_geometry_scrolled(!!(viewportScroll.x || viewportScroll.y), !!box.viewportAnchored)
-  )
-    return;
-  return { ...found, box, readTime: true, repeatable: false };
+    rules.dui_geometry_flow_box(
+      !!box,
+      !!viewportScroll.x,
+      !!viewportScroll.y,
+      !!box?.viewportAnchored,
+    )
+  ) {
+    return { ...found, box: box!, readTime: true, repeatable: false };
+  }
 }
 
 function beforeWrite(element: Element, api: string, found: Found) {

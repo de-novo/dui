@@ -24,6 +24,41 @@ pub extern "C" fn dui_intersection_source(
     }
 }
 
+/// Advance one lookup using only a fact supplied by the previous host
+/// operation. The caller owns the step so a reentrant measurement cannot
+/// advance an outer request. Missing boxes must stop before margin parsing.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_intersection_project(step: u32, fact: i32) -> u32 {
+    use super::{
+        CHECK_ROOT, CHECK_TARGET, HIT, MARGIN, MEASURE, MISS, READ_ROOT, READ_TARGET,
+        READ_VIEWPORT, ROOT, TARGET, VIEWPORT,
+    };
+    match step {
+        CHECK_TARGET if fact == LAYOUT_BOX as i32 => READ_TARGET,
+        READ_TARGET if fact == 1 => CHECK_ROOT,
+        CHECK_TARGET | READ_TARGET => TARGET,
+        CHECK_ROOT if fact == VIEWPORT as i32 => READ_VIEWPORT,
+        CHECK_ROOT if fact == LAYOUT_BOX as i32 => READ_ROOT,
+        READ_ROOT | READ_VIEWPORT if fact == 1 => MEASURE,
+        CHECK_ROOT | READ_ROOT | READ_VIEWPORT => ROOT,
+        MEASURE if fact == 1 => HIT,
+        MEASURE if fact == 0 => MISS,
+        _ => MARGIN,
+    }
+}
+
+/// Only terminal values can become image and observer evidence.
+pub fn outcomes() -> std::collections::BTreeMap<u32, &'static str> {
+    use super::{HIT, MARGIN, MISS, ROOT, TARGET};
+    std::collections::BTreeMap::from([
+        (TARGET, "target"),
+        (ROOT, "root"),
+        (MARGIN, "margin"),
+        (HIT, "intersecting"),
+        (MISS, "not-intersecting"),
+    ])
+}
+
 /// A nonzero margin cannot be propagated through an unmeasured clip.
 /// A proven display:none target has no intersection to expand.
 #[unsafe(no_mangle)]
@@ -131,6 +166,31 @@ pub extern "C" fn dui_intersection_coordinate(index: usize) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_missing_target_never_reads_the_root_or_the_margin() {
+        use super::super::{
+            CHECK_ROOT, CHECK_TARGET, MEASURE, READ_ROOT, READ_TARGET, READ_VIEWPORT, ROOT, TARGET,
+            VIEWPORT,
+        };
+        let next = dui_intersection_project;
+        assert_eq!(next(CHECK_TARGET, NO_BOX as i32), TARGET);
+        assert_eq!(next(CHECK_TARGET, LAYOUT_BOX as i32), READ_TARGET);
+        assert_eq!(next(READ_TARGET, 0), TARGET);
+        assert_eq!(next(READ_TARGET, 1), CHECK_ROOT);
+        assert_eq!(next(CHECK_ROOT, NO_BOX as i32), ROOT);
+        assert_eq!(next(CHECK_ROOT, LAYOUT_BOX as i32), READ_ROOT);
+        assert_eq!(next(CHECK_ROOT, VIEWPORT as i32), READ_VIEWPORT);
+        assert_eq!(next(READ_ROOT, 0), ROOT);
+        assert_eq!(next(READ_ROOT, 1), MEASURE);
+        assert_eq!(next(READ_VIEWPORT, 1), MEASURE);
+        let labels = outcomes();
+        assert_eq!(labels[&TARGET], "target");
+        assert_eq!(labels[&ROOT], "root");
+        assert_eq!(labels[&next(MEASURE, -1)], "margin");
+        assert_eq!(labels[&next(MEASURE, 0)], "not-intersecting");
+        assert_eq!(labels[&next(MEASURE, 1)], "intersecting");
+    }
     #[test]
     fn explicit_roots_require_the_measured_document_and_strict_containment() {
         let source = dui_intersection_source;

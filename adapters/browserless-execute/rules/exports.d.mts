@@ -301,10 +301,13 @@ export interface Rules {
   dui_geometry_access(kind: number, root: boolean, standards: boolean): number;
   dui_geometry_client(live: boolean, aligned: boolean, recorded: boolean): number;
   dui_geometry_flow(live: boolean, bounds: boolean, capturing: boolean, prewrite: boolean): number;
+  dui_geometry_flow_box(measured: boolean, x: boolean, y: boolean, anchored: boolean): number;
   dui_geometry_fragments(connected: boolean, own: boolean, shadow: boolean): number;
   dui_geometry_hint(disconnected: boolean, supplied: boolean): number;
+  dui_geometry_in_flow(): number;
   dui_geometry_kind(property: number): number;
   dui_geometry_list(hidden: boolean, inline: boolean): number;
+  dui_geometry_measured(plan: number, measured: boolean, bounds: boolean): number;
   dui_geometry_metric(
     kind: number,
     live: boolean,
@@ -335,7 +338,7 @@ export interface Rules {
     digest: boolean,
     finite: boolean,
   ): number;
-  dui_geometry_recovered(): void;
+  dui_geometry_recheck(aligned: boolean, recorded: boolean, same: boolean): number;
   dui_geometry_rect(
     measured: boolean,
     visual: boolean,
@@ -363,8 +366,14 @@ export interface Rules {
     scheduled: boolean,
     count: number,
   ): number;
-  dui_geometry_scrolled(moved: boolean, anchored: boolean): number;
-  dui_geometry_sibling(measured: boolean, hidden: boolean, inline: boolean, seen: boolean): number;
+  dui_geometry_sibling(
+    parent: boolean,
+    connected: boolean,
+    measured: boolean,
+    hidden: boolean,
+    inline: boolean,
+    seen: boolean,
+  ): number;
   dui_geometry_source(
     rejected: boolean,
     scheduled_text: boolean,
@@ -412,6 +421,7 @@ export interface Rules {
   ): number;
   dui_gesture_units(): number;
   dui_glyph_add(): void;
+  dui_glyph_changed(check: number, same: boolean, nodes: number, texts: number): number;
   dui_glyph_content(children: number, first: boolean, text: boolean): number;
   dui_glyph_count(which: number): number;
   dui_glyph_eligible(absolute: boolean, pre: boolean, left: boolean, top: boolean): number;
@@ -503,6 +513,7 @@ export interface Rules {
   dui_intersection_numbers(count: number): number;
   dui_intersection_observe(id: number, existing: number): number;
   dui_intersection_observer(): number;
+  dui_intersection_project(step: number, fact: number): number;
   dui_intersection_read(
     observer: boolean,
     resized: boolean,

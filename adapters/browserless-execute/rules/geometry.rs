@@ -30,7 +30,7 @@ pub const NUMBERS: &[&str] = &[
     "scrollWidth",
     "scrollHeight",
 ];
-pub const OUT_OF_FLOW: &[&str] = &["absolute", "fixed"];
+const OUT_OF_FLOW: &[&str] = &["absolute", "fixed"];
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_geometry_kind(property: usize) -> u32 {

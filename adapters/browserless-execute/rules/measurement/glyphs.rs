@@ -264,6 +264,18 @@ pub extern "C" fn dui_glyph_mutation(
     }
 }
 
+/// Query only the live value requested by the mutation classifier. A
+/// text-only edit is local to the probed leaf. Other descendants and
+/// unrelated mutations invalidate that snapshot even at the same path.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_changed(check: u32, same: bool, nodes: usize, texts: usize) -> bool {
+    match check {
+        STYLE | CHARACTER => !same,
+        CHILDREN => nodes != texts,
+        _ => true,
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_glyph_reuse(
     node: bool,
@@ -405,6 +417,19 @@ mod tests {
         assert_eq!(dui_glyph_next(), 1);
         assert_eq!(dui_glyph_length(LIVE, 0), 3);
     }
+    #[test]
+    fn a_probe_reuses_only_its_own_leaf_and_same_style() {
+        for check in [STYLE, CHARACTER] {
+            assert!(!dui_glyph_changed(check, true, 0, 0));
+            assert!(dui_glyph_changed(check, false, 0, 0));
+        }
+        assert!(dui_glyph_changed(SKIP, true, 0, 0));
+        assert!(!dui_glyph_changed(CHILDREN, false, 0, 0));
+        assert!(!dui_glyph_changed(CHILDREN, false, 2, 2));
+        assert!(dui_glyph_changed(CHILDREN, true, 2, 1));
+        assert!(dui_glyph_changed(CHILDREN, false, 1, 2));
+    }
+
     #[test]
     fn different_urls_or_scroll_positions_invalidate_the_batch() {
         let reuse = |[node, path, changed, revision, url, x, y]: [bool; 7]| {

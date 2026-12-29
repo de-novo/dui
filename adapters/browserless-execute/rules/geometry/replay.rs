@@ -36,9 +36,22 @@ pub extern "C" fn dui_geometry_schedule(
     plan
 }
 
+/// A missing confirmed measurement replaces the stale answer. A new
+/// path that produced no evidence must leave the fallback available.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_geometry_recovered() {
-    RECOVERED.set(true);
+pub extern "C" fn dui_geometry_measured(plan: u32, measured: bool, bounds: bool) -> bool {
+    if plan & READ == 0 {
+        return false;
+    }
+    if measured && bounds {
+        RECOVERED.set(true);
+    }
+    measured || plan & CONFIRM != 0
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_geometry_recheck(aligned: bool, recorded: bool, same: bool) -> bool {
+    aligned && recorded && same
 }
 
 #[unsafe(no_mangle)]
@@ -91,23 +104,37 @@ pub extern "C" fn dui_geometry_flow(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_geometry_sibling(
+    parent: bool,
+    connected: bool,
     measured: bool,
     hidden: bool,
     inline: bool,
     seen: bool,
 ) -> u32 {
-    if measured {
-        if hidden || inline { 0 } else { CONFIRM }
-    } else if seen {
-        READ
-    } else {
-        0
+    if !parent || !connected {
+        return 0;
+    }
+    match (measured, hidden || inline, seen) {
+        (true, false, _) => CONFIRM,
+        (false, _, true) => READ,
+        _ => 0,
     }
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_geometry_scrolled(moved: bool, anchored: bool) -> bool {
-    moved && anchored
+pub extern "C" fn dui_geometry_in_flow() -> bool {
+    super::utf16::read(|position| {
+        !super::OUT_OF_FLOW
+            .iter()
+            .any(|value| position.iter().copied().eq(value.encode_utf16()))
+    })
+}
+
+/// Siblings can only share evidence about their flow. In particular, a
+/// viewport anchor does not move with scrolled document coordinates.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_geometry_flow_box(measured: bool, x: bool, y: bool, anchored: bool) -> bool {
+    measured && !(anchored && (x || y))
 }
 
 #[unsafe(no_mangle)]

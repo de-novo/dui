@@ -498,38 +498,65 @@ function unknown(reason: keyof typeof reasons) {
   return { status: "unknown" as const, reason };
 }
 
+// The Rust projection requests each live read in order. Keep handles
+// local to the call so a DOM getter can safely perform another lookup.
+const outcomes: Readonly<Record<number, string>> = op.outcomes;
 export function computeIntersection(
   element: Element,
   root: Options["root"],
   margin: string | Float64Array,
   api: string,
 ) {
-  if (source(element) === op.NO_BOX) return unknown("target");
-  const targetRect = intersectionRectFor(element, api);
-  if (!targetRect) return unknown("target");
-  const kind = source(root, element);
-  if (kind === op.NO_BOX) return unknown("root");
-  const explicit = kind === op.VIEWPORT ? null : (root as Element);
+  const next = rules.dui_intersection_project;
   const client: { box?: Client } = {};
-  const rootRect = explicit
-    ? intersectionRectFor(explicit, `${api}:root`, client)
-    : rectObject(0, 0, width, height);
-  if (!rootRect) return unknown("root");
-  const layout = typeof margin === "string" ? imageMargin(margin) : margin;
-  const result =
-    layout &&
-    measuredIntersection(targetRect, rootRect, layout, element, explicit, client.box ?? {});
-  if (!result) return unknown("margin");
-  const bounds = (v: Float64Array) => rectObject(v[0], v[1], v[2], v[3]);
-  return {
-    status: result.isIntersecting ? ("intersecting" as const) : ("not-intersecting" as const),
-    targetRect,
-    rootRect: bounds(result.root),
-    intersectionRect: bounds(result.intersection),
-    intersectionRatio: result.intersectionRatio,
-    thresholdIndex: result.thresholdIndex,
-    isIntersecting: result.isIntersecting,
-  };
+  let targetRect: ReturnType<typeof intersectionRectFor> = null;
+  let rootRect: ReturnType<typeof intersectionRectFor> = null;
+  let explicit: Element | null = null;
+  let result: ReturnType<typeof measuredIntersection>;
+  let step = next(op.CHECK_TARGET, source(element));
+  for (;;) {
+    switch (step) {
+      case op.READ_TARGET:
+        targetRect = intersectionRectFor(element, api);
+        step = next(step, Number(!!targetRect));
+        break;
+      case op.CHECK_ROOT:
+        step = next(step, source(root, element));
+        break;
+      case op.READ_VIEWPORT:
+        rootRect = rectObject(0, 0, width, height);
+        step = next(step, 1);
+        break;
+      case op.READ_ROOT:
+        explicit = root as Element;
+        rootRect = intersectionRectFor(explicit, `${api}:root`, client);
+        step = next(step, Number(!!rootRect));
+        break;
+      case op.MEASURE: {
+        const layout = typeof margin === "string" ? imageMargin(margin) : margin;
+        result =
+          layout &&
+          measuredIntersection(targetRect!, rootRect!, layout, element, explicit, client.box ?? {});
+        step = next(step, Number(result?.isIntersecting ?? -1));
+        break;
+      }
+      case op.HIT:
+      case op.MISS: {
+        const bounds = (v: Float64Array) => rectObject(v[0], v[1], v[2], v[3]);
+        return {
+          status: outcomes[step] as "intersecting" | "not-intersecting",
+          targetRect: targetRect!,
+          rootRect: bounds(result!.root),
+          intersectionRect: bounds(result!.intersection),
+          intersectionRatio: result!.intersectionRatio,
+          thresholdIndex: result!.thresholdIndex,
+          isIntersecting: result!.isIntersecting,
+        };
+      }
+      default:
+        return unknown(outcomes[step] as keyof typeof reasons);
+    }
+  }
 }
 
 // Weak membership survives re-observation without retaining removed nodes.
