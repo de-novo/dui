@@ -149,6 +149,16 @@ pub struct Provenance {
 
 impl Provenance {
     pub fn compare(model: &Value, component: &str, chrome: &Value, options: &Options) -> Self {
+        Self::with_render_size(model, component, chrome, options, [None; 2])
+    }
+
+    pub fn with_render_size(
+        model: &Value,
+        component: &str,
+        chrome: &Value,
+        options: &Options,
+        render: [Option<f64>; 2],
+    ) -> Self {
         let mut screens = items(&model["screens"])
             .iter()
             .filter(|screen| screen["component"] == component);
@@ -220,6 +230,21 @@ impl Provenance {
                 .iter()
                 .map(|name| format!("determinism.{name}")),
         );
+        // A render can contradict the reference size, but cannot prove the expansion size.
+        for (axis, size) in ["width", "height"].into_iter().zip(render) {
+            if let Some(size) = size {
+                let Some(size) = dimension(size) else {
+                    missing.push(format!("render.{axis}"));
+                    continue;
+                };
+                let recorded = [&reference[axis], &candidate[axis]]
+                    .into_iter()
+                    .find(|v| !v.is_null());
+                if recorded.is_some_and(|value| value != &size) {
+                    conflicts.push(format!("render.{axis}"));
+                }
+            }
+        }
         // Two failed settle attempts cannot establish a common state.
         if both_unsettled {
             missing.extend(["model.settle", "chrome.settle"].map(str::to_owned));

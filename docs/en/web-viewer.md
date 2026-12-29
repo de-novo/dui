@@ -568,18 +568,26 @@ Since the 2026-12-05 default-swap decision ([#795](https://github.com/de-novo/du
 
 Unresolved positioning is element-scoped evidence rather than a capture-wide verdict. If the winning `position` is unknown, neither CSS initial `static` nor inset `auto` is treated as proof; the source-model preview keeps the box in normal flow only as an unverified approximation and includes that reason in the card's unresolved facts. If a non-`static` scheme is proven but one of its insets is unknown, the preview and renderer preserve that proven scheme and any proven insets so independent layout does not move, leave the unknown inset unset, and label the painted position as only a `proven-scheme` approximation. The render-web verification renderer labels the element `!position unknown (<approximation> approximation)`, keeps the detailed reason in the marker and box metadata, and geometry comparison excludes the box plus descendants treated as position-dependent with the same reason from page-coordinate measurement. A descendant whose own positioning is proven is additionally emitted as a separate relative-geometry row against its nearest position-uncertain ancestor when the root has both a renderer box and a paired Chrome box; these rows never enter the page-coordinate counts. If that root has no Chrome pair, its subtree stays excluded with the reason. An unresolved inset on a proven `static` box is irrelevant because CSS insets apply only to positioned elements.
 
-The `scripts/compare-geometry.mts` report stores each model element with unverified renderer positioning once in `positioningSources`, keyed by node ID. Each record contains `reason`, `approximation`, `properties` and `parentSourceNodeId`. Start with `sourceNodeId` in `positioningExclusions` or `rows[].positionUncertainty` and follow `parentSourceNodeId` until `null`. This lists uncertain elements nearest first, starting with the affected element itself when applicable and including ancestors without a Chrome pair. In `relativeRows` and `relativeExclusions`, `rootNodeId` points to that same nearest source.
+The `chrome-oracle geometry` report stores each model element with unverified renderer positioning once in `positioningSources`, keyed by node ID. Each record contains `reason`, `approximation`, `properties` and `parentSourceNodeId`. Start with `sourceNodeId` in `positioningExclusions` or `rows[].positionUncertainty` and follow `parentSourceNodeId` until `null`. This lists uncertain elements nearest first, starting with the affected element itself when applicable and including ancestors without a Chrome pair. In `relativeRows` and `relativeExclusions`, `rootNodeId` points to that same nearest source.
 
 A count grouped by nearest source tells how many rows point to it. If another source remains on a path, clearing the nearest one alone leaves that row excluded from page measurement. Even clearing the last source cannot establish that a box is correct. Rerun the comparison to measure it.
 
 ### Reference comparison provenance
 
-Before using `tools/check/examples/chrome-oracle` or `scripts/compare-geometry.mts` as regression evidence, check the report’s `provenance`. Both tools accept the same optional evidence without changing scores or exclusions. Run the style audit with:
+Before using `chrome-oracle audit` or `chrome-oracle geometry` as regression evidence, check the report’s `provenance`. Both tools accept the same optional evidence without changing scores or exclusions. Run the style audit with:
 
 ```sh
 cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --model expanded.json --component COMPONENT --chrome chrome.json \
   --out report.json --fail-on-wrong
+```
+
+Compare saved boxes with the same reference using the following command. Omit `--boxes` to build render-web if needed and export boxes in Chrome.
+
+```sh
+cargo run --locked -p dui-check --example chrome-oracle -- geometry \
+  --model expanded.json --component COMPONENT --chrome chrome.json \
+  --boxes boxes.json --out geometry.json
 ```
 
 1. Freeze the complete production output used for expansion and the output served during reference capture. Record each immutable archive’s SHA-256 at collection time and pass the two digests as `--model-build-sha256 HEX --chrome-build-sha256 HEX`. The tools trust these records. Leave unknown digests out. A source revision, a stylesheet hash or a shared directory name cannot identify both builds.
@@ -594,7 +602,7 @@ Both reports retain the mode and counts in `provenance.chrome.styleAnimations`. 
 
 Opt-in Chrome oracle references captured for comparison must share the browserless executor's deterministic environment (`adapters/browserless-execute/determinism.mts` via `applyChromeDeterminism` in `scripts/chrome-reference-determinism.mts` or `cargo run --locked -p dui-check --example capture-chrome-reference -- --capture`, [#998](https://github.com/de-novo/dui/issues/998)). Before navigation, the capture helper sets `Accept-Language`, `Emulation.setLocaleOverride`, `Emulation.setTimezoneOverride` (`UTC` by default), and `Page.addScriptToEvaluateOnNewDocument` injecting the executor's `Date` (`fixedNow`, default `1735689600000`), `performance.now()`/`timeOrigin`, seeded `Math.random()`, `crypto.getRandomValues()`/`crypto.randomUUID()` (`seed`, default `0x762762`), `navigator.language`/`languages` and `navigator.hardwareConcurrency` (8). Reference JSON files record those inputs in `determinism` (`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`, `acceptLanguage`, plus the capture browser's `uiLanguage` and effective `fontMinimums`). When expanding a model against a reference, derive `dui expand` language and `fontMinimums` from `determinism.uiLanguage` / `determinism.fontMinimums` (`referenceExpandEnvironment`) rather than the document's `lang` attribute.
 
-`scripts/oracle-provenance.mts`, `tools/check/examples/chrome-oracle` and `scripts/compare-geometry.mts` validate `determinism` inputs across model and reference:
+`scripts/oracle-provenance.mts`, `chrome-oracle audit` and `chrome-oracle geometry` validate `determinism` inputs across model and reference:
 
 - A reference with matching `fixedNow`, `seed`, `locale` and `timezone` reports `provenance.determinism.status: "matched"` and compares every row normally.
 - Conflicting recorded values mark `provenance.determinism.status: "mismatched"` and `provenance.status: "inconsistent"` (`exploratory: true`).

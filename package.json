@@ -85,7 +85,7 @@
     "deps:sync": "cargo run --locked --quiet -p dui-check -- catalog --write",
     "check:hot-reload": "node scripts/check-hot-reload.mts",
     "check:astro-hot-reload": "tsc --project scripts && cargo build --locked && node scripts/check-astro-hot-reload.mts",
-    "test:compare-geometry": "node --test scripts/compare-geometry.test.mts"
+    "test:compare-geometry": "cargo test --locked -p dui-check --example chrome-oracle -- geometry::"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

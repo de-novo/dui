@@ -144,7 +144,7 @@ target/debug/dui layout-boxes expanded.json \
   --tree-out tree.json --out boxes.json
 ```
 
-`tree.json` is the renderer input; `boxes.json` is the flattened geometry evidence consumed by `scripts/compare-geometry.mts --boxes`.
+`tree.json` is the renderer input; `boxes.json` is the flattened geometry evidence consumed by `cargo run --locked -p dui-check --example chrome-oracle -- geometry --boxes`.
 
 ## Secondary alignment
 
