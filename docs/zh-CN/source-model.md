@@ -288,7 +288,9 @@ v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记�
 
 工作进程在运行文档脚本前检查全部响应。仅接受直接返回 200、允许通配符 CORS 且采用 UTF-8 的 `text/javascript` 或 `application/javascript` 响应。若指定完整性摘要，必须匹配最强算法。每份文档最多 32 个请求，元数据上限 64 KiB，单个正文上限 2 MiB，去重后正文总量上限 8 MiB。报告按 URL 和摘要标识 `recorded-script`，缓存跟踪元数据和正文。遇到重定向、凭据、证据缺失、字节变化、异步或延迟执行、记录代码中的动态导入时，保留带标记的静态回退视图。不会发起网络请求。
 
-离线命令 `node scripts/package-viewer-scripts.mjs CAPTURES NEW_DIR URL HTML [URL HTML ...]` 将可信响应记录打包到新的 `dui-scripts` 目录。每一对参数是文档 URL 和构建后的 HTML 文件。对每个外部请求，使用含查询字符串的绝对 URL 的小写 SHA-256 作为文件名。无换行的精确 URL 使用 `.url` 后缀，含末尾空行的单个 HTTP 响应头块使用 `.headers`，未压缩的正文使用 `.body`。记录方必须实际观测到匿名 GET 直接返回的公开响应。工具先验证整批输入再创建目录，不拉取或执行脚本。缺少完整性信息时，后续记录不能证明早期构建收到的内容。
+离线命令 `cargo run --locked -p dui-check --example package-viewer-scripts -- CAPTURES NEW_DIR URL HTML [URL HTML ...]` 将可信响应记录打包到新的 `dui-scripts` 目录。每一对参数是文档 URL 和构建后的 HTML 文件。对每个外部请求，使用含查询字符串的绝对 URL 的小写 SHA-256 作为文件名。无换行的精确 URL 使用 `.url` 后缀，含末尾空行的单个 HTTP 响应头块使用 `.headers`，未压缩的正文使用 `.body`。记录方必须实际观测到匿名 GET 直接返回的公开响应。工具先验证整批输入再创建目录，不拉取或执行脚本。缺少完整性信息时，后续记录不能证明早期构建收到的内容。
+
+Rust 工具在禁用脚本的情况下解析构建后的 HTML。它不会发起网络请求，也不会执行记录的脚本。工作线程在执行前会再次验证包中的响应。
 
 文档执行要求根节点具有高置信度的 `static-html-document` 证据，且无运行时错误。工作进程在应用运行前按 DOM 对象身份记录原始路径。执行报告中的 `shippedXpath` 表示原始路径，`xpath` 表示当前位置。移动元素保留身份，克隆或设置属性不能获得原始身份。每次展开都按前序遍历为元素和非空文本分配各不相同的 `runtime-dom@` ID，作用域仅限该次展开。
 
