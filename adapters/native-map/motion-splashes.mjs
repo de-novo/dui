@@ -3,8 +3,8 @@
 // middle of the control. One that the control cuts off covers the control and is cut to the
 // circle. The place of the press counts in pixels from the middle.
 import { argumentsOf, gap } from "./motion-table.mts";
-import { changeTiming, timingOf } from "./motion-timing.mjs";
-import { transform } from "./motion-tracks.mjs";
+import { changeTiming, timingOf } from "./motion-timing.mts";
+import { transform } from "./motion-tracks.mts";
 import { COVERING } from "./motion-solvers.mts";
 
 const px = (value) => ({ value, unit: "px" });

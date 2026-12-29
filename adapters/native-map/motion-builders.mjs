@@ -4,7 +4,7 @@
 // receives, `"child"` its child, and a `Tween` or `CurvedAnimation` names its `parent`.
 import { curveOf, flipped } from "./motion-solvers.mts";
 import { argumentsOf, gap, isNode, own, ruleOf } from "./motion-table.mts";
-import { changeTiming, curved } from "./motion-timing.mjs";
+import { changeTiming, curved } from "./motion-timing.mts";
 import { transitionEffects } from "./motion-transitions.mjs";
 
 /** The builder's animation as `{ begin, end, curve, reverseCurve }`: the values it runs

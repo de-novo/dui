@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { complexOf } from "../../adapters/native-map/android-complex.mjs";
-import { timingOf } from "../../adapters/native-map/motion-timing.mjs";
+import { timingOf } from "../../adapters/native-map/motion-timing.mts";
 import { convertMotion } from "./convert-motion.mjs";
 import { verdictOf } from "./motion-verdicts.mjs";
 

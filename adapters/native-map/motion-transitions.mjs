@@ -7,7 +7,7 @@ import { glassEffects } from "./motion-glass.mjs";
 import { glyphEffects } from "./motion-glyphs.mjs";
 import { pointOf, veilEffect } from "./motion-solvers.mts";
 import { roundsEffect, zoomEffects } from "./motion-outlines.mts";
-import { partTrack } from "./motion-tracks.mjs";
+import { partTrack } from "./motion-tracks.mts";
 import { partway } from "./motion-partway.mjs";
 import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mts";
 

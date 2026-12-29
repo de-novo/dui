@@ -30,6 +30,24 @@ const wasm = load().exports as {
   six_decimals(n: number): number;
   window_time(time: number, delay: number, duration: number): number;
   window_edge(from: number, to: number, share: number): number;
+  running_curve(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    share: number,
+    back: boolean,
+  ): number;
+  zoom_duration(from: number, to: number, least: number, each: number, most: number): number;
+  running_delay(from: number, whole: number, reversed: boolean): number;
+  running_whole(seconds: number, factor: number, rest: number): number;
+  edge_speed(x1: number, y1: number, x2: number, y2: number, end: boolean): number;
+  joint_speed(from: number, to: number, before: number, after: number): number;
+  layer_offset(index: number, count: number, discrete: boolean): number;
+  layer_delay(begin: number, offset: number, speed: number): number;
+  layer_count(duration: number, repeat: number, count: number, alternate: boolean): number;
+  removal_time(end: number, delay: number): number;
+  removal_cut(left: number, duration: number, iterations: number, infinite: boolean): boolean;
   pace_reserve(length: number): number;
   pace_offsets(width: number): number;
   window_map(...values: number[]): number;
@@ -301,3 +319,17 @@ export function pacedOffsets(points: number[][]) {
   }
   return wasm.pace_offsets(width) ? values.slice(0, points.length) : null;
 }
+
+export const clock = {
+  running_curve: wasm.running_curve,
+  running_delay: wasm.running_delay,
+  running_whole: wasm.running_whole,
+  zoom_duration: wasm.zoom_duration,
+  edge_speed: wasm.edge_speed,
+  joint_speed: wasm.joint_speed,
+  layer_offset: wasm.layer_offset,
+  layer_delay: wasm.layer_delay,
+  layer_count: wasm.layer_count,
+  removal_time: wasm.removal_time,
+  removal_cut: wasm.removal_cut,
+};

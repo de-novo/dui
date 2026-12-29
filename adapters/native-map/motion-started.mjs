@@ -10,7 +10,7 @@ import { ballistic } from "./motion-release.mts";
 import { anchoredFling, decaysTo, snapFling } from "./motion-flings.mts";
 import { momentum, restSeconds } from "./motion-solvers.mts";
 import { gap, isRecord, motion, numberOf, own, ruleOf } from "./motion-table.mts";
-import { timingOf } from "./motion-timing.mjs";
+import { timingOf } from "./motion-timing.mts";
 
 const clean = (record) =>
   Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));

@@ -12,9 +12,9 @@ import {
   own,
   ruleOf,
 } from "./motion-table.mts";
-import { timingOf } from "./motion-timing.mjs";
+import { timingOf } from "./motion-timing.mts";
 import { glowMotion, stretchMotion } from "./motion-solvers.mts";
-import { partTrack } from "./motion-tracks.mjs";
+import { partTrack } from "./motion-tracks.mts";
 type Data = Record<string, any>;
 type ReturnClock = (shown: number, goal: number) => Data;
 export const isSimulation = (platform: string, call: Data) =>

@@ -2,7 +2,7 @@
 // node of the symbol or of the nodes of its layers. The rules hold frames of 1/60 second, as
 // measured with scripts/platforms/uikit-motion-host.
 import { gap, isNode, motionTable, ruleOf } from "./motion-table.mts";
-import { partTrack } from "./motion-tracks.mjs";
+import { partTrack } from "./motion-tracks.mts";
 import { waveRounds } from "./motion-waves.mjs";
 
 const FRAME = 1000 / 60;

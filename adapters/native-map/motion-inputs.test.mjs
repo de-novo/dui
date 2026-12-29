@@ -6,7 +6,7 @@ import test from "node:test";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
 import { curveOf } from "./motion-solvers.mts";
 import { argumentsOf, MotionGap, ruleOf } from "./motion-table.mts";
-import { milliseconds, timingOf } from "./motion-timing.mjs";
+import { milliseconds, timingOf } from "./motion-timing.mts";
 
 test("named and parameterized curves keep ordered points and unresolved reasons", () => {
   const file = new URL("../../crates/dui-native-map/tests/motion_curves.jsonl", import.meta.url);
