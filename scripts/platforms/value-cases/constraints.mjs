@@ -1,6 +1,6 @@
 // Views that Auto Layout places: edges, sizes and baselines tied to other views, and how
 // strongly a view keeps to the size of its content.
-import { BLUE, GREEN, GREY, RED, WHITE, dp, view } from "./given.mjs";
+import { BLUE, GREEN, GREY, RED, WHITE, dp, view } from "./given.mts";
 
 const paint = (color) => ["UIKit.UIView.backgroundColor", color];
 const known = (value) => ({ value });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { join } from "node:path";
-import { dp, GREEN, WHITE } from "../../../scripts/platforms/value-cases/given.mjs";
+import { dp, GREEN, WHITE } from "../../../scripts/platforms/value-cases/given.mts";
 import { read, sizes } from "../../../adapters/render-gpui/scripts/metric-lengths/flutter.mts";
 import { ready } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
 import { withoutCell } from "../../../adapters/render-gpui/scripts/platform-proofs.mjs";

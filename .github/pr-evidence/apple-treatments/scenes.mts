@@ -1,6 +1,6 @@
 import { element, model } from "../apple-metrics/inputs.mts";
 import { frame, fill, font } from "../apple-proof/panels.mts";
-import { BLUE, WHITE } from "../../../scripts/platforms/value-cases/given.mjs";
+import { BLUE, WHITE } from "../../../scripts/platforms/value-cases/given.mts";
 import { declare } from "../../../adapters/render-gpui/scripts/picture-content.mjs";
 import type { Node } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
 

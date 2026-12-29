@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rect } from "../../../scripts/platforms/value-cases/given.mjs";
+import { rect } from "../../../scripts/platforms/value-cases/given.mts";
 import { cellUses, withoutCell } from "./platform-proofs.mjs";
 import { factTree } from "./style-cases.mjs";
 import { valueCases, valueModel } from "./value-models.mjs";

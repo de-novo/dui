@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { popovers } from "../../../scripts/platforms/value-cases/popovers.mjs";
+import { popovers } from "../../../scripts/platforms/value-cases/index.mts";
 import { stacks } from "../../../scripts/platforms/value-cases/stacks.mjs";
 import { texts } from "../../../scripts/platforms/value-cases/texts.mjs";
 

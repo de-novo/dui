@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { element, model, type Fact } from "../apple-metrics/inputs.mts";
 import { frame, fill, font } from "../apple-proof/panels.mts";
-import { WHITE } from "../../../scripts/platforms/value-cases/given.mjs";
+import { WHITE } from "../../../scripts/platforms/value-cases/given.mts";
 import { convertElement } from "../../../scripts/platforms/convert.mjs";
 import { readerTree } from "../../../adapters/render-gpui/scripts/value-models.mjs";
 import {

@@ -1,5 +1,5 @@
 // Values of Apple's own symbols: their form, their size, and how their layers take colors.
-import { BLUE, GREEN, RED, view } from "./given.mjs";
+import { BLUE, GREEN, RED, view } from "./given.mts";
 
 const VIEW = "SwiftUICore.View";
 const SIZE = 40;

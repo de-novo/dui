@@ -1,6 +1,6 @@
 // Values of pictures in image views: the size of one of their pixels, the color of a template,
 // and which of two pictures keeps its height.
-import { BLUE, GREY, RED, dp, view } from "./given.mjs";
+import { BLUE, GREY, RED, dp, view } from "./given.mts";
 
 const paint = (color) => ["UIKit.UIView.backgroundColor", color];
 const known = (value) => ({ value });

@@ -1,6 +1,6 @@
 import { element, model } from "../apple-metrics/inputs.mts";
 import { fill, font, frame } from "../apple-proof/panels.mts";
-import { dp, WHITE } from "../../../scripts/platforms/value-cases/given.mjs";
+import { dp, WHITE } from "../../../scripts/platforms/value-cases/given.mts";
 import { declare, textNode } from "../../../adapters/render-gpui/scripts/picture-content.mjs";
 import { family } from "../../../adapters/render-gpui/scripts/metric-lengths/flutter.mts";
 import type { FactElement } from "../../../adapters/render-gpui/scripts/style-cases.mjs";

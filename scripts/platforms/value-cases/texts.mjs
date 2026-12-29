@@ -1,6 +1,6 @@
 // Values of text that no browser has: what a font descriptor, a paragraph style, a string and a
 // text container of UIKit say. `view` names the call or the text system that draws the text.
-import { BLUE, dp, view } from "./given.mjs";
+import { BLUE, dp, view } from "./given.mts";
 
 const PARAGRAPH = "UIKit.NSParagraphStyle";
 const DESCRIPTOR = "UIKit.UIFontDescriptor";

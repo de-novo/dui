@@ -1,5 +1,5 @@
 // Values that a view hands to the controls in it, and content that is left out of a picture.
-import { BLUE, RED, dp, view } from "./given.mjs";
+import { BLUE, RED, dp, view } from "./given.mts";
 
 const VIEW = "SwiftUICore.View";
 const known = (value) => ({ value });

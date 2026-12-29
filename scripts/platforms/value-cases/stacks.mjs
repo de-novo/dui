@@ -1,5 +1,5 @@
 // Values that say how views share their space and follow the view around them.
-import { BLUE, GREEN, dp, view } from "./given.mjs";
+import { BLUE, GREEN, dp, view } from "./given.mts";
 
 const VIEW = "SwiftUICore.View";
 const fact = ([path, value]) => [`${VIEW}.${path}`, value];

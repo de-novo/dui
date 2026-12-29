@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { location } from "../../../adapters/render-gpui/scripts/picture-content.mjs";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
 import { element } from "../apple-metrics/inputs.mts";
-import { BLUE, WHITE, rect } from "../../../scripts/platforms/value-cases/given.mjs";
+import { BLUE, WHITE, rect } from "../../../scripts/platforms/value-cases/given.mts";
 const sha = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const sha256 = sha(fs.readFileSync(new URL("insets.swift", import.meta.url)));
 const [dir, tool, w, h, s] = process.argv.slice(2);

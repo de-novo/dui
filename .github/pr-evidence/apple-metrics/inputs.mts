@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { convertElement } from "../../../scripts/platforms/convert.mjs";
-import { BLUE, WHITE, dp, matrix, rect } from "../../../scripts/platforms/value-cases/given.mjs";
+import { BLUE, WHITE, dp, matrix, rect } from "../../../scripts/platforms/value-cases/given.mts";
 import { location } from "../../../adapters/render-gpui/scripts/picture-content.mjs";
 import { withoutCell } from "../../../adapters/render-gpui/scripts/platform-proofs.mjs";
 import type { Node } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";

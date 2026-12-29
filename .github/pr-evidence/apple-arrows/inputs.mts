@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { convertElements } from "../../../scripts/platforms/convert.mjs";
-import { BLUE, WHITE, dp, rect } from "../../../scripts/platforms/value-cases/given.mjs";
+import { BLUE, WHITE, dp, rect } from "../../../scripts/platforms/value-cases/given.mts";
 import { declare, location } from "../../../adapters/render-gpui/scripts/picture-content.mjs";
 import { family } from "../../../adapters/render-gpui/scripts/metric-lengths/flutter.mts";
 import type { Node } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
