@@ -52,6 +52,18 @@ pub(super) struct ScrollbarLayoutPlan {
     pub(super) block_reasons: Vec<String>,
 }
 
+impl ScrollbarWidthValue {
+    /// The keyword, where it is proven.
+    fn keyword(self) -> Option<&'static str> {
+        match self {
+            Self::Auto => Some("auto"),
+            Self::Thin => Some("thin"),
+            Self::None => Some("none"),
+            Self::Unknown => None,
+        }
+    }
+}
+
 fn scrollbar_width_value(style: &ComputedStyle) -> ScrollbarWidthValue {
     if style
         .unresolved_values
@@ -290,41 +302,14 @@ impl Thickness {
         if !indicators.potential() {
             return Self::Zero;
         }
-        if width == ScrollbarWidthValue::Unknown {
-            unproven.potential(
-                indicators,
-                "scrollbarWidth: used width keyword is not proven",
-            );
-            return Self::Unknown;
+        match sm::scrollbar_space(environment, width.keyword(), own) {
+            Ok(0.0) => Self::Zero,
+            Ok(space) => Self::Proven(space),
+            Err(reason) => {
+                unproven.potential(indicators, reason);
+                Self::Unknown
+            }
         }
-        let Some(environment) = environment else {
-            unproven.potential(
-                indicators,
-                "scrollbarWidth: scrollbar type is not proven by the environment",
-            );
-            return Self::Unknown;
-        };
-        if environment.kind == sm::ScrollbarType::Overlay {
-            return Self::Zero;
-        }
-        if let Some(own) = own {
-            return Self::Proven(own);
-        }
-        let (name, thickness) = if width == ScrollbarWidthValue::Thin {
-            ("thin", environment.thin_thickness)
-        } else {
-            ("auto", environment.auto_thickness)
-        };
-        if let Some(value) = thickness.filter(|value| value.is_finite() && *value > 0.0) {
-            return Self::Proven(value);
-        }
-        unproven.potential(
-            indicators,
-            &format!(
-                "scrollbarWidth: classic {name} scrollbar thickness is not proven by the environment"
-            ),
-        );
-        Self::Unknown
     }
 
     fn px(&self) -> f64 {
@@ -407,62 +392,23 @@ fn reserved_space(
     }
 }
 
-/// The gutter that `scrollbarGutter` of the root element asks of the viewport.
-///
-/// The property of the root element applies to the viewport and not to its own box (CSS Overflow
-/// 3 §3.3), and the viewport scrolls whatever the root's overflow is. The gutter makes the
-/// containing block of the page narrower, and with it the viewport units (CSS Values 4 §6.1.2.1),
-/// but not the width that media conditions ask for.
-#[derive(Clone, Debug, Default)]
-pub(super) struct ViewportGutter {
-    pub(super) left: f64,
-    pub(super) right: f64,
-    /// Why its thickness is not proven. It then takes no space.
-    pub(super) reasons: Vec<String>,
-}
-
-impl ViewportGutter {
-    /// None where the root asks for no gutter, or where scrollbars take no space.
-    pub(super) fn of(
-        (style, env, font_size): (&ComputedStyle, LayoutEnvironment, f64),
-        environment: Option<sm::ScrollbarEnvironment>,
-        orientation: WritingModeOrientation,
-    ) -> Option<Self> {
-        let gutter = scrollbar_gutter_value(style);
-        let width = scrollbar_width_value(style);
-        if gutter == ScrollbarGutterValue::Auto || width == ScrollbarWidthValue::None {
-            return None;
-        }
-        let indicators = Indicators {
-            vertical: ScrollbarPresence::Present,
-            horizontal: ScrollbarPresence::Absent,
-        };
-        let own = own_thickness(&style.values, env, font_size);
-        let mut unproven = Unproven::default();
-        let asked = AskedThickness { width, own };
-        let thickness = Thickness::of(asked, environment, indicators, &mut unproven);
-        if matches!(thickness, Thickness::Zero) {
-            return None;
-        }
-        if gutter == ScrollbarGutterValue::Unknown {
-            unproven.inline("scrollbarGutter: the gutter of the viewport is not proven");
-        }
-        unproven.presence(indicators, orientation);
-        if unproven.inline {
-            return Some(Self {
-                reasons: unproven.inline_reasons,
-                ..Self::default()
-            });
-        }
-        let thickness = thickness.px();
-        // Chrome 159 keeps the scrollbar of a page on the right in both directions.
-        let both = gutter == ScrollbarGutterValue::StableBothEdges;
-        Some(Self {
-            left: if both { thickness } else { 0.0 },
-            right: thickness,
-            reasons: Vec::new(),
-        })
-    }
+/// The gutter that the style of a root element asks of the viewport.
+pub(super) fn viewport_gutter(
+    (style, env, font_size): (&ComputedStyle, LayoutEnvironment, f64),
+    environment: Option<sm::ScrollbarEnvironment>,
+    orientation: WritingModeOrientation,
+) -> Option<sm::ViewportGutter> {
+    let proven = |property| {
+        (!style.unresolved_values.contains_key(&property))
+            .then(|| keyword(&style.values, property).unwrap_or("auto"))
+    };
+    let asked = sm::AskedGutter {
+        gutter: proven(sm::StyleProperty::ScrollbarGutter),
+        width: proven(sm::StyleProperty::ScrollbarWidth),
+        own_thickness: own_thickness(&style.values, env, font_size),
+        horizontal: orientation == WritingModeOrientation::Horizontal,
+    };
+    sm::ViewportGutter::of(asked, environment)
 }
 
 /// Compute the reserved classic-scrollbar space from specification inputs. No value is
@@ -527,7 +473,7 @@ pub(super) fn scrollbar_layout_plan(
 
 impl ScrollbarLayoutPlan {
     /// The plan of a box whose vertical scrollbar is that of the viewport, which has its space
-    /// in the [`ViewportGutter`] already.
+    /// in the [`sm::ViewportGutter`] already.
     pub(super) fn without_vertical(mut self) -> Self {
         let horizontal = self.edges.top.max(self.edges.bottom);
         self.taffy_thickness = horizontal;
