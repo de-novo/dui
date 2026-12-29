@@ -78,6 +78,49 @@ fn listed_in(v: Js) {
         note(type_error("only a list has items"))
     }
 }
+/// The same for a record. A list has members too: its items by their places.
+fn has_members(v: Js) {
+    if !is_object(v) {
+        note(type_error("only a record has members"))
+    }
+}
+fn at(v: Js, place: u32) -> Js {
+    listed_in(v);
+    values::at(v, place)
+}
+fn length(v: Js) -> u32 {
+    listed_in(v);
+    values::length(v)
+}
+fn includes(v: Js, item: Js) -> bool {
+    listed_in(v);
+    values::includes(v, item)
+}
+fn keys(v: Js) -> Js {
+    has_members(v);
+    values::keys(v)
+}
+fn own(v: Js, name: Js) -> bool {
+    has_members(v);
+    values::own(v, name)
+}
+fn set(v: Js, name: Js, item: Js) {
+    has_members(v);
+    values::set(v, name, item)
+}
+/// Copies the members of a record. Nothing has none.
+fn assign(target: Js, source: Js) {
+    if !absent(source) {
+        has_members(source)
+    }
+    values::assign(target, source)
+}
+fn spread(first: Js, second: Js) -> Js {
+    let out = fresh();
+    assign(out, first);
+    assign(out, second);
+    out
+}
 fn entries(v: Js) -> impl DoubleEndedIterator<Item = Js> {
     listed_in(v);
     basics::entries(v)
