@@ -278,6 +278,7 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
 }
 
 /// Far below the cap, the document frees what a page has dropped once that is more than 32 MiB.
+/// So many objects are named in more than the usual room for texts.
 #[test]
 fn a_page_that_draws_again_and_again_does_not_grow() {
     let grown = |script: &str| {
@@ -289,7 +290,7 @@ fn a_page_that_draws_again_and_again_does_not_grow() {
     };
     let draws = |then: &str| {
         grown(&format!(
-            "for (let i = 0; i < 10_000; i++) {{ root.textContent = 'x'.repeat(4096) + i; {then} }}"
+            "for (let i = 0; i < 20_000; i++) {{ root.textContent = 'x'.repeat(2048) + i; {then} }}"
         ))
     };
     let dropped = draws("");
