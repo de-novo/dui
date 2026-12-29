@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "description": "Native drawing APIs whose recorded calls scripts/platforms/drawing.mjs converts into the model drawing (docs/en/source-model.md, Drawings). op names the converter operation; angles is the unit of the API's angles.",
+ "description": "Native drawing APIs whose recorded calls crates/dui-native-map/src/drawing/calls converts into the model drawing (docs/en/source-model.md, Drawings). op names the converter operation; angles is the unit of the API's angles.",
  "entries": [
   {
    "input": "Android/android.graphics.drawable.VectorDrawable.draw",

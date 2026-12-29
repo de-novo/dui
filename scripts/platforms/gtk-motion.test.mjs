@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { nativeMotion } from "../../adapters/native-map/motion-facts.mts";
-import { fit } from "./gtk-motion.mjs";
 
 const facts = JSON.parse(readFileSync(new URL("../../rules/controls/measured/gtk-motion.v1.json", import.meta.url), "utf8"));
 const EASINGS = { linear: undefined, "ease-out-3": { kind: "flipped", easing: { kind: "power", exponent: 3 } } };
@@ -14,13 +13,6 @@ function animationsOf(type, given, backwards = false) {
 }
 const reasonOf = (type, given) => nativeMotion([{ platform: "GTK", motion: "widget", type, arguments: given, from: { location: null } }], { target: "card" }).unresolved[0]?.reason;
 const track = (animation, property) => animation?.tracks?.find((one) => one.property === property);
-
-test("a series of samples names the easing it follows", () => {
-  const samples = (curve) => Array.from({ length: 40 }, (_, at) => ({ at: 5 + at * 10, value: 100 * curve(Math.min(at / 30, 1)) }));
-  const found = (curve) => fit([samples(curve)], [200, 300]);
-  assert.deepEqual(found((at) => at), { easing: "linear", duration: 300, off: 0 });
-  assert.deepEqual(found((at) => 1 - (1 - at) ** 3), { easing: "ease-out-3", duration: 300, off: 0 });
-});
 
 test("a revealer resizes and fades as GTK was seen to", () => {
   for (const [name, moves] of Object.entries(facts.revealer)) {

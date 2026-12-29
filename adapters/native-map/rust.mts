@@ -126,6 +126,7 @@ function load() {
   }
 }
 type Projection =
+  | "sample_motion"
   | "case_popovers"
   | "case_matrix"
   | "case_dp"
@@ -230,7 +231,6 @@ const wasm = load().exports as Record<Projection, () => number> & {
   reserve(length: number): number;
   convert_value(): number;
   result(): number;
-  radians(angle: number, degrees: boolean): number;
   six_decimals(n: number): number;
   window_time(time: number, delay: number, duration: number): number;
   marquee_clock(
@@ -576,9 +576,8 @@ export function prefetch(inputs: object[]) {
 
 const kinds = new Set<string>(call({ kind: "$names" }));
 export const registeredValue = (kind: string) => kinds.has(kind);
-const colorRequest = (value: unknown) => ({ kind: "$color", value });
 export const color = (value: unknown): string | undefined =>
-  geometry(colorRequest(value)) ?? undefined;
+  call({ kind: "$color", value }) ?? undefined;
 
 // false delegates to the remaining JS converter, undefined means an unresolved value.
 export function rustValue(
@@ -622,128 +621,17 @@ export const composeMesh = (value: unknown) => call({ kind: "$mesh", value }) ??
 export const parsePathData = (value: string) => call({ kind: "$parse", value });
 export const pathDataSegments = (value: unknown) => call({ kind: "$segments", value });
 
-type Angles = { angles?: string };
-export const TURN = 2 * Math.PI;
-export const rad = (angle: number, rule: Angles) => wasm.radians(angle, rule.angles === "degrees");
-const arcRequest = (value: unknown, start: number, sweep: number) => ({
-  value,
-  shape: { arc: [start, sweep] },
-});
-const rectRequest = (value: unknown) => ({ value, shape: "rect" });
-const roundRequest = (roundBox: Arguments) => ({ value: roundBox.rect, shape: { roundBox } });
-export const ellipseArc = (value: unknown, start: number, sweep: number) =>
-  geometry(arcRequest(value, start, sweep));
-export const rectSegments = (value: unknown) => geometry(rectRequest(value));
-export const roundBox = (value: Arguments) => geometry(roundRequest(value));
-export const cornerRadii = (value: unknown, corners: unknown) =>
-  call({ value, shape: { corners } });
-export const roundRectSegments = (value: unknown, rounded: unknown) =>
-  call({ value, shape: { rounded } });
 export const superellipseSegments = (value: unknown, superellipse: unknown) =>
-  call({ value, shape: { superellipse } });
-const pathRequest = (value: unknown, rule: Angles) => ({
-  value,
-  shape: { path: rule?.angles === "degrees" },
-});
-export const pathOf = (value: unknown, rule: Angles) => geometry(pathRequest(value, rule));
+  call({ value, superellipse });
 
-// Group independent requests into one call. A nested drawing gets its own
-// results. Shapes created later by a script-side effect are read on demand.
-type Geometry = { value: unknown; shape: unknown } | ReturnType<typeof colorRequest>;
-type Rule = Angles & { op: string };
-type VectorGroup = {
-  clip?: unknown;
-  children?: { group?: VectorGroup; path?: { path: unknown; fill?: object; stroke?: object } }[];
-};
-type Arguments = { paint?: object; path?: unknown; root?: VectorGroup; rect?: unknown };
-let prepared: Map<string, unknown> | undefined;
-
-function geometry(request: Geometry) {
-  if (prepared) {
-    const key = JSON.stringify(request);
-    if (prepared.has(key)) return prepared.get(key);
-  }
-  return call(request);
-}
-
-function collectPaths(path: unknown, add: (value: unknown) => void) {
-  if (!path || typeof path !== "object") return;
-  if ("segments" in path || "data" in path || Array.isArray(path)) {
-    add(path);
-    return;
-  }
-  for (const child of Object.values(path)) collectPaths(child, add);
-}
-
-function vector(group: VectorGroup, add: (value: unknown) => void, paint: (p?: object) => void) {
-  const pending = [group];
-  const seen = new Set<VectorGroup>();
-  for (const item of pending) {
-    if (seen.has(item)) continue;
-    seen.add(item);
-    if (item.clip) add(item.clip);
-    for (const child of item.children ?? []) {
-      if (child.group) pending.push(child.group);
-      else if (child.path) {
-        add(child.path.path);
-        if (child.path.fill) paint(child.path.fill);
-        if (child.path.stroke) paint(child.path.stroke);
-      }
-    }
-  }
-}
-
-export function withGeometry<T>(
-  entries: [Rule | undefined, Arguments][],
-  solidColor: (paint?: object) => unknown,
-  run: () => T,
-): T {
-  const requests = new Map<string, Geometry>();
-  function put(request: Geometry) {
-    requests.set(JSON.stringify(request), request);
-  }
-  function paint(p?: object) {
-    const ink = solidColor(p);
-    if (ink !== undefined) put(colorRequest(ink));
-  }
-  for (const [rule, v] of entries) {
-    if (!rule || !v) continue;
-    if (
-      v.paint ||
-      ["path", "strokePath", "rect", "oval", "roundRect", "rectFrame"].includes(rule.op)
-    )
-      paint(v.paint);
-    const path = (value: unknown) => put(pathRequest(value, rule));
-    switch (rule.op) {
-      case "path":
-      case "strokePath":
-      case "clipPath":
-        collectPaths(v.path, path);
-        break;
-      case "vectorImage":
-        if (v.root) vector(v.root, path, paint);
-        break;
-      case "rect":
-      case "clipRect":
-      case "rectFrame":
-        put(rectRequest(v.rect));
-        break;
-      case "oval":
-        put(arcRequest(v.rect, 0, TURN));
-        break;
-      case "roundRect":
-        put(roundRequest(v));
-        break;
-    }
-  }
-  const saved = prepared;
-  const results = requests.size ? call([...requests.values()]) : [];
-  prepared = new Map([...requests.keys()].map((key, i) => [key, results[i]]));
-  try {
-    return run();
-  } finally {
-    prepared = saved;
-  }
+/** The model drawing of recorded calls, or the reason why there is none as an error. */
+export function convertDrawing(
+  facts: unknown,
+  { width, height, source }: { width: number; height: number; source?: string },
+) {
+  const reply = call({ calls: { facts, width, height, source } });
+  if (typeof reply === "string") throw new Error(reply);
+  return reply;
 }
 
 // The next projection reuses the same six Wasm doubles. Copy the coefficients
