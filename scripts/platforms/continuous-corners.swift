@@ -1,4 +1,4 @@
-// The continuous corners of SwiftUI, as `Path` gives them. Run by continuous-corners.mjs.
+// The continuous corners of SwiftUI, as `Path` gives them. Run by tools/check/examples/motion/recorders.rs.
 import QuartzCore
 import SwiftUI
 

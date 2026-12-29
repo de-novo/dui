@@ -50,6 +50,13 @@ impl RootSizing<'_> {
             width_from_contents: false,
         }
     }
+
+    /// The same root in a containing block of this width.
+    pub(super) fn in_width(mut self, width: f64) -> Self {
+        self.width_basis = Some(width);
+        self.percentage_bases.width = Some(width);
+        self
+    }
 }
 
 /// Preferred width that makes an auto-width root fill a definite containing block.

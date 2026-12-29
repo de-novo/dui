@@ -285,16 +285,20 @@ pub(in crate::engine) fn append_replaced(
     }
     let (margin_left, margin_right, margin_top, margin_bottom) =
         margins.unwrap_or((0.0, 0.0, 0.0, 0.0));
-    let replaced = replaced.map(|replaced| ReplacedInline {
-        margins: (margin_top, margin_bottom),
-        baseline: atomic_baseline::Replaced::of(
+    let replaced = replaced.map(|replaced| {
+        let baseline = atomic_baseline::Replaced::of(
             element,
             &text,
             (extras.top, extras.bottom),
             positive_zoom(env.zoom),
             measurer,
-        ),
-        ..replaced
+        );
+        unresolved.extend(baseline.unproven(&text, measurer));
+        ReplacedInline {
+            margins: (margin_top, margin_bottom),
+            baseline,
+            ..replaced
+        }
     });
     let image_view_box = image_crop::of_image(element, style, env, &mut unresolved);
     image_resolution::check(element, style, &mut unresolved);
