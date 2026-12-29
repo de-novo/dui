@@ -1,5 +1,6 @@
 //! UIKit panels measured separately against opaque system colors.
 use super::*;
+mod alert;
 mod bubble;
 mod menu;
 mod palette;
@@ -51,6 +52,9 @@ fn gap(conditions: &[&str], what: &str) -> F {
 
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "alert-dialog" => alert::over(f, true),
+        "action-sheet" => alert::over(f, false),
+        "dialog-action" | "sheet-action" => alert::action(f),
         "menu" => menu::panel(f),
         "menu-item" => menu::item(f),
         "menu-separator" => menu::separator(f),

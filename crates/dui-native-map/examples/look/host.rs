@@ -190,6 +190,13 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn panel_tint(&self, token: &str, id: &str, name: &str) -> Result<String, String> {
+        let color = self.panel_color(token, id, name, None, true)?;
+        self.field("tokens")
+            .at(Js::str(token))
+            .write("author", Js::literal("accentColor"));
+        Ok(color)
+    }
     fn panel_color(
         &self,
         token: &str,

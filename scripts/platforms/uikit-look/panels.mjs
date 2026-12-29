@@ -1,7 +1,6 @@
 // One builder per panel that iOS itself lays out, from the pictures of a simulated iPhone
 // (rules/controls/measured/ios-panels.v1.json).
 import { controlBuilder } from "../../../target/look-tools/look-facts.cjs";
-import { actionSheet, alertAction, alertDialog } from "./alert.mjs";
 import { bottomSheet } from "./bottom-sheet.mjs";
 import { colorSheet } from "./color-sheet.mjs";
 import { dictionarySheet } from "./dictionary-sheet.mjs";
@@ -14,10 +13,10 @@ import { shareSheet } from "./share-sheet.mjs";
 import { formatItem, formatPanel, formatRow, formatStyle } from "./formats.mjs";
 
 export const PANELS = {
-  "action-sheet": actionSheet,
-  "alert-dialog": alertDialog,
-  "dialog-action": alertAction,
-  "sheet-action": alertAction,
+  "action-sheet": controlBuilder("action-sheet"),
+  "alert-dialog": controlBuilder("alert-dialog"),
+  "dialog-action": controlBuilder("dialog-action"),
+  "sheet-action": controlBuilder("sheet-action"),
   "bottom-sheet": bottomSheet,
   "color-picker": colorSheet,
   "font-picker": fontSheet,

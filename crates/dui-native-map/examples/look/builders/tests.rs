@@ -37,6 +37,9 @@ impl Measurements for Recorded {
     fn system_background(&self) -> Read<String> {
         Ok("#ffffff".to_owned())
     }
+    fn panel_tint(&self, token: &str, id: &str, name: &str) -> Read<String> {
+        self.color(token, id, name)
+    }
     fn panel_color(
         &self,
         token: &str,
@@ -404,5 +407,41 @@ fn anchored_panel_arrows_and_background_overrides() {
     assert_eq!(
         build(&f, "menu-item").expect_err("missing arrow"),
         "no measured case menu-items"
+    );
+}
+
+#[test]
+fn alert_panels_stack_actions_only_on_the_anchored_sheet() {
+    let f = phone_panels();
+    for (kind, anchored) in [("action-sheet", true), ("alert-dialog", false)] {
+        let result = build(&f, kind).expect("alert");
+        let parts = result.at("root").at("parts").items();
+        assert_eq!(parts.len(), if anchored { 3 } else { 2 });
+        let surface = &parts[1];
+        assert_eq!(surface.at("when").items().len(), usize::from(anchored));
+        let actions = &surface.at("parts").items()[1];
+        assert_eq!(
+            actions.at("when").items().len(),
+            if anchored { 1 } else { 2 }
+        );
+        if !anchored {
+            assert_eq!(
+                actions.at("when").items()[1]
+                    .at("style")
+                    .string("direction"),
+                Some("row")
+            );
+        }
+    }
+    let button = build(&f, "dialog-action").expect("alert action");
+    assert_eq!(button, build(&f, "sheet-action").expect("sheet action"));
+    let states = button.at("root").at("when").items();
+    assert_eq!(
+        states[4].at("if"),
+        &words(&["variant:preferred", "disabled"])
+    );
+    assert_eq!(
+        states[4].at("style").string("background"),
+        Some("$alertPreferredFillDisabled")
     );
 }

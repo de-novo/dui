@@ -30,6 +30,7 @@ pub(super) trait Measurements {
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;
     fn labeled_case(&self, id: &str, paths: &[&str], labels: &[&str]) -> Read<F>;
     fn color(&self, token: &str, id: &str, probe: &str) -> Read<String>;
+    fn panel_tint(&self, token: &str, id: &str, name: &str) -> Read<String>;
     fn panel_color(
         &self,
         token: &str,
@@ -101,6 +102,9 @@ mod segments;
 mod wheels;
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "action-sheet" | "alert-dialog" | "dialog-action" | "sheet-action" => {
+            panels::build(f, kind)
+        }
         "menu" | "menu-item" | "menu-separator" | "popover" | "menu-palette" | "menu-swatch" => {
             panels::build(f, kind)
         }
