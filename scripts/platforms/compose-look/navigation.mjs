@@ -1,8 +1,8 @@
 // The expressive navigation of the `compose` look: the short bar, whose items have their icon
 // above or beside the label, the wide rail, collapsed and expanded.
-import { answer, clone, extend, frame, size, typeOf, withVariants } from "./entries.mjs";
 import { corners } from "./shapes.mjs";
-import { layersOf } from "./state-layers.mjs";
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, clone, extend, frame, layersOf, size, typeOf, withVariants } = android.compose;
 
 const label = (facts, id) => facts.cases[id].parts.labels[0].frame;
 

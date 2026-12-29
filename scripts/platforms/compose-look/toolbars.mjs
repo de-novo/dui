@@ -1,7 +1,8 @@
 // The floating toolbars of the `compose` look: a round bar of tools, in a row or a column, and
 // the floating action button beside it, which covers the bar while the toolbar is collapsed.
 import { bottomBar } from "./app-bars.mjs";
-import { answer, extend, frame, size } from "./entries.mjs";
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, extend, frame, size } = android.compose;
 
 const AXES = {
   floating: { along: "width", across: "height", from: "x", direction: "row" },

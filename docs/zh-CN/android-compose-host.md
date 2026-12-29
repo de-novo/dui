@@ -2,7 +2,7 @@
 
 # Compose UI · Android 宿主可检验哪些画面
 
-[Android 宿主](android-host.md) · [Material Views](android-view-host.md) · [Compose](android-compose.md) · [SDK](android-compose-sdk.md) · [#1495](https://github.com/de-novo/dui/issues/1495)
+[Android 宿主](android-host.md) · [Material Views](android-view-host.md) · [Compose](android-compose.md) · [SDK](android-compose-sdk.md) · [#1495](https://github.com/de-novo/dui/issues/1495) · [Compose 帧证据](android-compose-observations.md)
 
 对 `AC03` 检查记录的控件和字体。对 `AC02` 先定位应用构建。[宿主](https://github.com/de-novo/dui/blob/26c6fe60389fa7884a05565451ca4b009087b67b/scripts/platforms/compose-android-host/src/main/kotlin/ComposePage.kt#L20-L65)自行构造内容，缺少生命周期所有者时恢复空的保存状态并提供已恢复运行的生命周期。[58 个库](https://github.com/de-novo/dui/blob/26c6fe60389fa7884a05565451ca4b009087b67b/scripts/platforms/android-host/compose.txt#L1-L58)中缺少[设置屏幕](https://github.com/de-novo/dui/blob/26c6fe60389fa7884a05565451ca4b009087b67b/fixtures/android-compose/src/main/java/sh/dui/fixture/SettingsActivity.kt#L26-L55)使用的 `activity-compose` 和 `material3-android`。重放此列表无法确定该活动的状态和像素。
 

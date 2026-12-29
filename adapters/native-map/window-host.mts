@@ -2,7 +2,7 @@
 // spread semantics. The projection keeps shared nodes out of JSON plans.
 import { isDeepStrictEqual } from "node:util";
 import { checkedProject } from "./rust.mts";
-import { motion, MotionGap } from "./motion-table.mts";
+import { motion, MotionGap } from "./motion-facts.mts";
 import { Missing } from "./missing-fact.mts";
 import { overlay } from "./tree.mts";
 const ports = {

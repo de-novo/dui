@@ -12,6 +12,8 @@
 
 `cargo run --locked -p dui-check -- icon-tables --check DIR`로 [아이콘 테이블](../../rules/icons) 6개를 비교한다. `--check`를 빼면 다시 생성한다. 두 모드 모두 고정된 원본 중 없는 파일을 `DIR`(기본값 `target/icon-sources`)에 내려받는다. [이동 명령 6개 누락](flutter-animated-icons.md)은 아직 해결되지 않았다.
 
+저장소 루트에서 `cargo run --locked -p dui-check --example motion-host -- samples compose flutter`를 실행하면 두 프레임워크의 모션 측정값을 [samples.json](../../fixtures/native-motion/samples.json)에 기록한다. Compose는 `DUI_GRADLE`과 `JAVA_HOME`, Flutter는 `DUI_FLUTTER`를 설정한다. 한쪽만 지정하면 다른 쪽의 기존 측정값은 유지된다.
+
 Node 플랫폼 도구는 `dui-native-map`의 WebAssembly 빌드를 사용한다. Rust 타깃은 한 번만 설치한다. 처음 사용하기 전과 변환기를 변경한 뒤에는 저장소 루트에서 `npm run build:native-map`을 실행한다.
 
 ```sh
@@ -25,6 +27,8 @@ python3 -B scripts/platforms/test_catalog.py
 node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
+
+Rust가 규칙 파일을 선택하고 주변 정보를 검증하며 콘텐츠와 모션 보고서를 작성한다. `context-proof.mts`는 실행 중인 변환기와 Node 파일 API를 연결한다. `verdict-host.mts`는 설치된 콜백과 네이티브 예외, 콘솔 출력을 제공한다. `motion-report.mts`는 같은 Node 호스트의 모션 진입점을 선택한다. Wasm 빌드에는 파일 시스템과 모듈 로더가 없다. 인수가 `--write`와 정확히 일치할 때만 주변 정보 픽스처를 갱신한다.
 
 Rust [GTK 외형 도구](../../crates/dui-native-map/examples/look/gtk)는 두 GTK 테마의 팔레트, 기호, 창 테두리, 제목 표시줄, 툴팁, 메뉴, 팝오버, 대화상자, 달력, 색상 및 글꼴 선택기, 키보드 단축키, 목록, 그리드, 표, 트리를 생성한다. 같은 등록부에서 버튼, 선택 컨트롤, 입력 필드, 창 구획, 슬라이더와 진행 표시기를 생성한다. 기록된 장면 순서대로 채색과 글자 색상을 대조한다. Node는 기존 WebAssembly 바인딩으로 측정 객체를 전달한다. 새 관측 없이 두 표를 비교하려면 `node scripts/platforms/adwaita-look.mjs`와 `node scripts/platforms/gtk-look.mjs`를 실행한다.
 

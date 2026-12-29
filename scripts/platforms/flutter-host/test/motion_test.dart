@@ -1,5 +1,5 @@
 // The way Flutter moves a point and a box along an arc, and how its simulations move, sampled
-// from the public classes. Run by scripts/platforms/motion-samples.mjs.
+// from the public classes. Run by tools/check/examples/motion/samples.rs.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;

@@ -132,6 +132,7 @@ function load() {
   }
 }
 type Projection =
+  | "sample_motion"
   | "case_popovers"
   | "case_matrix"
   | "case_dp"
@@ -168,6 +169,8 @@ type Projection =
   | "view_geometry"
   | "rich_content"
   | "android_change"
+  | "native_motion"
+  | "motion_part"
   | "surrounding_index"
   | "surrounding_round"
   | "surrounding_like"
@@ -244,196 +247,7 @@ const wasm = load().exports as Record<Projection, () => number> & {
   result(): number;
   six_decimals(n: number): number;
   window_time(time: number, delay: number, duration: number): number;
-  marquee_clock(
-    content: number,
-    spacing: number,
-    speed: number,
-    pause: number,
-    first: number,
-    whole: boolean,
-    rtl: boolean,
-    before: boolean,
-  ): number;
-  transition_offset(start: number, end: number, at: number): number;
   window_edge(from: number, to: number, share: number): number;
-  motion_legs(count: number, additional: boolean, cycles: boolean, alternate: boolean): number;
-  glyph_delay(index: number, count: number, apart: number, most: number): number;
-  glyph_time(delay: number, duration: number, iterations: number): number;
-  glyph_origin(ink: number, extent: number, origin: number): number;
-  running_curve(
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-    share: number,
-    back: boolean,
-  ): number;
-  zoom_duration(from: number, to: number, least: number, each: number, most: number): number;
-  running_delay(from: number, whole: number, reversed: boolean): number;
-  running_whole(seconds: number, factor: number, rest: number): number;
-  edge_speed(x1: number, y1: number, x2: number, y2: number, end: boolean): number;
-  joint_speed(from: number, to: number, before: number, after: number): number;
-  layer_offset(index: number, count: number, discrete: boolean): number;
-  layer_delay(begin: number, offset: number, speed: number): number;
-  layer_count(duration: number, repeat: number, count: number, alternate: boolean): number;
-  removal_time(end: number, delay: number): number;
-  removal_cut(left: number, duration: number, iterations: number, infinite: boolean): boolean;
-  bar_flight(
-    rtl: number,
-    label: number,
-    arrives: number,
-    below: number,
-    above: number,
-    x: number,
-    width: number,
-    to: number,
-    target: number,
-    top: number,
-    high: number,
-    end: number,
-    low: number,
-  ): number;
-  bar_middle(rtl: number, bar: number, x: number, width: number): number;
-  symbol_wave(
-    index: number,
-    count: number,
-    fade: number,
-    spread: number,
-    cumulative: number,
-    reversing: number,
-    trail: number,
-    span: number,
-    low: number,
-    paused: number,
-    rest: number,
-    rounds: number,
-    ending: number,
-  ): number;
-  ink_round(value: number): number;
-  ink_curve(a: number, b: number, c: number, d: number): number;
-  ink_radius(
-    radius: number,
-    beyond: number,
-    start: number,
-    at: number,
-    free: number,
-    automatic: number,
-  ): number;
-  symbol_offset(
-    order: number,
-    at: number,
-    end: number,
-    last: number,
-    finalPoint: number,
-    index: number,
-    count: number,
-    step: number,
-  ): number;
-  symbol_time(frame: number, speed: number): number;
-  picture_offsets(): number;
-  body_drag(
-    x: number,
-    y: number,
-    spin: number,
-    resistance: number,
-    angular: number,
-    turns: number,
-    step: number,
-  ): number;
-  body_push(
-    x: number,
-    y: number,
-    h: number,
-    v: number,
-    seconds: number,
-    mass: number,
-    inertia: number,
-  ): number;
-  body_mass(anchored: number, turns: number, density: number, area: number, spread: number): number;
-  body_line(x: number, y: number, a: number, b: number, c: number, d: number): number;
-  joint_spring(
-    ease: number,
-    length: number,
-    rest: number,
-    frequency: number,
-    damping: number,
-    seconds: number,
-  ): number;
-  joint_pull(
-    x: number,
-    y: number,
-    lever: number,
-    vx: number,
-    vy: number,
-    spin: number,
-    ox: number,
-    oy: number,
-    other: number,
-    back: number,
-    soft: number,
-    pulled: number,
-    ease: number,
-  ): number;
-  impact_push(
-    side: number,
-    impulse: number,
-    x: number,
-    y: number,
-    u: number,
-    v: number,
-    mass: number,
-    inertia: number,
-  ): number;
-  impact_speed(
-    x: number,
-    y: number,
-    u: number,
-    v: number,
-    vx: number,
-    vy: number,
-    spin: number,
-  ): number;
-  impact_ease(
-    total: number,
-    x: number,
-    y: number,
-    u: number,
-    v: number,
-    mass: number,
-    inertia: number,
-  ): number;
-  phase_step(
-    place: number,
-    speed: number,
-    seconds: number,
-    ms: number,
-    stiffness: number,
-    damping: number,
-    mass: number,
-  ): number;
-  phase_length(
-    delay: number,
-    duration: number,
-    count: number,
-    spring: number,
-    mass: number,
-    stiffness: number,
-  ): number;
-  page_motion(
-    from: number,
-    to: number,
-    visible: number,
-    jump: number,
-    size: number,
-    fraction: number,
-  ): number;
-  stopped(at: number, delay: number, duration: number): number;
-  seek_time(share: number, duration: number): number;
-  seek_value(from: number, to: number, share: number): number;
-  group_seconds(ms: number): number;
-  group_offset(parent: number, child: number): number;
-  group_path(delay: number, repeated: number, same: number): number;
-  body_outline(count: number): number;
   stretch_reference(distance: number, speed: number, length: number): number;
   stretch_index(time: number): number;
   play_cubic(x1: number, y1: number, x2: number, y2: number, share: number): number;
@@ -535,8 +349,6 @@ const wasm = load().exports as Record<Projection, () => number> & {
     height: number,
   ): number;
   play_project(px: number, py: number, w: number): number;
-  pace_reserve(length: number): number;
-  pace_offsets(width: number): number;
   window_map(...values: number[]): number;
 };
 const encoder = new TextEncoder();
@@ -676,141 +488,6 @@ export function windowMap(width: number, height: number, corners: number[][], pr
   for (let i = 0; i < 6; i++) previous[i] = projection[i];
 }
 
-// Capture numeric components before invoking Wasm. Copy offsets before a
-// frame getter can start another calculation and reuse the scratch space.
-export function pacedOffsets(points: number[][]) {
-  const width = points[0].length;
-  if (!width) return undefined;
-  if (points.length * width > 0xffffffff / Float64Array.BYTES_PER_ELEMENT)
-    throw new RangeError("Invalid array length");
-  const address = wasm.pace_reserve(points.length * width);
-  if (!address) throw new RangeError("Invalid array length");
-  const values = new Float64Array(wasm.memory.buffer, address, points.length * width);
-  let index = 0;
-  for (const point of points) {
-    if (point.length !== width) return undefined;
-    for (let j = 0; j < width; j++) {
-      const n = point[j];
-      if (!Number.isFinite(n) && j in point) return undefined;
-      values[index++] = n;
-    }
-  }
-  return wasm.pace_offsets(width) ? values.slice(0, points.length) : null;
-}
-
-export const clock = {
-  motion_legs: wasm.motion_legs,
-  glyph_delay: wasm.glyph_delay,
-  glyph_time: wasm.glyph_time,
-  glyph_origin: wasm.glyph_origin,
-  running_curve: wasm.running_curve,
-  running_delay: wasm.running_delay,
-  running_whole: wasm.running_whole,
-  zoom_duration: wasm.zoom_duration,
-  edge_speed: wasm.edge_speed,
-  joint_speed: wasm.joint_speed,
-  layer_offset: wasm.layer_offset,
-  layer_delay: wasm.layer_delay,
-  layer_count: wasm.layer_count,
-  removal_time: wasm.removal_time,
-  removal_cut: wasm.removal_cut,
-};
-
-export const transitionOffset = wasm.transition_offset;
-
-export function marqueeClock(...args: Parameters<typeof wasm.marquee_clock>) {
-  const ptr = wasm.marquee_clock(...args);
-  // Destructure synchronously before any other host call can reuse this slot.
-  return new Float64Array(wasm.memory.buffer, ptr, 4);
-}
-
-export const paint = {
-  ink_round: wasm.ink_round,
-  ink_radius: wasm.ink_radius,
-  symbol_offset: wasm.symbol_offset,
-  symbol_time: wasm.symbol_time,
-  bar_middle: wasm.bar_middle,
-  flight(...args: Parameters<typeof wasm.bar_flight>) {
-    const address = wasm.bar_flight(...args);
-    return new Float64Array(wasm.memory.buffer, address, 9);
-  },
-  wave(...args: Parameters<typeof wasm.symbol_wave>) {
-    const address = wasm.symbol_wave(...args);
-    const size = new Float64Array(wasm.memory.buffer, address, 1)[0];
-    return new Float64Array(wasm.memory.buffer, address, size);
-  },
-  split(a: number, b: number, c: number, d: number) {
-    const address = wasm.ink_curve(a, b, c, d);
-    return Array.from(new Float64Array(wasm.memory.buffer, address, 9));
-  },
-  pictures(lengths: number[]) {
-    const address = wasm.pace_reserve(lengths.length);
-    if (!address) throw new RangeError("Cannot allocate picture times");
-    const times = new Float64Array(wasm.memory.buffer, address, lengths.length);
-    times.set(lengths);
-    const durationMs = wasm.picture_offsets();
-    return { durationMs, starts: times.slice() };
-  },
-};
-
-export const physics = {
-  group_seconds: wasm.group_seconds,
-  group_offset: wasm.group_offset,
-  group_path: wasm.group_path,
-  body_drag(...args: Parameters<typeof wasm.body_drag>) {
-    const ptr = wasm.body_drag(...args);
-    return new Float64Array(wasm.memory.buffer, ptr, 4);
-  },
-  body_push(...args: Parameters<typeof wasm.body_push>) {
-    const ptr = wasm.body_push(...args);
-    return new Float64Array(wasm.memory.buffer, ptr, 4);
-  },
-  body_mass(...args: Parameters<typeof wasm.body_mass>) {
-    const ptr = wasm.body_mass(...args);
-    return new Float64Array(wasm.memory.buffer, ptr, 4);
-  },
-  body_line(...args: Parameters<typeof wasm.body_line>) {
-    const ptr = wasm.body_line(...args);
-    return new Float64Array(wasm.memory.buffer, ptr, 4);
-  },
-  joint_spring(...args: Parameters<typeof wasm.joint_spring>) {
-    const ptr = wasm.joint_spring(...args);
-    return new Float64Array(wasm.memory.buffer, ptr, 4);
-  },
-  joint_pull: wasm.joint_pull,
-  impact_push(...args: Parameters<typeof wasm.impact_push>) {
-    const ptr = wasm.impact_push(...args);
-    return new Float64Array(wasm.memory.buffer, ptr, 4);
-  },
-  impact_speed: wasm.impact_speed,
-  impact_ease: wasm.impact_ease,
-  phase_step(...args: Parameters<typeof wasm.phase_step>) {
-    const ptr = wasm.phase_step(...args);
-    if (!ptr) return null;
-    return new Float64Array(wasm.memory.buffer, ptr, 2);
-  },
-  phase_length: wasm.phase_length,
-  page_motion(...args: Parameters<typeof wasm.page_motion>) {
-    const ptr = wasm.page_motion(...args);
-    return new Float64Array(wasm.memory.buffer, ptr, 2);
-  },
-  stopped: wasm.stopped,
-  seek_time: wasm.seek_time,
-  seek_value: wasm.seek_value,
-  outline(points: number[][]) {
-    const size = Math.max(4, points.length * 2);
-    const ptr = wasm.pace_reserve(size);
-    if (!ptr) throw new RangeError("Cannot allocate outline");
-    const data = new Float64Array(wasm.memory.buffer, ptr, size);
-    for (const [i, [x, y]] of points.entries()) {
-      data[2 * i] = x;
-      data[2 * i + 1] = y;
-    }
-    if (!wasm.body_outline(points.length)) throw new RangeError("Invalid outline");
-    return data.slice(0, 4);
-  },
-};
-
 // Copy the transformed point before another operation reuses its Wasm slot.
 export const play = {
   cubic: wasm.play_cubic,
@@ -937,7 +614,9 @@ export function checkedProject(
     | "android_change"
     | "live_actions"
     | "item_action"
-    | "window_action",
+    | "window_action"
+    | "native_motion"
+    | "motion_part",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);

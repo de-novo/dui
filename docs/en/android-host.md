@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-host.md) | [한국어](../ko/android-h
 
 # Android artifacts and host evidence
 
-[Screen discovery](android-ui.md) · [Renderer](render-android.md) · [SDK and library digests](../evidence/android/entry/archives.tsv) · [#1495](https://github.com/de-novo/dui/issues/1495) · [Material host inventory](android-view-host.md) · [Compose host inputs](android-compose-host.md)
+[Screen discovery](android-ui.md) · [Renderer](render-android.md) · [SDK and library digests](../evidence/android/entry/archives.tsv) · [#1495](https://github.com/de-novo/dui/issues/1495) · [Material host inventory](android-view-host.md) · [Compose host inputs](android-compose-host.md) · [Compose frame evidence](android-compose-observations.md)
 
 **Android application execution on a bounded host remains unverified.** At [`68fb2fd417b090eecbd9cf563bd56323a6cc83d4`](https://github.com/de-novo/dui/commit/68fb2fd417b090eecbd9cf563bd56323a6cc83d4), review a single project variant from its entry point to one changed frame. Keep the default path emulator-free. No Android build or runtime tool ran in this review.
 

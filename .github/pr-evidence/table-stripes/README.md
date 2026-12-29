@@ -76,7 +76,7 @@ for h in appkit-values-stripes swiftui-stripes; do
       --out "$O/$h-${scale}x" --json "$O/$h-$scale.json" --proofs "$O/$h.json"
   done
   ln -s "$PWD/target/$h" "$O/$h"
-  node "$P/scripts/check-table-stripes.mjs" "$O" "$h" > "$O/$h.tsv"
+  cargo run --locked -q -p dui-check --example gpui-pictures -- stripes "$O" "$h" > "$O/$h.tsv"
 done
 ```
 

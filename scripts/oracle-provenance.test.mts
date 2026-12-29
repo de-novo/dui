@@ -160,7 +160,7 @@ test("unsettled, post-settle and HTML document evidence stay distinct", () => {
   assert.deepEqual(html.conflicts, ["phase"]);
 });
 
-test("both CLIs retain the full scored report across matching, conflicting and legacy inputs", () => {
+test("geometry comparison retains the full scored report across matching, conflicting and legacy inputs", () => {
   const stage = mkdtempSync(join(tmpdir(), "dui-provenance-"));
   try {
     const rect = { x: 0, y: 0, width: 390, height: 100 };
@@ -194,63 +194,57 @@ test("both CLIs retain the full scored report across matching, conflicting and l
       }),
     );
     writeFileSync(join(stage, "boxes.json"), JSON.stringify([{ ...rect, id: "body", x: 10 }]));
-    for (const geometry of [false, true]) {
-      const script = geometry ? "compare-geometry.mts" : "audit-chrome-oracle.mts";
-      function replay(args: Record<string, string>) {
-        const result = spawnSync(
-          process.execPath,
-          [
-            join(import.meta.dirname, script),
-            "--model",
-            "model.json",
-            "--component",
-            component,
-            "--chrome",
-            "chrome.json",
-            "--out",
-            "report.json",
-            ...(geometry ? ["--boxes", "boxes.json"] : ["--fail-on-wrong"]),
-            ...Object.entries(args).flatMap(([key, value]) => ["--" + key, value]),
-          ],
-          { cwd: stage, encoding: "utf8" },
-        );
-        assert.equal(result.status, geometry ? 0 : 1, result.stderr + result.stdout);
-        const { provenance, ...report } = JSON.parse(
-          readFileSync(join(stage, "report.json"), "utf8"),
-        );
-        assert.equal(result.stdout.includes("exploratory"), provenance.exploratory);
-        return { provenance, report };
-      }
-      const matched = replay(options);
-      assert.equal(matched.provenance.status, "matched");
-      assert.equal(matched.provenance.exploratory, false);
-      if (geometry) {
-        assert.equal(matched.report.summary.compared, 1);
-        assert.equal(matched.report.summary.within4px.all.share, 0);
-      } else assert.equal(matched.report.counts.wrong, 1);
-      if (geometry) {
-        const resized = replay({ ...options, width: "1440" });
-        assert.deepEqual(resized.provenance.conflicts, ["render.width"]);
-        assert.deepEqual(resized.report.rows, matched.report.rows);
-      }
-      const different = replay({
-        ...options,
-        "chrome-build-sha256": createHash("sha256").update("<body>changed</body>").digest("hex"),
-      });
-      assert.deepEqual(different.provenance.conflicts, ["buildSha256"]);
-      assert.equal(different.provenance.exploratory, true);
-      const legacy = replay({});
-      assert.equal(legacy.provenance.status, "insufficient");
-      assert.equal(legacy.provenance.exploratory, true);
-      assert.deepEqual(legacy.provenance.missing, [
-        "model.buildSha256",
-        "chrome.buildSha256",
-        "model.width",
-        "model.height",
-      ]);
-      assert.deepEqual(different.report, matched.report);
-      assert.deepEqual(legacy.report, matched.report);
+    function replay(args: Record<string, string>) {
+      const result = spawnSync(
+        process.execPath,
+        [
+          join(import.meta.dirname, "compare-geometry.mts"),
+          "--model",
+          "model.json",
+          "--component",
+          component,
+          "--chrome",
+          "chrome.json",
+          "--out",
+          "report.json",
+          "--boxes",
+          "boxes.json",
+          ...Object.entries(args).flatMap(([key, value]) => ["--" + key, value]),
+        ],
+        { cwd: stage, encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr + result.stdout);
+      const { provenance, ...report } = JSON.parse(
+        readFileSync(join(stage, "report.json"), "utf8"),
+      );
+      assert.equal(result.stdout.includes("exploratory"), provenance.exploratory);
+      return { provenance, report };
     }
+    const matched = replay(options);
+    assert.equal(matched.provenance.status, "matched");
+    assert.equal(matched.provenance.exploratory, false);
+    assert.equal(matched.report.summary.compared, 1);
+    assert.equal(matched.report.summary.within4px.all.share, 0);
+    const resized = replay({ ...options, width: "1440" });
+    assert.deepEqual(resized.provenance.conflicts, ["render.width"]);
+    assert.deepEqual(resized.report.rows, matched.report.rows);
+    const different = replay({
+      ...options,
+      "chrome-build-sha256": createHash("sha256").update("<body>changed</body>").digest("hex"),
+    });
+    assert.deepEqual(different.provenance.conflicts, ["buildSha256"]);
+    assert.equal(different.provenance.exploratory, true);
+    const legacy = replay({});
+    assert.equal(legacy.provenance.status, "insufficient");
+    assert.equal(legacy.provenance.exploratory, true);
+    assert.deepEqual(legacy.provenance.missing, [
+      "model.buildSha256",
+      "chrome.buildSha256",
+      "model.width",
+      "model.height",
+    ]);
+    assert.deepEqual(different.report, matched.report);
+    assert.deepEqual(legacy.report, matched.report);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

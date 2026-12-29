@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedBy": "scripts/generate-list-marker-fixtures.mts",
+  "generatedBy": "tools/check/examples/layout-inputs/markers.rs",
   "viewport": {
     "width": 320,
     "height": 500

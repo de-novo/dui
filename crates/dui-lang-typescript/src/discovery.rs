@@ -215,3 +215,58 @@ fn finish(
     }
     result
 }
+
+/// Public discovery evidence excludes package manifests and private loader fields.
+pub fn evidence(discovery: &Value, include_candidates: bool) -> Value {
+    let mut result = json!({
+        "status": discovery["status"],
+        "reason": discovery["reason"],
+        "diagnostics": discovery["diagnostics"],
+    });
+    if include_candidates {
+        result["candidates"] = Value::Array(
+            discovery["candidates"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|candidate| {
+                    let mut row = json!({});
+                    for field in [
+                        "kind",
+                        "specifier",
+                        "dependencySpec",
+                        "dependencyField",
+                        "directory",
+                        "name",
+                        "version",
+                        "status",
+                        "reason",
+                    ] {
+                        row[field] = candidate[field].clone();
+                    }
+                    row
+                })
+                .collect(),
+        );
+    }
+    result
+}
+
+/// Minimal inputs for the live Node loader. Prefer the package's stable
+/// subpaths and leave absent exports unresolved, including for npm aliases.
+pub fn loader(discovery: &Value) -> Value {
+    let compiler = &discovery["compiler"];
+    if compiler.is_null() {
+        return Value::Null;
+    }
+    let exports = &compiler["manifest"]["exports"];
+    let mut api = json!({});
+    for part in ["sync", "ast"] {
+        let specifier = [part.to_owned(), format!("unstable/{part}")]
+            .into_iter()
+            .find(|path| exports.get(format!("./{path}")).is_some())
+            .map(|path| format!("typescript/{path}"));
+        api[part] = json!(specifier);
+    }
+    json!({"directory":compiler["directory"],"version":compiler["version"],"api":api})
+}
