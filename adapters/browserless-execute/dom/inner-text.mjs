@@ -1,4 +1,5 @@
 // innerText and outerText (HTML Standard §3.2.7).
+import { rules, dom, putUnits } from '../worker-rules.mts';
 import HTMLElement from 'jsdom/lib/generated/idl/HTMLElement.js';
 import Text from 'jsdom/lib/generated/idl/Text.js';
 import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
@@ -8,10 +9,6 @@ import {
 } from '../layout/box-lookups.mjs';
 import { noteNonFiniteLayoutAnswer, unknownFrameAnswer } from '../layout/reads.mjs';
 
-// SVG presentation attributes participate before author rules. The DOM
-// engine currently omits them. Consult its matched declarations *after*
-// normal resolution so selectors, shorthands and live CSSOM changes keep
-// their normal priority. The hook is confined to this worker process.
 const { ceReactionsPreSteps, ceReactionsPostSteps } = customElementReactions;
 
 // HTML Standard §3.2.7. The DOM engine does not implement innerText or
@@ -44,20 +41,19 @@ function legacyNullToEmptyString(value) {
 // The rendered text fragment for input given document, HTML Standard §3.2.7.
 // Every U+000A LF, U+000D CR and CRLF pair produces exactly one br element;
 // empty text runs never produce nodes.
-function renderedTextFragment(input, document) {
+function renderedTextFragment(input, document, outer = false) {
   const fragment = documentCreateDocumentFragment.call(document);
-  let position = 0;
-  while (position < input.length) {
-    let end = position;
-    while (end < input.length && input[end] !== '\n' && input[end] !== '\r') end += 1;
-    const text = input.slice(position, end);
-    position = end;
-    if (text !== '') fragment.appendChild(documentCreateTextNode.call(document, text));
-    while (position < input.length && (input[position] === '\n' || input[position] === '\r')) {
-      if (input[position] === '\r' && input[position + 1] === '\n') position += 1;
-      position += 1;
-      fragment.appendChild(documentCreateElementNS.call(document, HTML_NAMESPACE, 'br'));
-    }
+  putUnits(input);
+  const count = rules.dui_text_split(outer);
+  // A page may reenter either setter from appendChild. Snapshot the plan
+  // before invoking any live DOM method or growing the worker memory.
+  const runs = new Int32Array(rules.memory.buffer, rules.dui_text_runs(), count).slice();
+  let start = 0;
+  for (const end of runs) {
+    fragment.appendChild(end < 0
+      ? documentCreateElementNS.call(document, HTML_NAMESPACE, 'br')
+      : documentCreateTextNode.call(document, input.slice(start, end)));
+    start = Math.abs(end);
   }
   return fragment;
 }
@@ -84,14 +80,17 @@ function requireHTMLElement(receiver) {
 // prove, so a rendered element's text stays an unresolved layout read.
 function elementTextGetterSteps(receiver, api) {
   const element = requireHTMLElement(receiver);
-  if (!nodeFirstChild.call(element)) return '';
-  if (!nodeConnected.call(element)) return nodeTextContent.call(element);
-  const { defaultView } = nodeDocument.call(element);
-  // A document without a window, such as a parsed one, is never rendered.
-  if (!defaultView) return nodeTextContent.call(element);
-  if (defaultView !== window) return unknownFrameAnswer(element, api, '');
+  // A page can override defaultView. Only read it for a connected, nonempty element.
+  const children = !!nodeFirstChild.call(element);
+  const connected = children && nodeConnected.call(element);
+  const defaultView = connected && nodeDocument.call(element).defaultView;
+  const answer = rules.dui_text_read(children, connected,
+    !!defaultView, defaultView === window);
+  if (answer === dom.TEXT_EMPTY) return '';
+  if (answer === dom.TEXT_CONTENT) return nodeTextContent.call(element);
+  if (answer === dom.TEXT_FRAME) return unknownFrameAnswer(element, api, '');
   const found = measurementBoxFor(element, false, api);
-  if (found.box?.hidden) {
+  if (rules.dui_text_measured(!!found.box?.hidden) === dom.TEXT_CONTENT) {
     recordMeasurementRead(element, api, found, undefined);
     return nodeTextContent.call(element);
   }
@@ -118,10 +117,7 @@ function elementOuterTextSetterSteps(receiver, value) {
   }
   const next = nodeNextSibling.call(element);
   const previous = nodePreviousSibling.call(element);
-  const fragment = renderedTextFragment(legacyNullToEmptyString(value), nodeDocument.call(element));
-  if (!nodeFirstChild.call(fragment)) {
-    fragment.appendChild(documentCreateTextNode.call(nodeDocument.call(element), ''));
-  }
+  const fragment = renderedTextFragment(legacyNullToEmptyString(value), nodeDocument.call(element), true);
   nodeReplaceChild.call(parent, fragment, element);
   if (next !== null) {
     const before = nodePreviousSibling.call(next);

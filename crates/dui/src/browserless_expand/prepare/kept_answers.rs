@@ -27,6 +27,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::BTreeSet, fs, path::PathBuf, sync::Arc};
 
+mod exploration;
+pub(super) use exploration::{first_candidate_run, only_targets};
+
 /// Changes when the meaning of an entry does.
 const FOLDER: &str = "layout-answers/v1";
 /// The reads that only the box of their own element answers, and for the first ones only the
@@ -141,6 +144,14 @@ impl StartingAnswers {
         component: &str,
         input_provenance: &str,
     ) -> Result<(Value, SourceModel), ProbeFailure> {
+        // A search seed is private to the replay observer. Do not install it as
+        // layout feedback, even for the independent repetition.
+        if super::super::action_replay::exploring(&context.state) {
+            let mut probe = context.clone();
+            probe.state[super::super::action_replay::BINDING]["targetBoxes"] =
+                self.measurements()["boxes"].clone();
+            return execute_probe_detailed(&probe, source, component, None, input_provenance, None);
+        }
         let unusable = |error: String| {
             ProbeFailure::without_output(format!("execution-input-missing: {error}"))
         };
@@ -289,6 +300,25 @@ mod tests {
             &lookups(PATH),
             &json!({PATH: now}),
         )
+    }
+
+    #[test]
+    fn a_target_that_moves_or_resizes_invalidates_the_seed() {
+        let reads = json!({"count":1, "lookupCount":1, "truncated":0, "reads":[
+            {"api":"getBoundingClientRect","xpath":PATH,"lookupIndex":0,"status":"known","replayProbe":true}
+        ]});
+        let before = told(json!({"x":12,"width":42}));
+        let confirms_target = |x, width| {
+            confirms(
+                &before,
+                &reads,
+                &lookups(PATH),
+                &json!({PATH:{"x":x,"width":width}}),
+            )
+        };
+        assert!(confirms_target(12, 42));
+        assert!(!confirms_target(13, 42));
+        assert!(!confirms_target(12, 43));
     }
 
     #[test]
