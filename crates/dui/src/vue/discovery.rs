@@ -360,15 +360,20 @@ pub(super) fn discover(
         result["discoverOverlays"] = json!(true);
     }
     for key in ["mockPreload", "storageState", "localesDir"] {
-        if let Some(path) = result[key].as_str().filter(|p| !p.is_empty()) {
+        if truthy(&result[key]) {
+            let path = result[key]
+                .as_str()
+                .ok_or_else(|| format!("{key} must be a string"))?;
             result[key] = json!(resolve(root, path));
         }
     }
-    if let Some(packs) = result.get_mut("rulePacks").and_then(Value::as_array_mut) {
+    if truthy(&result["rulePacks"]) {
+        let packs = result["rulePacks"]
+            .as_array_mut()
+            .ok_or("rulePacks must be an array")?;
         for path in packs {
-            if let Some(file) = path.as_str() {
-                *path = json!(resolve(root, file));
-            }
+            let file = path.as_str().ok_or("rulePacks entries must be strings")?;
+            *path = json!(resolve(root, file));
         }
     }
     Ok(result)

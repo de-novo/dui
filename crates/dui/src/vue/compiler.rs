@@ -73,6 +73,13 @@ impl Host {
         if let Some(error) = row["error"].as_str() {
             return Err(error.to_owned());
         }
+        if row.get("lists").is_some() {
+            let mut result = row["row"]["result"].take();
+            if result.is_object() {
+                result["lists"] = row["lists"].take();
+            }
+            return Ok(result);
+        }
         Ok(row["result"].take())
     }
     pub fn syntax(&mut self, file: &str, text: &str) -> Result<Tree, String> {
@@ -164,4 +171,12 @@ impl<'a> Node<'a> {
         out.sort_by_key(|n| n.row["start"].as_u64());
         out
     }
+}
+
+pub(super) fn children<'a>(lists: &'a Value, node: &Value) -> &'a [Value] {
+    node["children"]
+        .as_u64()
+        .and_then(|index| lists[index as usize].as_array())
+        .map(Vec::as_slice)
+        .unwrap_or_default()
 }

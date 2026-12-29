@@ -98,15 +98,25 @@ function invoke({ op, file, text }: Any) {
 }
 for await (const line of createInterface({ input: process.stdin })) {
   try {
-    // Keep the Vue template root. Embedded expression parser trees are separate
-    // compiler objects, never input to the model or the TypeScript syntax API.
-    const result = invoke(JSON.parse(line));
+    // Transport compiler child lists by index, keeping parser-specific expression
+    // trees out of the wire format regardless of template nesting depth.
+    const request = JSON.parse(line);
+    const result = invoke(request);
+    if (request.op !== "sfc" && request.op !== "template") {
+      process.stdout.write(JSON.stringify({ result }) + "\n");
+      continue;
+    }
+    const lists: Any[][] = [];
     const root = result?.template?.ast;
-    process.stdout.write(
-      JSON.stringify({ result }, (key, value) =>
-        key === "ast" && value !== root ? undefined : value,
-      ) + "\n",
-    );
+    const encode = (key: string, value: Any) => {
+      if (key === "ast" && value !== root) return undefined;
+      if (key === "children" && Array.isArray(value)) return lists.push(value) - 1;
+      return value;
+    };
+    const row = JSON.stringify({ result }, encode);
+    const groups = [];
+    for (const list of lists) groups.push(JSON.stringify(list, encode));
+    process.stdout.write(`{"row":${row},"lists":[${groups.join(",")}]}\n`);
   } catch (error) {
     process.stdout.write(JSON.stringify({ error: String(error) }) + "\n");
   }

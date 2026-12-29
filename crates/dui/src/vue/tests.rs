@@ -137,9 +137,29 @@ fn nested_event_expression_preserves_script_setup() {
     let source = format!(
         r#"<script>export default {{}}</script><script setup>const label='setup'</script><template><button @click="{handler}">{{{{label}}}}</button></template>"#
     );
+    let source = source
+        .replace("<button", &format!("{}<button", "<div>".repeat(70)))
+        .replace("</button>", &format!("</button>{}", "</div>".repeat(70)));
     fs::write(root.join("src/pages/index.vue"), source).expect("page");
     let model = model::extract(root).expect("model");
     assert_eq!(model["diagnostics"], json!([]));
     assert!(contains(&model["components"], |n| n["name"] == "label"
         && n["initial"]["value"] == "setup"));
+}
+
+#[test]
+fn malformed_discovery_paths_are_rejected() {
+    let temp = tempfile::tempdir().expect("project");
+    let root = temp.path();
+    fs::write(root.join("package.json"), "{}").expect("manifest");
+    for profile in [
+        json!({"mockPreload":42}),
+        json!({"storageState":true}),
+        json!({"localesDir":[]}),
+        json!({"rulePacks":[42]}),
+        json!({"rulePacks":"bad"}),
+    ] {
+        fs::write(root.join("dui.json"), profile.to_string()).expect("profile");
+        assert!(discover(root).is_err(), "{profile}");
+    }
 }

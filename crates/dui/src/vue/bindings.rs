@@ -185,11 +185,8 @@ fn labels(
     }
     Ok(None)
 }
-fn buttons(node: &Value, names: &mut Vec<String>) {
-    let children = node["children"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default();
+fn buttons(lists: &Value, node: &Value, names: &mut Vec<String>) {
+    let children = super::compiler::children(lists, node);
     if node["tag"]
         .as_str()
         .is_some_and(|s| s.eq_ignore_ascii_case("button"))
@@ -210,7 +207,7 @@ fn buttons(node: &Value, names: &mut Vec<String>) {
             })
         });
         let text = hidden
-            .and_then(|n| n["children"].as_array())
+            .map(|n| super::compiler::children(lists, n))
             .filter(|a| a.len() == 1 && a[0]["type"] == 2)
             .and_then(|a| a[0]["content"].as_str())
             .map(str::trim)
@@ -220,7 +217,7 @@ fn buttons(node: &Value, names: &mut Vec<String>) {
         }
     }
     for child in children {
-        buttons(child, names);
+        buttons(lists, child, names);
     }
 }
 static TITLE: LazyLock<Regex> =
@@ -290,7 +287,11 @@ fn columns(
                     let descriptor =
                         host.call(json!({"op":"sfc","text":read(app,&target)?,"file":target}))?;
                     let mut names = vec![];
-                    buttons(&descriptor["template"]["ast"], &mut names);
+                    buttons(
+                        &descriptor["lists"],
+                        &descriptor["template"]["ast"],
+                        &mut names,
+                    );
                     if let [label] = names.as_slice() {
                         column["actionName"] = json!(label);
                     }

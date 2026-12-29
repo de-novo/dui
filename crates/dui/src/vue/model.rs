@@ -191,6 +191,10 @@ impl Model<'_> {
             .as_u64()
             .unwrap_or_default() as usize;
         let children = Template {
+            lists: desc
+                .get("lists")
+                .filter(|_| !template["ast"].is_null())
+                .unwrap_or(&fallback["lists"]),
             app: self.app,
             file,
             text: &text,

@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use std::{path::Path, sync::LazyLock};
 type Nodes = Result<Vec<Value>, String>;
 pub(super) struct Template<'a> {
+    pub lists: &'a Value,
     pub app: &'a Path,
     pub file: &'a str,
     pub text: &'a str,
@@ -53,7 +54,7 @@ impl Template<'_> {
         location(self.file, self.text, start, end)
     }
     pub fn children(&mut self, parent: &Value) -> Nodes {
-        let nodes = list(&parent["children"]);
+        let nodes = super::compiler::children(self.lists, parent);
         let mut out = vec![];
         let mut i = 0;
         while let Some(n) = nodes.get(i) {
