@@ -12,7 +12,7 @@
 - [탐색 매니페스트](../../adapters/native-map/flutter/pubspec.yaml)는 analyzer 14.7.0을 고정한다. [SDK 조사](flutter-declarations.md)는 14.8.0을 쓴다. 실행 파일, 도구 잠금과 패키지 구성을 각각 기록한다. CLI는 Dart 버전 출력과 내장 파일을 해시하고 오프라인으로 잠긴 의존성 복원을 시도한 뒤 네트워크로 재시도할 수 있다. 빈 캐시는 별도 준비 조건이다. 이번 조사에서 두 복원 모두 실행하지 않았다.
 - 아카이브에는 선언된 화면, 해결·미해결 관계, 한계와 별도 소스 미리보기가 들어간다. 이 경로의 `report.json`은 `cells` 목록이 비어 있다. 화면 선언만으로는 실행 상태, 확정 장식, 적중 결과와 픽셀 근거를 얻지 못한다.
 - 모든 [워크스페이스 구성원](../../Cargo.toml)에서 [dui](../../crates/dui/Cargo.toml)로부터 일반·빌드 로컬 의존성을 전이적으로 따른다. 선택 및 대상별 항목도 포함하고 개발 의존성은 제외한다. 이 넓은 범위에서도 17개 중 14개에 도달하며 [dui-native-map](../../crates/dui-native-map/Cargo.toml)은 빠진다. 바이너리 검사와 동적 실행은 하지 않았다.
-- 입증 도구의 [오프라인 변환](../../scripts/platforms/convert.mjs)은 입력 순서, 맥락과 출처를 연결한다. [스타일 처리](../../adapters/native-map/style-facts.mjs)와 [객체 전달](../../adapters/native-map/inputs.mts)은 [WASM 연결부](../../adapters/native-map/rust.mts)와 [예시 진입점](../../crates/dui-native-map/examples/native-map-tools.rs)을 쓴다. 정확한 경로는 [Rust 선택과 쓰기](../../crates/dui-native-map/src/inputs/declarations/write.rs)를 따른다. 무단위, 알 수 없는 단위, 값 생략, 명시적 null, 불투명한 콜백과 미해결 결과는 표현이 다르다.
+- 입증 도구의 [오프라인 변환](../../scripts/platforms/convert.mjs)은 입력 순서, 맥락과 출처를 연결한다. [스타일 처리](../../adapters/native-map/style-facts.mts)와 [객체 전달](../../adapters/native-map/inputs.mts)은 [WASM 연결부](../../adapters/native-map/rust.mts)와 [예시 진입점](../../crates/dui-native-map/examples/native-map-tools.rs)을 쓴다. 정확한 경로는 [Rust 선택과 쓰기](../../crates/dui-native-map/src/inputs/declarations/write.rs)를 따른다. 무단위, 알 수 없는 단위, 값 생략, 명시적 null, 불투명한 콜백과 미해결 결과는 표현이 다르다.
 
 ## 맥락 처리 동작
 

@@ -1,3 +1,4 @@
+import { inputWrites, convertNativeStyles } from "./style-facts.mts";
 import { anchoredViews, withOwnConstraints } from "./geometry.mts";
 import { iconSymbol } from "./icon-host.mts";
 import { pangoMarkup, annotatedTextActions } from "./rich-text.mts";
@@ -8,7 +9,7 @@ import { pagedRowsActions } from "./tables.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
 import { readFileSync } from "node:fs";
-import { resolveValues, sdkTags } from "./native-values.mts";
+import { factProblem, resolveValues, sdkTags } from "./native-values.mts";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 function observeSdk(raw: string) {
   const facts = JSON.parse(raw, (_, v) => (v?.$bigint !== undefined ? BigInt(v.$bigint) : v));
@@ -64,6 +65,22 @@ const contentActions = {
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
 import { contentRules } from "./content.mts";
 const api = {
+  inputWrites,
+  orderedProblem(api: string, pairs: [string, unknown][]) {
+    return factProblem(
+      resolveValues([{ platform: "iOS", value: { api, args: Object.fromEntries(pairs) } }])[0],
+    );
+  },
+  observeStyle(facts: { from: { location: object } }[]) {
+    const writes = convertNativeStyles(facts);
+    const origins = writes.map(
+      (r: { style?: { from: object }; unresolvedStyle?: { location: object } }) =>
+        facts.findIndex((f) =>
+          r.style ? f.from === r.style.from : f.from.location === r.unresolvedStyle?.location,
+        ),
+    );
+    return { writes, origins };
+  },
   anchorBindings(elements: object[], direction: string, types: unknown[]) {
     const { constraints, inBar } = anchoredViews(elements, [direction], types);
     return [[...constraints], [...inBar]];

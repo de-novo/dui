@@ -12,7 +12,7 @@
 - [发现清单](../../adapters/native-map/flutter/pubspec.yaml)锁定 analyzer 14.7.0。[SDK 核查](flutter-declarations.md)使用 14.8.0。分别记录可执行文件、工具锁和包配置。CLI 对 Dart 版本输出及内嵌文件求哈希，先离线恢复锁定依赖，失败后可联网重试。空缓存需要另行准备。本次未运行任何恢复。
 - 归档保存声明界面、已解析与未解析关系、局限及另行声明的源码预览。此路径 `report.json` 的 `cells` 为空。界面声明不提供运行状态、生效装饰、命中结果或像素证据。
 - 核查各[工作区成员](../../Cargo.toml)，从 [dui](../../crates/dui/Cargo.toml) 递归查普通与构建本地依赖，含可选和目标专用条目，排除开发依赖。此宽范围仍只到达 17 个成员中的 14 个，缺少 [dui-native-map](../../crates/dui-native-map/Cargo.toml)。未检查二进制或动态执行。
-- 验证工具的[离线转换](../../scripts/platforms/convert.mjs)关联输入顺序、上下文和来源。[样式处理](../../adapters/native-map/style-facts.mjs)和[对象传递](../../adapters/native-map/inputs.mts)使用 [WASM 桥接](../../adapters/native-map/rust.mts)及[示例入口](../../crates/dui-native-map/examples/native-map-tools.rs)。按 [Rust 选择与写入](../../crates/dui-native-map/src/inputs/declarations/write.rs)追踪具体路径。无单位、未知单位、缺值、显式空值、不透明回调和未解析结果有不同表示。
+- 验证工具的[离线转换](../../scripts/platforms/convert.mjs)关联输入顺序、上下文和来源。[样式处理](../../adapters/native-map/style-facts.mts)和[对象传递](../../adapters/native-map/inputs.mts)使用 [WASM 桥接](../../adapters/native-map/rust.mts)及[示例入口](../../crates/dui-native-map/examples/native-map-tools.rs)。按 [Rust 选择与写入](../../crates/dui-native-map/src/inputs/declarations/write.rs)追踪具体路径。无单位、未知单位、缺值、显式空值、不透明回调和未解析结果有不同表示。
 
 ## 上下文操作
 
