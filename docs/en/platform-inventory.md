@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/platform-inventory.md) | [한국어](../ko/pla
 
 # Platform inventory
 
-[Flutter mobile audit](flutter-audit.md) · [React Native mobile UI](react-native-ui.md) · [iOS UI](ios-ui.md)
+[Flutter mobile audit](flutter-audit.md) · [React Native mobile UI](react-native-ui.md) · [iOS UI](ios-ui.md) · [Android UI](android-ui.md)
 
 The [iOS panel review](ios-controls.md#panels) distinguishes 7 measured kinds with remaining gaps from 5 kinds without a base appearance.
 

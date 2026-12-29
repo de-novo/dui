@@ -4,7 +4,7 @@
 
 # 플랫폼 목록
 
-[Flutter 모바일 분석](flutter-audit.md) · [React Native 모바일 UI](react-native-ui.md) · [iOS UI](ios-ui.md)
+[Flutter 모바일 분석](flutter-audit.md) · [React Native 모바일 UI](react-native-ui.md) · [iOS UI](ios-ui.md) · [Android UI](android-ui.md)
 
 [iOS 패널 분석](ios-controls.md#panels)은 측정 후에도 제약이 남은 7종과 기본 외형이 없는 5종을 구분한다.
 

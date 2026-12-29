@@ -10,6 +10,8 @@
 
 ## 상태
 
+> 아래 수치는 당시 1,453개 셀의 실행 기록이다. `68fb2fd41`의 [열 비교](android-host.md#column)에서 전체는 1,648개이며 지원 키 217개는 그대로다. 저장된 예제는 여전히 1,453개를 다룬다. 이 선택적 렌더러와 Android 앱 실행은 구분한다.
+
 Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러 증명을 실행했다. **1,453개 셀 중 217개가 supported**다. style 셀 1,428개 중 211개, `when` 셀 5개 전부, `node.layer` 셀 1개가 지원된다. role과 motion 셀은 증명되지 않았다. 나머지 1,236개는 완전한 네이티브 layout 의미 프로브가 아직 구현되지 않아 unsupported다.
 
 측정한 렌더러 환경은 `dui-compose-api37` AVD, 에뮬레이터 device `emu64a16k`, 모델 `sdk_gphone16k_arm64`, Android 17/API 37 `arm64-v8a`다. 물리 패널은 density 420의 1080x2400이고, 캡처 viewport는 density override 160(배율 1.0)의 390x844와 1440x920이다. font scale은 1.0이며 `sp` 셀에는 1.3도 사용한다. 캡처 결과물과 `proof-report.json`은 `adapters/render-android/build/captures/` 아래에 생성되며 커밋하지 않는다.
