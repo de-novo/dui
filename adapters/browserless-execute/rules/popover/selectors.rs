@@ -2,6 +2,47 @@
 //! cursor, including nested :has() and reentrant selector callbacks.
 use super::*;
 
+/// The pseudo-element that a subject has to begin with, by subject.
+pub const SUBJECTS: [&str; 4] = ["", "", "slotted", "part"];
+
+/// Whether an unnamed token of a selector is `:popover-open`. The units are
+/// its kind, U+0000 and its value.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_popover_condition() -> bool {
+    utf16::read(|units| {
+        units
+            .iter()
+            .copied()
+            .eq("pseudo-class\0popover-open".encode_utf16())
+    })
+}
+
+/// The next check of a selector whose subject is a pseudo-element. Zero
+/// starts. The checks of the element behind it come first, and the DOM engine
+/// matches what is left of the selector without the popover conditions last.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_popover_subject(subject: u32, check: u32, passes: bool) -> u32 {
+    let plan: &[u32] = match subject {
+        SUBJECT_PSEUDO => &[CHECK_ORIGIN, CHECK_CLASSES, CHECK_CHAIN],
+        SUBJECT_SLOTTED => &[
+            CHECK_NAME,
+            CHECK_COMPOUND,
+            CHECK_CLASSES,
+            CHECK_ORIGIN,
+            CHECK_CHAIN,
+        ],
+        SUBJECT_PART => &[CHECK_NAME, CHECK_CLASSES, CHECK_HOSTS, CHECK_CHAIN],
+        _ => return UNMATCHED,
+    };
+    if check == 0 {
+        return plan[0];
+    }
+    match plan.iter().position(|known| *known == check) {
+        Some(at) if passes => plan.get(at + 1).copied().unwrap_or(MATCHED),
+        _ => UNMATCHED,
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_popover_pseudo() -> u32 {
     utf16::read(|units| match String::from_utf16_lossy(units).as_str() {
@@ -58,6 +99,39 @@ pub extern "C" fn dui_popover_follow(depth: i32, available: bool, matched: bool)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_unnamed_pseudo_class_is_a_popover_condition() {
+        for (token, condition) in [
+            ("pseudo-class\0popover-open", true),
+            ("pseudo-class\0popover-openx", false),
+            ("pseudo-class\0Popover-open", false),
+            ("pseudo-element\0popover-open", false),
+            ("pseudo-class", false),
+            ("", false),
+        ] {
+            utf16::write(token);
+            assert_eq!(dui_popover_condition(), condition, "{token:?}");
+        }
+        let longest = "pseudo-class\0popover-open".len();
+        assert!(longest <= TOKEN_UNITS as usize);
+    }
+
+    #[test]
+    fn a_subject_matches_only_after_all_its_checks() {
+        for (subject, count) in [(SUBJECT_PSEUDO, 3), (SUBJECT_SLOTTED, 5), (SUBJECT_PART, 4)] {
+            let mut check = dui_popover_subject(subject, 0, true);
+            for _ in 0..count {
+                assert_eq!(dui_popover_subject(subject, check, false), UNMATCHED);
+                check = dui_popover_subject(subject, check, true);
+            }
+            assert_eq!(check, MATCHED);
+            assert_eq!(dui_popover_subject(subject, check, true), UNMATCHED);
+            let named = dui_popover_subject(subject, 0, true) == CHECK_NAME;
+            assert_eq!(named, !SUBJECTS[subject as usize].is_empty());
+        }
+        assert_eq!(dui_popover_subject(0, 0, true), UNMATCHED);
+    }
     #[test]
     fn ordinary_and_relative_backtracking() {
         for (relative, count, units) in [(false, 4, [2, 1, 0]), (true, 3, [0, 1, 2])] {

@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Electron Desktop</title></head><body>
+<h1>Workspace Studio</h1>
+<p id="version">loading...</p>
+<nav><a href="/preferences.html">Preferences</a></nav>
+<script>window.electronAPI.getAppVersion().then((v) => { document.getElementById("version").textContent = "Electron " + v; });</script>
+</body></html>
