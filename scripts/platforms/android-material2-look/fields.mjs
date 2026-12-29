@@ -1,7 +1,8 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Text fields: the shape is that of the newer design, in other colors and with a lower one for
 // dense forms.
 import { withArrow } from "../android-material-look/fields.mjs";
-import { clone, part, rule } from "./shared.mjs";
+const { clone, part, rule } = android.older;
 
 /// The colors of the newer field to those of this one.
 const COLORS = {
