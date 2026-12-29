@@ -15,6 +15,7 @@ protocol! {
     NO_FLOW = 0, MISSING_FLOW = 1, LIVE_FLOW = 2,
     PRIOR = 1, CHECK_REPEAT = 2, REMEMBER = 4,
     CURRENT = 0, SNAPSHOT = 1,
+    STORED = 0, LIVE_LATER = 1, LIVE_RECTANGLE = 2, LIVE_SIZE = 3,
 }
 
 pub const LABELS: &[&str] = &["known", "unknown", "deterministic"];
@@ -192,7 +193,7 @@ pub extern "C" fn dui_read_bind(unknown: bool, at_read: bool, same: bool, moved:
 pub extern "C" fn dui_read_source(selected: bool, present: bool, follow: bool) -> u32 {
     utf16::read(|field| {
         let named = |name: &str| field.iter().copied().eq(name.encode_utf16());
-        if !follow && named("rectangleMisses") {
+        if !follow && !retention::is_open() && named("rectangleMisses") {
             OMIT
         } else if selected
             && (present
@@ -301,7 +302,7 @@ mod tests {
         assert_eq!(LABELS[UNKNOWN as usize], "unknown");
         assert_eq!(LABELS[DETERMINISTIC as usize], "deterministic");
         assert_eq!(RECT.len(), 8);
-        assert_eq!(CODES.len(), 16);
+        assert_eq!(CODES.len(), 20);
         assert_eq!(TEXT_LIMIT, 256);
         assert_eq!(SEPARATORS, &[" ", "\u{a0}"]);
     }

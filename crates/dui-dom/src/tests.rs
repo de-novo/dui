@@ -601,6 +601,12 @@ fn a_computed_value_without_proof_is_refused() {
         ),
         ("@import 'b.css';", "<p id=a>", "z-index", "@import 'b.css'"),
         (
+            "@namespace url(http://www.w3.org/2000/svg); #a{z-index:1}",
+            "<p id=a>",
+            "z-index",
+            "@namespace url(http://www.w3.org/2000/svg)",
+        ),
+        (
             "@keyframes b{to{opacity:0}} #a{animation:b 1s}",
             "<p id=a>",
             "opacity",
@@ -617,6 +623,13 @@ fn a_computed_value_without_proof_is_refused() {
         let error = format!("the Rust DOM has no computed {name} ({why})");
         assert_eq!(found, Err(error), "{css}");
     }
+    // A prefix changes only the selectors that use it.
+    has_style(
+        "@namespace svg url(http://www.w3.org/2000/svg); #a{z-index:1}",
+        "<p id=a>",
+        "z-index",
+        &["1"],
+    );
     // A rule that cannot win does not matter, and neither does one for something else.
     has_style(
         "@container (width > 1px){#a{z-index:1}} #a{z-index:2} b{top:0}",

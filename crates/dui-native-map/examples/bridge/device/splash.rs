@@ -78,7 +78,7 @@ pub(super) fn apply(rule: Js, node: Js) -> Js {
             size
         };
         let style = square(n);
-        collection::extend(style, center());
+        extend(style, center());
         append(style, pair("borderRadius", dp(numeric(as_number(n) / 2.))));
         for k in ["overflowX", "overflowY"] {
             append(style, pair(k, text("hidden")))
@@ -103,7 +103,7 @@ pub(super) fn apply(rule: Js, node: Js) -> Js {
             pair("right", numeric(0.)),
             pair("bottom", dp(branding.field("bottom"))),
         ]);
-        collection::extend(style, center());
+        extend(style, center());
         add(
             "branding",
             style,
@@ -114,7 +114,7 @@ pub(super) fn apply(rule: Js, node: Js) -> Js {
         )
     }
     let declarations = array();
-    collection::extend(declarations, or(node.field("declares"), array()));
+    extend(declarations, or(node.field("declares"), array()));
     for (k, v) in [
         ("position", "relative"),
         ("width", "100%"),
@@ -122,11 +122,11 @@ pub(super) fn apply(rule: Js, node: Js) -> Js {
     ] {
         append(declarations, pair(k, text(v)))
     }
-    collection::extend(declarations, center());
+    extend(declarations, center());
     if !clear(behind) {
         append(declarations, pair("background", behind))
     }
-    collection::extend(parts, or(node.field("children"), array()));
+    extend(parts, or(node.field("children"), array()));
     spread(
         node,
         object([

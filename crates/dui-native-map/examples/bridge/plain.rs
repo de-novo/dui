@@ -2,21 +2,41 @@
 //! one source file: here it finds the same names with [`values`] behind them.
 #[path = "values.rs"]
 mod values;
+use actions::said;
 use dates as live_dates;
+use returned::returned;
 use values::*;
 pub(crate) use values::{Operation, Value};
+#[path = "plain/actions.rs"]
+mod actions;
+#[path = "plain/builtins.rs"]
+mod builtins;
 #[path = "plain/date_host.rs"]
 mod date_host;
 #[path = "dates/mod.rs"]
 mod dates;
+#[path = "device/mod.rs"]
+mod device;
+#[cfg(test)]
+#[path = "plain/device_tests.rs"]
+mod device_tests;
+#[path = "surroundings/dialogs/mod.rs"]
+mod dialogs;
 #[path = "around/easing.rs"]
 mod easing;
 #[path = "plain/language.rs"]
 mod language;
 #[path = "plain/projection.rs"]
 mod projection;
+#[path = "readers/returned.rs"]
+mod returned;
 #[path = "plain/sampler.rs"]
 pub(crate) mod sampler;
+#[path = "surroundings/shortcuts/mod.rs"]
+mod shortcuts;
+#[cfg(test)]
+#[path = "plain/shortcuts_tests.rs"]
+mod shortcuts_tests;
 #[path = "plain/word_host.rs"]
 mod word_host;
 #[path = "surroundings/content/words/mod.rs"]
@@ -87,6 +107,21 @@ fn extend_array(out: Js, items: Js) {
         append(out, item)
     }
 }
+/// Add the items of a list to another one.
+fn extend(out: Js, items: Js) {
+    extend_array(out, items)
+}
+fn valid_node(v: Js) -> bool {
+    is_object(v) && is_string(v.field("type"))
+}
+/// The last part of a name with dots. Any other value stays as it is.
+fn last_name(v: Js) -> Js {
+    if !is_string(v) {
+        return v;
+    }
+    let name = string_value(v);
+    text(name.rsplit('.').next().unwrap_or_default())
+}
 fn single(operation: Js, item: Js) -> Outcome {
     callback(operation, &[item])
 }
@@ -115,6 +150,76 @@ pub(crate) fn word(op: &str, args: &[Value]) -> Result<Value, String> {
     scope(args, |args| match words::run(op, list(args)) {
         Ok(made) => Ok(value(made)),
         Err(failed) => Err(string_value(failed)),
+    })
+}
+
+/// Run an operation of the tables or of the device rules by its name, such as `catalog.name`.
+pub(crate) fn content_operation(name: &str, args: &[Value]) -> Result<Value, String> {
+    scope(args, |args| {
+        actions::run(name, args).map(value).map_err(string_value)
+    })
+}
+/// Whether two values are the same one, not only equal in content.
+pub(crate) fn same(a: &Value, b: &Value) -> bool {
+    scope(&[a.clone(), b.clone()], |args| equal(args[0], args[1]))
+}
+/// A list of two values.
+pub(crate) fn pair(a: &Value, b: &Value) -> Value {
+    scope(&[a.clone(), b.clone()], |args| value(list(args)))
+}
+/// A member by its path, with a dot between the names.
+pub(crate) fn part(owner: &Value, path: &str) -> Value {
+    scope(std::slice::from_ref(owner), |args| {
+        value(path.split('.').fold(args[0], Js::field))
+    })
+}
+/// Run an operation on the labels of keyboard shortcuts by its name.
+pub(crate) fn label(op: &str, args: &[Value]) -> Result<Value, String> {
+    scope(args, |args| {
+        let arg = |place: usize| args.get(place).copied().unwrap_or(NONE);
+        let made = shortcuts::label(op, arg(0), arg(1));
+        made.map(value).map_err(string_value)
+    })
+}
+/// The font that a description names.
+pub(crate) fn font(description: &Value) -> Result<Value, String> {
+    scope(std::slice::from_ref(description), |args| {
+        let request = object([("constructor", text("description")), ("value", args[0])]);
+        builtins::answer(request).map(value).map_err(string_value)
+    })
+}
+/// The content actions that run here.
+const DIALOGS: [&str; 3] = ["aboutPages", "license", "pickedFont"];
+const SHORTCUTS: [&str; 9] = [
+    "activator",
+    "appButtons",
+    "gesture",
+    "installed",
+    "keyColumns",
+    "keys",
+    "shortcut",
+    "shownSection",
+    "signs",
+];
+/// Whether [`content`] knows the action.
+pub(crate) fn acts(op: &str) -> bool {
+    DIALOGS.contains(&op) || SHORTCUTS.contains(&op)
+}
+/// Run a content action by its name: what it found for the control, and its answer.
+pub(crate) fn content(op: &str, read: &Value, context: &Value) -> Result<Value, String> {
+    scope(&[read.clone(), context.clone()], |args| {
+        let found = object([
+            ("slots", fresh()),
+            ("numbers", fresh()),
+            ("children", array()),
+        ]);
+        let act = if DIALOGS.contains(&op) {
+            dialogs::act
+        } else {
+            shortcuts::act
+        };
+        let answer = act(op, found, args[0], args[1]).map_err(string_value)?;
+        Ok(value(object([("found", found), ("answer", answer)])))
     })
 }
 

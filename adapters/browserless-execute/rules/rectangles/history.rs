@@ -1,7 +1,7 @@
 //! Per-document history for synchronous observations. A known path can
 //! request work. Only the full digest can identify a reply, including a
 //! failed one. The JS realm retains the reply objects in the assigned slots.
-use super::super::utf16;
+use super::super::{readback::retention, utf16};
 use super::{INTERSECTION, MISSING_BOX, NO_REPLY, OBSERVE, RETRY, dui_layout_attempt, wire};
 use std::{
     cell::RefCell,
@@ -28,6 +28,17 @@ struct History {
 }
 
 thread_local! { static HISTORY: RefCell<History> = RefCell::default(); }
+
+/// A message of the server starts another bounded piece of work on a document
+/// that stays open. What was counted of the work before it stays evidence.
+pub(crate) fn renew() {
+    super::ATTEMPT.set(0);
+    HISTORY.with_borrow_mut(|h| {
+        h.slots.clear();
+        h.attributes.clear();
+        h.large = false;
+    });
+}
 
 /// Input paths and paths requested by an earlier read have different
 /// priority. Both occupy one slot in the same bounded retry set.
@@ -58,7 +69,7 @@ pub extern "C" fn dui_layout_tracked(kind: u32) -> bool {
     utf16::read(|path| {
         HISTORY.with_borrow(|h| match kind {
             super::SCHEDULED => h.scheduled.contains(path),
-            super::LEARNED => h.paths.contains(path),
+            super::LEARNED => retention::is_open() || h.paths.contains(path),
             super::MOVED_METRIC => h.metrics.contains(path),
             super::MOVED_TARGET => h.intersections.contains(path),
             _ => false,
@@ -225,6 +236,23 @@ mod tests {
         assert_eq!(dui_layout_slot(false, 0, 0.), 1);
         assert_eq!(dui_layout_slot(true, 0, 0.), 1);
         assert!(!dui_layout_compact(true));
+    }
+
+    #[test]
+    fn another_message_renews_the_layouts_and_keeps_what_was_missing() {
+        for i in 0..=ATTEMPTS {
+            assert_eq!(dui_layout_attempt(), i < ATTEMPTS);
+        }
+        utf16::write("document");
+        assert_eq!(dui_layout_slot(true, wire::COMPACT + 1, 7.), 1);
+        miss(NO_REPLY);
+        renew();
+        assert!(dui_layout_attempt());
+        assert_eq!(dui_layout_count(REPLIES), 0);
+        assert!(dui_layout_compact(true) && !dui_layout_possible(7));
+        utf16::write("document");
+        assert_eq!(dui_layout_slot(false, 0, 0.), 0);
+        assert_eq!(dui_layout_misses(NO_REPLY), 1);
     }
 
     #[test]
