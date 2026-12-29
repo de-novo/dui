@@ -94,7 +94,7 @@ pub(super) fn record(state: &Value, output: &mut Value) -> Result<(), &'static s
         return Err("unexpected replay observations");
     }
     if exploring(state) {
-        observations::record(output)?;
+        observations::record(output, binding.get("schedule"))?;
         if let Some(selectors) = binding.get("selectors") {
             let matches = crate::source_inputs::variants::matches(selectors, output)?;
             record_evidence(output, "observedVariants", json!(matches));

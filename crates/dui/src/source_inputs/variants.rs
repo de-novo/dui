@@ -31,6 +31,16 @@ pub(crate) enum Variant {
     },
 }
 
+pub(super) fn exact_path(path: &str) -> bool {
+    !(path.len() > 1024
+        || !path.starts_with('/')
+        || path.starts_with("//")
+        || path.contains(['#', '?', '\\'])
+        || path.chars().any(char::is_whitespace)
+        || path.split('/').any(|s| matches!(s, "." | ".."))
+        || path.chars().any(char::is_control))
+}
+
 pub(crate) fn parse(raw: Option<&Value>) -> Result<Vec<Variant>, &'static str> {
     let Some(raw) = raw else {
         return Ok(Vec::new());
@@ -45,13 +55,7 @@ pub(crate) fn parse(raw: Option<&Value>) -> Result<Vec<Variant>, &'static str> {
     let samples = Vec::<Variant>::deserialize(raw).map_err(|_| INVALID)?;
     for sample in &samples {
         if let Some(path) = sample.path() {
-            if path.len() > 1024
-                || !path.starts_with('/')
-                || path.starts_with("//")
-                || path.contains(['#', '?', '\\'])
-                || path.chars().any(char::is_whitespace)
-                || path.split('/').any(|s| matches!(s, "." | ".."))
-            {
+            if !exact_path(path) {
                 return Err("variants require an exact same-origin path");
             }
             if let Variant::Response { response, .. } = sample {

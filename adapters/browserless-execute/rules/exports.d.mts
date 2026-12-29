@@ -12,6 +12,26 @@ export interface Rules {
   dui_clock_now(): number;
   dui_clock_reads(): number;
   dui_complete(beyond: boolean, unfinished: number): number;
+  dui_delivery_advance(): void;
+  dui_delivery_claim(source: number, token: number, now: number): number;
+  dui_delivery_declare(
+    source: number,
+    channel: number,
+    token: number,
+    index: number,
+    kind: number,
+    delay: number,
+  ): void;
+  dui_delivery_finish(
+    source: number,
+    channel: number,
+    index: number,
+    now: number,
+    cancel: boolean,
+  ): number;
+  dui_delivery_read(row: number, field: number): number;
+  dui_delivery_snapshot(): number;
+  dui_delivery_timer(channel: number, repeat: boolean, now: number, delay: number): void;
   dui_dom_add(
     kind: number,
     body: boolean,

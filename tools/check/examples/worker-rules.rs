@@ -13,6 +13,8 @@ mod compression;
 
 #[path = "../../../adapters/browserless-execute/rules/dedicated.rs"]
 pub mod dedicated;
+#[path = "../../../adapters/browserless-execute/rules/delivery.rs"]
+mod delivery;
 #[path = "../../../adapters/browserless-execute/rules/document.rs"]
 pub mod document;
 #[path = "../../../adapters/browserless-execute/rules/font.rs"]

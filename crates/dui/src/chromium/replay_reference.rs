@@ -255,5 +255,6 @@ fn native_keyboard() -> Result<()> {
 
 mod history;
 mod pointer;
+mod schedule;
 mod targets;
 mod variants;
