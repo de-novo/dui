@@ -154,11 +154,22 @@ struct Context {
 impl Rules {
     /// Reads a sheet of the page. Sheets come in the order of the document.
     pub fn read(&mut self, text: &str, conditions: Vec<Condition>) {
-        let context = Context {
+        let text = strip_css_comments(text);
+        let mut context = Context {
             conditions,
             ..Context::default()
         };
-        self.walk(&strip_css_comments(text), &context);
+        // A namespace without a prefix limits every selector of the sheet that names none.
+        for item in items(&text, false) {
+            if let Item::At(name, prelude, None) = item
+                && name.eq_ignore_ascii_case("namespace")
+                && (prelude.starts_with(['"', '\'']) || find(prelude, " (") == find(prelude, "("))
+            {
+                let what = format!("@namespace {prelude}");
+                context.conditions.push(Condition::Unknown(what));
+            }
+        }
+        self.walk(&text, &context);
     }
     /// Reads a sheet of the browser for the elements of one namespace.
     pub fn read_built_in(&mut self, text: &str, namespace: &'static str) {
