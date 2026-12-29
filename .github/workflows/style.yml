@@ -31,6 +31,8 @@ jobs:
         run: |
           rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
           cargo run --locked -p dui-check --example worker-rules
+          # The shared rules run with dui-render-browserless. Test the binding generator here.
+          cargo test --locked -p dui-check --example worker-rules -- bindings::
       - name: Verify the route probe and its generated bindings
         run: |
           cargo install --locked wasm-bindgen-cli --version 0.2.130
@@ -119,6 +121,28 @@ jobs:
         run: cargo test --locked -p dui-check --example text-data
       - name: Check generated list markers and text measurements
         run: cargo test --locked -p dui-check --example layout-inputs
+      - name: Test the reference and comparison tools without their hosts
+        run: |
+          cargo test --locked -p dui-check --example android-controls
+          cargo test --locked -p dui-check --example apple-proofs
+          cargo test --locked -p dui-check --example cache-cases
+          # The shared input rules run with dui-render-browserless.
+          cargo test --locked -p dui-check --example capture-chrome-reference -- --skip inputs::
+          cargo test --locked -p dui-check --example check-inspect
+          cargo test --locked -p dui-check --example chrome-measure
+          cargo test --locked -p dui-check --example compiler-oracles
+          cargo test --locked -p dui-check --example flutter_theme
+          cargo test --locked -p dui-check --example ios-panels
+          cargo test --locked -p dui-check --example marker-oracle
+          cargo test --locked -p dui-check --example merge-train
+          cargo test --locked -p dui-check --example motion-host
+          cargo test --locked -p dui-check --example structured_inherit
+      - name: Test the fact, layout and image generators
+        run: |
+          cargo test --locked -p dui-built-css --example prepare_pages_images
+          cargo test --locked -p dui-expand --example expand-support-facts
+          cargo test --locked -p dui-layout --example react_native_yoga
+          cargo test --locked -p dui-native-map --example native-input-coverage
       - name: Test the Web IDL catalog generator
         run: cargo test --locked -p dui-check --example webidl-accessors
       - name: Test icon table generation offline
