@@ -1,6 +1,13 @@
 //! The SDK source object survives every successful or unresolved edit.
 //! Inner modifiers replace by object identity; outer edits use positions.
+use super::device::{absent, items, omit, or, put};
+use super::surroundings::includes;
 use super::*;
+#[link(wasm_import_module = "objects")]
+unsafe extern "C" {
+    safe fn apply_pair(callback: Js, a: Js, b: Js) -> Js;
+    safe fn apply_three(callback: Js, a: Js, b: Js, c: Js) -> Js;
+}
 fn one(k: &str, x: Js) -> Js {
     apply_one(Js(2).field(k), x)
 }
@@ -80,7 +87,7 @@ pub extern "C" fn inner_modifiers() -> u32 {
     let out = array();
     for row in items(rows) {
         if let Some((_, changes)) = edits.iter().rev().find(|(key, _)| equal(*key, row)) {
-            collection::extend(out, *changes)
+            extend(out, *changes)
         } else {
             append(out, row)
         }

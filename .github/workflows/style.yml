@@ -19,6 +19,10 @@ env:
   # Most of the compile time went into writing and linking debug information that no check reads.
   # Debug assertions and overflow checks stay on.
   CARGO_PROFILE_DEV_DEBUG: "0"
+  # Paths that cannot affect `render-web cells`. A pull request that changes nothing else skips
+  # them. The cells run without these files, so a wrong entry fails there.
+  # Cargo, rustup and npm also look for settings in `adapters/` and `crates/` themselves.
+  RENDER_WEB_UNRELATED: '^((apps|docs|ee|examples|experiments|fixtures|packages|scripts|site|tools)/|(adapters|crates)/(?!render-web/|dui-core/|node_modules/|\.)[^/]+/|[^/]+\.md$)'
 
 jobs:
   # Four jobs side by side, each with its own Rust cache. `style` below is green only when all are.
@@ -103,6 +107,12 @@ jobs:
           cargo check --locked -p dui-core --target wasm32-unknown-unknown
           cargo clippy --locked -p dui-css --no-default-features --target wasm32-unknown-unknown -- -D warnings
           cargo check --locked -p dui-dom --target wasm32-unknown-unknown
+      - name: Compare model and HTML bounds in Chrome
+        run: |
+          export DUI_CHROME="$(command -v google-chrome)"
+          npm ci --prefix adapters/render-web
+          npm --prefix adapters/render-web run build
+          cargo test --locked -p dui-check --example platform-bounds -- --include-ignored
   style-native:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -386,11 +396,34 @@ jobs:
           cargo run --locked --quiet -p dui-check --example html-cases
           cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff
           cargo run --locked -p dui-check --example cli-cases -- vite7
+  # Says whether this pull request changes a file the cells may read. Every push to main runs them.
+  render-web-filter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # The tested merge commit and its first parent, the base it was merged into.
+          fetch-depth: 2
+      - id: filter
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+            related="$(grep -vP "$RENDER_WEB_UNRELATED" <<< "$changed")" || test $? = 1
+            printf 'Changed paths the cells may read:\n%s\n' "${related:-none}"
+            if [ -n "$changed" ] && [ -z "$related" ]; then run=false; fi
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
   # The Chrome proofs of every cell take longer than one job may run, so three jobs check
   # interleaved thirds of the cells; each also regenerates the fixtures. The adapter tests do not
   # depend on the shard, so only the first job runs them.
   render-web-cells:
     name: render-web cells ${{ matrix.shard }}/3
+    needs: render-web-filter
+    if: needs.render-web-filter.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -399,6 +432,8 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Delete the files the filter calls unrelated
+        run: git ls-files -z | grep -zP "$RENDER_WEB_UNRELATED" | xargs -0 rm --
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
@@ -424,7 +459,6 @@ jobs:
           npm --prefix adapters/render-web run check -- --shard ${{ matrix.shard }}/3 --workers 4
           if [ "${{ matrix.shard }}" = "1" ]; then
             npm --prefix adapters/render-web test
-            cargo test --locked -p dui-check --example platform-bounds -- --include-ignored
           fi
           git diff --exit-code -- adapters/render-web/fixtures rules/render/web.json
           test -z "$(git status --porcelain -- adapters/render-web/fixtures rules/render/web.json)"
@@ -436,11 +470,16 @@ jobs:
           path: adapters/render-web/out/captures
           retention-days: 7
           if-no-files-found: ignore
-  # One check of the name required before the split, green only when every part is.
+  # One check of the name required before the split, green only when every part is, or when the
+  # filter said that this pull request needs none of them.
   render-web:
-    needs: render-web-cells
+    needs: [render-web-filter, render-web-cells]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.render-web-cells.result }}" = success
+      - env:
+          RESULTS: ${{ needs.render-web-filter.result }} ${{ needs.render-web-filter.outputs.run }} ${{ needs.render-web-cells.result }}
+        run: |
+          echo "$RESULTS"
+          test "$RESULTS" = "success true success" || test "$RESULTS" = "success false skipped"

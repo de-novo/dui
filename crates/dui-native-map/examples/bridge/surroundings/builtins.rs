@@ -26,7 +26,7 @@ pub(super) fn wire(request: Js) -> Outcome {
     single(host("call"), request)
 }
 /// The same, for a reader that answers `null` when it has no value.
-pub(super) fn answer(request: Js) -> Outcome {
+pub(in super::super) fn answer(request: Js) -> Outcome {
     let reply = wire(request)?;
     Ok(if null(reply) { NONE } else { reply })
 }
