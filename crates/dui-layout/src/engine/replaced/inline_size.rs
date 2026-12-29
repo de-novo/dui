@@ -2,8 +2,8 @@
 
 use super::{
     lengths::{
-        ReplacedLength, definite_extreme_size_constraint, dimension_attribute, positive_pair,
-        replaced_length, svg_dimension_attribute, unproven_replaced_size_reason,
+        ReplacedLength, dimension_attribute, positive_pair, replaced_length,
+        svg_dimension_attribute, unproven_replaced_size_reason,
     },
     natural_size::{image_natural_sides, replaced_intrinsic, svg_default_object_size},
 };
@@ -12,80 +12,36 @@ use crate::{
         atomic_baseline,
         controls::ControlIntrinsic,
         inline::{
-            edges::inline_box_extras,
+            edges::inline_padding_contains_percentage,
             items::{InlineItem, PixelLimits, ReplacedInline},
         },
         inline_align,
         model_text::{literal_expr, number_prop},
-        style_values::{keyword, non_percent_style_length_px, number, physical_float_side},
-        text_style::specified_font_size_of,
+        style_values::{keyword, number},
         zoom::positive_zoom,
     },
     style::{ComputedStyle, LayoutEnvironment},
 };
 use dui_core::source_model as sm;
 
-// When a replaced element lacks a natural width, a percentage can still
-// be resolved in a definite block. Reject a circular basis and any padding
-// or border we cannot subtract before the line's used width is available.
-fn definite_block_content_width(
-    parent: &ComputedStyle,
-    child: &ComputedStyle,
-    env: LayoutEnvironment,
-    child_font: f64,
-) -> Option<f64> {
-    use sm::StyleProperty as P;
-    if !matches!(
-        keyword(&parent.values, P::Display),
-        Some("block" | "inline-block")
-    ) || definite_extreme_size_constraint(parent)
-        || definite_extreme_size_constraint(child)
-        || matches!(
-            keyword(&child.values, P::Position),
-            Some("absolute" | "fixed")
-        )
-        || physical_float_side(child).is_some()
-    {
-        return None;
-    }
-    let parent_font = specified_font_size_of(parent, env, env.root_font_size);
-    let mut width = non_percent_style_length_px(parent.values.get(&P::Width), env, parent_font)?;
-    for (style, font) in [(parent, parent_font), (child, child_font)] {
-        if style.unresolved.iter().any(|reason| {
-            crate::unresolved_entry_property(reason).is_none_or(crate::property_affects_geometry)
-        }) {
-            return None;
-        }
-        for prop in [
-            P::PaddingStart,
-            P::PaddingEnd,
-            P::BorderLeftWidth,
-            P::BorderRightWidth,
-            P::PaddingTop,
-            P::PaddingBottom,
-            P::BorderTopWidth,
-            P::BorderBottomWidth,
-        ] {
-            if let Some(value) = style.values.get(&prop) {
-                non_percent_style_length_px(Some(value), env, font)?;
-            }
-        }
-    }
-    if keyword(&parent.values, P::BoxSizing) == Some("border-box") {
-        let (start, end, _, _) = inline_box_extras(parent, env, parent_font);
-        width -= start + end;
-    }
-    Some(width.max(0.0))
+/// Whether everything between the edges of the element and its containing block is known.
+/// Padding that is a percentage, or a geometry value of an unproven cascade, cannot be
+/// taken off the width of the containing block.
+fn own_edges_proven(style: &ComputedStyle) -> bool {
+    !inline_padding_contains_percentage(&style.values)
+        && style.unresolved.iter().all(|reason| {
+            crate::unresolved_entry_property(reason)
+                .is_some_and(|property| !crate::property_affects_geometry(property))
+        })
 }
 
 /// The placement and content evidence a replaced inline size query needs beyond the
-/// element and its style: font metrics, padding-like extras, baseline offset, the
-/// block parent style and any measured intrinsic content size.
+/// element and its style: font metrics, padding-like extras, baseline offset
+/// and any measured intrinsic content size.
 pub(super) struct ReplacedInlineQuery<'a> {
     pub(super) font_size: f64,
     /// The horizontal and vertical space of the padding and borders.
     pub(super) extras: (f64, f64),
-    pub(super) block_parent: Option<&'a ComputedStyle>,
     pub(super) control_intrinsic: Option<&'a ControlIntrinsic>,
 }
 
@@ -127,6 +83,8 @@ struct Used {
     height: f64,
     /// See [`ReplacedInline::width_axis_unproven`].
     width_axis_unproven: bool,
+    /// See [`ReplacedInline::own_width_unknown`].
+    own_width_unknown: bool,
 }
 
 /// Used content size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.4, §10.6.2,
@@ -165,12 +123,11 @@ pub(super) fn replaced_inline_size(
     if element.tag == "svg" {
         sizing.fill_open_svg_sides(&mut sides)?;
     }
-    sizing.resolve_percent_width(&mut sides);
     let mut used = sizing.proven_size(&sides)?;
     let limits = sizing.limits()?;
     let ratio = if used.width_axis_unproven {
         None
-    } else if ratio.is_some() {
+    } else if ratio.is_some() || used.own_width_unknown {
         ratio
     } else if used.height > 0.0 {
         Some(used.width / used.height)
@@ -198,6 +155,7 @@ pub(super) fn replaced_inline_size(
         },
         vertical_extras,
         width_axis_unproven: used.width_axis_unproven,
+        own_width_unknown: used.own_width_unknown,
         margins: (0.0, 0.0),
         baseline: atomic_baseline::Replaced::default(),
         align: inline_align::Align::default(),
@@ -370,19 +328,6 @@ impl Sizing<'_> {
         Ok(())
     }
 
-    /// Keeps `percent_width` for final fitting. This initial width is only the
-    /// basis for measurement before the line is fitted to its containing block.
-    fn resolve_percent_width(&self, sides: &mut Sides) {
-        if sides.width.is_none()
-            && !sides.height_auto
-            && let (Some(fraction), Some(parent)) = (sides.percent_width, self.query.block_parent)
-            && let Some(basis) =
-                definite_block_content_width(parent, self.style, self.env, self.query.font_size)
-        {
-            sides.width = Some(self.content(fraction * basis, self.query.extras.0));
-        }
-    }
-
     fn proven_size(&self, sides: &Sides) -> Result<Used, String> {
         let control = self.query.control_intrinsic;
         if sides.width.is_some()
@@ -396,7 +341,23 @@ impl Sizing<'_> {
                 width,
                 height,
                 width_axis_unproven: false,
+                own_width_unknown: false,
             }),
+            // The percentage gives the width once the line has its containing block. Zero only
+            // stands in for the unknown own width until `percentage_widths` has settled whether
+            // the containing block depends on it.
+            (None, Some(height))
+                if sides.percent_width.is_some()
+                    && self.ratio.is_none()
+                    && own_edges_proven(self.style) =>
+            {
+                Ok(Used {
+                    width: 0.0,
+                    height,
+                    width_axis_unproven: false,
+                    own_width_unknown: true,
+                })
+            }
             (None, Some(height))
                 if sides.percent_width.is_none()
                     && control.is_some_and(|control| control.width.is_err()) =>
@@ -414,6 +375,7 @@ impl Sizing<'_> {
                     width: 0.0,
                     height,
                     width_axis_unproven: true,
+                    own_width_unknown: false,
                 })
             }
             _ => Err("no natural size and no definite CSS size".to_owned()),
@@ -512,5 +474,6 @@ pub(super) fn definite_atomic_replaced_size(
     replaced.height = height;
     replaced.percent_width = None;
     replaced.percent_max_width = None;
+    replaced.own_width_unknown = false;
     Some(replaced)
 }

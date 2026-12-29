@@ -63,6 +63,7 @@ mod native_layout;
 mod optical_insets_layout;
 mod overlong_lines_layout;
 mod particle_view_layout;
+mod percentage_fields_layout;
 mod percentage_layout;
 mod percentage_tracks_layout;
 mod phrase_layout;
