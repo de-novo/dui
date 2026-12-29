@@ -12,18 +12,18 @@ import {
   sync,
   version,
 } from "./semantic/compiler.mjs";
-import { inspectFiles, inspectProgramFiles } from "./semantic/inspect.mjs";
+import { inspectFiles, inspectProgramFiles } from "./semantic/inspect.mts";
 import { memoryBytes } from "./semantic/memory.mjs";
 import { ProjectSession } from "./semantic/project.mjs";
-import { queryTypes } from "./semantic/queries.mjs";
+import { queryTypes } from "./semantic/queries.mts";
 
 const PROTOCOL = 1;
 
-function send(value) {
+function send(value: unknown) {
   writeSync(1, JSON.stringify(value) + "\n");
 }
 
-let session = null;
+let session: ProjectSession | null = null;
 let unavailable = compilerProblem;
 if (!unavailable) {
   try {
@@ -59,15 +59,21 @@ function closeSession() {
   } catch {}
 }
 
-const operations = {
-  inspectFiles: (request) => ({ files: inspectFiles(session, request) }),
-  inspectProgramFiles: (request) => ({ files: inspectProgramFiles(session, request) }),
-  query: (request) => ({ inputTypes: queryTypes(session, request), diagnostics: [] }),
+type Request = {
+  op: string;
+  queries: import("./semantic/queries.mts").Batch[];
+  files?: { file: string; errorRanges: number[][] }[];
+};
+const operations: Record<string, (request: Request) => object> = {
+  inspectFiles: (request) => ({ files: inspectFiles(session!, request) }),
+  inspectProgramFiles: (request) => ({ files: inspectProgramFiles(session!, request) }),
+  query: (request) => ({ inputTypes: queryTypes(session!, request), diagnostics: [] }),
 };
 
-function answer(request) {
+function answer(request: Request) {
   if (request.op === "health") return { status: "ok", health: health() };
-  if (!Object.hasOwn(operations, request.op)) return { status: "error", reason: "unknown operation" };
+  if (!Object.hasOwn(operations, request.op))
+    return { status: "error", reason: "unknown operation" };
   if (unavailable) throw Error(unavailable);
   return {
     status: "ok",

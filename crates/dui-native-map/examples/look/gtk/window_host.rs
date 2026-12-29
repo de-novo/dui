@@ -1,7 +1,7 @@
 use super::*;
 use crate::gtk::window::{self, Frame};
 use facts::{ink, node, paint, radius};
-fn frame(facts: Js, id: &str, above: Js, spec: Js) -> Result<Frame, String> {
+pub(super) fn frame(facts: Js, id: &str, above: Js, spec: Js) -> Result<Frame, String> {
     let line = spec.field("line");
     let inside = spec.field("inside");
     let ground = Js::object();
@@ -17,14 +17,6 @@ fn frame(facts: Js, id: &str, above: Js, spec: Js) -> Result<Frame, String> {
         inside: inside.text(),
     })
 }
-operation!(gtk_frame, |facts, id, spec| frame(
-    facts,
-    &id.text(),
-    spec.field("above"),
-    spec
-)
-.and_then(|f| transfer(&f.framed())));
-operation!(gtk_frame_width, |_receiver| Ok(Js::num(window::FRAME)));
 operation!(gtk_window, |facts, spec| app_window(facts, spec));
 fn app_window(facts: Js, spec: Js) -> Reply {
     let id = "window-plain";

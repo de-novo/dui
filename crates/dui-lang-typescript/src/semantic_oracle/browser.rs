@@ -1,0 +1,135 @@
+//! Convert checker observations into model evidence. Only the host can resolve
+//! live symbols and declarations. A candidate without a proof stays opaque.
+use dui_core::source_model::{
+    FetchRead, Location, Origin, SessionRead, SessionReadMechanism, SessionShapeProof,
+    SessionWrite, TypeRef,
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+#[derive(Deserialize)]
+struct Consumer {
+    shape: Value,
+    proof: Option<SessionShapeProof>,
+}
+
+#[derive(Deserialize)]
+struct Read {
+    location: Location,
+    mechanism: SessionReadMechanism,
+    key: Option<String>,
+    parsed: bool,
+    consumers: Vec<Consumer>,
+}
+
+fn structured(shape: &Value) -> bool {
+    match shape["kind"].as_str() {
+        Some("array" | "object") => true,
+        Some("union") => shape["members"]
+            .as_array()
+            .is_some_and(|items| items.iter().any(structured)),
+        _ => false,
+    }
+}
+
+pub(super) fn read(row: &Value) -> Option<SessionRead> {
+    let Read {
+        location,
+        mechanism,
+        key,
+        parsed,
+        consumers,
+    } = serde_json::from_value(row.clone()).ok()?;
+    // Repeated proofs for one shape retain the first site. Conflicting consumers
+    // and active revivers cannot prove a value beyond the storage string.
+    let mut candidates = consumers.into_iter();
+    let consumer = candidates.next().filter(|first| {
+        (parsed || !structured(&first.shape)) && candidates.all(|other| other.shape == first.shape)
+    });
+    let (shape, proof) = consumer.map_or_else(
+        || (json!({"kind":"string"}), None),
+        |consumer| (consumer.shape, consumer.proof),
+    );
+    let unresolved = if mechanism == SessionReadMechanism::DocumentCookie {
+        Some("document.cookie exposes an aggregate string; no key is statically proven".into())
+    } else if key.is_none() {
+        Some("storage or cookie key is dynamic or not a checker string literal".into())
+    } else {
+        None
+    };
+    Some(SessionRead {
+        id: format!("{}#session-read.{}", location.file, location.start),
+        mechanism,
+        key,
+        consumer_type: TypeRef::Unknown { text: None },
+        consumer_shape: Some(shape),
+        consumer_shape_proof: proof,
+        origin: Origin::Compiler,
+        location,
+        unresolved,
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Write {
+    location: Location,
+    mechanism: SessionReadMechanism,
+    key: String,
+    value_shape: Value,
+}
+
+pub(super) fn write(row: &Value) -> Option<SessionWrite> {
+    let Write {
+        location,
+        mechanism,
+        key,
+        value_shape,
+    } = serde_json::from_value(row.clone()).ok()?;
+    if value_shape["kind"].as_str()? == "unknown" {
+        return None;
+    }
+    Some(SessionWrite {
+        id: format!("{}#session-write.{}", location.file, location.start),
+        mechanism,
+        key,
+        value_shape,
+        origin: Origin::Compiler,
+        location,
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Fetch {
+    location: Location,
+    url: Option<String>,
+    method: Option<String>,
+    response_shape: Option<Value>,
+}
+
+pub(super) fn fetch(row: &Value) -> Option<FetchRead> {
+    let Fetch {
+        location,
+        url,
+        method,
+        response_shape,
+    } = serde_json::from_value(row.clone()).ok()?;
+    let response_shape = response_shape.filter(|shape| shape["kind"] != "unknown");
+    let mut reasons = Vec::new();
+    if url.is_none() {
+        reasons.push("fetch URL is dynamic or not a checker string literal");
+    }
+    if response_shape.is_none() {
+        reasons.push("fetch JSON body consumer type is not proven");
+    }
+    Some(FetchRead {
+        id: format!("{}#fetch-read.{}", location.file, location.start),
+        url,
+        method,
+        response_shape,
+        origin: Origin::Compiler,
+        location,
+        unresolved: (!reasons.is_empty()).then(|| reasons.join("; ")),
+    })
+}

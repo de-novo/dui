@@ -6,7 +6,7 @@
 
 ## 판정 해석 전 규칙 집계
 
-[동작 입력](../../rules/input/motion-inputs.v1.json)은 Flutter 묶음 80개에 항목 189개다. 서로 다른 문자열 185개는 고정 경로 71개와 와일드카드 패턴 114개다. [판정 순서](../../scripts/platforms/motion-verdicts.mjs)는 첫 일치 묶음을 선택하고 일치가 없을 때만 [동작 표](../../rules/input/motion.v1.json)를 찾는다.
+[동작 입력](../../rules/input/motion-inputs.v1.json)은 Flutter 묶음 80개에 항목 189개다. 서로 다른 문자열 185개는 고정 경로 71개와 와일드카드 패턴 114개다. [판정 순서](../../crates/dui-native-map/examples/bridge/surroundings/content/verdicts/motion.rs)는 첫 일치 묶음을 선택하고 일치가 없을 때만 [동작 표](../../rules/input/motion.v1.json)를 찾는다.
 
 | 판정 | 묶음 | 고정 경로 | 패턴 | 첫 일치 |
 | --- | --- | --- | --- | --- |
