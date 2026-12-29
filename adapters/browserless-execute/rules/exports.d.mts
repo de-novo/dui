@@ -2,8 +2,21 @@
 export interface Rules {
   memory: WebAssembly.Memory;
   dui_accessor_probe(found: boolean, setter: boolean, data: boolean, configurable: boolean): number;
+  dui_animation_allowed(): number;
+  dui_animation_end(duration: number, iterations: number, delay: number, end_delay: number): number;
+  dui_animation_reset(): void;
+  dui_animation_retention(end: number, fill: number): number;
+  dui_animation_started(): number;
+  dui_animation_step(phase: number, operation: number, retention: number, end: number): number;
+  dui_animation_time(phase: number, now: number, start: number, end: number): number;
   dui_application_stack(folder_len: number): number;
   dui_blob(op: number, owner: number, id: number, value: number, length: number): number;
+  dui_broadcast_step(
+    operation: number,
+    open: boolean,
+    same_channel: boolean,
+    same_name: boolean,
+  ): number;
   dui_bytes(): number;
   dui_canvas(length: number, count: number, tags: number): number;
   dui_canvas_block(
@@ -241,6 +254,16 @@ export interface Rules {
     initial_flags: number,
     flags: number,
   ): number;
+  dui_effect_composite(choice: number, frame: boolean): number;
+  dui_effect_inputs(length: number): number;
+  dui_effect_offset(previous: number, offset: number): number;
+  dui_effect_plan(): number;
+  dui_effect_property(): number;
+  dui_effect_rule(): number;
+  dui_effect_slot(position: number, length: number, repeat: boolean): number;
+  dui_effect_spread(): void;
+  dui_effect_text(): number;
+  dui_effect_values(): number;
   dui_element_request(present: boolean, credentials: boolean): number;
   dui_email_resanitize(was_multiple: boolean, multiple: boolean, email: boolean): number;
   dui_email_sanitize(multiple: boolean): number;
@@ -287,6 +310,7 @@ export interface Rules {
     known: boolean,
     logged: number,
   ): number;
+  dui_event_relative(timestamp: number, origin: number): number;
   dui_fetch_fallback(
     ineligible: boolean,
     fail: boolean,
@@ -508,12 +532,19 @@ export interface Rules {
   dui_history_position(): number;
   dui_history_request(action: number): number;
   dui_history_start(length: number): void;
+  dui_host_completed(): void;
+  dui_host_quiet(): number;
+  dui_host_started(): void;
   dui_http_entity(status: number, defined: boolean, head: boolean): number;
   dui_idb_advance(index: number, count: number): number;
   dui_idb_bound(order: number, lower: boolean, open: boolean): number;
   dui_idb_number(a: number, b: number): number;
   dui_idb_slice(size: number, count: number): number;
   dui_idb_units(split: number): number;
+  dui_idle_claim(id: number): number;
+  dui_idle_register(id: number, timeout: number): void;
+  dui_idle_remaining(deadline: number): number;
+  dui_idle_timeout(delay: number): number;
   dui_image_bytes(length: number): number;
   dui_image_header(local: boolean, density: number): number;
   dui_image_result(): number;
@@ -822,6 +853,18 @@ export interface Rules {
   dui_popover_visible(doc: number, id: number): number;
   dui_popover_visit(answer: number): number;
   dui_popover_walk(count: number, shadows: boolean): number;
+  dui_port_effect(step: number): number;
+  dui_port_pair(step: number): number;
+  dui_port_step(pair: number, end: number, operation: number): number;
+  dui_post_arguments(absent: boolean, object: boolean, array: boolean): number;
+  dui_post_origin(target: number, valid: boolean, same: boolean): number;
+  dui_post_target(single: number): number;
+  dui_post_transfers(iterable: boolean, dictionary: boolean): number;
+  dui_priority_change(old: number, next: number, busy: boolean, dependent: boolean): number;
+  dui_priority_label(): number;
+  dui_priority_rank(priority: number, continuation: boolean): number;
+  dui_priority_source(explicit: number, live: boolean): number;
+  dui_probe_next(completed: number, event: number): number;
   dui_query_error(
     object: boolean,
     present: boolean,
@@ -987,6 +1030,8 @@ export interface Rules {
   dui_resize_ticket(index: number): number;
   dui_response_kind(cross: boolean, no_cors: boolean): number;
   dui_rest(count: number, settled: number, horizon: number): number;
+  dui_scheduler_delay_valid(delay: number): number;
+  dui_scheduler_step(stage: number, delay: number, abort: boolean): number;
   dui_script_mime(classic: boolean, no_module: boolean): number;
   dui_scroll_aligned(flow: boolean, identical: boolean, lookups: boolean, aligned: boolean): number;
   dui_scroll_alignment(
@@ -1194,6 +1239,11 @@ export interface Rules {
   dui_time_shown(requested: boolean, rest: boolean, unfinished: number): number;
   dui_time_unfinished(time: number): number;
   dui_time_unknown(unfinished: number): number;
+  dui_timing_measure(mode: number, start: number, end: number, duration: number): number;
+  dui_timing_mode(start: boolean, end: boolean, duration: number): number;
+  dui_timing_operands(mode: number, start: boolean, end: boolean, duration: boolean): number;
+  dui_timing_query(query: number, qualified: boolean, cursor: number, equal: boolean): number;
+  dui_timing_source(named: boolean, number: number): number;
   dui_utf16(length: number): number;
   dui_window_miss(catalogued: boolean, present: boolean): number;
   dui_worker(phase: number, event: number, created: number): number;

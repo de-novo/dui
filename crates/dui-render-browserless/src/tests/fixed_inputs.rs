@@ -1,6 +1,9 @@
 //! Fixed inputs as observed from the bundled document and its frames.
 use super::{evaluate, run_timer_fixture};
 use serde_json::{Value, json};
+
+mod timeline;
+
 const NOW: u64 = 1_735_689_600_000;
 
 #[test]

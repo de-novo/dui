@@ -45,7 +45,7 @@ import { collectStylesheets } from '../style/stylesheets.mjs';
 import { preferredColorScheme } from '../style/window-facts/selected-media.mts';
 import { clockReads } from '../time/instant-host.mts';
 import { randomReads, unseededOperations } from '../time/randomness.mts';
-import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
+import { scriptAnimationCount, scriptEffects } from '../time/opacity.mts';
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mts';
 import { pendingTasks } from '../time/timer-arguments.mts';
 import { intersectionEvidence } from '../layout/intersection-options.mts';

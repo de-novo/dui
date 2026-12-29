@@ -3,7 +3,7 @@
 import { state } from "../host/artifacts.mjs";
 import { recordThrown } from "../host/error-handles.mts";
 import { runWithWorker } from "../dedicated/rejections.mts";
-import { hostTaskBoundary } from "../host/task-boundary.mjs";
+import { hostTaskBoundary } from "../time/instant-host.mts";
 import { readUnits, rules, tasks } from "../worker-rules.mts";
 import { virtualNow } from "./instant-host.mts";
 import { runFocusFixup } from "./focus-host.mts";
