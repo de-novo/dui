@@ -170,6 +170,7 @@ pub extern "C" fn widget_content() -> u32 {
 }
 mod convert;
 mod geometry;
+mod proofs;
 mod rich;
 mod screens;
 mod styles;

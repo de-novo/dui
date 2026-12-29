@@ -6,7 +6,7 @@ import { platforms as content } from "../../adapters/native-map/content.mts";
 import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mts";
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "../../adapters/native-map/offline-styles.mts";
-import { controlOf, lookTables } from "./look-tables.mjs";
+import { controlOf, lookTables } from "../../adapters/native-map/proof-host.mts";
 import { table as adwaitaTable } from "./adwaita-look.mjs";
 import { table as androidTable } from "./android-look.mjs";
 import { DESIGN as MATERIAL } from "./android-material-look.mjs";

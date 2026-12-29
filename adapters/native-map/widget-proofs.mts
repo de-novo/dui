@@ -37,7 +37,7 @@ import {
 } from "./calendar-interop.mts";
 import { numbersAround, wheelsOf } from "./wheel-rows.mts";
 import { controlTree, controlScreen } from "./controls.mts";
-import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
+import { convertWidget } from "./proof-host.mts";
 
 import { composedArguments } from "./device.mts";
 import { layout } from "./tree.mts";
