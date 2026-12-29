@@ -2,6 +2,14 @@
 //! the owning realm. Never hold a Rust borrow across a dispatch or focus call.
 use super::{protocol::protocol, utf16};
 use std::cell::RefCell;
+#[path = "popover/activation.rs"]
+mod activation;
+#[path = "popover/change.rs"]
+mod change;
+#[path = "popover/selectors.rs"]
+mod selectors;
+#[path = "popover/walk.rs"]
+mod walk;
 
 protocol! {
  NONE=0, AUTO=1, HINT=2, MANUAL=3,
@@ -11,12 +19,20 @@ protocol! {
  SELF=1, DESCENDANT=2, DIALOG=3,
  ADD=1, REMOVE=2, DEFER=3, FLUSH=4,
  CLOSED=0, OPEN=1, PENDING=2,
+ BUSY=7, CHANGED=8,
+ DONE=0, CHECK_OPEN=1, BEFORE_OPEN=2, RECHECK_OPEN=3, READ_MODE=4, FIND_PARENT=5,
+ CLOSE_HINTS=6, CLOSE_AUTOS=7, COMPARE_MODE=8, CONFIRM_OPEN=9, INSERT=10,
+ ANY_OF=1, NEGATE=2, HAS=3, HOST=4, HOST_CONTEXT=5, NTH=6, NTH_LAST=7,
+ REMEMBER=11, QUEUE_OPEN=12, CHECK_CLOSE=13, BEFORE_CLOSE=14, CONFIRM_CLOSE=15,
+ REMOVE_NOW=16, REMOVE_LATER=17, QUEUE_CLOSE=18, RESTORE=19, MODE_ERROR=20,
+ READ_FOCUS_MODE=21, READ_PREVIOUS=22, FOCUS_PREVIOUS=23,
+ LIMIT=1, VISIT=2, SHADOW=3, ASCEND=4,
  PARENT=1, ANCESTORS=2, CHILDREN=3, DESCENDANTS=4, PREVIOUS=5, BEFORE=6, NEXT=7, AFTER=8,
 }
 
 pub const MODES: [Option<&str>; 4] = [None, Some("auto"), Some("hint"), Some("manual")];
 pub const ACTIONS: [&str; 4] = ["", "show", "hide", "toggle"];
-pub const ERRORS: [&str; 7] = [
+pub const ERRORS: [&str; 9] = [
     "",
     "",
     "The element does not have a popover attribute.",
@@ -24,6 +40,8 @@ pub const ERRORS: [&str; 7] = [
     "The popover document changed.",
     "A modal dialog cannot be shown as a popover.",
     "A fullscreen element cannot be shown as a popover.",
+    "A popover is already being shown or hidden.",
+    "The popover attribute changed while the popover was being shown.",
 ];
 
 pub fn toggle_states(state: u32) -> (&'static str, &'static str) {
@@ -163,9 +181,8 @@ struct Entry {
 #[derive(Default)]
 struct Layer {
     entries: Vec<Entry>,
-    showing: bool,
-    hiding: Vec<u32>,
     hint_parent: u32,
+    changes: Vec<change::Change>,
 }
 impl Layer {
     fn update(&mut self, op: u32, id: u32, mode: u32, ancestor: u32) {
@@ -209,19 +226,6 @@ impl Layer {
             .take_while(|&id| id != until)
             .collect()
     }
-    fn start(&mut self, id: u32) -> bool {
-        if id == 0 {
-            if self.showing || !self.hiding.is_empty() {
-                return false;
-            }
-            self.showing = true;
-        } else {
-            let nested = self.hiding.contains(&id);
-            self.hiding.push(id);
-            return !nested;
-        }
-        true
-    }
 }
 thread_local! {
  static DOCUMENTS:RefCell<Vec<Layer>>=const{RefCell::new(Vec::new())};
@@ -241,21 +245,6 @@ pub extern "C" fn dui_popover_document() -> usize {
 pub extern "C" fn dui_popover_visible(doc: usize, id: u32) -> bool {
     layer(doc, |d| d.list(NONE).any(|v| v == id))
 }
-/// Zero begins a show. A nested hide must still unwind but dispatches no events.
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_popover_start(doc: usize, id: u32) -> bool {
-    layer(doc, |d| d.start(id))
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_popover_end(doc: usize, opening: bool) {
-    layer(doc, |d| {
-        if opening {
-            d.showing = false;
-        } else {
-            d.hiding.pop();
-        }
-    })
-}
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_popover_layer(doc: usize, op: u32, id: u32, mode: u32, ancestor: u32) {
     layer(doc, |d| d.update(op, id, mode, ancestor));
@@ -271,29 +260,27 @@ pub extern "C" fn dui_popover_stack(doc: usize, mode: u32, until: u32) -> usize 
 pub extern "C" fn dui_popover_ids() -> usize {
     SNAPSHOT.with_borrow(|s| s.as_ptr() as usize)
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_popover_effective(doc: usize, mode: u32, ancestor: u32) -> u32 {
-    layer(doc, |d| {
-        if mode == AUTO && d.list(HINT).any(|id| id == ancestor) {
+impl Layer {
+    fn effective(&self, mode: u32, ancestor: u32) -> u32 {
+        if mode == AUTO && self.list(HINT).any(|id| id == ancestor) {
             HINT
         } else {
             mode
         }
-    })
+    }
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_popover_hide_stacks(doc: usize, id: u32) -> u32 {
-    layer(doc, |d| {
-        if id == d.hint_parent {
+impl Layer {
+    fn hide_stacks(&self, id: u32) -> u32 {
+        if id == self.hint_parent {
             AUTO | HINT
-        } else if d.list(AUTO).any(|p| p == id) {
+        } else if self.list(AUTO).any(|p| p == id) {
             AUTO
-        } else if d.list(HINT).any(|p| p == id) {
+        } else if self.list(HINT).any(|p| p == id) {
             HINT
         } else {
             NONE
         }
-    })
+    }
 }
 
 /// Ordinary selectors walk from the subject toward the left. A relative
@@ -405,16 +392,20 @@ mod tests {
     }
     #[test]
     fn reentrancy_across_beforetoggle_and_nested_hides() {
+        use change::*;
         let d = dui_popover_document();
-        assert!(dui_popover_start(d, 0));
-        assert!(!dui_popover_start(d, 0));
-        assert!(dui_popover_start(d, 1));
-        assert!(!dui_popover_start(d, 1));
-        dui_popover_end(d, true);
-        dui_popover_end(d, false);
-        assert!(!dui_popover_start(d, 0));
-        dui_popover_end(d, false);
-        assert!(dui_popover_start(d, 0));
+        assert_eq!(dui_popover_begin(d, 0, true, true), CHECK_OPEN);
+        assert_eq!(dui_popover_begin(d, 0, true, true), DONE);
+        assert_eq!(dui_popover_begin(d, 1, true, true), CHECK_CLOSE);
+        assert!(dui_popover_events(d));
+        assert_eq!(dui_popover_begin(d, 1, true, true), CHECK_CLOSE);
+        assert!(!dui_popover_events(d));
+        dui_popover_finish(d);
+        dui_popover_finish(d);
+        assert_eq!(dui_popover_begin(d, 0, true, true), DONE);
+        dui_popover_finish(d);
+        assert_eq!(dui_popover_begin(d, 0, true, true), CHECK_OPEN);
+        dui_popover_finish(d);
     }
     #[test]
     fn auto_under_a_hint_and_deferred_removal_preserve_the_ancestor() {
@@ -423,8 +414,8 @@ mod tests {
             dui_popover_layer(doc, ADD, id, mode, parent);
         }
         assert!(dui_popover_visible(doc, 2));
-        assert_eq!(dui_popover_effective(doc, AUTO, 3), HINT);
-        assert_eq!(dui_popover_hide_stacks(doc, 1), HINT | AUTO);
+        assert_eq!(layer(doc, |d| d.effective(AUTO, 3)), HINT);
+        assert_eq!(layer(doc, |d| d.hide_stacks(1)), HINT | AUTO);
         assert_eq!(layer(doc, |d| d.snapshot(HINT, 3)), vec![4]);
         assert_eq!(layer(doc, |d| d.snapshot(NONE, 0)), vec![1, 3, 4]);
         dui_popover_layer(doc, DEFER, 4, 0, 0);
@@ -434,7 +425,7 @@ mod tests {
         assert_eq!(layer(doc, |d| d.snapshot(HINT, 0)), vec![4, 3]);
         dui_popover_layer(doc, REMOVE, 4, 0, 0);
         dui_popover_layer(doc, REMOVE, 3, 0, 0);
-        assert_eq!(dui_popover_hide_stacks(doc, 1), AUTO);
+        assert_eq!(layer(doc, |d| d.hide_stacks(1)), AUTO);
     }
     #[test]
     fn coalescing_keeps_first_old_state() {
