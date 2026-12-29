@@ -49,14 +49,16 @@ pub(super) fn split(owner: Js, facts: Js) -> Outcome {
 }
 pub(super) fn control(owner: Js, convert: Js, children: Js) -> Outcome {
     let children = if children == NONE { array() } else { children };
-    let facts = owner.field("facts");
-    let mut body = pick(owner, ["platform", "kind"]);
+    // Destructuring reads each getter once, before collecting the remaining fields.
+    let selection = pick(owner, ["platform", "kind", "facts"]);
+    let facts = selection.field("facts");
+    let mut body = pick(selection, ["platform", "kind"]);
     for name in entries(keys(owner)) {
         if !matches!(string_value(name).as_str(), "platform" | "kind" | "facts") {
             define(body, name, get(owner, name))
         }
     }
-    let selected = parts("select", pick(owner, ["platform", "kind", "facts"]))?;
+    let selected = parts("select", selection)?;
     if !truth(selected) {
         return Ok(NONE);
     }
