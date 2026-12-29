@@ -33,7 +33,13 @@ impl Limits {
     }
 }
 
+mod variants;
+use variants::Trial;
+pub use variants::{MAX_SAMPLES, Sample, SampleGap, explore_variants, same_sample_plan};
+
 pub struct Run<T> {
+    /// Independent sample runs never share an action fork with the control.
+    pub sample: Option<Sample>,
     pub parent: Option<usize>,
     pub trace: Trace,
     /// Opaque evidence about this path supplied by the caller.
@@ -48,6 +54,7 @@ pub struct Branch {
 
 pub struct Exploration<T> {
     pub runs: Vec<Run<T>>,
+    pub skipped_samples: Vec<SampleGap>,
     /// No worker event was requested for these choices.
     pub unvisited: Vec<Branch>,
     /// Failed or inconsistent fresh executions, never projected as successful edges.
@@ -73,7 +80,7 @@ fn size(trace: &Trace) -> Result<usize, &'static str> {
 }
 
 impl<T> Exploration<T> {
-    fn schedule(&mut self, queue: &mut VecDeque<(usize, Action)>, limits: Limits) {
+    fn schedule(&mut self, queue: &mut VecDeque<Trial>, limits: Limits) {
         let index = self.runs.len() - 1;
         let trace = &self.runs[index].trace;
         let steps = trace.steps().len();
@@ -99,7 +106,10 @@ impl<T> Exploration<T> {
                     reason,
                 });
             } else {
-                queue.push_back((index, choice.action));
+                queue.push_back(Trial::Action {
+                    run: index,
+                    action: choice.action,
+                });
             }
         }
     }
@@ -110,83 +120,16 @@ impl<T> Exploration<T> {
 pub fn explore<T>(
     (seed, provenance): (Trace, T),
     limits: Limits,
-    mut remaining: impl FnMut() -> Result<Duration, &'static str>,
+    remaining: impl FnMut() -> Result<Duration, &'static str>,
     mut execute: impl FnMut(&Trace, &Action, Duration) -> Result<Attempt<T>, &'static str>,
 ) -> Result<Exploration<T>, &'static str> {
-    limits.validate()?;
-    let trace_bytes = size(&seed)?;
-    if trace_bytes > MAX_TRACE_BYTES {
-        return Err("initial replay exceeds the exploration memory budget");
-    }
-    let mut result = Exploration {
-        attempts: 1,
-        steps: seed.steps().len(),
-        trace_bytes,
-        runs: vec![Run {
-            parent: None,
-            trace: seed,
-            provenance,
-        }],
-        failed: Vec::new(),
-        unvisited: Vec::new(),
-    };
-    let mut queue = VecDeque::new();
-    result.schedule(&mut queue, limits);
-    let mut stopped = None;
-    while let Some((run, action)) = queue.pop_front() {
-        let left = remaining()?;
-        let parent = &result.runs[run].trace;
-        let cost = parent.steps().len() + 1;
-        let limit = if result.attempts >= limits.runs {
-            Some("run-limit")
-        } else if result.steps + cost > MAX_STEPS {
-            Some("step-limit")
-        } else if left.is_zero() {
-            Some("time-limit")
-        } else {
-            None
-        };
-        if let Some(reason) = stopped.or(limit) {
-            result.unvisited.push(Branch {
-                run,
-                action,
-                reason,
-            });
-            continue;
-        }
-        result.attempts += 1;
-        result.steps += cost;
-        let reason = match execute(parent, &action, left)? {
-            Attempt::TimeLimit => {
-                stopped = Some("time-limit");
-                "time-limit"
-            }
-            Attempt::Failed => "execution-failed",
-            Attempt::Unverified => "unverified-repeat",
-            Attempt::Observed(trace, _) if !trace.extends(parent, &action) => "prefix-mismatch",
-            Attempt::Observed(trace, provenance) => {
-                let bytes = size(&trace)?;
-                if result.trace_bytes + bytes <= MAX_TRACE_BYTES {
-                    result.trace_bytes += bytes;
-                    result.runs.push(Run {
-                        parent: Some(run),
-                        trace,
-                        provenance,
-                    });
-                    result.schedule(&mut queue, limits);
-                    continue;
-                }
-                stopped = Some("memory-limit");
-                "memory-limit"
-            }
-        };
-        result.failed.push(Branch {
-            run,
-            action,
-            reason,
-        });
-    }
-    Ok(result)
+    explore_variants(
+        (seed, provenance),
+        limits,
+        remaining,
+        |_| &[],
+        |run, action, _, left| execute(&run.trace, action.ok_or("unexpected sample")?, left),
+    )
 }
 
 mod reuse;

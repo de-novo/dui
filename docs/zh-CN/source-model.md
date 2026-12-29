@@ -373,6 +373,8 @@ flowchart LR
 
 **[会话历史记录](state-machine.md#history-replay)。** 可选的 `navigation` 列表按顺序记录每个操作最多 16 次移动。每次 `push`、`replace`、`fragment`、`back` 或 `forward` 的 `from` 和 `to` 包含文档编号、条目编号、从 0 开始的索引和长度。条目编号为 1 至 256。`pathChanged`、`queryChanged`、`fragmentChanged` 指出哪些部分发生了变化。轨迹省略地址、查询值和 `history.state`。移动后的 `executedDocument.url` 保留解析资源所需的路径，省略凭据、查询和片段。图中记录每次观测到的 `history` 位置。`blockedNavigation`、`documentUnavailable` 和 `historyUnavailable` 均为终止路径的缺口。
 
+**[输入样例](state-machine.md#input-variants)。** `execution.variants` 接受 1–16 个声明的样例，总计不超过 256 KiB。会话样例在 `storage`、`sessionStorage` 和 `cookies` 中涉及 1–32 个键。每个相关样例共享搜索预算，最多生成一个新根。图中 `variants` 记录声明索引、种类、范围、`observedIn` 和 `matched`、`unobserved`、`unvisited` 或 `failed` 结果。即使响应仍在等待或被拒绝，匹配也能证明可重复执行。路径 `variant` 传递到后代。`sampleOrigin` 区分 `declared` 和 `generated` 输入操作。样例报告保留请求记录位置和状态，省略提供的地址、键和载荷。应用实际显示的内容仍可出现在模型中。
+
 已执行的步骤在 `effects` 中用四个布尔值分别记录序列化的 `markup`、当前 `focus`、表单 `control` 的实时值或选项、网络记录中的 `requests` 是否变化。观测到导航，或任一项、窗口大小或观测到的滚动位置变化时记为 `changed`。其余情况记为 `unchanged`，隐藏状态和像素是否相同仍然未知。控件为 `disabled` 或修改时为 `readOnly` 只跳过该步。目标为 `missing`、`ambiguous` 或 `unsupported` 时停止，剩余步骤均为 `unvisited`。只有已执行的步骤才附带布尔值。没有轨迹时无法证明发生过交互。
 
 ## 3. 标识符

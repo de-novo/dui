@@ -95,6 +95,10 @@ pub(super) fn record(state: &Value, output: &mut Value) -> Result<(), &'static s
     }
     if exploring(state) {
         observations::record(output)?;
+        if let Some(selectors) = binding.get("selectors") {
+            let matches = crate::source_inputs::variants::matches(selectors, output)?;
+            record_evidence(output, "observedVariants", json!(matches));
+        }
     }
     Ok(())
 }
