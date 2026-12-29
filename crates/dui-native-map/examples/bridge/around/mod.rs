@@ -3,10 +3,8 @@
 //! `bind` gives a Rust operation to a caller as a live JS function.
 use super::builtins::{enter, global, missing, nil, parse, raised as failure, serialize};
 use super::*;
-use crate::views::live;
 mod android;
 mod blocks;
-mod choices;
 mod easing;
 mod engine;
 mod modules;
@@ -103,7 +101,6 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
                 "android" => android::apply(name, held, a),
                 "moving" => moving::apply(name, a),
                 "views" => views::apply(name, held, a),
-                "choices" => choices::apply(name, a),
                 "scroll" => scroll::apply(name, held, a),
                 "platforms" => platforms::apply(name, held, a),
                 "surrounded" => surrounded::apply(name, held, args),

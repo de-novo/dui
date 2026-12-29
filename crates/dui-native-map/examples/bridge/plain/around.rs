@@ -19,6 +19,8 @@ mod scroll;
 mod steps;
 #[path = "../around/surrounded.rs"]
 mod surrounded;
+#[path = "../around/views/mod.rs"]
+mod views;
 use std::rc::Rc;
 use steps::*;
 use steps::{
@@ -46,17 +48,19 @@ fn bind(step: &str, held: Js) -> Js {
 fn world() -> Outcome {
     builtins::lasting("around", || {
         let android = android::tables();
-        let modules = array();
-        for group in [android, scroll::tables()] {
+        let apple = views::tables()?;
+        let (modules, choices) = (array(), fresh());
+        for group in [apple, android, scroll::tables()] {
             for name in group.fields() {
-                // The choices are no rules of facts.
-                if !equal(name, text("composeChoices")) {
-                    append(modules, get(group, name))
+                let table = get(group, name);
+                if string_value(name).ends_with("Choices") {
+                    assign(choices, table)
+                } else {
+                    append(modules, table)
                 }
             }
         }
         let platforms = builtins::data("rules/input/native-surroundings.v1.json")?;
-        let choices = copy(android.field("composeChoices"));
         assign(choices, moving::choices());
         let platforms = platforms.field("platforms");
         surrounded::world(modules, platforms, choices, bind("same", NONE))
@@ -75,6 +79,7 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
         "same" => Ok(a),
         "android" => android::apply(name, held, a),
         "moving" => moving::apply(name, a),
+        "views" => views::apply(name, held, a),
         "scroll" => scroll::apply(name, held, a),
         "surrounded" => surrounded::apply(name, held, args),
         _ => Err(failure("Error", text("Unknown surrounding operation"))),
