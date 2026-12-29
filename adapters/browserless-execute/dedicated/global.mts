@@ -1,6 +1,7 @@
 // Web IDL exposes members declared by a [Global] interface on the global
 // object. The inherited WorkerGlobalScope members live on its prototype.
 // Keep the receiver checks and replacement setters in the receiving VM.
+import { workerOperations } from "../worker-rules.mts";
 import type { Globals } from "./messages.mts";
 
 export function globalBindings(global: Globals, prototype: EventTarget) {
@@ -41,22 +42,8 @@ export function globalBindings(global: Globals, prototype: EventTarget) {
     Object.defineProperty(holder, key, { ...properties, writable: true, value: callable });
   }
   function installOperations() {
-    for (const key of [
-      "importScripts",
-      "fetch",
-      "structuredClone",
-      "queueMicrotask",
-      "reportError",
-      "setTimeout",
-      "setInterval",
-      "clearTimeout",
-      "clearInterval",
-    ]) {
-      operation(prototype, key, key === "importScripts" || key.startsWith("clear") ? 0 : 1);
-    }
-    for (const key of ["postMessage", "close", "requestAnimationFrame", "cancelAnimationFrame"]) {
-      operation(global, key, key === "close" ? 0 : 1);
-    }
+    for (const [key, inherited, required] of workerOperations)
+      operation(inherited ? prototype : global, key, required);
   }
   return { expose, brand, installOperations };
 }

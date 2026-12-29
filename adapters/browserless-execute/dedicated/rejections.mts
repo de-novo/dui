@@ -7,7 +7,7 @@ import { promiseHooks } from "node:v8";
 import rejectionEvent from "jsdom/lib/generated/idl/PromiseRejectionEvent.js";
 import { dispatch } from "./events.mts";
 import { noteUncaught } from "../host/error-handles.mts";
-import { rules, workers as op } from "../worker-rules.mts";
+import { rules, workerReasons, workers as op } from "../worker-rules.mts";
 import {
   enqueueVirtualTask,
   runningMessageTarget,
@@ -68,17 +68,18 @@ function queue(realm: WorkerRealm, deliver: () => Promise<void>) {
 // Diagnostics must not coerce objects, run their getters or retain their
 // identities. Only the worker event receives the original value.
 function words(reason: unknown): string {
-  if (types.isNativeError(reason)) {
-    const message = Object.getOwnPropertyDescriptor(reason, "message")?.value;
-    if (typeof message === "string") return message;
-  }
-  if (reason !== null && (typeof reason === "object" || typeof reason === "function"))
-    return "Unhandled worker rejection";
-  // Avoid allocating an arbitrarily long decimal string for evidence.
-  if (typeof reason === "bigint" && (reason > 2n ** 256n || reason < -(2n ** 256n)))
-    return "BigInt";
-  return String(reason);
+  const isError = types.isNativeError(reason);
+  const message = isError && Object.getOwnPropertyDescriptor(reason, "message")?.value;
+  const isObject = reason !== null && (typeof reason === "object" || typeof reason === "function");
+  let kind = isObject ? op.REASON_OBJECT : op.REASON_OTHER;
+  if (isError) kind = op.REASON_ERROR;
+  else if (typeof reason === "bigint") kind = op.REASON_BIGINT;
+  const beyond = typeof reason === "bigint" && (reason > longest || reason < -longest);
+  const choice = rules.dui_worker_words(kind, typeof message === "string", beyond);
+  if (choice === op.WORDS_MESSAGE) return message;
+  return workerReasons[choice] ?? String(reason);
 }
+const longest = 2n ** BigInt(op.BIGINT_BITS);
 
 let kept = 0;
 export function recordWorkerFailure(

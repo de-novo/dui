@@ -227,6 +227,13 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "rangeState": codes(range_state::CODES),
         "reflection": codes(reflection::CODES), "hiddenKeyword": reflection::KEYWORD,
         "workers": codes(dedicated::CODES), "workerStatus": dedicated::STATUS,
+        "workerOperations": dedicated::OPERATIONS,
+        "workerReasons": dedicated::REASONS.iter().copied()
+            .collect::<std::collections::BTreeMap<_, _>>(),
+        "workerScriptFailures": dedicated::SCRIPT_FAILURES.iter()
+            .map(|&(code, reason, message)| (code, serde_json::json!({
+                "reason": reason, "message": message,
+            }))).collect::<std::collections::BTreeMap<_, _>>(),
         "document": codes(document::CODES),
         "keyEvents": document::keyboard::key_descriptors().into_iter()
             .map(|(name, (key, shifted, code, key_code))| (name, serde_json::json!({

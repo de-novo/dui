@@ -6,7 +6,7 @@ import { sha256Hex } from "../host/digest.mjs";
 import { network } from "../network/ledger.mts";
 import { readBlobScript } from "../network/blob-urls.mts";
 import { executedOrigin, resolveLocal } from "../network/served-resources.mts";
-import { classifyWorker, workers as op } from "../worker-rules.mts";
+import { classifyWorker, rules, workerScriptFailures, workers as op } from "../worker-rules.mts";
 
 // Anything can be thrown by the application. Classify only the loader's
 // own exceptions, without reading properties or walking a thrown prototype.
@@ -49,21 +49,27 @@ function source(
     if (blob.source !== undefined) return blob.source;
     throw blob.unavailable ? new Unavailable(blob.reason) : new NoScript(blob.reason);
   }
-  if (classifyWorker(op.SCHEME, url.protocol) === op.REJECT || url.origin !== executedOrigin()) {
-    throw new Unavailable("unsupplied worker script");
+  let file: string | null | undefined;
+  let step = op.SCRIPT_ORIGIN;
+  while (step !== op.SCRIPT_READ) {
+    let passes = false;
+    if (step === op.SCRIPT_ORIGIN) {
+      const known = classifyWorker(op.SCHEME, url.protocol) !== op.REJECT;
+      passes = known && url.origin === executedOrigin();
+    } else if (step === op.SCRIPT_FILE) {
+      // Never request a live server from a worker.
+      file = resolveLocal(url.href, true, "worker", () => null);
+      passes = !!file && insideRoot(file);
+    } else passes = classifyWorker(op.SCRIPT_MIME, servedContentType(file!) ?? "") === op.ACCEPT;
+    step = rules.dui_worker_script(step, passes);
+    const failure = workerScriptFailures[step];
+    if (!failure) continue;
+    if (failure.reason === null) throw new Unavailable(failure.message);
+    network.failed.push({ ...fact, reason: failure.reason });
+    throw new NoScript(failure.message + (step === op.SCRIPT_MISSING ? url.href : ""));
   }
-  // Never request a live server from a worker.
-  const file = resolveLocal(url.href, true, "worker", () => null);
-  if (!file || !insideRoot(file)) {
-    network.failed.push({ ...fact, reason: "worker-script-missing" });
-    throw new NoScript("No local worker script at " + url.href);
-  }
-  if (classifyWorker(op.SCRIPT_MIME, servedContentType(file) ?? "") !== op.ACCEPT) {
-    network.failed.push({ ...fact, reason: "worker-script-type" });
-    throw new NoScript("Worker script requires a JavaScript MIME type.");
-  }
-  const bytes = readArtifact(file);
-  network.answered.push({ ...fact, source: "local-file", file, sha256: sha256Hex(bytes) });
+  const bytes = readArtifact(file!);
+  network.answered.push({ ...fact, source: "local-file", file: file!, sha256: sha256Hex(bytes) });
   return new TextDecoder().decode(bytes);
 }
 
