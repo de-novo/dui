@@ -255,3 +255,65 @@ fn the_page_ends_when_the_file_is_as_before_again() {
         },
     );
 }
+
+/// A page that came to the picture of an older save beside newer ones, and is open but does not
+/// listen yet. `check` gives it the next steps.
+fn opened_behind(check: impl FnOnce(&Server, &FollowQueue, &mut Follower<'_>)) {
+    let server = Server::start();
+    let inner = server.viewed();
+    let [generation, cancel, at_rest] = [const { AtomicBool::new(false) }; 3];
+    let refused = Refused::default();
+    let mut page = Follower::new(&inner, SCREEN, &generation, &cancel, &at_rest, &refused);
+    let queue = FollowQueue::default();
+    server.save(PART, "1");
+    server.save("other.js", "1");
+    page.run_to_the_end(&server.loaded(&[(PART, "1"), ("other.js", "1")]));
+    server.save(PART, "2");
+    let old = [(PART, "1"), ("other.js", "1")];
+    assert!(takes(&mut page, server.settled(&queue, &old)));
+    assert!(takes(&mut page, PageStep::Opened(None, queue.batch())));
+    assert_eq!(condition(&page), "loading");
+    check(&server, &queue, &mut page);
+}
+
+#[test]
+fn a_page_that_took_in_the_last_save_before_it_listens_stays_open() {
+    opened_behind(|server, queue, page| {
+        server.save("part.js?t=2", "2");
+        let new = [(PART, "1"), ("part.js?t=2", "2"), ("other.js", "1")];
+        assert!(takes(page, PageStep::Heard));
+        assert!(takes(page, server.settled(queue, &new)));
+        assert_eq!(condition(page), "current");
+        assert!(takes(page, PageStep::Listens), "it is opened once more");
+        assert_eq!(condition(page), "current");
+        assert!(page.found.missed.is_none() && page.found.is_whole);
+    });
+}
+
+#[test]
+fn a_page_that_took_in_only_one_of_two_saves_before_it_listens_is_not_current() {
+    opened_behind(|server, queue, page| {
+        // The page does not hear of this one.
+        server.save("other.js", "2");
+        server.save("part.js?t=2", "2");
+        let new = [(PART, "1"), ("part.js?t=2", "2"), ("other.js", "1")];
+        assert!(takes(page, PageStep::Heard));
+        assert!(takes(page, server.settled(queue, &new)));
+        assert_eq!(condition(page), "loading", "it mixes two saves");
+        assert!(takes(page, PageStep::Listens));
+        assert_eq!(condition(page), "loading");
+        assert!(
+            !takes(page, PageStep::Quiet),
+            "nothing brings the other file"
+        );
+        assert_eq!(missed(page), [Some(digest(b"2"))]);
+    });
+}
+
+#[test]
+fn a_page_that_took_nothing_in_before_it_listens_is_opened_again() {
+    opened_behind(|_, _, page| {
+        assert!(!takes(page, PageStep::Listens));
+        assert!(page.found.missed.is_some());
+    });
+}

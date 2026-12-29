@@ -173,7 +173,8 @@ pub(super) struct Follower<'a> {
     /// What the server had when this began. Then it goes on beside newer saves: the page before it
     /// ended for one.
     start: Option<ServedInputs>,
-    /// The server has another version of something that the page loaded.
+    /// The server had another version of something when the page came to its last picture, so that
+    /// was not accepted.
     is_behind: bool,
     /// What the open page still has to read before a picture of it is accepted.
     behind: Option<Behind>,
@@ -261,6 +262,14 @@ impl<'a> Follower<'a> {
                 }
                 if !self.has_opened && self.is_overtaken_by_now(&outcome, known) {
                     return self.show_behind(outcome);
+                }
+                if self.has_opened && self.is_behind && outcome.picture.is_ok() {
+                    // It took in a later save before it said that it listens.
+                    self.is_behind = self.missed_of(&outcome.inputs, known).is_some();
+                    if self.is_behind {
+                        self.loaded.extend(outcome.inputs);
+                        return true;
+                    }
                 }
                 self.publish(revision, Update::Picture(outcome, sheets))
             }
