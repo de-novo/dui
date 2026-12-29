@@ -53,7 +53,7 @@ Record the module, platform, case, revision, command, result, gaps and next step
 
 Implement in Rust 2024. Keep only necessary host bindings outside Rust. Before removing legacy implementations compare outputs, failures, resource limits and performance. Run the applicable checks below and tests for the touched crates.
 
-For observed GraphQL requests, `crates/dui/src/graphql_shape` scans project artifacts, compares schemas and proves response shapes in request order. The existing `adapters/graphql-shape/proof.mts` binding loads the bundled GraphQL library for parsing, introspection and validation. The same `dui` binary runs this work under the 10-second CPU budget. Check with `cargo test --locked -p dui --test browserless_expand_cli graphql_mocks`.
+For observed GraphQL requests, `crates/dui/src/graphql_shape` scans project artifacts, compares schemas and proves response shapes in request order. The existing `adapters/graphql-shape/proof.mts` binding loads the bundled GraphQL library for parsing, introspection and validation. The `dui` supervisor runs all three phases as direct children sharing a 10-second CPU budget. Equivalent JSON spellings of `__schema` supply the same evidence, even beside deep extension data. If valid schemas disagree, the response remains unproven. Check with `cargo test --locked -p dui --test browserless_expand_cli graphql_mocks`.
 
 ```sh
 npm run check:version

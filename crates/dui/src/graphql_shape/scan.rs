@@ -8,9 +8,11 @@ const PROBE: usize = 8192;
 const MAX_FILES: usize = 8192;
 const MAX_BYTES: usize = 128 * 1024 * 1024;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub(super) struct Candidate {
     pub path: String,
-    pub kind: &'static str,
+    pub kind: String,
+    #[serde(skip)]
     pub source: Value,
 }
 
@@ -63,6 +65,8 @@ fn possible(probe: &[u8]) -> bool {
         )
     )
 }
+// JSON keys can spell __schema with Unicode escapes. Only charge an
+// otherwise unrelated JSON artifact when the decoded key supplies a candidate.
 fn other_json(bytes: &[u8]) -> bool {
     let prefix = String::from_utf8_lossy(&bytes[..bytes.len().min(PROBE)]);
     prefix
@@ -71,20 +75,29 @@ fn other_json(bytes: &[u8]) -> bool {
         .is_some_and(|s| s.trim_start_matches(ignored).starts_with(['"', '}']))
         && !bytes.windows(10).any(|w| w == b"\"__schema\"")
 }
+// Skip unrelated JSON subtrees without constructing a recursive Value. In
+// particular a deep extensions field cannot hide a conflicting valid schema.
 fn introspection(text: &str) -> Option<Value> {
-    if !text.trim_start_matches(ignored).starts_with('{') {
+    use serde_json::value::RawValue;
+    type Fields<'a> = std::collections::BTreeMap<String, &'a RawValue>;
+    let text = text.trim_start_matches(ignored);
+    if !text.starts_with('{') {
         return None;
     }
-    let mut parsed: Value = serde_json::from_str(text.trim_start_matches(ignored)).ok()?;
-    let inner = if parsed["__schema"].is_object() {
-        &mut parsed["__schema"]
-    } else {
-        parsed.get_mut("data")?.get_mut("__schema")?
-    };
-    inner
-        .is_object()
-        .then(|| json!({"introspection":{"__schema":inner.take()}}))
+    let root: Fields<'_> = serde_json::from_str(text).ok()?;
+    let schema = root
+        .get("__schema")
+        .filter(|v| v.get().starts_with('{'))
+        .copied()
+        .or_else(|| {
+            let data: Fields<'_> = serde_json::from_str(root.get("data")?.get()).ok()?;
+            data.get("__schema")
+                .filter(|v| v.get().starts_with('{'))
+                .copied()
+        })?;
+    Some(json!({"introspection":schema.get()}))
 }
+
 static SDL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(^|[^\p{L}_$])(schema|type|interface|union|enum|input|scalar|directive)([\s\x{feff}@={]|$)").expect("GraphQL declaration")
 });
@@ -109,35 +122,40 @@ impl Scan {
         let Ok(bytes) = fs::read(path) else {
             return Ok(());
         };
-        if other_json(&bytes) {
-            return Ok(());
-        }
         let Ok(text) = std::str::from_utf8(&bytes) else {
             return Ok(());
         };
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+        let other = other_json(&bytes);
+        if other && !text.contains(r"\u") {
+            return Ok(());
+        }
+        let schema = introspection(text);
+        if other && schema.is_none() {
+            return Ok(());
+        }
         self.bytes += bytes.len();
         if self.bytes > MAX_BYTES {
             return Err(format!(
                 "GraphQL schema scan stopped at {MAX_BYTES} bytes of possible schemas"
             ));
         }
-        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let relative = path
             .strip_prefix(root)
             .unwrap_or(path)
             .to_string_lossy()
             .replace(std::path::MAIN_SEPARATOR, "/");
-        if let Some(source) = introspection(text) {
+        if let Some(source) = schema {
             self.schemas.push(Candidate {
                 path: relative.clone(),
-                kind: "introspection",
+                kind: "introspection".into(),
                 source,
             });
         }
         if SDL.is_match(text) {
             self.schemas.push(Candidate {
                 path: relative,
-                kind: "sdl",
+                kind: "sdl".into(),
                 source: json!({"sdl":text}),
             });
         }
@@ -176,4 +194,24 @@ pub(super) fn candidates(root: &Path) -> Result<Vec<Candidate>, String> {
     let mut scan = Scan::default();
     scan.walk(root, root)?;
     Ok(scan.schemas)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deeply_nested_extensions_cannot_mask_schema_evidence() {
+        let deep = format!("{}0{}", "[".repeat(160), "]".repeat(160));
+        for body in [
+            r#"{"__schema":{"types":[]}}"#,
+            r#"{"data":{"__schema":{"types":[]}}}"#,
+        ] {
+            let input = format!("{{\"extensions\":{deep},{}", &body[1..]);
+            assert_eq!(
+                introspection(&input),
+                Some(json!({"introspection":r#"{"types":[]}"#}))
+            );
+        }
+    }
 }

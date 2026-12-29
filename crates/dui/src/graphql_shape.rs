@@ -11,8 +11,6 @@ use crate::session_state::{
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::process::Command;
-use std::time::Duration;
 
 fn fail_all(requests: &[(String, ObservedGraphqlRequest)], reason: String) -> GraphqlProofMap {
     requests
@@ -29,45 +27,6 @@ fn clipped_error(bytes: &[u8]) -> String {
     } else {
         format!("{}…", text.chars().take(600).collect::<String>())
     }
-}
-
-fn validate(
-    candidates: &mut [scan::Candidate],
-    requests: &[(String, ObservedGraphqlRequest)],
-) -> Result<Value, String> {
-    let directory = tempfile::tempdir()
-        .map_err(|e| format!("shape proof temporary directory could not be created: {e}"))?;
-    let helper = directory.path().join("proof.mjs");
-    let input_path = directory.path().join("input.json");
-    std::fs::write(
-        &helper,
-        include_str!(concat!(env!("OUT_DIR"), "/graphql-shape-proof.mjs")),
-    )
-    .map_err(|e| format!("shape proof helper could not be written: {e}"))?;
-    let input = json!({
-        "schemas": candidates.iter_mut().map(|c| c.source.take()).collect::<Vec<_>>(),
-        "queries": requests.iter().map(|(_, request)| &request.query).collect::<Vec<_>>(),
-    });
-    let input = serde_json::to_vec(&input)
-        .map_err(|e| format!("shape proof input could not be serialized: {e}"))?;
-    std::fs::write(&input_path, input)
-        .map_err(|e| format!("shape proof input could not be written: {e}"))?;
-    let mut command = Command::new(crate::browserless_execution::node_program());
-    command.arg(&helper).arg(&input_path);
-    let output = crate::browserless_execution::run_bounded(
-        &mut command,
-        Duration::from_secs(10),
-        "GraphQL response shape proof",
-    )?;
-    if !output.status.success() {
-        return Err(format!(
-            "shape proof helper failed with status {}: {}",
-            output.status,
-            clipped_error(&output.stderr)
-        ));
-    }
-    serde_json::from_slice(&output.stdout)
-        .map_err(|e| format!("shape proof helper returned invalid JSON: {e}"))
 }
 
 fn canonicalize(value: &mut Value) {
@@ -122,7 +81,7 @@ fn distinct<'a>(
             .path
             .encode_utf16()
             .cmp(b.candidate.path.encode_utf16())
-            .then(a.candidate.kind.cmp(b.candidate.kind))
+            .then(a.candidate.kind.cmp(&b.candidate.kind))
     });
     Ok(result)
 }
@@ -178,14 +137,12 @@ fn proof(
     })
 }
 
-fn run_shape_proof(
-    root: &Path,
+fn assemble(
+    mut result: Value,
     requests: &[(String, ObservedGraphqlRequest)],
 ) -> Result<GraphqlProofMap, String> {
-    root.to_str()
-        .ok_or("project root path is not valid Unicode")?;
-    let mut candidates = scan::candidates(root)?;
-    let mut result = validate(&mut candidates, requests)?;
+    let candidates: Vec<scan::Candidate> =
+        serde_json::from_value(result["origins"].take()).map_err(|e| e.to_string())?;
     let distinct = distinct(&candidates, &mut result["schemas"])?;
     Ok(requests
         .iter()
@@ -226,6 +183,7 @@ pub(crate) fn prove_graphql_response_shapes(
 
 #[cfg(test)]
 mod tests {
+    use super::process::fixture as run_shape_proof;
     use super::*;
 
     fn request(query: &str) -> (String, ObservedGraphqlRequest) {

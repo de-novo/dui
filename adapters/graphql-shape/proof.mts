@@ -14,8 +14,9 @@ import {
 } from "graphql";
 
 type Input = {
-  schemas: ({ sdl: string } | { introspection: IntrospectionQuery })[];
+  schemas: ({ sdl: string } | { introspection: string })[];
   queries: string[];
+  origins: unknown[];
 };
 
 const input: Input = JSON.parse(readFileSync(process.argv[2], "utf8"));
@@ -29,7 +30,9 @@ const documents = input.queries.map((query) => {
 const schemas = input.schemas.map((source) => {
   try {
     const schema =
-      "sdl" in source ? buildASTSchema(parse(source.sdl)) : buildClientSchema(source.introspection);
+      "sdl" in source
+        ? buildASTSchema(parse(source.sdl))
+        : buildClientSchema({ __schema: JSON.parse(source.introspection) } as IntrospectionQuery);
     const errors = validateSchema(schema);
     if (errors.length) return { errors };
     return {
@@ -79,4 +82,4 @@ const trees = documents.map(({ document, error }) => {
   });
   return { document: { root, sets, directives } };
 });
-process.stdout.write(JSON.stringify({ schemas, documents: trees }));
+process.stdout.write(JSON.stringify({ schemas, documents: trees, origins: input.origins }));
