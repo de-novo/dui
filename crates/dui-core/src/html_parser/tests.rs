@@ -831,6 +831,36 @@ fn a_written_structure_tag_joins_the_element_that_was_implied() {
 }
 
 #[test]
+fn only_a_repeated_tag_gives_joined_attributes() {
+    let joined = |html: &str| {
+        let elements = joined_structure_attributes(html).into_iter();
+        let text = |(name, attributes): (String, Vec<(String, String)>)| {
+            let pairs = attributes
+                .iter()
+                .map(|(name, value)| format!(" {name}={value}"));
+            name + &pairs.collect::<String>()
+        };
+        elements.map(text).collect::<Vec<_>>()
+    };
+    let page = "<html lang=en><head></head><body class=a><html lang=ko dir=ltr><body class=b id=c hidden>x";
+    assert_eq!(
+        joined(page),
+        ["html lang=en dir=ltr", "body class=a id=c hidden="]
+    );
+    // Another error on the page does not change what the tags say.
+    let page = "<body title='&lt;'><i><b></i></b><body title=other>";
+    assert_eq!(joined(page), ["html", "body title=<"]);
+    for page in [
+        "<html lang=en><head></head><body class=a>x",
+        "<meta charset=utf-8><p>x</p>",
+        "<head></head><head><p>x</p>",
+        "<body><template><body class=a></template>",
+    ] {
+        assert!(joined(page).is_empty(), "{page}");
+    }
+}
+
+#[test]
 fn a_repeated_structure_tag_does_not_cover_other_errors() {
     let start = "<!doctype html><meta charset=utf-8><html>";
     for rest in [

@@ -1,7 +1,8 @@
 //! Which scripts of a static document run, and in which order.
 
 use crate::expanded::{
-    element_with_id, expanded_root, expanded_text_by_id, read_expanded, report_json, style_entries,
+    element_with_id, expanded_root, expanded_text_by_id, find_element_by_tag, read_expanded,
+    report_json, style_entries,
 };
 use crate::fixture::{
     run_execute_with_report, run_static_expand, run_static_expand_component, write_fixture,
@@ -882,5 +883,67 @@ fn a_document_that_proves_too_little_says_why_and_stays_static() {
         assert_ne!(execution["status"], "executed", "{html}");
         let said = execution["reason"].as_str().unwrap_or_default();
         assert!(said.contains(reason), "{html}: {execution}");
+    }
+}
+
+#[test]
+fn a_repeated_html_or_body_tag_keeps_the_first_values_in_the_model_and_in_the_run() {
+    let page = |script: &str| {
+        format!(
+            "<!doctype html><html lang=en><head><title>T</title></head><body class=page title='A &amp; B'><html lang=ko dir=ltr><body class=other id=orders title=late><main><button id=tab>Static</button></main>{script}</body></html>"
+        )
+    };
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let script = "const facts = (node) => node.getAttributeNames().sort()
+        .map((name) => name + '=' + node.getAttribute(name)).join(' ');
+        document.querySelector('#tab').textContent =
+          facts(document.documentElement) + '|' + facts(document.body);";
+    write_static_fixture(root, script, "");
+    let project = root.join("static-project");
+    let map = |html: String| {
+        fs::write(project.join("index.html"), html).expect("document");
+        let model = dui_lang_html::extract(&project, Path::new("index.html")).expect("model");
+        serde_json::to_value(&model).expect("model json")
+    };
+    // A script could change the attributes, so only a page without one proves them statically.
+    let shipped = map(page("")).pointer("/components/0/root").cloned();
+    let shipped = shipped.expect("static document");
+    let model = map(page("<script src=site.js></script>"));
+    fs::write(
+        root.join("static-model/source-model.json"),
+        model.to_string(),
+    )
+    .expect("model");
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_static_expand(root, &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let executed = expanded_root(&out, "index.html#document");
+    // What the scripts of the page read.
+    let tab = element_with_id(&executed, "tab")
+        .expect("button")
+        .to_string();
+    assert!(
+        tab.contains("dir=ltr lang=en|class=page id=orders title=A & B"),
+        "{tab}"
+    );
+    let props = |tree: &Value, tag: &str, names: &[&str]| {
+        let element = find_element_by_tag(tree, tag).expect("element");
+        let value = |name: &&str| element["props"][*name]["value"].clone();
+        names.iter().map(value).collect::<Vec<_>>()
+    };
+    for (tag, names, expected) in [
+        ("html", &["lang", "dir"][..], &["en", "ltr"][..]),
+        (
+            "body",
+            &["class", "id", "title"],
+            &["page", "orders", "A & B"],
+        ),
+    ] {
+        assert_eq!(props(&shipped, tag, names), expected, "static {tag}");
+        assert_eq!(props(&executed, tag, names), expected, "executed {tag}");
     }
 }
