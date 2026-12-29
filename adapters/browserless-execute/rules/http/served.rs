@@ -9,9 +9,9 @@ fn word(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
 fn directives<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = &'a str> {
-    text.match_indices(name).filter_map(move |(i, _)| {
-        (i == 0 || !word(text.as_bytes()[i - 1])).then(|| &text[i + name.len()..])
-    })
+    text.match_indices(name)
+        .filter(move |&(i, _)| i == 0 || !word(text.as_bytes()[i - 1]))
+        .map(move |(i, _)| &text[i + name.len()..])
 }
 fn max_age(header: &str) -> Option<f64> {
     let text = header.to_lowercase();

@@ -57,7 +57,8 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
     return this.#withCredentials;
   }
   set withCredentials(value: boolean) {
-    if (this.#state > OPENED || this.#sent) throw invalidState("The request is already sent.");
+    if (!rules.dui_xhr_credentials_allowed(this.#state, this.#sent))
+      throw invalidState("The request is already sent.");
     this.#withCredentials = Boolean(value);
   }
 
@@ -65,7 +66,7 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
     const name = checkedMethod(method);
     const absolute = absoluteRequestUrl(String(url));
     if (!absolute) throw new DOMException(`"${url}" is no address`, "SyntaxError");
-    if (!async && (this.#timeout !== 0 || this.#responseType !== "")) {
+    if (!rules.dui_xhr_open_allowed(Boolean(async), this.#timeout, this.#responseType !== "")) {
       throw invalidAccess("A synchronous request has no timeout and no response type.");
     }
     this.#stopWaiting();
@@ -118,7 +119,7 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
 
   abort() {
     this.#stopWaiting();
-    if ((this.#state === OPENED && this.#sent) || this.#between(HEADERS_RECEIVED, LOADING)) {
+    if (rules.dui_xhr_abort_event(this.#state, this.#sent)) {
       this.#fail("abort");
     }
     if (this.#state === DONE) {
@@ -149,7 +150,7 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
     return headers.map(([name, value]) => `${name}: ${value}\r\n`).join("");
   }
   overrideMimeType(type: string) {
-    if (this.#state >= LOADING) throw invalidState("The response has already arrived.");
+    this.#checkMutation(false);
     this.#override = parseMime(String(type)) ? String(type) : "application/octet-stream";
   }
 
@@ -157,8 +158,7 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
     return this.#responseType;
   }
   set responseType(value: string) {
-    if (this.#state >= LOADING) throw invalidState("The response has already arrived.");
-    if (this.#opened?.sync) throw invalidAccess("A synchronous request has no response type.");
+    this.#checkMutation(this.#opened?.sync ?? false);
     putUnits(String(value));
     if (rules.dui_xhr_response_type()) this.#responseType = String(value);
   }
@@ -180,24 +180,26 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
     return this.#objectOf("document");
   }
 
-  #between(first: number, last: number) {
-    return this.#state >= first && this.#state <= last;
+  #checkMutation(synchronous: boolean) {
+    const error = rules.dui_xhr_mutation(this.#state, synchronous);
+    if (error === 1) throw invalidState("The response has already arrived.");
+    if (error === 2) throw invalidAccess("A synchronous request has no response type.");
   }
   #mime() {
     return finalMime(this.getResponseHeader("content-type"), this.#override);
   }
   #text() {
     const body = this.#received?.parts.body;
-    return this.#state >= LOADING && body ? decodeText(body, this.#mime()) : "";
+    return rules.dui_xhr_readable(this.#state, false) && body ? decodeText(body, this.#mime()) : "";
   }
   #objectOf(type: string) {
-    if (this.#state !== DONE || !this.#received) return null;
+    if (!rules.dui_xhr_readable(this.#state, true) || !this.#received) return null;
     this.#object ??= { value: responseObject(type, this.#received.parts.body, this.#mime()) };
     return this.#object.value;
   }
 
   #unsent(): Opened {
-    if (this.#state !== OPENED || this.#sent || !this.#opened) {
+    if (!rules.dui_xhr_unsent(this.#state, this.#sent) || !this.#opened) {
       throw invalidState("The request must be opened and not sent yet.");
     }
     return this.#opened;
@@ -234,7 +236,7 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
     this.#enter(HEADERS_RECEIVED);
     if (this.#opened !== opened || this.#state !== HEADERS_RECEIVED) return;
     if (answer.parts.body?.byteLength) this.#enter(LOADING);
-    if (this.#opened !== opened || !this.#between(HEADERS_RECEIVED, LOADING)) return;
+    if (this.#opened !== opened || !rules.dui_xhr_receiving(this.#state)) return;
     this.#finish(answer.parts, opened);
   }
   #finish({ body, headers }: AnswerParts, opened: Opened) {

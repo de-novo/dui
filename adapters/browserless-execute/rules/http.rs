@@ -2,6 +2,7 @@
 //! Classify the resulting UTF-16 without a byte limit or case folding non-ASCII.
 use super::utf16;
 mod served;
+mod xhr;
 
 fn token(name: &[u16]) -> bool {
     !name.is_empty()
