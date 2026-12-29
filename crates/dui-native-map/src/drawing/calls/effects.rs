@@ -151,6 +151,16 @@ fn bendable(stamp: &[S]) -> Vec<S> {
     )
 }
 
+/// How far a pattern is moved back along the line.
+fn phase(v: &V) -> Read<f64> {
+    let phase = number_or(v, "phase", 0.);
+    if phase.is_finite() {
+        Ok(phase)
+    } else {
+        invalid("the phase of a path effect is not a number")
+    }
+}
+
 /// The stamps along an outline.
 pub fn stamps(input: &[S], stamp: &[S], v: &V) -> Read<Vec<S>> {
     let advance = number(v, "advance");
@@ -164,9 +174,7 @@ pub fn stamps(input: &[S], stamp: &[S], v: &V) -> Read<Vec<S>> {
     }
     let own = segments(subpaths(stamp));
     let own = if kind == "morph" { bendable(&own) } else { own };
-    let phase = v
-        .field("phase")
-        .map_or(0., |n| n.number().unwrap_or(f64::NAN));
+    let phase = phase(v)?;
     let mut out = vec![];
     let mut count = 0;
     for path in subpaths(input) {
@@ -208,12 +216,13 @@ fn dashed(input: Vec<S>, v: &V) -> Read<Vec<S>> {
         .map(|n| n.number().unwrap_or(f64::NAN))
         .collect();
     let cycle: f64 = intervals.iter().sum();
-    if cycle.is_nan() || cycle <= 0. {
+    if !cycle.is_finite() {
+        return invalid("an interval of a dash is not a number");
+    }
+    if cycle <= 0. {
         return Ok(input);
     }
-    let phase = v
-        .field("phase")
-        .map_or(0., |n| n.number().unwrap_or(f64::NAN));
+    let phase = phase(v)?;
     let mut out = vec![];
     for path in subpaths(&input) {
         let whole: f64 = measured(&path).iter().map(|e| e.length).sum();

@@ -192,7 +192,9 @@ fn the_rectangle_covers_the_drawing_in_the_space_of_the_clip() {
     ];
     let commands = outside(&moved, "M0 0L10 0L10 10Z", "evenodd", [100., 100.]);
     // The drawing's corner (100, 100) is (25, 50) under the transform.
-    assert!(inside(&of(&commands, "clip"), [24., 49.]));
+    let clips = of(&commands, "clip");
+    assert_eq!(clips.len(), 1);
+    assert!(inside(&clips, [24., 49.]));
     let flat = [canvas("scale", json!({"x":0}))];
     let commands = outside(&flat, "M0 0L1 0L1 1Z", "nonzero", [10., 10.]);
     assert_eq!(of(&commands, "clip").len(), 0);

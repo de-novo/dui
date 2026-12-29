@@ -48,7 +48,9 @@ fn the_triangles_are_one_fill_with_a_color_at_each_corner() {
     // Two triangles that go around in opposite ways do not cut a hole where they overlap.
     let both = mesh(json!({"positions":[10,10,90,10,50,90,20,10,60,80,80,10],
         "colors":twice(&COLORS)}));
-    for part in array(&both[0]["path"]["segments"]).chunks(4) {
+    let segments = array(&both[0]["path"]["segments"]);
+    assert_eq!((both.len(), segments.len()), (1, 8));
+    for part in segments.chunks(4) {
         let [a, b, c] = [0, 1, 2].map(|k| point(&part[k]));
         assert!((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0.)
     }

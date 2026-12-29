@@ -45,9 +45,11 @@ impl Samples<'_> {
         if self.bits == 16 {
             return Some(f64::from(u16::from_le_bytes(self.word(at)?)) / 65535.);
         }
+        // A sample that runs into the next byte is not a layout AppKit documents.
+        let rest = 8usize.checked_sub(self.bits + at % 8)?;
         let most = u8::MAX >> (8 - self.bits);
         let byte = self.bytes.get(at / 8)?;
-        Some(f64::from((byte >> (8 - self.bits - at % 8)) & most) / f64::from(most))
+        Some(f64::from((byte >> rest) & most) / f64::from(most))
     }
 }
 

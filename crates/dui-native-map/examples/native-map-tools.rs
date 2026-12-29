@@ -91,6 +91,17 @@ fn convert(register: &Register, bytes: &[u8]) -> serde_json::Result<Vec<u8>> {
         batch.push(b']');
         return Ok(batch);
     }
+    if bytes.starts_with(br#"{"calls":"#) {
+        // Drawings hold drawings, deeper than serde_json reads by default.
+        if drawn::depth(bytes) > drawn::MOST_DEPTH {
+            return serde_json::to_vec("The recorded drawing is nested too deep");
+        }
+        let mut deep = serde_json::Deserializer::from_slice(bytes);
+        deep.disable_recursion_limit();
+        let input = Input::deserialize(&mut deep)?;
+        deep.end()?;
+        return reply(register, input);
+    }
     reply(register, serde_json::from_slice(bytes)?)
 }
 

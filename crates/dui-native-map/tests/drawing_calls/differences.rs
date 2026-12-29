@@ -68,3 +68,68 @@ fn a_broken_operand_refuses_the_record_even_where_the_combination_is_not_drawn()
     says(array(&whole["commands"]), "boolean path combination");
     assert!(union(V::Null).is_err());
 }
+
+fn stroked(effect: V) -> Result<V, String> {
+    let line = json!({"segments":[{"op":"moveTo","x":2,"y":9},{"op":"lineTo","x":32,"y":9}]});
+    let paint = json!({"color":"#ff0000","style":"stroke","strokeWidth":2,"pathEffect":effect});
+    try_drawing(
+        &[canvas("drawPath", json!({"path":line,"paint":paint}))],
+        SIZE,
+    )
+}
+
+#[test]
+fn a_path_effect_without_a_phase_starts_at_0_and_a_broken_one_is_refused() {
+    let dash = |intervals: V, phase: V| {
+        let inner = json!({"kind":"dash","intervals":intervals,"phase":phase});
+        json!({"kind":"chain","inner":inner,"outer":{"kind":"corner","radius":1}})
+    };
+    let stamp = |phase: V| {
+        let shape =
+            json!({"segments":[{"op":"addRect","rect":{"left":0,"top":0,"right":2,"bottom":1}}]});
+        json!({"kind":"stamped","shape":shape,"advance":5,"phase":phase,"style":"translate"})
+    };
+    for (without, zero) in [
+        (dash(json!([3, 2]), V::Null), dash(json!([3, 2]), json!(0))),
+        (stamp(V::Null), stamp(json!(0))),
+    ] {
+        let drawn = stroked(without).expect("a drawing");
+        assert_eq!(Ok(&drawn), stroked(zero).as_ref());
+        let segments = array(&drawn["commands"][0]["path"]["segments"]);
+        assert!(segments.len() > 6, "{segments:?}")
+    }
+    for broken in [
+        dash(json!([V::Null, 2]), json!(0)),
+        dash(json!([3, 2]), json!("1")),
+        stamp(json!("1")),
+    ] {
+        assert!(stroked(broken.clone()).is_err(), "{broken}")
+    }
+}
+
+#[test]
+fn a_uikit_frame_takes_a_rectangle_by_its_size_like_every_other_shape() {
+    let frame = |rect: V| {
+        let call = fact("iOS", "UIKit.UIRectFrame(_:)", json!({"rect":rect}));
+        draw(&[call], SIZE)
+    };
+    assert_eq!(
+        frame(json!({"left":1,"top":1,"width":9,"height":9})),
+        frame(json!({"left":1,"top":1,"right":10,"bottom":10}))
+    );
+}
+
+#[test]
+fn a_bitmap_whose_samples_run_across_bytes_is_not_read() {
+    let bitmap: FactValue = serde_json::from_value(json!({
+        "samplesPerPixel":1,"hasAlpha":false,"colorSpaceName":"NSDeviceWhiteColorSpace",
+        "bytesPerRow":2,"bytesPerPlane":2,"numberOfPlanes":1,"bitsPerSample":4,
+        "bitmapFormat":0,"bitsPerPixel":6,"width":2,"height":1
+    }))
+    .expect("a bitmap");
+    let read = dui_native_map::drawing::calls::bitmap::pixels(&bitmap, &[255, 255]);
+    assert_eq!(
+        read,
+        Err("the bytes of the bitmap were not recorded".into())
+    );
+}

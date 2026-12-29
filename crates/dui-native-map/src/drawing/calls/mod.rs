@@ -374,7 +374,7 @@ fn drawn(op: &str, v: &V, degrees: bool, size: Size) -> Read<Steps> {
         "rectFrame" => {
             // UIKit `UIRectFrame`: a frame inside the rectangle's edge, one point wide where
             // the call names no width, in the current stroke color and blend mode.
-            let outer = edges(own);
+            let outer = rect(own);
             let inner = grown(outer, -number_or(v, "width", 1.), [0.; 2]);
             let mut segments = outer.outline(None);
             if inner.right > inner.left && inner.bottom > inner.top {
