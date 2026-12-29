@@ -1,6 +1,7 @@
 //! Record the GPUI Web map while the app and the CLI keep running. Only
 //! the opt-in check opens a browser. Reports come from the real painted map.
 mod dashboard;
+mod saves;
 
 use super::{
     super::{Browser, Path, Reference, Result, Value, executable, fs, json},
