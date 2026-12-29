@@ -8,6 +8,7 @@
 //! A read copies the member and holds nothing, so a write during a walk is safe. `length` and
 //! `keys` answer for the time of the call: a walk skips what is added later and reads what was
 //! removed as missing.
+use super::words::Speech;
 use dui_native_map::foundation::number::js_text;
 use serde_json::{Map, Value as Json};
 use std::{
@@ -37,14 +38,25 @@ pub(crate) enum Operation {
         /// The arguments of each call.
         calls: RefCell<Vec<Json>>,
     },
+    /// An operation of the words, with the values that it holds.
+    Words { speech: Speech, held: Vec<Value> },
 }
 impl Operation {
     pub(crate) fn recorded(answer: Result<Value, String>) -> Rc<Self> {
         let calls = RefCell::default();
         Rc::new(Self::Recorded { answer, calls })
     }
+    pub(crate) fn words(speech: Speech, held: Vec<Value>) -> Rc<Self> {
+        Rc::new(Self::Words { speech, held })
+    }
     fn run(&self, args: &[Js]) -> Result<Value, String> {
         match self {
+            Self::Words { speech, held } => {
+                let all = held.iter().cloned().map(hold);
+                let all: Vec<_> = all.chain(args.iter().copied()).collect();
+                let made = speech.run(list(&all)).map_err(string_value)?;
+                Ok(value(made))
+            }
             Self::Recorded { answer, calls } => {
                 let args = args.iter().map(|&arg| value(arg).json());
                 calls.borrow_mut().push(args.collect());

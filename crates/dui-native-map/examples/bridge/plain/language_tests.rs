@@ -186,3 +186,53 @@ const RANGES: [(&str, [&str; 3]); 3] = [
         ],
     ),
 ];
+
+#[test]
+fn a_counted_word_has_the_form_of_its_language() {
+    // Recorded with Node 26.13.1.
+    for (tag, forms) in [
+        ("en", ["other", "one", "other", "other", "other", "other"]),
+        ("fr-CA", ["one", "one", "other", "other", "other", "other"]),
+        ("ar-EG", ["zero", "one", "two", "few", "many", "other"]),
+        ("ru", ["many", "one", "few", "many", "many", "one"]),
+        ("ja", ["other"; 6]),
+        ("pt", ["one", "one", "other", "other", "other", "other"]),
+        (
+            "pt-PT",
+            ["other", "one", "other", "other", "other", "other"],
+        ),
+    ] {
+        let last = if tag == "ru" { 121. } else { 100. };
+        for (number, form) in [0., 1., 2., 10., 11., last].into_iter().zip(forms) {
+            assert_eq!(plural(tag, number), Ok(form), "{number} in {tag}");
+        }
+    }
+    assert_eq!(plural("ru", 5021.), Ok("one"));
+    for (tag, number) in [
+        ("xx", 1.),
+        ("pt-AO", 1.),
+        ("en", 0.5),
+        ("en", -1.),
+        ("fr", 1e6),
+    ] {
+        assert!(plural(tag, number).is_err(), "{number} in {tag}");
+    }
+}
+#[test]
+fn a_week_begins_as_in_the_region() {
+    for (tag, name, day) in [
+        ("en", "US", 7.),
+        ("en-GB", "GB", 1.),
+        ("ar-u-ca-gregory-nu-arab", "EG", 6.),
+        ("zh-Hant-TW", "TW", 7.),
+        ("sr-Latn", "RS", 1.),
+        ("es-419", "419", 1.),
+        ("de-x-a7", "DE", 1.),
+    ] {
+        assert_eq!(region(tag).as_deref(), Ok(name), "{tag}");
+        assert_eq!(first_day(tag), Ok(day), "{tag}");
+    }
+    for tag in ["xx", "en-Latn", "en-XX", "en-u-fw-mon", "xx-US"] {
+        assert!(first_day(tag).is_err(), "{tag}");
+    }
+}

@@ -20,9 +20,6 @@ struct Recorded {
 pub(crate) struct Language {
     tags: Vec<String>,
     pub(crate) language: String,
-    pub(crate) region: String,
-    /// From 1 for Monday to 7 for Sunday.
-    pub(crate) first_day: u8,
     hour_cycle: Cycle,
     /// The first of the ten digits.
     pub(crate) zero: char,
@@ -95,6 +92,84 @@ static RECORDED: LazyLock<Recorded> = LazyLock::new(|| {
     let text = include_str!("../../../../../fixtures/native-dates/languages.json");
     serde_json::from_str(text).expect("the recorded languages")
 });
+
+/// What fixtures/native-dates/plurals.json has for many more languages than those above.
+#[derive(Deserialize)]
+struct Plurals {
+    plurals: Vec<Plural>,
+    /// The regions by the first day of their week, from 1 for Monday.
+    weeks: BTreeMap<String, Vec<String>>,
+    /// The usual region of a language, also of one with a script.
+    regions: BTreeMap<String, String>,
+}
+#[derive(Deserialize)]
+struct Plural {
+    languages: Vec<String>,
+    /// The numbers below 200 of each form but the last one, `other`.
+    forms: BTreeMap<String, Vec<u8>>,
+}
+static PLURALS: LazyLock<Plurals> = LazyLock::new(|| {
+    let text = include_str!("../../../../../fixtures/native-dates/plurals.json");
+    serde_json::from_str(text).expect("the recorded plurals")
+});
+/// A tag without its private part and without a calendar and digits, which change no week, no
+/// region and no plural.
+fn plain(tag: &str) -> &str {
+    let tag = tag.split_once("-x-").map_or(tag, |(plain, _)| plain);
+    let calendar = tag.split_once("-u-ca-gregory-nu-");
+    calendar.map_or(tag, |(plain, _)| plain)
+}
+/// The region of a tag, or the usual one of its language.
+pub(crate) fn region(tag: &str) -> Result<String, String> {
+    let whole = plain(tag);
+    let failed = || format!("the region of {tag} is not recorded");
+    if let Some(usual) = PLURALS.regions.get(whole) {
+        return Ok(usual.clone());
+    }
+    let (rest, given) = whole.rsplit_once('-').ok_or_else(failed)?;
+    let language = rest.split('-').next().unwrap_or(rest);
+    let mut regions = PLURALS.weeks.values().flatten();
+    if !PLURALS.regions.contains_key(language) || !regions.any(|region| region == given) {
+        return Err(failed());
+    }
+    Ok(given.into())
+}
+/// The first day of the week, from 1 for Monday to 7 for Sunday.
+pub(crate) fn first_day(tag: &str) -> Result<f64, String> {
+    let region = region(tag)?;
+    let mut weeks = PLURALS.weeks.iter();
+    let day = weeks.find(|(_, regions)| regions.contains(&region));
+    let day = day.and_then(|(day, _)| day.parse().ok());
+    day.ok_or_else(|| format!("the week of {tag} is not recorded"))
+}
+/// The form of a counted word: zero, one, two, few, many or other.
+pub(crate) fn plural(tag: &str, number: f64) -> Result<&'static str, String> {
+    let known = |tag: &str| {
+        let mut all = PLURALS.plurals.iter();
+        all.find(|one| one.languages.iter().any(|known| known == tag))
+    };
+    let whole = plain(tag);
+    let language = whole.split('-').next().unwrap_or(whole);
+    // Portuguese alone counts otherwise in some of its regions.
+    let found = if language == "pt" && !matches!(whole, "pt" | "pt-BR" | "pt-PT") {
+        None
+    } else {
+        known(whole).or_else(|| known(language))
+    };
+    let found = found.ok_or_else(|| format!("the plurals of {tag} are not recorded"))?;
+    if number.fract() != 0. || !(0. ..1e6).contains(&number) {
+        return Err(format!("the plural of {number} in {tag} is not recorded"));
+    }
+    let number = number as u32;
+    let number = if number < 200 {
+        number
+    } else {
+        100 + number % 100
+    };
+    let form = found.forms.iter();
+    let mut form = form.filter(|(_, all)| all.iter().any(|known| u32::from(*known) == number));
+    Ok(form.next().map_or("other", |(form, _)| form.as_str()))
+}
 
 /// The fields of an instant in UTC. A month counts from 0 and a weekday from Sunday.
 #[derive(Clone, Copy, Debug, PartialEq)]

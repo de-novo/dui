@@ -26,8 +26,10 @@ fn fails() -> Rc<Operation> {
     Operation::recorded(Err("unexpected observation".into()))
 }
 fn calls(operation: &Operation) -> Vec<Json> {
-    let Operation::Recorded { calls, .. } = operation;
-    calls.take()
+    match operation {
+        Operation::Recorded { calls, .. } => calls.take(),
+        Operation::Words { .. } => panic!("no recorded operation"),
+    }
 }
 
 #[test]
@@ -199,7 +201,7 @@ fn a_failure_names_what_is_not_known() {
         (
             "weekStartOf",
             json!(["bad_locale"]),
-            "the language bad_locale is not recorded",
+            "the region of bad_locale is not recorded",
         ),
         (
             "weekStartOf",
@@ -217,7 +219,11 @@ fn a_failure_names_what_is_not_known() {
             "2024-01-01 is not a date",
         ),
         ("daysOf", json!([{}]), "undefined is not a date"),
-        ("later", json!([]), "later is no operation on dates"),
+        (
+            "later",
+            json!([]),
+            "later is no operation of the converters",
+        ),
         (
             "wheelsOf",
             json!([{"day":{"rows":0,"digits":6e8}}, {"selected":{"$date":"2024-02-29"}}, "en-US"]),

@@ -2,6 +2,7 @@
 //! one source file: here it finds the same names with [`values`] behind them.
 #[path = "values.rs"]
 mod values;
+use dates as live_dates;
 use values::*;
 pub(crate) use values::{Operation, Value};
 #[path = "plain/date_host.rs"]
@@ -16,6 +17,13 @@ mod language;
 mod projection;
 #[path = "plain/sampler.rs"]
 pub(crate) mod sampler;
+#[path = "plain/word_host.rs"]
+mod word_host;
+#[path = "surroundings/content/words/mod.rs"]
+mod words;
+#[cfg(test)]
+#[path = "plain/words_tests.rs"]
+mod words_tests;
 
 /// A converted value, or the record of a failure.
 type Outcome = Result<Js, Js>;
@@ -71,6 +79,14 @@ fn mapped(v: Js, mut apply: impl FnMut(u32, Js) -> Outcome) -> Outcome {
     }
     Ok(out)
 }
+fn copy(v: Js) -> Js {
+    spread(v, NONE)
+}
+fn extend_array(out: Js, items: Js) {
+    for item in entries(items) {
+        append(out, item)
+    }
+}
 fn single(operation: Js, item: Js) -> Outcome {
     callback(operation, &[item])
 }
@@ -94,6 +110,21 @@ pub(crate) fn date(op: &str, args: &[Value]) -> Result<Value, String> {
     })
 }
 
+/// Run an operation on words by its name.
+pub(crate) fn word(op: &str, args: &[Value]) -> Result<Value, String> {
+    scope(args, |args| match words::run(op, list(args)) {
+        Ok(made) => Ok(value(made)),
+        Err(failed) => Err(string_value(failed)),
+    })
+}
+
+/// Call an operation that a converter gave out.
+pub(crate) fn call(operation: &Value, args: &[Value]) -> Result<Value, String> {
+    scope(args, |args| {
+        let made = callback(hold(operation.clone()), args);
+        made.map(value).map_err(string_value)
+    })
+}
 /// The date that an ISO text names.
 pub(crate) fn day(iso: &str) -> Value {
     scope(&[], |_| match date_host::date_at(text(iso)) {
