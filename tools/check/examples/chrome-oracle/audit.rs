@@ -120,15 +120,22 @@ fn replace_lone_surrogates(text: &str) -> String {
     out
 }
 
-/// A document tree can nest deeper than the default limit of the parser.
+/// Bytes that are no UTF-8 read as replacement characters. A document tree can nest deeper than
+/// the default limit of the parser.
 fn read_json(path: &str) -> Result<Value> {
-    let text = fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
-    let text = replace_lone_surrogates(&text);
-    let mut parser = serde_json::Deserializer::from_str(&text);
-    parser.disable_recursion_limit();
-    let value = Value::deserialize(&mut parser).map_err(|error| format!("{path}: {error}"))?;
-    parser.end()?;
-    Ok(value)
+    let read = || -> Result<Value> {
+        let bytes = fs::read(path)?;
+        let text = replace_lone_surrogates(&String::from_utf8_lossy(&bytes));
+        let mut parser = serde_json::Deserializer::from_str(&text);
+        parser.disable_recursion_limit();
+        let value = Value::deserialize(&mut parser)?;
+        parser.end()?;
+        if !value.is_object() {
+            return Err("not a JSON object".into());
+        }
+        Ok(value)
+    };
+    read().map_err(|error| format!("{path}: {error}").into())
 }
 
 fn counts(audit: &Audit<'_>, model: &Value, options: &Options) -> Map<String, Value> {
@@ -293,6 +300,9 @@ fn audit(model: &Value, chrome: &Value, options: &Options) -> Result<Outcome> {
         .iter()
         .find(|item| item["id"] == options.component)
         .ok_or_else(|| format!("component not found: {}", options.component))?;
+    if !component["root"].is_object() {
+        return Err(format!("component without a root: {}", options.component).into());
+    }
     let nodes = collect_model(&component["root"]);
     let screen = Screen::new(model, chrome, &nodes);
     let mut audit = Audit::new(model, &options.component, chrome, &screen, options.mode);
@@ -342,11 +352,11 @@ pub fn run(args: &[String], out: &mut dyn io::Write) -> Result<u8> {
     let model = read_json(&options.model)?;
     let chrome = read_json(&options.chrome)?;
     let outcome = audit(&model, &chrome, &options)?;
+    writeln!(out, "{}", outcome.text)?;
     if let Some(path) = &options.out {
         let text = serde_json::to_string_pretty(&outcome.report)?;
-        fs::write(path, format!("{text}\n"))?;
+        fs::write(path, format!("{text}\n")).map_err(|error| format!("{path}: {error}"))?;
     }
-    writeln!(out, "{}", outcome.text)?;
     Ok(u8::from(options.fail_on_wrong && outcome.wrong))
 }
 

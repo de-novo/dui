@@ -4,11 +4,6 @@ use super::*;
 
 const CASES: &str = include_str!("tests/cases.json");
 
-fn case_options(args: &Value) -> Options {
-    let args: Vec<_> = items(args).iter().map(js::text).collect();
-    Options::parse(&args).expect("the arguments of a case")
-}
-
 /// Run the command on files, as the retired suite did.
 fn command(model: &str, chrome: &str, rest: &[String]) -> (u8, String, Value) {
     let stage = tempfile::tempdir().expect("temporary directory");
@@ -52,12 +47,14 @@ fn recorded_cases_keep_their_report_text_and_exit_code() {
 
 #[test]
 fn half_an_emoji_does_not_stop_the_audit() {
-    let model = r#"{"components":[{"id":"c", "root":{"kind":"element", "tag":"body"}}]}"#;
+    let model = r#"{"components":[{"id":"c", "root":{"kind":"element", "tag":"body",
+        "props":{"data-dui-control-value":"\ufffd"}}}]}"#;
     let chrome = r#"{"elements":[{"index":0, "tag":"body", "xpath":"/html[1]/body[1]",
-        "rendered":true, "text":{"own":"\ud83d"}, "computed":{"textAlign":"\ud83d"}}]}"#;
+        "rendered":true, "control":{"value":"\ud83d"}, "text":{"own":"\ud83d"}, "computed":{"textAlign":"\ud83d"}}]}"#;
     let (code, _, report) = command(model, chrome, &["--component".into(), "c".into()]);
     assert_eq!(code, 0);
     assert_eq!(report["rows"][0]["chrome"], "\u{fffd}");
+    assert_eq!(report["rows"][1]["outcome"], "match");
     for (text, expected) in [
         (r"\ud83d\ude00 \ude00\ud83d", r"\ud83d\ude00 \uFFFD\uFFFD"),
         (
@@ -106,6 +103,7 @@ fn arguments_are_complete_and_known() {
         "--model m --component c --chrome",
         &format!("{base} --alignment other"),
         &format!("{base} --unknown x"),
+        &format!("{base} --out"),
         &format!("{base} extra"),
     ] {
         assert!(parse(wrong).is_none(), "{wrong}");
@@ -113,29 +111,80 @@ fn arguments_are_complete_and_known() {
 }
 
 #[test]
-fn an_absent_component_is_an_error() {
-    let options = case_options(&json!([
-        "--model",
-        "m",
-        "--component",
-        "c",
-        "--chrome",
-        "d"
-    ]));
-    let error = audit(&json!({"components":[]}), &Value::Null, &options)
-        .err()
-        .map(|error| error.to_string());
-    assert_eq!(error.as_deref(), Some("component not found: c"));
+fn inputs_that_hold_nothing_to_compare_are_errors() {
+    let stage = tempfile::tempdir().expect("temporary directory");
+    let path = |name: &str| stage.path().join(name).to_str().expect("path").to_owned();
+    let [model, chrome] = ["model.json", "chrome.json"].map(path);
+    let good =
+        r#"{"components":[{"id":"c", "root":{"kind":"element", "tag":"p"}}, {"id":"empty"}]}"#;
+    let attempt = |model_text: &str, chrome_text: &str, component: &str, out: &str| {
+        fs::write(&model, model_text).expect("written");
+        fs::write(&chrome, chrome_text).expect("written");
+        let args = [
+            "--model",
+            &model,
+            "--component",
+            component,
+            "--chrome",
+            &chrome,
+            "--out",
+            out,
+        ];
+        let mut printed = Vec::new();
+        let result = run(&args.map(str::to_owned), &mut printed);
+        (
+            result.map_err(|error| error.to_string()),
+            printed.is_empty(),
+        )
+    };
+    assert_eq!(attempt(good, "{}", "c", ""), (Ok(0), false));
+    for (model_text, chrome_text, component, error) in [
+        (good, "null", "c", format!("{chrome}: not a JSON object")),
+        ("[]", "{}", "c", format!("{model}: not a JSON object")),
+        (good, "{}", "other", "component not found: other".to_owned()),
+        (
+            good,
+            "{}",
+            "empty",
+            "component without a root: empty".to_owned(),
+        ),
+        (
+            good,
+            "{} x",
+            "c",
+            format!("{chrome}: trailing characters at line 1 column 4"),
+        ),
+    ] {
+        assert_eq!(
+            attempt(model_text, chrome_text, component, ""),
+            (Err(error), true)
+        );
+    }
+    // The result is printed before its file is written.
+    let out = path("absent/report.json");
+    let (result, silent) = attempt(good, "{}", "c", &out);
+    assert!(result.is_err_and(|error| error.starts_with(&out)) && !silent);
+    fs::remove_file(&model).expect("removed");
+    assert!(read_json(&model).is_err_and(|error| error.to_string().starts_with(&model)));
+}
+
+#[test]
+fn bytes_that_are_no_text_read_as_replacement_characters() {
+    let file = tempfile::NamedTempFile::new().expect("temporary file");
+    fs::write(file.path(), b"{\"a\":\"\xff\"}").expect("written");
+    let value = read_json(file.path().to_str().expect("path")).expect("parsed");
+    assert_eq!(value["a"], "\u{fffd}");
 }
 
 #[test]
 fn a_deep_document_is_read_whole() {
     let file = tempfile::NamedTempFile::new().expect("temporary file");
     let depth = 400;
-    fs::write(file.path(), "[".repeat(depth) + &"]".repeat(depth)).expect("written");
+    let text = r#"{"a":"#.repeat(depth) + "0" + &"}".repeat(depth);
+    fs::write(file.path(), text).expect("written");
     let mut value = &read_json(file.path().to_str().expect("path")).expect("parsed");
-    let mut levels = 1;
-    while let Some(inner) = value.get(0) {
+    let mut levels = 0;
+    while let Some(inner) = value.get("a") {
         value = inner;
         levels += 1;
     }
