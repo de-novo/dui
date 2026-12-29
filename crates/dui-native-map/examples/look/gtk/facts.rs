@@ -164,7 +164,10 @@ pub(super) fn ink(facts: Js, id: Js, node: Js, color: Js, at: Js, inactive: Js) 
         } else {
             Js::literal(scheme)
         };
-        let colors = required(scenes.at(scene), Js::literal("colors"));
+        let colors = destructured_colors(
+            scenes.at(scene),
+            "this.case(...).scenes[(intermediate value)(intermediate value)(intermediate value)]",
+        );
         let colors = if colors == Js::NULL || colors == Js::UNDEFINED {
             scenes.field("light").field("colors")
         } else {

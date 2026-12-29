@@ -35,14 +35,11 @@ fn asked(gtk: bool, facts: Js, id: &str, index: usize, inactive: bool) -> Result
     read_pair(
         |scheme| {
             let scene = scenes.field(scheme);
-            // Adwaita destructured the answer. GTK accessed the property directly.
-            if !gtk && (scene == Js::UNDEFINED || scene == Js::NULL) {
-                type_error(Js::str(&format!(
-                    "Cannot destructure property 'colors' of 'facts.case(...).scenes[scheme]' as it is {}.",
-                    scene.text()
-                )));
-            }
-            let colors = required(scene, Js::literal("colors"));
+            let colors = if gtk {
+                required(scene, Js::literal("colors"))
+            } else {
+                destructured_colors(scene, "facts.case(...).scenes[scheme]")
+            };
             let colors = if colors == Js::UNDEFINED || colors == Js::NULL {
                 scenes.field("light").field("colors")
             } else {

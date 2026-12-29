@@ -15,6 +15,17 @@ unsafe extern "C" {
     safe fn required(object: Js, key: Js) -> Js;
     safe fn parse_channel(hex: Js, start: u32) -> f64;
 }
+// Node distinguishes destructuring a missing scene from a direct property
+// access. Preserve the original diagnostic at each destructuring site.
+fn destructured_colors(scene: Js, expression: &str) -> Js {
+    if scene == Js::UNDEFINED || scene == Js::NULL {
+        type_error(Js::str(&format!(
+            "Cannot destructure property 'colors' of '{expression}' as it is {}.",
+            scene.text()
+        )));
+    }
+    scene.field("colors")
+}
 fn probe(facts: Js, id: &str, key: &str, scheme: &str) -> Reply {
     let scenes = case(facts, Js::str(id))?.field("scenes");
     let measured = required(scenes, Js::str(scheme)).field("measured");
