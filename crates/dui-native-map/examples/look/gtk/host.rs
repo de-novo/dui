@@ -17,6 +17,8 @@ mod facts;
 mod font;
 #[path = "model_lists.rs"]
 mod model_lists;
+#[path = "overlays.rs"]
+mod overlays;
 #[path = "palette.rs"]
 mod palette;
 #[path = "parts.rs"]

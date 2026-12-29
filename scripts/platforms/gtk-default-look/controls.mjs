@@ -5,18 +5,17 @@ import {
   aboutCredit, aboutDialog,
   gtkTitleBar, gtkToolbar, gtkWindowControls, gtkWindowParts,
   gtkCalendar, gtkChooser,
+  gtkMenu, gtkMenuBar, gtkMenuItem, gtkMenuSeparator, gtkPopover, gtkMenuBarItem, gtkAlertDialog,
   gtkList, gtkListRow, gtkTree, gtkTreeItem, gtkTable, gtkTableRow,
   grid, gridCell, sectionTitle, treeExpander,
   gtkFontPicker as fontPicker,
   shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow,
   gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip,
 } from "../../../target/look-tools/look-facts.cjs";
-import { alertDialog, menuBarItem } from "../gtk-look/overlays.mjs";
 import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
-import { menu, menuBar, menuItem, menuSeparator, popover } from "./overlays.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, sidebar, sidebarItem, tab, tabStrip } from "./panes.mjs";
 import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
 
@@ -28,7 +27,7 @@ export const CONTROLS = {
   "about-dialog": (facts) => aboutDialog(facts, { ...gtkWindowParts(facts, true), edge: "$line", ink: "$viewText", link: LINK }),
   "app-picker": (facts) => gtkAppPicker(facts, true),
   "app-row": (facts) => gtkAppRow(facts, true),
-  "alert-dialog": alertDialog,
+  "alert-dialog": gtkAlertDialog,
   button: (facts) => withLock(facts, button(facts)),
   calendar: (facts) => gtkCalendar(facts, true),
   checkbox,
@@ -55,12 +54,12 @@ export const CONTROLS = {
   list: (facts) => gtkList(facts, true),
   "list-row": (facts) => gtkListRow(facts, true),
   "list-section-header": (facts) => sectionTitle(facts, { type: "body", ink: "$viewText" }),
-  menu,
-  "menu-bar": menuBar,
-  "menu-bar-item": menuBarItem,
+  menu: (facts) => gtkMenu(facts, true),
+  "menu-bar": (facts) => gtkMenuBar(facts, true),
+  "menu-bar-item": gtkMenuBarItem,
   "menu-button": menuButton,
-  "menu-item": menuItem,
-  "menu-separator": menuSeparator,
+  "menu-item": (facts) => gtkMenuItem(facts, true),
+  "menu-separator": (facts) => gtkMenuSeparator(facts, true),
   "message-bar": messageBar,
   "navigation-sidebar": sidebar,
   "navigation-sidebar-item": sidebarItem,
@@ -68,7 +67,7 @@ export const CONTROLS = {
   page,
   "pane-divider": (facts) => paneDivider(facts, "$line"),
   "password-field": passwordField,
-  popover,
+  popover: (facts) => gtkPopover(facts, true),
   "progress-bar": progress,
   "progress-ring": spinner,
   "radio-button": radio,

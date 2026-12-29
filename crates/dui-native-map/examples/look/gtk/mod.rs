@@ -2,6 +2,7 @@
 pub(crate) mod cells;
 pub(crate) mod glyphs;
 pub(crate) mod paint;
+pub(crate) mod shadow;
 pub(crate) mod window;
 
 use dui_native_map::foundation::fact::FactValue as F;
