@@ -5,7 +5,7 @@ import { accessories, buttons, outline, pagePictureActions, stack, tabs } from "
 import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts";
 import { meshView, partImageActions, particles } from "./drawing.mts";
 import { isDeepStrictEqual } from "node:util";
-import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
+import { shortcutActions } from "./shortcut-host.mts";
 import { annotatedTextActions } from "./annotated-texts.mjs";
 import { flutterActions } from "./flutter.mts";
 import { calendarParts, isCalendarValue } from "./calendar-values.mts";
@@ -26,9 +26,8 @@ import {
   pagingActions,
   sceneWindowActions,
 } from "./content-items.mts";
-import { gtkAboutActions } from "./gtk-about.mjs";
-import { gtkAppsActions } from "./gtk-apps.mjs";
-import { gtkFontsActions } from "./gtk-fonts.mjs";
+import { gtkAboutActions, gtkFontsActions } from "./dialog-host.mts";
+import { gtkAppsActions } from "./shortcut-host.mts";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
@@ -36,8 +35,6 @@ import { sheetActions } from "./sheet-detents.mjs";
 import { sizingActions, maskActions, hiddenTextActions } from "./widgets.mts";
 import { columns, rows, table } from "./tables.mts";
 import { decorations } from "./window-decorations.mjs";
-import { shortcutText } from "./flutter-shortcuts.mjs";
-import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { movedContentActions } from "./moved-content.mjs";
 import { scrollViewActions } from "./scroll-views.mjs";
@@ -159,35 +156,6 @@ export const ACTIONS = {
     put(found, rule.written, [number.toFixed(given[rule.decimals] ?? rule.else ?? 0)]);
     if (rule.variant) found.variant ??= rule.variant;
   },
-  // The keys of a shortcut, one after the other.
-  keys(found, value, { rule }) {
-    const keys = acceleratorKeys(value);
-    if (!keys) return false;
-    put(found, rule.keys, keys);
-    // `word`, `word-2` and so on: the keys with more than a letter, which are wider.
-    const words = keys.flatMap((key, at) => ([...key].length > 1 ? [at] : []));
-    words.forEach((at, index) => (found.numbers[index ? `word-${index + 1}` : "word"] = at));
-  },
-  // A shortcut in one text, as a menu writes it: a key and the argument with its modifiers.
-  shortcut(found, value, { rule, given }) {
-    const keys = acceleratorKeys(acceleratorOf(value, given[rule.shortcut]));
-    if (!keys) return false;
-    found.children.push(keys.join("+"));
-  },
-  // The same for a menu of Flutter, from the object that names the keys.
-  activator(found, value, { rule, speaker }) {
-    const text = shortcutText(value ?? undefined, speaker);
-    if (text === undefined) return false;
-    put(found, rule.activator, [text]);
-  },
-  // The same for a menu of macOS, which writes the modifiers as signs.
-  signs(found, value, { rule, given }) {
-    const keys = keySigns(value, given[rule.signs]);
-    if (!keys) return false;
-    const [key, signs] = keys;
-    if (key) put(found, "shortcut", [key]);
-    if (signs) put(found, "shortcut-modifiers", [signs]);
-  },
   // A text in the markup of Pango, or a plain one while the argument `by` is not true.
   markup(found, value, { rule, given }) {
     if (!isText(value)) return false;
@@ -225,7 +193,7 @@ export const ACTIONS = {
   ...partImageActions,
   ...sheetActions,
   ...flutterActions,
-  ...gtkShortcutsActions,
+  ...shortcutActions,
   ...preparedActions,
   ...pagedRowsActions,
   ...cellPulseActions,

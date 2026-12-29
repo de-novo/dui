@@ -238,6 +238,31 @@ impl Observation {
 }
 
 impl Trace {
+    /// Only dispatched actions produce visits. A trailing blocked command
+    /// belongs to the report, never to a screen reached by the previous step.
+    pub fn through_visit(&self, visit: usize) -> Result<Self, &'static str> {
+        let count = if visit == 0 {
+            0
+        } else {
+            self.steps()
+                .iter()
+                .enumerate()
+                .filter(|(_, step)| step.effects.is_some())
+                .nth(visit - 1)
+                .map(|(index, _)| index + 1)
+                .ok_or("no recorded visit")?
+        };
+        let mut part = self.clone();
+        part.pages.truncate(visit + 1);
+        if count == 0 {
+            part.replay = None;
+        } else if let Some(replay) = &mut part.replay {
+            replay.steps.truncate(count);
+        }
+        part.validate()?;
+        Ok(part)
+    }
+
     pub fn steps(&self) -> &[ReplayStep] {
         self.replay.as_ref().map_or(&[], |r| r.steps.as_slice())
     }

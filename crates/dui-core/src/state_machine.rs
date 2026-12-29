@@ -1,13 +1,14 @@
 //! Pure projection of ordered replay facts. No runtime handles.
 pub mod recorded;
 pub mod source;
+pub mod viewer;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A selection supplied by the producer. A path runs from parent to child.
 /// Multiple regions record simultaneous activity without asserting independence.
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Selection {
     pub region: String,
@@ -24,7 +25,7 @@ pub struct Observation {
     pub origin: String,
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Input {
     /// Reference to a controlled input, never raw credentials or session data.
     pub sample: String,
@@ -61,7 +62,7 @@ pub struct Replay {
     pub steps: Vec<Step>,
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Candidate {
     pub description: String,
     pub origin: String,

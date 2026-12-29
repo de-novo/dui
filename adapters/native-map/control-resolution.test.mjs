@@ -6,9 +6,9 @@ import { controlTree } from "./controls.mjs";
 import { ACTIONS } from "./content-actions.mjs";
 import { withSelected } from "./content-facts.mjs";
 import { calendarParts } from "./calendar-values.mts";
-import { withStateBlocks } from "./state-blocks.mjs";
-import { withImpliedParts } from "./route-bars.mjs";
-import { directionRules } from "./own-direction.mjs";
+import { withStateBlocks } from "./surroundings.mts";
+import { withImpliedParts } from "./device.mts";
+import { directionRules } from "./visual-context.mts";
 import { pagesInSidebar } from "./navigation.mts";
 
 test("a state callback decides before the key and still visits the nested facts in place", () => {

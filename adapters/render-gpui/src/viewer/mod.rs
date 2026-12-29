@@ -215,12 +215,14 @@ enum Action {
     Overlay(Option<usize>),
     SelectScreen(usize),
     CopyLocation(String),
+    ReplaySource,
 }
 
 #[derive(Default)]
 struct InspectorFocus {
     controls: Vec<(FocusHandle, std::rc::Rc<std::cell::Cell<Pixels>>)>,
     visible: usize,
+    focused: Option<usize>,
     scroll: ScrollHandle,
 }
 
@@ -354,7 +356,7 @@ impl Viewer {
         let value_sets = ValueSetStore::load_default();
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
-        Self {
+        let mut viewer = Self {
             rail_compact: None,
             inspector_open: false,
             visible: (0..archive.cards.len()).collect(),
@@ -393,6 +395,14 @@ impl Viewer {
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
             live_awaited: false,
+        };
+        viewer.restore_visit(window);
+        viewer
+    }
+
+    fn restore_visit(&mut self, window: &Window) {
+        if let Some(replay) = &self.archive.replay {
+            self.select(replay.selected, window);
         }
     }
 
@@ -843,6 +853,12 @@ impl Viewer {
                 if self.projects[index].entry.built_execution {
                     archive.enable_local_build();
                 }
+                if archive.is_replay()
+                    && let Some((w, h)) = archive.active_viewport
+                {
+                    self.env.width = w as f32;
+                    self.env.height = h as f32;
+                }
                 archive.layout(&self.env, window, None);
                 self.archive = archive;
                 self.error = None;
@@ -854,6 +870,7 @@ impl Viewer {
         }
         self.visible = (0..self.archive.cards.len()).collect();
         self.fit(window);
+        self.restore_visit(window);
         cx.notify();
     }
 
@@ -921,6 +938,12 @@ impl Viewer {
                     self.request_project(size, window, cx);
                     return;
                 }
+                if archive.is_replay()
+                    && let Some((w, h)) = archive.active_viewport
+                {
+                    self.env.width = w as f32;
+                    self.env.height = h as f32;
+                }
                 archive.layout(&self.env, window, None);
                 self.archive = archive;
                 self.error = None;
@@ -932,6 +955,7 @@ impl Viewer {
         }
         self.visible = (0..self.archive.cards.len()).collect();
         self.fit(window);
+        self.restore_visit(window);
     }
 
     fn restore_preview(&mut self, index: usize) {
@@ -951,10 +975,19 @@ impl Viewer {
         }
         if self.selected.is_none() {
             self.overview = Some(self.camera);
-            self.inspector_open = !self.small(window);
+            self.inspector_open = self.archive.is_replay() || !self.small(window);
         }
         if self.selected != Some(i) {
             self.built_selection = self.built_selection.wrapping_add(1);
+        }
+        if let Some(replay) = self.archive.replay.as_mut() {
+            if replay.selected != i {
+                self.inspector_focus
+                    .get_mut()
+                    .scroll
+                    .set_offset(Point::default());
+            }
+            replay.selected = i;
         }
         self.selected = Some(i);
         self.node = None;

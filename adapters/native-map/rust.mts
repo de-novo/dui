@@ -12,6 +12,16 @@ function load() {
     return new WebAssembly.Instance(module, {
       objects: {
         fresh: () => hold({}),
+        define: (a: number, k: number, v: number) =>
+          Object.defineProperty(handles[a], handles[k], {
+            value: handles[v],
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          }),
+        resize: (a: number, n: number) => {
+          handles[a].length = n;
+        },
         array: () => hold([]),
         append: (a: number, v: number) => handles[a].push(handles[v]),
         keys: (a: number) => hold(Object.keys(handles[a])),
@@ -32,6 +42,8 @@ function load() {
         integer: (a: number) => Number.isInteger(handles[a]),
         negative_zero: (a: number) => Object.is(handles[a], -0),
         is_object: (a: number) => handles[a] !== null && typeof handles[a] === "object",
+        apply_three: (f: number, a: number, b: number, c: number) =>
+          hold((0, handles[f])(handles[a], handles[b], handles[c])),
         apply_pair: (f: number, a: number, b: number) =>
           hold((0, handles[f])(handles[a], handles[b])),
         flat_one: (v: number) => hold(handles[v].flat()),
@@ -119,6 +131,38 @@ type Projection =
   | "case_rect"
   | "case_view"
   | "content_item"
+  | "inner_modifiers"
+  | "outer_modifiers"
+  | "painted_facts"
+  | "mask_facts"
+  | "gtk_context"
+  | "visual_context"
+  | "visual_edit"
+  | "visual_gray"
+  | "android_context"
+  | "compose_choice"
+  | "shortcut_label"
+  | "shortcut_action"
+  | "dialog_action"
+  | "sdk_constructor"
+  | "android_change"
+  | "surrounding_index"
+  | "surrounding_round"
+  | "surrounding_like"
+  | "surrounding_named"
+  | "surrounding_read"
+  | "surrounding_rules"
+  | "surrounding_group"
+  | "surrounding_problem"
+  | "surrounding_apply"
+  | "surrounding_finish"
+  | "state_blocks"
+  | "surrounding_pick"
+  | "device_center"
+  | "device_parts"
+  | "device_route"
+  | "device_bar"
+  | "device_composed"
   | "navigation"
   | "navigation_indicators"
   | "case_layer"
@@ -939,4 +983,22 @@ export function project(operation: Projection, ...args: unknown[]) {
   } finally {
     handles = prior;
   }
+}
+
+// Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
+export function checkedProject(
+  operation:
+    | "shortcut_label"
+    | "shortcut_action"
+    | "dialog_action"
+    | "sdk_constructor"
+    | "compose_choice"
+    | "gtk_context"
+    | "android_context"
+    | "android_change",
+  ...args: unknown[]
+) {
+  const reply = project(operation, ...args);
+  if (reply.failed) throw reply.error;
+  return reply.value;
 }

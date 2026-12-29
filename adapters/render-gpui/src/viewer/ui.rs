@@ -6,6 +6,7 @@ mod inspect_tab;
 mod issue_lines;
 mod map;
 mod rail;
+mod replay;
 
 use super::{Action, INSET, InspectorTab, PANEL, TOP, Viewer, evidence::DiffKind};
 use gpui::{prelude::*, *};
@@ -151,13 +152,17 @@ impl Viewer {
                 | Action::DeleteValueSet(_)
                 | Action::State(_)
                 | Action::Overlay(_)
+                | Action::SelectScreen(_)
+                | Action::ReplaySource
         );
         if inspector {
             let mut nav = self.inspector_focus.borrow_mut();
             let index = nav.visible;
             nav.visible += 1;
             if nav.controls.len() == index {
-                nav.controls.push((cx.focus_handle(), Default::default()));
+                // The desktop GPUI root handles Tab before key events reach the viewer.
+                nav.controls
+                    .push((cx.focus_handle().tab_stop(true), Default::default()));
             }
             let center = nav.controls[index].1.clone();
             button = button.on_children_prepainted(move |children, _, _| {
@@ -307,7 +312,7 @@ impl Viewer {
                             .flex_none(),
                     ),
             )
-            .child(tabs)
+            .when(!self.archive.is_replay(), |s| s.child(tabs))
             .child(body.flex_1())
             .when(cfg!(target_family = "wasm"), |s| {
                 // Leave room for the native DOM controls that sit over the panel.

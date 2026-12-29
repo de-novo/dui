@@ -2,6 +2,51 @@
 
 use super::*;
 
+#[test]
+fn the_scripting_flag_changes_noscript_but_keeps_other_raw_text_inert() {
+    let html =
+        "<body><noscript><b>fallback</b><script src=x></script></noscript><style><i></i></style>";
+    let normal = parse(html);
+    let disabled = parse_without_scripting(html);
+    let tags =
+        |doc: &HtmlDocument, tag: &str| doc.nodes.iter().filter(|n| n.tag() == Some(tag)).count();
+    for tag in ["b", "script"] {
+        assert_eq!(tags(&normal, tag), 0);
+        assert_eq!(tags(&disabled, tag), 1);
+    }
+    assert_eq!(tags(&disabled, "i"), 0);
+    assert_eq!(parse(html), normal);
+}
+
+#[test]
+fn a_head_templates_flow_content_does_not_open_the_document_body() {
+    let html = "<head><template>hidden<div><script></script></div></template>\
+                <title>page</title></head><body><svg><template/></svg></body>";
+    for doc in [parse(html), parse_without_scripting(html)] {
+        let children = |tag: &str| {
+            let node = doc
+                .nodes
+                .iter()
+                .find(|n| n.is_html_element(tag))
+                .expect("HTML element");
+            node.children
+                .iter()
+                .filter_map(|&i| doc.nodes[i].tag())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(children("head"), ["template", "title"]);
+        assert_eq!(children("template"), ["div"]);
+        assert_eq!(children("body"), ["svg"]);
+        let foreign = doc
+            .nodes
+            .iter()
+            .rev()
+            .find(|n| n.tag() == Some("template"))
+            .expect("SVG template");
+        assert!(!foreign.is_html_element("template"));
+    }
+}
+
 // HTML §13.2.6.4.7: a rule in a select ends the open option and its group.
 #[test]
 fn a_rule_in_a_select_stands_between_its_options() {

@@ -3,6 +3,7 @@ mod archived;
 mod cached;
 mod choices;
 mod document_font;
+mod graph;
 mod history;
 mod keyboard;
 mod live;
@@ -175,6 +176,17 @@ impl App {
     }
 
     fn restore_at(&self, id: &str, width: &str, height: &str, flags: &[&str]) -> Value {
+        self.restore_to(id, width, height, flags, "screen.json")
+    }
+
+    fn restore_to(
+        &self,
+        id: &str,
+        width: &str,
+        height: &str,
+        flags: &[&str],
+        output: &str,
+    ) -> Value {
         let root = self.root.path();
         let output = Command::new(env!("CARGO_BIN_EXE_dui"))
             .env("HOME", root)
@@ -198,7 +210,7 @@ impl App {
             .arg("--replay")
             .arg(root.join("observed.json"))
             .args(["--replay-id", id, "--out"])
-            .arg(root.join("screen.json"))
+            .arg(root.join(output))
             .args(flags)
             .output()
             .expect("replay");
@@ -394,7 +406,15 @@ fn replay_cases_match_the_matrix_at_both_sizes() {
                     row["test"],
                     format!(
                         "crates/dui/tests/browserless_expand_cli/exploration/{}.rs",
-                        case["fixture"].as_str().expect("fixture")
+                        if let Some(selection) = case.get("selection") {
+                            assert_eq!(
+                                row["actions"].as_array().expect("prefix").len(),
+                                selection["visit"].as_u64().expect("visit") as usize
+                            );
+                            case["id"].as_str().expect("selected case")
+                        } else {
+                            case["fixture"].as_str().expect("fixture")
+                        }
                     )
                 );
                 continue;

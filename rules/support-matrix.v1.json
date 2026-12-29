@@ -84434,10 +84434,160 @@
       }
     }
   ],
+  "projectReplayCases": {
+    "command": "cargo run --locked -p dui-check -- replay-project --reference PROJECT NEW_DIRECTORY",
+    "fixture": "fixtures/state-replay/projects.json",
+    "fixtureSha256": "36ff2c7c131e29d4e3eeb0ae09cedab324ec4c3a7cb9c30735533da6da1d5914",
+    "revision": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
+    "rows": [
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "focus submit",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.replay.project.guest.390x844",
+        "expected": [
+          "changed",
+          "changed",
+          "changed",
+          "unchanged",
+          "changed"
+        ],
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "focus submit",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.replay.project.guest.1440x920",
+        "expected": [
+          "changed",
+          "changed",
+          "changed",
+          "unchanged",
+          "changed"
+        ],
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "focus submit",
+          "click submit",
+          "click submit",
+          "focus retry",
+          "click retry"
+        ],
+        "caseId": "web.replay.project.sample.390x844",
+        "expected": [
+          "changed",
+          "changed",
+          "changed",
+          "unchanged",
+          "changed",
+          "changed",
+          "changed"
+        ],
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "focus submit",
+          "click submit",
+          "click submit",
+          "focus retry",
+          "click retry"
+        ],
+        "caseId": "web.replay.project.sample.1440x920",
+        "expected": [
+          "changed",
+          "changed",
+          "changed",
+          "unchanged",
+          "changed",
+          "changed",
+          "changed"
+        ],
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus analytics",
+          "click analytics",
+          "focus overview",
+          "click reports"
+        ],
+        "caseId": "web.replay.project.tabs.390x844",
+        "expected": [
+          "changed",
+          "unchanged",
+          "changed",
+          "disabled"
+        ],
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus analytics",
+          "click analytics",
+          "focus overview",
+          "click reports"
+        ],
+        "caseId": "web.replay.project.tabs.1440x920",
+        "expected": [
+          "changed",
+          "unchanged",
+          "changed",
+          "disabled"
+        ],
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      }
+    ]
+  },
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "44495ad4c27270892e1a22cab2969498ba7336f56bf62647b815bdc7c756c48b",
+    "fixtureSha256": "1028ec48e6445010fee7e10034d2cde0a702e546073727d29b8af2913b4c50c0",
     "platform": "web",
     "rows": [
       {
@@ -85149,6 +85299,34 @@
         "session": "sample",
         "status": "unverified",
         "test": "crates/dui/tests/browserless_expand_cli/exploration/schedule.rs",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "click start"
+        ],
+        "caseId": "web.catalog.graph.390x844",
+        "expectedText": "tick tick timeout abort retry left right",
+        "session": "sample",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/graph.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "click start"
+        ],
+        "caseId": "web.catalog.graph.1440x920",
+        "expectedText": "tick tick timeout abort retry left right",
+        "session": "sample",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/graph.rs",
         "viewport": [
           1440,
           920

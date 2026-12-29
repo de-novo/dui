@@ -10,10 +10,9 @@
 // depends on the appearance, text size or accent color needs the fact's `environment`:
 // `{colorScheme, contrast, level, contentSize, accentColor}`. Without it the value stays
 // unresolved and names what is missing.
-import { bind, request } from "./constructor-host.mjs";
-export { fitArguments, withDeclared } from "./constructor-host.mjs";
+import { bind, request, FONT_RECIPES } from "./constructor-host.mts";
+export { fitArguments, withDeclared } from "./constructor-host.mts";
 import { hasOnly, problem, problemOf, typed, typeOf } from "./inputs.mts";
-import { FONT_RECIPES } from "./font-host.mjs";
 import { PREPARED_RECIPES } from "./prepared-values.mjs";
 import { call } from "./rust.mts";
 

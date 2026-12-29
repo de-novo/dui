@@ -37,6 +37,7 @@ mod start_tag;
 mod tests;
 mod tree;
 
+pub use foreign::Namespace as HtmlNamespace;
 use tree::Parser;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -90,6 +91,7 @@ impl HtmlAttribute {
 pub enum HtmlNodeKind {
     Document,
     Element {
+        namespace: HtmlNamespace,
         tag: String,
         attrs: Vec<HtmlAttribute>,
         start_tag_start: usize,
@@ -111,6 +113,13 @@ pub struct HtmlNode {
 }
 
 impl HtmlNode {
+    /// Names in foreign content can also match HTML element names. Only
+    /// elements in the HTML namespace have HTML template semantics.
+    pub fn is_html_element(&self, name: &str) -> bool {
+        matches!(&self.kind, HtmlNodeKind::Element {
+            namespace: HtmlNamespace::Html, tag, ..
+        } if tag == name)
+    }
     pub fn tag(&self) -> Option<&str> {
         match &self.kind {
             HtmlNodeKind::Element { tag, .. } => Some(tag.as_str()),
@@ -169,6 +178,14 @@ pub struct HtmlDocument {
 /// Parse an HTML document according to the HTML Standard tokenization and tree rules.
 pub fn parse(src: &str) -> HtmlDocument {
     parse_with_recovery(src).0
+}
+
+/// Parse a document with the HTML scripting flag disabled. In this mode
+/// `noscript` contains markup. Neither mode runs any scripts.
+pub fn parse_without_scripting(src: &str) -> HtmlDocument {
+    let mut parser = Parser::new(src);
+    parser.scripting = false;
+    parser.run().0
 }
 
 /// Classify the effect of recovery without clearing any parse diagnostics.

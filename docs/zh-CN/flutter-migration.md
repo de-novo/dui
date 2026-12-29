@@ -74,7 +74,7 @@
 ## 验证脚本入口
 
 
-其余 162 条路径的 34 个操作从[脚本处理](../../adapters/native-map/surroundings.mjs)开始。继续追踪委托调用，包括[绘制](../../adapters/native-map/drawing.mts)中的 `notchedBar` 及[控件解析](../../adapters/native-map/control-resolution.mjs)中的方向规划。脚本入口不能说明整个操作均待迁移。
+其余 162 条路径的 34 个操作从[脚本处理](../../adapters/native-map/surroundings.mts)开始。继续追踪委托调用，包括[绘制](../../adapters/native-map/drawing.mts)中的 `notchedBar` 及[控件解析](../../adapters/native-map/control-resolution.mjs)中的方向规划。脚本入口不能说明整个操作均待迁移。
 
 | 操作 | 入口 | 标识 | 关联 | 另行判定 | 首个写法 |
 | --- | --- | --- | --- | --- | --- |
@@ -116,7 +116,7 @@
 ## 其他判定及待办
 
 
-[取值选择](../../adapters/native-map/chosen-values.mjs)有直接表之外的 8 个不同键和 6 个操作。`animation` 是选择器命名空间。按样本记录实际 API。
+[取值选择](../../crates/dui-native-map/examples/bridge/surroundings/choices.rs)有直接表之外的 8 个不同键和 6 个操作。`animation` 是选择器命名空间。按样本记录实际 API。
 
 | 入口 | 输入 |
 | --- | --- |

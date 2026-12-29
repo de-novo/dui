@@ -96,25 +96,8 @@ fn plan(state: &Value) -> Value {
     })
 }
 
-// Pass the request only once. Borrow the resource bodies instead of copying
-// them into a second state object.
 pub(super) fn encode(state: &Value) -> serde_json::Result<Vec<u8>> {
-    let remaining: std::collections::BTreeMap<_, _> = state
-        .as_object()
-        .into_iter()
-        .flatten()
-        .filter(|(key, _)| {
-            !matches!(
-                key.as_str(),
-                "request"
-                    | "serverRequest"
-                    | "requestProvenance"
-                    | "serverRoute"
-                    | "serverRouteMatcher"
-            )
-        })
-        .collect();
-    serde_json::to_vec(&(remaining, plan(state)))
+    super::entry::encode(state, plan(state))
 }
 
 #[cfg(test)]
@@ -127,7 +110,8 @@ mod tests {
             "../../../../adapters/browserless-execute/test-support/server-state.json"
         ))
         .expect("direct worker state");
-        let mut state = fixture[0].clone();
+        let mut state =
+            json!({"serverContract":{"export":"handler","construct":"direct","invoke":"node"}});
         state["serverRoute"] = fixture[1]["route"].clone();
         state["serverRouteMatcher"] = fixture[1]["matcher"].clone();
         let actual: Value =
