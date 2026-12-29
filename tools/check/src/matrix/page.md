@@ -17,6 +17,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Canvas viewer: removed with `apps/canvas` ([#1611](https://github.com/de-novo/dui/issues/1611)). The v1 schema keeps `viewerCssProperty`, and every value is null.
 - Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.
 - [Bounded Web replay cases](state-machine.md#replay-cases) are indexed separately in `replayCases`. Their fixture expectations do not contribute to style counts or establish platform support.
+- [Project comparisons](state-machine.md#project-replay) list the pinned inputs and expected paths in `projectReplayCases`. The opt-in command records observed results in a separate private directory.
 {registry}
 
 ## Summary

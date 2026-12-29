@@ -2,7 +2,7 @@
 
 # Android 控件绑定
 
-[屏幕](android-ui.md) · [属性路径](android-inputs.md) · [各系列类型](../evidence/android/model/kinds.tsv) · [宿主限制](android-host.md)
+[屏幕](android-ui.md) · [属性路径](android-inputs.md) · [各系列类型](../evidence/android/model/kinds.tsv) · [宿主限制](android-host.md) · [Material 与 AndroidX](android-libraries.md)
 
 在 [`1c52849964d004075f88f1a973eb6bba32444f2a`](https://github.com/de-novo/dui/commit/1c52849964d004075f88f1a973eb6bba32444f2a)，同一可见类型可能对应多个绑定。保留实际源系列、原名、实例和主题。比较操作后及重新进入后的活动状态。以下试验均未验证。
 

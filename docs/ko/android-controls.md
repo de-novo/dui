@@ -2,7 +2,7 @@
 
 # Android 컨트롤 연결
 
-[화면](android-ui.md) · [속성 경로](android-inputs.md) · [계열별 종류](../evidence/android/model/kinds.tsv) · [호스트 한계](android-host.md)
+[화면](android-ui.md) · [속성 경로](android-inputs.md) · [계열별 종류](../evidence/android/model/kinds.tsv) · [호스트 한계](android-host.md) · [Material과 AndroidX](android-libraries.md)
 
 [`1c52849964d004075f88f1a973eb6bba32444f2a`](https://github.com/de-novo/dui/commit/1c52849964d004075f88f1a973eb6bba32444f2a)에서 같은 시각적 종류에 여러 이름이 연결될 수 있다. 실제 소스 계열, 원래 이름, 인스턴스와 테마를 보존한다. 조작 후와 재진입 후 활성 상태를 비교한다. 아래 사례는 모두 미검증이다.
 

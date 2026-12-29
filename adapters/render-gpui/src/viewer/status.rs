@@ -153,6 +153,16 @@ impl Viewer {
             obj.insert("blank".into(), json!(painted.pace.blank()));
             obj.insert("waiting".into(), json!(painted.waiting));
             obj.insert("reported".into(), json!(painted.reported));
+            // A count alone cannot distinguish a known substitution from
+            // a new paint failure. Never copy a large style value into status.
+            if let Some(issue) = painted
+                .first_unsupported
+                .as_ref()
+                .and_then(|report| report.unrenderable.first())
+                && issue.property.len() + issue.text.len() + issue.reason.len() <= 512
+            {
+                obj.insert("firstUnrenderable".into(), json!(issue));
+            }
             if let Some(replay) = &self.archive.replay {
                 obj.insert("replay".into(),json!({
                     "revision": replay.graph.revision,
