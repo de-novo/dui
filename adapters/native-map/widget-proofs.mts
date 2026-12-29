@@ -32,8 +32,15 @@ import {
   shortcutActions,
 } from "./shortcut-host.mts";
 import { speakerAt } from "./local-words.mjs";
-const contentActions = { ...gtkAppsActions, ...shortcutActions };
+import { gtkAboutActions, gtkFontsActions, fontOf } from "./dialog-host.mts";
+const contentActions = {
+  ...gtkAppsActions,
+  ...shortcutActions,
+  ...gtkAboutActions,
+  ...gtkFontsActions,
+};
 const api = {
+  fontOf,
   contentAction(name: keyof typeof contentActions, value: unknown, rule: object, given: object) {
     const found = { slots: {}, numbers: {}, children: [] };
     const answer = contentActions[name](found, value, { rule, given });

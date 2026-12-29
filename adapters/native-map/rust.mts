@@ -143,6 +143,8 @@ type Projection =
   | "compose_choice"
   | "shortcut_label"
   | "shortcut_action"
+  | "dialog_action"
+  | "sdk_constructor"
   | "android_change"
   | "surrounding_index"
   | "surrounding_round"
@@ -988,6 +990,8 @@ export function checkedProject(
   operation:
     | "shortcut_label"
     | "shortcut_action"
+    | "dialog_action"
+    | "sdk_constructor"
     | "compose_choice"
     | "gtk_context"
     | "android_context"
