@@ -527,3 +527,51 @@ fn document_panels_scale_the_same_recents_page() {
     }
     assert!(f.tokens.borrow().contains_key("launchSheet"));
 }
+
+#[test]
+fn panel_sheet_keeps_pixel_rims_and_corner_override_order() {
+    let f = phone_panels();
+    let result = build(&f, "bottom-sheet").expect("bottom sheet");
+    let parts = result.at("root").at("parts").items();
+    let rings = parts[1].at("parts").items();
+    for (layer, inset) in rings.iter().zip([0.3333, 0.6666, 1., 1.]) {
+        assert_eq!(layer.at("style").at("left").number(), Some(inset));
+    }
+    let changes = parts[2].at("when").items();
+    assert_eq!(
+        changes.last().expect("custom corners last").at("if"),
+        &words(&["has:corner"])
+    );
+    let pull = &parts[3].at("parts").items()[0];
+    assert_eq!(pull.at("style").string("blendMode"), Some("plus-darker"));
+    assert_eq!(
+        pull.at("when").items()[0].at("style").string("blendMode"),
+        Some("plus-lighter")
+    );
+}
+
+#[test]
+fn panel_color_grid_keeps_twelve_hard_stops_and_optional_opacity() {
+    let f = phone_panels();
+    let result = build(&f, "color-picker").expect("color panel");
+    let parts = result.at("root").at("parts").items();
+    let rows = parts[2].at("parts").items()[0].at("parts").items();
+    assert_eq!(rows.len(), 10);
+    for (i, row) in rows.iter().enumerate() {
+        let style = row.at("style");
+        assert_eq!(
+            style.at("height").number(),
+            Some(if i % 2 == 0 { 31. } else { 30.67 })
+        );
+        let stops = style.at("fillLayers").at("layers").items()[0]
+            .at("paint")
+            .at("stops")
+            .items();
+        assert_eq!(stops.len(), 12);
+        for pair in stops.windows(2) {
+            assert_eq!(pair[0].at("end"), pair[1].at("start"));
+        }
+    }
+    assert_eq!(parts[3].at("only"), &words(&["!has:opaque"]));
+    assert_eq!(parts[5].at("parts").items().len(), 7);
+}

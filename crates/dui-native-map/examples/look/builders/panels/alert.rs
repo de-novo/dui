@@ -287,24 +287,7 @@ fn panel(f: &impl Measurements, beside: bool) -> Read<F> {
 }
 
 pub(super) fn over(f: &impl Measurements, beside: bool) -> Read<F> {
-    let data = f.case(
-        "sheet-swiftui-medium",
-        &["scenes/light/measured/scrim", "scenes/dark/measured/scrim"],
-    )?;
-    let veil = |scheme| -> Read<F> {
-        Ok(text(&format!(
-            "#000000{}",
-            crate::marks::byte(255. - seen(&data, scheme, "scrim")?[0])
-        )))
-    };
-    f.add(
-        "sheetScrim",
-        F::object([
-            ("light", veil("light")?),
-            ("dark", veil("dark")?),
-            ("source", text("measured")),
-        ]),
-    )?;
+    scrim(f)?;
     let scrim = F::object([
         ("name", text("scrim")),
         ("only", words(&["!has:anchored"])),
