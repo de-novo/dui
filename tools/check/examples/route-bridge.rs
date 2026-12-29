@@ -146,6 +146,7 @@ fn exercise(dir: &Path) -> Result<(), Box<dyn Error>> {
         "navigation",
         "route-getter-throw",
         "sparse-route-siblings",
+        "same-output",
         "changed-directory",
     ] {
         if !Command::new("node")

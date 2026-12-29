@@ -112,15 +112,11 @@ async fn run(modules: JsValue, process: &JsValue) -> Result<(), JsValue> {
     let plan = host.read("probe-config.json")?;
     let paths = host.prepare(&project, &plan)?;
     let vite = host.vite(&project).await?;
-    let discovery = call(
-        &host.modules,
-        "join",
-        &[host.scratch.clone(), "discovery".into()],
-    )?;
-    bundle(&vite, &plan, &paths, &project, &discovery).await?;
+    // A plugin may choose imports based on outDir. Route both passes through
+    // the same plan. Registration isolates the first pass on disk.
+    bundle(&vite, &plan, &paths, &project).await?;
     host.register(source_root)?;
-    let out = get(&get(&get(&plan, "vite")?, "build")?, "outDir")?;
-    bundle(&vite, &plan, &paths, &project, &out).await?;
+    bundle(&vite, &plan, &paths, &project).await?;
     call(
         &get(process, "stdout")?,
         "write",

@@ -50,3 +50,28 @@ pub(crate) async fn failed_build() -> Result<(), JsValue> {
     build_probe(modules, process).await?;
     Err("expected a failed build to terminate the host".into())
 }
+
+pub(crate) async fn same_output() -> Result<(), JsValue> {
+    let plan = js_sys::JSON::parse(
+        r#"{"vite":{"build":{"lib":{},"outDir":"/scratch/artifact","emptyOutDir":true}}}"#,
+    )?;
+    let paths = js_sys::JSON::parse(r#"{"aliases":[],"files":{}}"#)?;
+    let project = JsValue::from_str("/project");
+    let seen = Array::new();
+    let record = seen.clone();
+    let observe = Closure::<dyn Fn(JsValue) -> Output>::new(move |config: JsValue| {
+        let options = get(&config, "build")?;
+        record.push(&get(&options, "outDir")?);
+        // Vite plugins can both inspect and mutate the first call's options.
+        crate::set(&options, "outDir", &"/plugin".into())?;
+        Ok(JsValue::UNDEFINED)
+    });
+    let vite = object(&[("build", observe.as_ref().clone())])?;
+    for _ in 0..2 {
+        super::bundle(&vite, &plan, &paths, &project).await?;
+    }
+    if seen.length() != 2 || seen.get(0) != "/scratch/artifact" || seen.get(1) != seen.get(0) {
+        return Err("build output directory changed between passes".into());
+    }
+    Ok(())
+}

@@ -56,7 +56,6 @@ pub(super) async fn bundle(
     plan: &JsValue,
     paths: &JsValue,
     project: &JsValue,
-    out_dir: &JsValue,
 ) -> Result<(), JsValue> {
     let config = copy_options(get(plan, "vite")?)?;
     let build = copy_options(get(&config, "build")?)?;
@@ -64,7 +63,6 @@ pub(super) async fn bundle(
     let file_name = Closure::<dyn Fn() -> JsValue>::own(|| "probe-entry.js".into()).into_js_value();
     set(&lib, "fileName", &file_name)?;
     set(&build, "lib", &lib)?;
-    set(&build, "outDir", out_dir)?;
 
     let plugin = facade_plugin(get(paths, "files")?.dyn_into::<Object>()?)?;
     set(&config, "root", project)?;

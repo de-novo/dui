@@ -39,9 +39,7 @@ pub(super) fn with_registrations(
     directory: &Path,
 ) -> Result<PathBuf, String> {
     let artifact = directory.join("artifact");
-    for path in [directory.join("discovery"), artifact.clone()] {
-        fs::create_dir(path).map_err(|e| e.to_string())?;
-    }
+    fs::create_dir(&artifact).map_err(|e| e.to_string())?;
     let mut command = Command::new(node_program());
     command
         .arg(directory.join("build-probe.mjs"))
@@ -86,10 +84,10 @@ mod tests {
         }
         let project = tempfile::tempdir().expect("temporary project");
         let root = project.path();
-        fs::create_dir(root.join("discovery")).expect("discovery");
+        fs::create_dir(root.join("artifact")).expect("discovery");
         fs::write(root.join("foo.ts"), "").expect("source");
         fs::write(
-            root.join("discovery/bundle.js.map"),
+            root.join("artifact/bundle.js.map"),
             br#"{"sources":["../foo.ts"]}"#,
         )
         .expect("map");

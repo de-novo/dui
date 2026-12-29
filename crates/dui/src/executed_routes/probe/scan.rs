@@ -61,6 +61,31 @@ fn entry(plan: &Value, files: &[Registration], order: &[usize]) -> Result<(), St
     Ok(())
 }
 
+// The first pass must not satisfy the completion check if the second emits
+// nothing. Move only the original, private build directory, leaving a fresh
+// directory at the same path for plugins that use outDir during resolution.
+fn separate_passes(root: &Path, plan: &Value) -> Result<(), String> {
+    let output = root.join("artifact");
+    let first = root.join("discovery");
+    let configured = plan
+        .pointer("/vite/build/outDir")
+        .and_then(Value::as_str)
+        .ok_or("missing route output path")?;
+    let path = Path::new(configured);
+    if output.is_symlink()
+        || !output.is_dir()
+        || first.is_symlink()
+        || first.exists()
+        || !path.is_absolute()
+        || path.canonicalize().map_err(|e| e.to_string())?
+            != output.canonicalize().map_err(|e| e.to_string())?
+    {
+        return Err("expected a private route output directory".into());
+    }
+    std::fs::rename(&output, first).map_err(|e| e.to_string())?;
+    std::fs::create_dir(output).map_err(|e| e.to_string())
+}
+
 pub(super) fn run(data: impl Read) -> Result<(), String> {
     match read(data, MAX_INPUT)? {
         Operation::Bindings(paths) => {
@@ -70,14 +95,16 @@ pub(super) fn run(data: impl Read) -> Result<(), String> {
             save("bindings.json", aliases)
         }
         Operation::Discover(root) => {
-            let files = inputs::registrations(&root, Path::new("discovery"))?;
+            let files = inputs::registrations(&root, Path::new("artifact"))?;
             save("registrations.json", &files)?;
             save("labels.json", registration::labels(&files))
         }
         Operation::Register(order) => {
             let file = File::open("registrations.json").map_err(|e| e.to_string())?;
             let files: Vec<Registration> = read(file, MAX_INPUT)?;
-            entry(&plan()?, &files, &order)
+            let plan = plan()?;
+            entry(&plan, &files, &order)?;
+            separate_passes(Path::new("."), &plan)
         }
     }
 }
@@ -85,6 +112,31 @@ pub(super) fn run(data: impl Read) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn both_builds_use_the_same_output_path_without_sharing_results()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let output = dir.path().join("artifact");
+        std::fs::create_dir(&output)?;
+        let first = output.join("probe-entry.js");
+        std::fs::write(&first, "first pass")?;
+        let wrong = serde_json::json!({"vite":{"build":{"outDir":dir.path()}}});
+        assert!(separate_passes(dir.path(), &wrong).is_err());
+        assert!(first.exists());
+        let plan = serde_json::json!({"vite":{"build":{"outDir":output}}});
+        separate_passes(dir.path(), &plan)?;
+        assert!(output.is_dir());
+        assert!(!first.exists());
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("discovery/probe-entry.js"))?,
+            "first pass"
+        );
+        std::fs::write(&first, "second pass")?;
+        assert!(separate_passes(dir.path(), &plan).is_err());
+        assert_eq!(std::fs::read_to_string(first)?, "second pass");
+        Ok(())
+    }
 
     #[test]
     fn command_has_one_complete_bounded_document() {

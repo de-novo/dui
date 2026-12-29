@@ -207,6 +207,7 @@ pub async fn check_probe(case: &str) -> Result<(), JsValue> {
         "element-50" => nesting(false, 50).await,
         "element-20000" => nesting(false, 20_000).await,
         "navigation" => navigation().await,
+        "same-output" => crate::host::checks::same_output().await,
         "changed-directory" => crate::host::checks::changed_directory(),
         "pending-timer" => crate::host::checks::failed_build().await,
         _ => Err(format!("unknown probe check: {case}").into()),
