@@ -14,16 +14,6 @@ const SUBTITLE: f64 = 18.;
 const HEIGHT: f64 = TITLE + 2. * (1. + ROOM);
 const HEADING: &str = "variant:section-header|title";
 
-fn dimension(f: &impl Measurements, id: &str, key: &str) -> Read<f64> {
-    value(frame(&f.case(id, &["geometry/frame"])?), key)
-}
-fn sample(f: &impl Measurements, id: &str, key: &str) -> Read<F> {
-    let case = f.case(id, &[&format!("scenes/light/measured/{key}")])?;
-    Ok(probe(&case, id, key)?.clone())
-}
-fn n(m: &F, key: &str) -> Read<f64> {
-    value(m, key).map(round)
-}
 fn menu(root: F, what: &str, when: &[&str]) -> F {
     F::object([
         ("source", text("menu")),
@@ -166,28 +156,10 @@ fn variants(f: &impl Measurements) -> Read<F> {
 fn mark(f: &impl Measurements, key: &str, draw: &str) -> Read<(f64, F)> {
     let m = sample(f, ITEMS, key)?;
     let x = n(&m, "x")?;
-    let y = n(&m, "y")?;
+
     let width = n(&m, "width")?;
     let height = n(&m, "height")?;
-    let optional = |name| m.at(name).number().map(round).unwrap_or(f64::NAN);
-    let glyph = crate::marks::Mark {
-        width,
-        height,
-        area: optional("area"),
-        left: optional("leftY") - y,
-        right: optional("rightY") - y,
-        top: optional("topX") - x,
-        bottom: optional("bottomX") - x,
-    }
-    .draw(draw, "right", 0., [[0.; 2]; 2])?;
-    let mut shape = F::object([
-        ("viewBox", text(&glyph.view)),
-        ("d", text(&glyph.path)),
-        ("source", text("drawn")),
-    ]);
-    if let Some(stroke) = glyph.stroke {
-        shape.put("stroke", number(stroke));
-    }
+    let shape = shape(&m, draw)?;
     f.glyph(&format!("menu-{key}"), shape)?;
     let mut style = F::object([("position", text("absolute"))]);
     if key != "arrow" {
@@ -325,4 +297,91 @@ pub(super) fn item(f: &impl Measurements) -> Read<F> {
         "A row while it is touched: nothing touches the simulated screen",
         &["pressed"],
     ))
+}
+
+pub(super) fn edit(f: &impl Measurements) -> Read<F> {
+    let id = "edit-menu";
+    let height = dimension(f, id, "height")?;
+    let line = sample(f, id, "line")?;
+    let style = F::object([
+        ("alignItems", text("center")),
+        ("height", number(height)),
+        ("borderRadius", number(height / 2.)),
+        ("paddingStart", number(5.)),
+        ("paddingEnd", number(4.)),
+        (
+            "background",
+            paint(f, "editMenuSurface", id, "surface", None)?,
+        ),
+        ("color", apart(f, "editMenuInk", id, "words.label")?),
+        (
+            "boxShadow",
+            text(&format!(
+                "{}, 0px 8px 32px 0px #00000018",
+                rim(f, "editMenuRim", id, "rim")?
+            )),
+        ),
+    ]);
+    let separator = F::object([
+        ("name", text("line")),
+        ("only", words(&["!first"])),
+        (
+            "style",
+            F::object([
+                ("width", number(n(&line, "width")?)),
+                ("height", number(n(&line, "height")?)),
+                (
+                    "background",
+                    paint(f, "editMenuLine", id, "line", Some("color"))?,
+                ),
+            ]),
+        ),
+    ]);
+    let word = F::object([
+        ("name", text("word")),
+        (
+            "style",
+            F::object([
+                ("alignItems", text("center")),
+                ("paddingStart", number(15.)),
+                ("paddingEnd", number(16.)),
+                ("paddingBottom", number(1.33)),
+                ("fontSize", number(15.)),
+                ("whiteSpace", text("nowrap")),
+            ]),
+        ),
+        ("slot", text("item")),
+    ]);
+    let item = F::object([
+        ("name", text("item")),
+        (
+            "style",
+            F::object([("alignItems", text("center")), ("height", number(height))]),
+        ),
+        ("repeat", text("slot:content")),
+        ("parts", list([separator, word])),
+    ]);
+    let open = list([
+        gap(
+            &[],
+            "What shines through the glass; it is drawn as over a plain page",
+        ),
+        gap(
+            &[],
+            "A menu with more words than the screen is wide, which shows them page by page behind an arrow",
+        ),
+    ]);
+    Ok(F::object([
+        ("source", text("editMenu")),
+        ("open", open),
+        (
+            "root",
+            F::object([
+                ("name", text("bar")),
+                ("source", text("measured")),
+                ("style", style),
+                ("parts", list([item])),
+            ]),
+        ),
+    ]))
 }

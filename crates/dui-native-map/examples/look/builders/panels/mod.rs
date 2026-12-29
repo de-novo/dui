@@ -5,6 +5,7 @@ mod bubble;
 mod menu;
 mod palette;
 mod popover;
+mod sheets;
 
 fn extend(mut base: F, more: F) -> F {
     for (key, v) in more.pairs() {
@@ -55,6 +56,8 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "alert-dialog" => alert::over(f, true),
         "action-sheet" => alert::over(f, false),
         "dialog-action" | "sheet-action" => alert::action(f),
+        "text-selection-toolbar" => menu::edit(f),
+        "font-picker" | "dictionary-panel" => sheets::sheet(f, kind == "font-picker"),
         "menu" => menu::panel(f),
         "menu-item" => menu::item(f),
         "menu-separator" => menu::separator(f),
@@ -68,4 +71,60 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
 fn apart(f: &impl Measurements, token: &str, id: &str, name: &str) -> Read<F> {
     f.panel_color(token, id, name, Some("color"), true)
         .map(|s| text(&s))
+}
+
+fn dimension(f: &impl Measurements, id: &str, key: &str) -> Read<f64> {
+    value(frame(&f.case(id, &["geometry/frame"])?), key)
+}
+fn sample(f: &impl Measurements, id: &str, key: &str) -> Read<F> {
+    let case = f.case(id, &[&format!("scenes/light/measured/{key}")])?;
+    Ok(probe(&case, id, key)?.clone())
+}
+fn n(m: &F, key: &str) -> Read<f64> {
+    value(m, key).map(round)
+}
+fn shape(m: &F, draw: &str) -> Read<F> {
+    let x = n(m, "x")?;
+    let y = n(m, "y")?;
+    let width = n(m, "width")?;
+    let height = n(m, "height")?;
+    let optional = |name| m.at(name).number().map(round).unwrap_or(f64::NAN);
+    let glyph = crate::marks::Mark {
+        width,
+        height,
+        area: optional("area"),
+        left: optional("leftY") - y,
+        right: optional("rightY") - y,
+        top: optional("topX") - x,
+        bottom: optional("bottomX") - x,
+    }
+    .draw(draw, "right", 0., [[0.; 2]; 2])?;
+    let mut shape = F::object([
+        ("viewBox", text(&glyph.view)),
+        ("d", text(&glyph.path)),
+        ("source", text("drawn")),
+    ]);
+    if let Some(stroke) = glyph.stroke {
+        shape.put("stroke", number(stroke));
+    }
+    Ok(shape)
+}
+fn paint(f: &impl Measurements, token: &str, id: &str, name: &str, field: Option<&str>) -> Read<F> {
+    f.panel_color(token, id, name, field, false)
+        .map(|s| text(&s))
+}
+fn placed(f: &impl Measurements, key: &str, m: &F, shape: F, x: f64, y: f64) -> Read<F> {
+    f.glyph(key, shape)?;
+    let style = F::object([
+        ("position", text("absolute")),
+        ("left", number(round(n(m, "x")? - x))),
+        ("top", number(round(n(m, "y")? - y))),
+        ("width", number(n(m, "width")?)),
+        ("height", number(n(m, "height")?)),
+    ]);
+    Ok(F::object([
+        ("name", text(key)),
+        ("glyph", text(key)),
+        ("style", style),
+    ]))
 }

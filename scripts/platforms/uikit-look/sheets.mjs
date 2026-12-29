@@ -1,6 +1,5 @@
 // The sheets on which iOS shows its own panels, from the pictures of a simulated iPhone.
-import { cross, round } from "../../../target/look-tools/look-facts.cjs";
-import { apart, placed } from "./shared.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 /// The corners of a sheet by the radius above and the one below: the continuous corners of iOS.
 export const sheetCorners = (top, bottom) => ({
@@ -28,25 +27,3 @@ export const floats = (alpha) => `0px 8px 32px 0px #000000${alpha}`;
 /// The words of a panel in the font that iOS writes them in. They stand as far apart as the font
 /// says.
 export const words = (style) => ({ fontSize: 17, lineHeight: 22, letterSpacing: 0, whiteSpace: "nowrap", ...style });
-
-/// The upper part of a sheet: its title in the middle and a round button of glass that closes it.
-/// `title` gives the words, or the slot that holds them.
-export function sheetHeader(facts, id, token, title) {
-  const side = 44;
-  const box = { x: 342, y: 16 };
-  const sign = facts.probe(id, "cross");
-  apart(facts, "sheetInk", id, "words.title", "color");
-  return {
-    name: "header",
-    source: "measured",
-    style: { position: "relative", height: 71, shrink: 0 },
-    parts: [
-      { name: "title", style: { ...words({ fontWeight: 600 }), position: "absolute", left: 60, right: 60, top: 27.5, justifyContent: "center", color: "$sheetInk" }, ...title },
-      {
-        name: "close",
-        style: { position: "absolute", right: 16, top: box.y, width: side, height: side, borderRadius: side / 2, background: facts.color(`${token}Close`, id, "close"), boxShadow: `${rim(facts, `${token}Rim`, id)}, ${floats("14")}` },
-        parts: [{ ...placed(facts, "sheet-cross", sign, cross(sign, "drawn"), box), style: { ...placed(facts, "sheet-cross", sign, null, box).style, color: facts.color(`${token}Cross`, id, "cross", "color") } }],
-      },
-    ],
-  };
-}

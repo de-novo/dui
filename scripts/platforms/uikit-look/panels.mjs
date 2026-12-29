@@ -3,11 +3,8 @@
 import { controlBuilder } from "../../../target/look-tools/look-facts.cjs";
 import { bottomSheet } from "./bottom-sheet.mjs";
 import { colorSheet } from "./color-sheet.mjs";
-import { dictionarySheet } from "./dictionary-sheet.mjs";
 import { filePanel } from "./file-panel.mjs";
-import { fontSheet } from "./font-sheet.mjs";
 import { launchScreen } from "./launch-screen.mjs";
-import { editMenu } from "./edit-menu.mjs";
 import { pasteButton } from "./paste.mjs";
 import { shareSheet } from "./share-sheet.mjs";
 import { formatItem, formatPanel, formatRow, formatStyle } from "./formats.mjs";
@@ -19,15 +16,15 @@ export const PANELS = {
   "sheet-action": controlBuilder("sheet-action"),
   "bottom-sheet": bottomSheet,
   "color-picker": colorSheet,
-  "font-picker": fontSheet,
-  "dictionary-panel": dictionarySheet,
+  "font-picker": controlBuilder("font-picker"),
+  "dictionary-panel": controlBuilder("dictionary-panel"),
   menu: controlBuilder("menu"),
   "menu-item": controlBuilder("menu-item"),
   "menu-palette": controlBuilder("menu-palette"),
   "menu-separator": controlBuilder("menu-separator"),
   "menu-swatch": controlBuilder("menu-swatch"),
   "paste-button": pasteButton,
-  "text-selection-toolbar": editMenu,
+  "text-selection-toolbar": controlBuilder("text-selection-toolbar"),
   popover: controlBuilder("popover"),
   "share-sheet": shareSheet,
   "file-picker": filePanel,

@@ -445,3 +445,32 @@ fn alert_panels_stack_actions_only_on_the_anchored_sheet() {
         Some("$alertPreferredFillDisabled")
     );
 }
+
+#[test]
+fn panel_header_and_font_list_keep_scroll_geometry() {
+    let f = phone_panels();
+    for (kind, radius) in [("font-picker", 0.), ("dictionary-panel", 62.)] {
+        let sheet = build(&f, kind).expect("sheet");
+        let root = sheet.at("root");
+        assert_eq!(
+            root.at("style").at("borderBottomLeftRadius").number(),
+            Some(radius)
+        );
+        let parts = root.at("parts").items();
+        assert_eq!(
+            parts[0].at("parts").items()[1].at("parts").items()[0].string("glyph"),
+            Some("sheet-cross")
+        );
+        if kind == "font-picker" {
+            let fonts = parts[3].at("parts").items();
+            assert_eq!(fonts.len(), 12);
+            assert_eq!(fonts[1].at("style").string("fontFamily"), Some("system-ui"));
+            assert!(fonts[0].at("style").field("borderTop").is_none());
+        }
+    }
+    let edit = build(&f, "text-selection-toolbar").expect("edit menu");
+    assert_eq!(
+        edit.at("root").at("parts").items()[0].at("parts").items()[0].at("only"),
+        &words(&["!first"])
+    );
+}

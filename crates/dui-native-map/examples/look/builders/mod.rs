@@ -105,6 +105,7 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "action-sheet" | "alert-dialog" | "dialog-action" | "sheet-action" => {
             panels::build(f, kind)
         }
+        "text-selection-toolbar" | "font-picker" | "dictionary-panel" => panels::build(f, kind),
         "menu" | "menu-item" | "menu-separator" | "popover" | "menu-palette" | "menu-swatch" => {
             panels::build(f, kind)
         }
