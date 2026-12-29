@@ -21,6 +21,7 @@ pub mod form_data;
 pub mod geometry;
 mod http;
 pub mod image;
+mod import_maps;
 mod instants;
 pub mod intersection;
 pub mod measurement;
