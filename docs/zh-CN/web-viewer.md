@@ -565,6 +565,8 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 按最近来源分组统计得到的是指向该来源的行数。如果路径上还有其他来源，仅消除最近来源的不确定性后，该行仍会被排除在页面坐标测量之外。即使消除了最后一个来源的不确定性，也不能证明框的几何信息正确。请重新运行比较进行测量。
 
+无法读取样式表时，任何元素的 `display` 都可能保持未解析。此时，对于 `head`、`style`、`script`、`title`、`template` 等由 HTML 隐藏的元素，布局采用 [HTML 标准 §15.3.1](https://html.spec.whatwg.org/multipage/rendering.html#hidden-elements) 的默认值，因此不会绘制其源文本。这并不是证明：该值仍为未解析，样式表仍会被报告，源文本也保留在模型中。如果有已证明的 `display`，例如 `style { display: block }`，元素仍会显示。HTML 不隐藏的元素保留其盒子。
+
 ### 参考比较的来源证据
 
 将 `chrome-oracle audit` 或 `chrome-oracle geometry` 的结果用作回归证据前，先检查报告中的 `provenance`。两个工具接受相同的可选证据，不改变评分或排除规则。使用以下命令运行样式审计：
