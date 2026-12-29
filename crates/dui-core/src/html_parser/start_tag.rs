@@ -235,6 +235,16 @@ impl Parser {
         attrs: &[HtmlTokenizerAttribute],
         at: usize,
     ) -> bool {
+        if self.current_namespace() != Namespace::Html {
+            return false;
+        }
+        // The same sections ignore all three tags inside a template.
+        if matches!(tag, "html" | "head" | "body")
+            && self.stack.iter().any(|entry| entry.tag == "template")
+        {
+            self.note_error(at);
+            return true;
+        }
         let existing = match tag {
             "html" => self.html_index,
             "head" => self.head_index,
@@ -246,11 +256,6 @@ impl Parser {
         let Some(existing) = existing else {
             return false;
         };
-        if self.current_namespace() != Namespace::Html
-            || self.stack.iter().any(|entry| entry.tag == "template")
-        {
-            return false;
-        }
         if tag == "body" {
             // A `body` tag after the end of the body opens it again.
             self.ensure_open_body_element(at);

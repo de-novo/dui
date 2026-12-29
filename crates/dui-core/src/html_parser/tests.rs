@@ -799,11 +799,38 @@ fn a_fragment_follows_the_element_that_it_stands_in() {
     assert_eq!(tags("<tr><td>1", "table"), ["tbody"]);
 }
 
+/// HTML Standard §13.2.6.4.22: what a template holds has no structure of a document.
+#[test]
+fn a_template_ignores_the_tags_of_the_document_structure() {
+    let inside = "<template><html lang=ko><head><title>I</title></head><body class=in><p>x</p></body></html></template>";
+    for page in [
+        format!(
+            "<!doctype html><html lang=en><head>{inside}</head><body class=a><i>y</i></body></html>"
+        ),
+        format!(
+            "<!doctype html><html lang=en><head></head><body class=a>{inside}<i>y</i></body></html>"
+        ),
+    ] {
+        let doc = parse(&page);
+        let inner = doc.nodes.iter().find(|node| node.tag() == Some("template"));
+        let inner = inner.expect("a template").children.iter();
+        let inner: Vec<_> = inner.map(|&child| doc.nodes[child].tag()).collect();
+        assert_eq!(inner, [Some("title"), Some("p")], "{page}");
+        let own = structure(&doc);
+        assert_eq!(own.len(), 3, "{own:?}");
+        assert!(own[0].starts_with("html lang=en: head body"), "{own:?}");
+        assert!(
+            own[2].starts_with("body class=a: ") && own[2].ends_with('i'),
+            "{own:?}"
+        );
+    }
+}
+
 /// The structure of the document is outside a fragment, so its tags say nothing there.
 #[test]
 fn a_fragment_ignores_the_tags_of_the_document_structure() {
     let markup = "<!doctype html><html lang=en><head><title>T</title></head><body class=a><p>x</p>";
-    for context in ["div", "body"] {
+    for context in ["div", "body", "template"] {
         let (doc, at) = parse_fragment(markup, context);
         let children = doc.nodes[at].children.iter();
         let tags: Vec<_> = children.map(|&child| doc.nodes[child].tag()).collect();
