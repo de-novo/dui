@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { nativeMotion } from "../../adapters/native-map/motion-facts.mts";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 import { pathDataSegments } from "../../adapters/native-map/rust.mts";
 
 const schema = JSON.parse(

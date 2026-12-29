@@ -49,7 +49,7 @@ Fantom과 Yoga의 역할은 RN 양쪽에서 구분한다. 고정 시계, 난수 
 | 시작점 | 기록한 범위 | 아직 놓칠 수 있는 것 |
 | --- | --- | --- |
 | [공개 입력](react-native-props.md) | 기본 26개, 미리보기 6개, 컴포넌트와 필드 조합 3275개. [선언 592개와 값 대안 2308개](react-native-values.md#domains). | 같은 이름의 앞선 선언이 가려질 수 있다. 조건부 필수값, 생략, 명시적 null, 빈 콘텐츠와 값의 경계를 구분한다. |
-| [스타일](react-native-styles.md#gaps) | SDK 경로 157개, 등록 입력 163개, 공통 이름 154개, SDK에만 3개, 등록에만 9개. | `pointerEvents`, `userSelect`, `cursor`는 터치 판정을 포함해 조작부 경로를 따라간다. 추가 테두리 이름은 실제 전달 근거가 필요하다. |
+| [스타일](react-native-styles.md#gaps) | SDK 경로 157개, 등록 입력 163개, 공통 경로 154개, SDK에만 3개, 등록에만 9개. | `pointerEvents`, `userSelect`, `cursor`의 [전달 경로](react-native-style-admission.md)를 따라간다. 제거와 새 마운트를 대조한다. 추가 테두리는 중첩 스타일 표에서 제외한다. |
 | [호스트](react-native-host-inputs.md#lookup) | 등록 28개, 선언 397개, 호스트와 필드 위치 3004개. [Fabric](react-native-fabric-props.md)의 소유 클래스와 키 조합 505개. | 래퍼가 입력을 직접 쓰거나 이름을 바꾸거나 새로 만든다. 선택한 OS, 노드, 이전 값, 초기화, 이벤트를 구분한다. |
 | [네이티브 쓰기](react-native-android-writes.md)와 [읽기](react-native-ios-writes.md) | Android 소유 클래스와 키 436행, iOS 클래스와 멤버 171쌍. | [테두리 변](react-native-android-cases.md#rn148)이 같은 곳에 적용될 수 있다. [이미지 흐림](react-native-ios-cases.md#rn160)은 재사용 뒤에 끝날 수 있다. 현재 프레임의 소유자를 확인한다. |
 | [공식 예제](react-native-catalog.md#totals) | 등록 166개 중 UI 138개, 예제 위치 1206개. | 경로, 설정, 실제 선택을 확인한다. [캡처 요청](react-native-visual-tests.md)이 누르는 순간을 놓칠 수 있다. |

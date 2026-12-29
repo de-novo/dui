@@ -5,7 +5,7 @@
 // script it loaded. Any other request of the page is the application's own and never gets here.
 import { window } from "../host/sandbox.mjs";
 import { hostTaskBoundary, hostWork } from "../host/task-boundary.mjs";
-import { network } from "./ledger.mjs";
+import { network } from "./ledger.mts";
 import { signInAttempt } from "./sign-in-attempt.mts";
 import {
   RESOURCE_IDLE_MS,

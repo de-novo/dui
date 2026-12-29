@@ -1,6 +1,5 @@
 // Text fields and labels.
-import { DRAWN, boxParts, chevron, cross, magnifier, markParts, round, sized } from "../../../target/look-tools/look-facts.cjs";
-import { plain, selectable, text } from "./shared.mjs";
+import { DRAWN, boxParts, chevron, cross, magnifier, markParts, plain, round, selectable, sized, text } from "../../../target/look-tools/look-facts.cjs";
 import { arrows } from "./buttons.mjs";
 
 /// The radius of a circle whose edge, half a point inside its top, lies `inset` points

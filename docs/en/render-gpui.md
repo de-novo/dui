@@ -43,11 +43,19 @@ Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) emb
 rustup target add wasm32-unknown-unknown
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
 ```
 
-Replace `RUN_DIR` with the map result’s `output` directory. For a comparison, pass two runs of the same project, newest first. Open the printed URL or run `node adapters/render-gpui/scripts/verify-dui-open.mjs URL` with that URL and Chromium available. Set `DUI_CHROMIUM` to its executable if needed. The check exercises both viewports, the expanded model, screen selection, inspector tabs, review requests and unshared WebAssembly memory. Set `DUI_OPEN_FRAMES` to an existing directory to save the frames.
+Replace `RUN_DIR` with the map result’s `output` directory. For a comparison, pass two runs of the same project, newest first. To verify the Workspace fixture, keep the server running and replace `URL` below with the printed `http://127.0.0.1` URL in another terminal. This optional Rust test launches Chromium. Set `DUI_CHROMIUM` to its executable if needed.
+
+```sh
+DUI_OPEN_URL="URL" cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::open::workspace -- --ignored --exact --nocapture
+```
+
+At 1440×920 and 390×844 the check waits for all four cards and verifies the expanded model, comments and comparison requests, screen and state selection, inspector tabs, theme, control bounds and nonshared WebAssembly memory. When local execution is enabled it waits for the selected screen’s painted revision. With `--no-execute` the check covers the saved preview only. Set `DUI_OPEN_FRAMES` to a private output directory to save the frames.
 
 To package the prebuilt directory in the binary, run `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`. The build reads `adapters/render-gpui/target/web` by default. Set `DUI_GPUI_WEB_DIR` to override it. Relative paths at build time start at the repository root and runtime paths start at the working directory. See [local viewer selection and archive URLs](web-viewer.md#local-viewer).
 
@@ -74,15 +82,19 @@ A static host never receives the `/api/diff` request. It keeps the manifest's `d
 <a id="viewer-switch-gates"></a>
 ### Viewer switch gates
 
-Run the gate check from the repository root after building the bundle and the CLI. It needs Chromium; set `DUI_CHROMIUM` if it is outside the default paths.
+Run the opt-in Rust test from the repository root. It needs Chromium and `ffmpeg`. Set `DUI_CHROMIUM` if the browser is outside the default paths.
 
 ```sh
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
-node adapters/render-gpui/scripts/verify-gates.mjs
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
+cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::switch -- --ignored --exact --nocapture
 ```
 
-The [script](../../adapters/render-gpui/scripts/verify-gates.mjs) runs in a temporary `HOME`. It maps the [Workspace fixture](../../adapters/render-gpui/fixtures/workspace/App.tsx) three times and starts `dui open --no-browser`. It also serves the bundle statically with one exported run, shaped like Pages. Then it drives headless Chromium at 1440×920 and 390×844. Any HTTP status of 400 or more, console error or uncaught exception fails the run. It writes [`gates.json`](../../adapters/render-gpui/evidence/gates.json), [1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) and [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) screenshots, and [a video](../../adapters/render-gpui/evidence/gpui-gates.mp4).
+The [test](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) maps the [Workspace fixture](../../adapters/render-gpui/fixtures/workspace/App.tsx) three times in a private `HOME` and starts `dui open --no-browser`. It serves an exported run from a separate static origin. It uses Chromium at 1440×920 and 390×844 to check both hosts. Rust reads browser events directly to verify Korean composition and short-lived copy notices. HTTP errors, console errors, uncaught exceptions and missing observations fail the run.
+
+Set `DUI_BIN` and `DUI_GPUI_WEB_DIR` to use another CLI and viewer build. Reports, screenshots and video go to `adapters/render-gpui/target/gates` or `DUI_GATES_OUT`. The first-frame time ends at the compositor read after all 40 cards have been drawn. The Rust encoder can produce different gzip sizes for identical raw files. The earlier run below has its own [`gates.json`](../../adapters/render-gpui/evidence/gates.json), [1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) and [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) screenshots, and [a video](../../adapters/render-gpui/evidence/gpui-gates.mp4).
 
 Results recorded 2026-12-20 on arm64 macOS 26.5.2 with Chrome for Testing 161.0.8219.4 at device scale 1, Node 26.15.0 and Trunk 0.22.2. Every check below passed at both viewports.
 
@@ -264,7 +276,7 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | Experimental GPUI model viewer (`--input` single-frame capture mode and `--map` interactive multi-project screen map). |
 | [`adapters/render-gpui/src/bin/dui-render-gpui-web.rs`](../../adapters/render-gpui/src/bin/dui-render-gpui-web.rs) | Single-threaded GPUI WebAssembly viewer entry point supporting `?manifest=` (`projects.json` / `runs.json`), `?archive=` (`graph.json` / `overview.json` / `source-model.json`), [deep links](#deep-links-and-live-comments) (`?run=`, `?project=`, `?view=compare`, `?compare=`), and the built-in multi-project showcase. |
 | [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | Shared GPUI interactive viewer (desktop + WASM): multi-project switcher, declared state/slot/overlay switching, Inspector tabs (`Inspect` / `Diff` / `Comments`), camera/filter/search, and canvas painting from `dui-layout`. |
-| [`adapters/render-gpui/scripts/verify-gates.mjs`](../../adapters/render-gpui/scripts/verify-gates.mjs) | Explicit [viewer switch gate](#viewer-switch-gates) check: static and `dui open` hosts, both viewports, keyboard, Korean IME, selection, accessibility, themes, deep links, live comments and the reload signal. |
+| [`crates/dui/src/chromium/replay_reference/viewer/gates.rs`](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) | Explicit [viewer switch gate](#viewer-switch-gates) check: static and `dui open` hosts, both viewports, keyboard, Korean IME, selection, accessibility, themes, deep links, live comments and the reload signal. |
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + native interactive map viewer verification, showcase evidence, and measurements (WebGPU & WebGL2 at 1440×920 and 390×844). |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | Canonical fixture validator using `dui-core` parsing and validation. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture used by the capture harness. |
@@ -277,7 +289,7 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | What the platform hosts' pictures prove of the values Chrome cannot draw (`compare-platform-pictures.mjs --proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | The committed proofs of the platform hosts, with each host's version and options. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | Writes the generated parts of these documents between their `gpui-column` markers; `--check` fails when they are stale. |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | Validates source models with `dui-core` and archive metadata with the GPUI viewer parsers. |
+| [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | Checks source models and viewer metadata with `validate-fixture` (`GPUI_VALIDATOR`). Add `--layout` to open native windows with `dui-render-gpui` (`GPUI_BINARY`) and verify wrapping, maximum width and inherited links from fresh logical bounds at 390×844. This check does not compare pixels. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. It requires a built fixture binary and Screen Recording permission. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | CoreGraphics window-list probe used to identify the process-owned on-screen GPUI window. |
 | [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | Materializes compact probe recipes against shared-layout evidence before pixel checking. |
@@ -329,7 +341,10 @@ npm run support:matrix -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-node adapters/render-gpui/scripts/check-fixtures.mjs
+cargo run --locked -p dui-check --example gpui-fixtures
+
+# Optional native windows for logical bounds at 390x844.
+cargo run --locked -p dui-check --example gpui-fixtures -- --layout
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \
@@ -353,6 +368,7 @@ Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes g
 - GPUI has a Taffy-backed subset of flexbox and grid layout, but it is not a browser CSS engine. Many CSS-like values in the source model have no direct GPUI API and require exact adapter-level implementation before they can be considered.
 - Percentage border widths are unsupported because CSS Backgrounds 3 gives `<line-width>` no percentage base and the source model does not define one separately.
 - `fontSize` and `color` glyph cells remain unproven because deterministic glyph-pixel samples require a shared font contract. Line-height geometry proofs do not fill that gap.
+- GPUI measures Web form labels in layout pixels, including CSS `zoom`. It applies the viewer scale after computing the baseline. The [control text test](../../adapters/render-gpui/tools/draw-models/src/tests/control_rows.rs) compares the painted pixels of a 15 px Arial label in a textarea with an 18.999 px line, a text field with a 16 px line and a textarea with `normal` line height against inline text. Run `cargo test --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml web_controls_keep_the_baseline_of_the_unscaled_line` to check both the direct and map views. This sample leaves other fonts and glyphs unverified. Create a [local Web project](../../adapters/render-gpui/tools/draw-models/examples/control-rows.rs) with `cargo run --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --example control-rows -- NEW_DIRECTORY`, then run `dui map .` in that directory.
 - General paint-order transforms, table display modes, fixed/sticky positioning, backdrop blur, dot-pattern backgrounds, box-shadow parsing, independent line spacing, optical font sizing, interaction conditions, and motion playback are not proven.
 - Borders and outlines are drawn per side in every CSS line style, with the joins and radii of the shared painter. Box shadows draw outer and `inset` layers with spread and corner radii. A shadow with rounded, elliptical or shaped corners, blurred or not, and an inset shadow with a rounded hole are drawn from a CPU mask: the Gaussian blur of the antialiased shape, as Chrome draws it ([`src/shared/box_shadow.rs`](../../adapters/render-gpui/src/shared/box_shadow.rs)); square blurred shadows start and end where Chrome puts them ([`src/shared/shadow_edges.rs`](../../adapters/render-gpui/src/shared/shadow_edges.rs)): on whole pixels GPUI's own shadow draws them, between pixels the mask. With a blur under 6px Chrome draws the inside of a shadow of a fractional size unevenly; the report names such a shadow. As measured in Chrome, an outer shadow is cut away only where the box covers whole pixels, so it stays whole under the box's antialiased edge, and an inset shadow reaches every pixel the padding box touches, under the border's antialiased inner edge. `cornerTopLeftShape` and the other corner shapes bend the background, border, clip and shadows as superellipses. Logical corner shapes reach the painter as the physical corners they name.
 - Dashed and dotted lines are fitted to each side from corner to corner, along the curve of a rounded corner: dashes twice the line width with the gaps closest to one width, and round dots one width across with one on every corner. A `double` line narrower than three device pixels is solid, and a wider one gives each line whole device pixels. Black three-dimensional lines keep black as the shadow. Neighbouring sides with the same bands are one path, so no seam shows. A CSS blur radius is two standard deviations of the Gaussian. A `scoop` corner is an exact quarter circle. Under a border, the inner edge of a concave corner is the same curve, still anchored at the outer corner. Each of its radii grows by the width of the side the curve meets along it, and the padding box cuts it, as Chrome draws. An outline grows a convex corner's radii by its distance from the box. Around a concave corner it keeps the radius box, and its outer edge is the box's curve moved out by that distance: the curve stays anchored at the box's own corner and meets each side in a straight step, as Chrome draws. Border images draw every visible tile and scale with the card; a width or outset in a font-relative or container unit and an image that does not decode are reported, and the border styles are drawn instead. The progress bar is half the box high, centred, with round ends, and attribute values given as strings are numbers.

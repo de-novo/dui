@@ -8,7 +8,7 @@ import { dom, window } from '../host/sandbox.mjs';
 import { initialSheetOwners, styleSourceRanges } from './style-blocks.mts';
 import {
   documentBaseUrl, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
-} from '../network/served-resources.mjs';
+} from '../network/served-resources.mts';
 import { cssomModifiedSheets, ruleText } from './cssom-writes.mjs';
 
 const initialStylesheetOwners = initialSheetOwners(

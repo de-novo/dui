@@ -7,3 +7,8 @@ export declare const elementProvenance: WeakMap<
   Element,
   { generated: { file: string; line: number; column: number } | null }
 >;
+export declare function captureGeneratedFrame(): {
+  file: string;
+  line: number;
+  column: number;
+} | null;

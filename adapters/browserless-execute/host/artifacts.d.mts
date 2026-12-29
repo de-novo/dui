@@ -19,3 +19,5 @@ export declare function servedContentType(file: string): string | null | undefin
 export declare function insideRoot(file: string, base?: string): boolean;
 export declare const moduleLoadErrors: WeakMap<object, { role: string; message: string } | null>;
 export declare function moduleLoadError(message: string): Error;
+export declare function mountedAsset(url: URL): string | null;
+export declare const remoteResources: Record<string, import("../remote-rules.mjs").RemoteEntry>;

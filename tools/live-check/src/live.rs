@@ -22,6 +22,8 @@ pub struct Screen {
     pub number: Option<u64>,
     /// When the picture was heard of.
     pub heard: Option<Instant>,
+    /// When dui had it ready, in milliseconds of the time of day.
+    pub made: Option<f64>,
     /// How many milliseconds each step to the picture took.
     pub steps: BTreeMap<String, f64>,
 }
@@ -54,6 +56,8 @@ pub struct Live {
     pub screens: BTreeMap<String, Screen>,
     /// Every picture heard of: its screen and number.
     pub pictures: Vec<(String, u64)>,
+    /// Every condition that a screen came to: its name and the condition.
+    pub said: Vec<(String, String)>,
 }
 
 impl Live {
@@ -67,6 +71,7 @@ impl Live {
             revision: None,
             screens: BTreeMap::new(),
             pictures: Vec::new(),
+            said: Vec::new(),
         };
         let runs: Value = serde_json::from_str(&live.read("/archive/runs.json")?)?;
         let run = runs[0]["key"].as_str().ok_or("dui serves no run")?;
@@ -98,14 +103,19 @@ impl Live {
             if let Some(number) = number
                 && known.number != Some(number)
             {
-                self.pictures.push((new.screen, number));
+                self.pictures.push((new.screen.clone(), number));
             }
             if known.number != number {
                 known.heard = Some(Instant::now());
                 known.steps.clear();
+                known.made = None;
                 if let Some(picture) = &new.picture {
+                    known.made = picture.times["atMs"].as_f64();
                     collect_steps(&picture.times, &mut known.steps);
                 }
+            }
+            if known.condition != new.condition {
+                self.said.push((new.screen, new.condition.clone()));
             }
             known.condition = new.condition;
             known.reason = new.reason;
@@ -152,8 +162,16 @@ impl Live {
         let Some(number) = self.screens.get(screen).and_then(|screen| screen.number) else {
             return Ok(None);
         };
+        match self.sent(number)? {
+            Some(model) => Ok(Some(unshare_styles(serde_json::from_str(&model)?)?)),
+            None => Ok(None),
+        }
+    }
+
+    /// The model of picture `number` as it is sent, unless it was replaced meanwhile.
+    pub fn sent(&self, number: u64) -> Result<Option<String>, Box<dyn Error>> {
         match self.read(&format!("/api/live/model?number={number}&")) {
-            Ok(model) => Ok(Some(unshare_styles(serde_json::from_str(&model)?)?)),
+            Ok(model) => Ok(Some(model)),
             Err(error) => match error.downcast_ref::<ureq::Error>() {
                 Some(ureq::Error::StatusCode(404)) => Ok(None),
                 Some(_) | None => Err(error),

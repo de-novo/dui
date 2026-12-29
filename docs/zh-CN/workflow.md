@@ -211,6 +211,16 @@ flowchart LR
 
 **适用的检查** — [架构 §6.2](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation) 中的 CI 检查：工作区 lint、核心纯度、`npm run check:deps`、`npm run check:licenses`、`npm run support:matrix -- --check` 是否最新、fixture。crate 源码、Cargo 清单或 Rust 构建和测试读取的其他输入变化时，`Rust workspace tests` 工作流会运行 `cargo test --locked --workspace`；它覆盖被修改 crate 的测试和 `insta` 快照，包括 `dui` 的每个集成测试目标。仅文档的 PR 不需要 CI；作者确认链接有效、三种语言结构一致（见下）。检查失败时修代码，绝不放宽检查。
 
+**在本地比较 PR 捕获结果**。在干净的基准检出目录中构建 `dui`。在待比较的检出目录运行 `cargo run --locked -p dui-check --example pr-captures -- DUI BASE_DIR HEAD_DIR BASE_SHA HEAD_SHA`。依次传入基准可执行文件、两个检出目录的路径以及两个完整的提交 ID。显式执行此项验证时请设置 `DUI_CHROMIUM`。Rust 工具使用同一个可执行文件捕获两个版本，从 Git 索引中的文件构建 Workspace，并在各自独立的新主目录中核对归档。退出码 `0` 表示没有新增回归，`2` 表示无法判断，`5` 表示存在回归。仅在一侧存在的项目单独列出。使用 `cargo test --locked -p dui-check --example pr-captures` 运行离线用例。
+
+**只读合并预检** ([#2530](https://github.com/de-novo/dui/issues/2530))。在 Linux 的可信检出目录中，准备有磁盘配额的专用目录、Bubblewrap、Git、Node 26、装有 `wasm32-unknown-unknown` 的 Rust 1.101.0 和只读公共输入。在全新的公共 Cargo 注册表中运行 `cargo fetch --locked` 后填充 `SEED/cache` 和 `SEED/index`。在全新的公共 npm 缓存中运行 `npm ci --ignore-scripts` 后填充 `SEED/_cacache`，将可信 npm 发行版放在 `SEED/npm`。禁止使用主目录或私有注册表。队列变化和合并后各运行一次。
+
+`cargo run --locked -p dui-check --example merge-train -- QUEUE PRIVATE_STATE RUST_SYSROOT SEED`
+
+工具读取 `order` 和 `active`，固定公开的 main 和按 FIFO 排列的最多 4 个 head，并行检查累积树。在独立断网沙箱中离线安装 npm 依赖、构建原生映射 WebAssembly 并运行 native-map-tools 测试。前序检查失败会使后续结果失效。输入变化时丢弃结果，最多进行 3 轮规划。下次运行时核对实际父提交链和树。只有串行合并负责人可以领取队列、检查最新 PR 状态、评审、必需检查和准确的 base/head 证据并合并。预检结果不能判定通过。
+
+单个进程锁定专用状态目录。公共下载只读。构建产物按完整前缀、树、环境和工具版本隔离，成功后记录哈希，按 4 GiB 和 24 小时的限制清理。损坏时丢弃相应缓存。在工具外设置磁盘和进程限制。公共输入缺失时从可信来源更新。运行 `cargo test --locked -p dui-check --example merge-train` 进行离线测试。检查有两个父提交的公开合并时，设置 `TRAIN_TEST_MERGE`、`TRAIN_TEST_SEED` 和位于磁盘上的 `TMPDIR`，并在命令后追加 `cold_warm_public_merge -- --ignored --nocapture`。
+
 **PR 验证编辑（2026-12-12 决定，[#1041](https://github.com/de-novo/dui/issues/1041)）** — `.github/workflows/pr-verification.yml` 保留触发类型中的 `pull_request` `edited`、`permissions: contents: read` 以及单个不跳过的 `Compare base and head captures` 作业。GitHub 没有单独的基准分支变更触发器，且允许作者同时修改 `title`、`body` 和 `base`；移除 `edited` 会丢失基准分支变更覆盖，工作流级并发控制在作业条件之前生效，条件跳过的 `skipped` 作业会被视为通过并可能掩盖先前的失败，而且在 `contents: read` 权限下没有原子且无提权的方式能在并发运行、重试、基准分支前移和 fork PR 场景中证明并复用 `(PR, base ref, base SHA, head SHA, verifier)` 的权威结论。
 
 为在不削弱门禁的前提下避免不必要的重启：

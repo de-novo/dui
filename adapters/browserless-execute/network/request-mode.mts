@@ -2,8 +2,8 @@
 // the loading design of a screen, or it fails, which shows the error design. What the build ships and
 // what a public address served stay answered: they are parts of the application.
 import { state } from "../host/artifacts.mjs";
-import { network } from "./ledger.mjs";
-import type { RequestFacts } from "./request-facts.mjs";
+import { network } from "./ledger.mts";
+import type { RequestFacts } from "./request-facts.mts";
 
 const mode = state.environment?.requests;
 

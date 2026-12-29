@@ -2,7 +2,7 @@
 
 # Flutter 생성자별 위젯 시나리오
 
-[원래 사례](flutter-scenario-index.md) · [위치와 대조](flutter-widget-roles.md) · [소유자](flutter-widget-lookup.md) · [근거](flutter-evidence.md)
+[원래 사례](flutter-scenario-index.md) · [위치와 대조](flutter-widget-roles.md) · [소유자](flutter-widget-lookup.md) · [근거](flutter-evidence.md) · [빠진 조합](flutter-widget-contrasts.md)
 
 [dui `f1aecd399`](https://github.com/de-novo/dui/tree/f1aecd399f296d194e25daf5c8d3be574d48ecd4) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
 

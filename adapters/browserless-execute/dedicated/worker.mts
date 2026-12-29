@@ -13,7 +13,7 @@ import { define, recordMissingBrowserApi } from "../host/sandbox.mjs";
 import idl from "jsdom/lib/generated/idl/utils.js";
 import { recordThrown } from "../host/error-handles.mts";
 import { recordWorkerFailure, runWithWorker } from "./rejections.mts";
-import { network, type NetworkFact, type WorkerRecord } from "../network/ledger.mjs";
+import { network, type NetworkFact, type WorkerRecord } from "../network/ledger.mts";
 import { acquireBlobScript, disposeBlobURLs, releaseBlobScript } from "../network/blob-urls.mts";
 import {
   dropTimers,

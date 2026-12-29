@@ -1,7 +1,7 @@
 // Which tabs a customization takes out of the sidebar.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 const location = { file: "Tabs.swift", line: 1, column: 1 };
 const n = (type, given = {}) => ({ type, arguments: given });

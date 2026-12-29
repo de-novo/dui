@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { bindingFor, controlTree } from "./controls.mjs";
+import { bindingFor, controlTree } from "./controls.mts";
 
 const { platforms } = JSON.parse(readFileSync(new URL("../../rules/controls/bindings.v1.json", import.meta.url), "utf8"));
 const location = { file: "app", line: 1, column: 1 };

@@ -2,8 +2,8 @@
 // a field, and what the app's own code returns for a state.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertWidget } from "./input-proofs.mjs";
-import { convertCase } from "./surroundings-proofs.mjs";
+import { convertWidget } from "../../adapters/native-map/proof-host.mts";
+import { convertCase } from "../../adapters/native-map/context-proof.mts";
 
 const converted = (type, args) => convertWidget("flutter", { type, arguments: args });
 const text = (data) => ({ type: "widgets.Text", arguments: { data } });

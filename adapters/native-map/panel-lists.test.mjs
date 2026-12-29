@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
-import { controlTree } from "./controls.mjs";
+import { convertElement } from "./offline-styles.mts";
+import { controlTree } from "./controls.mts";
 
 const panel = (title, more, type = "ExpansionPanel") => ({ type: `material.${type}`, arguments: { headerBuilder: { result: title }, body: "Body", ...more } });
 const list = (children, more, type = "ExpansionPanelList") =>

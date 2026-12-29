@@ -1,8 +1,7 @@
 // The level indicators: bars whose color follows the warning and critical values, and stars.
 import ticks from "../../../rules/controls/measured/appkit-level-ticks.json" with { type: "json" };
 import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
-import { DRAWN, round, star } from "../../../target/look-tools/look-facts.cjs";
-import { plainBar } from "./values.mjs";
+import { DRAWN, appkitBuilder, round, star } from "../../../target/look-tools/look-facts.cjs";
 
 /// The level is past a value: from it upwards when the critical value lies above the warning,
 /// from it downwards when it lies below. Equal values mean no levels.
@@ -65,7 +64,7 @@ function bar(facts) {
 /// The bar of the capacity style is that of a progress.
 function accessories(facts) {
   facts.add("gaugeMark", { light: "$label", dark: "$label", source: "measured", author: "accentColor" });
-  const colors = { bare: "-bare", color: "$label", mark: "$gaugeMark", second: "$secondaryLabel", bar: plainBar(facts) };
+  const colors = { bare: "-bare", color: "$label", mark: "$gaugeMark", second: "$secondaryLabel", bar: appkitBuilder("plain-bar")(facts) };
   return accessoryGauges(facts, colors, { open: { fontSize: 24, marginBottom: 2, fontWeight: 500 }, whole: { fontSize: 25.2, fontWeight: 500 } });
 }
 

@@ -1,7 +1,6 @@
 // The stepper: one bezel that holds both arrows, and the half that a limit dims.
-import { DRAWN, sized } from "../../../target/look-tools/look-facts.cjs";
+import { DRAWN, plain, sized } from "../../../target/look-tools/look-facts.cjs";
 import { arrows, shapeRadius } from "./buttons.mjs";
-import { plain } from "./shared.mjs";
 
 /// A stepper that does not wrap around dims the arrow that leads past its range.
 const LIMITS = {

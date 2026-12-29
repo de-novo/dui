@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/ios-controls.md) | [한국어](../ko/ios-contr
 
 # iOS controls and missing appearances
 
-[iOS UI](ios-ui.md) · [Style inputs](ios-inputs.md) · [Host limits](ios-host.md)
+[iOS UI](ios-ui.md) · [Style inputs](ios-inputs.md) · [Host limits](ios-host.md) · [122 control trials](ios-control-inputs.md)
 
 **A switch can change without a style write.** Follow [`SwiftUI.Toggle` and `UIKit.UISwitch`](../evidence/ios/catalog/controls.tsv) to the shared `switch` kind. In the [argument table](../evidence/ios/catalog/arguments.tsv), `isOn` supplies `checked`, `isEnabled` equal to false supplies `disabled`, and `isHighlighted` supplies `pressed`. A SwiftUI `toggleStyle` of `button` changes the kind to `toggle-button`. Keep the style selection, effective state, event and visible change separate.
 

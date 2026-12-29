@@ -15,7 +15,7 @@ import {
   servedMode,
 } from "../host/options.mts";
 import { wallClockNow } from "../host/wall-clock.mts";
-import { network } from "./ledger.mjs";
+import { network } from "./ledger.mts";
 import { noteServedInput } from "./served-inputs.mts";
 
 type Reply = {

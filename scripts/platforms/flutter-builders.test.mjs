@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { convertWidget } from "./input-proofs.mjs";
+import { convertWidget } from "../../adapters/native-map/proof-host.mts";
 
 const text = (data) => ({ type: "widgets.Text", arguments: { data } });
 const converted = (type, given) => convertWidget("flutter", { type, arguments: given });

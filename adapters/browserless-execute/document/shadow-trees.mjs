@@ -12,7 +12,7 @@ import { scriptEffectNames } from '../time/script-animations.mjs';
 import {
   hasShadowTree, timeInsertedNodes, timeMutatedElements, timerInsertedNodes, timerMutatedElements,
 } from './mutation-handles.mts';
-import { settleTime } from '../time/time-states.mjs';
+import { settleTime } from '../time/time-states.mts';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
 import { formControlState } from './control-handles.mts';
 

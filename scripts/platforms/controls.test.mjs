@@ -3,15 +3,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import { platforms as content } from "../../adapters/native-map/content.mts";
-import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mjs";
+import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mts";
 import { androidLayout } from "./android.mjs";
-import { convertElement } from "./convert.mjs";
-import { controlOf, lookTables } from "./look-tables.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
+import { controlOf, lookTables } from "../../adapters/native-map/proof-host.mts";
 import { table as adwaitaTable } from "./adwaita-look.mjs";
-import { table as androidTable } from "./android-look.mjs";
-import { DESIGN as MATERIAL } from "./android-material-look.mjs";
-import { DESIGN as OLDER_MATERIAL } from "./android-material2-look.mjs";
-import { buildLook } from "./android-material-look/table.mjs";
 import { table as gtkTable } from "./gtk-look.mjs";
 import { table as composeTable } from "./compose-look.mjs";
 import { rewrite as cupertinoLook } from "./cupertino-look.mjs";
@@ -109,40 +105,6 @@ test("a look value that the GTK pictures do not show is refused", () => {
   const measured = structuredClone(read("rules/controls/measured/gtk.v1.json"));
   measured.cases["switch-checked"].scenes.dark.measured.track = "#112233";
   assert.throws(() => adwaitaTable(measured, read("rules/controls/adwaita.v1.json")), /switch-checked shows #112233 at track in dark/);
-});
-
-test("the android-views look is what its generator writes from the framework's own views", () => {
-  const known = read("rules/controls/android-views.v1.json");
-  const measured = read("rules/controls/measured/android.v1.json");
-  assert.deepEqual(androidTable(measured, known), known);
-  // Every kind of view the host drew has an entry read from it.
-  for (const kind of new Set(Object.values(measured.cases).map((one) => one.kind)))
-    if (!["clock", "keyboard", "navigation-bar", "zoom-controls"].includes(kind)) assert.equal(known.controls[kind].source, "measured", kind);
-});
-
-test("the looks of Material Components are what their generator writes from the library's own views", () => {
-  const drawnAlike = { "android-material": ["card", "divider", "menu"], "android-material2": [] };
-  for (const design of [MATERIAL, OLDER_MATERIAL]) {
-    const known = read(`rules/controls/${design.look}.v1.json`);
-    const measured = read(`rules/controls/measured/${design.look}.v1.json`);
-    assert.deepEqual(buildLook(design, measured), known);
-    assert.equal(known.extends, "material3");
-    // A kind without an entry is one that `material3` draws alike.
-    const kinds = new Set(Object.values(measured.cases).map((one) => one.kind));
-    assert.deepEqual([...kinds].filter((kind) => !known.controls[kind]).sort(), drawnAlike[design.look]);
-  }
-  const changed = structuredClone(read("rules/controls/measured/android-material.v1.json"));
-  changed.cases.button.parts.labels[0].font.size = 15;
-  assert.throws(() => buildLook(MATERIAL, changed), /labelLarge is 15sp in button/);
-  const older = structuredClone(read("rules/controls/measured/android-material2.v1.json"));
-  older.cases["button-hovered"].scenes.dark.measured.fill = "#112233";
-  assert.throws(() => buildLook(OLDER_MATERIAL, older), /button-hovered shows #112233 at fill in dark/);
-});
-
-test("a color that Android's picture does not show stops the generator of the android-views look", () => {
-  const measured = structuredClone(read("rules/controls/measured/android.v1.json"));
-  measured.cases["rating-bar"].scenes.dark.measured.full = "#112233";
-  assert.throws(() => androidTable(measured, read("rules/controls/android-views.v1.json")), /rating-bar shows #112233 at full in dark/);
 });
 
 test("the gtk look is what its generator writes from the pictures of GTK's own theme", () => {

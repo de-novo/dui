@@ -2,7 +2,7 @@
 // The native converter receives evaluated arguments, not Dart expressions.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElements } from "../../scripts/platforms/convert.mjs";
+import { convertElements } from "./offline-styles.mts";
 import { flutterRules } from "./flutter.mts";
 
 const settings = "painting.TextStyle.fontFeatures";

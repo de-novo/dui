@@ -23,12 +23,23 @@ fn words(items: &[&str]) -> F {
 }
 
 pub(super) trait Measurements {
+    fn appkit_window(&self) -> Read<[String; 2]>;
     fn glyph(&self, key: &str, shape: F) -> Read<()>;
     fn system_tint(&self) -> Read<(F, String)>;
     fn decoration_color(&self) -> Read<String>;
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;
     fn labeled_case(&self, id: &str, paths: &[&str], labels: &[&str]) -> Read<F>;
     fn color(&self, token: &str, id: &str, probe: &str) -> Read<String>;
+    fn inactive_token(&self, key: &str, twin: &str);
+    fn panel_tint(&self, token: &str, id: &str, name: &str) -> Read<String>;
+    fn panel_color(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        field: Option<&str>,
+        apart: bool,
+    ) -> Read<String>;
     fn color_field(&self, token: &str, id: &str, name: &str, field: &str) -> Read<String>;
     fn border(&self, token: &str, id: &str) -> Read<String> {
         self.color_field(token, id, "border", "color")
@@ -76,6 +87,7 @@ fn weight(s: &str) -> Read<F> {
     }))
 }
 
+pub(super) mod appkit;
 mod area;
 mod calendar;
 mod registry;
@@ -84,10 +96,20 @@ pub(super) use registry::CONTROLS;
 mod containers;
 mod empty;
 mod fields;
+mod live;
+pub(crate) mod panels;
 mod plain;
+mod segments;
 mod wheels;
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "segment" => segments::segment(f),
+        "segmented-control" => segments::track(f),
+        "page-dot" => live::page_dot(f),
+        "page-indicator" => live::page_indicator(f),
+        "refresh-indicator" => live::loading(f),
+        "scrollbar" => live::scrollbar(f),
+        "text-cursor" => live::cursor(f),
         "text-label" => Ok(plain::line("label", "$label", "text")),
         "link" => Ok(plain::line("swiftLink", "$tint", "label")),
         "divider" => plain::divider(f),
@@ -100,9 +122,19 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "password-field" | "text-field" => fields::field(f, kind == "password-field"),
         "text-area" => area::area(f),
         "empty-state" => empty::empty(f),
-        _ => Err(format!("unknown UIKit control {kind}")),
+        _ => panels::build(f, kind),
     }
 }
 
 #[cfg(test)]
 mod tests;
+
+// Complete the panel table in measurement order. Earlier builders establish
+// the glyphs and tokens referenced by later entries.
+pub(super) fn panel_table(f: &impl Measurements) -> Read<F> {
+    let mut table = F::object([]);
+    for &kind in registry::PANELS {
+        table.put(kind, panels::build(f, kind)?);
+    }
+    Ok(table)
+}

@@ -1,7 +1,6 @@
 // The scrubber: a strip of items over a background of the app, with an outline around the chosen
 // one and buttons at both ends.
-import { DRAWN, placed, round, sideChevron } from "../../../target/look-tools/look-facts.cjs";
-import { text } from "./shared.mjs";
+import { DRAWN, placed, round, sideChevron, text } from "../../../target/look-tools/look-facts.cjs";
 
 const [CHOSEN, BACKED, ARROWS] = ["carousel-chosen", "carousel.outlined-backed", "carousel.outlined-arrows"];
 const HAS_ARROWS = "has:arrows";

@@ -134,6 +134,8 @@ fn finish(result: Reply) -> u32 {
         }
     }
 }
+#[path = "gtk/host.rs"]
+mod gtk_bindings;
 #[path = "marks_host.rs"]
 mod mark_bindings;
 operation!(lookup, |f, id| case(f, id));
@@ -188,6 +190,49 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn inactive_token(&self, key: &str, twin: &str) {
+        self.field("inactive").set(Js::str(key), Js::str(twin))
+    }
+    fn panel_tint(&self, token: &str, id: &str, name: &str) -> Result<String, String> {
+        let color = self.panel_color(token, id, name, None, true)?;
+        self.field("tokens")
+            .at(Js::str(token))
+            .write("author", Js::literal("accentColor"));
+        Ok(color)
+    }
+    fn panel_color(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        field: Option<&str>,
+        apart: bool,
+    ) -> Result<String, String> {
+        // A phone panel has no inactive window. A separate token must also
+        // bypass the system palette, even if its measured pair matches.
+        let view = Js::object();
+        for key in ["tokens", "inactive", "cases"] {
+            view.write(key, self.field(key));
+        }
+        if !apart {
+            view.write("system", self.field("system"));
+        }
+        let opts = Js::object();
+        opts.write("inactive", Js(3));
+        apple::color(
+            view,
+            Js::str(token),
+            Js::str(id),
+            Js::str(name),
+            field.map_or(Js::UNDEFINED, Js::str),
+            Js::UNDEFINED,
+            opts,
+        )
+        .map(Js::text)
+    }
+    fn appkit_window(&self) -> Result<[String; 2], String> {
+        Ok(self.field("colors").field("windowBackgroundColor").colors())
+    }
     fn glyph(&self, key: &str, shape: F) -> Result<(), String> {
         let name = Js::str(key);
         if !self.field("glyphs").at(name).yes() {
@@ -381,6 +426,31 @@ operation!(mac_reason_for, |_f, one| Ok(
 ));
 operation!(case_sources, |_f, mac, phone| Ok(sources(mac, phone)));
 
+// Only opaque system colors can be identified from a picture without knowing
+// the window behind the panel. Retain references to the original token pairs.
+operation!(panel_system, |facts| {
+    let system = facts.field("system");
+    let copy = Js::object();
+    for key in system.keys() {
+        copy.set(key, system.at(key));
+    }
+    let tokens = system.field("tokens");
+    let opaque = Js::object();
+    for key in tokens.keys() {
+        let pair = tokens.at(key);
+        if ["light", "dark"]
+            .iter()
+            .all(|scheme| pair.field(scheme).field("length").n() == 7.)
+        {
+            opaque.set(key, pair);
+        }
+    }
+    copy.write("tokens", opaque);
+    Ok(copy)
+});
+
+operation!(panel_table, |f| builders::panel_table(&f)
+    .and_then(|table| transfer(&table)));
 operation!(control_registry, |_f| {
     let pairs = builders::CONTROLS
         .iter()
@@ -392,3 +462,66 @@ operation!(control_registry, |_f| {
 #[path = "scenes.rs"]
 mod scenes;
 operation!(phone_scenes, |_f, phone, mac| Ok(scenes::merge(phone, mac)));
+operation!(appkit_control, |f, kind| builders::appkit::build(
+    &f,
+    &kind.text()
+)
+.and_then(|entry| transfer(&entry)));
+#[path = "inactive_host.rs"]
+mod inactive_host;
+operation!(apple_inactive, |part, twins| inactive_host::expand(
+    part, twins
+));
+operation!(apple_rounded, |kind, look| inactive_host::rounded(
+    kind, look
+));
+operation!(apple_plain, |entries, sizes| inactive_host::plain(
+    entries, sizes
+));
+operation!(apple_without, |style, keys| inactive_host::without(
+    style, keys
+));
+operation!(apple_text, |name, slot| inactive_host::text(name, slot));
+operation!(apple_selectable, |part| inactive_host::selectable(part));
+operation!(apple_label_width, |_receiver| Ok(Js::literal(
+    "device-pixel"
+)));
+operation!(apple_cell, |_receiver| {
+    let style = Js::object();
+    style.write("textWidthRounding", Js::literal("none"));
+    Ok(style)
+});
+
+fn input_fact(input: Js) -> Result<F, String> {
+    serde_json::from_str(&unsafe { stringify(input) }.text()).map_err(|e| e.to_string())
+}
+operation!(shared_glass, |f| builders::panels::pad::shared(&f)
+    .and_then(|v| transfer(&v)));
+operation!(pad_columns, |f, surface, base| input_fact(surface)
+    .and_then(|glass| {
+        let value = builders::panels::pad::wide(&f, &glass, &input_fact(base)?)?;
+        transfer(&value)
+    }));
+operation!(pad_tabs, |f, bar, item| input_fact(bar).and_then(|bar| {
+    let result = builders::panels::pad::top(&f, bar, input_fact(item)?)?;
+    transfer(&result)
+}));
+
+use builders::panels::phone;
+operation!(phone_bars, |f, controls| {
+    let selected = Js::object();
+    for name in [
+        "navigation-bar",
+        "toolbar-button",
+        "back-button",
+        "tab-bar",
+        "tab-bar-item",
+    ] {
+        selected.write(name, controls.field(name));
+    }
+    input_fact(selected).and_then(|base| transfer(&phone::bars(&f, &base)?))
+});
+operation!(bar_ground, |f, bar| input_fact(bar)
+    .and_then(|v| transfer(&phone::ground(&f, v)?)));
+operation!(item_styles, |f, bar, item| input_fact(bar)
+    .and_then(|v| transfer(&phone::styled(&f, v, input_fact(item)?)?)));

@@ -1,6 +1,6 @@
 //! The words of scripts that put no spaces between them (UAX #14 class SA). A line may end
 //! only between words, and only a word list tells where they are. The lists are the ones
-//! Chrome uses (`scripts/text/word-lists.mjs`).
+//! Chrome uses (packed by `tools/check/examples/text-data`).
 //!
 //! From each place in the text the word taken is the longest one after which two more words
 //! or the end of the text follow, or else one more word, or else the longest. Text that is

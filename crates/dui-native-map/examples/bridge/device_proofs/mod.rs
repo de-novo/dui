@@ -41,15 +41,23 @@ fn composed_rows_keep_the_control_and_callback_on_the_correct_side() {
     );
     assert_eq!(rows[3][1], true);
 }
+mod android_looks;
 mod compose;
 mod content;
+mod context;
 mod declarations;
 mod dialogs;
 mod frames;
 mod gtk;
+mod inheritance;
+mod input_records;
 mod rich;
 mod sdk;
 mod shortcuts;
+mod targets;
+mod tree_tests;
+mod verdicts;
 mod visual;
 mod windows;
 mod windows_tree;
+mod words;

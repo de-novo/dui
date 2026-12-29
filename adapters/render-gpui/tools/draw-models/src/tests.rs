@@ -3,6 +3,8 @@
 
 use super::*;
 
+mod control_rows;
+
 /// Effect groups, clips, round corners, blend modes and images.
 const SETS: [&str; 6] = [
     "style.blend",

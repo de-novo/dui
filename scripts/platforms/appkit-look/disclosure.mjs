@@ -1,7 +1,6 @@
 // The disclosure triangle: AppKit's button alone, and as `group` the group of SwiftUI, which sets
 // the triangle before its label and shows its content below once it is open.
-import { DRAWN, chevron, placed, round } from "../../../target/look-tools/look-facts.cjs";
-import { text } from "./shared.mjs";
+import { DRAWN, chevron, placed, round, text } from "../../../target/look-tools/look-facts.cjs";
 
 const [ALONE, GROUP] = ["expander-regular", "expander.group"];
 const IN_GROUP = "variant:group";

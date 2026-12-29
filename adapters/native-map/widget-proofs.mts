@@ -1,3 +1,4 @@
+import { verdictOf, verdicts } from "./verdict-host.mts";
 import { inputWrites, convertNativeStyles } from "./style-facts.mts";
 import { anchoredViews, withOwnConstraints } from "./geometry.mts";
 import { iconSymbol } from "./icon-host.mts";
@@ -10,7 +11,7 @@ import { pagedRowsActions } from "./tables.mts";
 // native-map Wasm module. Rust supplies every input and checks every reply.
 import { readFileSync } from "node:fs";
 import { factProblem, resolveValues, sdkTags } from "./native-values.mts";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
+import { convertElement, foldSelection } from "./offline-styles.mts";
 function observeSdk(raw: string) {
   const facts = JSON.parse(raw, (_, v) => (v?.$bigint !== undefined ? BigInt(v.$bigint) : v));
   const values = resolveValues(facts) as { value: unknown; unit?: string }[];
@@ -36,14 +37,21 @@ import {
   weekdayNames,
 } from "./calendar-interop.mts";
 import { numbersAround, wheelsOf } from "./wheel-rows.mts";
-import { controlTree } from "./controls.mjs";
-import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
+import { controlTree, controlScreen } from "./controls.mts";
+import { convertWidget } from "./proof-host.mts";
 
 import { composedArguments } from "./device.mts";
 import { layout } from "./tree.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
 import { androidPartRules } from "./android-context.mts";
-import { convertCase, problemOf } from "../../scripts/platforms/surroundings-proofs.mjs";
+import { definingInput } from "./inputs.mts";
+import {
+  convertCase,
+  problemOf,
+  surroundingProofs,
+  surroundingFiles,
+  readSurroundings,
+} from "./context-proof.mts";
 import { applePlaceRules, transformedColorRules, grayOf } from "./visual-context.mts";
 const visualRules = { ...applePlaceRules, ...transformedColorRules };
 import {
@@ -54,7 +62,7 @@ import {
   gtkAppsActions,
   shortcutActions,
 } from "./shortcut-host.mts";
-import { speakerAt } from "./local-words.mjs";
+import { speakerAt } from "./local-words.mts";
 import { gtkAboutActions, gtkFontsActions, fontOf } from "./dialog-host.mts";
 const contentActions = {
   ...gtkAppsActions,
@@ -63,8 +71,83 @@ const contentActions = {
   ...gtkFontsActions,
 };
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
-import { contentRules } from "./content.mts";
+import { contentRules, changeRules } from "./content.mts";
+import {
+  proofFiles,
+  proofOf,
+  provenInputs,
+  readCases,
+  placesOfItems,
+  proofPorts,
+} from "./proof-host.mts";
+import { isDeepStrictEqual } from "node:util";
+import { validateNode } from "./offline-styles.mts";
+// Keep JSON property order and undefined values until Node has compared
+// each live result. The Rust suite checks the observations.
+function recordedContent(name: string) {
+  return readCases(name).cases.map(
+    (entry: { platform: string; widget: Parameters<typeof convertWidget>[1]; gives: unknown }) => {
+      const { platform, widget, gives } = entry;
+      const root = {
+        platform,
+        ...widget,
+        location: { file: "app", line: 1, column: 1, start: 0, end: 1 },
+      };
+      const node = controlTree(root, proofPorts.empty);
+      return {
+        entry,
+        node,
+        matches: isDeepStrictEqual(convertWidget(platform, widget), gives),
+        valid: validateNode(node),
+      };
+    },
+  );
+}
+
+import { androidLook } from "./rust.mts";
+import { colorsOf } from "./look-colors.mts";
 const api = {
+  androidTable: androidLook.bind(undefined, "table"),
+  paletteItems: (...args: Parameters<typeof colorsOf>) => Array.from(colorsOf(...args)),
+  definingInput,
+  surroundingFiles,
+  surroundingEntries: () => [...surroundingProofs()],
+  contextResults: (name: string) => {
+    const { platform, cases } = readSurroundings(name);
+    return {
+      platform,
+      cases: cases.map(
+        (entry: Omit<Parameters<typeof convertCase>[0], "platform"> & { gives: unknown }) => ({
+          entry,
+          matches: isDeepStrictEqual(convertCase({ platform, ...entry }), entry.gives),
+        }),
+      ),
+    };
+  },
+  proofFiles,
+  recordedContent,
+  proofOf,
+  itemPlaces: (control: object) => [...placesOfItems(control)],
+  provenInput: (key: string) => provenInputs().get(key),
+  emptyControl: (root: Parameters<typeof controlTree>[0]) => controlTree(root, proofPorts.empty),
+  verdictOf,
+  unproven: (rows: string[][]) => verdicts(rows, new Map()),
+  proven: (rows: string[][], key: string, where: string) =>
+    verdicts(rows, new Map([[key, { where }]])),
+  observeHighlight(input: any) {
+    const [part, selected] = input.parts;
+    const color = selected.style[0];
+    const result = foldSelection(input);
+    return [
+      result,
+      result.style[0].from === color.from,
+      result.unresolvedStyle[1] === selected.unresolvedStyle[0],
+      result.parts?.[0] === part,
+      color.when,
+    ];
+  },
+  controlScreen,
+  usualLabel: (key: string) => speakerAt({}, {}, changeRules("flutter").words).say(key),
   inputWrites,
   orderedProblem(api: string, pairs: [string, unknown][]) {
     return factProblem(
@@ -197,6 +280,7 @@ const api = {
   numbersAround,
   wheelsOf,
   controlTree,
+  convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
   convertWidget,
 };
 type Query = [keyof typeof api, unknown[]];

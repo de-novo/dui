@@ -90,6 +90,16 @@
 
 [Rust 字体规则](../../adapters/browserless-execute/rules/font.rs)按宽度、样式和字重为每个请求的字体族选择字体，再检查样本文本。`FontFaceSet.check()` 检查加载状态，不会发起请求。`load()` 返回实际对象。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/font_selection.rs)在两次请求之间修改描述符并移除一个字体。宿主读取 CSS 语法并保留 DOM 对象身份。工作线程和布局共用[描述符匹配规则](../../crates/dui-core/src/font_matching.rs)和 [Unicode 范围解析器](../../crates/dui-core/src/font_unicode.rs)。省略 oblique 角度时使用 `14deg`。工作线程按[默认大小写折叠规则](https://drafts.csswg.org/css-fonts-4/#localized-name-matching)比较字体族名称，无需正规化。`Straße` 和 `STRASSE` 匹配。
 
+Rust [字体加载规则](../../adapters/browserless-execute/rules/font/loading.rs)确定字体及集合的状态转换顺序，从隔离文件或已记录的响应中选择来源，并限制证据大小。[二进制读取器](../../adapters/browserless-execute/rules/font/binary.rs)检查 SFNT、WOFF 和 WOFF2 目录以及解码后的度量。宿主连接 CSS 语法、字节编解码器、实际对象、Promise 和事件。等待已记录的响应时不再尝试下一个来源。[工作线程测试](../../crates/dui-render-browserless/src/tests/fonts.rs)检查失败证据和压缩来源。
+
+[弹出层规则](../../adapters/browserless-execute/rules/popover.rs) 维护每个文档的顶层，验证显示和隐藏请求，并决定焦点、选择器遍历和排队的切换状态。宿主解析实时节点句柄，使用当前执行环境的选择器匹配器检查普通条件，派发事件并在回调后重新检查文档。[打包后的工作线程测试](../../crates/dui-render-browserless/src/tests/popover.rs) 验证选择器和样式变化、序列化的可见性、嵌套提示、取消、焦点恢复和事件顺序。
+
+[窗口规则](../../adapters/browserless-execute/rules/document/window.rs) 决定框架继承哪些全局值，以及何时释放或连接执行环境。映射的对话框需要匹配的源摘要、唯一的控件和目标，并且必须观测到模态打开。宿主派发事件并在回调后重新读取实时节点。[工作线程测试](../../crates/dui-render-browserless/src/tests/windows.rs) 检查框架隔离、取消、焦点恢复和过期绑定。完整的焦点遍历与合成仍未验证。
+
+[渲染文本规则](../../adapters/browserless-execute/rules/document/rendered_text.rs) 拆分 `innerText` 和 `outerText` 的 UTF-16 输入，保留孤立的代理码元。每个 CR、LF 或 CRLF 产生一个换行。对于有子节点的元素，只有断开连接、文档没有窗口或测量结果为隐藏时，才能返回后代文本。[工作线程测试](../../crates/dui-render-browserless/src/tests/rendered_text.rs) 检查节点顺序与未解析的读取。
+
+工作线程在观测缺失的写入之前[检查最近的实际属性描述符](../../adapters/browserless-execute/rules/document/accessors.rs)。已有的设置器或数据属性优先。[已记录响应规则](../../adapters/browserless-execute/rules/document/remote.rs) 区分缺少输入、不透明响应、拒绝和类型未证实的样式表。宿主解码已记录的字节并提供实时对象。[正文测试](../../crates/dui-render-browserless/src/tests/bodies.rs) 检查流式传输、多部分边界以及文档内的对象身份。
+
 对于 `u+4?, U+0041`，页面读取 `U+40-4F, U+41`，执行报告保留输入写法。设置失败时保留原值。构造失败的字体不参与匹配。后续解码失败的字体仍留在集合中，对其覆盖的文本，`check()` 返回 `false`，`load()` 被拒绝。[字体匹配过程](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)受字体族顺序影响。请分别比较返回的对象和顺序。各参考引擎对重复字体族、倾斜样式、含非 ASCII 字符的字体族名称和构造失败的处理存在差异。WebKit 在重复运行时的顺序也有差异。这些差异仍待解决。
 
 页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。
@@ -727,6 +737,7 @@ CLI 与 MCP 实时会话使用相同的测量方式。向已打开的会话发�
 | 捕获差异与像素差异叠加层（[#11](https://github.com/de-novo/dui/issues/11)） | 通过 `dui diff BEFORE AFTER [--overlay-dir DIR]`、MCP `diff` 与查看器的 `?view=diff` 视图（`/api/diff`）对比两次捕获。隐藏内容哈希一致的未变更格子，按界面、状态和宽度分组列出新增/移除/变更格子与变更源文件。已验证格子展示变更前后图像与像素差异叠加层，未验证或不可渲染格子仅展示状态变化而非像素差异（`npm run check:diff`）。 |
 | 地图重新渲染 | `npm run check:viewer-renders` 映射一个带对话框的 24 页网站，在开发版查看器中打开，并统计每次交互实际运行的 React 组件。静止的地图不重新渲染任何内容。指针经过卡片时只重新渲染进入和离开的卡片的连线，选择卡片时只重新渲染选中或相关状态改变的卡片。无关连线和卡片的淡化由地图上的 CSS（`data-edge-focus`、`data-node-focus`）完成，因此不会重新渲染它们。 |
 | 查看器与网站的自我验证 | `npm run verify:pages-demo` 映射并审计静态 HTML 页面，检查本地链接、图像解码和响应式布局。它在 1440×920 和 390×844 下于 Chromium 中驱动 GPUI 演示，采样工具栏下方已渲染的地图，检查无跨源隔离下的非共享 WASM 内存，并验证搜索、选择、检查器标签页、主题和项目切换。浏览器错误、缺失模型、PNG 请求或水平溢出均会导致验证失败。[`demo.yml`](../../.github/workflows/demo.yml) 使用全部展示项目运行该验证，仅在手动启动时运行。[`pages.yml`](../../.github/workflows/pages.yml) 将页面变更与最近一次通过的演示一起部署，并使用 `--pages-only` 检查页面。 |
+| Rust 查看器审计 | `npm run verify:pages-demo` 在每个已暂存的 HTML 页面上运行 [Rust 检查器](../../tools/check/examples/viewer-check/main.rs)。如需检查已保存的捕获结果，先运行 `cargo run --locked -p dui-check --example viewer-check -- --stage NEW_DIR` 准备原生插件及其[规则](../../scripts/lib/audit/rules.json)，再运行 `dui audit RUN_DIR --design NEW_DIR/dui.json`。`dui map` 和 `dui audit` 每次运行的时限为 120 秒，每个输出流的上限为 64 MiB。退出码 5 会提供诊断信息并使检查失败。缺少键盘或关闭操作的证据时，相应项目仍为未验证。 |
 | GPUI WebAssembly 查看器 CI 套件 | [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 构建 GPUI WebAssembly 包和 `dui`，随后在 pull request 和 `main` 推送上以 `DUI_VIEWER=gpui` 和 `DUI_GPUI_WEB_DIR` 运行 11 个验证脚本套件（`check:viewer`、`check:viewer-renders`、`check:diff`、`check:i18n`、`check:comments`、`check:audit`、`check:transitions`、`check:hot-reload`、`scripts/check-project-hot-reload.mts`、`check:source-inputs`、`check:html-cards`）。 |
 
 实施顺序为归档和模式夹具 → 路由与可键盘操作的列表 → 地图 → 实时查询与编辑 → 打包和测量。使用 npmgraph 的两个真实界面，以及包含两个独立控件的可再分发夹具。测量 30 次热编辑，期间宿主重建和浏览器重启均为零。分别报告冷启动时间与热编辑的 p50、p95。[shadcn/ui](../../.agents/skills/shadcn/SKILL.md)

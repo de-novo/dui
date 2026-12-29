@@ -1,7 +1,6 @@
 // The label of SwiftUI: a picture and its words, or one of them.
-import { round, sized } from "../../../target/look-tools/look-facts.cjs";
+import { round, sized, text } from "../../../target/look-tools/look-facts.cjs";
 import { iconInRow } from "./list-rows.mjs";
-import { text } from "./shared.mjs";
 
 export function iconLabel(facts) {
   const id = (size) => `icon-label-swiftui-${size}`;

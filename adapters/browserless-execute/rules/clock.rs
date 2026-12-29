@@ -5,7 +5,7 @@ pub(crate) fn complete(beyond: bool, unfinished: f64) -> bool {
 }
 
 /// Return the index of the last offered deadline. Earlier choices keep their
-/// chronological positions. The host supplies a sorted list of deadlines.
+/// chronological positions. The caller supplies a sorted list of deadlines.
 pub(crate) fn last(count: u32, limit: u32, beyond: bool, unfinished: f64) -> Option<u32> {
     if limit == 0 {
         return None;
@@ -18,7 +18,7 @@ pub(crate) fn last(count: u32, limit: u32, beyond: bool, unfinished: f64) -> Opt
     offered.checked_sub(1)
 }
 
-pub(crate) fn rest(changes: &[f64], settled: f64, horizon: f64) -> Option<f64> {
+pub fn rest(changes: &[f64], settled: f64, horizon: f64) -> Option<f64> {
     let mut previous = settled;
     let mut longest = 0.0_f64;
     for &change in changes {

@@ -1,9 +1,9 @@
 // One builder per control kind. Each reads the measured cases of the AppKit host and
 // returns the control's entry of rules/controls/appkit.v1.json.
+import { appkitBuilder } from "../../../target/look-tools/look-facts.cjs";
 import { buttonGroup, toolbarButton, withToolbarSearch } from "./bars.mjs";
 import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
-import { divider, groupBox } from "./containers.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
@@ -14,7 +14,6 @@ import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { menuPalette, menuSwatch } from "./palettes.mjs";
-import { imageView } from "./image-frames.mjs";
 import { iconLabel } from "./icon-label.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { radioGroup, radioItem } from "./radio-group.mjs";
@@ -34,15 +33,11 @@ import { fontPanel } from "./font-panel.mjs";
 import { formEntry } from "./forms.mjs";
 import { cardField, form } from "./swiftui-forms.mjs";
 import { colorWell } from "./colors.mjs";
-import { statusItem } from "./status-item.mjs";
 import { suggestion, suggestionList, suggestionSection, withSuggestions } from "./suggestions.mjs";
 import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
-import { textArea } from "./text-area.mjs";
 import { tokenField } from "./token-field.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { navigationBar, toolbar, window } from "./window-bar.mjs";
-import { circularSlider } from "./circular-slider.mjs";
-import { progress, ring, slider } from "./values.mjs";
 
 export const CONTROLS = {
   "alert-dialog": alert,
@@ -56,19 +51,19 @@ export const CONTROLS = {
   checkbox,
   "date-field": dateField,
   "date-picker": datePicker,
-  divider,
+  divider: appkitBuilder("divider"),
   expander,
   "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
-  "circular-slider": circularSlider,
+  "circular-slider": appkitBuilder("circular-slider"),
   "column-browser": columnBrowser,
   "browser-column": browserColumn,
   "browser-row": browserRow,
   "find-bar": findBar,
   form,
   gauge,
-  "group-box": groupBox,
+  "group-box": appkitBuilder("group-box"),
   "icon-label": iconLabel,
-  "image-view": imageView,
+  "image-view": appkitBuilder("image-view"),
   list,
   "list-row": listRow,
   "list-section": listSection,
@@ -84,8 +79,8 @@ export const CONTROLS = {
   "path-control": pathControl,
   "path-item": pathItem,
   popover,
-  "progress-bar": progress,
-  "progress-ring": ring,
+  "progress-bar": appkitBuilder("progress-bar"),
+  "progress-ring": appkitBuilder("progress-ring"),
   "radio-button": radio,
   "radio-group": radioGroup,
   "radio-item": radioItem,
@@ -98,7 +93,7 @@ export const CONTROLS = {
   "search-field": (facts) => withSuggestions(withToolbarSearch(inSidebar(search(facts), facts), facts), facts, "search", ["size", "variant"]),
   segment,
   "segmented-control": segmentedControl,
-  slider,
+  slider: appkitBuilder("slider"),
   "split-button": splitButton,
   "split-view": splitView,
   stepper,
@@ -115,12 +110,12 @@ export const CONTROLS = {
   table,
   "table-column": tableColumn,
   "table-row": (facts) => withSwipeActions(tableRow(facts), facts),
-  "text-area": textArea,
+  "text-area": appkitBuilder("text-area"),
   "text-field": (facts) => cardField(withSuggestions(formEntry(conditionField(textField(facts)), facts), facts)),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,
-  "status-item": statusItem,
+  "status-item": appkitBuilder("status-item"),
   "color-button": colorWell,
   "color-picker": colorPanel,
   "font-picker": fontPanel,

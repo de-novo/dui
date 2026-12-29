@@ -12,7 +12,7 @@ import {
 } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
-import { documentBaseUrl } from '../network/served-resources.mjs';
+import { documentBaseUrl } from '../network/served-resources.mts';
 import {
   documentScriptFailures, executeExternalClassicScript, executeInlineScript, readScriptRecord,
 } from './classic-scripts.mjs';

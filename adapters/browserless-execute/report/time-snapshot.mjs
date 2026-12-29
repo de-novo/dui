@@ -6,7 +6,7 @@ import { serializeMediaEvidence } from '../document/media-evidence.mjs';
 import { mountEvidence } from '../document/mount-handles.mts';
 import { documentRouting } from '../document/address-handles.mts';
 import { pageAddress } from '../document/address-reads.mts';
-import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
+import { fontFaceEvidence } from '../fonts/font-evidence.mts';
 import { baseUrl } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
@@ -23,7 +23,7 @@ import { reportedLookupCount } from '../layout/replay.mjs';
 import { hasElementScroll } from '../layout/scroll-state.mjs';
 import { unresolvedScrolls } from '../layout/scrolling.mjs';
 import { deliverySnapshot } from '../layout/snapshot-exchange.mjs';
-import { network } from '../network/ledger.mjs';
+import { network } from '../network/ledger.mts';
 import { captureReplayTime, markRestCaptured, restCaptured, selectedTimeSnapshot } from './replay-time.mts';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
@@ -33,7 +33,7 @@ import { restingChange } from '../time/shown-time.mts';
 import {
   SETTLE_QUIET_MS, executionTimeProvenance, executionTimeStateId, requestedSettleState,
   offeredStateTimes, requestedShownState, requestedTimeMs, settleTime, TIME_STATE_HORIZON_MS,
-} from '../time/time-states.mjs';
+} from '../time/time-states.mts';
 
 export { restCaptured, selectedTimeSnapshot };
 

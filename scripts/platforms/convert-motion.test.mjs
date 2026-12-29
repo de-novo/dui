@@ -7,7 +7,6 @@ import { complexOf } from "../../adapters/native-map/motion-table.mts";
 import { stretchReference } from "../../adapters/native-map/rust.mts";
 import { timingOf } from "../../adapters/native-map/motion-timing.mts";
 import { convertMotion } from "./convert-motion.mts";
-import { verdictOf } from "./motion-verdicts.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const table = read("rules/input/motion.v1.json");
@@ -71,26 +70,6 @@ test("every curve and timing of the table converts or names a gap", () => {
   };
   walk(platforms);
   for (const { sources } of Object.values(platforms)) for (const url of Object.values(sources ?? {})) assert.match(url, /^https:/);
-});
-
-test("the verdict of an input follows the table, and the rest is listed with a reason", () => {
-  assert.equal(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.fadeIn").verdict, "converted");
-  assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.scaleIn-L8ZKh-E$default"), { verdict: "same-as", where: "androidx.compose.animation.EnterExitTransitionKt.scaleIn", note: "the same function under its compiled name" });
-  assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.core.EasingFunctionsKt.EaseInBounce"), { verdict: "converted", where: "`easing`", note: "" });
-  assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").verdict, "converted");
-  assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "converted");
-  assert.equal(verdictOf("iOS", "UIKit.UISnapBehavior.damping").verdict, "converted");
-  assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "converted");
-  assert.equal(verdictOf("Android", "R.attr.windowEnterTransition").verdict, "converted");
-  assert.equal(verdictOf("Android", "R.attr.windowSharedElementEnterTransition").verdict, "converted");
-  assert.equal(verdictOf("Android", "R.attr.reparentWithOverlay").verdict, "converted");
-  assert.equal(verdictOf("Android", "R.attr.fadeDuration").verdict, "needs-context");
-  assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
-  const { platforms } = read("rules/input/motion-inputs.v1.json");
-  for (const rule of Object.values(platforms).flat()) {
-    assert.ok(["converted", "same-as", "needs-context", "open", "not-visual"].includes(rule.verdict));
-    assert.ok(rule.verdict === "converted" || rule.verdict === "same-as" ? rule.where : rule.note, rule.inputs[0]);
-  }
 });
 
 test("an implicit animation declares how its values change", () => {

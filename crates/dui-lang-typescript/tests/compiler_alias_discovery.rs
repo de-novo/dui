@@ -150,7 +150,7 @@ fn write_project(root: &Path) {
 }
 
 fn boot_and_close(root: &Path, with_query: bool) -> Vec<Value> {
-    let service = workspace().join("adapters/typescript/semantic-service.mjs");
+    let service = workspace().join("adapters/typescript/semantic-service.mts");
     let mut child = Command::new("node")
         .arg(service)
         .arg(root)
@@ -160,16 +160,8 @@ fn boot_and_close(root: &Path, with_query: bool) -> Vec<Value> {
         .stderr(Stdio::piped())
         .spawn()
         .expect("spawn compiler service");
-    let request = if with_query {
-        br#"{"id":1,"op":"query","queries":[{"id":"q","file":"src/index.ts","start":13,"end":18}],"fileChanges":[],"invalidateAll":false}
-{"id":2,"op":"close"}
-"#
-        .as_slice()
-    } else {
-        br#"{"id":1,"op":"close"}
-"#
-        .as_slice()
-    };
+    let request = br#"{"id":1,"op":"close"}
+"#;
     child
         .stdin
         .as_mut()
@@ -183,11 +175,26 @@ fn boot_and_close(root: &Path, with_query: bool) -> Vec<Value> {
         String::from_utf8_lossy(&output.stderr),
         String::from_utf8_lossy(&output.stdout)
     );
-    String::from_utf8(output.stdout)
+    let mut lines: Vec<Value> = String::from_utf8(output.stdout)
         .expect("service stdout utf8")
         .lines()
         .map(|line| serde_json::from_str(line).expect("service json line"))
-        .collect()
+        .collect();
+    if with_query {
+        let mut service = dui_lang_typescript::semantic_oracle::TypeScriptSemanticOracle
+            .type_service_detailed(
+                root,
+                Path::new("tsconfig.json"),
+                u64::MAX,
+                std::time::Duration::from_secs(10),
+            )
+            .expect("start")
+            .service
+            .expect("aliased compiler");
+        let query = serde_json::json!({"id":"value","file":"src/index.ts","start":13,"end":18});
+        lines.insert(1, service.query_types(&[query], &[], false).expect("query"));
+    }
+    lines
 }
 
 fn fixture() -> tempfile::TempDir {
@@ -447,37 +454,20 @@ fn undeclared_typescript7_install_is_not_a_candidate() {
     );
 }
 
-/// Run the shared discovery driver exactly the way the Rust `check-ts` shell does,
-/// so the regression coverage exercises the same JSON contract every consumer shares.
-fn run_discovery_driver(root: &Path, allow_typescript6: bool) -> Value {
-    let workspace = workspace();
-    let driver_dir = tempfile::tempdir().expect("driver dir");
-    for file in [
-        "typescript-compiler-discovery.mjs",
-        "discover-typescript-compiler.mjs",
-    ] {
-        fs::copy(
-            workspace.join("adapters").join(file),
-            driver_dir.path().join(file),
-        )
-        .expect("copy driver");
-    }
-    let mut command = Command::new("node");
-    command
-        .arg(driver_dir.path().join("discover-typescript-compiler.mjs"))
-        .arg(root);
-    if allow_typescript6 {
-        command.arg("--allow-typescript6");
-    }
-    let output = command.output().expect("run discovery driver");
-    assert!(
-        output.status.success(),
-        "discovery driver failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    serde_json::from_slice(&output.stdout).expect("discovery json")
-}
+/// Exercise the same discovery call as the CLI with and without the direct
+/// compatibility wrapper. The service tests above exercise the Node host.
+fn discover(root: &Path, allow_typescript6: bool) -> Value {
+    use dui_lang_typescript::discovery::{DiscoveryOptions, discover_typescript_compiler};
 
+    discover_typescript_compiler(
+        root,
+        DiscoveryOptions {
+            allow_typescript6,
+            ..DiscoveryOptions::default()
+        },
+    )
+    .expect("compiler discovery")
+}
 fn write_typescript6_wrapper(root: &Path, package_dir: &str, version: &str) {
     write_file(
         root,
@@ -504,7 +494,7 @@ fn typescript6_wrapper_in_typescript_position_is_a_compatibility_install() {
     );
     write_typescript6_wrapper(project.path(), "node_modules/typescript", "6.0.2");
 
-    let discovery = run_discovery_driver(project.path(), true);
+    let discovery = discover(project.path(), true);
     assert_eq!(
         discovery["status"].as_str(),
         Some("selected"),
@@ -540,7 +530,7 @@ fn typescript6_wrapper_is_not_a_typescript7_candidate() {
     );
     write_typescript6_wrapper(project.path(), "node_modules/typescript", "6.0.2");
 
-    let discovery = run_discovery_driver(project.path(), false);
+    let discovery = discover(project.path(), false);
     assert_eq!(
         discovery["status"].as_str(),
         Some("unavailable"),
@@ -571,7 +561,7 @@ fn valid_typescript7_alias_wins_over_typescript6_wrapper() {
     write_typescript6_wrapper(project.path(), "node_modules/typescript", "6.0.2");
     write_fake_typescript7(project.path(), "node_modules/example-compiler", "7.1.2");
 
-    let discovery = run_discovery_driver(project.path(), true);
+    let discovery = discover(project.path(), true);
     assert_eq!(
         discovery["status"].as_str(),
         Some("selected"),
@@ -606,7 +596,7 @@ fn wrapper_identity_rules_stay_strict_outside_the_typescript_position() {
     write_typescript6_wrapper(project.path(), "node_modules/typescript", "7.0.2");
     write_typescript6_wrapper(project.path(), "node_modules/example-compiler", "7.0.2");
 
-    let discovery = run_discovery_driver(project.path(), true);
+    let discovery = discover(project.path(), true);
     assert_eq!(
         discovery["status"].as_str(),
         Some("unavailable"),

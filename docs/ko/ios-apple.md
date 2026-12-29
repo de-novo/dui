@@ -2,7 +2,7 @@
 
 # iOS 가용성과 누락 입력
 
-[iOS UI](ios-ui.md) · [Apple 판본](ios-host.md) · [SwiftUI 사례](ios-swiftui.md) · [UIKit 사례](ios-uikit.md)
+[iOS UI](ios-ui.md) · [Apple 판본](ios-host.md) · [SwiftUI 사례](ios-swiftui.md) · [UIKit 사례](ios-uikit.md) · [52개 후속 대조](ios-input-relationships.md) · [iOS 27 조건](ios-versioned-controls.md) · [모듈 색인](ios-visual-index.md)
 
 **가용성을 판정하기 전에 오버로드를 구분한다.** Apple의 [`scaleEffect(_:anchor:)` 페이지](https://developer.apple.com/documentation/swiftui/view/scaleeffect%28_:anchor:%29)는 visionOS의 `UnitPoint3D` 시그니처를 보여준다. 연결된 [`UnitPoint` 형식](https://developer.apple.com/documentation/swiftui/view/scaleeffect%28_:anchor:%29-8licv)은 iOS 13.0으로 표시된다. 마찬가지로 [`Toggle` 초기화](https://developer.apple.com/documentation/swiftui/toggle/init%28_:ison:%29)는 16.0이지만 [다른 시그니처](https://developer.apple.com/documentation/swiftui/toggle/init%28_:ison:%29-2qurm)는 13.0이다. 실제 빌드에서 심볼·제약·선택된 오버로드를 확인한다.
 

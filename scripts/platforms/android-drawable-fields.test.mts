@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { androidLayout } from "./android.mjs";
-import { convertElements } from "./convert.mjs";
+import { convertElements } from "../../adapters/native-map/offline-styles.mts";
 
 const file = "res/drawable/paint.xml";
 const ns = 'xmlns:a="http://schemas.android.com/apk/res/android"';

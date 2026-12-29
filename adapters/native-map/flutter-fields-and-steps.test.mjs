@@ -1,7 +1,7 @@
 // The lines of a text field, the places in a `Stepper` and the builders that replace arguments.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 const location = { file: "app", line: 1, column: 1 };
 const convert = () => ({ style: [], unresolvedStyle: [] });

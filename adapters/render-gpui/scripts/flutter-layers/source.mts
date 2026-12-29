@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { convertElements } from "../../../../scripts/platforms/convert.mjs";
+import { convertElements } from "../../../native-map/offline-styles.mts";
 import { cellUses, withoutCell } from "../platform-proofs.mjs";
 
 export const sizes = [

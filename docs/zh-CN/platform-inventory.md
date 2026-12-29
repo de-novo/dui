@@ -26,6 +26,8 @@ node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
 
+Rust [GTK 外观工具](../../crates/dui-native-map/examples/look/gtk) 为两种 GTK 主题生成调色板、标记、窗口边框、标题栏、工具提示、菜单、弹出框、对话框、日历、颜色和字体选择器、键盘快捷键、列表、网格、表格和树。同一注册表还生成按钮、选择控件、文本框、窗格、滑块和进度指示器。工具按顺序对照已记录的场景检查绘制颜色和文本颜色。Node 通过现有 WebAssembly 绑定传递测量对象。运行 `node scripts/platforms/adwaita-look.mjs` 和 `node scripts/platforms/gtk-look.mjs` 即可比较两张表，无需重新采集。
+
 在配有兼容 GPU 的 Linux（WGPU）或 macOS（Metal）上运行 `cargo run --locked --quiet -p dui-check -- gpui-style --record` 可重新记录 GPUI Style 比较结果。新记录会替换旧记录，仅作为实际录制平台的证据。省略 `--record` 即可在没有 GPU 的环境下验证存档。[比较步骤](../en/platform-inventory.md#compare-gpui-style-with-native-gpui)
 
 离线步骤合并 Webref、Chromium 和 SDK 快照，输出来源哈希、候选清单和[映射](../../rules/input/native.v1.json)报告。候选项包括方法、重载和非视觉 API。覆盖范围有限。Apple 的两个平台各采集 4 个模块，iOS 使用公开符号图，macOS 扫描声明。Compose 覆盖 9 个模块。Qt 和 WinUI 包含类型索引及部分基类成员。名称缺失不能判定为不支持。标记、注解及 SDK 变更均可能影响提取。

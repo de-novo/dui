@@ -1,6 +1,6 @@
 // Requests that nothing answers. They stay in the record as pending, and the page goes on waiting.
 import { runningTimeDependentCallback } from "../time/virtual-tasks.mjs";
-import { network, type NetworkFact } from "./ledger.mjs";
+import { network, type NetworkFact } from "./ledger.mts";
 
 function forget(entry: NetworkFact) {
   const index = network.pending.lastIndexOf(entry);

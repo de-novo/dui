@@ -225,3 +225,39 @@ const observed = promise => promise.then(list => list.length, error => error.nam
         assert_eq!(report["completedWithoutFatalError"], true);
     }
 }
+
+#[test]
+fn font_events_keep_their_order_and_faces_through_success_and_failure() {
+    let script = r#"
+const output=document.createElement('p');
+window.__duiTarget=output;
+const set=new FontFaceSet();
+const good=new FontFace('Good',new Uint8Array(__DATA__));
+const bad=new FontFace('Bad',new Uint8Array([1,2]));
+const log=[];
+function record(event) {
+  log.push(event.type+':'+event.fontfaces.map(face=>face.family).join(','));
+  output.textContent=log.join('|');
+}
+set.onloading=record;
+set.onloadingdone=record;
+set.onloadingerror=record;
+set.add(good).add(bad).add(good);
+good.loaded.then(()=>log.push(good.status));
+bad.loaded.catch(e=>log.push(e.name));
+"#
+    .replace(
+        "__DATA__",
+        &serde_json::to_string(&generated_sfnt(400)).expect("bytes"),
+    );
+    let root = project(&script);
+    for (w, h) in [(390, 844), (1440, 920)] {
+        let (text, report) = observe(&root, w, h);
+        assert_eq!(
+            text,
+            "loading:|loaded|SyntaxError|loadingdone:Good|loadingerror:Bad"
+        );
+        assert_eq!(report["fontFaces"][0]["status"], "loaded");
+        assert_eq!(report["fontFaces"][1]["status"], "error");
+    }
+}

@@ -1,7 +1,6 @@
 // The color well in its three styles, and the wheel of colors that it shares with the buttons
 // of the Touch Bar.
-import { round, sized } from "../../../target/look-tools/look-facts.cjs";
-import { text } from "./shared.mjs";
+import { round, sized, text } from "../../../target/look-tools/look-facts.cjs";
 
 export const percent = (value) => ({ value, unit: "percent" });
 const px = (value) => ({ value, unit: "px" });

@@ -11,7 +11,7 @@ import { documentRouting } from '../document/address-handles.mts';
 import { pageAddress } from '../document/address-reads.mts';
 import { sitePrefix } from '../document/observations.mts';
 import { clipboard, secureContext } from '../dom/clipboard.mjs';
-import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
+import { fontFaceEvidence } from '../fonts/font-evidence.mts';
 import { artifactConflict, artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
 import { errors, loggedErrors, moduleError, reportedErrors, runtimeFaults, uncaughtErrors } from '../host/error-handles.mts';
 import { memoryCheckpoint, memoryEvidence } from '../host/memory.mts';
@@ -26,7 +26,7 @@ import { dimensionWrites } from '../layout/dimension-writes.mjs';
 import { readTimeSnapshot } from '../layout/live-rectangles.mjs';
 import { measurementReads } from '../layout/reads.mjs';
 import { layoutMeasurements } from '../layout/replay.mjs';
-import { network } from '../network/ledger.mjs';
+import { network } from '../network/ledger.mts';
 import { servedInputs } from '../network/served-inputs.mts';
 import { signInReport } from '../run/sign-in.mts';
 import { serverMessage, unprovenMessage } from '../run/update-client.mts';
@@ -39,16 +39,16 @@ import { preferredColorScheme } from '../style/window-facts/selected-media.mts';
 import { clockReads } from '../time/instant-host.mts';
 import { randomReads, unseededOperations } from '../time/randomness.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
-import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
+import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mts';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
 import { bindReadsToNodes, measurementReport, textProbeReport } from './measurement-report.mjs';
 import { currentErrors, failedScripts } from './page-errors.mts';
 import { probeOutput } from './probe-output.mjs';
-import { selectedTimeSnapshot } from './time-snapshot.mjs';
+import { captureLastChange, selectedTimeSnapshot } from './time-snapshot.mjs';
 import {
   chooseShownMoment, earliestUnfinishedStateTime, offerTimeStates, timeStateReport,
   timeStateSelectionError,
-} from './time-state-report.mjs';
+} from './time-state-report.mts';
 
 function inputReport() {
   return {
@@ -135,8 +135,8 @@ export function executionResult(dialog, progress) {
     tree: serializeDocumentTree(),
   };
   const offered = offerTimeStates(incompleteFrom);
-  const shown = chooseShownMoment(offered, incompleteFrom);
-  const selectionError = timeStateSelectionError(offered.times);
+  const shown = chooseShownMoment(offered, incompleteFrom, captureLastChange);
+  const selectionError = timeStateSelectionError(incompleteFrom);
   const snapshot = selectionError === null ? selectedTimeSnapshot : null;
   const report = documentReport(snapshot, final);
   const fatalError = currentErrors([moduleError, ...runtimeFaults].filter(Boolean))[0] ?? null;

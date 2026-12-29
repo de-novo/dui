@@ -14,3 +14,4 @@ export declare function corsDecision(
   url: string,
   request: { initiator: string; mode: string; credentialsMode: string; origin: string },
 ): CorsDecision;
+export declare function mimeEssence(type: unknown): string | null;

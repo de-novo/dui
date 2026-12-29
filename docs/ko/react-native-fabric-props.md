@@ -2,7 +2,7 @@
 
 # 모바일 속성에서 Fabric 필드까지
 
-[UI 지도](react-native-ui.md) · [Fabric 필드](react-native-fabric-props.md) · [값과 초기화](react-native-fabric-defaults.md) · [사례](react-native-fabric-cases.md)
+[UI 지도](react-native-ui.md) · [Fabric 필드](react-native-fabric-props.md) · [값과 초기화](react-native-fabric-defaults.md) · [사례](react-native-fabric-cases.md) · [미연결 이름](react-native-key-routes.md)
 
 Android의 `includeFontPadding`을 보자. 입력란 하나에 같은 이름으로 기본값 2개가 생길 수 있다. [문단과 입력란 필드](react-native-fabric-defaults.md#padding), 직렬화한 차이, 뷰에 적용된 여백, 글자 기준선을 차례로 비교해야 줄이 움직인 원인을 찾을 수 있다.
 

@@ -515,3 +515,235 @@ fn compiler_private_symbol_names_are_run_independent_and_sorted() {
         json!("#nested")
     );
 }
+
+#[test]
+fn query_batches_preserve_aliases_duplicates_and_unavailable_positions() {
+    let rows = [
+        json!({"file":"z.ts","id":"last","start":0,"end":1}),
+        json!({"file":"a.ts","id":1,"start":0,"end":1}),
+        json!({"file":"./a.ts","id":"same","start":0,"end":2,"slotKind":"prop","name":"x","extra":7}),
+        json!({"file":"src/../a.ts","id":"same","start":3,"end":4}),
+        json!({"file":"b.ts","id":"missing","start":0,"end":1}),
+    ];
+    let plan = queries::Plan::new(Path::new("root"), &rows);
+    assert_eq!(plan.batches.len(), 3);
+    assert_eq!(plan.batches[0].1, vec![&rows[2], &rows[3]]);
+    let mut response = json!({"inputTypes":[
+        {"type":"string","shape":{"kind":"string"},"targetIdentifier":false},
+        {"targetIdentifier":true},null,{"type":"unknown","shape":{"kind":"unknown"}}
+    ]});
+    plan.apply(&mut response).expect("reassemble");
+    let output = &response["inputTypes"];
+    assert_eq!(output[0]["extra"], 7);
+    assert_eq!(output[1]["file"], "src/../a.ts");
+    assert_eq!(output[1]["targetIdentifier"], true);
+    assert_eq!(output[1]["evidence"], "unavailable");
+    assert_eq!(output[2]["targetIdentifier"], false);
+    assert_eq!(output[2]["shape"], json!({"kind":"unknown"}));
+    assert_eq!(output[3]["evidence"], "checked");
+    assert_eq!(output[3]["id"], "last");
+}
+
+#[test]
+fn query_limit_precedes_utf16_sort_and_truncated_replies_fail() {
+    let row = |file: &str| json!({"file":file,"id":"q","start":0,"end":1});
+    let mut rows = vec![Value::Null, row("\u{e000}.ts")];
+    rows.extend(std::iter::repeat_n(row("😀.ts"), 2047));
+    rows.push(row("a.ts"));
+    let plan = queries::Plan::new(Path::new("root"), &rows);
+    assert_eq!(plan.batches.len(), 2);
+    assert_eq!(plan.batches[0].1.len(), 2047);
+    assert_eq!(
+        plan.apply(&mut json!({"inputTypes":[]}))
+            .expect_err("missing answers"),
+        "compiler returned 0 answers for 2048 queries"
+    );
+}
+
+#[test]
+fn compiler_observations_keep_first_proof_and_reject_conflicts() {
+    let location = json!({"file":"a.ts","start":10,"end":20,"line":1,"column":11});
+    let shape = json!({"kind":"union","members":[{"kind":"string"},{"kind":"object","fields":[]}]});
+    let mut row = json!({"location":location,"mechanism":"sessionStorage","parsed":true,
+        "consumers":[[{"shape":shape,"proof":{"kind":"assertion","location":location}},
+                     {"shape":shape,"proof":{"kind":"typeGuard","location":location}}]]});
+    let read = browser::read(&row).expect("read");
+    assert_eq!(read.id, "a.ts#session-read.10");
+    assert_eq!(read.consumer_shape, Some(shape));
+    assert_eq!(
+        read.consumer_shape_proof.expect("proof").kind,
+        dui_core::source_model::SessionShapeProofKind::Assertion
+    );
+    row["parsed"] = json!(false);
+    assert!(
+        browser::read(&row)
+            .expect("raw")
+            .consumer_shape_proof
+            .is_none()
+    );
+    row["parsed"] = json!(true);
+    row["consumers"][0][1]["shape"] = json!({"kind":"number"});
+    let conflict = browser::read(&row).expect("conflict");
+    assert_eq!(conflict.consumer_shape, Some(json!({"kind":"string"})));
+    assert!(conflict.consumer_shape_proof.is_none());
+    row["consumers"]
+        .as_array_mut()
+        .expect("groups")
+        .push(json!([{"shape":{"kind":"boolean"}}]));
+    assert_eq!(
+        browser::read(&row)
+            .expect("independent proof")
+            .consumer_shape,
+        Some(json!({"kind":"boolean"}))
+    );
+    row["consumers"]
+        .as_array_mut()
+        .expect("groups")
+        .push(json!([{"shape":{"kind":"number"}}]));
+    assert_eq!(
+        browser::read(&row)
+            .expect("conflicting parses")
+            .consumer_shape,
+        Some(json!({"kind":"string"}))
+    );
+    let fetch = browser::fetch(&json!({"location":location,"responseShape":{"kind":"unknown"}}))
+        .expect("fetch");
+    assert_eq!(
+        fetch.unresolved.as_deref(),
+        Some(
+            "fetch URL is dynamic or not a checker string literal; fetch JSON body consumer type is not proven"
+        )
+    );
+    assert!(browser::write(&json!({"location":location,"mechanism":"localStorage","key":"x","valueShape":{"kind":"unknown"}})).is_none());
+}
+
+#[test]
+fn touching_type_regions_retain_outermost_kind() {
+    let ranges = regions::recover(
+        &json!({"text":"0123456789abcdef","candidates":[
+            {"start":5,"end":8,"kind":"inner"},{"start":10,"end":12,"kind":"next"},
+            {"start":5,"end":10,"kind":"outer"},{"start":14,"end":15,"kind":"separate"}
+        ]}),
+        &[(0, 16)],
+    );
+    assert_eq!(ranges.len(), 2);
+    assert_eq!(
+        (ranges[0].start, ranges[0].end, ranges[0].kind.as_str()),
+        (5, 12, "outer")
+    );
+}
+
+#[test]
+fn checked_aliases_shapes_and_fetch_consumers_keep_their_source_evidence() {
+    use dui_core::source_model::SessionShapeProofKind;
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("workspace");
+    if !node_available()
+        || !workspace
+            .join("node_modules/typescript/package.json")
+            .is_file()
+    {
+        return;
+    }
+    let target = workspace.join("target/semantic-oracle-test");
+    std::fs::create_dir_all(&target).expect("test root");
+    let project = tempfile::tempdir_in(target).expect("project");
+    let source = r#"import * as R from "router";
+import { Outlet as O } from "router";
+import Widget from "./barrel";
+interface User { label: string; next: User; things: ("x" | "y")[] }
+declare function isUser(x: unknown): x is User;
+const storage = window.localStorage;
+const raw = storage.getItem("login") || "{}";
+const parsed = JSON.parse(raw);
+const alias = parsed;
+if (isUser(alias)) console.log(alias);
+const 영역 = {} as User;
+const f = async (): Promise<User> => {return (await fetch("/test",{method:"GET"})).json()};
+const g = fetch("/abc").then(x => x.json() as Promise<{z: number, a:"x"}>);
+const h: Promise<User> = fetch("/z").then(x => x.json());
+const unused = fetch("/none").then(x => x.text());
+const G = R.Outlet;
+export default function App(){return <><R.Outlet/><G/><O/><Widget/><div/></>}
+"#;
+    for (file, contents) in [
+        (
+            "tsconfig.json",
+            r#"{"compilerOptions":{"strict":true,"target":"ES2022","jsx":"preserve","lib":["ES2022","DOM"]}}"#,
+        ),
+        ("view.tsx", source),
+        ("barrel.ts", r#"export {Outlet as default} from "router";"#),
+        (
+            "router.d.ts",
+            r#"declare module "router" { export function Outlet(): unknown; }"#,
+        ),
+        ("broken.ts", "export const oops = ;"),
+    ] {
+        std::fs::write(project.path().join(file), contents).expect("write source");
+    }
+    let mut session = start_test_service(
+        project.path(),
+        SERVICE_SOURCE,
+        Duration::from_secs(15),
+        u64::MAX,
+    )
+    .expect("compiler");
+    let items = ["view.tsx", "broken.ts", "view.tsx"].map(|file| CompilerFileRequest {
+        file: file.into(),
+        error_ranges: vec![(0, source.len() as u32)],
+    });
+    let files = session.inspect_files(&items, &[], false).expect("inspect");
+    assert_eq!(files.len(), 3);
+    assert_eq!(files[0], files[2]);
+    assert!(!files[1].syntax_ok);
+    assert_eq!(files[1].syntax_errors[0].start, 20);
+    let facts = &files[0];
+    assert_eq!(facts.jsx_symbols.len(), 4);
+    for tag in ["R.Outlet/", "G/", "O/", "Widget/"] {
+        let offset = source.find(tag).expect("JSX") as u32;
+        let symbol = &facts.jsx_symbols[&offset];
+        assert_eq!((&*symbol.module, &*symbol.symbol), ("router", "Outlet"));
+    }
+    let read = &facts.session_reads[0];
+    assert_eq!(read.key.as_deref(), Some("login"));
+    let proof = read.consumer_shape_proof.as_ref().expect("guard");
+    assert_eq!(proof.kind, SessionShapeProofKind::TypeGuard);
+    assert_eq!(
+        proof.location.start,
+        source.find("isUser(alias)").expect("guard") as u32
+    );
+    let shape = read.consumer_shape.as_ref().expect("shape");
+    assert_eq!(
+        shape["fields"][1]["shape"],
+        json!({"kind":"unknown","text":"recursive"})
+    );
+    assert_eq!(shape["fields"][2]["shape"]["kind"], "array");
+    assert_eq!(facts.fetch_reads.len(), 4);
+    assert_eq!(facts.fetch_reads[0].method.as_deref(), Some("GET"));
+    for i in [0, 2] {
+        assert_eq!(facts.fetch_reads[i].response_shape.as_ref(), Some(shape));
+    }
+    assert_eq!(
+        facts.fetch_reads[1]
+            .response_shape
+            .as_ref()
+            .expect("callback")["fields"][0]["name"],
+        "a"
+    );
+    assert!(facts.fetch_reads[3].response_shape.is_none());
+    let start = source.find("영역").expect("unicode name");
+    let queries = [json!({"id":"user","file":"view.tsx","start":start,"end":start+"영역".len()})];
+    let response = session.query_types(&queries, &[], false).expect("query");
+    assert_eq!(response["id"], 3);
+    assert_eq!(response["inputTypes"][0]["shape"], *shape);
+    assert_eq!(response["inputTypes"][0]["targetIdentifier"], true);
+    let program = session.inspect_program_files(&[], false).expect("program");
+    let view = program
+        .iter()
+        .find(|r| r.file.as_deref() == Some(Path::new("view.tsx")))
+        .expect("view");
+    assert_eq!(view.session_reads, facts.session_reads);
+    assert_eq!(view.fetch_reads, facts.fetch_reads);
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 /** The texts of the toolbar for a misspelled word, and what it leaves open. */
 function toolbar(type, suggestions, environment) {

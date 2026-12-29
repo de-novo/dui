@@ -17,6 +17,7 @@ mod declared_types;
 mod dependencies;
 mod derived_values;
 mod diagnostics;
+pub mod discovery;
 mod document_mount;
 mod entries;
 mod external_store;

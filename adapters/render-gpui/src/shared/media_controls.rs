@@ -131,7 +131,7 @@ impl SharedPainter<'_> {
         style.font.weight = 400.0;
         style.font.italic = false;
         style.line_height = None;
-        let setting = Setting::normal(window, self.context.web, style);
+        let setting = Setting::normal(window, self.context.web, style, f64::from(self.scale));
         if !video {
             let height = area.size.height.min(px(PANEL_HEIGHT * unit));
             area.origin.y = area.bottom() - height;

@@ -7,8 +7,8 @@
 | 模块 | 实现位置 | 职责与测试 |
 |---|---|---|
 | 核心模型 | `dui-core`, `dui-expand` | 校验事实并确定性展开模型。拒绝无效引用。 |
-| 源码分析 | `dui-lang-html`, `dui-lang-typescript` | 提取候选项和位置。测试缺少类型的情况，区分候选与观察结果。 |
-| 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 导入被拒绝后，检查同一模块的新版本能否恢复最新结果。保留其他脚本的错误。Rust 检查响应类型并跟踪尚未解决的导入。宿主将每个异常与对应的代次关联。 在 Unix 上，Rust CLI 为每个工作进程管理独立的进程组。检查强制终止 CLI 后，正在执行的构建产物服务端入口和启动期间服务器停止的页面是否都在 2 秒内退出。 当 `TMPDIR` 包含符号链接时，服务端工作进程的 `HOME` 必须使用与获准写入的专用目录相同的物理路径。 Rust 按到期时间和注册顺序处理服务端计时器，在宿主工作期间暂停虚拟时间，并限制重复回调次数。Node 保留实际回调、异步上下文和编解码器钩子。运行 `cargo test --locked -p dui-render-browserless --lib server` 检查规则和构建后的入口。 两个工作进程都向宿主交还三次控制权。Rust 在出现内存压力后持续请求回收，最后一轮始终回收。只有最终的堆与外部内存总量超过上限才判定失败。 两份报告都保留首次达到峰值的样本。当更新用掉打开文档时剩余空间的 50% 时，文档工作进程在连续 2 秒没有新输入后重启。达到 75% 时立即重启。 Rust 生成四对压缩和解压缩绑定。宿主跟踪尚未完成的写入和刷新操作，让两次读取之间的计时器仍可运行。 服务器、文档和可选的参考捕获使用相同的 Rust 规则确定初始时间和种子生成的值。各宿主独立维护读取位置并安装原生绑定。 Rust 为两种服务器接口选择请求输入、缺失标头的默认值、查询参数替换值、来源和已记录的路由匹配器。Node 应用构建产物中的正则表达式，并绑定 URL、请求、响应和流。 Rust 准备服务器构造约定并对已声明的服务器资源进行分类。即使绝对 URL 明确没有响应，它仍优先于路径的响应。Node 加载实际导出值并绑定宿主输入输出。 |
+| 源码分析 | `dui-lang-html`, `dui-lang-typescript` | 提取候选项和位置。测试缺少类型的情况，区分候选与观察结果。 对于 TypeScript，Rust 将前 2048 个有效查询按文件分组并还原调用方的元数据。它规划快照更新，转换 UTF-8 与 UTF-16 偏移，合并覆盖解析错误的纯类型区间，并选择模块解析结果和 JSX 来源。Rust 将检查器的结果转换为有界的值结构，跟踪常量别名，核对 JSON 证据，并记录存储和 fetch 事实。只有项目的官方编译器判定类型。Node 宿主持有活动快照和编译器对象，在单次请求中提供句柄，并提供 ECMAScript Unicode 属性、区域排序和进程采样。Rust 汇总内存并为整个请求执行统一的超时限制。运行 `npm ci` 后执行 `cargo test --locked -p dui-lang-typescript --lib semantic_oracle` 和 `cargo test --locked -p dui-lang-typescript --test compiler_parse_resolve --test route_outlets`。 [#2271](https://github.com/de-novo/dui/issues/2271) |
+| 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 导入被拒绝后，检查同一模块的新版本能否恢复最新结果。保留其他脚本的错误。Rust 检查响应类型并跟踪尚未解决的导入。宿主将每个异常与对应的代次关联。 在 Unix 上，Rust CLI 为每个工作进程管理独立的进程组。检查强制终止 CLI 后，正在执行的构建产物服务端入口和启动期间服务器停止的页面是否都在 2 秒内退出。 当 `TMPDIR` 包含符号链接时，服务端工作进程的 `HOME` 必须使用与获准写入的专用目录相同的物理路径。 Rust 按到期时间和注册顺序处理服务端计时器，在宿主工作期间暂停虚拟时间，并限制重复回调次数。Node 保留实际回调、异步上下文和编解码器钩子。运行 `cargo test --locked -p dui-render-browserless --lib server` 检查规则和构建后的入口。 两个工作进程都向宿主交还三次控制权。Rust 在出现内存压力后持续请求回收，最后一轮始终回收。只有最终的堆与外部内存总量超过上限才判定失败。 两份报告都保留首次达到峰值的样本。当更新用掉打开文档时剩余空间的 50% 时，文档工作进程在连续 2 秒没有新输入后重启。达到 75% 时立即重启。 Rust 生成四对压缩和解压缩绑定。宿主跟踪尚未完成的写入和刷新操作，让两次读取之间的计时器仍可运行。 服务器、文档和可选的参考捕获使用相同的 Rust 规则确定初始时间和种子生成的值。各宿主独立维护读取位置并安装原生绑定。 Rust 为两种服务器接口选择请求输入、缺失标头的默认值、查询参数替换值、来源和已记录的路由匹配器。Node 应用构建产物中的正则表达式，并绑定 URL、请求、响应和流。 Rust 准备服务器构造约定并对已声明的服务器资源进行分类。即使绝对 URL 明确没有响应，它仍优先于路径的响应。Node 加载实际导出值并绑定宿主输入输出。 Rust 选择已声明的资源响应，检查请求和 GraphQL 证据并限制内联加载量。运行中的页面可请求本地构建资源和限定范围内的更新。没有响应的 fetch 不会建立外部连接。Node 绑定实际响应、信号和页面事件。 |
 | 状态机 | `dui-core::state_machine`, `dui-app::explorer` | 核心构建转换，应用层协调探索。重放相同画面下出现分歧的历史。 |
 | 样式引擎 | `dui-built-css`, `dui-css` | 解析编译后的声明。测试层叠结果和未解析值。 |
 | 布局引擎 | `dui-layout`, `dui-layout-reads` | 计算几何和文本位置。将测量值与全新运行结果对比。 |
@@ -19,9 +19,11 @@
 | CLI / MCP | `dui`, `dui-app` | CLI 连接适配器，应用层协调用例。检查命令和工具输出。 |
 | 验证 | `tools/check`, `tools/live-check` | 对照独立证据。测试能否发现刻意引入的差异和过期结果。 |
 
-运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。其 TypeScript 绑定让 Wasm 访问 Node 构建器共享的实时对象。运行 `node scripts/platforms/uikit-look.mjs` 可将生成的表与已记录的表进行比较，不会写入文件。
+运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。它根据已记录的测量值生成 UIKit 分页圆点、分页指示器、刷新指示器、滚动条和文本光标。它还生成 UIKit 分段控件、AppKit 方框、行选择区域、图片边框、文本区域、状态项、滑块、进度条和进度环，并在两个表中展开非活动状态的颜色和动画条件。Rust 还负责确定 UIKit 面板的生成顺序、选择不透明的系统颜色，并生成提醒框、操作表、菜单、弹出框、词典和字体面板、粘贴按钮、共享表单、文件选择器和文稿启动画面。Rust 还生成其余的底部表单、颜色选择器和文本格式项，再根据测量值应用分栏视图、导航背景以及手机和平板电脑的标签页样式。其 TypeScript 绑定让 Wasm 访问 Node 构建器共享的实时对象。运行 `node scripts/platforms/uikit-look.mjs` 可将生成的表与已记录的表进行比较，不会写入文件。
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
+
+如需采集 iOS 面板参考图，请在安装了 Xcode 的 macOS 上启动首选语言为英语的模拟器，将 `DUI_SIMULATOR` 设为其 UDID，然后运行 `cargo run --locked -p dui-check --example ios-panels -- capture`。Swift 宿主显示 UIKit 面板。离线运行 `cargo run --locked -p dui-check --example ios-panels -- measure` 可替换裁剪图并更新 iPhone 和 iPad 表格。缺少浅色或深色图片时保留之前的测量值。表格沿用原有的来源标识。
 
 在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
 
@@ -66,3 +68,5 @@ npm run support:matrix -- --check
 **应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
 
 **运行输入。** [文档选项](../../adapters/browserless-execute/rules/options.rs) 选取重复参数中首次出现的值。用缺失值和重复值检查选定的视口及执行模式。宿主在原运行时中解析路径并转换数值。
+
+**记录时间。** [时间选项](../../adapters/browserless-execute/rules/moments.rs) 排除仍有未完成工作的时刻及所有后续时刻。已完成的运行超出选项上限时，确认保留了最后一次观测。运行未完成时，检查最早完成的观测和截断报告。

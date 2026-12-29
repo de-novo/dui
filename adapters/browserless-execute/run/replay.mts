@@ -3,10 +3,10 @@
 import { state } from "../host/artifacts.mjs";
 import { memoryCheckpoint } from "../host/memory.mts";
 import { window } from "../host/sandbox.mjs";
-import { network } from "../network/ledger.mjs";
+import { network } from "../network/ledger.mts";
 import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
 import { noteStyleInputChange } from "../time/instant-host.mts";
-import { settleAgain } from "../time/time-states.mjs";
+import { settleAgain } from "../time/time-states.mts";
 import { dom, putUnits, rules } from "../worker-rules.mts";
 import {
   activeElement,

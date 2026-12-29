@@ -69,7 +69,7 @@ import { cellUses, hostFindings, isProof, proofsPath, rewrittenModel, sameValueT
 import { tintAt } from "../../../adapters/native-map/app-tint.mts";
 import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mts";
 import { valueCases, valueModel } from "./value-models.mjs";
-import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
+import { controlOf, lookTables } from "../../native-map/proof-host.mts";
 import { tableOfMac } from "../../../scripts/platforms/uikit-look.mjs";
 import { SHAPED_BY_PHONE, limitOfMac, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";

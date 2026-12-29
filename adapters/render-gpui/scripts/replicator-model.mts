@@ -1,7 +1,7 @@
 // Only the SDK arguments enter the model. The reference pixels and final
 // rectangles are independent observations.
 import assert from "node:assert/strict";
-import { convertElements } from "../../../scripts/platforms/convert.mjs";
+import { convertElements } from "../../native-map/offline-styles.mts";
 import type { Node } from "./metric-lengths/proof.mts";
 
 type Frame = [number, number, number, number];

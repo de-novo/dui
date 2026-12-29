@@ -25,22 +25,22 @@ pub(in super::super) const CONTROLS: &[(&str, &str)] = &[
     ("list-section-header", "sectionHeader"),
     ("navigation-bar", "navigationBar"),
     ("page", ""),
-    ("page-dot", "pageDot"),
-    ("page-indicator", "pageIndicator"),
+    ("page-dot", ""),
+    ("page-indicator", ""),
     ("password-field", ""),
     ("picker-wheel", ""),
     ("plain-button", "plainButton"),
     ("progress-bar", "progress"),
     ("progress-ring", "progressRing"),
-    ("refresh-indicator", "loadingRing"),
+    ("refresh-indicator", ""),
     ("row-check", "rowCheck"),
     ("row-handle", "rowHandle"),
-    ("scrollbar", "scrollIndicator"),
+    ("scrollbar", ""),
     ("search-field", "search"),
-    ("segment", "segment"),
-    ("segmented-control", "segmentedControl"),
+    ("segment", ""),
+    ("segmented-control", ""),
     ("slider", "slider"),
-    ("split-view", "splitView"),
+    ("split-view", ""),
     ("stepper", "stepper"),
     ("switch", "toggle"),
     ("tab-bar", "tabBar"),
@@ -50,7 +50,7 @@ pub(in super::super) const CONTROLS: &[(&str, &str)] = &[
     ("table", "table"),
     ("table-row", "tableRow"),
     ("text-area", ""),
-    ("text-cursor", "textCursor"),
+    ("text-cursor", ""),
     ("text-field", ""),
     ("text-label", ""),
     ("toolbar", "toolbar"),
@@ -61,8 +61,40 @@ pub(in super::super) const CONTROLS: &[(&str, &str)] = &[
 #[test]
 fn registry_has_unique_names() {
     let mut seen = std::collections::BTreeSet::new();
-    for &(kind, _) in CONTROLS {
+    for kind in CONTROLS
+        .iter()
+        .map(|row| row.0)
+        .chain(PANELS.iter().copied())
+    {
         assert!(seen.insert(kind));
     }
-    assert_eq!(seen.len(), 55);
+    assert_eq!(seen.len(), 78);
 }
+
+// Panels draw against the phone window and share one ordered table of tokens
+// and glyphs. In particular menu items establish the inks used by swatches.
+pub(in super::super) const PANELS: &[&str] = &[
+    "action-sheet",
+    "alert-dialog",
+    "dialog-action",
+    "sheet-action",
+    "bottom-sheet",
+    "color-picker",
+    "font-picker",
+    "dictionary-panel",
+    "menu",
+    "menu-item",
+    "menu-palette",
+    "menu-separator",
+    "menu-swatch",
+    "paste-button",
+    "text-selection-toolbar",
+    "popover",
+    "share-sheet",
+    "file-picker",
+    "document-launch-screen",
+    "text-format-panel",
+    "text-format-row",
+    "text-format-item",
+    "text-format-style",
+];

@@ -18,7 +18,7 @@ import { failures } from "../report/page-errors.mts";
 import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
 import { noteStyleInputChange } from "../time/instant-host.mts";
 import { allowAnimationsAgain } from "../time/script-animations.mjs";
-import { settleAgain } from "../time/time-states.mjs";
+import { settleAgain } from "../time/time-states.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
 import { needsRenewal } from "./renewal.mts";

@@ -3,9 +3,9 @@
 import vm from "node:vm";
 import { insideRoot, readArtifact, servedContentType } from "../host/artifacts.mjs";
 import { sha256Hex } from "../host/digest.mjs";
-import { network } from "../network/ledger.mjs";
+import { network } from "../network/ledger.mts";
 import { readBlobScript } from "../network/blob-urls.mts";
-import { executedOrigin, resolveLocal } from "../network/served-resources.mjs";
+import { executedOrigin, resolveLocal } from "../network/served-resources.mts";
 import { classifyWorker, workers as op } from "../worker-rules.mts";
 
 // Anything can be thrown by the application. Classify only the loader's

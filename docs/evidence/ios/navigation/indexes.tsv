@@ -1,0 +1,7 @@
+tag	module	language	schema	entries	distinct	externalFlags	deprecatedFlags	response	sha256
+S	swiftui	swift	0.1.2	8481	7273	67	344	https://developer.apple.com/tutorials/data/index/swiftui	a565bd92afe0d9d76d75d3518b0db7d4af4b208dd64d4c17d994501fe2a582a2
+s	swiftui	occ	0.1.2	0	0	0	0	https://developer.apple.com/tutorials/data/index/swiftui	a565bd92afe0d9d76d75d3518b0db7d4af4b208dd64d4c17d994501fe2a582a2
+U	uikit	swift	0.1.2	16149	11643	210	876	https://developer.apple.com/tutorials/data/index/uikit	19b64c8eeaca9a3bf085bd71668849d1d9f29111c11ffae2bce5b75b06019b38
+u	uikit	occ	0.1.2	14606	10876	245	927	https://developer.apple.com/tutorials/data/index/uikit	19b64c8eeaca9a3bf085bd71668849d1d9f29111c11ffae2bce5b75b06019b38
+Q	quartzcore	swift	0.1.2	791	677	2	17	https://developer.apple.com/tutorials/data/index/quartzcore	99f02e83b3857f05d3ae3931f7f5c695a72ad512680756023653845e61761cc7
+q	quartzcore	occ	0.1.2	768	658	2	16	https://developer.apple.com/tutorials/data/index/quartzcore	99f02e83b3857f05d3ae3931f7f5c695a72ad512680756023653845e61761cc7

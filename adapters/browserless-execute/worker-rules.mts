@@ -18,6 +18,16 @@ export const observers = source.observers;
 export const params = source.params;
 export const dom = source.document;
 export const keyEvents = source.keyEvents;
+export const popover = source.popover;
+export const popoverModes = source.popoverModes;
+export const popoverActions = source.popoverActions;
+export const popoverTransitions = source.popoverTransitions;
+export const popoverExceptions = source.popoverExceptions;
+export const popoverErrors = source.popoverErrors;
+export const fontGrammars = source.fontGrammars;
+export const fontCodecs = source.fontCodecs;
+export const fontActions = source.fontActions;
+export const fontStatus = source.fontStatus;
 export const fontDescriptors = source.fontDescriptors;
 export const formData = source.formData;
 export const images = source.images;
@@ -27,6 +37,7 @@ export const rangeState = source.rangeState;
 export const reflection = source.reflection;
 export const workers = source.workers;
 export const messages = source.messages;
+export const moments = source.moments;
 export const workerStatus = source.workerStatus;
 
 export const { putUnits, readUnits, applicationStack } = bindText(rules);
@@ -85,3 +96,4 @@ export function isIgnored(operation: string, args: readonly unknown[]) {
   for (let i = 0; i < Math.min(args.length, 4); ++i) tags |= tag(args[i]) << (i * 8);
   return rules.dui_canvas(putText(operation), args.length, tags) !== 0;
 }
+export const networkRules = source.network;

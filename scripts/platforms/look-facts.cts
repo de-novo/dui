@@ -52,6 +52,9 @@ const objects = {
   put(value: number, key: number, item: number) {
     values[value][values[key]] = values[item];
   },
+  remove(value: number, key: number) {
+    delete values[value][values[key]];
+  },
   keys: (value: number) => handle(Object.keys(values[value])),
   object: () => handle({}),
   array: () => handle([]),
@@ -70,6 +73,9 @@ const objects = {
   copy_bytes(value: number, ptr: number, len: number) {
     memory().write(String(values[value]), ptr, len, "utf8");
   },
+  type_error(message: number) {
+    throw new TypeError(values[message]);
+  },
   failure(value: number) {
     failure = values[value];
   },
@@ -85,6 +91,24 @@ function load() {
   }
 }
 type Operation =
+  | "gtk_faded"
+  | "gtk_resolve"
+  | "gtk_marks"
+  | "gtk_kinds"
+  | "gtk_control"
+  | "gtk_alias"
+  | "gtk_palette"
+  | "gtk_font"
+  | "gtk_node"
+  | "gtk_probe"
+  | "gtk_radius"
+  | "gtk_shows"
+  | "gtk_paint"
+  | "gtk_dims"
+  | "gtk_share"
+  | "gtk_ink"
+  | "gtk_shown"
+  | "gtk_box"
   | "plain_shape"
   | "brightest"
   | "edge_light"
@@ -103,7 +127,25 @@ type Operation =
   | "case_sources"
   | "phone_scenes"
   | "build_control"
+  | "appkit_control"
+  | "apple_inactive"
+  | "apple_rounded"
+  | "apple_plain"
+  | "apple_without"
+  | "apple_text"
+  | "apple_selectable"
+  | "apple_label_width"
+  | "apple_cell"
   | "control_registry"
+  | "panel_system"
+  | "panel_table"
+  | "phone_bars"
+  | "phone_glass"
+  | "bar_ground"
+  | "item_styles"
+  | "shared_glass"
+  | "pad_columns"
+  | "pad_tabs"
   | "lookup"
   | "read_channels"
   | "is_near"
@@ -170,6 +212,69 @@ class Cases {
   }
 }
 
+// Node enumerates the builders and retains the current measurement objects.
+export function gtkControls(gtk: boolean) {
+  const kinds: string[] = call("gtk_kinds", null);
+  return Object.fromEntries(
+    kinds.map((kind) => [kind, (facts: GtkFacts) => call("gtk_control", facts, gtk, kind)]),
+  );
+}
+export const gtkAlias = (kind: string) => (entry: object) => call("gtk_alias", entry, kind);
+export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
+export const gtkMarks = () => call("gtk_marks", null);
+
+export class GtkFacts extends Cases {
+  radiusScale = 2;
+  size(id: string) {
+    return this.case(id).geometry.frame;
+  }
+  node(id: string, name: string, at = 0) {
+    return call("gtk_node", this, id, name, at);
+  }
+  label(id: string, at = 0) {
+    return this.case(id).parts.labels[at];
+  }
+  font(id: string, at = 0) {
+    return call("gtk_font", this, id, at);
+  }
+  probe(id: string, name: string, scene = "light") {
+    return call("gtk_probe", this, id, name, scene);
+  }
+  radius(id: string, name = "radius") {
+    return call("gtk_radius", this, id, name, this.radiusScale);
+  }
+  resolve(color: string, scheme: string) {
+    return call("gtk_resolve", this, color, scheme);
+  }
+  faded(color: string, opacity: number, scheme: string) {
+    return call("gtk_faded", this, color, opacity, scheme);
+  }
+  shows(color: string, paint: string, scheme: string) {
+    return call("gtk_shows", this, color, paint, scheme);
+  }
+  paint(id: string, name: string, color: string, options?: object) {
+    return call("gtk_paint", this, id, name, color, options);
+  }
+  dims(id: string, color: string, opacity: number) {
+    return call("gtk_dims", this, id, color, opacity);
+  }
+  share(id: string, name: string, token = "text") {
+    return call("gtk_share", this, id, name, token);
+  }
+  ink(id: string, node: string, color: string, at = 0, inactive = false) {
+    return call("gtk_ink", this, id, node, color, at, inactive);
+  }
+}
+export class GtkBoxFacts extends GtkFacts {
+  override radiusScale = 1;
+  shown(id: string, places: object, options?: object) {
+    return call("gtk_shown", this, id, places, options);
+  }
+  box(id: string, spec: object, options?: object) {
+    return call("gtk_box", this, id, spec, options);
+  }
+}
+
 export class Facts extends Cases {
   spacing: object;
   system?: object;
@@ -214,6 +319,8 @@ export const caseSources = (mac: object, phone: object) => call("case_sources", 
 
 // Bind live module exports only after the first generator invocation.
 type Builder = (facts: Facts) => unknown;
+export const panelSystem = (facts: Facts) => call("panel_system", facts);
+export const panelTable = (facts: Facts) => call("panel_table", facts);
 export function controlRegistry(bindings: Record<string, Builder>): [string, Builder][] {
   const rows: [string, string][] = call("control_registry", null);
   return rows.map(([kind, name]) => [kind, name ? bindings[name] : controlBuilder(kind)]);
@@ -354,3 +461,25 @@ export function markParts(
     };
   });
 }
+export const appkitBuilder = (kind: string) => (facts: Facts) =>
+  call("appkit_control", facts, kind);
+
+export const withInactive = (part: object, twins: object) => call("apple_inactive", part, twins);
+export const rounded = (kind: string, look: object) => call("apple_rounded", kind, look);
+export const plain = (entries: object[]) => call("apple_plain", entries, SIZES);
+export const without = (style: object, ...keys: string[]) => call("apple_without", style, keys);
+export const text = (name: string, slot: string) => call("apple_text", name, slot);
+export const selectable = (part: object) => call("apple_selectable", part);
+export const labelWidth = () => call("apple_label_width", null);
+export const cellWidth = () => call("apple_cell", null);
+
+export const phoneBars = (facts: Facts, controls: object) => call("phone_bars", facts, controls);
+export const phoneGlass = (facts: Facts) => call("phone_glass", facts);
+export const onGround = (facts: Facts, bar: object) => call("bar_ground", facts, bar);
+export const withItemStyles = (facts: Facts, bar: object, item: object) =>
+  call("item_styles", facts, bar, item);
+export const sharedGlass = (facts: Facts) => call("shared_glass", facts);
+export const wideColumns = (facts: Facts, glass: object, base: object) =>
+  call("pad_columns", facts, glass, base);
+export const withTopTabs = (facts: Facts, bar: object, item: object) =>
+  call("pad_tabs", facts, bar, item);

@@ -1,5 +1,5 @@
-import { convertElement } from "./convert.mjs";
-import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
+import { controlTree } from "../../adapters/native-map/controls.mts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertDrawing } from "./drawing.mjs";

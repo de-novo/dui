@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
-import { themed } from "./theme-arguments.mjs";
+import { convertElement } from "./offline-styles.mts";
+import { themed } from "./theme-arguments.mts";
 import { colorReaders, seedColors, themeColors } from "./theme-colors.mts";
 import { composeModifiers } from "./modifiers.mts";
 

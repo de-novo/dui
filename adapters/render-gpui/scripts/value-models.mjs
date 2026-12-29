@@ -2,9 +2,9 @@
 // case holds only what an application sets on the toolkit's own objects, and the model holds
 // what the converter makes of the same facts: nothing here says how dui should draw a case.
 import { declare, location, px, textNode } from "./picture-content.mjs";
-import { controlTree } from "../../native-map/controls.mjs";
+import { controlTree } from "../../native-map/controls.mts";
 import { withOwnConstraints } from "../../native-map/geometry.mts";
-import { convertElement } from "../../../scripts/platforms/convert.mjs";
+import { convertElement } from "../../native-map/offline-styles.mts";
 import { cases } from "../../../scripts/platforms/value-cases/index.mts";
 import { pictures } from "../../../scripts/platforms/value-cases/pictures.mts";
 

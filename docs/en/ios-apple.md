@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/ios-apple.md) | [한국어](../ko/ios-apple.md
 
 # iOS availability and missing inputs
 
-[iOS UI](ios-ui.md) · [Apple versions](ios-host.md) · [SwiftUI trials](ios-swiftui.md) · [UIKit trials](ios-uikit.md)
+[iOS UI](ios-ui.md) · [Apple versions](ios-host.md) · [SwiftUI trials](ios-swiftui.md) · [UIKit trials](ios-uikit.md) · [52 follow-ups](ios-input-relationships.md) · [iOS 27 conditions](ios-versioned-controls.md) · [Module indexes](ios-visual-index.md)
 
 **Resolve the overload before deciding availability.** Apple’s [`scaleEffect(_:anchor:)` page](https://developer.apple.com/documentation/swiftui/view/scaleeffect%28_:anchor:%29) presents a `UnitPoint3D` signature for visionOS. A linked [`UnitPoint` form](https://developer.apple.com/documentation/swiftui/view/scaleeffect%28_:anchor:%29-8licv) lists iOS 13.0. Likewise, the [`Toggle` initializer](https://developer.apple.com/documentation/swiftui/toggle/init%28_:ison:%29) shows 16.0 while [another signature](https://developer.apple.com/documentation/swiftui/toggle/init%28_:ison:%29-2qurm) lists 13.0. Confirm the symbol, constraints and selected overload with the actual build.
 

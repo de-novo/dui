@@ -8,9 +8,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { written } from "./adwaita-look.mjs";
-import { CONTROLS, GLYPHS } from "./gtk-default-look/controls.mjs";
-import { BoxFacts } from "./gtk-default-look/facts.mjs";
-import { colorsOf } from "./gtk-default-look/tokens.mjs";
+import { CONTROLS } from "./gtk-default-look/controls.mjs";
+import { GtkBoxFacts, gtkMarks, gtkPalette } from "../../target/look-tools/look-facts.cjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MEASURED = path("rules/controls/measured/gtk-default.v1.json");
@@ -23,8 +22,8 @@ function textStyles(facts) {
 }
 
 export function table(measured) {
-  const facts = new BoxFacts(measured, {});
-  facts.colors = { window: { ...measured.colors.window, source: "measured" }, ...colorsOf(facts) };
+  const facts = new GtkBoxFacts(measured, {});
+  facts.colors = { window: { ...measured.colors.window, source: "measured" }, ...gtkPalette(facts, true) };
   return JSON.parse(JSON.stringify({
     schemaVersion: 1,
     look: "gtk",
@@ -37,7 +36,7 @@ export function table(measured) {
     },
     colors: facts.colors,
     text: textStyles(facts),
-    glyphs: GLYPHS,
+    glyphs: gtkMarks().gtk,
     controls: Object.fromEntries(Object.entries(CONTROLS).sort(([a], [b]) => a.localeCompare(b)).map(([kind, build]) => [kind, build(facts)])),
   }));
 }

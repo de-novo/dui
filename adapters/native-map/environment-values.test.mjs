@@ -1,7 +1,7 @@
 // Values that a view hands down to every view in it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 const location = { file: "app", line: 1, column: 1 };
 const tree = (platform, widget) => controlTree({ platform, location, ...widget }, () => ({ style: [], unresolvedStyle: [] }));

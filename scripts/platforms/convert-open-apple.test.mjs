@@ -1,7 +1,7 @@
 // Apple inputs that had no place in the model before: values, joined inputs and refusals.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const from = {
   syntax: "inline",

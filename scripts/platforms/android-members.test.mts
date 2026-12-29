@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { androidLayout } from "./android.mjs";
-import { convertElements } from "./convert.mjs";
+import { convertElements } from "../../adapters/native-map/offline-styles.mts";
 
 const from = {
   syntax: "inline",

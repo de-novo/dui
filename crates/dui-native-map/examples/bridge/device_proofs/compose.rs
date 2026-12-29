@@ -3,10 +3,10 @@ use super::*;
 fn request(facts: V, around: V) -> V {
     json!(["convertCase",[{"platform":"Compose","facts":facts,"around":around}]])
 }
-fn dp(value: i32) -> V {
+pub(super) fn dp(value: i32) -> V {
     json!({"value":value,"unit":"dp"})
 }
-fn style<'a>(result: &'a V, on: &str, key: &str) -> Option<&'a V> {
+pub(super) fn style<'a>(result: &'a V, on: &str, key: &str) -> Option<&'a V> {
     let part = result
         .as_array()
         .expect("parts")
@@ -22,7 +22,7 @@ fn style<'a>(result: &'a V, on: &str, key: &str) -> Option<&'a V> {
 fn model<'a>(row: &'a V, key: &str) -> &'a V {
     style(row, "", key).expect("property")
 }
-fn reason(row: &V) -> &str {
+pub(super) fn reason(row: &V) -> &str {
     row.as_array()
         .expect("parts")
         .iter()

@@ -171,7 +171,7 @@ export const NodeFlags = {};
 }
 
 fn boot_and_query(root: &Path) -> Vec<Value> {
-    let service = workspace().join("adapters/typescript/semantic-service.mjs");
+    let service = workspace().join("adapters/typescript/semantic-service.mts");
     let mut child = Command::new("node")
         .arg(service)
         .arg(root)
@@ -186,9 +186,7 @@ fn boot_and_query(root: &Path) -> Vec<Value> {
         .as_mut()
         .expect("service stdin")
         .write_all(
-            br#"{"id":1,"op":"query","queries":[{"id":"q","file":"src/index.ts","start":13,"end":18}],"fileChanges":[],"invalidateAll":false}
-{"id":2,"op":"query","queries":[{"id":"q","file":"src/index.ts","start":13,"end":18}],"fileChanges":["src/index.ts"],"invalidateAll":false}
-{"id":3,"op":"close"}
+            br#"{"id":1,"op":"close"}
 "#,
         )
         .expect("write service requests");
@@ -199,11 +197,36 @@ fn boot_and_query(root: &Path) -> Vec<Value> {
         String::from_utf8_lossy(&output.stderr),
         String::from_utf8_lossy(&output.stdout)
     );
-    String::from_utf8(output.stdout)
+    let mut lines: Vec<Value> = String::from_utf8(output.stdout)
         .expect("service stdout utf8")
         .lines()
-        .map(|line| serde_json::from_str(line).expect("service json line"))
-        .collect()
+        .take(1)
+        .map(|line| serde_json::from_str(line).expect("startup"))
+        .collect();
+    if lines[0]["status"] == "ready" {
+        let mut service = dui_lang_typescript::semantic_oracle::TypeScriptSemanticOracle
+            .type_service_detailed(
+                root,
+                Path::new("tsconfig.json"),
+                u64::MAX,
+                std::time::Duration::from_secs(10),
+            )
+            .expect("start")
+            .service
+            .expect("compiler session");
+        let queries = [serde_json::json!({"id":"value","file":"src/index.ts","start":13,"end":18})];
+        lines.push(
+            service
+                .query_types(&queries, &[], false)
+                .expect("initial type"),
+        );
+        lines.push(
+            service
+                .query_types(&queries, &[PathBuf::from("src/index.ts")], false)
+                .expect("updated type"),
+        );
+    }
+    lines
 }
 
 fn run_fixture(stable_exports: bool, unstable_exports: bool, version: &str) -> Vec<Value> {

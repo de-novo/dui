@@ -5,11 +5,16 @@ use dui_ports::{BrowserlessExecutionJob, Renderer as _};
 use serde_json::Value;
 use std::{fs, time::Duration};
 
+mod bodies;
 mod dom;
 mod errors;
 mod fixed_inputs;
+mod fonts;
 mod limits;
+mod missing_accessors;
 mod names;
+mod popover;
+mod rendered_text;
 mod resources;
 mod scheduling;
 mod script_effects;
@@ -17,6 +22,7 @@ mod server;
 mod snapshot;
 mod timers;
 mod viewport;
+mod windows;
 
 fn tree_node_with_id<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
     if node
@@ -122,4 +128,20 @@ fn order_attribute(output: &serde_json::Value) -> String {
     let rest = &html[start..];
     let end = rest.find('"').expect("data-order closing quote");
     rest[..end].to_string()
+}
+
+fn evaluate(script: &str) -> serde_json::Value {
+    let report = run_timer_fixture(&format!(
+        r#"
+      const result = document.createElement('main');
+      result.id = 'fixed-input';
+      document.body.appendChild(result);
+      (async () => {{ {script} }})().then(value => result.setAttribute('data-value', JSON.stringify(value)));
+    "#
+    ));
+    let node = tree_node_with_id(&report["tree"], "fixed-input").expect("result");
+    let value = node["attributes"]["data-value"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{report}"));
+    serde_json::from_str(value).expect("serialized value")
 }

@@ -11,6 +11,8 @@ mod application_stack;
 mod bindings;
 #[path = "../../../adapters/browserless-execute/rules/blob_urls.rs"]
 pub mod blob_urls;
+#[path = "../../../adapters/browserless-execute/rules/clock.rs"]
+pub mod clock;
 #[path = "worker_rules/compression.rs"]
 mod compression;
 
@@ -35,12 +37,18 @@ mod instants;
 pub mod intersection;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
 pub mod messages;
+#[path = "../../../adapters/browserless-execute/rules/moments.rs"]
+pub mod moments;
+#[path = "../../../adapters/browserless-execute/rules/network.rs"]
+pub mod network;
 #[path = "../../../adapters/browserless-execute/rules/observers.rs"]
 pub mod observers;
 #[path = "../../../adapters/browserless-execute/rules/options.rs"]
 pub mod options;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
+#[path = "../../../adapters/browserless-execute/rules/popover.rs"]
+pub mod popover;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
 mod protocol;
 #[path = "../../../adapters/browserless-execute/rules/range_input.rs"]
@@ -159,6 +167,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
     };
     serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
+        "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS},
         "errorEvents": codes(error::CODES),
         "options": {
             "keys": options::keys(),
@@ -180,13 +189,30 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
             .map(|(name, (key, shifted, code, key_code))| (name, serde_json::json!({
                 "key": key, "shifted": shifted, "code": code, "keyCode": key_code,
             }))).collect::<std::collections::BTreeMap<_, _>>(),
+        "popover":codes(popover::CODES),
+        "popoverModes":popover::MODES,
+        "popoverActions":popover::ACTIONS,
+        "popoverErrors":popover::ERRORS,
+        "popoverExceptions":(0..popover::ERRORS.len() as u32).map(popover::exception).collect::<Vec<_>>(),
+        "popoverTransitions":(0..8).map(|state|{
+            let (old,new)=popover::toggle_states(state);
+            serde_json::json!({"oldState":old,"newState":new})
+        }).collect::<Vec<_>>(),
         "fontDescriptors": font::INITIAL,
+        "fontGrammars": font::GRAMMARS.into_iter().collect::<std::collections::BTreeMap<_,_>>(),
+        "fontActions": codes(font::loading::CODES),
+        "fontCodecs": {"INFLATE":font::binary::INFLATE,"BROTLI":font::binary::BROTLI},
+        "fontStatus": font::loading::STATUS,
         "formData": codes(form_data::CODES),
         "images": codes(image::CODES),
         "mutationFields": document::mutations::FIELDS,
         "scriptTypes": script::MODULES,
         "intersection": codes(intersection::CODES),
         "messages": codes(messages::CODES),
+        "moments": {
+            "quiet": moments::QUIET_MS, "horizon": moments::HORIZON_MS,
+            "max": moments::MAX_STATES, "labels": moments::labels(),
+        },
         "blobs": codes(blob_urls::CODES),
         "requestMembers": blob_urls::request::FIELDS,
         "observers": codes(observers::CODES),

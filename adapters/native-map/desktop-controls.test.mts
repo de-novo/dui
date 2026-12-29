@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertElements } from "../../scripts/platforms/convert.mjs";
+import { convertElements } from "./offline-styles.mts";
 
 const qt = "Qt/QtQuick.";
 const win = "WinUI/Controls.";

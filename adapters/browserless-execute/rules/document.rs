@@ -5,6 +5,8 @@
 
 use super::protocol::protocol;
 
+#[path = "document/accessors.rs"]
+pub mod accessors;
 #[path = "document/fields.rs"]
 pub mod fields;
 #[path = "document/gesture.rs"]
@@ -21,16 +23,30 @@ pub mod mount;
 pub mod mutations;
 #[path = "document/paths.rs"]
 pub mod paths;
+#[path = "document/remote.rs"]
+pub mod remote;
+#[path = "document/rendered_text.rs"]
+pub mod rendered_text;
 #[path = "document/replay.rs"]
 pub mod replay;
 #[path = "document/routing.rs"]
 pub mod routing;
+#[path = "document/stream.rs"]
+pub mod stream;
 #[path = "document/targets.rs"]
 pub mod targets;
 #[path = "document/traversal.rs"]
 pub mod traversal;
+#[path = "document/window.rs"]
+pub mod window;
 
 protocol! {
+    REMOTE_SHEET=0, REMOTE_SCRIPT=1, REMOTE_IMAGE=2,
+    ACCESS_KEEP=0, ACCESS_INSTALL=1, ACCESS_WRAP=2, ACCESS_REPORT=3,
+    TEXT_EMPTY=0, TEXT_CONTENT=1, TEXT_FRAME=2, TEXT_MEASURE=3, TEXT_UNKNOWN=4,
+    FRAME_DISPOSE = 1, FRAME_ATTACH = 2,
+    DIALOG_IGNORE = 0, DIALOG_THROW = 1, DIALOG_BEFORE = 2, DIALOG_OPEN = 3,
+    DIALOG_RESTORE = 4, DIALOG_CANCEL = 5, DIALOG_BLOCK = 6, DIALOG_CLOSE = 7, DIALOG_REPLACE = 8,
     ABSENT = 0, ELEMENT = 1, TEXT = 2, DOCUMENT = 3, FRAGMENT = 4, OTHER = 5,
     REPLAY_FOCUS = 1, REPLAY_INPUT = 2, REPLAY_CLICK = 3,
     REPLAY_DISABLED = 4, REPLAY_READ_ONLY = 5,

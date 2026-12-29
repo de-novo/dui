@@ -3,7 +3,7 @@ import { define, window } from '../host/sandbox.mjs';
 import { virtualNow } from './instant-host.mts';
 import { observeTimer, endTimer } from './delivery-host.mts';
 import { timerArguments } from './timer-arguments.mts';
-import { TIME_STATE_HORIZON_MS, settleTime } from './time-states.mjs';
+import { TIME_STATE_HORIZON_MS, settleTime } from './time-states.mts';
 
 // Virtual timers inside the application context. The host event loop stays real;
 // application-visible callbacks are queued and drained in increasing virtual time.

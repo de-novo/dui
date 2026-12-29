@@ -3,18 +3,18 @@ import { corsDecision, remoteBodyBytes } from "../remote-rules.mjs";
 import { servedMode } from "../host/options.mts";
 import { readArtifact, servedContentType } from "../host/artifacts.mjs";
 import { answerParts, type AnswerParts } from "./declared-answer.mts";
-import { localRequestFile } from "./fetch.mjs";
-import { network, type NetworkFact } from "./ledger.mjs";
+import { localRequestFile } from "./fetch.mts";
+import { network, type NetworkFact } from "./ledger.mts";
 import { observingReplay } from "./replay-requests.mts";
 import {
   credentialedRequest,
   ineligibleRemoteRequestReason,
   pendingRemoteRequest,
   type RequestFacts,
-} from "./request-facts.mjs";
+} from "./request-facts.mts";
 import { recordStateFailure, requestsFail } from "./request-mode.mts";
-import { declaredResource } from "./responses.mjs";
-import { executedOrigin, remoteResourceEntry } from "./served-resources.mjs";
+import { declaredResource } from "./responses.mts";
+import { executedOrigin, remoteResourceEntry } from "./served-resources.mts";
 
 const type = "XMLHttpRequest";
 

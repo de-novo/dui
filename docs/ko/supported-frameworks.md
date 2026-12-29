@@ -31,6 +31,8 @@
 
 설계 기준은 공식 TypeScript 7이다. 현재 CLI에는 공식 안정판 6.x 프로젝트용 호환 경로도 있다. `dui check-ts PROJECT`로 프로젝트의 컴파일러를 확인한다. TypeScript 스캔은 설치된 React·React DOM의 안정판 18+와 Vite 7+를 검사하고, Next 호스트에서 Next.js가 설치되어 있으면 16+를 검사한다. 라이브러리 규칙은 버전에 따라 진단 메모를 남기고 스캔을 계속할 수 있다. [컴파일러 검사](../../crates/dui/src/cli.rs) · [스캔 버전 검사](../../adapters/typescript/facts.mts)
 
+`dui check-ts PROJECT`는 Rust로 설치된 매니페스트를 읽고 컴파일러를 선택한다. 이 탐색 단계에서 Node를 실행하지 않는다. 선택한 패키지의 `tsc --version`을 실행하고 설치 정보와 대조한다. 컴파일러 실행기에 따라 Node가 필요할 수 있다. TypeScript 6 래퍼는 실제 API 버전을 확인할 때 여전히 Node를 쓴다. 팩트 추출, 시맨틱, Vite 및 네이티브 어댑터는 아직 Node 탐색 모듈을 쓴다. 설치된 컴파일러가 없으면 다운로드 없이 `unsupported`를 반환한다. [탐색 코드](../../crates/dui-lang-typescript/src/discovery.rs) · [CLI 테스트](../../crates/dui/tests/check_ts_cli.rs)
+
 `dui toolchains`는 설치된 `tsc`, `rustc`, `go`, `swiftc`, `kotlinc`, `dart`의 버전을 확인한다. 이 검사에 성공하면 해당 도구를 사용할 수 있다는 뜻이다. 타입 정보 추출, 화면 탐색, 렌더링의 검증 근거는 위 표에서 각각 확인할 수 있다. 예정된 작업은 로드맵에서 관리한다. [도구 설치 검사](../../crates/dui-app/src/compiler_oracle.rs) · [로드맵](roadmap.md)
 
 

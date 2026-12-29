@@ -2,7 +2,7 @@
 
 # iOS 可用性与输入缺口
 
-[iOS UI](ios-ui.md) · [Apple 版本](ios-host.md) · [SwiftUI 用例](ios-swiftui.md) · [UIKit 用例](ios-uikit.md)
+[iOS UI](ios-ui.md) · [Apple 版本](ios-host.md) · [SwiftUI 用例](ios-swiftui.md) · [UIKit 用例](ios-uikit.md) · [52 项复核](ios-input-relationships.md) · [iOS 27 条件](ios-versioned-controls.md) · [模块索引](ios-visual-index.md)
 
 **判断可用性前先区分重载。** Apple 的 [`scaleEffect(_:anchor:)` 页面](https://developer.apple.com/documentation/swiftui/view/scaleeffect%28_:anchor:%29)展示 visionOS 的 `UnitPoint3D` 签名。关联的 [`UnitPoint` 形式](https://developer.apple.com/documentation/swiftui/view/scaleeffect%28_:anchor:%29-8licv)列出 iOS 13.0。同样，[`Toggle` 初始化](https://developer.apple.com/documentation/swiftui/toggle/init%28_:ison:%29)显示 16.0，而[另一签名](https://developer.apple.com/documentation/swiftui/toggle/init%28_:ison:%29-2qurm)列出 13.0。应以实际构建核实符号、约束和选定重载。
 

@@ -7,9 +7,9 @@ import {
   cancelVirtualTask,
   TASK_PRIORITY_USER_VISIBLE,
 } from "../time/virtual-tasks.mjs";
-import { executedOrigin, documentBaseUrl } from "./served-resources.mjs";
+import { executedOrigin, documentBaseUrl } from "./served-resources.mts";
 import { handlerAttributes } from "./handler-attributes.mts";
-import { network } from "./ledger.mjs";
+import { network } from "./ledger.mts";
 
 function pathOf(url: URL, socket: boolean) {
   const origin = new URL(executedOrigin());

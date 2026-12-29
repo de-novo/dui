@@ -1,6 +1,8 @@
 //! Carry live widgets through the catalog's ordered content writes.
 use super::*;
 mod colors;
+mod live_tree;
+mod palette;
 mod prepared;
 mod selected;
 mod steps;
@@ -168,6 +170,13 @@ fn project() -> Outcome {
 pub extern "C" fn widget_content() -> u32 {
     reply(project())
 }
+mod convert;
 mod geometry;
+mod proofs;
 mod rich;
+mod screens;
 mod styles;
+mod themes;
+mod verdicts;
+mod view_builders;
+mod words;

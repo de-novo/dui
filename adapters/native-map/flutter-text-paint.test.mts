@@ -1,8 +1,8 @@
 // Flutter 3.50.4 painting/text_style.dart and dart:ui Shadow, TextDecoration.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertCase } from "../../scripts/platforms/surroundings-proofs.mjs";
-import { convertElements } from "../../scripts/platforms/convert.mjs";
+import { convertCase } from "./context-proof.mts";
+import { convertElements } from "./offline-styles.mts";
 
 const text = "widgets.Text.style";
 const defaults = "widgets.DefaultTextStyle.style";

@@ -1,7 +1,6 @@
 // Menus and popovers: the rows of a menu on a sheet of glass, and a popover with its arrow.
-import { DRAWN, bubbleArrow, check, chevron, minus, placed, round } from "../../../target/look-tools/look-facts.cjs";
+import { DRAWN, bubbleArrow, check, chevron, minus, placed, round, text } from "../../../target/look-tools/look-facts.cjs";
 import { castShadow, glassEdge } from "./paint.mjs";
-import { text } from "./shared.mjs";
 
 const CORNERS = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"];
 const continuous = (radius) => ({ borderRadius: radius, ...Object.fromEntries(CORNERS.map((at) => [`corner${at}Shape`, "continuous"])) });

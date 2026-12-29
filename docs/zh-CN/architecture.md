@@ -8,7 +8,7 @@
 
 **DUI 内部凡是能用 Rust 实现的部分，一律使用 Rust。** 这包括产品代码、运行时行为、适配器、开发工具、生成器、验证、测试和测试夹具。可行时将 Rust 编译为 WebAssembly。优先使用自动生成的绑定。如果宿主或官方工具链要求其他语言，仅用该语言实现入口与数据传递，在 PR 中说明原因。现有非 Rust 代码仍是迁移目标。移除旧路径前验证结果等价，并对照真实平台检查已知差异。开发者的应用仍执行自己的构建产物。
 
-运行 `cargo run --locked -p dui-check -- rust-policy origin/main` 比较当前提交和基准分支。PR 检查会拒绝新增的 `.mjs` 路径，包括重命名产生的路径。审查者仍须确认宿主绑定是否必要，以及是否有应由 Rust 实现的逻辑。
+运行 `cargo run --locked -p dui-check -- rust-policy origin/main` 比较当前提交和基准分支。PR 检查会拒绝新增的 `.mjs` 路径，包括重命名产生的路径。删除 `.mjs` 文件时，必须将逻辑直接迁移到 Rust，禁止新增可执行的 `.mts` 文件。允许类型声明（`.d.mts`）。将逻辑转移到现有 TypeScript 文件不算完成迁移。审查者仍须确认宿主绑定是否必要，以及是否有应由 Rust 实现的逻辑。
 
 <a id="web-dependencies"></a>
 
@@ -19,6 +19,15 @@
 只有在上游维护可靠，且集成、升级和兼容性维护的长期成本低于自行实现和维护时，才引入新依赖。在 PR 中附上注明日期的证据链接，例如受支持的版本或维护分支、对重大缺陷和安全问题的响应，以及工具链和平台兼容性记录。流行程度或单次近期提交不足以证明维护质量。没有统一的时间门槛。上游维护不佳、证据不足或自行维护更容易时，用 Rust 自行实现。
 
 提议新增依赖时，说明边界与成本，测量性能，核查[净室合规与来源](../../CONTRIBUTING.md#2-clean-room-rule)和[直接及传递依赖的许可证](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)。保留固定输入、隔离、网络阻断、资源限制、默认无浏览器执行以及无需外部 Node 的单一二进制目标。使用交付的 CLI 和独立浏览器验证行为。仍须满足 [Web 全面验收标准](roadmap.md#web-qualification)。库或演示都不能证明支持。这些示例不代表批准引入任何库或授予许可例外。
+
+<a id="layout-text-data"></a>
+
+**布局文本数据。** [Rust 生成器](../../tools/check/examples/text-data/main.rs)根据[固定的摘要](../../tools/check/examples/text-data/pins.rs)检查每个输入。`dui-layout` 读取 `rules/text` 中打包的词典和断词模式。只有生成器可以下载这些输入。要验证本地副本，请将原始的 `<script>dict.txt` 和 `hyph-<name>.tex` 文件放入 `DIR`，然后运行以下两条命令。省略 `--from DIR` 会通过 HTTPS 下载固定版本的文件。省略 `--check` 会在验证后重新生成所选的数据及其许可证声明。
+
+```sh
+cargo run --locked -p dui-check --example text-data -- words --from DIR --check
+cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --check
+```
 
 [模块边界与版本](modules.md)
 
@@ -44,3 +53,27 @@
 [运行约定](roadmap.md)区分当前行为和迁移目标。`dui-core` 不执行 I/O，相同输入产生相同结果。`dui-ports` 定义边界，CLI 连接适配器。`dui-layout` 计算几何与文字位置，GPUI 绘制模型。
 
 [决策](../en/architecture.md#4-finalized-decisions-2026-11-20) · [依赖与检查](../en/architecture.md#6-dependency-direction-and-enforcement) · [工作流程](workflow.md)
+
+<a id="63-project-owned-design-audit"></a>
+### 6.3 项目提供的设计检查
+
+只有通过 `dui audit RUN_DIR --design MANIFEST` 明确指定可信清单时，CLI 才会运行项目代码。请将以下字段加入采集清单。
+
+```json
+{ "designSpec": "./tokens.json", "plugins": ["./token-check.mjs"] }
+```
+
+路径必须指向清单目录内的文件。Rust 读取清单和已保存的报告。对于渲染树非空且已经验证的每个单元格，CLI 都以清单目录为工作目录，按清单顺序运行每个插件一次。CLI 仅在插件的实际路径以 `.mjs` 结尾时启动 Node.js。其他可执行文件直接运行，可能需要自己的运行时。插件拥有调用者的本地权限。每次调用从标准输入读取一个 JSON 对象，并向标准输出写入一个 JSON 对象。标准输出与标准错误合计上限为 8 MiB。
+
+- 输入包含 `version`（1）、`index`（从 0 开始的单元格位置）、`path`、`width`、`state`、`locale`、`scenario`、`renderTree`、`keyboard`、`dismissal` 和 `designSpec`。`keyboard` 和 `dismissal` 在缺少证据时为 `null`。`designSpec` 包含配置的 `path` 和 `content`。`.json` 文件按 JSON 解析，`DESIGN.md` 等文件按 UTF-8 文本读取。
+- 输出必须包含 `findings`，还可以包含未验证原因列表 `unverified`。每项发现均包含 `rule`、`severity`（`info`、`warning` 或 `error`）、`nodeId`、`rect`、`summary`、`measured`、`expected` 和可选的 `specRef`。节点 ID 和矩形必须与采集时的同一节点匹配。
+- 覆盖率报告的 `designAudit` 包含单元格位置和插件路径。通过时退出码为 0，发现问题或缺少证据时为 5，配置无效时为 2，插件运行失败、响应格式错误或超过 30 秒时为 3。
+
+[示例检查器](../../examples/design-audit/token-check.mjs) 从[项目规范](../../examples/design-audit/tokens.json)读取标签、计算样式属性和令牌。它接受计算样式字符串和 6 位 sRGB 十六进制颜色。
+
+```sh
+dui run examples/design-audit examples/design-audit/dui.json ./capture
+dui audit ./capture --design examples/design-audit/dui.json
+```
+
+使用 `cargo test --locked -p dui --test design_audit_cli` 运行[可执行插件测试](../../crates/dui/tests/design_audit_cli.rs)。测试会构建 Rust 检查器，在启动 CLI 时清空 `PATH` 并检查插件调用、报告及退出码。

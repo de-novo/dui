@@ -1,0 +1,248 @@
+id	ordinal	label	name	form	valueType	optional	default	parameterNote	innerOptionals
+ID001	1	minimumDuration	minimumDuration	value	Double	-	0.5	inner	0
+ID001	2	maximumDistance	maximumDistance	value	CGFloat	-	10	inner	0
+ID001	3	inputKinds	inputKinds	value	GestureInputKinds	-	.all	inner	0
+ID001	4	perform	action	closure|escaping	() -> Void	-	-	inner	0
+ID001	5	onPressingChanged	onPressingChanged	closure	((Bool) -> Void)?	top	nil	inner	0
+ID002	1	count	count	value	Int	-	1	inner	0
+ID002	2	coordinateSpace	coordinateSpace	value	some CoordinateSpaceProtocol	-	.local	inner	0
+ID002	3	inputKinds	inputKinds	value	GestureInputKinds	-	.all	inner	0
+ID002	4	perform	action	closure|escaping	(CGPoint) -> Void	-	-	inner	0
+ID003	1	_	payload	closure|deferred|escaping	() -> [T]	-	-	inner	0
+ID004	1	for	payloadType	value	T.Type	-	T.self	inner	0
+ID004	2	action	action	closure|escaping	() -> [T]	-	-	inner	0
+ID005	1	_	types	value	DataDetector.MatchType	-	.all	inner	0
+ID005	2	options	options	value	DataDetector.Options	-	.init()	inner	0
+ID006	1	for	payloadType	value	T.Type	-	T.self	inner	0
+ID006	2	action	action	closure|escaping	([T]) -> Void	-	-	inner	0
+ID006	3	validator	validator	closure|escaping	([T]) -> [T]	-	pass-through	inner	0
+ID007	1	error	error	binding	Binding<E?>	nested	-	inner	1
+ID007	2	actions	actions	closure|builder	() -> A	-	-	inner	0
+ID008	1	error	error	binding	Binding<E?>	nested	-	inner	1
+ID008	2	actions	actions	closure|builder	(E) -> A	-	-	inner	0
+ID008	3	message	message	closure|builder	(E) -> M	-	-	inner	0
+ID009	1	_	titleResource	value	LocalizedStringResource	-	-	inner	0
+ID009	2	shouldPresent	shouldPresent	value	Bool	-	-	inner	0
+ID009	3	actions	actions	closure|builder	() -> A	-	-	inner	0
+ID010	1	_	title	value	S	-	-	inner	0
+ID010	2	shouldPresent	shouldPresent	value	Bool	-	-	inner	0
+ID010	3	actions	actions	closure|builder	() -> A	-	-	inner	0
+ID011	1	_	titleKey	value	LocalizedStringKey	-	-	inner	0
+ID011	2	shouldPresent	shouldPresent	value	Bool	-	-	inner	0
+ID011	3	actions	actions	closure|builder	() -> A	-	-	inner	0
+ID012	1	_	title	value	Text	-	-	inner	0
+ID012	2	shouldPresent	shouldPresent	value	Bool	-	-	inner	0
+ID012	3	actions	actions	closure|builder	() -> A	-	-	inner	0
+ID013	1	_	titleResource	value	LocalizedStringResource	-	-	inner	0
+ID013	2	shouldPresent	shouldPresent	value	Bool	-	-	inner	0
+ID013	3	actions	actions	closure|builder	() -> A	-	-	inner	0
+ID013	4	message	message	closure|builder	() -> M	-	-	inner	0
+ID014	1	_	titleKey	value	LocalizedStringKey	-	-	inner	0
+ID014	2	shouldPresent	shouldPresent	value	Bool	-	-	inner	0
+ID014	3	actions	actions	closure|builder	() -> A	-	-	inner	0
+ID014	4	message	message	closure|builder	() -> M	-	-	inner	0
+ID015	1	_	title	value	Text	-	-	inner	0
+ID015	2	shouldPresent	shouldPresent	value	Bool	-	-	inner	0
+ID015	3	actions	actions	closure|builder	() -> A	-	-	inner	0
+ID015	4	message	message	closure|builder	() -> M	-	-	inner	0
+ID016	1	_	title	value	S	-	-	inner	0
+ID016	2	shouldPresent	shouldPresent	value	Bool	-	-	inner	0
+ID016	3	actions	actions	closure|builder	() -> A	-	-	inner	0
+ID016	4	message	message	closure|builder	() -> M	-	-	inner	0
+ID017	1	_	subtitle	value	Text	-	-	inner	0
+ID018	1	_	subtitle	value	S	-	-	inner	0
+ID019	1	_	subtitleKey	value	LocalizedStringKey	-	-	inner	0
+ID020	1	_	subtitleResource	value	LocalizedStringResource	-	-	inner	0
+ID021	1	_	title	value	Text	-	-	inner	0
+ID022	1	_	title	value	S	-	-	inner	0
+ID023	1	_	titleResource	value	LocalizedStringResource	-	-	inner	0
+ID024	1	_	titleKey	value	LocalizedStringKey	-	-	inner	0
+ID025	1	_	placement	value	PresentationPlacement	-	-	inner	0
+ID026	1	_	urlSession	value	URLSession	-	-	inner	0
+ID027	1	_	style	value	some ArrangementViewStyle	-	-	-	0
+ID028	1	for	guide	value	ContentMarginGuide	-	-	inner	0
+ID028	2	edges	edges	value	Edge.Set	-	.all	inner	0
+ID028	3	alignment	alignment	value	Alignment?	top	nil	inner	0
+ID029	1	_	regions	value	SafeAreaRegions	-	.all	inner	0
+ID029	2	edges	edges	value	Edge.Set	-	.all	inner	0
+ID029	3	alignment	alignment	value	Alignment?	top	-	inner	0
+ID030	1	isEnabled	isEnabled	value	Bool	-	true	-	0
+ID030	2	_	action	closure|escaping	(DeviceHingeContext, DeviceHingeContext) -> Void	-	-	-	0
+ID031	1	_	edge	value	HorizontalEdge?	top	-	inner	0
+ID032	1	_	edge	value	VerticalEdge?	top	-	inner	0
+ID033	1	horizontal	horizontal	value	Bool	-	true	inner	0
+ID033	2	vertical	vertical	value	Bool	-	true	inner	0
+ID034	1	_	ratio	value	CGFloat?	top	-	inner	0
+ID035	1	minHorizontal	minHorizontal	value	CGFloat?	top	nil	inner	0
+ID035	2	idealHorizontal	idealHorizontal	value	CGFloat?	top	nil	inner	0
+ID035	3	maxHorizontal	maxHorizontal	value	CGFloat?	top	nil	inner	0
+ID035	4	minVertical	minVertical	value	CGFloat?	top	nil	inner	0
+ID035	5	idealVertical	idealVertical	value	CGFloat?	top	nil	inner	0
+ID035	6	maxVertical	maxVertical	value	CGFloat?	top	nil	inner	0
+ID036	1	minWidth	minWidth	value	CGFloat?	top	nil	inner	0
+ID036	2	idealWidth	idealWidth	value	CGFloat?	top	nil	inner	0
+ID036	3	maxWidth	maxWidth	value	CGFloat?	top	nil	inner	0
+ID036	4	minHeight	minHeight	value	CGFloat?	top	nil	inner	0
+ID036	5	idealHeight	idealHeight	value	CGFloat?	top	nil	inner	0
+ID036	6	maxHeight	maxHeight	value	CGFloat?	top	nil	inner	0
+ID037	1	_	defaultPlacement	value	AdaptableTabBarPlacement	-	-	-	0
+ID038	1	content	content	closure|builder	() -> C	-	-	-	0
+ID039	1	_	shape	value	TextInputBorderShape	-	-	inner	0
+ID040	1	_	behavior	value	ToolbarContainerBehavior	-	-	inner	0
+ID041	1	_	behavior	value	ToolbarMinimizationBehavior	-	-	inner	0
+ID041	2	for	bars	value	ToolbarPlacement...	-	variadic	inner	0
+ID042	1	_	restoration	value	ToolbarMinimizationRestoration	-	-	inner	0
+ID042	2	for	bars	value	ToolbarPlacement...	-	variadic	inner	0
+ID043	1	_	adjustment	value	ToolbarMinimizationSafeAreaAdjustment	-	-	inner	0
+ID043	2	for	bars	value	ToolbarPlacement...	-	variadic	inner	0
+ID044	1	content	content	closure|builder	() -> C	-	-	inner	0
+ID045	1	_	alignment	value	ToolbarTitleAlignment	-	-	inner	0
+ID046	1	_	behavior	value	ToolbarVerticalBehavior	-	-	inner	0
+ID047	1	_	behavior	value	ToolbarVerticalCompressionBehavior	-	-	-	0
+ID048	1	_	configuration	value	DragConfiguration	-	-	inner	0
+ID049	1	for	itemType	value	Item.Type	-	Item.self	inner	0
+ID049	2	in	namespace	value	Namespace.ID?	top	nil	inner	0
+ID049	3	_	payload	closure|escaping	(Array<Item.ID>) -> Data	-	-	inner	0
+ID050	1	for	itemType	value	Item.Type	-	Item.self	inner	0
+ID050	2	in	namespace	value	Namespace.ID?	top	nil	inner	0
+ID050	3	_	payload	closure|escaping	(Item.ID) -> Data	-	-	inner	0
+ID051	1	for	itemType	value	Item.Type	-	Item.self	inner	0
+ID051	2	itemID	itemID	value	KeyPath<Item, ItemID>	-	-	inner	0
+ID051	3	in	namespace	value	Namespace.ID?	top	nil	inner	0
+ID051	4	_	payload	closure|escaping	(Array<ItemID>) -> Data	-	-	inner	0
+ID052	1	for	itemType	value	Item.Type	-	Item.self	inner	0
+ID052	2	itemID	itemID	value	KeyPath<Item, ItemID>	-	-	inner	0
+ID052	3	in	namespace	value	Namespace.ID?	top	nil	inner	0
+ID052	4	_	payload	closure|escaping	(ItemID) -> Data	-	-	inner	0
+ID053	1	_	selection	closure|deferred|escaping	() -> Array<ItemID>	-	-	inner	0
+ID053	2	containerNamespace	containerNamespace	value	Namespace.ID?	top	nil	inner	0
+ID054	1	_	item	closure|deferred|escaping	() -> Item	-	-	inner	0
+ID055	1	_	item	closure|deferred|escaping	() -> Item	-	-	inner	0
+ID055	2	containerNamespace	containerNamespace	value	Namespace.ID	-	-	inner	0
+ID056	1	_	itemType	value	Item.Type	-	Item.self	inner	0
+ID056	2	containerNamespace	containerNamespace	value	Namespace.ID?	top	nil	inner	0
+ID056	3	_	item	closure|escaping	() -> Item?	nested	-	inner	1
+ID057	1	_	item	closure|deferred|escaping	() -> Item	-	-	inner	0
+ID057	2	containerNamespace	containerNamespace	value	Namespace.ID	-	-	inner	0
+ID057	3	preview	preview	closure|builder	() -> Preview	-	-	inner	0
+ID058	1	_	itemType	value	Item.Type	-	Item.self	inner	0
+ID058	2	id	id	value	KeyPath<Item, ItemID>	-	-	inner	0
+ID058	3	containerNamespace	containerNamespace	value	Namespace.ID?	top	nil	inner	0
+ID058	4	_	payload	closure|escaping	() -> Item?	nested	-	inner	1
+ID059	1	_	itemType	value	Item.Type	-	Item.self	inner	0
+ID059	2	id	id	value	KeyPath<Item, ItemID>	-	-	inner	0
+ID059	3	item	item	closure|deferred|escaping	() -> Item?	nested	-	inner	1
+ID059	4	containerNamespace	containerNamespace	value	Namespace.ID?	top	nil	inner	0
+ID060	1	_	itemType	value	Item.Type	-	Item.self	inner	0
+ID060	2	item	item	closure|deferred|escaping	() -> Item?	nested	-	inner	1
+ID060	3	containerNamespace	containerNamespace	value	Namespace.ID?	top	nil	inner	0
+ID061	1	_	item	closure|deferred|escaping	() -> Item	-	-	inner	0
+ID061	2	preview	preview	closure|builder	() -> Preview	-	-	inner	0
+ID062	1	containerItemID	containerItemID	value	ItemID	-	-	inner	0
+ID062	2	containerNamespace	containerNamespace	value	Namespace.ID?	top	nil	inner	0
+ID063	1	_	configuration	closure|escaping	(DropSession) -> DropConfiguration	-	-	inner	0
+ID064	1	_	onUpdate	closure|escaping	(DragSession) -> Void	-	-	-	0
+ID065	1	_	onUpdate	closure|escaping	(DropSession) -> Void	-	-	-	0
+ID066	1	for	item	value	Item.Type	-	-	inner	0
+ID066	2	in	collectionID	value	CollectionID.Type	-	-	inner	0
+ID066	3	isEnabled	isEnabled	value	Bool	-	true	inner	0
+ID066	4	move	move	closure|escaping	(ReorderDifference<Item.ID, CollectionID>) -> ()	-	-	inner	0
+ID067	1	for	item	value	Item.Type	-	-	inner	0
+ID067	2	isEnabled	isEnabled	value	Bool	-	true	inner	0
+ID067	3	move	move	closure|escaping	(ReorderDifference<Item.ID, ReorderableSingleCollectionIdentifier>) -> ()	-	-	inner	0
+ID068	1	for	item	value	Item.Type	-	-	inner	0
+ID068	2	itemID	itemID	value	KeyPath<Item, ItemID>	-	-	inner	0
+ID068	3	in	collectionID	value	CollectionID.Type	-	-	inner	0
+ID068	4	isEnabled	isEnabled	value	Bool	-	true	inner	0
+ID068	5	move	move	closure|escaping	(ReorderDifference<ItemID, CollectionID>) -> ()	-	-	inner	0
+ID069	1	for	item	value	Item.Type	-	-	inner	0
+ID069	2	itemID	itemID	value	KeyPath<Item, ItemID>	-	-	inner	0
+ID069	3	isEnabled	isEnabled	value	Bool	-	true	inner	0
+ID069	4	move	move	closure|escaping	(ReorderDifference<ItemID, ReorderableSingleCollectionIdentifier>) -> ()	-	-	inner	0
+ID070	1	_	lock	value	ScrollGestureAxisLock	-	-	inner	0
+ID071	1	edge	edge	value	HorizontalEdge	-	.trailing	inner	0
+ID071	2	allowsFullSwipe	allowsFullSwipe	value	Bool	-	true	inner	0
+ID071	3	content	content	closure|builder	() -> some View	-	-	inner	0
+ID071	4	onPresentationChanged	onPresentationChanged	closure|escaping	(Bool) -> Void	-	-	inner	0
+ID073	1	isPresented	isPresented	binding	Binding<Bool>	-	-	inner	0
+ID073	2	document	document	value	D?	top	-	inner	0
+ID073	3	contentType	contentType	value	UTType?	top	nil	inner	0
+ID073	4	defaultFilename	defaultFilename	value	String?	top	nil	inner	0
+ID073	5	onCompletion	onCompletion	closure|escaping	(Result<URL, any Error>) -> Void	-	-	inner	0
+ID073	6	onCancellation	onCancellation	closure	(() -> Void)?	top	nil	inner	0
+ID074	1	isPresented	isPresented	binding	Binding<Bool>	-	-	inner	0
+ID074	2	documents	documents	value	C	-	-	inner	0
+ID074	3	contentTypes	contentTypes	value	[UTType]	-	[]	inner	0
+ID074	4	onCompletion	onCompletion	closure|escaping	(Result<[URL], any Error>) -> Void	-	-	inner	0
+ID074	5	onCancellation	onCancellation	closure	(() -> Void)?	top	nil	inner	0
+ID075	1	options	options	value	Set<RedeemOption>	-	-	inner	0
+ID075	2	isPresented	isPresented	binding	Binding<Bool>	-	-	inner	0
+ID075	3	onCompletion	onCompletion	closure|main-actor|escaping	(Result<VerificationResult<Transaction>, any Error>) -> Void	-	-	inner	0
+ID076	1	isPresented	isPresented	binding	Binding<Bool>	-	-	inner	0
+ID076	2	selection	selection	binding	Binding<[PhotosPickerItem]>	-	-	inner	0
+ID076	3	selectionRange	selectionRange	value	R	-	-	inner	0
+ID076	4	selectionBehavior	selectionBehavior	value	PhotosPickerSelectionBehavior	-	.default	inner	0
+ID076	5	matching	filter	value	PHPickerFilter?	top	nil	inner	0
+ID076	6	preferredItemEncoding	preferredItemEncoding	value	PhotosPickerItem.EncodingDisambiguationPolicy	-	.automatic	inner	0
+ID077	1	isPresented	isPresented	binding	Binding<Bool>	-	-	inner	0
+ID077	2	selection	selection	binding	Binding<[PhotosPickerItem]>	-	-	inner	0
+ID077	3	selectionRange	selectionRange	value	R	-	-	inner	0
+ID077	4	selectionBehavior	selectionBehavior	value	PhotosPickerSelectionBehavior	-	.default	inner	0
+ID077	5	matching	filter	value	PHPickerFilter?	top	nil	inner	0
+ID077	6	preferredItemEncoding	preferredItemEncoding	value	PhotosPickerItem.EncodingDisambiguationPolicy	-	.automatic	inner	0
+ID077	7	photoLibrary	photoLibrary	value	PHPhotoLibrary	-	-	inner	0
+ID078	1	_	isDisabled	value	Bool	-	true	inner	0
+ID079	1	primary	primary	value	PHPickerPrimaryButtonType	-	-	inner	0
+ID079	2	secondary	secondary	value	PHPickerSecondaryButtonType	-	-	inner	0
+ID080	1	_	containerIdentifier	value	String?	top	-	inner	0
+ID081	1	_	metadataOptions	value	PHPickerMetadataOptions	-	-	inner	0
+ID082	1	_	action	closure|main-actor|escaping	() -> Void	-	-	inner	0
+ID083	1	_	action	closure|main-actor|escaping	() -> Void	-	-	inner	0
+ID084	1	_	prompt	value	String?	top	-	inner	0
+ID085	1	_	searchText	value	PHPickerSearchText?	top	-	inner	0
+ID086	1	_	searchText	value	String?	top	-	inner	0
+ID087	1	_	title	value	String?	top	-	inner	0
+ID088	1	asset	asset	binding	Binding<PHAsset?>	nested	-	-	1
+ID088	2	adjustedImage	adjustedImage	value	CGImage?	top	-	-	0
+ID088	3	onProcessingCompletion	onProcessingCompletion	closure	((Result<PHAsset, any Error>) -> Void)?	top	-	-	0
+ID089	1	asset	asset	binding	Binding<PHAsset?>	nested	-	-	1
+ID089	2	onProcessingCompletion	onProcessingCompletion	closure	((Result<PHAsset, any Error>) -> Void)?	top	-	-	0
+ID090	1	fileURL	fileURL	binding	Binding<URL?>	nested	-	-	1
+ID090	2	adjustedImage	adjustedImage	value	CGImage?	top	-	-	0
+ID090	3	onProcessingCompletion	onProcessingCompletion	closure	((Result<URL, any Error>) -> Void)?	top	-	-	0
+ID091	1	fileURL	fileURL	binding	Binding<URL?>	nested	-	-	1
+ID091	2	onProcessingCompletion	onProcessingCompletion	closure	((Result<URL, any Error>) -> Void)?	top	-	-	0
+ID092	1	pickerItem	pickerItem	binding	Binding<PhotosPickerItem?>	nested	-	-	1
+ID092	2	adjustedImage	adjustedImage	value	CGImage?	top	-	-	0
+ID092	3	onProcessingCompletion	onProcessingCompletion	closure	((Result<PHAsset, any Error>) -> Void)?	top	-	-	0
+ID093	1	pickerItem	pickerItem	binding	Binding<PhotosPickerItem?>	nested	-	-	1
+ID093	2	onProcessingCompletion	onProcessingCompletion	closure	((Result<PHAsset, any Error>) -> Void)?	top	-	-	0
+ID094	1	pickerResult	pickerResult	binding	Binding<PHPickerResult?>	nested	-	-	1
+ID094	2	adjustedImage	adjustedImage	value	CGImage?	top	-	-	0
+ID094	3	onProcessingCompletion	onProcessingCompletion	closure	((Result<PHAsset, any Error>) -> Void)?	top	-	-	0
+ID095	1	pickerResult	pickerResult	binding	Binding<PHPickerResult?>	nested	-	-	1
+ID095	2	onProcessingCompletion	onProcessingCompletion	closure	((Result<PHAsset, any Error>) -> Void)?	top	-	-	0
+ID096	1	isPresented	isPresented	binding	Binding<Bool>	-	-	inner	0
+ID096	2	defaultTitle	defaultTitle	value	String?	top	nil	inner	0
+ID096	3	defaultSharingPolicy	defaultSharingPolicy	value	PHSharedAlbumCreationSharingPolicy?	top	nil	inner	0
+ID096	4	photoLibrary	photoLibrary	value	PHPhotoLibrary	-	-	inner	0
+ID096	5	onCompletion	onCompletion	closure	((PHSharedAlbumCreationResult?) -> Void)?	top	nil	inner	1
+ID097	1	isPresented	isPresented	binding	Binding<Bool>	-	-	inner	0
+ID097	2	albumIdentifier	albumIdentifier	value	String?	top	-	inner	0
+ID097	3	photoLibrary	photoLibrary	value	PHPhotoLibrary	-	-	inner	0
+ID097	4	onCompletion	onCompletion	closure	(((any Error)?) -> Void)?	top	nil	inner	1
+ID098	1	isPresented	isPresented	binding	Binding<Bool>	-	-	inner	0
+ID098	2	items	items	value	[PHPickerResult]	-	-	inner	0
+ID098	3	defaultAlbumIdentifier	defaultAlbumIdentifier	value	String?	top	nil	inner	0
+ID098	4	photoLibrary	photoLibrary	value	PHPhotoLibrary	-	-	inner	0
+ID098	5	completion	completion	closure	((Result<String, any Error>) -> Void)?	top	nil	inner	0
+ID099	1	isPresented	isPresented	binding	Binding<Bool>	-	-	inner	0
+ID099	2	items	items	value	[PhotosPickerItem]	-	-	inner	0
+ID099	3	defaultAlbumIdentifier	defaultAlbumIdentifier	value	String?	top	nil	inner	0
+ID099	4	photoLibrary	photoLibrary	value	PHPhotoLibrary	-	-	inner	0
+ID099	5	completion	completion	closure	((Result<String, any Error>) -> Void)?	top	nil	inner	0
+ID100	1	_	item	binding	Binding<URL?>	nested	-	inner	1
+ID105	1	_	accessory	value	UISceneAccessory	-	-	inner	0
+ID106	1	kind	kind	value	UIView.ReservedRegion.Kind	-	-	inner	0
+ID106	2	options	options	value	UIView.ReservedRegion.QueryOptions	-	[]	inner	0
+ID108	1	_	registration	value	UISceneAccessoryRegistration	-	-	-	0

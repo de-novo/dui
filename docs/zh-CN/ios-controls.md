@@ -2,7 +2,7 @@
 
 # iOS 控件与外观缺口
 
-[iOS UI](ios-ui.md) · [样式输入](ios-inputs.md) · [宿主边界](ios-host.md)
+[iOS UI](ios-ui.md) · [样式输入](ios-inputs.md) · [宿主边界](ios-host.md) · [122 个控件试验](ios-control-inputs.md)
 
 **即使没有样式写入，开关也可能改变。** [`SwiftUI.Toggle` 与 `UIKit.UISwitch`](../evidence/ios/catalog/controls.tsv)关联到共享的 `switch` 类型。[参数表](../evidence/ios/catalog/arguments.tsv)中 `isOn` 提供 `checked`，值为假的 `isEnabled` 提供 `disabled`，`isHighlighted` 提供 `pressed`。SwiftUI 的 `toggleStyle` 为 `button` 时类型变成 `toggle-button`。分别记录样式选择、有效状态、事件及可见变化。
 

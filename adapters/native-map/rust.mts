@@ -1,6 +1,7 @@
 // Synchronous calls for the Node proof tools. The shipped CLI does not load this module.
 import { isDeepStrictEqual } from "node:util";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 const target = process.env.CARGO_TARGET_DIR ?? resolve(import.meta.dirname, "../../target");
@@ -148,6 +149,15 @@ type Projection =
   | "named_values"
   | "window_content"
   | "widget_content"
+  | "platform_verdict"
+  | "android_look"
+  | "look_palette_query"
+  | "tree_inputs"
+  | "content_proofs"
+  | "offline_styles"
+  | "control_screen"
+  | "speaker"
+  | "inherited_theme"
   | "style_records"
   | "view_geometry"
   | "rich_content"
@@ -1001,6 +1011,15 @@ export function checkedProject(
     | "named_values"
     | "window_content"
     | "widget_content"
+    | "platform_verdict"
+    | "android_look"
+    | "look_palette_query"
+    | "tree_inputs"
+    | "content_proofs"
+    | "offline_styles"
+    | "control_screen"
+    | "speaker"
+    | "inherited_theme"
     | "style_records"
     | "view_geometry"
     | "rich_content"
@@ -1013,4 +1032,56 @@ export function checkedProject(
   const reply = project(operation, ...args);
   if (reply.failed) throw reply.error;
   return reply.value;
+}
+
+// Rust supplies the bindings and retains registration order. These ports only
+// cross into live ESM modules, native receivers, exceptions and Node IO.
+type Method = (...args: any[]) => any;
+type NativeClass = new (...args: any[]) => object;
+const androidPorts = {
+  load: createRequire(import.meta.url),
+  parse: JSON.parse,
+  serialize: JSON.stringify,
+  parseInt: Number.parseInt,
+  hex: (value: number) => value.toString(16),
+  at: (values: unknown[], index: number) => values.at(index),
+  paintOf: ([, , paint]: unknown[]) => paint,
+  suffix: (source: { probe: Method }, id: string, name: string, index: number) =>
+    function (this: typeof source) {
+      return this.probe(id, name).slice(index);
+    }.call(source),
+  derive: (base: NativeClass) => class extends base {},
+  construct: (type: NativeClass, ...args: unknown[]) => Reflect.construct(type, args),
+  install: (object: object, key: string, value: Method) =>
+    Object.defineProperty(object, key, { value, writable: true, configurable: true }),
+  bind:
+    (op: string) =>
+    (...args: unknown[]) =>
+      androidLook(op, ...args),
+  receiver: (op: string) =>
+    function (this: object, ...args: unknown[]) {
+      return androidLook(op, this, ...args);
+    },
+  withCase: (fn: Method, name: string) => (facts: object) => fn(facts, name),
+  method: (source: Record<string, Method>, key: string, ...args: unknown[]) => source[key](...args),
+  error: (message: string) => ({ failed: true, error: new Error(message) }),
+  typeError: (message: string) => ({ failed: true, error: new TypeError(message) }),
+  remove: (target: Record<string, unknown>, name: string) => delete target[name],
+  readFile: (path: string) => readFileSync(new URL(path, import.meta.url), "utf8"),
+  writeFile: (path: string, body: string) => writeFileSync(new URL(path, import.meta.url), body),
+  log: console.log,
+  exitCode: (code: number) => {
+    process.exitCode = code;
+  },
+};
+export const android = checkedProject(
+  "android_look",
+  "helpers",
+  [],
+  undefined,
+  undefined,
+  androidPorts,
+);
+export function androidLook(op: string, ...args: unknown[]): any {
+  return checkedProject("android_look", op, args, android, undefined, androidPorts);
 }

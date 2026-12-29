@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 import { colorsOf } from "./look-colors.mts";
 import { tonalScheme } from "./android-host.mts";
 

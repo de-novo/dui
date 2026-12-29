@@ -1,8 +1,7 @@
 // The forms of SwiftUI: rows under each other, with the titles of the fields in a column of their
 // own, or groups of rows on cards. In a card a row has its title at its start and its value at its
 // end, whatever the control looks like elsewhere.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { text } from "./shared.mjs";
+import { round, text } from "../../../target/look-tools/look-facts.cjs";
 
 const [COLUMNS, FIELDS, CARDS, SECTIONS] = ["form-swiftui", "form-fields-swiftui", "form.grouped-swiftui", "form.grouped-sections-swiftui"];
 const GROUPED = "variant:grouped";

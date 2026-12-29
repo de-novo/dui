@@ -4,7 +4,7 @@ import { xpath } from '../host/paths.mts';
 import { sha256Hex } from '../host/digest.mjs';
 import { height, liveResizeEnabled, width } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
-import { documentParsingMode } from '../network/served-resources.mjs';
+import { documentParsingMode } from '../network/served-resources.mts';
 import {
   measurementBoxFor, nodeConnected, nodeDocument, nodeRoot, recordMeasurementRead,
 } from './box-lookups.mjs';

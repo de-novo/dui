@@ -4,10 +4,10 @@
 // fail. That holds only for a build without a server of its own, which the host proves, and not
 // for an address that dui made up itself by answering a request of the page.
 import { assetPrefix, state } from "../host/artifacts.mjs";
-import type { RequestFacts } from "../network/request-facts.mjs";
-import { executedOrigin } from "../network/served-resources.mjs";
+import type { RequestFacts } from "../network/request-facts.mts";
+import { executedOrigin } from "../network/served-resources.mts";
 import { isWrittenAnswer } from "../network/declared-answer.mts";
-import { network } from "../network/ledger.mjs";
+import { network } from "../network/ledger.mts";
 import { answerValues, MADE_UP, namesValue, NO_FILE } from "./address-values.mts";
 
 export type MissingFile = { fails: boolean; reason: string };
