@@ -29,15 +29,15 @@ export interface Rules {
     length: number,
     argc: number,
     numeric: number,
-    undefined: boolean,
-    boolean: boolean,
+    last_undefined: boolean,
+    last_boolean: boolean,
   ): number;
   dui_canvas_pixels(bytes: number): number;
   dui_canvas_point(x: number, y: number, w: number): void;
   dui_canvas_rectangle(argc: number): number;
   dui_canvas_rows(width: number, bytes: number): number;
   dui_canvas_scalar(length: number, value: number): number;
-  dui_canvas_text(units: number, argc: number, undefined: boolean): number;
+  dui_canvas_text(units: number, argc: number, last_undefined: boolean): number;
   dui_canvas_whole_rows(width: number, bytes: number): number;
   dui_canvas_width(width: number): number;
   dui_capacity(): number;

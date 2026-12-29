@@ -31,8 +31,8 @@ fn path(
     values: &[f64],
     argc: usize,
     numeric: u32,
-    undefined: bool,
-    boolean: bool,
+    last_undefined: bool,
+    last_boolean: bool,
 ) -> usize {
     let Some(count) = coordinates(op) else {
         return REJECT;
@@ -46,7 +46,7 @@ fn path(
         return IGNORE;
     }
     let flag = matches!(op, "arc" | "ellipse") && argc == count + 1;
-    if argc != count && !(flag && (undefined || boolean)) {
+    if argc != count && !(flag && (last_undefined || last_boolean)) {
         return REJECT;
     }
     if !nums.iter().copied().all(bounded) {
@@ -62,7 +62,7 @@ fn path(
     }
     if op == "beginPath" {
         BEGIN
-    } else if flag && undefined {
+    } else if flag && last_undefined {
         OMIT_FLAG
     } else {
         SEGMENT
@@ -73,14 +73,14 @@ pub extern "C" fn dui_canvas_path(
     length: usize,
     argc: usize,
     numeric: u32,
-    undefined: bool,
-    boolean: bool,
+    last_undefined: bool,
+    last_boolean: bool,
 ) -> usize {
     TEXT.with_borrow(|text| {
         let Some(op) = text.get(..length).and_then(|s| std::str::from_utf8(s).ok()) else {
             return REJECT;
         };
-        VALUES.with_borrow(|v| path(op, v, argc, numeric, undefined, boolean))
+        VALUES.with_borrow(|v| path(op, v, argc, numeric, last_undefined, last_boolean))
     })
 }
 #[unsafe(no_mangle)]
@@ -98,8 +98,8 @@ pub extern "C" fn dui_canvas_block(
         .map_or(0, |i| i + 1)
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_canvas_text(units: usize, argc: usize, undefined: bool) -> bool {
-    let count = if argc == 4 && undefined { 3 } else { argc };
+pub extern "C" fn dui_canvas_text(units: usize, argc: usize, last_undefined: bool) -> bool {
+    let count = if argc == 4 && last_undefined { 3 } else { argc };
     units <= 1024
         && (3..=4).contains(&count)
         && VALUES.with_borrow(|v| v[..count - 1].iter().copied().all(bounded))
