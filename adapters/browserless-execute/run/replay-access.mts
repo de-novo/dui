@@ -1,9 +1,16 @@
 // The worker is the only owner of live computed styles and measured boxes.
 // Rust clips the probe and decides the outcome. No geometry is synthesized.
+import { state } from "../host/artifacts.mjs";
 import { window } from "../host/sandbox.mjs";
 import { measuredRectFrom, rectangleLookup } from "../layout/measured-geometry.mjs";
+import { measurementReads } from "../layout/reads.mjs";
 import { dom, rules } from "../worker-rules.mts";
 import { composedParent, realm, type Survey } from "./replay-targets.mts";
+
+// The private replay binding is removed before application code runs. These
+// boxes never enter the shared layout answers or the host's repeat cache.
+const targets = (state._duiReplay as { targetBoxes?: Record<string, unknown> } | undefined)
+  ?.targetBoxes;
 
 const accessNames = new Map([
   [dom.TARGET_ELIGIBLE, "eligible"],
@@ -52,7 +59,14 @@ export function accessReader(survey: Survey) {
       // Retain the lookup for layout feedback without attributing an
       // unknown probe to the application or invoking its DOM overrides.
       const api = "getBoundingClientRect";
-      result = measuredRectFrom(node, api, { ...rectangleLookup(node, api), probe: true });
+      const found = rectangleLookup(node, api);
+      const before = measurementReads.length;
+      const box = found.disconnected ? found.box : (targets?.[found.key] ?? found.box);
+      result = measuredRectFrom(node, api, { ...found, box, probe: true });
+      // Mark only the host's own sample. A full sample has no new row.
+      if (measurementReads.length === before + 1) {
+        Object.assign(measurementReads[before], { replayProbe: true });
+      }
       boxes.set(node, result);
     }
     return result;
