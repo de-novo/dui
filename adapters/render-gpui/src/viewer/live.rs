@@ -244,10 +244,16 @@ impl Viewer {
         let Some(notice) = self.live.notice(card.id()) else {
             return Vec::new();
         };
-        let reason = notice.reason().iter().cloned();
+        let reason = notice.reason_on_card().iter().cloned();
         std::iter::once(notice.title().to_owned())
             .chain(reason)
             .collect()
+    }
+
+    /// The title of the notice on `card`, and all lines of its reason.
+    pub(super) fn live_reason(&self, card: &Card) -> Option<(&'static str, Vec<String>)> {
+        let notice = self.live.notice(card.id())?;
+        Some((notice.title(), notice.reason().to_vec()))
     }
 
     /// Where the sources have the page of `card`. Its picture can be older than they are.
