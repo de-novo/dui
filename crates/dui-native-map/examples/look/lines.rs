@@ -4,26 +4,37 @@ use dui_native_map::foundation::{fact::FactValue as F, number::js_text};
 
 const WIDTH: usize = 120;
 
-/// The value on one line. JSON writes a number that is none as `null`.
-fn flat(value: &F) -> Result<String, String> {
-    let joined = |open, items: Vec<String>, close| format!("{open}{}{close}", items.join(", "));
+/// The value on one line, with `gap` after each comma and colon. JSON writes a number that is none
+/// as `null`.
+pub(crate) fn flat(value: &F, gap: &str) -> Result<String, String> {
+    let comma = format!(",{gap}");
+    let joined = |open, items: Vec<String>, close| format!("{open}{}{close}", items.join(&comma));
     Ok(match value {
         F::Number(number) if !number.value.is_finite() => "null".to_owned(),
         F::Number(number) => js_text(number.value),
         F::Null | F::Bool(_) | F::Text(_) => {
             serde_json::to_string(value).map_err(|error| error.to_string())?
         }
-        F::List(items) => joined('[', items.iter().map(flat).collect::<Result<_, _>>()?, ']'),
+        F::List(items) => joined(
+            '[',
+            items
+                .iter()
+                .map(|item| flat(item, gap))
+                .collect::<Result<_, _>>()?,
+            ']',
+        ),
         F::Record(fields) => {
-            let field = |(key, value): &(String, F)| Ok(format!("{}{}", name(key)?, flat(value)?));
+            let field = |(key, value): &(String, F)| {
+                Ok(format!("{}{gap}{}", name(key)?, flat(value, gap)?))
+            };
             let fields = fields.iter().map(field).collect::<Result<_, String>>()?;
             joined('{', fields, '}')
         }
     })
 }
-fn name(key: &str) -> Result<String, String> {
+pub(crate) fn name(key: &str) -> Result<String, String> {
     let key = serde_json::to_string(key).map_err(|error| error.to_string())?;
-    Ok(format!("{key}: "))
+    Ok(format!("{key}:"))
 }
 /// Characters are counted as JavaScript does, in units of UTF-16.
 fn long(text: &str) -> usize {
@@ -31,13 +42,13 @@ fn long(text: &str) -> usize {
 }
 /// `room` is what the line has left for the value, with the comma behind it.
 fn write(out: &mut String, value: &F, indent: &str, room: usize) -> Result<(), String> {
-    let line = flat(value)?;
+    let line = flat(value, " ")?;
     let fits = long(indent) + long(&line) <= room;
     let items: Vec<_> = match value {
         F::List(items) => items.iter().map(|item| (String::new(), item)).collect(),
         F::Record(fields) => fields
             .iter()
-            .map(|(key, value)| Ok((name(key)?, value)))
+            .map(|(key, value)| Ok((name(key)? + " ", value)))
             .collect::<Result<_, String>>()?,
         F::Null | F::Bool(_) | F::Number(_) | F::Text(_) => Vec::new(),
     };
@@ -67,7 +78,6 @@ pub(crate) fn json(table: &F) -> Result<String, String> {
     write(&mut out, table, "", WIDTH)?;
     Ok(out)
 }
-
 #[test]
 fn a_value_stands_on_one_line_where_it_fits() {
     let text = |length| F::Text("x".repeat(length));
