@@ -247,10 +247,10 @@ iOS 증거를 수집할 때는 iPhone 시뮬레이터에 앱의 시뮬레이터 
 
 ```sh
 dui map examples/locale-products > products-map.json
-node scripts/viewer-coverage.mts viewer.json > coverage.json
-node scripts/viewer-coverage.mts viewer.json --app=products --route=/ko/products/rice > one.json
-node scripts/viewer-coverage.mts viewer.json --jobs=2 --reuse=coverage.json > next.json
-node scripts/viewer-coverage.mts --summary coverage.json
+npm run --silent check:viewer-coverage -- viewer.json > coverage.json
+npm run --silent check:viewer-coverage -- viewer.json --app=products --route=/ko/products/rice > one.json
+npm run --silent check:viewer-coverage -- viewer.json --jobs=2 --reuse=coverage.json > next.json
+npm run --silent check:viewer-coverage -- --summary coverage.json
 ```
 
 메모리에 여유가 있을 때만 `--jobs=2` 또는 `--jobs=3`을 사용합니다. 기본값은 작업 하나입니다. 각 작업은 모델 사본과 임시 홈에서 오프라인으로 실행하며 앱 인증 환경 변수를 상속하지 않습니다. 앱에 경로 없는 HTTP(S) `origin`과 명세 기준의 로컬 `inputs` 파일을 지정하면 선택한 환경을 재생합니다. 민감한 정보를 제거한 신뢰할 수 있는 입력만 사용합니다. 실행기는 매핑한 경로를 붙이고 시작 URL을 확인하며 설정의 해시를 기록합니다.
@@ -303,7 +303,7 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 `dui expand --out` 요약과 실행된 커버리지 행의 `unknownSheetCount`는 선택한 화면에 적용될 수 있는 스타일시트 중 읽지 못했거나 가져오기가 불완전한 항목의 수입니다. 미디어 조건이 거짓으로 확인된 항목은 제외합니다. 양수이면 `unreadable-stylesheet`, 이전 보고서처럼 수치가 없거나 유효하지 않으면 `stylesheet-evidence-missing`을 기록합니다. 두 경우 모두 실행은 성공할 수 있지만 진단 없는 재생으로 인정하지 않습니다. 커버리지에는 URL과 CSS 원문을 기록하지 않습니다.
 
-커버리지 보고서는 기본적으로 `inputEvidenceVersion: 1`을 사용합니다. 직접 지정한 입력 파일의 SHA-256을 `inputsHash`로 고정합니다. 파일을 지정하지 않으면 모델과 같은 폴더의 `source-inputs.json`을 사용합니다. 외부 파일을 참조하는 에셋은 중복을 제거한 `[relativeFile, sha256]` 쌍을 JavaScript 문자열 순서로 파일명에 따라 정렬하고 JSON으로 인코딩한 뒤 SHA-256을 `inputAssetsHash`로 고정합니다. `scripts/viewer-coverage.mts`의 `inputEvidence`로 검토한 파일에서 두 해시를 계산할 수 있습니다. 대응하는 입력이 없을 때만 해시를 생략합니다. 이전 보고서는 입력 없음과 자동 선택을 구별할 수 없어 새로 실행해야 합니다.
+커버리지 보고서는 기본적으로 `inputEvidenceVersion: 1`을 사용합니다. 직접 지정한 입력 파일의 SHA-256을 `inputsHash`로 고정합니다. 파일을 지정하지 않으면 모델과 같은 폴더의 `source-inputs.json`을 사용합니다. 외부 파일을 참조하는 에셋은 중복을 제거한 `[relativeFile, sha256]` 쌍을 JavaScript 문자열 순서로 파일명에 따라 정렬하고 JSON으로 인코딩한 뒤 SHA-256을 `inputAssetsHash`로 고정합니다. `npm run --silent digest:viewer -- inputs FILE`로 검토한 파일에서 두 해시를 계산할 수 있습니다. 대응하는 입력이 없을 때만 해시를 생략합니다. 이전 보고서는 입력 없음과 자동 선택을 구별할 수 없어 새로 실행해야 합니다.
 
 오프라인 검증에서는 `dui expand --execute --out FILE --omit-expansion-report --omit-static-fallback`을 사용합니다. 모델과 실행 보고서에는 별도 경로를 사용합니다. 마지막 옵션은 `--cascade-report`와 함께 쓸 수 없습니다. 실행 실패 시 JSON 요약에 `status: "execution-failed"`, `output: null`, `execution.fallback: "omitted"`를 표시합니다. 실행 진단은 유지하고 대체 모델은 쓰지 않습니다. 기존 출력 파일을 읽기 전에 상태를 확인합니다. 일반 확장과 뷰어에서는 표시가 있는 정적 대체 화면을 유지합니다.
 
@@ -313,7 +313,7 @@ node scripts/viewer-coverage.mts --summary coverage.json
 - **글꼴:** 글꼴 콘텐츠 유형과 일치하는 시그니처를 가진 `200` 응답. 리디렉션 없이 `Access-Control-Allow-Origin: *`로 응답한 직접 HTTPS URL이어야 합니다. 최대 96개, 각 4 MiB, 합계 24 MiB.
 - **런타임 리소스:** 실행이 읽은 그 밖의 모든 `2xx` 응답(이미지, SVG, 스크립트 읽기). CLI 런타임 로더 예산을 따릅니다. 최대 96개, 각 8 MiB, 합계 32 MiB.
 
-URL이 같은 blob을 공유해도 URL마다 예산을 차지합니다. 모든 blob은 해시와 기록된 크기가 맞아야 하고, 참조되지 않은 blob이 있으면 안 됩니다. 관련 없는 파일과 심볼릭 링크는 거부합니다. `scripts/viewer-replay.mts`의 `stylesheetSnapshot(directory).hash`로 독립 검증 목록의 `stylesheetCacheHash`를 고정합니다. 보고서는 `inputEvidenceVersion: 2`와 해시를 기록합니다. 각 작업은 별도 복사본을 사용합니다. 바이트가 바뀌면 이전 결과를 재사용하지 않습니다. 옵션을 생략하면 캐시는 비어 있습니다. 빠진 글꼴과 측정하지 않은 픽셀은 미검증 상태로 남습니다.
+URL이 같은 blob을 공유해도 URL마다 예산을 차지합니다. 모든 blob은 해시와 기록된 크기가 맞아야 하고, 참조되지 않은 blob이 있으면 안 됩니다. 관련 없는 파일과 심볼릭 링크는 거부합니다. `npm run --silent digest:viewer -- stylesheets FOLDER`로 독립 검증 목록의 `stylesheetCacheHash`를 고정합니다. 보고서는 `inputEvidenceVersion: 2`와 해시를 기록합니다. 각 작업은 별도 복사본을 사용합니다. 바이트가 바뀌면 이전 결과를 재사용하지 않습니다. 옵션을 생략하면 캐시는 비어 있습니다. 빠진 글꼴과 측정하지 않은 픽셀은 미검증 상태로 남습니다.
 
 같은 캐시에 CSS와 함께 폰트 응답을 최대 96개까지 넣을 수 있습니다. 각 요청은 인증 정보, 프래그먼트, 리디렉션이 없는 직접 HTTPS URL을 사용해야 합니다. 응답 상태는 200이어야 하며 `Access-Control-Allow-Origin: *`로 익명 교차 출처 접근을 허용해야 합니다. 기록한 `font/woff`, `font/woff2`, `font/ttf` 또는 `font/otf` 응답의 바이트 수, SHA-256, 형식 시그니처가 일치해야 합니다. 폰트당 최대 4 MiB, 전체 최대 24 MiB이며 동일한 파일도 URL마다 계산합니다. 스냅샷 해시에는 모든 항목과 파일 본문이 포함됩니다. 시그니처만으로는 글꼴 디코딩이나 실제 글리프 사용을 확인할 수 없습니다.
 
@@ -436,15 +436,11 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > lo
 
 부하 검사 시작 전 보고서와 검증 목록이 다르면 중단합니다. 지도 생성 전후에 파일 내용과 메타데이터를 비교하고 새로고침 중에는 복사한 프로젝트에서 의도한 테스트 파일 변경만 허용합니다. 비교 시간은 지연 시간에서 제외되지만 파일 시스템 캐시가 미리 채워질 수 있습니다. `workload.checkedMaps`는 완료한 지도 비교 횟수입니다. 일시적인 쓰기까지 배제할 수 없어 `sourceWrites`는 미측정으로 둡니다.
 
-실행 파일 경로 뒤에 `--observe-inputs`를 추가하면 지도 생성, 새로고침, 요청한 뷰어 세션 중에 생성한 입력 디렉터리와 하위 경로를 감시합니다. 각 구간의 시작과 끝에 인접 디렉터리에서 만들고 바로 삭제한 파일을 감지해야 합니다. 감시 오류, 예상 밖의 경로, 확인용 파일이나 예정된 수정의 감지 누락이 발생하면 수집을 중단합니다. 반복 측정과 새로고침 구간에서만 각각 지정한 페이지와 소스 파일의 테스트 수정을 허용합니다. 기존 파일 비교도 유지합니다. `workload.inputWatch`에 `observedWindows`와 `transientProbes`를 기록합니다. 파일 시스템 알림은 늦게 도착하거나 합쳐지거나 누락될 수 있고 작성자를 식별할 수 없습니다. 별도 근거가 없으면 `sourceWrites`는 미측정으로 둡니다.
+실행 파일 경로 뒤에 `--observe-inputs`를 추가하면 지도 생성과 새로고침 중에 생성한 입력 디렉터리와 하위 경로를 감시합니다. Linux inotify가 필요하며 다른 시스템에서는 오류로 중단합니다. 각 구간의 시작과 끝에 인접 디렉터리에서 만들고 바로 삭제한 파일을 감지해야 합니다. 감시 오류, 예상 밖의 경로, 확인용 파일이나 예정된 수정의 감지 누락이 발생하면 수집을 중단합니다. 반복 측정과 새로고침 구간에서만 각각 지정한 페이지와 소스 파일의 테스트 수정을 허용합니다. 기존 파일 비교도 유지합니다. `workload.inputWatch`에 `observedWindows`와 `transientProbes`를 기록합니다. 파일 시스템 알림은 늦게 도착하거나 합쳐지거나 누락될 수 있고 작성자를 식별할 수 없습니다. 별도 근거가 없으면 `sourceWrites`는 미측정으로 둡니다.
 
-실행 파일 경로 뒤에 `--map-rss`를 추가하면 새 입력으로 지도를 네 번 더 생성합니다. `workload.mapRssBytes`에 10, 100, 1,000페이지와 항목 10,000개인 한 페이지의 최대 상주 메모리를 바이트로 기록합니다. macOS에서는 `/usr/bin/time`, Linux에서는 GNU time을 사용합니다. 측정값이 없거나 잘못되면 중단합니다. 각 지도 생성 명령만 측정하므로 뷰어 세션은 제외됩니다. 이 값으로 `normalPeakBytes`나 `largePeakBytes`를 판정하지 않습니다.
+실행 파일 경로 뒤에 `--map-rss`를 추가하면 새 입력으로 지도를 네 번 더 생성합니다. `workload.mapRssBytes`에 10, 100, 1,000페이지와 항목 10,000개인 한 페이지의 최대 상주 메모리를 바이트로 기록합니다. macOS에서는 `/usr/bin/time`, Linux에서는 GNU time을 사용합니다. 측정값이 없거나 잘못되면 중단합니다. 각 지도 생성 명령만 측정하므로 열려 있는 뷰어는 제외됩니다. 이 값으로 `normalPeakBytes`나 `largePeakBytes`를 판정하지 않습니다.
 
-같은 부하 검사 명령에 `--viewer-session`을 추가하면 macOS 또는 Linux에서 데스크톱 검사를 명시적으로 실행합니다. 생성한 10페이지와 1,000페이지 지도를 각각 별도의 헤드리스 Chromium 프로필에서 1440×920으로 엽니다. 검증 전용 옵션입니다. 캠페인마다 벤치마크 파일을 하나만 사용합니다.
-
-각 세션에서 합성 포인터 입력 12회로 예상 문구가 그려진 다른 카드를 선택합니다. 선택 표시가 다음 애니메이션 프레임까지 유지되면 측정을 끝냅니다. 이미 열린 지도에서 선택하는 시간만 재며 최초 탐색과 물리적 디스플레이 지연은 제외합니다. 휠과 Ctrl+휠을 각각 2초 이상 실행합니다. 멈춘 시간을 포함한 전체 구간에서 가로 위치 또는 배율이 바뀐 프레임을 세고 두 지도에서 가장 낮은 속도를 사용합니다. 실제 디스플레이 출력 시각은 측정하지 않습니다.
-
-`workload.session`에 기록, 브라우저 버전, RSS 표본 정보를 보관합니다. 탐색 전부터 조작이 끝날 때까지 100ms마다 `ps`로 서버와 브라우저 프로세스 트리를 함께 측정합니다. 세션별 관측 합계의 최댓값을 바이트로 보고합니다. 공유 페이지가 중복 집계되거나 표본 사이의 짧은 급증이 빠질 수 있습니다. 표본을 얻지 못하거나 조작 결과를 확인하지 못하면 수집을 중단합니다. 독립적인 픽셀 비교와 안전성 검증은 별도로 수행합니다. 종료 전에 생성한 모든 카드의 고유 제목과 목록 항목 60개, 첫 항목과 마지막 항목의 문구를 확인합니다. 대기 중인 미리보기가 모두 표시될 때까지 메모리를 측정합니다.
+카드 전환, 프레임 속도, 열려 있는 뷰어의 메모리를 측정하는 도구는 현재 없습니다. 이전 `--viewer-session` 옵션은 2026-12-21에 제거한 React 뷰어를 조작했습니다. GPUI 뷰어 검사가 값을 제공할 때까지 `switchMs`, `panZoomFps`, `normalPeakBytes`, `largePeakBytes`를 생략합니다. 배포 판정에는 각각 미측정으로 표시됩니다. 캠페인마다 벤치마크 파일을 하나만 사용합니다.
 
 ### 경로별 언어 계획
 
