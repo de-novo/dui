@@ -2,6 +2,9 @@
 declare const lookup: unique symbol;
 interface Lookup {
   readonly [lookup]: never;
+  readonly key: string;
+  readonly box?: unknown;
+  readonly disconnected?: boolean;
   readonly probe?: boolean;
 }
 export function rectangleLookup(element: Element, api: "getBoundingClientRect"): Lookup;

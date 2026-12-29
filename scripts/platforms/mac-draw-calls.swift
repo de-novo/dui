@@ -1,4 +1,4 @@
-// The cases of drawing-calls.mjs that SwiftUI's GraphicsContext and AppKit draw by themselves,
+// The cases of fixtures/native-drawing/apple-calls.json that SwiftUI's GraphicsContext and AppKit draw by themselves,
 // offscreen, one pixel a point; drawing-replay.swift lays the converted commands beside them.
 import AppKit
 import SwiftUI
