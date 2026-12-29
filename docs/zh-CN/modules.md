@@ -89,6 +89,10 @@ cargo test --locked -p dui --test framework_route_inventory
 
 **运行输入。** [文档选项](../../adapters/browserless-execute/rules/options.rs) 选取重复参数中首次出现的值。用缺失值和重复值检查选定的视口及执行模式。宿主在原运行时中解析路径并转换数值。
 
+**布局读取。** 打开页面并测量子元素，在同一路径替换该元素后再次保存。将新报告与从头执行的结果进行比较。[读取记录](../../adapters/browserless-execute/rules/readback.rs)保留未知读数的原始顺序，并移除已失效的查询。路径可用于请求测量。[快照规则](../../adapters/browserless-execute/rules/rectangles.rs)要求先取得当前文档的证据，再复用坐标。要区分测量值为零、缺少布局框和无法读取响应这三种情况。
+
+**几何与观察器。** 宿主持有运行中的元素，并按顺序调用访问器和回调。Rust 选择[矩形或度量值](../../adapters/browserless-execute/rules/geometry.rs)，计算[文本估计值和支持的 SVG 边界](../../adapters/browserless-execute/rules/measurement.rs)，并检查[滚动位置](../../adapters/browserless-execute/rules/scroll.rs)。曲线路径指令缺少实测极值时，边界保持未知。比较滚动、样式变更以及回调替换目标前后的[相交](../../adapters/browserless-execute/rules/intersection.rs)和[尺寸变化](../../adapters/browserless-execute/rules/resize.rs)通知。等待中的测量无法证明已观察到的转换。
+
 **记录时间。** [时间选项](../../adapters/browserless-execute/rules/moments.rs) 排除仍有未完成工作的时刻及所有后续时刻。已完成的运行超出选项上限时，确认保留了最后一次观测。运行未完成时，检查最早完成的观测和截断报告。
 
 **虚拟队列。** [Rust 队列](../../adapters/browserless-execute/rules/tasks.rs) 根据截止时间、优先级和插入顺序安排工作。[执行控制器](../../adapters/browserless-execute/rules/tasks/drive.rs) 选择下一个回调、焦点检查或快照。调用回调前，它用原句柄将重复计时器重新入队。Promise 的后续操作可以取消该句柄。达到执行上限时，报告会保留待处理的任务。[交付记录](../../adapters/browserless-execute/rules/delivery/batch.rs) 将已完成和已取消的事件与待处理的任务引用分开，记录时间和发生序号，不暴露请求路径或数据。工作线程宿主保留运行中的回调、对象和观察器，在调用方的执行域中转换值并执行所请求的操作。即使监听器恢复了原来的焦点，也要先运行焦点检查期间排入队列的 Promise 任务，再选择下一个计时器。每次检查一个文档的焦点时，重复操作和总操作次数各增加一次。每轮默认最多执行 512 次重复操作和 8192 次操作。监听器可以再次请求检查。如果达到任一上限，队列会保留预定时间并报告待处理的工作。更早的焦点检查仍可取消已达到调用链上限的计时器。检查本身不推进虚拟时钟。稳定后监听器及其后续 Promise 任务修改的内容在合并文档中仍标记为依赖时间。如果在计时器出队之后、回调开始之前快照失败，交付记录便不能用于重放。检查页面和框架中的计时器脚本、频道顺序及重放后的恢复。

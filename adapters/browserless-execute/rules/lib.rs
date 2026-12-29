@@ -17,10 +17,12 @@ pub mod error;
 mod event_stream;
 pub mod font;
 pub mod form_data;
+pub mod geometry;
 mod http;
 pub mod image;
 mod instants;
 pub mod intersection;
+pub mod measurement;
 mod media;
 #[path = "../memory.rs"]
 mod memory;
@@ -37,10 +39,15 @@ pub mod popover;
 mod protocol;
 pub mod range_input;
 pub mod range_state;
+pub mod readback;
+pub mod rectangles;
 pub mod reflection;
 mod renewal;
+pub mod resize;
 pub mod script;
+pub mod scroll;
 mod storage;
+pub mod sweep;
 pub mod tasks;
 #[path = "../utf16.rs"]
 pub mod utf16;
