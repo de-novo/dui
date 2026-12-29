@@ -32,7 +32,8 @@ jobs:
       - name: Verify pinned demo inputs and gallery links
         run: |
           node --test scripts/*showcase*.test.mts
-          node scripts/showcase-site.mts --check
+          cargo test --locked -p dui-check --example showcase
+          cargo run --locked -p dui-check --example showcase -- site --check
       - name: Ensure Korean glyphs are available for the bilingual demo
         run: |
           if [ -z "$(fc-list :lang=ko family)" ]; then

@@ -813,13 +813,14 @@ To add a project, review the upstream build commands and MIT notice, then add it
 ```sh
 work=$(mktemp -d)
 key=preact-www
-node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
-node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
-node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
-node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
-node scripts/showcase-site.mts
+cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
+cargo run --locked -p dui-check --example showcase -- reference --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+cargo run --locked -p dui-check --example showcase -- reconstruct --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+cargo run --locked -p dui-check --example showcase -- site
+cargo test --locked -p dui-check --example showcase
 node --test scripts/*showcase*.test.mts
-node scripts/showcase-site.mts --check
+cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
 Set `chartCount` on a comparison entry to require 1–8 Canvas 2D surfaces. The original capture waits for that count and brings the first chart into view if necessary. Reconstruction relies on default bounded Canvas 2D frame recording, opts into `--execute-virtual-clock`, and refuses a missing recorded chart. A gallery extract labelled as chart only compares the two canvas bitmaps at their original sizes. It does not certify the surrounding page or replace the full-screen capture gate.
@@ -833,10 +834,10 @@ Inspect both widths for private data, missing content and license restrictions b
 For a static app at `/`, prepare the pinned project as above in a clean environment. Run the following command with a new output directory.
 
 ```sh
-node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+cargo run --locked -p dui-check --example showcase -- canvas --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
 ```
 
-Inspect both PNGs, the graph and the notice before copying the reviewed directory to `fixtures/showcase/$key`. Set `canvasSha256` to the printed graph hash, omit `archive`, and regenerate the gallery with `node scripts/showcase-site.mts`. The graph records the build digest and image hashes. Pages verifies the pin, notice, route, sizes and element trees before installing these files and deriving the overview. It does not rebuild the upstream app.
+Inspect both PNGs, the graph and the notice before copying the reviewed directory to `fixtures/showcase/$key`. Set `canvasSha256` to the printed graph hash, omit `archive`, and regenerate the gallery with `cargo run --locked -p dui-check --example showcase -- site`. The graph records the build digest and image hashes. Pages verifies the pin, notice, route, sizes and element trees before installing these files and deriving the overview. It does not rebuild the upstream app.
 
 ### Checking a built entry without a source compiler
 

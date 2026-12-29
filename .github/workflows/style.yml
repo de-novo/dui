@@ -83,6 +83,10 @@ jobs:
         run: cargo test --locked -p dui-check --example package-viewer-scripts
       - name: Test PR capture preparation and verdicts
         run: cargo test --locked -p dui-check --example pr-captures
+      - name: Test the showcase catalog, packs and gallery
+        run: |
+          cargo test --locked -p dui-check --example showcase
+          cargo run --locked -p dui-check --example showcase -- site --check
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime
