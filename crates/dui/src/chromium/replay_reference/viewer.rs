@@ -1,4 +1,5 @@
 //! Opt-in checks of a local GPUI WebAssembly viewer served by the shipped CLI.
+mod routes;
 mod visits;
 use super::{Path, Reference, Result, Value, json};
 use crate::{
@@ -31,9 +32,18 @@ impl Serving {
         server: Option<u16>,
     ) -> Result<(Self, Url)> {
         let mut command = Command::new(binary);
+        command.args(["--offline", "serve"]);
+        Self::launch(command, home, run, server)
+    }
+
+    fn launch(
+        mut command: Command,
+        home: &Path,
+        run: &Path,
+        server: Option<u16>,
+    ) -> Result<(Self, Url)> {
         command
             .env("HOME", home)
-            .args(["--offline", "serve"])
             .arg(run)
             .args(["--port", "0", "--viewer", "gpui"]);
         if let Some(port) = server {

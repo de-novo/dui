@@ -9,7 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-fn bounds(page: &mut Reference<'_>, [width, height]: [u32; 2]) -> Result<Value> {
+pub(super) fn bounds(page: &mut Reference<'_>, [width, height]: [u32; 2]) -> Result<Value> {
     let screen = page.call("Page.getLayoutMetrics", json!({}))?;
     let size = &screen["cssContentSize"];
     if size["width"].as_f64().is_none_or(|w| w > width.into()) {
@@ -44,7 +44,7 @@ fn bounds(page: &mut Reference<'_>, [width, height]: [u32; 2]) -> Result<Value> 
     Ok(json!({"size":size,"bounds":boxes,"images":0}))
 }
 
-fn shot(
+pub(super) fn shot(
     page: &mut Reference<'_>,
     dir: &Path,
     start: Instant,

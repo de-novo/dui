@@ -99,6 +99,13 @@ struct Sheet {
     digest: String,
 }
 
+/// Both the built dashboard and its development server use the exact same
+/// recorded answer for the external font sheet. Never fetch it in a check.
+pub(super) fn dashboard_cache(build: &Path, output: &Path) -> Result<PathBuf> {
+    Sheet::prepare(build, output)?;
+    Ok(output.join("controlled-cache"))
+}
+
 impl Sheet {
     fn prepare(build: &Path, output: &Path) -> Result<Self> {
         use dui_built_css::remote::{RemoteResource, store};
