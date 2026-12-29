@@ -48,15 +48,81 @@ fn predicate(observation: &Value, fields: &[Value]) -> Result<Value, String> {
     Ok(predicate)
 }
 
+// Reproduce own enumerable properties of the host's plain objects. A later
+// valid assignment replaces the value without moving the original key.
+fn assignments(pairs: &Value, bindings: bool) -> Value {
+    let mut entries = Vec::new();
+    let mut positions = std::collections::BTreeMap::new();
+    for pair in pairs.as_array().into_iter().flatten() {
+        let Some(key) = pair[0]
+            .as_str()
+            .filter(|s| !s.is_empty() && *s != "__proto__")
+        else {
+            continue;
+        };
+        let value = if bindings {
+            let Some(offset) = pair[1].as_u64() else {
+                continue;
+            };
+            json!({"binding":offset})
+        } else {
+            let Some(name) = pair[1].as_str().filter(|s| !s.is_empty()) else {
+                continue;
+            };
+            Value::from(name)
+        };
+        let pos = *positions.entry(key).or_insert(entries.len());
+        let entry = json!([key, value]);
+        if pos == entries.len() {
+            entries.push(entry);
+        } else {
+            entries[pos] = entry;
+        }
+    }
+    entries.sort_by_key(|pair| {
+        let key = pair[0].as_str().unwrap_or_default();
+        key.parse::<u32>()
+            .ok()
+            .filter(|n| n.to_string() == key)
+            .unwrap_or(u32::MAX)
+    });
+    Value::Array(entries)
+}
+
+pub(super) fn instance(mut row: Value, rules: &[Value]) -> Option<Value> {
+    let site = row.as_object_mut()?.remove("site")?;
+    let target = &site["target"];
+    let path = target["path"].as_str()?;
+    let file = target["file"].as_str()?;
+    if file.starts_with("..")
+        || !rules.iter().any(|rule| {
+            rule["symbol"] == target["symbol"]
+                && rule["paths"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .any(|part| path.contains(part))
+        })
+    {
+        return None;
+    }
+    row["kind"] = "primitiveInstance".into();
+    row["primitive"] = format!("{file}#{}:{}:primitive", target["start"], target["end"]).into();
+    row["options"] = assignments(&site["options"], true);
+    Some(row)
+}
+
 pub(super) fn assemble(mut row: Value) -> Value {
     if let Some(shape) = row["site"].get_mut("shape") {
         super::observations::order_fields(shape);
     }
-    let site = row
+    let mut site = row
         .as_object_mut()
         .expect("primitive observation")
         .remove("site")
         .unwrap_or_default();
+    site["controls"] = assignments(&site["controls"], false);
     let mut limitations = Vec::new();
     let mut slots = Vec::new();
     if site["object"] != true {
@@ -159,5 +225,45 @@ mod tests {
             row["slots"][1]["present"]["predicate"]["operator"],
             "truthy"
         );
+    }
+
+    #[test]
+    fn options_preserve_assignment_order_and_reject_unresolved_names() {
+        let pairs = json!([
+            ["z", 0],
+            ["a", 1],
+            ["z", 2],
+            ["a", null],
+            ["10", 3],
+            ["2", 4],
+            ["01", 5],
+            ["__proto__", 6]
+        ]);
+        assert_eq!(
+            assignments(&pairs, true),
+            json!([["2",{"binding":4}],["10",{"binding":3}],["z",{"binding":2}],["a",{"binding":1}],["01",{"binding":5}]])
+        );
+        assert_eq!(
+            assignments(
+                &json!([["state", "open"], ["state", ""], [null, "value"]]),
+                false
+            ),
+            json!([["state", "open"]])
+        );
+    }
+
+    #[test]
+    fn require_a_matching_declaration_and_local_definition() {
+        let rules = [json!({"symbol":"define","paths":["/node_modules/@types/pkg/"]})];
+        let mut row = json!({"site":{"target":{"file":"ui.ts","start":1,"end":4,"symbol":"define","path":"/node_modules/@types/pkg/index.d.ts"}}});
+        assert_eq!(
+            instance(row.clone(), &rules).expect("linked")["primitive"],
+            "ui.ts#1:4:primitive"
+        );
+        row["site"]["target"]["file"] = "../ui.ts".into();
+        assert!(instance(row.clone(), &rules).is_none());
+        row["site"]["target"]["file"] = "ui.ts".into();
+        row["site"]["target"]["path"] = "/node_modules/@types/pkg-other/index.d.ts".into();
+        assert!(instance(row, &rules).is_none());
     }
 }

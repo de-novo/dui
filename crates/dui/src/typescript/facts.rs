@@ -209,6 +209,25 @@ pub(super) fn assemble(result: &mut Value, report: Value) -> Result<(), (u8, Val
             )
         ) {
             super::observations::expand(row, &mut expanded);
+        } else if row["kind"] == "instanceObservation" {
+            if let Some(instance) =
+                super::primitives::instance(row, list(&report["primitiveRules"]))
+            {
+                expanded.push(instance);
+            }
+        } else if row["kind"] == "renderObservation" {
+            let mut row = row;
+            let site = row
+                .as_object_mut()
+                .expect("render observation")
+                .remove("site")
+                .unwrap_or_default();
+            if !text(&site["path"]).contains("/node_modules/") {
+                row["kind"] = "renders".into();
+                row["label"] = site["symbol"].clone();
+                row["target"] = site["file"].clone();
+                expanded.push(row);
+            }
         } else if row["kind"] == "primitiveObservation" {
             expanded.push(super::primitives::assemble(row));
         } else {
