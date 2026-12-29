@@ -103,6 +103,7 @@ pub(super) struct LayoutBridge<'a> {
     start: Option<Arc<StartingAnswers>>,
     kept: Option<KeptAnswers>,
     kept_place: Option<PathBuf>,
+    seed: Option<Arc<std::sync::OnceLock<Value>>>,
     kept_containers: KeptContainers,
     times: StepTimes,
 }
@@ -171,6 +172,14 @@ impl<'a> LayoutBridge<'a> {
             stays_open: false,
             kept: None,
             kept_place: kept_answers::place(request, plan),
+            seed: request.options.exploration_boxes.clone().filter(|_| {
+                context.redirect.is_none()
+                    && request
+                        .options
+                        .exploration
+                        .as_ref()
+                        .is_some_and(Vec::is_empty)
+            }),
             kept_containers,
             start,
             times: StepTimes::default(),
@@ -220,6 +229,13 @@ impl<'a> LayoutBridge<'a> {
                 expanded.model.diagnostics.push(difference.clone());
             }
             run.model.diagnostics.push(difference);
+        } else if let Some(seed) = &self.seed
+            && run.output.pointer("/secondRun/same") == Some(&Value::Bool(true))
+            && kept_answers::only_targets(&run.output)
+            && runtime_fonts::blobs(&run.output).is_empty()
+            && let Some(targets) = self.kept.as_ref().and_then(KeptAnswers::targets)
+        {
+            let _ = seed.set(targets);
         }
         attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
         if non_finite_layout_answers(&run.output).is_some()
@@ -279,6 +295,13 @@ impl<'a> LayoutBridge<'a> {
                     expansion,
                     reply_paths,
                 } => {
+                    // Never feed a different path's disputed answers into a second
+                    // round. Let settle restart this candidate without the hint.
+                    if self.start.is_some()
+                        && super::super::action_replay::exploring(&self.context.state)
+                    {
+                        return Ok(None);
+                    }
                     let bytes = serde_json::to_vec(&feedback).map_err(internal)?;
                     fs::write(feedback_path, bytes).map_err(internal)?;
                     let since = Instant::now();
