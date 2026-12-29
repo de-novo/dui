@@ -87,7 +87,7 @@
   "allowlist": {
     "crates/dui-lang-typescript/src/provider.rs": {
       "issue": "#530",
-      "reason": "Scoped store provider helper required by check-source-inputs.mts until execution covers synthetic provider fixtures",
+      "reason": "Scoped store provider helper required by the source-inputs case of cli-cases until execution covers synthetic provider fixtures",
       "maxLines": {
         "zustand": 4
       }
