@@ -152,6 +152,7 @@ impl ServedChanges {
         });
         let recorded = recorded.collect();
         let again = self.answers(origin, changed.keys().cloned().collect())?;
+        self.keep_as_loaded(loaded, &again);
         let mut answers = ServedAnswers {
             now: changed,
             ..ServedAnswers::default()
@@ -164,6 +165,42 @@ impl ServedChanges {
             !before.is_some_and(|before| same.contains(&(input.clone(), before)))
         });
         Some(changed)
+    }
+
+    /// Finds the texts that a page `loaded` before anybody else looked at them. When such a file
+    /// differs from its answer in `now` only in the addresses that it imports, those of the page
+    /// give the text with the digest that the page had.
+    fn keep_as_loaded(&self, loaded: &ServedInputs, now: &ServedInputs) {
+        fn file(input: &ServedInput) -> &str {
+            input.url.split('?').next().unwrap_or_default()
+        }
+        let mut texts = self.texts.lock();
+        for (input, now) in now {
+            let (Some(Some(before)), Some(now)) = (loaded.get(input), now) else {
+                continue;
+            };
+            if input.destination != "script" || before == now || texts.knows(before) {
+                continue;
+            }
+            let others = |written: &str| -> Vec<String> {
+                let Some(import) = input.import(written) else {
+                    return Vec::new();
+                };
+                let path = written.split('?').next().unwrap_or_default();
+                let versions = loaded.keys().filter(|it| {
+                    it.destination == import.destination
+                        && it.url != import.url
+                        && file(it) == file(&import)
+                });
+                versions
+                    .map(|it| format!("{path}{}", &it.url[file(it).len()..]))
+                    .collect()
+            };
+            let text = texts.as_before(now, others, |text| digest(text.as_bytes()) == *before);
+            if let Some(text) = text.and_then(|text| PackedText::new(text.as_bytes())) {
+                texts.keep(before.clone(), text);
+            }
+        }
     }
 
     /// What the server answers by now for all that was `loaded`; nothing when it does not for one.

@@ -30,6 +30,9 @@ impl PackedText {
     }
 }
 
+/// How many texts are tried for one that nobody kept.
+const TRIES: usize = 64;
+
 /// Two addresses that stand at the same place of a program.
 pub(crate) type Readdressed = Vec<(String, String)>;
 
@@ -66,6 +69,39 @@ impl ServedTexts {
                 .map(|(before, after)| (before.to_owned(), after.to_owned()))
                 .collect(),
         )
+    }
+
+    /// The program of the digest `after` as it was with other addresses in its imports. `others`
+    /// gives those for one that is written there, and `is_it` knows the text that is looked for.
+    pub(crate) fn as_before(
+        &self,
+        after: &str,
+        others: impl Fn(&str) -> Vec<String>,
+        is_it: impl Fn(&str) -> bool,
+    ) -> Option<String> {
+        let after = Module::parse(self.text(after)?)?;
+        let mut texts = vec![String::new()];
+        let mut end = 0;
+        for import in &after.imports {
+            let written = &after.text[import.clone()];
+            let mut choices = others(written);
+            choices.insert(0, written.to_owned());
+            if texts.len() * choices.len() > TRIES {
+                return None;
+            }
+            let between = &after.text[end..import.start];
+            texts = texts
+                .iter()
+                .flat_map(|text| {
+                    let choices = choices.iter();
+                    choices.map(move |choice| [text, between, choice].concat())
+                })
+                .collect();
+            end = import.end;
+        }
+        let rest = &after.text[end..];
+        let mut texts = texts.into_iter().map(|text| text + rest);
+        texts.find(|text| is_it(text))
     }
 }
 

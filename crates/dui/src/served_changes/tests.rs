@@ -213,6 +213,54 @@ fn a_changed_file_changes_none_of_the_programs_that_import_it() {
     );
 }
 
+/// The files that count as other programs for a page that loaded these texts, which dui did not see.
+fn new_programs(server: &Server, loaded: &[(&str, &str)]) -> Vec<String> {
+    let digest = |text: &str| Some(digest(text.as_bytes()));
+    let loaded: ServedInputs = loaded
+        .iter()
+        .map(|(path, text)| (server.script(path), digest(text)))
+        .collect();
+    let mut changes = ServedChanges::default();
+    let mut now = changes.now(&server.origin, &loaded).expect("answers");
+    now.retain(|input, answer| loaded[input] != *answer);
+    let new = changes.new_programs(&server.origin, &loaded, now);
+    let new = new.expect("answers");
+    new.keys()
+        .map(|input| input.url[server.origin.as_str().len() - 1..].to_owned())
+        .collect()
+}
+
+#[test]
+fn a_file_that_only_names_another_version_is_known_by_what_the_page_loaded() {
+    let server = Server::new(&[
+        ("/main.js", "import \"/app.js?t=3\"; start()"),
+        (
+            "/app.js",
+            "import(\"./b.js?t=3&part=1\"); import \"./c.js\"",
+        ),
+        ("/b.js", "b(3)"),
+        ("/c.js", "c()"),
+    ]);
+    let main = ("/main.js", "import \"/app.js?t=2\"; start()");
+    let app = "import(\"./b.js?t=2&part=1\"); import \"./c.js\"";
+    let loaded = [
+        main,
+        ("/app.js?t=2", app),
+        ("/b.js?t=2&part=1", "b(2)"),
+        ("/c.js", "c()"),
+    ];
+    assert_eq!(new_programs(&server, &loaded), ["/b.js?t=2&part=1"]);
+    // Something else changed in it as well.
+    let other = ("/main.js", "import \"/app.js?t=2\"; begin()");
+    let mut loaded = loaded.to_vec();
+    loaded[0] = other;
+    let new = ["/b.js?t=2&part=1", "/main.js"];
+    assert_eq!(new_programs(&server, &loaded), new);
+    // It names a version that the page did not load.
+    loaded[0] = ("/main.js", "import \"/app.js?t=1\"; start()");
+    assert_eq!(new_programs(&server, &loaded), new);
+}
+
 #[test]
 fn an_import_of_something_else_is_a_change() {
     let server = Server::new(&[
