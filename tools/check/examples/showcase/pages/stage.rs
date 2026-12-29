@@ -1,6 +1,6 @@
 //! Put the pages, the demo and the installer into one fresh directory. The static pages name the
 //! release that the install command fetches.
-use super::{evidence, rows, text};
+use super::{evidence, required, rows, text};
 use crate::{Result, args::Args, command, files};
 use regex::Regex;
 use serde_json::Value;
@@ -23,7 +23,7 @@ fn check_states(directory: &Path) -> Result {
                 entry["expandedModel"]
             );
             let source: Value = files::json(&directory.join("source-model.json"))?;
-            let screen = rows(&source, "screens")?
+            let screen = required(&source, "screens")?
                 .iter()
                 .find(|screen| screen["id"] == *id)
                 .ok_or("Missing state screen")?;
@@ -123,7 +123,17 @@ mod tests {
         ] {
             check(&graph).expect("no states");
         }
-        for malformed in [json!({}), json!("state"), json!(1), json!(false)] {
+        for graph in [json!(null), json!([]), json!("graph")] {
+            check(&graph).expect_err("refusal");
+        }
+        for malformed in [
+            json!({}),
+            json!("state"),
+            json!(1),
+            json!(false),
+            json!([null]),
+            json!([[]]),
+        ] {
             for graph in [
                 json!({"viewportModels":malformed}),
                 json!({"viewportModels":[{"width":390,"stateModels":malformed}]}),
