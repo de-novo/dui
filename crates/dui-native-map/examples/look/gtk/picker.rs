@@ -8,7 +8,7 @@ const NONE: &str = "app-picker-none";
 const DIALOG: &str = "app-picker-dialog-none";
 const HEADED: &str = "app-picker-dialog-heading";
 fn selection(facts: Js, gtk: bool) -> Result<(Js, Js), String> {
-    let label = |color, index| ink(facts, t(ALL), t("label"), t(color), n(index), Js(3));
+    let label = |color, index| ink(facts, t(ALL), t("label"), t(color), n(index), Js::FALSE);
     let chosen = |id, color, options| paint(facts, id, "chosen", t(color), options);
     let selected = list([t("selected")]);
     if gtk {
@@ -21,7 +21,7 @@ fn selection(facts: Js, gtk: bool) -> Result<(Js, Js), String> {
         let focused = chosen(
             "app-picker-dialog",
             "$accent",
-            object([("inactive", Js(2))]),
+            object([("inactive", Js::TRUE)]),
         )?;
         Ok((
             color,
@@ -213,7 +213,7 @@ fn picker(facts: Js, gtk: bool) -> Reply {
             ("marginTop", n(y(all) - low(chooser))),
         ]),
     );
-    view.write("stretch", Js(2));
+    view.write("stretch", Js::TRUE);
     let actions = slot(
         "actions",
         object([

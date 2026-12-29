@@ -7,6 +7,7 @@ pub(crate) struct Fit {
     pub choice: Option<usize>,
     pub off: f64,
 }
+/// The times and the values of one animation, which has a first sample.
 pub(crate) type Series = Vec<(f64, f64)>;
 #[derive(Clone, Copy)]
 enum Curve {

@@ -49,7 +49,6 @@ fn dispatch() -> Outcome {
         "unknownSibling" => Ok(text(
             "The other child of the layout, or a margin, is not known",
         )),
-        "isSiblingRule" => Ok(boolean(siblings::is_rule(a)?)),
         "marginsOf" => siblings::margins(siblings::Reader::Callback(a), b),
         "siblingConstraint" => siblings::constraint(a, siblings::Reader::Callback(b), c),
         "siblingEdges" => siblings::edges(a),

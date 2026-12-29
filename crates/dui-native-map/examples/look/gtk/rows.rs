@@ -22,7 +22,7 @@ fn ink(f: Js, id: &'static str, color: &'static str, index: f64) -> Reply {
 }
 fn label(f: Js, id: &'static str, i: f64) -> Reply {
     let labels = case(f, t(id))?.field("parts").field("labels");
-    Ok(required(labels.at(n(i)), t("frame")))
+    required(labels.at(n(i)), t("frame"))
 }
 fn rule(states: Js, style: Js) -> Js {
     object([("if", states), ("style", style)])
@@ -250,15 +250,15 @@ fn tree_item(f: Js, gtk: bool) -> Reply {
     let picture = frame(f, "drop-down-list", "arrow", 0)?;
     let lower =
         y(shown) + shown.field("height").n() / 2. - y(picture) - picture.field("height").n() / 2.;
-    let height = required(plain.at(n(1.)), t("y")).n() - required(plain.at(n(0.)), t("y")).n();
+    let height = required(plain.at(n(1.)), t("y"))?.n() - required(plain.at(n(0.)), t("y"))?.n();
     let middle = y(arrow) + arrow.field("height").n() / 2.
         - frame(f, "tree", "button", 0)?.field("height").n();
     let start = x(arrow) + arrow.field("width").n() / 2. - 8. - padding;
     let top = middle - lower - 8.;
-    let width = required(moved.at(n(0.)), t("x")).n() + moved.at(n(0.)).field("width").n()
+    let width = required(moved.at(n(0.)), t("x"))?.n() + moved.at(n(0.)).field("width").n()
         - x(plain.at(n(0.)))
         - plain.at(n(0.)).field("width").n();
-    let shift = required(moved.at(n(1.)), t("x")).n() - x(plain.at(n(1.)));
+    let shift = required(moved.at(n(1.)), t("x"))?.n() - x(plain.at(n(1.)));
     let (width, indent) = crate::gtk::tree_offsets(width, shift);
     let chevron = |name, glyph, only| {
         let style = object([

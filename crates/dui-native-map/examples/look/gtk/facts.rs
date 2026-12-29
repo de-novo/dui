@@ -1,44 +1,36 @@
 use super::*;
-use crate::gtk::paint::{Paint, ROUNDING, composite, faded, shows};
+use crate::gtk::paint::{self, Paint, ROUNDING, shows};
 use dui_native_map::foundation::number::js_text;
 const SCHEMES: [&str; 2] = ["light", "dark"];
-fn channels(hex: Js) -> Paint {
-    let len = required(hex, Js::literal("length")).n();
-    [1, 3, 5, 7].map(|start| {
-        if f64::from(start) < len {
-            parse_channel(hex, start) / 255.
-        } else {
-            1.
-        }
+fn channels(hex: Js) -> Result<Paint, String> {
+    required(hex, Js::literal("length"))?;
+    Ok(if hex.is_text() {
+        paint::channels(&hex.text())
+    } else {
+        [1.; 4]
     })
 }
 fn resolve(facts: Js, color: &str, scheme: &str) -> Result<Paint, String> {
-    // Look up the topmost token first. Composite from the bottom to retain the
-    // exact order of floating-point operations for translucent layers.
-    let mut layers = Vec::new();
-    for layer in color.split(" over ") {
-        let mut parts = layer.split('/');
-        let base = parts.next().unwrap_or_default();
-        let hex = if let Some(token) = base.strip_prefix('$') {
-            let value = facts.field("colors").at(Js::str(token));
-            if !value.yes() {
-                return Err(format!("no color {base}"));
-            }
-            value.at(Js::str(scheme))
-        } else {
-            Js::str(base)
+    paint::resolve(color, |base| {
+        let Some(token) = base.strip_prefix('$') else {
+            return Ok(paint::channels(base));
         };
-        let mut paint = channels(hex);
-        if let Some(opacity) = parts.next() {
-            paint[3] *= Js::str(opacity).n()
+        let value = facts.field("colors").field(token);
+        if !value.yes() {
+            return Err(format!("no color {base}"));
         }
-        layers.push(paint);
-    }
-    Ok(layers
-        .into_iter()
-        .rev()
-        .reduce(|under, top| composite(top, under))
-        .expect("split yields at least one layer"))
+        channels(value.field(scheme))
+    })
+}
+fn faded(mut paint: Paint, opacity: f64) -> String {
+    paint[3] *= opacity;
+    let bytes = paint.map(|v| format!("{:02x}", crate::nearest(v * 255.) as u8));
+    format!("#{}", bytes.concat())
+}
+#[test]
+fn layer_opacity_follows_composition() {
+    let both = paint::composite([1., 0., 0., 0.5], [0., 0., 1., 0.5]);
+    assert_eq!(faded(both, 0.5), "#aa005560");
 }
 pub(super) fn paint(facts: Js, id: &str, key: &str, color: Js, options: Js) -> Reply {
     let opacity = options.field("opacity");
@@ -58,7 +50,7 @@ pub(super) fn paint(facts: Js, id: &str, key: &str, color: Js, options: Js) -> R
         if ground.yes() {
             shown += &format!(" over {}", ground.text())
         }
-        if !shows(resolve(facts, &shown, scheme)?, channels(seen)) {
+        if !shows(resolve(facts, &shown, scheme)?, channels(seen)?) {
             return Err(format!(
                 "{id} shows {} at {key} in {scheme}, not {}",
                 seen.text(),
@@ -73,7 +65,7 @@ fn node_index(facts: Js, id: Js, name: Js, at: Js) -> Reply {
     let mut indices = nodes
         .items()
         .enumerate()
-        .filter(|(_, node)| unsafe { equal(node.field("name"), name) })
+        .filter(|(_, node)| node.field("name").same(name))
         .map(|(i, _)| Js::num(i as f64));
     let i = at.n() as isize;
     Ok(if i < 0 {
@@ -83,7 +75,6 @@ fn node_index(facts: Js, id: Js, name: Js, at: Js) -> Reply {
     }
     .unwrap_or(Js::UNDEFINED))
 }
-operation!(gtk_node, |facts, id, name, at| node(facts, id, name, at));
 pub(super) fn node(facts: Js, id: Js, name: Js, at: Js) -> Reply {
     let index = node_index(facts, id, name, at)?;
     let frame = case(facts, id)?
@@ -96,37 +87,11 @@ pub(super) fn node(facts: Js, id: Js, name: Js, at: Js) -> Reply {
     }
     Ok(frame)
 }
-operation!(gtk_probe, |facts, id, key, scene| probe(
-    facts,
-    &id.text(),
-    &key.text(),
-    &scene.text()
-));
-operation!(gtk_paint, |facts, id, key, color, options| paint(
-    facts,
-    &id.text(),
-    &key.text(),
-    color,
-    options
-));
-operation!(gtk_shows, |facts, color, seen, scheme| resolve(
-    facts,
-    &color.text(),
-    &scheme.text()
-)
-.map(|p| if shows(p, channels(seen)) {
-    Js(2)
-} else {
-    Js(3)
-}));
-operation!(gtk_dims, |facts, id, color, opacity| dims(
-    facts, id, color, opacity
-));
 pub(super) fn dims(facts: Js, id: Js, color: Js, opacity: Js) -> Reply {
     let id = id.text();
     for scheme in SCHEMES {
         let seen = probe(facts, &id, "strength", scheme)?;
-        let below = channels(probe(facts, &id, "fill", scheme)?)[3];
+        let below = channels(probe(facts, &id, "fill", scheme)?)?[3];
         let want = resolve(facts, &color.text(), scheme)?[3] * opacity.n();
         let shown = want + below * (1. - want);
         if (seen.n() - shown).abs() * 255. > ROUNDING {
@@ -139,23 +104,17 @@ pub(super) fn dims(facts: Js, id: Js, color: Js, opacity: Js) -> Reply {
     }
     Ok(opacity)
 }
-operation!(gtk_share, |facts, id, key, token| share(
-    facts, id, key, token
-));
 pub(super) fn share(facts: Js, id: Js, key: Js, token: Js) -> Reply {
     let (id, key, token) = (id.text(), key.text(), format!("${}", token.text()));
-    let seen = channels(probe(facts, &id, &key, "dark")?)[3];
+    let seen = channels(probe(facts, &id, &key, "dark")?)?[3];
     let full = resolve(facts, &token, "dark")?[3];
     let color = Js::str(&format!("{token}/{}", js_text(round(seen / full))));
     paint(facts, &id, &key, color, Js::UNDEFINED)
 }
-operation!(gtk_ink, |facts, id, node, color, at, inactive| ink(
-    facts, id, node, color, at, inactive
-));
 pub(super) fn ink(facts: Js, id: Js, node: Js, color: Js, at: Js, inactive: Js) -> Reply {
     let index = node_index(facts, id, node, at)?;
     if index == Js::UNDEFINED {
-        required(index, Js::num(1.));
+        required(index, Js::num(1.))?;
     }
     let scenes = case(facts, id)?.field("scenes");
     for scheme in SCHEMES {
@@ -164,17 +123,14 @@ pub(super) fn ink(facts: Js, id: Js, node: Js, color: Js, at: Js, inactive: Js) 
         } else {
             Js::literal(scheme)
         };
-        let colors = destructured_colors(
-            scenes.at(scene),
-            "this.case(...).scenes[(intermediate value)(intermediate value)(intermediate value)]",
-        );
-        let colors = if colors == Js::NULL || colors == Js::UNDEFINED {
+        let colors = required(scenes.at(scene), Js::literal("colors"))?;
+        let colors = if colors.absent() {
             scenes.field("light").field("colors")
         } else {
             colors
         };
-        let seen = required(colors, index);
-        if !shows(resolve(facts, &color.text(), scheme)?, channels(seen)) {
+        let seen = required(colors, index)?;
+        if !shows(resolve(facts, &color.text(), scheme)?, channels(seen)?) {
             return Err(format!(
                 "{} draws {} in {} in {scheme}, not {}",
                 id.text(),
@@ -186,25 +142,10 @@ pub(super) fn ink(facts: Js, id: Js, node: Js, color: Js, at: Js, inactive: Js) 
     }
     Ok(color)
 }
-operation!(gtk_radius, |facts, id, key, scale| radius(
-    facts, id, key, scale
-));
 pub(super) fn radius(facts: Js, id: Js, key: Js, scale: Js) -> Reply {
     let value = probe(facts, &id.text(), &key.text(), "light")?.n();
     Ok(Js::num(crate::nearest(value * scale.n()) / scale.n()))
 }
-operation!(gtk_shown, |facts, id, places, options| shown(
-    facts, id, places, options
-));
-fn shown(facts: Js, id: Js, places: Js, options: Js) -> Reply {
-    for key in places.keys() {
-        paint(facts, &id.text(), &key.text(), places.at(key), options)?;
-    }
-    Ok(Js::UNDEFINED)
-}
-operation!(gtk_box, |facts, id, spec, options| check_box(
-    facts, id, spec, options
-));
 pub(super) fn check_box(facts: Js, id: Js, spec: Js, options: Js) -> Reply {
     let id = id.text();
     let at = spec.field("at");
@@ -237,31 +178,11 @@ pub(super) fn check_box(facts: Js, id: Js, spec: Js, options: Js) -> Reply {
     }
     Ok(Js::UNDEFINED)
 }
-operation!(gtk_font, |facts, id, at| font(facts, id, at));
 pub(super) fn font(facts: Js, id: Js, at: Js) -> Reply {
     let labels = case(facts, id)?.field("parts").field("labels");
-    let font = required(required(labels, at), Js::literal("font"));
+    let font = required(required(labels, at)?, Js::literal("font"))?;
     let style = Js::object();
-    style.write("fontSize", required(font, Js::literal("size")));
+    style.write("fontSize", required(font, Js::literal("size"))?);
     style.write("fontWeight", font.field("weight"));
     Ok(style)
 }
-
-operation!(gtk_resolve, |facts, color, scheme| resolve(
-    facts,
-    &color.text(),
-    &scheme.text()
-)
-.map(|paint| {
-    let result = Js::array();
-    for (i, channel) in paint.into_iter().enumerate() {
-        result.set(Js::num(i as f64), Js::num(channel));
-    }
-    result
-}));
-operation!(gtk_faded, |facts, color, opacity, scheme| resolve(
-    facts,
-    &color.text(),
-    &scheme.text()
-)
-.map(|paint| Js::str(&faded(paint, opacity.n()))));

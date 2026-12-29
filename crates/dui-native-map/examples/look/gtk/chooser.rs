@@ -225,7 +225,7 @@ fn editor(f: Js, b: &Boxes) -> Reply {
             ],
         ),
     );
-    let floor = transfer(&F::Bool(true))?;
+    let floor = plain(&F::Bool(true))?;
     let top = object([
         ("times", t("hue")),
         (
@@ -287,7 +287,7 @@ fn chooser(f: Js, gtk: bool) -> Reply {
     let beside = frame(f, CUSTOM, "overlay", 5)?;
     let one = case(f, t(CUSTOM))?;
     let parts = one.field("parts");
-    let word = required(parts.field("labels").at(n(0.)), t("frame"));
+    let word = required(parts.field("labels").at(n(0.)), t("frame"))?;
     let own = frame(f, CUSTOM, "box", 1)?;
     let grid = frame(f, CUSTOM, "grid", 0)?;
     let radius = facts::radius(f, t(CUSTOM), t("radius"), f.field("radiusScale"))?;
@@ -296,7 +296,7 @@ fn chooser(f: Js, gtk: bool) -> Reply {
         if p.field("name").text() == "overlay" {
             push(
                 inks,
-                required(one.field("scenes").field("light"), t("colors")).at(n(i as f64)),
+                required(one.field("scenes").field("light"), t("colors"))?.at(n(i as f64)),
             )
         }
     }

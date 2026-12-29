@@ -66,7 +66,7 @@ fn calendar(f: Js, gtk: bool) -> Reply {
                 object([("kind", t("tracks")), ("tracks", tracks)]),
             ),
         ]);
-        cell.write("height", required(sun, t("height")));
+        cell.write("height", required(sun, t("height"))?);
         (
             grid,
             grid,
@@ -76,8 +76,8 @@ fn calendar(f: Js, gtk: bool) -> Reply {
             )]),
         )
     } else {
-        let pitch = required(label(3), t("x")).n() - required(sun, t("x")).n();
-        let rows = required(label(9), t("y")).n() - y(sun);
+        let pitch = required(label(3), t("x"))?.n() - required(sun, t("x"))?.n();
+        let rows = required(label(9), t("y"))?.n() - y(sun);
         let mx = (pitch - sun.field("width").n()) / 2.;
         let my = (rows - sun.field("height").n()) / 2.;
         merge(
@@ -163,7 +163,7 @@ fn calendar(f: Js, gtk: bool) -> Reply {
         let title = part(
             slot,
             object([
-                ("width", required(source, t("width"))),
+                ("width", required(source, t("width"))?),
                 ("justifyContent", t("center")),
                 ("whiteSpace", t("nowrap")),
             ]),

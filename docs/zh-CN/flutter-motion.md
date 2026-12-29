@@ -6,7 +6,7 @@
 
 ## 先统计规则再解释结果
 
-[动作输入](../../rules/input/motion-inputs.v1.json)有 80 个 Flutter 组和 189 项。185 个不同字符串含 71 条字面路径和 114 个通配模式。[判定顺序](../../crates/dui-native-map/examples/bridge/surroundings/content/verdicts/motion.rs)采用首个匹配组，未匹配才查询[动作表](../../rules/input/motion.v1.json)。
+[动作输入](../../rules/input/motion-inputs.v1.json)有 80 个 Flutter 组和 189 项。185 个不同字符串含 71 条字面路径和 114 个通配模式。[判定顺序](https://github.com/de-novo/dui/blob/535fc4ba0da5986bd8ff7b423559d2b352e3eeae/crates/dui-native-map/examples/bridge/surroundings/content/verdicts/motion.rs)采用首个匹配组，未匹配才查询[动作表](../../rules/input/motion.v1.json)。
 
 | 判定 | 组 | 字面路径 | 模式 | 首个匹配 |
 | --- | --- | --- | --- | --- |
