@@ -2,7 +2,7 @@
 
 # Compose UI · 重载、接收者和省略的输入
 
-[SDK 所属类](android-compose-sdk.md) · [界面对比](android-compose.md) · [宿主](android-host.md) · [输入](android-inputs.md)
+[SDK 所属类](android-compose-sdk.md) · [界面对比](android-compose.md) · [宿主](android-host.md) · [输入](android-inputs.md) · [值的来源](android-compose-values.md)
 
 **应用调用了哪个 `clickable`？** 从项目依赖和准确描述符入手。`CM0184` 的 `interactionSource` 可以省略，默认为 `null`。`CM0183` 中的 `interactionSource` 和 `indication` 都可空，声明中均没有默认值。分别追踪两个调用点。对比禁用前后的反馈来源、按住状态、焦点、角色和下一步操作。
 
