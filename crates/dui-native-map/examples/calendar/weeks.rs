@@ -67,6 +67,7 @@ fn leap_day_limits_and_following_month() {
             &json!({"platform":"macos","look":"appkit","kind":"calendar"}),
             json!({"selected":date("2026-01-02"),"interval":86400,"mode":"yearMonthDay"}),
         ),
+        json!(["closedDays",[{"shown":shown,"allowed":null}]]),
     ]);
     assert_eq!(
         rows[0],
@@ -86,6 +87,7 @@ fn leap_day_limits_and_following_month() {
     assert_eq!(rows[6]["numbers"]["range-end"], 4);
     assert_eq!(rows[7]["numbers"]["range-end"], 30);
     assert!(rows[8]["numbers"].get("range-end").is_none());
+    assert_eq!(rows[9], json!({}));
 }
 
 #[test]

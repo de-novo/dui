@@ -15,7 +15,7 @@ import {
   servedMode,
 } from "../host/options.mts";
 import { wallClockNow } from "../host/wall-clock.mts";
-import { putUnits, rules } from "../worker-rules.mts";
+import { putUnits, rules, resourceResult } from "../worker-rules.mts";
 import { network } from "./ledger.mts";
 import { noteServedInput } from "./served-inputs.mts";
 
@@ -134,11 +134,6 @@ if (servedMode) {
   port1.unref();
 }
 
-const ACCEPT: Record<string, string> = {
-  document: "text/html,application/xhtml+xml",
-  style: "text/css,*/*;q=0.1",
-  image: "image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
-};
 // A server may answer these otherwise than a script of the same address.
 function keyOf(url: string, destination: string) {
   putUnits(destination);
@@ -159,11 +154,12 @@ export function requestServed(url: string, destination = "script") {
   const id = nextId++;
   asked.set(key, id);
   servedStatistics.requests += 1;
+  putUnits(destination);
   port1.postMessage({
     id,
     url,
     headers: {
-      accept: ACCEPT[destination] ?? "*/*",
+      accept: resourceResult(rules.dui_resource_headers()),
       "sec-fetch-dest": destination,
       "user-agent": "dui",
     },

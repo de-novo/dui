@@ -3,7 +3,7 @@
 import { constructorPorts } from "./constructor-host.mts";
 export { fitArguments, withDeclared } from "./constructor-host.mts";
 import { call, checkedProject } from "./rust.mts";
-import { hasOnly } from "./inputs.mts";
+import { hasOnly, readers } from "./inputs.mts";
 import { prepareValue } from "./observations.mts";
 const ports = {
   ...constructorPorts,
@@ -14,11 +14,7 @@ const ports = {
   fail: (message: string) => {
     throw new Error(message);
   },
-  without: (input: object, key: string) => {
-    const result: Record<string, unknown> = { ...input };
-    delete result[key];
-    return result;
-  },
+  without: (input: object, key: string) => readers("without", input, key),
   kind: (value: unknown) => typeof value,
   wellFormed: (value: string & { isWellFormed(): boolean }) => value.isWellFormed(),
 };

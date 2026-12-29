@@ -1,4 +1,4 @@
-import { rules, networkRules } from "../worker-rules.mts";
+import { rules, networkRules, resourceResult, putUnits } from "../worker-rules.mts";
 import type { RequestFacts, Input } from "./request-facts.mts";
 // The controlled fetch.
 import { statSync } from "node:fs";
@@ -84,19 +84,24 @@ function inlineFetch(
     facts.method === "GET" && !facts.hasBody && !!(init?.integrity ?? input?.integrity),
     Buffer.byteLength(absolute),
   );
-  if (outcome === 1) return pending("unsupported inline request");
-  if (outcome === 2) return pending("inline request byte limit");
   const resources = state.environment?.resources ?? state.resources ?? {};
-  const exact = Object.hasOwn(resources, absolute) ? resources[absolute] : undefined;
-  if (exact === "failed") return fail("declared inline resource failure");
-  if (exact === "unknown") return pending("declared inline resource unknown");
-  if (isWrittenAnswer(exact)) {
+  const exact = !outcome && Object.hasOwn(resources, absolute) ? resources[absolute] : undefined;
+  const action = resourceResult(
+    rules.dui_resource_inline(
+      outcome,
+      exact === "failed",
+      exact === "unknown",
+      isWrittenAnswer(exact),
+    ),
+  );
+  if (action === "declared" && isWrittenAnswer(exact)) {
     const response = declaredResponse(exact, absolute);
     network.answered.push({ ...record, source: "declared", provenance: "mock" });
     return response;
   }
+  if (action !== "inline") return exact === "failed" ? fail(action) : pending(action);
   const data = parseDataUrl(absolute);
-  if (!data) return fail("invalid data URL");
+  if (!data) return fail(resourceResult(rules.dui_resource_decoded(false)));
   const response = new globalThis.Response(data.body, {
     statusText: "OK",
     headers: { "content-type": data.mimeType.toString() },
@@ -112,7 +117,9 @@ function answerFetch(
   redirects = 0,
 ): Response | Promise<Response> {
   // Only a URL record acquired by the File API binding can read a blob.
-  if (absolute.startsWith("blob:")) {
+  putUnits(absolute.slice(0, 5));
+  const scheme = resourceResult(rules.dui_resource_scheme());
+  if (scheme === "blob") {
     network.failed.push({
       url: "blob:",
       type: "fetch",
@@ -121,10 +128,13 @@ function answerFetch(
     });
     throw networkError();
   }
-  if (absolute.startsWith("data:")) return inlineFetch(absolute, input, init, fact);
+  if (scheme === "inline") return inlineFetch(absolute, input, init, fact);
   const declared = answerDeclaredResource(absolute, fact);
   const response = "response" in declared ? declared.response : undefined;
-  if (response) {
+  const route = resourceResult(
+    rules.dui_resource_fetch(!!response, !!declared.failed, !!declared.waits, !!declared.unknown),
+  );
+  if (route === "schedule" && response) {
     return scheduledAnswer(absolute, requestSignal(input, init), () => {
       network.answered.push({
         url: absolute,
@@ -136,7 +146,7 @@ function answerFetch(
       return response;
     });
   }
-  if (declared.failed) {
+  if (route === "failed") {
     network.failed.push({ url: absolute, type: "fetch", source: declared.failed });
     throw networkError();
   }
@@ -145,10 +155,11 @@ function answerFetch(
       pendingRemoteRequest("fetch", absolute, fact, reason),
       requestSignal(input, init),
     );
-  if (declared.waits) return waiting("the state holds the written answer back");
-  const update = declared.unknown
-    ? null
-    : updateAnswer(absolute, fact, init?.headers ?? input?.headers, redirects);
+  if (route !== "update" && route !== "local") return waiting(route);
+  const update =
+    route === "local"
+      ? null
+      : updateAnswer(absolute, fact, init?.headers ?? input?.headers, redirects);
   if (update) {
     return update.then(async (response) => {
       network.answered.push({
@@ -209,7 +220,9 @@ function answerFetch(
       credentialsMode: fact.credentials,
       origin: executedOrigin(),
     });
-    if (decision.outcome === "accepted") {
+    putUnits(decision.outcome);
+    const action = resourceResult(rules.dui_resource_remote(requestsFail));
+    if (action === "accepted") {
       network.answered.push({
         url: absolute,
         type: "fetch",
@@ -219,7 +232,7 @@ function answerFetch(
       });
       return remoteScriptResponse(remote, absolute);
     }
-    if (decision.outcome === "opaque") {
+    if (action === "opaque") {
       network.answered.push({
         url: absolute,
         type: "fetch",
@@ -229,7 +242,7 @@ function answerFetch(
       });
       return opaqueResponse();
     }
-    if (decision.outcome === "refused") {
+    if (action === "refused") {
       network.failed.push({
         url: absolute,
         type: "fetch",
@@ -240,10 +253,11 @@ function answerFetch(
       });
       throw networkError();
     }
-    return unanswered(decision.reason!);
+    return action === "state" ? unanswered(decision.reason!) : waiting(decision.reason!);
   }
   // Only built pages can replay a public response for a script request.
-  return waiting("no recorded remote response");
+  putUnits("");
+  return waiting(resourceResult(rules.dui_resource_remote(requestsFail)));
 }
 async function controlledFetch(input: Input, init: RequestInit = {}) {
   const urlText: string = typeof input === "string" ? input : (input?.url ?? String(input));

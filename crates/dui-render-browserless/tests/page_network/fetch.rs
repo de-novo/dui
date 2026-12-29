@@ -224,3 +224,17 @@ fn written_answer_precedes_built_file() {
         );
     }
 }
+
+#[test]
+fn ambiguous_query_falls_back_to_path_and_local_paths_decode_once() {
+    let values = evaluate(
+        r#"return Promise.all(["/choice?v=1#fragment","/choice?v=2","/a%2520b.txt","data:,inline"].map(async url => (await fetch(url)).text()));"#,
+        json!({"resources":{
+            "/choice?v=1":[{"body":"one"},{"body":"two"}],
+            "/choice?v=2":{"body":"query"},
+            "/choice":{"body":"path"}
+        }}),
+        &[("a%20b.txt", b"once"), ("a b.txt", b"twice")],
+    );
+    assert_eq!(values, json!(["path", "query", "once", "inline"]));
+}

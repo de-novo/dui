@@ -3,7 +3,7 @@
 // Node gives the first of two addresses a quarter of a second, and a page that works that long at
 // its start would lose the connection it has.
 import dns from "node:dns";
-import { isIPv6 } from "node:net";
+import { putUnits, rules } from "../worker-rules.mts";
 import { servedAddress } from "../host/options.mts";
 
 type Found = (error: Error | null, address: unknown, family?: number) => void;
@@ -12,7 +12,8 @@ type Found = (error: Error | null, address: unknown, family?: number) => void;
 export function pinLocalhost() {
   if (!servedAddress) return;
   const lookup = dns.lookup as (host: string, options: unknown, found: Found) => void;
-  const family = isIPv6(servedAddress) ? 6 : 4;
+  putUnits(servedAddress);
+  const family = rules.dui_resource_family();
   const pinned = (host: string, options: { all?: boolean } | Found, found?: Found) => {
     if (host !== "localhost") return lookup(host, options, found!);
     const [answer, all] =
@@ -26,11 +27,10 @@ export function pinLocalhost() {
   dns.lookup = pinned as unknown as typeof dns.lookup;
 }
 
-function addressOf(hostname: string): string {
-  return hostname === "localhost" ? (servedAddress ?? hostname) : hostname.replace(/^\[|\]$/g, "");
-}
-
 /** Whether two host names of URLs on this computer lead to the same server at one port. */
 export function sameAddress(one: string, other: string): boolean {
-  return addressOf(one) === addressOf(other);
+  putUnits(
+    servedAddress == null ? [one, other].join("\0") : [one, other, servedAddress].join("\0"),
+  );
+  return Boolean(rules.dui_resource_address());
 }

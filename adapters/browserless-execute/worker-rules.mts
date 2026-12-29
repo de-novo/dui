@@ -110,3 +110,8 @@ export function isIgnored(operation: string, args: readonly unknown[]) {
   return rules.dui_canvas(putText(operation), args.length, tags) !== 0;
 }
 export const networkRules = source.network;
+
+// Acquire a fresh view after each call in case the instance grew its memory.
+export function resourceResult(length: number) {
+  return readUnits(rules.dui_resource_result(), length);
+}

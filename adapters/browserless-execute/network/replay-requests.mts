@@ -1,3 +1,4 @@
+import { putUnits, resourceResult, rules } from "../worker-rules.mts";
 // Keep the order in which the live ledgers received requests. Only the
 // explorer subscribes. The private binding is consumed before any app code.
 import { state } from "../host/artifacts.mjs";
@@ -16,25 +17,15 @@ type Request = {
 // Preserve append order across the three live ledgers. Pending records can
 // disappear on abort, so never persist a mutable index for them.
 export function trackRequests() {
-  let batch: Request[] = [];
+  rules.dui_resource_advance();
   for (const outcome of ["answered", "failed", "pending"] as const) {
     const ledger = network[outcome];
     const push = ledger.push.bind(ledger);
     Object.defineProperty(ledger, "push", {
       value(...entries: NetworkFact[]) {
         for (const entry of entries) {
-          if (entry.type === "fetch" || entry.type === "XMLHttpRequest") {
-            const source = entry.source;
-            batch.push({
-              outcome,
-              source:
-                source === "declared" || source === "state" || source === "local-file"
-                  ? source
-                  : "other",
-              ledgerIndex: outcome === "pending" ? undefined : ledger.length,
-              httpStatus: outcome === "answered" ? entry.status : undefined,
-            });
-          }
+          putUnits([outcome, entry.type, entry.source].join("\0"));
+          rules.dui_resource_observe(ledger.length, entry.status ?? -1);
           push(entry);
         }
         return ledger.length;
@@ -44,9 +35,7 @@ export function trackRequests() {
   // The final time selection can occur during serialization. Do not discard
   // the batch until the next dispatch actually starts.
   return {
-    snapshot: () => batch.slice(),
-    advance: () => {
-      batch = [];
-    },
+    snapshot: (): Request[] => JSON.parse(resourceResult(rules.dui_resource_snapshot())),
+    advance: () => rules.dui_resource_advance(),
   };
 }
