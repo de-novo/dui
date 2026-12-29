@@ -1,4 +1,4 @@
-// The cases of drawing-calls.mjs that UIKit draws by itself, offscreen, one pixel a point, as a
+// The cases of fixtures/native-drawing/apple-calls.json that UIKit draws by itself, offscreen, one pixel a point, as a
 // Mac Catalyst app; drawing-replay.swift lays the converted commands beside them.
 import UIKit
 
