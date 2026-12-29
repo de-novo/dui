@@ -1759,6 +1759,10 @@
         "contentType": {
           "type": "string"
         },
+        "requestOrigin": {
+          "type": "string",
+          "pattern": "^https?://[^/?#]+$"
+        },
         "accessControlAllowOrigin": {
           "type": "string"
         },
@@ -2073,6 +2077,22 @@
           "minItems": 1,
           "items": {
             "$ref": "#/$defs/screenDeparture"
+          }
+        },
+        "shownState": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "reason"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/text"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
           }
         },
         "component": {
