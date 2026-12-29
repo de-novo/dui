@@ -9,23 +9,73 @@ fn case_options(args: &Value) -> Options {
     Options::parse(&args).expect("the arguments of a case")
 }
 
+/// Run the command on files, as the retired suite did.
+fn command(model: &str, chrome: &str, rest: &[String]) -> (u8, String, Value) {
+    let stage = tempfile::tempdir().expect("temporary directory");
+    let path = |name: &str| stage.path().join(name).to_str().expect("path").to_owned();
+    fs::write(path("model.json"), model).expect("written");
+    fs::write(path("chrome.json"), chrome).expect("written");
+    let mut args = Vec::new();
+    for name in ["model", "chrome", "out"] {
+        args.extend([format!("--{name}"), path(&format!("{name}.json"))]);
+    }
+    args.extend_from_slice(rest);
+    let mut printed = Vec::new();
+    let code = run(&args, &mut printed).expect("a finished audit");
+    let mut report = read_json(&path("out.json")).expect("a written report");
+    for name in ["model", "chrome"] {
+        assert_eq!(report[name], path(&format!("{name}.json")));
+        report[name] = format!("{name}.json").into();
+    }
+    (code, String::from_utf8(printed).expect("text"), report)
+}
+
 #[test]
 fn recorded_cases_keep_their_report_text_and_exit_code() {
     let cases: Value = serde_json::from_str(CASES).expect("recorded cases");
+    assert_eq!(items(&cases).len(), 35);
     for case in items(&cases) {
         let name = &case["name"];
-        let options = case_options(&case["args"]);
-        let outcome = audit(&case["model"], &case["chrome"], &options).expect("a report");
-        let expected = &case["report"];
-        for (field, value) in expected.as_object().into_iter().flatten() {
-            assert_eq!(&outcome.report[field], value, "{name}: {field}");
+        // The recorded arguments start with the two file names.
+        let rest: Vec<_> = items(&case["args"]).iter().skip(4).map(js::text).collect();
+        let [model, chrome] = ["model", "chrome"].map(|side| case[side].to_string());
+        let (code, text, report) = command(&model, &chrome, &rest);
+        for (field, value) in case["report"].as_object().into_iter().flatten() {
+            assert_eq!(&report[field], value, "{name}: {field}");
         }
         let fields = |value: &Value| value.as_object().map(Map::len);
-        assert_eq!(fields(&outcome.report), fields(expected), "{name}");
-        assert_eq!(outcome.text, case["text"], "{name}");
-        let failed = options.fail_on_wrong && outcome.wrong;
-        assert_eq!(failed, case["failed"] == true, "{name}");
+        assert_eq!(fields(&report), fields(&case["report"]), "{name}");
+        assert_eq!(text.trim_end(), case["text"], "{name}");
+        assert_eq!(code == 1, case["failed"] == true, "{name}");
     }
+}
+
+#[test]
+fn half_an_emoji_does_not_stop_the_audit() {
+    let model = r#"{"components":[{"id":"c", "root":{"kind":"element", "tag":"body"}}]}"#;
+    let chrome = r#"{"elements":[{"index":0, "tag":"body", "xpath":"/html[1]/body[1]",
+        "rendered":true, "text":{"own":"\ud83d"}, "computed":{"textAlign":"\ud83d"}}]}"#;
+    let (code, _, report) = command(model, chrome, &["--component".into(), "c".into()]);
+    assert_eq!(code, 0);
+    assert_eq!(report["rows"][0]["chrome"], "\u{fffd}");
+    for (text, expected) in [
+        (r"\ud83d\ude00 \ude00\ud83d", r"\ud83d\ude00 \uFFFD\uFFFD"),
+        (
+            r"\\ud83d \u0041 \ud83d\u0041",
+            r"\\ud83d \u0041 \uFFFD\u0041",
+        ),
+        (r"\ud83d😀한\n", r"\uFFFD😀한\n"),
+        ("\\", "\\"),
+    ] {
+        assert_eq!(replace_lone_surrogates(text), expected);
+    }
+}
+
+#[test]
+fn wrong_usage_exits_with_two() {
+    let mut printed = Vec::new();
+    assert_eq!(run(&[], &mut printed).ok(), Some(2));
+    assert!(printed.is_empty());
 }
 
 #[test]
@@ -36,6 +86,21 @@ fn arguments_are_complete_and_known() {
     assert!(parse(base).is_some_and(|options| options.mode == Mode::Identity));
     let order = parse(&format!("{base} --alignment order --fail-on-wrong --out o"));
     assert!(order.is_some_and(|options| options.mode == Mode::Order && options.fail_on_wrong));
+    let empty = |value: &str| {
+        let args = [
+            "--model",
+            value,
+            "--component",
+            "c",
+            "--chrome",
+            "d",
+            "--out",
+            "",
+        ];
+        Options::parse(&args.map(str::to_owned))
+    };
+    assert!(empty("").is_none());
+    assert!(empty("m").is_some_and(|options| options.out.is_none()));
     for wrong in [
         "--model m --component c",
         "--model m --component c --chrome",

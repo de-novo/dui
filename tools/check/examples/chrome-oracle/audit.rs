@@ -28,7 +28,7 @@ use crate::{
 use rows::{Audit, Row};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use std::{collections::BTreeSet, fmt::Write, fs, process::ExitCode};
+use std::{collections::BTreeSet, fmt::Write, fs, io};
 use style::Screen;
 use unverified::UNVERIFIED;
 
@@ -75,11 +75,13 @@ impl Options {
             };
             *field = Some(args.next()?.clone());
         }
+        // An empty value counts as an absent one.
+        let given = |value: Option<String>| value.filter(|text| !text.is_empty());
         Some(Self {
-            model: model?,
-            component: component?,
-            chrome: chrome?,
-            out,
+            model: given(model)?,
+            component: given(component)?,
+            chrome: given(chrome)?,
+            out: given(out),
             mode,
             fail_on_wrong,
             provenance,
@@ -87,9 +89,41 @@ impl Options {
     }
 }
 
+/// `JSON.stringify` escapes half of a surrogate pair, which a page shows when a script cuts an
+/// emoji. No Rust string can hold one, so it reads as the replacement character.
+fn replace_lone_surrogates(text: &str) -> String {
+    let unit = |at: usize| {
+        let digits = text.get(at..at + 6)?.strip_prefix("\\u")?;
+        u16::from_str_radix(digits, 16).ok()
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    let mut at = 0;
+    while let Some(found) = text[at..].find('\\') {
+        at += found;
+        at += match (unit(at), unit(at + 6)) {
+            (Some(0xD800..=0xDBFF), Some(0xDC00..=0xDFFF)) => 12,
+            (Some(0xD800..=0xDFFF), _) => {
+                out.push_str(&text[copied..at]);
+                out.push_str("\\uFFFD");
+                copied = at + 6;
+                6
+            }
+            // A backslash and the ASCII character it escapes.
+            _ => 2,
+        };
+        if !text.is_char_boundary(at) {
+            break;
+        }
+    }
+    out.push_str(&text[copied..]);
+    out
+}
+
 /// A document tree can nest deeper than the default limit of the parser.
 fn read_json(path: &str) -> Result<Value> {
     let text = fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
+    let text = replace_lone_surrogates(&text);
     let mut parser = serde_json::Deserializer::from_str(&text);
     parser.disable_recursion_limit();
     let value = Value::deserialize(&mut parser).map_err(|error| format!("{path}: {error}"))?;
@@ -296,13 +330,14 @@ fn audit(model: &Value, chrome: &Value, options: &Options) -> Result<Outcome> {
     })
 }
 
-pub fn run(args: &[String]) -> Result<ExitCode> {
+/// Writes the summary to `out` and returns the exit code.
+pub fn run(args: &[String], out: &mut dyn io::Write) -> Result<u8> {
     let Some(options) = Options::parse(args) else {
         eprintln!(
             "usage: cargo run --locked -p dui-check --example chrome-oracle -- audit --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--alignment identity|order] [--fail-on-wrong] {}",
             provenance::USAGE
         );
-        return Ok(ExitCode::from(2));
+        return Ok(2);
     };
     let model = read_json(&options.model)?;
     let chrome = read_json(&options.chrome)?;
@@ -311,12 +346,8 @@ pub fn run(args: &[String]) -> Result<ExitCode> {
         let text = serde_json::to_string_pretty(&outcome.report)?;
         fs::write(path, format!("{text}\n"))?;
     }
-    println!("{}", outcome.text);
-    Ok(if options.fail_on_wrong && outcome.wrong {
-        ExitCode::FAILURE
-    } else {
-        ExitCode::SUCCESS
-    })
+    writeln!(out, "{}", outcome.text)?;
+    Ok(u8::from(options.fail_on_wrong && outcome.wrong))
 }
 
 #[cfg(test)]
