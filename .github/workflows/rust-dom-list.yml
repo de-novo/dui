@@ -22,10 +22,6 @@ jobs:
   rust-dom:
     name: page tests on the Rust DOM
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        dom: ["0", "1"]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -47,17 +43,32 @@ jobs:
           prefix-key: v1-rust
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: Repeat the memory tests
+      - name: Three rounds, all results compared
         shell: bash
-        env:
-          DUI_RUST_DOM: ${{ matrix.dom }}
         run: |
-          cargo test --locked -p dui-render-browserless --lib --no-run
-          end=$((SECONDS + 420)); n=0
-          while [ $n -lt 60 ] && [ $SECONDS -lt $end ]; do
-            n=$((n + 1))
-            cargo test --locked -p dui-render-browserless --lib -- tests::limits:: > "$RUNNER_TEMP/$n.log" 2>&1 || true
+          bad=0
+          for n in 1 2 3; do
+            echo "ROUND $n"
+            cargo run --locked -p dui-check --example rust-dom -- check "$RUNNER_TEMP/r$n" 2> "$RUNNER_TEMP/$n.err" || { bad=1; tail -c 6000 "$RUNNER_TEMP/$n.err"; }
           done
-          echo "ROUNDS $n on DUI_RUST_DOM=$DUI_RUST_DOM"
-          cat "$RUNNER_TEMP"/*.log | grep -E '^test .* (ok|FAILED)$' | sort | uniq -c | sed 's/^/COUNT /'
-          cat "$RUNNER_TEMP"/*.log | grep -A1 -E '^  left: Array' | sort | uniq -c | sed 's/^/ORDER /'
+          cat > "$RUNNER_TEMP/compare.py" <<'EOF'
+          import re, sys
+          def read(path):
+              suite, now, out = "", None, {}
+              for line in open(path, errors="replace"):
+                  line = line.rstrip("\n")
+                  if m := re.match(r"\s+Running (?:unittests )?(\S+)", line): suite, now = m[1], None
+                  elif m := re.match(r"test (\S+).* \.\.\. (ok|FAILED|ignored)", line): out.setdefault((suite, m[1]), [None, False, set()])[0] = m[2]
+                  elif m := re.match(r"---- (\S+) stdout ----$", line): now = out.setdefault((suite, m[1]), [None, False, set()])
+                  elif now:
+                      now[1] |= "a page runs on the Rust DOM" in line
+                      now[2] |= {re.split(r"\n|\\", p)[0] for p in line.split("the Rust DOM has no ")[1:]}
+              return out
+          a, b, c = (read(f"{sys.argv[1]}/r{n}/rust.log") for n in "123")
+          diff = [(k, a.get(k), b.get(k), c.get(k)) for k in sorted(a.keys() | b.keys() | c.keys()) if not a.get(k) == b.get(k) == c.get(k)]
+          print("TESTS", len(a), len(b), len(c), "PAGES", *(sum(v[1] for v in r.values()) for r in (a, b, c)), "DIFFERENT", len(diff))
+          for d in diff: print("DIFF", *d)
+          sys.exit(bool(diff))
+          EOF
+          python3 "$RUNNER_TEMP/compare.py" "$RUNNER_TEMP" || bad=1
+          exit $bad
