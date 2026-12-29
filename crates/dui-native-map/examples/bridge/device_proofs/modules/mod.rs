@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 use crate::calendar_proofs::run;
 use serde_json::{Value as V, json};
+mod dates;
 mod parts;
 mod places;
 mod styles;
