@@ -1,5 +1,5 @@
 // ResizeObserver deliveries from measured content boxes.
-import { recordThrown } from '../host/errors.mjs';
+import { recordThrown } from '../host/error-handles.mts';
 import { liveResizeEnabled } from '../host/options.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { measurementBoxFor, recordMeasurementRead, setResizeCallbackBox } from './box-lookups.mjs';

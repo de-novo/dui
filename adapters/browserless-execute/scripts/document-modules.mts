@@ -1,7 +1,7 @@
 // Module scripts of the document: inline ones, and those that a script inserts.
 import path from "node:path";
 import vm from "node:vm";
-import { errors, serializeError } from "../host/errors.mjs";
+import { errors, serializeError } from "../host/error-handles.mts";
 import { htmlPath, servedMode } from "../host/options.mjs";
 import { context } from "../host/sandbox.mjs";
 import { documentBaseUrl } from "../network/served-resources.mjs";

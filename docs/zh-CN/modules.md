@@ -56,3 +56,11 @@ npm run check:version
 npm run check:deps
 npm run support:matrix -- --check
 ```
+
+<a id="web-worker-evidence"></a>
+
+## 验证 Web 工作线程的决策
+
+运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
+
+**应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
