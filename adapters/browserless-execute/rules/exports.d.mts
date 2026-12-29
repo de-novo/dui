@@ -1058,7 +1058,7 @@ export interface Rules {
   dui_resource_headers(): number;
   dui_resource_inline(budget: number, failed: boolean, unknown: boolean, written: boolean): number;
   dui_resource_inputs(): number;
-  dui_resource_keys(blob: boolean, same_origin: boolean): number;
+  dui_resource_keys(parsed: boolean, blob: boolean, query: boolean, same_origin: boolean): number;
   dui_resource_link(served: boolean, allowed: boolean, file: boolean, cross: boolean): number;
   dui_resource_note(): void;
   dui_resource_observe(length: number, status: number): void;
