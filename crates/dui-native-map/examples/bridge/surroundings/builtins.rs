@@ -86,6 +86,14 @@ pub(super) fn cycle() -> Js {
 pub(super) fn written(value: Js) -> Outcome {
     single(global("String"), value)
 }
+/// A map with the values themselves as keys, from a list of pairs.
+pub(super) fn map(pairs: Js) -> Outcome {
+    construct(global("Map"), &[pairs])
+}
+/// Add a value to a set.
+pub(super) fn add_once(set: Js, value: Js) -> Outcome {
+    method(set, "add", &[value])
+}
 pub(super) fn new_map() -> Outcome {
     construct(global("Map"), &[])
 }

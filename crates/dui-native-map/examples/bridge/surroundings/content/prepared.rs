@@ -1,8 +1,6 @@
 //! Apply existing preparation plans to original control and callback handles.
+pub(super) use super::groups::many;
 use super::*;
-pub(super) fn many(v: Js) -> Js {
-    flat_one(list(&[fallback(v, array)]))
-}
 /// A list with the items of both.
 pub(super) fn joined(before: Js, after: Js) -> Outcome {
     let out = array();

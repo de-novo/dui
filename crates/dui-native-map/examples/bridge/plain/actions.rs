@@ -1,26 +1,49 @@
 //! The content actions that run on plain values, with the helpers that they share.
 //! bridge/actions/mod.rs has the same names for the live ones.
-use super::builtins::wire;
+use super::builtins::{missing, wire};
 use super::*;
 #[path = "../actions/catalog.rs"]
 mod catalog;
 #[path = "../actions/devices.rs"]
 mod devices;
+#[path = "exchange.rs"]
+mod exchange;
+#[path = "../actions/flutter.rs"]
+mod flutter;
+#[path = "../surroundings/content/groups.rs"]
+mod groups;
+#[path = "../actions/records.rs"]
+mod records;
+#[path = "../actions/tables.rs"]
+mod tables;
+#[path = "../actions/values.rs"]
+mod values;
+#[path = "../actions/widgets.rs"]
+mod widgets;
+use records::{member, no, pick, push_slots, required, unknown};
 
-fn member(v: Js, key: Js) -> Js {
-    if truth(v) && own(v, key) {
-        get(v, key)
-    } else {
-        NONE
+/// Send a request that holds callbacks. They come back as the same ones.
+fn transferred(reader: Js, value: Js) -> Outcome {
+    let request = object([("reader", reader), ("value", value)]);
+    exchange::exchange(request, reader.is("op", "widget"))
+}
+fn transfer(action: Js, value: Js) -> Outcome {
+    let reader = object([("op", text("widget")), ("action", action)]);
+    transferred(reader, value)
+}
+/// The items of a slot of the control. A slot without a list gets one.
+fn slot(found: Js, key: Js) -> Js {
+    let slots = found.field("slots");
+    let known = get(slots, key);
+    if !absent(known) {
+        return known;
     }
+    let items = array();
+    set(slots, key, items);
+    items
 }
-/// The named fields of a record, in this order. An absent one is missing.
-fn pick<const N: usize>(v: Js, names: [&str; N]) -> Js {
-    object(names.map(|name| (name, v.field(name))))
-}
-/// A name that no caller may use. It must not pass as an empty answer.
-fn unknown(op: &str) -> Js {
-    builtins::failure("TypeError", &format!("{op} is not an operation"))
+fn populated(v: Js) -> impl Iterator<Item = (u32, Js)> {
+    (0..length(v)).map(move |place| (place, at(v, place)))
 }
 /// The words of the application for a label, which can be a rule of its own.
 pub(super) fn said(speaker: Js, label: Js) -> Outcome {
@@ -31,13 +54,22 @@ pub(super) fn class_name(platform: Js, class: Js, rules: Js) -> Outcome {
     catalog::ready()?;
     catalog::name_in(platform, class, rules)
 }
-/// Run an operation of an area by its name.
-pub(super) fn run(name: &str, args: &[Js]) -> Outcome {
-    catalog::ready()?;
+/// Call an operation of another area by its name.
+fn call(name: &str, args: &[Js]) -> Outcome {
     let arg = |place: usize| args.get(place).copied().unwrap_or(NONE);
+    let all = std::array::from_fn(arg);
     match name.split_once('.') {
-        Some(("catalog", op)) => catalog::apply(op, [arg(0), arg(1), arg(2), arg(3), arg(4)]),
+        Some(("catalog", op)) => catalog::apply(op, all),
         Some(("device", op)) => devices::apply(op, arg(0), arg(1), arg(2)),
+        Some(("flutter", op)) => flutter::apply(op, all),
+        Some(("tables", op)) => tables::apply(op, all),
+        Some(("values", _)) => values::apply(all),
+        Some(("widgets", op)) => widgets::apply(op, all),
         _ => Err(unknown(name)),
     }
+}
+/// The same, from outside of the actions.
+pub(super) fn run(name: &str, args: &[Js]) -> Outcome {
+    catalog::ready()?;
+    call(name, args)
 }
