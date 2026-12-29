@@ -14,7 +14,6 @@ export class ProjectSession {
   #api;
   #snapshot = null;
   #project = null;
-  #openedExtraFiles = new Set();
 
   constructor(api) {
     this.#api = api;
@@ -24,10 +23,10 @@ export class ProjectSession {
     this.#api.close?.();
   }
 
-  open({ refresh }) {
-    if (this.#project && !refresh) return this.#project;
+  open({ update }) {
+    if (this.#project && !update) return this.#project;
     const next = this.#project
-      ? this.#update({ fileChanges: refresh })
+      ? this.#update(update)
       : this.#create({ openProjects: [tsconfig] });
     const project = configuredProject(next, tsconfig);
     if (!project) throw Error("compiler did not open " + tsconfig);
@@ -36,25 +35,19 @@ export class ProjectSession {
     return project;
   }
 
-  /** Opens files the project's own program does not have. */
-  openExtraFiles(files) {
-    const missing = files.filter(
-      (file) =>
-        !this.#openedExtraFiles.has(file) &&
-        !this.#project.program.getSourceFile(file),
-    );
-    if (!missing.length) return;
-    const next = this.#update({ openFiles: missing });
+  openExtraFiles(params) {
+    const next = this.#update({ snapshot: params, api: params });
     const project = configuredProject(next, tsconfig);
     this.#replace(next);
     if (project) this.#project = project;
-    for (const file of missing) this.#openedExtraFiles.add(file);
   }
 
-  projectForFile(file) {
-    return this.#project.program?.getSourceFile(file)
-      ? this.#project
-      : this.#snapshot.getDefaultProjectForFile?.(file);
+  get configured() {
+    return this.#project;
+  }
+
+  defaultProject(file) {
+    return this.#snapshot.getDefaultProjectForFile?.(file);
   }
 
   #replace(next) {
@@ -69,17 +62,12 @@ export class ProjectSession {
     throw Error("compiler API does not expose createSnapshot or updateSnapshot");
   }
 
-  #update(params) {
-    if (typeof this.#snapshot.update === "function") {
-      const { fileChanges, ...rest } = params;
-      return this.#snapshot.update(
-        fileChanges ? { ...rest, fileNotifications: fileChanges, ensurePrograms: true } : rest,
-      );
-    }
+  #update({ snapshot, api }) {
+    if (typeof this.#snapshot.update === "function") return this.#snapshot.update(snapshot);
     if (typeof this.#api.createSnapshot === "function") {
       throw Error("compiler snapshot does not expose update");
     }
-    if (typeof this.#api.updateSnapshot === "function") return this.#api.updateSnapshot(params);
+    if (typeof this.#api.updateSnapshot === "function") return this.#api.updateSnapshot(api);
     throw Error("compiler API does not expose createSnapshot or updateSnapshot");
   }
 }

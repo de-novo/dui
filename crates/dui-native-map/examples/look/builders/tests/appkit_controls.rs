@@ -111,3 +111,114 @@ fn measured_appkit_controls_keep_geometry_layers_and_motion_order() {
         Some("#0000000b")
     );
 }
+
+#[test]
+fn appkit_browser_ruler_and_scrubber_match_the_recorded_table() {
+    let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rules/controls");
+    let load = |path: &str| -> F {
+        serde_json::from_slice(&std::fs::read(directory.join(path)).expect("read AppKit data"))
+            .expect("decode AppKit data")
+    };
+    let mut f = Recorded {
+        cases: load("measured/appkit.v1.json").at("cases").clone(),
+        tokens: RefCell::default(),
+    };
+    let table = load("appkit.v1.json");
+    for kind in [
+        "column-browser",
+        "browser-column",
+        "browser-row",
+        "carousel",
+        "carousel-item",
+        "ruler",
+        "ruler-marker",
+    ] {
+        let actual = appkit::build(&f, kind).expect("measured control");
+        let mut expected = table.at("controls").at(kind).clone();
+        if kind == "browser-row" {
+            // Typesetting and inactive color expansion run after the builder.
+            let mut root = expected.at("root").clone();
+            let mut style = root.at("style").clone();
+            style.assign("lineHeight", None);
+            style.assign("textWidthRounding", None);
+            let mut conditions = root.at("when").items().to_vec();
+            assert_eq!(
+                conditions.remove(2).at("if"),
+                &words(&["selected", "focused", "!inactive", "inactive"])
+            );
+            root.put("when", F::List(conditions));
+            root.put("style", style);
+            expected.put("root", root);
+        }
+        assert_eq!(
+            serde_json::to_value(actual).expect("builder"),
+            serde_json::to_value(expected).expect("table"),
+            "{kind}"
+        );
+    }
+
+    for key in [
+        "browser-step",
+        "browser-cell-step",
+        "scrubber-left",
+        "scrubber-right",
+    ] {
+        assert_eq!(&f.tokens.borrow()[key], table.at("glyphs").at(key), "{key}");
+    }
+    assert_eq!(
+        appkit::build(&f, "browser-row").expect_err("duplicate arrow"),
+        "two glyphs are called browser-step"
+    );
+
+    // Perturb the measured input so a fixed table cannot pass the test.
+    let replace_probe =
+        |f: &mut Recorded, id: &str, scheme: &str, name: &str, input: Option<&F>| {
+            let mut case = f.cases.at(id).clone();
+            let mut scenes = case.at("scenes").clone();
+            let mut scene = scenes.at(scheme).clone();
+            let mut measured = scene.at("measured").clone();
+            measured.assign(name, input);
+            scene.put("measured", measured);
+            scenes.put(scheme, scene);
+            case.put("scenes", scenes);
+            f.cases.put(id, case);
+        };
+    let ticks = list([F::object([("x", number(0.)), ("height", number(10.25))])]);
+    replace_probe(&mut f, "ruler", "light", "ticks", Some(&ticks));
+    assert_eq!(
+        appkit::build(&f, "ruler").expect_err("invalid tick"),
+        "no share of 11 points is 11.25"
+    );
+    replace_probe(&mut f, "ruler", "light", "ticks", Some(&F::object([])));
+    assert_eq!(
+        appkit::build(&f, "ruler").expect_err("malformed ticks"),
+        "ticks.filter is not a function"
+    );
+    replace_probe(
+        &mut f,
+        "carousel.outlined-backed",
+        "dark",
+        "ringInside",
+        None,
+    );
+    assert_eq!(
+        appkit::build(&f, "carousel-item").expect_err("missing dark probe"),
+        "carousel.outlined-backed has no ringInside in dark"
+    );
+    replace_probe(
+        &mut f,
+        "column-browser-chosen",
+        "light",
+        "chosenArrow",
+        None,
+    );
+    assert_eq!(
+        appkit::build(&f, "browser-row").expect_err("missing arrow"),
+        "column-browser-chosen has no chosenArrow in light"
+    );
+    f.cases.assign("column-browser-titled", None);
+    assert_eq!(
+        appkit::build(&f, "column-browser").expect_err("missing titled case"),
+        "no measured case column-browser-titled"
+    );
+}

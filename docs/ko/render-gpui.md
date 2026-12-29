@@ -39,7 +39,7 @@ Rust 명령은 상대 URL로 Trunk를 실행합니다. 기존 뷰어를 교체�
 <a id="serve-a-saved-run"></a>
 ### 저장된 실행 열기
 
-릴리스 빌드(`scripts/package-release.mts`, `DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장합니다. `apps/canvas`는 삭제되었으므로 `DUI_EMBED_GPUI_WASM=1` 없는 일반 로컬 `cargo build -p dui`는 뷰어를 내장하지 않고 Trunk도 호출하지 않으며, 이때 `dui open`은 `DUI_GPUI_WEB_DIR`이나 체크아웃의 `adapters/render-gpui/target/web`에서 찾은 번들을 제공합니다. 로컬 체크아웃에서 GPUI 뷰어를 제공하려면 단일 스레드 번들을 한 번 빌드합니다. CLI 의존성이 설치된 저장소 루트에서 다음 명령을 실행합니다.
+릴리스 빌드(`tools/check/examples/release/archive.rs`, `DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장합니다. `apps/canvas`는 삭제되었으므로 `DUI_EMBED_GPUI_WASM=1` 없는 일반 로컬 `cargo build -p dui`는 뷰어를 내장하지 않고 Trunk도 호출하지 않으며, 이때 `dui open`은 `DUI_GPUI_WEB_DIR`이나 체크아웃의 `adapters/render-gpui/target/web`에서 찾은 번들을 제공합니다. 로컬 체크아웃에서 GPUI 뷰어를 제공하려면 단일 스레드 번들을 한 번 빌드합니다. CLI 의존성이 설치된 저장소 루트에서 다음 명령을 실행합니다.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -202,7 +202,7 @@ Chrome 그림과 다른 셀은 없습니다.
 | [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 웹 column, 그림 판정, 플랫폼 호스트 증명에서 `rules/render/gpui.json`을 다시 생성합니다. |
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | column을 `rules/render/schema.json`에 대해 검증하고 누락, 중복, extra cell을 검사하며, 그리지 않고 모든 행을 판정에서 다시 계산합니다. |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 각 셀의 행과 그 이유를 쉬운 말로 만듭니다. |
-| [`adapters/render-gpui/scripts/compare-chrome-pictures.mjs`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | 셀 모델을 `tools/draw-models`와 웹 렌더러를 거친 Chrome으로 그려 그림을 비교합니다. `--verdicts`가 판정을 기록합니다. |
+| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 셀 모델을 `tools/draw-models`와 웹 렌더러를 거친 Chrome으로 그려 그림을 비교합니다. `--verdicts`가 판정을 기록합니다. |
 | [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 커밋된 셀 그림별 판정과 비교에 쓴 Chrome 및 옵션입니다. |
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | Chrome이 그릴 수 없는 값을 플랫폼 호스트의 그림이 증명하는지 정합니다(`compare-platform-pictures.mjs --proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 커밋된 플랫폼 호스트 증명과 각 호스트의 버전 및 옵션입니다. |
@@ -216,6 +216,10 @@ Chrome 그림과 다른 셀은 없습니다.
 
 ## 명령
 
+화면 없이 비교 로직을 검사하려면 `cargo test --locked -p dui-check --example gpui-pictures`를 실행합니다. 실제 그림을 대조할 때는 `draw-models`를 빌드하고 Web 렌더러 의존성을 설치합니다. 필요한 경우 `DUI_CHROME`으로 기준 브라우저를 지정합니다. Rust가 모델 준비, 두 도구 실행, PNG 비교, 셀 판정 병합을 담당합니다. `adapters/render-web`의 기존 Node 진입점은 Chrome에 기준 그림을 그리도록 요청합니다. 기본 뷰어와 매핑 명령은 브라우저를 실행하지 않습니다.
+
+처음에는 비어 있는 `--out` 디렉터리를 사용합니다. 다음 실행부터는 `.dui-gpui-pictures.json`을 검증한 뒤 이전 그림을 교체합니다. 파일이 바뀌었거나 예전 실행에 목록이 없으면 다른 디렉터리를 사용합니다. `--json`과 `--verdicts`는 `models/`, `dui/`, `chrome/` 밖에 두고 작업 목록과 경로를 구분합니다. `--out results --json results/rows.json`처럼 지정할 수 있습니다. `--json`과 `--verdicts`에는 서로 다른 파일을 지정합니다. 두 이름이 같은 파일을 가리키거나 조건에 맞는 그림이 없으면 그리기 전에 중단합니다.
+
 <!-- gpui-column:commands:start -->
 ```sh
 # Build the tool that draws models without a window.
@@ -223,10 +227,10 @@ cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Carg
   --target-dir adapters/render-gpui/target
 
 # Compare every cell model with Chrome and record the verdicts.
-node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts
+cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts
 
-# Compare some models again; the verdicts of the others are kept.
-node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
+# Compare selected models again and keep the other verdicts.
+cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts --filter style.wrapShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).

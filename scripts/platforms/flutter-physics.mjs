@@ -52,7 +52,7 @@ function measure() {
 }
 
 /** How far a place may be off: the keyframes of a simulation keep its way to within 0.05
- * (motion-release.mts), and the host writes places to four decimals. */
+ * (motion/native/release.rs), and the host writes places to four decimals. */
 const NEAR = 0.06;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

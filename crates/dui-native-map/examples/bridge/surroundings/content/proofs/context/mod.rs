@@ -114,14 +114,34 @@ pub(super) fn problem(entry: Js, place: Js) -> Outcome {
     }
     Ok(NONE)
 }
+// All facts share one origin, including across separate converter calls.
+fn install() -> Js {
+    let location = object([
+        ("file", text("app")),
+        ("line", numeric(1.)),
+        ("column", numeric(1.)),
+        ("start", numeric(0.)),
+        ("end", numeric(1.)),
+    ]);
+    let origin = object([
+        ("syntax", text("inline")),
+        ("text", text("app")),
+        ("location", location),
+    ]);
+    set(Js(5), text("from"), origin);
+    NONE
+}
+
 pub(super) fn dispatch(op: &str, a: Js, b: Js) -> Outcome {
     match op {
+        "context-install" => Ok(install()),
+        "context-results" => recording::results(a),
         "context-case" => convert(a),
         "context-problem" => problem(a, b),
         "context-files" => catalog::proof_files(),
         "context-read" => pair(port("read"), port("fixtures"), a),
         "context-map" => recording::proofs(false),
-        "context-run" => recording::run(truth(a)),
+        "context-run" => recording::run(includes(port("argv"), text("--write"))),
         _ => Ok(NONE),
     }
 }

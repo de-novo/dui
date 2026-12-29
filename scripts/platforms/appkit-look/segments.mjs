@@ -1,6 +1,6 @@
 // A segmented control: a track, and segments of which the chosen ones are filled; and the combo
 // button, which has the same measures: a button and a menu on one track.
-import { DRAWN, SIZES, chevron, markParts, only, plain, round, sizeName, sized, text } from "../../../target/look-tools/look-facts.cjs";
+import { DRAWN, appleSizes, chevron, markParts, only, plain, round, sizeName, sized, text } from "../../../target/look-tools/look-facts.cjs";
 import { shapeRadius } from "./buttons.mjs";
 
 const id = (size, part, ...states) => ["segmented-control", part, size, ...states].filter(Boolean).join("-");
@@ -61,7 +61,7 @@ export function segment(facts) {
     fontSize: facts.cell(id(size)).font.pointSize,
   }));
   const labelled = sized((size) => ({ paddingX: edges(size) }));
-  const pictured = SIZES.map((size) => ({
+  const pictured = appleSizes().map((size) => ({
     if: ["slot:icon", "slot:label", ...(size === "regular" ? [] : [`size:${sizeName(size)}`])],
     style: { paddingStart: before(size).x },
   })).sort((a, b) => a.if.length - b.if.length);
@@ -131,7 +131,7 @@ export function splitButton(facts) {
             ...alone.entries,
             { if: ["slot:label|content"], style: labelled.regular },
             ...labelled.entries.map((entry) => ({ ...entry, if: ["slot:label|content", ...entry.if] })),
-            ...SIZES.map((size) => ({
+            ...appleSizes().map((size) => ({
               if: ["slot:icon", "slot:label", only(size)],
               style: { paddingStart: facts.probe(id(size, "picture"), "picture").x },
             })),

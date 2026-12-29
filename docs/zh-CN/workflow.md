@@ -229,7 +229,7 @@ flowchart LR
 2. 当 **Compare base and head captures** 正在排队或运行时，使用普通 PR 评论补充阶段性更新。
 3. 待比较完成后，将所有必需的最终 PR 正文修改合并为一次编辑，然后等待该次运行结束并在合并前核对其报告的 base 与 head SHA。
 
-未来任何跨仅元数据编辑复用结果的改动都必须保持只读权限，并满足以下验收矩阵（由 `scripts/pr-verification-policy.mts` 校验）：
+未来任何跨仅元数据编辑复用结果的改动都必须保持只读权限，并满足以下验收矩阵（由 `tools/check/examples/pr-captures/policy.rs` 校验）：
 
 | 事件或状态 | 必需结果 |
 |---|---|

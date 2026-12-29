@@ -4,11 +4,11 @@ import Element from 'jsdom/lib/generated/idl/Element.js';
 import { keyframesOf, keyframesRule, timingOf } from '../script-effects.mjs';
 import { nameInterface } from '../host/platform-names.mjs';
 import { window } from '../host/sandbox.mjs';
-import { capturingReadTime } from '../layout/reads.mjs';
+import { capturingReadTime } from '../layout/past-reads.mts';
 import { installComputedOpacity, recordOpacity } from './opacity.mts';
 import { virtualNow } from './instant-host.mts';
 import { TIME_STATE_HORIZON_MS } from './time-states.mts';
-import { cancelVirtualTask, enqueueVirtualTask } from './virtual-tasks.mjs';
+import { cancelVirtualTask, enqueueVirtualTask } from './timer-arguments.mts';
 
 // Drive script effects on the existing virtual clock.
 // Keyframes never write inline styles. The missing interpolation can affect

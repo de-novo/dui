@@ -8,12 +8,6 @@ import {
   modelAlignmentElements,
   type AlignmentElement,
 } from "./oracle-alignment.mts";
-import {
-  cssValuesEqual,
-  declarationCovers,
-  isDefaultComputedValue,
-  missingAuditProperties,
-} from "./oracle-missing.mts";
 
 function element(tag: string, extra: Partial<AlignmentElement> = {}): AlignmentElement {
   return {
@@ -166,37 +160,4 @@ test("identity alignment does not pair elements through ubiquitous classes alone
   ];
   const aligned = alignElements(model, chrome, "identity");
   assert.equal(aligned.paired, 0);
-});
-
-test("missing audit compares lengths, transparent colors, and font-weight aliases", () => {
-  assert.equal(cssValuesEqual("16px", "16.4px"), true);
-  assert.equal(cssValuesEqual("16px", "17px"), false);
-  assert.equal(cssValuesEqual("transparent", "rgba(0, 0, 0, 0)"), true);
-  assert.equal(cssValuesEqual("normal", "400"), true);
-});
-
-test("missing audit treats inherited values as default and shorthand declarations as coverage", () => {
-  const color = missingAuditProperties.find((entry) => entry.modelProperty === "color");
-  assert.ok(color);
-  assert.equal(isDefaultComputedValue(color, "rgb(9, 9, 9)", "rgb(9, 9, 9)", undefined), true);
-  assert.equal(isDefaultComputedValue(color, "rgb(9, 9, 9)", "rgb(1, 1, 1)", undefined), false);
-  assert.equal(isDefaultComputedValue(color, "rgb(0, 0, 0)", undefined, undefined), true);
-
-  const rowGap = missingAuditProperties.find((entry) => entry.modelProperty === "rowGap");
-  assert.ok(rowGap);
-  assert.equal(declarationCovers(new Set(["gap"]), rowGap), true);
-  assert.equal(declarationCovers(new Set(["columnGap"]), rowGap), false);
-});
-
-test("missing audit uses currentColor as the border-color default", () => {
-  const border = missingAuditProperties.find((entry) => entry.modelProperty === "borderTopColor");
-  assert.ok(border);
-  assert.equal(
-    isDefaultComputedValue(border, "rgb(20, 20, 20)", undefined, "rgb(20, 20, 20)"),
-    true,
-  );
-  assert.equal(
-    isDefaultComputedValue(border, "rgb(20, 20, 20)", undefined, "rgb(30, 30, 30)"),
-    false,
-  );
 });

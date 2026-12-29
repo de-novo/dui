@@ -14,6 +14,9 @@ struct Moments {
     settled: Option<f64>,
     first: Vec<f64>,
     last: f64,
+    // A focus checkpoint can finish the current picture. It cannot
+    // turn sweep work or a new replay step into an offered time.
+    refreshable: bool,
     beyond: bool,
 }
 
@@ -32,6 +35,7 @@ impl Moments {
             return;
         }
         self.last = self.last.max(time);
+        self.refreshable = true;
         if let Err(i) = self.first.binary_search_by(|x| x.total_cmp(&time))
             && i < MAX_STATES
         {
@@ -140,6 +144,18 @@ pub fn labels() -> std::collections::BTreeMap<u32, &'static str> {
 
 thread_local! {
     static TIMES: RefCell<Moments> = RefCell::new(Moments::default());
+}
+
+pub(crate) fn end_picture() {
+    TIMES.with_borrow_mut(|s| s.refreshable = false);
+}
+
+pub(crate) fn current_picture(now: f64) -> Option<f64> {
+    TIMES.with_borrow(|s| (s.refreshable && s.last == now).then_some(now))
+}
+
+pub(crate) fn settlement() -> Option<f64> {
+    TIMES.with_borrow(|s| s.settled)
 }
 
 #[unsafe(no_mangle)]

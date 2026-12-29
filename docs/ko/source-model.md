@@ -8,6 +8,8 @@
 
 소스 분석은 구조와 위치, 상태 후보를 찾는다. 실행 근거를 분리하고 선택한 상태의 실제 웹 트리는 빌드 코드 실행에 성공했을 때 얻는다. [실행 계약](roadmap.md).
 
+`cargo run --locked -p dui-check --example webidl-accessors -- --check`로 고정된 아카이브와 목록을 대조한다. 오프라인에서는 끝에 로컬 아카이브 경로를 추가한다. 목록을 다시 생성하려면 `--check`를 생략한다. 생성기는 압축을 풀기 전에 SHA-512 다이제스트를 검사한다.
+
 | 구성 | 파일 |
 | --- | --- |
 | JSON Schema | [`schemas/source-model.v1.schema.json`](../../schemas/source-model.v1.schema.json) |

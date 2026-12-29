@@ -1,10 +1,11 @@
 // canvas elements and OffscreenCanvas.
+import { rules, putText } from '../worker-rules.mts';
 import { observeCanvasCalls } from '../canvas-frame.mjs';
 import { xpath } from '../host/paths.mts';
 import { state } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
 import { define, window } from '../host/sandbox.mjs';
-import { scheduleVirtual } from '../time/virtual-tasks.mjs';
+import { scheduleVirtual } from '../time/timer-arguments.mts';
 import {
   canvasFrameBlockReason, canvasRecords, canvasSizeGetters, contextInternals, ensureCanvasRecord,
   offscreenSizes, recordCanvasCall, recordCanvasExport, resetCanvasContextBitmap, sortedCountMap,
@@ -27,15 +28,16 @@ export function installCanvasContexts() {
 function acquireCanvasContext(canvas, contextId, options, kind, ContextCtor) {
   const record = ensureCanvasRecord(canvas, kind);
   const type = String(contextId);
-  if (record.controlTransferred) {
+  const action = rules.dui_canvas_context(record.controlTransferred, putText(type), record.contextType === null);
+  if (action === 0) {
     record.contextRequests.push({ type, supported: false });
     throw new window.DOMException(
       'Cannot get context from a canvas that has transferred its control to offscreen.',
       'InvalidStateError',
     );
   }
-  if (type === '2d') {
-    if (record.contextType === null) {
+  if (action >= 2) {
+    if (action === 2) {
       record.contextType = '2d';
       record.context2d = new ContextCtor(CANVAS_TOKEN, canvas, record, options);
     }

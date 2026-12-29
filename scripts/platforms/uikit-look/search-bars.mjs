@@ -2,8 +2,7 @@
 // bar, and the pictures that the application puts behind the bar, its field and its scope bar. Glass
 // that lies over one of them takes its colors from there.
 import { FULL } from "../appkit-look/colors.mjs";
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { label, seen } from "./shared.mjs";
+import { round, uikitLabel as label, uikitSeen as seen } from "../../../target/look-tools/look-facts.cjs";
 
 const at = (name) => `search-field.bar.${name}`;
 const BAR = "variant:bar";

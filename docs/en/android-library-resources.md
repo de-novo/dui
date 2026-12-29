@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-library-resources.md) | [한국어](..
 
 # Android Views · A control’s style and state colors
 
-[Libraries](android-libraries.md) · [Library calls](android-library-ui-calls.md) · [Host inputs](android-view-host.md) · [Model](mobile-model.md)
+[Libraries](android-libraries.md) · [Library calls](android-library-ui-calls.md) · [Host inputs](android-view-host.md) · [Model](mobile-model.md) · [Drawables and motion](android-library-artwork.md)
 
 **Trace a pressed switch.** For `Widget.Material3.CompoundButton.MaterialSwitch` open `styles.tsv` line 1430. Its 12 items include `thumbTint`. Follow `@color/mtrl_switch_thumb_tint` to `selectors.tsv` line 266. In `states.tsv` take the rows with `selectorRow=266`. Read the bits in checked, enabled, pressed order.
 

@@ -5,13 +5,11 @@
 //
 //   node scripts/platforms/appkit-look.mjs            compare with the recorded table
 //   node scripts/platforms/appkit-look.mjs --write    write the table
-import { Facts, labelWidth, rounded, withInactive } from "../../target/look-tools/look-facts.cjs";
+import { Facts, labelWidth, rounded, withInactive, appkitPalette, appkitTwins, finishPalette } from "../../target/look-tools/look-facts.cjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CONTROLS } from "./appkit-look/controls.mjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
-import { throughGray } from "./appkit-look/paint.mjs";
-import { SYSTEM_COLORS } from "./appkit-look/system-colors.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MEASURED = path("rules/controls/measured/appkit.v1.json");
@@ -80,27 +78,18 @@ export const SOURCES = {
   group: `${DOCS}nstoolbaritemgroup`,
 };
 
-/// The grays that show what is under them, each with the pictures over another ground that say so. An
-/// inactive window draws the default button of an alert like the others.
-const THROUGH = Object.fromEntries(["buttonFill", "defaultFillInactive"].map((token) => [token, [["alert-dialog", "action", "fill", "-inactive"], ["alert-dialog-stacked", "action", "fill", "-inactive"]]]));
-
 export function table(measured) {
   const facts = new Facts(measured);
-  const colors = {};
-  for (const [token, name] of Object.entries(SYSTEM_COLORS)) {
-    const { light, dark } = measured.colors[name];
-    colors[token] = { light, dark, source: "colors" };
-  }
+  const colors = appkitPalette(facts);
   const controls = {};
   for (const [kind, build] of Object.entries(CONTROLS)) controls[kind] = rounded(kind, build(facts));
   // The builders have read every color; AppKit fills a selected row with the
   // unemphasized color while its window is inactive.
-  const twins = { ...facts.inactive, selectedContent: "unemphasizedSelectedContent" };
+  const twins = appkitTwins(facts);
   const heights = labelHeights(measured.cases);
   const line = (size) => lineOf(size, heights);
   for (const look of Object.values(controls)) look.root = typeset(withInactive(look.root, twins), line);
-  for (const [token, proofs] of Object.entries(THROUGH)) throughGray(facts, token, colors.window, proofs);
-  Object.assign(colors, facts.tokens);
+  finishPalette(facts, colors);
   const font = measured.fonts.systemFontSize;
   return {
     schemaVersion: 1,

@@ -8,7 +8,7 @@ mod glass;
 mod path;
 mod rounds;
 mod rows;
-mod sample;
+pub(in crate::motion) mod sample;
 mod splines;
 mod spring;
 mod zoom;

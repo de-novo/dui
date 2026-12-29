@@ -1,6 +1,6 @@
 // One builder per control kind. Each reads the measured cases of the AppKit host and
 // returns the control's entry of rules/controls/appkit.v1.json.
-import { appkitBuilder } from "../../../target/look-tools/look-facts.cjs";
+import { appkitBuilder, appkitLayer } from "../../../target/look-tools/look-facts.cjs";
 import { buttonGroup, toolbarButton, withToolbarSearch } from "./bars.mjs";
 import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
@@ -8,7 +8,6 @@ import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
 import { conditionField, conditionLabel, conditionMenu, ruleEditor, ruleRow } from "./rules.mjs";
-import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
@@ -17,9 +16,7 @@ import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { iconLabel } from "./icon-label.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { radioGroup, radioItem } from "./radio-group.mjs";
-import { ruler, rulerMarker } from "./rulers.mjs";
 import { scrollbar } from "./scrollbars.mjs";
-import { scrubber, scrubberItem } from "./scrubbers.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
 import { stepper } from "./steppers.mjs";
@@ -27,14 +24,11 @@ import { table, tableColumn, tableRow } from "./tables.mjs";
 import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
-import { drawer } from "./drawer.mjs";
 import { expander } from "./disclosure.mjs";
 import { fontPanel } from "./font-panel.mjs";
 import { formEntry } from "./forms.mjs";
 import { cardField, form } from "./swiftui-forms.mjs";
 import { colorWell } from "./colors.mjs";
-import { suggestion, suggestionList, suggestionSection, withSuggestions } from "./suggestions.mjs";
-import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
 import { tokenField } from "./token-field.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { navigationBar, toolbar, window } from "./window-bar.mjs";
@@ -46,8 +40,8 @@ export const CONTROLS = {
   button,
   "button-group": buttonGroup,
   calendar,
-  carousel: scrubber,
-  "carousel-item": scrubberItem,
+  carousel: appkitBuilder("carousel"),
+  "carousel-item": appkitBuilder("carousel-item"),
   checkbox,
   "date-field": dateField,
   "date-picker": datePicker,
@@ -55,9 +49,9 @@ export const CONTROLS = {
   expander,
   "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
   "circular-slider": appkitBuilder("circular-slider"),
-  "column-browser": columnBrowser,
-  "browser-column": browserColumn,
-  "browser-row": browserRow,
+  "column-browser": appkitBuilder("column-browser"),
+  "browser-column": appkitBuilder("browser-column"),
+  "browser-row": appkitBuilder("browser-row"),
   "find-bar": findBar,
   form,
   gauge,
@@ -87,21 +81,21 @@ export const CONTROLS = {
   "rating-bar": rating,
   "rule-editor": ruleEditor,
   "rule-editor-row": ruleRow,
-  ruler,
-  "ruler-marker": rulerMarker,
+  ruler: appkitBuilder("ruler"),
+  "ruler-marker": appkitBuilder("ruler-marker"),
   scrollbar,
-  "search-field": (facts) => withSuggestions(withToolbarSearch(inSidebar(search(facts), facts), facts), facts, "search", ["size", "variant"]),
+  "search-field": (facts) => appkitLayer(facts, "search-field", withToolbarSearch(inSidebar(search(facts), facts), facts)),
   segment,
   "segmented-control": segmentedControl,
   slider: appkitBuilder("slider"),
   "split-button": splitButton,
   "split-view": splitView,
   stepper,
-  suggestion,
-  "swipe-action": swipeAction,
-  "swipe-actions": swipeActions,
-  "suggestion-list": suggestionList,
-  "suggestion-section": suggestionSection,
+  suggestion: appkitBuilder("suggestion"),
+  "swipe-action": appkitBuilder("swipe-action"),
+  "swipe-actions": appkitBuilder("swipe-actions"),
+  "suggestion-list": appkitBuilder("suggestion-list"),
+  "suggestion-section": appkitBuilder("suggestion-section"),
   switch: toggle,
   "tab-bar": tabBar,
   "tab-bar-item": tabItem,
@@ -109,9 +103,9 @@ export const CONTROLS = {
   "tab-sidebar-item": tabSidebarItem,
   table,
   "table-column": tableColumn,
-  "table-row": (facts) => withSwipeActions(tableRow(facts), facts),
+  "table-row": (facts) => appkitLayer(facts, "table-row", tableRow(facts)),
   "text-area": appkitBuilder("text-area"),
-  "text-field": (facts) => cardField(withSuggestions(formEntry(conditionField(textField(facts)), facts), facts)),
+  "text-field": (facts) => cardField(appkitLayer(facts, "text-field", formEntry(conditionField(textField(facts)), facts))),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,
@@ -119,7 +113,7 @@ export const CONTROLS = {
   "color-button": colorWell,
   "color-picker": colorPanel,
   "font-picker": fontPanel,
-  drawer,
+  drawer: appkitBuilder("drawer"),
   "token-field": tokenField,
   "touch-bar": touchBar,
   "touch-bar-item": touchBarItem,
