@@ -66,6 +66,14 @@ impl Server {
                         write!(socket,"HTTP/1.1 302 Found\r\nLocation: {body}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").expect("redirect");
                         continue;
                     }
+                    Some((mime, _)) if mime == "no-content" => {
+                        write!(
+                            socket,
+                            "HTTP/1.1 204 No Content\r\nX-Kept: yes\r\nConnection: close\r\n\r\n"
+                        )
+                        .expect("empty response");
+                        continue;
+                    }
                     Some((mime, body)) => (200, mime, body),
                     None => (404, "text/plain".into(), "missing".into()),
                 };

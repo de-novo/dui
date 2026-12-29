@@ -3,6 +3,7 @@
 // or what they wait for (a digest, an earlier answer); the server that sent the message answers it.
 // The address must also be one that this document came from: the page itself, or the folder of a
 // script it loaded. Any other request of the page is the application's own and never gets here.
+import { putUnits, readUnits, rules } from "../worker-rules.mts";
 import { window } from "../host/sandbox.mjs";
 import { hostTaskBoundary, hostWork } from "../time/instant-host.mts";
 import { network } from "./ledger.mts";
@@ -28,13 +29,11 @@ export async function takingServerEvent(take: () => void, message: boolean) {
   }
 }
 
-const folderOf = (url: URL) => url.pathname.slice(0, url.pathname.lastIndexOf("/") + 1);
-
 function belongsToDocument(target: URL): boolean {
-  if (target.pathname === new URL(window.document.URL).pathname) return true;
-  const folder = folderOf(target);
-  for (const address of scriptAddresses) if (folderOf(new URL(address)) === folder) return true;
-  return false;
+  const addresses = [window.document.URL, ...scriptAddresses];
+  const paths = addresses.map((address) => new URL(address).pathname);
+  putUnits([target.pathname, ...paths].join("\0"));
+  return Boolean(rules.dui_exchange_belongs(target.origin === servedOrigin));
 }
 
 type Redirect = { location: string; status: number; headers: Headers };
@@ -47,20 +46,37 @@ export function updateAnswer(
   headers: HeadersInit | undefined,
   redirects: number,
 ): Promise<Response | Redirect> | null {
-  if (signInAttempt.running) return null;
-  if (!takingMessage || !servedOrigin || facts.method !== "GET" || facts.hasBody) return null;
-  const target = new URL(url);
-  if (target.origin !== servedOrigin || !belongsToDocument(target)) return null;
+  const follows = rules.dui_exchange_update(
+    signInAttempt.running,
+    takingMessage,
+    Boolean(servedOrigin),
+    facts.method === "GET",
+    facts.hasBody,
+  );
+  if (!follows || !belongsToDocument(new URL(url))) return null;
   servedStatistics.requests += 1;
   return hostWork(readAnswer(url, headers, redirects));
 }
 
-const MAX_REDIRECTS = 5;
-// The page's own headers and nothing else: no session of a real user goes along.
-function pageHeaders(headers: HeadersInit | undefined): Headers {
-  const own = new Headers(headers);
-  own.delete("cookie");
-  return own;
+// A request carries no session of a real user. A decoded answer drops its encoding and length.
+function retained(headers: HeadersInit | undefined, decoded: boolean): Headers {
+  const kept = new Headers(headers);
+  for (const name of new Headers(kept).keys()) {
+    putUnits(name);
+    if (!rules.dui_exchange_retains(decoded)) kept.delete(name);
+  }
+  return kept;
+}
+
+/** The address to ask next. It goes through the whole fetch decision again. */
+function redirected(location: string, url: string, redirects: number): string {
+  const next = new URL(location, url);
+  putUnits(`${next.href}\0${url}`);
+  const userinfo = Boolean(next.username || next.password);
+  const length = rules.dui_exchange_redirect(next.origin === servedOrigin, userinfo, redirects);
+  const text = readUnits(rules.dui_exchange_result(), Math.abs(length));
+  if (length < 0) throw new TypeError(text);
+  return text;
 }
 
 async function readAnswer(
@@ -71,7 +87,7 @@ async function readAnswer(
   const controller = new AbortController();
   const idle = setTimeout(() => controller.abort(new Error(RESOURCE_TIMEOUT)), RESOURCE_IDLE_MS);
   try {
-    const own = pageHeaders(headers);
+    const own = retained(headers, false);
     const answer = await fetch(url, {
       signal: controller.signal,
       headers: own,
@@ -80,15 +96,11 @@ async function readAnswer(
     });
     idle.refresh();
     const location = answer.headers.get("location");
-    if ([301, 302, 303, 307, 308].includes(answer.status) && location) {
+    const action = rules.dui_exchange_action(answer.status, Boolean(location));
+    if (action === 0) {
       await answer.body?.cancel();
-      const next = new URL(location, url);
-      if (next.origin !== servedOrigin || next.username || next.password)
-        throw new TypeError("Invalid update redirect");
-      if (redirects === MAX_REDIRECTS) throw new TypeError(`${url} redirects too often`);
-      next.hash = "";
-      // Let the normal fetch decision check the next address, including its declared answer.
-      return { location: next.href, status: answer.status, headers: own };
+      const next = redirected(location!, url, redirects);
+      return { location: next, status: answer.status, headers: own };
     }
     const parts: Uint8Array[] = [];
     const reader = answer.body?.getReader();
@@ -103,12 +115,11 @@ async function readAnswer(
     const body = Buffer.concat(parts);
     servedStatistics.bytes += body.byteLength;
     const { status, statusText } = answer;
-    const empty = status === 204 || status === 205 || status === 304;
-    const given = new Headers(answer.headers);
-    // The body is decoded already.
-    given.delete("content-encoding");
-    given.delete("content-length");
-    const response = new Response(empty ? null : body, { status, statusText, headers: given });
+    const response = new Response(action === 1 ? null : body, {
+      status,
+      statusText,
+      headers: retained(answer.headers, true),
+    });
     Object.defineProperty(response, "url", { value: answer.url, configurable: true });
     return response;
   } catch (error) {

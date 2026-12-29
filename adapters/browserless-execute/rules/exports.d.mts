@@ -311,6 +311,27 @@ export interface Rules {
     logged: number,
   ): number;
   dui_event_relative(timestamp: number, origin: number): number;
+  dui_exchange_action(status: number, located: boolean): number;
+  dui_exchange_admits(length: number): number;
+  dui_exchange_author_headers(init: number, inherited: number): number;
+  dui_exchange_belongs(same_origin: boolean): number;
+  dui_exchange_body(kind: number): number;
+  dui_exchange_buffer(length: number): number;
+  dui_exchange_content_type(explicit: boolean, entity: boolean, specified: boolean): number;
+  dui_exchange_decode(): number;
+  dui_exchange_reads_clone(status: number, own_body: boolean): number;
+  dui_exchange_recorded(xhr: boolean, typed: boolean, named: boolean): number;
+  dui_exchange_redirect(same_origin: boolean, userinfo: boolean, followed: number): number;
+  dui_exchange_release(): void;
+  dui_exchange_result(): number;
+  dui_exchange_retains(decoded: boolean): number;
+  dui_exchange_update(
+    signing_in: boolean,
+    taking_message: boolean,
+    has_server: boolean,
+    get: boolean,
+    has_body: boolean,
+  ): number;
   dui_fetch_fallback(
     ineligible: boolean,
     fail: boolean,

@@ -26,6 +26,8 @@ pub mod document;
 pub mod effects;
 #[path = "../../../adapters/browserless-execute/rules/error.rs"]
 pub mod error;
+#[path = "../../../adapters/browserless-execute/rules/exchange.rs"]
+pub mod exchange;
 #[path = "../../../adapters/browserless-execute/rules/font.rs"]
 pub mod font;
 #[path = "../../../adapters/browserless-execute/rules/form_data.rs"]
@@ -195,7 +197,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
     };
     let mut worker = serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
-        "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS},
+        "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS,"bodies":exchange::STATUS,"headers":codes(exchange::HEADERS),"recorded":codes(exchange::RECORDED)},
         "errorEvents": codes(error::CODES),
         "options": {
             "keys": options::keys(),

@@ -1,24 +1,16 @@
-//! Recorded answers. The host constructs realm-specific Response objects and
-//! resolves byte handles only after the visibility decision.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Body<'a> {
-    Null,
-    Empty,
-    Base64(&'a str),
-    Utf8(&'a [u16]),
-}
+//! Recorded answers. The host decodes the recorded bytes and constructs
+//! realm-specific Response objects. The fetch and XHR routes share the
+//! acceptance and opacity decisions of the resource rules.
 
+/// Fields of a recording that the page may see. Absent and empty differ.
 #[derive(Debug, Default)]
 pub struct Recording<'a> {
-    pub base64: Option<&'a str>,
-    pub text: Option<&'a [u16]>,
     pub content_type: Option<&'a str>,
     pub final_url: Option<&'a str>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Exposure {
-    Opaque,
     Cors,
     XmlHttpRequest,
 }
@@ -26,40 +18,22 @@ pub enum Exposure {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Answer<'a> {
     pub url: &'a str,
-    pub body: Body<'a>,
-    pub status: u16,
     pub content_type: Option<&'a str>,
     pub redirected: bool,
 }
 
 pub fn recorded<'a>(
     requested: &'a str,
-    recording: &'a Recording<'a>,
+    recording: &Recording<'a>,
     exposure: Exposure,
 ) -> Answer<'a> {
-    if exposure == Exposure::Opaque {
-        return Answer {
-            url: "",
-            body: Body::Null,
-            status: 0,
-            content_type: None,
-            redirected: false,
-        };
-    }
-    let body = match (recording.base64, recording.text) {
-        (Some(data), _) => Body::Base64(data),
-        (None, Some(text)) => Body::Utf8(text),
-        (None, None) => Body::Empty,
-    };
     let url = recording.final_url.unwrap_or(requested);
     let content_type = match exposure {
         Exposure::XmlHttpRequest => recording.content_type.filter(|s| !s.is_empty()),
-        Exposure::Cors | Exposure::Opaque => recording.content_type,
+        Exposure::Cors => recording.content_type,
     };
     Answer {
         url,
-        body,
-        status: 200,
         content_type,
         redirected: url != requested,
     }
@@ -79,75 +53,9 @@ pub fn default_content_type(
     Some(specified.unwrap_or("application/json"))
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Remote<'a> {
-    Ineligible(&'a str),
-    Missing,
-    Accepted,
-    Refused(&'a str),
-    Unavailable(Option<&'a str>),
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub enum Disposition<'a> {
-    Answer,
-    Wait(&'a str),
-    StateFailure(&'a str),
-    NetworkError(&'a str),
-}
-
-/// XHR has no opaque success. Missing recordings remain pending even in
-/// failure mode. A refused recording always records its own network error.
-pub fn xhr(remote: Remote<'_>, requests_fail: bool) -> Disposition<'_> {
-    let reason = match remote {
-        Remote::Accepted => return Disposition::Answer,
-        Remote::Missing => return Disposition::Wait("no recorded remote response"),
-        Remote::Refused(reason) => return Disposition::NetworkError(reason),
-        Remote::Ineligible(reason) => reason,
-        Remote::Unavailable(reason) => reason.unwrap_or("the recorded response cannot be read"),
-    };
-    if requests_fail {
-        Disposition::StateFailure(reason)
-    } else {
-        Disposition::Wait(reason)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn opaque_answers_expose_no_recorded_metadata_or_body() {
-        let recording = Recording {
-            base64: Some("YQ=="),
-            text: Some(&[98]),
-            content_type: Some("text/plain"),
-            final_url: Some("https://example.test/end"),
-        };
-        let hidden = recorded("initial", &recording, Exposure::Opaque);
-        assert_eq!(
-            hidden,
-            Answer {
-                url: "",
-                body: Body::Null,
-                status: 0,
-                content_type: None,
-                redirected: false
-            }
-        );
-        let visible = recorded("initial", &recording, Exposure::Cors);
-        assert_eq!(
-            visible,
-            Answer {
-                url: "https://example.test/end",
-                body: Body::Base64("YQ=="),
-                status: 200,
-                content_type: Some("text/plain"),
-                redirected: true
-            }
-        );
-    }
 
     #[test]
     fn absent_and_empty_fields_are_distinct() {
@@ -155,22 +63,37 @@ mod tests {
         let empty = recorded("initial", &recording, Exposure::Cors);
         assert_eq!(empty.url, "initial");
         assert!(!empty.redirected);
-        assert_eq!(empty.body, Body::Empty);
+        assert_eq!(empty.content_type, None);
         recording.content_type = Some("");
-        recording.text = Some(&[0, 0xd800]);
+        recording.final_url = Some("");
         assert_eq!(
             recorded("url", &recording, Exposure::XmlHttpRequest).content_type,
             None
         );
-        let text = recorded("url", &recording, Exposure::Cors);
-        assert_eq!(text.content_type, Some(""));
-        assert_eq!(text.body, Body::Utf8(&[0, 0xd800]));
-        recording.base64 = Some("");
-        recording.final_url = Some("");
         let blank = recorded("url", &recording, Exposure::Cors);
-        assert_eq!(blank.body, Body::Base64(""));
+        assert_eq!(blank.content_type, Some(""));
         assert_eq!(blank.url, "");
         assert!(blank.redirected);
+    }
+
+    #[test]
+    fn a_final_address_is_a_redirect_only_when_it_differs() {
+        for (end, redirected) in [("https://a.test/", false), ("https://a.test/end", true)] {
+            let recording = Recording {
+                content_type: Some("text/plain"),
+                final_url: Some(end),
+            };
+            for exposure in [Exposure::Cors, Exposure::XmlHttpRequest] {
+                assert_eq!(
+                    recorded("https://a.test/", &recording, exposure),
+                    Answer {
+                        url: end,
+                        content_type: Some("text/plain"),
+                        redirected
+                    }
+                );
+            }
+        }
     }
 
     #[test]
@@ -191,31 +114,5 @@ mod tests {
         assert_eq!(default_content_type(false, true, Some("")), Some(""));
         assert_eq!(default_content_type(false, false, None), None);
         assert_eq!(default_content_type(false, false, Some("")), None);
-    }
-
-    #[test]
-    fn missing_refused_and_unreadable_recordings_reach_different_ledgers() {
-        for fail in [true, false] {
-            assert_eq!(xhr(Remote::Accepted, fail), Disposition::Answer);
-            assert_eq!(
-                xhr(Remote::Missing, fail),
-                Disposition::Wait("no recorded remote response")
-            );
-            assert_eq!(
-                xhr(Remote::Refused("cors"), fail),
-                Disposition::NetworkError("cors")
-            );
-        }
-        for (input, reason) in [
-            (Remote::Ineligible("method"), "method"),
-            (Remote::Unavailable(Some("unreadable")), "unreadable"),
-            (
-                Remote::Unavailable(None),
-                "the recorded response cannot be read",
-            ),
-        ] {
-            assert_eq!(xhr(input, false), Disposition::Wait(reason));
-            assert_eq!(xhr(input, true), Disposition::StateFailure(reason));
-        }
     }
 }

@@ -1,6 +1,6 @@
 // An answer that a state writes down: body, status and headers, as a server would send them.
 
-import { rules } from "../worker-rules.mts";
+import { putUnits, readUnits, rules } from "../worker-rules.mts";
 
 export type WrittenAnswer = {
   body?: unknown;
@@ -28,9 +28,14 @@ function writtenHeaders(answer: WrittenAnswer, hasBody: boolean): Headers {
   for (const [name, value] of Object.entries(answer.headers ?? {})) {
     for (const one of Array.isArray(value) ? value : [value]) headers.append(name, one);
   }
-  if (!headers.has("content-type") && (hasBody || answer.contentType)) {
-    headers.set("content-type", answer.contentType ?? "application/json");
-  }
+  const type = answer.contentType;
+  putUnits(String(type ?? ""));
+  const length = rules.dui_exchange_content_type(
+    headers.has("content-type"),
+    hasBody,
+    type !== undefined && type !== null,
+  );
+  if (length >= 0) headers.set("content-type", readUnits(rules.dui_exchange_result(), length));
   return headers;
 }
 

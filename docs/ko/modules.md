@@ -95,6 +95,8 @@ cargo test --locked -p dui --test framework_route_inventory
 
 **Canvas 기록.** [Canvas 규칙](../../adapters/browserless-execute/rules/canvas)은 그리기 상태와 경로 인수를 검증하고 아핀 변환을 계산하며 프레임 거부 사유를 선택한다. 워커는 실제 객체를 관리하고 관찰 가능한 JavaScript 변환을 수행하며 래스터화 없이 명령을 기록한다. `cargo test --locked -p dui-render-browserless --test canvas_records`로 번들에 포함된 컨텍스트의 상태와 오류 순서를 확인한다.
 
+**HTTP 본문과 응답.** [교환 규칙](../../adapters/browserless-execute/network/exchange/mod.rs)은 요청 본문 증거의 크기를 제한하고 디코딩하며, 기록된 응답에서 페이지에 보일 필드를 고른다. 기본 콘텐츠 유형을 선택하고 실시간 업데이트의 리디렉션과 헤더를 결정한다. 호스트는 실제 본문, 헤더 목록과 응답 객체를 읽어 바이트와 문자열로 전달한다. `cargo test --locked -p dui-render-browserless --test http_exchange`로 번들에 포함된 워커의 본문 종류, 스트림, 인코딩, 오류와 중단 처리를 확인한다.
+
 **저장소와 페이지 요청.** [저장소 규칙](../../adapters/browserless-execute/rules/storage.rs)은 최초 읽기, 쿠키 경계와 키 비교를 처리한다. [이벤트 스트림 파서](../../adapters/browserless-execute/rules/event_stream.rs)는 미완성 줄과 재연결 상태를 유지한다. [HTTP 규칙](../../adapters/browserless-execute/rules/http.rs)은 요청 메서드와 헤더, 응답 본문과 캐시 지시문을 판정한다. 워커는 실행 중인 객체를 유지하고 이벤트를 전달하며 로컬 응답을 읽는다. Node와 OpenSSL이 있는 환경에서 `cargo test --locked -p dui-render-browserless --test page_network`로 기존 문서 워커와 루프백 픽스처를 검사한다. 이 검사만으로 강제 가비지 컬렉션을 적용한 번들 워커와의 동등성을 입증할 수 없다.
 
 **애플리케이션 오류.** [스택 필터](../../adapters/browserless-execute/application_stack.rs)는 문서와 서버의 호출 스택에서 워커 프레임을 제거한다. 누락된 의존성은 로더만 확인할 수 있다. 가져오기에 실패한 경우와 애플리케이션에서 같은 메시지로 예외를 발생시킨 경우를 비교한다. [문서 규칙](../../adapters/browserless-execute/rules/error.rs)은 두 오류의 출처를 구분한다.

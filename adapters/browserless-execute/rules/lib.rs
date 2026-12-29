@@ -16,6 +16,7 @@ pub mod effects;
 mod email_input;
 pub mod error;
 mod event_stream;
+pub mod exchange;
 pub mod font;
 pub mod form_data;
 pub mod geometry;

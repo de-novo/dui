@@ -61,7 +61,7 @@ pub enum Action {
     ReadWithEntity,
 }
 
-pub fn action(status: u16, location: Option<&str>) -> Action {
+pub fn action(status: u32, location: Option<&str>) -> Action {
     match status {
         301 | 302 | 303 | 307 | 308 if location.is_some_and(|s| !s.is_empty()) => {
             Action::CancelAndResolveLocation

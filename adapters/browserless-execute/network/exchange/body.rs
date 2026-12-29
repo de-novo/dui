@@ -18,13 +18,16 @@ pub enum Evidence<'a> {
     OverLimit,
 }
 
+/// Ledger vocabulary, indexed by the code which crosses the worker boundary.
+pub const STATUS: &[&str] = &["absent", "text", "unsupported-body", "body-over-limit"];
+
 impl Evidence<'_> {
-    pub fn status(&self) -> &'static str {
+    pub fn code(&self) -> usize {
         match self {
-            Self::Absent => "absent",
-            Self::Text(_) => "text",
-            Self::Unsupported => "unsupported-body",
-            Self::OverLimit => "body-over-limit",
+            Self::Absent => 0,
+            Self::Text(_) => 1,
+            Self::Unsupported => 2,
+            Self::OverLimit => 3,
         }
     }
 }
@@ -58,23 +61,11 @@ pub fn evidence(input: Input<'_>, byte_limit: usize) -> Evidence<'_> {
     }
 }
 
-/// Extract a Request clone only for an unsupported inherited body. A caller
+/// Read a Request clone only for an unsupported inherited body. A caller
 /// with an explicit null body has overridden the Request just as a string does.
-pub fn fetch_evidence<'a>(
-    input: Input<'a>,
-    own_body: bool,
-    byte_limit: usize,
-    clone_text: impl FnOnce() -> Option<Vec<u16>>,
-) -> Evidence<'a> {
-    let initial = evidence(input, byte_limit);
-    if own_body || initial != Evidence::Unsupported {
-        return initial;
-    }
-    match clone_text() {
-        None => Evidence::Unsupported,
-        Some(text) if fits(&text, byte_limit) => Evidence::Text(Cow::Owned(text)),
-        Some(_) => Evidence::OverLimit,
-    }
+/// Reading is asynchronous, so the host performs it and submits the text.
+pub fn reads_clone(status: usize, own_body: bool) -> bool {
+    !own_body && status == Evidence::Unsupported.code()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,7 +113,7 @@ mod tests {
                 Evidence::Text(Cow::Borrowed(&text))
             );
             assert_eq!(
-                evidence(Input::String(&text), bytes - 1).status(),
+                STATUS[evidence(Input::String(&text), bytes - 1).code()],
                 "body-over-limit"
             );
         }
@@ -144,33 +135,25 @@ mod tests {
             evidence(Input::Bytes(b"\xff\x80"), 2),
             Evidence::Text(Cow::Owned(units("��")))
         );
-        assert_eq!(evidence(Input::Bytes(&[]), 0).status(), "text");
-        assert_eq!(evidence(Input::Absent, 0).status(), "absent");
+        assert_eq!(STATUS[evidence(Input::Bytes(&[]), 0).code()], "text");
+        assert_eq!(STATUS[evidence(Input::Absent, 0).code()], "absent");
+        assert_eq!(
+            STATUS[evidence(Input::Unsupported, 0).code()],
+            "unsupported-body"
+        );
     }
 
     #[test]
     fn only_an_inherited_unsupported_body_can_be_retried() {
-        for (input, own, status) in [
-            (Input::Absent, false, "absent"),
-            (Input::Absent, true, "absent"),
-            (Input::Unsupported, true, "unsupported-body"),
-            (Input::String(&[]), false, "text"),
-            (Input::Bytes(b"ab"), false, "body-over-limit"),
+        for (input, own, retried) in [
+            (Input::Absent, false, false),
+            (Input::Absent, true, false),
+            (Input::Unsupported, true, false),
+            (Input::Unsupported, false, true),
+            (Input::String(&[]), false, false),
+            (Input::Bytes(b"ab"), false, false),
         ] {
-            assert_eq!(
-                fetch_evidence(input, own, 1, || panic!("unexpected clone")).status(),
-                status
-            );
-        }
-        for (clone, status) in [
-            (None, "unsupported-body"),
-            (Some(units("a")), "text"),
-            (Some(units("é")), "body-over-limit"),
-        ] {
-            assert_eq!(
-                fetch_evidence(Input::Unsupported, false, 1, || clone).status(),
-                status
-            );
+            assert_eq!(reads_clone(evidence(input, 1).code(), own), retried);
         }
     }
 
