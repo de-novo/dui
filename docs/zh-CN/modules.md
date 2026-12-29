@@ -97,6 +97,12 @@ cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests
 cargo test --locked -p dui --test framework_route_inventory
 ```
 
+Astro 页面模型由 `crates/dui/src/astro_map` 生成。Rust 读取静态构建，将每个路由与其页面源文件对应，仅当恰好一处静态文本改变时才应用该编辑。其他编辑所影响的页面会隐藏，直到下次构建。此过程不运行 Node 进程。
+
+```sh
+cargo test --locked -p dui --bin dui -- astro_map
+```
+
 <a id="web-worker-evidence"></a>
 
 ## 验证 Web 工作线程的决策
