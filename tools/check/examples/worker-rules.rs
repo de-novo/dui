@@ -1,4 +1,4 @@
-//! Verify or regenerate the import-free worker module. Ordinary builds use
+//! Verify or regenerate the import-free worker modules. Ordinary builds use
 //! the committed result and need neither rustup nor a Wasm compilation target.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -53,7 +53,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         [flag] if flag == "--write" => true,
         _ => return Err("usage: worker-rules [--write]".into()),
     };
-    let source = Path::new(SOURCE);
+    let client = Path::new(SOURCE);
+    let server = client.with_file_name("server-rules");
+    generate(client, write, client_rules)?;
+    generate(
+        &server,
+        write,
+        |bytes| serde_json::json!({"rustc": COMPILER, "wasm": STANDARD.encode(bytes)}),
+    )
+}
+
+fn generate(
+    source: &Path,
+    write: bool,
+    encode: impl FnOnce(&[u8]) -> serde_json::Value,
+) -> Result<(), Box<dyn std::error::Error>> {
     let target = Path::new("target");
     fs::create_dir_all(target)?;
     let output = target
@@ -84,14 +98,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let bytes = fs::read(&output)?;
     fs::remove_file(&output)?;
+    let encoded = encode(&bytes);
+    let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
+    let types = bindings::bindings(source)?;
+    for (name, content) in [("compiled.json", generated), ("exports.d.mts", types)] {
+        let file = source.join(name);
+        if write {
+            fs::write(&file, content)?;
+        } else if fs::read_to_string(&file)? != content {
+            return Err(format!(
+                "{} changed. Run cargo run --locked -p dui-check --example worker-rules -- --write",
+                file.display()
+            )
+            .into());
+        }
+    }
+    println!(
+        "{} contains {} bytes of WebAssembly and matching Rust exports",
+        source.display(),
+        bytes.len()
+    );
+    Ok(())
+}
+
+fn client_rules(bytes: &[u8]) -> serde_json::Value {
     let codes = |pairs: &[(&'static str, u32)]| {
         pairs
             .iter()
             .copied()
             .collect::<std::collections::BTreeMap<_, _>>()
     };
-    let encoded = serde_json::json!({
-        "rustc": COMPILER, "wasm": STANDARD.encode(&bytes),
+    serde_json::json!({
+        "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
         "params": codes(params::CODES),
         "rangeInput": codes(range_input::CODES),
         "rangeState": codes(range_state::CODES),
@@ -112,22 +150,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "blobs": codes(blob_urls::CODES),
         "requestMembers": blob_urls::request::FIELDS,
         "observers": codes(observers::CODES),
-    });
-    let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
-    let types = bindings::bindings(source)?;
-    for (name, content) in [("compiled.json", generated), ("exports.d.mts", types)] {
-        let file = source.join(name);
-        if write {
-            fs::write(&file, content)?;
-        } else if fs::read_to_string(&file)? != content {
-            return Err(format!(
-                "{name} changed. Run cargo run --locked -p dui-check --example worker-rules -- --write"
-            ).into());
-        }
-    }
-    println!(
-        "{} bytes of WebAssembly and matching Rust exports",
-        bytes.len()
-    );
-    Ok(())
+    })
 }

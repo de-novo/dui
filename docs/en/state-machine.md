@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. Replay cases and evidence
 
-The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 17 cases at 390×844 and 1440×920 give 34 expectations. None establishes Web qualification.
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 18 cases at 390×844 and 1440×920 give 36 expectations. None establishes Web qualification.
 
 | ID | Session | Expected output |
 | --- | --- | --- |
@@ -147,6 +147,7 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | `keyboard` | guest | `invalid shortcut go cancelled send` |
 | `targets` | guest | `first right shadow slot frame` |
 | `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
+| `history` | guest | `Cart` |
 
 The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.
 
@@ -315,3 +316,30 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 At both 390×844 and 1440×920 the list moves from 0 to 48 CSS pixels. The final 640×720 window shows `open close grab release grab cancel drop touch scroll resize done`. The [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/pointer.rs) checks the six points, 20 application events and available actions on a fresh replay. To compare with [native observations](../../fixtures/state-replay/pointer-expected.json), run `cargo test --locked -p dui --bin dui chromium::replay_reference::pointer::native_pointer -- --ignored --nocapture`.
 
 Exploration can propose `hover`, `leave`, `press`, `release`, `cancel` and `touch` from direct listeners and the active pointer. A drag destination, wheel delta and new window dimensions come from the input plan. The worker dispatches synthetic events. The case checks acceptance of a drop without data. File transfers (#2152), CSS hover paint, continuous device motion, page zoom and restoration of every scroll offset (#315) remain unverified. Window resize records the size visible to the client and its media queries. It does not certify the resulting layout.
+
+<a id="history-replay"></a>
+
+## 15. History within one document
+
+After §6, build the [router](../../fixtures/state-replay/history.ts) and replay [11 actions](../../fixtures/state-replay/history.json). The app handles the products link with `pushState`. The details link follows a fragment. Use `back` and `forward` with `targetId` set to `history`.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/history.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/history.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/history.json \
+  --explore --explore-runs 1 --out "$run/history-graph.json"
+jq '.replays[0].trace.replay.steps[] | [.targetId,.kind,.outcome,(.navigation|map(.kind))]' "$run/history-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/history.json \
+  --replay "$run/history-graph.json" --replay-id r0 --out "$run/history-model.json"
+```
+
+The third action replaces the query and keeps entry 3. The fourth action pushes the same address and creates entry 4. Back and forward now change which actions are available even when the text still reads `Catalog`. After returning from `Details`, `cart` pushes and replaces in one click, discards the forward entry and shows `Cart`.
+
+The [CLI test](../../crates/dui/tests/browserless_expand_cli/exploration/history.rs) compares the restored model to fresh execution of the same build and an explicit loopback server at both sizes. The [independent comparison](../../crates/dui/src/chromium/replay_reference/history.rs) reads browser history and checks [entry order and text](../../fixtures/state-replay/history-expected.json). Run `cargo test --locked -p dui --bin dui chromium::replay_reference::history:: -- --ignored --nocapture` with the browser configured as in §11.
+
+Only same-document history is observed. A blocked destination, an unavailable document or a traversal outside the known list stops the path and leaves the tail unvisited. The server never fetches another document on behalf of the link. See [history evidence](source-model.md#action-replay).

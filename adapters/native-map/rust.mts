@@ -29,7 +29,22 @@ const wasm = load().exports as {
   radians(angle: number, degrees: boolean): number;
   six_decimals(n: number): number;
   window_time(time: number, delay: number, duration: number): number;
+  marquee_clock(
+    content: number,
+    spacing: number,
+    speed: number,
+    pause: number,
+    first: number,
+    whole: boolean,
+    rtl: boolean,
+    before: boolean,
+  ): number;
+  transition_offset(start: number, end: number, at: number): number;
   window_edge(from: number, to: number, share: number): number;
+  motion_legs(count: number, additional: boolean, cycles: boolean, alternate: boolean): number;
+  glyph_delay(index: number, count: number, apart: number, most: number): number;
+  glyph_time(delay: number, duration: number, iterations: number): number;
+  glyph_origin(ink: number, extent: number, origin: number): number;
   running_curve(
     x1: number,
     y1: number,
@@ -321,6 +336,10 @@ export function pacedOffsets(points: number[][]) {
 }
 
 export const clock = {
+  motion_legs: wasm.motion_legs,
+  glyph_delay: wasm.glyph_delay,
+  glyph_time: wasm.glyph_time,
+  glyph_origin: wasm.glyph_origin,
   running_curve: wasm.running_curve,
   running_delay: wasm.running_delay,
   running_whole: wasm.running_whole,
@@ -333,3 +352,11 @@ export const clock = {
   removal_time: wasm.removal_time,
   removal_cut: wasm.removal_cut,
 };
+
+export const transitionOffset = wasm.transition_offset;
+
+export function marqueeClock(...args: Parameters<typeof wasm.marquee_clock>) {
+  const ptr = wasm.marquee_clock(...args);
+  // Destructure synchronously before any other host call can reuse this slot.
+  return new Float64Array(wasm.memory.buffer, ptr, 4);
+}

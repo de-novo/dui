@@ -18,6 +18,7 @@ import {
 } from "./replay-targets.mts";
 import { invisible } from "./replay-access.mts";
 import { bindGestures, gestureListener, type Gesture } from "./replay-gesture.mts";
+import { historyBinding } from "./replay-history.mts";
 import { bindKeyboard, type Stroke } from "./replay-keyboard.mts";
 import { choiceReader, optionDisabled, pageReader } from "./replay-observations.mts";
 import { settleDocument } from "./settle.mjs";
@@ -26,11 +27,13 @@ type Command = { targetId: string; scoped?: boolean } & (
   | { kind: "key"; stroke: Stroke }
   | { kind: "gesture"; gesture: Gesture }
   | { kind: "input"; value: string }
-  | { kind: "focus" | "click" }
+  | { kind: "focus" | "click" | "back" | "forward" }
   | { kind: "select" | "deselect"; optionId: string }
 );
 type Plan = { plan?: { steps: Command[] }; observe?: boolean };
 const operations = {
+  back: dom.REPLAY_BACK,
+  forward: dom.REPLAY_FORWARD,
   gesture: dom.REPLAY_GESTURE,
   key: dom.REPLAY_KEY,
   focus: dom.REPLAY_FOCUS,
@@ -40,6 +43,9 @@ const operations = {
   deselect: dom.REPLAY_DESELECT,
 };
 const blocked = new Map([
+  [dom.REPLAY_BLOCKED_NAVIGATION, "blockedNavigation"],
+  [dom.REPLAY_DOCUMENT_UNAVAILABLE, "documentUnavailable"],
+  [dom.REPLAY_HISTORY_UNAVAILABLE, "historyUnavailable"],
   [dom.REPLAY_MISSED, "missed"],
   [dom.REPLAY_NOT_FOCUSED, "notFocused"],
   [dom.REPLAY_DISABLED, "disabled"],
@@ -118,6 +124,12 @@ function resolve(
   choice: ReturnType<typeof choiceReader>,
   registry: ReturnType<typeof bindTargets>,
 ) {
+  if (command.kind === "back" || command.kind === "forward") {
+    return {
+      action: rules.dui_history_request(operations[command.kind]),
+      target: window.document.documentElement,
+    };
+  }
   // Avoid interpolating an id in a selector. Query afresh after every
   // settlement because a framework may replace the original control.
   const matches = command.scoped ? registry.resolve(command.targetId) : targets(command.targetId);
@@ -192,10 +204,12 @@ export function bindReplay() {
     window.HTMLOptionElement.prototype,
     "selected",
   )?.set;
+  const history = historyBinding();
   const registry = bindTargets(gestureListener);
   const gestures = bindGestures(registry);
   const page = binding.observe ? pageReader(choice, registry, gestures) : undefined;
   return async (progress: object) => {
+    history.startRoute();
     const facts: object[] = [];
     const pages = page && [page.read()];
     let finish: (() => void) | undefined;
@@ -228,13 +242,16 @@ export function bindReplay() {
       }
       if (!target || !(target instanceof realm(target).HTMLElement))
         throw new Error("replay target unavailable");
+      history.begin();
       page?.advance();
       const before = snapshot(controls, registry);
       const selection = choice(target);
       let keyboard;
       let clickTarget: string | undefined;
       const motion = pending?.dispatch?.();
-      if (action === dom.REPLAY_GESTURE) {
+      const traversal = action === dom.REPLAY_BACK || action === dom.REPLAY_FORWARD;
+      if (traversal) history.dispatch(action === dom.REPLAY_BACK);
+      else if (action === dom.REPLAY_GESTURE) {
         if (!motion) throw new Error("gesture dispatch unavailable");
       } else if (action === dom.REPLAY_KEY && command.kind === "key" && key)
         keyboard = key(target, command.stroke);
@@ -282,6 +299,7 @@ export function bindReplay() {
           selection &&
           (command.scoped ? registry.resolve(command.targetId) : targets(command.targetId));
         return {
+          navigation: history.changes(),
           motion: motion?.(),
           selection: selection && {
             before: selection,
@@ -311,6 +329,12 @@ export function bindReplay() {
       }
       await settleDocument(progress);
       await memoryCheckpoint("replay");
+      const navigationGap = history.end(traversal);
+      if (navigationGap) {
+        observeReplayTime();
+        facts.push({ index, result: blocked.get(navigationGap) });
+        break;
+      }
       const fact = { index, result: "dispatched", keyboard, clickTarget, ...(selected ?? read()) };
       facts.push(fact);
       if (pages && page) pages.push(selectedPage ?? page.read());
@@ -325,6 +349,7 @@ export function bindReplay() {
       observeReplayTime();
       finish?.();
       return {
+        replayFromBase: binding.plan ? history.linked() : undefined,
         replayFacts: binding.plan ? facts : undefined,
         replayPages: pages,
       };

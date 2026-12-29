@@ -4,6 +4,7 @@ use super::{F, Read, gap, number, numbers, numeric, text};
 use serde::Deserialize;
 mod clocks;
 mod flip;
+mod glass;
 mod path;
 mod rounds;
 mod rows;
@@ -66,6 +67,8 @@ pub enum Solver {
     Along,
     Layer,
     Rounds,
+    GlassPairs,
+    GlassSamples,
     GeometryPath,
     Thin,
     Smooth,
@@ -100,6 +103,8 @@ impl Solver {
             Self::Along => path::along(v),
             Self::Layer => path::layer(v),
             Self::Rounds => rounds::cut(v),
+            Self::GlassPairs => glass::pairs(v),
+            Self::GlassSamples => glass::sample(v),
             Self::GeometryPath => path::geometry(v),
             Self::Thin => rows::indices(v),
             Self::Smooth => splines::smooth(v),

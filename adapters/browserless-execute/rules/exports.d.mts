@@ -163,6 +163,18 @@ export interface Rules {
     moves: number,
   ): number;
   dui_gesture_units(): number;
+  dui_history_begin(): void;
+  dui_history_observe(
+    signal: number,
+    entry: number,
+    length: number,
+    path: boolean,
+    query: boolean,
+    fragment: boolean,
+  ): number;
+  dui_history_position(): number;
+  dui_history_request(action: number): number;
+  dui_history_start(length: number): void;
   dui_image_bytes(length: number): number;
   dui_image_header(local: boolean, density: number): number;
   dui_image_result(): number;
@@ -185,6 +197,7 @@ export interface Rules {
   dui_intersection_step(action: number, fact: number, number: number): number;
   dui_intersection_text(length: number): number;
   dui_last(count: number, limit: number, beyond: boolean, unfinished: number): number;
+  dui_link_default(same_origin: boolean, same_document: boolean, leaves_context: boolean): number;
   dui_media_empty(
     src: boolean,
     source_child: boolean,

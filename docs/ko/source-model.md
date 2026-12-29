@@ -366,7 +366,7 @@ flowchart LR
 **위치**는 `file`, 1부터 세는 `line`과 `column`(column은 유니코드 스칼라 값 단위), 0부터 세는 UTF-8 바이트 오프셋 `start`와 `end`(`end`는 포함하지 않음)다.
 
 <a id="action-replay"></a>
-**동작 재현.** 선택 항목 `executedDocument.replay`의 사례 `id`와 `initialState`로 실행을 구별합니다. `steps`에는 반복을 포함한 1–16개 명령을 순서대로 보존합니다. 각 단계는 `kind`(`focus`, `input`, `click`, `select`, `deselect`, `key`, `gesture`), `targetId`, `outcome`을 기록합니다. `input`에만 `sampleId`가 있습니다. [입력 계획](web-viewer.md#replay-example)에서 최대 512 UTF-16 코드 단위의 예제 값을 지정합니다. 재현 기록에는 이 값과 쿠키, 저장소 내용을 넣지 않습니다. 사례·대상·예제 ID는 각각 공백과 제어 문자가 없는 유니코드 스칼라 값 1–128개로 구성합니다.
+**동작 재현.** 선택 항목 `executedDocument.replay`의 사례 `id`와 `initialState`로 실행을 구별합니다. `steps`에는 반복을 포함한 1–16개 명령을 순서대로 보존합니다. 각 단계는 `kind`(`focus`, `input`, `click`, `select`, `deselect`, `key`, `gesture`, `back`, `forward`), `targetId`, `outcome`을 기록합니다. `input`에만 `sampleId`가 있습니다. [입력 계획](web-viewer.md#replay-example)에서 최대 512 UTF-16 코드 단위의 예제 값을 지정합니다. 재현 기록에는 이 값과 쿠키, 저장소 내용을 넣지 않습니다. 사례·대상·예제 ID는 각각 공백과 제어 문자가 없는 유니코드 스칼라 값 1–128개로 구성합니다.
 
 `select`와 `deselect`에는 `targetId`와 같은 제한을 적용하는 `optionId`가 필요합니다. 지원하는 선택 컨트롤에서 동작을 실행하면 `selection.before`를 기록할 수 있으며, 해당 컨트롤을 다시 찾으면 `selection.after`도 기록합니다. 체크박스는 `checked`와 `indeterminate`, 라디오 버튼은 `checked`를 제공합니다. 선택 목록은 `multiple`, 각 항목의 `targetId`, `disabled`, `selected`를 순서대로 담은 `options`, 누락 개수 `omitted`를 제공합니다. 단일 선택 목록에서는 최대 한 항목만 선택합니다. 선택 근거에 항목 레이블, 필드 값, 그룹 이름은 포함하지 않습니다. [기본 선택 컨트롤](state-machine.md#native-choices)을 참고하세요.
 
@@ -376,7 +376,9 @@ flowchart LR
 
 `kind: gesture`이면 [명령](state-machine.md#pointer-replay)에 `gesture.kind`를 지정합니다. `drag`는 목적지 ID인 `to`와 1–8회의 `moves`를 지정합니다. `scroll`의 세로 `delta`는 0을 제외하고 양방향으로 최대 4096 CSS 픽셀입니다. `resize`는 문서 요소를 대상으로 하며 `width`와 `height`는 1–8192 범위입니다. 실행된 단계의 `motion`에 `trusted: false`, `viewport`, `finalViewport`, 선택적인 `scroll` 이동 전후 값과 순서대로 최대 32개의 `events`를 기록합니다. 각 이벤트는 수신 대상과 취소 여부를 기록하며 포인터 입력이면 측정하거나 보간한 좌표도 남깁니다. 적중하지 않으면 `missed`로 멈추고, 박스가 불확실하면 `unsupported`로 남깁니다.
 
-실행한 단계는 직렬화한 `markup`, 현재 `focus`, 폼 `control`의 실제 값이나 선택 항목, 네트워크 기록의 `requests`가 달라졌는지 `effects`에 불리언 네 개로 기록합니다. 이 중 하나라도 달라지거나 창 크기 또는 관측한 스크롤 위치가 바뀌면 `changed`입니다. `unchanged`만으로는 숨은 상태나 픽셀까지 같은지 알 수 없습니다. `disabled`인 컨트롤이나 `readOnly`인 입력란을 수정하려 하면 그 단계만 건너뜁니다. 대상이 `missing`, `ambiguous`, `unsupported`이면 재현을 멈추고 남은 단계는 모두 `unvisited`로 기록합니다. 실제 실행한 단계에만 불리언을 붙입니다. 기록이 없으면 상호작용을 확인할 근거가 없습니다.
+**[세션 방문 기록](state-machine.md#history-replay).** 선택 필드 `navigation`은 동작 하나에 최대 16회의 이동을 순서대로 기록합니다. `push`, `replace`, `fragment`, `back`, `forward`의 `from`과 `to`에는 문서 번호, 항목 번호, 0부터 시작하는 인덱스, 길이가 들어갑니다. 항목 번호는 1부터 256까지입니다. `pathChanged`, `queryChanged`, `fragmentChanged`는 바뀐 부분을 나타냅니다. 추적 기록에는 주소, 쿼리 값, `history.state`가 없습니다. 이동 후 `executedDocument.url`은 리소스 해석에 필요한 경로를 유지하고 인증 정보, 쿼리와 프래그먼트를 제외합니다. 그래프는 관측한 각 `history` 위치를 기록합니다. `blockedNavigation`, `documentUnavailable`, `historyUnavailable`은 경로를 멈추는 근거 공백입니다.
+
+실행한 단계는 직렬화한 `markup`, 현재 `focus`, 폼 `control`의 실제 값이나 선택 항목, 네트워크 기록의 `requests`가 달라졌는지 `effects`에 불리언 네 개로 기록합니다. 이동이 기록되거나 이 중 하나, 창 크기, 관측한 스크롤 위치가 바뀌면 `changed`입니다. `unchanged`만으로는 숨은 상태나 픽셀까지 같은지 알 수 없습니다. `disabled`인 컨트롤이나 `readOnly`인 입력란을 수정하려 하면 그 단계만 건너뜁니다. 대상이 `missing`, `ambiguous`, `unsupported`이면 재현을 멈추고 남은 단계는 모두 `unvisited`로 기록합니다. 실제 실행한 단계에만 불리언을 붙입니다. 기록이 없으면 상호작용을 확인할 근거가 없습니다.
 
 ## 3. 식별자
 

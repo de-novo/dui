@@ -1,6 +1,7 @@
 // The listener and history hooks need live objects from this Window.
 // Keep URL resolution and object identity at that boundary.
 import { state } from "../host/artifacts.mjs";
+import { installHistoryObservation, savedEntry } from "../run/replay-history.mts";
 import { moduleError, reportedErrors, uncaughtErrors } from "../host/errors.mjs";
 import { baseUrl } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
@@ -32,6 +33,7 @@ let pathHistoryCalls = 0;
 
 export function installRoutingEvidence() {
   noteAddressReads();
+  if (state._duiReplay) installHistoryObservation();
   if (state.archivedRoute || mappedPath) {
     window.addEventListener("hashchange", () => {
       observedFragmentChange = true;
@@ -65,7 +67,9 @@ export function installRoutingEvidence() {
         if (hash) hashHistoryCalls++;
         else pathHistoryCalls++;
       }
-      return Reflect.apply(original, this, arguments);
+      const result = Reflect.apply(original, this, arguments);
+      savedEntry(this, method === "pushState");
+      return result;
     };
   }
 }

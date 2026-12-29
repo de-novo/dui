@@ -113,6 +113,35 @@ pub extern "C" fn removal_cut(left: f64, duration: f64, iterations: f64, infinit
     infinite || left < duration * iterations
 }
 
+#[unsafe(no_mangle)]
+pub extern "C" fn motion_legs(count: f64, additional: bool, cycles: bool, alternate: bool) -> f64 {
+    if additional {
+        count + 1.
+    } else if cycles && alternate {
+        count * 2.
+    } else {
+        count
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn glyph_delay(index: f64, count: f64, apart: f64, most: f64) -> f64 {
+    if count > 1. {
+        index * apart.min(most / (count - 1.))
+    } else {
+        0.
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn glyph_origin(ink: f64, extent: f64, origin: f64) -> f64 {
+    ink + extent / 2. - origin
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn glyph_time(delay: f64, duration: f64, iterations: f64) -> f64 {
+    (delay + duration * iterations) / 1000.
+}
 #[cfg(test)]
 mod tests {
     use super::*;
