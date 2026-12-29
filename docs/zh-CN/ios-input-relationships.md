@@ -17,7 +17,7 @@
 | `conforms` | 44 | 所属类型列出协议，协议列出要求。38 个键的反向列表也包含所属类型。只查反向列表会漏掉 `CGFloat`、`Double`、`Float` 和 3 个表格运算。 |
 | `associated` | 3 | [`AnimatableData`](https://developer.apple.com/documentation/swiftui/animatable/animatabledata-swift.associatedtype) 须符合 `VectorArithmetic`。从 `ConcentricRectangle`、[`Edge.Corner.Style`](https://developer.apple.com/documentation/swiftui/edge/corner/style) 或 `RoundedRectangularShapeCorners` 追踪[值属性](https://developer.apple.com/documentation/swiftui/animatable/animatabledata-6nydg)。外部类型和值的标识分开。 |
 | `exact` · `alternate` | 1 + 1 | 颜色有准确标题。[应用属性](https://developer.apple.com/documentation/uikit/uiapplication/isstatusbarhidden)包含 `isStatusBarHidden` 和 `statusBarHidden` 两个 Swift 声明。记录 13.0 弃用，并检查目标语言模式和部署目标。 |
-| `sample` · `unlocated` | 1 + 2 | [放大示例](https://developer.apple.com/documentation/swiftui/magnifygesture)读取 `value.magnification`，[旋转示例](https://developer.apple.com/documentation/swiftui/rotategesture)读取 `value.rotation`。两者均无法证明 `velocity` 的声明。[手势值](https://developer.apple.com/documentation/swiftui/gesture/value)页面只说明关联类型。两个速度字段保持未解析。 |
+| `sample` · `unlocated` | 1 + 2 | [放大示例](https://developer.apple.com/documentation/swiftui/magnifygesture)读取 `value.magnification`，[旋转示例](https://developer.apple.com/documentation/swiftui/rotategesture)读取 `value.rotation`。两者均无法证明 `velocity` 的声明。[手势值](https://developer.apple.com/documentation/swiftui/gesture/value)页面只说明关联类型。两个速度字段保持未解析。 [Apple 手势记录](ios-owner-evidence.md)已确认存在速度信息。类型、单位与采样时刻未验证。 |
 
 对照 `ownerIntro` 与 `memberIntro`。后者针对 `topic`，所以手势值的 13.0 属于协议，不能作为内部速度字段的引入日期。链接页没有 iOS 记录时，`defaultIntro` 留空。所属类型和要求可能早于具体的符合关系。不得仅由这两列推导最低部署版本。
 

@@ -171,7 +171,7 @@ export const NodeFlags = {};
 }
 
 fn boot_and_query(root: &Path) -> Vec<Value> {
-    let service = workspace().join("adapters/typescript/semantic-service.mjs");
+    let service = workspace().join("adapters/typescript/semantic-service.mts");
     let mut child = Command::new("node")
         .arg(service)
         .arg(root)
@@ -186,8 +186,8 @@ fn boot_and_query(root: &Path) -> Vec<Value> {
         .as_mut()
         .expect("service stdin")
         .write_all(
-            br#"{"id":1,"op":"query","queries":[{"id":"q","file":"src/index.ts","start":13,"end":18}],"fileChanges":[],"invalidateAll":false}
-{"id":2,"op":"query","queries":[{"id":"q","file":"src/index.ts","start":13,"end":18}],"fileChanges":["src/index.ts"],"invalidateAll":false}
+            br#"{"id":1,"op":"query","queries":[{"file":"src/index.ts","ranges":[{"start":13,"end":18,"prop":false}]}],"fileChanges":[],"invalidateAll":false}
+{"id":2,"op":"query","queries":[{"file":"src/index.ts","ranges":[{"start":13,"end":18,"prop":false}]}],"fileChanges":["src/index.ts"],"invalidateAll":false}
 {"id":3,"op":"close"}
 "#,
         )

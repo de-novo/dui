@@ -31,6 +31,7 @@ pub mod observers;
 mod opacity;
 pub mod options;
 pub mod params;
+pub mod popover;
 mod protocol;
 pub mod range_input;
 pub mod range_state;

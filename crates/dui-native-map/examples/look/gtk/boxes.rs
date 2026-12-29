@@ -11,10 +11,10 @@ fn fill(color: Js, layers: Js) -> Js {
         ),
     ])
 }
-fn flat(color: Js) -> Js {
+pub(super) fn flat(color: Js) -> Js {
     fill(color, Js::array())
 }
-fn graded(name: &str) -> Js {
+pub(super) fn graded(name: &str) -> Js {
     let stop = |suffix: &str| Js::str(&format!("${name}{suffix}"));
     let length = |value, unit| object([("value", Js::num(value)), ("unit", Js::literal(unit))]);
     let start = object([("sum", list([length(100., "percent"), length(-1., "dp")]))]);
@@ -31,7 +31,7 @@ fn graded(name: &str) -> Js {
     ]);
     fill(low, list([object([("paint", gradient)])]))
 }
-fn style(facts: Js, id: Js, spec: Js) -> Reply {
+pub(super) fn style(facts: Js, id: Js, spec: Js) -> Reply {
     let edge = spec.field("edge");
     let color = spec.field("fill");
     let below = spec.field("below");

@@ -5,14 +5,12 @@
 //
 //   node scripts/platforms/appkit-look.mjs            compare with the recorded table
 //   node scripts/platforms/appkit-look.mjs --write    write the table
+import { Facts, labelWidth, rounded, withInactive } from "../../target/look-tools/look-facts.cjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CONTROLS } from "./appkit-look/controls.mjs";
-import { LABEL, rounded } from "./appkit-look/rounding.mjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
-import { Facts } from "../../target/look-tools/look-facts.cjs";
 import { throughGray } from "./appkit-look/paint.mjs";
-import { withInactive } from "./appkit-look/shared.mjs";
 import { SYSTEM_COLORS } from "./appkit-look/system-colors.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
@@ -108,7 +106,7 @@ export function table(measured) {
     schemaVersion: 1,
     look: "appkit",
     textUnit: "dp",
-    base: { fontFamily: "system-ui", fontSize: font.regular, ...line(font.regular), fontWeight: 400, pixelSnapping: "half-down", textWidthRounding: LABEL },
+    base: { fontFamily: "system-ui", fontSize: font.regular, ...line(font.regular), fontWeight: 400, pixelSnapping: "half-down", textWidthRounding: labelWidth() },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
     glyphs: facts.glyphs,

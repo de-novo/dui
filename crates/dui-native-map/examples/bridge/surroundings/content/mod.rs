@@ -175,4 +175,5 @@ mod rich;
 mod screens;
 mod styles;
 mod themes;
+mod verdicts;
 mod words;

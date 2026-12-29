@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { convertWidget } from "./proof-host.mts";
-import { convertCase } from "../../scripts/platforms/surroundings-proofs.mjs";
+import { convertCase } from "./context-proof.mts";
 import { changeRules } from "./content.mts";
 import { isAnimation, stoppedValue } from "./stopped-animations.mts";
 

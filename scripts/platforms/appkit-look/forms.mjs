@@ -1,7 +1,6 @@
 // An entry of a form: its title, and beside it a field with the old square bezel. The rest of the
 // text fields draw one round box, so the entry is a variant of its own inside their look.
-import { CELL } from "./rounding.mjs";
-import { text } from "./shared.mjs";
+import { cellWidth, text } from "../../../target/look-tools/look-facts.cjs";
 
 const [ENTRY, OFF] = ["text-field.form", "text-field.form-disabled"];
 const FORM = "variant:form";
@@ -42,7 +41,7 @@ export function formEntry(look, facts) {
   const { height } = facts.frame(ENTRY);
   const words = facts.probe(ENTRY, "words");
   const { root } = look;
-  root.when = [...root.when, { if: [FORM], style: { ...CELL, height, paddingStart: 0, paddingEnd: 0, background: "#00000000", borderRadius: 0, boxShadow: "none" } }];
+  root.when = [...root.when, { if: [FORM], style: { ...cellWidth(), height, paddingStart: 0, paddingEnd: 0, background: "#00000000", borderRadius: 0, boxShadow: "none" } }];
   const written = root.parts;
   root.parts = [
     ...written.map((part) => ({ ...part, only: [`!${FORM}`] })),

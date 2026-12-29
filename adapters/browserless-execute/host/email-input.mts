@@ -1,7 +1,6 @@
 // Load before jsdom takes its references to the native form helpers. These
 // are shared by all Windows. Keep the public bindings, validation callbacks
 // and each input's live ValidityState intact.
-// @ts-expect-error jsdom has no declarations for its internal form helpers.
 import controls from "jsdom/lib/jsdom/living/helpers/form-controls.js";
 import { putUnits, readUnits, rules } from "../worker-rules.mts";
 

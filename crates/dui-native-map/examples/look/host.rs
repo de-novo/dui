@@ -190,6 +190,46 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn panel_tint(&self, token: &str, id: &str, name: &str) -> Result<String, String> {
+        let color = self.panel_color(token, id, name, None, true)?;
+        self.field("tokens")
+            .at(Js::str(token))
+            .write("author", Js::literal("accentColor"));
+        Ok(color)
+    }
+    fn panel_color(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        field: Option<&str>,
+        apart: bool,
+    ) -> Result<String, String> {
+        // A phone panel has no inactive window. A separate token must also
+        // bypass the system palette, even if its measured pair matches.
+        let view = Js::object();
+        for key in ["tokens", "inactive", "cases"] {
+            view.write(key, self.field(key));
+        }
+        if !apart {
+            view.write("system", self.field("system"));
+        }
+        let opts = Js::object();
+        opts.write("inactive", Js(3));
+        apple::color(
+            view,
+            Js::str(token),
+            Js::str(id),
+            Js::str(name),
+            field.map_or(Js::UNDEFINED, Js::str),
+            Js::UNDEFINED,
+            opts,
+        )
+        .map(Js::text)
+    }
+    fn appkit_window(&self) -> Result<[String; 2], String> {
+        Ok(self.field("colors").field("windowBackgroundColor").colors())
+    }
     fn glyph(&self, key: &str, shape: F) -> Result<(), String> {
         let name = Js::str(key);
         if !self.field("glyphs").at(name).yes() {
@@ -383,8 +423,36 @@ operation!(mac_reason_for, |_f, one| Ok(
 ));
 operation!(case_sources, |_f, mac, phone| Ok(sources(mac, phone)));
 
-operation!(control_registry, |_f| {
-    let pairs = builders::CONTROLS
+// Only opaque system colors can be identified from a picture without knowing
+// the window behind the panel. Retain references to the original token pairs.
+operation!(panel_system, |facts| {
+    let system = facts.field("system");
+    let copy = Js::object();
+    for key in system.keys() {
+        copy.set(key, system.at(key));
+    }
+    let tokens = system.field("tokens");
+    let opaque = Js::object();
+    for key in tokens.keys() {
+        let pair = tokens.at(key);
+        if ["light", "dark"]
+            .iter()
+            .all(|scheme| pair.field(scheme).field("length").n() == 7.)
+        {
+            opaque.set(key, pair);
+        }
+    }
+    copy.write("tokens", opaque);
+    Ok(copy)
+});
+
+operation!(control_registry, |_f, panels| {
+    let rows = if panels.yes() {
+        builders::PANELS
+    } else {
+        builders::CONTROLS
+    };
+    let pairs = rows
         .iter()
         .map(|&(kind, binding)| F::List(vec![F::Text(kind.into()), F::Text(binding.into())]))
         .collect();
@@ -394,3 +462,32 @@ operation!(control_registry, |_f| {
 #[path = "scenes.rs"]
 mod scenes;
 operation!(phone_scenes, |_f, phone, mac| Ok(scenes::merge(phone, mac)));
+operation!(appkit_control, |f, kind| builders::appkit::build(
+    &f,
+    &kind.text()
+)
+.and_then(|entry| transfer(&entry)));
+#[path = "inactive_host.rs"]
+mod inactive_host;
+operation!(apple_inactive, |part, twins| inactive_host::expand(
+    part, twins
+));
+operation!(apple_rounded, |kind, look| inactive_host::rounded(
+    kind, look
+));
+operation!(apple_plain, |entries, sizes| inactive_host::plain(
+    entries, sizes
+));
+operation!(apple_without, |style, keys| inactive_host::without(
+    style, keys
+));
+operation!(apple_text, |name, slot| inactive_host::text(name, slot));
+operation!(apple_selectable, |part| inactive_host::selectable(part));
+operation!(apple_label_width, |_receiver| Ok(Js::literal(
+    "device-pixel"
+)));
+operation!(apple_cell, |_receiver| {
+    let style = Js::object();
+    style.write("textWidthRounding", Js::literal("none"));
+    Ok(style)
+});
