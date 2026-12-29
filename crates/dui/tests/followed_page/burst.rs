@@ -84,6 +84,70 @@ new EventSource('/events').onmessage = ({data}) => import(data);
     }
 }
 
+/// Each save comes before the page has taken in the one before, so no picture is ever the latest.
+#[test]
+fn saves_without_a_pause_still_show_and_the_last_one_ends_current() {
+    let server = Server::default();
+    let viewer = Viewer::open(
+        &server,
+        r#"
+const main = document.querySelector('main');
+main.textContent = 'save 0 end';
+globalThis.applySave = n => { main.textContent = 'save ' + n + ' end'; };
+new EventSource('/events').onmessage = ({data}) => import(data);
+"#,
+    );
+    let mut card = viewer.until_it_listens(
+        &server,
+        [
+            "document.querySelector('main').textContent = 'listens';",
+            "applySave(0);",
+        ],
+    );
+    let shown = |card: &_| -> u32 {
+        let model = viewer.picture(card);
+        let (_, rest) = model.split_once("save ").expect("a save");
+        rest.split_once(" end")
+            .expect("number")
+            .0
+            .parse()
+            .expect("number")
+    };
+    let path = |save: u32| format!("/save.js?{save}");
+    let give = |save: u32| {
+        server.give(&path(save), Some(format!("applySave({save});")));
+        server.hold(&[&path(save)]);
+        server.tell(&path(save));
+    };
+    give(1);
+    let mut save = 1;
+    let mut pictures = Vec::new();
+    let start = std::time::Instant::now();
+    while pictures.len() < 3 {
+        assert!(
+            start.elapsed().as_secs() < 60,
+            "only {pictures:?} of {save} saves"
+        );
+        give(save + 1);
+        server.release(&path(save));
+        save += 1;
+        wait_until("the page takes in the next save", || {
+            server.questions(&path(save)) > 0
+        });
+        let now = viewer.card();
+        if now.picture != card.picture {
+            assert!(!is_current(&now), "there is a newer save: {now:?}");
+            pictures.push(shown(&now));
+        }
+        card = now;
+    }
+    assert!(pictures.is_sorted(), "{pictures:?}");
+    server.release(&path(save));
+    viewer.until("the last save", |card| {
+        is_current(card) && shown(card) == save
+    });
+}
+
 #[test]
 fn a_worker_hears_the_save_already_queued_when_it_needs_a_fresh_page() {
     let server = Server::default();

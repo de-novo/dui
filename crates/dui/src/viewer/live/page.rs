@@ -2,7 +2,7 @@
 
 use super::{
     Condition, Inner, LiveState, Openness, Outcome, ended,
-    follower::{Follower, Found},
+    follower::{Follower, Found, Refused},
     kept::Restylable,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
 };
@@ -60,6 +60,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     // A page that was kept for the picture saves the first one of two executions.
     let mut is_kept_right = true;
     let mut missed = ServedInputs::new();
+    let refused = Refused::default();
     // The page that did not come to rest before this one.
     let mut stuck: Option<Ended> = None;
     while !ended(cancel) {
@@ -70,6 +71,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             opened_with,
             is_kept_right,
             known: &missed,
+            refused: &refused,
         };
         let run = |attempt: &Arc<AtomicBool>, at_rest: &AtomicBool| {
             open(inner, screen, opening, attempt, at_rest)
@@ -150,6 +152,8 @@ struct Opening<'a> {
     is_kept_right: bool,
     /// The answers that pages before it missed.
     known: &'a ServedInputs,
+    /// Since when no picture was shown because newer saves came.
+    refused: &'a Refused,
 }
 
 /// Opens the page of `screen` and keeps it open until `cancel` or until it ends. Sets `at_rest` as
@@ -161,7 +165,14 @@ fn open(
     cancel: &Arc<AtomicBool>,
     at_rest: &AtomicBool,
 ) -> (Found, Result<FollowEnd, String>) {
-    let mut follower = Follower::new(inner, screen, opening.generation, cancel, at_rest);
+    let mut follower = Follower::new(
+        inner,
+        screen,
+        opening.generation,
+        cancel,
+        at_rest,
+        opening.refused,
+    );
     let stays = StaysOpen {
         cancellation: Arc::clone(cancel),
         opened_with: opening.opened_with.map(Path::to_owned),

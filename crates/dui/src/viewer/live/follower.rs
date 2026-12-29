@@ -11,8 +11,10 @@ use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
 };
-use dui_ports::FollowRevision;
+use dui_ports::{FOLLOW_PATIENCE, FollowRevision};
+use serde_json::{Value, json};
 use std::{
+    cell::Cell,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -65,9 +67,64 @@ impl Update {
             (next, _) => next,
         };
         revision
-            .publish(latest, commit)
+            .publish(latest.shows(&revision), commit)
             .err()
             .map(|update| (revision, update))
+    }
+
+    /// The picture tells which updates of the server it shows.
+    fn shows(mut self, revision: &FollowRevision) -> Self {
+        if let Self::Picture(outcome, _) = &mut self
+            && let Ok((_, times)) = &mut outcome.picture
+        {
+            tell(times, revision);
+        }
+        self
+    }
+
+    /// The picture, when all of it is of one save.
+    fn whole(&self) -> Option<&(Arc<[u8]>, Value)> {
+        match self {
+            Self::Picture(outcome, _) if outcome.refused.is_empty() => {
+                outcome.picture.as_ref().ok()
+            }
+            Self::Picture(..) | Self::Confirm(_) | Self::Unchanged => None,
+        }
+    }
+}
+
+fn tell(times: &mut Value, revision: &FollowRevision) {
+    let [shown, newer] = revision.updates();
+    times["updates"] = json!({ "shown": shown, "newer": newer });
+}
+
+/// Since when the pictures of a screen are refused, over all the pages that are opened for it.
+#[derive(Default)]
+pub(super) struct Refused(Cell<Option<Instant>>);
+
+impl Refused {
+    /// The picture that waits, when others waited for too long before it.
+    fn late(&self, pending: &Pending, now: Instant) -> Option<(Arc<[u8]>, Value)> {
+        let Some((revision, update)) = pending else {
+            self.0.set(None);
+            return None;
+        };
+        let here = revision.refused_since(now);
+        let since = self.0.get().map_or(here, |since| since.min(here));
+        self.0.set(Some(since));
+        if now.duration_since(since) < FOLLOW_PATIENCE {
+            return None;
+        }
+        let (model, mut times) = update.whole()?.clone();
+        tell(&mut times, revision);
+        Some((model, times))
+    }
+
+    fn shown(&self, pending: &Pending) {
+        self.0.set(None);
+        if let Some((revision, _)) = pending {
+            revision.shown_late();
+        }
     }
 }
 
@@ -85,6 +142,9 @@ pub(super) struct Follower<'a> {
     /// What the page that stays open loaded, also since it is open.
     loaded: ServedInputs,
     pending: Pending,
+    refused: &'a Refused,
+    /// The page hears each save, so what it shows is of one.
+    listens: bool,
     pub(super) found: Found,
 }
 
@@ -95,6 +155,7 @@ impl<'a> Follower<'a> {
         generation: &'a AtomicBool,
         cancel: &'a AtomicBool,
         at_rest: &'a AtomicBool,
+        refused: &'a Refused,
     ) -> Self {
         Self {
             inner,
@@ -106,6 +167,8 @@ impl<'a> Follower<'a> {
             has_begun: false,
             loaded: ServedInputs::new(),
             pending: None,
+            refused,
+            listens: false,
             found: Found::default(),
         }
     }
@@ -137,7 +200,8 @@ impl<'a> Follower<'a> {
             }
             PageStep::Listens => {
                 self.found.missed = self.missed_programs(known);
-                self.found.missed.is_none()
+                self.listens = self.found.missed.is_none();
+                self.listens
                     && self.change(|state| {
                         state.page = Openness::Listening;
                         state.listen_afresh();
@@ -193,6 +257,17 @@ impl<'a> Follower<'a> {
         self.pending = update.publish(revision, self.pending.take(), |value| {
             inner.commit(&mut state, |state| self.accept(state, value));
         });
+        let late = self.refused.late(&self.pending, Instant::now());
+        if self.listens
+            && let Some(picture) = late
+        {
+            inner.commit(&mut state, |state| {
+                state
+                    .screens
+                    .show_late(self.screen, picture, state.revision);
+            });
+            self.refused.shown(&self.pending);
+        }
         self.found.lost.is_none()
     }
 

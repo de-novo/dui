@@ -29,7 +29,7 @@ use std::{
 pub use dui_core::page_requests;
 
 mod follow;
-pub use follow::{FollowQueue, FollowRevision};
+pub use follow::{FOLLOW_PATIENCE, FollowQueue, FollowRevision};
 
 pub type Reply = Result<Value, (u8, Value)>;
 

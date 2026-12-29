@@ -5,8 +5,8 @@ use crate::client::{worker_command, worker_directory};
 use crate::running;
 use crate::stuck::{self, Found, Work};
 use dui_ports::{
-    BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowQueue, FollowRevision,
-    FollowStep,
+    BrowserlessExecutionJob, BrowserlessExecutionOutput, FOLLOW_PATIENCE, FollowEnd, FollowQueue,
+    FollowRevision, FollowStep,
 };
 use serde_json::Value;
 use std::{
@@ -21,7 +21,7 @@ use std::{
         mpsc,
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const SERVER_GONE: &str = "The local server is gone";
@@ -167,7 +167,7 @@ pub(crate) fn follow(
     thread::spawn(move || read_facts(lines, &folder, &watch, &sender));
     let mut deferred = None;
     while let Ok(first) = facts.recv() {
-        let (said, renewed) = Said::drain(first, &facts, &mut deferred);
+        let (said, renewed) = Said::drain(first, &facts, &mut deferred, Instant::now());
         if job
             .cancellation
             .as_ref()
@@ -232,6 +232,7 @@ impl Said {
         first: Notice,
         facts: &mpsc::Receiver<Notice>,
         deferred: &mut Option<(Fact, FollowRevision)>,
+        now: Instant,
     ) -> (Self, bool) {
         const LIMIT: usize = 64;
         let mut said = Self {
@@ -248,10 +249,12 @@ impl Said {
         }
         // A later batch is already due. Leave the file unread until that batch
         // either supersedes it or confirms it unchanged. The opening still has
-        // to establish who is listening and which page the worker opened.
+        // to establish who is listening and which page the worker opened. When the
+        // batches do not stop, one is read all the same.
         if let Some((Fact::Settled { fact, .. }, revision)) = &said.last
             && fact["follow"] == "changed"
             && !revision.is_current()
+            && now.duration_since(revision.refused_since(now)) < FOLLOW_PATIENCE
         {
             *deferred = said.last.take();
         }
@@ -483,8 +486,15 @@ mod tests {
         // Let the consumer run between every pair of replies.
         let (_, empty) = mpsc::channel();
         let mut deferred = None;
-        let mut read =
-            || Said::drain(rx.try_recv().expect("worker reply"), &empty, &mut deferred).0;
+        let mut read = || {
+            Said::drain(
+                rx.try_recv().expect("worker reply"),
+                &empty,
+                &mut deferred,
+                Instant::now(),
+            )
+            .0
+        };
         assert!(read().heard);
         assert!(read().last.is_none(), "published before the queued message");
         let hearing = read();
@@ -523,7 +533,7 @@ mod tests {
         sender
             .send(Notice::Worker(Fact::Unchanged, consumed.clone()))
             .expect("unchanged");
-        let (said, renewed) = Said::drain(first, &facts, &mut None);
+        let (said, renewed) = Said::drain(first, &facts, &mut None, Instant::now());
         assert!(!renewed && !said.heard);
         assert!(!dir.path().join("old").exists());
         let Some((Fact::Settled { file, .. }, revision)) = said.last else {
@@ -554,20 +564,20 @@ mod tests {
         };
         let first = result("one");
         queue.queued();
-        let (said, _) = Said::drain(first, &facts, &mut deferred);
+        let (said, _) = Said::drain(first, &facts, &mut deferred, Instant::now());
         assert!(said.last.is_none());
         assert!(dir.path().join("one").is_file());
         let heard = Notice::Worker(Fact::Heard, queue.batch());
-        let (said, _) = Said::drain(heard, &facts, &mut deferred);
+        let (said, _) = Said::drain(heard, &facts, &mut deferred, Instant::now());
         assert!(said.heard && said.last.is_none());
         let second = result("two");
         queue.queued();
-        let (said, _) = Said::drain(second, &facts, &mut deferred);
+        let (said, _) = Said::drain(second, &facts, &mut deferred, Instant::now());
         assert!(said.last.is_none());
         assert!(!dir.path().join("one").exists());
         assert!(dir.path().join("two").is_file());
         let same = Notice::Worker(Fact::Unchanged, queue.batch());
-        let (said, _) = Said::drain(same, &facts, &mut deferred);
+        let (said, _) = Said::drain(same, &facts, &mut deferred, Instant::now());
         assert!(deferred.is_none());
         let Some((Fact::Settled { file, .. }, revision)) = said.last else {
             panic!("missing change");
@@ -576,6 +586,34 @@ mod tests {
         assert_eq!(file, dir.path().join("two"));
         let _ = settled(&file, Value::Null).expect("read once");
         assert!(!file.exists());
+    }
+
+    /// Each batch is behind before it is read, as when saves follow each other faster than
+    /// the page takes them in.
+    #[test]
+    fn steady_batches_are_read_after_a_limited_time() {
+        let dir = tempfile::tempdir().expect("worker folder");
+        let queue = FollowQueue::default();
+        let (_tx, facts) = mpsc::channel();
+        let mut deferred = None;
+        let start = Instant::now();
+        let mut read = Vec::new();
+        for second in 0..10 {
+            let file = dir.path().join(second.to_string());
+            fs::write(&file, "{}").expect("worker result");
+            let fact = serde_json::json!({"follow":"changed"});
+            let result = Notice::Worker(Fact::Settled { file, fact }, queue.batch());
+            queue.queued();
+            let now = start + Duration::from_secs(second);
+            let (said, _) = Said::drain(result, &facts, &mut deferred, now);
+            if let Some((_, revision)) = said.last {
+                assert!(deferred.is_none());
+                assert_eq!(revision.updates(), [second, 1]);
+                revision.shown_late();
+                read.push(second);
+            }
+        }
+        assert_eq!(read, [3, 7]);
     }
 
     #[test]
@@ -589,7 +627,7 @@ mod tests {
                 .send(Notice::Worker(Fact::Unchanged, queue.batch()))
                 .expect("event");
         }
-        let (said, renewed) = Said::drain(first, &facts, &mut None);
+        let (said, renewed) = Said::drain(first, &facts, &mut None, Instant::now());
         assert!(!renewed);
         let (_, receipt) = said.last.expect("processed some results");
         assert_eq!(receipt.publish(1, |_| panic!("still behind")), Err(1));
