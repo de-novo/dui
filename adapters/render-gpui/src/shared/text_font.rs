@@ -194,7 +194,7 @@ impl Metrics {
 
     /// The part above and below the baseline of a line with `line-height: normal`. Chrome
     /// rounds the three metrics on their own and puts the larger half of the gap below.
-    fn line(self) -> (f64, f64) {
+    pub(super) fn line(self) -> (f64, f64) {
         let (ascent, descent) = self.rounded();
         let gap = self.gap.round();
         let over = (gap / 2.0).floor();

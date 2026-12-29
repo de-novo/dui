@@ -10,11 +10,11 @@ import { errors, recordThrown, serializeError } from '../host/error-handles.mts'
 import { isElement } from '../host/node-type.mts';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
-} from '../host/options.mjs';
+} from '../host/options.mts';
 import { context, window } from '../host/sandbox.mjs';
-import { network } from '../network/ledger.mjs';
+import { network } from '../network/ledger.mts';
 import { scriptAddresses, servedAt } from '../network/served-origin.mts';
-import { fetchLocal } from '../network/served-resources.mjs';
+import { fetchLocal } from '../network/served-resources.mts';
 import { runAsCurrentScript } from './current-script.mts';
 import { isImportMap, takeImportMap } from './document-import-map.mts';
 import { isModuleScript, runInsertedModule } from './document-modules.mts';

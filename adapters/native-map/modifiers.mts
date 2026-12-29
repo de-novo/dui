@@ -4,7 +4,7 @@ import { Missing } from "./missing-fact.mts";
 import { plan } from "./appearance.mts";
 import { resolve } from "./observations.mts";
 import { definingInput } from "./inputs.mts";
-import { ruleFor, inputWrites } from "./style-facts.mjs";
+import { ruleFor, inputWrites } from "./style-facts.mts";
 import { androidValue } from "./android-host.mts";
 import { pathOutline, withLayers } from "./drawing.mts";
 import { resolveValues } from "./native-values.mts";

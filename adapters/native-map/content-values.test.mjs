@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { ACTIONS } from "./content-actions.mjs";
+import { ACTIONS } from "./content-actions.mts";
 
 const data = new URL("../../crates/dui-native-map/tests/content_values.jsonl", import.meta.url);
 test("common content rules retain ordered writes and unresolved outcomes", () => {

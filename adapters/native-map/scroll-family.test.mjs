@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mts";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 import { Missing } from "./missing-fact.mts";
 import { scrollToMotion, scrolled as phases } from "./motion-solvers.mts";
 import { scrolled, scrollViewActions } from "./window-host.mts";

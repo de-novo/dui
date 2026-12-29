@@ -2,7 +2,7 @@
 
 # Flutter 下一版本决策
 
-[综合评估](flutter-audit.md) · [分主题证据](flutter-topics.md) · [场景索引](flutter-scenario-index.md) · [首次对照](flutter-evidence.md)
+[综合评估](flutter-audit.md) · [分主题证据](flutter-topics.md) · [场景索引](flutter-scenario-index.md) · [首次对照](flutter-evidence.md) · [样式清单之外的输入](flutter-public-inputs.md)
 
 **Flutter 默认路径保持静态分析。** 遵循[路线图](roadmap.md)的顺序，先 Web 再 Flutter。集成前先确定官方宿主边界。继续暂缓发布。SDK 审查提供源码证据与测试设计。执行、集成和平台验收仍待决策。
 

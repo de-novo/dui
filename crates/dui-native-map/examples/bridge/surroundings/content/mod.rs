@@ -168,3 +168,11 @@ fn project() -> Outcome {
 pub extern "C" fn widget_content() -> u32 {
     reply(project())
 }
+mod convert;
+mod geometry;
+mod proofs;
+mod rich;
+mod screens;
+mod styles;
+mod themes;
+mod words;

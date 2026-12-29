@@ -2,7 +2,7 @@
 import { checkedProject } from "./rust.mts";
 import { plan, returned } from "./observations.mts";
 import { contentRules } from "./content.mts";
-import { ACTIONS, partOf } from "./content-actions.mjs";
+import { ACTIONS, partOf } from "./content-actions.mts";
 import { Missing } from "./missing-fact.mts";
 import { contentPlan } from "./widgets.mts";
 const ports = {

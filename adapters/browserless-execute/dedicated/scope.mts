@@ -23,7 +23,7 @@ import { bindParameters } from "../host/parameters.mts";
 import { acquireBlobScript, installBlobURLs } from "../network/blob-urls.mts";
 import { define } from "../host/sandbox.mjs";
 import { installTimers } from "../time/virtual-tasks.mjs";
-import { fixedNow } from "../host/options.mjs";
+import { fixedNow } from "../host/options.mts";
 import { virtualNow } from "../time/instant-host.mts";
 import { attribute, clone, receiver, type Globals, type Transfer } from "./messages.mts";
 import { scripts, NoScript, Unavailable, importFailure } from "./scripts.mts";

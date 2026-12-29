@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertNativeStyles, inputWrites } from "./style-facts.mjs";
+import { convertNativeStyles, inputWrites } from "./style-facts.mts";
 import { call, registeredValue, rustValue } from "./rust.mts";
 
 const source = (line) => ({ syntax: "inline", text: "影", location: { file: "画", line, column: 1, start: 0, end: 3 } });

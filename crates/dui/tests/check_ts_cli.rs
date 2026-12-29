@@ -5,6 +5,7 @@
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
+#[cfg(unix)]
 fn node_available() -> bool {
     Command::new("node")
         .arg("--version")
@@ -27,7 +28,15 @@ fn write_executable(root: &Path, path: &str, text: &str) {
 }
 
 fn check_ts(project: &Path) -> (u8, Value) {
-    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+    let empty = project.join("empty-path");
+    fs::create_dir(&empty).expect("create empty PATH");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command.env("PATH", empty);
+    run_check_ts(command, project)
+}
+
+fn run_check_ts(mut command: Command, project: &Path) -> (u8, Value) {
+    let output = command
         .args(["check-ts", project.to_str().expect("utf8 path")])
         .output()
         .expect("run check-ts");
@@ -74,9 +83,6 @@ fn write_fake_compiler(root: &Path, package_dir: &str, name: &str, version: &str
 #[cfg(unix)]
 #[test]
 fn check_ts_accepts_aliased_typescript7_and_records_provenance() {
-    if !node_available() {
-        return;
-    }
     let project = tempfile::tempdir().expect("temp project");
     let root = project.path();
     fixture_project(
@@ -128,9 +134,6 @@ fn check_ts_accepts_aliased_typescript7_and_records_provenance() {
 #[cfg(unix)]
 #[test]
 fn check_ts_reports_ambiguity_instead_of_picking_a_candidate() {
-    if !node_available() {
-        return;
-    }
     let project = tempfile::tempdir().expect("temp project");
     let root = project.path();
     fixture_project(
@@ -180,9 +183,6 @@ fn check_ts_reports_ambiguity_instead_of_picking_a_candidate() {
 #[cfg(unix)]
 #[test]
 fn check_ts_rejects_alias_to_non_typescript_package_with_candidate_diagnostic() {
-    if !node_available() {
-        return;
-    }
     let project = tempfile::tempdir().expect("temp project");
     let root = project.path();
     fixture_project(
@@ -250,7 +250,7 @@ fn check_ts_supports_the_official_typescript6_wrapper_as_the_typescript_package(
         "module.exports = { version: \"6.0.2\" };\n",
     );
 
-    let (code, body) = check_ts(root);
+    let (code, body) = run_check_ts(Command::new(env!("CARGO_BIN_EXE_dui")), root);
     assert_eq!(code, 0, "check-ts body: {body}");
     assert_eq!(body["status"].as_str(), Some("ok"), "{body}");
     assert_eq!(body["version"].as_str(), Some("6.0.2"), "{body}");
@@ -259,9 +259,6 @@ fn check_ts_supports_the_official_typescript6_wrapper_as_the_typescript_package(
 #[cfg(unix)]
 #[test]
 fn check_ts_rejects_project_without_any_supported_compiler() {
-    if !node_available() {
-        return;
-    }
     let project = tempfile::tempdir().expect("temp project");
     let root = project.path();
     fixture_project(root, &[("typescript", "^5.9.0")]);
@@ -281,4 +278,43 @@ fn check_ts_rejects_project_without_any_supported_compiler() {
         reason.contains("5.9.3"),
         "diagnostic names the observed version: {reason}"
     );
+}
+
+#[test]
+fn check_ts_reports_missing_install_without_node() {
+    let project = tempfile::tempdir().expect("temp project");
+    fixture_project(project.path(), &[]);
+    let (code, body) = check_ts(project.path());
+    assert_eq!(code, 4, "{body}");
+    assert_eq!(body["status"], "unsupported", "{body}");
+    let reason = body["reason"].as_str().expect("reason");
+    assert!(
+        reason.contains("no installed package directory") && !reason.contains("Node 22+ required"),
+        "{body}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn check_ts_rejects_manifest_that_disagrees_with_executable_without_node() {
+    let project = tempfile::tempdir().expect("temp project");
+    let root = project.path();
+    fixture_project(root, &[("typescript", "7.1.2")]);
+    write_fake_compiler(
+        root,
+        "node_modules/typescript",
+        "typescript",
+        "7.1.1",
+        "tsc",
+    );
+    write(
+        root,
+        "node_modules/typescript/package.json",
+        r#"{"name":"typescript","version":"7.1.2","bin":{"tsc":"./bin/tsc"}}"#,
+    );
+
+    let (code, body) = check_ts(root);
+    assert_eq!(code, 4, "{body}");
+    assert_eq!(body["status"], "unsupported", "{body}");
+    assert_eq!(body["observed"], "7.1.1", "{body}");
 }

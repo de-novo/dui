@@ -447,37 +447,20 @@ fn undeclared_typescript7_install_is_not_a_candidate() {
     );
 }
 
-/// Run the shared discovery driver exactly the way the Rust `check-ts` shell does,
-/// so the regression coverage exercises the same JSON contract every consumer shares.
-fn run_discovery_driver(root: &Path, allow_typescript6: bool) -> Value {
-    let workspace = workspace();
-    let driver_dir = tempfile::tempdir().expect("driver dir");
-    for file in [
-        "typescript-compiler-discovery.mjs",
-        "discover-typescript-compiler.mjs",
-    ] {
-        fs::copy(
-            workspace.join("adapters").join(file),
-            driver_dir.path().join(file),
-        )
-        .expect("copy driver");
-    }
-    let mut command = Command::new("node");
-    command
-        .arg(driver_dir.path().join("discover-typescript-compiler.mjs"))
-        .arg(root);
-    if allow_typescript6 {
-        command.arg("--allow-typescript6");
-    }
-    let output = command.output().expect("run discovery driver");
-    assert!(
-        output.status.success(),
-        "discovery driver failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    serde_json::from_slice(&output.stdout).expect("discovery json")
-}
+/// Exercise the same discovery call as the CLI with and without the direct
+/// compatibility wrapper. The service tests above exercise the Node host.
+fn discover(root: &Path, allow_typescript6: bool) -> Value {
+    use dui_lang_typescript::discovery::{DiscoveryOptions, discover_typescript_compiler};
 
+    discover_typescript_compiler(
+        root,
+        DiscoveryOptions {
+            allow_typescript6,
+            ..DiscoveryOptions::default()
+        },
+    )
+    .expect("compiler discovery")
+}
 fn write_typescript6_wrapper(root: &Path, package_dir: &str, version: &str) {
     write_file(
         root,
@@ -504,7 +487,7 @@ fn typescript6_wrapper_in_typescript_position_is_a_compatibility_install() {
     );
     write_typescript6_wrapper(project.path(), "node_modules/typescript", "6.0.2");
 
-    let discovery = run_discovery_driver(project.path(), true);
+    let discovery = discover(project.path(), true);
     assert_eq!(
         discovery["status"].as_str(),
         Some("selected"),
@@ -540,7 +523,7 @@ fn typescript6_wrapper_is_not_a_typescript7_candidate() {
     );
     write_typescript6_wrapper(project.path(), "node_modules/typescript", "6.0.2");
 
-    let discovery = run_discovery_driver(project.path(), false);
+    let discovery = discover(project.path(), false);
     assert_eq!(
         discovery["status"].as_str(),
         Some("unavailable"),
@@ -571,7 +554,7 @@ fn valid_typescript7_alias_wins_over_typescript6_wrapper() {
     write_typescript6_wrapper(project.path(), "node_modules/typescript", "6.0.2");
     write_fake_typescript7(project.path(), "node_modules/example-compiler", "7.1.2");
 
-    let discovery = run_discovery_driver(project.path(), true);
+    let discovery = discover(project.path(), true);
     assert_eq!(
         discovery["status"].as_str(),
         Some("selected"),
@@ -606,7 +589,7 @@ fn wrapper_identity_rules_stay_strict_outside_the_typescript_position() {
     write_typescript6_wrapper(project.path(), "node_modules/typescript", "7.0.2");
     write_typescript6_wrapper(project.path(), "node_modules/example-compiler", "7.0.2");
 
-    let discovery = run_discovery_driver(project.path(), true);
+    let discovery = discover(project.path(), true);
     assert_eq!(
         discovery["status"].as_str(),
         Some("unavailable"),

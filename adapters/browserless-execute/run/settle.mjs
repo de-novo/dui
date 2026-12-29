@@ -1,6 +1,6 @@
 // Settles the document after its scripts ran, and drives a route probe one action at a time.
 import { recordUncaughtError } from '../host/error-handles.mts';
-import { probeGlobalName } from '../host/options.mjs';
+import { probeGlobalName } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { scrollViewportThrough } from '../layout/viewport-sweep.mjs';

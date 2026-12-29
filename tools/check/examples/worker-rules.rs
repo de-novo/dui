@@ -11,6 +11,8 @@ mod application_stack;
 mod bindings;
 #[path = "../../../adapters/browserless-execute/rules/blob_urls.rs"]
 pub mod blob_urls;
+#[path = "../../../adapters/browserless-execute/rules/clock.rs"]
+pub mod clock;
 #[path = "worker_rules/compression.rs"]
 mod compression;
 
@@ -35,8 +37,14 @@ mod instants;
 pub mod intersection;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
 pub mod messages;
+#[path = "../../../adapters/browserless-execute/rules/moments.rs"]
+pub mod moments;
+#[path = "../../../adapters/browserless-execute/rules/network.rs"]
+pub mod network;
 #[path = "../../../adapters/browserless-execute/rules/observers.rs"]
 pub mod observers;
+#[path = "../../../adapters/browserless-execute/rules/options.rs"]
+pub mod options;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
@@ -157,7 +165,18 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
     };
     serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
+        "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS},
         "errorEvents": codes(error::CODES),
+        "options": {
+            "keys": options::keys(),
+            "out": "browserless-dom.json",
+            "url": "https://dui.local/",
+            "usage": concat!(
+                "usage: execute-browserless.mjs --html index.html --root DIR ",
+                "[--module assets/x.js] [--state-json state.json] ",
+                "[--bootstrap-js bootstrap.js] --out dom.json"
+            ),
+        },
         "params": codes(params::CODES),
         "rangeInput": codes(range_input::CODES),
         "rangeState": codes(range_state::CODES),
@@ -175,6 +194,10 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "scriptTypes": script::MODULES,
         "intersection": codes(intersection::CODES),
         "messages": codes(messages::CODES),
+        "moments": {
+            "quiet": moments::QUIET_MS, "horizon": moments::HORIZON_MS,
+            "max": moments::MAX_STATES, "labels": moments::labels(),
+        },
         "blobs": codes(blob_urls::CODES),
         "requestMembers": blob_urls::request::FIELDS,
         "observers": codes(observers::CODES),

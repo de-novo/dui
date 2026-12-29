@@ -1,7 +1,7 @@
 // The room and the limits of a picture in a control of UIKit, as Mac Catalyst 26.5 draws them.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 import { convertCase } from "./surroundings-proofs.mjs";
 
 const from = { syntax: "inline", text: "test", location: { file: "test", line: 1, column: 1, start: 0, end: 4 } };

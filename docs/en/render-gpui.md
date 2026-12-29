@@ -30,6 +30,10 @@ cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-ren
 
 Trunk writes the single-threaded application to the ignored `site/demo/` directory with relative asset URLs. The static landing page (`site/src/pages/index.astro`) displays real GPUI captures and links to `./demo/`. The [Pages contract](web-viewer.md#github-pages-demo) describes the exported evidence and controls.
 
+Run `cargo run --locked -p dui-check -- gpui-web-build --viewer` from the repository root to replace `adapters/render-gpui/target/web` without writing a report. Use `--pages` instead of `--viewer` to replace `site/demo` before preparing its archives. With neither flag the command builds the local viewer and writes `adapters/render-gpui/evidence/web-build.json` with elapsed seconds, the selected Wasm path, bytes and the size after level 9 gzip compression. Add `--offline` to use cached tools and dependencies.
+
+The Rust command runs Trunk with relative URLs. It checks the generated imports and their integrity values in a staging directory before replacing a working viewer. A failed build or invalid bundle leaves the previous directory in place.
+
 <a id="serve-a-saved-run"></a>
 ### Serve a saved run
 
@@ -37,7 +41,7 @@ Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) emb
 
 ```sh
 rustup target add wasm32-unknown-unknown
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
@@ -73,7 +77,7 @@ A static host never receives the `/api/diff` request. It keeps the manifest's `d
 Run the gate check from the repository root after building the bundle and the CLI. It needs Chromium; set `DUI_CHROMIUM` if it is outside the default paths.
 
 ```sh
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 node adapters/render-gpui/scripts/verify-gates.mjs
 ```
@@ -273,7 +277,7 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | What the platform hosts' pictures prove of the values Chrome cannot draw (`compare-platform-pictures.mjs --proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | The committed proofs of the platform hosts, with each host's version and options. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | Writes the generated parts of these documents between their `gpui-column` markers; `--check` fails when they are stale. |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | Validates source models with `dui-core` and archive metadata with the GPUI viewer parsers. |
+| [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | Checks source models and viewer metadata with `validate-fixture` (`GPUI_VALIDATOR`). Add `--layout` to open native windows with `dui-render-gpui` (`GPUI_BINARY`) and verify wrapping, maximum width and inherited links from fresh logical bounds at 390×844. This check does not compare pixels. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. It requires a built fixture binary and Screen Recording permission. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | CoreGraphics window-list probe used to identify the process-owned on-screen GPUI window. |
 | [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | Materializes compact probe recipes against shared-layout evidence before pixel checking. |
@@ -325,7 +329,10 @@ npm run support:matrix -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-node adapters/render-gpui/scripts/check-fixtures.mjs
+cargo run --locked -p dui-check --example gpui-fixtures
+
+# Optional native windows for logical bounds at 390x844.
+cargo run --locked -p dui-check --example gpui-fixtures -- --layout
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \
@@ -349,6 +356,7 @@ Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes g
 - GPUI has a Taffy-backed subset of flexbox and grid layout, but it is not a browser CSS engine. Many CSS-like values in the source model have no direct GPUI API and require exact adapter-level implementation before they can be considered.
 - Percentage border widths are unsupported because CSS Backgrounds 3 gives `<line-width>` no percentage base and the source model does not define one separately.
 - `fontSize` and `color` glyph cells remain unproven because deterministic glyph-pixel samples require a shared font contract. Line-height geometry proofs do not fill that gap.
+- GPUI measures Web form labels in layout pixels, including CSS `zoom`. It applies the viewer scale after computing the baseline. The [control text test](../../adapters/render-gpui/tools/draw-models/src/tests/control_rows.rs) compares the painted pixels of a 15 px Arial label in a textarea with an 18.999 px line, a text field with a 16 px line and a textarea with `normal` line height against inline text. Run `cargo test --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml web_controls_keep_the_baseline_of_the_unscaled_line` to check both the direct and map views. This sample leaves other fonts and glyphs unverified. Create a [local Web project](../../adapters/render-gpui/tools/draw-models/examples/control-rows.rs) with `cargo run --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --example control-rows -- NEW_DIRECTORY`, then run `dui map .` in that directory.
 - General paint-order transforms, table display modes, fixed/sticky positioning, backdrop blur, dot-pattern backgrounds, box-shadow parsing, independent line spacing, optical font sizing, interaction conditions, and motion playback are not proven.
 - Borders and outlines are drawn per side in every CSS line style, with the joins and radii of the shared painter. Box shadows draw outer and `inset` layers with spread and corner radii. A shadow with rounded, elliptical or shaped corners, blurred or not, and an inset shadow with a rounded hole are drawn from a CPU mask: the Gaussian blur of the antialiased shape, as Chrome draws it ([`src/shared/box_shadow.rs`](../../adapters/render-gpui/src/shared/box_shadow.rs)); square blurred shadows start and end where Chrome puts them ([`src/shared/shadow_edges.rs`](../../adapters/render-gpui/src/shared/shadow_edges.rs)): on whole pixels GPUI's own shadow draws them, between pixels the mask. With a blur under 6px Chrome draws the inside of a shadow of a fractional size unevenly; the report names such a shadow. As measured in Chrome, an outer shadow is cut away only where the box covers whole pixels, so it stays whole under the box's antialiased edge, and an inset shadow reaches every pixel the padding box touches, under the border's antialiased inner edge. `cornerTopLeftShape` and the other corner shapes bend the background, border, clip and shadows as superellipses. Logical corner shapes reach the painter as the physical corners they name.
 - Dashed and dotted lines are fitted to each side from corner to corner, along the curve of a rounded corner: dashes twice the line width with the gaps closest to one width, and round dots one width across with one on every corner. A `double` line narrower than three device pixels is solid, and a wider one gives each line whole device pixels. Black three-dimensional lines keep black as the shadow. Neighbouring sides with the same bands are one path, so no seam shows. A CSS blur radius is two standard deviations of the Gaussian. A `scoop` corner is an exact quarter circle. Under a border, the inner edge of a concave corner is the same curve, still anchored at the outer corner. Each of its radii grows by the width of the side the curve meets along it, and the padding box cuts it, as Chrome draws. An outline grows a convex corner's radii by its distance from the box. Around a concave corner it keeps the radius box, and its outer edge is the box's curve moved out by that distance: the curve stays anchored at the box's own corner and meets each side in a straight step, as Chrome draws. Border images draw every visible tile and scale with the card; a width or outset in a font-relative or container unit and an image that does not decode are reported, and the border styles are drawn instead. The progress bar is half the box high, centred, with round ends, and attribute values given as strings are numbers.

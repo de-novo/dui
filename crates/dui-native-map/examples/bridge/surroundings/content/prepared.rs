@@ -6,7 +6,7 @@ pub(super) fn many(v: Js) -> Js {
 fn prepare(action: Js, input: Js) -> Outcome {
     pair(port("prepareValue"), action, input)
 }
-fn push(found: Js, key: Js, items: Js) -> Outcome {
+pub(super) fn push(found: Js, key: Js, items: Js) -> Outcome {
     let slots = found.field("slots");
     let mut target = get(slots, key);
     if absent(target) {

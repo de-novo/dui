@@ -5,7 +5,7 @@ import path from 'node:path';
 import servedContentTypeTable from '../../../rules/served-content-types.v1.json' with { type: 'json' };
 import { servedAt, servedFile } from '../network/served-origin.mts';
 import { sha256Hex } from './digest.mjs';
-import { baseUrl, htmlPath, root, servedMode, statePath } from './options.mjs';
+import { baseUrl, htmlPath, root, servedMode, statePath } from './options.mts';
 
 // Hash the actual bytes passed to the runtime, including lazy imports. A
 // post-run stat cannot identify the bytes consumed during a concurrent build.

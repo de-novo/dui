@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
+import { convertElement } from "./offline-styles.mts";
 
 const from = { syntax: "inline", text: "app", location: { file: "app", line: 1, column: 1, start: 0, end: 1 } };
 const FOREGROUND = "SwiftUICore.View.foregroundStyle(_:)";

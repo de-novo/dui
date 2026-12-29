@@ -7,7 +7,7 @@ import { window } from '../host/sandbox.mjs';
 import { capturingReadTime } from '../layout/reads.mjs';
 import { installComputedOpacity, recordOpacity } from './opacity.mts';
 import { virtualNow } from './instant-host.mts';
-import { TIME_STATE_HORIZON_MS } from './time-states.mjs';
+import { TIME_STATE_HORIZON_MS } from './time-states.mts';
 import { cancelVirtualTask, enqueueVirtualTask } from './virtual-tasks.mjs';
 
 // Drive script effects on the existing virtual clock.

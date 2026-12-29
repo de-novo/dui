@@ -4,16 +4,16 @@ import { installEmailInput } from './email-input.mts';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import InputImpl from 'jsdom/lib/jsdom/living/nodes/HTMLInputElement-impl.js';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
-import { network } from '../network/ledger.mjs';
+import { network } from '../network/ledger.mts';
 import {
   bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
-} from '../network/served-resources.mjs';
+} from '../network/served-resources.mts';
 import { parseStyleBlocksWhenRead, trackStyleLocations } from '../style/style-blocks.mts';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
-import { baseUrl, documentScriptsMode } from './options.mjs';
+import { baseUrl, documentScriptsMode } from './options.mts';
 import { fixEventTimes } from './event-times.mjs';
 import { fixHardware } from './hardware.mts';
 import { nameInterface } from './interface-name.mts';

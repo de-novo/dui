@@ -2,7 +2,7 @@
 // from UIKit on Mac Catalyst 26.5 by printing each configuration.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const from = { syntax: "inline", text: "symbol", location: { file: "test", line: 1, column: 1, start: 0, end: 6 } };
 const NAME = "UIKit.UIImage.SymbolConfiguration";
