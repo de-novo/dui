@@ -8,13 +8,6 @@ use serde_json::{Value, json};
 #[serde(tag = "action", rename_all = "camelCase")]
 pub(super) enum Request {
     Rules,
-    Projection {
-        empty: bool,
-        model: bool,
-        content: bool,
-        value: bool,
-        plain: bool,
-    },
     Absent {
         path: String,
     },
@@ -30,7 +23,7 @@ pub(super) enum Request {
         owner: String,
         name: String,
     },
-    ButtonWeight,
+
     Role {
         api: String,
     },
@@ -41,35 +34,10 @@ pub(super) enum Request {
         owner: String,
         name: String,
     },
-    Stroke {
-        paint: bool,
-        width: bool,
-    },
 }
 impl Request {
     pub(super) fn reply(self) -> Value {
         match self {
-            Self::Projection {
-                empty,
-                model,
-                content,
-                value,
-                plain,
-            } => {
-                if empty {
-                    json!("empty")
-                } else if model {
-                    json!("model")
-                } else if content {
-                    json!("content")
-                } else if !value {
-                    Value::Null
-                } else if plain {
-                    json!("plain")
-                } else {
-                    json!("gives")
-                }
-            }
             Self::Absent { path } => json!(format!(
                 "{path} is code of the app, and its result is not given"
             )),
@@ -101,38 +69,57 @@ impl Request {
             Self::Effect { owner, name } | Self::Style { owner, name } => {
                 json!(format!("{owner}.{name}"))
             }
-            Self::ButtonWeight => json!({"font":"font(_:)","own":"fontWeight(_:)"}),
+
             Self::Role { api } => json!(api.rsplit('.').next()),
             Self::Label { api } => json!(api.rsplit('.').next() == Some("increased")),
-            Self::Stroke { paint, width } => json!(if paint {
-                "paint"
-            } else if width {
-                "width"
-            } else {
-                "inset"
-            }),
         }
     }
 }
+#[cfg(any(test, target_arch = "wasm32"))]
+fn projection(
+    empty: bool,
+    model: bool,
+    content: bool,
+    value: bool,
+    plain: bool,
+) -> Option<&'static str> {
+    if empty {
+        Some("empty")
+    } else if model {
+        Some("model")
+    } else if content {
+        Some("content")
+    } else if !value {
+        None
+    } else if plain {
+        Some("plain")
+    } else {
+        Some("gives")
+    }
+}
+#[cfg(any(test, target_arch = "wasm32"))]
+fn stroke(paint: bool, width: bool) -> &'static str {
+    if paint {
+        "paint"
+    } else if width {
+        "width"
+    } else {
+        "inset"
+    }
+}
+#[cfg(target_arch = "wasm32")]
+#[path = "live.rs"]
+mod live;
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
     fn models_precede_content_and_absent_values_stay_absent() {
-        let project = |model, content, value| {
-            Request::Projection {
-                empty: false,
-                model,
-                content,
-                value,
-                plain: false,
-            }
-            .reply()
-        };
-        assert_eq!(project(true, true, true), "model");
-        assert_eq!(project(false, true, true), "content");
-        assert_eq!(project(false, false, true), "gives");
-        assert!(project(false, false, false).is_null());
+        let project = |model, content, value| projection(false, model, content, value, false);
+        assert_eq!(project(true, true, true), Some("model"));
+        assert_eq!(project(false, true, true), Some("content"));
+        assert_eq!(project(false, false, true), Some("gives"));
+        assert!(project(false, false, false).is_none());
     }
     #[test]
     fn stack_requires_both_observations() {
@@ -162,30 +149,9 @@ mod tests {
         let rules = Request::Rules.reply();
         assert_eq!(rules["images"][0], "capInsets");
         assert_eq!(rules["sizes"][6], "askedSize");
-        assert_eq!(
-            Request::Stroke {
-                paint: true,
-                width: true
-            }
-            .reply(),
-            "paint"
-        );
-        assert_eq!(
-            Request::Stroke {
-                paint: false,
-                width: true
-            }
-            .reply(),
-            "width"
-        );
-        assert_eq!(
-            Request::Stroke {
-                paint: false,
-                width: false
-            }
-            .reply(),
-            "inset"
-        );
+        assert_eq!(stroke(true, true), "paint");
+        assert_eq!(stroke(false, true), "width");
+        assert_eq!(stroke(false, false), "inset");
     }
     #[test]
     fn only_the_final_component_selects_prominence() {
