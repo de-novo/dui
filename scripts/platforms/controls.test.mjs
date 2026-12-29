@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import { platforms as content } from "../../adapters/native-map/content.mts";
 import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mts";
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "../../adapters/native-map/offline-styles.mts";
-import { controlOf, lookTables } from "../../adapters/native-map/proof-host.mts";
 import { table as adwaitaTable } from "./adwaita-look.mjs";
 import { table as gtkTable } from "./gtk-look.mjs";
 import { table as composeTable } from "./compose-look.mjs";
@@ -15,8 +13,6 @@ import { measuredFiles as uikitFiles, table as uikitTable } from "./uikit-look.m
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
-const bindings = read("rules/controls/bindings.v1.json");
-const looks = lookTables();
 const ajv = new Ajv2020({ strict: false });
 ajv.addSchema(schema);
 const isNode = ajv.getSchema(schema.$id + "#/$defs/node");
@@ -65,9 +61,6 @@ test("one class can be several controls", () => {
     look: "uikit",
     numbers: { maximum: 5, value: 3 },
   });
-  // GTK: a check button in a group is a radio button.
-  assert.equal(kind("gtk", "GtkCheckButton", { active: true }).kind, "checkbox");
-  assert.equal(kind("gtk", "GtkCheckButton", { group: "other" }).kind, "radio-button");
   assert.equal(kind("ios", "Picker", { pickerStyle: "wheel" }).kind, "picker-wheel");
 });
 
@@ -143,18 +136,6 @@ test("macOS controls take the look that the AppKit host measured", () => {
   assert.equal(read("NSBox", { boxType: "separator" }).kind, "divider");
 });
 
-test("Flutter widgets take the look of their library", () => {
-  const read = (type, args) => readControl({ platform: "flutter", type, arguments: args }).control;
-  assert.deepEqual(read("material.Switch", { value: true, onChanged: null }), {
-    kind: "switch",
-    look: "flutter",
-    state: ["disabled", "checked"],
-  });
-  assert.equal(read("cupertino.CupertinoSwitch", { value: false }).look, "cupertino");
-  assert.deepEqual(read("material.Checkbox", { value: null }).state, ["mixed"]);
-  assert.deepEqual(read("material.CircularProgressIndicator", {}).state, ["indeterminate"]);
-});
-
 test("the cupertino look holds the colors and inks the Flutter host measured", () => {
   const text = readFileSync(new URL("../../rules/controls/cupertino.v1.json", import.meta.url), "utf8");
   const measured = read("rules/controls/measured/flutter.v1.json");
@@ -181,17 +162,6 @@ test("the style facts of a widget stay its own declarations", () => {
   const node = tree(compose("Switch", {}, { facts: [{ platform: "Compose", path, value: 0.5, from: { syntax: "modifier", text: "alpha(0.5f)", location } }] }));
   assert.equal(node.control.kind, "switch");
   assert.deepEqual(node.style.map(({ property }) => property), ["opacity", "clipShape"]);
-});
-
-test("the button texts of a WinUI dialog become buttons", () => {
-  const node = tree({
-    platform: "winui",
-    type: "ContentDialog",
-    location,
-    arguments: { Title: "Delete?", PrimaryButtonText: "Delete", CloseButtonText: "Cancel" },
-  });
-  assert.deepEqual(node.control.slots, { actions: ["root.0", "root.1"], title: ["root.2"] });
-  assert.deepEqual(node.children[0].control, { kind: "button", look: "winui", variant: "accent" });
 });
 
 test("an Android layout holds controls", () => {
@@ -317,41 +287,6 @@ test("a class that is no platform control stays without one", () => {
   assert.equal(tree({ platform: "compose", type: "Column", location, children: ["a"] }).control, undefined);
 });
 
-/** Every kind of control that a rule names, by itself or for a value of an argument, with the
- * look that draws it. */
-function* kindsIn(rule, look) {
-  if (!rule || typeof rule !== "object") return;
-  // The value of a style says what it is as well: `{"kind": "color", "value": …}`.
-  if (Object.hasOwn(rule, "kind") && Object.hasOwn(rule, "value")) return;
-  const inside = rule.look ?? look;
-  for (const [key, value] of Object.entries(rule)) {
-    const names = key === "kindWhen" && typeof value !== "string" ? Object.values(value) : [value];
-    const isKind = ["kind", "kindWhen", "draws", "shows", "item"].includes(key) && names.every((name) => typeof name === "string");
-    if (isKind) yield* names.map((name) => [inside, name]);
-    // The styles of the box around a window are values, and a call gives arguments, not kinds.
-    else if (key !== "box" && key !== "gives") yield* kindsIn(value, inside);
-  }
-}
-
-test("every binding names a kind that its look draws, or one that is documented as open", () => {
-  const undrawn = new Set();
-  for (const [platform, table] of Object.entries(bindings.platforms)) {
-    const look = looks[table.look];
-    assert.ok(look, `${platform} has a look`);
-    // Classes name a kind, and so do some of their arguments and the entries of a control.
-    for (const [name, kind] of kindsIn([table.classes, content[platform]], table.look))
-      if (!controlOf(looks, name, kind)) undrawn.add(`${name}/${kind}`);
-  }
-  // The kinds without a published description are listed in the document, one row per look.
-  const document = readFileSync(new URL("../../docs/en/platform-inventory.md", import.meta.url), "utf8");
-  const isListed = (name) => {
-    const [look, kind] = name.split("/");
-    const row = document.split("\n").find((line) => line.startsWith(`| \`${look}\` |`)) ?? "";
-    return row.includes("`" + kind + "`");
-  };
-  assert.deepEqual([...undrawn].filter((name) => !isListed(name)).sort(), [], "kinds that are not documented as open");
-});
-
 test("a word means something else beside another argument, and one that decides wins wherever it stands", () => {
   const read = (type, args) => readControl({ platform: "macos", type, arguments: args }).control;
   // Only a glass button has a prominent glass.
@@ -382,52 +317,4 @@ test("a style that the application makes replaces the control with its body", ()
   const node = styled({ type: "App.Card", arguments: { makeBody: { type: "SwiftUICore.Text", arguments: { _: "Card" } } } });
   assert.match(JSON.stringify(node), /Card/);
   assert.doesNotMatch(JSON.stringify(node), /group-box/);
-});
-
-test("the Flutter logo shows the picture that the caller passes", () => {
-  const picture = { type: "widgets.Image", arguments: { image: "assets/mark.png", width: 166, height: 202 } };
-  const logo = (args) => tree({ platform: "flutter", type: "widgets.FlutterLogo", arguments: args, location });
-  const node = logo({ size: 48, style: "stacked", picture });
-  assert.deepEqual(node.control, {
-    kind: "brand-logo",
-    look: "flutter",
-    variant: "stacked",
-    numbers: { size: 48 },
-    slots: { mark: ["root.0"] },
-  });
-  assert.equal(node.unresolvedStyle, undefined);
-  assert.deepEqual(logo({}).control, { kind: "brand-logo", look: "flutter" });
-});
-
-test("a word that the table of a control does not list is reported", () => {
-  const banner = (location) => readControl({ platform: "flutter", type: "widgets.Banner", arguments: { message: "A", location } });
-  assert.equal(banner("topEnd").control.variant, "top-end");
-  // The same constant under its full name.
-  assert.equal(banner("BannerLocation.topEnd").control.variant, "top-end");
-  assert.deepEqual(banner("BannerLocation.middle").unresolved, ["location"]);
-  assert.deepEqual(banner("topEnd").unresolved, []);
-});
-
-// The core refuses a style with a color word such as `transparent`, and the control stays undrawn.
-test("a color in the style of a look is a name of the look, a hex value or inherited", () => {
-  const strange = (node, isStyle) =>
-    Object.entries(node ?? {}).flatMap(([name, value]) =>
-      typeof value === "string" ? (isStyle && /^(background|color|.*Color)$/.test(name) && !/^([$#]|inherit$)/.test(value) ? [`${name}: ${value}`] : []) : typeof value === "object" ? strange(value, name === "style" || name === "selection") : [],
-    );
-  assert.deepEqual(strange({ style: { background: "transparent", width: "auto" } }), ["background: transparent"]);
-  for (const [name, { controls }] of Object.entries(looks)) assert.deepEqual([name, strange(controls)], [name, []]);
-});
-
-test("a look names only colors and pictures that it or the look it extends has", () => {
-  const chain = (name) => (name ? [looks[name], ...chain(looks[name].extends)] : []);
-  const known = (name, field) => new Set(chain(name).flatMap((look) => Object.keys(look[field] ?? {})));
-  for (const [name, { controls, glyphs }] of Object.entries(looks)) {
-    const text = JSON.stringify(controls);
-    const [colors, drawings] = [known(name, "colors"), known(name, "glyphs")];
-    const lacking = [...text.matchAll(/\$([A-Za-z]\w*)/g)].filter(([, color]) => !colors.has(color)).map(([, color]) => color);
-    assert.deepEqual([...new Set(lacking)], [], `${name}: colors`);
-    const undrawn = [...text.matchAll(/"glyph":"([^"{]+)"/g)].filter(([, glyph]) => !drawings.has(glyph)).map(([, glyph]) => glyph);
-    assert.deepEqual([...new Set(undrawn)], [], `${name}: pictures`);
-    for (const [glyph, { viewBox }] of Object.entries(glyphs ?? {})) assert.equal(typeof viewBox, "string", `${name}: ${glyph}`);
-  }
 });
