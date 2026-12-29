@@ -7,7 +7,7 @@ import { network } from "../network/ledger.mts";
 import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
 import { noteStyleInputChange } from "../time/instant-host.mts";
 import { settleAgain } from "../time/time-states.mts";
-import { dom, putUnits, rules } from "../worker-rules.mts";
+import { dom, putUnits, replay, rules } from "../worker-rules.mts";
 import {
   activeElement,
   bindTargets,
@@ -36,29 +36,8 @@ type Command = { targetId: string; scoped?: boolean } & (
   | { kind: "select" | "deselect"; optionId: string }
 );
 type Plan = { plan?: { steps: Command[] }; observe?: boolean };
-const operations = {
-  back: dom.REPLAY_BACK,
-  forward: dom.REPLAY_FORWARD,
-  gesture: dom.REPLAY_GESTURE,
-  key: dom.REPLAY_KEY,
-  focus: dom.REPLAY_FOCUS,
-  input: dom.REPLAY_INPUT,
-  click: dom.REPLAY_CLICK,
-  select: dom.REPLAY_SELECT,
-  deselect: dom.REPLAY_DESELECT,
-};
-const blocked = new Map([
-  [dom.REPLAY_BLOCKED_NAVIGATION, "blockedNavigation"],
-  [dom.REPLAY_DOCUMENT_UNAVAILABLE, "documentUnavailable"],
-  [dom.REPLAY_HISTORY_UNAVAILABLE, "historyUnavailable"],
-  [dom.REPLAY_MISSED, "missed"],
-  [dom.REPLAY_NOT_FOCUSED, "notFocused"],
-  [dom.REPLAY_DISABLED, "disabled"],
-  [dom.REPLAY_READ_ONLY, "readOnly"],
-  [dom.REPLAY_MISSING, "missing"],
-  [dom.REPLAY_AMBIGUOUS, "ambiguous"],
-  [dom.REPLAY_UNSUPPORTED, "unsupported"],
-]);
+const { operations } = replay;
+const blocked: Readonly<Record<number, string>> = replay.results;
 
 // Form properties are live even when outerHTML is unchanged. A click may
 // change a different control. Read the platform accessors, not getters a
@@ -237,7 +216,7 @@ export function bindReplay() {
       const action =
         pending?.action ??
         (resolved.action === dom.REPLAY_GESTURE ? dom.REPLAY_UNSUPPORTED : resolved.action);
-      const result = blocked.get(action);
+      const result = blocked[action];
       if (result !== undefined) {
         facts.push({ index, result });
         await settleDocument(progress);
@@ -337,7 +316,7 @@ export function bindReplay() {
       const navigationGap = history.end(traversal);
       if (navigationGap) {
         observeReplayTime();
-        facts.push({ index, result: blocked.get(navigationGap) });
+        facts.push({ index, result: blocked[navigationGap] });
         break;
       }
       const fact = { index, result: "dispatched", keyboard, clickTarget, ...(selected ?? read()) };

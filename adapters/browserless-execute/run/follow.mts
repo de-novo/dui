@@ -19,6 +19,7 @@ import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes
 import { noteStyleInputChange } from "../time/instant-host.mts";
 import { allowAnimationsAgain } from "../time/opacity.mts";
 import { settleAgain } from "../time/time-states.mts";
+import { page, rules } from "../worker-rules.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
 import { needsRenewal } from "./renewal.mts";
@@ -98,16 +99,18 @@ export async function followServer(progress: Progress, write: Write) {
       fetchMs: servedStatistics.waitedMs - waitedMs,
     };
     const next = nextDocument();
-    if (next) return say({ follow: "reload", ...next, ...facts });
-    // An error, or the end of one, is news also where the page looks the same.
     const fails = failures();
     const isRedrawn = changed || style !== scrollStyleRevision || controls !== controlStateRevision;
-    const isNews =
-      isRedrawn ||
-      fails.length !== failed.length ||
-      fails.some((error, at) => error !== failed[at]);
+    const outcome = rules.dui_follow_outcome(
+      !!next,
+      isRedrawn,
+      failed.length,
+      fails.length,
+      fails.every((error, at) => error === failed[at]),
+    );
+    if (outcome === page.follow.RELOAD) return say({ follow: "reload", ...next, ...facts });
     forgetPastReads();
-    if (isNews) await publish({ follow: "changed", ...facts });
+    if (outcome === page.follow.CHANGED) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
     const isNewer = servedStatistics.scripts > scripts;
     if (isNewer && isRepaired(isRedrawn)) renewal = "errors";

@@ -56,6 +56,8 @@ pub mod network;
 pub mod observers;
 #[path = "../../../adapters/browserless-execute/rules/options.rs"]
 pub mod options;
+#[path = "../../../adapters/browserless-execute/rules/page.rs"]
+pub mod page;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
 #[path = "../../../adapters/browserless-execute/rules/popover.rs"]
@@ -284,6 +286,34 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "newTask": Stage::New as u32, "delay": Stage::Delay as u32,
         "ready": Stage::Ready as u32, "started": Stage::Started as u32,
         "aborted": Stage::Aborted as u32,
+    });
+    worker["page"] = serde_json::json!({
+        "scripts": codes(page::scripts::CODES),
+        "client": codes(page::client::CODES), "silent": page::client::SILENT,
+        "messages": page::words::MESSAGES, "length": page::words::LENGTH,
+        "signIn": codes(page::sign_in::CODES), "outcomes": page::sign_in::OUTCOMES,
+        "opening": codes(page::opening::CODES),
+        "follow": codes(page::follow::CODES),
+        "startup": codes(page::startup::CODES), "failures": page::startup::failures(),
+    });
+    let labels = |pairs: &[(u32, &'static str)]| {
+        pairs
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    worker["replay"] = serde_json::json!({
+        "operations": codes(document::replay::OPERATIONS),
+        "results": labels(document::replay::RESULTS),
+        "controls": document::replay::CONTROLS,
+        "moves": labels(document::history::MOVES),
+        "access": labels(document::targets::ACCESS),
+        "omissions": labels(document::survey::OMISSIONS),
+        "gestures": codes(document::gesture::KINDS),
+        "hovered": document::gesture::HOVERED, "pressed": document::gesture::PRESSED,
+        "touched": document::gesture::TOUCHED, "moved": document::gesture::MOVED,
+        "defaults": labels(document::keyboard::DEFAULTS),
+        "recorded": document::keyboard::RECORDED,
     });
     worker["posting"] = serde_json::json!(codes(posting::CODES));
     worker["animations"] = serde_json::json!({

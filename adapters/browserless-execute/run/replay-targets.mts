@@ -2,14 +2,20 @@
 // of element ordinals with explicit shadow and frame crossings, never text.
 import { hasShadowTree } from "../document/mutation-handles.mts";
 import { window } from "../host/sandbox.mjs";
-import { dom, putUnits, readUnits, rules } from "../worker-rules.mts";
+import { dom, putUnits, readUnits, replay, rules } from "../worker-rules.mts";
 
 type Tree = Document | ShadowRoot;
 export function identifier(id: string) {
-  if (id.length > dom.TARGET_ID_UNITS) return;
-  putUnits(id);
-  if (rules.dui_replay_identifier()) return id;
+  if (isShort(id) && rules.dui_replay_identifier()) return id;
 }
+
+/** Puts an id that the rules can take in full before them. */
+export function isShort(id: string) {
+  if (id.length > dom.TARGET_ID_UNITS) return false;
+  putUnits(id);
+  return true;
+}
+const inMainTree = (node: Element) => node.getRootNode() === window.document;
 
 export function realm(element: Element) {
   return element.ownerDocument.defaultView ?? window;
@@ -19,16 +25,15 @@ function frameDocument(node: Element) {
   if (!(node instanceof view.HTMLIFrameElement || node instanceof view.HTMLFrameElement)) return;
   if (node.hasAttribute("sandbox") || node.hasAttribute("srcdoc")) return null;
   try {
+    const { origin } = view.location;
     const url = new URL(node.src || "about:blank", node.ownerDocument.baseURI);
-    if (
-      url.href !== "about:blank" &&
-      (url.origin === "null" || url.origin !== view.location.origin)
-    )
-      return null;
+    const blank = url.href === "about:blank";
+    if (!rules.dui_target_frame(blank, url.origin === "null", url.origin === origin)) return null;
     const doc = node.contentDocument;
     if (!doc?.defaultView || doc.defaultView.frameElement !== node) return null;
-    if (doc.URL !== "about:blank" && new URL(doc.URL).origin !== view.location.origin) return null;
-    return doc;
+    const shown = new URL(doc.URL);
+    const empty = doc.URL === "about:blank";
+    return rules.dui_target_frame(empty, false, shown.origin === origin) ? doc : null;
   } catch {
     return null;
   }
@@ -52,83 +57,61 @@ export function composedParent(node: Element): Element | null {
   if (root instanceof realm(node).ShadowRoot) return root.host;
   return node.ownerDocument.defaultView?.frameElement ?? null;
 }
-export function hiddenReason(node: Element) {
+/** The rule's code for why a target takes no input, or zero. */
+export function hiddenReason(node: Element): number {
   let parent: Element | null = node;
   for (let depth = 0; parent; depth++) {
-    if (depth >= dom.TARGET_DEPTH) return "limit";
-    if (parent.hasAttribute("inert")) return "inert";
-    if (parent.hasAttribute("hidden")) return "hidden";
-    if (!parent.assignedSlot && parent.parentElement && hasShadowTree(parent.parentElement))
-      return "unassigned";
-    if (
-      parent.parentElement instanceof realm(parent).HTMLSlotElement &&
-      parent.parentElement.assignedNodes().length
-    )
-      return "unassigned";
+    const above: Element | null = parent.parentElement;
+    const unassigned =
+      !!above &&
+      ((!parent.assignedSlot && !!hasShadowTree(above)) ||
+        (above instanceof realm(parent).HTMLSlotElement && above.assignedNodes().length > 0));
+    const [inert, hidden] = [parent.hasAttribute("inert"), parent.hasAttribute("hidden")];
+    const reason = rules.dui_target_hidden(depth, inert, hidden, unassigned);
+    if (reason) return reason;
     parent = composedParent(parent);
   }
-}
-
-function address(path: number[], instance: number) {
-  putUnits(String.fromCharCode(...path));
-  const size = rules.dui_target_address(instance);
-  return readUnits(rules.dui_target_address_units(), size);
+  return 0;
 }
 
 type Candidate = { node: HTMLElement; path: number[] };
 export function bindTargets(gestureListener: (node: HTMLElement) => boolean) {
-  const versions = new Map<string, number>();
-  const instances = new WeakMap<Element, { path: string; instance: number }>();
+  // Rust counts the nodes that stood at a path. A node keeps the ticket of its place.
+  const tickets = new WeakMap<Element, number>();
   function scoped(node: HTMLElement, path: number[]) {
-    const key = path.join(".");
-    const seen = instances.get(node);
-    const last = versions.get(key) ?? 0;
-    if (seen?.path === key && seen.instance === last) return address(path, last);
-    versions.set(key, last + 1);
-    instances.set(node, { path: key, instance: last + 1 });
-    return address(path, last + 1);
+    putUnits(String.fromCharCode(...path));
+    tickets.set(node, rules.dui_target_ticket(tickets.get(node) ?? 0));
+    const size = rules.dui_target_address();
+    return readUnits(rules.dui_target_address_units(), size);
   }
+  // The rules hold the ids, the budget and the omissions of the last scan.
   function scan() {
-    const omissions = new Map<string, number>();
     const entries: Candidate[] = [];
     const all: Element[] = [];
     const trees: Tree[] = [];
-    const ids = new Set<string>();
-    const repeated = new Set<string>();
     const roots = new Set<Tree>();
-    const omit = (name: string) => omissions.set(name, (omissions.get(name) ?? 0) + 1);
-    let remaining = dom.TARGET_LIMIT;
+    rules.dui_survey_begin();
     function walk(parent: Tree | Element, prefix: number[]) {
-      if (prefix.length >= dom.TARGET_DEPTH) {
-        if (parent.childElementCount) omit("limit");
-        return;
-      }
+      if (!rules.dui_survey_enters(prefix.length, parent.childElementCount > 0)) return;
       let index = 0;
       for (let node = parent.firstElementChild; node; node = node.nextElementSibling) {
-        if (remaining === 0) {
-          omit("limit");
-          return;
-        }
-        remaining--;
+        if (!rules.dui_survey_takes()) return;
         const path = prefix.concat(++index);
         const view = realm(node);
         all.push(node);
-        if (node.id && node.getRootNode() === window.document) {
-          if (ids.has(node.id)) repeated.add(node.id);
-          ids.add(node.id);
-        }
+        if (node.id && inMainTree(node) && isShort(node.id)) rules.dui_survey_id();
         if (
           node instanceof view.HTMLElement &&
           (node.matches("button,input,textarea,select,a[href]") || gestureListener(node))
         ) {
           const reason = hiddenReason(node);
-          if (reason) omit(reason);
+          if (reason) rules.dui_survey_omit(reason);
           else entries.push({ node, path });
         }
         if (node.shadowRoot) enter(node.shadowRoot, path.concat(dom.TARGET_SHADOW));
-        else if (hasShadowTree(node)) omit("closed-shadow");
+        else if (hasShadowTree(node)) rules.dui_survey_omit(dom.OMIT_CLOSED_SHADOW);
         const frame = frameDocument(node);
-        if (frame === null) omit("inaccessible-frame");
+        if (frame === null) rules.dui_survey_omit(dom.OMIT_FRAME);
         else if (frame) enter(frame, path.concat(dom.TARGET_FRAME));
         walk(node, path);
       }
@@ -142,22 +125,15 @@ export function bindTargets(gestureListener: (node: HTMLElement) => boolean) {
     enter(window.document, []);
     const candidates = [];
     for (const { node, path } of entries) {
-      const literal =
-        node.getRootNode() === window.document &&
-        !repeated.has(node.id) &&
-        identifier(node.id) !== undefined;
-      const targetId = literal ? node.id : scoped(node, path);
-      if (!targetId) {
-        omit("address");
+      if (inMainTree(node) && isShort(node.id) && rules.dui_survey_literal()) {
+        candidates.push({ node, targetId: node.id, scoped: undefined });
         continue;
       }
-      if (!literal && ids.has(targetId)) {
-        omit("collision");
-        continue;
-      }
-      candidates.push({ node, targetId, scoped: !literal || undefined });
+      const targetId = scoped(node, path);
+      putUnits(targetId);
+      if (rules.dui_survey_scoped()) candidates.push({ node, targetId, scoped: true });
     }
-    return { candidates, trees, all, repeated, omissions, omit };
+    return { candidates, trees, all };
   }
   function resolve(id: string) {
     return scan()
@@ -165,6 +141,15 @@ export function bindTargets(gestureListener: (node: HTMLElement) => boolean) {
       .map((x) => x.node);
   }
   return { scan, resolve };
+}
+
+const reasons: Readonly<Record<number, string>> = replay.omissions;
+/** What the last scan left out, and the page that was read from it. */
+export function omissions() {
+  const found = [];
+  for (let reason; (reason = rules.dui_survey_reason(found.length));)
+    found.push({ reason: reasons[reason], count: rules.dui_survey_omitted(reason) });
+  return found;
 }
 
 export type Survey = ReturnType<ReturnType<typeof bindTargets>["scan"]>;
