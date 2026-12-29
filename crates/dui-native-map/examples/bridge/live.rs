@@ -300,3 +300,6 @@ pub extern "C" fn foreground() -> u32 {
 pub extern "C" fn current_color() -> u32 {
     wrap(text("currentcolor")).0
 }
+
+#[path = "collection.rs"]
+mod collection;

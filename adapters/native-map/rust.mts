@@ -1,4 +1,5 @@
 // Synchronous calls for the Node proof tools. The shipped CLI does not load this module.
+import { isDeepStrictEqual } from "node:util";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -30,6 +31,24 @@ function load() {
         is_array: (a: number) => Array.isArray(handles[a]),
         boolean: (a: number) => hold(!!a),
         numeric: hold,
+        add: (a: number, b: number) => hold(handles[a] + handles[b]),
+        deep_equal: (a: number, b: number) => isDeepStrictEqual(handles[a], handles[b]),
+        array_length: (a: number) => {
+          // Let the JS array length setter enforce the host's RangeError boundary.
+          const probe: unknown[] = [];
+          probe.length = Math.max(0, Math.trunc(Number(handles[a])) || 0);
+          return probe.length;
+        },
+        is_string: (a: number) => typeof handles[a] === "string",
+        as_number: (a: number) => +handles[a],
+        clone_value: (a: number) => hold(structuredClone(handles[a])),
+        extend: (a: number, b: number) => handles[a].push(...handles[b]),
+        assign: (a: number, b: number) => Object.assign(handles[a], handles[b]),
+        slice: (a: number, start: number, end: number) => hold(handles[a].slice(start, end)),
+        byte_length: (a: number) => Buffer.byteLength(String(handles[a])),
+        read_bytes: (a: number, ptr: number, len: number) =>
+          Buffer.from(wasm.memory.buffer).write(String(handles[a]), ptr, len, "utf8"),
+
         copy: (a: number) => hold({ ...handles[a] }),
         string: (start: number, len: number) =>
           hold(decoder.decode(new Uint8Array(wasm.memory.buffer, start, len))),
@@ -81,7 +100,17 @@ type Projection =
   | "effects"
   | "foreground"
   | "current_color"
-  | "project_named_style";
+  | "project_named_style"
+  | "frame_sources"
+  | "frame_observations"
+  | "collection_columns"
+  | "grid_observations"
+  | "collection_items"
+  | "layout_args"
+  | "grid_layout"
+  | "apply_layout"
+  | "ordered_views"
+  | "cell_rows";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   expand_groups(): void;
