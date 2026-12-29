@@ -5,9 +5,13 @@ import Text from 'jsdom/lib/generated/idl/Text.js';
 import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
 import { window } from '../host/sandbox.mjs';
 import {
-  measurementBoxFor, nodeConnected, nodeDocument, recordMeasurementRead,
-} from '../layout/box-lookups.mjs';
-import { noteNonFiniteLayoutAnswer, unknownFrameAnswer } from '../layout/reads.mjs';
+  measurementBoxFor,
+  nodeConnected,
+  nodeDocument,
+  noteNonFiniteLayoutAnswer,
+  recordMeasurementRead,
+  unknownFrameAnswer,
+} from '../layout/past-reads.mts';
 
 const { ceReactionsPreSteps, ceReactionsPostSteps } = customElementReactions;
 

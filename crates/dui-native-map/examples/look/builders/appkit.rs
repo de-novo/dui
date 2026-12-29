@@ -1,30 +1,69 @@
 //! The AppKit host supplies the alignment rectangles, the title inset and
 //! selected-row ink. Keep the row available to the SwiftUI list builder.
 use super::*;
+use panels::n as metric;
 
-const SIZES: [&str; 5] = ["mini", "small", "regular", "large", "extraLarge"];
+pub(crate) const SIZES: [&str; 5] = ["mini", "small", "regular", "large", "extraLarge"];
 pub(crate) const SELECTION_STATES: [(&str, &str, &str); 2] = [
     ("inactive", "background", "$unemphasizedSelectedText"),
     ("scheme:dark", "color", "#ffffff"),
 ];
+mod browser;
 mod image;
 mod ring;
+mod ruler;
+mod scrubber;
 mod slider;
 mod text;
 mod values;
+use values::options;
 pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "form" | "icon-label" | "radio-group" | "card-section" | "card-row" | "card-switch" => {
+            values::forms::build(f, kind)
+        }
+        "button-capsule" => options::capsule(f),
+        "button-tinted" => options::tinted(f),
+        "button-hover-border" => Ok(options::hover()),
+        "button-arrowless" => options::arrowless(f),
+        "toggle-heights" => options::heights(f),
+        "checkbox-room" => options::checkbox(f),
+        "switch-gap" => {
+            let base = f.case("switch-regular", &["geometry/frame"])?;
+            Ok(number(options::gap(
+                f,
+                "switch-swiftui-regular-checked",
+                "regular",
+                value(frame(&base), "width")?,
+            )?))
+        }
         "slider" => values::slider(f),
+        "scrollbar" => values::scrollbar(f),
+        "stepper" | "expander" | "path-control" | "path-item" | "rule-editor"
+        | "rule-editor-row" => values::marks::build(f, kind),
         "progress-bar" => values::bar(f),
         "plain-bar" => values::plain_bar(f),
         "text-area" => text::area(f),
         "progress-ring" => ring::ring(f),
         "status-item" => text::status(f),
         "circular-slider" => slider::circular(f),
+        "drawer" => drawer::drawer(f),
+        "swipe-actions" => Ok(swipes::actions()),
+        "swipe-action" => swipes::action(f),
+        "suggestion-list" => suggestions::list_control(f),
+        "suggestion-section" => suggestions::section(f),
+        "suggestion" => suggestions::row(f),
         "divider" => divider(f),
         "group-box" => group(f),
         "list-row" => row(f),
         "image-view" => image::view(f),
+        "column-browser" => browser::browser(f),
+        "browser-column" => browser::column(f),
+        "browser-row" => browser::row(f),
+        "ruler" => ruler::ruler(f),
+        "ruler-marker" => Ok(ruler::marker()),
+        "carousel" => scrubber::strip(f),
+        "carousel-item" => scrubber::item(f),
         _ => Err(format!("unknown AppKit control {kind}")),
     }
 }
@@ -190,4 +229,85 @@ fn group(f: &impl Measurements) -> Read<F> {
         F::object([("direction", text("column")), ("color", text("$label"))]),
         list([title, body]),
     ))
+}
+
+mod drawer;
+mod suggestions;
+mod swipes;
+
+fn part(f: &impl Measurements, id: &str, key: &str, index: usize) -> Read<F> {
+    let case = f.case(id, &[&format!("parts/{key}")])?;
+    case.at("parts")
+        .at(key)
+        .items()
+        .get(index)
+        .cloned()
+        .ok_or_else(|| format!("{id} has no {key}[{index}]"))
+}
+
+fn continuous(mut style: F) -> F {
+    for corner in ["TopLeft", "TopRight", "BottomRight", "BottomLeft"] {
+        style.put(&format!("corner{corner}Shape"), text("continuous"));
+    }
+    style
+}
+
+// The existing row and field builders supply the contents. Keep their order
+// when adding the two swipe directions or attaching the three popup variants.
+pub(crate) fn layer(f: &impl Measurements, kind: &str, mut look: F) -> Read<F> {
+    if kind == "field-variants" {
+        let condition = values::marks::condition_control(f, "field", look)?;
+        let entry = values::forms::layer(f, "form-entry", condition)?;
+        let suggestions = layer(f, "text-field", entry)?;
+        return values::forms::layer(f, "card-field", suggestions);
+    }
+    if let Some(control) = kind.strip_prefix("condition-") {
+        return values::marks::condition_control(f, control, look);
+    }
+    if matches!(
+        kind,
+        "form-entry" | "card-field" | "token-field" | "radio-item"
+    ) {
+        return values::forms::layer(f, kind, look);
+    }
+    let mut root = look.at("root").clone();
+    let mut style = root.at("style").clone();
+    style.put("position", text("relative"));
+    root.put("style", style);
+    let cells = root.at("parts");
+    let parts = match kind {
+        "table-row" => {
+            let mut open = look.at("open").items().to_vec();
+            open.push(F::object([
+                (
+                    "if",
+                    words(&["selected", "slot:leading-actions|trailing-actions"]),
+                ),
+                (
+                    "what",
+                    text("How the fill of a selected row moves with its cells"),
+                ),
+            ]));
+            look.put("open", F::List(open));
+            swipes::uncovered(f, cells)?
+        }
+        "search-field" | "text-field" => {
+            let search = kind == "search-field";
+            look.put(
+                "hands",
+                if search {
+                    words(&["size", "variant"])
+                } else {
+                    words(&["size"])
+                },
+            );
+            let mut result = cells.items().to_vec();
+            result.extend(suggestions::attached(f, search)?);
+            F::List(result)
+        }
+        _ => return Err(format!("unknown AppKit layer {kind}")),
+    };
+    root.put("parts", parts);
+    look.put("root", root);
+    Ok(look)
 }

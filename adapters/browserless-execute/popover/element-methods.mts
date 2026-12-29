@@ -81,11 +81,7 @@ export function installPopoverMethods(host: Host) {
           source = popoverSource(window, object, "togglePopover");
         }
         const showing = elementState(element).showing;
-        const request = rules.dui_popover_request(
-          showing,
-          force === null ? p.TOGGLE : force ? p.SHOW : p.HIDE,
-          false,
-        );
+        const request = rules.dui_popover_method(showing, force !== null, !!force);
         if (request === p.HIDE) {
           hidePopover(host, element, byMethod);
         } else if (request === p.SHOW) {

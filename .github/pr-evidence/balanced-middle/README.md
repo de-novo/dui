@@ -32,7 +32,7 @@ font change or tolerance adjustment contributes to these scores.
 Each clip shows GPUI before, the SDK, GPUI after and the omission control,
 first for the available width and then for the odd character budget.
 Each frame lasts 0.875 seconds. The adjacent PNGs are the source images.
-The [audit](../../../adapters/render-gpui/scripts/check-text-effects.mjs)
+The [audit](../../../tools/check/examples/gpui-pictures/audit/text.rs)
 verifies that removing only the balanced setting restores the separate
 end picture exactly. Removing an explicit end reset restores middle.
 Removing standalone end changes nothing.

@@ -1,4 +1,4 @@
-//! The curves against the ways the frameworks gave (scripts/platforms/motion-samples.mjs).
+//! The curves against the ways the frameworks gave (tools/check/examples/motion/samples.rs).
 
 use super::*;
 use crate::motion::easing::{EasingInput, ease};

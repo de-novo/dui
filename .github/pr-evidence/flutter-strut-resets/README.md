@@ -16,11 +16,11 @@ The [Flutter test](../../../scripts/platforms/flutter-host/test/strut_resets_tes
 
 The SDK receives `even` for 0.5. The `font` and `normal` resets for leading and height come from replacing the strut with one that omits the corresponding field. The slant tests use a regular visible face throughout. For the normal reset a regular span sits inside an italic paragraph. This lets deletion expose the inherited italic strut without changing the glyphs.
 
-The [model builder](../../../adapters/render-gpui/scripts/strut-resets/models.mts) converts each complete set of Flutter arguments. It reads no line, ink or rectangle measurements. The [tests](../../../adapters/render-gpui/scripts/strut-resets.test.mts) check precedence in both assignment orders. Evidence for each prefix includes five SDK states and five GPUI draws.
+The [model builder](../../../tools/check/examples/flutter-replay/struts/mod.rs) converts each complete set of Flutter arguments. It reads no line, ink or rectangle measurements. The [tests](../../../tools/check/examples/flutter-replay/struts/tests.rs) check precedence in both assignment orders. Evidence for each prefix includes five SDK states and five GPUI draws.
 
 * Flutter draws `before`, `given` and `restored` on the same paragraph. Separate test processes draw `cold` with the given inputs first and `absent` without the SDK field. Both missing distribution arguments with explicit height remain unresolved by the converter. The other missing fields have registered defaults.
 * GPUI draws `before` and `given` directly. `omitted` deletes only the target cell from `given`. The `ordered` layout control retains the old declaration and appends the independently converted winner. `removed` deletes the target from that ordered control. Both numeric weights share one cell, so deleting it exposes the regular weight of the text.
-* The [comparison](../../../adapters/render-gpui/scripts/strut-resets/measure.mts) checks all three fragments, counts exact changed pixels and pixels above two RGB steps at the original coordinates (GT2), and records the existing neighborhood count at 24 for visible changes. The previous strut comparison uses an absolute error below 0.001 logical pixels for baseline and rectangle matches. The glyph origin and metric baseline are recorded separately.
+* The [comparison](../../../tools/check/examples/flutter-replay/struts/measure.rs) checks all three fragments, counts exact changed pixels and pixels above two RGB steps at the original coordinates (GT2), and records the existing neighborhood count at 24 for visible changes. The previous strut comparison uses an absolute error below 0.001 logical pixels for baseline and rectangle matches. The glyph origin and metric baseline are recorded separately.
 
 The visible characters use the repository's Dui Test Sans geometric test face. The empty strut uses the [three existing faces](../flutter-strut/faces.py) with different ascents and descents. The [initial run](pilot.tsv) at `11cdcc89c` is excluded from proof. Core Text raised a missing PostScript name error, first-line widths came out at 200 instead of 176, and document defaults were unresolved. The [font preparation](faces.py) fills the missing names for both engines and verifies every other font table apart from the required checksum. Flutter also exports the actual root size and brightness.
 
@@ -48,7 +48,7 @@ No cell is promoted. Each fresh picture has 999 GT2 pixels at 1× and 1,980 at 2
 
 ## Replay
 
-From the repository root, install the locked Node dependencies and build the native converter with `npm run build:native-map`. Check the archived reports and images with `node adapters/render-gpui/scripts/strut-resets/verify.mts`. The two commands below require a render Mac with the Rust WebAssembly target, Node 26 and Python with fontTools. The second also requires Flutter 3.50.4.
+From the repository root, install the locked Node dependencies and build the native converter with `npm run build:native-map`. Check the archived reports and images with `cargo run --locked -p dui-check --example flutter-replay -- strut-verify`. The two commands below require a render Mac with the Rust WebAssembly target, Node 26 and Python with fontTools. The second also requires Flutter 3.50.4.
 
 ```sh
 bash .github/pr-evidence/flutter-strut-resets/replay.sh

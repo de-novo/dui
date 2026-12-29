@@ -96,3 +96,61 @@ fn resize_pipe_bounds_both_frames_and_rejects_incomplete_input() {
         assert_eq!(reply, [0; 4]);
     }
 }
+
+#[test]
+fn a_truncated_following_header_is_not_clean_end_of_input() {
+    for tail in [&b"\0"[..], b"\0\0", b"\0\0\0"] {
+        let message = [&b"\0\0\0\x02{}"[..], tail].concat();
+        let mut reply = Vec::new();
+        let result = snapshot_exchange(message.as_slice(), &mut reply, &mut |_| None);
+        assert_eq!(reply, [0; 4]);
+        assert_eq!(
+            result.expect_err("partial header").kind(),
+            std::io::ErrorKind::UnexpectedEof
+        );
+    }
+}
+
+#[test]
+fn exact_request_and_reply_caps_work_in_short_reads_and_writes() {
+    struct Bytes<T>(T);
+    impl<T: std::io::Read> std::io::Read for Bytes<T> {
+        fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+            let length = out.len().min(7);
+            self.0.read(&mut out[..length])
+        }
+    }
+    impl<T: std::io::Write> std::io::Write for Bytes<T> {
+        fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+            self.0.write(&data[..data.len().min(3)])
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            self.0.flush()
+        }
+    }
+    let mut request = 1_048_576u32.to_be_bytes().to_vec();
+    request.extend_from_slice(b"{}");
+    request.resize(4 + 1_048_576, b' ');
+    request.extend_from_slice(br#"{"settled":true}"#);
+    for length in [262_144, 262_145] {
+        let mut reply = Vec::new();
+        let output = snapshot_exchange(Bytes(request.as_slice()), Bytes(&mut reply), &mut |doc| {
+            assert_eq!(doc, &serde_json::json!({}));
+            Some(Value::String("x".repeat(length - 2)))
+        })
+        .expect("framed document");
+        assert_eq!(output, br#"{"settled":true}"#);
+        if length == 262_144 {
+            assert_eq!(&reply[..4], &262_144u32.to_be_bytes());
+            assert_eq!(reply.len(), length + 4);
+            assert_eq!(
+                serde_json::from_slice::<String>(&reply[4..])
+                    .expect("reply")
+                    .len(),
+                length - 2
+            );
+        } else {
+            assert_eq!(reply, [0; 4]);
+        }
+    }
+}

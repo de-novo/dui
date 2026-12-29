@@ -11,7 +11,7 @@ import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
 } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
-import { hostTaskBoundary } from '../host/task-boundary.mjs';
+import { hostTaskBoundary } from '../time/instant-host.mts';
 import { documentBaseUrl } from '../network/served-resources.mts';
 import {
   documentScriptFailures, executeExternalClassicScript, executeInlineScript, readScriptRecord,

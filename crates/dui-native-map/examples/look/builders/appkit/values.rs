@@ -1,10 +1,15 @@
 //! Geometry shared by AppKit controls which override only the dimensions
 //! that differ from the regular size.
 use super::*;
+pub(super) mod forms;
 mod linear;
+pub(super) mod marks;
 mod motion;
+pub(crate) mod options;
 pub(super) use linear::slider;
 mod progress;
+mod scroll;
+pub(super) use scroll::build as scrollbar;
 
 pub(super) use progress::{bar, plain_bar};
 

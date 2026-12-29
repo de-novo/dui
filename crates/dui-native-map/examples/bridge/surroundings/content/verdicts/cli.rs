@@ -1,5 +1,58 @@
 //! Keep diagnostic and TSV row order independent of object key sorting.
 use super::*;
+// Load once at module initialization, in the same order as the host.
+// Retain the original objects for subsequent calls through the shared ports.
+pub(super) fn install() -> Outcome {
+    let read = |file: &str| single(port("read"), text(&format!("../../rules/{file}")));
+    let inputs = read("input/motion-inputs.v1.json")?;
+    if null(inputs) {
+        return Err(single(
+            port("typeError"),
+            text("Cannot destructure property 'reasons' of 'read(...)' as it is null."),
+        )?);
+    }
+    let field = |file: &str, key: &str| {
+        let data = read(file)?;
+        if null(data) {
+            let message = format!("Cannot read properties of null (reading '{key}')");
+            return Err(single(port("typeError"), text(&message))?);
+        }
+        Ok(data.field(key))
+    };
+    let gaps = field("input/motion.v1.json", "gaps")?;
+    let bindings = field("controls/bindings.v1.json", "platforms")?;
+    let tables = callback(port("lookTables"), &[])?;
+    for (key, value) in [
+        ("reasons", inputs.field("reasons")),
+        ("moving", inputs.field("platforms")),
+        ("gaps", gaps),
+        ("bindings", bindings),
+        ("tables", tables),
+    ] {
+        set(Js(5), text(key), value);
+    }
+    Ok(NONE)
+}
+
+// A malformed row aborts before writing. An unknown input still produces
+// its TSV row and summary, then sets the process exit status.
+pub(super) fn command(moving: bool) -> Outcome {
+    let argv = port("process").field("argv");
+    let source = single(port("readInput"), at(argv, 2))?;
+    let report = run(source, moving)?;
+    pair(port("write"), at(argv, 3), report.field("output"))?;
+    let counts = report.field("counts");
+    if moving {
+        single(port("table"), counts)?;
+    } else {
+        single(port("print"), single(port("serialize"), counts)?)?;
+    }
+    if report.yes("failed") {
+        set(port("process"), text("exitCode"), numeric(1.));
+    }
+    Ok(NONE)
+}
+
 fn increment(counts: Js, name: Js) {
     let old = member(counts, name);
     let n = if old == NONE { 1. } else { as_number(old) + 1. };

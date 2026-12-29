@@ -2,7 +2,7 @@
 
 # Android 构建产物与宿主证据
 
-[屏幕发现](android-ui.md) · [渲染器](render-android.md) · [SDK 与库哈希](../evidence/android/entry/archives.tsv) · [#1495](https://github.com/de-novo/dui/issues/1495) · [Material 宿主清单](android-view-host.md)
+[屏幕发现](android-ui.md) · [渲染器](render-android.md) · [SDK 与库哈希](../evidence/android/entry/archives.tsv) · [#1495](https://github.com/de-novo/dui/issues/1495) · [Material 宿主清单](android-view-host.md) · [Compose 宿主输入](android-compose-host.md) · [Compose 帧证据](android-compose-observations.md)
 
 **受限宿主上执行 Android 应用仍未验证。** 以 [`68fb2fd417b090eecbd9cf563bd56323a6cc83d4`](https://github.com/de-novo/dui/commit/68fb2fd417b090eecbd9cf563bd56323a6cc83d4) 为基线，选取项目的一个构建变体，从入口追踪到首个变化帧。默认路径不运行模拟器。本次未运行 Android 构建或运行时工具。
 

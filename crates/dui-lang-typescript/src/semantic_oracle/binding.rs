@@ -42,10 +42,6 @@ impl TypeScriptSemanticSession {
         work: impl FnOnce(&Api<'_>, &mut Value) -> Result<(), String>,
     ) -> Result<Value, String> {
         let mut response = self.request(request)?;
-        // A complete reply needs no follow-up compiler calls.
-        if response.get("inputTypes").is_some() {
-            return Ok(response);
-        }
         let api = Api {
             enums: self.enums.clone(),
             root: self.root.clone(),

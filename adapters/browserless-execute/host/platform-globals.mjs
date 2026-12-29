@@ -3,7 +3,7 @@ import { trackCompression } from '../compression-streams.mts';
 import { createDeterministicCrypto } from '../determinism.mts';
 import { noteRandomRead, seededUint32 } from '../time/randomness.mts';
 import { define, window } from './sandbox.mjs';
-import { hostWork } from './task-boundary.mjs';
+import { hostWork } from '../time/instant-host.mts';
 
 // WebCrypto runs on threads. The document waits for its results as for its own work.
 function trackCryptoOperations(subtle) {

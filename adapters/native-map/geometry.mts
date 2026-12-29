@@ -24,6 +24,10 @@ const ports = {
 };
 const project = (action: string, a: unknown, b?: unknown, c?: unknown) =>
   checkedProject("view_geometry", action, a, b, c, ports);
+export const placeChildren = (elements: object[], views: object[], sides: unknown[]) =>
+  project("placeChildren", elements, views, sides);
+export const clipAtPadding = (element: object, view: object, convert: unknown) =>
+  project("clipAtPadding", element, view, convert);
 export const isSiblingRule = (name: unknown) => project("isSiblingRule", name);
 export const marginsOf = (read: unknown, direction?: unknown) =>
   project("marginsOf", read, direction);

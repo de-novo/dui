@@ -3,11 +3,22 @@
 import { executableClassicScript } from "../scripts/module-types.mts";
 import { assetPrefix, html, state } from "../host/artifacts.mjs";
 import { sha256Hex } from "../host/digest.mjs";
-import { content, isElement, nodeValue } from "../host/node-type.mts";
+import { content, isElement, isText, localName, nodeValue } from "../host/node-type.mts";
+import { hostObserver } from "../host/observers.mts";
 import { documentScriptsMode, entryOverride } from "../host/options.mts";
+import { childPaths, xpath } from "../host/paths.mts";
 import { mountedFlags } from "../host/reflection.mts";
 import { window } from "../host/sandbox.mjs";
-import { dom, rules } from "../worker-rules.mts";
+import { finiteMeasurement, movedIntersections } from "../layout/past-reads.mts";
+import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
+import { dom, putUnits, rectangles, rules } from "../worker-rules.mts";
+import {
+  currentScrollEvidence,
+  hasElementScroll,
+  scrolledElements,
+  viewportScroll,
+} from "./control-handles.mts";
+import type { Reply } from "./mount-handles.mts";
 
 const { document } = window;
 const traversal = window.NodeFilter.SHOW_ELEMENT | window.NodeFilter.SHOW_TEXT;
@@ -157,4 +168,265 @@ export function retainedBody() {
     if (visited < 0) break;
   }
   return Boolean(rules.dui_dom_retained(document.body === mountedBody, count, visited));
+}
+
+// Private observers cover both pending records and records delivered at a
+// microtask boundary. The live document owns the weak keys and reply objects.
+const code = rectangles.equivalence;
+export let checkingSweep = false;
+export function setCheckingSweep(checking: boolean) {
+  checkingSweep = checking;
+}
+const watch = { attributes: true, childList: true, subtree: true, characterData: true };
+
+function batch(doc: Document, clear: () => void) {
+  const observer = hostObserver(window, clear);
+  observer.observe(doc, watch);
+  return { observer, revision: scrollStyleRevision, url: window.location.href, ...viewportScroll };
+}
+type Batch = ReturnType<typeof batch>;
+export function currentBatch(saved: Batch, same = true) {
+  return !!rules.dui_equivalence_batch(
+    same,
+    saved.revision === scrollStyleRevision,
+    saved.url === window.location.href,
+    saved.x === viewportScroll.x && saved.y === viewportScroll.y,
+    !!saved.observer.takeRecords().length,
+  );
+}
+
+export let sweepBatch: (Batch & { digest: string | null; limited: boolean }) | undefined;
+export function clearSweepLayout() {
+  sweepBatch?.observer.disconnect();
+  sweepBatch = undefined;
+}
+export function saveSweepLayout(doc: Document, digest: string | null, limited: boolean) {
+  if (!rules.dui_equivalence_watch(true, checkingSweep, 0)) return;
+  sweepBatch = { ...batch(doc, clearSweepLayout), digest, limited };
+}
+export let siblingBatch:
+  | (Batch & { parent: Element; elements: WeakSet<Element>; boxes: Reply })
+  | undefined;
+export function clearSiblingLayout() {
+  siblingBatch?.observer.disconnect();
+  siblingBatch = undefined;
+}
+export function saveSiblingLayout(doc: Document, parent: Element | null, boxes?: Reply | null) {
+  clearSiblingLayout();
+  if (
+    !boxes ||
+    !parent ||
+    !rules.dui_equivalence_watch(false, checkingSweep, parent.children.length)
+  )
+    return;
+  const clear = () => {
+    current.observer.disconnect();
+    if (siblingBatch === current) siblingBatch = undefined;
+  };
+  const current = { parent, elements: new WeakSet(parent.children), boxes, ...batch(doc, clear) };
+  siblingBatch = current;
+  queueMicrotask(clear);
+}
+
+type Indexed = { id: number; path: string };
+type Layout = {
+  elements: WeakMap<Element, Indexed>;
+  boxes: Reply;
+  revision: number;
+  controlRevision: number;
+  url: string;
+  observer: MutationObserver;
+};
+export let equivalentLayout: Layout | undefined;
+function clearEquivalentLayout(saved = equivalentLayout) {
+  saved?.observer.disconnect();
+  if (equivalentLayout === saved) equivalentLayout = undefined;
+}
+function indexElements(root: Element | null, paths: Set<string>) {
+  const elements = new WeakMap<Element, Indexed>();
+  if (!root) return elements;
+  const pending: { child: Node; path: string; parent: number }[] = [
+    { child: root, path: xpath(root), parent: 0 },
+  ];
+  while (pending.length) {
+    const { child, path, parent } = pending.pop()!;
+    if (!isElement(child)) continue;
+    const id = rules.dui_equivalence_element(parent, paths.has(path));
+    elements.set(child, { id, path });
+    for (const entry of childPaths(child, path)) pending.push({ ...entry, parent: id });
+  }
+  return elements;
+}
+
+function textNodes(nodes: NodeList) {
+  let value = code.EMPTY;
+  for (const node of nodes) {
+    const text = isText(node);
+    putUnits(text ? node.data : "");
+    value = rules.dui_equivalence_content(value, text);
+  }
+  return value;
+}
+function characterData(data: unknown) {
+  putUnits(typeof data === "string" ? data : "");
+  return rules.dui_equivalence_content(code.EMPTY, true);
+}
+function textChange(saved: Layout, record: MutationRecord) {
+  const { target } = record;
+  const replacement = record.type === "childList";
+  const owner = replacement && isElement(target) ? target : target.parentElement;
+  if (!owner) return false;
+  const old = replacement ? textNodes(record.removedNodes) : characterData(record.oldValue);
+  const current = replacement
+    ? textNodes(record.addedNodes)
+    : characterData((target as CharacterData).data);
+  if (saved !== equivalentLayout) return false;
+  putUnits(localName(owner));
+  return !!rules.dui_equivalence_text(
+    saved.elements.get(owner)?.id ?? 0,
+    replacement,
+    old,
+    current,
+  );
+}
+function attributeChange(saved: Layout, record: MutationRecord) {
+  const { target, oldValue } = record;
+  const html = target instanceof window.HTMLElement;
+  const id = html ? (saved.elements.get(target)?.id ?? 0) : 0;
+  const name = record.attributeName ?? "";
+  const namespaced = !!record.attributeNamespace;
+  putUnits(name);
+  let action = rules.dui_equivalence_attribute(id, html, namespaced, oldValue === null);
+  if (html && action === code.CLASSES) {
+    const current = target.getAttribute("class");
+    if (oldValue !== current) putUnits((oldValue ?? "") + (current ?? ""));
+    action = rules.dui_equivalence_classes(oldValue?.length ?? 0, oldValue === current);
+  }
+  if (html && action === code.TIMING) {
+    const style = target.style;
+    const count = style.length;
+    if (
+      !rules.dui_equivalence_style(count, !!count && style.cssText === target.getAttribute("style"))
+    )
+      return false;
+    for (let i = 0; i < count; i++) {
+      putUnits(style.item(i));
+      if (!rules.dui_equivalence_delay()) return false;
+    }
+  }
+  // A getter can re-enter measurement and replace this document's proof.
+  return saved === equivalentLayout && !!rules.dui_equivalence_apply(id, action);
+}
+function processRecords(saved: Layout, records: MutationRecord[]) {
+  if (
+    !rules.dui_equivalence_revision(
+      saved.revision === scrollStyleRevision,
+      saved.controlRevision === controlStateRevision,
+      saved.url === window.location.href,
+    )
+  )
+    return false;
+  for (const record of records) {
+    if (record.type === "attributes") {
+      if (!attributeChange(saved, record)) return false;
+    } else if (!textChange(saved, record)) return false;
+  }
+  return true;
+}
+
+export function validateEquivalentLayout() {
+  const saved = equivalentLayout;
+  if (!saved) return null;
+  if (processRecords(saved, saved.observer.takeRecords()) && equivalentLayout === saved)
+    return saved;
+  clearEquivalentLayout(saved);
+  return null;
+}
+export function isElementInvalidated(saved: Layout, element: Element) {
+  return !rules.dui_equivalence_target(
+    saved.elements.get(element)?.id ?? 0,
+    equivalentLayout === saved,
+  );
+}
+export function saveEquivalentLayout(doc: Document, boxes: Reply) {
+  clearEquivalentLayout();
+  const inv = boxes._invariance;
+  if (!inv || typeof inv !== "object") return;
+  rules.dui_equivalence_start(
+    inv.attributesComplete === true,
+    inv.animationPreservesLayout === true,
+  );
+  function selectors(kind: number, names?: string[]) {
+    if (!Array.isArray(names)) return;
+    for (const name of names) {
+      if (typeof name !== "string") continue;
+      putUnits(name);
+      rules.dui_equivalence_selector(kind);
+    }
+  }
+  selectors(code.LAYOUT_ATTRIBUTE, inv.layoutAttributes);
+  selectors(code.VISUAL_ATTRIBUTE, inv.subtreeVisualAttributes);
+  selectors(code.LAYOUT_CLASS, inv.layoutClasses);
+  selectors(code.VISUAL_CLASS, inv.subtreeVisualClasses);
+  const elements = indexElements(
+    doc.documentElement,
+    new Set(Array.isArray(inv.containedSubtrees) ? inv.containedSubtrees : []),
+  );
+  const observer = hostObserver(window, (records) => {
+    if (equivalentLayout === saved && !processRecords(saved, records)) clearEquivalentLayout(saved);
+  });
+  const saved: Layout = {
+    elements,
+    boxes,
+    revision: scrollStyleRevision,
+    controlRevision: controlStateRevision,
+    url: window.location.href,
+    observer,
+  };
+  observer.observe(doc, { ...watch, attributeOldValue: true, characterDataOldValue: true });
+  equivalentLayout = saved;
+}
+
+export function insideUnprovenScroll(element: Element) {
+  if (!hasElementScroll) return false;
+  for (let p = element.parentElement; p; p = p.parentElement) {
+    if (!scrolledElements.has(p)) continue;
+    const displaced = !!(p.scrollLeft || p.scrollTop);
+    if (rules.dui_equivalence_scroll(displaced, displaced && !!currentScrollEvidence(p)))
+      return true;
+  }
+  return false;
+}
+export function reuseEquivalentPageExtent(element: Element, key: string) {
+  const saved = validateEquivalentLayout();
+  if (!saved) return;
+  const indexed = saved.elements.get(element);
+  const extent = saved.boxes[key]?.pageExtent;
+  if (
+    rules.dui_equivalence_extent(
+      indexed?.id ?? 0,
+      indexed?.path === key,
+      typeof extent === "number" ? extent : NaN,
+    )
+  )
+    return extent;
+}
+export function reuseEquivalentIntersectionBox(element: Element, key: string) {
+  const saved = validateEquivalentLayout();
+  if (!saved) return;
+  const indexed = saved.elements.get(element);
+  if (!rules.dui_equivalence_target(indexed?.id ?? 0, indexed?.path === key)) return;
+  const box = saved.boxes[key];
+  const scroll = insideUnprovenScroll(element);
+  if (equivalentLayout !== saved) return;
+  const decision = rules.dui_equivalence_intersection(
+    scroll,
+    Object.hasOwn(saved.boxes, key),
+    movedIntersections.has(key),
+    finiteMeasurement(box),
+    !!box?.sizeOnly,
+  );
+  if (decision === code.PROVEN) return box;
+  if (decision === code.UNPROVEN) return null;
+  return;
 }

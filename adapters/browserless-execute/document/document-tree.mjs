@@ -4,12 +4,11 @@ import { childPaths, xpath } from '../host/paths.mts';
 import { dom, includeIndex, localName, nodeKind, nodeValue } from '../host/node-type.mts';
 import { documentScriptsMode } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
-import { dimensionWrites, writesByStyle } from '../layout/dimension-writes.mjs';
-import { capturingReadTime, unresolvedMeasurementElements } from '../layout/reads.mjs';
-import { snapshotScroll } from '../layout/scroll-state.mjs';
+import { dimensionWrites, writesByStyle } from './mutation-handles.mts';
+import { capturingReadTime, unresolvedMeasurementElements } from '../layout/past-reads.mts';
+import { formControlState, snapshotScroll } from './control-handles.mts';
 import { elementProvenance, provenanceFor, shippedPaths } from '../provenance/elements.mjs';
-import { scriptEffectNames } from '../time/script-animations.mjs';
-import { formControlState } from './control-handles.mts';
+import { scriptEffectNames } from '../time/opacity.mts';
 import { resetShadowNodeBudget, serializationTimeState, shadowBoundary } from './shadow-trees.mjs';
 
 export function countDocumentElements() {

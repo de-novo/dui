@@ -38,8 +38,9 @@ function getPopovertargetAssociatedElement(element: Element) {
 function popoverTargetElement(node: Button) {
   node = asWrapper(node);
   const kind = buttonKind(node);
-  if (kind === p.NONE || isDisabledElement(node)) return null;
-  if (node.form && kind === p.SUBMIT) return null;
+  const disabled = kind !== p.NONE && isDisabledElement(node);
+  const form = kind !== p.NONE && !disabled && !!node.form;
+  if (!rules.dui_popover_target(kind, disabled, form)) return null;
   const target = getPopovertargetAssociatedElement(node);
   if (!target || popoverAttributeState(target) === null) return null;
   return target as HTMLElement;
@@ -61,8 +62,9 @@ function runPopoverTargetActivation(host: Host, node: Button, eventTarget: Event
     return;
   const action = popoverTargetActionState(node);
   const showing = elementState(popover).showing;
-  if (rules.dui_popover_request(showing, action, true) === p.CHECK) return;
-  if (showing) {
+  const request = rules.dui_popover_request(showing, action, true);
+  if (request === p.CHECK) return;
+  if (request === p.HIDE) {
     hidePopover(host, popover, { focusPreviousElement: true, fireEvents: true, source: node });
     return;
   }
@@ -121,7 +123,7 @@ export function installActivationBehavior(host: Host) {
       if (isDisabledElement(node)) return;
       const form = this.form;
       if (form) {
-        const kind = buttonKind(node);
+        const kind = rules.dui_popover_activation(false, true, buttonKind(node));
         if (kind === p.SUBMIT) {
           form._doRequestSubmit(this);
           return;
@@ -140,9 +142,14 @@ export function installActivationBehavior(host: Host) {
     const originalInputActivation = inputPrototype._activationBehavior;
     inputPrototype._activationBehavior = function activationBehavior(this: Control, event: Event) {
       const node: Button = idlUtils.tryWrapperForImpl(this);
-      if (!this._mutable && this.type !== "checkbox" && this.type !== "radio") return;
+      if (!this._mutable) {
+        putUnits(this.type);
+        if (!rules.dui_popover_input_enabled(false)) return;
+      }
       originalInputActivation.call(this, event);
-      if (this.form && this.type !== "button") return;
+      const form = !!this.form;
+      const kind = form && this.type === "button" ? p.BUTTON : p.NONE;
+      if (rules.dui_popover_activation(true, form, kind) === p.INERT) return;
       runPopoverTargetActivation(host, node, event?.target ?? null);
     };
     Object.defineProperty(inputPrototype, "__duiPopoverActivationPatched", { value: true });

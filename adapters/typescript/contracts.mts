@@ -32,18 +32,8 @@ export type Syntax = Node & {
   statements?: Syntax[];
 };
 export type { Type };
-export interface Scope {
-  tsconfig?: string;
-  sourceDirs?: string[];
-  sources?: string[];
-}
-export interface Manifest extends Scope {
-  additionalScopes?: Scope[];
-  appRoot?: string;
-  host?: string;
-  rulePacks?: string[];
-}
 export interface Rule {
+  paths: string[];
   kind: string;
   package: string;
   symbol: string;

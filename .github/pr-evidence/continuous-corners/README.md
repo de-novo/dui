@@ -57,7 +57,7 @@ cargo build --locked --manifest-path "$P/tools/draw-models/Cargo.toml" --target-
     node "$P/scripts/compare-platform-pictures.mjs" --host swiftui-corners \
       --scale "$scale" --out "$O/${scale}x" --json "$O/$scale.json" --proofs "$O/verdicts.json"
   done
-  node "$P/scripts/check-swiftui-corners.mjs" "$O" "$D" > "$O/counts.tsv"
+  cargo run --locked -q -p dui-check --example gpui-pictures -- corners "$O" "$D" > "$O/counts.tsv"
 )
 ```
 

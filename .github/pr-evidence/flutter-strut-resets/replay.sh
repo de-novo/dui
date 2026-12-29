@@ -31,9 +31,9 @@ else
 fi
 export CARGO_TARGET_DIR="$out/map"
 npm run build:native-map
-node --input-type=module -e "import {models} from './$g/scripts/strut-resets/models.mts'; models(process.env.DUI_STRUT_RESETS)"
+cargo run --locked -q -p dui-check --example flutter-replay -- strut-models "$out"
 target=${STRUT_GPUI_TARGET:-$root/$g/target}
 cargo build --locked --manifest-path "$g/tools/draw-models/Cargo.toml" --target-dir "$target" --bin draw-models
 DUI_DRAW_BOXES=1 "$target/debug/draw-models" "$out/jobs.tsv" 2>&1 | tee "$out/images.log"
 if grep -iE 'panicked|was not taken' "$out/images.log"; then exit 1; fi
-node "$g/scripts/strut-resets/verify.mts" "$out"
+cargo run --locked -q -p dui-check --example flutter-replay -- strut-verify "$out"

@@ -1,7 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, extend, followContent, frame, layer, pressedOpacity, size, stateLayers } = android.compose;
 // The buttons of the `compose` look: common and toggle buttons, a split button and its halves,
 // and a group of buttons. Sizes and colors are those the host measured.
-import { answer, extend, frame, size } from "./entries.mjs";
-import { followContent, layer, pressedOpacity, stateLayers } from "./state-layers.mjs";
 
 const BUTTONS = { tonal: "button.tonal", elevated: "button.elevated", outlined: "button.outlined", text: "button.text" };
 /// A toggle button of a group has the variant `toggle-grouped`: a toggle button with the

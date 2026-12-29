@@ -1,6 +1,20 @@
 //! Record cases before measuring them. Preserve file order and the first
 //! failure for each input across all cases that exercise it.
 use super::*;
+// Compare live objects before JSON transport can erase undefined fields
+// or normalize negative zero. Preserve case overrides of the file platform.
+pub(super) fn results(name: Js) -> Outcome {
+    let file = pair(port("read"), port("fixtures"), name)?;
+    let platform = file.field("platform");
+    let defaults = object([("platform", platform)]);
+    let cases = mapped(file.field("cases"), |_, entry| {
+        let actual = convert(spread(defaults, entry))?;
+        let matches = pair(port("same"), actual, entry.field("gives"))?;
+        Ok(object([("entry", entry), ("matches", matches)]))
+    })?;
+    Ok(object([("platform", platform), ("cases", cases)]))
+}
+
 fn record(name: Js, file: Js) -> Outcome {
     let head = model::sans(file, "cases");
     let header = string_value(triple(port("serialize"), head, NONE, numeric(2.))?);

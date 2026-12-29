@@ -1,8 +1,7 @@
 // Rows that hold other rows: the group of SwiftUI that opens under its title, and the rows of a
 // list with `children`, each as far in as it lies deep. The arrow at the end of a closed one
 // points on, that of an open one down.
-import { chevron, round, sideChevron } from "../../../target/look-tools/look-facts.cjs";
-import { font, label, tinted } from "./shared.mjs";
+import { chevron, round, sideChevron, uikitFont as font, uikitLabel as label, uikitTinted as tinted } from "../../../target/look-tools/look-facts.cjs";
 
 const [CLOSED, OPEN] = ["list.plain.outline-closed", "list.plain.outline-open"];
 const [GROUP, OPEN_GROUP] = ["expander", "expander-expanded"];

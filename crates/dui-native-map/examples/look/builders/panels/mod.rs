@@ -6,6 +6,7 @@ mod bubble;
 mod color;
 mod files;
 mod formats;
+pub(crate) mod layout;
 mod menu;
 pub(crate) mod pad;
 mod palette;
@@ -63,6 +64,11 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
         "alert-dialog" => alert::over(f, true),
         "split-view" => pad::split(f),
+        "stepper" => layout::stepper(f),
+        "button-group" => layout::group(f),
+        "drop-down-list" => layout::picker(f),
+        "icon-label" => layout::labeled(f, true),
+        "labeled-value" => layout::labeled(f, false),
         "bottom-sheet" => bottom::build(f),
         "color-picker" => color::build(f),
         "text-format-panel" => formats::panel(f),
@@ -99,13 +105,13 @@ fn sample(f: &impl Measurements, id: &str, key: &str) -> Read<F> {
     let case = f.case(id, &[&format!("scenes/light/measured/{key}")])?;
     Ok(probe(&case, id, key)?.clone())
 }
-fn n(m: &F, key: &str) -> Read<f64> {
+pub(super) fn n(m: &F, key: &str) -> Read<f64> {
     value(m, key).map(round)
 }
 fn shape(m: &F, draw: &str) -> Read<F> {
     directed_shape(m, draw, "right")
 }
-fn directed_shape(m: &F, draw: &str, direction: &str) -> Read<F> {
+pub(super) fn directed_shape(m: &F, draw: &str, direction: &str) -> Read<F> {
     mark_shape(m, draw, direction, 0.)
 }
 fn mark_shape(m: &F, draw: &str, direction: &str, arg: f64) -> Read<F> {

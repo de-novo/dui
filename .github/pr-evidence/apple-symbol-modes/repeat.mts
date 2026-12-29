@@ -4,8 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
-import { digest } from "./check.mts";
-import { recorded } from "./records.mts";
+import { digest, recorded } from "./records.mts";
 const dir = process.argv[2];
 const read = (folder: string) =>
   readFileSync(join(folder, "scores.tsv"), "utf8").trimEnd().split("\n").slice(1);

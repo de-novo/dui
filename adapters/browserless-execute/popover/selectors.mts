@@ -4,7 +4,7 @@ import { rules, putUnits, popover as p } from "../worker-rules.mts";
 // @ts-expect-error jsdom does not publish its selector matcher.
 import cssSelectorMatcher from "jsdom/lib/jsdom/living/css/match/selector.js";
 import { asWrapper, popoverOpen } from "./state.mts";
-import { elementChildren } from "./tree.mts";
+import { descendantElements, elementChildren } from "./tree.mts";
 
 // jsdom hands the callbacks parsed selector units and live implementation
 // nodes. Keep these references in the realm, including shadow hosts and slots.
@@ -106,13 +106,6 @@ function normalizeOptions(context: Context, options: Options = {}) {
 function selectorForCompound(compound: Compound) {
   return [{ kind: "selector", relative: false, units: [compound] }];
 }
-function descendantElements(node: Root, output: Candidate[] = []) {
-  for (const child of elementChildren(node)) {
-    output.push(child);
-    descendantElements(child, output);
-  }
-  return output;
-}
 function matchSelectorList(
   element: Candidate,
   selectors: Selector[],
@@ -138,9 +131,7 @@ function matchNthChildWithSelector(
     matchSelectorList(sibling, selectorList, context, options),
   );
   const position = matching.indexOf(element);
-  if (position < 0) return false;
-  const index = reverse ? matching.length - position : position + 1;
-  return !!rules.dui_popover_nth(anb.a, anb.b, index);
+  return !!rules.dui_popover_position(anb.a, anb.b, position, matching.length, reverse);
 }
 function matchNestedPseudo(
   element: Candidate,
@@ -148,22 +139,22 @@ function matchNestedPseudo(
   context: Context,
   options: Options,
 ): boolean {
-  switch (pseudo.name) {
-    case "is":
-    case "where":
+  putUnits(pseudo.name ?? "");
+  switch (rules.dui_popover_pseudo()) {
+    case p.ANY_OF:
       return matchSelectorList(element, pseudo.value as Selector[], context, options);
-    case "not":
+    case p.NEGATE:
       return !matchSelectorList(element, pseudo.value as Selector[], context, options);
-    case "has":
+    case p.HAS:
       return (pseudo.value as Selector[]).some((selector) =>
-        follow(element, selector.units, 0, context, options, true),
+        follow(element, selector.units, context, options, true),
       );
-    case "host": {
+    case p.HOST: {
       if (!isHost(element, context)) return false;
       const hostContext = { ...context, root: element.getRootNode() };
       return matchCompound(element, pseudo.value as Compound, hostContext, options);
     }
-    case "host-context": {
+    case p.HOST_CONTEXT: {
       if (!isHost(element, context)) return false;
       const hostContext = { ...context, root: element.getRootNode() };
       for (let current: Candidate | null = element; current; current = current.parentElement) {
@@ -171,9 +162,9 @@ function matchNestedPseudo(
       }
       return false;
     }
-    case "nth-child":
+    case p.NTH:
       return matchNthChildWithSelector(element, pseudo, context, options, false);
-    case "nth-last-child":
+    case p.NTH_LAST:
       return matchNthChildWithSelector(element, pseudo, context, options, true);
     default:
       return false;
@@ -254,17 +245,26 @@ function* relatives(
 function follow(
   element: Candidate,
   units: Compound[],
-  index: number,
   context: Context,
   options: Options,
   relative: boolean,
 ): boolean {
-  const relation = units[relative ? index : index + 1].combinator;
-  for (const node of relatives(element, relation, context, relative)) {
-    if (!matchCompound(node, units[index], context, options)) continue;
-    const next = index + (relative ? 1 : -1);
-    if (next < 0 || next === units.length || follow(node, units, next, context, options, relative))
-      return true;
+  const paths: Generator<Candidate>[] = [];
+  let anchor = element;
+  let depth = 0;
+  while (depth >= 0) {
+    const index = rules.dui_popover_unit(units.length, depth, relative);
+    if (index < 0 || index >= units.length) return true;
+    if (!paths[depth]) {
+      const relation = units[relative ? index : index + 1].combinator;
+      paths[depth] = relatives(anchor, relation, context, relative);
+    }
+    const candidate = paths[depth].next();
+    const matched =
+      !candidate.done && matchCompound(candidate.value, units[index], context, options);
+    if (candidate.done) paths.pop();
+    else if (matched) anchor = candidate.value;
+    depth = rules.dui_popover_follow(depth, !candidate.done, matched);
   }
   return false;
 }
@@ -279,7 +279,7 @@ function matchSelector(
   const last = units.length - 1;
   return (
     matchCompound(element, units[last], context, options, true) &&
-    (last === 0 || follow(element, units, last - 1, context, options, false))
+    (last === 0 || follow(element, units, context, options, false))
   );
 }
 function withoutSubjectPseudos(selector: Selector) {
@@ -368,27 +368,11 @@ function matchElementWithPopover(
 function insideScopingLimit(node: Root, limits: Node[] | undefined) {
   return (limits ?? []).some((limit) => limit === node || limit.contains?.(node));
 }
-function collectCandidates(
-  root: Root,
-  context: Context,
-  options: Options,
-  output: Candidate[] = [],
-) {
-  if (isElement(asWrapper(root)) && options.inclusive && !insideScopingLimit(root, options.limits))
-    output.push(root as Candidate);
-  const visitChildren = (node: Node) => {
-    for (const child of elementChildren(node)) {
-      if (!insideScopingLimit(child, options.limits)) {
-        output.push(child);
-        visitChildren(child);
-      }
-      if (options.includeSubtrees) {
-        const shadow = (child as Candidate)._shadowRoot ?? child.shadowRoot;
-        if (shadow) visitChildren(shadow);
-      }
-    }
-  };
-  visitChildren(root);
+function collectCandidates(root: Root, options: Options) {
+  const limited = (node: Node) => insideScopingLimit(node, options.limits);
+  const include = isElement(asWrapper(root)) && options.inclusive && !limited(root);
+  const output = descendantElements(root, limited, options.includeSubtrees);
+  if (include) output.unshift(root as Candidate);
   return output;
 }
 function matchTreesWithPopover(
@@ -406,7 +390,7 @@ function matchTreesWithPopover(
   const matches: Candidate[] = [];
   const seen = new Set();
   for (const root of roots) {
-    for (const candidate of collectCandidates(root, normalizedContext, normalizedOptions)) {
+    for (const candidate of collectCandidates(root, normalizedOptions)) {
       if (seen.has(candidate)) continue;
       if (matchSelectorList(candidate, selectors, normalizedContext, normalizedOptions)) {
         if (normalizedOptions.first) return candidate;

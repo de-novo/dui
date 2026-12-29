@@ -10,6 +10,8 @@
 
 현재 커밋을 기준 브랜치와 비교하려면 `cargo run --locked -p dui-check -- rust-policy origin/main`을 실행한다. PR 검사는 이름 변경을 포함해 새 `.mjs` 경로를 거부한다. `.mjs`를 삭제하는 변경에서는 로직을 Rust로 직접 이관하고 실행용 `.mts`를 추가하지 않는다. 타입 선언(`.d.mts`)은 허용한다. 기존 TypeScript 파일로 로직을 옮겨도 이관으로 인정하지 않는다. 검토자는 호스트 바인딩이 꼭 필요한지, Rust로 구현할 로직이 남아 있는지 확인한다.
 
+`npm ci --prefix fixtures/toggle` 다음에 `npm run check:capture`를 실행해 Vite 배포 빌드와 계측 빌드, 경로 탐색을 검증한다. Rust 도구가 저장소의 TypeScript 컴파일러로 어댑터를 컴파일한 뒤 생성된 모듈을 불러온다. `cargo test --locked -p dui-check --example vite-probes`로 Node VM에서 실제 브라우저 런타임의 대기 중인 타이머를 검사한다.
+
 <a id="web-dependencies"></a>
 
 **Web 동작은 원칙적으로 dui가 Rust로 직접 구현한다(2026-12-28 결정).** 기존 의존성은 유지한다. 통상적인 Web API 작업마다 외부 대안을 조사할 필요는 없다. dui는 Web API 바인딩과 동작, DOM과 이벤트 생명주기, 상태 전이, CSS 해석과 모델 변환, 레이아웃과 렌더링 모델, 빌드와 핫 리로드 연동, 결정론과 실행 제어를 담당한다.
@@ -56,6 +58,8 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 
 <a id="63-project-owned-design-audit"></a>
 ### 6.3 프로젝트가 제공하는 디자인 검사
+
+Rust 예제 `cli-cases`는 별도 임시 프로젝트에서 실제 CLI 출력을 검사한다. `npm run check:design-audit`로 캡처한 노드를 프로젝트 명세와 비교하고 검사기 실패도 확인한다. `npm run check:box-model`, `npm run check:settle`, `npm run check:query-params`, `npm run check:audit`도 같은 도구를 쓴다. 마지막 두 명령에는 `npm ci --prefix fixtures/toggle`로 예제를 설치한다. 감사에는 빌드한 뷰어 경로 `DUI_GPUI_WEB_DIR`와 Chrome 경로 `DUI_CHROMIUM`도 필요하다.
 
 `dui audit RUN_DIR --design MANIFEST`로 신뢰하는 매니페스트를 명시한 경우에만 프로젝트 코드를 실행한다. 캡처 매니페스트에 다음 필드를 추가한다.
 

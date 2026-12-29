@@ -8,12 +8,12 @@ import {
   cssomStylesheetText, linkedStylesheetEvidence, styleElementEvidence, stylesheetMedia,
   stylesheetOwner,
 } from '../style/stylesheets.mjs';
-import { scriptEffectNames } from '../time/script-animations.mjs';
+import { scriptEffectNames } from '../time/opacity.mts';
 import {
   hasShadowTree, timeInsertedNodes, timeMutatedElements, timerInsertedNodes, timerMutatedElements,
 } from './mutation-handles.mts';
 import { settleTime } from '../time/time-states.mts';
-import { virtualTimers } from '../time/virtual-tasks.mjs';
+import { pendingTasks } from '../time/timer-arguments.mts';
 import { formControlState } from './control-handles.mts';
 
 // Snapshot the boundary together with the light tree. Never serialize closed
@@ -335,7 +335,7 @@ export function serializationTimeState(node, insertedByTimer, exactTimeState) {
   // attributes or text it changed is time-dependent itself. A never-settled document has no
   // quiet settle time, so every observed timer or animation-frame mutation is dependent on
   // where the drain bound stopped that unfinished timeline.
-  const neverSettled = settleTime === null && virtualTimers.size > 0;
+  const neverSettled = settleTime === null && pendingTasks() > 0;
   const inserted = !exactTimeState && (insertedByTimer
     || timeInsertedNodes.has(node)
     || (neverSettled && timerInsertedNodes.has(node)));

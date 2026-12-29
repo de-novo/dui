@@ -2,7 +2,8 @@
 import { observePaths } from '../canvas-frame.mjs';
 import { state } from '../host/artifacts.mjs';
 import { define, window } from '../host/sandbox.mjs';
-import { CANVAS_MAX_IMAGE_DATA_PIXELS, CANVAS_TOKEN } from './canvas-values.mjs';
+import { rules } from '../worker-rules.mts';
+import { scalar, CANVAS_TOKEN } from './canvas-values.mjs';
 import { normalizeMatrix2D } from './geometry-interfaces.mjs';
 
 export class RecordingImageData {
@@ -10,15 +11,18 @@ export class RecordingImageData {
     const ClampedArray = window.Uint8ClampedArray ?? Uint8ClampedArray;
     if (first instanceof ClampedArray || first instanceof Uint8ClampedArray) {
       const sw = Math.trunc(Number(second));
-      if (!Number.isFinite(sw) || sw <= 0) {
+      // A typed array subclass can override length. Read it only after width
+      // validation and preserve the original short-circuit order.
+      if (!rules.dui_canvas_width(sw)) {
         throw new window.DOMException('The source width is 0 or invalid.', 'IndexSizeError');
       }
-      if (first.length === 0 || first.length % 4 !== 0 || (first.length / 4) % sw !== 0) {
+      // Keep arithmetic coercion in this realm, including mixed BigInt errors.
+      if (first.length === 0 || !rules.dui_canvas_pixels(first.length * 1) || !rules.dui_canvas_whole_rows(sw, first.length * 1)) {
         throw new window.DOMException('The input data length is not a multiple of (4 * width).', 'IndexSizeError');
       }
-      const computedHeight = first.length / 4 / sw;
+      const computedHeight = rules.dui_canvas_rows(sw, first.length * 1);
       const sh = third !== undefined && typeof third !== 'object' ? Math.trunc(Number(third)) : computedHeight;
-      if (!Number.isFinite(sh) || sh <= 0 || sh !== computedHeight) {
+      if (!rules.dui_canvas_height(sh, computedHeight)) {
         throw new window.DOMException('The source height does not match the input data length.', 'IndexSizeError');
       }
       const settings = typeof third === 'object' ? third : fourth;
@@ -30,10 +34,11 @@ export class RecordingImageData {
     }
     const sw = Math.trunc(Number(first));
     const sh = Math.trunc(Number(second));
-    if (!Number.isFinite(sw) || !Number.isFinite(sh) || sw <= 0 || sh <= 0) {
+    const result = rules.dui_canvas_image(sw, sh);
+    if (result === 1) {
       throw new window.DOMException('The source width or height is 0 or invalid.', 'IndexSizeError');
     }
-    if (sw * sh > CANVAS_MAX_IMAGE_DATA_PIXELS) {
+    if (result === 2) {
       throw new window.RangeError('ImageData size exceeds worker limit');
     }
     const settings = typeof third === 'object' ? third : undefined;
@@ -48,19 +53,21 @@ export class RecordingImageData {
 export class RecordingTextMetrics {
   constructor(token, widthValue, fontSize) {
     if (token !== CANVAS_TOKEN) throw new window.TypeError('Illegal constructor');
-    const measurable = Number.isFinite(widthValue) && Number.isFinite(fontSize);
-    this.width = measurable ? widthValue : NaN;
-    this.actualBoundingBoxLeft = measurable ? 0 : NaN;
-    this.actualBoundingBoxRight = measurable ? widthValue : NaN;
-    this.fontBoundingBoxAscent = measurable ? fontSize * 0.8 : NaN;
-    this.fontBoundingBoxDescent = measurable ? fontSize * 0.2 : NaN;
-    this.actualBoundingBoxAscent = measurable ? fontSize * 0.8 : NaN;
-    this.actualBoundingBoxDescent = measurable ? fontSize * 0.2 : NaN;
-    this.emHeightAscent = measurable ? fontSize * 0.8 : NaN;
-    this.emHeightDescent = measurable ? fontSize * 0.2 : NaN;
-    this.hangingBaseline = measurable ? fontSize * 0.64 : NaN;
-    this.alphabeticBaseline = measurable ? 0 : NaN;
-    this.ideographicBaseline = measurable ? -fontSize * 0.2 : NaN;
+    rules.dui_canvas_metrics(widthValue, fontSize);
+    const [width, zero, ascent, descent, hanging, ideographic] =
+      new Float64Array(rules.memory.buffer, rules.dui_numbers(), 6);
+    this.width = width;
+    this.actualBoundingBoxLeft = zero;
+    this.actualBoundingBoxRight = width;
+    this.fontBoundingBoxAscent = ascent;
+    this.fontBoundingBoxDescent = descent;
+    this.actualBoundingBoxAscent = ascent;
+    this.actualBoundingBoxDescent = descent;
+    this.emHeightAscent = ascent;
+    this.emHeightDescent = descent;
+    this.hangingBaseline = hanging;
+    this.alphabeticBaseline = zero;
+    this.ideographicBaseline = ideographic;
   }
   get [Symbol.toStringTag]() { return 'TextMetrics'; }
 }
@@ -74,7 +81,7 @@ export class RecordingCanvasGradient {
   get [Symbol.toStringTag]() { return 'CanvasGradient'; }
   addColorStop(offset, color) {
     const n = Number(offset);
-    if (!Number.isFinite(n) || n < 0 || n > 1) {
+    if (!scalar('colorStop', n)) {
       throw new window.DOMException('The provided offset is outside the range [0, 1].', 'IndexSizeError');
     }
     gradientStops.get(this).stops.push({ offset: n, color: String(color) });

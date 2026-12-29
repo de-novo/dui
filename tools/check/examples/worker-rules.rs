@@ -22,19 +22,24 @@ pub mod dedicated;
 mod delivery;
 #[path = "../../../adapters/browserless-execute/rules/document.rs"]
 pub mod document;
+#[path = "../../../adapters/browserless-execute/rules/effects.rs"]
+pub mod effects;
 #[path = "../../../adapters/browserless-execute/rules/error.rs"]
 pub mod error;
 #[path = "../../../adapters/browserless-execute/rules/font.rs"]
 pub mod font;
 #[path = "../../../adapters/browserless-execute/rules/form_data.rs"]
 pub mod form_data;
+#[path = "../../../adapters/browserless-execute/rules/geometry.rs"]
+pub mod geometry;
 #[path = "../../../adapters/browserless-execute/rules/image.rs"]
 pub mod image;
-#[cfg(test)]
 #[path = "../../../adapters/browserless-execute/rules/instants.rs"]
-mod instants;
+pub mod instants;
 #[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
 pub mod intersection;
+#[path = "../../../adapters/browserless-execute/rules/measurement.rs"]
+pub mod measurement;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
 pub mod messages;
 #[path = "../../../adapters/browserless-execute/rules/moments.rs"]
@@ -49,16 +54,36 @@ pub mod options;
 pub mod params;
 #[path = "../../../adapters/browserless-execute/rules/popover.rs"]
 pub mod popover;
+#[path = "../../../adapters/browserless-execute/rules/posting.rs"]
+pub mod posting;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
 mod protocol;
 #[path = "../../../adapters/browserless-execute/rules/range_input.rs"]
 pub mod range_input;
 #[path = "../../../adapters/browserless-execute/rules/range_state.rs"]
 pub mod range_state;
+#[path = "../../../adapters/browserless-execute/rules/readback.rs"]
+pub mod readback;
+#[path = "../../../adapters/browserless-execute/rules/rectangles.rs"]
+pub mod rectangles;
 #[path = "../../../adapters/browserless-execute/rules/reflection.rs"]
 pub mod reflection;
+#[path = "../../../adapters/browserless-execute/rules/resize.rs"]
+pub mod resize;
+#[path = "../../../adapters/browserless-execute/rules/scheduler.rs"]
+pub mod scheduler;
 #[path = "../../../adapters/browserless-execute/rules/script.rs"]
 pub mod script;
+#[path = "../../../adapters/browserless-execute/rules/scroll.rs"]
+pub mod scroll;
+#[path = "../../../adapters/browserless-execute/rules/settling.rs"]
+pub mod settling;
+#[path = "../../../adapters/browserless-execute/rules/sweep.rs"]
+pub mod sweep;
+#[path = "../../../adapters/browserless-execute/rules/tasks.rs"]
+pub mod tasks;
+#[path = "../../../adapters/browserless-execute/rules/user_timing.rs"]
+pub mod user_timing;
 #[path = "../../../adapters/browserless-execute/utf16.rs"]
 pub mod utf16;
 
@@ -159,13 +184,14 @@ fn generate(
 }
 
 fn client_rules(bytes: &[u8]) -> serde_json::Value {
+    use scheduler::{Change, Stage};
     let codes = |pairs: &[(&'static str, u32)]| {
         pairs
             .iter()
             .copied()
             .collect::<std::collections::BTreeMap<_, _>>()
     };
-    serde_json::json!({
+    let mut worker = serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
         "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS},
         "errorEvents": codes(error::CODES),
@@ -209,6 +235,14 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "scriptTypes": script::MODULES,
         "intersection": codes(intersection::CODES),
         "messages": codes(messages::CODES),
+        "tasks": {
+            "recurring": tasks::MAX_RECURRING,
+            "callbacks": tasks::MAX_CALLBACKS,
+            "priorities": codes(tasks::kinds::PRIORITIES),
+            "kinds": tasks::kinds::KINDS.iter().copied().collect::<std::collections::BTreeMap<_,_>>(),
+            "frameMs": tasks::kinds::FRAME_MS,
+            "effects": codes(tasks::drive::CODES),
+        },
         "moments": {
             "quiet": moments::QUIET_MS, "horizon": moments::HORIZON_MS,
             "max": moments::MAX_STATES, "labels": moments::labels(),
@@ -216,5 +250,80 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "blobs": codes(blob_urls::CODES),
         "requestMembers": blob_urls::request::FIELDS,
         "observers": codes(observers::CODES),
-    })
+    });
+    worker["intersection"]["outcomes"] = serde_json::json!(intersection::projection::outcomes());
+    worker["readback"] = serde_json::json!({
+        "operations": codes(readback::CODES),
+        "labels": readback::LABELS, "rect": readback::RECT,
+        "separators": readback::SEPARATORS, "limit": readback::TEXT_LIMIT,
+        "bounding": readback::BOUNDING, "rects": readback::RECTS,
+    });
+    worker["scheduler"] = serde_json::json!({
+        "priorities": scheduler::PRIORITIES,
+        "maxLabel": scheduler::PRIORITIES.iter().map(|name| name.len()).max(),
+        "background": scheduler::BACKGROUND,
+        "visible": scheduler::VISIBLE,
+        "same": Change::Same as u32, "busy": Change::InProgress as u32,
+        "sourceFirst": Change::SourceFirst as u32,
+        "dependentsFirst": Change::DependentsFirst as u32,
+        "newTask": Stage::New as u32, "delay": Stage::Delay as u32,
+        "ready": Stage::Ready as u32, "started": Stage::Started as u32,
+        "aborted": Stage::Aborted as u32,
+    });
+    worker["posting"] = serde_json::json!(codes(posting::CODES));
+    worker["animations"] = serde_json::json!({
+        "states": effects::PLAY_STATES,
+        "directions": effects::DIRECTIONS,
+        "modelDirections": effects::MODEL_DIRECTIONS,
+        "composites": effects::COMPOSITES,
+        "fills": effects::FILLS,
+        "limit": effects::LIMIT,
+        "operations": codes(effects::CODES),
+    });
+    worker["userTiming"] = serde_json::json!({
+        "operations": codes(user_timing::CODES),
+        "mark": user_timing::MARK,
+        "measure": user_timing::MEASURE,
+        "resource": user_timing::RESOURCE,
+        "navigation": user_timing::NAVIGATION.iter().map(|&(key,value)| {
+            let value = value.map(serde_json::Value::from).unwrap_or_else(|| 0.into());
+            (key,value)
+        }).collect::<Vec<_>>(),
+    });
+    worker["settling"] = serde_json::json!({
+        "operations": codes(settling::CODES),
+        "first": settling::FIRST,
+        "afterScroll": settling::rounds(false),
+        "afterAction": settling::rounds(true),
+        "timers": settling::TIMERS,
+    });
+    worker["sweep"] = serde_json::json!({
+        "operations": codes(sweep::CODES), "scrollTimers": sweep::SCROLL_TIMERS
+    });
+    worker["rectangles"] = serde_json::json!({
+        "operations": codes(rectangles::CODES),
+        "reasons": rectangles::reasons(), "purposes": rectangles::purposes(),
+        "equivalence": codes(rectangles::equivalence::CODES),
+        "frame": rectangles::wire::FRAME, "decoded": rectangles::wire::DECODED,
+        "compact": rectangles::wire::COMPACT,
+    });
+    worker["resize"] = serde_json::json!({
+        "codes": codes(resize::CODES), "fields": resize::measurement::FIELDS,
+    });
+    worker["scroll"] = serde_json::json!({
+        "codes": codes(scroll::CODES), "methods": scroll::METHODS,
+        "behaviors": scroll::BEHAVIORS, "alignments": scroll::ALIGNMENTS,
+        "containers": scroll::CONTAINERS, "style": codes(scroll::style::CODES),
+        "context": scroll::style::CONTEXT, "ancestor": scroll::style::ANCESTOR,
+        "margins": scroll::style::MARGINS, "padding": scroll::style::PADDING,
+    });
+    worker["geometry"] = serde_json::json!({
+        "codes": codes(geometry::CODES), "numbers": geometry::NUMBERS,
+    });
+    worker["measurement"] = serde_json::json!({
+        "shapes": codes(measurement::CODES), "fonts": codes(measurement::fonts::CODES),
+        "glyphs": codes(measurement::glyphs::CODES), "leaves": measurement::glyphs::LEAVES,
+        "attributes": measurement::ATTRIBUTES, "unsupported": measurement::UNSUPPORTED,
+    });
+    worker
 }

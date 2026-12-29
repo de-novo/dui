@@ -25,6 +25,7 @@ unsafe extern "C" {
     fn length(value: Js) -> usize;
     fn copy_bytes(value: Js, ptr: *mut u8, len: usize);
     fn failure(value: Js);
+    safe fn required(object: Js, key: Js) -> Js;
 }
 
 // The paired TS imports only index this call's handle table. String transfers
@@ -190,6 +191,11 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn missing_property(&self, key: &str) -> String {
+        // Let the actual host throw the property access TypeError.
+        required(Js::UNDEFINED, Js::str(key));
+        unreachable!("reading a property of undefined must throw")
+    }
     fn inactive_token(&self, key: &str, twin: &str) {
         self.field("inactive").set(Js::str(key), Js::str(twin))
     }
@@ -232,6 +238,39 @@ impl Measurements for Js {
     }
     fn appkit_window(&self) -> Result<[String; 2], String> {
         Ok(self.field("colors").field("windowBackgroundColor").colors())
+    }
+    fn unique_glyph(&self, key: &str, shape: F) -> Result<(), String> {
+        apple::glyph(*self, Js::str(key), transfer(&shape)?)?;
+        Ok(())
+    }
+    fn mark_color(
+        &self,
+        token: &str,
+        id: &str,
+        key: &str,
+        under: Option<&F>,
+    ) -> Result<String, String> {
+        let token = Js::str(token);
+        let system = self.field("system");
+        if under.is_none() {
+            self.write("system", Js::NULL);
+        }
+        let color = apple::color(
+            *self,
+            token,
+            Js::str(id),
+            Js::str(key),
+            Js::literal("color"),
+            under.map(transfer).transpose()?.unwrap_or(Js::UNDEFINED),
+            Js::UNDEFINED,
+        )?;
+        if under.is_none() {
+            self.write("system", system);
+            self.field("tokens")
+                .at(token)
+                .write("author", Js::literal("accentColor"));
+        }
+        Ok(color.text())
     }
     fn glyph(&self, key: &str, shape: F) -> Result<(), String> {
         let name = Js::str(key);
@@ -451,17 +490,35 @@ operation!(panel_system, |facts| {
 
 operation!(panel_table, |f| builders::panel_table(&f)
     .and_then(|table| transfer(&table)));
-operation!(control_registry, |_f| {
-    let pairs = builders::CONTROLS
-        .iter()
-        .map(|&(kind, binding)| F::List(vec![F::Text(kind.into()), F::Text(binding.into())]))
-        .collect();
-    transfer(&F::List(pairs))
+#[link(wasm_import_module = "objects")]
+unsafe extern "C" {
+    safe fn invoke(callback: Js, args: Js) -> Js;
+}
+fn array_of<const N: usize>(items: [Js; N]) -> Js {
+    let array = Js::array();
+    for entry in items {
+        array.set(array.field("length"), entry);
+    }
+    array
+}
+operation!(control_registry, |bindings, factory| {
+    let rows = Js::array();
+    for &(kind, binding) in builders::CONTROLS {
+        let key = Js::literal(kind);
+        let builder = if binding.is_empty() {
+            invoke(factory, array_of([key]))
+        } else {
+            bindings.field(binding)
+        };
+        rows.set(rows.field("length"), array_of([key, builder]));
+    }
+    Ok(rows)
 });
 
 #[path = "scenes.rs"]
 mod scenes;
 operation!(phone_scenes, |_f, phone, mac| Ok(scenes::merge(phone, mac)));
+
 operation!(appkit_control, |f, kind| builders::appkit::build(
     &f,
     &kind.text()
@@ -475,8 +532,13 @@ operation!(apple_inactive, |part, twins| inactive_host::expand(
 operation!(apple_rounded, |kind, look| inactive_host::rounded(
     kind, look
 ));
-operation!(apple_plain, |entries, sizes| inactive_host::plain(
-    entries, sizes
+fn apple_sizes_list() -> Js {
+    array_of(builders::appkit::SIZES.map(Js::literal))
+}
+operation!(apple_sizes, |_receiver| Ok(apple_sizes_list()));
+operation!(apple_plain, |entries| inactive_host::plain(
+    entries,
+    apple_sizes_list()
 ));
 operation!(apple_without, |style, keys| inactive_host::without(
     style, keys
@@ -491,6 +553,10 @@ operation!(apple_cell, |_receiver| {
     style.write("textWidthRounding", Js::literal("none"));
     Ok(style)
 });
+
+operation!(appkit_layer, |f, kind, look| input_fact(look)
+    .and_then(|base| builders::appkit::layer(&f, &kind.text(), base))
+    .and_then(|result| transfer(&result)));
 
 fn input_fact(input: Js) -> Result<F, String> {
     serde_json::from_str(&unsafe { stringify(input) }.text()).map_err(|e| e.to_string())
@@ -525,3 +591,10 @@ operation!(bar_ground, |f, bar| input_fact(bar)
     .and_then(|v| transfer(&phone::ground(&f, v)?)));
 operation!(item_styles, |f, bar, item| input_fact(bar)
     .and_then(|v| transfer(&phone::styled(&f, v, input_fact(item)?)?)));
+
+operation!(uikit_icon_room, |_receiver| Ok(Js::num(
+    builders::panels::layout::ICON_ROOM
+)));
+operation!(uikit_switch_overlap, |f, height| {
+    builders::panels::layout::overlap(&f, 2, height.n()).and_then(|v| transfer(&v))
+});
