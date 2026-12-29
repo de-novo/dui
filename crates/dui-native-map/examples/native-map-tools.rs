@@ -318,6 +318,10 @@ mod calendar_proofs;
 mod android_proofs;
 
 #[cfg(test)]
+#[path = "platforms/mod.rs"]
+mod platform_proofs;
+
+#[cfg(test)]
 #[path = "bridge/value_proof.rs"]
 mod value_proof;
 

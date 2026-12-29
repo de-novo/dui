@@ -20,15 +20,15 @@ struct Host {
 static HOST: Mutex<Option<Host>> = Mutex::new(None);
 static NULL: V = V::Null;
 
-fn root() -> PathBuf {
+pub(crate) fn root() -> PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn text(path: &str) -> String {
+pub(crate) fn text(path: &str) -> String {
     std::fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
-fn read(path: &str) -> V {
+pub(crate) fn read(path: &str) -> V {
     serde_json::from_str(&text(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
@@ -50,7 +50,7 @@ fn start() -> Host {
 }
 
 /// The replies of one batch, in the order of its calls.
-fn batch(calls: Vec<V>) -> Vec<V> {
+pub(crate) fn batch(calls: Vec<V>) -> Vec<V> {
     let mut slot = HOST.lock().unwrap_or_else(PoisonError::into_inner);
     let mut host = slot.take().unwrap_or_else(start);
     let mut line = serde_json::to_vec(&calls).expect("calls");
@@ -69,37 +69,37 @@ fn batch(calls: Vec<V>) -> Vec<V> {
     rows
 }
 
-fn call(name: &str, args: V) -> V {
+pub(crate) fn call(name: &str, args: V) -> V {
     batch(vec![json!([name, args])]).remove(0)
 }
 
 /// An object whose keys keep this order in the host. A JSON map here sorts them.
-fn ordered(rows: &[(&str, V)]) -> V {
+pub(crate) fn ordered(rows: &[(&str, V)]) -> V {
     json!({"$ordered": rows})
 }
 
-fn undef() -> V {
+pub(crate) fn undef() -> V {
     json!({"$undefined": true})
 }
 
 /// The value of an `undefined` reply is null, like that of a missing key.
-fn known(v: &V) -> bool {
+pub(crate) fn known(v: &V) -> bool {
     !v.is_null() && v.get("$undefined").is_none()
 }
 
-fn list(v: &V) -> &[V] {
+pub(crate) fn list(v: &V) -> &[V] {
     v.as_array().map_or(&[], Vec::as_slice)
 }
 
-fn num(v: &V) -> f64 {
+pub(crate) fn num(v: &V) -> f64 {
     v.as_f64().unwrap_or_else(|| panic!("{v} is not a number"))
 }
 
-fn word(v: &V) -> &str {
+pub(crate) fn word(v: &V) -> &str {
     v.as_str().unwrap_or_else(|| panic!("{v} is not a string"))
 }
 
-fn or<'a>(v: &'a V, other: &'a V) -> &'a V {
+pub(crate) fn or<'a>(v: &'a V, other: &'a V) -> &'a V {
     if v.is_null() { other } else { v }
 }
 
@@ -112,9 +112,12 @@ fn with(mut base: V, more: V) -> V {
     base
 }
 
-/// JavaScript has one kind of number, so 4 and 4.0 are equal. A null member
-/// stands for an undefined one and equals a missing key.
-fn equal(a: &V, b: &V) -> bool {
+/// JavaScript has one kind of number, so 4 and 4.0 are equal. Null stands for
+/// undefined as well, and equals a missing key.
+pub(crate) fn equal(a: &V, b: &V) -> bool {
+    if !known(a) && !known(b) {
+        return true;
+    }
     match (a, b) {
         (V::Number(a), V::Number(b)) => a.as_f64() == b.as_f64(),
         (V::Array(a), V::Array(b)) => {
@@ -131,7 +134,7 @@ fn equal(a: &V, b: &V) -> bool {
 }
 
 #[track_caller]
-fn check(actual: &V, expected: &V, note: &str) {
+pub(crate) fn check(actual: &V, expected: &V, note: &str) {
     assert!(
         equal(actual, expected),
         "{note}\n  actual: {actual}\nexpected: {expected}"
@@ -149,8 +152,10 @@ macro_rules! same {
     };
 }
 
+pub(crate) use same;
+
 #[track_caller]
-fn near(actual: f64, expected: f64, tolerance: f64, note: &str) {
+pub(crate) fn near(actual: f64, expected: f64, tolerance: f64, note: &str) {
     assert!(
         (actual - expected).abs() <= tolerance,
         "{note}: {actual}, not {expected}"
@@ -159,7 +164,7 @@ fn near(actual: f64, expected: f64, tolerance: f64, note: &str) {
 
 /// The parts stand in the text in this order.
 #[track_caller]
-fn says(text: &V, parts: &[&str]) {
+pub(crate) fn says(text: &V, parts: &[&str]) {
     let mut rest = text.as_str().unwrap_or("");
     for part in parts {
         let at = rest.find(part);
@@ -170,14 +175,14 @@ fn says(text: &V, parts: &[&str]) {
 
 /// The last declaration of a property, which wins.
 #[track_caller]
-fn last<'a>(node: &'a V, property: &str) -> &'a V {
+pub(crate) fn last<'a>(node: &'a V, property: &str) -> &'a V {
     assert!(node.is_object(), "no node with {property}");
     let mut styles = list(&node["style"]).iter().rev();
     styles.find(|d| d["property"] == property).unwrap_or(&NULL)
 }
 
 #[track_caller]
-fn first<'a>(node: &'a V, property: &str) -> &'a V {
+pub(crate) fn first<'a>(node: &'a V, property: &str) -> &'a V {
     assert!(node.is_object(), "no node with {property}");
     let mut styles = list(&node["style"]).iter();
     styles.find(|d| d["property"] == property).unwrap_or(&NULL)
@@ -200,7 +205,7 @@ fn styles(node: &V, value: impl Fn(&V) -> V) -> V {
 }
 
 #[track_caller]
-fn style_of(node: &V) -> V {
+pub(crate) fn style_of(node: &V) -> V {
     styles(node, |value| value["value"].clone())
 }
 
@@ -212,7 +217,7 @@ fn each(rows: &V, path: &str) -> V {
 }
 
 #[track_caller]
-fn reasons(node: &V) -> V {
+pub(crate) fn reasons(node: &V) -> V {
     assert!(node.is_object(), "no node");
     each(&node["unresolvedStyle"], "/reason")
 }
