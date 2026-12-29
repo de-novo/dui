@@ -1,16 +1,18 @@
 //! What the plans for boxes, containers and pages turn into.
 use super::solved::covering;
 use super::table::prep;
-use super::value::{given, is, is_node, named, rec, spelled, truth, with, without};
+use super::value::{given, is, is_node, is_record, named, rec, spelled, truth, with, without};
+use super::visual::missing;
 use super::{Cx, F, Read, prepare};
 use crate::motion::solvers::Solver;
 
 /// Something that stays above the elements that move by `timing`.
 pub(super) fn raised(timing: &F, order: Option<&F>) -> Read<F> {
-    let tracks = prep(
-        prepare::Action::Raised,
-        rec! {"order" => order.filter(|v| truth(Some(v)))},
-    )?;
+    let order = order.filter(|v| truth(Some(v)));
+    if order.is_some_and(|v| v.is_object() && !is_record(v)) {
+        return missing("zIndexInOverlay");
+    }
+    let tracks = prep(prepare::Action::Raised, rec! {"order" => order})?;
     Ok(rec! {
         "trigger" => rec!{"kind" => "change"},
         "timing" => without(timing, &["fill"]),

@@ -12,7 +12,8 @@ use super::solved::{momentum, opt_number};
 use super::table::{Known, gap, gap_of, number_of, rule_of};
 use super::timing::timing_of;
 use super::tracks::tracks_of;
-use super::value::{coerced, given, named, rec, spelled, truth, way, with, without};
+use super::value::{coerced, given, joins, named, rec, spelled, truth, way, with, without};
+use super::visual::missing;
 use super::{Cx, F, Read};
 use crate::motion::solvers::Solver;
 
@@ -66,13 +67,16 @@ impl<'a> Call<'a> {
         rec! {"timing" => timing, "property" => property, "from" => from, "to" => to}
     }
     /// The timing of a run that begins when the application calls.
-    fn later(&self, timing: F) -> F {
+    fn later(&self, timing: F) -> Read<F> {
+        if self.fact.field("startsAfterMs").is_some_and(joins) {
+            return missing("startsAfterMs");
+        }
         let wait = coerced(given(&timing, "delayMs").or(Some(&F::Null)));
         let after = coerced(given(self.fact, "startsAfterMs").or(Some(&F::Null)));
         let delay = Some(wait + after).filter(|ms| *ms != 0. && !ms.is_nan());
         let mut timing = timing;
         timing.assign("delayMs", delay.map(F::numeric).as_ref());
-        timing
+        Ok(timing)
     }
 }
 
@@ -161,7 +165,7 @@ fn goes(c: &Cx, call: &Call) -> Read<F> {
 }
 fn goes_between(c: &Cx, call: &Call, ends: [f64; 2]) -> Read<F> {
     let timing = change_timing(c, call, ends)?;
-    let timing = call.later(with(&timing, rec! {"fill" => "both"}));
+    let timing = call.later(with(&timing, rec! {"fill" => "both"}))?;
     Ok(call.run(timing, ends))
 }
 
@@ -205,7 +209,7 @@ fn page_before(from: f64, to: f64, visible: f64, jump: f64) -> f64 {
 /// The value has its new one at once.
 fn snaps(call: &Call) -> Read<F> {
     let ends = call.ends()?;
-    let timing = call.later(rec! {"durationMs" => 0., "fill" => "both"});
+    let timing = call.later(rec! {"durationMs" => 0., "fill" => "both"})?;
     Ok(call.run(timing, ends))
 }
 
@@ -281,7 +285,7 @@ fn seeks_on(c: &Cx, call: &Call) -> Read<F> {
     let duration = timing.at("durationMs").number().or_gap(SOUGHT)?;
     let Some(along) = call.argument("spec").filter(|v| *v != &F::Null) else {
         let begun = rec! {"delayMs" => seek_time(fraction, duration)};
-        let timing = call.later(with(timing, begun));
+        let timing = call.later(with(timing, begun))?;
         return Ok(with(&run, rec! {"timing" => timing}));
     };
     if timing.has("easing") {
@@ -294,7 +298,7 @@ fn seeks_on(c: &Cx, call: &Call) -> Read<F> {
     }
     let (from, to) = (opt_number(&run, "from"), opt_number(&run, "to"));
     let from = from + (to - from) * fraction;
-    let timing = call.later(with(timing, rec! {"fill" => "both"}));
+    let timing = call.later(with(timing, rec! {"fill" => "both"}))?;
     Ok(with(&run, rec! {"from" => from, "timing" => timing}))
 }
 
@@ -312,7 +316,7 @@ fn flings(c: &Cx, call: &Call) -> Read<F> {
         return gap_of("The spec of a fling is not a decay", spec.field("type"));
     };
     let from = call.number(Some(from), "from")?;
-    let timing = call.later(with(run.at("timing"), rec! {"fill" => "both"}));
+    let timing = call.later(with(run.at("timing"), rec! {"fill" => "both"}))?;
     Ok(call.run(timing, [from, from + distance]))
 }
 

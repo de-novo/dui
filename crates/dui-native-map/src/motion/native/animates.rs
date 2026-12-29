@@ -10,7 +10,7 @@ use super::table::{Known, gap, gap_at, gap_of, list_in, plan, prep, rule_of};
 use super::timing::{change_timing, timing_of};
 use super::tracks::{changed_properties, part_track, tracks_of};
 use super::transitions::{rotate_tracks, scale_tracks, transition_effects};
-use super::value::{coerced, given, rec, spelled, truth, with, without};
+use super::value::{coerced, given, plus, rec, spelled, truth, with, without};
 use super::{Cx, F, Read, builders, filled, prepare, scene};
 use crate::motion::{arguments::by_name, assembly::Action, table};
 
@@ -491,16 +491,7 @@ fn inherited(set: &F) -> Read<impl Fn(&F) -> F> {
             let zero = F::numeric(0.);
             let base = set.field("startOffset");
             let offset = given(child, "startOffset").unwrap_or(&zero);
-            // The host joins a text with what is added to it.
-            let is_text = base.is_some_and(|base| base.text().is_some());
-            merged.put(
-                "startOffset",
-                if is_text || offset.text().is_some() {
-                    F::Text(spelled(base) + &spelled(Some(offset)))
-                } else {
-                    F::numeric(coerced(base) + coerced(Some(offset)))
-                },
-            );
+            merged.put("startOffset", plus(base, Some(offset)));
         }
         merged
     })

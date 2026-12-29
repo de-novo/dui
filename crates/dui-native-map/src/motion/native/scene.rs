@@ -2,7 +2,7 @@
 //! as the animations of its elements.
 use super::animates::{animate, effect, shared};
 use super::table::{gap, gap_of, list_in, plan, prep};
-use super::value::{coerced, entries, given, is_known, rec, spelled, truth, with, without};
+use super::value::{coerced, entries, given, is_known, plus, rec, spelled, truth, with, without};
 use super::{Cx, F, Read, prepare};
 use crate::motion::assembly::Action;
 
@@ -190,8 +190,8 @@ fn play(c: &Cx, fact: &F, plan: &F) -> Read<Vec<F>> {
         if truth(step.field("wait")) {
             let mut spec = inner.at("spec").clone();
             let mut arguments = spec.at("arguments").clone();
-            let start = coerced(arguments.field("startOffset")) + coerced(fact.field("waitsMs"));
-            arguments.put("startOffset", F::numeric(start));
+            let start = plus(arguments.field("startOffset"), fact.field("waitsMs"));
+            arguments.put("startOffset", start);
             spec.put("arguments", arguments);
             inner.put("spec", spec);
         }

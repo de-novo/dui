@@ -171,6 +171,22 @@ pub(super) fn coerced(v: Option<&F>) -> f64 {
         },
     }
 }
+/// A value that the host joins as text with what is added to it, so it is no number there.
+pub(super) fn joins(v: &F) -> bool {
+    match v {
+        F::Text(_) | F::List(_) => true,
+        F::Record(_) => slot(v) != Some(0.),
+        F::Null | F::Bool(_) | F::Number(_) => false,
+    }
+}
+/// The sum of two values as the host makes it: a number, or a text that no rule takes for one.
+pub(super) fn plus(a: Option<&F>, b: Option<&F>) -> F {
+    if a.is_some_and(joins) || b.is_some_and(joins) {
+        F::Text(spelled(a) + &spelled(b))
+    } else {
+        F::numeric(coerced(a) + coerced(b))
+    }
+}
 fn numeral(s: &str) -> f64 {
     let radix = |digits: &str, base| {
         let whole = |digits| u64::from_str_radix(digits, base).ok();

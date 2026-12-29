@@ -7,9 +7,10 @@ use super::solved::covering;
 use super::table::{FINAL, Known, Math, arguments_from, gap};
 use super::timing::{change_timing, curve_of, timing_of};
 use super::value::{
-    coerced, count as number, given, is, keyword, length, named, px, rec, transform, truth, with,
-    without,
+    coerced, count as number, given, is, joins, keyword, length, named, px, rec, transform, truth,
+    with, without,
 };
+use super::visual::missing;
 use super::{Cx, F, Read, filled};
 
 const PLACE: &str = "The place of the press is known only in playback";
@@ -140,7 +141,7 @@ pub(super) fn sparkle_motion(c: &Cx, platform: &str, rule: &F, fact: &F) -> Read
     }
     let press = press_of(fact).or_gap(PLACE)?;
     let part = |key: &str| coerced(sparkle.field(key));
-    let radius = named(&values, sparkle.at("radius")).map(|radius| coerced(Some(radius)));
+    let radius = radius_of(sparkle, &values)?;
     let reach = |count: f64| match radius {
         // Half of the diagonal of a box: a circle in percent counts from the diagonal by √2.
         None => {
@@ -168,7 +169,11 @@ pub(super) fn sparkle_motion(c: &Cx, platform: &str, rule: &F, fact: &F) -> Read
     };
     let glitter = sparkle.at("glitter");
     let light = without(glitter, &["shows", "thickness", "grain"]);
-    let seed = coerced(Some(known("seed")?));
+    let seed = known("seed")?;
+    if joins(seed) {
+        return missing(sparkle.string("seed").unwrap_or_default());
+    }
+    let seed = coerced(Some(seed));
     let grains = |grown: f64| {
         let more = rec! {
             "thickness" => reach(coerced(glitter.field("thickness"))),
@@ -297,6 +302,15 @@ fn shown(frames: &[F]) -> F {
     rec! {"property" => "opacity", "keyframes" => keyframes}
 }
 
+/// The radius that an ink names. The host joins one that is no number with what it adds.
+fn radius_of(ink: &F, values: &F) -> Read<Option<f64>> {
+    let radius = named(values, ink.at("radius"));
+    if radius.is_some_and(joins) {
+        return missing(ink.string("radius").unwrap_or_default());
+    }
+    Ok(radius.map(|radius| coerced(Some(radius))))
+}
+
 /// How the circle grows and how much of it shows, for a control that is held or let go at once.
 fn courses(c: &Cx, platform: &str, splash: &F, values: &F, fact: &F) -> Read<(F, Option<F>)> {
     let mut values = values.clone();
@@ -335,7 +349,7 @@ pub(super) fn splash_motion(c: &Cx, platform: &str, rule: &F, fact: &F) -> Read<
         [0., 0.]
     };
     let circle = Circle {
-        radius: named(&values, splash.at("radius")).map(|radius| coerced(Some(radius))),
+        radius: radius_of(splash, &values)?,
         beyond: given(splash, "beyond").map_or(0., |beyond| coerced(Some(beyond))),
         start: coerced(splash.at("grows").items().first()),
         place,

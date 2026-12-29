@@ -5,7 +5,7 @@ use super::layers::hold;
 use super::solved::covering;
 use super::table::{Known, gap, gap_of, rule_of};
 use super::timing::timing_of;
-use super::value::{coerced, given, is, length, named, rec, truth, with};
+use super::value::{coerced, given, is, joins, length, named, rec, truth, with};
 use super::{Cx, F, Read};
 
 const NO_TIMES: &str = "The time of each picture is not known";
@@ -36,6 +36,7 @@ fn starts(lengths: &[f64]) -> (f64, Vec<f64>) {
 /// or, with `oneshot`, stays at its last picture.
 fn listed(pictures: &[F], durations: Option<&[F]>, rounds: F) -> Read<F> {
     let durations = durations.filter(|all| all.len() == pictures.len());
+    let durations = durations.filter(|all| !all.iter().any(joins));
     let lengths = durations.or_gap(NO_TIMES)?.iter();
     let lengths = lengths.map(|n| coerced(Some(n))).collect::<Vec<_>>();
     let (whole, starts) = starts(&lengths);
