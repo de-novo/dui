@@ -499,6 +499,55 @@ new IntersectionObserver(entries=>{{
     }
 }
 
+/// The page of #2762: the height of a pretty paragraph with `line-height: normal` is known, so
+/// it and the blocks around it are reached.
+#[test]
+fn observer_reaches_a_pretty_paragraph_of_normal_line_height() {
+    std::thread::scope(|scope| {
+        for (width, height) in [("390", "844"), ("1440", "920")] {
+            scope.spawn(move || {
+                let directory = tempfile::tempdir().expect("fixture");
+                let root = directory.path();
+                write_fixture(
+                    root,
+                    r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const words=Array.from({length:60},(_,i)=>['alpha','be','gamma','deltas','of'][i%5]).join(' ');
+host.innerHTML='<div style="height:1200px"></div><p style="width:300px;text-wrap:pretty">'+words+
+  '</p><div style="height:1200px"></div>';
+new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting)) host.dataset.paragraph='seen';
+}).observe(host.querySelector('p'));
+"#,
+                );
+                let path = root.join("report.json");
+                let (response, stderr) = run_expand(
+                    root,
+                    &root.join("expanded.json"),
+                    &[
+                        "--execute",
+                        "--execution-report",
+                        path.to_str().expect("path"),
+                        "--width",
+                        width,
+                        "--height",
+                        height,
+                    ],
+                );
+                assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+                let report = report_json(&path);
+                let html = report["html"].as_str().expect("document");
+                assert!(
+                    html.contains("data-paragraph=\"seen\""),
+                    "{width}: {}",
+                    report["measurementReads"]
+                );
+            });
+        }
+    });
+}
+
 #[test]
 fn observer_does_not_borrow_layout_coordinates_from_a_filled_ancestor() {
     // A zero-duration animation can retain a transform. The descendant

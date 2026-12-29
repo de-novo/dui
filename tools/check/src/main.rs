@@ -121,6 +121,10 @@ struct Package {
 struct Dependency {
     name: String,
     kind: Option<String>,
+    #[serde(default)]
+    uses_default_features: bool,
+    #[serde(default)]
+    features: Vec<String>,
 }
 
 fn output(command: &mut Command) -> Result<String> {

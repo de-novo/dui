@@ -191,6 +191,12 @@ impl FeatureScan {
             }
         }
         for (index, edge) in model.edges.iter().enumerate() {
+            if edge.address.is_some() {
+                self.mark(
+                    ReaderFeature::EdgeAddress,
+                    &format!("/edges/{index}/address"),
+                );
+            }
             if let EdgeTarget::Opaque { expr } = &edge.to {
                 self.expr(&format!("/edges/{index}/to/expr"), expr);
             }

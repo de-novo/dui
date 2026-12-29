@@ -9,7 +9,6 @@ on:
       - "crates/dui-layout/**"
       - "crates/dui/src/viewer.rs"
       - "crates/dui/src/viewer/**"
-      - "crates/dui/src/viewer/**"
       - "crates/dui/build.rs"
       - "scripts/verify-gpui-viewer.mts"
       - "scripts/check-viewer.mts"
@@ -27,7 +26,6 @@ on:
       - "tools/check/src/gpui_web_build/**"
       - "crates/dui-layout/**"
       - "crates/dui/src/viewer.rs"
-      - "crates/dui/src/viewer/**"
       - "crates/dui/src/viewer/**"
       - "crates/dui/build.rs"
       - "scripts/verify-gpui-viewer.mts"
@@ -56,6 +54,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
+      # As in style.yml: no check reads debug information.
+      CARGO_PROFILE_DEV_DEBUG: "0"
       DUI_EMBED_GPUI_WASM: "1"
       DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
     steps:
@@ -75,8 +75,10 @@ jobs:
           cargo --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # As in style.yml: only main saves, and only dependencies are worth storing.
+          prefix-key: v1-rust
           cache-on-failure: true
-          cache-workspace-crates: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: |
             . -> target
             adapters/render-gpui -> target

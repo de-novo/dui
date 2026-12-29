@@ -390,3 +390,15 @@ fn a_page_sees_its_cookies_in_order_until_they_end() {
     write("a=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT");
     assert_eq!(get(DOCUMENT, "cookie"), "c=3".into());
 }
+
+#[test]
+fn a_repeated_html_or_body_tag_adds_what_is_missing() {
+    let text = "<html lang=en><body class=page><html lang=ko dir=ltr><body class=other id=orders>";
+    use_host(&Page);
+    open(text, "https://app.test/", 390.0, 844.0).expect("a page");
+    let shown = |name: &str| get(query(name), "outerHTML");
+    let body = r#"<body class="page" id="orders"></body>"#;
+    assert_eq!(shown("body"), body.into());
+    let html = format!(r#"<html lang="en" dir="ltr"><head></head>{body}</html>"#);
+    assert_eq!(shown("html"), html.into());
+}

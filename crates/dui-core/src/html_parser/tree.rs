@@ -53,6 +53,8 @@ pub(super) struct Parser {
     pub(super) html_index: Option<usize>,
     pub(super) head_index: Option<usize>,
     pub(super) body_index: Option<usize>,
+    /// Whether a start tag was joined with the `html` or `body` that was already there.
+    pub(super) joined_structure: bool,
     /// The element that was open when the body ended, and whether a text was its last content.
     pub(super) body_end: Option<(usize, bool)>,
 }
@@ -82,6 +84,7 @@ impl Parser {
             html_index: None,
             head_index: None,
             body_index: None,
+            joined_structure: false,
             body_end: None,
         }
     }
@@ -408,6 +411,7 @@ impl Parser {
             parse_errors: self.first_error_byte.is_some(),
             first_error_byte: self.first_error_byte,
             document_mode: self.document_mode.unwrap_or(HtmlDocumentMode::Quirks),
+            joined_structure: self.joined_structure,
         };
         (document, self.recovery)
     }

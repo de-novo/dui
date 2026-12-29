@@ -2,11 +2,16 @@
 use super::*;
 use serde_json::json;
 
+const PAGE: &str = r#"<!doctype html><html><head><script type="module" src="/a.js"></script></head><body><div id="root"></div></body></html>"#;
+
 /// Runs `script` as the module of a page.
 fn page(script: &str, state: Value) -> Result<Value, String> {
+    document(PAGE, script, state)
+}
+fn document(text: &str, script: &str, state: Value) -> Result<Value, String> {
     let root = tempfile::tempdir().expect("built page");
     let html = root.path().join("index.html");
-    fs::write(&html, r#"<!doctype html><html><head><script type="module" src="/a.js"></script></head><body><div id="root"></div></body></html>"#).expect("document");
+    fs::write(&html, text).expect("document");
     fs::write(root.path().join("a.js"), script).expect("script");
     fs::write(root.path().join("b.js"), "export default import.meta.url;").expect("script");
     let job = BrowserlessExecutionJob {
@@ -136,4 +141,19 @@ fn a_page_hears_of_its_own_error() {
         html.contains(&told.replace('\'', "&#39;")) || html.contains(told),
         "{html}"
     );
+}
+
+#[test]
+fn a_repeated_html_or_body_tag_only_adds_attributes() {
+    let text = r#"<!doctype html><meta charset="utf-8"><html lang="en"><head><script type="module" src="/a.js"></script></head><body class="page"><html lang="ko" dir="ltr"><body class="other" id="orders"><p id="told"></p></body></html>"#;
+    let script = r#"
+        const { documentElement, head, body } = document;
+        told.textContent = [
+            documentElement.lang, documentElement.dir, body.className, body.id,
+            head.children.length, document.querySelectorAll("html, head, body").length,
+        ].join("|");
+    "#;
+    let result = document(text, script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    assert!(html.contains(">en|ltr|page|orders|2|3</p>"), "{html}");
 }
