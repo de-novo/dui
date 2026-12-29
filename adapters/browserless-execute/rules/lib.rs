@@ -32,6 +32,7 @@ pub mod moments;
 mod month;
 mod multipart;
 pub mod network;
+mod resource;
 pub mod observers;
 mod opacity;
 pub mod options;

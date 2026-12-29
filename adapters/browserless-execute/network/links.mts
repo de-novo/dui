@@ -1,4 +1,4 @@
-import { rules, putUnits, networkRules } from "../worker-rules.mts";
+import { rules, putUnits, resourceResult, networkRules } from "../worker-rules.mts";
 // Link relations: the supported tokens, and preload and prefetch links answered from the build.
 import { hostObserver } from "../host/observers.mts";
 import { statSync } from "node:fs";
@@ -53,15 +53,12 @@ export function installLinkResources() {
         if (!kind) continue;
         const href = node.getAttribute("href");
         if (!href) continue;
-        const destination =
-          kind === "modulepreload"
-            ? "script"
-            : (node.getAttribute("as") ?? "").replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+        const module = kind === "modulepreload";
+        putUnits(module ? "" : (node.getAttribute("as") ?? ""));
+        const destination = resourceResult(rules.dui_resource_destination(module));
         if (servedMode) putUnits(destination);
-        const file =
-          servedMode && !rules.dui_served_destination()
-            ? null
-            : resolveLocal(href, false, destination);
+        const allowed = !servedMode || Boolean(rules.dui_served_destination());
+        const file = allowed ? resolveLocal(href, false, destination) : null;
         let isFile = false;
         try {
           isFile = !!file && statSync(file).isFile();
@@ -74,7 +71,10 @@ export function installLinkResources() {
         } catch {
           url = href;
         }
-        if (isFile && file) {
+        const action = resourceResult(
+          rules.dui_resource_link(servedMode, allowed, isFile, !isFile && crossOriginUrl(url)),
+        );
+        if (action === "local" && file) {
           network.answered.push({ url, type: kind, source: "local-file", file });
           scheduleVirtual(() => node.dispatchEvent(new window.Event("load")), 0, [], false);
           continue;
@@ -83,9 +83,7 @@ export function installLinkResources() {
           url,
           type: kind,
           source: "unavailable",
-          reason: crossOriginUrl(url)
-            ? "no recorded remote response"
-            : "no file in the served build answers this path",
+          reason: action,
         });
       }
     }

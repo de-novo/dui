@@ -8,7 +8,6 @@ pub enum Route {
     ScheduleDeclared,
     Update,
     LocalFile,
-    Remote,
     RejectBlob,
     Fail(&'static str),
     Wait(&'static str),
@@ -23,29 +22,23 @@ pub enum Declared {
     Missing,
 }
 
-pub fn fetch(
-    absolute: &str,
-    declared: impl FnOnce() -> Declared,
-    update: impl FnOnce() -> bool,
-    local: impl FnOnce() -> bool,
-) -> Route {
+pub fn scheme(absolute: &str) -> Route {
     if absolute.starts_with("blob:") {
-        return Route::RejectBlob;
-    }
-    if absolute.starts_with("data:") {
-        return Route::Inline;
-    }
-    match declared() {
-        Declared::Written => return Route::ScheduleDeclared,
-        Declared::Failure(source) => return Route::Fail(source),
-        Declared::Held => return Route::Wait("the state holds the written answer back"),
-        Declared::Missing if update() => return Route::Update,
-        Declared::Unknown | Declared::Missing => {}
-    }
-    if local() {
-        Route::LocalFile
+        Route::RejectBlob
+    } else if absolute.starts_with("data:") {
+        Route::Inline
     } else {
-        Route::Remote
+        Route::Declared
+    }
+}
+
+pub fn after_declaration(answer: Declared) -> Route {
+    match answer {
+        Declared::Written => Route::ScheduleDeclared,
+        Declared::Failure(source) => Route::Fail(source),
+        Declared::Held => Route::Wait("the state holds the written answer back"),
+        Declared::Missing => Route::Update,
+        Declared::Unknown => Route::LocalFile,
     }
 }
 
@@ -59,7 +52,7 @@ pub enum Inline {
     Missing,
 }
 
-pub fn inline(budget: u32, exact: impl FnOnce() -> Inline, valid: impl FnOnce() -> bool) -> Route {
+pub fn inline_source(budget: u32, exact: impl FnOnce() -> Inline) -> Route {
     match budget {
         0 => {}
         1 => return Route::Wait("unsupported inline request"),
@@ -69,8 +62,15 @@ pub fn inline(budget: u32, exact: impl FnOnce() -> Inline, valid: impl FnOnce() 
         Inline::Written => Route::Declared,
         Inline::Failed => Route::Fail("declared inline resource failure"),
         Inline::Unknown => Route::Wait("declared inline resource unknown"),
-        Inline::Missing if valid() => Route::Inline,
-        Inline::Missing => Route::Fail("invalid data URL"),
+        Inline::Missing => Route::Inline,
+    }
+}
+
+pub fn decoded_inline(valid: bool) -> Route {
+    if valid {
+        Route::Inline
+    } else {
+        Route::Fail("invalid data URL")
     }
 }
 
@@ -121,19 +121,12 @@ pub fn remote<'a>(
 }
 
 /// The host reads the as attribute only after link-kind and href checks.
-pub fn destination<'a>(
-    kind: &str,
-    href: Option<&str>,
-    read_as: impl FnOnce() -> Option<&'a str>,
-) -> Option<String> {
-    if kind.is_empty() || href.is_none_or(str::is_empty) {
-        return None;
-    }
-    Some(if kind == "modulepreload" {
+pub fn link_destination(module: bool, attribute: &str) -> String {
+    if module {
         "script".into()
     } else {
-        read_as().unwrap_or_default().to_ascii_lowercase()
-    })
+        attribute.to_ascii_lowercase()
+    }
 }
 
 pub fn link(
@@ -165,7 +158,7 @@ mod tests {
             ("blob:https://a.test/id", Route::RejectBlob),
             ("data:,abc", Route::Inline),
         ] {
-            assert_eq!(fetch(url, unexpected, unexpected, unexpected), expected);
+            assert_eq!(scheme(url), expected);
         }
     }
 
@@ -180,39 +173,25 @@ mod tests {
             (Declared::Failure("declared"), Route::Fail("declared")),
             (Declared::Failure("state"), Route::Fail("state")),
         ] {
-            assert_eq!(
-                fetch("https://a.test/", || answer, unexpected, unexpected),
-                expected
-            );
+            assert_eq!(after_declaration(answer), expected);
         }
     }
 
     #[test]
     fn an_unknown_answer_suppresses_only_the_update() {
-        for (file, expected) in [(true, Route::LocalFile), (false, Route::Remote)] {
-            assert_eq!(
-                fetch("/a", || Declared::Unknown, unexpected, || file),
-                expected
-            );
-            assert_eq!(
-                fetch("/a", || Declared::Missing, || false, || file),
-                expected
-            );
-        }
-        assert_eq!(
-            fetch("/a", || Declared::Missing, || true, unexpected),
-            Route::Update
-        );
+        assert_eq!(after_declaration(Declared::Unknown), Route::LocalFile);
+        assert_eq!(after_declaration(Declared::Missing), Route::Update);
+        assert_eq!(scheme("https://a.test/"), Route::Declared);
     }
 
     #[test]
     fn inline_budget_and_explicit_answers_precede_decoding() {
         assert_eq!(
-            inline(1, unexpected, unexpected),
+            inline_source(1, unexpected),
             Route::Wait("unsupported inline request")
         );
         assert_eq!(
-            inline(2, unexpected, unexpected),
+            inline_source(2, unexpected),
             Route::Wait("inline request byte limit")
         );
         for (answer, expected) in [
@@ -226,13 +205,10 @@ mod tests {
                 Route::Wait("declared inline resource unknown"),
             ),
         ] {
-            assert_eq!(inline(0, || answer, unexpected), expected);
+            assert_eq!(inline_source(0, || answer), expected);
         }
-        assert_eq!(
-            inline(0, || Inline::Missing, || false),
-            Route::Fail("invalid data URL")
-        );
-        assert_eq!(inline(0, || Inline::Missing, || true), Route::Inline);
+        assert_eq!(decoded_inline(false), Route::Fail("invalid data URL"));
+        assert_eq!(inline_source(0, || Inline::Missing), Route::Inline);
     }
 
     #[test]
@@ -277,16 +253,8 @@ mod tests {
 
     #[test]
     fn links_skip_unnecessary_attribute_and_file_reads() {
-        assert_eq!(destination("", Some("x"), unexpected), None);
-        assert_eq!(destination("preload", Some(""), unexpected), None);
-        assert_eq!(
-            destination("modulepreload", Some("x"), unexpected).as_deref(),
-            Some("script")
-        );
-        assert_eq!(
-            destination("prefetch", Some("x"), || Some("İMAGE")).as_deref(),
-            Some("İmage")
-        );
+        assert_eq!(link_destination(true, "ignored"), "script");
+        assert_eq!(link_destination(false, "İMAGE"), "İmage");
         assert_eq!(
             link(false, unexpected, || true, unexpected),
             Route::LocalFile

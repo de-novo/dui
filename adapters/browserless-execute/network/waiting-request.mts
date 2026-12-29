@@ -1,5 +1,5 @@
 // Requests that nothing answers. They stay in the record as pending, and the page goes on waiting.
-import { rules } from "../worker-rules.mts";
+import { putUnits, rules } from "../worker-rules.mts";
 import { network, type NetworkFact } from "./ledger.mts";
 
 function forget(entry: NetworkFact) {
@@ -7,7 +7,9 @@ function forget(entry: NetworkFact) {
   if (index >= 0) network.pending.splice(index, 1);
 }
 
-const abortedLater = new Map<string, NetworkFact>();
+const abortedLater = new Map<number, NetworkFact>();
+const ids = new WeakMap<NetworkFact, number>();
+let nextId = 1;
 
 /**
  * The page aborts a request that nothing answers. True when the abort takes effect.
@@ -17,14 +19,21 @@ const abortedLater = new Map<string, NetworkFact>();
  * record. Only the latest one of each address does, because a document can be followed for hours.
  */
 export function abortWaiting(entry: NetworkFact): boolean {
-  if (!rules.dui_task_defer_abort()) {
+  const deferred = rules.dui_task_defer_abort();
+  const id = ids.get(entry) ?? nextId++;
+  ids.set(entry, id);
+  putUnits([entry.type, entry.method, entry.url].join("\0"));
+  const previous = rules.dui_resource_abort(id, Boolean(deferred));
+  if (previous === id) {
     forget(entry);
     return true;
   }
-  const key = `${entry.type} ${entry.method ?? ""} ${entry.url}`;
-  const earlier = abortedLater.get(key);
-  if (earlier && earlier !== entry) forget(earlier);
-  abortedLater.set(key, entry);
+  const earlier = abortedLater.get(previous);
+  if (earlier) {
+    forget(earlier);
+    abortedLater.delete(previous);
+  }
+  abortedLater.set(id, entry);
   return false;
 }
 
