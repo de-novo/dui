@@ -37,7 +37,7 @@ The Rust command runs Trunk with relative URLs. It checks the generated imports 
 <a id="serve-a-saved-run"></a>
 ### Serve a saved run
 
-Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so a plain local `cargo build -p dui` without `DUI_EMBED_GPUI_WASM=1` embeds no viewer and never invokes Trunk; `dui open` then serves a bundle found through `DUI_GPUI_WEB_DIR` or the checkout's `adapters/render-gpui/target/web`. To serve the GPUI viewer from a local checkout, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
+Release builds (`tools/check/examples/release/archive.rs`, with `DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so a plain local `cargo build -p dui` without `DUI_EMBED_GPUI_WASM=1` embeds no viewer and never invokes Trunk; `dui open` then serves a bundle found through `DUI_GPUI_WEB_DIR` or the checkout's `adapters/render-gpui/target/web`. To serve the GPUI viewer from a local checkout, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -82,15 +82,19 @@ A static host never receives the `/api/diff` request. It keeps the manifest's `d
 <a id="viewer-switch-gates"></a>
 ### Viewer switch gates
 
-Run the gate check from the repository root after building the bundle and the CLI. It needs Chromium; set `DUI_CHROMIUM` if it is outside the default paths.
+Run the opt-in Rust test from the repository root. It needs Chromium and `ffmpeg`. Set `DUI_CHROMIUM` if the browser is outside the default paths.
 
 ```sh
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
-node adapters/render-gpui/scripts/verify-gates.mjs
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
+cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::switch -- --ignored --exact --nocapture
 ```
 
-The [script](../../adapters/render-gpui/scripts/verify-gates.mjs) runs in a temporary `HOME`. It maps the [Workspace fixture](../../adapters/render-gpui/fixtures/workspace/App.tsx) three times and starts `dui open --no-browser`. It also serves the bundle statically with one exported run, shaped like Pages. Then it drives headless Chromium at 1440×920 and 390×844. Any HTTP status of 400 or more, console error or uncaught exception fails the run. It writes [`gates.json`](../../adapters/render-gpui/evidence/gates.json), [1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) and [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) screenshots, and [a video](../../adapters/render-gpui/evidence/gpui-gates.mp4).
+The [test](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) maps the [Workspace fixture](../../adapters/render-gpui/fixtures/workspace/App.tsx) three times in a private `HOME` and starts `dui open --no-browser`. It serves an exported run from a separate static origin. It uses Chromium at 1440×920 and 390×844 to check both hosts. Rust reads browser events directly to verify Korean composition and short-lived copy notices. HTTP errors, console errors, uncaught exceptions and missing observations fail the run.
+
+Set `DUI_BIN` and `DUI_GPUI_WEB_DIR` to use another CLI and viewer build. Reports, screenshots and video go to `adapters/render-gpui/target/gates` or `DUI_GATES_OUT`. The first-frame time ends at the compositor read after all 40 cards have been drawn. The Rust encoder can produce different gzip sizes for identical raw files. The earlier run below has its own [`gates.json`](../../adapters/render-gpui/evidence/gates.json), [1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) and [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) screenshots, and [a video](../../adapters/render-gpui/evidence/gpui-gates.mp4).
 
 Results recorded 2026-12-20 on arm64 macOS 26.5.2 with Chrome for Testing 161.0.8219.4 at device scale 1, Node 26.15.0 and Trunk 0.22.2. Every check below passed at both viewports.
 
@@ -272,7 +276,7 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | Experimental GPUI model viewer (`--input` single-frame capture mode and `--map` interactive multi-project screen map). |
 | [`adapters/render-gpui/src/bin/dui-render-gpui-web.rs`](../../adapters/render-gpui/src/bin/dui-render-gpui-web.rs) | Single-threaded GPUI WebAssembly viewer entry point supporting `?manifest=` (`projects.json` / `runs.json`), `?archive=` (`graph.json` / `overview.json` / `source-model.json`), [deep links](#deep-links-and-live-comments) (`?run=`, `?project=`, `?view=compare`, `?compare=`), and the built-in multi-project showcase. |
 | [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | Shared GPUI interactive viewer (desktop + WASM): multi-project switcher, declared state/slot/overlay switching, Inspector tabs (`Inspect` / `Diff` / `Comments`), camera/filter/search, and canvas painting from `dui-layout`. |
-| [`adapters/render-gpui/scripts/verify-gates.mjs`](../../adapters/render-gpui/scripts/verify-gates.mjs) | Explicit [viewer switch gate](#viewer-switch-gates) check: static and `dui open` hosts, both viewports, keyboard, Korean IME, selection, accessibility, themes, deep links, live comments and the reload signal. |
+| [`crates/dui/src/chromium/replay_reference/viewer/gates.rs`](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) | Explicit [viewer switch gate](#viewer-switch-gates) check: static and `dui open` hosts, both viewports, keyboard, Korean IME, selection, accessibility, themes, deep links, live comments and the reload signal. |
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + native interactive map viewer verification, showcase evidence, and measurements (WebGPU & WebGL2 at 1440×920 and 390×844). |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | Canonical fixture validator using `dui-core` parsing and validation. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture used by the capture harness. |

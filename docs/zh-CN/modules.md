@@ -19,9 +19,11 @@
 | CLI / MCP | `dui`, `dui-app` | CLI 连接适配器，应用层协调用例。检查命令和工具输出。 |
 | 验证 | `tools/check`, `tools/live-check` | 对照独立证据。测试能否发现刻意引入的差异和过期结果。 |
 
-运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。它根据已记录的测量值生成 UIKit 分页圆点、分页指示器、刷新指示器、滚动条和文本光标。它还生成 UIKit 分段控件、AppKit 方框、行选择区域、图片边框、文本区域、状态项、滑块、进度条和进度环，并在两个表中展开非活动状态的颜色和动画条件。Rust 还负责确定 UIKit 面板的生成顺序、选择不透明的系统颜色，并生成提醒框、操作表、菜单、弹出框、词典和字体面板、粘贴按钮、共享表单、文件选择器和文稿启动画面。Rust 还生成其余的底部表单、颜色选择器和文本格式项，再根据测量值应用分栏视图、导航背景以及手机和平板电脑的标签页样式。其 TypeScript 绑定让 Wasm 访问 Node 构建器共享的实时对象。运行 `node scripts/platforms/uikit-look.mjs` 可将生成的表与已记录的表进行比较，不会写入文件。
+运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。它根据已记录的测量值生成 UIKit 分页圆点、分页指示器、刷新指示器、滚动条和文本光标。它还生成 UIKit 分段控件、AppKit 方框、行选择区域、图片边框、文本区域、状态项、滑块、进度条和进度环，并在两个表中展开非活动状态的颜色和动画条件。Rust 还负责确定 UIKit 面板的生成顺序、选择不透明的系统颜色，并生成提醒框、操作表、菜单、弹出框、词典和字体面板、粘贴按钮、共享表单、文件选择器和文稿启动画面。Rust 还生成其余的底部表单、颜色选择器和文本格式项，再根据测量值应用分栏视图、导航背景以及手机和平板电脑的标签页样式。Rust 还根据尺寸选择 Apple 控件的样式覆盖项，组装实测字形图层，计算 AppKit 阴影分布和按钮状态，验证颜色，并生成 UIKit 行和步进器的样式。其 TypeScript 绑定让 Wasm 访问 Node 构建器共享的实时对象。运行 `node scripts/platforms/uikit-look.mjs` 可将生成的表与已记录的表进行比较，不会写入文件。
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
+
+如需采集 iOS 面板参考图，请在安装了 Xcode 的 macOS 上启动首选语言为英语的模拟器，将 `DUI_SIMULATOR` 设为其 UDID，然后运行 `cargo run --locked -p dui-check --example ios-panels -- capture`。Swift 宿主显示 UIKit 面板。离线运行 `cargo run --locked -p dui-check --example ios-panels -- measure` 可替换裁剪图并更新 iPhone 和 iPad 表格。缺少浅色或深色图片时保留之前的测量值。表格沿用原有的来源标识。
 
 在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
 
@@ -63,8 +65,14 @@ npm run support:matrix -- --check
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
 
+**Canvas 记录。** [Canvas 规则](../../adapters/browserless-execute/rules/canvas)验证绘图状态和路径参数，计算仿射变换并选择拒绝帧的原因。工作线程管理运行时对象，执行可观察的 JavaScript 转换并记录命令，不进行栅格化。运行 `cargo test --locked -p dui-render-browserless --test canvas_records`，通过打包后的上下文检查状态和错误顺序。
+
 **应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
 
 **运行输入。** [文档选项](../../adapters/browserless-execute/rules/options.rs) 选取重复参数中首次出现的值。用缺失值和重复值检查选定的视口及执行模式。宿主在原运行时中解析路径并转换数值。
 
 **记录时间。** [时间选项](../../adapters/browserless-execute/rules/moments.rs) 排除仍有未完成工作的时刻及所有后续时刻。已完成的运行超出选项上限时，确认保留了最后一次观测。运行未完成时，检查最早完成的观测和截断报告。
+
+**虚拟队列。** [Rust 队列](../../adapters/browserless-execute/rules/tasks.rs) 根据截止时间、优先级和插入顺序安排工作。[执行控制器](../../adapters/browserless-execute/rules/tasks/drive.rs) 选择下一个回调、焦点检查或快照。调用回调前，它用原句柄将重复计时器重新入队。Promise 的后续操作可以取消该句柄。达到执行上限时，报告会保留待处理的任务。[交付记录](../../adapters/browserless-execute/rules/delivery/batch.rs) 将已完成和已取消的事件与待处理的任务引用分开，记录时间和发生序号，不暴露请求路径或数据。工作线程宿主保留运行中的回调、对象和观察器，在调用方的执行域中转换值并执行所请求的操作。即使监听器恢复了原来的焦点，也要先运行焦点检查期间排入队列的 Promise 任务，再选择下一个计时器。每次检查一个文档的焦点时，重复操作和总操作次数各增加一次。每轮默认最多执行 512 次重复操作和 8192 次操作。监听器可以再次请求检查。如果达到任一上限，队列会保留预定时间并报告待处理的工作。更早的焦点检查仍可取消已达到调用链上限的计时器。检查本身不推进虚拟时钟。稳定后监听器及其后续 Promise 任务修改的内容在合并文档中仍标记为依赖时间。如果在计时器出队之后、回调开始之前快照失败，交付记录便不能用于重放。检查页面和框架中的计时器脚本、频道顺序及重放后的恢复。
+
+若在已观察的时刻发生焦点变化，最后一次焦点检查会等待监听器的 Promise 任务完成，再更新同一时刻的画面。重新打开该时刻时应显示相同的变化。单独的观察器在焦点检查和计时器回调之间持续观察影子根。脱离文档的影子树的变更记录不会推迟画面稳定的时间。宿主重新连接后，观察器会再次计入变更。处理已记录的响应时或随后检查焦点时，blur 监听器都可以主动取消待处理的请求。两条路径都会以指定的原因拒绝请求。如果较晚的计时器触发了无响应请求的超时，该请求仍保持待处理状态。参见[焦点用例](../../crates/dui-render-browserless/src/tests/scheduling/focus.rs)。

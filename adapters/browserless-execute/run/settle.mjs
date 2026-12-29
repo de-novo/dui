@@ -4,7 +4,7 @@ import { probeGlobalName } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { scrollViewportThrough } from '../layout/viewport-sweep.mjs';
-import { drainVirtualTimers } from '../time/drain.mjs';
+import { drainVirtualTimers } from '../report/time-snapshot.mjs';
 
 // What the settling phases reached. A phase that throws leaves its last completed step here.
 export function settlingProgress() {

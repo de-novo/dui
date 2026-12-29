@@ -1,5 +1,6 @@
 //! Geometry and color arithmetic shared by the two GTK look generators.
 pub(crate) mod cells;
+pub(crate) mod fit;
 pub(crate) mod glyphs;
 pub(crate) mod paint;
 pub(crate) mod shadow;

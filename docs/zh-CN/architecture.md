@@ -59,6 +59,8 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 <a id="63-project-owned-design-audit"></a>
 ### 6.3 项目提供的设计检查
 
+Rust 示例 `cli-cases` 在各自的临时项目中检查真实 CLI 输出。运行 `npm run check:design-audit` 对照项目规范检查捕获的节点并验证检查器失败的情况。`npm run check:box-model`、`npm run check:settle`、`npm run check:query-params` 和 `npm run check:audit` 共用此工具。运行最后两条命令前，用 `npm ci --prefix fixtures/toggle` 安装示例。审计还需要在 `DUI_GPUI_WEB_DIR` 指定已构建的查看器，并在 `DUI_CHROMIUM` 指定 Chrome。
+
 只有通过 `dui audit RUN_DIR --design MANIFEST` 明确指定可信清单时，CLI 才会运行项目代码。请将以下字段加入采集清单。
 
 ```json

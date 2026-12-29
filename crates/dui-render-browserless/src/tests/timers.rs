@@ -1,5 +1,6 @@
 //! Virtual timers, their order and the bounds of a drain.
 
+mod classic;
 mod deadlines;
 
 use super::*;

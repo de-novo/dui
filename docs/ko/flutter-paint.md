@@ -61,7 +61,7 @@
 | `contentMask` | `rendering.RenderShaderMask.shaderCallback`, `rendering.ShaderMaskLayer.shader`, `widgets.ShaderMask.shaderCallback` |
 | `calls` | `widgets.SnapshotWidget.painter` |
 
-[네이티브 수신자 인벤토리](flutter-declarations.md)에도 있는 경로는 `rendering.RenderShaderMask.shaderCallback`과 `widgets.ShaderMask.shaderCallback`이다. `widgets.CustomPaint.painter`와 `rendering.RenderCustomPaint.painter`의 독립 키는 여기에 없다. [호출 변환기](../../scripts/platforms/drawing.mjs)는 기록된 호출을 받는다. 관측 경로로 집계하기 전에 각 기록 생산자를 따로 입증한다.
+[네이티브 수신자 인벤토리](flutter-declarations.md)에도 있는 경로는 `rendering.RenderShaderMask.shaderCallback`과 `widgets.ShaderMask.shaderCallback`이다. `widgets.CustomPaint.painter`와 `rendering.RenderCustomPaint.painter`의 독립 키는 여기에 없다. [호출 변환기](../../crates/dui-native-map/src/drawing/calls/mod.rs)는 기록된 호출을 받는다. 관측 경로로 집계하기 전에 각 기록 생산자를 따로 입증한다.
 
 [PictureRecorder](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8612)가 기록을 끝낸다. [Picture](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8444)의 공개 선언 메서드 `toImage`, `toImageSync`, `dispose`는 래스터화와 수명을 다룬다. 원래 호출을 순회하는 공개 API는 없다. 오프스크린 래스터로 픽셀을 비교할 수 있지만 경로, 입력 이름, 이벤트 대상, 소유자를 복원할 수 없다.
 

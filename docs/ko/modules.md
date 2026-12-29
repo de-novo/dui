@@ -19,9 +19,11 @@
 | CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
 | 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
 
-실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. `node scripts/platforms/uikit-look.mjs`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
+실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. `node scripts/platforms/uikit-look.mjs`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
+
+iOS 패널의 참조 화면을 수집하려면 Xcode가 설치된 macOS에서 영어가 기본 언어인 시뮬레이터를 부팅하고 `DUI_SIMULATOR`에 해당 UDID를 지정한 뒤 `cargo run --locked -p dui-check --example ios-panels -- capture`를 실행한다. Swift 호스트가 UIKit 패널을 표시한다. 오프라인에서 `cargo run --locked -p dui-check --example ios-panels -- measure`를 실행하면 잘라낸 이미지가 교체되고 iPhone 및 iPad 표가 갱신된다. 밝은 모드나 어두운 모드의 사진이 없으면 이전 측정값을 유지한다. 표에는 기존 출처 식별자가 남는다.
 
 저장소 루트에서 네이티브 렌더러의 요소 경계를 대조한다. Android와 iOS의 HTML 내보내기 및 GTK의 모델 내보내기는 Chrome 참조 호스트를 명시적으로 실행한다. 먼저 `npm --prefix adapters/render-web run build`로 빌드한다. SwiftUI 비교는 파일만 읽고 2픽셀을 초과하는 차이를 보고한다. 이 진단만으로 픽셀 일치를 입증할 수 없다.
 
@@ -63,8 +65,14 @@ npm run support:matrix -- --check
 
 `cargo test --locked -p dui-check --example worker-rules`로 Rust의 판단을 직접 테스트한다. `cargo test --locked -p dui-render-browserless`로 번들에 포함된 워커가 규칙을 어떻게 적용하는지 확인한다.
 
+**Canvas 기록.** [Canvas 규칙](../../adapters/browserless-execute/rules/canvas)은 그리기 상태와 경로 인수를 검증하고 아핀 변환을 계산하며 프레임 거부 사유를 선택한다. 워커는 실제 객체를 관리하고 관찰 가능한 JavaScript 변환을 수행하며 래스터화 없이 명령을 기록한다. `cargo test --locked -p dui-render-browserless --test canvas_records`로 번들에 포함된 컨텍스트의 상태와 오류 순서를 확인한다.
+
 **애플리케이션 오류.** [스택 필터](../../adapters/browserless-execute/application_stack.rs)는 문서와 서버의 호출 스택에서 워커 프레임을 제거한다. 누락된 의존성은 로더만 확인할 수 있다. 가져오기에 실패한 경우와 애플리케이션에서 같은 메시지로 예외를 발생시킨 경우를 비교한다. [문서 규칙](../../adapters/browserless-execute/rules/error.rs)은 두 오류의 출처를 구분한다.
 
 **실행 입력.** [문서 옵션](../../adapters/browserless-execute/rules/options.rs)은 중복 인자 중 처음 등장한 값을 선택한다. 값이 빠지거나 반복될 때 뷰포트와 실행 모드가 어떻게 선택되는지 확인한다. 호스트가 기존 런타임에서 경로를 해석하고 숫자를 변환한다.
 
 **기록 시점.** [시간 선택 규칙](../../adapters/browserless-execute/rules/moments.rs)은 작업이 끝나지 않은 시점부터 이후의 모든 시점을 제외한다. 실행을 마쳤지만 선택지 수가 한도를 넘었다면 마지막 관측이 남는지 확인한다. 실행이 끝나지 않았다면 먼저 완료된 관측과 잘림 보고를 확인한다.
+
+**가상 큐.** [Rust 큐](../../adapters/browserless-execute/rules/tasks.rs)는 실행 예정 시각, 우선순위, 삽입 순서에 따라 작업을 정렬한다. [실행 제어기](../../adapters/browserless-execute/rules/tasks/drive.rs)는 다음 콜백, 포커스 확인 또는 스냅샷을 선택한다. 반복 타이머는 콜백을 호출하기 전에 같은 핸들로 다시 등록한다. Promise 후속 처리에서 해당 핸들을 취소할 수 있다. 실행 한도에 도달하면 대기 중인 작업이 보고서에 남는다. [전달 기록](../../adapters/browserless-execute/rules/delivery/batch.rs)은 완료되거나 취소된 이벤트와 대기 중인 작업 참조를 구분한다. 요청 경로와 데이터는 노출하지 않고 시각과 발생 순번을 기록한다. 워커 호스트는 실행 중인 콜백, 객체, 관찰자를 보관하고 호출자의 실행 영역에서 값을 변환하며 요청된 동작을 수행한다. 리스너가 포커스를 원래 요소로 되돌려도 포커스 확인 중에 등록된 Promise 작업을 실행한 뒤 다음 타이머를 선택한다. 문서별 포커스 확인은 반복 작업과 전체 작업에 각각 한 번씩 집계된다. 한 번에 처리할 수 있는 기본 한도는 반복 작업 512건과 전체 작업 8192건이다. 리스너가 다시 확인을 요청했을 때 어느 한도에 걸려도 예정 시각을 유지하고 대기 중인 작업을 보고한다. 앞선 포커스 확인에서 연쇄 실행 한도에 걸린 타이머도 취소할 수 있다. 확인 자체로 가상 시각이 바뀌지는 않는다. 안정화 후 리스너와 후속 Promise 작업이 변경한 부분은 통합 문서에 시간 의존으로 표시한다. 타이머를 큐에서 꺼낸 뒤 콜백이 시작되기 전에 스냅샷 기록이 실패하면 해당 기록을 재생에 사용할 수 없다. 페이지와 프레임의 타이머 스크립트, 채널 순서, 재생 후 복구를 확인한다.
+
+이미 관찰한 시각에 포커스가 바뀌면 마지막 포커스 확인에서 리스너의 Promise 작업을 마친 뒤 같은 시각의 화면을 완성한다. 기록한 시각을 다시 열어도 같은 변경이 보여야 한다. 포커스 확인과 타이머가 끝나도 별도의 관찰자가 섀도 루트를 계속 관찰한다. 문서에서 분리된 섀도 트리의 변경 기록은 화면의 안정 시각을 늦추지 않는다. 호스트를 다시 연결하면 관찰자가 변경을 반영한다. 기록된 응답을 처리하는 동안이나 그 직후 포커스를 확인할 때 blur 리스너가 대기 중인 요청을 직접 취소할 수 있다. 두 경로 모두 지정한 사유로 요청이 거절된다. 늦은 타이머가 응답 없는 요청의 제한 시간에 도달하면 해당 요청은 대기 상태로 남는다. [포커스 사례](../../crates/dui-render-browserless/src/tests/scheduling/focus.rs)를 참고한다.

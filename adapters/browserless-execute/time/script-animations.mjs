@@ -8,7 +8,7 @@ import { capturingReadTime } from '../layout/reads.mjs';
 import { installComputedOpacity, recordOpacity } from './opacity.mts';
 import { virtualNow } from './instant-host.mts';
 import { TIME_STATE_HORIZON_MS } from './time-states.mts';
-import { cancelVirtualTask, enqueueVirtualTask } from './virtual-tasks.mjs';
+import { cancelVirtualTask, enqueueVirtualTask } from './timer-arguments.mts';
 
 // Drive script effects on the existing virtual clock.
 // Keyframes never write inline styles. The missing interpolation can affect

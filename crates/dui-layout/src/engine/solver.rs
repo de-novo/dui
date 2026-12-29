@@ -87,8 +87,11 @@ fn intrinsic_size(
     // A zero natural axis carries no aspect ratio. Keep the
     // independent axis, including zero, instead of transferring
     // a known width into the height of a control or vice versa.
-    let ratio = (intrinsic.pair().is_some() && natural_width > 0.0 && natural_height > 0.0)
-        .then(|| natural_height / natural_width);
+    let ratio = if intrinsic.pair().is_some() && natural_width > 0.0 && natural_height > 0.0 {
+        Some(natural_height / natural_width)
+    } else {
+        None
+    };
     match (known.width, known.height) {
         (Some(width), Some(height)) => Size { width, height },
         (Some(width), None) => Size {
