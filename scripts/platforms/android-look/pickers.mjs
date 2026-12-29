@@ -1,6 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Wheels, calendars and clocks.
 import { nodeOf } from "./probes.mjs";
-import { centred, look, rule, text } from "./shared.mjs";
+const { centred, look, rule, text } = android.views;
 
 /// What a view draws as text itself, or in a view that asks for it, has no room of the font.
 const BARE = { fontExtentPadding: "none" };

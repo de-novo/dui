@@ -1,8 +1,9 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Bars at the edges of a page, tabs and the drawer.
 import { barGround, beforeActions, barShadow, buttonInCut, cutFor, cutGlyph } from "../android-material-look/bar-cut.mjs";
 import { withOwnView } from "../android-material-look/menu-actions.mjs";
 import { withInsets } from "../android-material-look/toolbar-insets.mjs";
-import { ON_SURFACE, OWN_VIEW, extend, icon, layers, part, recolored, rule, text } from "./shared.mjs";
+const { ON_SURFACE, OWN_VIEW, extend, icon, layers, part, recolored, rule, text } = android.older;
 
 /// Columns of one width, whatever they hold.
 const COLUMNS = {

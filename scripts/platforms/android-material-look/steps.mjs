@@ -1,8 +1,9 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // The marks of a slider's steps in both designs of the library. It draws no more of them than
 // the track has room for: `BaseSlider.maybeCalculateTicksCoordinates` divides the track into the
 // steps, or into as many parts of at least `mtrl_slider_tick_min_spacing` as fit when those are
 // fewer. The marks stand on that division then, not on the steps.
-import { rule } from "./shared.mjs";
+const { rule } = android.material;
 
 /// The least room between two marks.
 const SPACING = 8;

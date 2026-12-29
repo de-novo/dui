@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Rows, their dividers, bars and tabs.
-import { centred, look, rule, text } from "./shared.mjs";
+const { centred, look, rule, text } = android.views;
 
 export function divider(facts) {
   const { height } = facts.size("divider");

@@ -1,0 +1,123 @@
+//! Reference tables and provenance form part of the serialized design.
+use super::*;
+pub(super) fn design(older: bool, host: Js) -> Js {
+    let (look, from, sources) = if older {
+        (
+            "android-material2",
+            object([
+                ("material3", text("material3")),
+                ("newer", text("android-material")),
+                ("compose", text("compose")),
+                ("views", text("android-views")),
+            ]),
+            object([
+                (
+                    "measured",
+                    text(
+                        "rules/controls/measured/android-material2.v1.json (scripts/platforms/android-host --material --older: the library's own views, drawn by layoutlib)",
+                    ),
+                ),
+                (
+                    "drawn",
+                    text(
+                        "scripts/platforms/android-material2-look/controls.mjs: plain geometry at the places the host shows",
+                    ),
+                ),
+                (
+                    "resources",
+                    text(
+                        "The styles of Material Components for Android 1.14.0 (Apache-2.0): TextAppearance.MaterialComponents.Badge",
+                    ),
+                ),
+            ]),
+        )
+    } else {
+        (
+            "android-material",
+            object([
+                ("material3", text("material3")),
+                ("compose", text("compose")),
+                ("views", text("android-views")),
+            ]),
+            object([
+                (
+                    "measured",
+                    text(
+                        "rules/controls/measured/android-material.v1.json (scripts/platforms/android-host --material: the library's own views, drawn by layoutlib)",
+                    ),
+                ),
+                (
+                    "drawn",
+                    text(
+                        "scripts/platforms/android-material-look/controls.mjs: plain geometry at the places the host shows",
+                    ),
+                ),
+            ]),
+        )
+    };
+    let result = object([("look", text(look))]);
+    if older {
+        put(result, "name", text(", the design before Material 3"))
+    }
+    put(result, "from", from);
+    put(result, "sources", sources);
+    spread(result, host)
+}
+fn file(name: Js) -> Js {
+    text(&format!(
+        "../../rules/controls/{}.v1.json",
+        string_value(name)
+    ))
+}
+pub(super) fn read_table(name: Js) -> Outcome {
+    single(port("parse"), single(port("readFile"), file(name))?)
+}
+fn built(design: Js) -> Outcome {
+    let name = string_value(design.field("look"));
+    let measured = read_table(text(&format!("measured/{name}")))?;
+    table::build(design, measured)
+}
+pub(super) fn cli(design: Js, args: Js, framework: bool) -> Outcome {
+    let look = if framework {
+        text("android-views")
+    } else {
+        design.field("look")
+    };
+    let write = includes(args, text("--write"));
+    // Framework views extend their own recorded table, including in write mode.
+    let (result, original) = if framework {
+        let recorded = single(port("readFile"), file(look))?;
+        let measured = read_table(text("measured/android"))?;
+        let known = single(port("parse"), recorded)?;
+        (table::views(measured, known, design)?, recorded)
+    } else {
+        (built(design)?, NONE)
+    };
+    let generated = add(
+        single(bindings::module("adwaita-look")?.field("written"), result)?,
+        text("\n"),
+    );
+    let comparison = if !framework && !write {
+        single(port("readFile"), file(look))?
+    } else {
+        original
+    };
+    let name = string_value(look);
+    if write {
+        pair(port("writeFile"), file(look), generated)?;
+        single(
+            port("log"),
+            text(&format!("wrote rules/controls/{name}.v1.json")),
+        )?;
+    } else {
+        let same = equal(generated, comparison);
+        let status = if same {
+            "same as generated"
+        } else {
+            "differs from the measured file"
+        };
+        single(port("log"), text(&format!("{name} look: {status}")))?;
+        single(port("exitCode"), numeric(if same { 0. } else { 1. }))?;
+    }
+    Ok(NONE)
+}

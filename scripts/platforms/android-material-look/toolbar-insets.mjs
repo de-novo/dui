@@ -1,7 +1,8 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // The room that a toolbar keeps free at its two ends (`contentInsetStart` and the like of
 // https://developer.android.com/reference/android/widget/Toolbar). A title starts there, or behind
 // the button and the margin of a title when that is further. A menu may stand in the room at the end.
-import { part, rule } from "./shared.mjs";
+const { part, rule } = android.material;
 
 /// The margin around a title (`titleMargin` of `Widget.Toolbar`).
 export const MARGIN = 4;

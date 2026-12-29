@@ -1,6 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // What the pickers of the library share: texts, pictures and buttons at the places the host has
 // them in the window of the dialog.
-import { paddingOf, rule } from "./shared.mjs";
+const { paddingOf, rule } = android.material;
 
 export { rule };
 

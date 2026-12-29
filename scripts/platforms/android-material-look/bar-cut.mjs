@@ -1,8 +1,9 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // The bar below a page that paints its own shadow, and the cut it has for a floating button. The
 // outline is that of `BottomAppBarTopEdgeTreatment`: an arc around the button, or two with a
 // line between them for a button with corners, and a small arc on each side up to the edge.
 // https://github.com/material-components/material-components-android/blob/1.14.0/lib/java/com/google/android/material/bottomappbar/BottomAppBarTopEdgeTreatment.java
-import { rule } from "./shared.mjs";
+const { rule } = android.material;
 
 const round = (value) => Math.round(value * 1000) / 1000;
 /// Half the width of the piece of the bar that holds the cut.

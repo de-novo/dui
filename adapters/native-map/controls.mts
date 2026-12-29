@@ -150,10 +150,8 @@ const ports = {
   },
   names: (platform: string) => (type: string, rules: Record<string, unknown>) =>
     nameIn(platform, type, rules),
-  bindingKind:
-    (platform: string) =>
-    ({ type }: { type: string }) =>
-      bindingFor(platform, type)?.kind,
+  bindingKind: (platform: string) => (node: object) =>
+    checkedProject("control_screen", "binding-kind", node, platform, undefined, ports),
   composer: (platform: string) => (node: object) =>
     checkedProject("control_screen", "compose", node, platform, undefined, ports),
 };

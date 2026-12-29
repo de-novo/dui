@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Buttons, groups of buttons and floating ones.
-import {
+const {
   ON_COLOR,
   ON_SURFACE,
   ROUND,
@@ -9,7 +10,7 @@ import {
   recolored,
   rule,
   text,
-} from "./shared.mjs";
+} = android.older;
 
 /// A button is 36dp high in a view of 48dp. Its shadow grows while it is pointed at, has the
 /// focus or is touched.

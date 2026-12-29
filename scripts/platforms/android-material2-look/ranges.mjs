@@ -1,7 +1,8 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Sliders and progress.
-import { amount } from "../android-material-look/shared.mjs";
+const { amount } = android.material;
 import { stepMarks } from "../android-material-look/steps.mjs";
-import { ROUND, agrees, rule } from "./shared.mjs";
+const { ROUND, agrees, rule } = android.older;
 
 /// The knob is 20dp wide on a track of 4dp, whose round ends lie outside the way of the knob.
 const [KNOB, TRACK] = [20, 4];

@@ -1,7 +1,8 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Toolbars, the navigation drawer, sheets and the rows of a list.
 import { beforeActions, barGround, barShadow, buttonInCut, cutFor, cutGlyph } from "./bar-cut.mjs";
 import { chosen } from "./panes.mjs";
-import { agrees, extend, part, rule } from "./shared.mjs";
+const { agrees, extend, part, rule } = android.material;
 
 /// A bar below a page has a button at its start and then its actions, each as wide as a finger.
 function bottomParts(root, facts) {

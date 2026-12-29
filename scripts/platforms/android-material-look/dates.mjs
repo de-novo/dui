@@ -1,7 +1,8 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // The ways to choose a date: a dialog with one month, the page of months for a range, and the
 // fields of both to type into (`MaterialDatePicker`).
 import { CENTRED, Window, formed, ground, inks, rule } from "./dialogs.mjs";
-import { agrees } from "./shared.mjs";
+const { agrees } = android.material;
 
 const ONE = "date-picker";
 const RANGE = "date-picker.range";

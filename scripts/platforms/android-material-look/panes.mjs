@@ -1,6 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Bars, tabs, menus and what stands over a page.
 import { withOwnView } from "./menu-actions.mjs";
-import { OWN_VIEW, agrees, extend, part, restyle, rule } from "./shared.mjs";
+const { OWN_VIEW, agrees, extend, part, restyle, rule } = android.material;
 import { MARGIN, withInsets } from "./toolbar-insets.mjs";
 
 /// Columns of one width, whatever they hold.

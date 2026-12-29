@@ -1,6 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // The items of a menu in the bar at the top of a page: an item is an icon or its title, and the
 // last button opens the items that have no room. Both designs draw them alike in their own colors.
-import { extend, part, rule } from "./shared.mjs";
+const { extend, part, rule } = android.material;
 
 const ID = "navigation-bar-actions";
 const LAYERS = { hovered: "$rowHovered", focused: "$rowFocused", pressed: "$rowPressed" };

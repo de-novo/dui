@@ -63,6 +63,10 @@ impl Tree {
 }
 fn run() -> Outcome {
     let root = Js(2);
+    if equal(Js(1), text("binding-kind")) {
+        let binding = pair(port("bindingFor"), Js(3), strict_get(root, text("type")))?;
+        return Ok(binding.field("kind"));
+    }
     if equal(Js(1), text("compose")) {
         let platform = Js(3);
         let inner = triple(
