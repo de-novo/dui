@@ -119,6 +119,10 @@ impl Watcher {
             &entries,
             may_execute,
         );
+        // The routes of the archive are shown before the sources were read for the first time.
+        if let (Some(routes), Ok(mut state)) = (&routes, inner.state.lock()) {
+            state.routes = routes.note().cloned();
+        }
         Self {
             inner,
             extractor: SourceExtractor {
