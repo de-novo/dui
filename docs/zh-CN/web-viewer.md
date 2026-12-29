@@ -94,6 +94,8 @@ Rust [字体加载规则](../../adapters/browserless-execute/rules/font/loading.
 
 [弹出层规则](../../adapters/browserless-execute/rules/popover.rs) 维护每个文档的顶层，验证显示和隐藏请求，并决定焦点、选择器遍历和排队的切换状态。宿主解析实时节点句柄，使用当前执行环境的选择器匹配器检查普通条件，派发事件并在回调后重新检查文档。[打包后的工作线程测试](../../crates/dui-render-browserless/src/tests/popover.rs) 验证选择器和样式变化、序列化的可见性、嵌套提示、取消、焦点恢复和事件顺序。
 
+[窗口规则](../../adapters/browserless-execute/rules/document/window.rs) 决定框架继承哪些全局值，以及何时释放或连接执行环境。映射的对话框需要匹配的源摘要、唯一的控件和目标，并且必须观测到模态打开。宿主派发事件并在回调后重新读取实时节点。[工作线程测试](../../crates/dui-render-browserless/src/tests/windows.rs) 检查框架隔离、取消、焦点恢复和过期绑定。完整的焦点遍历与合成仍未验证。
+
 对于 `u+4?, U+0041`，页面读取 `U+40-4F, U+41`，执行报告保留输入写法。设置失败时保留原值。构造失败的字体不参与匹配。后续解码失败的字体仍留在集合中，对其覆盖的文本，`check()` 返回 `false`，`load()` 被拒绝。[字体匹配过程](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)受字体族顺序影响。请分别比较返回的对象和顺序。各参考引擎对重复字体族、倾斜样式、含非 ASCII 字符的字体族名称和构造失败的处理存在差异。WebKit 在重复运行时的顺序也有差异。这些差异仍待解决。
 
 页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。

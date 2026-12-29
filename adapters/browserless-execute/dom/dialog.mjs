@@ -1,4 +1,5 @@
 // The dialog close algorithm and the activation of one mapped dialog.
+import { rules, dom as action } from '../worker-rules.mts';
 import { html } from '../host/artifacts.mjs';
 import { sha256Hex } from '../host/digest.mjs';
 import { documentScriptsMode } from '../host/options.mts';
@@ -40,13 +41,14 @@ export function installDialogClose() {
       writable: true,
       value: function close(result = undefined) {
         const value = result === undefined ? undefined : `${result}`;
-        if (!open.call(this)) return;
+        if (rules.dui_dialog_close(open.call(this), false, false) !== action.DIALOG_BEFORE) return;
         this.dispatchEvent(closingToggle('beforetoggle'));
-        if (!open.call(this)) return;
         // Coalesce only the pending toggle for this dialog. Each completed
         // close still dispatches its own event on the virtual task queue.
         const previous = pendingToggle.get(this);
-        if (previous !== undefined) virtualTimers.delete(previous);
+        const step = rules.dui_dialog_close(open.call(this), true, previous !== undefined);
+        if (step === action.DIALOG_IGNORE) return;
+        if (step === action.DIALOG_REPLACE) virtualTimers.delete(previous);
         pendingToggle.set(this, enqueueVirtualTask(() => {
           pendingToggle.delete(this);
           this.dispatchEvent(closingToggle('toggle'));
@@ -62,8 +64,7 @@ export function installDialogClose() {
 // Only an explicit, source-bound presentation edge can request activation.
 // Dispatch the real control, never interpret its handler or infer an open state.
 export function mappedDialogActivation(binding) {
-  if (!documentScriptsMode || !binding) return null;
-  if (sha256Hex(html) !== binding.sha256) return null;
+  if (!binding || !rules.dui_dialog_source(documentScriptsMode, sha256Hex(html) === binding.sha256)) return null;
   const doc = window.document;
   const at = (element, offset) => {
     const location = dom.nodeLocation(element);
@@ -72,11 +73,10 @@ export function mappedDialogActivation(binding) {
   const target = doc.getElementById(binding.id);
   const triggers = [...doc.querySelectorAll('button[aria-controls]')].filter(button =>
     button.getAttribute('aria-controls') === binding.id && at(button, binding.trigger));
-  if (!(target instanceof window.HTMLDialogElement) || target.open || !at(target, binding.target)
-      || triggers.length !== 1 || [...doc.querySelectorAll('[id]')].filter(e => e.id === binding.id).length !== 1) return null;
+  if (!rules.dui_dialog_binding(
+    target instanceof window.HTMLDialogElement, !!target?.open, !!target && !!at(target, binding.target),
+    triggers.length, [...doc.querySelectorAll('[id]')].filter(e => e.id === binding.id).length)) return null;
   const [button] = triggers;
-  let modal = false;
-  let activated = false;
   let previous;
   const focusable = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]';
   // Model only this document's single modal transition. Compositing, focus
@@ -86,29 +86,29 @@ export function mappedDialogActivation(binding) {
     Object.defineProperty(dialogPrototype, 'showModal', {
       configurable: true, writable: true,
       value: function showModal() {
-        if (this !== target || !this.isConnected || (this.open && !modal))
+        const step = rules.dui_dialog_show(this === target, this === target && this.isConnected, this === target && this.open);
+        if (step === action.DIALOG_THROW)
           throw new window.DOMException('Unsupported dialog state', 'InvalidStateError');
-        if (this.open) return;
+        if (step !== action.DIALOG_BEFORE) return;
         const init = { oldState: 'closed', newState: 'open', cancelable: true };
         const event = typeof window.ToggleEvent === 'function' ? new window.ToggleEvent('beforetoggle', init)
           : Object.assign(new window.Event('beforetoggle', init), { oldState: 'closed', newState: 'open' });
-        if (!this.dispatchEvent(event) || this.open || !this.isConnected) return;
+        if (rules.dui_dialog_commit(this.dispatchEvent(event), this.open, this.isConnected) !== action.DIALOG_OPEN) return;
         previous = doc.activeElement;
         this.open = true;
-        modal = true;
+        rules.dui_dialog_opened();
         (this.querySelector('[autofocus]') ?? this.querySelector(focusable) ?? this).focus();
       },
     });
     target.addEventListener('close', () => {
-      modal = false;
-      if (previous?.isConnected) previous.focus();
+      if (rules.dui_dialog_closed(!!previous?.isConnected) === action.DIALOG_RESTORE) previous.focus();
     });
     doc.addEventListener('keydown', event => {
-      if (modal && target.open && event.key === 'Escape' && !event.defaultPrevented &&
+      if (rules.dui_dialog_modal() && rules.dui_dialog_event(target.open, false, false, event.key === 'Escape', event.defaultPrevented) === action.DIALOG_CANCEL &&
           target.dispatchEvent(new window.Event('cancel', { cancelable: true }))) target.close();
     });
     doc.addEventListener('click', event => {
-      if (modal && target.open && !target.contains(event.target)) {
+      if (rules.dui_dialog_modal() && rules.dui_dialog_event(target.open, true, target.open && target.contains(event.target), false, false) === action.DIALOG_BLOCK) {
         event.preventDefault();
         event.stopImmediatePropagation();
       }
@@ -116,15 +116,15 @@ export function mappedDialogActivation(binding) {
   }
   return {
     activate() {
-      if (target.open || !button.isConnected || button.disabled || button.closest('[inert],[hidden]') ||
-          button.getAttribute('aria-controls') !== target.id) return;
+      if (!rules.dui_dialog_trigger(target.open, button.isConnected, button.disabled,
+          !!button.closest('[inert],[hidden]'), button.getAttribute('aria-controls') === target.id)) return;
       button.focus();
       button.click();
-      activated = target.open && (nativeModal ? target.matches(':modal') : modal);
+      rules.dui_dialog_clicked(target.open, nativeModal, nativeModal && target.open && target.matches(':modal'));
     },
     evidence() {
-      return activated && target.open && target.isConnected && target.id === binding.id &&
-        doc.getElementById(binding.id) === target ? binding : undefined;
+      return rules.dui_dialog_activated() && rules.dui_dialog_evidence(target.open, target.isConnected, target.id === binding.id,
+        doc.getElementById(binding.id) === target) ? binding : undefined;
     },
   };
 }
