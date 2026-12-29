@@ -61,7 +61,7 @@ English | [简体中文](../zh-CN/flutter-paint.md) | [한국어](../ko/flutter-
 | `contentMask` | `rendering.RenderShaderMask.shaderCallback`, `rendering.ShaderMaskLayer.shader`, `widgets.ShaderMask.shaderCallback` |
 | `calls` | `widgets.SnapshotWidget.painter` |
 
-Only `rendering.RenderShaderMask.shaderCallback` and `widgets.ShaderMask.shaderCallback` also occur in the [native receiver inventory](flutter-declarations.md). Neither `widgets.CustomPaint.painter` nor `rendering.RenderCustomPaint.painter` has its own key here. The [call converter](../../scripts/platforms/drawing.mjs) takes recorded calls. Prove each producer independently before counting a path as observed.
+Only `rendering.RenderShaderMask.shaderCallback` and `widgets.ShaderMask.shaderCallback` also occur in the [native receiver inventory](flutter-declarations.md). Neither `widgets.CustomPaint.painter` nor `rendering.RenderCustomPaint.painter` has its own key here. The [call converter](../../crates/dui-native-map/src/drawing/calls/mod.rs) takes recorded calls. Prove each producer independently before counting a path as observed.
 
 [PictureRecorder](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8612) finishes a recording. The declared public methods on [Picture](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8444) are `toImage`, `toImageSync` and `dispose`. They expose rasterization and lifetime, with no public replay iterator over original calls. An offscreen raster may check pixels. It cannot recover paths, input names, event targets or ownership.
 

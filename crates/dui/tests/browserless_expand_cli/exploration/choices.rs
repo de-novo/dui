@@ -1,30 +1,8 @@
 //! Compare the explicit and discovered paths with the independent native input case.
-use super::{App, Value, expanded_text_by_id, fs, json, report_json};
+use super::{App, Value, json, report_json};
 use std::path::Path;
 
-fn plan() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../../fixtures/state-replay/choices.json"
-    ))
-    .expect("choice inputs")
-}
-fn expected() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../../fixtures/state-replay/choices-expected.json"
-    ))
-    .expect("native observations")
-}
-
-fn assert_output(path: &Path) {
-    let expanded = fs::read_to_string(path).expect("expanded");
-    for (id, field) in [("result", "text"), ("events", "events")] {
-        assert_eq!(
-            expanded_text_by_id(&expanded, "index.html#document", id).expect("app output"),
-            expected()[field],
-            "{field}"
-        );
-    }
-}
+use super::choice_fixture::{assert_output, expected, plan};
 
 #[test]
 fn native_choice_replay_matches_the_recorded_event_order_and_selection() {
@@ -90,84 +68,6 @@ fn native_choice_replay_matches_the_recorded_event_order_and_selection() {
             report_json(&root.join("screen.json"))["executedDocument"]["replay"],
             explicit
         );
-    }
-}
-
-#[test]
-fn explore_native_choices_and_recheck_the_prefix_at_both_sizes() {
-    let app = App::entry("choices.html", "choices.ts");
-    for (width, height) in [(390, 844), (1440, 920)] {
-        let size = (width, height);
-        // Apply locks the delivery fields. The remaining immediate choices
-        // fit in a small search even when the rest of the suite runs in parallel.
-        let graph = app.explore_at(&plan(), 5, 1, size);
-        let paths = graph["replays"].as_array().expect("paths");
-        let last = |path: &Value| {
-            path["trace"]["replay"]["steps"]
-                .as_array()
-                .and_then(|s| s.last())
-                .cloned()
-                .expect("last")
-        };
-        assert_eq!(paths.len(), 5);
-        let apply = paths
-            .iter()
-            .skip(1)
-            .find(|path| last(path)["targetId"] == "apply")
-            .expect("apply");
-        let id = apply["id"].as_str().expect("path");
-        assert_eq!(
-            app.restore_at(id, &width.to_string(), &height.to_string(), &[])["replay"]["matched"],
-            true
-        );
-        assert_output(&app.root.path().join("screen.json"));
-        for (kind, option, selected) in [("deselect", "green", false), ("select", "red", true)] {
-            let choice = paths
-                .iter()
-                .find(|path| last(path)["kind"] == kind && last(path)["optionId"] == option)
-                .expect("automatic selection");
-            let restored = app.restore_at(
-                choice["id"].as_str().expect("id"),
-                &width.to_string(),
-                &height.to_string(),
-                &[],
-            );
-            assert_eq!(restored["replay"]["matched"], true);
-            let output = report_json(&app.root.path().join("screen.json"));
-            assert_eq!(
-                output["executedDocument"]["replay"],
-                choice["trace"]["replay"]
-            );
-            let step = last(choice);
-            let options = step["selection"]["after"]["options"]
-                .as_array()
-                .expect("selected options");
-            let found = options
-                .iter()
-                .find(|item| item["targetId"] == option)
-                .expect("target option");
-            assert_eq!(found["selected"], selected);
-        }
-        assert!(
-            graph["unvisited"]
-                .as_array()
-                .expect("skipped")
-                .iter()
-                .any(|gap| gap["reason"] == "disabled-option")
-        );
-        let pages = paths[0]["trace"]["pages"].as_array().expect("prefix");
-        let locked = &pages.last().expect("delivery fixed")["controls"];
-        for index in 0..4 {
-            assert_eq!(locked[index]["disabled"], true);
-        }
-        assert_eq!(locked[4]["disabled"], false);
-        let first = &pages[0];
-        let last_control = first["controls"]
-            .as_array()
-            .expect("controls")
-            .last()
-            .expect("ambiguous");
-        assert_eq!(last_control["selection"]["omitted"], 3);
     }
 }
 

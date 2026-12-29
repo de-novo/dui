@@ -22,7 +22,7 @@ cargo build --locked -p dui
 cargo build --locked -p dui-core --example expand_controls
 npm run build:native-map
 cargo build --locked --manifest-path "$P/tools/draw-models/Cargo.toml"
-node --test scripts/platforms/compose-styles.test.mjs
+cargo test --locked -p dui-native-map --example native-map-tools android_proofs::compose_items
 node "$proof/web.mjs" "$out" "$CARGO_TARGET_DIR/debug/dui" "$draw"
 # Keep the platform comparator's fixed target paths inside the disposable tree.
 git archive HEAD adapters scripts rules schemas "$proof" package.json tsconfig.json | tar -xf - -C "$work"

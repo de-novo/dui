@@ -16,9 +16,8 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { composeMesh } from "../../adapters/native-map/rust.mts";
+import { composeMesh, convertDrawing } from "../../adapters/native-map/rust.mts";
 import { build, gradle, source as composeSource } from "./compose-controls.mjs";
-import { drawings } from "./drawing-calls.mjs";
 import { build as buildCatalyst } from "./uikit-controls.mjs";
 
 const path = (relative) =>
@@ -66,7 +65,7 @@ const catalystHost = (file) => () => {
   };
 };
 
-/** The converted commands of drawing-calls.mjs beside the pictures of the calls themselves. */
+/** The converted commands of fixtures/native-drawing/apple-calls.json beside the pictures of the calls themselves. */
 function calls() {
   const replay = "drawing-replay";
   const tools = {
@@ -78,8 +77,11 @@ function calls() {
       "-parse-as-library",
     ]),
   };
+  const { size, hosts } = read(path("fixtures/native-drawing/apple-calls.json"));
   const measured = Object.entries(tools).map(([host, tool]) => {
-    const given = drawings(host);
+    const given = Object.fromEntries(
+      Object.entries(hosts[host]).map(([name, facts]) => [name, convertDrawing(facts, size)]),
+    );
     const input = join(target("calls"), `${host}.json`);
     writeFileSync(input, JSON.stringify(given));
     const { system, cases } = JSON.parse(
