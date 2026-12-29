@@ -12,7 +12,6 @@ export interface Rules {
   dui_clock_mutation(): number;
   dui_clock_now(): number;
   dui_clock_reads(): number;
-  dui_complete(beyond: boolean, unfinished: number): number;
   dui_delivery_advance(): void;
   dui_delivery_claim(source: number, token: number, now: number): number;
   dui_delivery_declare(
@@ -227,7 +226,6 @@ export interface Rules {
   dui_intersection_numbers(count: number): number;
   dui_intersection_step(action: number, fact: number, number: number): number;
   dui_intersection_text(length: number): number;
-  dui_last(count: number, limit: number, beyond: boolean, unfinished: number): number;
   dui_link_default(same_origin: boolean, same_document: boolean, leaves_context: boolean): number;
   dui_media_empty(
     src: boolean,
@@ -360,6 +358,26 @@ export interface Rules {
   dui_target_x(): number;
   dui_target_y(): number;
   dui_text_capacity(): number;
+  dui_time_beyond(): number;
+  dui_time_capped(unfinished: number): number;
+  dui_time_choice(index: number, unfinished: number): number;
+  dui_time_count(unfinished: number): number;
+  dui_time_distant(time: number): number;
+  dui_time_exceeded(): void;
+  dui_time_observe(time: number): void;
+  dui_time_pending(earliest: number, task: number): number;
+  dui_time_request(time: number): number;
+  dui_time_reset(): void;
+  dui_time_selection_error(
+    settle: boolean,
+    time: number,
+    captured: boolean,
+    unfinished: number,
+  ): number;
+  dui_time_settle(mutation: number): number;
+  dui_time_shown(requested: boolean, rest: boolean, unfinished: number): number;
+  dui_time_unfinished(time: number): number;
+  dui_time_unknown(unfinished: number): number;
   dui_utf16(length: number): number;
   dui_worker(phase: number, event: number, created: number): number;
   dui_worker_classify(field: number, length: number): number;

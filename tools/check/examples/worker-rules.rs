@@ -11,6 +11,8 @@ mod application_stack;
 mod bindings;
 #[path = "../../../adapters/browserless-execute/rules/blob_urls.rs"]
 pub mod blob_urls;
+#[path = "../../../adapters/browserless-execute/rules/clock.rs"]
+pub mod clock;
 #[path = "worker_rules/compression.rs"]
 mod compression;
 
@@ -35,6 +37,8 @@ mod instants;
 pub mod intersection;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
 pub mod messages;
+#[path = "../../../adapters/browserless-execute/rules/moments.rs"]
+pub mod moments;
 #[path = "../../../adapters/browserless-execute/rules/observers.rs"]
 pub mod observers;
 #[path = "../../../adapters/browserless-execute/rules/options.rs"]
@@ -187,6 +191,10 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "scriptTypes": script::MODULES,
         "intersection": codes(intersection::CODES),
         "messages": codes(messages::CODES),
+        "moments": {
+            "quiet": moments::QUIET_MS, "horizon": moments::HORIZON_MS,
+            "max": moments::MAX_STATES, "labels": moments::labels(),
+        },
         "blobs": codes(blob_urls::CODES),
         "requestMembers": blob_urls::request::FIELDS,
         "observers": codes(observers::CODES),
