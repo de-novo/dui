@@ -2,20 +2,6 @@
 //! order when a control overlays a change of fill or a focus ring.
 use super::*;
 use facts::{check_box, paint};
-fn object<const N: usize>(fields: [(&'static str, Js); N]) -> Js {
-    let out = Js::object();
-    for (key, value) in fields {
-        out.write(key, value)
-    }
-    out
-}
-fn list<const N: usize>(items: [Js; N]) -> Js {
-    let out = Js::array();
-    for (i, item) in items.into_iter().enumerate() {
-        out.set(Js::num(i as f64), item)
-    }
-    out
-}
 fn fill(color: Js, layers: Js) -> Js {
     object([
         ("background", color),

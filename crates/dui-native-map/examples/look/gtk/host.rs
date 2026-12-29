@@ -7,6 +7,8 @@ mod boxes;
 mod facts;
 #[path = "palette.rs"]
 mod palette;
+#[path = "picker.rs"]
+mod picker;
 #[path = "window_host.rs"]
 mod window_host;
 #[link(wasm_import_module = "objects")]
@@ -35,6 +37,20 @@ fn probe(facts: Js, id: &str, key: &str, scheme: &str) -> Reply {
     } else {
         Ok(value)
     }
+}
+fn object<const N: usize>(fields: [(&'static str, Js); N]) -> Js {
+    let out = Js::object();
+    for (key, value) in fields {
+        out.write(key, value)
+    }
+    out
+}
+fn list<const N: usize>(items: [Js; N]) -> Js {
+    let out = Js::array();
+    for (i, item) in items.into_iter().enumerate() {
+        out.set(Js::num(i as f64), item)
+    }
+    out
 }
 fn mark(size: u8, path: &str, stroke: f64) -> Js {
     let out = Js::object();

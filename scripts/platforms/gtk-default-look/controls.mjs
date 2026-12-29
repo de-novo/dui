@@ -4,7 +4,6 @@
 import { alertDialog, menuBarItem } from "../gtk-look/overlays.mjs";
 import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
 import { aboutCredit, aboutDialog } from "../gtk-look/about.mjs";
-import { appPicker, appRow } from "../gtk-look/app-picker.mjs";
 import { fontPicker } from "../gtk-look/font-picker.mjs";
 import { grid, gridCell, sectionTitle, treeExpander } from "../gtk-look/model-lists.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
@@ -16,7 +15,7 @@ import { divider, expander, groupBox, image, label, messageBar, page, sidebar, s
 import { calendar, palette } from "./pickers.mjs";
 import { shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow } from "../gtk-look/shortcuts.mjs";
 import { mark } from "../gtk-look/shared.mjs";
-import { gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip } from "../../../target/look-tools/look-facts.cjs";
+import { gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip } from "../../../target/look-tools/look-facts.cjs";
 import { EDGE, SHADOW, flat, graded } from "./boxes.mjs";
 import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
 
@@ -64,15 +63,8 @@ export const CONTROLS = {
   window: (facts) => appWindow(facts, { ...windowParts(facts), bare: true }),
   "about-credit": (facts) => aboutCredit(facts, LINK),
   "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$line", ink: "$viewText", link: LINK }),
-  "app-picker": (facts) => appPicker(facts, { edge: facts.paint("app-picker-all", "edge", "$line"), ink: "$viewText" }),
-  "app-row": (facts) => appRow(facts, {
-    ink: facts.ink("app-picker-all", "label", "$viewText", 3),
-    chosen: [
-      { if: ["selected"], style: { background: facts.paint("app-picker-all", "chosen", "$tableSelected"), color: facts.ink("app-picker-all", "label", "$onAccent", 1) } },
-      // The list that has the focus shows its row in the color of the app.
-      { if: ["selected", "focused"], style: { background: facts.paint("app-picker-dialog", "chosen", "$accent", { inactive: true }) } },
-    ],
-  }),
+  "app-picker": (facts) => gtkAppPicker(facts, true),
+  "app-row": (facts) => gtkAppRow(facts, true),
   "alert-dialog": alertDialog,
   button: (facts) => withLock(facts, button(facts)),
   calendar,

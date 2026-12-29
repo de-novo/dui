@@ -88,6 +88,8 @@ function load() {
   }
 }
 type Operation =
+  | "gtk_app_picker"
+  | "gtk_app_row"
   | "gtk_frame"
   | "gtk_frame_width"
   | "gtk_window"
@@ -199,6 +201,8 @@ class Cases {
   }
 }
 
+export const gtkAppPicker = (facts: GtkFacts, gtk: boolean) => call("gtk_app_picker", facts, gtk);
+export const gtkAppRow = (facts: GtkFacts, gtk: boolean) => call("gtk_app_row", facts, gtk);
 export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
 export const gtkFrameWidth = () => call("gtk_frame_width", null);
 export const gtkFrame = (facts: GtkFacts, id: string, spec: object) =>

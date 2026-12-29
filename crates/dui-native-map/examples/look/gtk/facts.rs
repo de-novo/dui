@@ -238,7 +238,7 @@ pub(super) fn check_box(facts: Js, id: Js, spec: Js, options: Js) -> Reply {
     Ok(Js::UNDEFINED)
 }
 operation!(gtk_font, |facts, id, at| font(facts, id, at));
-fn font(facts: Js, id: Js, at: Js) -> Reply {
+pub(super) fn font(facts: Js, id: Js, at: Js) -> Reply {
     let labels = case(facts, id)?.field("parts").field("labels");
     let font = required(required(labels, at), Js::literal("font"));
     let style = Js::object();
