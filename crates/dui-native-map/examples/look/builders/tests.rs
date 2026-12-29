@@ -7,6 +7,9 @@ struct Recorded {
 }
 
 impl Measurements for Recorded {
+    fn appkit_window(&self) -> Read<[String; 2]> {
+        Ok(["#ffffff".into(), "#000000".into()])
+    }
     fn glyph(&self, _: &str, _: F) -> Read<()> {
         Ok(())
     }
@@ -273,3 +276,44 @@ fn uneven_page_dots_fail_before_registering_colors() {
     );
     assert!(f.tokens.borrow().is_empty());
 }
+#[test]
+fn segment_validation_precedes_color_registration() {
+    let mut cases = serde_json::from_str::<F>(
+        r#"{
+        "segmented-control":{
+            "geometry":{"frame":{"height":32}},
+            "scenes":{"light":{"measured":{"selected":{"x":12,"y":2,"at":{"y":16}}}}},
+            "parts":{"labels":[{"font":{"pointSize":13}},{"font":{"pointSize":14}}]}
+        }
+    }"#,
+    )
+    .expect("segment input");
+    let run = |cases: F| {
+        let f = Recorded {
+            cases,
+            tokens: RefCell::default(),
+        };
+        let message = build(&f, "segment").expect_err("invalid segment");
+        assert!(f.tokens.borrow().is_empty());
+        message
+    };
+    assert_eq!(
+        run(cases.clone()),
+        "the segment labels differ in size: 13,14"
+    );
+    let mut case = cases.at("segmented-control").clone();
+    case.put(
+        "parts",
+        F::object([(
+            "labels",
+            list([case.at("parts").at("labels").items()[0].clone()]),
+        )]),
+    );
+    cases.put("segmented-control", case);
+    assert_eq!(
+        run(cases),
+        "the selected capsule starts at 12, not at the track's inset"
+    );
+}
+
+mod appkit_controls;

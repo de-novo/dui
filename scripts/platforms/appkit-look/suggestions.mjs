@@ -1,6 +1,5 @@
 // The suggestions under a text field that is being edited: a list of sections, each a title over rows.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { plain, text } from "./shared.mjs";
+import { plain, round, text } from "../../../target/look-tools/look-facts.cjs";
 
 const id = (part = "", size = "regular") => ["suggestion-list", part, size].filter(Boolean).join("-");
 /// AppKit has one list for the two smaller sizes of a field and one for the others.

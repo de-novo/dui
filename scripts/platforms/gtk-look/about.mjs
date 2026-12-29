@@ -1,7 +1,7 @@
 // The dialog that tells about an app: its logo and name over a page, which the buttons in the
 // header change.
 import { look, text } from "./shared.mjs";
-import { FRAME, framed } from "./window-frame.mjs";
+import { gtkFrame as framed, gtkFrameWidth } from "../../../target/look-tools/look-facts.cjs";
 
 const FIRST = "about-dialog-first";
 const CREDITS = "about-dialog-credits";
@@ -134,7 +134,7 @@ export function aboutDialog(facts, { bar, controls, line, inside, edge, ink, lin
     overflow: "hidden",
     padding: at.room,
   };
-  const besides = at.side - FRAME;
+  const besides = at.side - gtkFrameWidth();
   return look(
     {
       name: "window",
@@ -155,7 +155,7 @@ export function aboutDialog(facts, { bar, controls, line, inside, edge, ink, lin
           when: [
             {
               if: ["has:solid"],
-              style: { paddingX: at.side - above.x, paddingBottom: at.foot - FRAME },
+              style: { paddingX: at.side - above.x, paddingBottom: at.foot - gtkFrameWidth() },
             },
           ],
           parts: [
