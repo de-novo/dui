@@ -1,114 +1,65 @@
 // One builder per kind of control the GTK host drew in GTK's own theme. Each reads the measured
 // cases and returns the entry of rules/controls/gtk.v1.json. A builder of ../gtk-look stands
 // here where only the colors differ, which it checks against the pictures of this theme.
-import { alertDialog, menuBarItem } from "../gtk-look/overlays.mjs";
+import {
+  aboutCredit, aboutDialog,
+  gtkTitleBar, gtkToolbar, gtkWindowControls, gtkWindowParts,
+  gtkCalendar, gtkChooser,
+  gtkMenu, gtkMenuBar, gtkMenuItem, gtkMenuSeparator, gtkPopover, gtkMenuBarItem, gtkAlertDialog,
+  gtkList, gtkListRow, gtkTree, gtkTreeItem, gtkTable, gtkTableRow,
+  grid, gridCell, sectionTitle, treeExpander,
+  gtkFontPicker as fontPicker,
+  shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow,
+  gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip,
+} from "../../../target/look-tools/look-facts.cjs";
 import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
-import { aboutCredit, aboutDialog } from "../gtk-look/about.mjs";
-import { fontPicker } from "../gtk-look/font-picker.mjs";
-import { grid, gridCell, sectionTitle, treeExpander } from "../gtk-look/model-lists.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
-import { list, listRow, table, tableRow, tree, treeItem } from "./lists.mjs";
-import { menu, menuBar, menuItem, menuSeparator, popover } from "./overlays.mjs";
-import { divider, expander, groupBox, image, label, messageBar, page, sidebar, sidebarItem, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
-import { calendar, palette } from "./pickers.mjs";
-import { shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow } from "../gtk-look/shortcuts.mjs";
-import { mark } from "../gtk-look/shared.mjs";
-import { gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip } from "../../../target/look-tools/look-facts.cjs";
-import { EDGE, SHADOW, flat, graded } from "./boxes.mjs";
+import { divider, expander, groupBox, image, label, messageBar, page, sidebar, sidebarItem, tab, tabStrip } from "./panes.mjs";
 import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
-
-const PAGES = "keyboard-shortcuts-window-height-6";
-/// A key is a piece of the view with an edge of its own and a darker foot.
-function keyCap(facts) {
-  facts.paint(PAGES, "keyLines.0.2", "$keyLine");
-  facts.paint(PAGES, "keyLines.2.2", "$keyFoot");
-  return { border: EDGE, borderColor: "$keyLine", borderRadius: facts.radius(PAGES, "keyRadius"), background: facts.paint(PAGES, "key", "$view"), boxShadow: `inset 0px -${facts.probe(PAGES, "keyLines.2.1")}px 0px 0px $keyFoot` };
-}
-
-/// How a button looks in a window without the focus.
-const away = (when) => when.filter(({ if: when }) => when.length === 1 && when[0] === "inactive");
-
-/// The parts that the windows with a title bar of their own share.
-function windowParts(facts) {
-  // The buttons of the window reach over the padding of the bar.
-  const right = (name) => facts.node(PAGES, name).x + facts.node(PAGES, name).width;
-  return {
-    bar: titleBar(facts).root,
-    controls: { ...windowControls(facts).root, style: { ...windowControls(facts).root.style, marginEnd: right("windowhandle") - right("windowcontrols") } },
-    line: "$line",
-    inside: "$view",
-  };
-}
-
-function keysWindow(facts) {
-  const width = facts.node(PAGES, "button", 3).width;
-  const { root: plain } = button(facts, "icon-button");
-  const dimmed = [
-    { if: ["inactive"], style: { ...flat(facts.paint(PAGES, "pageOff", "$window", { inactive: true })), borderColor: "$dimLine", boxShadow: "none", color: "$dimText" } },
-    { if: ["inactive", "first"], style: { background: facts.paint(PAGES, "pageOn", "$onInactive", { inactive: true }) } },
-  ];
-  return shortcutsWindow(facts, {
-    ...windowParts(facts),
-    find: { name: "find", style: { ...plain.style, minWidth: 0, width, paddingX: 0 }, when: away(plain.when), parts: [mark("search", "search")] },
-    sections: { type: "body", style: { border: EDGE, borderRadius: facts.radius("menu-button"), borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, when: away(plain.when) },
-    page: { type: "body", style: { border: EDGE, borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, on: { ...flat("$on"), boxShadow: "none" }, away: dimmed },
-  });
-}
 
 const LINK = "$link";
 export const CONTROLS = {
   tooltip: (facts) => tooltip(facts, "#000000cc"),
-  window: (facts) => appWindow(facts, { ...windowParts(facts), bare: true }),
+  window: (facts) => appWindow(facts, { ...gtkWindowParts(facts, true), bare: true }),
   "about-credit": (facts) => aboutCredit(facts, LINK),
-  "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$line", ink: "$viewText", link: LINK }),
+  "about-dialog": (facts) => aboutDialog(facts, { ...gtkWindowParts(facts, true), edge: "$line", ink: "$viewText", link: LINK }),
   "app-picker": (facts) => gtkAppPicker(facts, true),
   "app-row": (facts) => gtkAppRow(facts, true),
-  "alert-dialog": alertDialog,
+  "alert-dialog": gtkAlertDialog,
   button: (facts) => withLock(facts, button(facts)),
-  calendar,
+  calendar: (facts) => gtkCalendar(facts, true),
   checkbox,
   "color-button": colorButton,
-  "color-picker": palette,
+  "color-picker": (facts) => gtkChooser(facts, true),
   "dialog-action": dialogAction,
   divider,
   "drop-down-list": dropDown,
   expander,
-  "font-picker": (facts) => {
-    const { style, when } = button(facts, "icon-button").root;
-    return fontPicker(facts, {
-      edge: facts.paint("font-picker", "edge", "$line"),
-      ink: facts.ink("font-picker", "label", "$viewText", 2),
-      chosen: { background: facts.paint("font-picker", "chosen", "$tableSelected"), color: facts.ink("font-picker", "label", "$onAccent", 1) },
-      // The button beside the search draws the line between them.
-      field: { borderRightWidth: 0 },
-      filter: { style, when: away(when) },
-      bar: windowParts(facts).bar,
-    });
-  },
+  "font-picker": (facts) => fontPicker(facts, true, button(facts, "icon-button").root),
   gauge,
-  "grid-cell": (facts) => gridCell(facts, { background: facts.paint("grid-list-view", "chosen", "$accent"), color: facts.ink("grid-list-view", "label", "$onAccent", 1) }),
-  "grid-list": (facts) => grid(facts, { background: facts.paint("grid-list-view", "view", "$view"), color: facts.ink("grid-list-view", "label", "$viewText") }),
+  "grid-cell": (facts) => gridCell(facts, true),
+  "grid-list": (facts) => grid(facts, true),
   "group-box": groupBox,
   icon: image,
   "icon-button": (facts) => button(facts),
-  "keyboard-shortcut-label": (facts) => shortcutLabel(facts, keyCap(facts)),
+  "keyboard-shortcut-label": (facts) => shortcutLabel(facts, true),
   "keyboard-shortcuts-column": shortcutsColumn,
   "keyboard-shortcuts-group": shortcutsGroup,
-  "keyboard-shortcuts-row": (facts) => shortcutsRow(facts, keyCap(facts)),
+  "keyboard-shortcuts-row": (facts) => shortcutsRow(facts, true),
   "keyboard-shortcuts-section": shortcutsSection,
-  "keyboard-shortcuts-window": keysWindow,
+  "keyboard-shortcuts-window": (facts) => shortcutsWindow(facts, facts.node("keyboard-shortcuts-window-height-6", "button", 3).width, button(facts, "icon-button").root),
   link,
-  list,
-  "list-row": listRow,
+  list: (facts) => gtkList(facts, true),
+  "list-row": (facts) => gtkListRow(facts, true),
   "list-section-header": (facts) => sectionTitle(facts, { type: "body", ink: "$viewText" }),
-  menu,
-  "menu-bar": menuBar,
-  "menu-bar-item": menuBarItem,
+  menu: (facts) => gtkMenu(facts, true),
+  "menu-bar": (facts) => gtkMenuBar(facts, true),
+  "menu-bar-item": gtkMenuBarItem,
   "menu-button": menuButton,
-  "menu-item": menuItem,
-  "menu-separator": menuSeparator,
+  "menu-item": (facts) => gtkMenuItem(facts, true),
+  "menu-separator": (facts) => gtkMenuSeparator(facts, true),
   "message-bar": messageBar,
   "navigation-sidebar": sidebar,
   "navigation-sidebar-item": sidebarItem,
@@ -116,7 +67,7 @@ export const CONTROLS = {
   page,
   "pane-divider": (facts) => paneDivider(facts, "$line"),
   "password-field": passwordField,
-  popover,
+  popover: (facts) => gtkPopover(facts, true),
   "progress-bar": progress,
   "progress-ring": spinner,
   "radio-button": radio,
@@ -129,17 +80,17 @@ export const CONTROLS = {
   switch: toggle,
   tab,
   "tab-strip": tabStrip,
-  table,
-  "table-row": tableRow,
+  table: (facts) => gtkTable(facts, true),
+  "table-row": (facts) => gtkTableRow(facts, true),
   "text-area": textArea,
   "text-field": textField,
   "text-label": label,
-  "title-bar": titleBar,
+  "title-bar": (facts) => gtkTitleBar(facts, true),
   "toggle-button": (facts) => button(facts),
-  toolbar,
-  tree,
+  toolbar: (facts) => gtkToolbar(facts, true),
+  tree: (facts) => gtkTree(facts, true),
   "tree-expander": (facts) => treeExpander(facts, "$viewText"),
-  "tree-item": treeItem,
+  "tree-item": (facts) => gtkTreeItem(facts, true),
   "volume-button": volumeButton,
-  "window-controls": windowControls,
+  "window-controls": (facts) => gtkWindowControls(facts, true),
 };
