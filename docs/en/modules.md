@@ -66,3 +66,5 @@ Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust d
 **Application errors.** The [stack filter](../../adapters/browserless-execute/application_stack.rs) removes worker frames from document and server traces. Only the loader can confirm a missing dependency. Compare a failed import with an application exception that has the same message. The [document rules](../../adapters/browserless-execute/rules/error.rs) keep their origins distinct.
 
 **Run inputs.** The [document options](../../adapters/browserless-execute/rules/options.rs) select the first occurrence of a repeated argument. Verify the selected viewport and execution mode with missing and repeated values. The host resolves paths and converts numbers in the original runtime.
+
+**Recorded times.** The [time choices](../../adapters/browserless-execute/rules/moments.rs) exclude any instant with unfinished work and every later instant. When a completed run exceeds the choice limit, check that the final observation survives. For an incomplete run check the earliest completed observations and the truncation report.

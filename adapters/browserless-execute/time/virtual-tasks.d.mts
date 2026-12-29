@@ -1,3 +1,4 @@
+export declare const virtualTimers: ReadonlyMap<number, { stateTime: number }>;
 /** A task of the page runs whose time is later than the moment the document settled at. */
 export declare const runningTimeDependentCallback: boolean;
 export declare const runningTimerCallback: unknown | null;

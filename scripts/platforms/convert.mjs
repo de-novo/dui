@@ -8,7 +8,7 @@ import {
   prepareOptionalRecord,
   ruleFor,
   unresolvedValue,
-} from "../../adapters/native-map/style-facts.mjs";
+} from "../../adapters/native-map/style-facts.mts";
 import { alignmentDimensions } from "../../adapters/native-map/geometry.mts";
 import { controlScreen } from "../../adapters/native-map/controls.mjs";
 import { argumentNames, definingInput, filterChain, readElements } from "../../adapters/native-map/inputs.mts";

@@ -23,6 +23,7 @@ mod media;
 #[path = "../memory.rs"]
 mod memory;
 pub mod messages;
+pub mod moments;
 mod month;
 mod multipart;
 pub mod network;
@@ -162,18 +163,6 @@ pub extern "C" fn dui_canvas(length: usize, count: usize, tags: u32) -> bool {
         args[..4].copy_from_slice(&tags.to_le_bytes());
         canvas::ignored(name, &args[..count.min(5)])
     })
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_complete(beyond: bool, unfinished: f64) -> bool {
-    clock::complete(beyond, unfinished)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_last(count: u32, limit: u32, beyond: bool, unfinished: f64) -> i32 {
-    clock::last(count, limit, beyond, unfinished)
-        .and_then(|n| i32::try_from(n).ok())
-        .unwrap_or(-1)
 }
 
 #[unsafe(no_mangle)]

@@ -1,5 +1,5 @@
 //! Why a fact was not converted. Each text is written in one place, as the present converter
-//! writes it (adapters/native-map/style-facts.mjs).
+//! writes it (adapters/native-map/style-facts.mts).
 
 use std::fmt;
 

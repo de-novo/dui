@@ -33,7 +33,7 @@ import { restingChange } from '../time/shown-time.mts';
 import {
   SETTLE_QUIET_MS, executionTimeProvenance, executionTimeStateId, requestedSettleState,
   offeredStateTimes, requestedShownState, requestedTimeMs, settleTime, TIME_STATE_HORIZON_MS,
-} from '../time/time-states.mjs';
+} from '../time/time-states.mts';
 
 export { restCaptured, selectedTimeSnapshot };
 

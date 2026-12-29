@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { inputGroups } from "./inputs.mts";
 import { call } from "./rust.mts";
-import { convertNativeStyles } from "./style-facts.mjs";
+import { convertNativeStyles } from "./style-facts.mts";
 
 const source = new URL("../../crates/dui-native-map/tests/android_typed.jsonl", import.meta.url);
 const cases = readFileSync(source, "utf8").trimEnd().split("\n").map((line) => JSON.parse(line));
