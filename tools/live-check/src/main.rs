@@ -48,23 +48,43 @@ fn main() -> ExitCode {
     }
 }
 
-const USAGE: &str = "usage: dui-live-check PLAN.json [--dui DUI --app FOLDER] [--seen] [LINE...]";
+const USAGE: &str =
+    "usage: dui-live-check PLAN.json [--dui DUI --app FOLDER] [--seen] [LINE... | --saves]";
 
 fn run() -> Result<bool, Box<dyn Error>> {
     let mut arguments = env::args().skip(1);
-    let plan = arguments.next().ok_or(USAGE)?;
-    let mut plan: Plan = serde_json::from_slice(&fs::read(plan)?)?;
+    let plan_file = arguments.next().ok_or(USAGE)?;
+    let input = fs::read(plan_file)?;
     let (mut dui, mut app) = (None, None);
     let mut seen = false;
+    let mut saves = false;
     let mut lines: Vec<u32> = Vec::new();
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
             "--seen" => seen = true,
+            "--saves" => saves = true,
             "--dui" => dui = Some(arguments.next().ok_or(USAGE)?),
             "--app" => app = Some(arguments.next().ok_or(USAGE)?),
             line => lines.push(line.parse().map_err(|_| USAGE)?),
         }
     }
+    if saves {
+        if !seen || !lines.is_empty() {
+            return Err(USAGE.into());
+        }
+        let (Some(dui), Some(app)) = (dui, app) else {
+            return Err(USAGE.into());
+        };
+        for (width, height) in [(390, 844), (1440, 920)] {
+            let mut size: Plan = serde_json::from_slice(&input)?;
+            (size.width, size.height) = (width, height);
+            println!("Checking {width}x{height}");
+            let _started = set_up(&dui, &app, &mut size, true)?;
+            seen::saves::run(&size)?;
+        }
+        return Ok(true);
+    }
+    let mut plan: Plan = serde_json::from_slice(&input)?;
     let _started = match (dui, app) {
         (Some(dui), Some(app)) => Some(set_up(&dui, &app, &mut plan, seen)?),
         (None, None) => None,

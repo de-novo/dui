@@ -15,3 +15,13 @@ cargo run --locked --release -p dui-live-check -- tools/live-check/plans/shadcn-
 ```
 
 省略编号则运行全部 18 项。退出码 1 包括未完成的检查。省略 `--seen` 时仅检查服务器的发送结果。
+
+## 检查保存与修复
+
+在相同环境下，使用已安装依赖的本地 shadcn-admin 副本运行以下命令。
+
+```sh
+target/release/dui-live-check tools/live-check/plans/shadcn-admin.json --dui target/release/dui --app "$APP" --seen --saves
+```
+
+每种尺寸（390×844 和 1440×920）使用独立的临时副本。检查先保存唯一标题，再引入语法错误，确认查看器显示错误并保留上一画面后才保存另一个标题。检查将 GPUI 完整绘制的每个画面与同编号模型对照。出现另一标题、缺失或多余的画面或短暂空白都会导致失败。检查依据查看器报告和模型内容，不比较像素，也不判断延迟。共享文件编辑、重新加载和连续保存请单独运行对应编号的检查。

@@ -17,3 +17,13 @@ cargo run --locked --release -p dui-live-check -- tools/live-check/plans/shadcn-
 ```
 
 Omit the line numbers for all 18. Exit 1 includes incomplete checks. Without `--seen` the tool checks server delivery only.
+
+## Check a save and repair
+
+Run the following command with the same environment and a local shadcn-admin checkout with its dependencies installed.
+
+```sh
+target/release/dui-live-check tools/live-check/plans/shadcn-admin.json --dui target/release/dui --app "$APP" --seen --saves
+```
+
+Each size (390×844 and 1440×920) gets a separate disposable copy. The check saves a unique title, introduces a syntax error and requires a visible failure with the previous picture retained before saving a different title. It compares each exact GPUI paint with the numbered model and rejects the other title, missing or extra paints and transient blanks. This checks viewer reports and model content. It does not compare pixels or judge latency. Use numbered checks separately for shared edits, reloads and bursts.

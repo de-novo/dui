@@ -19,6 +19,7 @@ use std::{
 
 mod burst;
 mod errors;
+pub mod saves;
 
 // Each expectation has a separate source file, including those still awaiting a check.
 macro_rules! lines {

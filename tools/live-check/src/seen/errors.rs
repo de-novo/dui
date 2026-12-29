@@ -169,7 +169,7 @@ impl Check<'_> {
         Ok(())
     }
 
-    fn check_old(&mut self, trace: &Trace<'_>) {
+    pub(super) fn check_old(&mut self, trace: &Trace<'_>) {
         let name = &self.plan.shown;
         let card = self.window.frame.complete(name);
         if card.is_none_or(|c| {

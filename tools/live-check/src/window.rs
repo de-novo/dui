@@ -44,6 +44,7 @@ pub struct Card {
     #[serde(default)]
     pub times: Option<Times>,
     pub number: Option<u64>,
+    pub paint_sequence: Option<u64>,
     pub painted: Option<u64>,
     pub painted_at_ms: Option<f64>,
 }
@@ -120,7 +121,7 @@ impl Window {
         chrome.call(
             Some(&tab),
             "Emulation.setDeviceMetricsOverride",
-            json!({"width":1440,"height":920,"mobile":false,"deviceScaleFactor":1}),
+            json!({"width":plan.width,"height":plan.height,"mobile":false,"deviceScaleFactor":1}),
         )?;
         chrome.call(Some(&tab), "Page.navigate", json!({"url":plan.viewer}))?;
         let ready = |chrome: &mut Chrome, tab: &str| {
@@ -130,14 +131,18 @@ impl Window {
             )
         };
         let start = Instant::now();
+        let mut switched = false;
         let route = plan.shown.strip_prefix("route:").unwrap_or(&plan.shown);
         loop {
             let status = ready(&mut chrome, &tab)?;
             if status["ready"] == true {
-                if status["viewport"] != json!([plan.width, plan.height]) {
-                    return Err(format!("viewer viewport {}", status["viewport"]).into());
+                if status["viewport"] == json!([plan.width, plan.height]) {
+                    break;
                 }
-                break;
+                if !switched {
+                    chrome.evaluate(&tab, "document.querySelector('#viewport').click()")?;
+                    switched = true;
+                }
             }
             if start.elapsed() > Duration::from_secs(90) {
                 return Err(format!("viewer did not open: {}", status["error"]).into());

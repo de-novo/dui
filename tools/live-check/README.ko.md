@@ -15,3 +15,13 @@ cargo run --locked --release -p dui-live-check -- tools/live-check/plans/shadcn-
 ```
 
 항목 번호를 생략하면 18개 모두 실행합니다. 종료 코드 1에는 검증 미완료도 포함됩니다. `--seen`을 생략하면 서버 전송만 확인합니다.
+
+## 저장과 복구 확인
+
+같은 환경에서 의존성을 설치한 로컬 shadcn-admin 복제본으로 다음 명령을 실행합니다.
+
+```sh
+target/release/dui-live-check tools/live-check/plans/shadcn-admin.json --dui target/release/dui --app "$APP" --seen --saves
+```
+
+크기별로(390×844, 1440×920) 별도의 임시 복사본을 사용합니다. 고유한 제목을 저장하고 구문 오류를 만든 뒤 직전 화면이 유지되면서 오류가 표시된 것을 확인해야 다른 제목으로 저장합니다. GPUI가 완전히 그린 각 화면을 같은 번호의 모델과 대조합니다. 다른 제목, 누락되거나 추가된 화면, 일시적인 빈 화면이 있으면 실패합니다. 뷰어 보고와 모델 내용을 확인하며 픽셀 비교와 지연 시간 판정은 하지 않습니다. 공유 파일 편집, 다시 로드, 연속 저장은 번호별 검사를 따로 실행합니다.
