@@ -563,6 +563,35 @@ HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no
 
 대조군에는 `catalog.built.css`만 사용한다. 밝은 모드가 명시되어 있어 두 뷰어 모두 처음부터 미확정 항목이 0개다. 이전 기록에는 루트 글꼴 크기가 빠져 있을 수 있다. [두 뷰어의 보고서](https://github.com/de-novo/dui/issues/2320)에서 `colorScheme`을 다른 미확정 항목과 구분해 비교한다.
 
+위의 0개는 `unresolved` 항목 수다. 이 카탈로그에서 GPUI Web은 `system-ui` 대체 사실을 `unrenderable`에 별도로 기록한다. [줄바꿈](#system-ui-line-break)과 이 항목을 함께 확인한다.
+
+<a id="system-ui-line-break"></a>
+
+### 시스템 글꼴에 따른 줄바꿈 확인
+
+[위의 카탈로그](#document-preview-scheme)를 사용한다. 클라이언트를 컴파일한 뒤 매핑하기 전에 스타일시트를 [폭이 좁은 예제](../../fixtures/state-replay/narrow.built.css)로 교체한다. 390×844와 1440×920에서 각각 매핑하고 확장한다. 저장한 모델을 두 뷰어에서 열고 같은 기기의 브라우저에서 같은 빌드를 실행해 **Search**와 **Retry**가 어느 줄에 놓이는지 비교한다.
+
+```sh
+f=fixtures/state-replay
+cat "$f/catalog.built.css" "$f/narrow.built.css" > "$app/catalog.built.css"
+cargo test --locked --manifest-path adapters/render-gpui/Cargo.toml --lib shared::system_ui::
+```
+
+버튼에 [페이지 글꼴](../../fixtures/state-replay/page-face.built.css)을 적용해 반복한다. 뷰어가 이미 버전을 고정한 글꼴의 보통 굵기를 사용한다.
+
+```sh
+manifest=$(cargo metadata --locked --manifest-path adapters/render-gpui/Cargo.toml --format-version 1 |
+  jq -r '.packages[] | select(.name == "damascene-fonts-roboto") | .manifest_path')
+cp "$(dirname "$manifest")/fonts/Roboto-Regular.ttf" "$app/control.ttf"
+cat "$f/page-face.built.css" >> "$app/catalog.built.css"
+```
+
+[macOS 비교 결과](https://github.com/de-novo/dui/issues/2371)에서 폭이 167px일 때 `system-ui`를 쓰면 **Retry**가 다음 줄로 넘어간다. 페이지 글꼴을 쓰면 두 버튼이 한 줄에 들어간다. 운영체제에 따라 글꼴 치수가 다를 수 있다.
+
+따옴표 없는 `system-ui`에 내장 Roboto가 선택되면 GPUI Web은 글리프 경계를 확인할 수 있는 일반 텍스트 구간에 호스트가 측정한 폭을 사용한다. 페이지 글꼴이 제공한 글리프는 그대로 유지한다. 윤곽과 세로 치수에는 여전히 Roboto를 사용하므로 Web 보고서에 `fontFamily`가 `unrenderable`로 표시된다. 호스트가 측정할 수 없거나 스타일에 가변 글꼴 축이 명시된 경우처럼 내장 글꼴의 폭을 유지해야 할 때도 이유를 표시한다. 버튼에 페이지 글꼴을 적용해도 제목이나 입력란에는 여전히 시스템 글꼴이 지정될 수 있다. 데스크톱 뷰어는 기존 방식으로 글꼴을 선택한다. 이 비교로 [지원 매트릭스](support-matrix.md)의 판정은 바뀌지 않는다.
+
+측정한 구간 안에서는 해당 폭에 맞춰 글리프 묶음 단위로 위치를 조정한다. 기본 글자에 붙은 결합 부호는 함께 움직인다. 경계를 안전하게 판단할 수 없으면 내장 글꼴의 폭을 유지한다.
+
 <a id="portable-source-map"></a>
 
 ### 지도에서 컴포넌트 소스 미리보기
