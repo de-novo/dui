@@ -423,7 +423,7 @@ pub(super) fn snapshot_boxes(
     }
     let mut feedback = snapshot_feedback(
         snapshot,
-        json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true}),
+        json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true, "changes": snapshot.get("changes")}),
         context,
         model,
         routes,

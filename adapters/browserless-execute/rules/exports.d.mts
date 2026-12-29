@@ -56,6 +56,14 @@ export interface Rules {
   dui_canvas_whole_rows(width: number, bytes: number): number;
   dui_canvas_width(width: number): number;
   dui_capacity(): number;
+  dui_changes_attribute(sheet_owner: boolean, namespaced: boolean): number;
+  dui_changes_classes(old_length: number): void;
+  dui_changes_end(): void;
+  dui_changes_length(): number;
+  dui_changes_start(): void;
+  dui_changes_state(states: number): void;
+  dui_changes_style(): void;
+  dui_changes_units(): number;
   dui_choice_begin(surveyed: boolean, limit: number): void;
   dui_choice_omitted(): number;
   dui_choice_shows(hidden: boolean): number;

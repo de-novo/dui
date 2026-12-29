@@ -29,7 +29,7 @@ pub(crate) enum AnimationLayoutEffect {
     Layout,
 }
 
-fn unprefixed(property: &str) -> &str {
+pub(super) fn unprefixed(property: &str) -> &str {
     property.strip_prefix("-webkit-").unwrap_or(property)
 }
 
@@ -627,13 +627,13 @@ fn moving_keyframes<'t>(
 }
 
 /// Whether another declaration than `transform` and `animation` can move the element.
-fn moved_otherwise(element: &sm::Element) -> bool {
+fn moved_otherwise(element: &sm::Element, untransitioned: bool) -> bool {
     element.unmodeled_style.iter().any(|d| {
         let property = unprefixed(&d.css_property);
         matches!(
             property,
             "all" | "transform" | "translate" | "rotate" | "scale"
-        ) || property.starts_with("transition") && !no_transition(d)
+        ) || property.starts_with("transition") && !untransitioned && !no_transition(d)
     })
 }
 
@@ -652,13 +652,19 @@ pub(super) struct TransformRules<'t> {
     /// `none` leaves no trace in an element's style, so one anywhere counts.
     important: bool,
     declared: Vec<&'t sm::BuiltCssDeclaration>,
+    /// No transition of a property that places a box can have started in the document.
+    untransitioned: bool,
 }
 
 impl<'t> TransformRules<'t> {
-    pub(super) fn of(table: &'t sm::BuiltCssCascade) -> Self {
+    pub(super) fn of(
+        table: &'t sm::BuiltCssCascade,
+        changes: Option<&super::DocumentChanges>,
+    ) -> Self {
         let mut rules = Self {
             important: false,
             declared: Vec::new(),
+            untransitioned: changes.is_some_and(|changes| changes.start_no_transition(table)),
         };
         for declaration in table.rules.iter().flat_map(|rule| &rule.declarations) {
             let property = unprefixed(&declaration.css_property);
@@ -684,7 +690,7 @@ pub(super) fn sampled_translation(
     table: &sm::BuiltCssCascade,
 ) -> Option<(f64, f64)> {
     let has_own = (element.style.iter()).any(|d| d.property == sm::StyleProperty::Transform);
-    if !table.unknown_sheets.is_empty() || has_own || moved_otherwise(element) {
+    if !table.unknown_sheets.is_empty() || has_own || moved_otherwise(element, false) {
         return None;
     }
     let entries = animation_entries(element);
@@ -788,7 +794,7 @@ pub(super) fn first_frame(
     rem: f64,
 ) -> Option<(f64, f64)> {
     if !table.unknown_sheets.is_empty()
-        || moved_otherwise(element)
+        || moved_otherwise(element, rules.untransitioned)
         || rules.important
         || inline_transform(element)
         || !(rem.is_finite() && rem > 0.0)

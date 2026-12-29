@@ -48,6 +48,8 @@ export function installFrames() {
   }
   define("Worker", Worker);
 }
+/** Not compared with jsdom yet, so nothing is proven from the changes of this document. */
+export const namesEveryChange = false;
 /** An observer of the worker itself. The page cannot replace its methods. */
 export function hostObserver(_page: object, callback: MutationCallback): MutationObserver {
   const page = current();

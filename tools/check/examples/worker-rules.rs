@@ -357,6 +357,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "operations": codes(rectangles::CODES),
         "reasons": rectangles::reasons(), "purposes": rectangles::purposes(),
         "equivalence": codes(rectangles::equivalence::CODES),
+        "changes": codes(rectangles::changes::CODES),
         "frame": rectangles::wire::FRAME, "decoded": rectangles::wire::DECODED,
         "compact": rectangles::wire::COMPACT,
     });

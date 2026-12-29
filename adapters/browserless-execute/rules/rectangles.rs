@@ -4,6 +4,8 @@
 use super::{protocol::protocol, readback::retention};
 use std::{cell::Cell, collections::BTreeMap};
 
+#[path = "rectangles/changes.rs"]
+pub mod changes;
 #[path = "rectangles/equivalence.rs"]
 pub mod equivalence;
 #[path = "rectangles/history.rs"]

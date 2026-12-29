@@ -44,7 +44,7 @@ import { installGeometryInterfaces } from './canvas/geometry-interfaces.mjs';
 import { installCanvasInterfaces } from './canvas/canvas-objects.mjs';
 import { installScriptObserver } from './scripts/classic-scripts.mjs';
 import { timerCode } from './scripts/timer-code.mjs';
-import { indexInitialChildren } from './document/observations.mts';
+import { indexInitialChildren, startChangeLog } from './document/observations.mts';
 import { installRoutingEvidence } from './document/address-handles.mts';
 import {
   installDocumentMutationObserver, installShadowRootObservation, installTimeObserver,
@@ -136,6 +136,7 @@ installMissingBrowserApiProbes();
 installPlatformNames();
 installFrames();
 if (servedMode) installNavigation();
+startChangeLog();
 
 await runDocument(mappedDialog);
 disposeBlobURLs(window);

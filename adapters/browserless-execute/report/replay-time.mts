@@ -36,6 +36,7 @@ import {
   type Reply,
   type Snapshot,
 } from "../document/mount-handles.mts";
+import { hasShadowTree } from "../document/mutation-handles.mts";
 import { sha256Hex } from "../host/digest.mjs";
 import { isText } from "../host/node-type.mts";
 import { hostObserver } from "../host/observers.mts";
@@ -268,6 +269,7 @@ import {
   clearSiblingLayout,
   clearSweepLayout,
   currentBatch,
+  documentChanges,
   insideUnprovenScroll,
   reuseEquivalentIntersectionBox,
   reuseEquivalentPageExtent,
@@ -441,6 +443,14 @@ function deliveredSample(
     : null;
 }
 
+/** Changes inside a shadow tree have no record in the document. */
+function provenChanges(doc: Document) {
+  const changes = documentChanges();
+  if (changes === undefined) return;
+  for (const element of doc.querySelectorAll("*")) if (hasShadowTree(element)) return;
+  return changes;
+}
+
 function measure(element: Element, key: string, purpose: number): Answer {
   const doc = window.document;
   if (snapshotLimit(doc)) return null;
@@ -469,7 +479,10 @@ function measure(element: Element, key: string, purpose: number): Answer {
       return null;
     }
   }
-  const snapshot = liveDocumentSnapshot(doc);
+  const live = liveDocumentSnapshot(doc);
+  // The answer depends on them, so they belong to its key.
+  const changes = observation && virtualNow() === 0 ? provenChanges(doc) : undefined;
+  const snapshot = changes === undefined ? live : { ...live, changes };
   const bytes = rectangleBytes(snapshot);
   const size = Buffer.byteLength(bytes);
   if (rules.dui_layout_frame(size) === code.BYTE_LIMIT) return null;

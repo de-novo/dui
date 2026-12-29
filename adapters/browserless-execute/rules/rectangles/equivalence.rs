@@ -186,7 +186,7 @@ pub extern "C" fn dui_equivalence_attribute(
     })
 }
 
-fn tokens(text: &[u16]) -> BTreeSet<&[u16]> {
+pub(super) fn tokens(text: &[u16]) -> BTreeSet<&[u16]> {
     text.split(|ch| matches!(ch, 9 | 10 | 12 | 13 | 32))
         .filter(|s| !s.is_empty())
         .collect()

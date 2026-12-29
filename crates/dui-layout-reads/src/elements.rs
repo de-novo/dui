@@ -38,11 +38,13 @@ impl MeasurementElements<'_> {
     }
 
     /// Where a transform animation puts each element that has one, `None` where that is not
-    /// proven. `initial_rem` asks for the clock origin.
+    /// proven. `initial_rem` asks for the clock origin, where `changes` can prove that no
+    /// transition runs.
     pub fn transform_animation_elements(
         &self,
         cascade: Option<&sm::BuiltCssCascade>,
         initial_rem: Option<f64>,
+        changes: Option<&super::DocumentChanges>,
     ) -> BTreeMap<String, Option<(f64, f64)>> {
         let rules = OnceCell::new();
         self.animation_effects
@@ -54,8 +56,8 @@ impl MeasurementElements<'_> {
                     .and_then(|(table, entry)| {
                         initial_rem
                             .and_then(|rem| {
-                                let rules =
-                                    rules.get_or_init(|| animation::TransformRules::of(table));
+                                let rules = rules
+                                    .get_or_init(|| animation::TransformRules::of(table, changes));
                                 animation::first_frame(entry.element, table, rules, rem)
                             })
                             .or_else(|| animation::sampled_translation(entry.element, table))

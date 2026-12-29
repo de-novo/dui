@@ -37,6 +37,7 @@ mod ancestry;
 mod animation;
 mod answers;
 mod box_proof;
+mod changes;
 mod containing_blocks;
 mod context;
 mod controls;
@@ -67,6 +68,7 @@ mod unmodeled_values;
 mod viewport_scroll;
 mod visibility;
 
+pub use changes::DocumentChanges;
 use dui_core::source_model as sm;
 use dui_layout::{BoxTree, LayoutFacts};
 pub use elements::MeasurementElements;

@@ -725,17 +725,21 @@ START_OBSERVER
 
 /// Two cards that enter with an animation, one at the top and one below the window. What an
 /// observer says about them is all that the script changes.
-const CARDS: &str = r#"
-const host=document.body.appendChild(document.createElement('main'));
-host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
-document.head.appendChild(document.createElement('style')).textContent=`
+const CARDS_STYLE: &str = "
   body { margin:0 }
   @keyframes enter { from { opacity:0; transform:translateY(START) } to { opacity:1; transform:translateY(0) } }
   .card { height:40px; STYLE }
   .card.in { animation-play-state:running }
-`;
-host.innerHTML='<div id="top" class="card">A</div><div style="height:1200px"></div>'+
-  '<div id="below" class="card">B</div><div style="height:1200px"></div>';
+";
+const CARDS_MARKUP: &str = r#"<div id="top" class="card">A</div><div style="height:1200px"></div><div id="below" class="card">B</div><div style="height:1200px"></div>"#;
+const CARDS_BUILT: &str = "
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+host.innerHTML=`CARDS_MARKUP`;
+";
+const CARDS_SHEET: &str =
+    "document.head.appendChild(document.createElement('style')).textContent=`CARDS_STYLE`;";
+const CARDS: &str = r#"
 const seen=[];
 function watch(){
   const observer=new IntersectionObserver(entries=>{
@@ -755,14 +759,28 @@ WATCH
 /// cards are then found, or that nothing is taken for visible.
 #[track_caller]
 fn check_cards(start: &str, style: &str, watch: &str, first: Option<f64>) {
+    check_cards_of(true, start, style, watch, first);
+}
+
+/// The script adds the cards. Their style sheet is `added` by it or a file of the build.
+#[track_caller]
+fn check_cards_of(added: bool, start: &str, style: &str, watch: &str, first: Option<f64>) {
     for (width, height) in [(390, 844), (1440, 920)] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
-        let script = CARDS
-            .replace("START", start)
-            .replace("STYLE", style)
-            .replace("WATCH", watch);
-        write_fixture(root, &script);
+        let css = (CARDS_STYLE.replace("START", start)).replace("STYLE", style);
+        let cards = CARDS.replace("WATCH", watch);
+        let build = CARDS_BUILT.replace("CARDS_MARKUP", CARDS_MARKUP);
+        let sheet = (CARDS_SHEET.replace("CARDS_STYLE", &css)).repeat(usize::from(added));
+        write_fixture(root, &format!("{sheet}{build}{cards}"));
+        if !added {
+            let page = root.join("project/dist/index.html");
+            let html = std::fs::read_to_string(&page).expect("page");
+            let link = r#"<link rel="stylesheet" href="/assets/cards.css"></head>"#;
+            let html = html.replace("</head>", link);
+            std::fs::write(root.join("project/dist/assets/cards.css"), &css).expect("sheet");
+            std::fs::write(page, html).expect("page");
+        }
         let path = root.join("report.json");
         let report_path = path.to_str().expect("path");
         let (response, stderr) = run_expand_with_size(
@@ -856,7 +874,8 @@ fn an_entrance_animation_that_waits_for_its_check_is_checked_where_it_starts() {
             "animation:enter 1s both;animation-delay:-.1s".into(),
             None,
         ),
-        // Without a duration a transition starts only after a delay above zero.
+        // Without a duration a transition starts only after a delay above zero. The script
+        // added the style sheet, so nothing else rules one out.
         (
             "12px",
             "animation:enter 1s both;transition-delay:0s".into(),
@@ -907,7 +926,6 @@ fn an_entrance_animation_with_an_inline_delay_is_checked_where_it_starts() {
         // Without a backwards fill the delay decides, and an important rule could replace it.
         ("1s forwards", "animationDelay='60ms'", None),
         ("1s both", "animationDelay='-60ms'", None),
-        // Any property that changes now starts a transition.
         (
             "1s both",
             "cssText='animation-delay:60ms;transition-delay:60ms'",
@@ -918,5 +936,62 @@ fn an_entrance_animation_with_an_inline_delay_is_checked_where_it_starts() {
         let watch =
             format!("for(const c of host.querySelectorAll('.card')) c.style.{inline};watch();");
         check_cards("12px", &format!("animation:enter {timing}"), &watch, first);
+    }
+}
+
+/// A transition holds a changed value back, and the layout knows only the new one. It is ruled
+/// out only when nothing changed that a placing style can depend on.
+#[test]
+fn an_entrance_animation_with_a_transition_is_checked_only_without_a_placing_change() {
+    let base = "transform:translateY(12px);animation:enter 1s both;transition:all .3s";
+    for (rules, change, first) in [
+        ("", "", Some(12.0)),
+        (".on{color:red}", "top.classList.add('on')", Some(12.0)),
+        (
+            "",
+            "top.style.cssText='animation-delay:60ms;transition-delay:60ms'",
+            Some(12.0),
+        ),
+        // The own value changes through another one.
+        (".on{--x:4px}", "top.classList.add('on')", None),
+        (".on{font-size:30px}", "host.classList.add('on')", None),
+        // Another property moves the box, its ancestor or what stands before it.
+        (".on{margin-top:4px}", "top.classList.add('on')", None),
+        (".on{padding-top:4px}", "host.classList.add('on')", None),
+        (
+            ".on{height:4px}",
+            "host.lastChild.classList.add('on')",
+            None,
+        ),
+        // A change that is taken back is one.
+        (
+            ".on{height:4px}",
+            "top.classList.add('on');top.classList.remove('on')",
+            None,
+        ),
+        ("", "top.style.marginTop='4px'", None),
+        // Style sheets and what decides about them.
+        (
+            "",
+            "document.head.appendChild(document.createElement('style'))",
+            None,
+        ),
+        ("", "document.head.querySelector('link').media='all'", None),
+        (
+            "",
+            "document.styleSheets[0].insertRule('p{color:red}')",
+            None,
+        ),
+        // States that no attribute names.
+        (
+            ".card:focus{height:44px}",
+            "top.tabIndex=0;top.focus();top.blur()",
+            None,
+        ),
+        ("", "host.lastChild.attachShadow({mode:'closed'})", None),
+    ] {
+        let style = format!("{base}}} {rules} .z{{color:red");
+        let watch = format!("const top=host.querySelector('#top');{change};watch();");
+        check_cards_of(false, "12px", &style, &watch, first);
     }
 }

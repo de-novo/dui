@@ -8,6 +8,7 @@ import { state } from "../host/artifacts.mjs";
 import { memoryCheckpoint } from "../host/memory.mts";
 import { window } from "../host/sandbox.mjs";
 import { network } from "../network/ledger.mts";
+import { endChangeLog } from "../document/observations.mts";
 import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
 import { storedEntries } from "../storage/web-storage.mjs";
 import { noteStyleInputChange } from "../time/instant-host.mts";
@@ -231,6 +232,7 @@ export function bindReplay() {
       // that changed only a closure may have advanced its clock. A blocked
       // target is also a new observation of that page.
       beginReplayStep();
+      endChangeLog();
       finish = undefined;
       settleAgain();
       noteStyleInputChange();

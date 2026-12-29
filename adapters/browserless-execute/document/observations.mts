@@ -4,14 +4,14 @@ import { executableClassicScript } from "../scripts/module-types.mts";
 import { assetPrefix, html, state } from "../host/artifacts.mjs";
 import { sha256Hex } from "../host/digest.mjs";
 import { content, isElement, isText, localName, nodeValue } from "../host/node-type.mts";
-import { hostObserver } from "../host/observers.mts";
+import { hostObserver, namesEveryChange } from "../host/observers.mts";
 import { documentScriptsMode, entryOverride } from "../host/options.mts";
 import { childPaths, xpath } from "../host/paths.mts";
 import { mountedFlags } from "../host/reflection.mts";
 import { window } from "../host/sandbox.mjs";
 import { finiteMeasurement, movedIntersections } from "../layout/past-reads.mts";
 import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
-import { dom, putUnits, rectangles, rules } from "../worker-rules.mts";
+import { dom, putUnits, readUnits, rectangles, rules } from "../worker-rules.mts";
 import {
   currentScrollEvidence,
   hasElementScroll,
@@ -185,6 +185,80 @@ function batch(doc: Document, clear: () => void) {
   return { observer, revision: scrollStyleRevision, url: window.location.href, ...viewportScroll };
 }
 type Batch = ReturnType<typeof batch>;
+
+// What changed since the scripts began. Rust keeps the names and decides when they prove nothing.
+const change = rectangles.changes;
+const sheets = "style,link";
+// A sheet of the page can finish loading after the log began, which is no change.
+const disabledSheets = () => Array.from(document.styleSheets).filter((sheet) => sheet.disabled);
+function sameSheets(old: StyleSheet[], now: StyleSheet[]) {
+  return old.length === now.length && old.every((sheet, index) => sheet === now[index]);
+}
+let changeLog:
+  | { observer: MutationObserver; styles: number; controls: number; disabled: StyleSheet[] }
+  | undefined;
+function logChanges(records: MutationRecord[]) {
+  for (const record of records) {
+    const { target, oldValue, attributeName } = record;
+    const owner = isElement(target) ? target : target.parentElement;
+    const sheet = !!owner?.closest(sheets);
+    if (record.type !== "attributes") {
+      const holds = [...record.addedNodes, ...record.removedNodes].some(
+        (node) => isElement(node) && (node.matches(sheets) || !!node.querySelector(sheets)),
+      );
+      rules.dui_changes_state(change.STRUCTURE | (sheet || holds ? change.SHEETS : 0));
+      continue;
+    }
+    putUnits(attributeName ?? "");
+    const value = rules.dui_changes_attribute(sheet, !!record.attributeNamespace);
+    if (!value || !owner) continue;
+    const current = owner.getAttribute(attributeName!) ?? "";
+    if (value === change.CLASSES) {
+      putUnits((oldValue ?? "") + current);
+      rules.dui_changes_classes(oldValue?.length ?? 0);
+      continue;
+    }
+    for (const text of [oldValue ?? "", current]) {
+      putUnits(text);
+      rules.dui_changes_style();
+    }
+  }
+}
+export function startChangeLog() {
+  if (!namesEveryChange) return;
+  const observer = hostObserver(window, logChanges);
+  observer.observe(document, { ...watch, attributeOldValue: true });
+  const { addEventListener } = window.EventTarget.prototype;
+  const focused = () => rules.dui_changes_state(change.FOCUS);
+  for (const type of ["focus", "blur"]) addEventListener.call(window, type, focused, true);
+  changeLog = {
+    observer,
+    styles: scrollStyleRevision,
+    controls: controlStateRevision,
+    disabled: disabledSheets(),
+  };
+  rules.dui_changes_start();
+}
+/** Input and a new window size change what matches without a record. */
+export function endChangeLog() {
+  changeLog?.observer.disconnect();
+  changeLog = undefined;
+  rules.dui_changes_end();
+}
+/** The changes in the form that Rust reads, nothing when they are not all known. */
+export function documentChanges() {
+  if (!changeLog) return;
+  logChanges(changeLog.observer.takeRecords());
+  if (
+    changeLog.styles !== scrollStyleRevision ||
+    !sameSheets(changeLog.disabled, disabledSheets()) ||
+    document.adoptedStyleSheets?.length
+  )
+    rules.dui_changes_state(change.SHEETS);
+  if (changeLog.controls !== controlStateRevision) rules.dui_changes_state(change.CONTROLS);
+  const length = rules.dui_changes_length();
+  return length ? readUnits(rules.dui_changes_units(), length) : undefined;
+}
 export function currentBatch(saved: Batch, same = true) {
   return !!rules.dui_equivalence_batch(
     same,

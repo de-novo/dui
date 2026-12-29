@@ -275,10 +275,13 @@ pub(super) fn measurement_feedback(
         cascade_report.map(cascade_decisions).as_ref(),
         execution_time,
     );
-    let settled_translations = index.transform_animation_elements(cascade, None);
+    let changes = reads["changes"]
+        .as_str()
+        .and_then(dui_layout_reads::DocumentChanges::parse);
+    let settled_translations = index.transform_animation_elements(cascade, None, None);
     let initial_translations = reads["initialRem"]
         .as_f64()
-        .map(|rem| index.transform_animation_elements(cascade, Some(rem)));
+        .map(|rem| index.transform_animation_elements(cascade, Some(rem), changes.as_ref()));
     let known = known.filter(|known| known.answers(&input, &index.inline_containment));
     let mut layout = match known {
         Some(known) => {

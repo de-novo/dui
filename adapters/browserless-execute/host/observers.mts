@@ -272,6 +272,9 @@ export function installObservers(page: Page) {
   });
 }
 
+/** Whether the records and focus events of this document name every change of its elements. */
+export const namesEveryChange = true;
+
 export function hostObserver(page: Page, callback: MutationCallback): MutationObserver {
   // A monitor may start after an application has replaced the public
   // prototype, e.g. when a shadow root is attached. Keep the IDL methods
