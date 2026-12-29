@@ -116,7 +116,7 @@ Full rules: [docs/en/workflow.md](docs/en/workflow.md).
 
 1. **Flow**: Discussion (`Ideas` or `RFC`) → conclusion written into the English doc → Issue → milestone + board → branch → PR (`Closes #N`, evidence) → merge. Small changes: Issue → PR.
 2. **Issues**: one task + done criteria (checklist) + doc links. Labels: exactly 1 type (`bug` `feature` `refactor` `chore` `docs`), 1 priority (`P0` `P1` `P2`), 1 area. Apply one [platform label](docs/en/workflow.md#42-labels) to every issue and PR. Helpers: `needs-decision`, `blocked` only. Every open issue has a milestone and is on the board.
-3. **State lives on the board**, never in labels or issue bodies. Decisions live in docs, never only in Discussions or chat.
+3. **State lives on the board**, never in labels or issue bodies. Decisions live in docs, never only in Discussions or chat. [Update the issue](docs/en/workflow.md#43-keep-issues-current) when its scope, owner, PR or a decision changes, not later.
 4. **Milestones** are `vX.Y.Z`, at most 2 open.
 5. **Three-language docs**: change English first; in the same PR update zh-CN and ko or add the "outdated" banner. Keep numbers, links, code, tables, and diagrams identical; keep headings and tables aligned.
 6. **PR body**: summary, `Closes #N` + doc links, checks run and results, evidence, docs changed (or why not), approval quote for irreversible steps.
