@@ -133,9 +133,10 @@ cargo test --locked -p dui --bin dui -- astro_map
 cargo test --locked -p dui-dom
 DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
 cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
-마지막 명령은 두 DOM에서 문서 워커 테스트를 실행하고 없는 API를 이름별로 나열한다.
+`suites` 명령은 두 DOM에서 문서 워커 테스트를 실행하고 없는 API를 이름별로 나열한다. 마지막 명령은 빌드한 앱의 첫 화면을 두 DOM에서 비교하고 시간과 메모리 외에 다른 값이 있으면 실패한다. 먼저 앱을 빌드한다. `npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`.
 
 **가져오기 맵.** [Rust 규칙](../../adapters/browserless-execute/rules/import_maps.rs)은 문서의 맵을 병합하고 범위와 지정자를 선택하며 대상 주소를 벗어나는 경로를 거부한다. 성공한 해석 결과는 워커별로 보관한다. 호스트는 JSON 파싱, URL 직렬화, 스크립트 이벤트를 담당한다. 클라이언트 워커를 다시 생성한 뒤 `cargo test --locked -p dui-render-browserless --test import_maps`를 실행한다.
 
