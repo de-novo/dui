@@ -134,7 +134,7 @@ First frame runs from navigation to the second animation frame after all 40 card
 
 WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`. The React row is a size comparison only. React first-frame time and memory on the same 40-card map were not measured.
 
-On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) builds the GPUI WebAssembly bundle and `dui` CLI and runs the 11-script verification suite (`check:viewer`, `check:viewer-renders`, `check:diff`, `check:i18n`, `check:comments`, `check:audit`, `check:transitions`, `check:hot-reload`, `cli-cases -- project-hot-reload`, `check:source-inputs`, `check:html-cards`) with `DUI_VIEWER=gpui` and `DUI_GPUI_WEB_DIR`. Headless GPUI PNG output (step 6 of [#1494](https://github.com/de-novo/dui/issues/1494)) remains tracked as a separate follow-up.
+On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) builds the GPUI WebAssembly bundle and `dui` CLI and runs the 5-script verification suite (`check:viewer`, `check:viewer-renders`, `check:audit`, `check:hot-reload`, `cli-cases -- project-hot-reload`) with `DUI_VIEWER=gpui` and `DUI_GPUI_WEB_DIR`. Headless GPUI PNG output (step 6 of [#1494](https://github.com/de-novo/dui/issues/1494)) remains tracked as a separate follow-up.
 
 ## Renderer environment
 

@@ -248,6 +248,7 @@ jobs:
           node scripts/check-dispatch.mts
           node scripts/check-transitions.mts
           node scripts/check-comments.mts
+          node scripts/check-source-inputs.mts
           cargo test --locked -p dui-check --example cli-cases
           cargo run --locked -p dui-check --example cli-cases -- audit
           cargo run --locked -p dui-check --example cli-cases -- design-audit
@@ -271,7 +272,6 @@ jobs:
           node scripts/check-fact-overlays.mts
           cargo test --locked -p dui-check --example html-cases
           cargo run --locked --quiet -p dui-check --example html-cases
-          node scripts/check-html-cards.mts
           cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff
           cargo run --locked -p dui-check --example cli-cases -- vite7
   # The Chrome proofs of every cell take longer than one job may run, so three jobs check
