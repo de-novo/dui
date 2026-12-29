@@ -11,6 +11,7 @@ mod facts;
 mod fields;
 mod lists;
 mod material;
+mod material2;
 mod panels;
 mod pickers;
 mod ranges;
@@ -106,6 +107,9 @@ fn dispatch() -> Outcome {
         op if op.starts_with("field-") => fields::apply(op, a, b),
         op if op.starts_with("fact-") => facts::apply(op, a, b, c, d),
         op if op.starts_with("view-") => views::apply(op, a, b, c),
+        op if op.starts_with("material2-") => {
+            material2::build(op.trim_start_matches("material2-"), a)
+        }
         op => material::apply(op, a, b, c, d),
     }
 }

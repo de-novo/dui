@@ -206,19 +206,29 @@ pub(super) fn design(name: Js) -> Outcome {
         "android-material2" => true,
         _ => return fail("expected android-views, android-material or android-material2"),
     };
-    let family = module(&format!("{}-look/controls", string_value(name)))?;
-    let (colors, styles) = if old {
-        ("theme-legacy", "theme-legacy-text")
+    let (colors, styles, controls, glyphs) = if old {
+        (
+            "theme-legacy",
+            "theme-legacy-text",
+            material2::controls()?,
+            material2::glyphs()?,
+        )
     } else {
-        ("theme-colors", "theme-text")
+        let family = module("android-material-look/controls")?;
+        (
+            "theme-colors",
+            "theme-text",
+            family.field("CONTROLS"),
+            family.field("GLYPHS"),
+        )
     };
     Ok(entries_cli::design(
         old,
         object([
             ("colorsOf", single(port("bind"), text(colors))?),
             ("textsOf", single(port("bind"), text(styles))?),
-            ("controls", family.field("CONTROLS")),
-            ("glyphs", family.field("GLYPHS")),
+            ("controls", controls),
+            ("glyphs", glyphs),
         ]),
     ))
 }
