@@ -3,16 +3,10 @@
 import { pageAddress } from "../document/address-reads.mts";
 import { baseUrl } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
-import { dom, rules } from "../worker-rules.mts";
+import { dom, replay, rules } from "../worker-rules.mts";
 import { bindEntryHandles, type EntryHandles } from "./navigation.mts";
 
-const kinds = new Map([
-  [dom.HISTORY_PUSH, "push"],
-  [dom.HISTORY_REPLACE, "replace"],
-  [dom.HISTORY_FRAGMENT, "fragment"],
-  [dom.REPLAY_BACK, "back"],
-  [dom.REPLAY_FORWARD, "forward"],
-]);
+const kinds: Readonly<Record<number, string>> = replay.moves;
 type Position = { document: number; entry: number; index: number; length: number };
 type Change = {
   kind: string;
@@ -99,7 +93,7 @@ function recorder() {
       fragmentChanged,
     );
     if (!code) return;
-    const kind = kinds.get(code);
+    const kind = kinds[code];
     if (!kind) {
       linked = false;
       failed ||= code;

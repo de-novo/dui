@@ -1,12 +1,85 @@
 //! Bounded input policy for live DOM objects held in the worker. No plan
 //! changes the measured hit target into a trusted browser observation.
 use super::{
-    GESTURE_CANCEL, GESTURE_DRAG, GESTURE_EVENTS, GESTURE_HOVER, GESTURE_LEAVE, GESTURE_PRESS,
-    GESTURE_RELEASE, GESTURE_RESIZE, GESTURE_SCROLL, GESTURE_TOUCH, REPLAY_DISABLED,
-    REPLAY_GESTURE, REPLAY_MISSED, REPLAY_UNSUPPORTED, TARGET_CLIPPED, TARGET_DISABLED,
-    TARGET_ELIGIBLE, TARGET_OCCLUDED, TARGET_OUTSIDE, TARGET_POINTER_EVENTS,
+    EVENT_ACCEPT, EVENT_AT_END, EVENT_BUBBLES, EVENT_CANCELABLE, EVENT_CONTACT, EVENT_DOWN,
+    EVENT_DRAGGED, EVENT_DROPPING, EVENT_FOCUS, EVENT_HOLD, EVENT_MOUSE, EVENT_MOVE,
+    EVENT_NEEDS_NODE, EVENT_PLAIN, EVENT_POINTER, EVENT_PREVENT, EVENT_SCROLL, EVENT_TOUCH,
+    EVENT_UNCAPTURE, EVENT_WHEEL, GESTURE_CANCEL, GESTURE_DRAG, GESTURE_EVENTS, GESTURE_HOVER,
+    GESTURE_LEAVE, GESTURE_PRESS, GESTURE_RELEASE, GESTURE_RESIZE, GESTURE_SCROLL, GESTURE_TOUCH,
+    INTEREST_HOVER, INTEREST_PRESS, INTEREST_TOUCH, REPLAY_DISABLED, REPLAY_GESTURE, REPLAY_MISSED,
+    REPLAY_UNSUPPORTED, TARGET_CLIPPED, TARGET_DISABLED, TARGET_ELIGIBLE, TARGET_OCCLUDED,
+    TARGET_OUTSIDE, TARGET_POINTER_EVENTS,
 };
 use std::cell::RefCell;
+
+pub const KINDS: &[(&str, u32)] = &[
+    ("hover", GESTURE_HOVER),
+    ("leave", GESTURE_LEAVE),
+    ("press", GESTURE_PRESS),
+    ("release", GESTURE_RELEASE),
+    ("cancel", GESTURE_CANCEL),
+    ("drag", GESTURE_DRAG),
+    ("touch", GESTURE_TOUCH),
+    ("scroll", GESTURE_SCROLL),
+    ("resize", GESTURE_RESIZE),
+];
+
+pub const HOVERED: &[&str] = &["pointerenter", "pointerover", "mouseenter", "mouseover"];
+pub const PRESSED: &[&str] = &["pointerdown"];
+pub const TOUCHED: &[&str] = &["touchstart"];
+/// Listeners that no single gesture of the next step answers.
+pub const MOVED: &[&str] = &["wheel", "dragstart", "dragover", "drop"];
+
+/// The gestures that can follow here, as a bit for each kind. While a contact
+/// is held, only its own target can end it.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_gesture_interests(held: bool, own: bool, over: bool, listens: u32) -> u32 {
+    if held {
+        return u32::from(own) * (1 << GESTURE_RELEASE | 1 << GESTURE_CANCEL);
+    }
+    let hears = |interest, kind| u32::from(listens & interest != 0) << kind;
+    let hover = if over {
+        1 << GESTURE_LEAVE
+    } else {
+        hears(INTEREST_HOVER, GESTURE_HOVER)
+    };
+    hover | hears(INTEREST_PRESS, GESTURE_PRESS) | hears(INTEREST_TOUCH, GESTURE_TOUCH)
+}
+
+/// The interface of a synthetic event and what the host does around it.
+fn traits(kind: u32, name: &str) -> (u32, u32) {
+    let interface = match name {
+        "resize" => EVENT_PLAIN,
+        "wheel" if kind == GESTURE_SCROLL => EVENT_WHEEL,
+        "touchstart" | "touchend" => EVENT_TOUCH,
+        "click" => EVENT_POINTER,
+        name if name.contains("pointer") => EVENT_POINTER,
+        _ => EVENT_MOUSE,
+    };
+    let mut flags = match name {
+        "mouseenter" | "mouseleave" | "pointerenter" | "pointerleave" | "resize" => 0,
+        "gotpointercapture" | "lostpointercapture" | "pointercancel" | "dragend" => EVENT_BUBBLES,
+        _ => EVENT_BUBBLES | EVENT_CANCELABLE,
+    };
+    flags |= match name {
+        "pointerdown" => EVENT_DOWN | EVENT_HOLD,
+        // A pointerdown can remove its own control. Never relay the
+        // compatibility mouse event to its replacement.
+        "mousedown" => EVENT_DOWN | EVENT_NEEDS_NODE | EVENT_FOCUS,
+        "gotpointercapture" => EVENT_DOWN,
+        "lostpointercapture" => EVENT_UNCAPTURE,
+        "pointermove" => EVENT_MOVE,
+        "touchstart" => EVENT_CONTACT,
+        "dragstart" => EVENT_PREVENT,
+        "drag" => EVENT_DRAGGED,
+        "dragenter" | "drop" => EVENT_DROPPING | EVENT_AT_END,
+        "dragover" => EVENT_DROPPING | EVENT_AT_END | EVENT_ACCEPT,
+        "dragend" => EVENT_AT_END,
+        "wheel" if kind == GESTURE_SCROLL => EVENT_SCROLL,
+        _ => 0,
+    };
+    (interface, flags)
+}
 
 fn hit(access: u32) -> u32 {
     match access {
@@ -121,8 +194,14 @@ impl Dispatch {
         plan.get(i).copied()
     }
 }
+#[derive(Default)]
+struct Event {
+    name: Vec<u16>,
+    interface: u32,
+    flags: u32,
+}
 thread_local! {
-    static EVENT:RefCell<Vec<u16>>=const{RefCell::new(Vec::new())};
+    static EVENT: RefCell<Event> = RefCell::new(Event::default());
 }
 /// Read cancellation from the preceding real dispatch before choosing the next event.
 #[unsafe(no_mangle)]
@@ -143,19 +222,29 @@ pub extern "C" fn dui_gesture_event(
         accept,
         moves,
     };
-    EVENT.with_borrow_mut(|name| {
-        name.clear();
+    EVENT.with_borrow_mut(|event| {
+        event.name.clear();
         if index < GESTURE_EVENTS as usize
             && let Some(value) = data.event(index)
         {
-            name.extend(value.encode_utf16());
+            event.name.extend(value.encode_utf16());
+            (event.interface, event.flags) = traits(kind, value);
         }
-        name.len()
+        event.name.len()
     })
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_gesture_units() -> *const u16 {
-    EVENT.with_borrow(|name| name.as_ptr())
+    EVENT.with_borrow(|event| event.name.as_ptr())
+}
+/// The interface of the event that was chosen last.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_gesture_interface() -> u32 {
+    EVENT.with_borrow(|event| event.interface)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_gesture_flags() -> u32 {
+    EVENT.with_borrow(|event| event.flags)
 }
 
 #[cfg(test)]
@@ -220,6 +309,78 @@ mod tests {
         assert_eq!(
             (0..6).filter_map(|i| cmd.event(i)).collect::<Vec<_>>(),
             ["gotpointercapture", "pointerup", "lostpointercapture"]
+        );
+    }
+
+    #[test]
+    fn each_chosen_event_has_the_traits_of_its_interface() {
+        let chosen = |kind, index, moves| {
+            assert_ne!(
+                dui_gesture_event(kind, index, false, false, false, true, moves),
+                0
+            );
+            (dui_gesture_interface(), dui_gesture_flags())
+        };
+        let both = EVENT_BUBBLES | EVENT_CANCELABLE;
+        assert_eq!(
+            chosen(GESTURE_PRESS, 0, 0),
+            (EVENT_POINTER, both | EVENT_DOWN | EVENT_HOLD)
+        );
+        assert_eq!(
+            chosen(GESTURE_PRESS, 1, 0),
+            (
+                EVENT_MOUSE,
+                both | EVENT_DOWN | EVENT_NEEDS_NODE | EVENT_FOCUS
+            )
+        );
+        assert_eq!(chosen(GESTURE_HOVER, 1, 0), (EVENT_POINTER, 0));
+        assert_eq!(
+            chosen(GESTURE_HOVER, 4, 0),
+            (EVENT_POINTER, both | EVENT_MOVE)
+        );
+        assert_eq!(
+            chosen(GESTURE_SCROLL, 0, 0),
+            (EVENT_WHEEL, both | EVENT_SCROLL)
+        );
+        assert_eq!(chosen(GESTURE_RESIZE, 0, 0), (EVENT_PLAIN, 0));
+        assert_eq!(
+            chosen(GESTURE_TOUCH, 1, 0),
+            (EVENT_TOUCH, both | EVENT_CONTACT)
+        );
+        assert_eq!(chosen(GESTURE_TOUCH, 5, 0), (EVENT_TOUCH, both));
+        assert_eq!(
+            chosen(GESTURE_TOUCH, 4, 0),
+            (EVENT_POINTER, EVENT_BUBBLES | EVENT_UNCAPTURE)
+        );
+        assert_eq!(
+            chosen(GESTURE_DRAG, 1, 1),
+            (EVENT_MOUSE, both | EVENT_DRAGGED)
+        );
+        assert_eq!(
+            chosen(GESTURE_DRAG, 3, 1),
+            (
+                EVENT_MOUSE,
+                both | EVENT_DROPPING | EVENT_AT_END | EVENT_ACCEPT
+            )
+        );
+        assert_eq!(
+            chosen(GESTURE_DRAG, 5, 1),
+            (EVENT_MOUSE, EVENT_BUBBLES | EVENT_AT_END)
+        );
+    }
+    #[test]
+    fn a_held_contact_ends_only_where_it_started() {
+        let all = INTEREST_HOVER | INTEREST_PRESS | INTEREST_TOUCH;
+        let end = 1 << GESTURE_RELEASE | 1 << GESTURE_CANCEL;
+        assert_eq!(dui_gesture_interests(true, true, true, all), end);
+        assert_eq!(dui_gesture_interests(true, false, true, all), 0);
+        assert_eq!(
+            dui_gesture_interests(false, false, true, INTEREST_HOVER),
+            1 << GESTURE_LEAVE
+        );
+        assert_eq!(
+            dui_gesture_interests(false, false, false, all),
+            1 << GESTURE_HOVER | 1 << GESTURE_PRESS | 1 << GESTURE_TOUCH
         );
     }
 }

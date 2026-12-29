@@ -2,7 +2,7 @@
 // Rust clips the probe and decides the outcome. No geometry is synthesized.
 import { state } from "../host/artifacts.mjs";
 import { window } from "../host/sandbox.mjs";
-import { dom, geometry, putUnits, readback, rules } from "../worker-rules.mts";
+import { dom, geometry, putUnits, readback, replay, rules } from "../worker-rules.mts";
 import { composedParent, realm, type Survey } from "./replay-targets.mts";
 
 // The private replay binding is removed before application code runs. These
@@ -10,20 +10,13 @@ import { composedParent, realm, type Survey } from "./replay-targets.mts";
 const targets = (state._duiReplay as { targetBoxes?: Record<string, Box> } | undefined)
   ?.targetBoxes;
 
-const accessNames = new Map([
-  [dom.TARGET_ELIGIBLE, "eligible"],
-  [dom.TARGET_DISABLED, "disabled"],
-  [dom.TARGET_INVISIBLE, "invisible"],
-  [dom.TARGET_POINTER_EVENTS, "pointer-events"],
-  [dom.TARGET_CLIPPED, "clipped"],
-  [dom.TARGET_OUTSIDE, "outside"],
-  [dom.TARGET_OCCLUDED, "occluded"],
-  [dom.TARGET_UNKNOWN, "unknown"],
-]);
+const accessNames: Readonly<Record<number, string>> = replay.access;
+const accessCodes = new Map(
+  Object.entries(accessNames).map(([code, name]) => [name, Number(code)] as const),
+);
 
 export function accessCode(name: string | undefined) {
-  for (const [code, label] of accessNames) if (label === name) return code;
-  return dom.TARGET_UNKNOWN;
+  return accessCodes.get(name ?? "") ?? dom.TARGET_UNKNOWN;
 }
 
 type Style = (node: Element) => CSSStyleDeclaration;
@@ -137,8 +130,8 @@ export function accessReader(survey: Survey) {
         ? [rules.dui_target_x(), rules.dui_target_y()]
         : undefined;
     return {
-      focus: accessNames.get(focus),
-      pointer: accessNames.get(pointer),
+      focus: accessNames[focus],
+      pointer: accessNames[pointer],
       point,
       slotted: !!node.assignedSlot || undefined,
     };

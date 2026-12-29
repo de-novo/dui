@@ -37,6 +37,7 @@ pub mod network;
 pub mod observers;
 mod opacity;
 pub mod options;
+pub mod page;
 pub mod params;
 pub mod popover;
 pub mod posting;

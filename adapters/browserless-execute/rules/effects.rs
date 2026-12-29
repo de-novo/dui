@@ -22,6 +22,10 @@ pub const DIRECTIONS: &[&str] = &["normal", "reverse", "alternate", "alternate-r
 pub const MODEL_DIRECTIONS: &[&str] = &["normal", "reverse", "alternate", "alternateReverse"];
 pub const COMPOSITES: &[&str] = &["auto", "replace", "add", "accumulate"];
 pub const FILLS: &[&str] = &["auto", "none", "forwards", "backwards", "both"];
+/// The numbers that an opacity track has for these words, by position.
+pub const TRACK_FILLS: &[&str] = &["none", "backwards", "forwards", "both"];
+pub const TRACK_COMPOSITES: &[&str] = &["replace", "auto", "add", "accumulate"];
+pub const TRACK_EASINGS: &[&str] = &["linear"];
 pub const LIMIT: u32 = 512;
 
 fn same(units: &[u16], key: &str) -> bool {
@@ -150,6 +154,19 @@ mod tests {
                 ("alternate-reverse", "alternateReverse"),
             ]
         );
+    }
+
+    #[test]
+    fn a_track_numbers_every_word_of_an_effect() {
+        let sorted = |names: &[&'static str]| {
+            let mut names = names.to_vec();
+            names.sort_unstable();
+            names
+        };
+        assert_eq!(sorted(TRACK_COMPOSITES), sorted(COMPOSITES));
+        // The host resolves an automatic fill before it writes the track.
+        assert_eq!(sorted(TRACK_FILLS), sorted(&FILLS[1..]));
+        assert_eq!((FILLS[0], TRACK_EASINGS), ("auto", &["linear"][..]));
     }
 
     #[test]

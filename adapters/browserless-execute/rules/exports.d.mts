@@ -56,6 +56,12 @@ export interface Rules {
   dui_canvas_whole_rows(width: number, bytes: number): number;
   dui_canvas_width(width: number): number;
   dui_capacity(): number;
+  dui_client_covers(width: number, height: number, frame: boolean): number;
+  dui_client_file(file: number): number;
+  dui_client_known(): number;
+  dui_client_lifted(): number;
+  dui_client_made(): number;
+  dui_client_note(): void;
   dui_clock_advance(deadline: number): void;
   dui_clock_changed(): void;
   dui_clock_instant(epoch: number, running: boolean, application: boolean): number;
@@ -501,6 +507,9 @@ export interface Rules {
     accept: boolean,
     moves: number,
   ): number;
+  dui_gesture_flags(): number;
+  dui_gesture_interests(held: boolean, own: boolean, over: boolean, listens: number): number;
+  dui_gesture_interface(): number;
   dui_gesture_units(): number;
   dui_glyph_add(): void;
   dui_glyph_changed(check: number, same: boolean, nodes: number, texts: number): number;
@@ -836,9 +845,15 @@ export interface Rules {
   dui_multipart_finish(): number;
   dui_multipart_len(header: boolean): number;
   dui_multipart_reset(): void;
+  dui_navigation(address: number): number;
   dui_numbers(): number;
   dui_observer(op: number, a: number, b: number, present: number, flags: number): number;
   dui_opacity(length: number, time: number, previous: number): number;
+  dui_opening_repaired(replaced: boolean, redrawn: boolean, before: boolean): number;
+  dui_opening_shows(shadow: boolean): number;
+  dui_page_maker(): number;
+  dui_page_places(): number;
+  dui_page_stack(folder: number): number;
   dui_params(state: number, fact: number, length: number): number;
   dui_parse(length: number): number;
   dui_popover_action(): number;
@@ -985,6 +1000,7 @@ export interface Rules {
     text_control: boolean,
     read_only: boolean,
   ): number;
+  dui_replay_control(role: number): number;
   dui_replay_identifier(): number;
   dui_replay_key_control(): number;
   dui_replay_key_default(
@@ -1159,6 +1175,17 @@ export interface Rules {
   dui_served_html_body(): number;
   dui_served_import(key_len: number, requested: number, cached: boolean): number;
   dui_served_separate(): number;
+  dui_sign_asks(): number;
+  dui_sign_backend(): number;
+  dui_sign_begin(): void;
+  dui_sign_field(disabled: boolean): number;
+  dui_sign_form(shown: boolean): void;
+  dui_sign_only(): number;
+  dui_sign_outcome(taken: number, asked: boolean, stored: boolean): number;
+  dui_sign_password(): void;
+  dui_sign_taken(submitted: boolean, prevented: boolean): number;
+  dui_startup_begin(input: number): number;
+  dui_startup_next(answer: number): number;
   dui_storage_cookie(start: number): number;
   dui_storage_equals(start: number, end: number): number;
   dui_storage_named(): number;
@@ -1211,7 +1238,7 @@ export interface Rules {
     pointer_none: boolean,
     measured: boolean,
   ): number;
-  dui_target_address(instance: number): number;
+  dui_target_address(): number;
   dui_target_address_units(): number;
   dui_target_clip(
     left: number,
@@ -1240,6 +1267,7 @@ export interface Rules {
     height: number,
   ): void;
   dui_target_status(): number;
+  dui_target_ticket(held: number): number;
   dui_target_x(): number;
   dui_target_y(): number;
   dui_task_abort(): void;
@@ -1309,6 +1337,9 @@ export interface Rules {
   dui_timing_source(named: boolean, number: number): number;
   dui_utf16(length: number): number;
   dui_window_miss(catalogued: boolean, present: boolean): number;
+  dui_words_begin(): void;
+  dui_words_quoted(): number;
+  dui_words_shown(): number;
   dui_worker(phase: number, event: number, created: number): number;
   dui_worker_classify(field: number, length: number): number;
   dui_worker_diagnostic_units(kept: number): number;

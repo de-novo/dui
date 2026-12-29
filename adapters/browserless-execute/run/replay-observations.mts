@@ -12,7 +12,7 @@ import { currentRectangle } from "../report/replay-time.mts";
 import { drainVirtualTimers } from "../report/time-snapshot.mjs";
 import { nextDeliveries, readDeliveries } from "../time/delivery-host.mts";
 import { virtualNow } from "../time/instant-host.mts";
-import { dom, putUnits, rules, settling, sweep } from "../worker-rules.mts";
+import { dom, putUnits, replay, rules, settling, sweep } from "../worker-rules.mts";
 
 import {
   gestureListener,
@@ -98,13 +98,16 @@ export function choiceReader() {
 
 function kindOf(node: Element) {
   const view = realm(node);
-  if (node instanceof view.HTMLButtonElement) return "button";
-  if (node instanceof view.HTMLAnchorElement && node.hasAttribute("href")) return "link";
-  if (node instanceof view.HTMLInputElement || node instanceof view.HTMLTextAreaElement) {
-    putUnits(node.type);
-    if (rules.dui_replay_text_control()) return "text";
-    if (node.type === "button" || node.type === "submit" || node.type === "reset") return "button";
-  }
+  const field = node instanceof view.HTMLInputElement || node instanceof view.HTMLTextAreaElement;
+  const role = field
+    ? dom.CONTROL_FIELD
+    : node instanceof view.HTMLButtonElement
+      ? dom.CONTROL_BUTTON
+      : node instanceof view.HTMLAnchorElement && node.hasAttribute("href")
+        ? dom.CONTROL_LINK
+        : 0;
+  putUnits(field ? node.type : "");
+  return replay.controls[rules.dui_replay_control(role)] || undefined;
 }
 
 export function pageReader(
@@ -126,7 +129,7 @@ export function pageReader(
       const kind = selection
         ? "choice"
         : (kindOf(node) ?? (gestureListener(node) ? "region" : undefined));
-      if (!kind || controls.length >= 128) {
+      if (!kind || controls.length >= dom.CONTROL_LIMIT) {
         omit(!kind ? "unsupported" : "limit");
         continue;
       }

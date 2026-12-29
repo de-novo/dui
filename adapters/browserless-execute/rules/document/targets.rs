@@ -6,10 +6,11 @@ use super::{
     TARGET_CLIPPED, TARGET_DEPTH, TARGET_DISABLED, TARGET_ELIGIBLE, TARGET_FRAME, TARGET_INVISIBLE,
     TARGET_OCCLUDED, TARGET_OUTSIDE, TARGET_POINTER_EVENTS, TARGET_SHADOW, TARGET_UNKNOWN,
 };
-use std::{cell::RefCell, fmt::Write};
+use std::{cell::RefCell, collections::BTreeMap, fmt::Write};
 
 thread_local! {
     static ADDRESS:RefCell<Vec<u16>>=const{RefCell::new(Vec::new())};
+    static SCOPES: RefCell<Scopes> = RefCell::new(Scopes::default());
     static PROBE:RefCell<Probe>=const{RefCell::new(Probe::unknown())};
 }
 
@@ -56,9 +57,40 @@ fn address(path: &[u16], instance: usize) -> Option<String> {
     (element && id.len() <= 128).then_some(id)
 }
 
+/// Which node stands at a path now. The host keeps a ticket for each node, so
+/// one that is replaced, or that moves and comes back, is another instance.
+#[derive(Default)]
+struct Scopes {
+    paths: BTreeMap<Vec<u16>, (u32, usize)>,
+    tickets: u32,
+}
+impl Scopes {
+    fn ticket(&mut self, path: &[u16], held: u32) -> (u32, usize) {
+        if let Some(current) = self.paths.get(path)
+            && current.0 == held
+        {
+            return *current;
+        }
+        self.tickets += 1;
+        let entry = self.paths.entry(path.to_vec()).or_default();
+        *entry = (self.tickets, entry.1 + 1);
+        *entry
+    }
+}
+
+/// The ticket of the node at this path. Zero is one without a ticket.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_target_address(instance: usize) -> usize {
-    let addr = utf16::read(|path| address(path, instance));
+pub extern "C" fn dui_target_ticket(held: u32) -> u32 {
+    SCOPES.with_borrow_mut(|scopes| utf16::read(|path| scopes.ticket(path, held).0))
+}
+
+/// The address of the node that stands at this path.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_target_address() -> usize {
+    let addr = utf16::read(|path| {
+        let instance = SCOPES.with_borrow(|scopes| scopes.paths.get(path).map(|(_, n)| *n));
+        address(path, instance?)
+    });
     ADDRESS.with_borrow_mut(|out| {
         out.clear();
         if let Some(addr) = addr {
@@ -71,6 +103,17 @@ pub extern "C" fn dui_target_address(instance: usize) -> usize {
 pub extern "C" fn dui_target_address_units() -> *const u16 {
     ADDRESS.with_borrow(|v| v.as_ptr())
 }
+
+pub const ACCESS: &[(u32, &str)] = &[
+    (TARGET_ELIGIBLE, "eligible"),
+    (TARGET_DISABLED, "disabled"),
+    (TARGET_INVISIBLE, "invisible"),
+    (TARGET_POINTER_EVENTS, "pointer-events"),
+    (TARGET_CLIPPED, "clipped"),
+    (TARGET_OUTSIDE, "outside"),
+    (TARGET_OCCLUDED, "occluded"),
+    (TARGET_UNKNOWN, "unknown"),
+];
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_target_access(
@@ -313,6 +356,21 @@ mod tests {
         assert_eq!(address(&[1, 2], 0), None);
         assert_eq!(address(&[1; 49], 1), None);
         assert_eq!(address(&[54321; 40], 1), None);
+    }
+
+    #[test]
+    fn a_node_that_was_replaced_or_moved_away_is_another_instance() {
+        let mut scopes = Scopes::default();
+        let first = scopes.ticket(&[1, 2], 0);
+        assert_eq!(first.1, 1);
+        assert_eq!(scopes.ticket(&[1, 2], first.0), first);
+        let other = scopes.ticket(&[1, 3], 0);
+        assert_eq!((other.1, other.0 == first.0), (1, false));
+        // The first node moved to the second path and back.
+        let moved = scopes.ticket(&[1, 3], first.0);
+        assert_eq!(moved.1, 2);
+        assert_eq!(scopes.ticket(&[1, 2], moved.0).1, 2);
+        assert_eq!(scopes.ticket(&[1, 2], first.0).1, 3);
     }
 
     #[test]

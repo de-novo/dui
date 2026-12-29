@@ -11,6 +11,14 @@ use std::cell::RefCell;
 mod order;
 use order::{Change, MAX_MOVES, Order};
 
+pub const MOVES: &[(u32, &str)] = &[
+    (HISTORY_PUSH, "push"),
+    (HISTORY_REPLACE, "replace"),
+    (HISTORY_FRAGMENT, "fragment"),
+    (REPLAY_BACK, "back"),
+    (REPLAY_FORWARD, "forward"),
+];
+
 struct Recorder {
     order: Order,
     changes: usize,

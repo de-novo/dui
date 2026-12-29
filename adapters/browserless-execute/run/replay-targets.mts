@@ -69,24 +69,15 @@ export function hiddenReason(node: Element) {
   }
 }
 
-function address(path: number[], instance: number) {
-  putUnits(String.fromCharCode(...path));
-  const size = rules.dui_target_address(instance);
-  return readUnits(rules.dui_target_address_units(), size);
-}
-
 type Candidate = { node: HTMLElement; path: number[] };
 export function bindTargets(gestureListener: (node: HTMLElement) => boolean) {
-  const versions = new Map<string, number>();
-  const instances = new WeakMap<Element, { path: string; instance: number }>();
+  // Rust counts the nodes that stood at a path. A node keeps the ticket of its place.
+  const tickets = new WeakMap<Element, number>();
   function scoped(node: HTMLElement, path: number[]) {
-    const key = path.join(".");
-    const seen = instances.get(node);
-    const last = versions.get(key) ?? 0;
-    if (seen?.path === key && seen.instance === last) return address(path, last);
-    versions.set(key, last + 1);
-    instances.set(node, { path: key, instance: last + 1 });
-    return address(path, last + 1);
+    putUnits(String.fromCharCode(...path));
+    tickets.set(node, rules.dui_target_ticket(tickets.get(node) ?? 0));
+    const size = rules.dui_target_address();
+    return readUnits(rules.dui_target_address_units(), size);
   }
   function scan() {
     const omissions = new Map<string, number>();

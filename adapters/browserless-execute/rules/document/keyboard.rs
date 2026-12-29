@@ -9,6 +9,22 @@ use std::cell::RefCell;
 #[cfg(not(target_arch = "wasm32"))]
 use std::collections::BTreeMap;
 
+/// What the report calls the default action of a stroke.
+pub const DEFAULTS: &[(u32, &str)] = &[
+    (KEY_ACTIVATE, "activate"),
+    (KEY_TRAVERSE, "focus"),
+    (KEY_IMPLICIT, "submit"),
+    (KEY_CANCELLED, "cancelled"),
+    (KEY_NONE, "none"),
+    (KEY_UNSUPPORTED, "unsupported"),
+];
+
+/// The events of a stroke and of what it causes.
+pub const RECORDED: &[&str] = &[
+    "keydown", "keypress", "keyup", "blur", "focus", "invalid", "submit", "click", "input",
+    "change",
+];
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_replay_keyboard_target(focused: bool) -> u32 {
     if focused {

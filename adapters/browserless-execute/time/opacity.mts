@@ -38,10 +38,10 @@ interface OpacityEffect {
   };
 }
 
-const directions = ["normal", "reverse", "alternate", "alternateReverse"];
-const fills = ["none", "backwards", "forwards", "both"];
-const composites = ["replace", "auto", "add", "accumulate"];
-const easings: readonly unknown[] = ["linear"];
+const directions = spec.modelDirections;
+const fills = spec.trackFills;
+const composites = spec.trackComposites;
+const easings: readonly unknown[] = spec.trackEasings;
 
 function primitive(value: unknown) {
   if (typeof value === "string") return rules.dui_parse(putText(value));
