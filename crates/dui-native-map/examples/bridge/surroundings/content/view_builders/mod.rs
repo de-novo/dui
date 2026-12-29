@@ -7,12 +7,19 @@ mod buttons;
 mod choices;
 mod entries_cli;
 mod facts;
+mod fields;
+mod lists;
 mod material;
+mod panels;
+mod pickers;
+mod ranges;
 mod registry;
+mod surfaces;
 mod table;
 mod theme;
 mod tokens;
 mod views;
+mod windows;
 fn clone_value(v: Js) -> Outcome {
     single(port("parse"), single(port("serialize"), v)?)
 }
@@ -88,6 +95,13 @@ fn dispatch() -> Outcome {
             a,
             bindings::module("android-look/probes")?.field("INSET"),
         ),
+        op if op.starts_with("window-") => windows::apply(op, a),
+        "media-panel" => panels::panel(a),
+        op if op.starts_with("surface-") => surfaces::apply(op, a),
+        op if op.starts_with("range-") => ranges::apply(op, a),
+        op if op.starts_with("picker-") => pickers::apply(op, a),
+        op if op.starts_with("list-") => lists::apply(op, a),
+        op if op.starts_with("field-") => fields::apply(op, a, b),
         op if op.starts_with("fact-") => facts::apply(op, a, b, c, d),
         op if op.starts_with("view-") => views::apply(op, a, b, c),
         op => material::apply(op, a, b, c, d),
