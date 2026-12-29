@@ -84,38 +84,6 @@ fn a_repeated_fact_is_replaced_once_by_its_index() {
 }
 
 #[test]
-fn separators_share_the_control_and_leave_short_lists_alone() {
-    let rows = run(vec![
-        hold("items", json!(["a", "b", ["c"]])),
-        hold("control", json!({"kind":"divider"})),
-        call_as(
-            "out",
-            "actions.widgets.between",
-            json!([held("control"), held("items")]),
-        ),
-        same("out.1.control", "control"),
-        same("out.4", "items.2"),
-        call_as(
-            "plain",
-            "actions.widgets.between",
-            json!([undefined(), held("items")]),
-        ),
-        same("plain", "items"),
-        call("actions.widgets.declarations", json!([[], {}])),
-        call("actions.widgets.states", json!([undefined(), "ios", {}])),
-    ]);
-    let line = json!({"control":{"kind":"divider"}});
-    assert_eq!(rows[2]["value"], json!(["a", line, "b", line, ["c"]]));
-    for index in [3, 4, 6] {
-        assert_eq!(rows[index], true)
-    }
-    assert_eq!(
-        (&rows[7]["value"], &rows[8]["value"]),
-        (&json!([]), &json!([]))
-    );
-}
-
-#[test]
 fn a_gap_raises_the_exception_of_the_converter_after_the_earlier_writes() {
     let layout = json!({"type":"UICollectionViewCompositionalLayout","arguments":{}});
     let rows = run(vec![

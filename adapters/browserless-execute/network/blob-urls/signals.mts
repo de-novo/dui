@@ -5,6 +5,7 @@ import { types } from "node:util";
 import signalBinding from "jsdom/lib/generated/idl/AbortSignal.js";
 // @ts-expect-error jsdom does not publish its registry types.
 import idl from "jsdom/lib/generated/idl/utils.js";
+import { rules } from "../../worker-rules.mts";
 
 const { AbortController: Controller } = globalThis;
 const realms = new WeakMap<Request, typeof globalThis>();
@@ -65,6 +66,8 @@ export function signalValue(value: unknown, Type: TypeErrorConstructor) {
   // The DOM abort steps precede event dispatch. A synthetic event must
   // neither cancel the request nor consume its actual cancellation hook.
   const controller = new Controller();
+  // Node's Request follows this signal weakly, so a collection can lose the abort.
+  rules.dui_memory_observed();
   const abort = () => controller.abort(handle.reason);
   if (handle.aborted) abort();
   else handle._addAlgorithm(abort);
