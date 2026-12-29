@@ -1,7 +1,7 @@
 // One document lifecycle. Keep the page and its event queue alive across the
 // ordered commands, using the same settlement and resource checks throughout.
 import { documentScriptObserver } from "../document/mutation-handles.mts";
-import { memoryCheckpoint } from "../host/memory.mjs";
+import { memoryCheckpoint } from "../host/memory.mts";
 import { followMode } from "../host/options.mjs";
 import { hostTaskBoundary } from "../host/task-boundary.mjs";
 import { executionResult, writeResult } from "../report/result.mjs";

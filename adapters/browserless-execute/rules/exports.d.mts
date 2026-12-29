@@ -210,6 +210,8 @@ export interface Rules {
   ): number;
   dui_media_range(length: number, index: number, end: boolean): number;
   dui_memory_exceeded(measured: number, cap: number): number;
+  dui_memory_measured(heap: number, external: number): number;
+  dui_memory_new_peak(measured: number, previous: number): number;
   dui_memory_pressure(heap: number, external: number, cap: number): number;
   dui_memory_probe(remaining: number, pressure: boolean): number;
   dui_memory_turns(cap: number): number;
@@ -247,6 +249,7 @@ export interface Rules {
   dui_range_mode(length: number): number;
   dui_range_parse(length: number, step: boolean): number;
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
+  dui_renew_after_ms(opened: number, last: number, cap: number): number;
   dui_replay_action(
     request: number,
     matches: number,
