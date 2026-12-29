@@ -51,6 +51,8 @@ pub(super) struct Parser {
     pub(super) html_index: Option<usize>,
     pub(super) head_index: Option<usize>,
     pub(super) body_index: Option<usize>,
+    /// The element that was open when the body ended, and whether a text was its last content.
+    pub(super) body_end: Option<(usize, bool)>,
 }
 
 impl Parser {
@@ -76,6 +78,7 @@ impl Parser {
             html_index: None,
             head_index: None,
             body_index: None,
+            body_end: None,
         }
     }
 
@@ -201,6 +204,33 @@ impl Parser {
         (text, start + skipped)
     }
 
+    /// Adds blank text after the body to the text that ended it. The node keeps its source span,
+    /// because the end tag stands between the two parts.
+    fn continue_body_text(&mut self, more: &str, parent: usize) -> bool {
+        let Some((_, ended_in_text)) = &mut self.body_end else {
+            return false;
+        };
+        if self
+            .stack
+            .iter()
+            .any(|entry| Some(entry.index) == self.body_index)
+        {
+            return false;
+        }
+        if !std::mem::replace(ended_in_text, true) {
+            return false;
+        }
+        self.flush_text();
+        let last = self.nodes[parent].children.last().copied();
+        match last.map(|last| &mut self.nodes[last].kind) {
+            Some(HtmlNodeKind::Text { text }) => {
+                text.push_str(more);
+                true
+            }
+            Some(HtmlNodeKind::Element { .. } | HtmlNodeKind::Document) | None => false,
+        }
+    }
+
     fn process_character(&mut self, text: String, start: usize, end: usize) {
         if let Some(capture) = &mut self.raw_capture
             && capture.kind == RawCaptureKind::RawText
@@ -208,7 +238,10 @@ impl Parser {
             return;
         }
         let mut text = text;
-        if !self.prepare_document_insertion_for_text(&text, start) {
+        let Some(parent) = self.text_parent(&text, start) else {
+            return;
+        };
+        if self.continue_body_text(&text, parent) {
             return;
         }
         if self.current_namespace() != Namespace::Html && text.contains('\0') {
@@ -220,7 +253,6 @@ impl Parser {
             // outside the supported subset, so retain it in source order but mark recovery.
             self.note_error(start);
         }
-        let parent = self.current_parent();
         self.push_text(text, start, end, parent);
     }
 
