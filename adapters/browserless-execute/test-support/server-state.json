@@ -1,0 +1,18 @@
+[
+  { "serverContract": { "export": "handler", "construct": "direct", "invoke": "node" } },
+  {
+    "method": "GET",
+    "headers": null,
+    "defaults": [
+      ["host", "dui.local"],
+      ["user-agent", "dui-browserless/1"],
+      ["accept", "text/html,application/xhtml+xml"],
+      ["x-forwarded-proto", "https"]
+    ],
+    "cookies": null,
+    "searchParams": {},
+    "applied": [],
+    "route": "/",
+    "matcher": { "page": "/", "regex": "^/$", "namedRegex": "^/$", "routeKeys": {} }
+  }
+]

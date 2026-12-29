@@ -1,3 +1,4 @@
+import { nextDeliveries, readDeliveries } from "../time/delivery-host.mts";
 // Document facts for bounded exploration. Never record form values, labels,
 // text, response bodies or live handles. Rust decides what to attempt next.
 import { sha256Hex } from "../host/digest.mjs";
@@ -143,7 +144,14 @@ export function pageReader(
       omittedControls: omissions.reduce((sum, item) => sum + item.count, 0),
       omissions: omissions.length ? omissions : undefined,
       requests: requests.snapshot(),
+      deliveries: readDeliveries(),
     };
   }
-  return { read, advance: requests.advance };
+  return {
+    read,
+    advance: () => {
+      requests.advance();
+      nextDeliveries();
+    },
+  };
 }

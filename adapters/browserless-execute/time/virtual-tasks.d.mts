@@ -8,6 +8,7 @@ export declare function enqueueVirtualTask(
   callback: () => void,
   options: {
     kind: string;
+    delay?: number;
     priority: number;
     recurring?: boolean;
     hostCompletion?: boolean;
@@ -15,5 +16,6 @@ export declare function enqueueVirtualTask(
     owner: object;
   },
 ): number;
+export declare function cancelVirtualTask(id: number, kinds: string[], owner: object): void;
 export declare function dropTimers(owner: object): void;
 export declare function installTimers(owner: object, handlerOf: (text: string) => () => void): void;

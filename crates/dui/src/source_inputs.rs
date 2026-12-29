@@ -15,6 +15,7 @@ mod problem;
 mod reachability;
 mod references;
 mod request_states;
+pub(crate) mod schedule;
 mod shape_values;
 mod state_selection;
 mod type_queries;

@@ -2,6 +2,8 @@ use super::*;
 use crate::action_replay::{ActionEffects, ReplayEvidence, ReplayStep};
 use serde_json::json;
 
+mod deliveries;
+
 fn sample() -> Trace {
     let mut page = Facts {
         history: None,
@@ -21,6 +23,7 @@ fn sample() -> Trace {
             disabled: false,
             read_only: true,
         }],
+        deliveries: None,
         requests: vec![Request {
             outcome: RequestOutcome::Answered,
             source: RequestSource::State,

@@ -2,6 +2,7 @@
 
 mod compression;
 mod inputs;
+mod request;
 use super::run_timer_fixture;
 use crate::BrowserlessRenderer;
 use dui_ports::{BrowserlessServerRenderJob, Renderer as _};

@@ -1,6 +1,7 @@
 // Connections of the page. A dedicated worker uses only local script artifacts.
 import { define, window } from '../host/sandbox.mjs';
 import { network } from './ledger.mjs';
+import { scheduledConnections } from './scheduled-connections.mts';
 import { liveConnections } from './live-connections.mts';
 import { installDedicatedWorkers } from '../dedicated/worker.mts';
 
@@ -28,7 +29,7 @@ export function installConnections() {
   PendingWebSocket.OPEN = 1;
   PendingWebSocket.CLOSING = 2;
   PendingWebSocket.CLOSED = 3;
-  const live = liveConnections(PendingWebSocket, PendingEventSource);
+  const live = scheduledConnections() ?? liveConnections(PendingWebSocket, PendingEventSource);
   define('WebSocket', live?.WebSocket ?? PendingWebSocket);
   define('EventSource', live?.EventSource ?? PendingEventSource);
   installDedicatedWorkers(window);

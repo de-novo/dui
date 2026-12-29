@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. 回放案例和证据
 
-[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。19 个案例在 390×844 和 1440×920 下共有 38 项预期结果。它们都不能证明 Web 已通过认证。
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。20 个案例在 390×844 和 1440×920 下共有 40 项预期结果。它们都不能证明 Web 已通过认证。
 
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
@@ -149,6 +149,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 | `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
 | `history` | guest | `Cart` |
 | `variants` | sample | `Ready` |
+| `schedule` | sample | `tick tick timeout abort retry left right feed news offline feed restored socket update closed socket online` |
 
 [构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。
 
@@ -372,3 +373,28 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 基准路径实际请求同源且完全匹配的路径，或读取选定的全部存储键后，才能尝试相应样例。读取 Cookie 只能证明访问了整个 Cookie 集合。`waiting` 和 `failure` 选择现有的全局请求模式。`response` 替换一项声明的资源。`session` 用字符串提供键值，用 `null` 删除键。仅使用合成值。每个分支从相同操作前缀重新开始。带样例的跟踪会话重新执行搜索并抑制相同结果。
 
 运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::variants:: -- --ignored --nocapture`，对照[受控 HTTP 和浏览器存储](../../crates/dui/src/chromium/replay_reference/variants.rs)与[观测到的操作](../../fixtures/state-replay/variants-expected.json)。参见[证据和限制](source-model.md#action-replay)。
+
+<a id="ordered-deliveries"></a>
+
+## 17. 顺序、取消与重新连接
+
+完成 §6 后构建[客户端](../../fixtures/state-replay/schedule.ts)，尝试[时间表](../../fixtures/state-replay/schedule.json)。应用启动自己的间隔计时器，在超时回调中取消过期请求。重试后，两个响应中最后到达的一个决定可以查看哪个结果。
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/schedule.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/schedule.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --explore --explore-runs 1 --out "$run/schedule-graph.json"
+jq '.replays[0].trace.pages[] | {timeMs, deliveries}' "$run/schedule-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --replay "$run/schedule-graph.json" --replay-id r0 --out "$run/schedule-model.json"
+```
+
+在 12 ms 时应用取消请求。在 30 ms 时页面提供 `inspect-right` 和 `listen`。在输入副本中交换 `delayMs` 的 6 和 14，再次探索即可看到 `inspect-left`。`listen` 让 EventSource 重新连接，并在第一个 WebSocket 关闭后打开第二个。在 48 ms 时下一个操作是 `done`。记录区分首次间隔计时器取消的第三次触发与尚未打开的通道。[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/schedule.rs) 还会检查时间表不兼容时能否保留上次验证的页面。
+
+在具备 Chromium 和 `openssl` 的环境中运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::schedule:: -- --ignored --nocapture`。[显式启用的回环服务](../../crates/dui/src/chromium/replay_reference/schedule.rs) 在观测到第一个结果后才放行第二个响应。它独立检查[应用事件和后续操作](../../fixtures/state-replay/schedule-expected.json)，不依赖工作进程的虚拟时间戳。参见[证据和限制](source-model.md#action-replay)。
