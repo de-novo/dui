@@ -511,6 +511,10 @@ export interface Rules {
   dui_target_x(): number;
   dui_target_y(): number;
   dui_text_capacity(): number;
+  dui_text_measured(hidden: boolean): number;
+  dui_text_read(children: boolean, connected: boolean, view: boolean, local: boolean): number;
+  dui_text_runs(): number;
+  dui_text_split(outer: boolean): number;
   dui_time_beyond(): number;
   dui_time_capped(unfinished: number): number;
   dui_time_choice(index: number, unfinished: number): number;

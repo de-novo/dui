@@ -31,8 +31,11 @@ pub mod targets;
 pub mod traversal;
 #[path = "document/window.rs"]
 pub mod window;
+#[path = "document/rendered_text.rs"]
+pub mod rendered_text;
 
 protocol! {
+    TEXT_EMPTY=0, TEXT_CONTENT=1, TEXT_FRAME=2, TEXT_MEASURE=3, TEXT_UNKNOWN=4,
     FRAME_DISPOSE = 1, FRAME_ATTACH = 2,
     DIALOG_IGNORE = 0, DIALOG_THROW = 1, DIALOG_BEFORE = 2, DIALOG_OPEN = 3,
     DIALOG_RESTORE = 4, DIALOG_CANCEL = 5, DIALOG_BLOCK = 6, DIALOG_CLOSE = 7, DIALOG_REPLACE = 8,
