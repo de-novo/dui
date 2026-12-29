@@ -19,6 +19,7 @@ use super::identity::{
 };
 use super::inline_competition::apply_inline_cascade_competition;
 use super::line_widths::{compute_border_widths_node, compute_outline_widths_node};
+use super::page_gutter;
 use super::page_initial::PageInitials;
 use super::presentation::tree_presentation_properties;
 use super::property_names::{cascade_model_properties, style_css_property};
@@ -66,7 +67,7 @@ pub(super) fn decide_with_merged_table(
     source_model: &sm::SourceModel,
     mut table: sm::BuiltCssCascade,
     options: MergedTableCascadeOptions<'_>,
-) -> (BuiltCssCascadeReport, Option<super::DocumentFont>) {
+) -> super::DecidedPage {
     let MergedTableCascadeOptions {
         complete_web_input,
         viewport,
@@ -156,7 +157,11 @@ pub(super) fn decide_with_merged_table(
     }
     // Only cross-round proof and what holds for the same tree can be reused after this pass.
     clear_custom_value_cache(tree.table_identity, true, Some(tree.evaluation_scope));
-    (report, document_font)
+    super::DecidedPage {
+        report,
+        font: document_font,
+        viewport_gutter: tree.viewport_gutter,
+    }
 }
 
 /// The tree every decision of the pass reads, with the boxes `::before` and `::after` rules
@@ -226,6 +231,20 @@ fn decision_tree(
     if !tree.scroll_markers.is_empty() {
         tree.evaluation_scope = next_evaluation_scope();
     }
+    if page_gutter::may_exist(root, table) {
+        // Lengths decided on the way still count the gutter in, so they leave no proofs either.
+        tree.table_identity = next_table_identity();
+        let pass = CascadePass {
+            table,
+            tree: &tree,
+            viewport: options.viewport,
+            color_scheme: options.color_scheme,
+            settled_execution: options.settled_execution,
+        };
+        tree.viewport_gutter = page_gutter::before_lengths(root, pass, options.scrollbar);
+        tree.table_identity = table_id;
+        tree.evaluation_scope = next_evaluation_scope();
+    }
     let environment = (
         table_id,
         cascade_environment_key(
@@ -233,6 +252,7 @@ fn decision_tree(
             options.fonts.root,
             options.color_scheme,
             options.scrollbar.as_ref(),
+            tree.viewport_gutter,
             options.proven_container_inline_sizes,
         ),
     );
@@ -282,6 +302,15 @@ fn apply_rules(root: &mut sm::Node, pass: CascadePass<'_>) -> DecisionLog {
     writing_pass::apply_writing_modes(root, pass);
     prefixed_axes::guard_inline_prefixed_axes(root);
     collector.log
+}
+
+/// The declarations of `root` as the whole pass leaves them, before any value is inherited.
+pub(super) fn decide_own_declarations(root: &mut sm::Node, pass: CascadePass<'_>) {
+    let mut log = apply_rules(root, pass);
+    let unknown_sheets = applicable_unknown_sheets(pass.table, pass.viewport, pass.color_scheme);
+    if !unknown_sheets.is_empty() {
+        degrade_element_attached_declarations(root, pass, &unknown_sheets, &mut log);
+    }
 }
 
 /// Inherited values, `text-align: match-parent` and the inherited css-wide keywords.

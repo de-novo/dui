@@ -343,6 +343,7 @@ fn with_uncertain_attributes(tree: &ElementTree, element: usize) -> ElementTree 
         font_minimums: tree.font_minimums,
         root_font_size: tree.root_font_size,
         scrollbar: tree.scrollbar,
+        viewport_gutter: tree.viewport_gutter,
         execution_quiet_ms: tree.execution_quiet_ms,
         scroll_markers: tree.scroll_markers.clone(),
     }
