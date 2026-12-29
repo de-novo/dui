@@ -256,5 +256,9 @@ fn picker(facts: Js, gtk: bool) -> Reply {
         ("root", root),
     ]))
 }
-operation!(gtk_app_picker, |facts, gtk| picker(facts, gtk.yes()));
-operation!(gtk_app_row, |facts, gtk| row(facts, gtk.yes()));
+pub(super) fn build_app_picker(f: Js, gtk: bool) -> Reply {
+    picker(f, gtk)
+}
+pub(super) fn build_app_row(f: Js, gtk: bool) -> Reply {
+    row(f, gtk)
+}

@@ -335,8 +335,18 @@ fn cell(f: Js, chosen: Js, scale: Js) -> Reply {
         ("root", root),
     ]))
 }
-operation!(gtk_section_title, |f, spec| section(f, spec));
-operation!(gtk_tree_expander, |f, ink| tree(f, ink));
+pub(super) fn build_section_title(f: Js, gtk: bool) -> Reply {
+    let spec = if gtk {
+        object([("type", t("body")), ("ink", t("$viewText"))])
+    } else {
+        Js::UNDEFINED
+    };
+    section(f, spec)
+}
+pub(super) fn build_tree_expander(f: Js, gtk: bool) -> Reply {
+    let ink = t(if gtk { "$viewText" } else { "$text" });
+    tree(f, ink)
+}
 fn grid_style(f: Js, gtk: bool, selected: bool) -> Reply {
     let (key, token, ground) = match (selected, gtk) {
         (false, _) => ("view", "$view", Js::UNDEFINED),
@@ -359,7 +369,9 @@ fn grid_style(f: Js, gtk: bool, selected: bool) -> Reply {
     }
     Ok(style)
 }
-operation!(gtk_grid, |f, gtk| grid_style(f, gtk.yes(), false)
-    .and_then(|style| grid(f, style)));
-operation!(gtk_grid_cell, |f, gtk| grid_style(f, gtk.yes(), true)
-    .and_then(|style| cell(f, style, f.field("radiusScale"))));
+pub(super) fn build_grid(f: Js, gtk: bool) -> Reply {
+    grid_style(f, gtk, false).and_then(|style| grid(f, style))
+}
+pub(super) fn build_grid_cell(f: Js, gtk: bool) -> Reply {
+    grid_style(f, gtk, true).and_then(|style| cell(f, style, f.field("radiusScale")))
+}

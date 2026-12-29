@@ -404,11 +404,21 @@ fn tree_cell(base: Js, place: Js, height: f64) -> Js {
     cell.write("parts", list([expander, item]));
     cell
 }
-operation!(gtk_list, |f, gtk| container(f, gtk.yes(), "list"));
-operation!(gtk_table, |f, gtk| container(f, gtk.yes(), "table"));
-operation!(gtk_tree, |f, gtk| container(f, gtk.yes(), "tree"));
-operation!(gtk_list_row, |f, gtk| list_row(f, gtk.yes()));
-operation!(gtk_tree_item, |f, gtk| tree_item(f, gtk.yes()));
+pub(super) fn build_list(f: Js, gtk: bool) -> Reply {
+    container(f, gtk, "list")
+}
+pub(super) fn build_table(f: Js, gtk: bool) -> Reply {
+    container(f, gtk, "table")
+}
+pub(super) fn build_tree(f: Js, gtk: bool) -> Reply {
+    container(f, gtk, "tree")
+}
+pub(super) fn build_list_row(f: Js, gtk: bool) -> Reply {
+    list_row(f, gtk)
+}
+pub(super) fn build_tree_item(f: Js, gtk: bool) -> Reply {
+    tree_item(f, gtk)
+}
 fn divider(name: &'static str, only: Js, color: Js, vertical: bool, above: bool) -> Js {
     let style = object([("position", t("absolute")), ("left", n(0.))]);
     if vertical {
@@ -675,4 +685,6 @@ fn table_row(f: Js, gtk: bool) -> Reply {
     ]);
     Ok(measured(root, Js::array()))
 }
-operation!(gtk_table_row, |f, gtk| table_row(f, gtk.yes()));
+pub(super) fn build_table_row(f: Js, gtk: bool) -> Reply {
+    table_row(f, gtk)
+}

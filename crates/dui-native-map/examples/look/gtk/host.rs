@@ -7,12 +7,18 @@ mod about;
 mod bars;
 #[path = "boxes.rs"]
 mod boxes;
+#[path = "buttons.rs"]
+mod buttons;
 #[path = "calendar.rs"]
 mod calendar;
+#[path = "choices.rs"]
+mod choices;
 #[path = "chooser.rs"]
 mod chooser;
 #[path = "facts.rs"]
 mod facts;
+#[path = "fields.rs"]
+mod fields;
 #[path = "font.rs"]
 mod font;
 #[path = "model_lists.rs"]
@@ -21,10 +27,16 @@ mod model_lists;
 mod overlays;
 #[path = "palette.rs"]
 mod palette;
+#[path = "panes.rs"]
+mod panes;
 #[path = "parts.rs"]
 mod parts;
 #[path = "picker.rs"]
 mod picker;
+#[path = "ranges.rs"]
+mod ranges;
+#[path = "registry.rs"]
+mod registry;
 #[path = "rows.rs"]
 mod rows;
 #[path = "shortcuts.rs"]
@@ -106,7 +118,6 @@ operation!(gtk_marks, |_receiver| {
     Ok(out)
 });
 
-operation!(gtk_cell_bar, |facts| cell_bar(facts));
 fn cell_bar(facts: Js) -> Reply {
     let id = "tree-progress-center";
     let ground = object([("ground", Js::literal("$view"))]);
@@ -114,7 +125,6 @@ fn cell_bar(facts: Js) -> Reply {
     facts::paint(facts, id, "fill", Js::literal("$accent"), Js::UNDEFINED)?;
     transfer(&crate::gtk::cells::bar())
 }
-operation!(gtk_cell_wheel, |facts| cell_wheel(facts));
 fn cell_wheel(facts: Js) -> Reply {
     let ground = object([("ground", Js::literal("$view"))]);
     let wheel = crate::gtk::cells::wheel(|i, color| {
