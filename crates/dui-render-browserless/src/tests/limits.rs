@@ -44,34 +44,13 @@ document.body.appendChild(probe);
 </script></head><body></body></html>"#,
     )
     .expect("html");
-    let job = BrowserlessExecutionJob {
-        served: false,
-        served_address: None,
-        artifact_root: build.clone(),
-        html,
-        module: None,
-        project_root: None,
-        base_url: "https://dui.local/".into(),
-        width: 800,
-        height: 600,
-        state: serde_json::json!({"environment":{"resources":{}}}),
-        bootstrap_js: None,
-        measurement_feedback: None,
-        probe_global: None,
-        document_scripts: false,
-        shell_classic_scripts: false,
-        timeout: Duration::from_secs(10),
-        wall_backstop: None,
-        memory_cap_bytes: 512 * 1024 * 1024,
-        output_size_cap_bytes: 64 * 1024 * 1024,
-        opened_with: None,
-        cancellation: None,
-    };
+    let job = document_job(build, html);
     let mut renderer = BrowserlessRenderer::new();
     let output = renderer.execute_browserless(&job).expect("execution");
     assert_eq!(output.output["settled"], true, "{}", output.output);
     let probe = tree_node_with_id(&output.output["tree"], "gc-probe").expect("probe");
     assert_eq!(probe["attributes"]["data-gc"], "undefined", "{probe}");
+    check_memory_evidence(&output.output);
     let memory = output.output["memory"]
         .as_object()
         .expect("memory evidence");
@@ -93,4 +72,69 @@ document.body.appendChild(probe);
             .all(|entry| entry["measuredBytes"].as_u64().unwrap_or(u64::MAX) <= 512 * 1024 * 1024),
         "{checkpoints:?}"
     );
+}
+
+/// Reconstruct the first maximum independently from the raw V8 samples.
+pub(super) fn check_memory_evidence(output: &serde_json::Value) {
+    let memory = &output["memory"];
+    let checkpoints = memory["checkpoints"].as_array().expect("memory samples");
+    let mut peak = checkpoints.first().expect("at least one sample");
+    for sample in checkpoints {
+        let heap = sample["heapBytes"].as_u64().expect("heap");
+        let external = sample["externalBytes"].as_u64().expect("external");
+        assert_eq!(sample["measuredBytes"], heap + external);
+        assert_eq!(sample["capBytes"], memory["capBytes"]);
+        if heap + external > peak["measuredBytes"].as_u64().expect("maximum") {
+            peak = sample;
+        }
+    }
+    assert_eq!(&memory["peak"], peak);
+}
+
+#[test]
+fn document_failure_preserves_the_sample_that_exceeded_the_cap() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let html = directory.path().join("index.html");
+    fs::write(&html, "<!doctype html><main>test</main>").expect("html");
+    let mut job = document_job(directory.path().to_owned(), html);
+    job.memory_cap_bytes = 1024 * 1024;
+    let output = BrowserlessRenderer::new()
+        .execute_browserless(&job)
+        .expect("structured failure")
+        .output;
+    check_memory_evidence(&output);
+    let failure = &output["failure"];
+    assert_eq!(failure["code"], "memory-cap-exceeded");
+    let error = &failure["error"];
+    assert_eq!(error["name"], "MemoryCapExceeded");
+    for field in ["capBytes", "measuredBytes", "checkpoint"] {
+        assert_eq!(error[field], output["memory"]["peak"][field]);
+    }
+    assert!(error["measuredBytes"].as_u64().expect("bytes") > job.memory_cap_bytes);
+}
+
+fn document_job(build: std::path::PathBuf, html: std::path::PathBuf) -> BrowserlessExecutionJob {
+    BrowserlessExecutionJob {
+        served: false,
+        served_address: None,
+        artifact_root: build,
+        html,
+        module: None,
+        project_root: None,
+        base_url: "https://dui.local/".into(),
+        width: 800,
+        height: 600,
+        state: serde_json::json!({"environment":{"resources":{}}}),
+        bootstrap_js: None,
+        measurement_feedback: None,
+        probe_global: None,
+        document_scripts: false,
+        shell_classic_scripts: false,
+        timeout: Duration::from_secs(10),
+        wall_backstop: None,
+        memory_cap_bytes: 512 * 1024 * 1024,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+        opened_with: None,
+        cancellation: None,
+    }
 }

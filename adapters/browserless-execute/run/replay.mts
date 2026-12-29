@@ -1,7 +1,7 @@
 // Only live handles cross this boundary. Rust validates and bounds the
 // commands, chooses the operation and joins observations to their case.
 import { state } from "../host/artifacts.mjs";
-import { memoryCheckpoint } from "../host/memory.mjs";
+import { memoryCheckpoint } from "../host/memory.mts";
 import { window } from "../host/sandbox.mjs";
 import { network } from "../network/ledger.mjs";
 import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
