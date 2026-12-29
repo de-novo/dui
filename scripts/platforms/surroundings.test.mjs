@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { definingInput } from "../../adapters/native-map/inputs.mts";
-import { convertCase, problemOf, readSurroundings, surroundingFiles, surroundingProofs } from "./surroundings-proofs.mjs";
+import { convertCase, problemOf, readSurroundings, surroundingFiles, surroundingProofs } from "../../adapters/native-map/context-proof.mts";
 
 const rules = JSON.parse(readFileSync(new URL("../../rules/input/native-surroundings.v1.json", import.meta.url), "utf8"));
 const element = (platform, facts, around) => convertCase({ platform, facts, around })[0] ?? { style: [] };

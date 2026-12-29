@@ -1,7 +1,7 @@
 //! Project the model to the facts that look tables can display, then compare
 //! those facts in declaration order.
 use super::*;
-fn sans(v: Js, omit: &str) -> Js {
+pub(super) fn sans(v: Js, omit: &str) -> Js {
     let out = fresh();
     for k in entries(keys(v)) {
         if !equal(k, text(omit)) {

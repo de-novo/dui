@@ -2,6 +2,7 @@
 //! distinct from changes that reach the model but have no visible place.
 use super::*;
 mod catalog;
+mod context;
 mod effect;
 mod labels;
 mod model;
@@ -35,7 +36,7 @@ fn dispatch() -> Outcome {
         "cases" => catalog::cases(a),
         "proven" => catalog::proven(),
         "run" => catalog::run(truth(a)),
-        _ => Ok(NONE),
+        op => context::dispatch(op, a, b),
     }
 }
 #[unsafe(no_mangle)]

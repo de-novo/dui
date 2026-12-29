@@ -2,7 +2,7 @@
 // views, beside what UIKit and AppKit 26.5 gave for the same values.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertCase } from "./surroundings-proofs.mjs";
+import { convertCase } from "../../adapters/native-map/context-proof.mts";
 
 const VIEW = "UIKit.UIView.";
 function converted(platform, facts, around = []) {

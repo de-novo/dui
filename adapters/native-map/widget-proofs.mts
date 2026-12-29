@@ -44,7 +44,7 @@ import { composedArguments } from "./device.mts";
 import { layout } from "./tree.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
 import { androidPartRules } from "./android-context.mts";
-import { convertCase, problemOf } from "../../scripts/platforms/surroundings-proofs.mjs";
+import { convertCase, problemOf } from "./context-proof.mts";
 import { applePlaceRules, transformedColorRules, grayOf } from "./visual-context.mts";
 const visualRules = { ...applePlaceRules, ...transformedColorRules };
 import {
@@ -216,6 +216,7 @@ const api = {
   numbersAround,
   wheelsOf,
   controlTree,
+  convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
   convertWidget,
 };
 type Query = [keyof typeof api, unknown[]];
