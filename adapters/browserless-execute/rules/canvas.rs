@@ -1,3 +1,7 @@
+mod frame;
+mod geometry;
+mod values;
+
 /// Decide before capturing paint state. Argument tags describe original values
 /// without coercion: undefined, finite number, non-finite number, string, other.
 pub(crate) fn ignored(operation: &str, args: &[u8]) -> bool {

@@ -5,6 +5,32 @@ export interface Rules {
   dui_blob(op: number, owner: number, id: number, value: number, length: number): number;
   dui_bytes(): number;
   dui_canvas(length: number, count: number, tags: number): number;
+  dui_canvas_block(
+    transferred: boolean,
+    unsupported: boolean,
+    query: boolean,
+    read: boolean,
+    export: boolean,
+    metrics: boolean,
+  ): number;
+  dui_canvas_external(valid: boolean, segments: number, commands: number): number;
+  dui_canvas_font(): number;
+  dui_canvas_inverse(): void;
+  dui_canvas_keyword(length: number): number;
+  dui_canvas_length(value: number, fallback: number): number;
+  dui_canvas_multiply(): void;
+  dui_canvas_number(n: number): number;
+  dui_canvas_path(
+    length: number,
+    argc: number,
+    numeric: number,
+    undefined: boolean,
+    boolean: boolean,
+  ): number;
+  dui_canvas_point(x: number, y: number, w: number): void;
+  dui_canvas_rectangle(argc: number): number;
+  dui_canvas_scalar(length: number, value: number): number;
+  dui_canvas_text(units: number, argc: number, undefined: boolean): number;
   dui_capacity(): number;
   dui_clock_advance(deadline: number): void;
   dui_clock_changed(): void;

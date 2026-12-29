@@ -1,3 +1,4 @@
+import { rules } from '../worker-rules.mts';
 // What each canvas was asked to draw, export or read.
 import { CanvasFrame } from '../canvas-frame.mjs';
 import { gradientStops } from './canvas-objects.mjs';
@@ -100,13 +101,12 @@ export function normalizeContextAttributes(options) {
   };
 }
 
+const blockReasons = [undefined, 'control-transferred', 'unsupported-context-request',
+  'unresolved-path-query', 'pixel-read', 'pixel-export', 'unresolved-text-metrics'];
 export function canvasFrameBlockReason(record) {
-  if (record?.controlTransferred) return 'control-transferred';
-  if (record?.unsupportedContextRequests.length) return 'unsupported-context-request';
-  if (record?.unresolvedPathQueries) return 'unresolved-path-query';
-  if (record?.pixelReads) return 'pixel-read';
-  if (record?.exports.length) return 'pixel-export';
-  if (record?.textMetrics.unresolved) return 'unresolved-text-metrics';
+  if (!record) return;
+  return blockReasons[rules.dui_canvas_block(record.controlTransferred, !!record.unsupportedContextRequests.length,
+    !!record.unresolvedPathQueries, !!record.pixelReads, !!record.exports.length, !!record.textMetrics.unresolved)];
 }
 
 function readableCanvasFrame(canvas) {
