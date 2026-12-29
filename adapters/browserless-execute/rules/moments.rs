@@ -161,6 +161,11 @@ pub(crate) fn settlement() -> Option<f64> {
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_time_reset() {
     TIMES.set(Moments::default());
+    // The bounds hold for what one message of the server sets off.
+    if super::readback::retention::is_open() {
+        super::rectangles::history::renew();
+        super::resize::renew();
+    }
 }
 
 #[unsafe(no_mangle)]

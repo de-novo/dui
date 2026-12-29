@@ -452,6 +452,7 @@ fn run_work(
     let (inputs, expand_options) = expansion_request(work)?;
     let execute = browserless_expand::ExecuteOptions {
         archive_navigation: true,
+        needs_picture: true,
         enabled: true,
         source_edit_ns: work.source_edit_ns,
         route: work.route.clone(),

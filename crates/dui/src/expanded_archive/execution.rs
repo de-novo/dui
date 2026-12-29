@@ -121,6 +121,7 @@ impl ArchiveExecution {
         let viewport = options.viewport.ok_or("viewport-missing")?;
         let execute = runtime::ExecuteOptions {
             archive_navigation: true,
+            needs_picture: true,
             enabled: true,
             route: screen.route.clone(),
             language: options.values.environment.language.clone(),

@@ -776,3 +776,30 @@ fn local_media_limits_include_the_last_byte_and_keep_rejection_diagnostics() {
         }
     }
 }
+
+#[test]
+fn the_structure_tags_inside_a_template_are_no_part_of_the_page() {
+    let inside =
+        "<template><html lang=ko><head></head><body class=in><p>x</p></body></html></template>";
+    let page = |head: &str, body: &str| {
+        let dir = tempfile::tempdir().expect("temp");
+        let text = format!(
+            "<!doctype html><html lang=en><head>{head}</head><body class=a>{body}<main>y</main></body></html>"
+        );
+        fs::write(dir.path().join("index.html"), text).expect("html");
+        let extraction = extract_with_assets(dir.path(), Path::new("index.html")).expect("extract");
+        let model = serde_json::to_value(&extraction.model).expect("model");
+        let html = &model["components"][0]["root"];
+        let body = &html["children"][0];
+        assert_eq!(html["children"].as_array().map(Vec::len), Some(1), "{html}");
+        assert_eq!(body["children"].as_array().map(Vec::len), Some(1), "{html}");
+        [
+            &html["props"]["lang"]["value"],
+            &body["props"]["class"]["value"],
+            &body["children"][0]["tag"],
+        ]
+        .map(|value| value.as_str().unwrap_or_default().to_owned())
+    };
+    assert_eq!(page(inside, ""), ["en", "a", "main"]);
+    assert_eq!(page("", inside), ["en", "a", "main"]);
+}
