@@ -96,6 +96,7 @@ fn a_silence_of_the_page_is_told_once_each_time() {
     let html = root.path().join("index.html");
     std::fs::write(&html, "").expect("input");
     let job = BrowserlessExecutionJob {
+        state: json!({}),
         served: true,
         served_address: Some(server.address.ip()),
         base_url: format!("http://{}/", server.address),
