@@ -22,7 +22,7 @@ import errorEvent from "jsdom/lib/generated/idl/ErrorEvent.js";
 import { bindParameters } from "../host/parameters.mts";
 import { acquireBlobScript, installBlobURLs } from "../network/blob-urls.mts";
 import { define } from "../host/sandbox.mjs";
-import { installTimers } from "../time/virtual-tasks.mjs";
+import { installTimers } from "../time/timer-arguments.mts";
 import { fixedNow } from "../host/options.mts";
 import { virtualNow } from "../time/instant-host.mts";
 import { attribute, clone, receiver, type Globals, type Transfer } from "./messages.mts";

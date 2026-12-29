@@ -46,7 +46,6 @@ export interface Rules {
     now: number,
     cancel: boolean,
   ): number;
-  dui_delivery_read(row: number, field: number): number;
   dui_delivery_snapshot(): number;
   dui_delivery_timer(channel: number, repeat: boolean, now: number, delay: number): void;
   dui_dialog_activated(): number;
@@ -223,7 +222,6 @@ export interface Rules {
     cross: boolean,
     served: boolean,
   ): number;
-  dui_focus_due(through: number): number;
   dui_focus_schedule(document: number): number;
   dui_font_buffer(length: number): number;
   dui_font_busy(set: number): number;
@@ -525,6 +523,40 @@ export interface Rules {
   dui_target_status(): number;
   dui_target_x(): number;
   dui_target_y(): number;
+  dui_task_abort(): void;
+  dui_task_add(
+    callable: boolean,
+    delay: number,
+    priority: number,
+    blocks_idle: boolean,
+    repeat: boolean,
+    recurring: boolean,
+    timer: boolean,
+    same_callback: boolean,
+    host_completion: boolean,
+    exposed: boolean,
+  ): number;
+  dui_task_begin(recurring: number, limit: number): number;
+  dui_task_cancel(id: number, same_realm: boolean, dropping: boolean): number;
+  dui_task_count(): number;
+  dui_task_defer_abort(): number;
+  dui_task_frame(): number;
+  dui_task_id(): number;
+  dui_task_idle_deadline(): number;
+  dui_task_journal(active: boolean): void;
+  dui_task_mutation(live: boolean, current: boolean): number;
+  dui_task_observing(): number;
+  dui_task_pending(): number;
+  dui_task_priority(id: number, priority: number): void;
+  dui_task_remove(id: number): void;
+  dui_task_repeat(): number;
+  dui_task_report(): number;
+  dui_task_resume(): number;
+  dui_task_scroll(active: boolean): void;
+  dui_task_sweep(active: boolean): void;
+  dui_task_timed(): number;
+  dui_task_value(): number;
+  dui_task_wait(): number;
   dui_text_capacity(): number;
   dui_text_measured(hidden: boolean): number;
   dui_text_read(children: boolean, connected: boolean, view: boolean, local: boolean): number;
