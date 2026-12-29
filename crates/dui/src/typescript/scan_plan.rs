@@ -153,9 +153,18 @@ pub(super) fn prepare(root: &Path, path: &Path, dir: &Path) -> Reply {
         .filter(|r| r["kind"] == "control")
         .map(|r| &r["symbol"])
         .collect();
+    report["queries"] = queries(&spec);
+    if report["queries"].is_array() {
+        report["configs"] = Value::Array(
+            scopes
+                .iter()
+                .map(|s| Value::from(s["tsconfig"].as_str().unwrap_or("tsconfig.json")))
+                .collect(),
+        );
+    }
     let plan = json!({
         "controlSymbols":symbols,
-        "scopes":scopes, "queries":queries(&spec), "rules":rules,
+        "scopes":scopes, "queries":report["queries"].is_array(), "rules":rules,
         "literalKinds":super::controls::LITERALS, "attributes":super::controls::attributes(), "compiler":discovery["compiler"]
     });
     fs::write(dir.join("plan.json"), plan.to_string()).map_err(|e| failure(3, &e.to_string()))?;

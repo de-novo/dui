@@ -2,6 +2,7 @@ mod compiler_check;
 mod controls;
 mod facts;
 mod primitives;
+mod queries;
 mod scan_plan;
 mod versions;
 
@@ -57,12 +58,17 @@ impl TypeOracle for TypeScript {
             .canonicalize()
             .map_err(|_| failure(2, "invalid project"))?;
         let report = scan_plan::prepare(&root, spec, temp.path())?;
-        let output = Command::new("node")
+        let mut command = Command::new("node");
+        command
             .arg(script)
             .arg(root)
-            .arg(temp.path().join("plan.json"))
-            .output()
-            .map_err(|e| failure(3, &e.to_string()))?;
+            .arg(temp.path().join("plan.json"));
+        if report["queries"].is_array() {
+            let mut result = queries::run(&mut command, &report, temp.path())?;
+            facts::assemble(&mut result, report)?;
+            return Ok(result);
+        }
+        let output = command.output().map_err(|e| failure(3, &e.to_string()))?;
         if output.status.code() == Some(4) {
             let unsupported =
                 serde_json::from_slice(&output.stderr).map_err(|e| failure(3, &e.to_string()))?;
