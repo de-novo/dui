@@ -33,14 +33,17 @@ mod browserless;
     reason = "the showcase also reads page events and opens pages without a GPU"
 )]
 mod chrome;
+mod comments;
 mod compose;
 mod design;
 mod desktop;
+mod diffs;
 mod electron;
 mod frameworks;
 mod hosts;
 mod html;
 mod ios;
+mod locales;
 mod map_url;
 mod mobile;
 mod mocks;
@@ -68,6 +71,7 @@ mod saves;
 mod shadow;
 mod swift;
 mod terminal;
+mod transitions;
 mod tree;
 mod tsx;
 mod viewer;
@@ -481,14 +485,17 @@ fn main() -> Result<()> {
         "box-model" => box_model(&c)?,
         "branch-diff" => branches::check(&c)?,
         "browserless-map" => browserless::check(&c)?,
+        "comments" => comments::check(&c)?,
         "compose" => compose::check(&c)?,
         "design-audit" => design::check(&c)?,
         "desktop-search" => desktop::search(&c)?,
+        "diff" => diffs::check(&c)?,
         "electron" => electron::check(&c)?,
         "factory-defaults" => saves::check(&c, &saves::Factory)?,
         "field-shape" => saves::check(&c, &saves::Fields)?,
         "hot-reload" => reload::check(&c)?,
         "html-model" => html::check(&c)?,
+        "i18n" => locales::check(&c)?,
         "ios" => ios::check(&c)?,
         "jsx-locals" => saves::check(&c, &saves::Locals)?,
         "large-router" => router::check(&c)?,
@@ -505,6 +512,7 @@ fn main() -> Result<()> {
         "state-attributes" => saves::check(&c, &saves::Attributes)?,
         "svg-card-geometry" => saves::check(&c, &saves::Icon)?,
         "swift-map" => swift::check(&c)?,
+        "transitions" => transitions::check(&c)?,
         "tsx-model" => tsx::check(&c, verify_render)?,
         "tui" => terminal::check(&c)?,
         "ui-sdk-primitives" => primitives::check(&c)?,
