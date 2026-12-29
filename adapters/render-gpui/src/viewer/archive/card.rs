@@ -15,6 +15,7 @@ use crate::{
     RenderEnv, Unfinished,
     viewer::{
         images::Images,
+        links::ModelLinks,
         value_sets::{ListCount, SavedValueSet, slugify},
     },
 };
@@ -52,6 +53,8 @@ pub struct Card {
     pub(in crate::viewer) waits: bool,
     pub(super) variants: BTreeMap<String, Variant>,
     pub(super) component: Rc<Value>,
+    /// The links of the model that `component` is from.
+    pub(super) links: Rc<ModelLinks>,
     /// Where `metadata` and `component` come from again once they are given up.
     pub(super) kept: Option<Rc<KeptModel>>,
     pub(super) slot_ids: BTreeSet<String>,
@@ -111,6 +114,7 @@ impl Card {
             waits: false,
             variants: BTreeMap::new(),
             component: Rc::new(Value::Null),
+            links: Rc::default(),
             kept: None,
             slot_ids: BTreeSet::new(),
             slot_names: BTreeMap::new(),
@@ -134,6 +138,7 @@ impl Card {
     /// Takes over what `executed` draws; the screen's name, states and selection stay.
     pub(super) fn replace_picture(&mut self, executed: Card) {
         self.component = executed.component;
+        self.links = executed.links;
         self.metadata = executed.metadata;
         self.kept = executed.kept;
         self.images = executed.images;
@@ -399,6 +404,12 @@ impl Card {
     pub(super) fn drawn_metadata(&self) -> &Value {
         self.executed_state()
             .map_or(&self.metadata, |state| &state.metadata)
+    }
+
+    /// The links of the model that the picture is drawn from.
+    pub(in crate::viewer) fn links(&self) -> &ModelLinks {
+        self.executed_state()
+            .map_or(&self.links, |state| &state.links)
     }
 
     /// Whether there is anything to draw the screen from.

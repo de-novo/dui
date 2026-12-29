@@ -168,16 +168,14 @@ fn the_bars_of_a_scroll_view_flash() {
         misses(flash(), lates, |times| {
             let rises = times.iter();
             let rises = rises.map(|time| if *time < 1000. { *time } else { time - 1000. });
-            let shares = played("play-motion.progressAt", &json!({"timing": ramp}), rises);
+            let shares = shares(&json!({"timing": ramp}), rises);
             let shares = times.iter().zip(&shares);
             shares
-                .map(|(time, share)| {
-                    if *time < 1000. {
-                        num(share)
-                    } else {
-                        1. - num(share)
-                    }
-                })
+                .map(
+                    |(time, share)| {
+                        if *time < 1000. { *share } else { 1. - share }
+                    },
+                )
                 .collect()
         })
     });
@@ -300,14 +298,11 @@ fn the_status_bar_fades_as_long_as_the_animation_around_the_change() {
 /// The only way that the content has moved, in points at each time.
 fn moved_at(animations: &V, axis: &str, times: Vec<f64>) -> Vec<f64> {
     let only = &animations[0];
-    let calls = times
+    let shown = times
         .into_iter()
-        .map(|time| json!([{"$ref": "held0"}, {"$ref": "held1"}, time]));
-    let held = [&only["tracks"][0], &only["timing"]];
-    let shown = replayed("play-motion.between", &held, calls);
+        .map(|time| between(&only["tracks"][0], &only["timing"], time));
     let moved = |frame: &V| num(&frame["value"]["operations"][0]["translate"][axis]["value"]);
     shown
-        .iter()
         .map(|at| moved(&at[0]) + (moved(&at[1]) - moved(&at[0])) * num(&at[2]))
         .collect()
 }
@@ -415,8 +410,8 @@ fn a_view_of_the_application_moves_beside_a_transition_as_the_system() {
         let steps = slice(&row35["steps"], 0, Some(-2));
         let far = nearest(90, 0.6, |lates| {
             misses(&steps, lates, |times| {
-                let shares = played("play-motion.progressAt", &made36[0], times);
-                shares.iter().map(|share| 30. + 100. * num(share)).collect()
+                let shares = shares(&made36[0], times.iter().copied());
+                shares.iter().map(|share| 30. + 100. * share).collect()
             })
         });
         assert!(far < 0.6, "{name}: {far}");

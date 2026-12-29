@@ -26,6 +26,7 @@ use super::{
 use crate::{archive_text::FontSession, failure};
 use dui_core::source_model::SourceModel;
 use dui_expand::{ExpandOptions, ExpandedModel};
+use dui_layout::BoxTree;
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -105,6 +106,8 @@ pub(super) struct LayoutBridge<'a> {
     kept_place: Option<PathBuf>,
     seed: Option<Arc<std::sync::OnceLock<Value>>>,
     kept_containers: KeptContainers,
+    /// The layout of the expansion that was published.
+    finished: Option<BoxTree>,
     times: StepTimes,
 }
 
@@ -182,6 +185,7 @@ impl<'a> LayoutBridge<'a> {
             }),
             kept_containers,
             start,
+            finished: None,
             times: StepTimes::default(),
         }
     }
@@ -197,6 +201,11 @@ impl<'a> LayoutBridge<'a> {
 
     pub(super) fn into_known(self) -> (KnownGeometry, StepTimes) {
         (self.known, self.times)
+    }
+
+    /// The layout of the expansion that [`settle`](Self::settle) returned.
+    pub(super) fn take_layout(&mut self) -> Option<BoxTree> {
+        self.finished.take()
     }
 
     /// Repeats `run` until its reads agree with layout, and returns the expansion to publish.

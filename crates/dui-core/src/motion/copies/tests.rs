@@ -1,5 +1,5 @@
 //! The copies of a `CAReplicatorLayer` against what a `CARenderer` drew
-//! (`fixtures/native-motion/copy-delay.json`, scripts/platforms/copy-delay.mjs).
+//! (`fixtures/native-motion/copy-delay.json`, scripts/platforms/copy-delay.swift).
 
 use crate::motion::{Moment, MotionNoteKind, Places, Sample, sample};
 use crate::source_model::{GENERATED_COPY_TAG, Node, SourceModel, StyleProperty, StyleValue};
