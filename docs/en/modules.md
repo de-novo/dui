@@ -19,9 +19,11 @@ Each row names a responsibility. A crate can serve several rows. Follow the [dep
 | CLI / MCP | `dui`, `dui-app` | Wire adapters in the CLI and coordinate use cases in app. Check command and tool outputs. |
 | Verification | `tools/check`, `tools/live-check` | Compare independent evidence. Test deliberate mismatches and stale results. |
 
-Before running the measured look generators, run `npm run build:native-map` with the Rust `wasm32-unknown-unknown` target installed. The Rust `look-tools` example reads Apple probes, checks color tokens and infers tints. It builds the UIKit page dots, page indicator, refresh indicator, scrollbar and text cursor from the recorded measurements. It also builds UIKit segments, AppKit boxes, row selection, image frames, text areas, status items, sliders, progress bars and rings, and expands inactive colors and motion conditions in both tables. Rust also orders the UIKit panel builders, selects opaque system colors and builds alerts, action sheets, menus, popovers, dictionary and font panels, the paste button, the share sheet, the file picker and the document launch screen. Rust builds the remaining bottom sheet, color picker and text formatting entries, then applies measured split views, navigation backgrounds and phone and tablet tab styles. Its TypeScript binding gives Wasm access to the live objects shared by the Node builders. Run `node scripts/platforms/uikit-look.mjs` to compare the generated table with the recorded one without writing it.
+Before running the measured look generators, run `npm run build:native-map` with the Rust `wasm32-unknown-unknown` target installed. The Rust `look-tools` example reads Apple probes, checks color tokens and infers tints. It builds the UIKit page dots, page indicator, refresh indicator, scrollbar and text cursor from the recorded measurements. It also builds UIKit segments, AppKit boxes, row selection, image frames, text areas, status items, sliders, progress bars and rings, and expands inactive colors and motion conditions in both tables. Rust also orders the UIKit panel builders, selects opaque system colors and builds alerts, action sheets, menus, popovers, dictionary and font panels, the paste button, the share sheet, the file picker and the document launch screen. Rust builds the remaining bottom sheet, color picker and text formatting entries, then applies measured split views, navigation backgrounds and phone and tablet tab styles. Rust also selects Apple control size overrides and assembles measured glyph layers. It derives AppKit shadow profiles, button states and color proofs, and builds UIKit row and stepper styles. Its TypeScript binding gives Wasm access to the live objects shared by the Node builders. Run `node scripts/platforms/uikit-look.mjs` to compare the generated table with the recorded one without writing it.
 
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
+
+Run `cargo test --locked -p dui-check --example apple-proofs` to check the recorded symbol modes and AppKit and Catalyst metric lengths. The live comparison still needs the SDK evidence and the existing Node model converter.
 
 For opt-in iOS panel references, run `cargo run --locked -p dui-check --example ios-panels -- capture` on macOS with Xcode. Set `DUI_SIMULATOR` to the UDID of an already booted simulator with English as its first language before capture. The Swift host presents UIKit panels. Run `cargo run --locked -p dui-check --example ios-panels -- measure` offline to replace the crops and update the iPhone and iPad tables. A missing light or dark picture keeps the previous measurement. The tables retain their historical source identifier.
 
@@ -53,10 +55,20 @@ Record the module, platform, case, revision, command, result, gaps and next step
 
 Implement in Rust 2024. Keep only necessary host bindings outside Rust. Before removing legacy implementations compare outputs, failures, resource limits and performance. Run the applicable checks below and tests for the touched crates.
 
+For observed GraphQL requests, `crates/dui/src/graphql_shape` scans project artifacts, compares schemas and proves response shapes in request order. The existing `adapters/graphql-shape/proof.mts` binding loads the bundled GraphQL library for parsing, introspection and validation. The `dui` supervisor runs all three phases as direct children sharing a 10-second CPU budget. Equivalent JSON spellings of `__schema` supply the same evidence, even beside deep extension data. If valid schemas disagree, the response remains unproven. Check with `cargo test --locked -p dui --test browserless_expand_cli graphql_mocks`.
+
 ```sh
 npm run check:version
 npm run check:deps
 npm run support:matrix -- --check
+```
+
+Vue route selection, template conversion and table evidence live in `crates/dui/src/vue`. The project compiler binding supplies syntax trees. Node supplies the installed locale order for route names. `crates/dui/src/route_inventory/navigation` resolves declarative Svelte and Angular links and records dynamic calls as opaque syntax evidence. Framework preparation and route inventory assembly still use the existing host.
+
+```sh
+npm ci --prefix fixtures/web-frameworks/vue
+cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
+cargo test --locked -p dui --test framework_route_inventory
 ```
 
 <a id="web-worker-evidence"></a>
@@ -66,6 +78,8 @@ npm run support:matrix -- --check
 Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust decisions directly. Run `cargo test --locked -p dui-render-browserless` to check how the bundled workers apply them.
 
 **Canvas recording.** The [canvas rules](../../adapters/browserless-execute/rules/canvas) validate drawing state and path arguments, calculate affine transforms and select frame rejection reasons. The worker owns live objects, performs observable JavaScript conversions and records commands without rasterizing. Run `cargo test --locked -p dui-render-browserless --test canvas_records` to check state and error order through the bundled context.
+
+**Storage and page requests.** The [storage rules](../../adapters/browserless-execute/rules/storage.rs) track first reads, cookie boundaries and key comparisons. The [event stream parser](../../adapters/browserless-execute/rules/event_stream.rs) retains incomplete lines and reconnection state. [HTTP rules](../../adapters/browserless-execute/rules/http.rs) classify request methods, headers, response bodies and cache directives. The worker holds live objects, dispatches events and reads local responses. Run `cargo test --locked -p dui-render-browserless --test page_network` with Node and OpenSSL for the original document worker and loopback fixtures. These checks do not establish parity with the bundled worker under forced collection.
 
 **Application errors.** The [stack filter](../../adapters/browserless-execute/application_stack.rs) removes worker frames from document and server traces. Only the loader can confirm a missing dependency. Compare a failed import with an application exception that has the same message. The [document rules](../../adapters/browserless-execute/rules/error.rs) keep their origins distinct.
 

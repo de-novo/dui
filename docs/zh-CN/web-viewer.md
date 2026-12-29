@@ -94,6 +94,8 @@ Rust [字体加载规则](../../adapters/browserless-execute/rules/font/loading.
 
 [弹出层规则](../../adapters/browserless-execute/rules/popover.rs) 维护每个文档的顶层，验证显示和隐藏请求，并决定焦点、选择器遍历和排队的切换状态。宿主解析实时节点句柄，使用当前执行环境的选择器匹配器检查普通条件，派发事件并在回调后重新检查文档。[打包后的工作线程测试](../../crates/dui-render-browserless/src/tests/popover.rs) 验证选择器和样式变化、序列化的可见性、嵌套提示、取消、焦点恢复和事件顺序。
 
+[诊断示例](../../crates/dui-render-browserless/examples/execute-browserless/runner.rs) 替代独立实验脚本。运行 `cargo run --locked -p dui-render-browserless --example execute-browserless -- --html dist/index.html --root dist --out report.json`。它使用打包的工作线程及其进程限制。可选输入为 `--module`、`--state-json`、`--bootstrap-js`、`--base-url`、`--width`、`--height`、`--fixed-now` 和 `--seed`。示例从观测到的树生成 `elements`，保留给定的 `debugY`，并以 `workerSettled` 报告工作线程的稳定状态。模块失败时 `settled` 为假。请求包含解析后的 URL 和证据。[回归用例](../../crates/dui-render-browserless/tests/experimental_runner.rs) 检查输入、回调顺序、错误和缺少响应的情况。
+
 [窗口规则](../../adapters/browserless-execute/rules/document/window.rs) 决定框架继承哪些全局值，以及何时释放或连接执行环境。映射的对话框需要匹配的源摘要、唯一的控件和目标，并且必须观测到模态打开。宿主派发事件并在回调后重新读取实时节点。[工作线程测试](../../crates/dui-render-browserless/src/tests/windows.rs) 检查框架隔离、取消、焦点恢复和过期绑定。完整的焦点遍历与合成仍未验证。
 
 [渲染文本规则](../../adapters/browserless-execute/rules/document/rendered_text.rs) 拆分 `innerText` 和 `outerText` 的 UTF-16 输入，保留孤立的代理码元。每个 CR、LF 或 CRLF 产生一个换行。对于有子节点的元素，只有断开连接、文档没有窗口或测量结果为隐藏时，才能返回后代文本。[工作线程测试](../../crates/dui-render-browserless/src/tests/rendered_text.rs) 检查节点顺序与未解析的读取。
@@ -759,13 +761,14 @@ CLI 与 MCP 实时会话使用相同的测量方式。向已打开的会话发�
 ```sh
 work=$(mktemp -d)
 key=preact-www
-node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
-node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
-node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
-node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
-node scripts/showcase-site.mts
+cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
+cargo run --locked -p dui-check --example showcase -- reference --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+cargo run --locked -p dui-check --example showcase -- reconstruct --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+cargo run --locked -p dui-check --example showcase -- site
+cargo test --locked -p dui-check --example showcase
 node --test scripts/*showcase*.test.mts
-node scripts/showcase-site.mts --check
+cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
 比较条目中的 `chartCount` 指定必须存在的 1–8 个 Canvas 2D 画布。原始捕获会等待指定数量，必要时滚动到第一个图表。重建依赖默认的 Canvas 2D 帧记录并启用 `--execute-virtual-clock`，缺少已记录的图表时拒绝重建。图库中仅展示图表的示例按原始尺寸比较两张画布位图。它不验证周围页面，也不替代全屏捕获检查。
@@ -779,10 +782,10 @@ node scripts/showcase-site.mts --check
 对于以 `/` 为入口的静态应用，在干净的环境中按上述步骤准备固定版本。指定新的输出目录并运行以下命令。
 
 ```sh
-node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+cargo run --locked -p dui-check --example showcase -- canvas --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
 ```
 
-检查两张 PNG、图数据和许可证声明后，将审查过的目录复制到 `fixtures/showcase/$key`。将输出的图哈希填入 `canvasSha256`，省略 `archive`，再用 `node scripts/showcase-site.mts` 重新生成图库。图数据记录构建摘要和图片哈希。Pages 在安装文件和生成概览前验证固定版本、哈希、声明、路径、尺寸和元素树，无需重新构建上游应用。
+检查两张 PNG、图数据和许可证声明后，将审查过的目录复制到 `fixtures/showcase/$key`。将输出的图哈希填入 `canvasSha256`，省略 `archive`，再用 `cargo run --locked -p dui-check --example showcase -- site` 重新生成图库。图数据记录构建摘要和图片哈希。Pages 在安装文件和生成概览前验证固定版本、哈希、声明、路径、尺寸和元素树，无需重新构建上游应用。
 
 ### 无需源码编译器检查构建入口
 

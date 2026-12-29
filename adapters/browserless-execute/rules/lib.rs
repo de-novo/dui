@@ -14,8 +14,10 @@ mod delivery;
 pub mod document;
 mod email_input;
 pub mod error;
+mod event_stream;
 pub mod font;
 pub mod form_data;
+mod http;
 pub mod image;
 mod instants;
 pub mod intersection;
@@ -38,6 +40,7 @@ pub mod range_state;
 pub mod reflection;
 mod renewal;
 pub mod script;
+mod storage;
 pub mod tasks;
 #[path = "../utf16.rs"]
 pub mod utf16;

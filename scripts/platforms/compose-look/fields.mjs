@@ -2,7 +2,8 @@
 // field shows its label where the text goes, unless it has the focus or the application keeps
 // the label small (`TextFieldLabelPosition`), and only then its placeholder.
 import { caret } from "./caret.mjs";
-import { answer, clone, described, extend, part } from "./entries.mjs";
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, clone, described, extend, part } = android.compose;
 
 const LARGE = "text-field.outlined-compose-label";
 const OUTLINED = "variant:outlined";

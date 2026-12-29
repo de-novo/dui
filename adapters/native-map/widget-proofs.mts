@@ -1,4 +1,5 @@
 import { verdictOf, verdicts } from "./verdict-host.mts";
+import { nativeMotion } from "./motion-facts.mts";
 import { inputWrites, convertNativeStyles } from "./style-facts.mts";
 import { anchoredViews, withOwnConstraints } from "./geometry.mts";
 import { iconSymbol } from "./icon-host.mts";
@@ -287,6 +288,19 @@ const api = {
   convertedScreen: (root: Parameters<typeof controlScreen>[0]) =>
     controlScreen(root, convertElement),
   convertWidget,
+  observeMotion(
+    facts: { from: { location: object }; trigger?: object; source?: { node: object } }[],
+  ) {
+    const result = nativeMotion(facts, { target: "card", convert: convertElement });
+    const own = result.animations.map((run: { location: object; trigger?: object }) => [
+      facts.findIndex((fact) => fact.from.location === run.location),
+      facts.findIndex((fact) => fact.trigger !== undefined && fact.trigger === run.trigger),
+    ]);
+    const copies = result.parts.map((part: { copyOf?: object }) =>
+      facts.findIndex((fact) => fact.source !== undefined && fact.source.node === part.copyOf),
+    );
+    return { result, own, copies };
+  },
 };
 type Query = [string, unknown[]];
 function live(_: string, v: any) {
@@ -295,17 +309,22 @@ function live(_: string, v: any) {
   }
   if (v?.$date !== undefined) return new Date(v.$date);
   if (v?.$intl) return new Intl.DateTimeFormat(v.$intl, { timeZone: "UTC" });
+  if (v?.$cycle) return Object.assign(v, { arguments: v });
   if (v?.$callback) return () => v.$callback;
+  if (v?.$whole !== undefined) return BigInt(v.$whole);
+  if (v?.$unit !== undefined) return String.fromCharCode(v.$unit);
   if (v?.$ordered) return Object.fromEntries(v.$ordered);
   if (v?.$lookup) return (key: string) => v.$lookup[key];
   if (v?.$number) return v.$number === "infinity" ? Infinity : NaN;
   return v;
 }
 // `$reply` passes a live result of the same batch, with its functions and identities.
-function linked(value: any, replies: unknown[]): unknown {
+function linked(value: any, replies: unknown[], seen = new Set<unknown>()): unknown {
   if (value?.$reply) return value.$reply.reduce((at: any, key: string) => at[key], replies);
-  if (value && typeof value === "object")
-    for (const key of Object.keys(value)) value[key] = linked(value[key], replies);
+  if (value && typeof value === "object" && !seen.has(value)) {
+    seen.add(value);
+    for (const key of Object.keys(value)) value[key] = linked(value[key], replies, seen);
+  }
   return value;
 }
 // A name with `#` is an export of the module at that path from the repository root.

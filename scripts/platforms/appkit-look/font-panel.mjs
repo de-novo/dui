@@ -1,8 +1,7 @@
 // The font panel before a font is chosen: a sheet of glass for the families, the tools over the
 // page, and what the app adds under the page.
-import { DRAWN, cellWidth } from "../../../target/look-tools/look-facts.cjs";
+import { DRAWN, cellWidth, castShadow, appkitGlassEdge as glassEdge } from "../../../target/look-tools/look-facts.cjs";
 import { panelLine, toolLights } from "./color-panel.mjs";
-import { castShadow, glassEdge } from "./paint.mjs";
 import { sidebarGlass } from "./splits.mjs";
 
 const PLAIN = "font-picker";

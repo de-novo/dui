@@ -94,10 +94,20 @@ jobs:
         run: cargo test --locked -p dui-check --example viewer-evidence
       - name: Test PR capture preparation and verdicts
         run: cargo test --locked -p dui-check --example pr-captures
+      - name: Test the showcase catalog, packs and gallery
+        run: |
+          cargo test --locked -p dui-check --example showcase
+          cargo run --locked -p dui-check --example showcase -- site --check
       - name: Test local archive and release metadata
         run: cargo test --locked -p dui-check --example release
+      - name: Check polling with the browser runtime
+        run: cargo test --locked -p dui-check --example vite-probes
       - name: Test the scripts
-        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
+        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
+      - name: Test framework links and Vue compiler evidence
+        run: |
+          npm ci --prefix fixtures/web-frameworks/vue
+          cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
       - name: Test the browserless runtime
         run: node --test 'adapters/browserless-execute/**/*.test.m[jt]s'
       - run: python3 -B scripts/platforms/test_catalog.py
@@ -105,12 +115,18 @@ jobs:
         run: cargo test --locked -p dui-check --example viewer-check
       - name: Test layout dictionary and hyphenation generation offline
         run: cargo test --locked -p dui-check --example text-data
+      - name: Check generated list markers and text measurements
+        run: cargo test --locked -p dui-check --example layout-inputs
+      - name: Test the Web IDL catalog generator
+        run: cargo test --locked -p dui-check --example webidl-accessors
       - name: Test icon table generation offline
         run: cargo test --locked -p dui-check icon_tables
       - name: Verify controls borrowed from parent looks
         run: cargo test --locked -p dui-check borrowed_controls
       - name: Test the GPUI fixture checks without a display
         run: cargo test --locked -p dui-check --example gpui-fixtures
+      - name: Test GPUI picture comparisons without a display
+        run: cargo test --locked -p dui-check --example gpui-pictures
       - name: Test the converters of the platforms
         run: node --test scripts/platforms/*.test.mjs adapters/native-map/*.test.mjs adapters/render-gpui/scripts/*.test.m?s
       - run: npm run support:matrix -- --check
@@ -187,6 +203,7 @@ jobs:
           cargo build --locked
           DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example package-viewer-scripts -- --ignored
           DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example viewer-evidence -- --ignored
+          cargo run --locked -p dui-check --example vite-probes
           node scripts/check-inspect.mts
           node scripts/check-m1-gates.mts
           node scripts/check-i18n.mts
@@ -225,7 +242,8 @@ jobs:
           node scripts/check-browserless-map.mts
           node scripts/check-map-thumbnails.mts
           node scripts/check-fact-overlays.mts
-          node scripts/check-html-snapshots.mts
+          cargo test --locked -p dui-check --example html-cases
+          cargo run --locked --quiet -p dui-check --example html-cases
           node scripts/check-html-cards.mts
           node scripts/check-auth-and-pr-diff.mts
           node scripts/check-vite7.mts

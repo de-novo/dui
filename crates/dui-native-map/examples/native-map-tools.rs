@@ -4,24 +4,14 @@
 mod bridge;
 #[path = "bridge/case_pictures.rs"]
 mod case_pictures;
-#[path = "bridge/clock.rs"]
-mod clock;
 #[path = "bridge/drawn.rs"]
 mod drawn;
-#[path = "bridge/dynamics.rs"]
-mod dynamics;
 #[path = "bridge/inputs.rs"]
 mod inputs;
 #[path = "bridge/look_palette.rs"]
 mod look_palette;
 #[path = "bridge/observations.rs"]
 mod observations;
-#[path = "bridge/pace.rs"]
-mod pace;
-#[path = "bridge/paint.rs"]
-mod paint;
-#[path = "bridge/phaseclock.rs"]
-mod phaseclock;
 #[path = "bridge/playback.rs"]
 mod playback;
 #[path = "bridge/projection.rs"]
@@ -30,10 +20,6 @@ mod projection;
 mod stretch_proof;
 #[path = "bridge/views.rs"]
 mod views;
-#[path = "bridge/visual.rs"]
-mod visual;
-#[path = "bridge/waves.rs"]
-mod waves;
 #[path = "bridge/window.rs"]
 mod window;
 use dui_native_map::drawing::{self, path};

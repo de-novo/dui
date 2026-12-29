@@ -1,6 +1,7 @@
 // The received bytes of an XMLHttpRequest as the page asks for them (XMLHttpRequest §3.7).
 // @ts-expect-error The package ships no types.
 import { MIMEType } from "whatwg-mimetype";
+import { rules } from "../worker-rules.mts";
 import { window } from "../host/sandbox.mjs";
 
 type Mime = {
@@ -35,11 +36,9 @@ function decoder(label: string | undefined): TextDecoder | null {
 
 /** The decode algorithm of the Encoding standard: a byte order mark wins over the label. */
 export function decodeText(bytes: Uint8Array, mime: Mime): string {
-  const [first, second] = bytes;
-  let marked: string | undefined;
-  if (first === 0xef && second === 0xbb && bytes[2] === 0xbf) marked = "utf-8";
-  else if (first === 0xfe && second === 0xff) marked = "utf-16be";
-  else if (first === 0xff && second === 0xfe) marked = "utf-16le";
+  const marked = [undefined, "utf-8", "utf-16be", "utf-16le"][
+    rules.dui_xhr_bom(bytes[0], bytes[1], bytes[2])
+  ];
   const chosen = decoder(marked ?? mime.parameters.get("charset")) ?? new TextDecoder();
   return chosen.decode(bytes);
 }

@@ -6,8 +6,7 @@ export const compilerEvidence:
   | null;
 export const discoveryEvidence: unknown;
 export const sync: { API: new (options: { cwd: string }) => unknown };
-export const capabilities: string[];
-export const compilerProblem: string | null;
+export function probe(methods: [string, string][]): unknown;
 export const TypeFlags: typeof import("typescript/sync").TypeFlags;
 export const SyntaxKind: typeof import("typescript/ast").SyntaxKind;
 export const SymbolFlags: typeof import("typescript/sync").SymbolFlags;

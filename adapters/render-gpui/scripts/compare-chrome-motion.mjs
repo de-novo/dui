@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Compares what dui draws of pages in motion with Chrome at the same moments. Build `dui`
-// and the drawing tool first (see compare-chrome-pictures.mjs), then:
+// and the drawing tool first (see the gpui-pictures Rust example), then:
 //   node adapters/render-gpui/scripts/compare-chrome-motion.mjs [--filter a,b] [--color N]
 //     [--pixels N] [--json FILE] [--out DIR] [--tool FILE] [--dui FILE]
 //     [--cases FILE]

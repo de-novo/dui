@@ -92,6 +92,8 @@ The [Rust font rules](../../adapters/browserless-execute/rules/font.rs) select f
 
 [Popover rules](../../adapters/browserless-execute/rules/popover.rs) keep each document’s top layer, validate show and hide requests and decide focus, selector traversal and queued toggle transitions. The host resolves live node handles, runs the realm’s selector matcher for ordinary conditions, dispatches events and rechecks the document after callbacks. [Bundled worker tests](../../crates/dui-render-browserless/src/tests/popover.rs) check selector and style changes, serialized visibility, nested hints, cancellation, focus restoration and event order.
 
+The [diagnostic example](../../crates/dui-render-browserless/examples/execute-browserless/runner.rs) replaces the experimental standalone script. Run `cargo run --locked -p dui-render-browserless --example execute-browserless -- --html dist/index.html --root dist --out report.json`. It uses the bundled worker and its process limits. Optional inputs are `--module`, `--state-json`, `--bootstrap-js`, `--base-url`, `--width`, `--height`, `--fixed-now` and `--seed`. The example derives `elements` from the observed tree, keeps `debugY` when provided, and reports the worker’s quiet state as `workerSettled`. Module failure keeps `settled` false. Requests include resolved URLs and evidence. [Regression cases](../../crates/dui-render-browserless/tests/experimental_runner.rs) cover inputs, callback order, errors and missing responses.
+
 [Window rules](../../adapters/browserless-execute/rules/document/window.rs) decide which globals a frame inherits and when to release or attach a realm. A mapped dialog needs a matching source digest, unique control and target, and an observed modal opening. The host dispatches events and reads live nodes again after callbacks. [Worker tests](../../crates/dui-render-browserless/src/tests/windows.rs) cover frame isolation, cancellation, focus restoration and stale bindings. This does not establish full focus traversal or compositing.
 
 [Rendered text rules](../../adapters/browserless-execute/rules/document/rendered_text.rs) split UTF-16 input for `innerText` and `outerText` without rewriting lone surrogates. Each CR, LF or CRLF produces one break. For elements with children, only disconnection, a document without a window or a hidden measurement proves that descendant text can be returned. [Worker tests](../../crates/dui-render-browserless/src/tests/rendered_text.rs) check node order and unresolved reads.
@@ -821,13 +823,14 @@ To add a project, review the upstream build commands and MIT notice, then add it
 ```sh
 work=$(mktemp -d)
 key=preact-www
-node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
-node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
-node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
-node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
-node scripts/showcase-site.mts
+cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
+cargo run --locked -p dui-check --example showcase -- reference --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+cargo run --locked -p dui-check --example showcase -- reconstruct --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+cargo run --locked -p dui-check --example showcase -- site
+cargo test --locked -p dui-check --example showcase
 node --test scripts/*showcase*.test.mts
-node scripts/showcase-site.mts --check
+cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
 Set `chartCount` on a comparison entry to require 1–8 Canvas 2D surfaces. The original capture waits for that count and brings the first chart into view if necessary. Reconstruction relies on default bounded Canvas 2D frame recording, opts into `--execute-virtual-clock`, and refuses a missing recorded chart. A gallery extract labelled as chart only compares the two canvas bitmaps at their original sizes. It does not certify the surrounding page or replace the full-screen capture gate.
@@ -841,10 +844,10 @@ Inspect both widths for private data, missing content and license restrictions b
 For a static app at `/`, prepare the pinned project as above in a clean environment. Run the following command with a new output directory.
 
 ```sh
-node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+cargo run --locked -p dui-check --example showcase -- canvas --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
 ```
 
-Inspect both PNGs, the graph and the notice before copying the reviewed directory to `fixtures/showcase/$key`. Set `canvasSha256` to the printed graph hash, omit `archive`, and regenerate the gallery with `node scripts/showcase-site.mts`. The graph records the build digest and image hashes. Pages verifies the pin, notice, route, sizes and element trees before installing these files and deriving the overview. It does not rebuild the upstream app.
+Inspect both PNGs, the graph and the notice before copying the reviewed directory to `fixtures/showcase/$key`. Set `canvasSha256` to the printed graph hash, omit `archive`, and regenerate the gallery with `cargo run --locked -p dui-check --example showcase -- site`. The graph records the build digest and image hashes. Pages verifies the pin, notice, route, sizes and element trees before installing these files and deriving the overview. It does not rebuild the upstream app.
 
 ### Checking a built entry without a source compiler
 
