@@ -92,6 +92,9 @@ pub(super) enum Taint {
     /// unresolved transform): transforms do not affect layout (CSS Transforms 1 §2), so
     /// no box outside the subtree moves.
     Subtree,
+    /// Only the width of the element itself is unknown, and nothing outside it follows that
+    /// width except how far the contents of the boxes around it reach to the side.
+    OwnWidth,
     /// A fixed scroll viewport exposes its outer box only. Its descendants
     /// cannot escape it and remain unproven, including positioned children.
     ScrollContents,
