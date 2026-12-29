@@ -209,6 +209,10 @@ export interface Rules {
     paused: boolean,
   ): number;
   dui_media_range(length: number, index: number, end: boolean): number;
+  dui_memory_exceeded(measured: number, cap: number): number;
+  dui_memory_pressure(heap: number, external: number, cap: number): number;
+  dui_memory_probe(remaining: number, pressure: boolean): number;
+  dui_memory_turns(cap: number): number;
   dui_message(state: number, kind: number): number;
   dui_month(value: number): number;
   dui_mounted_flags(hidden: number, inert: boolean, aria_length: number): number;

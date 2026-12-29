@@ -16,6 +16,8 @@ pub mod image;
 mod instants;
 pub mod intersection;
 mod media;
+#[path = "../memory.rs"]
+mod memory;
 pub mod messages;
 mod month;
 mod multipart;

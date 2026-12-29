@@ -5,6 +5,11 @@ use std::{
     collections::{BTreeMap, BTreeSet},
 };
 
+// The native renderer tests link both rule sets and compile this module once.
+#[cfg(target_arch = "wasm32")]
+#[path = "../memory.rs"]
+mod memory;
+
 const MAX_IMMEDIATES: u32 = 10_000;
 const MAX_RECURRING: u32 = 512;
 const MAX_CALLBACKS: u32 = 8192;
