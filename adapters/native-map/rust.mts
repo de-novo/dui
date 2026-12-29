@@ -311,12 +311,7 @@ export function project(operation: Projection, ...args: unknown[]) {
 
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
-  operation:
-    | "content_proofs"
-    | "offline_styles"
-    | "gtk_context"
-    | "live_actions"
-    | "item_action",
+  operation: "content_proofs" | "offline_styles" | "gtk_context" | "live_actions" | "item_action",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);
