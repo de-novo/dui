@@ -1,0 +1,88 @@
+name: Trace render-web (trial)
+
+on:
+  push:
+    branches: [chore/ci-render-web-trace]
+
+permissions:
+  contents: read
+
+env:
+  # Most of the compile time went into writing and linking debug information that no check reads.
+  # Debug assertions and overflow checks stay on.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  # Paths that cannot affect `render-web cells`. A pull request that changes nothing else skips
+  # them. The cells run without these files, so a wrong entry fails there.
+  RENDER_WEB_UNRELATED: '^((apps|docs|ee|examples|experiments|fixtures|packages|scripts|site|tools)/|adapters/(?!render-web/)|crates/(?!dui-core/)|[^/]+\.md$)'
+
+jobs:
+  render-web-cells:
+    name: render-web cells ${{ matrix.shard }}/3
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: adapters/render-web/package-lock.json
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: adapters/render-web/model-validator -> target
+      - run: npm ci --prefix adapters/render-web
+      - run: sudo apt-get update -q && sudo apt-get install -yq strace && strace --version | head -1
+      - name: Trace every file the check names
+        shell: bash
+        run: |
+          export DUI_CHROME="$(command -v google-chrome)"
+          cat > "$RUNNER_TEMP/check.sh" <<'SH'
+          set -e
+          npm --prefix adapters/render-web run check -- --shard ${{ matrix.shard }}/3 --workers 4
+          if [ "${{ matrix.shard }}" = 1 ]; then npm --prefix adapters/render-web test; fi
+          SH
+          code=0
+          strace -f --seccomp-bpf -y -s 4096 -e trace=%file -o "$RUNNER_TEMP/trace" bash "$RUNNER_TEMP/check.sh" || code=$?
+          wc -l "$RUNNER_TEMP/trace"
+          # Names in the checkout, opened or only looked for, without build output and packages.
+          python3 - "$RUNNER_TEMP/trace" <<'PY'
+          import os, re, sys, collections
+          root = os.environ["GITHUB_WORKSPACE"]
+          tracked = set(__import__("subprocess").check_output(["git", "ls-files", "-z"], text=True).split("\0"))
+          rule = re.compile(os.environ["RENDER_WEB_UNRELATED"])
+          found = collections.defaultdict(set); relative = set(); execs = set()
+          for line in open(sys.argv[1], errors="replace"):
+              call = re.match(r"\d+ +(\w+)\((?:(?:AT_FDCWD|\d+)<([^>]*)>, )?\"((?:[^\"\\]|\\.)*)\"", line)
+              if not call: continue
+              name, base, path = call.groups()
+              if name == "execve": execs.add(path)
+              if not path.startswith("/"):
+                  if base is None: relative.add((name, path)); continue
+                  path = os.path.join(base, path)
+              path = os.path.normpath(path)
+              if path != root and not path.startswith(root + "/"): continue
+              rel = os.path.relpath(path, root)
+              found[rel].add("missing" if "ENOENT" in line else "present")
+          files = sorted(p for p in found if p in tracked)
+          print("tracked files named:", len(files))
+          groups = collections.Counter("/".join(p.split("/")[:4 if p.startswith("adapters/render-web/") else 3]) for p in files)
+          for g, n in sorted(groups.items()): print("  FILE", n, g)
+          print("on the unrelated list:", [p for p in found if rule.search(p)])
+          print("other names outside render-web:", sorted((p, *sorted(v)) for p, v in found.items() if p not in tracked and not p.startswith("adapters/render-web/")))
+          print("relative names without a base:", len(relative), sorted(relative)[:60])
+          print("programs:", sorted(execs)[:80])
+          PY
+          exit "$code"
