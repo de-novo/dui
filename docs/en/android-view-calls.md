@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-view-calls.md) | [한국어](../ko/and
 
 # Android Views · calls after inflation
 
-[SDK](android-sdk.md) · [XML](android-attribute-owners.md) · [View trials](android-views.md) · [Hosts](android-host.md)
+[SDK](android-sdk.md) · [XML](android-attribute-owners.md) · [View trials](android-views.md) · [Hosts](android-host.md) · [Library calls](android-library-ui-calls.md)
 
 First compare `setTextSize` on rows 2715, 3539 and 3540 of [`members.tsv`](../evidence/android/view-calls/members.tsv). Start with the resolved XML value. Record each call on the actual receiver in order, including the JVM descriptor. The same input name can mean pixels, scaled units or an ignored request. The following checks describe SDK declarations and selected source branches. All screen outcomes remain unverified.
 

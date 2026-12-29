@@ -4,7 +4,7 @@ use super::{Result, Set, Value, fs, json};
 use sha2::{Digest, Sha256};
 
 const FIXTURE: &str = "fixtures/state-replay";
-const COMMAND: &str = "cargo test --locked -p dui --test browserless_expand_cli exploration::";
+const COMMAND: &str = "cargo test --locked -p dui --test browserless_expand_cli --test exploration_deadlines exploration::";
 const TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration.rs";
 const SERVED_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/live.rs";
 

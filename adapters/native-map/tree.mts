@@ -8,107 +8,46 @@ export const settled = (root: object) => tree("settle", root);
 export const callRule = (platform: string, type: string, name: string) =>
   tree("call", { platform, type, name });
 type Parent = { type?: string; platform: string; arguments?: object; theme?: object };
-export function windowAt(view: View, parent: Parent, root: boolean) {
-  const { platform, type, arguments: args, theme } = parent;
-  const rules = changeRules(platform);
-  if (
-    !rules.windows &&
-    !rules.tooltips?.holders?.[view.type ?? ""] &&
-    !contentRules(platform, view.type ?? "", "").exact?.$opens
-  )
-    return [view, false];
-  return tree("window", { platform, view, parent: { type, arguments: args, theme }, root });
-}
-export function arranged(platform: string, view: View, theme?: object) {
-  const { windows, drawers, overflow, carousels, modelLists, lazyItems, movedBars } =
-    changeRules(platform);
-  return windows || drawers || overflow || carousels || modelLists || lazyItems || movedBars
-    ? tree("arrange", { platform, view, theme })
-    : view;
-}
+import { checkedProject } from "./rust.mts";
+const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+const ports = {
+  transfer,
+  changeRules,
+  nameIn,
+  contentRules,
+  graphemes: (s: string) => Array.from(segmenter.segment(s)).length,
+};
+const live = (op: string, ...args: unknown[]) =>
+  checkedProject("tree_inputs", op, args, undefined, undefined, ports);
+export const windowAt = (view: View, parent: Parent, root: boolean) =>
+  live("window", view, parent, root);
+export const arranged = (platform: string, view: View, theme?: object) =>
+  live("arrange", platform, view, theme);
 export const overlay = (place: string, items: unknown[]) => tree("overlay", { place, items });
 export const isAnchored = (place: string) => tree("anchored", { place });
 export const beside = (view: object, items: unknown[], options: object) =>
-  tree("beside", { view, items, ...options });
+  live("beside", view, items, options);
 export const standing = (view: object, alignment?: string) => tree("standing", { view, alignment });
 
 type Found = { slots: Record<string, unknown[]> };
-export function panes(found: Found, items: unknown[], { rule }: { rule: object }) {
-  const slots: Found["slots"] | undefined = tree("panes", { items, rule });
-  if (!slots) return false;
-  for (const [key, values] of Object.entries(slots)) (found.slots[key] ??= []).push(...values);
-}
-export function column(found: Found, width: unknown, context: { rule: object; given: object }) {
-  const slots = tree("column", { width, rule: context.rule, given: context.given });
-  if (!slots) return false;
-  Object.assign(found.slots, slots);
-}
-
-// The host supplies ICU grapheme counts only. Rust chooses the text,
-// counter, maximum and error state from the widget and its controller.
-const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
 type View = { type?: string; arguments?: Record<string, unknown>; environment?: object };
-function lengths(given: Record<string, unknown> = {}) {
-  const out: Record<string, number> = Object.create(null);
-  function count(v: unknown) {
-    if (typeof v === "string" && /[^\x20-\x7e]/.test(v))
-      out[v] = Array.from(segmenter.segment(v)).length;
-  }
-  for (const v of Object.values(given)) {
-    count(v);
-    if (v && typeof v === "object") Object.values((v as View).arguments ?? {}).forEach(count);
-  }
-  return out;
-}
-export function layout(platform: string, view: View | string) {
-  const rules = changeRules(platform);
-  if (
-    typeof view === "string" ||
-    (!Object.hasOwn(view, "result") &&
-      ![rules.layouts, rules.replacedBy].some(
-        (table) => table && view.type && Object.hasOwn(table, nameIn(platform, view.type, table)),
-      ))
-  )
-    return view;
-  return tree("layout", { platform, view });
-}
-export function contextual(platform: string, view: View) {
-  const rules = changeRules(platform);
-  if (!rules.tabPages && !rules.fieldCounter) return view;
-  return tree("context", {
-    platform,
-    view,
-    lengths: rules.fieldCounter ? lengths(view.arguments) : undefined,
-  });
-}
 type Element = { kind: string; style?: object[] };
-export function withoutLimit(children: Element[], style: object[], from: object) {
-  if (!children.length || !style.length) return;
-  const reply = tree("scroll", {
-    items: children.map(({ kind, style }) => ({ kind, style })),
-    style,
-    from,
-  });
-  if (reply)
-    for (const i of reply.indices)
-      children[i].style = [...(children[i].style ?? []), reply.declaration];
-}
-export function selects(
+export const panes = (found: Found, items: unknown[], context: { rule: object }) =>
+  live("panes", found, items, context);
+export const column = (found: Found, width: unknown, context: { rule: object; given: object }) =>
+  live("column", found, width, context);
+export const layout = (platform: string, view: View | string) => live("layout", platform, view);
+export const contextual = (platform: string, view: View) => live("context", platform, view);
+export const withoutLimit = (children: Element[], style: object[], from: object) =>
+  live("scroll", children, style, from);
+export const selects = (
   found: { selected?: object; numbers: { selecting?: number } },
   value: unknown,
-  { rule }: { rule: object },
-) {
-  const patch = tree("selection", { value, rule });
-  if (!patch) return false;
-  if (patch.selected) found.selected = patch.selected;
-  if (patch.selecting) found.numbers.selecting = patch.selecting;
-}
+  context: { rule: object },
+) => live("selection", found, value, context);
 export const selectsTexts = selects;
-export function selectIn(screen: { textSelection?: object }, view: object, selected: object) {
-  const result = tree("select", { view, selected, occupied: Boolean(screen.textSelection) });
-  if (typeof result === "string") return result;
-  if (result) screen.textSelection = result;
-}
+export const selectIn = (screen: { textSelection?: object }, view: object, selected: object) =>
+  live("select", screen, view, selected);
 
 type ListView = View & {
   platform: string;
@@ -118,22 +57,14 @@ type ListView = View & {
   start?: object;
   pageCount?: number;
 };
-export function listContent(node: ListView, items: unknown[], style: object[]) {
-  const { platform, type, facts, location, start, pageCount, slides, arguments: args } = node;
-  if (!slides && !changeRules(platform).lazyItems) return [items, undefined, []];
-  return tree("children", {
-    platform,
-    view: { type, arguments: args, facts, location, start, pageCount, slides },
-    items,
-    style,
-  });
-}
+export const listContent = (node: ListView, items: unknown[], style: object[]) =>
+  live("items", node, items, style);
 
 export const barSlots = (slots: object, kind: string, values: object) =>
   tree("bar", { slots, kind, values });
 export const topItem = (items: object[], bar?: object) => tree("top", { items, bar });
 export const tabItemNumbers = (bar?: object) => tree("tabNumbers", { bar });
-export const tintColor = (view: unknown) => (view == null ? undefined : tree("tint", { view }));
+export const tintColor = (view: unknown) => live("tint", view);
 export const rowLabel = (view: object, rule: object, color?: object) =>
   tree("label", { view, rule, color });
 export const groundView = (view: unknown) => tree("ground", { view });
@@ -141,10 +72,8 @@ export const groundActions = {
   ground(
     found: Found,
     view: unknown,
-    { rule, given }: { rule: { ground: string; by: string }; given: Record<string, unknown> },
+    context: { rule: { ground: string; by: string }; given: Record<string, unknown> },
   ) {
-    const shown = tree("ground", { view, alignment: given[rule.by] });
-    if (!shown) return false;
-    found.slots[rule.ground] = [shown];
+    return live("ground", found, view, context);
   },
 };

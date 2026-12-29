@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Views that show a number as a length.
-import { halo, look, rule, tinted } from "./shared.mjs";
+const { halo, look, rule, tinted } = android.views;
 
 const share = { times: "value", percent: 100 };
 

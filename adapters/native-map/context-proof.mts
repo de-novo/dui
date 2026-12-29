@@ -1,9 +1,8 @@
 // File access and live converter bindings for surrounding-fact proofs.
 import { pathToFileURL } from "node:url";
 import { convertElement } from "./offline-styles.mts";
-import { convertDrawing } from "../../scripts/platforms/drawing.mjs";
 import { proofPorts } from "./proof-host.mts";
-import { checkedProject } from "./rust.mts";
+import { checkedProject, convertDrawing } from "./rust.mts";
 const ports = {
   ...proofPorts,
   convertElement,
