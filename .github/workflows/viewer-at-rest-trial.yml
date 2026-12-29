@@ -1,0 +1,68 @@
+name: Viewer at rest 20 times (trial)
+
+on:
+  push:
+    branches: [chore/ci-viewer-at-rest-trial]
+
+permissions:
+  contents: read
+
+jobs:
+  gpui-viewer:
+    name: viewer-at-rest 20 times
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # As in style.yml: no check reads debug information.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      DUI_EMBED_GPUI_WASM: "1"
+      DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            fixtures/toggle/package-lock.json
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # As in style.yml: only main saves, and only dependencies are worth storing.
+          prefix-key: v1-rust
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: |
+            . -> target
+            adapters/render-gpui -> target
+      - name: Install JS dependencies
+        run: |
+          npm ci
+          npm ci --prefix fixtures/toggle
+      - uses: ./.github/actions/setup-trunk
+      - name: Build GPUI WebAssembly bundle
+        run: cargo run --locked -p dui-check -- gpui-web-build --viewer
+      - name: Build dui CLI
+        run: cargo build --locked -p dui
+      - name: Run viewer-at-rest 20 times
+        run: |
+          export DUI_CHROMIUM="$(command -v google-chrome)"
+          "$DUI_CHROMIUM" --version
+          export DUI_VIEWER=gpui
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          cargo build --locked
+          cargo build --locked -p dui-check --example cli-cases
+          for i in $(seq 20); do
+            start=$SECONDS
+            code=0
+            cargo run --locked -p dui-check --example cli-cases -- viewer-at-rest || code=$?
+            echo "ROUND $i exit $code in $((SECONDS - start)) s"
+            [ "$code" = 0 ] || exit "$code"
+          done
+          echo "ALL 20 ROUNDS PASSED"
