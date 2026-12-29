@@ -343,3 +343,49 @@ fn offsets_include_leading_insets_and_preserve_other_configuration() {
     );
     assert_eq!(reported(&rows[3]).len(), 1)
 }
+#[test]
+fn a_table_that_scrolls_and_an_image_in_a_frame_convert() {
+    let cell = node("UIKit.UITableViewCell", json!({"text":"A"}));
+    let table = json!({"contentOffset":{"x":0,"y":20},"subviews":[cell]});
+    let image = json!({"image":"photo.png","imageFrameStyle":"photo"});
+    let rows = run(vec![
+        tree("ios", "UIKit.UITableView", table),
+        tree("macos", "AppKit.NSImageView", image),
+    ]);
+    assert_eq!(rows[0]["control"]["kind"], "list");
+    assert_eq!(style(&rows[0], "initialScrollOffsetX")["value"], 0);
+    assert_eq!(style(&rows[0], "initialScrollOffsetY")["value"], 20);
+    let row = &rows[0]["children"][0];
+    assert_eq!(row["control"]["kind"], "list-row");
+    assert_eq!(row["children"][0]["parts"][0]["value"], "A");
+    let frame = &rows[1]["control"];
+    assert_eq!(frame["kind"], "image-view");
+    assert_eq!(frame["variant"], "photo");
+    let icon = &rows[1]["children"][0];
+    assert_eq!(icon["props"]["src"]["value"], "photo.png");
+    assert!(reported(&rows[0]).is_empty() && reported(&rows[1]).is_empty());
+}
+#[test]
+fn a_page_with_too_many_empty_rows_is_an_error_and_not_a_shorter_page() {
+    let page = |size: u32| {
+        let cell = node("material.DataCell", json!({"child":"A"}));
+        let row = node("material.DataRow", json!({"cells":[cell]}));
+        let column = node("material.DataColumn", json!({"label":"L"}));
+        let source = json!({"arguments":{"rowCount":1,"rows":[row]}});
+        let table = json!({"columns":[column],"rowsPerPage":size,"source":source});
+        let whole = tree("flutter", "material.PaginatedDataTable", table);
+        json!(["$call", [null, {"$export":"content-host.controlTree"}, whole[1]]])
+    };
+    let rows = run(vec![page(3), page(1_000_000)]);
+    let shown = rows[0]["value"]["children"].as_array().expect("rows");
+    // The names, the row with data, two without, and the text of the page.
+    assert_eq!(shown.len(), 5);
+    assert_eq!(shown[1]["children"][0]["parts"][0]["value"], "A");
+    for row in &shown[2..4] {
+        assert_eq!(row["control"]["kind"], "table-row");
+        assert!(row.get("children").is_none());
+    }
+    let failed = &rows[1]["error"];
+    assert_eq!(failed["name"], "RangeError");
+    assert_eq!(failed["message"], "999999 empty rows are too many");
+}
