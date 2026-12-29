@@ -53,7 +53,8 @@ pub(super) fn card(value: Js, rule: Js) -> Outcome {
         return Ok(boolean(false));
     }
     let below = rule.field("below");
-    let mut size = port("filling");
+    let full = |name: &str| list(&[text(name), text("100%")]);
+    let mut size = list(&[full("width"), full("height")]);
     if truth(below) {
         let args = value.field("arguments");
         let mut bounds = args.field("size");

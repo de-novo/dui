@@ -12,6 +12,8 @@ serde_json = { workspace = true, features = ["float_roundtrip", "unbounded_depth
 
 [dev-dependencies]
 base64.workspace = true
+unicode-properties.workspace = true
+unicode-script.workspace = true
 
 [[example]]
 name = "native-map-tools"

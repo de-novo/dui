@@ -173,8 +173,13 @@ fn flutter_key(name: &str, say: Js) -> Outcome {
         "tilde" => "~",
         "tab" => "Tab",
         _ => {
-            let label = single(Js(4).field("capitalize"), text(name))?;
-            return single(say, add(text("material.keyboardKey"), label));
+            let mut rest = name.chars();
+            // A key without a name has no label.
+            let Some(first) = rest.next() else {
+                return Ok(NONE);
+            };
+            let label = first.to_uppercase().collect::<String>() + rest.as_str();
+            return single(say, text(&format!("material.keyboardKey{label}")));
         }
     };
     Ok(text(mark))

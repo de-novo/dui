@@ -465,6 +465,8 @@ dependencies = [
  "dui-core",
  "serde",
  "serde_json",
+ "unicode-properties",
+ "unicode-script",
 ]
 
 [[package]]
