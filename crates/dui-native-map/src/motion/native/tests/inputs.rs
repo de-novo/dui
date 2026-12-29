@@ -1021,3 +1021,19 @@ fn an_order_or_an_offset_that_is_not_known_says_so() {
         "A motion value is not known: targetOffsetFromCenter"
     );
 }
+
+#[test]
+fn a_function_is_no_end_of_a_change() {
+    let change = |from: F| {
+        let given = fact(facts!({
+            "platform": "iOS", "motion": "animate", "input": "opacity",
+            "spec": {"type": "CABasicAnimation", "arguments": {"duration": 1}},
+        }));
+        let values = rec! {"from" => from, "to" => 1.};
+        with(&given, rec! {"values" => values})
+    };
+    let usual = converted("card", &[change(F::numeric(0.))]);
+    assert_eq!(usual.at("unresolved"), &F::List(vec![]));
+    let reason = only_reason(&change(handle(4.)));
+    assert_eq!(reason, "A motion value is not known: opacity");
+}
