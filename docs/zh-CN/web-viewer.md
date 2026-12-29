@@ -147,6 +147,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 两个查看器都为每个跟踪的屏幕记录 `paintSequence`。首次完整绘制的画面计为 1。此后每完整绘制一个不同编号的画面，计数就加 1，包括切回旧编号的情况。同一编号的画面移出窗口后重新绘制，计数不变。清除屏幕的实时记录时，计数归零。将计数与 `painted` 及对应编号的模型对照，即可发现两次采样之间显示过的其他画面。
 
+跟踪运行时，`dui desktop --snapshot-out` 会在 `pictures` 的每一项中记录 `liveCard`，描述这一帧实际绘制的选中卡片。将其 `screen`、`number`、`condition` 和 `paintSequence` 与 `live` 中对应的行对照，并确认 `painted` 等于 `number`。更新失败时，旧卡片可能仍然可见。通过该卡片的 `viewport`、`model`、`report` 和 `unverified` 查看绘制结果。预览、卡片被隐藏或替换、缺少报告时，结果为 `liveCard: null`。这不能证明绘制没有问题。`summary.modelCards` 仍然统计已保存的模型。
+
 离线验证时运行 `dui desktop --draw-cards LIST`。每行按 `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT` 排列，使用实际制表符分隔。读取器先验证完整模型，再通过第一个引用首个组件的屏幕绘制该组件。若没有屏幕引用它，桌面端会使用临时查找条目绘制该组件，模型保持不变。即使命令执行成功，也要逐一检查 `OUT.png.json` 中是否有 `error`。成功绘制只验证了桌面卡片的绘制路径。还需分别验证已保存的运行和 WebAssembly 查看器。
 
 <a id="plain-archive-memory"></a>
