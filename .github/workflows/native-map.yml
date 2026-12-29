@@ -21,6 +21,8 @@ on:
       - "scripts/check-native-map*.mts"
       - "tools/check/examples/cli-cases/**"
       - "scripts/chromium-page.mts"
+      - "scripts/dui-open.mts"
+      - "scripts/verify-gpui-viewer.mts"
       - "scripts/png-ink.mts"
       - ".github/workflows/native-map.yml"
       - ".github/actions/setup-trunk/**"

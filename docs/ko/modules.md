@@ -25,11 +25,13 @@ Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러�
 
 Rust AppKit 생성기는 측정된 경계에서 펼침 표시, 경로 화살표와 규칙 편집기 버튼을 계산한다. 테스트는 글리프 13개를 기록된 AppKit 표와 비교한다.
 
-Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material Components의 두 디자인, 곧 Material 3와 그 이전 디자인, 그리고 Jetpack Compose의 룩을 생성한다. `node adapters/native-map/look-colors.mts`에 `android-views`, `android-material`, `android-material2`, `compose` 중 하나를 주어 실행하면 파일을 쓰지 않고 해당 표를 기록된 표와 비교한다.
+Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material Components의 두 디자인, 곧 Material 3와 그 이전 디자인, 그리고 Jetpack Compose의 룩을 생성한다. `node adapters/native-map/look-colors.mts`에 `android-views`, `android-material`, `android-material2`, `compose` 중 하나를 주어 실행하면 파일을 쓰지 않고 해당 표를 기록된 표와 비교한다. 이 예제의 테스트는 모든 플랫폼 변환기를 툴킷에서 기록한 측정값과 대조한다. 이 예제의 Wasm 빌드를 Node 프로세스 하나(`adapters/native-map/widget-proofs.mts`)로 호출한다. `npm run build:native-map`으로 빌드한 뒤 `cargo test -p dui-native-map --example native-map-tools`를 실행한다.
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 
 `cargo test --locked -p dui-check --example apple-proofs`로 기록된 심벌 모드와 AppKit 및 Catalyst 측정 단위를 검증한다. 실시간 비교에는 SDK 증거와 기존 Node 모델 변환기가 필요하다.
+
+Rust 예제 `gpui-pictures platform`은 dui가 그린 플랫폼 컨트롤을 각 호스트의 기록된 그림과 비교한다. 텍스트와 그 색, 위치를 판정하고, 그림이 증명하는 내용은 `--proofs`로 기록한다. `--metric-lengths`는 다른 단위로 쓴 길이를 다시 실행한다. `gpui-pictures sizes MODELS`는 AppKit 컨트롤이 스스로 차지하는 크기를 검사하며 macOS에서만 실행된다. 네이티브 입력 변환기는 아직 `adapters/native-map/widget-proofs.mts`를 거쳐 Node에서 실행된다. `adapters/render-gpui/scripts`에 남은 스크립트는 기록된 증거, 다른 플랫폼 스크립트, 선택 실행하는 두 가지 Chrome 비교에 쓰인다.
 
 iOS 패널의 참조 화면을 수집하려면 Xcode가 설치된 macOS에서 영어가 기본 언어인 시뮬레이터를 부팅하고 `DUI_SIMULATOR`에 해당 UDID를 지정한 뒤 `cargo run --locked -p dui-check --example ios-panels -- capture`를 실행한다. Swift 호스트가 UIKit 패널을 표시한다. 오프라인에서 `cargo run --locked -p dui-check --example ios-panels -- measure`를 실행하면 잘라낸 이미지가 교체되고 iPhone 및 iPad 표가 갱신된다. 밝은 모드나 어두운 모드의 사진이 없으면 이전 측정값을 유지한다. 표에는 기존 출처 식별자가 남는다.
 
@@ -95,6 +97,12 @@ npm run support:matrix -- --check
 npm ci --prefix fixtures/web-frameworks/vue
 cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
 cargo test --locked -p dui --test framework_route_inventory
+```
+
+Astro 페이지 모델은 `crates/dui/src/astro_map`에서 만듭니다. Rust가 정적 빌드를 읽고 각 라우트를 페이지 소스와 연결하며, 정적 텍스트가 정확히 하나만 바뀐 편집만 반영합니다. 그 밖의 편집이 영향을 주는 페이지는 다음 빌드까지 숨깁니다. Node 프로세스는 실행하지 않습니다.
+
+```sh
+cargo test --locked -p dui --bin dui -- astro_map
 ```
 
 <a id="web-worker-evidence"></a>

@@ -75,7 +75,13 @@ fn path(segments: Js, share: Js) -> Outcome {
         ));
     };
     let [x1, y1, x2, y2, x, y] = coordinates(at(segments, index), 0)?;
-    Ok(numeric(play::play_path(x0, y0, x1, y1, x2, y2, x, y, t)))
+    Ok(numeric(play::play_path(
+        [x0, y0],
+        [x1, y1],
+        [x2, y2],
+        [x, y],
+        t,
+    )))
 }
 fn split(easing: Js, share: Js) -> Outcome {
     let (at, t) = (as_number(easing.field("at")), as_number(share));

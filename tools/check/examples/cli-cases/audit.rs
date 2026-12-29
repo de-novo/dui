@@ -5,7 +5,6 @@ use super::{
 };
 use std::{
     process::{Command, Stdio},
-    sync::mpsc,
     thread,
     time::Duration,
 };
@@ -48,39 +47,6 @@ fn browser() -> Result<std::path::PathBuf> {
         .find(|p| p.is_file())
         .ok_or_else(|| "Chrome/Chromium executable not found".into())
 }
-fn canvas(url: &str) -> Result<()> {
-    let profile = tempfile::tempdir()?;
-    let mut chrome = Running(
-        Command::new(browser()?)
-            .args([
-                "--headless=new",
-                "--disable-gpu",
-                "--use-mock-keychain",
-                "--password-store=basic",
-                "--no-sandbox",
-                "--virtual-time-budget=6000",
-                "--dump-dom",
-            ])
-            .arg(format!("--user-data-dir={}", profile.path().display()))
-            .arg(url)
-            .stdout(Stdio::piped())
-            .spawn()?,
-    );
-    let mut pipe = chrome.0.stdout.take().ok_or("Chrome stdout")?;
-    let (send, receive) = mpsc::channel();
-    thread::spawn(move || {
-        let _ = send.send(std::io::read_to_string(&mut pipe));
-    });
-    let dom = receive.recv_timeout(Duration::from_secs(30))??;
-    assert!(chrome.0.wait()?.success());
-    assert!(dom.contains("audit-comments-pill") && dom.contains("1 unresolved"));
-    assert!(!dom.contains("captured renderable"));
-    assert!(
-        !regex::Regex::new(r"Coverage [0-9.]+% / [0-9.]+% goal|Coverage not measurable")?
-            .is_match(&dom)
-    );
-    Ok(())
-}
 
 mod gpui;
 pub(super) fn check(c: &Case) -> Result<Value> {
@@ -117,14 +83,9 @@ pub(super) fn check(c: &Case) -> Result<Value> {
     comments(&serde_json::from_str(&get(&format!(
         "{origin}/api/audit?{query}"
     ))?)?);
-    let html = get(&format!("{origin}/"))?;
     let page = format!("{origin}/?{query}&uiLang=en");
-    let mut result = json!({"ok":true,"goalPercent":report["goalPercent"],"meetsGoal":report["meetsGoal"],"summary":summary,"cliMcpParity":true,"viewerAuditVerified":true});
-    if html.contains("dui-render-gpui-web") || html.contains(r#"id="tools""#) {
-        gpui::verify(&origin, &page)?;
-        result["viewer"] = json!("gpui-wasm");
-    } else {
-        canvas(&page)?
-    }
-    Ok(result)
+    gpui::verify(&origin, &page)?;
+    Ok(
+        json!({"ok":true,"goalPercent":report["goalPercent"],"meetsGoal":report["meetsGoal"],"summary":summary,"cliMcpParity":true,"viewerAuditVerified":true,"viewer":"gpui-wasm"}),
+    )
 }

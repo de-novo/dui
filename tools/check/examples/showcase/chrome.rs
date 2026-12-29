@@ -57,6 +57,10 @@ pub struct Page<'a> {
 
 impl<'a> Page<'a> {
     pub(crate) fn open(options: &[&str], handler: Handler<'a>) -> Result<Self> {
+        Self::launch(options, handler, false)
+    }
+
+    pub(crate) fn launch(options: &[&str], handler: Handler<'a>, gpu: bool) -> Result<Self> {
         let profile = tempfile::Builder::new()
             .prefix("dui-viewer-verify-")
             .tempdir()?;
@@ -65,9 +69,9 @@ impl<'a> Page<'a> {
         let mut chrome = Command::new("sh")
             .args(["-c", r#"exec "$0" "$@" 3<&0 4>&1 </dev/null >/dev/null"#])
             .arg(find()?)
+            .args((!gpu).then_some("--disable-gpu"))
             .args([
                 "--headless",
-                "--disable-gpu",
                 "--no-sandbox",
                 "--no-first-run",
                 "--use-mock-keychain",

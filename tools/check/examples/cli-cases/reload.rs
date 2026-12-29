@@ -6,7 +6,6 @@ use super::{
 };
 use std::{
     ffi::OsString,
-    fs::File,
     thread::sleep,
     time::{Duration, Instant},
 };
@@ -79,7 +78,7 @@ fn ready(hot: &Value) -> Result<bool> {
 }
 
 /// Times in milliseconds, with one decimal.
-fn times(samples: &[Duration]) -> Result<Value> {
+pub(super) fn times(samples: &[Duration]) -> Result<Value> {
     let mut sorted: Vec<_> = samples
         .iter()
         .map(|time| (time.as_secs_f64() * 10_000.0).round() / 10.0)
@@ -297,15 +296,13 @@ impl Drop for Restore<'_> {
 struct Options(Vec<(String, String)>);
 impl Options {
     fn read(args: &[OsString]) -> Result<Self> {
-        const NAMES: [&str; 9] = [
-            "--archive",
+        const NAMES: [&str; 7] = [
             "--binary",
             "--edit-file",
             "--entry",
             "--home",
             "--project",
             "--saves",
-            "--stderr-file",
             "--token",
         ];
         let mut options = Vec::new();
@@ -360,19 +357,10 @@ pub(super) fn project(args: &[OsString]) -> Result<Value> {
         command.env("HOME", &home);
         command
     };
-    let archive = match options.file("--archive")? {
-        Some(archive) => path(&archive).to_owned(),
-        None => {
-            let text = output(dui().args(["map", path(&project), "--entry", entry]))?;
-            let report: Value = serde_json::from_str(&text)?;
-            string(&report["output"]).to_owned()
-        }
-    };
+    let text = output(dui().args(["map", path(&project), "--entry", entry]))?;
+    let report: Value = serde_json::from_str(&text)?;
     let mut command = dui();
-    command.args(["open", &archive, "--no-open"]);
-    if let Some(log) = options.file("--stderr-file")? {
-        command.stderr(File::create(log)?);
-    }
+    command.args(["open", string(&report["output"]), "--no-open"]);
     let server = Server::start(&mut command, Duration::from_secs(10))?;
     let hot = poll(
         Duration::from_secs(300),

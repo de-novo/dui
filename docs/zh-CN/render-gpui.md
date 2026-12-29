@@ -8,7 +8,7 @@
 > 状态：单元证明列为 实验实现（8941 个单元中 7690 个已证明：其中 5921 个 dui 绘制其模型与 Chrome 相同，1769 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；688 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；563 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 
-GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。此外，单元证明测试框架会在 macOS 上打开真实可见的 GPUI 窗口，直接识别该进程拥有的窗口，用 macOS `screencapture` 捕获该窗口，将 PNG 转换为 sRGB，并检查捕获比例下的精确像素断言。该 macOS 窗口捕获框架不是 GPUI 绘制的重新实现，也不属于默认 `dui` 渲染路径。
+GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。证明单元的图片由 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) 生成，它不打开窗口即可绘制模型，也不属于默认 `dui` 渲染路径。
 
 <a id="pages-and-local-archives"></a>
 ## Pages 与本地归档
@@ -131,7 +131,7 @@ cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::
 
 WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`。React 行仅作体积对比，未在同一张 40 卡片地图上测量 React 的首帧时间和内存。
 
-在 pull request 和 `main` 推送上，[`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 会构建 GPUI WebAssembly 包与 `dui` CLI，并以 `DUI_VIEWER=gpui` 和 `DUI_GPUI_WEB_DIR` 运行 11 个验证脚本套件（`check:viewer`、`check:viewer-renders`、`check:diff`、`check:i18n`、`check:comments`、`check:audit`、`check:transitions`、`check:hot-reload`、`cli-cases -- project-hot-reload`、`check:source-inputs`、`check:html-cards`）。无头 GPUI PNG 输出（[#1494](https://github.com/de-novo/dui/issues/1494) 第 6 步）仍作为单独的后续事项跟踪。
+在 pull request 和 `main` 推送上，[`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 会构建 GPUI WebAssembly 包与 `dui` CLI，并以 `DUI_VIEWER=gpui` 和 `DUI_GPUI_WEB_DIR` 运行 5 个验证脚本套件（`check:viewer`、`check:viewer-renders`、`check:audit`、`check:hot-reload`、`cli-cases -- project-hot-reload`）。无头 GPUI PNG 输出（[#1494](https://github.com/de-novo/dui/issues/1494) 第 6 步）仍作为单独的后续事项跟踪。
 
 ## 渲染器环境
 
@@ -163,7 +163,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | 未解析的值，绘制为占位符（`placeholder-only`） | 563 |
 | **合计** | **8941** |
 
-当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元即已证明。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`compare-platform-pictures.mjs --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
+当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元即已证明。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`gpui-pictures platform --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 
 常规 Chrome 比较允许最多 8 个像素在任一颜色通道上与另一张图片相邻像素取值范围的距离超过 24。通过比较的图片仍可能有抗锯齿或颜色差异。只有尺寸相同且每个坐标的所有通道值都相同，才算像素完全一致。[排版测量结果](../../.github/pr-evidence/web-type-controls/rgb.tsv)还列出同一坐标上任一 RGB 通道相差超过 2 的像素数量和百分比。数量为 0 时仍可能有更小的差异。每个 unsupported 行的 `detail` 用通俗的话说明原因以及 dui 对该模型的报告。`npm run check:column` 不绘制，逐行与判定核对。
 
@@ -182,8 +182,6 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 矢量检查为每个值绘制一个内联 SVG，并在与未设置该样式时结果不同的位置取色，例如各填充规则下的内部轮廓。`textShadow` 检查在同一张截图中比较字形实心区域、周围留白与各平移副本。模糊半径为零时，验证正负偏移、颜色、图层顺序和继承。`wordSpacing` 检查对比两行文字，确认只有空格后的字形移动了 24 px。
 
-只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 `supported`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 是从同一次 fixture 运行导出的 shared `dui-layout` box tree 具体化的 probe recipe；fixture 只提供 node 标识符、颜色、文本和非布局 paint 输入等已声明事实。每个被断言的直线 edge 在记录的 backing scale factor 2 下精确夹紧：最后一个 inside backing pixel 与第一个 outside backing pixel 是相邻 sample。曲线 radius assertion 会求 elliptical border-edge equation，并比较距离 antialiased transition 足够远的 normal-offset inside/outside sample 的精确颜色。
-
 当前证明范围有意保持狭窄。它覆盖 width、height、width/height min/max constraint、LTR fixture 方向中的 logical row/column padding 和 margin、flex gap、简单 flex container alignment/distribution/wrapping/growth、按预计算 `dui-layout` 几何绘制的行内轴 `justifyItems`（`start`/`center`/`end`/`stretch`）与 `justifySelf`（`auto`/`start`/`center`/`end`/`stretch`；行内轴 `baseline` 仍显式标记为 unsupported，且因 GPUI 公开 `Style` API 未暴露 `justify_items`/`justify_self`，`--layout-mode legacy` 会报告回退标记）、solid uniform border、包括 percentage radius 在内的 border radius、opacity、line-height 驱动的文本布局，以及一个 sRGB background-color fixture 的 length 与 clamp 解析。border-width 和 border-color fixture 显式声明 `borderStyle: solid`，因为这些单元测试的是宽度或颜色，而不是缺失样式时的行为。它不表示支持 shorthand、intrinsic sizing keyword、RTL、grid track、transform、interaction 或 motion。
 
 ## 结构
@@ -196,22 +194,16 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | 共享 GPUI 交互式查看器（桌面 + WASM）：多项目切换器、已声明状态/槽位/浮层切换、检查器标签页（`Inspect` / `Diff` / `Comments`）、镜头/筛选/搜索，以及基于 `dui-layout` 的画布绘制。 |
 | [`crates/dui/src/chromium/replay_reference/viewer/gates.rs`](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) | 显式[查看器切换闸门](#viewer-switch-gates)检查：静态与 `dui open` 宿主、两种视口、键盘、韩语 IME、文本选择、无障碍、主题、深层链接、实时评论与重载信号。 |
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 原生交互式地图查看器验证、展示证据及测量值（1440×920 与 390×844 下的 WebGPU 与 WebGL2）。 |
-| [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | 使用 `dui-core` parsing 和 validation 的 canonical fixture validator。 |
-| [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | capture harness 使用的 schema v1 smoke fixture。 |
+| [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | schema v1 smoke fixture。 |
 | [`npm run check:column -- --list`](../../tools/check/src/column/mod.rs) | GPUI column 的 render cell 清单：`rules/render/web.json` 中 Web column 的 id。 |
 | [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 从 Web column、图片判定和平台宿主证明重新生成 `rules/render/gpui.json`。 |
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | 根据 `rules/render/schema.json` 验证 column，检查缺失、重复或多余的单元，并在不绘制的情况下按判定重新计算每一行。 |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 生成每个单元的行，并用通俗的话写明原因。 |
 | [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 用 `tools/draw-models` 和经由 Web 渲染器的 Chrome 绘制单元模型并比较图片；`--verdicts` 记录判定。 |
 | [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 已提交的每张单元图片的判定，以及比较所用的 Chrome 和选项。 |
-| [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`compare-platform-pictures.mjs --proofs`）。 |
+| [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`gpui-pictures platform --proofs`）。 |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |
-| [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | 使用 `validate-fixture`（`GPUI_VALIDATOR`）检查源模型和查看器元数据。添加 `--layout` 后，`dui-render-gpui`（`GPUI_BINARY`）会打开原生窗口，使用在 390×844 下新记录的逻辑边界验证换行、最大宽度和链接继承。此检查不比较像素。 |
-| [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver。需要已构建的 fixture binary 和 Screen Recording 权限。 |
-| [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 用于识别该进程拥有的屏幕上 GPUI 窗口的 CoreGraphics window-list probe。 |
-| [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | 在 pixel 检查前，根据 shared-layout evidence 将紧凑 probe recipe 具体化。 |
-| [`adapters/render-gpui/scripts/assert-capture.mjs`](../../adapters/render-gpui/scripts/assert-capture.mjs) | 已捕获 PNG 的 pixel assertion runner：检查 exact dimension 以及默认 channel tolerance ≤ 2 的 RGB sample/region。 |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | GPUI platform column：以 JSON 数据记录 renderer 环境和全部 cell 结果。 |
 
 ## 命令
@@ -235,12 +227,12 @@ cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 -
 cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts --filter style.wrapShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
-# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
-node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+# (a whole run in the host's own look; see gpui-pictures platform for each host).
+cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host gtk --proofs
 
 # Replay the AppKit alignment and Core Animation copy controls at both sizes and scales.
 npm run build:native-map
-node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths
+cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host appkit-values --metric-lengths
 
 # Optional offscreen Apple and Android publication, from the repository root.
 # Use the native map and draw-models built above, with JDK 21 and macOS 26.5.
@@ -262,19 +254,6 @@ npm run support:matrix
 npm run check:column
 npm run docs:column -- --check
 npm run support:matrix -- --check
-
-# Build the standalone fixture crate and validate the models and viewer metadata.
-cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-cargo run --locked -p dui-check --example gpui-fixtures
-
-# Optional native windows for logical bounds at 390x844.
-cargo run --locked -p dui-check --example gpui-fixtures -- --layout
-
-# Capture the smoke fixture manually.
-node adapters/render-gpui/scripts/capture.mjs \
-  --input adapters/render-gpui/fixtures/basic.json \
-  --width 390 --height 844 \
-  --out adapters/render-gpui/target/basic-390x844.png
 ```
 <!-- gpui-column:commands:end -->
 

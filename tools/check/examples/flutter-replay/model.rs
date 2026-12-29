@@ -1,19 +1,32 @@
 use super::*;
 use std::io::Write;
-// The existing converter expects Node object handles and callbacks for native_map_tools.wasm.
-// Batch complete SDK facts through it. All selection and evidence checks stay here.
+const CONVERT: &str = "adapters/native-map/offline-styles.mts#convertElements";
+const TREE: &str = "adapters/render-gpui/scripts/style-cases.mjs#factTree";
+// The converter works on object handles and callbacks of Node. Batch complete SDK facts through
+// the transport of native-map. All selection and evidence checks stay here.
 pub fn convert(platform: &str, inputs: &[V]) -> Result<Vec<V>> {
-    let trees = bridge("--fact-trees", platform, inputs)?;
+    let trees = trees(platform, inputs)?;
     for tree in &trees {
         check(tree)?;
     }
     Ok(trees)
 }
-pub fn bridge(mode: &str, platform: &str, inputs: &[V]) -> Result<Vec<V>> {
+pub fn trees(platform: &str, inputs: &[V]) -> Result<Vec<V>> {
+    let tree = |input: &V| json!(["invoke", [{"$reply": [0]}, input]]);
+    let calls = [json!([TREE, [platform]])];
+    let calls: Vec<V> = calls.into_iter().chain(inputs.iter().map(tree)).collect();
+    Ok(replies(&calls)?.split_off(1))
+}
+pub fn elements(inputs: &[V]) -> Result<Vec<V>> {
+    let converted = replies(&[json!([CONVERT, [inputs]])])?.remove(0);
+    let converted = arr(&converted)?.to_vec();
+    require!(converted.len() == inputs.len(), "missing native element");
+    Ok(converted)
+}
+fn replies(calls: &[V]) -> Result<Vec<V>> {
     let mut child = Command::new("node")
-        .arg(root().join("adapters/render-gpui/scripts/metric-lengths.mts"))
-        .arg(mode)
-        .arg(platform)
+        .current_dir(root())
+        .arg("adapters/native-map/widget-proofs.mts")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
@@ -21,14 +34,13 @@ pub fn bridge(mode: &str, platform: &str, inputs: &[V]) -> Result<Vec<V>> {
         .stdin
         .take()
         .ok_or("no converter stdin")?
-        .write_all(&serde_json::to_vec(inputs)?);
+        .write_all(&serde_json::to_vec(calls)?);
     let out = child.wait_with_output()?;
     require!(out.status.success(), "native fact conversion failed");
     sent?;
-    let trees: Vec<V> = serde_json::from_slice(&out.stdout)?;
-    require!(trees.len() == inputs.len(), "missing native tree");
-
-    Ok(trees)
+    let replies: Vec<V> = serde_json::from_slice(&out.stdout)?;
+    require!(replies.len() == calls.len(), "missing native tree");
+    Ok(replies)
 }
 fn check(node: &V) -> Result {
     require!(

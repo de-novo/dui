@@ -13,6 +13,13 @@ mod look_palette;
 #[path = "bridge/observations.rs"]
 mod observations;
 #[path = "bridge/playback.rs"]
+#[cfg_attr(
+    not(target_arch = "wasm32"),
+    expect(
+        dead_code,
+        reason = "the sampler of the Wasm binding calls most of these"
+    )
+)]
 mod playback;
 #[path = "bridge/projection.rs"]
 mod projection;
@@ -20,8 +27,6 @@ mod projection;
 mod stretch_proof;
 #[path = "bridge/views.rs"]
 mod views;
-#[path = "bridge/window.rs"]
-mod window;
 use dui_native_map::drawing::{self, path};
 use dui_native_map::foundation::{
     color::color,
@@ -316,6 +321,14 @@ mod calendar_proofs;
 #[cfg(test)]
 #[path = "android/mod.rs"]
 mod android_proofs;
+
+#[cfg(test)]
+#[path = "bridge/played.rs"]
+mod played;
+
+#[cfg(test)]
+#[path = "platforms/mod.rs"]
+mod platform_proofs;
 
 #[cfg(test)]
 #[path = "bridge/value_proof.rs"]

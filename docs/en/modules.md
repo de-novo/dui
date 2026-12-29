@@ -25,11 +25,13 @@ Rust builds the AppKit column browser, ruler and scrubber from the recorded prob
 
 The Rust AppKit builders derive disclosure marks, path arrows and rule editor buttons from the measured bounds. Tests compare the 13 glyphs with the recorded AppKit table.
 
-The Rust `native-map-tools` example builds the Android framework controls, both Material Components designs (Material 3 and the one before it) and the look of Jetpack Compose from the recorded measurements. Run `node adapters/native-map/look-colors.mts` with `android-views`, `android-material`, `android-material2` or `compose` to compare a table with the recorded one without writing it.
+The Rust `native-map-tools` example builds the Android framework controls, both Material Components designs (Material 3 and the one before it) and the look of Jetpack Compose from the recorded measurements. Run `node adapters/native-map/look-colors.mts` with `android-views`, `android-material`, `android-material2` or `compose` to compare a table with the recorded one without writing it. Its tests also run every platform converter against the recorded toolkit measurements. They call its Wasm build through one Node process, `adapters/native-map/widget-proofs.mts`. Build it with `npm run build:native-map`, then run `cargo test -p dui-native-map --example native-map-tools`.
 
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
 
 Run `cargo test --locked -p dui-check --example apple-proofs` to check the recorded symbol modes and AppKit and Catalyst metric lengths. The live comparison still needs the SDK evidence and the existing Node model converter.
+
+The Rust `gpui-pictures platform` example compares what dui paints of platform controls with the recorded pictures of each host. It judges the texts, their colors and places, and writes what the pictures prove with `--proofs`. `--metric-lengths` replays lengths written in other units. `gpui-pictures sizes MODELS` checks the size an AppKit control takes by itself, on macOS only. The converters of native inputs still run in Node through `adapters/native-map/widget-proofs.mts`. The scripts left in `adapters/render-gpui/scripts` serve recorded evidence, other platform scripts and the two opt-in Chrome comparisons.
 
 For opt-in iOS panel references, run `cargo run --locked -p dui-check --example ios-panels -- capture` on macOS with Xcode. Set `DUI_SIMULATOR` to the UDID of an already booted simulator with English as its first language before capture. The Swift host presents UIKit panels. Run `cargo run --locked -p dui-check --example ios-panels -- measure` offline to replace the crops and update the iPhone and iPad tables. A missing light or dark picture keeps the previous measurement. The tables retain their historical source identifier.
 
@@ -95,6 +97,12 @@ Vue route selection, template conversion and table evidence live in `crates/dui/
 npm ci --prefix fixtures/web-frameworks/vue
 cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
 cargo test --locked -p dui --test framework_route_inventory
+```
+
+Astro page models come from `crates/dui/src/astro_map`. It reads the static build in Rust, matches each route with its page source and applies an edit only when exactly one static text changed. Other edits hide the affected pages until the next build. No Node process runs.
+
+```sh
+cargo test --locked -p dui --bin dui -- astro_map
 ```
 
 <a id="web-worker-evidence"></a>

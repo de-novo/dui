@@ -25,11 +25,13 @@ Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择�
 
 Rust AppKit 生成器根据测量边界计算展开标记、路径箭头和规则编辑器按钮。测试将 13 个字形与已记录的 AppKit 表进行比较。
 
-Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计，还生成 Jetpack Compose 的外观。运行 `node adapters/native-map/look-colors.mts` 并指定 `android-views`、`android-material`、`android-material2` 或 `compose`，可在不写入文件的情况下将相应的表与已记录的表进行比较。
+Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计，还生成 Jetpack Compose 的外观。运行 `node adapters/native-map/look-colors.mts` 并指定 `android-views`、`android-material`、`android-material2` 或 `compose`，可在不写入文件的情况下将相应的表与已记录的表进行比较。该示例的测试还会用工具包的记录测量值核对每个平台转换器。测试通过一个 Node 进程（`adapters/native-map/widget-proofs.mts`）调用该示例的 Wasm 构建。先运行 `npm run build:native-map` 构建，再运行 `cargo test -p dui-native-map --example native-map-tools`。
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
 运行 `cargo test --locked -p dui-check --example apple-proofs` 检查已记录的符号模式以及 AppKit 和 Catalyst 的度量长度。实时比较仍需要 SDK 证据和现有的 Node 模型转换器。
+
+Rust 示例 `gpui-pictures platform` 将 dui 绘制的平台控件与各宿主记录的图片进行比较。它判定文本及其颜色和位置，并用 `--proofs` 写入图片所证明的内容。`--metric-lengths` 重放以其他单位书写的长度。`gpui-pictures sizes MODELS` 检查 AppKit 控件自身占用的尺寸，仅能在 macOS 上运行。原生输入的转换器仍通过 `adapters/native-map/widget-proofs.mts` 在 Node 中运行。`adapters/render-gpui/scripts` 中剩余的脚本用于已记录的证据、其他平台脚本以及两项可选的 Chrome 比较。
 
 如需采集 iOS 面板参考图，请在安装了 Xcode 的 macOS 上启动首选语言为英语的模拟器，将 `DUI_SIMULATOR` 设为其 UDID，然后运行 `cargo run --locked -p dui-check --example ios-panels -- capture`。Swift 宿主显示 UIKit 面板。离线运行 `cargo run --locked -p dui-check --example ios-panels -- measure` 可替换裁剪图并更新 iPhone 和 iPad 表格。缺少浅色或深色图片时保留之前的测量值。表格沿用原有的来源标识。
 
@@ -95,6 +97,12 @@ npm run support:matrix -- --check
 npm ci --prefix fixtures/web-frameworks/vue
 cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
 cargo test --locked -p dui --test framework_route_inventory
+```
+
+Astro 页面模型由 `crates/dui/src/astro_map` 生成。Rust 读取静态构建，将每个路由与其页面源文件对应，仅当恰好一处静态文本改变时才应用该编辑。其他编辑所影响的页面会隐藏，直到下次构建。此过程不运行 Node 进程。
+
+```sh
+cargo test --locked -p dui --bin dui -- astro_map
 ```
 
 <a id="web-worker-evidence"></a>

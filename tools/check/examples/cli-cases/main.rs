@@ -22,10 +22,17 @@ macro_rules! ensure {
 }
 
 mod android;
+mod astro;
 mod audit;
 mod auth;
 mod branches;
 mod browserless;
+#[path = "../showcase/chrome.rs"]
+#[expect(
+    dead_code,
+    reason = "the showcase also reads page events and opens pages without a GPU"
+)]
+mod chrome;
 mod compose;
 mod design;
 mod desktop;
@@ -49,6 +56,7 @@ mod files {
 }
 #[path = "../showcase/overview.rs"]
 mod overview;
+mod page;
 mod plans;
 mod primitives;
 mod real_api;
@@ -56,8 +64,11 @@ mod reliability;
 mod reload;
 mod router;
 mod rules;
+mod saves;
+mod shadow;
 mod swift;
 mod terminal;
+mod tree;
 mod tsx;
 mod viewer;
 mod vite7;
@@ -464,6 +475,7 @@ fn main() -> Result<()> {
     };
     let result = match case {
         "android" => android::check(&c)?,
+        "astro-hot-reload" => astro::check(&c)?,
         "audit" => audit::check(&c)?,
         "auth-pr-diff" => auth::check(&c)?,
         "box-model" => box_model(&c)?,
@@ -471,12 +483,14 @@ fn main() -> Result<()> {
         "browserless-map" => browserless::check(&c)?,
         "compose" => compose::check(&c)?,
         "design-audit" => design::check(&c)?,
-        "desktop" => desktop::check(&c)?,
         "desktop-search" => desktop::search(&c)?,
         "electron" => electron::check(&c)?,
+        "factory-defaults" => saves::check(&c, &saves::Factory)?,
+        "field-shape" => saves::check(&c, &saves::Fields)?,
         "hot-reload" => reload::check(&c)?,
         "html-model" => html::check(&c)?,
         "ios" => ios::check(&c)?,
+        "jsx-locals" => saves::check(&c, &saves::Locals)?,
         "large-router" => router::check(&c)?,
         "m1-gates" => plans::check(&c)?,
         "map-mocks" => mocks::check(&c)?,
@@ -487,6 +501,9 @@ fn main() -> Result<()> {
         "real-api" => real_api::check(&c)?,
         "reliability" => reliability::check(&c)?,
         "settle" => settle(&c)?,
+        "shadow-host-boundaries" => shadow::check(&c)?,
+        "state-attributes" => saves::check(&c, &saves::Attributes)?,
+        "svg-card-geometry" => saves::check(&c, &saves::Icon)?,
         "swift-map" => swift::check(&c)?,
         "tsx-model" => tsx::check(&c, verify_render)?,
         "tui" => terminal::check(&c)?,
