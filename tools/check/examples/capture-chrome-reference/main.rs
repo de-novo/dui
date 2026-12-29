@@ -8,6 +8,8 @@ pub mod inputs;
 mod options;
 #[cfg(test)]
 mod parity;
+#[path = "../../../../adapters/browserless-execute/seeded_words.rs"]
+mod seeded_words;
 mod server;
 
 use chrome::Page;

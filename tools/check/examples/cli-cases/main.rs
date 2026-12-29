@@ -3,13 +3,52 @@
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
-    env, fs,
+    env,
+    ffi::OsString,
+    fs,
     path::{Path, PathBuf},
     process::Command,
 };
+
+macro_rules! ensure {
+    ($check:expr, $($message:tt)+) => {
+        if !$check {
+            return Err(format!($($message)+).into());
+        }
+    };
+}
+
+mod android;
 mod audit;
+mod branches;
+mod compose;
 mod design;
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+mod electron;
+mod frameworks;
+mod hosts;
+mod html;
+mod ios;
+mod mobile;
+/// The archive decoder of the showcase reads digests through this path.
+mod files {
+    pub(crate) fn is_digest(value: &str) -> bool {
+        value.len() == 64
+            && value
+                .bytes()
+                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    }
+}
+#[path = "../showcase/overview.rs"]
+mod overview;
+mod reliability;
+mod router;
+mod rules;
+mod swift;
+mod terminal;
+mod tsx;
+mod vite7;
+mod web;
+type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn read(path: impl AsRef<Path>) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
@@ -24,6 +63,57 @@ fn path(value: &Path) -> &str {
     value.to_str().expect("UTF-8 fixture path")
 }
 
+/// The first entry whose field has this value.
+fn find<'a>(items: &'a Value, key: &str, value: impl Into<Value>) -> &'a Value {
+    let value = value.into();
+    array(items)
+        .iter()
+        .find(|item| item[key] == value)
+        .unwrap_or_else(|| panic!("no entry with {key} {value} in {items}"))
+}
+fn sorted<T: Ord>(items: impl IntoIterator<Item = T>) -> Vec<T> {
+    let mut items: Vec<_> = items.into_iter().collect();
+    items.sort();
+    items
+}
+fn link(target: &Path, name: &Path) -> Result {
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, name)?;
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_dir(target, name)?;
+    Ok(())
+}
+/// Run a build tool or a host program and return what it printed.
+fn output(command: &mut Command) -> Result<String> {
+    let out = command.output()?;
+    ensure!(
+        out.status.success(),
+        "{command:?}: {}\n{}\n{}",
+        out.status,
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    Ok(String::from_utf8(out.stdout)?)
+}
+/// Width and height from the header of a PNG.
+fn png_size(bytes: &[u8]) -> Result<(u32, u32)> {
+    let info = png::Decoder::new(std::io::Cursor::new(bytes)).read_info()?;
+    Ok((info.info().width, info.info().height))
+}
+
+type Env<'a> = &'a [(&'a str, &'a str)];
+struct Reply {
+    code: Option<i32>,
+    stdout: String,
+    stderr: String,
+}
+impl Reply {
+    fn json(&self) -> Result<Value> {
+        Ok(serde_json::from_str(&self.stdout)
+            .map_err(|e| format!("{e}: {}\n{}", self.stdout, self.stderr))?)
+    }
+}
+
 struct Case {
     binary: PathBuf,
     dir: tempfile::TempDir,
@@ -36,21 +126,33 @@ impl Case {
         fs::create_dir(&site)?;
         Ok(Self { binary, dir, site })
     }
-    fn invoke(&self, home: &str, args: &[&str], code: i32) -> Result<Value> {
-        let output = Command::new(&self.binary)
+    /// Run dui with this case's home. `env` may replace it.
+    fn execute(&self, env: Env, args: &[&str]) -> Result<Reply> {
+        let out = Command::new(&self.binary)
             .args(args)
-            .env("HOME", self.dir.path().join(home))
+            .env("HOME", self.dir.path().join("home"))
+            .envs(env.iter().copied())
             .output()?;
-        if output.status.code() != Some(code) {
-            return Err(format!(
-                "{args:?}: expected {code}, got {}\n{}\n{}",
-                output.status,
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr)
-            )
-            .into());
-        }
-        Ok(serde_json::from_slice(&output.stdout)?)
+        Ok(Reply {
+            code: out.status.code(),
+            stdout: String::from_utf8(out.stdout)?,
+            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+        })
+    }
+    fn expect(&self, env: Env, args: &[&str], code: i32) -> Result<Reply> {
+        let reply = self.execute(env, args)?;
+        ensure!(
+            reply.code == Some(code),
+            "{args:?}: expected {code}, got {:?}\n{}\n{}",
+            reply.code,
+            reply.stdout,
+            reply.stderr
+        );
+        Ok(reply)
+    }
+    fn invoke(&self, home: &str, args: &[&str], code: i32) -> Result<Value> {
+        let home = self.dir.path().join(home);
+        self.expect(&[("HOME", path(&home))], args, code)?.json()
     }
     fn run(&self, args: &[&str]) -> Result<Value> {
         self.invoke("home", args, 0)
@@ -64,11 +166,7 @@ impl Case {
         let template = env::current_dir()?.join("fixtures/toggle");
         copy(&template, &self.site)?;
         let modules = template.join("node_modules").canonicalize()?;
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(modules, self.site.join("node_modules"))?;
-        #[cfg(windows)]
-        std::os::windows::fs::symlink_dir(modules, self.site.join("node_modules"))?;
-        Ok(())
+        link(&modules, &self.site.join("node_modules"))
     }
 }
 fn copy(src: &Path, dst: &Path) -> Result<()> {
@@ -211,32 +309,67 @@ fn query(c: &Case) -> Result<Value> {
     )
 }
 fn main() -> Result<()> {
-    if env::current_exe()?
-        .file_stem()
-        .is_some_and(|n| n == "check-text")
-    {
-        return design::plugin();
+    let program = env::current_exe()?;
+    match program.file_stem().and_then(|name| name.to_str()) {
+        Some("check-text") => return design::plugin(),
+        Some(name) if name.starts_with("mock-") => return hosts::device(name),
+        _ => {}
     }
     let mut args = env::args_os().skip(1);
     let case = args.next().ok_or("expected case name")?;
-    let binary = args
+    let case = case.to_str().ok_or("expected UTF-8 case name")?;
+    if case == "host" {
+        return hosts::application(&args.collect::<Vec<_>>());
+    }
+    let mut rest: Vec<OsString> = args.collect();
+    let verify_render = case == "tsx-model" && {
+        let count = rest.len();
+        rest.retain(|arg| arg != "--verify-render");
+        rest.len() != count
+    };
+    let toolchain = (case == "web-frameworks")
+        .then(|| {
+            (!rest.is_empty())
+                .then(|| rest.remove(0))
+                .ok_or("pass the path to an installed Astro toolchain (see web-frameworks.yml)")
+        })
+        .transpose()?;
+    let binary = rest
+        .into_iter()
         .next()
         .or_else(|| env::var_os("DUI_BIN"))
         .map(PathBuf::from)
         .unwrap_or(
-            env::current_exe()?
+            program
                 .parent()
                 .and_then(Path::parent)
                 .ok_or("expected Cargo example path")?
                 .join(format!("dui{}", env::consts::EXE_SUFFIX)),
         );
     let c = Case::new(binary.canonicalize()?)?;
-    let result = match case.to_str() {
-        Some("audit") => audit::check(&c)?,
-        Some("box-model") => box_model(&c)?,
-        Some("settle") => settle(&c)?,
-        Some("query-params") => query(&c)?,
-        Some("design-audit") => design::check(&c)?,
+    let result = match case {
+        "android" => android::check(&c)?,
+        "audit" => audit::check(&c)?,
+        "box-model" => box_model(&c)?,
+        "branch-diff" => branches::check(&c)?,
+        "compose" => compose::check(&c)?,
+        "design-audit" => design::check(&c)?,
+        "electron" => electron::check(&c)?,
+        "html-model" => html::check(&c)?,
+        "ios" => ios::check(&c)?,
+        "large-router" => router::check(&c)?,
+        "p2-rules" => rules::check(&c)?,
+        "query-params" => query(&c)?,
+        "reliability" => reliability::check(&c)?,
+        "settle" => settle(&c)?,
+        "swift-map" => swift::check(&c)?,
+        "tsx-model" => tsx::check(&c, verify_render)?,
+        "tui" => terminal::check(&c)?,
+        "universal-web" => web::check(&c)?,
+        "vite7" => vite7::check(&c)?,
+        "web-frameworks" => {
+            frameworks::check(&c, Path::new(&toolchain.ok_or("missing Astro toolchain")?))?
+        }
         _ => return Err(format!("unknown case {case:?}").into()),
     };
     println!("{result}");

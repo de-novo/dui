@@ -10,9 +10,9 @@ import {
   defaultSeed,
   fillSeededBytes,
   fixedDate,
-  formatUuid,
   hardwareConcurrency,
   INTEGER_TYPED_ARRAY_TAGS,
+  readUuid,
 } from "../adapters/browserless-execute/determinism.mts";
 
 /** Defines members on the interface of a page object and on the object itself, where it can. */
@@ -80,7 +80,7 @@ export function buildChromeDeterminismScript({
     fixedDate,
     createSeededPrng,
     fillSeededBytes,
-    formatUuid,
+    readUuid,
     createDeterministicCrypto,
     redefine,
     fixClock,

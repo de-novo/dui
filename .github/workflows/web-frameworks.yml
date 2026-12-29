@@ -5,7 +5,7 @@ on:
       - "adapters/browser/**"
       - "crates/dui*/**"
       - "fixtures/web-frameworks/**"
-      - "scripts/check-web-frameworks.mts"
+      - "tools/check/examples/cli-cases/**"
       - "dependency-catalog.json"
       - ".github/workflows/web-frameworks.yml"
   workflow_dispatch:
@@ -38,4 +38,4 @@ jobs:
         run: |
           export DUI_CHROMIUM="$(command -v google-chrome)"
           "$DUI_CHROMIUM" --version
-          node scripts/check-web-frameworks.mts "$RUNNER_TEMP/astro-toolchain"
+          cargo run --locked -p dui-check --example cli-cases -- web-frameworks "$RUNNER_TEMP/astro-toolchain"

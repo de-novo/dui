@@ -20,10 +20,10 @@ export function fixServerInputs(noteUnseeded: (name: string) => void) {
   seedHostRandomness(defaultSeed, noteUnseeded);
   // The process clocks count from an arbitrary point, here from the start.
   process.hrtime = Object.assign(
-    ([seconds, nanoseconds]: [number, number] = [0, 0]): [number, number] => {
-      const elapsed = rules.dui_server_elapsed(seconds, nanoseconds);
-      return [Math.floor(elapsed / 1e9), ((elapsed % 1e9) + 1e9) % 1e9];
-    },
+    ([seconds, nanoseconds]: [number, number] = [0, 0]): [number, number] => [
+      rules.dui_server_elapsed_seconds(seconds, nanoseconds),
+      rules.dui_server_elapsed_nanos(seconds, nanoseconds),
+    ],
     { bigint: () => BigInt(serverNow()) * 1_000_000n },
   );
   process.uptime = () => serverNow() / 1000;

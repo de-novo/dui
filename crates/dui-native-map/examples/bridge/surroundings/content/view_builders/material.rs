@@ -101,7 +101,6 @@ pub(super) fn apply(op: &str, a: Js, b: Js, c: Js, d: Js) -> Outcome {
         ),
         "own" => object([("textAlign", text("center"))]),
         "self" => object([("pixelSnapping", text("auto"))]),
-        "round" => numeric(9999.),
         "onColor" => shares(0.08, 0.2, 0.24),
         "onSurface" => shares(0.04, 0.1, 0.12),
         "layers" => layers(a, b, c),
@@ -122,12 +121,6 @@ pub(super) fn apply(op: &str, a: Js, b: Js, c: Js, d: Js) -> Outcome {
                 ("slot", name),
                 ("style", object([("square", a)])),
             ])
-        }
-        "layered" => {
-            for check in entries(b) {
-                facts::call(a, "paint", &[at(check, 0), at(check, 1), at(check, 2)])?;
-            }
-            NONE
         }
         _ => NONE,
     })

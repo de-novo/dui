@@ -269,6 +269,8 @@ Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral la
 
 The Rust example `cli-cases` checks real CLI output in separate temporary projects. Run `npm run check:design-audit` to compare captured nodes against the project spec and exercise checker failures. The related commands `npm run check:box-model`, `npm run check:settle`, `npm run check:query-params` and `npm run check:audit` use the same harness. For the last two, install the toggle fixture with `npm ci --prefix fixtures/toggle`. The audit also needs a built viewer in `DUI_GPUI_WEB_DIR` and Chrome in `DUI_CHROMIUM`.
 
+The npm scripts `check:android`, `check:ios`, `check:tui`, `check:p2-rules`, `check:tsx-model`, `check:large-router` and `check:html-model` run other cases of `cli-cases` without a browser. `check:electron`, `check:universal-web`, `check:branch-diff`, `check:reliability`, `check:vite7` also need Chrome. `check:swift-map` needs macOS with Xcode. Two cases have no npm script: `cargo run --locked -p dui-check --example cli-cases -- web-frameworks ASTRO_DIR` builds four framework apps and captures them in Chrome, and `-- compose` taps a switch on the disposable Android emulator in `ANDROID_SERIAL`.
+
 The CLI runs project code only when the caller explicitly supplies a trusted manifest with `dui audit RUN_DIR --design MANIFEST`. Add these fields to the capture manifest.
 
 ```json

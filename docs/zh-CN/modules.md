@@ -8,7 +8,7 @@
 |---|---|---|
 | 核心模型 | `dui-core`, `dui-expand` | 校验事实并确定性展开模型。拒绝无效引用。 |
 | 源码分析 | `dui-lang-html`, `dui-lang-typescript` | 提取候选项和位置。测试缺少类型的情况，区分候选与观察结果。 对于 TypeScript，Rust 将前 2048 个有效查询按文件分组并还原调用方的元数据。它规划快照更新，转换 UTF-8 与 UTF-16 偏移，合并覆盖解析错误的纯类型区间，并选择模块解析结果和 JSX 来源。Rust 将检查器的结果转换为有界的值结构，跟踪常量别名，核对 JSON 证据，并记录存储和 fetch 事实。只有项目的官方编译器判定类型。Node 宿主持有活动快照和编译器对象，在单次请求中提供句柄，并提供 ECMAScript Unicode 属性、区域排序和进程采样。Rust 汇总内存并为整个请求执行统一的超时限制。运行 `npm ci` 后执行 `cargo test --locked -p dui-lang-typescript --lib semantic_oracle` 和 `cargo test --locked -p dui-lang-typescript --test compiler_parse_resolve --test route_outlets`。 [#2271](https://github.com/de-novo/dui/issues/2271) |
-| 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 导入被拒绝后，检查同一模块的新版本能否恢复最新结果。保留其他脚本的错误。Rust 检查响应类型并跟踪尚未解决的导入。宿主将每个异常与对应的代次关联。 在 Unix 上，Rust CLI 为每个工作进程管理独立的进程组。检查强制终止 CLI 后，正在执行的构建产物服务端入口和启动期间服务器停止的页面是否都在 2 秒内退出。 当 `TMPDIR` 包含符号链接时，服务端工作进程的 `HOME` 必须使用与获准写入的专用目录相同的物理路径。 Rust 按到期时间和注册顺序处理服务端计时器，在宿主工作期间暂停虚拟时间，并限制重复回调次数。Node 保留实际回调、异步上下文和编解码器钩子。运行 `cargo test --locked -p dui-render-browserless --lib server` 检查规则和构建后的入口。 两个工作进程都向宿主交还三次控制权。Rust 在出现内存压力后持续请求回收，最后一轮始终回收。只有最终的堆与外部内存总量超过上限才判定失败。 两份报告都保留首次达到峰值的样本。当更新用掉打开文档时剩余空间的 50% 时，文档工作进程在连续 2 秒没有新输入后重启。达到 75% 时立即重启。 Rust 生成四对压缩和解压缩绑定。宿主跟踪尚未完成的写入和刷新操作，让两次读取之间的计时器仍可运行。 服务器、文档和可选的参考捕获使用相同的 Rust 规则确定初始时间和种子生成的值。各宿主独立维护读取位置并安装原生绑定。 Rust 为两种服务器接口选择请求输入、缺失标头的默认值、查询参数替换值、来源和已记录的路由匹配器。Node 应用构建产物中的正则表达式，并绑定 URL、请求、响应和流。 Rust 准备服务器构造约定并对已声明的服务器资源进行分类。即使绝对 URL 明确没有响应，它仍优先于路径的响应。Node 加载实际导出值并绑定宿主输入输出。 Rust 选择已声明的资源响应，检查请求和 GraphQL 证据并限制内联加载量。运行中的页面可请求本地构建资源和限定范围内的更新。没有响应的 fetch 不会建立外部连接。Node 绑定实际响应、信号和页面事件。 |
+| 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 导入被拒绝后，检查同一模块的新版本能否恢复最新结果。保留其他脚本的错误。Rust 检查响应类型并跟踪尚未解决的导入。宿主将每个异常与对应的代次关联。 在 Unix 上，Rust CLI 为每个工作进程管理独立的进程组。检查强制终止 CLI 后，正在执行的构建产物服务端入口和启动期间服务器停止的页面是否都在 2 秒内退出。 当 `TMPDIR` 包含符号链接时，服务端工作进程的 `HOME` 必须使用与获准写入的专用目录相同的物理路径。 Rust 按到期时间和注册顺序处理服务端计时器，在宿主工作期间暂停虚拟时间，并限制重复回调次数。Node 保留实际回调、异步上下文和编解码器钩子。运行 `cargo test --locked -p dui-render-browserless --lib server` 检查规则和构建后的入口。 两个工作进程都向宿主交还三次控制权。Rust 在出现内存压力后持续请求回收，最后一轮始终回收。只有最终的堆与外部内存总量超过上限才判定失败。 两份报告都保留首次达到峰值的样本。当更新用掉打开文档时剩余空间的 50% 时，文档工作进程在连续 2 秒没有新输入后重启。达到 75% 时立即重启。 Rust 生成四对压缩和解压缩绑定。宿主跟踪尚未完成的写入和刷新操作，让两次读取之间的计时器仍可运行。 服务器、文档和可选的参考捕获使用相同的 Rust 规则确定初始时间和种子生成的值。各宿主独立维护读取位置并安装原生绑定。 Rust 为两种服务器接口写出最终的方法、标头、Cookie、查询参数替换值、来源和已记录的路由匹配器。Node 应用构建产物中的正则表达式，并绑定 URL、请求、响应和流。 Rust 准备服务器构造约定并对已声明的服务器资源进行分类。即使绝对 URL 明确没有响应，它仍优先于路径的响应。Rust 判断路径、打开标志和资源名称是否位于受限根目录内。Node 解析链接、加载实际导出值并绑定宿主输入输出。 Rust 选择已声明的资源响应，检查请求和 GraphQL 证据并限制内联加载量。运行中的页面可请求本地构建资源和限定范围内的更新。没有响应的 fetch 不会建立外部连接。Node 绑定实际响应、信号和页面事件。 |
 | 状态机 | `dui-core::state_machine`, `dui-app::explorer` | 核心构建转换，应用层协调探索。重放相同画面下出现分歧的历史。 |
 | 样式引擎 | `dui-built-css`, `dui-css` | 解析编译后的声明。测试层叠结果和未解析值。 |
 | 布局引擎 | `dui-layout`, `dui-layout-reads` | 计算几何和文本位置。将测量值与全新运行结果对比。 |
@@ -25,7 +25,7 @@ Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择�
 
 Rust AppKit 生成器根据测量边界计算展开标记、路径箭头和规则编辑器按钮。测试将 13 个字形与已记录的 AppKit 表进行比较。
 
-Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件和 Material 3 之前的 Material Components 设计。Material 3 以及两种设计共用的形状仍来自 `scripts/platforms/android-material-look`。运行 `node adapters/native-map/look-colors.mts android-material2`，可在不写入文件的情况下将旧设计的表与已记录的表进行比较。
+Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计。运行 `node adapters/native-map/look-colors.mts android-material` 或 `android-material2`，可在不写入文件的情况下将相应的表与已记录的表进行比较。
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
@@ -110,6 +110,8 @@ cargo test --locked -p dui --test framework_route_inventory
 **HTTP 正文与响应。** [交换规则](../../adapters/browserless-execute/network/exchange/mod.rs)限制并解码请求正文证据，选择页面可见的录制字段，选择默认内容类型，并决定实时更新的重定向和标头。宿主读取实际的正文、标头列表和响应对象，并传入其字节和字符串。运行 `cargo test --locked -p dui-render-browserless --test http_exchange`，通过打包后的工作线程检查正文类型、流、编码、错误和中止。
 
 **存储与页面请求。** [存储规则](../../adapters/browserless-execute/rules/storage.rs)跟踪首次读取、Cookie 边界和键比较。[事件流解析器](../../adapters/browserless-execute/rules/event_stream.rs)保留未完成的行和重连状态。[HTTP 规则](../../adapters/browserless-execute/rules/http.rs)判断请求方法、请求头、响应正文和缓存指令。工作线程保留运行中的对象，派发事件并读取本地响应。使用 Node 和 OpenSSL 运行 `cargo test --locked -p dui-render-browserless --test page_network` 来检查原始文档工作线程和环回测试用例。这些检查无法证明与强制垃圾回收时的打包工作线程等效。
+
+**由种子生成的密钥。** [密钥规则](../../adapters/browserless-execute/key-rules/lib.rs)决定替换应用的哪些密钥、签名和加密消息，并根据种子计算它们。规则需要 OpenSSL 的素性检验、摘要或曲线上的点时会暂停。宿主给出答案、执行 RSA 幂运算并保存活动的密钥对象。运行 `cargo test --locked -p dui-render-browserless --test document_worker seeded_keys`，将字节与记录的摘要进行比较。
 
 **应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
 
