@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 mod arguments;
 pub mod assembly;
 mod curves;
+pub mod native;
 mod points;
 pub mod prepare;
 mod scroll;

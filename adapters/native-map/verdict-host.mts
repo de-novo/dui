@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { contentRule, contentRules, inputs } from "./content.mts";
 import { bindingFor } from "./controls.mts";
 import { iconSymbol } from "./icon-host.mts";
-import { motionTable, ruleOf } from "./motion-table.mts";
+import { motionTable, ruleOf } from "./motion-facts.mts";
 import { lookTables, provenInputs, SILENT } from "./proof-host.mts";
 import { checkedProject } from "./rust.mts";
 const read = (name: string) =>
