@@ -3,14 +3,14 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { androidValue } from "../../adapters/native-map/android-host.mts";
 import { controlParts, splitFacts } from "../../adapters/native-map/parts.mts";
-import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
+import { bindingFor, readControl } from "../../adapters/native-map/controls.mts";
 import { clipAtPadding, placeChildren } from "./android-placement.mts";
 import { anchoredViews, isSiblingRule, siblingConstraint, siblingFacts } from "../../adapters/native-map/geometry.mts";
 import { textSizing } from "./android-sizing.mts";
 import { onRowBaseline } from "./android-baselines.mjs";
 import { isOptical, layOutOptically } from "./android-optical.mjs";
 import { besideDashes, outlined, plain } from "./android-outline.mjs";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const LITERALS = { true: true, false: false };
 

@@ -38,6 +38,8 @@ pub mod intersection;
 pub mod messages;
 #[path = "../../../adapters/browserless-execute/rules/moments.rs"]
 pub mod moments;
+#[path = "../../../adapters/browserless-execute/rules/network.rs"]
+pub mod network;
 #[path = "../../../adapters/browserless-execute/rules/observers.rs"]
 pub mod observers;
 #[path = "../../../adapters/browserless-execute/rules/options.rs"]
@@ -164,6 +166,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
     };
     serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
+        "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS},
         "errorEvents": codes(error::CODES),
         "options": {
             "keys": options::keys(),

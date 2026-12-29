@@ -1,7 +1,7 @@
 // Keep the order in which the live ledgers received requests. Only the
 // explorer subscribes. The private binding is consumed before any app code.
 import { state } from "../host/artifacts.mjs";
-import { network, type NetworkFact } from "./ledger.mjs";
+import { network, type NetworkFact } from "./ledger.mts";
 
 export const observingReplay =
   (state._duiReplay as { observe?: boolean } | undefined)?.observe === true;

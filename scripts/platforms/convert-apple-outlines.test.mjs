@@ -5,7 +5,7 @@ import test from "node:test";
 import recorded from "../../fixtures/native-corners/swiftui-shapes.json" with { type: "json" };
 import { flattenSegments, subpaths } from "../../adapters/native-map/drawing.mts";
 import { convertNativeStyles } from "../../adapters/native-map/style-facts.mts";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const from = { syntax: "inline", text: "test", location: { file: "test", line: 1, column: 1, start: 0, end: 4 } };
 const S = "SwiftUICore.";

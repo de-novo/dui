@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import surroundings from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
 import { changeRules, contentRules } from "./content.mts";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 import { ACTIONS } from "./content-actions.mts";
 import { withSelected } from "./content-host.mts";
 import { calendarParts } from "./calendar-values.mts";

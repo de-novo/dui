@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { convertCase } from "../../scripts/platforms/surroundings-proofs.mjs";
-import { convertElements } from "../../scripts/platforms/convert.mjs";
+import { convertElements } from "./offline-styles.mts";
 
 type Case = Parameters<typeof convertCase>[0];
 type Fact = [string, unknown, { on?: string; owner?: string; unit?: string; state?: string }?];

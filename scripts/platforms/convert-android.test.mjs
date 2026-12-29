@@ -8,7 +8,7 @@ import inputs from "../../rules/input/native-inputs/android.v1.json" with { type
 import named from "../../rules/input/native-values/android.v1.json" with { type: "json" };
 import { sdkTheme } from "../../adapters/native-map/inputs.mts";
 import { androidLayout } from "./android.mjs";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 import { companions, factsFor, formsOf, sampleTarget } from "./native-samples.mjs";
 
 const from = {

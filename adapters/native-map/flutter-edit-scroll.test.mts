@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertCase } from "../../scripts/platforms/surroundings-proofs.mjs";
-import { controlScreen } from "./controls.mjs";
+import { controlScreen } from "./controls.mts";
 
 const location = { file: "app.dart", line: 1, column: 1 };
 const widget = (type: string, args = {}) => ({ type, arguments: args });

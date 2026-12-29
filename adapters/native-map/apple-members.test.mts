@@ -1,7 +1,7 @@
 // Compare resolved SDK fields with the existing whole Apple declarations.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElements } from "../../scripts/platforms/convert.mjs";
+import { convertElements } from "./offline-styles.mts";
 
 const from = {
   syntax: "inline",
