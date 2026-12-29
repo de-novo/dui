@@ -93,6 +93,14 @@ fn browser() -> Result<std::path::PathBuf> {
             ]
             .map(Into::into),
         )
+        .chain(
+            ["PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"]
+                .into_iter()
+                .filter_map(env::var_os)
+                .map(|dir| {
+                    std::path::PathBuf::from(dir).join("Google/Chrome/Application/chrome.exe")
+                }),
+        )
         .find(|p| p.is_file())
         .ok_or_else(|| "Chrome/Chromium executable not found".into())
 }
@@ -130,7 +138,6 @@ fn canvas(url: &str) -> Result<()> {
     Ok(())
 }
 
-#[cfg(unix)]
 mod gpui;
 pub(super) fn check(c: &Case) -> Result<Value> {
     c.toggle()?;
@@ -169,13 +176,8 @@ pub(super) fn check(c: &Case) -> Result<Value> {
     let page = format!("{origin}/?{query}&uiLang=en");
     let mut result = json!({"ok":true,"goalPercent":report["goalPercent"],"meetsGoal":report["meetsGoal"],"summary":summary,"cliMcpParity":true,"viewerAuditVerified":true});
     if html.contains("dui-render-gpui-web") || html.contains(r#"id="tools""#) {
-        #[cfg(unix)]
-        {
-            gpui::verify(&origin, &page)?;
-            result["viewer"] = json!("gpui-wasm");
-        }
-        #[cfg(not(unix))]
-        return Err("Chrome DevTools pipe requires Unix".into());
+        gpui::verify(&origin, &page)?;
+        result["viewer"] = json!("gpui-wasm");
     } else {
         canvas(&page)?
     }

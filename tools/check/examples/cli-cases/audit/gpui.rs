@@ -1,11 +1,36 @@
-//! Read the viewer's actual state and network events through a local DevTools pipe.
+//! Read the viewer's actual state and network events through the local DevTools protocol.
 use super::{Command, Duration, Result, Running, Stdio, Value, browser, json, string, thread};
-use std::{
-    collections::BTreeMap,
-    io::{BufRead, BufReader, Write},
-    os::{fd::OwnedFd, unix::net::UnixStream},
-    time::Instant,
-};
+use std::{collections::BTreeMap, time::Instant};
+
+#[cfg(windows)]
+#[path = "windows.rs"]
+mod windows;
+#[cfg(windows)]
+use windows::Transport;
+
+#[cfg(unix)]
+struct Transport {
+    writer: std::os::unix::net::UnixStream,
+    reader: std::io::BufReader<std::os::unix::net::UnixStream>,
+}
+#[cfg(unix)]
+impl Transport {
+    fn send(&mut self, bytes: &[u8]) -> Result<()> {
+        use std::io::Write;
+        self.writer.write_all(bytes)?;
+        self.writer.write_all(&[0])?;
+        Ok(())
+    }
+    fn receive(&mut self, _deadline: Instant) -> Result<Vec<u8>> {
+        use std::io::BufRead;
+        let mut bytes = Vec::new();
+        self.reader.read_until(0, &mut bytes)?;
+        if bytes.pop() != Some(0) {
+            return Err("Chrome disconnected".into());
+        }
+        Ok(bytes)
+    }
+}
 
 #[derive(Default)]
 struct Events {
@@ -58,19 +83,46 @@ impl Events {
 }
 pub(super) fn verify(origin: &str, page: &str) -> Result<()> {
     let profile = tempfile::tempdir()?;
-    let (mut socket, chrome) = UnixStream::pair()?;
     let timeout = Duration::from_secs(30);
-    socket.set_read_timeout(Some(timeout))?;
-    socket.set_write_timeout(Some(timeout))?;
-    let mut reader = BufReader::new(socket.try_clone()?);
-    let mut cmd = Command::new("/bin/sh");
+    #[cfg(unix)]
+    let (mut transport, mut cmd) = {
+        use std::{
+            io::BufReader,
+            os::{fd::OwnedFd, unix::net::UnixStream},
+        };
+        let (socket, chrome) = UnixStream::pair()?;
+        socket.set_read_timeout(Some(timeout))?;
+        socket.set_write_timeout(Some(timeout))?;
+        let transport = Transport {
+            reader: BufReader::new(socket.try_clone()?),
+            writer: socket,
+        };
+        let mut command = Command::new("/bin/sh");
+        command
+            .args([
+                "-c",
+                r#"exec "$@" 3<&0 4>&1 </dev/null >/dev/null"#,
+                "audit",
+            ])
+            .arg(browser()?)
+            .arg("--remote-debugging-pipe")
+            .stdin(Stdio::from(OwnedFd::from(chrome.try_clone()?)))
+            .stdout(Stdio::from(OwnedFd::from(chrome)));
+        (transport, command)
+    };
+    #[cfg(windows)]
+    let mut cmd = {
+        let mut command = Command::new(browser()?);
+        command
+            .args([
+                "--remote-debugging-address=127.0.0.1",
+                "--remote-debugging-port=0",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null());
+        command
+    };
     cmd.args([
-        "-c",
-        r#"exec "$@" 3<&0 4>&1 </dev/null >/dev/null"#,
-        "audit",
-    ])
-    .arg(browser()?)
-    .args([
         "--headless",
         "--no-sandbox",
         "--no-first-run",
@@ -78,7 +130,6 @@ pub(super) fn verify(origin: &str, page: &str) -> Result<()> {
         "--password-store=basic",
         "--no-startup-window",
         "--disable-dev-shm-usage",
-        "--remote-debugging-pipe",
         "--window-size=1440,920",
         "--force-device-scale-factor=1",
         "--hide-scrollbars",
@@ -87,12 +138,10 @@ pub(super) fn verify(origin: &str, page: &str) -> Result<()> {
     if cfg!(target_os = "linux") {
         cmd.args(["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]);
     }
-    let _browser = Running(
-        cmd.stdin(Stdio::from(OwnedFd::from(chrome.try_clone()?)))
-            .stdout(Stdio::from(OwnedFd::from(chrome)))
-            .spawn()?,
-    );
+    let _browser = Running(cmd.spawn()?);
     drop(cmd);
+    #[cfg(windows)]
+    let transport = Transport::connect(profile.path(), timeout)?;
     let mut events = Events::default();
     let mut id = 0_u64;
     let mut call = |session: Option<&str>, method: &str, params: Value| -> Result<Value> {
@@ -101,17 +150,10 @@ pub(super) fn verify(origin: &str, page: &str) -> Result<()> {
         if let Some(s) = session {
             frame["sessionId"] = json!(s);
         }
-        let mut bytes = serde_json::to_vec(&frame)?;
-        bytes.push(0);
-        socket.write_all(&bytes)?;
+        transport.send(&serde_json::to_vec(&frame)?)?;
         let deadline = Instant::now() + timeout;
         while Instant::now() < deadline {
-            bytes.clear();
-            if reader.read_until(0, &mut bytes)? == 0 {
-                return Err(format!("Chrome disconnected during {method}").into());
-            }
-            bytes.pop();
-            let msg: Value = serde_json::from_slice(&bytes)?;
+            let msg: Value = serde_json::from_slice(&transport.receive(deadline)?)?;
             if msg["id"] == id {
                 if let Some(err) = msg.get("error") {
                     return Err(format!("{method}: {err}").into());
