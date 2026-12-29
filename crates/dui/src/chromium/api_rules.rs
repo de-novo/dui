@@ -101,6 +101,12 @@ impl ApiRules {
     }
 
     /// Whether a mocked response exists for exactly this URL.
+    #[cfg(test)]
+    pub(super) fn mock_stylesheet(&mut self, url: &str, body: &[u8]) {
+        self.mocks
+            .insert(url.to_owned(), MockBody::new("text/css", body));
+    }
+
     pub(super) fn mocks_url(&self, url: &str) -> bool {
         self.generated_get.contains_key(url) || self.mocks.contains_key(url)
     }
