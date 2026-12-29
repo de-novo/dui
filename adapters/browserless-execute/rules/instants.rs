@@ -80,6 +80,16 @@ pub extern "C" fn dui_clock_mutation() -> f64 {
     TIME.with_borrow(|time| time.mutation)
 }
 
+pub(super) fn pending_focus() -> usize {
+    TIME.with_borrow(|time| time.checks.len())
+}
+
+/// Requests are in deadline order. Reporting needs both the earliest
+/// unfinished check and evidence that another could be past the horizon.
+pub(super) fn focus_deadlines() -> Option<(f64, f64)> {
+    TIME.with_borrow(|time| Some((time.checks.front()?.1, time.checks.back()?.1)))
+}
+
 /// Repeated requests in one frame do not postpone the first deadline.
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_focus_schedule(document: u32) -> bool {
@@ -88,8 +98,7 @@ pub extern "C" fn dui_focus_schedule(document: u32) -> bool {
 
 /// Release each entry before the host calls focusFixup. Its event handlers
 /// can request a new check, including for the same document.
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_focus_due(through: f64) -> u32 {
+pub(super) fn take_focus(through: f64) -> u32 {
     TIME.with_borrow_mut(|time| time.due(through))
 }
 

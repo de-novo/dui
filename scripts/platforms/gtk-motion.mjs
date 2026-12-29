@@ -9,48 +9,12 @@
 // takes the time of a frame for it, not that of the call.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { round } from "../../target/look-tools/look-facts.cjs";
+import { gtkFit as fit, round } from "../../target/look-tools/look-facts.cjs";
 
 const path = (name) => fileURLToPath(new URL(`../../${name}`, import.meta.url));
 const FACTS = path("rules/controls/measured/gtk-motion.v1.json");
 
-const power = (exponent) => ({
-  [`ease-in-${exponent}`]: (at) => at ** exponent,
-  [`ease-out-${exponent}`]: (at) => 1 - (1 - at) ** exponent,
-  [`ease-in-out-${exponent}`]: (at) => (at < 0.5 ? (2 * at) ** exponent / 2 : 1 - (2 - 2 * at) ** exponent / 2),
-});
-/** The easings by name: `ease-out-3` is the cube of the time that is left, taken from one. */
-const EASINGS = { linear: (at) => at, ...power(2), ...power(3), ...power(4), ...power(5), "ease-out-sine": (at) => Math.sin((at * Math.PI) / 2) };
-const FIRST_FRAMES = Array.from({ length: 121 }, (_, at) => at / 2 - 40);
-
-/** The farthest any sample lies from a curve that starts at the best moment. */
-function distance(samples, curve, duration, limit) {
-  const [from, to] = [samples[0].value, samples.at(-1).value];
-  let best = limit;
-  for (const shift of FIRST_FRAMES) {
-    const start = samples[0].at + shift;
-    let error = 0;
-    for (const { at, value } of samples) {
-      const share = Math.min(Math.max((at - start) / duration, 0), 1);
-      error = Math.max(error, Math.abs(from + (to - from) * curve(share) - value));
-      if (error >= best) break;
-    }
-    best = Math.min(best, error);
-  }
-  return best;
-}
-
-/** The one easing and duration that all of these series follow best, each from its first to its
- * last value, and the farthest any sample lies from it. */
-export function fit(series, durations) {
-  let best = { off: Infinity };
-  for (const duration of durations)
-    for (const [easing, curve] of Object.entries(EASINGS)) {
-      const off = Math.max(...series.map((samples) => distance(samples, curve, duration, best.off)));
-      if (off < best.off) best = { easing, duration, off };
-    }
-  return { ...best, off: round(best.off) };
-}
+export { fit };
 
 const PAGES = { first: 0, second: 255 };
 /** Where a page begins on a line, from the first piece that shows it. */

@@ -5,7 +5,7 @@ import test from "node:test";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mts";
 import { controlTree } from "./controls.mts";
 import { Missing } from "./missing-fact.mts";
-import { scrollToMotion, scrolled as phases } from "./motion-solvers.mts";
+import { scrollToMotion, scrolled as phases } from "./motion-facts.mts";
 import { scrolled, scrollViewActions } from "./window-host.mts";
 
 const rule = { scrollers: { down: "v", across: "h", hides: "auto", frame: "frame", document: "doc", knobStyle: "ink" } };

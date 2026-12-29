@@ -37,7 +37,7 @@ The Rust command runs Trunk with relative URLs. It checks the generated imports 
 <a id="serve-a-saved-run"></a>
 ### Serve a saved run
 
-Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so a plain local `cargo build -p dui` without `DUI_EMBED_GPUI_WASM=1` embeds no viewer and never invokes Trunk; `dui open` then serves a bundle found through `DUI_GPUI_WEB_DIR` or the checkout's `adapters/render-gpui/target/web`. To serve the GPUI viewer from a local checkout, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
+Release builds (`tools/check/examples/release/archive.rs`, with `DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so a plain local `cargo build -p dui` without `DUI_EMBED_GPUI_WASM=1` embeds no viewer and never invokes Trunk; `dui open` then serves a bundle found through `DUI_GPUI_WEB_DIR` or the checkout's `adapters/render-gpui/target/web`. To serve the GPUI viewer from a local checkout, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -209,7 +209,7 @@ SVG filter primitives work in the colour space of `filterColorSpace`. `auto` is 
 
 `node adapters/render-gpui/scripts/compare-chrome-boxes.mjs` compares geometry with Chrome without drawing anything. It lays out every web renderer cell fixture with `dui-layout`, measures the same model in Chrome through the web renderer, and lists each model whose boxes differ with the side that differs most. Build the helper first with `cargo build --manifest-path adapters/render-gpui/Cargo.toml --bin layout-boxes`. `--filter`, `--dir`, `--width`, `--height` and `--tolerance` select the models, the viewport and the allowed difference. `--line-height` hides differences that come only from font metrics.
 
-`node adapters/render-gpui/scripts/compare-chrome-pictures.mjs` compares the painted result the same way. A small tool of its own, `adapters/render-gpui/tools/draw-models`, paints every model with the real GPU renderer without opening a window; Chrome paints the same models through the web renderer. Each model whose picture differs is listed with the number of differing pixels, where they are, and what the renderer reported for it. Antialiasing does not count: a pixel differs only when its color lies outside the colors next to it in the other picture. The web renderer stands in for the source page here, so a style it does not write cannot be judged by this comparison.
+`cargo run --locked -q -p dui-check --example gpui-pictures --` compares the painted result the same way. A small tool of its own, `adapters/render-gpui/tools/draw-models`, paints every model with the real GPU renderer without opening a window; Chrome paints the same models through the web renderer. Each model whose picture differs is listed with the number of differing pixels, where they are, and what the renderer reported for it. Antialiasing does not count: a pixel differs only when its color lies outside the colors next to it in the other picture. The web renderer stands in for the source page here, so a style it does not write cannot be judged by this comparison.
 
 `node adapters/render-gpui/scripts/compare-canvas-pages.mjs` compares a whole canvas path end to end. Each page in `adapters/render-gpui/fixtures/canvas-pages` is a script that draws on a 300×150 canvas. dui runs it in the browserless runtime (`dui expand --execute`), turns the recorded frame into a drawing, and `draw-models` paints the expanded model; Chrome runs the same script on a plain page. Pixels are counted as above, and the reasons a canvas was not recorded or not drawn are listed with the page.
 
@@ -284,7 +284,7 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`npm run generate:column`](../../tools/check/src/column/mod.rs) | Regenerates `rules/render/gpui.json` from the web column, the picture verdicts and the platform hosts' proofs. |
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | Validates the column against `rules/render/schema.json`, checks for missing, duplicate, or extra cells, and recomputes every row from the verdicts without drawing. |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | The row of each cell, with its reason in plain words. |
-| [`adapters/render-gpui/scripts/compare-chrome-pictures.mjs`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | Draws the cell models with `tools/draw-models` and with Chrome through the web renderer and compares the pictures; `--verdicts` records them. |
+| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | Draws the cell models with `tools/draw-models` and with Chrome through the web renderer and compares the pictures; `--verdicts` records them. |
 | [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | The committed verdict of each cell picture, with the Chrome and the options of the comparison. |
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | What the platform hosts' pictures prove of the values Chrome cannot draw (`compare-platform-pictures.mjs --proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | The committed proofs of the platform hosts, with each host's version and options. |
@@ -298,6 +298,10 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 
 ## Commands
 
+Run `cargo test --locked -p dui-check --example gpui-pictures` to check the comparison without a display. For an explicit picture run, build `draw-models`, install the Web renderer’s dependencies and set `DUI_CHROME` to the reference browser if needed. Rust prepares the models, runs both tools, compares PNGs and merges cell verdicts. The existing Node entry in `adapters/render-web` still asks Chrome to draw the reference. The normal viewer and map commands start no browser.
+
+Choose a fresh `--out` directory for the first run. Subsequent runs verify `.dui-gpui-pictures.json` before replacing previous pictures. If files changed or an older run has no inventory, use another directory. Keep `--json` and `--verdicts` outside `models/`, `dui/`, `chrome/` and the job lists. Files such as `--out results --json results/rows.json` are supported. Use distinct files for `--json` and `--verdicts`. The command stops before drawing if both names refer to the same file or if no pictures match.
+
 <!-- gpui-column:commands:start -->
 ```sh
 # Build the tool that draws models without a window.
@@ -305,10 +309,10 @@ cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Carg
   --target-dir adapters/render-gpui/target
 
 # Compare every cell model with Chrome and record the verdicts.
-node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts
+cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts
 
-# Compare some models again; the verdicts of the others are kept.
-node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
+# Compare selected models again and keep the other verdicts.
+cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts --filter style.wrapShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).

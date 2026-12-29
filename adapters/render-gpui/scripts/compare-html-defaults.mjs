@@ -12,7 +12,7 @@
 // as the fonts of fixtures/page-fonts/pages.tsv.
 // A page with a fourth column, a time in ms, moves: both sides are drawn as they stand that long
 // after the page appears.
-// Pictures are compared as in compare-chrome-pictures.mjs. A page that differs is printed with
+// Pictures are compared as in the gpui-pictures Rust example. A page that differs is printed with
 // what dui reports as not drawn, or with "not reported" when it says nothing.
 
 import { spawnSync } from "node:child_process";

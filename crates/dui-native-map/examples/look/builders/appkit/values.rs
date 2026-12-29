@@ -3,6 +3,7 @@
 use super::*;
 mod linear;
 mod motion;
+pub(crate) mod options;
 pub(super) use linear::slider;
 mod progress;
 

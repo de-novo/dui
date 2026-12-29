@@ -1,4 +1,4 @@
-// Publish measurements only. Verdicts are written only by compare-chrome-pictures.
+// Publish measurements only. The gpui-pictures Rust example writes the verdicts.
 import fs from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";

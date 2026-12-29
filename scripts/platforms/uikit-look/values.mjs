@@ -1,9 +1,7 @@
 // Controls that show a value: the switch, the slider and the progress view. Their sizes are
 // UIKit's answers (the frame, `trackRect`, `thumbRect`); their colors and the knob come from
 // the host's pictures. A knob or thumb is a capsule: its corner is half its height.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { reachingOver } from "./in-row.mjs";
-import { chosen, opacity, seen, steadyTint, text, unmeasured, WEIGHTS } from "./shared.mjs";
+import { switchOverlap, round, uikitChosen as chosen, opacity, uikitSeen as seen, uikitSteady as steadyTint, uikitText as text, uikitOpen as unmeasured, uikitWeight } from "../../../target/look-tools/look-facts.cjs";
 
 /// How far the switch at the end of a row of a list reaches over the content of the row.
 const SWITCH_OVER_ROW = 2;
@@ -32,7 +30,7 @@ export function toggle(facts) {
           style: { width, height },
           when: [
             { if: ["disabled"], style: { opacity: opacity(track, dimmed, facts.system.window.light) } },
-            { if: ["has:inRow"], style: { marginEnd: -SWITCH_OVER_ROW, ...reachingOver(facts, "switch", height) } },
+            { if: ["has:inRow"], style: { marginEnd: -SWITCH_OVER_ROW, ...switchOverlap(facts, height) } },
           ],
           parts: [
             {
@@ -93,7 +91,7 @@ export function progress(facts) {
   const labelled = "progress-bar.value";
   const track = facts.case(labelled).parts.pictures[0];
   const [label, value] = ["label", "value"].map((name) => facts.probe(labelled, `words.${name}`));
-  const word = (slot, one, style) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, ...style });
+  const word = (slot, one, style) => text(slot, slot, { fontSize: one.fontSize, fontWeight: uikitWeight(one.weight), lineHeight: one.lineHeight, ...style });
   const top = (one) => one.y - one.top;
   const forms = progressForms(facts);
   return {

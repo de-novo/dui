@@ -144,6 +144,8 @@ export function probeOutput() {
   if (!probeGlobalName) return undefined;
   try {
     const raw = window[probeGlobalName];
+    // The diagnostic example uses the host's JSON serialization directly.
+    if (process.env.DUI_JSON_PROBE === '1') return raw;
     const serialized = serializeProbeValue(raw);
     annotateProbe(serialized);
     return serialized;

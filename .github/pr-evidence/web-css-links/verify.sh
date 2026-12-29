@@ -14,7 +14,7 @@ node "$dir/capture.mjs" "$out"
 for w in 390 1440;do
  h=844
  if [[ "$w" == 1440 ]];then h=920;fi
- node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --tool "$tool" --dir "$out/models" --out "$out/gpui-$w" --width "$w" --height "$h" --line-height 24 --json "$out/$w.json.gpui"
+ cargo run --locked -q -p dui-check --example gpui-pictures -- --tool "$tool" --dir "$out/models" --out "$out/gpui-$w" --width "$w" --height "$h" --line-height 24 --json "$out/$w.json.gpui"
  cp "$out/$w-removed.png" "$out/$w-omitted.png"
 done
 bash .github/pr-evidence/web-decoration-insets/clips.sh "$out"

@@ -51,6 +51,8 @@ mod frames;
 mod gtk;
 mod inheritance;
 mod input_records;
+mod motion;
+mod pictures;
 mod rich;
 mod sdk;
 mod shortcuts;

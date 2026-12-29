@@ -139,3 +139,42 @@ fn cell_wheel(facts: Js) -> Reply {
     })?;
     transfer(&wheel)
 }
+operation!(gtk_fit, |series, durations| {
+    let choices: Vec<_> = durations.items().collect();
+    let mut groups = Vec::new();
+    if !choices.is_empty() {
+        for group in series.items() {
+            // The fit reads both endpoint values before it visits any time.
+            // Required property reads preserve the realm's missing-sample error.
+            let first = required(group, Js::num(0.));
+            let from = required(first, Js::literal("value"));
+            let last = group.items().len().saturating_sub(1);
+            let to = required(group.at(Js::num(last as f64)), Js::literal("value"));
+            groups.push(
+                group
+                    .items()
+                    .enumerate()
+                    .map(|(i, sample)| {
+                        let at = required(sample, Js::literal("at"));
+                        let value = if i == 0 {
+                            from
+                        } else if i == last {
+                            to
+                        } else {
+                            required(sample, Js::literal("value"))
+                        };
+                        (at.n(), value.n())
+                    })
+                    .collect(),
+            );
+        }
+    }
+    let fitted = crate::gtk::fit::fit(&groups, choices.iter().copied().map(Js::n));
+    let out = Js::object();
+    if let Some(index) = fitted.choice {
+        out.write("easing", Js::str(&fitted.easing));
+        out.write("duration", choices[index]);
+    }
+    out.write("off", Js::num(fitted.off));
+    Ok(out)
+});

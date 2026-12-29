@@ -10,7 +10,7 @@ on:
       - "crates/dui/src/analysis/**"
       - "crates/dui/src/native_map.rs"
       - "crates/dui/src/native_map/**"
-      - "crates/dui/src/native_map/**"
+      - "adapters/typescript-compiler-discovery.mjs"
       - "crates/dui/src/native_capture.rs"
       - "crates/dui/src/screen_map.rs"
       - "adapters/vite/discover.mts"
@@ -79,7 +79,6 @@ jobs:
       - name: Check router declarations
         run: |
           npm ci
-          node --test adapters/native-map/js.test.mjs
           cd adapters/native-map/flutter
           dart pub get --enforce-lockfile
           dart analyze
@@ -87,6 +86,8 @@ jobs:
       - uses: ./.github/actions/setup-trunk
       - name: Build GPUI WebAssembly bundle
         run: cargo run --locked -p dui-check -- gpui-web-build --viewer
+      - name: Test route discovery with the official TypeScript compiler
+        run: cargo test --locked -p dui --bin dui native_map
       - name: Build and check the archives on desktop and mobile
         run: |
           npm ci --prefix fixtures/toggle

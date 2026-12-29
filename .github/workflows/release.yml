@@ -119,7 +119,7 @@ jobs:
           WITH_DESKTOP: ${{ matrix.with_desktop }}
         run: |
           args=(
-            scripts/package-release.mts
+            package
             --target "$RELEASE_TARGET"
             --out-dir "$GITHUB_WORKSPACE/dist/$RELEASE_TARGET"
           )
@@ -127,7 +127,7 @@ jobs:
             args+=(--with-desktop)
           fi
           ./node_modules/.bin/tsc --project scripts
-          node "${args[@]}"
+          cargo run --locked --quiet -p dui-check --example release -- "${args[@]}"
       - name: Verify archive checksum and contents
         env:
           RELEASE_TARGET: ${{ matrix.target }}
@@ -241,7 +241,7 @@ jobs:
             fi
           done
 
-          node scripts/release-assets.mts "$version"
+          cargo run --locked --quiet -p dui-check --example release -- assets "$version"
       - name: Generate and syntax-check Homebrew formula
         env:
           RELEASE_VERSION: ${{ steps.assets.outputs.version }}
@@ -249,7 +249,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          node scripts/generate-homebrew-formula.mts \
+          cargo run --locked --quiet -p dui-check --example release -- formula \
             --version "$RELEASE_VERSION" \
             --tag "$RELEASE_TAG" \
             --repo "$REPOSITORY" \

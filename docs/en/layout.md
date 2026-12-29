@@ -261,7 +261,9 @@ Taffy's MIT licence satisfies the permissive-license rule. Using its public API 
 
 ## 9. Spike evidence
 
-The harness is `crates/dui-layout/examples/layout_spike.rs`. `scripts/compare-geometry.mts --boxes FILE` compares precomputed boxes through the same identity alignment as render-web. The controlled comparison below uses the same expanded models and engine for both harness measurers. "fontdb" is the original fontdb/rustybuzz harness measurer; "Core Text" is the macOS verification measurer. The text-run oracle itself is explicit verification only: `scripts/extract-text-cases.mts` and `scripts/measure-text-chrome.mts` extract rendered text cases and measure them in Chrome, while the production-candidate measurement path under test is the Swift/Core Text helper.
+The harness is `crates/dui-layout/examples/layout_spike.rs`. `scripts/compare-geometry.mts --boxes FILE` compares precomputed boxes through the same identity alignment as render-web. The controlled comparison below uses the same expanded models and engine for both harness measurers. "fontdb" is the original fontdb/rustybuzz harness measurer; "Core Text" is the macOS verification measurer. The text-run oracle itself is explicit verification only: the Rust `layout-inputs` example and `scripts/measure-text-chrome.mts` extract rendered text cases and measure them in Chrome, while the production-candidate measurement path under test is the Swift/Core Text helper.
+
+Run `cargo run --locked -p dui-check --example layout-inputs -- markers` to generate the ten list marker inputs. Add `--check` to verify them without writing. The generator leaves the measured browser reference untouched. Use `cargo run --locked -p dui-check --example layout-inputs -- text --out cases.json oracle.json` to extract rendered own text. Repeated measurements retain all source labels in input order.
 
 | Screen                                          | Compared | fontdb within 2px / 4px | Core Text within 2px / 4px |
 | ----------------------------------------------- | -------: | ----------------------: | -------------------------: |
