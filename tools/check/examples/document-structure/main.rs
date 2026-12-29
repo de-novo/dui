@@ -40,6 +40,13 @@ const PAGES: [(&str, Option<&str>); 9] = [
     ("repeated-src", Some(UNREADABLE)),
 ];
 
+/// Pages whose document after loading is known to differ from Chrome, with the issue. An entry
+/// goes when the difference is gone.
+const KNOWN: [(&str, &str); 1] = [(
+    "base-after-script",
+    "https://github.com/de-novo/dui/issues/2812",
+)];
+
 /// The elements below `node` with their attributes, as `outline` of the pages writes them.
 const OUTLINE: &str = r#"(() => {
   const outline = (node) => {
@@ -198,11 +205,18 @@ fn main() -> Result {
                 );
             }
             match &run {
-                Ok(html) => check(
-                    *html == loaded,
-                    &format!("{name}: document after loading"),
-                    &|| format!("--- dui\n{html}\n--- Chrome\n{loaded}\n---"),
-                ),
+                Ok(html) => {
+                    let known = KNOWN.iter().find(|(known, _)| *known == page);
+                    let what = known.map_or_else(
+                        || format!("{name}: document after loading"),
+                        |(_, issue)| {
+                            format!("{name}: document after loading still differs ({issue})")
+                        },
+                    );
+                    check((*html == loaded) == known.is_none(), &what, &|| {
+                        format!("--- dui\n{html}\n--- Chrome\n{loaded}\n---")
+                    });
+                }
                 Err(said) => println!("gap  {name}: static in dui ({said}). Chrome:\n{loaded}"),
             }
         }

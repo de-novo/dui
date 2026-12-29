@@ -351,6 +351,8 @@ HTML에서 `data-*` 속성이 반복되면 첫 값과 `html-parse-recovered` 진
 
 HTML `table` 바로 아래에 `tr`이나 `col`이 시작되면 파서는 첫 자식 앞에 생략된 `tbody` 또는 `colgroup`을 삽입한다. 연속된 형제 요소는 그 그룹에 속한다. 그룹의 시작 태그 길이는 0이며, 그룹과 첫 자식은 바이트 위치가 같아도 모델 ID가 다르다. CSS 선택자와 실행 경로 모두 그룹을 인식한다. 명시한 그룹은 유지한다. 표의 내용을 다른 위치로 옮겨야 하는 경우 문서는 여전히 미확정이다.
 
+[`fixtures/document-structure`](../../fixtures/document-structure)의 작은 앱에는 문서 구조의 이런 경우마다 페이지가 하나씩 있고, `base`, 스크립트 순서, 본문이 없는 페이지, 중간에 잘린 파일, 반복된 `src`에도 페이지가 하나씩 있다. `cargo run --locked -p dui-check --example document-structure -- --chrome`은 각 페이지를 390×844와 1440×920에서 dui와 Chrome으로 실행한다. 스크립트 실행 전의 요소, 각 스크립트가 보는 문서, 로드가 끝난 문서를 비교한다. `--chrome`이 없으면 dui가 어떤 페이지를 실행하는지와 나머지 페이지의 이유만 확인한다. 알려진 차이는 하나다. dui의 스크립트는 자기 뒤에 있는 요소를 이미 본다([#2812](https://github.com/de-novo/dui/issues/2812)). 이 차이가 없어지면 예제가 실패하므로 그때 해당 항목을 지운다.
+
 ```mermaid
 flowchart LR
   F[files] -.-> L((locations))

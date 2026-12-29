@@ -351,6 +351,8 @@ HTML 中重复的 `data-*` 属性保留首个值和 `html-parse-recovered` 诊�
 
 当 `tr` 或 `col` 直接出现在 HTML `table` 下时，解析器在首个子元素前插入省略的 `tbody` 或 `colgroup`。连续的同级元素共享该分组。分组的起始标签长度为 0。分组与首个子元素的字节位置相同，但模型 ID 不同。CSS 选择器和执行路径都会识别该分组。显式分组保持不变。若表格内容需要移位，文档仍被视为不完整。
 
+[`fixtures/document-structure`](../../fixtures/document-structure) 中的小型应用为上述每种文档结构情况提供一个页面，并为 `base`、脚本顺序、没有 body 的页面、被截断的文件和重复的 `src` 各提供一个页面。`cargo run --locked -p dui-check --example document-structure -- --chrome` 在 390×844 和 1440×920 下分别用 dui 和 Chrome 运行每个页面，并比较脚本运行前的元素、每个脚本看到的文档以及加载后的文档。不带 `--chrome` 时，只检查 dui 运行哪些页面以及其余页面的原因。已知差异有一处：dui 的脚本已能看到位于它之后的元素（[#2812](https://github.com/de-novo/dui/issues/2812)）。该差异消失时示例会失败，以便删除对应条目。
+
 ```mermaid
 flowchart LR
   F[files] -.-> L((locations))
