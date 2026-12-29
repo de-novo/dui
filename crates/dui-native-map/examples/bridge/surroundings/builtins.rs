@@ -26,7 +26,7 @@ pub(super) fn wire(request: Js) -> Outcome {
     single(host("call"), request)
 }
 /// The same, for a reader that answers `null` when it has no value.
-pub(super) fn answer(request: Js) -> Outcome {
+pub(in super::super) fn answer(request: Js) -> Outcome {
     let reply = wire(request)?;
     Ok(if null(reply) { NONE } else { reply })
 }
@@ -85,6 +85,14 @@ pub(super) fn cycle() -> Js {
 /// What `String` makes of any value.
 pub(super) fn written(value: Js) -> Outcome {
     single(global("String"), value)
+}
+/// A map with the values themselves as keys, from a list of pairs.
+pub(super) fn map(pairs: Js) -> Outcome {
+    construct(global("Map"), &[pairs])
+}
+/// Add a value to a set.
+pub(super) fn add_once(set: Js, value: Js) -> Outcome {
+    method(set, "add", &[value])
 }
 pub(super) fn new_map() -> Outcome {
     construct(global("Map"), &[])

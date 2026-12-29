@@ -6,7 +6,8 @@ fn read(action: &str, value: Js) -> Outcome {
     transfer(object([("tables", text(action))]), value)
 }
 fn parts(widget: Js) -> Outcome {
-    let rule = catalog::exact(widget.field("platform"), widget.field("type"))?;
+    let class = fallback(widget.field("type"), || text(""));
+    let (rule, _) = catalog::rules(widget.field("platform"), class, text(""))?;
     if !truth(rule) {
         return Ok(widget);
     }
@@ -66,20 +67,25 @@ fn act(op: &str, found: Js, value: Js, context: Js) -> Outcome {
     }
     Ok(if result.yes("ok") { NONE } else { no() })
 }
-/// The rows of a page that have no data. The host enforces its own limits on
-/// the length of an array and on the number of arguments of a call.
+/// More rows than any page shows. A larger number is a mistake in its source.
+const MOST_ROWS: f64 = 65_536.;
+/// Add the rows of a page that have no data. The answer is the new length.
 fn fill(content: Js, count: Js, template: Js) -> Outcome {
-    let sizes = object([("length", count)]);
-    let rows = builtins::method(builtins::global("Array"), "from", &[sizes])?;
-    for i in 0..length(rows) {
+    let count = as_number(count);
+    if count > MOST_ROWS {
+        let message = format!("{count} empty rows are too many");
+        return Err(builtins::failure("RangeError", &message));
+    }
+    // A negative number and one that is none count as zero.
+    for _ in 0..count as u32 {
         let row = object([
             ("control", copy(template.field("control"))),
             ("content", array()),
             ("platform", template.field("platform")),
         ]);
-        set(rows, numeric(f64::from(i)), row)
+        append(content, row)
     }
-    builtins::apply(content.field("push"), content, rows)
+    Ok(numeric(f64::from(length(content))))
 }
 pub(super) fn apply(op: &str, [a, b, c, _, _]: [Js; 5]) -> Outcome {
     match op {

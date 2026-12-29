@@ -21,7 +21,7 @@ use crate::{
         reasons::push_scrollbar_reason,
         safe_area, scroll,
         scrollbar_layout::{
-            ScrollbarLayoutPlan, ViewportGutter, apply_scrollbar_layout, scrollbar_layout_plan,
+            ScrollbarLayoutPlan, apply_scrollbar_layout, scrollbar_layout_plan, viewport_gutter,
         },
         slot_placement,
         style_values::{
@@ -172,11 +172,11 @@ impl Builder<'_> {
             .unwrap_or(WritingModeOrientation::Horizontal);
         let font_size = specified_font_size_of(&style, self.env, self.env.root_font_size);
         let asked = (&style, self.env, font_size);
-        self.viewport_gutter = ViewportGutter::of(asked, self.scrollbar_environment, orientation);
+        self.viewport_gutter = viewport_gutter(asked, self.scrollbar_environment, orientation);
         self.env.viewport_gutter = self
             .viewport_gutter
             .as_ref()
-            .map_or(0.0, |g| g.left + g.right);
+            .map_or(0.0, sm::ViewportGutter::width);
         self.body_scrolls_viewport = [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY]
             .iter()
             .all(|property| {
@@ -225,7 +225,8 @@ impl Builder<'_> {
             scrollbars = scrollbars.without_vertical();
             if let Some(gutter) = &self.viewport_gutter {
                 scrollbars.inline_unknown = !gutter.reasons.is_empty();
-                scrollbars.inline_reasons.clone_from(&gutter.reasons);
+                scrollbars.inline_reasons =
+                    gutter.reasons.iter().map(ToString::to_string).collect();
             }
         }
         apply_scrollbar_layout(&scrollbars, &mut solver);
@@ -263,7 +264,7 @@ impl Builder<'_> {
         if self.root_id.as_deref() == Some(id.as_str())
             && let Some(gutter) = &self.viewport_gutter
         {
-            unresolved.extend(gutter.reasons.iter().cloned());
+            unresolved.extend(gutter.reasons.iter().map(ToString::to_string));
         }
         let scrollbars = &frame.scrollbars;
         let unknowns = |unknown: bool, reasons: &[String]| {

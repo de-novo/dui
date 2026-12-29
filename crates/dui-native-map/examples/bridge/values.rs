@@ -38,6 +38,8 @@ pub(crate) enum Operation {
         /// The arguments of each call.
         calls: RefCell<Vec<Json>>,
     },
+    /// The name under which the tables of this platform list a class.
+    ClassName { platform: Value },
     /// An operation of the words, with the values that it holds.
     Words { speech: Speech, held: Vec<Value> },
 }
@@ -56,6 +58,11 @@ impl Operation {
                 let all: Vec<_> = all.chain(args.iter().copied()).collect();
                 let made = speech.run(list(&all)).map_err(string_value)?;
                 Ok(value(made))
+            }
+            Self::ClassName { platform } => {
+                let arg = |place: usize| args.get(place).copied().unwrap_or(NONE);
+                let name = super::actions::class_name(hold(platform.clone()), arg(0), arg(1));
+                name.map(value).map_err(string_value)
             }
             Self::Recorded { answer, calls } => {
                 let args = args.iter().map(|&arg| value(arg).json());
@@ -317,10 +324,28 @@ pub(crate) fn keys(v: Js) -> Js {
     hold(Value::list(names.into_iter().map(Value::Text).collect()))
 }
 /// Write a member of a record. No converter writes into any other value by a name.
+/// Only [`define`] writes into a list, at a place that it has.
 pub(crate) fn set(v: Js, name: Js, item: Js) {
     if let Value::Record(fields) = value(v) {
         let (name, item) = (value(name).name(), value(item));
         put(&mut fields.0.borrow_mut(), &name, item)
+    }
+}
+/// Write a member of a record, or an item at a place of a list.
+pub(crate) fn define(v: Js, name: Js, item: Js) {
+    let Value::List(items) = value(v) else {
+        return set(v, name, item);
+    };
+    let (place, item) = (index(&string_value(name)), value(item));
+    let mut items = items.0.borrow_mut();
+    if let Some(known) = place.and_then(|place| items.get_mut(place)) {
+        *known = item
+    }
+}
+/// Give a list this number of items. The new ones are missing.
+pub(crate) fn resize(v: Js, count: u32) {
+    if let Value::List(items) = value(v) {
+        items.0.borrow_mut().resize(count as usize, Value::Missing)
     }
 }
 pub(crate) fn append(v: Js, item: Js) {
@@ -344,6 +369,36 @@ pub(crate) fn equal(a: Js, b: Js) -> bool {
         (Value::Record(a), Value::Record(b)) => Rc::ptr_eq(&a, &b),
         (_, _) => false,
     }
+}
+/// Whether two values have equal content. The order of members does not count, a missing member
+/// is not the same as none, NaN equals NaN and 0 is not -0.
+pub(crate) fn deep_equal(a: Js, b: Js) -> bool {
+    fn alike(a: &Value, b: &Value) -> bool {
+        match (a, b) {
+            (Value::Number(a), Value::Number(b)) | (Value::Instant(a), Value::Instant(b)) => {
+                a.is_nan() && b.is_nan() || a == b && a.is_sign_negative() == b.is_sign_negative()
+            }
+            (Value::List(one), Value::List(other)) => {
+                Rc::ptr_eq(one, other) || {
+                    let (one, other) = (a.items(), b.items());
+                    one.len() == other.len()
+                        && one.iter().zip(&other).all(|(one, other)| alike(one, other))
+                }
+            }
+            (Value::Record(one), Value::Record(other)) => {
+                Rc::ptr_eq(one, other) || {
+                    let (one, other) = (a.fields(), b.fields());
+                    one.len() == other.len()
+                        && one.iter().all(|(name, item)| {
+                            let known = other.iter().find(|(known, _)| known == name);
+                            known.is_some_and(|(_, known)| alike(item, known))
+                        })
+                }
+            }
+            (_, _) => equal(hold(a.clone()), hold(b.clone())),
+        }
+    }
+    alike(&value(a), &value(b))
 }
 /// Whether a value counts as yes: not missing, null, false, 0, NaN or an empty text.
 pub(crate) fn truth(v: Js) -> bool {
@@ -415,6 +470,9 @@ pub(crate) fn is_number(v: Js) -> bool {
 }
 pub(crate) fn finite(v: Js) -> bool {
     matches!(value(v), Value::Number(number) if number.is_finite())
+}
+pub(crate) fn integer(v: Js) -> bool {
+    matches!(value(v), Value::Number(number) if number.fract() == 0.)
 }
 pub(crate) fn is_object(v: Js) -> bool {
     matches!(

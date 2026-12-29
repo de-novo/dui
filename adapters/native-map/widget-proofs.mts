@@ -139,30 +139,6 @@ const api = {
     const answer = ACTIONS[name](found, value, { rule, given });
     return { found, answer };
   },
-  sheetNumbers: op("windows.sheetNumbers"),
-  pictureFrame(view: { type: string }) {
-    const result = content(
-      "windows.framed",
-      view,
-      content("catalog.rules", "macos", view.type, "").exact.$frame,
-    );
-    return { result, same: result === view };
-  },
-  tablePage(source: object, given: object, environment: object) {
-    const found = { numbers: {}, slots: {} };
-    const result = ACTIONS.pagedRows(found, source, {
-      platform: "flutter",
-      rule: { pagedRows: { rows: ["child"], cells: "cells" } },
-      given,
-      speaker: speakerAt(environment),
-    });
-    return { result, found };
-  },
-  windowScroll(style: string, rule: object, given: object) {
-    const found = { children: [{ type: "document", arguments: {} }], style: [] };
-    ACTIONS.scrollers(found, style, { rule, given });
-    return found;
-  },
   observeSdk,
   recordedSdk,
   grayOf,
@@ -192,10 +168,6 @@ const api = {
   androidPartNames: () => Object.keys(modules["android-context"].androidPartRules),
   layout: op("tree.layout"),
   androidLayout,
-  composed(node: { arguments: object }) {
-    const value = content("device.composed", node);
-    return [value, value === node.arguments];
-  },
   calendarFacts: op("dates.calendarFacts"),
   calendarOf: op("dates.calendarOf"),
   isCalendarValue: op("dates.isCalendarValue"),

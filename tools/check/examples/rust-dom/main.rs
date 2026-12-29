@@ -1,6 +1,7 @@
 //! Tools for the DOM in Rust (`crates/dui-dom`), which only a developer build of the document
 //! worker uses.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
+mod compare;
 mod names;
 mod suites;
 
@@ -11,14 +12,15 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 fn run(arguments: &[&str]) -> Result {
     match arguments {
         ["names"] => fs::write(names::FILE, names::names()?)?,
+        ["compare", app] => print!("{}", compare::run(Path::new(app))?),
         ["suites", folder] => print!("{}", suites::run(Path::new(folder))?),
         ["count", jsdom, rust] => {
             let [jsdom, rust] = [jsdom, rust].map(fs::read_to_string);
-            print!("{}", suites::table(&jsdom?, &rust?));
+            print!("{}", suites::table(&jsdom?, &rust?).0);
         }
         _ => {
             return Err(
-                "usage: rust-dom names | suites LOG_FOLDER | count JSDOM_LOG RUST_LOG".into(),
+                "usage: rust-dom names | compare APP_FOLDER | suites LOG_FOLDER | count JSDOM_LOG RUST_LOG".into(),
             );
         }
     }

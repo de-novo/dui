@@ -9,6 +9,7 @@ use super::cache::{
 use super::evidence::{
     CandidateRuleIds, ElementCascadeSignature, ElementStateRows, SelectorDirectionality,
 };
+use super::page_gutter::PageGutter;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
 use sha2::{Digest, Sha256};
@@ -272,6 +273,7 @@ pub(super) fn cascade_environment_key(
     root_font_size: Option<f64>,
     color_scheme: Option<sm::ColorScheme>,
     scrollbar: Option<&sm::ScrollbarEnvironment>,
+    viewport_gutter: PageGutter,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> String {
     let sizes = proven_container_inline_sizes
@@ -279,5 +281,7 @@ pub(super) fn cascade_environment_key(
         .map(|(id, width)| format!("{id}={}", width.to_bits()))
         .collect::<Vec<_>>()
         .join(",");
-    format!("{viewport:?}:{root_font_size:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
+    format!(
+        "{viewport:?}:{root_font_size:?}:{color_scheme:?}:{scrollbar:?}:{viewport_gutter:?}:{sizes}"
+    )
 }
