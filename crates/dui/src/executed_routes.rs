@@ -31,6 +31,8 @@ pub(crate) struct ExecutedRouteReport {
     pub screens: usize,
     pub unresolved: usize,
     pub redirects: usize,
+    /// The patterns of the routes that are no screen of the map.
+    pub others: Vec<String>,
     pub parameter_inputs: Vec<Value>,
     pub capture_summaries: Vec<Value>,
     pub session_input_provenance: Vec<(String, String)>,
@@ -67,6 +69,7 @@ pub(crate) fn apply(
             report.screens = merged.screens;
             report.unresolved = merged.unresolved;
             report.redirects = merged.redirects;
+            report.others = merged.others;
             report.parameter_inputs = parameter_inputs(&probe);
             report.capture_summaries = capture_summaries(&probe);
             report.session_input_provenance = session_input_provenance(&probe);

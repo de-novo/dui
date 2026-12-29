@@ -335,7 +335,7 @@ HTML 中重复的 `data-*` 属性保留首个值和 `html-parse-recovered` 诊�
 
 以下两种情况也保留 `html-parse-recovered` 诊断和原始字节位置。普通 HTML 元素或 HTML 中的 SVG 根元素出现重复的 `class` 属性时，即使首个值为空，也只保留该值，不合并类名。此例外不适用于脚本与样式元素、文档根元素、MathML 或外部命名空间内部的属性。
 
-如果 `<html>` 之前有 `<meta>` 之类的标签，`html` 和 `head` 已被隐式创建。文档中已存在的 `html` 或 `body` 再次出现起始标签时，只补充该元素缺少的属性，属性的首个值保持不变。第二个 `<head>` 会被忽略。此规则遵循 [HTML 标准 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)。只要没有其他解析错误或未闭合的模板，文档就保留 `html-parse-recovered` 诊断和结构依据。
+如果 `<html>` 之前有 `<meta>` 之类的标签，`html` 和 `head` 已被隐式创建。文档中已存在的 `html` 或 `body` 再次出现起始标签时，只补充该元素缺少的属性，属性的首个值保持不变。第二个 `<head>` 会被忽略。此规则遵循 [HTML 标准 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)。只要没有其他解析错误或未闭合的模板，文档就保留 `html-parse-recovered` 诊断和结构依据。 执行构建产物的页面时，得到的值相同：jsdom 会保留最后一个值，因此宿主用此解析器读取这些值并传给 worker。运行中服务器的页面只由 worker 读取，目前仍保留最后一个值（[#2797](https://github.com/de-novo/dui/issues/2797)）。
 
 在普通 HTML 流中，如果空的行内元素之后出现无匹配的普通结束标签，随后直接父块关闭，且中间只有 HTML 空白，则可以忽略该结束标签。父块关闭前的空白仍属于行内元素。解析器不会猜测或改写标签名称。涉及格式元素、表格、模板、外部命名空间、其他插入内容或混合恢复类型时，文档仍被视为不完整。
 
@@ -621,7 +621,23 @@ token 保留源码使用的名称（`--color-brand`、`--text-2xl`），以便�
 
 ## 8. 边
 
-`kind` 是 `link`（声明式链接，例如 `<Link>` 或 `NavigationLink`）、`navigate`（命令式调用）或 `present`（覆盖在当前界面上的弹层或对话框）。`to` 是 `screen`、不匹配模型中任何界面的 `route` 路径，或 `opaque` 表达式。边从触发它的节点开始。其所属界面由绘制该节点的界面决定，包括经由组件实例的情况（`SourceModel::screen_edges`）。
+`kind` 是 `link`（声明式链接，例如 `<Link>` 或 `NavigationLink`）、`navigate`（命令式调用）或 `present`（覆盖在当前界面上的弹层或对话框）。`to` 是 `screen`、不通向任何已知界面的 `route` 路径，或 `opaque` 表达式。边从触发它的节点开始。其所属界面由绘制该节点的界面决定，包括经由组件实例的情况（`SourceModel::screen_edges`）。
+
+**链接通向哪个界面。** `dui map` 和每次保存都在得知全部路由后解析链接，并使用[与重放相同的规则](state-machine.md#replay-departure)：先是路由完全相同的界面，再是已声明重定向的终点，最后是路由模式匹配的界面。指向 `/orders/ord-1001` 的链接通向 `/orders/:id` 的界面。末尾斜杠、查询和片段不影响结果，`#/` 之后的路由视为路由，编码字符等同于原字符。区分大小写。地址保留在元素的 `href`、`to` 或其处理函数的字面量中。
+
+多个路由匹配时，只由路由器有文档说明的顺序决定：
+
+| 路由器 | 顺序 | 来源 |
+| --- | --- | --- |
+| React Router | 最接近的路由 | [Ranking routes](https://reactrouter.com/6.30.0/start/concepts#ranking-routes) |
+| Next.js | 最接近的路由 | [Route sorting](https://github.com/vercel/next.js/blob/v16.0.0/packages/next/src/shared/lib/router/utils/sorted-routes.ts) |
+| SvelteKit | 最接近的路由 | [Sorting](https://svelte.dev/docs/kit/advanced-routing#Sorting) |
+| Angular | 最先声明的路由 | [How Angular matches URLs](https://angular.dev/guide/routing/define-routes#how-angular-matches-urls) |
+| 其他 | 未知 | |
+
+最接近的路由对每一段的指定都不比其他路由宽松，并且至少有一段更具体：固定段先于参数，参数先于其余路径。其他情况下各路由器的排序不同，因此 dui 不作选择。路由器中存在但地图不显示的路由（例如通配符）也参与比较。
+
+没有匹配的路由时，链接保持 `route`。顺序未知、路由以未知方式检查参数、重定向终点未知，或没有元素保留该地址时，链接也保持 `route`，并带有诊断 `unresolved-link`。最后一种情况适用于通向路由模式的 SvelteKit 和 Angular 链接，因为它们的组件在模型中没有元素。诊断给出路由模式和源码位置，不写出地址。基础路径不会被去除，因此包含它的地址不通向任何界面。
 
 ## 9. 校验与版本
 

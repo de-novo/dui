@@ -258,6 +258,7 @@ impl Parser {
         if tag != "head"
             && let HtmlNodeKind::Element { attrs: own, .. } = &mut self.nodes[existing].kind
         {
+            self.joined_structure = true;
             for attr in element_attributes(attrs.to_vec(), Namespace::Html) {
                 if own.iter().all(|one| one.name != attr.name) {
                     own.push(attr);
