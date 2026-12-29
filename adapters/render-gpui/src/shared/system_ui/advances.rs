@@ -1,8 +1,65 @@
-//! Replace advances only at proven font boundaries. A line with a page face
-//! and a system face must break like the very same spans on separate lines.
+//! Fit only spans with established face and cluster boundaries. Keep the
+//! packaged outlines intact and translate marks together with their base.
 
-use gpui::{FontId, GlyphId, LineLayout, ShapedGlyphs, ShapedLine, px};
+use gpui::{FontId, GlyphId, LineLayout, ShapedGlyph, ShapedGlyphs, ShapedLine, px};
 use std::ops::Range;
+use unicode_segmentation::UnicodeSegmentation;
+
+struct Glyph<'a> {
+    shaped: &'a ShapedGlyph,
+    face: FontId,
+    cluster: usize,
+}
+
+impl Glyph<'_> {
+    fn x(&self) -> f32 {
+        self.shaped.position.x.into()
+    }
+}
+
+/// Distribute a span's change across its cluster origins. Moving just the
+/// following face can put it before the last glyph of a shrinking span.
+/// Preserve the final cell when shrinking against another face.
+fn place(
+    glyphs: &[Glyph<'_>],
+    end: f32,
+    width: f32,
+    following: bool,
+    offsets: &mut [f32],
+) -> Option<f32> {
+    let x = glyphs.first()?.x();
+    let original = end - x;
+    if !original.is_finite() || original <= 0.0 || !width.is_finite() || width <= 0.0 {
+        return None;
+    }
+    let delta = width - original;
+    let last = glyphs.last()?.cluster;
+    let last_x = glyphs[glyphs.partition_point(|g| g.cluster < last)].x();
+    if !(x..end).contains(&last_x) {
+        return None;
+    }
+    let extent = if following && delta < 0.0 {
+        last_x - x
+    } else {
+        original
+    };
+    if extent + delta <= 0.0 {
+        return None;
+    }
+    let mut index = 0;
+    let mut previous = x;
+    for group in glyphs.chunk_by(|a, b| a.cluster == b.cluster) {
+        let origin = group[0].x();
+        if !(previous..end).contains(&origin) {
+            return None;
+        }
+        previous = origin;
+        let shift = (origin - x) / extent * delta;
+        offsets[index..index + group.len()].fill(shift);
+        index += group.len();
+    }
+    Some(delta)
+}
 
 pub(super) fn measured(
     line: &ShapedLine,
@@ -10,79 +67,79 @@ pub(super) fn measured(
     id: FontId,
     mut measure: impl FnMut(&str) -> Option<f32>,
 ) -> Option<LineLayout> {
-    let mut width_of = |text: &str| measure(text).filter(|w| w.is_finite() && *w > 0.0);
-    let own = |run: &gpui::ShapedRun| {
-        run.font_id == id && run.glyphs.iter().all(|g| g.id != GlyphId(0) && !g.is_emoji)
+    // A logical span must also be a visual span. Never split a grapheme or
+    // a ligature, and leave reordered runs to the packaged shaper.
+    let mut glyphs = Vec::new();
+    let mut starts = line.text.grapheme_indices(true).map(|(i, _)| i).peekable();
+    let mut cluster = 0;
+    for run in &line.runs {
+        for shaped in &run.glyphs {
+            while let Some(start) = starts.next_if(|&i| i <= shaped.index) {
+                cluster = start;
+            }
+            glyphs.push(Glyph {
+                shaped,
+                face: run.font_id,
+                cluster,
+            });
+        }
+    }
+    if !glyphs.is_sorted_by_key(|g| g.shaped.index) {
+        return None;
+    }
+    let boundary = |byte: usize| {
+        if byte == line.text.len() {
+            return Some(glyphs.len());
+        }
+        let index = glyphs.partition_point(|g| g.shaped.index < byte);
+        let item = glyphs.get(index)?;
+        (item.shaped.index == byte && item.cluster == byte).then_some(index)
     };
-    // Do not change GPUI's cache. Other family lists use the same font file.
+    let mut offsets = vec![0.0; glyphs.len()];
+    let mut prior = 0;
+    let mut total = 0.0;
+    for range in selected {
+        let first = boundary(range.start)?;
+        let next = boundary(range.end)?;
+        let span = glyphs.get(first..next)?;
+        if span.is_empty()
+            || span
+                .iter()
+                .any(|g| g.face != id || g.shaped.id == GlyphId(0) || g.shaped.is_emoji)
+        {
+            return None;
+        }
+        let following = glyphs.get(next);
+        let end = following.map_or_else(|| f32::from(line.width), Glyph::x);
+        let width = measure(line.text.get(range.clone())?)?;
+        let delta = place(
+            span,
+            end,
+            width,
+            following.is_some(),
+            &mut offsets[first..next],
+        )?;
+        for value in &mut offsets[prior..next] {
+            *value += total;
+        }
+        total += delta;
+        prior = next;
+    }
+    offsets[prior..].fill(total);
+    let width = f32::from(line.width) + total;
+    if !width.is_finite() || width <= 0.0 {
+        return None;
+    }
+    // GPUI can share a cached layout between different CSS family lists.
     let mut runs = line.runs.clone();
-    let width = if matches!(selected, [range] if *range == (0..line.text.len())) {
-        if !runs.iter().all(own) {
-            return None;
+    let mut shifts = offsets.into_iter();
+    for run in &mut runs {
+        let mut glyphs = std::mem::take(&mut run.glyphs).into_vec();
+        for glyph in &mut glyphs {
+            glyph.position.x += px(shifts.next()?);
         }
-        width_of(&line.text)?
-    } else {
-        let glyphs = line
-            .runs
-            .iter()
-            .flat_map(|run| {
-                run.glyphs
-                    .iter()
-                    .map(move |g| (g.index, g.position.x, run.font_id, g.id, g.is_emoji))
-            })
-            .collect::<Vec<_>>();
-        // A logical byte boundary must also be a visual boundary. Do not
-        // approximate bidirectional reordering or split a shaped cluster.
-        if !glyphs.is_sorted_by_key(|g| g.0) {
-            return None;
-        }
-        let mut changes = Vec::with_capacity(selected.len());
-        for range in selected {
-            let first = glyphs.partition_point(|g| g.0 < range.start);
-            let next = glyphs.partition_point(|g| g.0 < range.end);
-            let start = glyphs.get(first)?;
-            if start.0 != range.start
-                || first == next
-                || glyphs[first..next]
-                    .iter()
-                    .any(|g| g.2 != id || g.3 == GlyphId(0) || g.4)
-            {
-                return None;
-            }
-            let end = if range.end == line.text.len() {
-                line.width
-            } else {
-                let following = glyphs.get(next)?;
-                if following.0 != range.end {
-                    return None;
-                }
-                following.1
-            };
-            let original = f32::from(end - start.1);
-            if !original.is_finite() || original <= 0.0 {
-                return None;
-            }
-            let measured = width_of(line.text.get(range.clone())?)?;
-            changes.push((range.end, measured - original));
-        }
-        let width = f32::from(line.width) + changes.iter().map(|(_, delta)| delta).sum::<f32>();
-        if !width.is_finite() || width <= 0.0 {
-            return None;
-        }
-        let mut changes = changes.into_iter().peekable();
-        let mut offset = 0.0;
-        for run in &mut runs {
-            let mut glyphs = std::mem::take(&mut run.glyphs).into_vec();
-            for glyph in &mut glyphs {
-                while let Some((_, delta)) = changes.next_if(|(end, _)| *end <= glyph.index) {
-                    offset += delta;
-                }
-                glyph.position.x += px(offset);
-            }
-            run.glyphs = ShapedGlyphs::from_vec(glyphs);
-        }
-        width
-    };
+        run.glyphs = ShapedGlyphs::from_vec(glyphs);
+    }
     Some(LineLayout {
         width: px(width),
         runs,
@@ -91,4 +148,34 @@ pub(super) fn measured(
         descent: line.descent,
         len: line.len,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::point;
+
+    #[test]
+    fn an_offset_mark_moves_with_its_base() {
+        let shaped = [(0, 0.0), (1, 10.0), (2, 8.0), (4, 20.0)].map(|(index, x)| ShapedGlyph {
+            index,
+            position: point(px(x), px(0.0)),
+            id: GlyphId(1),
+            is_emoji: false,
+        });
+        let items = shaped
+            .iter()
+            .zip([0, 1, 1, 4])
+            .map(|(shaped, cluster)| Glyph {
+                shaped,
+                face: FontId(0),
+                cluster,
+            })
+            .collect::<Vec<_>>();
+        let mut shifts = [0.0; 4];
+        assert_eq!(place(&items, 30.0, 36.0, true, &mut shifts), Some(6.0));
+        assert_eq!(shifts, [0.0, 2.0, 2.0, 4.0]);
+        assert_eq!(place(&items, 30.0, 24.0, true, &mut shifts), Some(-6.0));
+        assert_eq!(shifts, [0.0, -3.0, -3.0, -6.0]);
+    }
 }

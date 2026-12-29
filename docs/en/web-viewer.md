@@ -621,6 +621,8 @@ Open the printed address with `?reports=all`. Check 390×844 and repeat at 1440�
 
 For the control, use only `catalog.built.css`. It specifies light, so both viewers start with 0 unresolved items. Older recordings can lack the root font size. Compare `colorScheme` in the [two viewer reports](https://github.com/de-novo/dui/issues/2320) separately from any other missing evidence.
 
+The 0 counts above refer to `unresolved`. For this catalog, GPUI Web also records the `system-ui` substitution under `unrenderable`. Check the [line break](#system-ui-line-break) and that separate entry together.
+
 <a id="system-ui-line-break"></a>
 
 ### Check where a system font breaks a line
@@ -645,6 +647,8 @@ cat "$f/page-face.built.css" >> "$app/catalog.built.css"
 In [the macOS comparison](https://github.com/de-novo/dui/issues/2371), **Retry** wraps at 167px with `system-ui`. Both buttons fit on one line with the page font. Other systems can have different metrics.
 
 When the unquoted `system-ui` selects packaged Roboto, GPUI Web uses the host’s measured width for ordinary text runs whose glyph boundaries it can verify. It keeps the page font wherever that face supplied the glyphs. The Web report marks `fontFamily` as `unrenderable` because the outlines and vertical metrics still come from Roboto. It also says when the viewer must keep the packaged width, for example when the host cannot measure a run or the style specifies a variation axis explicitly. A heading or field can still use the generic even if both buttons use the page font. The desktop viewer keeps its own font selection. This comparison does not change the [support matrix](support-matrix.md).
+
+Within a measured span the viewer adjusts the positions of whole glyph clusters to fit that width. It preserves marks attached to each base and keeps packaged advances if it cannot establish a safe boundary.
 
 <a id="portable-source-map"></a>
 

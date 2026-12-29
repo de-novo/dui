@@ -105,6 +105,73 @@ fn a_partial_page_face_keeps_its_glyphs_and_moves_only_the_following_text() {
 }
 
 #[test]
+fn shorter_advances_cannot_move_a_following_face_inside_the_last_cell() {
+    with_system(false, |system| {
+        let text = "SRetryS";
+        let mut input = model("Page, system-ui", json!([button(text)]));
+        page_face(&mut input, "U+0053");
+        let card =
+            Card::lay_out(&input, &RenderEnv::default(), None, system.clone()).expect("layout");
+        let style = &card.layout.tree.root.children[0].text_lines[0].style;
+        let (runs, selected) = select_runs(&system, text, style, true);
+        let original = web_line::shape(&system, text, 16.0, &runs);
+        let id = original.font_id_for_index(1).expect("packaged face");
+        let last_cell = original.x_for_index(6) - original.x_for_index(5);
+        let before = original.x_for_index(6) - original.x_for_index(1);
+        let mut adjusted = original.clone();
+        let width = f32::from(before) * 0.65;
+        assert!(px(width) < before - last_cell);
+        assert_eq!(
+            apply(&mut adjusted, &selected, id, &style.font, |_| Some(width)),
+            Substitution::HostAdvance
+        );
+        assert_eq!(adjusted.x_for_index(0), original.x_for_index(0));
+        assert_eq!(adjusted.x_for_index(1), original.x_for_index(1));
+        assert!((0..6).all(|i| adjusted.x_for_index(i) < adjusted.x_for_index(i + 1)));
+        assert!(
+            (f32::from(adjusted.x_for_index(6) - adjusted.x_for_index(5) - last_cell)).abs()
+                < 0.0001
+        );
+        assert!(
+            (f32::from(adjusted.x_for_index(6) - adjusted.x_for_index(1)) - width).abs() < 0.0001
+        );
+        let mut impossible = original.clone();
+        assert_eq!(
+            apply(&mut impossible, &selected, id, &style.font, |_| Some(1.0)),
+            Substitution::PackagedAdvance
+        );
+        assert_eq!(impossible.width, original.width);
+        for i in 0..=text.len() {
+            assert_eq!(impossible.x_for_index(i), original.x_for_index(i));
+        }
+    });
+}
+
+#[test]
+fn one_face_keeps_its_cluster_order_and_never_mutates_the_cached_line() {
+    with_web_fonts(|system| {
+        let style = style("system-ui");
+        let text = "RetryRetryRetry";
+        let (runs, selected) = select_runs(system, text, &style, true);
+        let original = web_line::shape(system, text, 16.0, &runs);
+        let id = system.resolve_font(&runs[0].font);
+        let mut adjusted = original.clone();
+        let width = f32::from(original.width) * 0.85;
+        assert!(original.x_for_index(text.len() - 1) > px(width));
+        assert_eq!(
+            apply(&mut adjusted, &selected, id, &style.font, |_| Some(width)),
+            Substitution::HostAdvance
+        );
+        assert!((0..text.len()).all(|i| adjusted.x_for_index(i) < adjusted.x_for_index(i + 1)));
+        assert_eq!(adjusted.width, px(width));
+        let again = web_line::shape(system, text, 16.0, &runs);
+        for i in 0..=text.len() {
+            assert_eq!(again.x_for_index(i), original.x_for_index(i));
+        }
+    });
+}
+
+#[test]
 fn the_lack_of_a_measuring_host_does_not_turn_into_a_clean_report() {
     with_system(false, |system| {
         let input = model("system-ui", json!([button("Search"), button("Retry")]));

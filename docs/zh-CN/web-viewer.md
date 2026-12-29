@@ -563,6 +563,8 @@ HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no
 
 作为对照，仅使用 `catalog.built.css`。该文件指定浅色，因此两个查看器的初始报告均有 0 个未确定项。较早的记录可能缺少根元素字号。比较[两个查看器的报告](https://github.com/de-novo/dui/issues/2320)时，请将 `colorScheme` 与其他缺失的证据分开。
 
+上面的 0 只统计 `unresolved` 项。在此目录示例中，GPUI Web 还会将 `system-ui` 的替换情况单独记录到 `unrenderable` 中。检查[换行位置](#system-ui-line-break)时一并核对这项记录。
+
 <a id="system-ui-line-break"></a>
 
 ### 检查系统字体的换行位置
@@ -587,6 +589,8 @@ cat "$f/page-face.built.css" >> "$app/catalog.built.css"
 在 [macOS 对照测试](https://github.com/de-novo/dui/issues/2371)中，宽度为 167px 时，使用 `system-ui` 会让 **Retry** 换行。使用页面字体时，两个按钮在同一行。其他系统上的字体度量可能不同。
 
 当不带引号的 `system-ui` 选中内置的 Roboto 时，GPUI Web 对能确认字形边界的普通文本段使用宿主测得的宽度。由页面字体提供的字形仍使用该字体。由于轮廓和垂直度量仍来自 Roboto，Web 报告会将 `fontFamily` 标记为 `unrenderable`。如果宿主无法测量某个文本段，或样式明确指定了可变字体轴，报告也会说明查看器需要保留内置字体的宽度。即使两个按钮都使用页面字体，标题或输入框仍可能使用通用字体。桌面查看器保留原有的字体选择方式。此对照测试不改变[支持矩阵](support-matrix.md)的判定。
+
+在测量的文本段内，查看器按字形簇调整位置以适应测得的宽度。附加符号随基字符一起移动。无法确定安全边界时，保留内置字体的宽度。
 
 <a id="portable-source-map"></a>
 

@@ -4,6 +4,41 @@ use std::{borrow::Cow, cell::Cell, rc::Rc};
 
 mod layout;
 
+#[test]
+fn a_range_must_not_split_a_grapheme_or_keep_an_earlier_partial_change() {
+    with_web_fonts(|system| {
+        let style = style("system-ui");
+        let text = "a\u{301}bcde";
+        let (runs, _) = select_runs(system, text, &style, true);
+        let mut line = web_line::shape(system, text, 16.0, &runs);
+        let id = system.resolve_font(&runs[0].font);
+        let original = line.clone();
+        let first = 0..1;
+        assert_eq!(
+            apply(
+                &mut line,
+                std::slice::from_ref(&first),
+                id,
+                &style.font,
+                |_| panic!("inside grapheme")
+            ),
+            Substitution::PackagedAdvance
+        );
+        let mut parts = Vec::new();
+        assert_eq!(
+            apply(&mut line, &[3..4, 5..7], id, &style.font, |part| {
+                parts.push(part.to_owned());
+                (part == "b").then_some(30.0)
+            }),
+            Substitution::PackagedAdvance
+        );
+        assert_eq!(parts, ["b", "de"]);
+        for i in 0..=text.len() {
+            assert_eq!(line.x_for_index(i), original.x_for_index(i));
+        }
+    });
+}
+
 thread_local! {
     static HOST: Cell<bool> = const { Cell::new(false) };
 }
