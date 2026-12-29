@@ -15,7 +15,7 @@ use super::{
             step_times::Step,
             time_diagnostics::forget_late_changes,
         },
-        answers::refuted_answer,
+        answers::{refuted_answer, told_at_the_opening},
         bridge_report::{MAX_ROUNDS, round_evidence},
         first_run::ExecutedRun,
         kept_answers::{KeptAnswers, confirms},
@@ -175,8 +175,15 @@ impl LayoutBridge<'_> {
         let feedback = measured.answers;
         let boxes = feedback_boxes(&feedback);
         let lookups = measurement_box_lookups(&run.output);
+        let given = self.known.given.as_ref();
+        let refuted = if self.stays_open {
+            let told = told_at_the_opening(given, &reads, &lookups);
+            refuted_answer(given, &told, &lookups, &boxes)
+        } else {
+            refuted_answer(given, &reads, &lookups, &boxes)
+        };
         Ok(Layout::Made(Box::new(LaidOut {
-            refuted: refuted_answer(self.known.given.as_ref(), &reads, &lookups, &boxes),
+            refuted,
             executor_cpu_ms,
             expansion,
             taken_from,

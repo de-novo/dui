@@ -38,6 +38,8 @@ pub(crate) enum Operation {
         /// The arguments of each call.
         calls: RefCell<Vec<Json>>,
     },
+    /// The name under which the tables of this platform list a class.
+    ClassName { platform: Value },
     /// An operation of the words, with the values that it holds.
     Words { speech: Speech, held: Vec<Value> },
 }
@@ -56,6 +58,11 @@ impl Operation {
                 let all: Vec<_> = all.chain(args.iter().copied()).collect();
                 let made = speech.run(list(&all)).map_err(string_value)?;
                 Ok(value(made))
+            }
+            Self::ClassName { platform } => {
+                let arg = |place: usize| args.get(place).copied().unwrap_or(NONE);
+                let name = super::actions::class_name(hold(platform.clone()), arg(0), arg(1));
+                name.map(value).map_err(string_value)
             }
             Self::Recorded { answer, calls } => {
                 let args = args.iter().map(|&arg| value(arg).json());
@@ -415,6 +422,9 @@ pub(crate) fn is_number(v: Js) -> bool {
 }
 pub(crate) fn finite(v: Js) -> bool {
     matches!(value(v), Value::Number(number) if number.is_finite())
+}
+pub(crate) fn integer(v: Js) -> bool {
+    matches!(value(v), Value::Number(number) if number.fract() == 0.)
 }
 pub(crate) fn is_object(v: Js) -> bool {
     matches!(

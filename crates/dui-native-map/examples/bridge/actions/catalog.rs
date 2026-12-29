@@ -90,8 +90,13 @@ pub(super) fn name_in(platform: Js, kind: Js, rules: Js) -> Outcome {
     let name = find(platform, kind, |name| truth(member(rules, name)))?;
     Ok(if name == NONE { kind } else { name })
 }
+/// How a control that stands for two is taken apart.
+pub(super) fn composed(platform: Js, class: Js) -> Outcome {
+    let rules = table(platform).field("composes");
+    Ok(member(rules, name_in(platform, class, rules)?))
+}
 /// The rules of the class itself, and those for every class of its kind.
-fn rules(platform: Js, class: Js, kind: Js) -> Result<(Js, Js), Js> {
+pub(super) fn rules(platform: Js, class: Js, kind: Js) -> Result<(Js, Js), Js> {
     let types = table(platform).field("types");
     let name = find(platform, class, |name| {
         !equal(name, text("*")) && truth(member(types, name))
@@ -100,10 +105,6 @@ fn rules(platform: Js, class: Js, kind: Js) -> Result<(Js, Js), Js> {
     let common = index(platform).field("common");
     let any = fallback(member(common, kind), || fallback(common.field("*"), fresh));
     Ok((exact, any))
-}
-pub(super) fn exact(platform: Js, class: Js) -> Outcome {
-    let class = fallback(class, || text(""));
-    Ok(rules(platform, class, text(""))?.0)
 }
 fn argument(platform: Js, class: Js, key: Js, kind: Js) -> Outcome {
     let (exact, any) = rules(platform, class, kind)?;
@@ -150,10 +151,7 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
         "look" => index(a).field("look"),
         "binding" => binding(a, b),
         "name" => return name_in(a, b, c),
-        "composed" => {
-            let rules = table(a).field("composes");
-            member(rules, name_in(a, b, rules)?)
-        }
+        "composed" => return composed(a, b),
         "rules" => {
             let (exact, any) = rules(a, b, c)?;
             object([("exact", exact), ("any", any)])

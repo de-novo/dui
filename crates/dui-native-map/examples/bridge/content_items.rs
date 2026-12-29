@@ -1,6 +1,6 @@
 //! Apply content rules directly to the current converter's slots, numbers and style.
 //! Mutable arrays and references stay in the call-local JS handle table.
-use super::collection::{as_number, is_string, string_value};
+use super::collection::{as_number, extend, is_string, string_value};
 use super::*;
 use crate::pulses::{Pulse, pulse};
 #[link(wasm_import_module = "objects")]
@@ -311,6 +311,10 @@ mod navigation;
 
 #[path = "device/mod.rs"]
 mod device;
+#[path = "device/modifiers.rs"]
+mod modifiers;
 
 #[path = "surroundings/mod.rs"]
 mod surroundings;
+// What the device rules ask of their host. bridge/plain.rs has the same names.
+use surroundings::{Outcome, builtins, callback, includes, returned, said};

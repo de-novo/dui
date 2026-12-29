@@ -46,6 +46,9 @@ pub struct ExecuteOptions {
     pub exploration_boxes: Option<Arc<std::sync::OnceLock<Value>>>,
     /// Preserve a default navigation as the result of its requested archive card.
     pub archive_navigation: bool,
+    /// The caller shows the picture, so a page that draws nothing fails with that reason. Without
+    /// this the caller gets its model, whose evidence says that it draws nothing.
+    pub needs_picture: bool,
     /// Media selections also apply to script when no static width was supplied.
     pub media: dui_expand::MediaEnvironment,
     pub enabled: bool,

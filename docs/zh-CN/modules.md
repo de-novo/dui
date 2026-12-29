@@ -107,7 +107,7 @@ Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读
 cargo test --locked -p dui --bin dui -- vite_routes::
 ```
 
-`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。框架准备和路由清单组装仍使用现有宿主。
+`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。`crates/dui/src/route_inventory` 的其余代码查找路由表并写入模型。`adapters/route-inventory` 中保留两个小型 TypeScript 文件：esbuild 是 Node 包，因此由 `bundle.mts` 调用项目已安装的 esbuild；`probe.mts` 在受限工作进程中读取实时路由对象。
 
 ```sh
 npm ci --prefix fixtures/web-frameworks/vue

@@ -1,19 +1,12 @@
 //! Derive device and route parts before the converter visits a widget.
-use super::surroundings::{builtins, returned};
 use super::*;
 mod menu;
 mod route;
 mod splash;
-#[link(wasm_import_module = "objects")]
-unsafe extern "C" {
-    safe fn apply_pair(callback: Js, a: Js, b: Js) -> Js;
-    safe fn apply_three(callback: Js, a: Js, b: Js, c: Js) -> Js;
-    safe fn includes(values: Js, key: Js) -> bool;
-}
-fn absent(v: Js) -> bool {
+pub(super) fn absent(v: Js) -> bool {
     v == NONE || null(v)
 }
-fn or(v: Js, other: Js) -> Js {
+pub(super) fn or(v: Js, other: Js) -> Js {
     if absent(v) { other } else { v }
 }
 fn lookup(v: Js, k: Js) -> Js {
@@ -23,11 +16,11 @@ fn lookup(v: Js, k: Js) -> Js {
         NONE
     }
 }
-fn items(v: Js) -> impl Iterator<Item = Js> {
+pub(super) fn items(v: Js) -> impl Iterator<Item = Js> {
     let n = if is_array(v) { length(v) } else { 0 };
     (0..n).map(move |i| at(v, i))
 }
-fn omit(args: Js, keys: &[Js]) -> Js {
+pub(super) fn omit(args: Js, keys: &[Js]) -> Js {
     let result = fresh();
     if !absent(args) {
         for key in args.fields() {
@@ -38,12 +31,13 @@ fn omit(args: Js, keys: &[Js]) -> Js {
     }
     result
 }
-fn put(v: Js, k: &str, x: Js) {
+pub(super) fn put(v: Js, k: &str, x: Js) {
     set(v, text(k), x)
 }
-fn plan(kind: &str, data: Js) -> Js {
-    let plan = builtins::lasting("device plan", || Ok(builtins::bound("plans.control", &[])));
-    apply_pair(plan.unwrap_or(NONE), text(kind), data)
+/// A plan of the converter, by its name.
+fn plan(kind: &str, data: Js) -> Outcome {
+    let action = object([("control", text(kind))]);
+    builtins::answer(object([("resolution", action), ("value", data)]))
 }
 pub(super) use route::{bar, route};
 
@@ -100,4 +94,3 @@ pub(super) fn composed(node: Js, facts: Js, rule: Js) -> Js {
     set(own, at(places, u32::from(turned)), part);
     own
 }
-mod modifiers;

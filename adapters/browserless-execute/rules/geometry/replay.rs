@@ -89,7 +89,7 @@ pub extern "C" fn dui_geometry_metric(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_geometry_client(live: bool, aligned: bool, recorded: bool) -> bool {
-    live && aligned && recorded
+    live && (aligned || super::super::readback::retention::is_open()) && recorded
 }
 
 #[unsafe(no_mangle)]
