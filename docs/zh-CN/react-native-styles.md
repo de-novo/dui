@@ -2,7 +2,7 @@
 
 # React Native 样式声明和转换对照
 
-[UI 分析](react-native-ui.md) · [画面属性](react-native-props.md) · [样式场景](react-native-style-cases.md) · [SDK 来源](react-native-entry.md#inputs)
+[UI 分析](react-native-ui.md) · [画面属性](react-native-props.md) · [样式场景](react-native-style-cases.md) · [SDK 来源](react-native-entry.md#inputs) · [样式传递](react-native-style-admission.md)
 
 采用 `0.89.1` 和 [dui `0d2c221f5`](https://github.com/de-novo/dui/blob/0d2c221f513986378a7378bc096552c2b4f87983/rules/input/native.v1.json)。从组件声明的样式记录开始，在[接收记录](../evidence/react-native/0.89.1/style/receivers.tsv)中查找字段，按 `path` 查[清单](../evidence/react-native/0.89.1/style/inventory.tsv)。先核对[输入值](../evidence/react-native/0.89.1/style/atoms.tsv)，再跟踪[写入规则](../evidence/react-native/0.89.1/style/writes.tsv)和[目标候选](../evidence/react-native/0.89.1/style/links.tsv)。将实际输入、方向、顺序和未解析原因与画面一起保存。
 
