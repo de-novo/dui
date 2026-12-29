@@ -4,8 +4,8 @@ use super::*;
 
 /// The first day of a month, `offset` months after the one of `date`.
 fn month_start(date: Js, offset: f64) -> Outcome {
-    let year = part_number(date, "FullYear")?;
-    let month = part_number(date, "Month")?;
+    let year = part_number(date, Part::Year)?;
+    let month = part_number(date, Part::Month)?;
     date_at(utc(&[year, month + offset, 1.])?)
 }
 
@@ -20,7 +20,7 @@ fn grid(action: Calendar, shown: Js, values: Js) -> Outcome {
     let input = object([
         ("start", instant(start)?),
         ("next", instant(month_start(shown, 1.)?)?),
-        ("weekday", utc_part(start, "Day")?),
+        ("weekday", part_of(start, Part::Weekday)?),
         ("selected", instant(values.field("selected"))?),
         ("others", mapped(others, |_, date| instant(date))?),
         ("end", instant(values.field("end"))?),
@@ -52,7 +52,7 @@ pub(super) fn following(values: Js) -> Outcome {
 }
 
 pub(super) fn weekday_names(start: Js, locale: Js, style: Js) -> Outcome {
-    let language = writers::language_of(locale)?;
+    let language = language_of(locale)?;
     let week = plan(
         Calendar::Weekdays,
         object([
@@ -71,23 +71,13 @@ pub(super) fn weekday_names(start: Js, locale: Js, style: Js) -> Outcome {
         as_number(count)
     };
     mapped(week.field("dates"), |_, time| {
-        let word = slice(method(writer, "format", &[time])?, 0., count);
+        let word = slice(written_date(writer, time)?, 0., count);
         if style.yes("upper") {
-            method(word, "toLocaleUpperCase", &[locale])
+            upper(word, locale)
         } else {
             Ok(word)
         }
     })
-}
-
-pub(in super::super) fn week_start(locale: Js) -> Outcome {
-    let region = intl("Locale", &[locale])?;
-    let mut info = NONE;
-    if !absent(region.field("getWeekInfo")) {
-        info = method(region, "getWeekInfo", &[])?
-    }
-    let info = fallback(info, || region.field("weekInfo"));
-    plan(Calendar::WeekStart, info.field("firstDay"))
 }
 
 pub(super) fn week(week: Js, locale: Js, start: Js) -> Outcome {
@@ -96,14 +86,14 @@ pub(super) fn week(week: Js, locale: Js, start: Js) -> Outcome {
     } else {
         start
     };
-    let region = method(intl("Locale", &[locale])?, "maximize", &[])?.field("region");
+    let region = region_of(locale)?;
     let year = as_number(week.field("yearForWeekOfYear"));
     let new_year = utc(&[year, 0., 1.])?;
     let range = plan(
         Calendar::Week,
         object([
             ("newYear", new_year),
-            ("weekday", utc_part(date_at(new_year)?, "Day")?),
+            ("weekday", part_of(date_at(new_year)?, Part::Weekday)?),
             ("weekStart", start),
             ("region", region),
             ("weekOfYear", week.field("weekOfYear")),
@@ -128,7 +118,7 @@ pub(super) fn around(shown: Js, month: Js, rows: Js) -> Outcome {
             ("firstWeekday", month.field("firstWeekday")),
             ("weeks", rows.field("weeks")),
             ("leads", boolean(rows.yes("leads"))),
-            ("previous", utc_part(before, "Date")?),
+            ("previous", part_of(before, Part::Day)?),
         ]),
     )
 }
@@ -156,14 +146,14 @@ pub(super) fn decorations(shown: Js, decorations: Js) -> Outcome {
 
 /// The numbers of the days of one month that the application does not allow.
 pub(super) fn closed(allowed: Js, shown: Js) -> Outcome {
-    let year = part_number(shown, "FullYear")?;
-    let month = part_number(shown, "Month")?;
+    let year = part_number(shown, Part::Year)?;
+    let month = part_number(shown, Part::Month)?;
     let start = as_number(utc(&[year, month, 1.])?);
     let next = as_number(utc(&[year, month + 1., 1.])?);
     let keys = array();
     let mut time = start;
     while time < next {
-        let day = method(date_at(numeric(time))?, "toISOString", &[])?;
+        let day = iso(date_at(numeric(time))?)?;
         append(keys, slice(day, 0., 10.));
         time += DAY
     }

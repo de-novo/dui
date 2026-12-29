@@ -652,8 +652,8 @@ pub(super) fn sampled_translation(
         1 if initial
             && initial_rem.is_some()
             && !value.to_ascii_lowercase().contains("step-start") => {}
-        1 if timing.duration_ms == 0.0 => {}
-        2 if inline_animation_evidence_valid(element, &entries) => {
+        1 if timing.duration_ms == 0.0 && timing.delay_ms == 0.0 => {}
+        2 if timing.delay_ms == 0.0 && inline_animation_evidence_valid(element, &entries) => {
             // Inline normal beats a normal stylesheet shorthand only.
             let duration = entries.iter().find(|d| {
                 d.syntax == sm::StyleSyntax::Inline && d.css_property == "animation-duration"
@@ -688,8 +688,9 @@ pub(super) fn sampled_translation(
         return None;
     }
     if initial {
-        // Only the document-clock origin proves zero progress. A step-start
-        // easing jumps immediately and cannot use the explicit first frame.
+        // Only the document-clock origin proves zero progress. Fill mode both holds the
+        // first frame during a delay as well. A step-start easing jumps immediately and
+        // cannot use the explicit first frame.
         let start = frame
             .unconditional_start_translation
             .as_ref()

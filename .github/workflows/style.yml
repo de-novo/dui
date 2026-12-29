@@ -352,12 +352,12 @@ jobs:
           cargo build --locked
           cargo run --locked -p dui-check --example cache-cases -- recheck
           cargo run --locked -p dui-check --example cli-cases -- diff
-          node scripts/check-viewer.mts
+          cargo run --locked -p dui-check --example cli-cases -- viewer
           cargo run --locked -p dui-check --example cli-cases -- viewer-renders
           cargo run --locked -p dui-check --example cli-cases -- responsive-preview
           npm run build:site
           node scripts/verify-pages-demo.mts --layout-only
-          node scripts/check-dispatch.mts
+          cargo run --locked -p dui-check --example cli-cases -- dispatch
           cargo run --locked -p dui-check --example cli-cases -- transitions
           cargo run --locked -p dui-check --example cli-cases -- comments
           cargo run --locked -p dui-check --example cli-cases -- source-inputs

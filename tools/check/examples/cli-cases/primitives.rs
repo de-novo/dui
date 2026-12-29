@@ -1,32 +1,9 @@
 //! Plan the states of a UI SDK primitive from its compiler types and check that the captured
 //! parts are present or absent as declared.
-use super::{Case, Command, Result, Stdio, Value, array, find, fs, json, path, read, string};
-use std::io::Write;
+use super::{Case, Result, Value, array, find, follows, fs, json, path, read, string};
 
 const PRIMITIVE: &str = "lookup-control";
 const WIDTHS: [u32; 2] = [390, 1440];
-
-/// Ajv is a Node API. This process passes it one value and reads the verdict.
-fn rule_pack() -> Result {
-    let pack = read("rules/ui-sdk.json")?;
-    let mut child = Command::new("node")
-        .args(["scripts/validate-schema.mts", "rules/schema.json"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()?;
-    writeln!(
-        child.stdin.take().ok_or("missing Ajv input")?,
-        "{}",
-        json!({"value":pack})
-    )?;
-    let out = child.wait_with_output()?;
-    let verdict = String::from_utf8(out.stdout)?;
-    ensure!(
-        out.status.success() && verdict.trim() == "null",
-        "rules/ui-sdk.json: {verdict}"
-    );
-    Ok(())
-}
 
 /// The key that a cell's input uses for a fact.
 fn key(fact: &Value) -> String {
@@ -40,7 +17,8 @@ fn key(fact: &Value) -> String {
 }
 
 pub(super) fn check(c: &Case) -> Result<Value> {
-    rule_pack()?;
+    let pack = "rules/ui-sdk.json";
+    follows("rules/schema.json", pack, &read(pack)?)?;
     let app = c.app("ui-sdk-primitives", "app")?;
     fs::write(
         app.join("unresolved.tsx"),

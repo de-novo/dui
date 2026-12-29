@@ -129,6 +129,17 @@ fn large_router_fixture_maps_without_browser_and_degrades_mutated_locals() {
             "src/pages/CatalogPages.tsx#CatalogIndexPage"
         );
         assert_eq!(catalog.location.file, "src/pages/CatalogPages.tsx");
+        let graph = fs::read(artifact_dir.join("graph.json")).expect("graph");
+        let graph: Value = serde_json::from_slice(&graph).expect("graph json");
+        let nodes = graph["nodes"].as_array().expect("nodes");
+        let templates = nodes
+            .iter()
+            .filter(|node| node["routeTemplate"].is_string());
+        let labels: Vec<_> = templates.map(|node| &node["label"]).collect();
+        assert_eq!(
+            labels,
+            ["/workspace/catalog/:itemId", "/workspace/orders/:orderId"]
+        );
     }
 
     assert!(
