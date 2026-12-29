@@ -19,7 +19,7 @@ struct Read {
     mechanism: SessionReadMechanism,
     key: Option<String>,
     parsed: bool,
-    consumers: Vec<Consumer>,
+    consumers: Vec<Vec<Consumer>>,
 }
 
 fn structured(shape: &Value) -> bool {
@@ -32,6 +32,15 @@ fn structured(shape: &Value) -> bool {
     }
 }
 
+// A conflict inside one parse discards only that parse. Two independently
+// proven parses of the same storage value must then agree as well.
+fn unique_shape(mut evidence: impl Iterator<Item = Consumer>) -> Option<Consumer> {
+    let first = evidence.next()?;
+    evidence
+        .all(|other| other.shape == first.shape)
+        .then_some(first)
+}
+
 pub(super) fn read(row: &Value) -> Option<SessionRead> {
     let Read {
         location,
@@ -40,12 +49,10 @@ pub(super) fn read(row: &Value) -> Option<SessionRead> {
         parsed,
         consumers,
     } = serde_json::from_value(row.clone()).ok()?;
-    // Repeated proofs for one shape retain the first site. Conflicting consumers
-    // and active revivers cannot prove a value beyond the storage string.
-    let mut candidates = consumers.into_iter();
-    let consumer = candidates.next().filter(|first| {
-        (parsed || !structured(&first.shape)) && candidates.all(|other| other.shape == first.shape)
-    });
+    let candidates = consumers
+        .into_iter()
+        .filter_map(|group| unique_shape(group.into_iter()));
+    let consumer = unique_shape(candidates).filter(|first| parsed || !structured(&first.shape));
     let (shape, proof) = consumer.map_or_else(
         || (json!({"kind":"string"}), None),
         |consumer| (consumer.shape, consumer.proof),
@@ -132,4 +139,94 @@ pub(super) fn fetch(row: &Value) -> Option<FetchRead> {
         location,
         unresolved: (!reasons.is_empty()).then(|| reasons.join("; ")),
     })
+}
+
+use super::{binding::Api, flow::Flow, source::Source};
+use dui_ports::CompilerFileFacts;
+
+impl Source {
+    pub fn browser(&self, api: &Api<'_>, facts: &mut CompilerFileFacts) {
+        let flow = Flow::new(self, api);
+        for &n in &self.order {
+            let node = &self[n];
+            if self.property(n, "cookie") {
+                let parent = &self[node.parent];
+                if !(parent.kind == "BinaryExpression" && parent.left == n)
+                    && flow.member(n, "Document", &["cookie"])
+                {
+                    facts.session_reads.extend(read(&json!({
+                        "location": self.location(api, n),
+                        "mechanism": "documentCookie",
+                        "parsed": false,
+                        "consumers": []
+                    })));
+                }
+            }
+            if node.kind != "CallExpression" || node.arguments.is_empty() {
+                continue;
+            }
+            let callee = &self[node.expression];
+            let property = callee.kind == "PropertyAccessExpression";
+            let member = if property {
+                self[callee.name].text.as_str()
+            } else if callee.kind == "Identifier" {
+                &callee.text
+            } else {
+                continue;
+            };
+            let arg = node.arguments[0];
+            if member == "fetch" && flow.member(callee.id, "", &["fetch"]) {
+                facts.fetch_reads.extend(fetch(&json!({
+                    "url": api.literal_string(arg),
+                    "method": self.method(api, n),
+                    "responseShape": self.response(api, n),
+                    "location": self.location(api, n)
+                })));
+                continue;
+            }
+            if !property {
+                continue;
+            }
+            let owner = match member {
+                "getItem" | "setItem" => "Storage",
+                "get" | "getAll" => "CookieStore",
+                _ => continue,
+            };
+            if !flow.member(callee.id, owner, &[member]) {
+                continue;
+            }
+            let Some(global) = flow.global(callee.expression) else {
+                continue;
+            };
+            if !matches!(
+                (owner, global.as_str()),
+                ("Storage", "localStorage" | "sessionStorage") | ("CookieStore", "cookieStore")
+            ) {
+                continue;
+            }
+            let key = api.literal_string(arg);
+            if member == "setItem" {
+                if key.is_string()
+                    && let Some(&value) = node.arguments.get(1)
+                    && let Some(shape) = flow.serialized(value)
+                {
+                    facts.session_writes.extend(write(&json!({
+                        "location": self.location(api, n),
+                        "mechanism": global,
+                        "key": key,
+                        "valueShape": shape
+                    })));
+                }
+            } else {
+                let (parsed, consumers) = flow.consumers(n);
+                facts.session_reads.extend(read(&json!({
+                    "location": self.location(api, n),
+                    "mechanism": global,
+                    "key": key,
+                    "parsed": parsed,
+                    "consumers": consumers
+                })));
+            }
+        }
+    }
 }

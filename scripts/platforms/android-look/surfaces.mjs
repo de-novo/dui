@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Surfaces that hold the content of the application, and the marks the framework adds to it.
-import { centred, look, rule, text } from "./shared.mjs";
+const { centred, look, rule, text } = android.views;
 
 /// A picture as large as it is, with a turned corner at its end.
 export function avatar(facts) {

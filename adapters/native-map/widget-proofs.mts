@@ -104,11 +104,15 @@ function recordedContent(name: string) {
   );
 }
 
+import { androidLook } from "./rust.mts";
+import { colorsOf } from "./look-colors.mts";
 const api = {
   held: (value: unknown) => value,
   keys: (value: object) => Object.keys(value),
   entries: (rows: [string, unknown][]) => Object.fromEntries(rows),
   invoke: (call: (...args: unknown[]) => unknown, ...args: unknown[]) => call(...args),
+  androidTable: androidLook.bind(undefined, "table"),
+  paletteItems: (...args: Parameters<typeof colorsOf>) => Array.from(colorsOf(...args)),
   definingInput,
   surroundingFiles,
   surroundingEntries: () => [...surroundingProofs()],

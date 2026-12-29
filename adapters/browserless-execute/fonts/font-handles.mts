@@ -10,6 +10,10 @@ export function readRange(raw: string, cssom = false) {
   putUnits(raw);
   const length = rules.dui_font_urange(cssom);
   if (!length) return null;
+  return readFontText(length);
+}
+
+export function readFontText(length: number) {
   const address = rules.dui_font_text();
   return decoder.decode(new Uint8Array(rules.memory.buffer, address, length));
 }
