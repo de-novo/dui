@@ -2,7 +2,7 @@
 
 # Android Views · Material 与 AndroidX 控件
 
-[入口](android-ui.md) · [框架 XML](android-sdk.md) · [平台场景](android-views.md) · [绑定](android-controls.md) · [构建与捕获](android-host.md) · [场景依据](../evidence/android/libraries/sources.tsv)
+[入口](android-ui.md) · [框架 XML](android-sdk.md) · [平台场景](android-views.md) · [绑定](android-controls.md) · [构建与捕获](android-host.md) · [场景依据](../evidence/android/libraries/sources.tsv) · [Material 宿主清单](android-view-host.md) · [库调用](android-library-ui-calls.md) · [样式与颜色](android-library-resources.md)
 
 同时保留具体类、XML 命名空间、样式所有者和状态。开关即使父类与模型种类相同，视觉输入也有差异。从框架控件 `AV01` 开始，再按库主题对照 `AL02`。下列应用结果均**未验证**。
 

@@ -5,7 +5,7 @@ import { xpath } from '../host/paths.mts';
 import { state } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
 import { define, window } from '../host/sandbox.mjs';
-import { scheduleVirtual } from '../time/virtual-tasks.mjs';
+import { scheduleVirtual } from '../time/timer-arguments.mts';
 import {
   canvasFrameBlockReason, canvasRecords, canvasSizeGetters, contextInternals, ensureCanvasRecord,
   offscreenSizes, recordCanvasCall, recordCanvasExport, resetCanvasContextBitmap, sortedCountMap,

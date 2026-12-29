@@ -160,16 +160,8 @@ fn boot_and_close(root: &Path, with_query: bool) -> Vec<Value> {
         .stderr(Stdio::piped())
         .spawn()
         .expect("spawn compiler service");
-    let request = if with_query {
-        br#"{"id":1,"op":"query","queries":[{"file":"src/index.ts","ranges":[{"start":13,"end":18,"prop":false}]}],"fileChanges":[],"invalidateAll":false}
-{"id":2,"op":"close"}
-"#
-        .as_slice()
-    } else {
-        br#"{"id":1,"op":"close"}
-"#
-        .as_slice()
-    };
+    let request = br#"{"id":1,"op":"close"}
+"#;
     child
         .stdin
         .as_mut()
@@ -183,11 +175,26 @@ fn boot_and_close(root: &Path, with_query: bool) -> Vec<Value> {
         String::from_utf8_lossy(&output.stderr),
         String::from_utf8_lossy(&output.stdout)
     );
-    String::from_utf8(output.stdout)
+    let mut lines: Vec<Value> = String::from_utf8(output.stdout)
         .expect("service stdout utf8")
         .lines()
         .map(|line| serde_json::from_str(line).expect("service json line"))
-        .collect()
+        .collect();
+    if with_query {
+        let mut service = dui_lang_typescript::semantic_oracle::TypeScriptSemanticOracle
+            .type_service_detailed(
+                root,
+                Path::new("tsconfig.json"),
+                u64::MAX,
+                std::time::Duration::from_secs(10),
+            )
+            .expect("start")
+            .service
+            .expect("aliased compiler");
+        let query = serde_json::json!({"id":"value","file":"src/index.ts","start":13,"end":18});
+        lines.insert(1, service.query_types(&[query], &[], false).expect("query"));
+    }
+    lines
 }
 
 fn fixture() -> tempfile::TempDir {

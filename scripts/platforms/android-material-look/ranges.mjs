@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Sliders and progress, whose shapes are the newer ones that `compose` draws too.
-import { agrees, amount, clone, part, rule } from "./shared.mjs";
+const { agrees, amount, clone, part, rule } = android.material;
 import { stepMarks } from "./steps.mjs";
 
 /// The middle of the handle stands this far from the ends of the view at 0 and at 100%, and the

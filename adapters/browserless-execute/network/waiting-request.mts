@@ -1,5 +1,5 @@
 // Requests that nothing answers. They stay in the record as pending, and the page goes on waiting.
-import { runningTimeDependentCallback } from "../time/virtual-tasks.mjs";
+import { rules } from "../worker-rules.mts";
 import { network, type NetworkFact } from "./ledger.mts";
 
 function forget(entry: NetworkFact) {
@@ -17,7 +17,7 @@ const abortedLater = new Map<string, NetworkFact>();
  * record. Only the latest one of each address does, because a document can be followed for hours.
  */
 export function abortWaiting(entry: NetworkFact): boolean {
-  if (!runningTimeDependentCallback) {
+  if (!rules.dui_task_defer_abort()) {
     forget(entry);
     return true;
   }

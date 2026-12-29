@@ -2,7 +2,7 @@
 import { define, window } from '../host/sandbox.mjs';
 import {
   TASK_KIND_MESSAGE, TASK_PRIORITY_USER_VISIBLE, enqueueVirtualTask, runningMessageTarget,
-} from './virtual-tasks.mjs';
+} from './timer-arguments.mts';
 
 // Posted messages are tasks on the same virtual event loop as timers. They are
 // deliberately implemented here rather than bridged to Node's MessageChannel:

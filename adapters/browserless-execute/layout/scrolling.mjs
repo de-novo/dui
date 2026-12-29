@@ -3,7 +3,7 @@ import { height, width } from '../host/options.mts';
 import { define, window } from '../host/sandbox.mjs';
 import {
   dispatchingViewportScroll, scheduleVirtual, setDispatchingViewportScroll, setSweepScrollDispatch,
-} from '../time/virtual-tasks.mjs';
+} from '../time/timer-arguments.mts';
 import { measurementBoxFor, recordMeasurementRead } from './box-lookups.mjs';
 import { deliverIntersections, intersectionObservers } from './intersection-observer.mjs';
 import { layoutMeasurements } from './replay.mjs';

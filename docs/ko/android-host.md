@@ -2,7 +2,7 @@
 
 # Android 빌드 산출물과 호스트 근거
 
-[화면 탐색](android-ui.md) · [렌더러](render-android.md) · [SDK와 라이브러리 해시](../evidence/android/entry/archives.tsv) · [#1495](https://github.com/de-novo/dui/issues/1495)
+[화면 탐색](android-ui.md) · [렌더러](render-android.md) · [SDK와 라이브러리 해시](../evidence/android/entry/archives.tsv) · [#1495](https://github.com/de-novo/dui/issues/1495) · [Material 호스트 인벤토리](android-view-host.md) · [Compose 호스트 입력](android-compose-host.md)
 
 **제한된 호스트에서 Android 앱을 실행하는 경로는 미검증이다.** [`68fb2fd417b090eecbd9cf563bd56323a6cc83d4`](https://github.com/de-novo/dui/commit/68fb2fd417b090eecbd9cf563bd56323a6cc83d4)에서 한 프로젝트의 빌드 변형 하나를 골라 진입점부터 바뀐 첫 프레임까지 확인한다. 기본 경로는 에뮬레이터를 실행하지 않는다. 이 검토에서는 Android 빌드나 런타임 도구를 실행하지 않았다.
 
