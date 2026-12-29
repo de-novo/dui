@@ -8,11 +8,14 @@ import { createInterface } from "node:readline";
 import { setTimeout as pause } from "node:timers/promises";
 
 import { findChrome, type ChromiumPage } from "./chromium-page.mts";
+import { pngHasInk } from "./png-ink.mts";
 
 export const gpuiViewports = [
   { width: 1440, height: 920, mobile: false },
   { width: 390, height: 844, mobile: true },
 ] as const;
+
+type Viewport = { width: number; height: number; mobile: boolean };
 
 const missQuery = "zzz-dui-gpui-nomatch";
 
@@ -35,6 +38,8 @@ type GpuiState = {
   theme?: string;
   viewport?: [number, number];
   filter?: string;
+  tab?: string;
+  selection?: { route?: string };
 };
 
 type ControlBox = {
@@ -144,12 +149,8 @@ function deviceScaleFactor(viewport: { mobile: boolean }) {
   return viewport.mobile ? 2 : 1;
 }
 
-async function verifyViewport(
-  page: ChromiumPage,
-  pageUrl: string,
-  viewport: { width: number; height: number; mobile: boolean },
-  filterProbe: string,
-) {
+/** Set the viewport and record what the page fails to load, logs as an error or throws. */
+async function watchPage(page: ChromiumPage, pageUrl: string, viewport: Viewport) {
   const problems: string[] = [];
   const requestUrls = new Map<string, string>();
   const wasmResponses: { url: string; status: number; mime: string }[] = [];
@@ -196,6 +197,16 @@ async function verifyViewport(
     deviceScaleFactor: deviceScaleFactor(viewport),
     mobile: viewport.mobile,
   });
+  return { problems, wasmResponses };
+}
+
+async function verifyViewport(
+  page: ChromiumPage,
+  pageUrl: string,
+  viewport: Viewport,
+  filterProbe: string,
+) {
+  const { problems, wasmResponses } = await watchPage(page, pageUrl, viewport);
 
   if (viewport.mobile)
     await page.call("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
@@ -492,6 +503,18 @@ async function verifyViewport(
   }
   const settled = await layout();
   assertLayout(settled);
+  if (!viewport.mobile) {
+    await evaluate(`document.querySelector("textarea").focus()`);
+    const press = async (key: string, code: string) => {
+      const text = key.length === 1 ? key : "";
+      await page.call("Input.dispatchKeyEvent", { type: "keyDown", key, code, text });
+      await page.call("Input.dispatchKeyEvent", { type: "keyUp", key, code });
+    };
+    await press("ArrowRight", "ArrowRight");
+    await waitFor("arrow selects a screen", (s) => Boolean(s.selection?.route), 5000);
+    await press("3", "Digit3");
+    await waitFor("comments tab", (s) => s.tab === "comments", 5000);
+  }
   assert.deepEqual([...problems], []);
   return {
     width: viewport.width,
@@ -519,7 +542,7 @@ async function verifyViewport(
 // GPUI paints with WebGPU or WebGL2. The shared viewer launcher disables the GPU,
 // so this check starts Chromium with a graphics backend still available.
 export async function withGpuiChromium<T>(
-  viewport: { width: number; height: number; mobile: boolean },
+  viewport: Viewport,
   verify: (page: ChromiumPage) => Promise<T>,
 ): Promise<T> {
   const chromeBin = findChrome();
@@ -645,4 +668,48 @@ export async function verifyGpuiViewer(pageUrl: string, html: string, filterProb
     );
   }
   return { viewer: "gpui" as const, wasm, viewports };
+}
+
+/** Open a map that has `cards` cards, or any number of them, and return a picture of its canvas. */
+export async function openGpuiMap(
+  pageUrl: string,
+  viewport: Viewport,
+  cards?: number,
+): Promise<{ state: GpuiState; image: Buffer }> {
+  return withGpuiChromium(viewport, async (page) => {
+    const { problems } = await watchPage(page, pageUrl, viewport);
+    const label = `${pageUrl} at ${viewport.width}x${viewport.height}`;
+    await page.call("Page.navigate", { url: pageUrl });
+    type Read = { state: GpuiState; tools: boolean; overflow: number; canvas: boolean };
+    const deadline = Date.now() + 90_000;
+    let seen: Read | undefined;
+    for (;;) {
+      assert(Date.now() < deadline, `${label} timed out: ${JSON.stringify(seen)?.slice(0, 800)}`);
+      await pause(80);
+      const reply = await page.call("Runtime.evaluate", {
+        expression: `({
+          state: JSON.parse(document.documentElement?.dataset?.duiGpui || "{}"),
+          tools: (document.querySelector("#tools")?.getBoundingClientRect().height ?? 0) > 0,
+          overflow: (document.documentElement?.scrollWidth ?? 0) - innerWidth,
+          canvas: Boolean(document.querySelector("canvas")?.width),
+        })`,
+        returnByValue: true,
+      });
+      assert.deepEqual(problems, [], label);
+      seen = (reply.result as { value?: Read }).value;
+      assert(!seen?.state.error, `${label}: ${seen?.state.error}`);
+      if (!seen?.state.ready || !seen.tools || !seen.canvas) continue;
+      const count = seen.state.cards ?? 0;
+      if (cards === undefined ? count < 1 : count !== cards) continue;
+      if (count === 0 || (seen.state.visible ?? 0) >= 1) break;
+    }
+    assert.equal(seen.state.renderer, "gpui", label);
+    assert(seen.overflow <= 0, `${label}: horizontal overflow`);
+    await pause(300);
+    const { data } = await page.call("Page.captureScreenshot", { format: "png" });
+    const image = Buffer.from(String(data), "base64");
+    if (seen.state.cards) assert(pngHasInk(image), `${label}: blank canvas`);
+    assert.deepEqual(problems, [], label);
+    return { state: seen.state, image };
+  });
 }

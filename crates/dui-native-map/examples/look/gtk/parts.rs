@@ -81,7 +81,7 @@ pub(super) fn measured(root: Js, open: Js) -> Js {
         for item in open.items() {
             push(
                 gaps,
-                if item.kind() == 2 {
+                if item.is_record() {
                     item
                 } else {
                     object([("what", item)])
@@ -94,7 +94,7 @@ pub(super) fn measured(root: Js, open: Js) -> Js {
     entry
 }
 pub(super) fn outside(color: Js, radius: Js, only: Js) -> Js {
-    let only = if unsafe { equal(only, Js::UNDEFINED) } {
+    let only = if only.same(Js::UNDEFINED) {
         list([t("focused")])
     } else {
         only

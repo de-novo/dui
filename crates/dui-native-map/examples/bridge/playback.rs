@@ -132,10 +132,10 @@ pub fn play_repeat(time: f64, duration: f64) -> f64 {
 }
 
 pub fn play_tween(a: f64, b: f64, t: f64) -> f64 {
-    super::six_decimals(play_mix(a, b, t))
+    dui_native_map::foundation::number::six_decimals(play_mix(a, b, t))
 }
 pub fn play_mean(a: f64, b: f64) -> f64 {
-    super::six_decimals((a + b) / 2.)
+    dui_native_map::foundation::number::six_decimals((a + b) / 2.)
 }
 
 #[cfg(test)]

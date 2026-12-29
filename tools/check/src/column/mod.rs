@@ -238,7 +238,7 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
             };
         }
         let mut command = vec![
-            "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host",
+            "cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host",
             &host.host,
         ];
         command.extend(host.options.iter().map(String::as_str));
@@ -525,7 +525,7 @@ mod tests {
         assert_eq!(
             row.check.as_deref(),
             Some(
-                "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths"
+                "cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host android-lengths --metric-lengths"
             )
         );
         Ok(())

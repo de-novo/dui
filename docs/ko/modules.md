@@ -19,7 +19,7 @@
 | CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
 | 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
 
-실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. 예제 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs)는 iPhone과 Mac Catalyst 사례의 병합, 줄 높이와 틴트 음영을 포함한 UIKit 표와 AppKit 표 전체를 Rust로 생성한다. Node와 Wasm 빌드가 필요 없다. `cargo run -p dui-native-map --example apple-looks -- uikit`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
+실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩은 표와 측정값을 JSON으로 Rust에 전달한다. 예제 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs)는 iPhone과 Mac Catalyst 사례의 병합, 줄 높이와 틴트 음영을 포함한 UIKit 표와 AppKit 표 전체를 Rust로 생성한다. Node와 Wasm 빌드가 필요 없다. `cargo run -p dui-native-map --example apple-looks -- uikit`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다. [`gtk-looks`](../../crates/dui-native-map/examples/gtk-looks.rs) 예제는 같은 방식으로 `adwaita`와 `gtk` 표를 만들고, GTK 호스트가 관측한 값에서 GTK 애니메이션의 곡선을 읽는다.
 
 Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러버를 생성한다. `cargo run -p dui-native-map --example apple-looks -- appkit`를 실행하면 파일을 쓰지 않고 전체 표를 비교한다.
 
@@ -30,6 +30,8 @@ Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 
 `cargo test --locked -p dui-check --example apple-proofs`로 기록된 심벌 모드와 AppKit 및 Catalyst 측정 단위를 검증한다. 실시간 비교에는 SDK 증거와 기존 Node 모델 변환기가 필요하다.
+
+Rust 예제 `gpui-pictures platform`은 dui가 그린 플랫폼 컨트롤을 각 호스트의 기록된 그림과 비교한다. 텍스트와 그 색, 위치를 판정하고, 그림이 증명하는 내용은 `--proofs`로 기록한다. `--metric-lengths`는 다른 단위로 쓴 길이를 다시 실행한다. `gpui-pictures sizes MODELS`는 AppKit 컨트롤이 스스로 차지하는 크기를 검사하며 macOS에서만 실행된다. 네이티브 입력 변환기는 아직 `adapters/native-map/widget-proofs.mts`를 거쳐 Node에서 실행된다. `adapters/render-gpui/scripts`에 남은 스크립트는 기록된 증거, 다른 플랫폼 스크립트, 선택 실행하는 두 가지 Chrome 비교에 쓰인다.
 
 iOS 패널의 참조 화면을 수집하려면 Xcode가 설치된 macOS에서 영어가 기본 언어인 시뮬레이터를 부팅하고 `DUI_SIMULATOR`에 해당 UDID를 지정한 뒤 `cargo run --locked -p dui-check --example ios-panels -- capture`를 실행한다. Swift 호스트가 UIKit 패널을 표시한다. 오프라인에서 `cargo run --locked -p dui-check --example ios-panels -- measure`를 실행하면 잘라낸 이미지가 교체되고 iPhone 및 iPad 표가 갱신된다. 밝은 모드나 어두운 모드의 사진이 없으면 이전 측정값을 유지한다. 표에는 기존 출처 식별자가 남는다.
 

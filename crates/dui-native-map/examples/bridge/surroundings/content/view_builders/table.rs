@@ -31,7 +31,7 @@ pub(super) fn views(measured: Js, known: Js, design: Js) -> Outcome {
         known.field("colors"),
         single(design.field("colorsOf"), measured)?,
     );
-    let facts = bindings::facts(measured, colors)?;
+    let facts = bindings::facts(measured, colors);
     let built = build_controls(design.field("controls"), facts, false)?;
     let out = spread(
         known,
@@ -132,7 +132,7 @@ pub(super) fn build(design: Js, measured: Js) -> Outcome {
         }
     }
     let colors = single(design.field("colorsOf"), measured)?;
-    let facts = bindings::facts(measured, spread(base.field("colors"), colors))?;
+    let facts = bindings::facts(measured, spread(base.field("colors"), colors));
     let input = object([("base", base.field("controls"))]);
     for (key, value) in controls {
         define(input, key, value)

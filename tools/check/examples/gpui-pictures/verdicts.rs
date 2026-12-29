@@ -33,7 +33,7 @@ pub fn record(
     line_height: Option<&str>,
     rows: &[Row],
     origins: &[(String, String)],
-) -> Result<usize, Box<dyn Error>> {
+) -> Result<usize, Box<dyn Error + Send + Sync>> {
     if line_height != Some(OPTIONS[1]) {
         return Err(format!("verdicts are recorded with {}", OPTIONS.join(" ")).into());
     }
@@ -128,7 +128,7 @@ mod tests {
     }
 
     #[test]
-    fn merges_cells_in_utf16_order() -> Result<(), Box<dyn Error>> {
+    fn merges_cells_in_utf16_order() -> Result<(), Box<dyn Error + Send + Sync>> {
         let dir = tempfile::tempdir()?;
         let file = dir.path().join("results.json");
         record(
@@ -162,7 +162,7 @@ mod tests {
     }
 
     #[test]
-    fn failures_keep_evidence() -> Result<(), Box<dyn Error>> {
+    fn failures_keep_evidence() -> Result<(), Box<dyn Error + Send + Sync>> {
         let dir = tempfile::tempdir()?;
         let file = dir.path().join("results.json");
         record(&file, "A", Some("24"), &[row("old.json")], &[])?;
