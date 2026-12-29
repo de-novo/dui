@@ -18,6 +18,7 @@ cargo test --locked -p dui-check --example android-controls placement::
 cargo test --locked -p dui-native-map --example native-map-tools -- \
   android_proofs::layouts modules::values::selection modules::values::rules \
   modules::values::surrounded
+cargo run --locked -q -p dui-check --example android-controls -- placement-host "$work/fresh" > "$work/geometry.txt"
 cmp "$work/geometry.txt" "$a/geometry.txt"
 cargo run --locked -q -p dui-check --example android-controls -- placement-compare "$work/fresh"
 cargo run --locked -q -p dui-check --example android-controls -- placement-audit "$work/fresh"
