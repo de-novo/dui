@@ -83,6 +83,7 @@ impl Context<'_> {
             from: id.into(),
             kind: m::EdgeKind::Link,
             to,
+            address: None,
             origin: m::Origin::Syntax,
             location: location.clone(),
         });

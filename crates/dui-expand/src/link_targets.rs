@@ -35,15 +35,18 @@ pub fn resolve_links(model: &mut SourceModel, router: Router<'_>) {
     let found = targets(model, router);
     model.diagnostics.retain(|known| known.code != UNRESOLVED);
     let mut reasons = BTreeSet::new();
-    for (index, route, target) in found {
+    for (index, Link { address, target }) in found {
         let Some(edge) = model.edges.get_mut(index) else {
             continue;
         };
         match target {
-            Ok(screen) => edge.to = sm::EdgeTarget::Screen { screen },
+            Ok(end) => {
+                edge.to = sm::EdgeTarget::Screen { screen: end.screen };
+                edge.address = (!end.is_kept).then_some(address);
+            }
             Err(reason) => {
-                if route.starts_with('/') {
-                    edge.to = sm::EdgeTarget::Route { route };
+                if address.starts_with('/') {
+                    edge.to = sm::EdgeTarget::Route { route: address };
                 }
                 let at = &edge.location;
                 if reasons.insert((at.file.clone(), at.start, reason.clone())) {
@@ -58,11 +61,21 @@ pub fn resolve_links(model: &mut SourceModel, router: Router<'_>) {
     }
 }
 
-/// The links that lead to a screen, or why they do not, with their address.
-fn targets(
-    model: &SourceModel,
-    router: Router<'_>,
-) -> Vec<(usize, String, Result<String, String>)> {
+/// A link with a known address that some route of the application takes.
+struct Link {
+    address: String,
+    /// Or why the screen is not known.
+    target: Result<End, String>,
+}
+
+struct End {
+    screen: String,
+    /// Whether the address is still known without the edge.
+    is_kept: bool,
+}
+
+/// The links that lead to a screen, or why they do not, by their place in the model.
+fn targets(model: &SourceModel, router: Router<'_>) -> Vec<(usize, Link)> {
     let texts = Texts::new(model);
     let mut found = Vec::new();
     for (index, edge) in model.edges.iter().enumerate() {
@@ -70,12 +83,25 @@ fn targets(
             continue;
         };
         let target = match screen_at(model, address, router) {
-            Ok(Some(screen)) if texts.keep(&edge.from, address, screen) => Ok(screen.id.clone()),
-            Ok(Some(_)) => Err("no element of the map keeps the address of this link".to_owned()),
+            Ok(Some(screen)) => {
+                let is_kept = texts.keep(&edge.from, address, screen);
+                // Such an address is the route of a screen, which the source may write otherwise.
+                if !is_kept && matches!(edge.to, sm::EdgeTarget::Screen { .. }) {
+                    Err("an earlier route takes this link, and its address is not known".to_owned())
+                } else if !is_kept && !is_web_address(address) {
+                    Err("the address of this link is no path and no hash route".to_owned())
+                } else {
+                    Ok(End {
+                        screen: screen.id.clone(),
+                        is_kept,
+                    })
+                }
+            }
             Ok(None) => continue,
             Err(reason) => Err(reason),
         };
-        found.push((index, address.to_owned(), target));
+        let address = address.to_owned();
+        found.push((index, Link { address, target }));
     }
     found
 }
@@ -92,6 +118,7 @@ fn address<'a>(
             expr: sm::Expr::Literal { value },
         } => value.as_str().filter(|text| text.starts_with("#/")),
         sm::EdgeTarget::Opaque { .. } => None,
+        sm::EdgeTarget::Screen { .. } if edge.address.is_some() => None,
         // Whoever compared equal addresses did not know that an earlier route can take this one.
         sm::EdgeTarget::Screen { screen } => match order {
             RouteOrder::Declared(_) => (model.screens.iter())
@@ -223,6 +250,12 @@ fn internal_route(address: &str) -> Option<String> {
     is_here.then(|| app_route(&url, None)).flatten()
 }
 
+/// Whether an edge can hold this address of a Web link: a path in the application, or a route
+/// behind `#`.
+fn is_web_address(text: &str) -> bool {
+    text.starts_with("#/") || text.starts_with('/') && !text.starts_with("//")
+}
+
 /// The literal texts in the properties of the elements that links start from.
 struct Texts<'a>(BTreeMap<&'a str, Value>);
 
@@ -265,8 +298,8 @@ fn says(value: &Value, address: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{RouteOrder, Router, resolve_links};
-    use dui_core::source_model::{EdgeTarget, SourceModel};
+    use super::{RouteOrder, Router, is_web_address, resolve_links};
+    use dui_core::source_model::{EdgeTarget, SourceModel, validate};
     use serde_json::{Value, json};
 
     /// The screens, named by their routes, and one link for each address.
@@ -517,15 +550,80 @@ mod tests {
     }
 
     #[test]
-    fn an_address_that_no_element_keeps_stays_on_the_edge() {
+    fn every_address_that_an_edge_holds_is_one_that_a_model_can_have() {
+        let literal =
+            |text: &str| json!({"kind": "opaque", "expr": {"kind": "literal", "value": text}});
+        let routes = ["/orders/:id", "/app/users/:id", "/files/*"];
+        let mut targets: Vec<_> = [
+            "/orders/7",
+            "/orders/7/?tab=a&next=//other.test#part",
+            "/orders/a%2Fb",
+            "/orders/a b",
+            "/orders/\u{ac00}",
+            "/#/orders/7?tab=a",
+            "/index.html#/orders/7",
+            "/files//a//b",
+            "/files/\n/a",
+            "/app/users/7?tab=a",
+        ]
+        .map(route)
+        .into();
+        targets.extend(["#/orders/7", "#/orders/7?tab=a", "#//orders/7"].map(literal));
+        let count = targets.len();
+        // An address below a base path that the routes do not name, and the names of other sites.
+        targets.extend(["/base/orders/7", "//other.test/orders/7"].map(route));
+        targets.push(route("//dui.invalid/orders/7"));
+        let mut found = model(&routes, &targets, false);
+        assert_eq!(validate(&found), Ok(()));
+        resolve_links(&mut found, CLOSEST);
+        assert_eq!(validate(&found), Ok(()));
+        for (index, edge) in found.edges.iter().enumerate() {
+            let is_screen = matches!(edge.to, EdgeTarget::Screen { .. });
+            assert_eq!(is_screen, index < count, "{edge:?}");
+            assert_eq!(edge.address.is_some(), is_screen, "{edge:?}");
+            assert!(edge.address.as_deref().is_none_or(is_web_address));
+        }
+        let reasons: Vec<_> = (found.diagnostics.iter())
+            .map(|one| one.message.as_str())
+            .collect();
+        assert_eq!(
+            reasons,
+            ["the address of this link is no path and no hash route"],
+            "the name that stands for the application here is no address of it"
+        );
+    }
+
+    #[test]
+    fn an_edge_never_holds_what_is_no_path_and_no_hash_route() {
+        for text in ["//host/x", "https://host/x", "javascript:", ""] {
+            assert!(!is_web_address(text), "{text}");
+            let literal = json!({"kind": "opaque", "expr": {"kind": "literal", "value": text}});
+            let targets = [route(text), literal];
+            // The pattern takes any path, and an empty address is the page itself.
+            let mut found = model(&["/", "/*"], &targets, false);
+            resolve_links(&mut found, CLOSEST);
+            for edge in &found.edges {
+                assert_eq!(edge.address, None, "{text}");
+                assert!(!matches!(edge.to, EdgeTarget::Screen { .. }), "{text}");
+            }
+            assert_eq!(found.diagnostics.is_empty(), !text.is_empty(), "{text}");
+        }
+    }
+
+    #[test]
+    fn the_edge_holds_an_address_that_no_element_keeps() {
         let targets = [route("/orders/7"), route("/orders/"), route("/orders?x=1")];
         let mut found = model(&["/orders/:id", "/orders"], &targets, false);
         resolve_links(&mut found, CLOSEST);
-        let to: Vec<_> = found.edges.iter().map(|edge| json!(edge.to)).collect();
-        assert_eq!(to[0], targets[0]);
-        assert_eq!(to[1], json!({"kind": "screen", "screen": "/orders"}));
-        assert_eq!(to[2], targets[2]);
-        assert_eq!(found.diagnostics.len(), 2);
+        let addresses = [Some("/orders/7"), None, Some("/orders?x=1")];
+        for (index, screen) in ["/orders/:id", "/orders", "/orders"].iter().enumerate() {
+            assert_eq!(outcome(&found, index).as_deref(), Ok(*screen));
+            assert_eq!(found.edges[index].address.as_deref(), addresses[index]);
+        }
+        assert!(found.diagnostics.is_empty());
+        let mut kept = model(&["/orders/:id", "/orders"], &targets, true);
+        resolve_links(&mut kept, CLOSEST);
+        assert!(kept.edges.iter().all(|edge| edge.address.is_none()));
         let again = found.clone();
         resolve_links(&mut found, CLOSEST);
         assert_eq!(found, again, "the same pass gives the same model");
