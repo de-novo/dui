@@ -91,10 +91,11 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
-状态探针由 `crates/dui-lang-typescript/src/instrument` 写入源代码，位置来自项目的官方编译器。如果源代码与这些位置不再一致，则拒绝处理。Vite 宿主接收处理完成的文本，不做任何解析。
+状态探针由 `crates/dui-lang-typescript/src/instrument` 写入源代码，位置来自项目的官方编译器。如果源代码与这些位置不再一致，则拒绝处理。Vite 宿主接收处理完成的文本，不做任何解析。`crates/dui/src/host/build.rs` 准备构建和 Nitro 的暂存副本，`crates/dui/src/universal_web` 中的回环服务器提供静态结果。`adapters/vite/host.mts` 将构建及其插件交给项目的 Vite。
 
 ```sh
 cargo test --locked -p dui-lang-typescript --lib instrument
+cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 

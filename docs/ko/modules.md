@@ -91,10 +91,11 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
-상태 프로브는 `crates/dui-lang-typescript/src/instrument`가 프로젝트의 공식 컴파일러가 제공한 위치에 삽입합니다. 소스가 그 위치와 더 이상 맞지 않으면 거부합니다. Vite 호스트는 완성된 텍스트를 받으며 아무것도 파싱하지 않습니다.
+상태 프로브는 `crates/dui-lang-typescript/src/instrument`가 프로젝트의 공식 컴파일러가 제공한 위치에 삽입합니다. 소스가 그 위치와 더 이상 맞지 않으면 거부합니다. Vite 호스트는 완성된 텍스트를 받으며 아무것도 파싱하지 않습니다. `crates/dui/src/host/build.rs`가 빌드와 Nitro용 스테이징 사본을 준비하고, `crates/dui/src/universal_web`의 루프백 서버가 정적 결과를 제공합니다. `adapters/vite/host.mts`는 빌드와 플러그인을 프로젝트의 Vite에 전달합니다.
 
 ```sh
 cargo test --locked -p dui-lang-typescript --lib instrument
+cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 

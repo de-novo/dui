@@ -91,10 +91,11 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
-State probes are written into the sources by `crates/dui-lang-typescript/src/instrument`, at positions from the project’s official compiler. A source that no longer matches those positions is refused. The Vite host receives the finished text and parses nothing.
+State probes are written into the sources by `crates/dui-lang-typescript/src/instrument`, at positions from the project’s official compiler. A source that no longer matches those positions is refused. The Vite host receives the finished text and parses nothing. `crates/dui/src/host/build.rs` prepares the build and the staged Nitro copy, and the loopback server in `crates/dui/src/universal_web` serves a static result. `adapters/vite/host.mts` hands the build and its plugin to the project’s Vite.
 
 ```sh
 cargo test --locked -p dui-lang-typescript --lib instrument
+cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
