@@ -163,6 +163,8 @@ pub(super) fn prepare(root: &Path, path: &Path, dir: &Path) -> Reply {
     report["scopes"] = Value::Array(scopes);
     let plan = json!({
         "controlSymbols":symbols,
+        "shapeLimits":{"depth":3,"objectDepth":4,"fields":64},
+        "response":{"budget":180,"depth":9,"fields":48,"path":r"^/(?!/)(?![\s\S]*[\\#])"},
         "fieldLimit":32, "fieldRules":["store","machine","form","search"],
         "configs":report["configs"], "queries":report["queries"].is_array(), "rules":rules,
         "literalKinds":super::controls::LITERALS, "attributes":super::controls::attributes(), "compiler":dui_lang_typescript::discovery::loader(&discovery)
