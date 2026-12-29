@@ -133,4 +133,6 @@ pub trait CommentRepository {
 
 실행 산출물은 텍스트 레이아웃이 아니라 데이터다. 새 아카이브는 `source-model.json`, `source-inputs.json`, `graph.json`, `report.json`을 의미 없는 공백이 없는 compact JSON으로 쓴다. 모든 reader는 JSON 값을 파싱하므로 compact 인코딩과 pretty 인코딩은 서로 바꿔 사용할 수 있다. 사람이 직접 볼 때는 `dui show FILE` 또는 `dui show RUN_DIR FILE`을 사용한다. 이 명령은 읽기 쉬운 pretty 형태를 stdout에 출력할 뿐 아카이브를 바꾸지 않는다.
 
+`npm run check:cache`로 콜드·웜 실행의 셀, 작업 트리 간 하드 링크, 선택적 무효화와 정리를 비교한다. `npm run check:recheck`로 실패한 셀만 다시 방문하고 원본 아카이브는 그대로 유지하는지 확인한다.
+
 `dui prune [--max-bytes N]`과 MCP `prune`은 먼저 지도 실행 보존 규칙을 적용한다. 프로젝트와 브랜치마다 최신 archived run 20개는 항상 남는다. `DUI_MAP_RUNS_TO_KEEP`을 음이 아닌 정수로 설정해 이 기본값을 바꿀 수 있다. 그보다 오래된 실행은 listed cell이 하나도 없는 evidence-free source-map capture일 때만 삭제된다. listed cell이 하나라도 있는 실행은 캡처 증거이므로 지도 보존 정리 후보가 아니며, 따라서 history나 diff pair에 쓰는 캡처는 이 정리 대상이 아니다. prune은 코멘트가 참조하거나 live save의 source로 참조되는 실행을 절대 삭제하지 않는다. 삭제 가능한 실행에서는 `~/.dui/projects/` 아래의 실행 디렉터리와 SQLite row를 함께 지운다. 이어지는 미참조 blob 정리가 참조가 없어진 blob을 회수한다. 결과는 캐시 필드 `removedBlobs`, `remainingBlobs`, `remainingBytes` 외에 `removedRuns`, `removedRunBytes`, `protectedMapRuns`, `mapRunKeepPerBranch`, 그리고 전체 `freedBytes`(실행 산출물 바이트 + blob 바이트)를 보고한다.

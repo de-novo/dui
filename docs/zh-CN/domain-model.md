@@ -133,4 +133,6 @@ pub trait CommentRepository {
 
 运行产物是数据，而不是文本排版。新归档把 `source-model.json`、`source-inputs.json`、`graph.json` 和 `report.json` 写成不含无意义空白的紧凑 JSON。所有读取方都解析 JSON 值，因此紧凑格式与美化格式可以互换。人工查看时使用 `dui show FILE` 或 `dui show RUN_DIR FILE`；它把易读的美化形式输出到 stdout，不会修改归档。
 
+运行 `npm run check:cache` 比较冷启动与缓存命中的单元格、工作树间的硬链接、选择性失效和清理结果。运行 `npm run check:recheck` 验证重试只访问失败的单元格，并保留原始归档。
+
 `dui prune [--max-bytes N]` 和 MCP `prune` 先应用地图运行保留规则。每个项目和分支始终保留最新的 20 个归档运行；把 `DUI_MAP_RUNS_TO_KEEP` 设为非负整数可修改该默认值。只有更旧且无证据的源地图捕获会被删除：它没有任何列出的格子。含任一所列格子的运行都是捕获证据，永远不会成为地图保留清理的候选，因此历史记录或 diff 对所用的捕获不在此清理范围内。清理绝不会删除被批注引用、或作为实时保存来源引用的运行。对符合条件的运行，它会同时删除 `~/.dui/projects/` 下的运行目录和 SQLite 行；随后的未引用块清理会回收失去引用的块。结果除缓存字段 `removedBlobs`、`remainingBlobs`、`remainingBytes` 外，还报告 `removedRuns`、`removedRunBytes`、`protectedMapRuns`、`mapRunKeepPerBranch` 和总 `freedBytes`（运行产物字节加块字节）。
