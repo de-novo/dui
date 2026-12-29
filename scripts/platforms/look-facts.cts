@@ -142,6 +142,7 @@ type Operation =
   | "appkit_disc"
   | "appkit_lights"
   | "appkit_shadows"
+  | "appkit_layer"
   | "appkit_layers"
   | "appkit_cast"
   | "appkit_glass"
