@@ -159,7 +159,7 @@ pub extern "C" fn bar_flight(
     ];
     if label {
         let (dx, dy) = (points[7], points[8]);
-        for point in points.chunks_exact_mut(3) {
+        for point in points.as_chunks_mut::<3>().0 {
             point[1] -= dx;
             point[2] -= dy;
         }
