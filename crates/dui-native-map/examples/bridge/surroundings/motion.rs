@@ -27,6 +27,11 @@ const MATH: Math = Math {
 /// Nesting beyond this comes from a cycle of new objects.
 const DEEPEST: usize = 100;
 
+/// A value that stays with the caller.
+fn handle(v: Js) -> F {
+    F::Record(vec![(HANDLE.to_owned(), F::numeric(f64::from(v.0)))])
+}
+
 /// The records that were read, with the objects they stand for, and the words that were
 /// written: each of the many frames of a sampled way repeats the same few.
 #[derive(Default)]
@@ -66,11 +71,11 @@ impl Source {
         }
         let inside = around.iter().any(|&one| equal(one, v));
         if !is_object(v) || inside || around.len() > DEEPEST {
-            return F::Record(vec![(HANDLE.to_owned(), F::numeric(f64::from(v.0)))]);
+            return handle(v);
         }
         around.push(v);
         let out = if is_array(v) {
-            F::List(entries(v).map(|item| self.read(item, around)).collect())
+            F::List(entries(v).map(|item| self.item(item, around)).collect())
         } else {
             let record = F::Record(self.fields(v, around));
             self.known.borrow_mut().push((record.clone(), v));
@@ -79,12 +84,22 @@ impl Source {
         around.pop();
         out
     }
+    /// An undefined entry keeps its place in the list and is no null.
+    fn item(&self, v: Js, around: &mut Vec<Js>) -> F {
+        if v == NONE {
+            return handle(v);
+        }
+        self.read(v, around)
+    }
     fn fields(&self, v: Js, around: &mut Vec<Js>) -> Vec<(String, F)> {
         let mut fields = Vec::new();
         for key in v.fields() {
             let item = get(v, key);
             if item != NONE {
                 fields.push((string_value(key), self.read(item, around)));
+            } else if string_value(key) == "epicenter" {
+                // A popup that says it has no anchor differs from one that does not say.
+                fields.push(("epicenter".to_owned(), F::Null));
             }
         }
         // An argument that is undefined on purpose has no default.
@@ -170,7 +185,7 @@ impl Host for Caller<'_> {
     }
 }
 fn around(host: &dyn Host, options: Js) -> Cx<'_> {
-    let origin = if has(options, text("transformOrigin")) {
+    let origin = if options.field("transformOrigin") != NONE {
         Source::default().fact(options.field("transformOrigin"))
     } else {
         F::List(vec![F::numeric(0.5); 2])

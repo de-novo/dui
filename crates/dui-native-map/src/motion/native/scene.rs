@@ -2,7 +2,7 @@
 //! as the animations of its elements.
 use super::animates::{animate, effect, shared};
 use super::table::{gap, gap_of, plan, prep};
-use super::value::{coerced, given, rec, spelled, truth, with, without};
+use super::value::{coerced, entries, given, rec, spelled, truth, with, without};
 use super::{Cx, F, Read, prepare};
 use crate::motion::assembly::Action;
 
@@ -250,7 +250,7 @@ fn resource(call: &F) -> F {
         Some(n) if !n.is_finite() => rec! {"nonFinite" => spelled(Some(value))},
         _ => value.clone(),
     };
-    let arguments = call.at("arguments").pairs().iter();
+    let arguments = entries(call.at("arguments")).iter();
     let arguments = arguments.map(|(key, value)| (key.clone(), observed(value)));
     let children = match call.field("children") {
         Some(F::List(children)) => Some(children.iter().map(resource).collect::<Vec<_>>()),
@@ -291,6 +291,29 @@ struct Leaf {
     animation: F,
 }
 
+fn leaves_of(fact: &F, called: Vec<F>, known: F) -> Read<F> {
+    plan(
+        Action::Vector,
+        rec! {
+            "platform" => fact.field("platform"),
+            "targets" => called,
+            "nodes" => known,
+            "resources" => fact.field("resources"),
+        },
+    )
+}
+/// The call of a leaf with its times and ends as numbers again.
+fn leaf_call(leaf: &F) -> F {
+    let mut call = leaf.at("call").clone();
+    let mut spec = call.at("spec").clone();
+    let times = ["duration", "repeatCount", "startOffset"];
+    spec.put("arguments", read_back(spec.at("arguments"), &times));
+    call.put("spec", spec);
+    if call.has("values") {
+        call.put("values", read_back(call.at("values"), &["from", "to"]));
+    }
+    call
+}
 /// The animators of an Android animated vector run on the nodes of its vector.
 pub(super) fn vector(c: &Cx, fact: &F) -> Read<Vec<F>> {
     let (Some(F::List(targets)), Some(nodes @ F::Record(_))) =
@@ -311,15 +334,7 @@ pub(super) fn vector(c: &Cx, fact: &F) -> Read<Vec<F>> {
             rec! {"name" => target.field("name"), "animation" => animation}
         })
         .collect();
-    let leaves = plan(
-        Action::Vector,
-        rec! {
-            "platform" => fact.field("platform"),
-            "targets" => called,
-            "nodes" => known,
-            "resources" => fact.field("resources"),
-        },
-    )?;
+    let leaves = leaves_of(fact, called, known)?;
     let mut ids: Vec<Option<F>> = Vec::new();
     let mut found = Vec::new();
     for leaf in leaves.items() {
@@ -331,14 +346,7 @@ pub(super) fn vector(c: &Cx, fact: &F) -> Read<Vec<F>> {
             ids.push(id.clone());
             ids.len() - 1
         });
-        let mut call = leaf.at("call").clone();
-        let mut spec = call.at("spec").clone();
-        let times = ["duration", "repeatCount", "startOffset"];
-        spec.put("arguments", read_back(spec.at("arguments"), &times));
-        call.put("spec", spec);
-        if call.has("values") {
-            call.put("values", read_back(call.at("values"), &["from", "to"]));
-        }
+        let call = leaf_call(leaf);
         let run = animate(c, &with(&step_of(fact, "animate"), call))?;
         let Some(animation) = run.into_iter().next() else {
             return gap(super::table::FINAL);
@@ -454,4 +462,37 @@ pub(super) fn selector(c: &Cx, fact: &F) -> Read<Vec<F>> {
     }
     animations.extend(runs);
     Ok(animations)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_endless_first_animator_starts_the_next_one_after_an_endless_time() {
+        let leaf = |duration: f64| {
+            rec! {"type" => "objectAnimator", "arguments" => rec!{
+                "propertyName" => "alpha", "valueFrom" => 0., "valueTo" => 1.,
+                "duration" => duration,
+            }}
+        };
+        let set = rec! {
+            "type" => "set", "arguments" => rec!{"ordering" => "sequentially"},
+            "children" => [leaf(f64::INFINITY), leaf(5.)],
+        };
+        let called = vec![rec! {"name" => "v", "animation" => resource(&set)}];
+        let known = rec! {"v" => rec!{"type" => "vector"}};
+        let leaves = leaves_of(&rec! {"platform" => "Android"}, called, known).expect("leaves");
+        let times: Vec<_> = leaves
+            .items()
+            .iter()
+            .map(|leaf| {
+                let call = leaf_call(leaf);
+                let values = call.at("spec").at("arguments");
+                ["startOffset", "duration"].map(|name| values.at(name).number())
+            })
+            .collect();
+        let endless = Some(f64::INFINITY);
+        assert_eq!(times, [[Some(0.), endless], [endless, Some(5.)]]);
+    }
 }

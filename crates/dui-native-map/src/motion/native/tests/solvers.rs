@@ -2,7 +2,7 @@
 use super::outlines::{frames_along, path_of, smooth_frames};
 use super::solved::{resting_after, spring_at, thinned};
 use super::table::rule_of;
-use super::timing::{spring_of, timing_of};
+use super::timing::{curve_of, spring_of, timing_of};
 use super::*;
 use crate::motion::solvers::Solver;
 use serde_json::json as facts;
@@ -71,8 +71,10 @@ fn frames_rows_and_the_easing_of_a_fling_stay_those_of_the_source() {
     let known = rule_of("Compose", "timings", name).expect("table");
     assert!(known.is_some(), "{name}");
     let call = rec! {"type" => name, "arguments" => rec!{"initialVelocity" => -120.}};
-    let timing = with_cx(|c| timing_of(c, "Compose", Some(&call)));
-    assert!(timing.is_ok_and(|run| run.at("timing").has("easing")));
+    let run = with_cx(|c| timing_of(c, "Compose", Some(&call))).expect("fling");
+    let known = known.expect("rule");
+    let curve = curve_of("Compose", known.field("easing")).expect("curve");
+    assert_eq!(run.at("timing").at("easing"), &curve);
 }
 
 #[test]

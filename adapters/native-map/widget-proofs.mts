@@ -307,6 +307,8 @@ const batch: Query[] = JSON.parse(readFileSync(0, "utf8"), (_, v) => {
   if (v?.$cycle) return Object.assign(v, { arguments: v });
   if (v?.$callback) return () => v.$callback;
   if (v?.$number === "infinity") return Infinity;
+  if (v?.$whole !== undefined) return BigInt(v.$whole);
+  if (v?.$unit !== undefined) return String.fromCharCode(v.$unit);
   return v;
 });
 const replies = batch.map(([name, args]) => {

@@ -40,7 +40,7 @@
 //! `given` has the values that the source reads from the running application. In a fact, a field
 //! that is missing is an undefined one of the source, and a call names the arguments that the
 //! source leaves undefined on purpose in `unset`.
-use super::{F, Read, assembly, overlay, prepare, scroll, solvers};
+use super::{F, Read, assembly, prepare, scroll, solvers};
 use crate::drawing;
 
 mod animates;

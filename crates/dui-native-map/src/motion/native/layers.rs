@@ -4,7 +4,7 @@
 use super::outlines::paced_frames;
 use super::table::{gap, gap_at, prep};
 use super::timing::{curve_of, curved, flipped};
-use super::value::{given, last, named, rec, tail, truth, with, without};
+use super::value::{given, is_known, last, named, rec, tail, truth, with, without};
 use super::{F, Read, prepare};
 
 const CURVES: &str =
@@ -227,6 +227,9 @@ pub(super) fn layer_frames(platform: &str, rule: &F, values: &F) -> Read<F> {
         return gap_at("The calculation mode has no form in the model", mode);
     }
     let times = read("times").filter(|v| truth(Some(v)));
+    if times.is_some_and(|times| !matches!(times, F::List(_))) {
+        return gap("The keyframes are not known");
+    }
     // A paced animation that has times runs by them.
     let paced = matches!(mode, "paced" | "cubicPaced") && times.is_none();
     let curves = read("curves").filter(|_| mode != "paced");
@@ -234,7 +237,7 @@ pub(super) fn layer_frames(platform: &str, rule: &F, values: &F) -> Read<F> {
     let linear = F::Text("linear".into());
     let each = |list: Option<&F>, i: usize| {
         list.and_then(|list| list.items().get(i))
-            .filter(|v| *v != &F::Null)
+            .filter(|v| is_known(v))
             .cloned()
     };
     let count = list.len() as f64;
@@ -250,6 +253,7 @@ pub(super) fn layer_frames(platform: &str, rule: &F, values: &F) -> Read<F> {
         };
         let share = i as f64 / if discrete { count } else { count - 1. };
         let offset = each(times, i).unwrap_or_else(|| F::numeric(share));
+        let value = Some(value).filter(|v| is_known(v)).unwrap_or(&F::Null);
         frames.push(rec! {"offset" => offset, "value" => value, "easing" => easing});
     }
     if discrete

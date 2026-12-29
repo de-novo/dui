@@ -12,7 +12,7 @@ use super::tracks::{changed_properties, part_track, tracks_of};
 use super::transitions::{rotate_tracks, scale_tracks, transition_effects};
 use super::value::{coerced, given, rec, spelled, truth, with, without};
 use super::{Cx, F, Read, builders, filled, prepare, scene};
-use crate::motion::{assembly::Action, table};
+use crate::motion::{arguments::by_name, assembly::Action, table};
 
 pub(super) fn platform_of(fact: &F) -> &str {
     fact.string("platform").unwrap_or_default()
@@ -76,8 +76,8 @@ pub(super) fn change(c: &Cx, fact: &F) -> Read<Vec<F>> {
     };
     let backwards = fact.field("backwards").map(|back| truth(Some(back)));
     let run = change_timing(c, platform, fact.field("spec"), backwards)?;
-    let along = run.field("path").filter(|path| truth(Some(path)));
-    if along.is_some() && !inputs.is_empty() {
+    let along = run.field("path");
+    if truth(along) && !inputs.is_empty() {
         return gap("curvedPath");
     }
     if truth(run.field("frames")) {
@@ -252,7 +252,7 @@ pub(super) fn group(c: &Cx, fact: &F) -> Read<Vec<F>> {
         .map(|child| {
             let mut inner = with(&outer, child.clone());
             let mut spec = child.at("spec").clone();
-            let mut arguments = with(&rec! {}, spec.at("arguments").clone());
+            let mut arguments = with(&rec! {}, by_name(spec.at("arguments")));
             if !arguments.has("duration") {
                 arguments.put("duration", F::numeric(seconds));
             }
@@ -528,7 +528,7 @@ pub(super) fn effect(c: &Cx, fact: &F) -> Read<Vec<F>> {
     let values = fact.at("arguments");
     if truth(rule.field("group")) {
         let inherit = inherited(values)?;
-        let outer = without(fact, &["children", "unset"]);
+        let outer = without(fact, &["type", "children", "unset"]);
         let mut animations = Vec::new();
         for child in fact.at("children").items() {
             let mut inner = with(&outer, child.clone());

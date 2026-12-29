@@ -2,8 +2,8 @@
 //! A result has `timing` and maybe `frames`: the values and curves a spec writes between the
 //! two ends.
 use super::table::{
-    FINAL, Known, arguments_from, gap, gap_at, gap_of, list_of, number_of, prep, rule_of,
-    solver_values,
+    FINAL, Known, arguments_from, gap, gap_at, gap_of, list_of, number_of, plain_reply, prep,
+    rule_of, solver_values,
 };
 use super::value::{
     each, given, is, is_node, named, plain, rec, spelled, tail, truth, with, without,
@@ -92,13 +92,14 @@ fn repeat_count(count: f64) -> F {
 
 fn faster(run: &F, speed: f64) -> Read<F> {
     let frames = run.field("frames").map(F::items);
-    let reply = timing::faster(&rec! {
+    let reply = timing::faster(&plain(rec! {
         "timing" => run.field("timing"),
         "speed" => speed.is_finite().then_some(speed),
         "curves" => frames.map(|rows| {
             rows.iter().map(|row| row.at("easing").clone()).collect::<Vec<_>>()
         }),
-    })?;
+    }))
+    .map(plain_reply)?;
     let frames = frames.map(|rows| {
         rows.iter()
             .zip(reply.at("curves").items())
@@ -118,14 +119,15 @@ struct Again {
     reversed_delay: bool,
 }
 fn repeated(run: &F, count: f64, how: Again) -> Read<F> {
-    let clock = timing::repeated(&rec! {
+    let clock = timing::repeated(&plain(rec! {
         "timing" => run.field("timing"),
         "count" => repeat_count(count),
         "alternate" => how.alternate,
         "mirrored" => how.mirrored,
         "reversedDelay" => how.reversed_delay,
         "frames" => run.has("frames"),
-    })?;
+    }))
+    .map(plain_reply)?;
     Ok(rec! {"timing" => clock, "frames" => run.field("frames")})
 }
 

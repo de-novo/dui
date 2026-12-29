@@ -15,7 +15,7 @@
 //! with its `builders` by platform when the application gives one. A route that overrides its
 //! lengths gives them as `arguments.transitionDuration` and `arguments.reverseTransitionDuration`.
 use super::table::{Known, call_of, gap, gap_of, prep, rule_of};
-use super::value::{given, rec, same, spelled, truth, with};
+use super::value::{entries, given, rec, same, spelled, truth, with};
 use super::{Cx, F, Read, prepare, widget};
 
 /// The kind of a route and what it moves by.
@@ -106,7 +106,7 @@ fn resolved(platform: &str, route: &F, theme: Option<&F>) -> Read<Side> {
 /// The animations of `builder` for both phases, each with its own length.
 fn phased(c: &Cx, platform: &F, builder: &F, enter: Option<&F>, exit: Option<&F>) -> Read<Vec<F>> {
     let run = |duration: Option<&F>| {
-        let args = builder.at("arguments").pairs().iter();
+        let args = entries(builder.at("arguments")).iter();
         let args = args.map(|(key, value)| (key.clone(), Some(value.clone())));
         let mut args = args.collect::<Vec<_>>();
         args.push(("duration".into(), duration.cloned()));

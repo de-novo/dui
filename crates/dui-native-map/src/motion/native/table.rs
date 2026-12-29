@@ -1,6 +1,6 @@
 //! Rules, arguments and gaps, and the calls into the solvers. The solvers see
 //! finite numbers only.
-use super::value::{plain, rec, spelled};
+use super::value::{crossing, plain, rec, spelled};
 use super::{F, Read, assembly, prepare, scroll, solvers};
 use crate::motion::{arguments, numeric, rule};
 use solvers::{Solver, sample};
@@ -82,14 +82,14 @@ pub(super) fn prep(action: prepare::Action, input: F) -> Read<F> {
     action.read(&plain(input)).map(plain_reply)
 }
 pub(super) fn plan(action: assembly::Action, input: F) -> Read<F> {
-    action.read(&plain(input)).map(plain_reply)
+    action.read(&crossing(input)).map(plain_reply)
 }
 pub(super) fn scrolling(action: scroll::Action, input: F) -> Read<F> {
     action.read(&plain(input)).map(plain_reply)
 }
 /// A reply loses its numbers that are not finite in the same way, but keeps
 /// the sign of a zero.
-fn plain_reply(v: F) -> F {
+pub(super) fn plain_reply(v: F) -> F {
     match v {
         F::Number(n) if !n.value.is_finite() => F::Null,
         F::List(items) => F::List(items.into_iter().map(plain_reply).collect()),
