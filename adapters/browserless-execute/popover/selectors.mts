@@ -1,6 +1,6 @@
 // `:popover-open` in selectors. jsdom's own matcher does all that contains no such condition.
 import { isElement } from "../host/node-type.mts";
-import { rules, putUnits, popover as p } from "../worker-rules.mts";
+import { rules, putUnits, popover as p, popoverSubjects } from "../worker-rules.mts";
 // @ts-expect-error jsdom does not publish its selector matcher.
 import cssSelectorMatcher from "jsdom/lib/jsdom/living/css/match/selector.js";
 import { asWrapper, popoverOpen } from "./state.mts";
@@ -67,13 +67,26 @@ const originalMatchPartElementAgainstSelectors: Match =
 const originalMatchSlottedElementAgainstSelectors: Match =
   cssSelectorMatcher.matchSlottedElementAgainstSelectors;
 
-function containsPopoverPseudo(value: unknown, seen = new Set()): boolean {
+function isPopoverOpen({ kind, name, value }: Pseudo): boolean {
+  if (typeof kind !== "string" || typeof value !== "string" || name !== undefined) return false;
+  // A value of any length can stand in an attribute selector.
+  if (kind.length + value.length >= p.TOKEN_UNITS) return false;
+  putUnits(`${kind}\0${value}`);
+  return !!rules.dui_popover_condition();
+}
+// jsdom does not change a parsed selector, so each part is searched once.
+const searched = new WeakMap<object, boolean>();
+function containsPopoverPseudo(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  let found = searched.get(value);
+  if (found === undefined) searched.set(value, (found = search(value, new Set())));
+  return found;
+}
+function search(value: unknown, seen: Set<unknown>): boolean {
   if (!value || typeof value !== "object" || seen.has(value)) return false;
-  const token = value as Pseudo;
-  if (token.kind === "pseudo-class" && token.name === undefined && token.value === "popover-open")
-    return true;
+  if (isPopoverOpen(value as Pseudo)) return true;
   seen.add(value);
-  return Object.values(value).some((entry) => containsPopoverPseudo(entry, seen));
+  return Object.values(value).some((entry) => search(entry, seen));
 }
 function hostOfRoot(root: Root | undefined) {
   return root?._host ?? root?.host ?? null;
@@ -179,11 +192,7 @@ function matchCompound(
 ): boolean {
   const delegatedSubclasses = [];
   for (const subclass of compound.subclasses ?? []) {
-    if (
-      subclass.kind === "pseudo-class" &&
-      subclass.name === undefined &&
-      subclass.value === "popover-open"
-    ) {
+    if (isPopoverOpen(subclass)) {
       if (!popoverOpen(element)) return false;
     } else if (containsPopoverPseudo(subclass)) {
       if (!matchNestedPseudo(element, subclass, context, options)) return false;
@@ -312,13 +321,7 @@ function popoverClassMatches(
   context: Context,
   options: Options,
 ) {
-  if (
-    pseudo.kind === "pseudo-class" &&
-    pseudo.name === undefined &&
-    pseudo.value === "popover-open"
-  ) {
-    return popoverOpen(element);
-  }
+  if (isPopoverOpen(pseudo)) return popoverOpen(element);
   return matchNestedPseudo(element, pseudo, context, options);
 }
 function popoverContainingClassesMatch(
@@ -349,6 +352,17 @@ function selectorMatchesOriginatingElement(
   return matchSelector(element, withoutSubjectPseudos(selector), context, options);
 }
 
+function chosen(selectors: Selector[], matches: (selector: Selector) => boolean, { all }: Options) {
+  return all ? selectors.filter(matches) : (selectors.find(matches) ?? null);
+}
+// Rust orders the checks and ends at the first that fails.
+function subjectMatches(subject: number, checks: Partial<Record<number, () => boolean>>) {
+  let check = rules.dui_popover_subject(subject, 0, true);
+  while (check !== p.MATCHED && check !== p.UNMATCHED)
+    check = rules.dui_popover_subject(subject, check, checks[check]!());
+  return check === p.MATCHED;
+}
+
 function matchElementWithPopover(
   element: Candidate,
   selectors: Selector[],
@@ -362,8 +376,7 @@ function matchElementWithPopover(
   const normalizedOptions = normalizeOptions(normalizedContext, options);
   const matches = (selector: Selector) =>
     matchSelector(element, selector, normalizedContext, normalizedOptions);
-  if (normalizedOptions.all) return selectors.filter(matches);
-  return selectors.find(matches) ?? null;
+  return chosen(selectors, matches, normalizedOptions);
 }
 function insideScopingLimit(node: Root, limits: Node[] | undefined) {
   return (limits ?? []).some((limit) => limit === node || limit.contains?.(node));
@@ -422,28 +435,27 @@ function matchPseudoElementWithPopover(
         }) !== null
       );
     }
-    if (
-      !selectorMatchesOriginatingElement(
-        realElement,
-        selector,
-        normalizedContext,
-        normalizedOptions,
-      )
-    )
-      return false;
-    if (!popoverContainingClassesMatch(realElement, selector, normalizedContext, normalizedOptions))
-      return false;
-    return (
-      originalMatchPseudoElementAgainstSelectors(
-        element,
-        [stripPopoverConditions(selector)],
-        context,
-        { ...options, all: false },
-      ) !== null
-    );
+    return subjectMatches(p.SUBJECT_PSEUDO, {
+      [p.CHECK_ORIGIN]: () =>
+        selectorMatchesOriginatingElement(
+          realElement,
+          selector,
+          normalizedContext,
+          normalizedOptions,
+        ),
+      [p.CHECK_CLASSES]: () =>
+        popoverContainingClassesMatch(realElement, selector, normalizedContext, normalizedOptions),
+      [p.CHECK_CHAIN]: () =>
+        popoverPseudoChainMatches(
+          element,
+          selector,
+          context,
+          options,
+          originalMatchPseudoElementAgainstSelectors,
+        ),
+    });
   };
-  if (normalizedOptions.all) return selectors.filter(matches);
-  return selectors.find(matches) ?? null;
+  return chosen(selectors, matches, normalizedOptions);
 }
 function popoverPseudoChainMatches(
   element: Candidate,
@@ -478,23 +490,25 @@ function matchSlottedElementWithPopover(
   const matches = (selector: Selector) => {
     const subject = selector.units[selector.units.length - 1];
     const pseudo = subject.pseudos?.[0];
-    if (!pseudo || pseudo.name !== "slotted") return false;
-    if (!matchCompound(origin, pseudo.value as Compound, elementContext, normalizedOptions))
-      return false;
-    if (!popoverContainingClassesMatch(origin, selector, elementContext, normalizedOptions))
-      return false;
-    if (!selectorMatchesOriginatingElement(slot, selector, baseContext, normalizedOptions))
-      return false;
-    return popoverPseudoChainMatches(
-      element,
-      selector,
-      context,
-      options,
-      originalMatchSlottedElementAgainstSelectors,
-    );
+    return subjectMatches(p.SUBJECT_SLOTTED, {
+      [p.CHECK_NAME]: () => pseudo?.name === popoverSubjects[p.SUBJECT_SLOTTED],
+      [p.CHECK_COMPOUND]: () =>
+        matchCompound(origin, pseudo!.value as Compound, elementContext, normalizedOptions),
+      [p.CHECK_CLASSES]: () =>
+        popoverContainingClassesMatch(origin, selector, elementContext, normalizedOptions),
+      [p.CHECK_ORIGIN]: () =>
+        selectorMatchesOriginatingElement(slot, selector, baseContext, normalizedOptions),
+      [p.CHECK_CHAIN]: () =>
+        popoverPseudoChainMatches(
+          element,
+          selector,
+          context,
+          options,
+          originalMatchSlottedElementAgainstSelectors,
+        ),
+    });
   };
-  if (normalizedOptions.all) return selectors.filter(matches);
-  return selectors.find(matches) ?? null;
+  return chosen(selectors, matches, normalizedOptions);
 }
 function matchPartElementWithPopover(
   element: Candidate,
@@ -512,26 +526,29 @@ function matchPartElementWithPopover(
   const matches = (selector: Selector) => {
     const subject = selector.units[selector.units.length - 1];
     const pseudo = subject.pseudos?.[0];
-    if (!pseudo || pseudo.name !== "part") return false;
-    if (!popoverContainingClassesMatch(origin, selector, elementContext, normalizedOptions))
-      return false;
-    const hostSelector = withoutSubjectPseudos(selector);
-    const hostMatches = (baseContext.parts ?? []).some(
-      ({ host, names }) =>
-        (pseudo.value as { value: string }[]).every((part) => names.has(part.value)) &&
-        matchSelector(host, hostSelector, baseContext, normalizedOptions),
-    );
-    if (!hostMatches) return false;
-    return popoverPseudoChainMatches(
-      element,
-      selector,
-      context,
-      options,
-      originalMatchPartElementAgainstSelectors,
-    );
+    return subjectMatches(p.SUBJECT_PART, {
+      [p.CHECK_NAME]: () => pseudo?.name === popoverSubjects[p.SUBJECT_PART],
+      [p.CHECK_CLASSES]: () =>
+        popoverContainingClassesMatch(origin, selector, elementContext, normalizedOptions),
+      [p.CHECK_HOSTS]: () => {
+        const hostSelector = withoutSubjectPseudos(selector);
+        return (baseContext.parts ?? []).some(
+          ({ host, names }) =>
+            (pseudo!.value as { value: string }[]).every((part) => names.has(part.value)) &&
+            matchSelector(host, hostSelector, baseContext, normalizedOptions),
+        );
+      },
+      [p.CHECK_CHAIN]: () =>
+        popoverPseudoChainMatches(
+          element,
+          selector,
+          context,
+          options,
+          originalMatchPartElementAgainstSelectors,
+        ),
+    });
   };
-  if (normalizedOptions.all) return selectors.filter(matches);
-  return selectors.find(matches) ?? null;
+  return chosen(selectors, matches, normalizedOptions);
 }
 
 /** Makes jsdom match `:popover-open`, which it does not know. All windows share its matcher. */
