@@ -47,9 +47,17 @@ impl<'a> Page<'a> {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How many layouts this thread made only to answer the question.
+    pub(super) static LAYOUTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Whether nothing can be seen in the body of a page: no text, no picture, no control and no painted
 /// box. Styles that `model` does not hold yet are not looked at.
 pub(super) fn draws_nothing(model: &SourceModel, page: &Page<'_>) -> bool {
+    #[cfg(test)]
+    LAYOUTS.set(LAYOUTS.get() + 1);
     let input = LayoutInput {
         component: page.component.to_owned(),
         width: page.width,

@@ -4,6 +4,7 @@
 use super::evidence::{ClassEvidence, Tri};
 use super::inline_evidence::InlinePossible;
 use super::namespace::Namespace;
+use super::page_gutter::PageGutter;
 use crate::cascade::directionality;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
@@ -125,6 +126,9 @@ pub(super) struct ElementTree {
     /// prove that no gutter can consume layout space; absent facts keep that unproven.
     #[serde(skip)]
     pub(super) scrollbar: Option<sm::ScrollbarEnvironment>,
+    /// The gutter that viewport lengths leave out.
+    #[serde(skip)]
+    pub(super) viewport_gutter: PageGutter,
     /// Style-input quiet window in milliseconds for a settled executed expansion. Static
     /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
     #[serde(skip)]
@@ -145,6 +149,11 @@ impl ElementTree {
                 known.push(environment);
                 known.len() - 1
             })
+    }
+
+    /// The viewport that the lengths of this page are resolved against.
+    pub(super) fn length_viewport(&self, viewport: Option<Viewport>) -> Option<Viewport> {
+        self.viewport_gutter.length_viewport(viewport)
     }
 
     pub(super) fn element(&self, index: usize) -> &ElementRecord {

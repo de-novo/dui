@@ -53,14 +53,15 @@ fn visible_slider_values_and_item_conditions() {
 #[test]
 fn keyboard_shortcuts_and_modal_drawer() {
     let drawer = |state: &str| json!(["emptyControl",[{"platform":"compose","type":"ModalNavigationDrawer","location":{"file":"a","line":1,"column":1},"arguments":{"content":"Inbox","drawerContent":"Mail","drawerState":{"type":"DrawerState","arguments":{"currentValue":state}}}}]]);
-    let mut calls = vec![drawer("Open"), drawer("Closed")];
+    let calls = vec![drawer("Open"), drawer("Closed")];
+    let mut labels = Vec::new();
     for key in json!(["<Control><Shift>a", "F5", "<Fn>a", "<Control>", "", null])
         .as_array()
         .expect("shortcuts")
     {
-        calls.push(json!(["acceleratorKeys", [key]]))
+        labels.push(json!(["acceleratorKeys", [key]]))
     }
-    let rows = run(calls);
+    let (rows, labels) = (run(calls), run(labels));
     let mut style = json!({});
     for item in rows[0]["children"][1]["style"].as_array().expect("overlay") {
         style[item["property"].as_str().expect("name")] = item["value"]["value"].clone();
@@ -70,9 +71,9 @@ fn keyboard_shortcuts_and_modal_drawer() {
         assert_eq!(style[side], 0)
     }
     assert_eq!(rows[1]["children"].as_array().expect("content").len(), 1);
-    assert_eq!(rows[2], json!(["Ctrl", "Shift", "A"]));
-    assert_eq!(rows[3], json!(["F5"]));
-    for row in &rows[4..] {
+    assert_eq!(labels[0], json!(["Ctrl", "Shift", "A"]));
+    assert_eq!(labels[1], json!(["F5"]));
+    for row in &labels[2..] {
         assert_eq!(row, &json!({"$undefined":true}))
     }
 }

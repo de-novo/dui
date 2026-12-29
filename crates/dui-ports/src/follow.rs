@@ -20,6 +20,17 @@ struct Arrivals {
     refused: Option<Instant>,
 }
 
+/// Lays out a document that stays open, for what its own scripts measure.
+pub trait OpenLayout: Send {
+    /// The page takes in another message of the server. Its layouts are limited anew.
+    fn begin(&mut self);
+    /// The boxes of `snapshot`, the document at the moment of the read. Nothing leaves the read
+    /// without an answer.
+    fn measure(&mut self, snapshot: &serde_json::Value) -> Option<serde_json::Value>;
+    /// What the layouts since `begin` came to. Nothing when the page asked for none.
+    fn report(&self) -> Option<serde_json::Value>;
+}
+
 /// One writer records each update as it reaches the worker, before the document runs it.
 #[derive(Debug, Default)]
 pub struct FollowQueue(Arc<Mutex<Arrivals>>);

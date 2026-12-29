@@ -6,6 +6,7 @@ use super::font_state::{
 use super::initial::initial_inherited_value;
 use super::user_agent::user_agent_inherited_uncertainty;
 use super::value::compute_declared;
+use crate::cascade::element_ctx::CascadePass;
 use crate::cascade::font_size;
 use crate::cascade::property_names::inherited_property_css;
 use crate::options::Viewport;
@@ -21,6 +22,8 @@ pub(super) struct ElementValues {
     is_html: bool,
     fonts: InheritedFontContext,
     viewport: Option<Viewport>,
+    /// What viewport units count from, where that is proven.
+    lengths: Option<Viewport>,
 }
 
 impl ElementValues {
@@ -30,7 +33,7 @@ impl ElementValues {
         is_html: bool,
         context: InheritedContext,
         fonts: InheritedFontContext,
-        viewport: Option<Viewport>,
+        pass: CascadePass<'_>,
     ) -> Self {
         let mut values = Self {
             context,
@@ -39,7 +42,8 @@ impl ElementValues {
             parent_font_size: fonts.parent_font_size,
             is_html,
             fonts,
-            viewport,
+            viewport: pass.viewport,
+            lengths: pass.tree.length_viewport(pass.viewport),
         };
         if is_html {
             values.own_font_size = fonts.root_font_size;
@@ -63,7 +67,7 @@ impl ElementValues {
         FontInheritanceEnv {
             root_font_size: self.root_font_size,
             base_initial_font_size: self.fonts.base_initial_font_size,
-            viewport: self.viewport,
+            viewport: self.lengths,
             minimums: self.fonts.font_minimums,
             monospace,
         }

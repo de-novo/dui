@@ -28,7 +28,7 @@ use std::{
 pub use dui_core::page_requests;
 
 mod follow;
-pub use follow::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision};
+pub use follow::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision, OpenLayout};
 
 pub type Reply = Result<Value, (u8, Value)>;
 
@@ -245,9 +245,10 @@ pub struct BrowserlessExecutionJob {
     /// The wall-clock limit when it is not that fixed multiple. A small budget needs one: on a
     /// loaded machine a busy worker may wait for the processor longer than a few budgets.
     pub wall_backstop: Option<Duration>,
-    /// Deterministic memory contract enforced inside the worker: V8 heap bytes plus external
-    /// bytes live after forced garbage collection at fixed checkpoints. The host also applies
-    /// a larger RSS safety cap; RSS is not part of the deterministic execution verdict.
+    /// Deterministic memory contract enforced inside the worker: live V8 heap bytes plus
+    /// external bytes at fixed checkpoints. Garbage is collected before a checkpoint fails.
+    /// The host also applies a larger RSS safety cap; RSS is not part of the deterministic
+    /// execution verdict.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
     /// Where a followed page leaves the errors that it opened with. The page that is opened after
@@ -320,8 +321,8 @@ pub struct BrowserlessServerRenderJob {
     pub state: Value,
     /// CPU-time work budget, as for [`BrowserlessExecutionJob::timeout`].
     pub timeout: Duration,
-    /// Deterministic memory contract enforced inside the server worker: V8 heap bytes plus
-    /// external bytes live after forced garbage collection at fixed checkpoints. The host
+    /// Deterministic memory contract enforced inside the server worker: live V8 heap bytes
+    /// plus external bytes after forced garbage collection at fixed checkpoints. The host
     /// also applies a larger RSS safety cap.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
@@ -399,12 +400,15 @@ pub trait Renderer {
     /// Keep the served document of `job` open: `take` gets its settled result, and then a new
     /// step after each change that the server sent. While `take` works, changes gather and only
     /// the last one is given. Ends when `take` answers false or the page asks for a full reload.
+    /// `layout` answers what the page measures after it opened, on a thread of its own, so a
+    /// picture that `take` draws holds no script up. Without it those reads stay unknown.
     fn follow_browserless(
         &mut self,
         job: &BrowserlessExecutionJob,
+        layout: Option<&mut dyn OpenLayout>,
         take: &mut dyn FnMut(FollowStep) -> bool,
     ) -> Result<FollowEnd, Box<dyn std::error::Error>> {
-        let _ = (job, take);
+        let _ = (job, layout, take);
         Err("this renderer does not follow a served document".into())
     }
 

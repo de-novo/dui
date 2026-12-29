@@ -33,7 +33,7 @@ fn share(given: Js) -> Option<f64> {
 fn relative() -> Js {
     list(&[text("position"), text("relative")])
 }
-pub(super) fn swipe(value: Js, given: Js) -> Outcome {
+pub(super) fn swipe(found: Js, value: Js, given: Js) -> Outcome {
     let Some(share) = share(given) else {
         return Ok(boolean(false));
     };
@@ -56,20 +56,20 @@ pub(super) fn swipe(value: Js, given: Js) -> Outcome {
     let row = object([
         ("type", text("content")),
         ("declares", declarations),
-        ("children", Js(2).field("children")),
+        ("children", found.field("children")),
     ]);
     let overlay = overlay("behind", items)?;
-    set(Js(2), text("children"), list(&[overlay, row]));
-    append(Js(2).field("style"), relative());
+    set(found, text("children"), list(&[overlay, row]));
+    append(found.field("style"), relative());
     Ok(NONE)
 }
 fn dp(v: Js) -> Js {
     object([("value", add(v, numeric(0.))), ("unit", text("dp"))])
 }
-fn style(name: &str, value: Js) {
-    append(Js(2).field("style"), list(&[text(name), value]))
+fn style(found: Js, name: &str, value: Js) {
+    append(found.field("style"), list(&[text(name), value]))
 }
-pub(super) fn pull(value: Js, rule: Js, given: Js) -> Js {
+pub(super) fn pull(found: Js, value: Js, rule: Js, given: Js) -> Js {
     if !equal(value, boolean(false)) && !equal(value, boolean(true)) {
         return boolean(false);
     }
@@ -89,6 +89,7 @@ pub(super) fn pull(value: Js, rule: Js, given: Js) -> Js {
     let xy = object([("x", dp(numeric(0.))), ("y", dp(numeric(down)))]);
     let operations = list(&[object([("translate", xy)])]);
     style(
+        found,
         "transform",
         object([("kind", text("transforms")), ("operations", operations)]),
     );
@@ -102,6 +103,7 @@ pub(super) fn pull(value: Js, rule: Js, given: Js) -> Js {
             elevation.field("value")
         };
         style(
+            found,
             "elevation",
             spread(object([("kind", text("length"))]), dp(high)),
         )
@@ -115,6 +117,7 @@ pub(super) fn pull(value: Js, rule: Js, given: Js) -> Js {
         ]);
         let clips = list(&[object([("shape", object([("inset", inset)]))])]);
         style(
+            found,
             "clipShape",
             object([("kind", text("clipShape")), ("clips", clips)]),
         )

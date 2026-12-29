@@ -156,19 +156,24 @@ impl Source {
 /// What the documentation or the model does not decide. It is the reason why a motion input
 /// stays unresolved.
 fn gap(reason: Js) -> Js {
-    builtins::noted("motion gaps", reason)
-}
-pub(super) fn is_gap(error: Js) -> bool {
-    builtins::is_noted("motion gaps", error)
+    builtins::raised("Error", reason)
 }
 /// An answer of the motion converter that needs no live object.
 pub(super) fn plain(action: Js, value: Js) -> Outcome {
+    answered(action, value, gap)
+}
+/// The same for a rule that cannot go on without the answer. What is not decided is then a
+/// fact that nobody gave.
+pub(super) fn needed(action: Js, value: Js) -> Outcome {
+    answered(action, value, builtins::missing)
+}
+fn answered(action: Js, value: Js, refusal: impl FnOnce(Js) -> Js) -> Outcome {
     let reply = builtins::wire(object([("motion", action), ("value", value)]))?;
     let refused = reply.field("Err");
     if refused == NONE {
         Ok(reply.field("Ok"))
     } else {
-        Err(gap(refused))
+        Err(refusal(refused))
     }
 }
 /// The two functions of the caller, and the first failure of one of them.

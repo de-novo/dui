@@ -3,16 +3,17 @@
 
 use crate::client::{worker_command, worker_directory};
 use crate::running;
+use crate::snapshot::{decode_snapshot, reply, request};
 use crate::stuck::{self, Found, Work};
 use dui_ports::{
     BrowserlessExecutionJob, BrowserlessExecutionOutput, FOLLOW_PATIENCE, FOLLOW_QUIET, FollowEnd,
-    FollowQueue, FollowRevision, FollowStep,
+    FollowQueue, FollowRevision, FollowStep, OpenLayout,
 };
 use serde_json::Value;
 use std::{
     error::Error,
     fs,
-    io::{BufRead as _, BufReader, Read},
+    io::{BufRead as _, BufReader, Read, Write},
     path::{Path, PathBuf},
     process::{Child, Stdio},
     sync::{
@@ -140,6 +141,7 @@ fn stop(child: &Mutex<Child>) {
 pub(crate) fn follow(
     node: &Path,
     job: &BrowserlessExecutionJob,
+    layout: Option<&mut dyn OpenLayout>,
     take: &mut dyn FnMut(FollowStep) -> bool,
 ) -> Result<FollowEnd, Box<dyn Error>> {
     let directory = worker_directory(job)?;
@@ -149,22 +151,44 @@ pub(crate) fn follow(
         .arg("--follow")
         .stdin(Stdio::piped())
         .stderr(Stdio::null());
+    if layout.is_some() {
+        command.arg("--resize-measurement");
+    }
     if let Some(file) = &job.opened_with {
         command.arg("--opened-with").arg(file);
     }
     let (mut child, _running) = running::start(&mut command)?;
     let lines = child.stdout.take();
+    // The worker has its end as long as the page is open, also when nobody writes to it.
+    let mut answers = child.stdin.take();
+    let layouts = match (layout, &mut answers) {
+        (Some(layout), Some(pipe)) => Some(Layouts { layout, pipe }),
+        _ => None,
+    };
     let (sender, facts) = mpsc::channel();
     // Only the reader keeps the channel open.
     let sender = Arc::new(sender);
     let told = Arc::downgrade(&sender);
-    let worker = Worker::new(child, job.timeout, job.cancellation.clone(), told);
-    let Some(lines) = lines else {
-        return Ok(FollowEnd::Closed);
-    };
-    let folder = directory.path().to_owned();
-    let watch = Arc::clone(&worker.watch);
-    thread::spawn(move || read_facts(lines, &folder, &watch, &sender));
+    thread::scope(|scope| {
+        // The end of the page also ends its reader, which this scope waits for.
+        let worker = Worker::new(child, job.timeout, job.cancellation.clone(), told);
+        let Some(lines) = lines else {
+            return Ok(FollowEnd::Closed);
+        };
+        let (folder, watch) = (directory.path(), Arc::clone(&worker.watch));
+        scope.spawn(move || read_facts(lines, folder, &watch, &sender, layouts));
+        take_facts(job, folder, &worker, &facts, take)
+    })
+}
+
+/// Gives the caller what the page comes to until one of them ends.
+fn take_facts(
+    job: &BrowserlessExecutionJob,
+    folder: &Path,
+    worker: &Worker,
+    facts: &mpsc::Receiver<Notice>,
+    take: &mut dyn FnMut(FollowStep) -> bool,
+) -> Result<FollowEnd, Box<dyn Error>> {
     let mut deferred = None;
     let mut is_quiet = false;
     loop {
@@ -181,7 +205,7 @@ pub(crate) fn follow(
             Err(mpsc::RecvTimeoutError::Timeout) => return Ok(FollowEnd::Stopped),
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         };
-        let (said, renewed) = Said::drain(first, &facts, &mut deferred, Instant::now());
+        let (said, renewed) = Said::drain(first, facts, &mut deferred, Instant::now());
         if job
             .cancellation
             .as_ref()
@@ -205,7 +229,7 @@ pub(crate) fn follow(
         let heard = said.heard.then_some(FollowStep::Heard);
         let computing = said.computing.filter(|over| !over.load(Ordering::SeqCst));
         let computing = computing.map(|over| FollowStep::Computing {
-            output: stuck::loaded_so_far(directory.path()),
+            output: stuck::loaded_so_far(folder),
             over,
         });
         let steps = last.into_iter().chain(listens).chain(heard);
@@ -220,7 +244,7 @@ pub(crate) fn follow(
     }
     let excess = locked(&worker.watch.excess).take();
     if let Some(reason) = excess
-        && let Some(output) = stuck::report(&reason, directory.path())
+        && let Some(output) = stuck::report(&reason, folder)
     {
         take(FollowStep::Stuck { reason, output });
         return Ok(FollowEnd::Stuck);
@@ -383,18 +407,62 @@ impl Fact {
     }
 }
 
-fn read_facts(lines: impl Read, folder: &Path, watch: &Watch, facts: &mpsc::Sender<Notice>) {
-    let lines = BufReader::new(lines).lines().map_while(Result::ok);
+/// Answers what an open page measures.
+struct Layouts<'l, W> {
+    layout: &'l mut dyn OpenLayout,
+    pipe: &'l mut W,
+}
+
+/// Reads what the worker writes: its lines, and between them the documents that it wants laid
+/// out. Such a request begins with its length, whose first byte is zero and begins no line.
+fn read_facts(
+    from_worker: impl Read,
+    folder: &Path,
+    watch: &Watch,
+    facts: &mpsc::Sender<Notice>,
+    mut layouts: Option<Layouts<'_, impl Write>>,
+) {
+    let mut from_worker = BufReader::new(from_worker);
     let queue = FollowQueue::default();
     let mut revision = queue.batch();
-    for line in lines {
-        let Some(fact) = Fact::read(&line, folder, &queue) else {
+    let mut line = String::new();
+    while let Ok([first, ..]) = from_worker.fill_buf() {
+        if *first == 0 {
+            // Whoever cannot be answered waits for ever, so the page ends with its reader.
+            let answered = layouts
+                .as_mut()
+                .is_some_and(|layouts| layouts.answer(&mut from_worker).is_ok());
+            if !answered {
+                break;
+            }
+            continue;
+        }
+        line.clear();
+        if from_worker.read_line(&mut line).is_err() {
+            break;
+        }
+        let Some(mut fact) = Fact::read(line.trim_end(), folder, &queue) else {
             continue;
         };
         // "heard" and removing the batch are synchronous on the host. Later arrivals
         // supersede this batch even when the reader is ahead of the caller.
         if matches!(fact, Fact::Heard) {
             revision = queue.batch();
+        }
+        if let Some(Layouts { layout, .. }) = &mut layouts {
+            match &mut fact {
+                Fact::Heard => layout.begin(),
+                Fact::Settled { fact, .. } => {
+                    if let Some(report) = layout.report() {
+                        fact["layouts"] = report;
+                    }
+                }
+                Fact::Listens
+                | Fact::Broken { .. }
+                | Fact::Unchanged
+                | Fact::Reload
+                | Fact::Renewed => {}
+            }
         }
         watch.hear(&fact);
         if facts.send(Notice::Worker(fact, revision.clone())).is_err() {
@@ -403,6 +471,17 @@ fn read_facts(lines: impl Read, folder: &Path, watch: &Watch, facts: &mpsc::Send
     }
     // Nobody computes any more.
     locked(&watch.work).end();
+}
+
+impl<W: Write> Layouts<'_, W> {
+    fn answer(&mut self, from_worker: &mut impl Read) -> std::io::Result<()> {
+        let mut length = [0; 4];
+        from_worker.read_exact(&mut length)?;
+        let request = request(from_worker, u32::from_be_bytes(length))?;
+        let snapshot = decode_snapshot(&request);
+        let answer = snapshot.and_then(|snapshot| self.layout.measure(&snapshot));
+        reply(self.pipe, answer.as_ref())
+    }
 }
 
 fn settled(file: &Path, fact: Value) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
@@ -418,6 +497,8 @@ fn settled(file: &Path, fact: Value) -> Result<BrowserlessExecutionOutput, Box<d
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const NOBODY: Option<Layouts<'static, Vec<u8>>> = None;
 
     #[test]
     fn only_the_worker_s_own_lines_are_facts() {
@@ -496,7 +577,7 @@ mod tests {
             excess: Mutex::default(),
         };
         let (tx, rx) = mpsc::channel();
-        read_facts(lines.as_bytes(), dir.path(), &watch, &tx);
+        read_facts(lines.as_bytes(), dir.path(), &watch, &tx, NOBODY);
         // Let the consumer run between every pair of replies.
         let (_, empty) = mpsc::channel();
         let mut deferred = None;
@@ -521,6 +602,73 @@ mod tests {
         let result = settled(&file, fact).expect("read the confirmed file");
         assert_eq!(result.output["marker"], "last change");
         assert!(rx.try_recv().is_err());
+    }
+
+    /// Doubles what a document says of itself, up to a limit for each message.
+    #[derive(Default)]
+    struct Doubles(u64);
+
+    impl OpenLayout for Doubles {
+        fn begin(&mut self) {
+            self.0 = 0;
+        }
+        fn measure(&mut self, snapshot: &Value) -> Option<Value> {
+            self.0 += 1;
+            let size = snapshot["size"].as_u64()?;
+            (self.0 < 2).then(|| serde_json::json!(size * 2))
+        }
+        fn report(&self) -> Option<Value> {
+            Some(serde_json::json!(self.0))
+        }
+    }
+
+    fn answered(stream: &[u8]) -> (Vec<u8>, Vec<Fact>) {
+        let watch = Watch {
+            worker: std::process::id(),
+            work: Mutex::new(Work::opening(Duration::from_secs(10))),
+            excess: Mutex::default(),
+        };
+        let (tx, rx) = mpsc::channel();
+        let (mut layout, mut pipe) = (Doubles::default(), Vec::new());
+        let layouts = Layouts {
+            layout: &mut layout,
+            pipe: &mut pipe,
+        };
+        read_facts(stream, Path::new("/w"), &watch, &tx, Some(layouts));
+        drop(tx);
+        let facts = rx.iter().filter_map(|notice| match notice {
+            Notice::Worker(fact, _) => Some(fact),
+            Notice::Computing(_) => None,
+        });
+        (pipe, facts.collect())
+    }
+
+    #[test]
+    fn an_open_page_is_answered_between_its_lines() {
+        let ask = |size: u64| {
+            let body = serde_json::to_vec(&serde_json::json!({"size": size})).expect("request");
+            let length = u32::try_from(body.len()).expect("length").to_be_bytes();
+            [length.as_slice(), &body].concat()
+        };
+        let heard = b"{\"follow\":\"heard\"}\n".as_slice();
+        let changed = b"{\"follow\":\"changed\",\"result\":\"/w/out.1\"}\n".as_slice();
+        let (pipe, facts) = answered(&[heard, &ask(4), &ask(5), changed, heard, &ask(6)].concat());
+        // The second answer of the first message is empty. The next message begins anew.
+        assert_eq!(pipe, b"\0\0\0\x018\0\0\0\0\0\0\0\x0212");
+        let [Fact::Heard, Fact::Settled { fact, .. }, Fact::Heard] = facts.as_slice() else {
+            panic!("the lines beside the requests are facts");
+        };
+        assert_eq!(fact["layouts"], 2);
+    }
+
+    #[test]
+    fn a_request_that_is_cut_off_or_too_large_ends_the_reader() {
+        let heard = b"{\"follow\":\"heard\"}\n".as_slice();
+        let too_large = [b"\0\xff\xff\xff", heard].concat();
+        for broken in [b"\0\0\0\x09{}".as_slice(), &too_large] {
+            let (pipe, facts) = answered(broken);
+            assert!(pipe.is_empty() && facts.is_empty());
+        }
     }
 
     #[test]

@@ -62,6 +62,28 @@ pub(super) fn refuted_answer(
         })
 }
 
+/// The reads of an open page that the measurements it began with still answer. A later layout
+/// can contradict neither an answer of the document at the read, nor an older answer to the same
+/// question about the same element, which the page has replaced since.
+pub(super) fn told_at_the_opening(given: Option<&Value>, reads: &Value, lookups: &Value) -> Value {
+    let given = given.unwrap_or(&Value::Null);
+    let answered = answered_places(&given["lookups"], lookups);
+    let question = |read: &Value| {
+        let places = places(read, &answered).into_iter();
+        let places = places.map(|place| place.now.to_owned());
+        (read["api"].to_string(), places.collect::<BTreeSet<_>>())
+    };
+    let is_live = |read: &Value| {
+        read["status"] == "known" && (read["readTime"] == true || read["deliveryTime"] == true)
+    };
+    let rows = || reads["reads"].as_array().into_iter().flatten();
+    let live: BTreeSet<_> = rows().filter(|read| is_live(read)).map(question).collect();
+    let told = rows().filter(|read| !is_live(read) && !live.contains(&question(read)));
+    let mut kept = reads.clone();
+    kept["reads"] = told.cloned().collect();
+    kept
+}
+
 /// The path of the box that answered a question, and the one where the element ended up.
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
 struct Place<'a> {
@@ -190,6 +212,31 @@ mod tests {
         );
         let moved = refuted("getBoundingClientRect", &boxes(9.0, 40.0));
         assert!(moved.is_some_and(|reason| reason.contains("told x 0.0")));
+    }
+
+    #[test]
+    fn an_open_page_that_measures_again_is_not_held_to_what_it_was_told_before() {
+        let given = json!({"lookups": lookups(), "boxes": boxes(0.0, 40.0)});
+        let lookups = json!([
+            {"xpath": "/old", "settledXpath": PATH},
+            {"xpath": PATH, "settledXpath": PATH, "measuredAtRead": true},
+        ]);
+        let refuted = |again: Value| {
+            let opening = json!({"api": "clientWidth", "xpath": "/old", "status": "known"});
+            let reads = json!({"truncated": 0, "reads": [opening, again]});
+            let told = told_at_the_opening(Some(&given), &reads, &lookups);
+            refuted_answer(Some(&given), &told, &lookups, &boxes(0.0, 41.0))
+        };
+        let again = |api: &str, xpath: &str, live: bool| {
+            let status = if live { "known" } else { "unknown" };
+            json!({"api": api, "xpath": xpath, "settledXpath": xpath, "status": status,
+                "readTime": live.then_some(true)})
+        };
+        assert_eq!(refuted(again("clientWidth", PATH, true)), None);
+        // Another question, another element or no answer leaves the first one as it was.
+        assert!(refuted(again("offsetLeft", PATH, true)).is_some());
+        assert!(refuted(again("clientWidth", "/other", true)).is_some());
+        assert!(refuted(again("clientWidth", PATH, false)).is_some());
     }
 
     fn widths(widths: &[(&str, f64)]) -> Value {

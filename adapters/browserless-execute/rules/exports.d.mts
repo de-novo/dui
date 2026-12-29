@@ -810,6 +810,7 @@ export interface Rules {
     connected: boolean,
   ): number;
   dui_lookup_keep(index: number): number;
+  dui_lookup_live(read: boolean, allow_size: boolean, delivery: boolean): number;
   dui_lookup_needed(index: number, removed: boolean): number;
   dui_lookup_next(): number;
   dui_lookup_prepare(
@@ -852,10 +853,13 @@ export interface Rules {
   ): number;
   dui_media_range(length: number, index: number, end: boolean): number;
   dui_memory_exceeded(measured: number, cap: number): number;
+  dui_memory_fixed(live_report: boolean): number;
   dui_memory_measured(heap: number, external: number): number;
   dui_memory_new_peak(measured: number, previous: number): number;
+  dui_memory_observed(): void;
   dui_memory_pressure(heap: number, external: number, cap: number): number;
-  dui_memory_probe(remaining: number, pressure: boolean): number;
+  dui_memory_probe(remaining: number, pressure: boolean, fixed: boolean): number;
+  dui_memory_recollections(measured: number, cap: number, fixed: boolean): number;
   dui_memory_turns(cap: number): number;
   dui_message(state: number, kind: number): number;
   dui_month(value: number): number;
@@ -984,7 +988,7 @@ export interface Rules {
   dui_read_lookups(): void;
   dui_read_needed(at: number, index: number, removed: boolean): number;
   dui_read_nonfinite(frame: boolean): number;
-  dui_read_opened(reads: number, lookups: number): void;
+  dui_read_opened(reads: number, lookups: number, live: boolean): void;
   dui_read_reported(): number;
   dui_read_resize(): number;
   dui_read_round(value: number): number;

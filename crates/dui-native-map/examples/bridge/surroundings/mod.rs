@@ -3,7 +3,7 @@ use super::*;
 #[link(wasm_import_module = "objects")]
 unsafe extern "C" {
     safe fn add(a: Js, b: Js) -> Js;
-    safe fn includes(a: Js, b: Js) -> bool;
+    pub(super) safe fn includes(a: Js, b: Js) -> bool;
     safe fn flat_one(a: Js) -> Js;
     safe fn is_number(a: Js) -> bool;
     safe fn apply_pair(f: Js, a: Js, b: Js) -> Js;
@@ -260,8 +260,8 @@ mod visual;
 
 // A thrown host exception bypasses Wasm stack cleanup. Return the original
 // exception handle to the outermost JS caller after all Rust frames unwind.
-type Outcome = Result<Js, Js>;
-fn callback(f: Js, args: &[Js]) -> Outcome {
+pub(super) type Outcome = Result<Js, Js>;
+pub(super) fn callback(f: Js, args: &[Js]) -> Outcome {
     let reply = invoke(f, list(args));
     if reply.yes("failed") {
         Err(reply)
@@ -288,6 +288,8 @@ fn reply(result: Outcome) -> u32 {
 #[path = "../around/mod.rs"]
 mod around;
 pub(super) mod builtins;
+use crate::views::live::collection::deep_equal;
+use content::actions::call as operation;
 pub(super) use content::{actions::said, readers::callbacks::returned};
 mod constructors;
 mod content;

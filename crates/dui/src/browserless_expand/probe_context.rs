@@ -15,7 +15,10 @@ use serde_json::{Map, Value, json};
 use std::{
     net::IpAddr,
     path::PathBuf,
-    sync::{Arc, atomic::AtomicBool},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -77,6 +80,11 @@ pub(super) struct Forwarded {
 }
 
 impl ProbeContext {
+    /// Whether nobody wants the result any more.
+    pub(super) fn is_cancelled(&self) -> bool {
+        (self.cancellation.as_ref()).is_some_and(|flag| flag.load(Ordering::SeqCst))
+    }
+
     pub(super) fn executed_files(&self) -> build_evidence::ExecutedFiles<'_> {
         build_evidence::ExecutedFiles {
             artifact_root: &self.artifact_root,

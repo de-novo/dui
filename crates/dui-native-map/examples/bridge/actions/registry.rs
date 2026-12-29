@@ -15,7 +15,6 @@ enum Family {
     Rich,
     Drawing,
     Flutter,
-    Pages,
     Password,
     Shortcuts,
     Tables,
@@ -26,8 +25,8 @@ enum Family {
     Windows,
 }
 use Family::{
-    Collections, Dialogs, Drawing, Flutter, Items, Navigation, Pages, Password, Prepared, Rich,
-    Shortcuts, Tables, Texts, Tree, Values, Widgets, Windows,
+    Collections, Dialogs, Drawing, Flutter, Items, Navigation, Password, Prepared, Rich, Shortcuts,
+    Tables, Texts, Tree, Values, Widgets, Windows,
 };
 
 /// A rule that has the names of several actions runs the first one here.
@@ -156,7 +155,7 @@ const ACTIONS: [(&str, Family); 129] = [
     ("formatWord", Prepared),
     ("evenTicks", Prepared),
     ("stepTicks", Prepared),
-    ("pagedRows", Pages),
+    ("pagedRows", Windows),
     ("bounces", Items),
     ("turns", Items),
     ("aboutPages", Dialogs),
@@ -243,11 +242,10 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
         }
         Navigation => navigation([name, found, value, context]),
         Prepared => written(known, found, value, context),
-        Dialogs => replied("dialog_action", &slots(NONE)),
+        Dialogs => dialogs::act(known, found, value, context),
         Rich | Texts => rich::apply(known, found, value, context),
-        Windows => replied("window_action", &slots(NONE)),
-        Pages => replied("window_content", &slots(NONE)),
-        Shortcuts => replied("shortcut_action", &[name, found, value, NONE, context]),
+        Windows => windows::act(known, found, value, context),
+        Shortcuts => shortcuts::act(known, found, value, context),
         Drawing => readers::run("partImage", [name, found, value, context, NONE]),
         Flutter => flutter::apply("content", [name, found, value, context, NONE]),
         Tables => tables::apply(known, [found, value, context, NONE, NONE]),
