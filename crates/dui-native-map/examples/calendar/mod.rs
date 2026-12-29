@@ -1,6 +1,6 @@
 //! Run after npm run build:native-map. Batch by subject so each test
 //! exercises the same module instance and object boundaries as the converter.
-//! A batch that only asks for dates runs in Rust and needs neither Node nor the build.
+//! A batch that only asks for what runs in Rust needs neither Node nor the build.
 use crate::plain;
 use serde_json::{Value as V, json};
 use std::{
@@ -12,7 +12,7 @@ pub(super) fn run(requests: Vec<V>) -> Vec<V> {
     checked(requests, |_| {})
 }
 
-/// The operations on dates by their names.
+/// The operations on dates.
 const DATES: [&str; 17] = [
     "calendarFacts",
     "calendarOf",
@@ -32,16 +32,72 @@ const DATES: [&str; 17] = [
     "wheelsOf",
     "yearsOf",
 ];
-fn on_dates(request: &V) -> Option<plain::Value> {
-    let name = request[0].as_str().filter(|name| DATES.contains(name))?;
-    let args = request[1].as_array().expect("arguments").iter();
-    let args: Vec<_> = args.map(plain::marked).collect();
-    let made = plain::date(name, &args);
+/// The labels of keyboard shortcuts.
+const LABELS: [&str; 3] = ["acceleratorKeys", "acceleratorOf", "keySigns"];
+/// The answer to a request that needs no Node.
+fn in_rust(request: &V) -> Option<plain::Value> {
+    let name = request[0].as_str()?;
+    let given = request[1].as_array().expect("arguments");
+    let args = || given.iter().map(plain::marked).collect::<Vec<_>>();
+    let made = match name {
+        "contentAction" => {
+            let action = given[0].as_str().filter(|action| plain::acts(action))?;
+            let context = json!({"rule":given[2],"given":given[3]});
+            plain::content(action, &plain::marked(&given[1]), &plain::marked(&context))
+        }
+        // The parts of a control that stands for two, and whether it is a plain one.
+        "composed" => {
+            let node = &args()[0];
+            let made = plain::content_operation("device.composed", std::slice::from_ref(node));
+            made.map(|made| {
+                let whole = plain::same(&made, &plain::part(node, "arguments"));
+                plain::pair(&made, &plain::Value::Bool(whole))
+            })
+        }
+        "fontOf" => plain::font(&args()[0]),
+        "shortcut" => {
+            let speaker = plain::word("speakerAt", &args()[1..]);
+            speaker.and_then(|speaker| plain::label("shortcutText", &[args()[0].clone(), speaker]))
+        }
+        "pictureFrame" => {
+            let view = &args()[0];
+            let words = ["macos", given[0]["type"].as_str()?, ""].map(|word| json!(word));
+            let rule = plain::content_operation("catalog.rules", &words.map(|v| plain::marked(&v)));
+            let rule = rule.map(|rules| plain::part(&rules, "exact.$frame"));
+            let framed = rule
+                .and_then(|rule| plain::content_operation("windows.framed", &[view.clone(), rule]));
+            framed.map(|made| {
+                let same = plain::Value::Bool(plain::same(&made, view));
+                plain::record([("result", &made), ("same", &same)])
+            })
+        }
+        "sheetNumbers" => plain::content_operation("windows.sheetNumbers", &args()),
+        "tablePage" => {
+            let context = plain::marked(&json!({"platform":"flutter","given":given[1],
+                "rule":{"pagedRows":{"rows":["child"],"cells":"cells"}}}));
+            let speaker = plain::word("speakerAt", &args()[2..]);
+            speaker.and_then(|speaker| {
+                plain::put(&context, "speaker", &speaker);
+                let found = plain::marked(&json!({"numbers":{},"slots":{}}));
+                let made = plain::added("pagedRows", &found, &args()[0], &context);
+                made.map(|(found, made)| plain::record([("result", &made), ("found", &found)]))
+            })
+        }
+        "windowScroll" => {
+            let document = json!({"children":[{"type":"document","arguments":{}}],"style":[]});
+            let context = plain::marked(&json!({"rule":given[1],"given":given[2]}));
+            let made = plain::added("scrollers", &plain::marked(&document), &args()[0], &context);
+            made.map(|(found, _)| found)
+        }
+        name if DATES.contains(&name) => plain::date(name, &args()),
+        name if LABELS.contains(&name) => plain::label(name, &args()),
+        _ => return None,
+    };
     Some(made.unwrap_or_else(|failed| panic!("{request}: {failed}")))
 }
 
 fn checked(requests: Vec<V>, inspect: impl FnOnce(&[u8])) -> Vec<V> {
-    let made: Option<Vec<_>> = requests.iter().map(on_dates).collect();
+    let made: Option<Vec<_>> = requests.iter().map(in_rust).collect();
     let Some(made) = made else {
         return through_node(requests, inspect);
     };

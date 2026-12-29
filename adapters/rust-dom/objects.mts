@@ -153,6 +153,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       reload: () => guarded(() => worker.reload()),
       traverse: (delta: number) => guarded(() => worker.traverse(delta)),
       now: () => performance.now(),
+      date: () => performance.timeOrigin + performance.now(),
       activate(element: number, event: number) {
         guarded(() => worker.activate(object(element), object(event)));
       },

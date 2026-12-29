@@ -7,57 +7,21 @@ use super::*;
 use crate::views::live::{collection::extend, content_items::device};
 mod catalog;
 mod collections;
+mod devices;
 mod flutter;
+mod flutter_rules;
 mod guarded;
 #[cfg(test)]
 mod proofs;
+mod records;
 mod registry;
 mod tables;
 mod themes;
 mod values;
 mod widgets;
+pub(in super::super) use records::unknown;
+use records::{member, no, pick, push_slots, required, unreadable};
 
-fn no() -> Js {
-    boolean(false)
-}
-fn member(v: Js, key: Js) -> Js {
-    if truth(v) && own(v, key) {
-        get(v, key)
-    } else {
-        NONE
-    }
-}
-/// The named fields of a record, in this order. An absent one is `undefined`.
-fn pick<const N: usize>(v: Js, names: [&str; N]) -> Js {
-    object(names.map(|name| (name, v.field(name))))
-}
-/// `Object.values`.
-fn members(v: Js) -> Js {
-    let out = array();
-    for key in v.fields() {
-        append(out, get(v, key))
-    }
-    out
-}
-fn unreadable(message: &str) -> Js {
-    builtins::failure("TypeError", message)
-}
-/// Read a member of a required record. A host exception must not cross the
-/// Rust frames, because each one that does leaks a part of the Wasm stack.
-fn required(v: Js, key: Js) -> Outcome {
-    if !absent(v) {
-        return Ok(get(v, key));
-    }
-    Err(unreadable(&format!(
-        "Cannot read properties of {} (reading '{}')",
-        string_value(js_string(v)),
-        string_value(js_string(key)),
-    )))
-}
-/// A name that no caller may use. It must not pass as an empty answer.
-pub(in super::super) fn unknown(op: &str) -> Js {
-    unreadable(&format!("{op} is not an operation"))
-}
 pub(super) use super::builtins::wire;
 pub(super) fn resolved(action: Js, value: Js) -> Outcome {
     let request = object([("resolution", action), ("value", value)]);
@@ -91,11 +55,6 @@ fn projected(name: &str, args: &[Js]) -> Outcome {
 pub(in super::super::super) fn said(speaker: Js, label: Js) -> Outcome {
     builtins::checked_method(speaker, "say", &[label], "speaker")
 }
-fn push_slots(found: Js, slots: Js) {
-    for key in slots.fields() {
-        extend(slot(found, key), get(slots, key))
-    }
-}
 /// The same, for the readers that answer with `{value}` or `{failed, error}`.
 fn replied(name: &str, args: &[Js]) -> Outcome {
     let reply = projected(name, args)?;
@@ -118,7 +77,8 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         }
         "dates" => live_dates::run(op, arguments(args)),
         "drawings" => drawing(text(op), arguments(args)),
-        "device" => on_device(op, a, b, c),
+        "device" => devices::apply(op, a, b, c),
+        "flutter" if op == "rules" => flutter_rules::rules(),
         "flutter" => flutter::apply(op, args),
         "icons" | "texts" => rich::apply(op, a, b, c),
         "looks" => palette::run(text(op), a, b, c),
@@ -133,13 +93,12 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "parts" | "tree" => live_tree::apply(op, a, b, c),
         "registry" => registry::apply(op, args),
         "screen" => screens::apply(op, a, b),
-        "shortcuts" => shortcut(op, a, b),
         "tables" => tables::apply(op, args),
         "themes" => themes::apply(op, args),
         "values" => values::apply(args),
         "widgets" => widgets::apply(op, args),
         "words" => words::run(op, arguments(args)),
-        "windows" => replied("window_action", &[text(op), fresh(), a, b]),
+        "windows" => windows::act(op, fresh(), a, b),
         _ => Err(unknown(name)),
     }
 }
@@ -170,30 +129,6 @@ fn planned(op: &str, a: Js, b: Js) -> Outcome {
         "expandBundles" => transferred(object([("op", text("expand"))]), a),
         _ => Err(unknown(op)),
     }
-}
-fn on_device(op: &str, a: Js, b: Js, c: Js) -> Outcome {
-    Ok(match op {
-        "parts" => {
-            let locale = b.field("environment").field("locale");
-            let timed = call("dates.withClockText", &[a.field("clocks"), b, locale])?;
-            device::parts(a, timed)
-        }
-        "route" => device::route(a, b, c),
-        "bar" => return device::bar(a, b, c),
-        "composed" => {
-            let rule = call("catalog.composed", &[a.field("platform"), a.field("type")])?;
-            device::composed(a, fallback(b, array), rule)
-        }
-        _ => return Err(unknown(op)),
-    })
-}
-fn shortcut(op: &str, value: Js, options: Js) -> Outcome {
-    let options = match op {
-        "acceleratorOf" if options == NONE => array(),
-        "keySigns" if options == NONE => list(&[text("command")]),
-        _ => options,
-    };
-    shortcuts::label(op, value, options)
 }
 /// Call an operation of another area in this handle table.
 pub(in super::super) fn call(name: &str, args: &[Js]) -> Outcome {

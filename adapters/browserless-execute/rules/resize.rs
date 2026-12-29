@@ -117,6 +117,16 @@ impl Checkpoint {
     }
 }
 
+/// Another message of the server allows another checkpoint of an open document.
+pub(super) fn renew() {
+    DOCUMENT.with_borrow_mut(|c| {
+        c.issued = false;
+        c.rejected_through = 0;
+        c.delivered_live = false;
+        c.invalidate();
+    });
+}
+
 thread_local! {
     static DOCUMENT:RefCell<Checkpoint>=RefCell::default();
 }
@@ -171,7 +181,8 @@ pub extern "C" fn dui_resize_changed(delivery_read: bool, flow: bool, moved: boo
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_resize_live(enabled: bool, aligned: bool) -> bool {
-    DOCUMENT.with_borrow(|c| enabled && (c.issued || !aligned || c.moved))
+    let open = super::readback::retention::is_open();
+    DOCUMENT.with_borrow(|c| enabled && (open || c.issued || !aligned || c.moved))
 }
 
 #[unsafe(no_mangle)]

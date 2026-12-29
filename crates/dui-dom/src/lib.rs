@@ -6,6 +6,8 @@ pub mod abort;
 mod address;
 mod attributes;
 mod controls;
+mod cookies;
+mod css;
 mod document;
 pub mod events;
 pub mod focus;
@@ -80,6 +82,7 @@ struct Dom {
     /// The elements inside their own `click()`.
     clicked: BTreeSet<u32>,
     address: Address,
+    cookies: Vec<cookies::Cookie>,
     history: window::History,
     observers: observers::Agent,
     /// Changes with each write to the tree or to an attribute.

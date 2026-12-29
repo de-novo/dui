@@ -5,18 +5,6 @@ use super::*;
 fn ask(action: Js, value: Js) -> Outcome {
     wire(object([("flutter", action), ("value", value)]))
 }
-/// The live rules by name. A rule finds its own name in its scope.
-fn rules() -> Outcome {
-    let out = fresh();
-    for name in dui_native_map::flutter::names().0 {
-        define(
-            out,
-            text(name),
-            builtins::bound("flutter.surroundings", &[]),
-        )
-    }
-    Ok(out)
-}
 fn position(items: Js, item: Js) -> Js {
     let found = entries(items).position(|v| equal(v, item));
     numeric(found.map_or(-1., |i| i as f64))
@@ -42,11 +30,7 @@ fn surroundings(scope: Js) -> Outcome {
             let next = fallback(get(instead, id), || fact);
             Ok(list(&[fact, list(&[next])]))
         })?;
-        set(
-            change,
-            text("instead"),
-            builtins::construct(builtins::global("Map"), &[rows])?,
-        )
+        set(change, text("instead"), builtins::map(rows)?)
     }
     Ok(change)
 }
@@ -79,7 +63,7 @@ fn content(action: Js, found: Js, value: Js, context: Js) -> Outcome {
             append(
                 content,
                 if label.yes("uppercase") {
-                    builtins::method(word, "toUpperCase", &[])?
+                    text(&string_value(js_string(word)).to_uppercase())
                 } else {
                     word
                 },
@@ -199,7 +183,6 @@ fn styles(node: Js, kind: Js) -> Outcome {
 }
 pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
     match op {
-        "rules" => rules(),
         "surroundings" => surroundings(a),
         "content" => content(a, b, c, d),
         "adapted" => adapted(a, b, c),

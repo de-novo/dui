@@ -2,6 +2,7 @@
 
 mod action_replay;
 mod animation_reads;
+mod blank_pages;
 mod blob_urls;
 mod build_evidence;
 mod canvas;

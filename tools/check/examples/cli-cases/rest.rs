@@ -12,6 +12,8 @@ const SCREENS: usize = 8;
 /// Exercise the fractional scale on the very first paint.
 const SIZE: (u32, u32) = (VIEWPORTS[0].0, 900);
 const QUIET: Duration = Duration::from_secs(3);
+/// How long a map that failed is watched further, to tell a late one from one that never rests.
+const AFTERWARDS: Duration = Duration::from_secs(20);
 /// Runs before the viewer. Counts requested frames, even ones cancelled before delivery, and
 /// drawing. Without a hardware GPU, the viewer can use WebGL2 instead of a WebGPU queue.
 const COUNT: &str = r#"(() => {
@@ -132,37 +134,78 @@ fn rested(before: &Value, after: &Value, zoom: Zoom) -> bool {
         && drawn(before, after) == [0; 3]
 }
 
-fn at_rest(page: &mut Page, zoom: Zoom, started: Instant) -> Result<Value> {
-    let limit = (started + Duration::from_secs(58)).min(Instant::now() + Duration::from_secs(22));
-    let mut state = page.evaluate(READ)?;
-    let mut pending = Value::Null;
-    let mut last = String::new();
-    while state["error"].as_str().is_none_or(str::is_empty) && Instant::now() < limit {
-        if !state["pendingCard"].is_null() {
-            pending = state["pendingCard"].clone();
+/// What the map had left to do, noted each time that it changes.
+#[derive(Default)]
+struct Course(Vec<(Vec<Value>, f64, Value)>);
+
+impl Course {
+    fn note(&mut self, state: &Value, since: Instant) {
+        let left = ["painted", "waiting", "inexact", "pendingCard"].map(|key| state[key].clone());
+        if self.0.last().is_none_or(|(last, ..)| *last != left) {
+            let seconds = since.elapsed().as_secs_f64();
+            self.0.push((left.into(), seconds, state["frames"].clone()));
         }
+    }
+}
+
+impl std::fmt::Display for Course {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (left, seconds, frames) in &self.0 {
+            let [painted, waiting, inexact, card] = left.as_slice() else {
+                continue;
+            };
+            write!(
+                f,
+                "\n  {seconds:.1} s, {frames} frames: painted {painted}, waiting {waiting}, inexact {inexact}, pending {card}"
+            )?;
+        }
+        Ok(())
+    }
+}
+
+fn at_rest(page: &mut Page, zoom: Zoom, started: Instant) -> Result<Value> {
+    let since = Instant::now();
+    let limit = (started + Duration::from_secs(58)).min(since + Duration::from_secs(22));
+    let mut state = page.evaluate(READ)?;
+    let mut course = Course::default();
+    let mut end = "never in the time after it".to_owned();
+    let mut last = String::new();
+    while state["error"].as_str().is_none_or(str::is_empty) && Instant::now() < limit + AFTERWARDS {
+        course.note(&state, since);
         if !complete(&state, zoom) {
             page.wait(Duration::from_millis(100))?;
             state = page.evaluate(READ)?;
             continue;
         }
+        let complete_at = since.elapsed();
+        let in_time = Instant::now() < limit;
         page.wait(QUIET)?;
         let before = std::mem::replace(&mut state, page.evaluate(READ)?);
         if rested(&before, &state, zoom) {
             let count = |key: &str| state[key].as_u64().unwrap_or(0);
             let counted = count("frames") > 0 && (count("submits") > 0 || count("draws") > 0);
             assert!(counted, "the counters saw no drawing");
-            return Ok(state);
+            if in_time {
+                return Ok(state);
+            }
+            end = format!("but {:.1} s after the start", complete_at.as_secs_f64());
+            break;
         }
         last = format!(
             "frames, submits and draws in {QUIET:?}: {:?}",
             drawn(&before, &state)
         );
     }
+    if state["error"]
+        .as_str()
+        .is_some_and(|error| !error.is_empty())
+    {
+        end = "the page reported an error".to_owned();
+    }
     if let Some(state) = state.as_object_mut() {
         state.remove("projects");
     }
-    Err(format!("{zoom:?} did not rest, last pending card {pending}. {last} {state}").into())
+    Err(format!("{zoom:?} did not rest in time, {end}. {last}{course}\n{state}").into())
 }
 
 pub(super) fn check(c: &Case) -> Result<Value> {
@@ -223,6 +266,22 @@ mod tests {
             state[*key] = value.clone();
         }
         state
+    }
+
+    #[test]
+    fn a_failure_tells_each_change_once() {
+        let mut course = Course::default();
+        let since = Instant::now();
+        course.note(&state(&[("inexact", json!(1))]), since);
+        course.note(
+            &state(&[("inexact", json!(1)), ("frames", json!(20))]),
+            since,
+        );
+        course.note(&state(&[("frames", json!(30))]), since);
+        let told = course.to_string();
+        assert_eq!(told.lines().count(), 3, "{told}");
+        assert!(told.contains("9 frames: painted 8, waiting 0, inexact 1, pending null"));
+        assert!(told.contains("30 frames: painted 8, waiting 0, inexact 0"));
     }
 
     #[test]
