@@ -471,7 +471,6 @@ fn main() -> Result<()> {
         "browserless-map" => browserless::check(&c)?,
         "compose" => compose::check(&c)?,
         "design-audit" => design::check(&c)?,
-        "desktop" => desktop::check(&c)?,
         "desktop-search" => desktop::search(&c)?,
         "electron" => electron::check(&c)?,
         "hot-reload" => reload::check(&c)?,
