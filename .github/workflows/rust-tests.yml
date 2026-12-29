@@ -41,9 +41,10 @@ permissions:
   contents: read
 
 concurrency:
-  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
-  # get their own group (the run id), so they are never cancelled or queued behind another run.
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # A new commit on the same pull request cancels the superseded run. On main the running commit
+  # finishes and only the newest waiting push is kept, so main always reaches a result.
+  # Each manual run has its own group.
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
