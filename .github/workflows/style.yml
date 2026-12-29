@@ -113,6 +113,10 @@ jobs:
         run: cargo test --locked -p dui-check --example release
       - name: Check polling with the browser runtime
         run: cargo test --locked -p dui-check --example vite-probes
+      - name: Test the document worker on the Rust DOM
+        run: |
+          cargo test --locked -p dui-check --example rust-dom
+          DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
       - name: Test framework links and Vue compiler evidence
@@ -171,10 +175,11 @@ jobs:
         run: cargo test --locked -p dui-core --test html5lib_tokenizer
       - name: Keep source model v1 changes additive
         if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
+        # The base is the commit that this run was merged with. The newest base branch can have
+        # additions that the run does not have, and they would look like removals.
         run: |
-          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          base=$(git cat-file commit HEAD | awk '$1 == "parent" { print $2; exit }')
+          git fetch --no-tags --depth=1 origin "${base:?no parent commit}"
           SOURCE_MODEL_BASE=FETCH_HEAD npm run check:source-model-additive
       - name: Keep the source model reader building for wasm
         run: |
@@ -291,7 +296,8 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff
           cargo run --locked -p dui-check --example cli-cases -- vite7
   # The Chrome proofs of every cell take longer than one job may run, so three jobs check
-  # interleaved thirds of the cells; each also regenerates the fixtures and runs the tests.
+  # interleaved thirds of the cells; each also regenerates the fixtures. The adapter tests do not
+  # depend on the shard, so only the first job runs them.
   render-web-cells:
     name: render-web cells ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
@@ -323,9 +329,9 @@ jobs:
         run: |
           export DUI_CHROME="$(command -v google-chrome)"
           "$DUI_CHROME" --version
-          npm --prefix adapters/render-web run check -- --shard ${{ matrix.shard }}/3
-          npm --prefix adapters/render-web test
+          npm --prefix adapters/render-web run check -- --shard ${{ matrix.shard }}/3 --workers 4
           if [ "${{ matrix.shard }}" = "1" ]; then
+            npm --prefix adapters/render-web test
             cargo test --locked -p dui-check --example platform-bounds -- --include-ignored
           fi
           git diff --exit-code -- adapters/render-web/fixtures rules/render/web.json

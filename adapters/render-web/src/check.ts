@@ -542,6 +542,10 @@ async function parsedNow(
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
+  const workersIndex = args.indexOf("--workers");
+  const workers = workersIndex < 0 ? 2 : Number(args[workersIndex + 1]);
+  if (!Number.isInteger(workers) || workers < 1 || workers > 4)
+    throw new Error("--workers must be an integer from 1 to 4");
   const cellIndex = args.indexOf("--cell");
   const selected = cellIndex >= 0 ? [args[cellIndex + 1]] : [];
   const limitIndex = args.indexOf("--limit");
@@ -597,12 +601,15 @@ async function main(): Promise<void> {
       executable: executableCells.length,
     }),
   );
-  const browsers = new Map<"hidden" | "classic", Promise<ChromeCdp>>();
-  const browserFor = (kind: "hidden" | "classic"): Promise<ChromeCdp> => {
-    const existing = browsers.get(kind);
+  const browsers = new Map<string, Promise<ChromeCdp>>();
+  // Four pages in one Chrome left two of them waiting until their commands timed out, almost all
+  // the time, on a CI runner. Two pages did not, so each pair of workers has its own browser.
+  const browserFor = (kind: "hidden" | "classic", pair = 0): Promise<ChromeCdp> => {
+    const key = `${kind}-${pair}`;
+    const existing = browsers.get(key);
     if (existing) return existing;
     const launched = ChromeCdp.launch({ scrollbars: kind });
-    browsers.set(kind, launched);
+    browsers.set(key, launched);
     return launched;
   };
   const failures: string[] = [];
@@ -622,7 +629,7 @@ async function main(): Promise<void> {
   try {
     failures.push(...(await parsedNow(cells, browserFor)));
     let next = 0;
-    const worker = async () => {
+    const worker = async (pair: number) => {
       while (next < cells.length) {
         const index = next;
         next += 1;
@@ -636,7 +643,7 @@ async function main(): Promise<void> {
         const expectedSupported = supported.has(cell);
         const fixture = stored.get(cell);
         if (!fixture) throw new Error(`missing fixture ${cell}`);
-        const cdp = await browserFor(captureScrollbars.get(cell) ?? "hidden");
+        const cdp = await browserFor(captureScrollbars.get(cell) ?? "hidden", pair);
         try {
           let result;
           try {
@@ -674,7 +681,11 @@ async function main(): Promise<void> {
         }
       }
     };
-    await Promise.all(Array.from({ length: Math.min(2, cells.length) }, () => worker()));
+    await Promise.all(
+      Array.from({ length: Math.min(workers, cells.length) }, (_, index) =>
+        worker(Math.floor(index / 2)),
+      ),
+    );
   } finally {
     const settled = await Promise.allSettled(browsers.values());
     for (const entry of settled) {
