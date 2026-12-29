@@ -94,6 +94,28 @@ pub(super) fn add_once(set: Js, value: Js) -> Outcome {
     }
     Ok(NONE)
 }
+/// Add the items of a list or the signs of a text to a list.
+pub(super) fn push(target: Js, more: Js) -> Outcome {
+    if is_string(more) {
+        let signs = string_value(more);
+        signs
+            .chars()
+            .for_each(|sign| append(target, text(&sign.to_string())))
+    } else if is_array(more) {
+        extend_array(target, more)
+    } else {
+        return Err(failure("TypeError", "only a list has items to add"));
+    }
+    Ok(NONE)
+}
+/// A copy without some members.
+pub(super) fn without(source: Js, names: Js) -> Outcome {
+    let out = fresh();
+    for name in source.fields().filter(|&name| !includes(names, name)) {
+        set(out, name, get(source, name))
+    }
+    Ok(out)
+}
 /// What the rules throw for a value that holds itself.
 pub(super) fn cycle() -> Js {
     failure("RangeError", "Maximum call stack size exceeded")

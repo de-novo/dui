@@ -98,7 +98,7 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "values" => values::apply(args),
         "widgets" => widgets::apply(op, args),
         "words" => words::run(op, arguments(args)),
-        "windows" => replied("window_action", &[text(op), fresh(), a, b]),
+        "windows" => windows::act(op, fresh(), a, b),
         _ => Err(unknown(name)),
     }
 }
