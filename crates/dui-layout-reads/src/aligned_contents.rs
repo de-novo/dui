@@ -563,8 +563,9 @@ impl<'a> Context<'a> {
         }
     }
 
-    /// The size of a block that only moves with the contents of a box around it. The caller
-    /// knows that the place of the block is not proven.
+    /// The size of a block or table that only moves with the contents of a box around it. Its
+    /// width comes from outside or from its own style, and its height from its own style or
+    /// contents. The caller knows that the place of the block is not proven.
     pub(super) fn moved_block_size(&mut self, id: &str) -> Option<Value> {
         if self.local_proof(id).proof != Proof::Proven {
             return None;
@@ -572,10 +573,15 @@ impl<'a> Context<'a> {
         let node = *self.boxes.get(id)?;
         let zoom = self.effective_zoom(id)?;
         let (width, height) = (node.width / zoom, node.height / zoom);
-        let is_px = matches!(
-            self.style_of(id, P::Height),
-            Some(V::Length { unit: LengthUnit::Px, value }) if value.fract() == 0.0
-        );
+        let height_style = self.style_of(id, P::Height);
+        let own_height = keyword_is_auto(height_style)
+            || matches!(
+                height_style,
+                Some(V::Length {
+                    unit: LengthUnit::Px,
+                    ..
+                })
+            );
         let has_other_limits = [P::MinHeight, P::MaxHeight, P::AspectRatio]
             .into_iter()
             .any(|property| self.style_of(id, property).is_some());
@@ -583,19 +589,25 @@ impl<'a> Context<'a> {
         if !finite(node)
             || width.fract() != 0.0
             || height.fract() != 0.0
-            || !is_px
+            || !own_height
             || has_other_limits
-            || !matches!(self.display_value(id), Some("block" | "flow-root"))
+            || !matches!(
+                self.display_value(id),
+                Some("block" | "flow-root" | "table")
+            )
             || self.may_scroll(id)
             || !horizontal_axis(&self.elements, id)
         {
             return None;
         }
+        // A table is as wide as its contents only where it has no width of its own.
+        let own_width =
+            is_length(self.style_of(id, P::Width)) && !is_percentage(self.style_of(id, P::Width));
         let mut item = id.to_owned();
         while let Some(parent) = self.parent_of(&item).map(str::to_owned) {
             if !self.in_flow(&item)
                 || self.display_value(&parent) == Some("contents")
-                || self.width_follows_contents(&item, &parent)
+                || !own_width && self.width_follows_contents(&item, &parent)
             {
                 return None;
             }
