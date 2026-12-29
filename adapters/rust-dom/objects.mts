@@ -8,6 +8,8 @@ type Rust = { memory: WebAssembly.Memory } & Record<string, (...values: number[]
 export type Worker = {
   /** A listener of the page threw. */
   report(error: unknown): void;
+  /** Calls `part`, and `end` in a later turn. No script may run at that moment. */
+  collect(): void;
   /** The page used an API that is not built. It can catch the error and go on. */
   refused(error: Error): void;
   /** Does what a click on this element does. */
@@ -86,13 +88,17 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   };
   // Rust names an object of the document by its handle, and a value of the page by its place in
   // `held`.
-  const objects: object[] = [global];
+  // An object that ended leaves `undefined`. A hole would make V8 keep the list in a larger form.
+  const objects: (object | undefined)[] = [global];
   const handles = new WeakMap<object, number>([[global, 0]]);
   const held: unknown[] = [];
   const places = new WeakMap<object, number>();
   /** What a collection found that only the page can need. See `part`. */
-  type Knot = { known?: object; keeps: unknown[] };
-  const parted = new Map<number, WeakRef<Knot>>();
+  class Knot {
+    known?: object;
+    keeps: unknown[] = [];
+  }
+  const parted = new Map<number, WeakRef<object>>();
   const lent = new Map<number, WeakRef<object>>();
   let kept = new WeakMap<object, Knot>();
   let count = 0;
@@ -190,6 +196,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       },
       throw: () => void (thrown = read()),
       lose_focus: () => worker.loseFocus(),
+      collect: () => worker.collect(),
       full: () => worker.refused(new Error("the Rust DOM cannot get more memory")),
       not_implemented: () => worker.notImplemented(read() as string),
     },
@@ -322,9 +329,10 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   }
   const refuse = (what: string) => failed(`the Rust DOM has no ${what}`);
 
+  const knownOf = (own?: object) => (own instanceof Knot ? own.known : own);
   function object(handle: number, kind = rust.interface(handle)) {
     const own = parted.get(handle)?.deref();
-    let known = objects[handle] ?? own?.known;
+    let known = objects[handle] ?? knownOf(own);
     if (known) objects[handle] = known;
     else {
       const target = Object.create(prototypes[kind]) as object;
@@ -332,7 +340,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       known = named === undefined ? target : new Proxy(target, traps(handle, kind, named));
       objects[handle] = known;
       handles.set(known, handle);
-      if (own) {
+      if (own instanceof Knot) {
         own.known = known;
         kept.set(known, own);
       }
@@ -343,59 +351,63 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     const all = new Uint16Array(rust.memory.buffer, rust.out(), count * 2);
     return Array.from({ length: count }, (_, at) => all[at * 2] + all[at * 2 + 1] * 65536);
   }
+  /** Names every object that is strong here. */
+  function putObjects() {
+    start();
+    put(0, new List(objects.filter(Boolean), false), 0);
+  }
   /**
-   * Leaves it to V8 what the page still holds. Each object that the document does not need gets a
-   * knot, which holds what Rust says that it keeps. V8 finds a knot through the object only. A
-   * weak reference needs a turn of the host and a collection before `end`.
+   * Leaves it to V8 what the page still holds. Each object that the document does not need, but
+   * that keeps others, gets a knot, which holds what Rust says that it keeps. V8 finds a knot
+   * through the object only. A weak reference needs a turn of the host and a collection before
+   * `end`.
    */
   function part() {
+    putObjects();
     const all = numbersOf(rust.part());
-    const knots = new Map<number, Knot>();
-    const knot = (handle: number) => {
-      let own = knots.get(handle);
-      if (!own) knots.set(handle, (own = { keeps: [] }));
-      return own;
-    };
+    const owns = new Map<number, object>();
     for (let at = 0; at < all.length;) {
       const handle = all[at++];
-      const own = knot(handle);
+      const known = objects[handle];
+      const edges = all[at++];
+      at += edges;
+      const values = all[at++];
+      at += values;
+      let own = known;
+      if (!own || edges || values) {
+        const knot = new Knot();
+        knot.known = known;
+        if (known) kept.set(known, knot);
+        own = knot;
+      }
+      owns.set(handle, own);
       parted.set(handle, new WeakRef(own));
-      for (let left = all[at++]; left; left--) own.keeps.push(knot(all[at++]));
+      objects[handle] = undefined;
+    }
+    for (let at = 0; at < all.length;) {
+      const own = owns.get(all[at++]) as Knot;
+      for (let left = all[at++]; left; left--) own.keeps.push(owns.get(all[at++]));
       for (let left = all[at++]; left; left--) {
         const place = all[at++];
         const value = heldAt(place);
         own.keeps.push(value);
         if (!isObject(value)) continue;
         lent.set(place, new WeakRef(value));
-        delete held[place];
+        held[place] = undefined;
       }
-      const known = objects[handle];
-      if (!known) continue;
-      own.known = known;
-      kept.set(known, own);
-      delete objects[handle];
     }
     count = held.length;
   }
   /** Ends what V8 did not find. */
   function end() {
     for (const [handle, own] of parted) {
-      const known = own.deref()?.known;
+      const known = knownOf(own.deref());
       if (known) objects[handle] = known;
     }
-    start();
-    // The page went on since `part`: it can also hold what the document needed then. `filter`
-    // leaves the empty places out.
-    put(
-      0,
-      new List(
-        objects.filter(() => true),
-        false,
-      ),
-      0,
-    );
+    // The page went on since `part`: it can also hold what the document needed then.
+    putObjects();
     const [ended, ...all] = numbersOf(rust.end());
-    for (const handle of all.slice(0, ended)) delete objects[handle];
+    for (const handle of all.slice(0, ended)) objects[handle] = undefined;
     const needed = new Set(all.slice(ended));
     for (let place = 0; place < count; place++) {
       const value = heldAt(place);
@@ -403,7 +415,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       else {
         // The next time it gets another place.
         if (isObject(value) && places.get(value) === place) places.delete(value);
-        delete held[place];
+        held[place] = undefined;
       }
     }
     kept = new WeakMap();

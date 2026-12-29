@@ -12,7 +12,7 @@ mod css;
 mod document;
 pub mod events;
 pub mod focus;
-mod free;
+pub mod free;
 pub mod lists;
 mod markup;
 pub mod media;

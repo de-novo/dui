@@ -7,6 +7,7 @@ import { createDocument } from "../objects.mts";
 import { current, open } from "./current.mts";
 import environment from "./environment.mts";
 import { hooks } from "./hooks.mts";
+import { collect } from "./v8.mts";
 import { hearUnhandled, reportException } from "./events.mts";
 import { implementation } from "./implementation.mts";
 import { implForWrapper, InnerTokens } from "./utils.mts";
@@ -46,6 +47,7 @@ export class JSDOM {
     const page = createDocument(wasm, this.#realm, {
       report: (error) => reportException(this.window, error),
       refused: end,
+      collect,
       activate(element, event) {
         const inner = implForWrapper(element);
         if (inner._activationBehavior) inner._activationBehavior(event);

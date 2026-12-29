@@ -276,3 +276,23 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
         "{html}"
     );
 }
+
+/// Far below the cap, the document frees what a page has dropped once that is more than 32 MiB.
+#[test]
+fn a_page_that_draws_again_and_again_does_not_grow() {
+    let grown = |script: &str| {
+        let report = capped(PAGE, script, json!({}), 384 << 20).expect("a report");
+        assert_eq!(report["failure"], Value::Null, "{report}");
+        let checkpoints = report["memory"]["checkpoints"].as_array().expect("memory");
+        let external = |entry: &Value| entry["externalBytes"].as_u64().expect("a number");
+        external(checkpoints.last().expect("a checkpoint")) >> 20
+    };
+    let draws = |then: &str| {
+        grown(&format!(
+            "for (let i = 0; i < 10_000; i++) {{ root.textContent = 'x'.repeat(4096) + i; {then} }}"
+        ))
+    };
+    let dropped = draws("");
+    let kept = draws("(globalThis.all ??= []).push(root.firstChild);");
+    assert!(dropped < 24 && kept > 40, "{dropped} and {kept} MiB");
+}

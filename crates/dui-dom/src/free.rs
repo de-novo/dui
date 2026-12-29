@@ -6,12 +6,12 @@
 use super::value::Value;
 use super::{Answer, Dom, Object, lists::What};
 use std::cell::Cell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The objects of a document by their numbers. A number is never used again: observers run in the
 /// order of theirs, and an old number finds nothing instead of another object.
 #[derive(Default)]
-pub struct Objects {
+pub(crate) struct Objects {
     all: Vec<Option<Box<Object>>>,
     /// The first object that something asked for after its end.
     lost: Cell<Option<usize>>,
@@ -47,13 +47,13 @@ impl Objects {
         let numbered = (0..).zip(&self.all);
         numbered.filter_map(|(id, object)| Some((id, object.as_deref()?)))
     }
-    /// An error if something asked for an object after its end. The page would go on with a
-    /// wrong answer.
-    pub fn check(&self) -> Answer<()> {
-        match self.lost.get() {
-            Some(id) => Err(format!("the Rust DOM freed object {id} too early")),
-            None => Ok(()),
-        }
+}
+/// An error if something asked for an object after its end. The page would go on with a wrong
+/// answer.
+pub fn check() -> Answer<()> {
+    match crate::dom(|dom| dom.objects.lost.get()) {
+        Some(id) => Err(format!("the Rust DOM freed object {id} too early")),
+        None => Ok(()),
     }
 }
 
@@ -80,9 +80,18 @@ impl Names {
     }
 }
 
+/// See `Dom::part`.
+pub fn part(seen: &[u32]) -> Vec<u32> {
+    crate::dom(|dom| dom.part(seen))
+}
+/// See `Dom::end`.
+pub fn end(page: &[u32]) -> Vec<u32> {
+    crate::dom(|dom| dom.end(page))
+}
+
 /// All that can be reached.
 #[derive(Debug, Default, PartialEq)]
-pub struct Reached {
+pub(crate) struct Reached {
     pub objects: BTreeSet<u32>,
     pub held: BTreeSet<u32>,
 }
@@ -185,14 +194,18 @@ impl Dom {
         all
     }
     /// What only the page can still need: for each such object its number, how many others of
-    /// them it keeps, their numbers, and the same for the values of the page that it keeps.
+    /// them it keeps, their numbers, and the same for the values of the page that it keeps. An
+    /// object that leads neither to one that the page has `seen` nor to a value of the page is
+    /// not in it, because V8 has nothing to learn from it.
     ///
     /// Never call it from inside a call of the page: Rust would still use what it frees. A record
     /// that waits for its observer does not matter, because it is a root.
-    pub fn part(&mut self) -> Vec<u32> {
+    pub fn part(&mut self, seen: &[u32]) -> Vec<u32> {
         self.parting = Some(self.objects.len() as u32);
         let needed = self.reach(&[]);
-        let mut all = Vec::new();
+        let mut kept = BTreeMap::new();
+        let mut keepers: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+        let mut next = Vec::new();
         for (id, _) in self.objects.iter() {
             if needed.objects.contains(&id) {
                 continue;
@@ -200,8 +213,29 @@ impl Dom {
             let mut names = self.kept_by(id);
             names.objects.retain(|id| !needed.objects.contains(id));
             names.held.retain(|id| !needed.held.contains(id));
-            all.push(id);
-            for list in [names.objects, names.held] {
+            for other in &names.objects {
+                keepers.entry(*other).or_default().push(id);
+            }
+            if !names.held.is_empty() {
+                next.push(id);
+            }
+            if !names.objects.is_empty() || !names.held.is_empty() {
+                kept.insert(id, names);
+            }
+        }
+        next.extend(seen.iter().filter(|id| !needed.objects.contains(id)));
+        let mut told = BTreeSet::new();
+        while let Some(id) = next.pop() {
+            if told.insert(id) {
+                next.extend(keepers.get(&id).into_iter().flatten());
+            }
+        }
+        let mut all = Vec::new();
+        for id in &told {
+            let Names { mut objects, held } = kept.remove(id).unwrap_or_default();
+            objects.retain(|id| told.contains(id));
+            all.push(*id);
+            for list in [objects, held] {
                 all.push(list.len() as u32);
                 all.extend(list);
             }
