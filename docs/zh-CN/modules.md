@@ -65,6 +65,8 @@ npm run support:matrix -- --check
 
 **Canvas 记录。** [Canvas 规则](../../adapters/browserless-execute/rules/canvas)验证绘图状态和路径参数，计算仿射变换并选择拒绝帧的原因。工作线程管理运行时对象，执行可观察的 JavaScript 转换并记录命令，不进行栅格化。运行 `cargo test --locked -p dui-render-browserless --test canvas_records`，通过打包后的上下文检查状态和错误顺序。
 
+**存储与页面请求。** [存储规则](../../adapters/browserless-execute/rules/storage.rs)跟踪首次读取、Cookie 边界和键比较。[事件流解析器](../../adapters/browserless-execute/rules/event_stream.rs)保留未完成的行和重连状态。[HTTP 规则](../../adapters/browserless-execute/rules/http.rs)判断请求方法、请求头、响应正文和缓存指令。工作线程保留运行中的对象，派发事件并读取本地响应。使用 Node 和 OpenSSL 运行 `cargo test --locked -p dui-render-browserless --test page_network` 来检查原始文档工作线程和环回测试用例。这些检查无法证明与强制垃圾回收时的打包工作线程等效。
+
 **应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
 
 **运行输入。** [文档选项](../../adapters/browserless-execute/rules/options.rs) 选取重复参数中首次出现的值。用缺失值和重复值检查选定的视口及执行模式。宿主在原运行时中解析路径并转换数值。
