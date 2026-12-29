@@ -39,6 +39,8 @@ Rust derives list and section geometry from the four recorded styles. The tests 
 
 Rust uses the same column measurements for table headers and rows. Recorded checks include filling columns, outline indentation, selection joins and sort arrows.
 
+Split panes and tab sidebars share the measured glass rim and shadow profile. The comparison also checks the separate shadow of the font panel.
+
 The AppKit look builder derives drawer bevels, swipe actions and suggestion lists from the recorded cases. Compare the full table with `node scripts/platforms/appkit-look.mjs` after the native map build.
 
 Compare native renderer bounds from the repository root. The Android and iOS HTML export and the GTK model export explicitly launch the Chrome reference host. Build it first with `npm --prefix adapters/render-web run build`. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.

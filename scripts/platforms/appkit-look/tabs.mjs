@@ -1,7 +1,5 @@
 // Tab views: a page in a box, with the segments that choose it over one side of the box.
-import { round, appkitGlassEdge as glassEdge, rings } from "../../../target/look-tools/look-facts.cjs";
-import { corner, glassShadow } from "./splits.mjs";
-import { besideSidebar } from "./tab-sidebar.mjs";
+import { appkitBuilder, round, appkitGlassEdge as glassEdge, rings } from "../../../target/look-tools/look-facts.cjs";
 import { segment, segmentedControl, segmentHeight } from "./segments.mjs";
 
 const SIDES = ["left", "right"];
@@ -57,7 +55,7 @@ function windowTab(facts) {
     when: [
       { if: WINDOW, style: { height: height + 2, borderRadius: height / 2 + 1, fontSize: 11, lineHeight: "normal", position: "relative", minWidth: 0, color: ink("windowTabInk", "ink") } },
       { if: [...WINDOW, "slot:label"], style: { paddingX: 0, paddingBottom: 1 } },
-      { if: [...WINDOW, "selected"], style: { background: color("windowTabFill", "pill", "color"), color: ink("windowTabChosenInk", "chosenInk"), boxShadow: glassShadow(facts), ...glassEdge(facts, "windowTab", tabsOf(), "pill", "pillRim") } },
+      { if: [...WINDOW, "selected"], style: { background: color("windowTabFill", "pill", "color"), color: ink("windowTabChosenInk", "chosenInk"), boxShadow: appkitBuilder("sidebar-shadow")(facts), ...glassEdge(facts, "windowTab", tabsOf(), "pill", "pillRim") } },
       { if: [...WINDOW, "selected", "inactive"], style: { boxShadow: "none" } },
     ],
     accessory: { name: "accessory", source: "measured", only: ["slot:accessory"], style: { position: "absolute", top: 0, bottom: 0, right: round(end - x - width), alignItems: "center" }, slot: "accessory" },
@@ -188,7 +186,7 @@ export function page(facts) {
     name: "box",
     source: "measured",
     style: {
-      direction: "column", grow: 1, background: color("tabBox", "fill"), borderRadius: corner(facts, "page", "box", 2, "light"),
+      direction: "column", grow: 1, background: color("tabBox", "fill"), borderRadius: appkitBuilder("page-corner")(facts),
       boxShadow: rings(color("tabRim", "rim"), color("tabRimInner", "rimInner")), ...boxStyle(facts),
     },
     when: [
@@ -208,7 +206,7 @@ export function page(facts) {
       parts: [
         { ...box, only: ["slot:tab-bar", `!${boxed}`] },
         { ...box, only: [boxed] },
-        { name: "content", only: ["!slot:tab-bar", `!${boxed}`], style: { direction: "column", grow: 1 }, when: [{ if: ["slot:sidebar"], style: { marginStart: besideSidebar(facts) } }], slot: "content" },
+        { name: "content", only: ["!slot:tab-bar", `!${boxed}`], style: { direction: "column", grow: 1 }, when: [{ if: ["slot:sidebar"], style: { marginStart: appkitBuilder("beside-sidebar")(facts) } }], slot: "content" },
         tabsStyle(facts),
         { name: "sidebar", only: ["slot:sidebar"], style: { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 1 }, slot: "sidebar" },
       ],

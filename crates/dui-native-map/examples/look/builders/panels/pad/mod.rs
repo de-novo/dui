@@ -7,7 +7,6 @@ mod sidebar;
 pub(crate) mod tabs;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use columns::wide;
-#[cfg(target_arch = "wasm32")]
 pub(crate) use glass::lighting;
 pub(crate) use glass::shared;
 #[cfg(target_arch = "wasm32")]
