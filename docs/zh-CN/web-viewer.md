@@ -242,6 +242,39 @@ SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `pr
 
 收集 iOS 证据时，将应用的模拟器构建安装到 iPhone 模拟器，确认路由的预期内容可见后截图。记录逻辑宽度、PNG 尺寸、实际路由和应用修订版本。模拟器测试使用公开样本数据。默认在运行器上验证图像。只有明确请求时才导出 PNG，保留一天。
 
+### 跟随卡片中的链接
+
+选中卡片中的链接会移动到地图上对应的屏幕。浏览器查看器和 `dui desktop` 共用[规则](../../adapters/render-gpui/src/viewer/links.rs)，各自实现操作（[浏览器](../../adapters/render-gpui/src/viewer/travel.rs)、[桌面](../../apps/desktop/src/view/travel.rs)）。
+
+| 输入 | 结果 |
+|---|---|
+| 首次点击或轻触卡片 | 选中卡片 |
+| 点击或轻触选中卡片中的链接 | 移动到该屏幕并选中它 |
+| Alt+点击链接 | 检查链接 |
+| 底栏的 **Click: go** 或 **Tap: go** | 切换为 **inspect**，点击或轻触即可检查。手机无需 Alt 键 |
+| `L`、`Shift+L` | 选择下一个或上一个链接，并移入可见范围 |
+| `Enter`、**Go** | 跟随所选链接 |
+| `Backspace`、**Back** | 返回上一个屏幕，恢复其状态、所选元素和地图位置 |
+| `Shift+Backspace`、**Forward** | 重做 Back 撤销的移动。新的移动会清除这些步骤 |
+
+文本框获得焦点时，这些按键没有特殊作用。拖动仍会移动地图。历史保留 100 步，并跳过已消失的屏幕。
+
+选中卡片下方的底栏描述指针所指的链接（细轮廓）或所选链接（粗轮廓）：
+
+| 文字 | 含义 |
+|---|---|
+| `<route> · Discovered` | 模型声明了该链接。地图连线为虚线 |
+| `<route> · Observed` | 某次运行执行了该转换。连线为实线 |
+| `Stays on this screen` | 地址是卡片自身的路由，包括仅查询或片段不同的地址 |
+| `Unresolved, no screen · <address>` | 地图中没有该地址的屏幕 |
+| `Unresolved, several screens match · <address>` | 某次回放到达该地址，有多个屏幕与之匹配 |
+| `Unresolved · address computed at run time` | 模型中没有字面地址 |
+| `External, not opened · <address>` | 查看器从不打开或请求该地址 |
+
+地址必须与地图中的路由匹配。相对地址以卡片的路由为基准解析。查看器先比较完整地址，再去掉片段比较，最后去掉查询比较。忽略末尾斜杠，区分大小写。基路径保留在地址中，不读取 `<base href>`，所有绝对 URL 均视为外部地址。查看器不匹配路由模式：如果地图只有 `/orders/:id`，指向 `/orders/1` 的链接保持未解析。如果多个屏幕具有同一地址，则使用地图顺序中的第一个，底栏显示 `first of <N> screens`。如果模型的边与元素的地址不一致，以边为准，**Inspect** 同时显示两者。
+
+回放中[离开屏幕的步骤](state-machine.md#replay-departure)优先于模型的边和元素的地址，并始终标为已观测。查看器从该屏幕的已执行模型中读取它。包含所有屏幕的已保存地图只保留诊断，因此其链接为 `Discovered`。目标为树地址（`scoped`）的步骤不关联任何元素。在较窄的 `dui desktop` 窗口中，检查器会遮住地图，直到选择或跟随某个链接。轻触卡片上链接以外的位置会重新打开检查器。屏幕阅读器不会读出底栏的文字。
+
 ### 只读查看器覆盖情况
 
 使用已构建的项目，将以下内容保存到被检查项目以外的 `viewer.json`。将规范和报告放在仓库根目录并在那里运行以下命令，或调整路径。将 `DUI_BIN` 设为生成地图时使用的可执行文件（默认为 `target/debug/dui`）。仅在回放时执行构建好的客户端。每次执行都使用独立的临时主目录和 `DUI_OFFLINE=1`。源文件和归档保持不变。
@@ -647,9 +680,9 @@ cat "$f/page-face.built.css" >> "$app/catalog.built.css"
 }
 ```
 
-依次运行 `dui map .` 和 `dui open`。卡片显示源码声明并保持未验证。选择卡片即可在检查器中操作观测到的开关。生成地图需要 Node 26 以及 Swift 6 或 Kotlin 2/JDK。打开已保存的地图只需要查看器。归档保存源文件 SHA-256、布局元素及观测到的状态转换。查看器将这些数据以 HTML 文本和控件重新绘制并加以说明。这并非真实的 iOS 或 Android 界面。要在卡片上显示真实界面，请用 `dui map attach` 关联模拟器或设备录制。
+依次运行 `dui map .` 和 `dui open`。卡片显示源码声明并保持未验证。`dui map` 编译组件，并将布局元素和观测到的状态转换连同源文件 SHA-256 一起保存。查看器目前还不显示该预览及其开关（[#2781](https://github.com/de-novo/dui/issues/2781)）。生成地图需要 Node 26 以及 Swift 6 或 Kotlin 2/JDK。打开已保存的地图只需要查看器。保存的预览并非真实的 iOS 或 Android 界面。要在卡片上显示真实界面，请用 `dui map attach` 关联模拟器或设备录制。
 
-卡片标识由项目、源文件和限定入口名决定。缺少源文件或遇到不支持的调用时，对应卡片会显示原因。从相应的本地项目打开归档时还会检查当前声明和源文件摘要。更改后再次运行 `dui map .`。源码预览的原生捕获尝试数和验证数均为零。通过 `dui map attach` 关联原生录制时须指定匹配的快照 ID 和屏幕 ID。所选宽度下没有截图的原生源码卡片会按录制本身的宽度显示该录制。仓库中的示例即是如此。**Source preview native captures** 工作流不加修改地用 SwiftUI 构建 `fixtures/source-preview/Settings.swift`，用 Jetpack Compose 构建 `Settings.kt`，并在 iPhone 模拟器和 Android 模拟器上截图。每张图片连同源文件、宿主与图片 SHA-256、设备、操作系统和工作流运行记录保存在 `fixtures/source-preview-native/recordings/`。Pages 演示会关联这些截图；若截图后源文件发生变化则构建失败。
+卡片标识由项目、源文件和限定入口名决定。缺少源文件或遇到不支持的调用时，归档会保存原因，查看器目前同样不显示该原因。从相应的本地项目打开归档时还会检查当前声明和源文件摘要。更改后再次运行 `dui map .`。源码预览的原生捕获尝试数和验证数均为零。通过 `dui map attach` 关联原生录制时须指定匹配的快照 ID 和屏幕 ID。所选宽度下没有截图的原生源码卡片会按录制本身的宽度显示该录制。仓库中的示例即是如此。**Source preview native captures** 工作流不加修改地用 SwiftUI 构建 `fixtures/source-preview/Settings.swift`，用 Jetpack Compose 构建 `Settings.kt`，并在 iPhone 模拟器和 Android 模拟器上截图。每张图片连同源文件、宿主与图片 SHA-256、设备、操作系统和工作流运行记录保存在 `fixtures/source-preview-native/recordings/`。Pages 演示会关联这些截图；若截图后源文件发生变化则构建失败。
 
 ## 2. 模块与依赖
 

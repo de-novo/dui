@@ -2,6 +2,7 @@
 //! link never crosses a card between its ends.
 use super::CardBox;
 use crate::{layout::NodeMetrics, screen_graph::MapEdge, tokens::Palette};
+use dui_render_gpui::viewer::dashes;
 use gpui_kit::{Bounds, Hsla, PathBuilder, Pixels, Window, point, px};
 use std::collections::BTreeMap;
 
@@ -13,6 +14,8 @@ pub(super) struct Links {
     pub card_width: f32,
     pub metrics: NodeMetrics,
     pub zoom: f32,
+    /// Where the map starts in the window.
+    pub pan: (f32, f32),
     pub colors: Palette,
 }
 
@@ -37,12 +40,11 @@ impl Ends {
 
 impl Links {
     pub fn paint(&self, window: &mut Window, bounds: Bounds<Pixels>) {
-        let origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
         for (idx, edge) in self.edges.iter().enumerate() {
             if let (Some(from), Some(to)) =
                 (self.cards.get(&edge.from_idx), self.cards.get(&edge.to_idx))
             {
-                self.paint_link(window, origin, idx, edge, from, to);
+                self.paint_link(window, bounds, idx, edge, from, to);
             }
         }
     }
@@ -50,12 +52,13 @@ impl Links {
     fn paint_link(
         &self,
         window: &mut Window,
-        origin: (f32, f32),
+        bounds: Bounds<Pixels>,
         idx: usize,
         edge: &MapEdge,
         from: &CardBox,
         to: &CardBox,
     ) {
+        let origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
         let focused = self.focus.and_then(|id| edge.neighbor(id)).is_some();
         let width = (1.6 * self.zoom.sqrt()).clamp(1.2, 2.5) * if focused { 1.6 } else { 1.0 };
         let color = self.color(edge, focused);
@@ -63,14 +66,26 @@ impl Links {
         let at = |(x, y): (f32, f32)| point(px(origin.0 + x), px(origin.1 + y));
 
         let mut line = PathBuilder::stroke(px(width));
-        if edge.source == "inferred" {
-            line = line.dash_array(&[px(3.0), px(4.0)]);
+        let mut corners = vec![at(ends.from)];
+        corners.extend(self.corners(idx, &ends, from, to).into_iter().map(at));
+        corners.push(at(ends.to));
+        // Only a link that a run followed has an unbroken line.
+        let dash = match edge.source.as_str() {
+            "verified" => None,
+            "inferred" => Some((3.0, 4.0)),
+            _ => Some((8.0, 4.0)),
+        };
+        if let Some(dash) = dash {
+            for (start, end) in dashes(&corners, dash, at(self.pan), bounds) {
+                line.move_to(start);
+                line.line_to(end);
+            }
+        } else {
+            line.move_to(corners[0]);
+            for corner in &corners[1..] {
+                line.line_to(*corner);
+            }
         }
-        line.move_to(at(ends.from));
-        for corner in self.corners(idx, &ends, from, to) {
-            line.line_to(at(corner));
-        }
-        line.line_to(at(ends.to));
         if let Ok(path) = line.build() {
             window.paint_path(path, color);
         }

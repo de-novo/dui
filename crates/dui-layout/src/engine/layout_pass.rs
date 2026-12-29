@@ -25,7 +25,7 @@ use super::{
     multicol, optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
-    percentage_tracks,
+    percentage_tracks, percentage_widths,
     percentages::resolution::{resolve_flow_heights, resolve_percentage_length_expressions},
     placement, quarter_turns, ratio_items,
     reflow::{fit_static_position_boxes, reflow_column_blocks, reflow_percentage_caps},
@@ -36,7 +36,7 @@ use super::{
     table,
     transforms::transform_styles,
     tree_build::builder::{Builder, WritingModes},
-    tree_shift::apply_scrollbar_content_shifts,
+    tree_shift::{apply_scrollbar_content_shifts, translate_tree},
     units,
 };
 use crate::{measure::TextMeasurer, turns::turn};
@@ -223,6 +223,9 @@ async fn layout_pass(
     let writing_modes = WritingModes::of(component_root);
     turn().await;
     let mut builder = Builder::new(&scope, containers, writing_modes, scrollbars, measurer);
+    if pass.outermost() {
+        builder.note_viewport_gutter(component_root, &scope.inherited);
+    }
     let Some(root) = builder.build_root(component_root, &scope.inherited).await? else {
         return Err(LayoutError(
             "component expands to no layout nodes".to_owned(),
@@ -230,6 +233,13 @@ async fn layout_pass(
     };
     turn().await;
     builder.rehome_fixed_boxes()?;
+    let gutter = builder.viewport_gutter.clone().unwrap_or_default();
+    let whole_viewport = pass;
+    let mut pass = pass;
+    if gutter.left + gutter.right > 0.0 {
+        let width = (pass.root_width() - gutter.left - gutter.right).max(0.0);
+        pass.root_sizing = pass.root_sizing.in_width(width);
+    }
     size_root(&mut builder, root, pass)?;
     turn().await;
     ruby::prepare_room(&mut builder)?;
@@ -248,7 +258,7 @@ async fn layout_pass(
     // The retry leaves all in-flow percentage calculations unresolved.
     if !heights_hold(&builder, bases)? {
         drop(builder);
-        return Box::pin(layout_pass(pass, measurer, false, containers)).await;
+        return Box::pin(layout_pass(whole_viewport, measurer, false, containers)).await;
     }
     settle_placement(&mut builder, root, available).await?;
     turn().await;
@@ -267,6 +277,9 @@ async fn layout_pass(
         let direction = keyword(&scope.inherited.values, sm::StyleProperty::WritingDirection);
         let page_rtl = placement::page_rtl(component_root, &builder.tree, root, direction);
         placement::place_root(&mut root_box, record, &builder.tree, page_rtl, input.width);
+    }
+    if gutter.left > 0.0 {
+        translate_tree(&mut root_box, gutter.left, 0.0);
     }
     turn().await;
     let mut facts = layout_facts(&builder);
@@ -329,6 +342,13 @@ async fn solve_sizes(
     table::prepare(builder)?;
     turn().await;
     content_rows::apply(builder)?;
+    turn().await;
+    percentage_widths::settle(
+        builder,
+        root,
+        available,
+        pass.root_sizing.width_from_contents,
+    )?;
     turn().await;
     builder.compute_layout(root, available)?;
     turn().await;

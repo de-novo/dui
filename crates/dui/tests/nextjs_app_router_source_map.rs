@@ -397,9 +397,25 @@ fn assert_layout_links(graph: &Value) {
     );
 }
 
+/// The node of the model with this id.
+fn find_node<'a>(value: &'a Value, id: &str) -> &'a Value {
+    fn find<'a>(value: &'a Value, id: &str) -> Option<&'a Value> {
+        match value {
+            Value::Object(fields) if fields.get("tag").is_some() && fields["id"] == id => {
+                Some(value)
+            }
+            Value::Object(fields) => fields.values().find_map(|field| find(field, id)),
+            Value::Array(items) => items.iter().find_map(|item| find(item, id)),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => None,
+        }
+    }
+    find(&value["components"], id).expect(id)
+}
+
 fn assert_dynamic_links_stay_unresolved(model: &Value, app_prefix: &str) {
-    // Dynamic link (`href={\`/orders/${orderId}\`}`) and unmatched concrete link (`/orders/42`)
-    // remain explicitly unresolved rather than inventing a dynamic transition.
+    // Dynamic link (`href={\`/orders/${orderId}\`}`) remains explicitly unresolved rather than
+    // inventing a dynamic transition. The concrete one (`/orders/42`) leads to the screen of its
+    // route, and its element keeps the address.
     let pricing_unresolved: Vec<&Value> = model["edges"]
         .as_array()
         .expect("model edges")
@@ -411,8 +427,21 @@ fn assert_dynamic_links_stay_unresolved(model: &Value, app_prefix: &str) {
         .collect();
     assert_eq!(
         pricing_unresolved.len(),
-        2,
-        "expected opaque dynamic link and unresolved concrete dynamic link: {pricing_unresolved:?}"
+        1,
+        "expected only the opaque dynamic link: {pricing_unresolved:?}"
+    );
+    let concrete: Vec<_> = model["edges"]
+        .as_array()
+        .expect("model edges")
+        .iter()
+        .filter(|edge| edge["to"]["screen"] == "route:/orders/:id")
+        .collect();
+    assert_eq!(concrete.len(), 1, "{concrete:?}");
+    let from = concrete[0]["from"].as_str().expect("element");
+    assert!(from.contains("/pricing/page.tsx"), "{from}");
+    assert_eq!(
+        find_node(model, from)["props"]["href"]["value"],
+        "/orders/42"
     );
 }
 

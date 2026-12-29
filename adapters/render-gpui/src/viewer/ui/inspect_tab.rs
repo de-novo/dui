@@ -416,6 +416,17 @@ impl Viewer {
                 node.x, node.y, node.width, node.height
             ))
             .children(source.map(|source| div().text_color(rgb(p.secondary)).child(source)));
+        if let Some(link) = self.travel.link.as_ref().and_then(|id| self.leads_to(id)) {
+            let conflict = link.conflict.as_ref();
+            body = body
+                .child(heading("Link", p.secondary))
+                .child(p.notice(12., self.destination_label(&link)))
+                .children(conflict.map(|address| {
+                    let text =
+                        format!("Its own address says {address}. The source's link decides.");
+                    p.notice(12., text)
+                }));
+        }
         for Line { text, tone } in self.node_issues(card, frame, &node.unresolved) {
             let line = div().child(text);
             body = body.child(match tone {

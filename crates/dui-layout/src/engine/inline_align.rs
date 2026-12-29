@@ -202,6 +202,25 @@ fn content_area(font: &TextStyle, measurer: &mut dyn TextMeasurer) -> (f64, f64)
     )
 }
 
+/// The ascent and descent of the first available font as line layout uses them. A measurer
+/// with no interface to raw font metrics gives those of a shaped space, or those it measures
+/// one with. `font` has no line height.
+///
+/// The strut of a line and the text of a form control on it both take their metrics from here,
+/// so that they stand on one baseline whatever the measurer can tell.
+pub(super) fn first_font_extent(font: &TextStyle, measurer: &mut dyn TextMeasurer) -> (f64, f64) {
+    measurer
+        .first_available_font_metrics(font)
+        .unwrap_or_else(|| shaped_space_extent(font, measurer))
+}
+
+fn shaped_space_extent(font: &TextStyle, measurer: &mut dyn TextMeasurer) -> (f64, f64) {
+    measurer.shaped_font_metrics(" ", font).unwrap_or_else(|| {
+        let probe = measurer.measure(" ", font, None);
+        (probe.ascent, (probe.height - probe.ascent).max(0.0))
+    })
+}
+
 /// The line height of one text as its style gives it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 enum LineHeight {
@@ -237,23 +256,14 @@ impl Leading {
             line_height: None,
             ..style.clone()
         };
-        let shaped = |measurer: &mut dyn TextMeasurer| {
-            measurer
-                .shaped_font_metrics(" ", &natural)
-                .unwrap_or_else(|| {
-                    let probe = measurer.measure(" ", &natural, None);
-                    (probe.ascent, (probe.height - probe.ascent).max(0.0))
-                })
-        };
-        let first = measurer.first_available_font_metrics(&natural);
-        let (ascent, descent) = first.unwrap_or_else(|| shaped(measurer));
+        let (ascent, descent) = first_font_extent(&natural, measurer);
         let font = match style.line_height {
             Some(_) => share.around((ascent, descent)),
             None => (ascent.round(), descent.round()),
         };
         let line = match style.line_height {
             Some(height) => text_rules::leading(font.0, font.1, height.max(0.0), share),
-            None => shaped(measurer),
+            None => shaped_space_extent(&natural, measurer),
         };
         Self::new(font, style.line_height, relative, share, line)
     }

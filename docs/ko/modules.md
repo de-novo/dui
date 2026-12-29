@@ -33,6 +33,8 @@ Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워
 
 Rust 예제 `gpui-pictures platform`은 dui가 그린 플랫폼 컨트롤을 각 호스트의 기록된 그림과 비교한다. 텍스트와 그 색, 위치를 판정하고, 그림이 증명하는 내용은 `--proofs`로 기록한다. `--metric-lengths`는 다른 단위로 쓴 길이를 다시 실행한다. `gpui-pictures sizes MODELS`는 AppKit 컨트롤이 스스로 차지하는 크기를 검사하며 macOS에서만 실행된다. 네이티브 입력 변환기는 아직 `adapters/native-map/widget-proofs.mts`를 거쳐 Node에서 실행된다. `adapters/render-gpui/scripts`에 남은 스크립트는 기록된 증거, 다른 플랫폼 스크립트, 선택 실행하는 두 가지 Chrome 비교에 쓰인다.
 
+Rust 예제 `motion-host`는 Apple 프레임워크의 작은 측정값을 기록한다. Xcode가 설치된 macOS에서 `cargo run --locked -p dui-check --example motion-host -- record NAME --write`에 `copy-delay`, `tile-fade`, `glass-joins`, `continuous-corners`, `swiftui-shapes`, `appkit-frames` 중 하나를 주어 실행하면 픽스처 하나를 갱신한다. `appkit-frames`는 플래그 없이도 파일을 쓴다. `uikit-names`는 콘텐츠 표를 UIKit과 비교하며 아무것도 쓰지 않는다.
+
 iOS 패널의 참조 화면을 수집하려면 Xcode가 설치된 macOS에서 영어가 기본 언어인 시뮬레이터를 부팅하고 `DUI_SIMULATOR`에 해당 UDID를 지정한 뒤 `cargo run --locked -p dui-check --example ios-panels -- capture`를 실행한다. Swift 호스트가 UIKit 패널을 표시한다. 오프라인에서 `cargo run --locked -p dui-check --example ios-panels -- measure`를 실행하면 잘라낸 이미지가 교체되고 iPhone 및 iPad 표가 갱신된다. 밝은 모드나 어두운 모드의 사진이 없으면 이전 측정값을 유지한다. 표에는 기존 출처 식별자가 남는다.
 
 Rust는 기록된 폼과 라디오 그룹의 프레임으로 제목, 컨트롤과 카드 행을 배치한다. 토큰 필드는 크기별 일반 텍스트 기준선과 각 스타일을 비교해 측정한다.
@@ -124,6 +126,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 ## Web 워커의 판단 검증
 
 `cargo test --locked -p dui-check --example worker-rules`로 Rust의 판단을 직접 테스트한다. `cargo test --locked -p dui-render-browserless`로 번들에 포함된 워커가 규칙을 어떻게 적용하는지 확인한다.
+
+**Rust DOM에서 실행하는 문서 워커.** `crates/dui-dom`은 [#2749](https://github.com/de-novo/dui/issues/2749)에서 만드는 Rust DOM의 시작이고 `adapters/rust-dom`은 그 JavaScript 쪽이다. 배포하는 워커는 jsdom을 쓰며 이 코드를 담지 않는다. `dui-render-browserless`를 빌드할 때 `DUI_RUST_DOM=1`을 설정하면 이 DOM에서 페이지를 실행한다. 아직 만들지 않은 API를 쓰는 페이지는 그 API 이름을 알리며 실패한다. 빌드에는 Rust `wasm32-unknown-unknown` 타깃이 필요하다.
+
+```sh
+cargo test --locked -p dui-dom
+DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
+cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+```
+
+마지막 명령은 두 DOM에서 문서 워커 테스트를 실행하고 없는 API를 이름별로 나열한다.
 
 **가져오기 맵.** [Rust 규칙](../../adapters/browserless-execute/rules/import_maps.rs)은 문서의 맵을 병합하고 범위와 지정자를 선택하며 대상 주소를 벗어나는 경로를 거부한다. 성공한 해석 결과는 워커별로 보관한다. 호스트는 JSON 파싱, URL 직렬화, 스크립트 이벤트를 담당한다. 클라이언트 워커를 다시 생성한 뒤 `cargo test --locked -p dui-render-browserless --test import_maps`를 실행한다.
 

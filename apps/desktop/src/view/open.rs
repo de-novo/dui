@@ -113,6 +113,7 @@ impl DuiDesktopView {
             render_trees_run: None,
             render_trees: RunRenderTrees::default(),
             selected_element_id: None,
+            travel: Default::default(),
         };
         this.ensure_render_trees();
         this.sync_cell_to_width();
