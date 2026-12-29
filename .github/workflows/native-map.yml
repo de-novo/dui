@@ -14,6 +14,7 @@ on:
       - "crates/dui/src/native_capture.rs"
       - "crates/dui/src/screen_map.rs"
       - "adapters/vite/discover.mts"
+      - "crates/dui/src/vite_routes/**"
       - "crates/dui/src/universal_web.rs"
       - "crates/dui-core/src/model/capture.rs"
       - "crates/dui-storage/src/lib.rs"
@@ -21,9 +22,7 @@ on:
       - "scripts/check-native-map*.mts"
       - "tools/check/examples/cli-cases/**"
       - "scripts/chromium-page.mts"
-      - "scripts/dui-open.mts"
-      - "scripts/verify-gpui-viewer.mts"
-      - "scripts/png-ink.mts"
+      - "tools/check/examples/showcase/chrome.rs"
       - ".github/workflows/native-map.yml"
       - ".github/actions/setup-trunk/**"
   workflow_dispatch:

@@ -5,9 +5,17 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { withChromiumPage } from "./chromium-page.mts";
-import { verifyNativeMapViewer } from "./check-native-map-viewer.mts";
 
 const binary = process.env.DUI_BIN || resolve(import.meta.dirname, "../target/debug/dui");
+
+/** Open every declared screen of an archive in the GPUI viewer, on desktop and mobile. */
+export function openNativeMap(archive: string) {
+  const args = ["run", "--locked", "-p", "dui-check", "--example", "cli-cases", "--"];
+  execFileSync("cargo", [...args, "native-map-viewer", archive, resolve(binary)], {
+    cwd: resolve(import.meta.dirname, ".."),
+    stdio: "inherit",
+  });
+}
 
 export async function verifyAttachedRecordings(source: string) {
   const graphBytes = await readFile(join(source, "graph.json"));
@@ -95,7 +103,7 @@ export async function verifyAttachedRecordings(source: string) {
     } finally {
       db.close();
     }
-    await verifyNativeMapViewer(run.output);
+    openNativeMap(run.output);
   } finally {
     await rm(temp, { recursive: true, force: true });
   }

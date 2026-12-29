@@ -5,9 +5,9 @@
 //! time of a frame for it, not that of the call.
 use crate::{
     fit::{Series, fit},
-    nearest, round,
+    indented, nearest, round,
 };
-use dui_native_map::foundation::{fact::FactValue as F, number::js_text};
+use dui_native_map::foundation::fact::FactValue as F;
 
 type Read<T> = Result<T, String>;
 /// A page fainter than this does not show its colors well enough to be read.
@@ -30,7 +30,7 @@ fn numbers<const N: usize>(value: &F, what: &str) -> Read<[f64; N]> {
         .try_into()
         .map_err(|_| format!("{what} does not have {N} numbers"))
 }
-fn list<'a>(value: &'a F, what: &str) -> Read<&'a [F]> {
+pub(crate) fn list<'a>(value: &'a F, what: &str) -> Read<&'a [F]> {
     match value {
         F::List(items) => Ok(items),
         F::Null | F::Bool(_) | F::Number(_) | F::Text(_) | F::Record(_) => {
@@ -38,7 +38,7 @@ fn list<'a>(value: &'a F, what: &str) -> Read<&'a [F]> {
         }
     }
 }
-fn record<'a>(value: &'a F, what: &str) -> Read<&'a [(String, F)]> {
+pub(crate) fn record<'a>(value: &'a F, what: &str) -> Read<&'a [(String, F)]> {
     match value {
         F::Record(fields) => Ok(fields),
         F::Null | F::Bool(_) | F::Number(_) | F::Text(_) | F::List(_) => {
@@ -342,49 +342,5 @@ pub(crate) fn facts(seen: &F) -> Read<F> {
 
 /// The recorded form: JSON with one space, and each move on a line of its own.
 pub(crate) fn json(facts: &F) -> Read<String> {
-    fn write(out: &mut String, value: &F, depth: usize) -> Read<()> {
-        let moves = value.field("from").is_some();
-        let gap = |depth| match moves {
-            true => " ".to_owned(),
-            false => format!("\n{}", " ".repeat(depth)),
-        };
-        let mut group = |ends: [&str; 2], items: &mut dyn Iterator<Item = (Option<&str>, &F)>| {
-            out.push_str(ends[0]);
-            let mut first = true;
-            for (key, item) in items {
-                out.push_str(if first { "" } else { "," });
-                out.push_str(&gap(depth + 1));
-                if let Some(key) = key {
-                    out.push_str(&serde_json::to_string(key).map_err(|error| error.to_string())?);
-                    out.push_str(": ");
-                }
-                write(out, item, depth + 1)?;
-                first = false;
-            }
-            if !first {
-                out.push_str(&gap(depth));
-            }
-            out.push_str(ends[1]);
-            Ok(())
-        };
-        match value {
-            F::List(items) => group(["[", "]"], &mut items.iter().map(|item| (None, item))),
-            F::Record(fields) => {
-                let mut fields = fields.iter().map(|(key, item)| (Some(key.as_str()), item));
-                group(["{", "}"], &mut fields)
-            }
-            F::Number(number) => {
-                out.push_str(&js_text(number.value));
-                Ok(())
-            }
-            F::Null | F::Bool(_) | F::Text(_) => {
-                out.push_str(&serde_json::to_string(value).map_err(|error| error.to_string())?);
-                Ok(())
-            }
-        }
-    }
-    let mut out = String::new();
-    write(&mut out, facts, 0)?;
-    out.push('\n');
-    Ok(out)
+    Ok(indented::json(facts, 1, |value| value.has("from"))? + "\n")
 }
