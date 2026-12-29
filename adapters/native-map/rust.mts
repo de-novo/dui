@@ -106,6 +106,7 @@ type Projection =
   | "case_dp"
   | "case_rect"
   | "case_view"
+  | "case_layer"
   | "case_colors"
   | "value_inputs"
   | "measured_view"

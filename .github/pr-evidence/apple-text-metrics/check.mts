@@ -7,7 +7,7 @@ import { inflateRawSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { batch } from "../apple-metrics/batch.mts";
 import { convertElement } from "../../../scripts/platforms/convert.mjs";
-import { dp, rect, WHITE } from "../../../scripts/platforms/value-cases/given.mts";
+import { dp, rect, WHITE } from "../../../scripts/platforms/value-cases/given.mjs";
 import {
   location,
   declare,

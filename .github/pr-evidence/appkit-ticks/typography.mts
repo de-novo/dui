@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { element, type Fact } from "../apple-metrics/inputs.mts";
 import { batch } from "../apple-metrics/batch.mts";
 import { declare, textNode } from "../../../adapters/render-gpui/scripts/picture-content.mjs";
-import { BLUE, dp, rect, WHITE } from "../../../scripts/platforms/value-cases/given.mts";
+import { BLUE, dp, rect, WHITE } from "../../../scripts/platforms/value-cases/given.mjs";
 import { units } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
 const [dir, tool, w, h, s] = process.argv.slice(2);
 const [width, height, scale] = [w, h, s].map(Number);

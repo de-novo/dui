@@ -73,8 +73,15 @@ pub extern "C" fn case_rect() -> u32 {
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn case_view() -> u32 {
+    input_frame("UIKit.UIView.frame")
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn case_layer() -> u32 {
+    input_frame("QuartzCore.CALayer.frame")
+}
+fn input_frame(path: &str) -> u32 {
     framed(
-        "UIKit.UIView.frame",
+        path,
         Js(1),
         [0, 1, 2, 3].map(|i| at(Js(2), i)),
         Js(3),

@@ -1,5 +1,5 @@
 import { element, type Fact } from "../apple-metrics/inputs.mts";
-import { BLUE, WHITE, rect, dp } from "../../../scripts/platforms/value-cases/given.mts";
+import { BLUE, WHITE, rect, dp } from "../../../scripts/platforms/value-cases/given.mjs";
 import { family } from "../../../adapters/render-gpui/scripts/metric-lengths/flutter.mts";
 import { declare } from "../../../adapters/render-gpui/scripts/picture-content.mjs";
 import type { Node } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";

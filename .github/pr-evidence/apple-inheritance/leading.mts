@@ -14,7 +14,7 @@ import {
   family,
 } from "../../../adapters/render-gpui/scripts/metric-lengths/flutter.mts";
 import { ready, type Node } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
-import { BLUE, WHITE, rect, dp } from "../../../scripts/platforms/value-cases/given.mts";
+import { BLUE, WHITE, rect, dp } from "../../../scripts/platforms/value-cases/given.mjs";
 
 const [tool, out] = process.argv.slice(2);
 const rows = [

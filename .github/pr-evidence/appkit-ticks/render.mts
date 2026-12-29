@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { element, type Fact } from "../apple-metrics/inputs.mts";
 import { copyTree } from "../../../adapters/render-gpui/scripts/replicator-model.mts";
-import { rect, WHITE } from "../../../scripts/platforms/value-cases/given.mts";
+import { rect, WHITE } from "../../../scripts/platforms/value-cases/given.mjs";
 import { readerTree } from "../../../adapters/render-gpui/scripts/value-models.mjs";
 import { location } from "../../../adapters/render-gpui/scripts/picture-content.mjs";
 import { rewrittenModel } from "../../../adapters/render-gpui/scripts/platform-proofs.mjs";
