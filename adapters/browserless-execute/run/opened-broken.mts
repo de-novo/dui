@@ -9,10 +9,9 @@ import { window } from "../host/sandbox.mjs";
 import { servedAt } from "../network/served-origin.mts";
 import { artifactFrames } from "../provenance/frames.mts";
 import { isOfReplaced } from "../report/page-errors.mts";
+import { page, putUnits, rules } from "../worker-rules.mts";
 
-const SAYS_NOTHING = "script, style, template, noscript, link, meta";
-const SHOWS_ITSELF =
-  "img, svg, canvas, video, audio, iframe, object, embed, input, button, select, textarea, hr, progress, meter";
+const op = page.opening;
 
 /** Whether nothing in the body can be seen, whatever its styles are. */
 function isEmpty(): boolean {
@@ -24,8 +23,10 @@ function isEmpty(): boolean {
       return node.nodeValue?.trim() ? FILTER_ACCEPT : FILTER_SKIP;
     }
     const element = node as Element;
-    if (element.matches(SAYS_NOTHING)) return FILTER_REJECT;
-    return element.shadowRoot || element.matches(SHOWS_ITSELF) ? FILTER_ACCEPT : FILTER_SKIP;
+    putUnits(element.localName);
+    const shows = rules.dui_opening_shows(!!element.shadowRoot);
+    if (shows === op.REJECT) return FILTER_REJECT;
+    return shows === op.SHOWS ? FILTER_ACCEPT : FILTER_SKIP;
   });
   return seen.nextNode() === null;
 }
@@ -42,11 +43,7 @@ function namesBefore(): Set<string> {
   return new Set(readFileSync(openedWithPath, "utf8").split("\n"));
 }
 
-/**
- * Tells of the page as it is now whether the scripts that it loads later need a fresh one. An error
- * that the page before had too was not helped by opening it again. Then only a save that this page
- * shows nothing of can be a repair that it did not take in.
- */
+/** Tells of the page as it is now whether the scripts that it loads later need a fresh one. */
 export function repairOfOpening(): (isRedrawn: boolean) => boolean {
   // Also what the page caught and logged: it may have drawn something else then.
   const failed = [...raisedErrors, ...loggedErrors];
@@ -54,8 +51,8 @@ export function repairOfOpening(): (isRedrawn: boolean) => boolean {
   const before = namesBefore();
   const needsFresh = failed.length > 0 && isEmpty();
   return (isRedrawn) => {
-    const isRepaired = failed.some(
-      (error, at) => isOfReplaced(error) && !(isRedrawn && before.has(names[at])),
+    const isRepaired = failed.some((error, at) =>
+      rules.dui_opening_repaired(isOfReplaced(error), isRedrawn, before.has(names[at])),
     );
     if (!needsFresh && !isRepaired) return false;
     if (openedWithPath) writeFileSync(openedWithPath, names.join("\n"));

@@ -1,7 +1,10 @@
 //! Whole tables for the scripts of the measuring hosts: measured files in, a look out.
 use super::*;
-use crate::{limits, native::obj, uikit};
+use crate::{appkit, limits, native::obj, uikit};
 
+operation!(appkit_table, |measured| input_fact(measured)
+    .and_then(|measured| appkit::table(&measured))
+    .and_then(|look| transfer(&look)));
 operation!(uikit_table, |files| input_fact(files)
     .and_then(|files| uikit::table(&files))
     .and_then(|look| transfer(&look)));

@@ -83,34 +83,35 @@ pub(super) fn cli(design: Js, args: Js, framework: bool) -> Outcome {
     } else {
         design.field("look")
     };
-    let write = includes(args, text("--write"));
     // Framework views extend their own recorded table, including in write mode.
-    let (result, original) = if framework {
-        let recorded = single(port("readFile"), file(look))?;
+    let result = if framework {
         let measured = read_table(text("measured/android"))?;
-        let known = single(port("parse"), recorded)?;
-        (table::views(measured, known, design)?, recorded)
+        table::views(measured, read_table(look)?, design)?
     } else {
-        (built(design)?, NONE)
+        built(design)?
     };
-    let generated = add(
-        single(bindings::module("adwaita-look")?.field("written"), result)?,
-        text("\n"),
-    );
-    let comparison = if !framework && !write {
-        single(port("readFile"), file(look))?
-    } else {
-        original
-    };
+    let written = single(bindings::module("adwaita-look")?.field("written"), result)?;
+    record(look, written, args)
+}
+/// Compares or writes the look of Compose. Its table is written with a line for each value.
+pub(super) fn compose(args: Js) -> Outcome {
+    let measured = read_table(text("measured/compose"))?;
+    let result = compose::table(measured, read_table(text("material3"))?)?;
+    let written = triple(port("serialize"), result, NONE, numeric(2.))?;
+    record(text("compose"), written, args)
+}
+/// Writes a generated table, or says whether it is the recorded one.
+fn record(look: Js, written: Js, args: Js) -> Outcome {
+    let generated = add(written, text("\n"));
     let name = string_value(look);
-    if write {
+    if includes(args, text("--write")) {
         pair(port("writeFile"), file(look), generated)?;
         single(
             port("log"),
             text(&format!("wrote rules/controls/{name}.v1.json")),
         )?;
     } else {
-        let same = equal(generated, comparison);
+        let same = equal(generated, single(port("readFile"), file(look))?);
         let status = if same {
             "same as generated"
         } else {

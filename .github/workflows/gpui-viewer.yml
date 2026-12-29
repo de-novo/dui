@@ -29,8 +29,6 @@ on:
       - "scripts/check-comments.mts"
       - "tools/check/examples/cli-cases/**"
       - "scripts/check-transitions.mts"
-      - "scripts/check-hot-reload.mts"
-      - "scripts/check-project-hot-reload.mts"
       - "scripts/check-source-inputs.mts"
       - "scripts/check-html-cards.mts"
       - ".github/workflows/gpui-viewer.yml"
@@ -64,8 +62,6 @@ on:
       - "scripts/check-comments.mts"
       - "tools/check/examples/cli-cases/**"
       - "scripts/check-transitions.mts"
-      - "scripts/check-hot-reload.mts"
-      - "scripts/check-project-hot-reload.mts"
       - "scripts/check-source-inputs.mts"
       - "scripts/check-html-cards.mts"
       - ".github/workflows/gpui-viewer.yml"
@@ -138,10 +134,10 @@ jobs:
           node scripts/check-comments.mts
           cargo run --locked -p dui-check --example cli-cases -- audit
           node scripts/check-transitions.mts
-          npm run check:hot-reload
+          cargo run --locked -p dui-check --example cli-cases -- hot-reload
           rm -rf "$RUNNER_TEMP/project-hot-reload" "$RUNNER_TEMP/project-hot-reload-home"
           cp -R fixtures/source-model "$RUNNER_TEMP/project-hot-reload"
-          node scripts/check-project-hot-reload.mts \
+          cargo run --locked -p dui-check --example cli-cases -- project-hot-reload \
             --binary "$PWD/target/debug/dui" \
             --project "$RUNNER_TEMP/project-hot-reload" \
             --entry src/App.tsx \
@@ -149,7 +145,5 @@ jobs:
             --token ">Orders" \
             --saves 3 \
             --home "$RUNNER_TEMP/project-hot-reload-home"
-          # The hot-reload check builds only the CLI package. Restore the workspace build.
-          cargo build --locked
           node scripts/check-source-inputs.mts
           node scripts/check-html-cards.mts

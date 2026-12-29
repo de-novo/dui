@@ -1,20 +1,14 @@
 //! Keep the CLI, MCP, archive API and rendered comment state in agreement.
-use super::{Case, Result, Value, env, json, path, string};
+use super::{
+    Case, Result, Value, env, json, path, string,
+    viewer::{self, Running, get},
+};
 use std::{
-    io::{BufRead, BufReader},
-    process::{Child, Command, Stdio},
+    process::{Command, Stdio},
     sync::mpsc,
     thread,
     time::Duration,
 };
-
-struct Running(Child);
-impl Drop for Running {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
 
 fn mcp(c: &Case, run: &str) -> Result<Value> {
     super::hosts::mcp(c, "audit", json!({ "run": run }))
@@ -29,43 +23,6 @@ fn comments(report: &Value) {
         screen["unresolvedComments"][0]["body"],
         "Audit open feedback"
     );
-}
-fn open(c: &Case, run: &str) -> Result<(Running, String)> {
-    let mut viewer = Running(
-        Command::new(&c.binary)
-            .args(["open", "--no-open", run])
-            .env("HOME", c.dir.path().join("home"))
-            .env("NO_COLOR", "1")
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .spawn()?,
-    );
-    let pipe = viewer.0.stdout.take().ok_or("viewer stdout")?;
-    let (send, receive) = mpsc::channel();
-    let pattern = regex::Regex::new(r"http://127\.0\.0\.1:\d+")?;
-    thread::spawn(move || {
-        for line in BufReader::new(pipe)
-            .lines()
-            .map_while(std::result::Result::ok)
-        {
-            if let Some(found) = pattern.find(&line) {
-                let _ = send.send(found.as_str().to_owned());
-            }
-        }
-    });
-    let url = receive
-        .recv_timeout(Duration::from_secs(30))
-        .map_err(|err| format!("dui open: {err} (check DUI_GPUI_WEB_DIR)"))?;
-    Ok((viewer, url))
-}
-fn get(url: &str) -> Result<String> {
-    let mut response = ureq::get(url)
-        .config()
-        .timeout_global(Some(Duration::from_secs(30)))
-        .build()
-        .call()?;
-    assert_eq!(response.status(), 200);
-    Ok(response.body_mut().read_to_string()?)
 }
 fn browser() -> Result<std::path::PathBuf> {
     env::var_os("DUI_CHROMIUM")
@@ -150,12 +107,13 @@ pub(super) fn check(c: &Case) -> Result<Value> {
         summary["renderableCells"]
     );
     assert_eq!(summary["notCapturedCells"], 0);
-    let (_server, origin) = open(c, dir)?;
+    let (_server, origin) = viewer::start(
+        &mut c.command(&[], &["open", "--no-open", dir]),
+        Duration::from_secs(30),
+    )?;
     let runs: Value = serde_json::from_str(&get(&format!("{origin}/archive/runs.json"))?)?;
     let run_key = string(&runs[0]["key"]);
-    let query = url::form_urlencoded::Serializer::new(String::new())
-        .append_pair("run", run_key)
-        .finish();
+    let query = viewer::query(&[("run", run_key)]);
     comments(&serde_json::from_str(&get(&format!(
         "{origin}/api/audit?{query}"
     ))?)?);

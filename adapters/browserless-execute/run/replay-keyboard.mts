@@ -3,7 +3,7 @@
 import { window } from "../host/sandbox.mjs";
 import { invisible } from "./replay-access.mts";
 import { identifier } from "./replay-targets.mts";
-import { dom, keyEvents, putUnits, rules } from "../worker-rules.mts";
+import { dom, keyEvents, putUnits, replay, rules } from "../worker-rules.mts";
 
 export type Stroke = {
   key: keyof typeof keyEvents;
@@ -82,31 +82,13 @@ function implicit(
   return next === dom.KEY_ACTIVATE ? dom.KEY_IMPLICIT : next;
 }
 
-const defaults = new Map([
-  [dom.KEY_ACTIVATE, "activate"],
-  [dom.KEY_TRAVERSE, "focus"],
-  [dom.KEY_IMPLICIT, "submit"],
-  [dom.KEY_CANCELLED, "cancelled"],
-  [dom.KEY_NONE, "none"],
-  [dom.KEY_UNSUPPORTED, "unsupported"],
-]);
+const defaults: Readonly<Record<number, string>> = replay.defaults;
 
 export function bindKeyboard() {
   const { click, focus } = window.HTMLElement.prototype;
   const request = window.HTMLFormElement.prototype.requestSubmit;
   const { KeyboardEvent } = window;
-  const events = [
-    "keydown",
-    "keypress",
-    "keyup",
-    "blur",
-    "focus",
-    "invalid",
-    "submit",
-    "click",
-    "input",
-    "change",
-  ];
+  const events = replay.recorded;
   return (target: HTMLElement, stroke: Stroke) => {
     const doc = window.document;
     const seen: { event: Event; targetId?: string; submitterId?: string }[] = [];
@@ -189,7 +171,7 @@ export function bindKeyboard() {
         trusted: false,
         focusBefore: before,
         focusAfter: identity(doc.activeElement),
-        defaultAction: defaults.get(action),
+        defaultAction: defaults[action],
         events: seen.map(({ event, targetId, submitterId }) => ({
           kind: event.type,
           targetId,

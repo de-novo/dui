@@ -9,16 +9,10 @@ pub(super) fn page(request: &hosts::Request) -> hosts::Page {
         "/not-found" => Page::html(404, "<html><body><h1>404 Not Found</h1></body></html>"),
         "/server-error" => Page::html(500, "<html><body><h1>500 Error</h1></body></html>"),
         "/api/me" => {
-            let signed_in = request.authorization.as_deref() == Some("Bearer ok");
-            let (status, body) = if signed_in {
-                (200, json!({"name":"Ada"}))
+            if request.header("authorization") == "Bearer ok" {
+                Page::json(200, &json!({"name":"Ada"}))
             } else {
-                (401, json!({"error":"unauthorized"}))
-            };
-            Page {
-                status,
-                kind: "application/json",
-                body: body.to_string(),
+                Page::json(401, &json!({"error":"unauthorized"}))
             }
         }
         "/account" => html(include_str!("reliability/account.html")),
@@ -328,7 +322,11 @@ mod tests {
     fn an_account_answers_only_its_own_token() {
         let request = |authorization: Option<&str>| hosts::Request {
             path: "/api/me".into(),
-            authorization: authorization.map(str::to_owned),
+            headers: authorization
+                .map(|value| ("authorization".into(), value.into()))
+                .into_iter()
+                .collect(),
+            ..Default::default()
         };
         assert_eq!(page(&request(Some("Bearer ok"))).status, 200);
         assert_eq!(page(&request(Some("Bearer "))).status, 401);

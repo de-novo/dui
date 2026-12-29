@@ -29,7 +29,7 @@ import { attribute, clone, receiver, type Globals, type Transfer } from "./messa
 import { scripts, NoScript, Unavailable, importFailure } from "./scripts.mts";
 import { installWorkerRejections } from "./rejections.mts";
 import { globalBindings } from "./global.mts";
-import { trustworthyOrigin } from "../worker-rules.mts";
+import { secureWorker } from "../worker-rules.mts";
 import { installPlatformNames } from "../host/platform-names.mjs";
 
 type Callbacks = {
@@ -172,13 +172,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   expose(g, "name", name, true);
   expose(prototype, "location", location);
   expose(prototype, "origin", entry.origin, true);
-  expose(
-    prototype,
-    "isSecureContext",
-    entry.protocol === "blob:"
-      ? entry.origin !== "null" && trustworthyOrigin(new URL(entry.origin))
-      : trustworthyOrigin(entry),
-  );
+  expose(prototype, "isSecureContext", secureWorker(entry));
   expose(prototype, "performance", { timeOrigin: fixedNow, now: () => virtualNow() }, true);
   installBlobURLs(g, job.page, job.id);
   for (const type of ["message", "messageerror"]) attribute(g, type, false, brand);

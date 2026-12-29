@@ -9,6 +9,22 @@ use std::cell::RefCell;
 #[cfg(not(target_arch = "wasm32"))]
 use std::collections::BTreeMap;
 
+/// What the report calls the default action of a stroke.
+pub const DEFAULTS: &[(u32, &str)] = &[
+    (KEY_ACTIVATE, "activate"),
+    (KEY_TRAVERSE, "focus"),
+    (KEY_IMPLICIT, "submit"),
+    (KEY_CANCELLED, "cancelled"),
+    (KEY_NONE, "none"),
+    (KEY_UNSUPPORTED, "unsupported"),
+];
+
+/// The events of a stroke and of what it causes.
+pub const RECORDED: &[&str] = &[
+    "keydown", "keypress", "keyup", "blur", "focus", "invalid", "submit", "click", "input",
+    "change",
+];
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_replay_keyboard_target(focused: bool) -> u32 {
     if focused {
@@ -151,6 +167,22 @@ pub extern "C" fn dui_submit_action() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_finished_stroke_has_a_name_and_an_unfinished_one_has_none() {
+        let named = |code| DEFAULTS.iter().any(|(known, _)| *known == code);
+        for phase in [KEY_DOWN, KEY_PRESSED, KEY_UP] {
+            for key in [9, 13, 32, 65] {
+                for control in [KEY_TEXT, KEY_BUTTON, KEY_TOGGLE, KEY_OTHER] {
+                    for (cancelled, focused) in [(true, true), (false, true), (false, false)] {
+                        let action =
+                            dui_replay_key_default(phase, key, cancelled, focused, control);
+                        assert_ne!(named(action), matches!(action, KEY_PRESS | KEY_ARM));
+                    }
+                }
+            }
+        }
+        assert_eq!(RECORDED[..3], ["keydown", "keypress", "keyup"]);
+    }
     #[test]
     fn activate_in_the_correct_phase_and_only_after_uncancelled_dispatch() {
         let decide = dui_replay_key_default;

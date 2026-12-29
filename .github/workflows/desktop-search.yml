@@ -4,7 +4,7 @@ on:
     paths:
       - "apps/desktop/**"
       - "examples/dispatch/**"
-      - "scripts/check-desktop-search.mts"
+      - "tools/check/examples/cli-cases/**"
       - ".github/workflows/desktop-search.yml"
       - "package.json"
 permissions:
