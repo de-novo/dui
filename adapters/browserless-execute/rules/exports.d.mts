@@ -221,7 +221,6 @@ export interface Rules {
     cross: boolean,
     served: boolean,
   ): number;
-  dui_focus_due(through: number): number;
   dui_focus_schedule(document: number): number;
   dui_font_buffer(length: number): number;
   dui_font_busy(set: number): number;
@@ -534,7 +533,7 @@ export interface Rules {
   dui_task_remove(id: number): void;
   dui_task_repeat(): number;
   dui_task_report(): number;
-  dui_task_resume(moved: boolean): number;
+  dui_task_resume(): number;
   dui_task_scroll(active: boolean): void;
   dui_task_sweep(active: boolean): void;
   dui_task_timed(): number;

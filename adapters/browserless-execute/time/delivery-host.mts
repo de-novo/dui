@@ -7,7 +7,7 @@ import { window } from "../host/sandbox.mjs";
 import { hostTaskBoundary } from "../host/task-boundary.mjs";
 import { readUnits, rules, tasks } from "../worker-rules.mts";
 import { virtualNow } from "./instant-host.mts";
-import { runFocusFixups } from "./focus-host.mts";
+import { runFocusFixup } from "./focus-host.mts";
 import {
   attributeTimeMutations,
   timeObserver,
@@ -76,7 +76,6 @@ export async function deliverTimers(
   let command = rules.dui_task_begin(recurring, limit);
   try {
     while (command !== effect.DONE) {
-      let moved = false;
       switch (command) {
         case effect.CHECKPOINT:
           await hostTaskBoundary();
@@ -85,7 +84,7 @@ export async function deliverTimers(
           readTaskPriorities();
           break;
         case effect.FOCUS:
-          moved = runFocusFixups(rules.dui_task_value());
+          runFocusFixup(rules.dui_task_id());
           break;
         case effect.DETACH:
           detachTask();
@@ -130,7 +129,7 @@ export async function deliverTimers(
         default:
           throw new Error("unknown timer host effect");
       }
-      command = rules.dui_task_resume(moved);
+      command = rules.dui_task_resume();
     }
     const size = rules.dui_task_report();
     return JSON.parse(readUnits(rules.dui_utf16(size), size));

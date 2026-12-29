@@ -71,6 +71,7 @@ pub extern "C" fn dui_task_add(
     })
 }
 
+#[cfg(test)]
 pub(super) fn queued(id: u32) -> bool {
     QUEUE.with_borrow(|q| q.jobs.contains_key(&id))
 }
@@ -139,13 +140,16 @@ pub extern "C" fn dui_task_remove(id: u32) {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_count() -> usize {
-    QUEUE.with_borrow(|q| q.jobs.len())
+    QUEUE.with_borrow(|q| q.jobs.len()) + instants::pending_focus()
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_pending() -> f64 {
     QUEUE.with_borrow(|q| {
-        q.jobs.values().fold(f64::INFINITY, |time, job| {
+        let first = instants::first_focus().map_or(f64::INFINITY, |due| {
+            moments::dui_time_pending(f64::INFINITY, due)
+        });
+        q.jobs.values().fold(first, |time, job| {
             moments::dui_time_pending(time, job.state_time)
         })
     })
@@ -174,29 +178,39 @@ pub(super) fn dui_task_recurring() -> u32 {
     QUEUE.with_borrow(|q| q.pass.recurring)
 }
 
-pub(super) fn dui_task_focus_fixup() {
-    QUEUE.with_borrow_mut(|q| q.pass.count(true));
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Next {
+    Blocked,
+    Empty,
+    Focus(u32),
+    Callback(u32),
 }
 
-pub(super) fn dui_task_next() -> u32 {
-    QUEUE.with_borrow(|q| {
+/// Hand out one document at a time. The listener can restore focus and
+/// request more work either synchronously or in a promise reaction. Debit
+/// the pass before it runs and reconsider the queue after its checkpoint.
+pub(super) fn next() -> Next {
+    QUEUE.with_borrow_mut(|q| {
+        if q.jobs.is_empty() && instants::pending_focus() == 0 {
+            return Next::Empty;
+        }
         if !q.pass.ready() {
-            return 0;
+            return Next::Blocked;
         }
-        let Some(job) = q.choose(instants::dui_clock_now()) else {
-            return 0;
-        };
-        // Never skip a distant continuation to run a later job.
-        if job.depth >= MAX_DISTANT_DEPTH {
+        let candidate = q.choose(instants::dui_clock_now());
+        if candidate.is_some_and(|job| job.depth >= MAX_DISTANT_DEPTH) {
+            // Never skip a distant continuation to run a later job.
             moments::dui_time_exceeded();
-            return 0;
+            return Next::Blocked;
         }
-        job.id
+        let through = candidate.map_or(f64::INFINITY, |job| job.due);
+        let document = instants::take_focus(through);
+        if document != 0 {
+            q.pass.count(true);
+            return Next::Focus(document);
+        }
+        candidate.map_or(Next::Blocked, |job| Next::Callback(job.id))
     })
-}
-
-pub(super) fn dui_task_due(id: u32) -> f64 {
-    QUEUE.with_borrow(|q| q.jobs.get(&id).map_or(f64::NAN, |job| job.due))
 }
 
 pub(super) fn dui_task_take(id: u32) -> bool {

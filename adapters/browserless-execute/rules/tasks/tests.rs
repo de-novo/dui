@@ -176,11 +176,12 @@ fn reaching_either_limit_leaves_the_next_task_queued() {
     let id = bindings::dui_task_add(
         true, 44., 2.0, true, false, false, false, false, false, false,
     );
-    bindings::dui_task_focus_fixup();
-    assert_eq!(bindings::dui_task_next(), 0);
+    assert!(instants::dui_focus_schedule(1));
+    assert_eq!(bindings::next(), bindings::Next::Focus(1));
+    assert_eq!(bindings::next(), bindings::Next::Blocked);
     assert_eq!(bindings::dui_task_count(), 1);
     bindings::dui_task_pass(1, 3);
-    assert_eq!(bindings::dui_task_next(), id);
+    assert_eq!(bindings::next(), bindings::Next::Callback(id));
     bindings::dui_task_remove(id);
 }
 
@@ -192,7 +193,7 @@ fn the_first_unbounded_link_blocks_later_deadlines_across_passes() {
         let id = bindings::dui_task_add(
             true, 11000., 2.0, true, false, false, false, false, false, false,
         );
-        assert_eq!(bindings::dui_task_next(), id);
+        assert_eq!(bindings::next(), bindings::Next::Callback(id));
         assert!(!bindings::dui_task_take(id));
         assert!(bindings::dui_task_start());
     }
@@ -204,7 +205,7 @@ fn the_first_unbounded_link_blocks_later_deadlines_across_passes() {
         true, 12000., 2.0, true, false, false, false, false, false, false,
     );
     bindings::dui_task_pass(2, 2);
-    assert_eq!(bindings::dui_task_next(), 0);
+    assert_eq!(bindings::next(), bindings::Next::Blocked);
     assert!(moments::dui_time_beyond());
     assert_eq!(bindings::dui_task_count(), 2);
     assert_eq!(

@@ -14,7 +14,6 @@ struct Timeline {
     reads: u64,
     // Time never decreases. First request order is also deadline order.
     checks: VecDeque<(u32, f64)>,
-    focus_checks: u64,
     pending: BTreeSet<u32>,
 }
 
@@ -42,7 +41,6 @@ impl Timeline {
             return 0;
         }
         self.checks.pop_front();
-        self.focus_checks = self.focus_checks.wrapping_add(1);
         self.pending.remove(&document);
         document
     }
@@ -82,10 +80,12 @@ pub extern "C" fn dui_clock_mutation() -> f64 {
     TIME.with_borrow(|time| time.mutation)
 }
 
-/// A listener can restore focus to its original element while queuing
-/// promises. Final DOM identity alone cannot tell us a check ran.
-pub(super) fn focus_checks() -> u64 {
-    TIME.with_borrow(|time| time.focus_checks)
+pub(super) fn pending_focus() -> usize {
+    TIME.with_borrow(|time| time.checks.len())
+}
+
+pub(super) fn first_focus() -> Option<f64> {
+    TIME.with_borrow(|time| time.checks.front().map(|&(_, deadline)| deadline))
 }
 
 /// Repeated requests in one frame do not postpone the first deadline.
@@ -96,8 +96,7 @@ pub extern "C" fn dui_focus_schedule(document: u32) -> bool {
 
 /// Release each entry before the host calls focusFixup. Its event handlers
 /// can request a new check, including for the same document.
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_focus_due(through: f64) -> u32 {
+pub(super) fn take_focus(through: f64) -> u32 {
     TIME.with_borrow_mut(|time| time.due(through))
 }
 

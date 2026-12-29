@@ -193,6 +193,25 @@ fn native_focus_timers() -> Result<()> {
                 page.text("result")?
             );
         }
+        let client = Client {
+            html: "<!doctype html><body></body>".into(),
+            script: focus_timers::repeat(2),
+        };
+        let page = Reference::open(&mut browser, &client, width, height)?;
+        let stop = Instant::now() + Duration::from_secs(8);
+        loop {
+            let blurs = page
+                .browser
+                .evaluate(&page.session, "document.body.dataset.blurs")?;
+            if blurs == "2" {
+                eprintln!("{width}x{height} blurs={blurs}");
+                break;
+            }
+            if Instant::now() >= stop {
+                return Err(format!("expected a second blur, got {blurs}").into());
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
     }
     Ok(())
 }

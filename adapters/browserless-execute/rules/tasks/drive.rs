@@ -1,6 +1,6 @@
 //! Drain a bounded pass as a sequence of effects for the JS realm. No
 //! borrow or native stack frame survives a callback or microtask checkpoint.
-//! The host answers only whether a focus fixup moved focus.
+//! The host receives one document or callback handle for each effect.
 use super::super::{delivery, instants, moments, protocol::protocol};
 use super::bindings::*;
 use std::cell::RefCell;
@@ -24,8 +24,6 @@ enum Stage {
     Record,
     Offer,
     Release,
-    Last,
-    Finish,
 }
 
 #[derive(Default)]
@@ -34,7 +32,6 @@ struct Driver {
     id: u32,
     value: f64,
     timed: bool,
-    focus_checks: u64,
 }
 
 thread_local! {
@@ -47,38 +44,31 @@ impl Driver {
         effect
     }
 
-    fn advance(&mut self, moved: bool) -> u32 {
+    fn advance(&mut self) -> u32 {
         loop {
             match self.stage {
                 Stage::Done => return DONE,
                 Stage::Refresh => return self.emit(Stage::Choose, PRIORITIES),
-                Stage::Choose => {
-                    self.focus_checks = instants::focus_checks();
-                    self.id = dui_task_next();
-                    if self.id != 0 {
-                        self.value = dui_task_due(self.id);
+                Stage::Choose => match next() {
+                    Next::Blocked => return self.emit(Stage::Done, DONE),
+                    Next::Empty => {
+                        let effect = if moments::settlement().is_none() {
+                            SETTLE
+                        } else {
+                            DONE
+                        };
+                        return self.emit(Stage::Done, effect);
+                    }
+                    Next::Focus(document) => {
+                        self.id = document;
                         return self.emit(Stage::Focus, FOCUS);
                     }
-                    if dui_task_count() != 0 {
-                        return self.emit(Stage::Done, DONE);
+                    Next::Callback(id) => {
+                        self.id = id;
+                        return self.emit(Stage::Detach, DETACH);
                     }
-                    // A final focus change can enqueue work. Do not mark
-                    // the page settled before the host has reported it.
-                    self.value = f64::INFINITY;
-                    return self.emit(Stage::Last, FOCUS);
-                }
-                Stage::Focus => {
-                    if moved {
-                        dui_task_focus_fixup();
-                        return self.emit(Stage::Refresh, CHECKPOINT);
-                    }
-                    // Even a listener that restores focus can cancel the
-                    // candidate or its successor from a promise reaction.
-                    if self.focus_checks != instants::focus_checks() || !queued(self.id) {
-                        return self.emit(Stage::Refresh, CHECKPOINT);
-                    }
-                    return self.emit(Stage::Detach, DETACH);
-                }
+                },
+                Stage::Focus => return self.emit(Stage::Refresh, CHECKPOINT),
                 Stage::Detach => {
                     if dui_task_take(self.id) {
                         return self.emit(Stage::Picture, SETTLE);
@@ -111,16 +101,6 @@ impl Driver {
                     self.timed = false;
                     return self.emit(Stage::Refresh, RELEASE);
                 }
-                Stage::Last => {
-                    if moved || self.focus_checks != instants::focus_checks() {
-                        return self.emit(Stage::Finish, CHECKPOINT);
-                    }
-                    self.stage = Stage::Finish;
-                }
-                Stage::Finish => {
-                    let settle = dui_task_count() == 0 && moments::settlement().is_none();
-                    return self.emit(Stage::Done, if settle { SETTLE } else { DONE });
-                }
             }
         }
     }
@@ -137,8 +117,8 @@ pub extern "C" fn dui_task_begin(recurring: u32, limit: u32) -> u32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_task_resume(moved: bool) -> u32 {
-    DRIVER.with_borrow_mut(|driver| driver.advance(moved))
+pub extern "C" fn dui_task_resume() -> u32 {
+    DRIVER.with_borrow_mut(Driver::advance)
 }
 
 #[unsafe(no_mangle)]
@@ -204,7 +184,7 @@ mod tests {
 
     fn through(steps: &[u32]) {
         for &step in steps {
-            assert_eq!(dui_task_resume(false), step);
+            assert_eq!(dui_task_resume(), step);
         }
     }
 
@@ -245,26 +225,25 @@ mod tests {
 
     #[test]
     fn a_cancelled_focus_candidate_is_not_invoked() {
-        let cancelled = queue("timer", 0., false, false);
-        let next = queue("animation-frame", 1., false, false);
+        let cancelled = queue("timer", 16., false, false);
+        let next = queue("animation-frame", 17., false, false);
+        assert!(instants::dui_focus_schedule(42));
         assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
         through(&[PRIORITIES, FOCUS]);
-        assert_eq!(dui_task_id(), cancelled);
+        assert_eq!(dui_task_id(), 42);
         dui_task_remove(cancelled);
-        through(&[CHECKPOINT, PRIORITIES, FOCUS, DETACH, CALL]);
+        through(&[CHECKPOINT, PRIORITIES, DETACH, CALL]);
         assert_eq!(dui_task_id(), next);
         assert!(dui_task_frame());
         assert!(!dui_task_wait());
         assert!(!dui_task_repeat());
-        through(&[CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, FOCUS]);
-        assert!(dui_task_value().is_infinite());
-        through(&[SETTLE, DONE]);
+        through(&[CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, SETTLE, DONE]);
         let length = dui_task_report();
         let report = utf16::read(String::from_utf16_lossy);
         assert_eq!(report.len(), length);
         assert_eq!(
             report,
-            r#"{"fired":1,"recurringFired":0,"remaining":0,"virtualNow":1}"#
+            r#"{"fired":2,"recurringFired":1,"remaining":0,"virtualNow":17}"#
         );
     }
 
@@ -272,15 +251,14 @@ mod tests {
     fn focus_handlers_can_cancel_the_next_timer_at_the_checkpoint() {
         let first = queue("timer", 16., false, false);
         let second = queue("timer", 17., false, false);
+        assert!(instants::dui_focus_schedule(3));
         assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
         through(&[PRIORITIES, FOCUS]);
-        assert_eq!(dui_task_id(), first);
+        assert_eq!(dui_task_id(), 3);
         assert!(dui_task_cancel(first, true, false));
-        // Focus returned to the same element. The listener's promise still
-        // runs before the next task can be detached from the queue.
         through(&[CHECKPOINT]);
         assert!(dui_task_cancel(second, true, false));
-        through(&[PRIORITIES, FOCUS, SETTLE, DONE]);
+        through(&[PRIORITIES, SETTLE, DONE]);
         assert_eq!(dui_task_count(), 0);
         assert_eq!(instants::dui_clock_now(), 0.);
     }
@@ -290,25 +268,58 @@ mod tests {
         let id = queue("timer", 16., false, false);
         assert!(instants::dui_focus_schedule(1));
         assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS]);
-        assert_eq!(instants::dui_focus_due(dui_task_value()), 1);
-        through(&[CHECKPOINT]);
+        through(&[PRIORITIES, FOCUS, CHECKPOINT]);
         assert!(dui_task_cancel(id, true, false));
-        through(&[PRIORITIES, FOCUS, SETTLE, DONE]);
-        assert_eq!(dui_task_fired(), 0);
+        through(&[PRIORITIES, SETTLE, DONE]);
+        assert_eq!(dui_task_fired(), 1);
+        assert_eq!(dui_task_recurring(), 1);
     }
 
     #[test]
     fn the_last_focus_check_waits_for_its_listeners_before_settling() {
         assert!(instants::dui_focus_schedule(1));
         assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS]);
-        assert_eq!(instants::dui_focus_due(dui_task_value()), 1);
-        through(&[CHECKPOINT]);
-        queue("timer", 0., false, false);
-        through(&[DONE]);
-        assert_eq!(dui_task_count(), 1);
+        through(&[PRIORITIES, FOCUS, CHECKPOINT]);
+        assert!(instants::dui_focus_schedule(1));
+        through(&[PRIORITIES, FOCUS, CHECKPOINT]);
+        let id = queue("timer", 0., false, false);
         assert!(moments::settlement().is_none());
+        through(&[PRIORITIES, DETACH, CALL]);
+        assert_eq!(dui_task_id(), id);
+        through(&[CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, SETTLE, DONE]);
+    }
+
+    #[test]
+    fn a_focus_listener_cannot_exhaust_the_host_or_skip_the_next_document() {
+        assert!(instants::dui_focus_schedule(7));
+        assert!(instants::dui_focus_schedule(8));
+        for (expected, recurring, limit) in [(7, 1, 3), (8, 3, 1), (7, 1, 1)] {
+            assert_eq!(dui_task_begin(recurring, limit), CHECKPOINT);
+            through(&[PRIORITIES, FOCUS]);
+            assert_eq!(dui_task_id(), expected);
+            // A synchronous request becomes a separate bounded operation.
+            assert!(instants::dui_focus_schedule(expected));
+            through(&[CHECKPOINT, PRIORITIES, DONE]);
+            assert_eq!(dui_task_count(), 2);
+            assert_eq!(dui_task_fired(), 1);
+            assert_eq!(dui_task_recurring(), 1);
+            assert_eq!(dui_task_pending(), 16.);
+            assert!(moments::settlement().is_none());
+        }
+    }
+
+    #[test]
+    fn a_focus_deadline_never_displaces_an_earlier_timer() {
+        let earlier = queue("timer", 1., false, false);
+        assert!(instants::dui_focus_schedule(9));
+        assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
+        through(&[PRIORITIES, DETACH, CALL]);
+        assert_eq!(dui_task_id(), earlier);
+        through(&[CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, DONE]);
+        assert_eq!(dui_task_count(), 1);
+        assert_eq!(dui_task_pending(), 16.);
+        assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
+        through(&[PRIORITIES, FOCUS, CHECKPOINT, PRIORITIES, SETTLE, DONE]);
     }
 
     #[test]
@@ -330,7 +341,7 @@ mod tests {
         assert_ne!(id, 0);
         assert!(delivery::dui_delivery_snapshot() > 0);
         assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS, DETACH, SETTLE]);
+        through(&[PRIORITIES, DETACH, SETTLE]);
         dui_task_abort();
         assert_eq!(dui_task_count(), 0);
         assert!(dui_task_pending().is_infinite());
@@ -354,7 +365,7 @@ mod tests {
             true,
         );
         assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS]);
+        through(&[PRIORITIES]);
         dui_task_abort();
         assert!(queued(id));
         assert!(delivery::dui_delivery_snapshot() > 0);
@@ -362,7 +373,7 @@ mod tests {
             utf16::read(String::from_utf16_lossy).contains(r#""pending":[{"source":"timeout""#)
         );
         assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS, DETACH, CALL]);
+        through(&[PRIORITIES, DETACH, CALL]);
         dui_task_abort();
         assert!(!queued(id));
         assert!(delivery::dui_delivery_snapshot() > 0);
@@ -388,18 +399,19 @@ mod tests {
 
     #[test]
     fn a_focus_change_consumes_budget_and_pending_work_prevents_a_final_snapshot() {
-        let id = queue("timer", 0., false, false);
+        let id = queue("timer", 16., false, false);
+        assert!(instants::dui_focus_schedule(21));
         assert_eq!(dui_task_begin(1, 3), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS]);
-        assert_eq!(dui_task_resume(true), CHECKPOINT);
-        through(&[PRIORITIES, DONE]);
+        through(&[PRIORITIES, FOCUS, CHECKPOINT, PRIORITIES, DONE]);
         assert_eq!(dui_task_count(), 1);
         assert_eq!(dui_task_recurring(), 1);
+        assert!(queued(id));
         dui_task_remove(id);
+        assert!(instants::dui_focus_schedule(21));
         assert_eq!(dui_task_begin(1, 3), CHECKPOINT);
         through(&[PRIORITIES, FOCUS]);
         queue("message", 0., false, false);
-        through(&[DONE]);
+        through(&[CHECKPOINT, PRIORITIES, DONE]);
         assert_eq!(dui_task_count(), 1);
         assert!(moments::settlement().is_none());
     }
@@ -408,7 +420,7 @@ mod tests {
     fn take_precedes_the_snapshot_and_recurrence_precedes_the_callback() {
         let id = queue("timer", 501., true, true);
         assert_eq!(dui_task_begin(4, 4), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS, DETACH, SETTLE]);
+        through(&[PRIORITIES, DETACH, SETTLE]);
         assert_eq!(dui_task_count(), 0);
         moments::dui_time_settle(0.);
         through(&[CALL]);
@@ -420,7 +432,7 @@ mod tests {
         assert!(dui_task_cancel(id, true, false));
         through(&[CHECKPOINT, OBSERVE, TIME]);
         assert_eq!(dui_task_value(), 501.);
-        through(&[RELEASE, PRIORITIES, FOCUS, DONE]);
+        through(&[RELEASE, PRIORITIES, DONE]);
         assert!(!dui_task_timed());
     }
 
@@ -428,13 +440,13 @@ mod tests {
     fn an_aborted_snapshot_cannot_supply_a_callback_to_a_later_pass() {
         queue("timer", 12000., false, false);
         assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS, DETACH, SETTLE]);
+        through(&[PRIORITIES, DETACH, SETTLE]);
         moments::dui_time_settle(0.);
         through(&[REST]);
         dui_task_abort();
         assert_eq!(dui_task_count(), 0);
         assert!(!dui_task_start());
         assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS, DONE]);
+        through(&[PRIORITIES, DONE]);
     }
 }

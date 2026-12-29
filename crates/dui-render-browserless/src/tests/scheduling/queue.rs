@@ -50,6 +50,56 @@ fn refocusing_during_blur_drains_the_listeners_promise_before_the_next_timer() {
 }
 
 #[test]
+fn focus_work_from_the_last_checkpoint_precedes_the_settled_picture() {
+    let script = focus_timers::repeat(2);
+    let at_rest = run_selected_fixture(
+        &script,
+        serde_json::json!({"executionTime":{"selection":"settle"}}),
+        &[],
+    );
+    let last = run_timer_fixture(&script);
+    for output in [&at_rest, &last] {
+        let html = output["html"].as_str().expect("html");
+        assert!(html.contains(r#"data-blurs="2""#), "{html}");
+        assert_eq!(output["settle"]["pendingTimers"], 0);
+    }
+    assert_eq!(at_rest["timeStates"]["selection"]["kind"], "settle");
+}
+
+#[test]
+fn focus_work_that_repeats_keeps_its_deadline_when_the_budget_runs_out() {
+    for timer in [false, true] {
+        let mut script = focus_timers::repeat(1600);
+        if timer {
+            script.push_str("setTimeout(() => document.body.dataset.late = 'fired', 16);");
+        }
+        let output = run_timer_fixture(&script);
+        let html = output["html"].as_str().expect("html");
+        assert!(!html.contains("data-late="), "{html}");
+        let drain = &output["timerDrain"];
+        assert_eq!(drain["recurringFired"], 512, "{drain}");
+        assert_eq!(drain["remaining"], 1 + u32::from(timer), "{drain}");
+        assert_eq!(output["settle"]["pendingTimers"], drain["remaining"]);
+        assert!(output["settle"]["virtualTime"].is_null());
+        // Until settlement there is no selectable time axis. The queue
+        // still has the original deadline, checked by the driver tests.
+        assert!(output["timeStates"]["unfinishedFromMs"].is_null());
+        assert_eq!(output["timeStates"]["offered"], serde_json::json!([]));
+    }
+}
+
+#[test]
+fn focus_work_after_settlement_blocks_the_next_unfinished_deadline() {
+    let output = run_timer_fixture(&format!(
+        "setTimeout(() => {{ {} }}, 600);",
+        focus_timers::repeat(1600)
+    ));
+    assert_eq!(output["settle"]["virtualTime"], 500);
+    assert_eq!(output["settle"]["pendingTimers"], 1);
+    assert_eq!(output["timeStates"]["unfinishedFromMs"], 616);
+}
+
+#[test]
 fn cancellation_checks_the_realm_and_task_kind() {
     let output = run_timer_fixture(&order_recorder(
         r#"const frame = document.body.appendChild(document.createElement('iframe')).contentWindow;
