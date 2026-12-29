@@ -6,16 +6,18 @@
 
 use super::{
     backend_requests::{REQUEST_STATES, offered_states, waiting_requests},
+    document_proof::is_served,
     evidence_values::record_evidence,
     page_errors::threw,
     probe_context::ProbeFailure,
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion},
-    tree_validation::left_nothing,
-    visible::{Page, draws_nothing},
+    tree_validation::{MOUNT_UNPROVEN, left_nothing},
+    visible::{Page, draws_nothing, layout_draws_nothing},
 };
 use crate::source_inputs::{is_loading_state, with_generated_state};
 use dui_core::source_model::{ShownState, SourceModel};
 use dui_expand::ExpandOptions;
+use dui_layout::BoxTree;
 use serde_json::{Value, json};
 
 /// The evidence that says why a page has nothing to see.
@@ -145,14 +147,32 @@ pub(super) fn label(
     other.evidence.get_or_insert_with(|| json!({}))["shownState"] = json!(shown);
 }
 
-/// Notes in a run that its page has nothing to see, and what it waits for.
-pub(super) fn note_empty_page(output: &mut Value, model: &SourceModel, options: &ExpandOptions) {
-    // Only another answer of a backend could draw more, and not from a script that broke.
-    let is_empty = || draws_nothing(model, &Page::of(options));
-    if !output[REQUEST_STATES].is_null() && !threw(output) && is_empty() {
-        let reason = empty_page_reason(output);
-        record_evidence(output, DRAWS_NOTHING, json!(reason));
+/// Notes in a run that its page has nothing to see, and what it waits for. `layout` is the
+/// finished one of the page. The reason comes back for a page of a running server, whose picture
+/// would be blank.
+pub(super) fn note_empty_page(
+    output: &mut Value,
+    model: &SourceModel,
+    options: &ExpandOptions,
+    layout: Option<&BoxTree>,
+) -> Option<String> {
+    // A later step of a replay may come to an empty page, which is what the action did.
+    let must_draw = is_served(output) && output["replay"].is_null();
+    // Of a build, only another answer of a backend could draw more. A script that broke has its
+    // own reason.
+    if !must_draw && output[REQUEST_STATES].is_null() || threw(output) {
+        return None;
     }
+    let is_empty = match layout {
+        Some(layout) => layout_draws_nothing(model, &options.component, layout),
+        None => draws_nothing(model, &Page::of(options)),
+    };
+    if !is_empty {
+        return None;
+    }
+    let reason = empty_page_reason(output);
+    record_evidence(output, DRAWS_NOTHING, json!(reason));
+    must_draw.then(|| format!("{MOUNT_UNPROVEN}: nothing in the body can be seen; {reason}"))
 }
 
 /// The same for a run that failed because its client drew nothing at all, with the states that
