@@ -15,31 +15,93 @@ pub(super) fn error(e: impl std::fmt::Display) -> (u8, Value) {
     failure(3, &e.to_string())
 }
 
-/// The fields of a node that the extractor reads.
-pub(super) const FIELDS: &[&str] = &[
-    "arguments",
-    "attributes",
-    "body",
-    "condition",
-    "elements",
-    "elseStatement",
-    "expression",
-    "initializer",
-    "left",
-    "moduleSpecifier",
-    "name",
-    "operand",
-    "operator",
-    "operatorToken",
-    "parameters",
-    "properties",
-    "right",
-    "statements",
-    "tagName",
-    "thenStatement",
-    "type",
-    "whenFalse",
-    "whenTrue",
+/// The fields that the extractor reads from each kind of node.
+pub(super) const FIELDS: &[(&[&str], &[&str])] = &[
+    (
+        &[
+            "Identifier",
+            "PrivateIdentifier",
+            "StringLiteral",
+            "NumericLiteral",
+            "BigIntLiteral",
+            "NoSubstitutionTemplateLiteral",
+        ],
+        &["text"],
+    ),
+    (
+        &["CallExpression", "NewExpression"],
+        &["expression", "arguments"],
+    ),
+    (&["PropertyAccessExpression"], &["expression", "name"]),
+    (&["BinaryExpression"], &["left", "operatorToken", "right"]),
+    (&["PrefixUnaryExpression"], &["operator", "operand"]),
+    (
+        &["ConditionalExpression"],
+        &["condition", "whenTrue", "whenFalse"],
+    ),
+    (
+        &[
+            "ParenthesizedExpression",
+            "NonNullExpression",
+            "AwaitExpression",
+            "ReturnStatement",
+            "JsxExpression",
+        ],
+        &["expression"],
+    ),
+    (
+        &[
+            "AsExpression",
+            "SatisfiesExpression",
+            "TypeAssertionExpression",
+        ],
+        &["expression", "type"],
+    ),
+    (
+        &["IfStatement"],
+        &["expression", "thenStatement", "elseStatement"],
+    ),
+    (&["Block"], &["statements"]),
+    (
+        &["ObjectLiteralExpression", "JsxAttributes"],
+        &["properties"],
+    ),
+    (
+        &["PropertyAssignment", "JsxAttribute"],
+        &["name", "initializer"],
+    ),
+    (
+        &[
+            "ShorthandPropertyAssignment",
+            "Parameter",
+            "BindingElement",
+            "JsxNamespacedName",
+            "MetaProperty",
+        ],
+        &["name"],
+    ),
+    (
+        &[
+            "ArrowFunction",
+            "FunctionExpression",
+            "FunctionDeclaration",
+            "MethodDeclaration",
+        ],
+        &["name", "parameters", "type", "body"],
+    ),
+    (&["VariableDeclaration"], &["name", "type", "initializer"]),
+    (
+        &["ArrayBindingPattern", "ObjectBindingPattern"],
+        &["elements"],
+    ),
+    (
+        &["JsxOpeningElement", "JsxSelfClosingElement"],
+        &["tagName", "attributes"],
+    ),
+    (
+        &["ImportDeclaration", "ExportDeclaration"],
+        &["moduleSpecifier"],
+    ),
 ];
 
 /// A live object of the compiler: a type, a symbol, a signature or a declaration.

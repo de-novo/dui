@@ -30,7 +30,7 @@ type Compiler = {
 };
 
 const [root, planPath] = process.argv.slice(2);
-const plan: { compiler: TypeScriptCompilerCandidate; fields: string[] } = JSON.parse(
+const plan: { compiler: TypeScriptCompilerCandidate; fields: [string[], string[]][] } = JSON.parse(
   readFileSync(planPath, "utf8"),
 );
 const unopened = (config: string) => Error("compiler did not open " + config);
@@ -119,6 +119,12 @@ async function version7(): Promise<Compiler> {
 }
 
 const compiler = plan.compiler.version?.startsWith("6.") ? version6() : await version7();
+/** The fields that Rust reads from each kind of node. */
+const wanted = new Map<number, string[]>(
+  plan.fields.flatMap(([kinds, fields]) =>
+    kinds.map((kind): [number, string[]] => [compiler.ast.SyntaxKind[kind], fields]),
+  ),
+);
 let project: Project;
 // A handle is valid until the next file.
 let objects: Any[] = [];
@@ -149,36 +155,30 @@ function encode(value: Any): unknown {
   };
 }
 
-/** A field of a node: another node, a list of nodes or a plain value. */
-function field(value: Any): unknown {
-  if (value === null || typeof value !== "object") return value;
-  return typeof value.map === "function" ? value.map(id) : id(value);
-}
-
+/**
+ * The syntax below a node. The handles of its nodes follow each other, a parent before its children.
+ * Each has four numbers in `nodes`: its kind, its start, its end and the position of its parent.
+ */
 function tree(top: Any) {
   const source = top.getSourceFile();
-  const nodes: object[] = [];
-  const visit = (node: Any) => {
-    const children: number[] = [];
-    const row: Any = {
-      ref: id(node),
-      kind: node.kind,
-      start: node.getStart(source),
-      end: node.end,
-      flags: node.flags,
-      parent: node.parent && id(node.parent),
-      children,
-    };
-    for (const name of plan.fields) row[name] = field(node[name]);
-    if (node !== source) row.text = node.text;
-    nodes.push(row);
-    node.forEachChild((child: Any) => {
-      children.push(id(child));
-      visit(child);
-    });
+  const first = objects.length;
+  const nodes: number[] = [];
+  const visit = (node: Any, parent: number) => {
+    const at = objects.push(node) - 1;
+    ids.set(node, at);
+    nodes.push(node.kind, node.getStart(source), node.end, parent);
+    node.forEachChild((child: Any) => visit(child, at - first));
   };
-  visit(top);
-  return { file: source.fileName, text: source.text, nodes };
+  visit(top, -1);
+  const fields = objects.slice(first).flatMap((node, at) =>
+    (wanted.get(node.kind) ?? []).flatMap((name) => {
+      const value = node[name];
+      if (value === undefined) return [];
+      if (typeof value !== "object") return [[at, name, value]];
+      return [[at, name, typeof value.map === "function" ? value.map(id) : id(value)]];
+    }),
+  );
+  return { file: source.fileName, text: source.text, first, nodes, fields };
 }
 
 function answer(request: Any): unknown {

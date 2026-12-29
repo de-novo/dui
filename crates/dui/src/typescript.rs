@@ -11,6 +11,8 @@ mod scan_plan;
 mod shapes;
 mod sources;
 mod syntax;
+#[cfg(test)]
+mod tests;
 mod versions;
 
 pub(crate) use compiler_check::{scan, write_vite_selection};
@@ -91,7 +93,7 @@ impl TypeOracle for TypeScript {
 }
 
 #[cfg(test)]
-mod tests {
+mod node_versions {
     use super::*;
 
     #[test]

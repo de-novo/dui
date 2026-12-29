@@ -1,23 +1,25 @@
 //! The syntax of a file or a declaration, as the compiler gave it.
 use super::host::{Enums, Host, Step};
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
-use std::{collections::HashMap, path::Path};
+use serde_json::{Value, json};
+use std::path::Path;
 
+/// A field of a node: another node, a list of nodes, a text or a number.
 #[derive(Deserialize)]
+#[serde(untagged)]
+enum Field {
+    Number(u64),
+    List(Vec<u64>),
+    Text(String),
+}
+
 struct Row {
-    #[serde(rename = "ref")]
-    id: u64,
     kind: u32,
     start: usize,
     end: usize,
-    #[serde(default)]
-    parent: Option<u64>,
-    children: Vec<u64>,
-    text: Option<String>,
-    /// The fields named in `host::FIELDS`: a node, a list of nodes or a number.
-    #[serde(flatten)]
-    fields: Map<String, Value>,
+    parent: Option<usize>,
+    children: Vec<usize>,
+    fields: Vec<(String, Field)>,
 }
 
 /// The offsets of the compiler are UTF-16 units.
@@ -26,14 +28,17 @@ pub(super) struct Tree {
     units: Vec<u16>,
     lines: Vec<usize>,
     rows: Vec<Row>,
-    index: HashMap<u64, usize>,
+    /// The handle of the first node. The others follow it.
+    first: u64,
 }
 
 #[derive(Deserialize)]
 pub(super) struct Read {
     file: String,
     text: String,
-    nodes: Vec<Row>,
+    first: u64,
+    nodes: Vec<i64>,
+    fields: Vec<(usize, String, Field)>,
     #[serde(default)]
     codes: Vec<u64>,
 }
@@ -53,13 +58,30 @@ fn lines(units: &[u16]) -> Vec<usize> {
 impl Tree {
     fn new(read: Read) -> (Self, Vec<u64>) {
         let units: Vec<u16> = read.text.encode_utf16().collect();
-        let index = read.nodes.iter().enumerate();
+        let mut rows: Vec<Row> = Vec::with_capacity(read.nodes.len() / 4);
+        for (at, [kind, start, end, parent]) in read.nodes.as_chunks::<4>().0.iter().enumerate() {
+            let parent = usize::try_from(*parent).ok();
+            if let Some(parent) = parent {
+                rows[parent].children.push(at);
+            }
+            rows.push(Row {
+                kind: *kind as u32,
+                start: *start as usize,
+                end: *end as usize,
+                parent,
+                children: Vec::new(),
+                fields: Vec::new(),
+            });
+        }
+        for (at, name, value) in read.fields {
+            rows[at].fields.push((name, value));
+        }
         let tree = Self {
             file: read.file,
             lines: lines(&units),
             units,
-            index: index.map(|(at, row)| (row.id, at)).collect(),
-            rows: read.nodes,
+            rows,
+            first: read.first,
         };
         (tree, read.codes)
     }
@@ -75,10 +97,10 @@ impl Tree {
     }
     /// Every node, a parent before its children.
     pub fn nodes<'t>(&'t self, enums: &'t Enums) -> impl Iterator<Item = At<'t>> {
-        self.rows.iter().map(move |row| At {
+        (0..self.rows.len()).map(move |at| At {
             tree: self,
             enums,
-            row,
+            at,
         })
     }
     pub fn root<'t>(&'t self, enums: &'t Enums) -> Option<At<'t>> {
@@ -95,76 +117,98 @@ impl Tree {
 pub(super) struct At<'t> {
     tree: &'t Tree,
     enums: &'t Enums,
-    row: &'t Row,
+    at: usize,
 }
 
 impl<'t> At<'t> {
-    fn at(&self, id: u64) -> Option<Self> {
-        let row = &self.tree.rows[*self.tree.index.get(&id)?];
-        Some(Self { row, ..*self })
+    fn row(&self) -> &'t Row {
+        &self.tree.rows[self.at]
     }
+    /// The node of a handle, if it is in this tree.
+    fn of(&self, id: u64) -> Option<Self> {
+        let at = usize::try_from(id.checked_sub(self.tree.first)?).ok()?;
+        (at < self.tree.rows.len()).then_some(Self { at, ..*self })
+    }
+    fn field(&self, name: &str) -> Option<&'t Field> {
+        let mut fields = self.row().fields.iter();
+        fields.find_map(|(own, value)| (own == name).then_some(value))
+    }
+    fn ids(&self, name: &str) -> &'t [u64] {
+        match self.field(name) {
+            Some(Field::List(ids)) => ids,
+            Some(Field::Number(_) | Field::Text(_)) | None => &[],
+        }
+    }
+    fn number(&self, name: &str) -> Option<u64> {
+        match self.field(name)? {
+            Field::Number(number) => Some(*number),
+            Field::List(_) | Field::Text(_) => None,
+        }
+    }
+    /// The handle of the node.
     pub fn id(&self) -> u64 {
-        self.row.id
+        self.tree.first + self.at as u64
     }
     pub fn file(&self) -> &'t str {
         &self.tree.file
     }
     pub fn kind(&self) -> &'t str {
-        self.enums.kind(self.row.kind)
+        self.enums.kind(self.row().kind)
     }
     pub fn is(&self, kind: &str) -> bool {
         self.kind() == kind
     }
     /// The name that the enumeration of the compiler gives for this kind.
     pub fn listed(&self) -> &'t str {
-        self.enums.listed(self.row.kind)
+        self.enums.listed(self.row().kind)
     }
     pub fn start(&self) -> usize {
-        self.row.start
+        self.row().start
     }
     pub fn end(&self) -> usize {
-        self.row.end
+        self.row().end
     }
     pub fn line(&self) -> usize {
         self.tree
             .lines
-            .partition_point(|line| *line <= self.row.start)
+            .partition_point(|line| *line <= self.row().start)
     }
     pub fn span(&self) -> Value {
-        json!([self.row.start, self.row.end])
+        json!([self.row().start, self.row().end])
     }
     /// The value of a name or a literal.
     pub fn text(&self) -> Option<&'t str> {
-        self.row.text.as_deref()
+        match self.field("text")? {
+            Field::Text(text) => Some(text),
+            Field::Number(_) | Field::List(_) => None,
+        }
     }
     /// The code of the node, without the space and comments before it.
     pub fn code(&self) -> String {
-        self.tree.text(self.row.start, self.row.end)
+        self.tree.text(self.row().start, self.row().end)
     }
     pub fn parent(&self) -> Option<Self> {
-        self.at(self.row.parent?)
+        let at = self.row().parent?;
+        Some(Self { at, ..*self })
     }
-    pub fn children(&self) -> impl DoubleEndedIterator<Item = Self> + ExactSizeIterator + 't {
+    pub fn children(&self) -> impl ExactSizeIterator<Item = Self> + 't {
         let node = *self;
-        let rows = self.row.children.iter();
-        rows.map(move |id| node.at(*id).expect("a child has a row"))
+        let children = self.row().children.iter();
+        children.map(move |at| Self { at: *at, ..node })
     }
     pub fn get(&self, field: &str) -> Option<Self> {
-        self.at(self.row.fields.get(field)?.as_u64()?)
+        self.of(self.number(field)?)
     }
-    pub fn list(&self, field: &str) -> impl DoubleEndedIterator<Item = Self> + 't {
+    pub fn list(&self, field: &str) -> impl Iterator<Item = Self> + 't {
         let node = *self;
-        let ids = self.row.fields.get(field).and_then(Value::as_array);
-        let ids = ids.map(Vec::as_slice).unwrap_or_default();
-        ids.iter().filter_map(move |id| node.at(id.as_u64()?))
+        self.ids(field).iter().filter_map(move |id| node.of(*id))
     }
     pub fn count(&self, field: &str) -> usize {
-        let list = self.row.fields.get(field).and_then(Value::as_array);
-        list.map_or(0, Vec::len)
+        self.ids(field).len()
     }
     /// The operator of a prefix expression, which is a kind and not a node.
     pub fn prefix(&self) -> Option<&'t str> {
-        let operator = self.row.fields.get("operator")?.as_u64()?;
+        let operator = self.number("operator")?;
         Some(self.enums.listed(operator as u32))
     }
     pub fn operator(&self) -> &'t str {
