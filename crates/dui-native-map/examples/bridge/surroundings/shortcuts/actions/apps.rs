@@ -96,7 +96,7 @@ fn button(label: &str, control: Js) -> Js {
 }
 pub(super) fn buttons(found: Js, rule: Js, given: Js) -> Outcome {
     let apps = get(given, rule.field("appButtons"));
-    let empty = apps != NONE && equal(single(Js(4).field("count"), apps)?, numeric(0.));
+    let empty = apps != NONE && equal(builtins::required(apps, "length")?, numeric(0.));
     let plain = || object([("kind", text("button"))]);
     let select = plain();
     set(select, text("variant"), text("suggested"));

@@ -139,6 +139,9 @@ pub(crate) fn worker_output(
 ) -> Result<(Value, String), Box<dyn Error>> {
     let stderr = String::from_utf8_lossy(&process.stderr).into_owned();
     if !process.status.success() {
+        // A test that expects some error would pass without the missing API.
+        #[cfg(rust_dom)]
+        println!("{}", stderr.trim());
         return Err(execution_error(format!(
             "execution-crashed: {worker} exited with {}: {}",
             process.status,

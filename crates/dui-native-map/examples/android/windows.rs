@@ -86,8 +86,8 @@ fn a_path_interpolator_reads_the_table_that_the_platform_makes_of_its_curve() {
     let takes = takes();
     let frames = &takes["curve-pathInterpolator-0.5-1.0"]["frames"];
     let table = call(
-        "adapters/native-map/motion-facts.mts#approximated",
-        json!([[[0.5, 1, 1, 1]], 0.002]),
+        "@motion.plain",
+        json!(["approximate", {"value": [[0.5, 1, 1, 1]], "near": 0.002}]),
     );
     let points: Vec<_> = list(&table["points"])
         .iter()

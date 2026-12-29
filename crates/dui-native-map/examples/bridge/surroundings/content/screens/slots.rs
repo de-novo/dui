@@ -14,7 +14,10 @@ fn collect(items: Js, slots: Js) -> Outcome {
         define(
             out,
             key,
-            indexed(items, single(port("items"), get(slots, key))?)?,
+            indexed(
+                items,
+                builtins::items(get(slots, key), "selectedCells is not iterable", None)?,
+            )?,
         )
     }
     Ok(out)
@@ -24,7 +27,11 @@ pub(super) fn join(found: &[Js], defaults: Js, hidden: Js) -> Outcome {
     let groups = array();
     for one in found {
         let slots = collect(items, one.field("slots"))?;
-        let replaced = single(port("items"), fallback(one.field("replaced"), array))?;
+        let replaced = builtins::items(
+            fallback(one.field("replaced"), array),
+            "selectedCells is not iterable",
+            None,
+        )?;
         append(groups, object([("slots", slots), ("replaced", replaced)]))
     }
     let (first, defaults) = if truth(defaults) {
@@ -42,7 +49,14 @@ pub(super) fn join(found: &[Js], defaults: Js, hidden: Js) -> Outcome {
             ("groups", groups),
             ("defaults", defaults),
             ("first", first),
-            ("hidden", single(port("items"), fallback(hidden, array))?),
+            (
+                "hidden",
+                builtins::items(
+                    fallback(hidden, array),
+                    "selectedCells is not iterable",
+                    None,
+                )?,
+            ),
         ]),
     )?;
     let out = fresh();

@@ -17,7 +17,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { seedColors } from "../../adapters/native-map/theme-colors.mts";
+import { seedColors } from "../../adapters/native-map/content-host.mts";
 import { compact, record } from "./appkit-controls.mjs";
 
 const root = new URL("../../", import.meta.url);

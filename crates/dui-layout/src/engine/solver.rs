@@ -1,7 +1,10 @@
 //! Runs the solver with the measurement of every leaf.
 
 use super::{
-    inline::lines::{InlineMeasureOptions, measure_inline_tokens_with_indent},
+    inline::{
+        items::InlineToken,
+        lines::{InlineMeasureOptions, measure_inline_tokens_with_indent},
+    },
     leaf_context::{FloatRect, IntrinsicSize, LeafContext},
     output::LayoutError,
     ratio_leaf,
@@ -225,6 +228,16 @@ fn text_size(
             min_content: false,
         };
         let (natural, _) = token_size(context, natural, line_height, &[], context.max_lines);
+        // A percentage of the line counts as `auto` in the width of the box around it (CSS
+        // Sizing 3 §5.2.1), so the line that is filled by one says nothing about that width.
+        let filled = |token: &InlineToken| token.replaced.is_some_and(|own| own.own_width_unknown);
+        if context.inline_tokens.iter().any(filled) {
+            let smallest = TextWidth {
+                limit: Some(0.0),
+                min_content: true,
+            };
+            used = token_size(context, smallest, line_height, &[], context.max_lines).0;
+        }
         used = used.max(natural.min(limit));
     }
     (used, height.max(min_height))

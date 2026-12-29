@@ -39,7 +39,7 @@ pub(super) fn project(rules: Js, node: Js, context: Js) -> Outcome {
     let facts = node.field("facts");
     if is_a("texts")? {
         if length(around) > 0 && !has_color(node, facts) {
-            let combined = pair(port("concat"), around, fallback(facts, array))?;
+            let combined = prepared::joined(around, fallback(facts, array))?;
             return result(write(node, "facts", combined), array());
         }
         return result(node, array());

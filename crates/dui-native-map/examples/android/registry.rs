@@ -32,10 +32,7 @@ pub(super) fn convert(facts: &[V], theme: Theme, unordered: bool) -> V {
         Theme::Own(values) => options["values"] = values,
     }
     batch(vec![
-        json!([
-            "adapters/native-map/inputs.mts#sdkTheme",
-            ["Compose", "light"]
-        ]),
+        json!(["@readers.theme", ["Compose", "light"]]),
         json!(["convertElement", [facts, undef(), options]]),
     ])
     .remove(1)
@@ -127,10 +124,7 @@ fn sets_nothing(reasons: &[String]) -> &str {
 
 #[test]
 fn every_named_value_and_every_call_converts_in_an_input_that_takes_it() {
-    let light = call(
-        "adapters/native-map/inputs.mts#sdkTheme",
-        json!(["Compose", "light"]),
-    );
+    let light = call("@readers.theme", json!(["Compose", "light"]));
     let mut failures = vec![];
     let mut count = 0;
     for group in list(&named()) {

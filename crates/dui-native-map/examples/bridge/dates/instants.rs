@@ -69,7 +69,7 @@ pub(super) fn seconds_of(value: Js) -> Outcome {
     if is_string(seconds) || is_object(seconds) {
         return Ok(NONE);
     }
-    let number = |part| single(port("Number"), part);
+    let number = |part| single(global("Number"), part);
     plan(
         Calendar::Duration,
         object([

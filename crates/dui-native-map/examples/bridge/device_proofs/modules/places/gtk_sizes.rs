@@ -163,7 +163,7 @@ fn a_bad_second_size_preserves_the_first_callback_and_rejects_the_whole_fact() {
             calls("record"),
         ]);
         message(&rows[0]);
-        assert_eq!(rows[1], true, "{by}");
+        assert_eq!(value(&rows[1]), true, "{by}");
         let gives = rule["gives"].get("width").unwrap_or(&rule["gives"]);
         let written = list(&rows[2]);
         assert_eq!(written.len(), 1, "{by}");

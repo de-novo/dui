@@ -2291,7 +2291,10 @@ fn a_window_that_slides_away_has_its_edges_extended() {
         ])
     });
     // A compiled resource holds 10% as 0.10000002 (motion/prepare/android.rs).
-    let tenth = num(&motion_fact("complexOf", json!([10, 0.01]))) * 400.;
+    let tenth = num(&motion_fact(
+        "plain",
+        json!([{"prepare": "complex"}, {"value": 10, "scale": 0.01}]),
+    )) * 400.;
     same!(
         json!([
             made139[0]["tracks"][0]["property"],

@@ -5,7 +5,7 @@ fn is(arg: Js, kind: &str) -> Result<bool, Js> {
     Ok(equal(tag(arg.field("value"))?, text(kind)))
 }
 fn prepare(key: &str, value: Js) -> Outcome {
-    pair(port("prepareValue"), text(key), value)
+    content::actions::prepared_value(text(key), value)
 }
 fn symbol(args: Js, context: Js) -> Outcome {
     let mut styled = args.field("font");
@@ -53,7 +53,7 @@ fn symbol(args: Js, context: Js) -> Outcome {
         };
         set(out, k, item)
     }
-    pair(port("typed"), text(kind), out)
+    typed(text(kind), out, NONE)
 }
 pub(super) fn apply(name: &str, args: Js, context: Js) -> Outcome {
     let (action, input) = match name {
@@ -116,5 +116,5 @@ pub(super) fn apply(name: &str, args: Js, context: Js) -> Outcome {
             set(value, k, entries(path).fold(args, get))
         }
     }
-    pair(port("typed"), result.field("kind"), value)
+    typed(result.field("kind"), value, NONE)
 }

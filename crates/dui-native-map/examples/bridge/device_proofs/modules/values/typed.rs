@@ -133,7 +133,7 @@ fn group_registration_preserves_sources_partial_shadows_and_reasons() {
         steps.add(object(
             None,
             "hasOwn",
-            json!([export("inputs.inputGroups"), kind]),
+            json!([export("@readers.inputGroups()"), kind]),
         ))
     });
     steps.add(hold(

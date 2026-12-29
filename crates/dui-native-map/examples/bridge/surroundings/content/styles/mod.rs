@@ -1,36 +1,37 @@
 //! Style binding and ordered declaration writes. Host callbacks retain the
 //! exact SDK object, source location, and the caller's selected siblings.
 use super::*;
-mod arguments;
+pub(super) mod arguments;
 mod convert;
-mod groups;
+pub(super) mod groups;
 fn type_of(v: Js) -> Js {
-    apply_one(port("kind"), v)
+    builtins::kind(v)
 }
-fn rule(input: Js) -> Outcome {
-    let key = single(port("definingInput"), input)?;
-    Ok(entry(key))
+/// The rows of the input registry, in its order.
+pub(super) fn registry() -> Outcome {
+    Ok(builtins::data("rules/input/native.v1.json")?.field("entries"))
 }
-fn entry(key: Js) -> Js {
-    let cache = port("cache");
-    let mut registry = cache.field("rules");
-    if registry == NONE {
-        registry = fresh();
-        for row in entries(port("registry")) {
-            define(registry, row.field("input"), row)
+pub(super) fn rule(input: Js) -> Outcome {
+    entry(readers::names::defining(input)?)
+}
+fn entry(key: Js) -> Outcome {
+    let rules = builtins::lasting("style rules", || {
+        let rules = fresh();
+        for row in entries(registry()?) {
+            define(rules, row.field("input"), row)
         }
-        set(cache, text("rules"), registry)
-    }
-    if own(registry, key) {
-        get(registry, key)
+        Ok(rules)
+    })?;
+    Ok(if own(rules, key) {
+        get(rules, key)
     } else {
         NONE
-    }
+    })
 }
 fn input(fact: Js) -> Js {
     field_name(fact.field("platform"), "/", fact.field("path"))
 }
-fn unresolved(from: Js, reason: Js) -> Js {
+pub(super) fn unresolved(from: Js, reason: Js) -> Js {
     object([
         ("kind", text("unresolved")),
         ("text", from.field("text")),
@@ -38,15 +39,43 @@ fn unresolved(from: Js, reason: Js) -> Js {
     ])
 }
 fn declare(action: &str, value: Js, shadow: bool) -> Outcome {
-    triple(port("declaration"), text(action), value, boolean(shadow))
+    let request = object([
+        ("reader", readers::elements::declaration(action)),
+        ("value", value),
+    ]);
+    if shadow {
+        // An absent part of a shadow is `null` on the wire, not a missing key.
+        let encode = builtins::bound("styles.shadowField", &[]);
+        return pair(builtins::host("call"), request, encode);
+    }
+    builtins::wire(request)
 }
-fn has_in(name: &str, key: Js) -> Result<bool, Js> {
-    Ok(truth(pair(port("has"), port(name), key)?))
+/// Whether a reader of this family has the conversion of this name.
+fn has_in(family: &str, kind: Js) -> Result<bool, Js> {
+    let families = builtins::lasting("conversion kinds", || {
+        let shapes = at(actions::tables()?, 1);
+        let android = |names: &str| builtins::wire(object([("android", text(names))]));
+        let families = [
+            ("shapes", shapes),
+            ("android", android("names")?),
+            ("views", android("viewNames")?),
+        ];
+        let out = fresh();
+        for (family, names) in families {
+            let set = fresh();
+            for name in entries(names) {
+                define(set, name, boolean(true))
+            }
+            define(out, text(family), set)
+        }
+        Ok(out)
+    })?;
+    Ok(own(families.field(family), kind))
 }
 fn swapped(fact: Js) -> Js {
     boolean(fact.field("swapSides") == NONE || fact.yes("swapSides"))
 }
-fn writes(input: Js) -> Outcome {
+pub(super) fn writes(input: Js) -> Outcome {
     if equal(input, NONE) {
         return Ok(array());
     }
@@ -69,29 +98,24 @@ fn writes(input: Js) -> Outcome {
         Ok(out)
     })
 }
-fn dispatch() -> Outcome {
-    let (a, b, c) = (Js(2), Js(3), Js(4));
-    match string_value(Js(1)).as_str() {
+pub(super) fn apply(op: &str, a: Js, b: Js, c: Js) -> Outcome {
+    match op {
         "inputWrites" => writes(a),
         "ruleFor" => rule(a),
         "prepareOptionalRecord" => arguments::optional(a),
         "unresolvedValue" => Ok(unresolved(a, b)),
         "shadowField" => Ok(
             if matches!(
-                string_value(type_of(a)).as_str(),
+                string_value(type_of(b)).as_str(),
                 "undefined" | "function" | "symbol" | "bigint"
             ) {
-                port("none")
+                builtins::nil()
             } else {
-                a
+                b
             },
         ),
-        "convertNativeStyles" => groups::many(a, b, c),
+        "convertNativeStyles" => groups::many(a, b, if c == NONE { array() } else { c }),
         "siblings" => Ok(groups::sibling(a, b, c)),
-        _ => Ok(NONE),
+        _ => Err(actions::unknown(op)),
     }
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn style_records() -> u32 {
-    reply(dispatch())
 }
