@@ -14,14 +14,7 @@ use chrome::Page;
 use options::Options;
 use page_script::inputs;
 use serde_json::{Value, json};
-use std::{
-    env,
-    error::Error,
-    fs,
-    path::{Path, PathBuf},
-    process::ExitCode,
-    time::Duration,
-};
+use std::{env, error::Error, fs, path::Path, process::ExitCode, time::Duration};
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
 fn capture(opts: &Options, url: &str) -> Result<Value> {

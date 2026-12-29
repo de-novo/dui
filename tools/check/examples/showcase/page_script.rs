@@ -14,8 +14,9 @@ const RULES: &str = include_str!(concat!(
 
 /// Chrome runs only JavaScript and WebAssembly in a page. This binding replaces the page's
 /// objects. The executor's own compiled input rules calculate every value.
-const PAGE: &str = r#"({ wasm, now, seed, locale, processors }) => {
+const PAGE: &str = r#"(given) => {
 'use strict';
+const { wasm, now, seed, locale, processors } = given;
 const code = Uint8Array.from(atob(wasm), (letter) => letter.charCodeAt(0));
 const rules = new WebAssembly.Instance(new WebAssembly.Module(code)).exports;
 // Some members exist only on the interface, others only on the object.
