@@ -6,13 +6,28 @@ fn is_layer(part: Js) -> bool {
         "hover" | "press" | "focus"
     )
 }
-fn opacity(part: Js) -> f64 {
+fn opacity(part: Js) -> Result<f64, Js> {
     let background = strict_get(strict_get(part, text("style")), text("background"));
+    if !is_string(background) {
+        if !absent(background) && truth(background.field("split")) {
+            let pieces = facts::call(background, "split", &[text("/")])?;
+            return Ok(as_number(strict_get(pieces, numeric(1.))));
+        }
+        let reason = if absent(background) {
+            format!(
+                "Cannot read properties of {} (reading 'split')",
+                string_value(js_string(background))
+            )
+        } else {
+            "one.style.background.split is not a function".into()
+        };
+        return Err(single(port("typeError"), text(&reason))?);
+    }
     let color = string_value(background);
-    color
+    Ok(color
         .split('/')
         .nth(1)
-        .map_or(f64::NAN, |s| as_number(text(s)))
+        .map_or(f64::NAN, |s| as_number(text(s))))
 }
 fn faded(color: Js, fraction: f64) -> Js {
     let color = string_value(color);
@@ -63,19 +78,19 @@ fn layer(root: Js, name: Js, only: Js, amount: f64, style: Js) -> Js {
         ("when", when),
     ])
 }
-fn recolor(root: Js, part: Js) -> Js {
-    layer(
+fn recolor(root: Js, part: Js) -> Outcome {
+    Ok(layer(
         root,
         part.field("name"),
         part.field("only"),
-        opacity(part),
+        opacity(part)?,
         NONE,
-    )
+    ))
 }
 pub(super) fn follow(root: Js) -> Outcome {
     let parts = mapped(root.field("parts"), |_, part| {
         Ok(if is_layer(part) {
-            recolor(root, part)
+            recolor(root, part)?
         } else {
             part
         })
@@ -89,16 +104,16 @@ fn button_parts(base: Js) -> Js {
         .field("root")
         .field("parts")
 }
-fn layers(root: Js, base: Js) -> Js {
+fn layers(root: Js, base: Js) -> Outcome {
     let out = array();
     for part in entries(button_parts(base)).filter(|&part| is_layer(part)) {
-        append(out, recolor(root, part))
+        append(out, recolor(root, part)?)
     }
-    out
+    Ok(out)
 }
 pub(super) fn apply(op: &str, a: Js, b: Js, c: Js, d: Js) -> Outcome {
     Ok(match op {
-        "compose-opacity" => numeric(opacity(a)),
+        "compose-opacity" => numeric(opacity(a)?),
         "compose-follow" => return follow(a),
         "compose-layer" => {
             let args = Js(2);
@@ -110,16 +125,18 @@ pub(super) fn apply(op: &str, a: Js, b: Js, c: Js, d: Js) -> Outcome {
                 if length(args) > 4 { at(args, 4) } else { NONE },
             )
         }
-        "compose-layers" => layers(a, b),
-        "compose-layers-of" => layers(
-            object([("style", object([("color", b)])), ("when", array())]),
-            a,
-        ),
+        "compose-layers" => return layers(a, b),
+        "compose-layers-of" => {
+            return layers(
+                object([("style", object([("color", b)])), ("when", array())]),
+                a,
+            );
+        }
         "compose-pressed" => numeric(opacity(
             entries(button_parts(a))
                 .find(|item| equal(item.field("name"), text("press")))
                 .unwrap_or(NONE),
-        )),
+        )?),
         _ => unreachable!(),
     })
 }
