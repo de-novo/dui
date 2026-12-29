@@ -308,3 +308,6 @@ pub extern "C" fn content_item() -> u32 {
 
 #[path = "navigation.rs"]
 mod navigation;
+
+#[path = "device/mod.rs"]
+mod device;
