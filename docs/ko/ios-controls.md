@@ -2,7 +2,7 @@
 
 # iOS 컨트롤과 외형 공백
 
-[iOS UI](ios-ui.md) · [스타일 입력](ios-inputs.md) · [호스트 한계](ios-host.md)
+[iOS UI](ios-ui.md) · [스타일 입력](ios-inputs.md) · [호스트 한계](ios-host.md) · [컨트롤 검증 122건](ios-control-inputs.md)
 
 **스타일 기록이 없어도 스위치가 바뀔 수 있다.** [`SwiftUI.Toggle`과 `UIKit.UISwitch`](../evidence/ios/catalog/controls.tsv)는 공통 `switch` 종류에 연결된다. [인자 표](../evidence/ios/catalog/arguments.tsv)에서 `isOn`은 `checked`, 거짓인 `isEnabled`는 `disabled`, `isHighlighted`는 `pressed`를 제공한다. SwiftUI `toggleStyle`이 `button`이면 종류가 `toggle-button`으로 바뀐다. 스타일 선택·유효 상태·이벤트·화면 변화를 구분한다.
 
