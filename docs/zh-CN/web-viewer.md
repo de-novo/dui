@@ -94,6 +94,8 @@ Rust [字体加载规则](../../adapters/browserless-execute/rules/font/loading.
 
 [弹出层规则](../../adapters/browserless-execute/rules/popover.rs) 维护每个文档的顶层，验证显示和隐藏请求，并决定焦点、选择器遍历和排队的切换状态。宿主解析实时节点句柄，使用当前执行环境的选择器匹配器检查普通条件，派发事件并在回调后重新检查文档。[打包后的工作线程测试](../../crates/dui-render-browserless/src/tests/popover.rs) 验证选择器和样式变化、序列化的可见性、嵌套提示、取消、焦点恢复和事件顺序。
 
+[诊断示例](../../crates/dui-render-browserless/examples/execute-browserless/runner.rs) 替代独立实验脚本。运行 `cargo run --locked -p dui-render-browserless --example execute-browserless -- --html dist/index.html --root dist --out report.json`。它使用打包的工作线程及其进程限制。可选输入为 `--module`、`--state-json`、`--bootstrap-js`、`--base-url`、`--width`、`--height`、`--fixed-now` 和 `--seed`。示例从观测到的树生成 `elements`，保留给定的 `debugY`，并以 `workerSettled` 报告工作线程的稳定状态。模块失败时 `settled` 为假。请求包含解析后的 URL 和证据。[回归用例](../../crates/dui-render-browserless/tests/experimental_runner.rs) 检查输入、回调顺序、错误和缺少响应的情况。
+
 [窗口规则](../../adapters/browserless-execute/rules/document/window.rs) 决定框架继承哪些全局值，以及何时释放或连接执行环境。映射的对话框需要匹配的源摘要、唯一的控件和目标，并且必须观测到模态打开。宿主派发事件并在回调后重新读取实时节点。[工作线程测试](../../crates/dui-render-browserless/src/tests/windows.rs) 检查框架隔离、取消、焦点恢复和过期绑定。完整的焦点遍历与合成仍未验证。
 
 对于 `u+4?, U+0041`，页面读取 `U+40-4F, U+41`，执行报告保留输入写法。设置失败时保留原值。构造失败的字体不参与匹配。后续解码失败的字体仍留在集合中，对其覆盖的文本，`check()` 返回 `false`，`load()` 被拒绝。[字体匹配过程](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)受字体族顺序影响。请分别比较返回的对象和顺序。各参考引擎对重复字体族、倾斜样式、含非 ASCII 字符的字体族名称和构造失败的处理存在差异。WebKit 在重复运行时的顺序也有差异。这些差异仍待解决。

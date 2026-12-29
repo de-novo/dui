@@ -68,6 +68,24 @@ impl BrowserlessRenderer {
         self.opening = Some(watch);
     }
 
+    /// Run a single diagnostic document with explicit deterministic inputs.
+    /// Normal rendering and follow sessions use the worker defaults.
+    pub fn execute_with_inputs(
+        &self,
+        job: &BrowserlessExecutionJob,
+        fixed_now: Option<i64>,
+        seed: Option<u32>,
+    ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
+        client::execute(
+            &self.node(),
+            job,
+            None,
+            self.opening.as_ref(),
+            fixed_now,
+            seed,
+        )
+    }
+
     fn node(&self) -> PathBuf {
         self.node.clone().unwrap_or_else(|| PathBuf::from("node"))
     }
@@ -98,7 +116,14 @@ impl Renderer for BrowserlessRenderer {
         job: &BrowserlessExecutionJob,
         measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
-        client::execute(&self.node(), job, measure, self.opening.as_ref())
+        client::execute(
+            &self.node(),
+            job,
+            measure,
+            self.opening.as_ref(),
+            None,
+            None,
+        )
     }
 
     fn follow_browserless(

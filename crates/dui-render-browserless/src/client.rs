@@ -123,9 +123,17 @@ pub(crate) fn execute(
     job: &BrowserlessExecutionJob,
     measure: Option<&mut ResizeMeasurement<'_>>,
     watch: Option<&crate::OpeningWatch>,
+    fixed_now: Option<i64>,
+    seed: Option<u32>,
 ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
     let directory = worker_directory(job)?;
     let mut command = worker_command(node, job, directory.path());
+    if let Some(now) = fixed_now {
+        command.arg("--fixed-now").arg(now.to_string());
+    }
+    if let Some(seed) = seed {
+        command.arg("--seed").arg(seed.to_string());
+    }
     if measure.is_some() {
         command.arg("--resize-measurement").stdin(Stdio::piped());
     }
