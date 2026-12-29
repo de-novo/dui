@@ -6,6 +6,7 @@ use serde_json::Value;
 use std::{fs, time::Duration};
 
 mod dom;
+mod missing_accessors;
 mod rendered_text;
 mod errors;
 mod fixed_inputs;
