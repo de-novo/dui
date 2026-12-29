@@ -64,7 +64,17 @@ fn a_screen_that_has_its_picture_needs_one_page_to_follow_the_server() {
     wait_until("the selected page listens", || server.openings() > before);
     server.wait_for_the_open_page();
     assert_eq!(server.openings(), before + 1);
-    assert_eq!(viewer.card(), pictured, "it shows the same");
+    // An opening that takes more than two seconds of computing time says so over the same picture.
+    let open = viewer.until("the selected page is open", |card| {
+        assert_eq!(card.picture, pictured.picture, "it shows the same");
+        assert!(
+            is_current(card) || card.condition == "computing",
+            "{card:?}"
+        );
+        is_current(card)
+    });
+    assert_eq!(open, pictured);
+    assert_eq!(server.openings(), before + 1);
 
     server.update("/part.js?t=1", &measured("four notes"));
     let saved = next(&viewer, "the save shows", &pictured);

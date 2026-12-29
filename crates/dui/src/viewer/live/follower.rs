@@ -140,7 +140,7 @@ impl<'a> Follower<'a> {
                 self.found.missed.is_none()
                     && self.change(|state| {
                         state.page = Openness::Listening;
-                        state.last_word = Some(Instant::now());
+                        state.listen_afresh();
                     })
             }
         }
