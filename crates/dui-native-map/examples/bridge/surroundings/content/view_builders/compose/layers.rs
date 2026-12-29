@@ -9,8 +9,9 @@ fn is_layer(part: Js) -> bool {
 fn opacity(part: Js) -> Result<f64, Js> {
     let background = strict_get(strict_get(part, text("style")), text("background"));
     if !is_string(background) {
-        if !absent(background) && truth(background.field("split")) {
-            let pieces = facts::call(background, "split", &[text("/")])?;
+        let split = background.field("split");
+        if truth(split.field("call")) {
+            let pieces = facts::call(split, "call", &[background, text("/")])?;
             return Ok(as_number(strict_get(pieces, numeric(1.))));
         }
         let reason = if absent(background) {
