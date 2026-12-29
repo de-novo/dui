@@ -80,6 +80,11 @@ fn what_the_host_did_not_measure_is_named() {
         error(&["fonts", "systemFontSize", "regular"], None),
         "missing numeric field regular"
     );
+    let points = error(&["cases", "navigation-bar-swiftui-wide", "points"], None);
+    assert!(
+        points.ends_with("navigation-bar-swiftui-wide shows no shadow over and under 8 to 44"),
+        "{points}"
+    );
     let shadows = ["cases", "switch-regular", "scenes", "light", "shadows"];
     let error = error(&shadows, Some(arr![]));
     assert!(error.starts_with("switch: switch-regular casts"), "{error}");
