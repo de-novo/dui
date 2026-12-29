@@ -101,7 +101,7 @@ cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
-Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을 선택하고 선언을 읽어 캡처 매니페스트를 구성합니다. 바인딩 `adapters/vite/discover.mts`는 지정된 파일을 프로젝트의 Vite로, Vite 7에서는 프로젝트의 공식 TypeScript로 파싱해 노드를 나열합니다.
+Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을 선택하고 선언을 읽어 캡처 매니페스트를 구성합니다. 바인딩 `adapters/vite/discover.mts`는 지정된 파일을 프로젝트의 Vite로 파싱해 노드를 나열합니다. Vite 7에는 파서가 없으므로 `crates/dui/src/vite_typescript.rs`가 프로젝트의 공식 TypeScript로 파싱하고 노드에 같은 이름을 붙입니다. `crates/dui/src/vite_package.rs`는 설치된 Vite를 찾고 버전을 확인합니다. Vue 경로와 모델은 `crates/dui/src/vue`가 읽습니다. 프로젝트의 Vue 컴파일러는 `adapters/vue/model.mts`를 통해 호출하고, 스크립트와 표현식은 프로젝트의 공식 TypeScript로 파싱합니다.
 
 ```sh
 cargo test --locked -p dui --bin dui -- vite_routes::

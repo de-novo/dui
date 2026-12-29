@@ -184,10 +184,7 @@ fn screen(profile: &Value, path: &str, auth: &BTreeSet<&str>) -> Value {
     row
 }
 
-pub(super) fn discover(
-    root: &Path,
-    sort: impl FnOnce(Vec<&str>) -> Result<Vec<String>, String>,
-) -> Result<Value, String> {
+pub(super) fn discover(root: &Path) -> Result<Value, String> {
     let config = root.join("dui.json");
     let profile: Value = if config.exists() {
         serde_json::from_slice(&fs::read(config).map_err(|e| e.to_string())?)
@@ -211,13 +208,13 @@ pub(super) fn discover(
     }
     let (by_path, unknown) = routes::screens(&routes);
     let mut missing = unknown.into_iter().map(str::to_owned).collect::<Vec<_>>();
-    let mut paths = sort(
-        routes::ordered(&routes, &by_path)
-            .into_iter()
-            .map(|r| r.path.as_str())
-            .filter(|p| *p != "/")
-            .collect(),
-    )?;
+    let mut paths: Vec<String> = routes::ordered(&routes, &by_path)
+        .into_iter()
+        .map(|r| r.path.clone())
+        .filter(|p| p != "/")
+        .collect();
+    // The same order on every machine. A language has its own.
+    paths.sort_by_cached_key(|s| s.encode_utf16().collect::<Vec<_>>());
     if by_path.contains_key("/") {
         paths.insert(0, "/".into());
     }
