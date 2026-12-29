@@ -34,6 +34,12 @@ mod stuck;
 #[path = "../../../adapters/browserless-execute/input-rules/lib.rs"]
 mod input_rules;
 #[cfg(test)]
+#[path = "../../../adapters/browserless-execute/key-rules/lib.rs"]
+mod key_rules;
+#[cfg(test)]
+#[path = "../../../adapters/browserless-execute/seeded_words.rs"]
+mod seeded_words;
+#[cfg(test)]
 #[path = "../../../adapters/browserless-execute/server-rules/lib.rs"]
 mod server_rules;
 #[cfg(test)]

@@ -70,10 +70,11 @@ import { tintAt } from "../../../adapters/native-map/app-tint.mts";
 import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mts";
 import { valueCases, valueModel } from "./value-models.mjs";
 import { controlOf, lookTables } from "../../native-map/proof-host.mts";
-import { tableOfMac } from "../../../scripts/platforms/uikit-look.mjs";
-import { SHAPED_BY_PHONE, limitOfMac, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
+import { limitOfMac, limitOfPhone, reasonOfMac, shapedByPhone, uikitTableOfMac } from "../../../target/look-tools/look-facts.cjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
+/// The kinds that nothing of Mac Catalyst says how they look.
+const SHAPED_BY_PHONE = shapedByPhone();
 /// The kinds of SwiftUI that take no content.
 const HOLDS_NOTHING = ["divider"];
 /// A hosted SwiftUI case without `slots` holds plain blocks and symbols, to measure where the parts
@@ -131,7 +132,7 @@ const HOSTS = {
     framesRoom: (one) => one.given?.inset !== undefined,
     limit: limitOfMac,
     // The table has the values of an iPhone.
-    ownLook: tableOfMac,
+    ownLook: () => uikitTableOfMac(),
   },
   // Small trees of UIKit's own objects that show one native value each, for the values that no
   // browser can show; see scripts/platforms/value-cases.mjs.
@@ -144,7 +145,7 @@ const HOSTS = {
     scale: 2,
     values: "uikit",
     compared: () => true,
-    ownLook: tableOfMac,
+    ownLook: () => uikitTableOfMac(),
   },
   // The same cases and the materials on a simulated iPhone.
   "iphone-values": {

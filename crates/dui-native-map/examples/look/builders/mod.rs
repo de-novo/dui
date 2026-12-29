@@ -96,7 +96,6 @@ pub(super) mod appkit;
 mod area;
 mod calendar;
 mod registry;
-#[cfg(target_arch = "wasm32")]
 pub(super) use registry::CONTROLS;
 mod containers;
 mod empty;
