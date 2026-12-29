@@ -271,3 +271,5 @@ tests/worker_rejections.rs: rejection_listeners_checkpoint_before_dispatch_conti
 tests/worker_rejections.rs: trusted_rejection_keeps_worker_objects_and_handler_cancellation
 tests/worker_rejections.rs: uncanceled_worker_exception_is_recorded_without_a_live_window_exception
 tests/worker_rejections.rs: uncanceled_worker_rejections_keep_bounded_text_without_coercing_live_objects
+tests/served.rs: 
+tests/served.rs: this_test_does_not_exist
