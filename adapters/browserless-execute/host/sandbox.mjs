@@ -1,21 +1,30 @@
 // The document of this process and its global object. Creating it is the one import-time
 // effect: every other module only defines what `worker.mjs` installs later, in order.
+import { installEmailInput } from './email-input.mts';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
+import InputImpl from 'jsdom/lib/jsdom/living/nodes/HTMLInputElement-impl.js';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
+import { network } from '../network/ledger.mts';
 import {
   bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
-} from '../network/served-resources.mjs';
-import { parseStyleBlocksWhenRead } from '../style/style-blocks.mts';
+} from '../network/served-resources.mts';
+import { parseStyleBlocksWhenRead, trackStyleLocations } from '../style/style-blocks.mts';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
-import { baseUrl, documentScriptsMode } from './options.mjs';
+import { baseUrl, documentScriptsMode } from './options.mts';
 import { fixEventTimes } from './event-times.mjs';
-import { fixHardware } from './hardware.mjs';
+import { fixHardware } from './hardware.mts';
 import { nameInterface } from './interface-name.mts';
-import { fixRealms } from './realms.mjs';
+import { fixRealms } from './realms.mts';
+import { installRangeInput, bindRangeInput } from './range-input.mts';
+import { bindFormDataAttributes, installFormData } from './form-data.mts';
+import { installReflection } from './reflection.mts';
 
+bindFormDataAttributes();
+installEmailInput(InputImpl.implementation.prototype);
+installRangeInput();
 installSvgFontSizes();
 parseStyleBlocksWhenRead();
 fixRealms();
@@ -45,6 +54,11 @@ function nestsWithoutEnd(element, url) {
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
 // `error` rather than `load`.
 const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
+  if (request.url.startsWith('blob:')) {
+    const type = element?.localName ?? 'resource';
+    network.pending.push({ url: 'blob:', type, source: 'unavailable', reason: 'blob URL unavailable for ' + type });
+    return new Response(null, { status: 404 });
+  }
   if (nestsWithoutEnd(element, request.url)) {
     return new Response('', { status: 200, headers: { 'content-type': 'text/html' } });
   }
@@ -92,11 +106,16 @@ export const dom = new JSDOM(html, {
   url: baseUrl,
   virtualConsole: engineMessages,
   runScripts: 'outside-only',
-  includeNodeLocations: Boolean(documentScriptsMode && state._duiDialog),
+  includeNodeLocations: Boolean(documentScriptsMode && state._duiDialog) || trackStyleLocations(html),
   pretendToBeVisual: true,
   resources: { interceptors: [localResourceInterceptor] },
 });
 export const { window } = dom;
+// The initial mounted document snapshot reads hidden during module loading.
+// Use the same IDL values before and after the application's scripts run.
+installFormData(window);
+installReflection(window);
+bindRangeInput(window);
 bindWindowForResources(window);
 export const context = dom.getInternalVMContext();
 

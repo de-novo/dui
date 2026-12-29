@@ -4,7 +4,7 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_threads";
-import { CALLER_WATCH } from "../host/caller.mts";
+import { CALLER_WATCH, ownedByDui } from "../host/caller.mts";
 import { sha256Hex } from "../host/digest.mjs";
 import {
   baseUrl,
@@ -13,9 +13,9 @@ import {
   root,
   servedAddress,
   servedMode,
-} from "../host/options.mjs";
-import { wallClockNow } from "../host/wall-clock.mjs";
-import { network } from "./ledger.mjs";
+} from "../host/options.mts";
+import { wallClockNow } from "../host/wall-clock.mts";
+import { network } from "./ledger.mts";
 import { noteServedInput } from "./served-inputs.mts";
 
 type Reply = {
@@ -52,7 +52,7 @@ if (input && (input.isFIFO() || input.isSocket())) {
   const { Socket } = require('node:net');
   const pipe = new Socket({ fd: 0, readable: true, writable: false });
   pipe.once('end', endProcess).once('error', endProcess).resume();
-} else {
+} else if (caller) {
   // The page itself reads this pipe, or there is none.
   watchCaller(caller);
 }
@@ -65,6 +65,7 @@ const agent = new http.Agent({ keepAlive: true, maxSockets: 24, ...(address ? { 
 function get(url, headers, hops, done) {
   const fail = (error) => done({ status: 0, error: String(error), final: url, type: null, body: null });
   const target = new URL(url);
+  if (target.protocol === 'blob:') return fail('unsupported object URL');
   if (target.origin !== origin) return fail('another origin');
   const request = http.get(target, { agent, headers }, (response) => {
     const { statusCode: status, headers: h } = response;
@@ -121,8 +122,8 @@ if (servedMode) {
       port: port2,
       origin: servedOrigin,
       address: servedAddress,
-      follow: followMode,
-      caller: callerProcess,
+      follow: followMode && !ownedByDui,
+      caller: ownedByDui ? null : callerProcess,
       idleMs: RESOURCE_IDLE_MS,
       timeoutReason: RESOURCE_TIMEOUT,
     },

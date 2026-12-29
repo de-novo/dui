@@ -23,13 +23,28 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use style_images::{annotate_image_styles, materialize_generated_boxes, materialize_marker_images};
 
 const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
 
 const MAX_TOTAL_BYTES: u64 = 32 * 1024 * 1024;
+
+/// Reject oversized inputs before hashing or decoding them. The file can grow
+/// after metadata is read, so keep a bound on the stream as well.
+fn read_image(path: &Path) -> Option<Vec<u8>> {
+    let file = fs::File::open(path).ok()?;
+    let size = file.metadata().ok()?.len();
+    if size > MAX_IMAGE_BYTES {
+        return None;
+    }
+    let mut bytes = Vec::with_capacity(size as usize);
+    file.take(MAX_IMAGE_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    (bytes.len() as u64 <= MAX_IMAGE_BYTES).then_some(bytes)
+}
 
 #[derive(Default)]
 pub struct MaterializeOutcome {
@@ -57,9 +72,21 @@ struct Materializer {
     remote: RemoteImages,
 }
 
+/// The loaded candidate's CSS size already includes density and orientation.
+/// Copying or reopening the same file must not replace it with encoded pixels.
+fn has_responsive_size(props: &serde_json::Map<String, Value>) -> bool {
+    (props.contains_key("srcset") || props.contains_key("srcSet"))
+        && props.contains_key("data-dui-execution-xpath")
+        && props.get("data-dui-image-status").and_then(literal_string) == Some("loaded")
+        && props.get("data-dui-image-reason").and_then(literal_string) == Some("loaded")
+}
+
 /// Put the natural size of an image on its element. The orientation goes with it, because
 /// `imageOrientation: none` lays out the stored size while the natural size stays turned.
 fn set_natural_size(props: &mut serde_json::Map<String, Value>, size: NaturalSize) {
+    if has_responsive_size(props) {
+        return;
+    }
     for (name, value) in [
         ("intrinsicWidth", size.width),
         ("intrinsicHeight", size.height),
@@ -170,7 +197,7 @@ impl Materializer {
             return Some(*dimensions);
         }
         let (digest, extension) = asset_name_parts(asset)?;
-        let bytes = fs::read(self.archive.join(asset)).ok()?;
+        let bytes = read_image(&self.archive.join(asset))?;
         if format!("{:x}", Sha256::digest(&bytes)) != digest {
             return None;
         }
@@ -198,7 +225,7 @@ impl Materializer {
         path: &Path,
         extension: &'static str,
     ) -> Option<(String, Option<NaturalSize>)> {
-        self.materialize_bytes(fs::read(path).ok()?, extension)
+        self.materialize_bytes(read_image(path)?, extension)
     }
 
     /// The image the executor loaded from another origin, from the bytes it read then.
@@ -248,7 +275,7 @@ impl Materializer {
         path: &Path,
         extension: &'static str,
     ) -> Option<CssImageEvidence> {
-        let bytes = fs::read(path).ok()?;
+        let bytes = read_image(path)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         self.validate_css_image_bytes(&digest, extension, &bytes)
     }
@@ -268,7 +295,7 @@ impl Materializer {
 
     fn archived_css_image(&mut self, asset: &str) -> Option<CssImageEvidence> {
         let (digest, extension) = asset_name_parts(asset)?;
-        let bytes = fs::read(self.archive.join(asset)).ok()?;
+        let bytes = read_image(&self.archive.join(asset))?;
         if format!("{:x}", Sha256::digest(&bytes)) != digest {
             return None;
         }
@@ -285,7 +312,7 @@ impl Materializer {
             .as_ref()
             .and_then(|root| served_image_path(root, &url_path))
             .or_else(|| project_image_path(self.project.as_ref()?, path))?;
-        let bytes = fs::read(file).ok()?;
+        let bytes = read_image(&file)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         let evidence = self.validate_css_image_bytes(&digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");

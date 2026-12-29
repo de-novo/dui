@@ -1,6 +1,6 @@
 // The table of SwiftUI: AppKit's table view with columns that share the width (`fills`), and an
 // edge around it where the application asks for one (`bordered`).
-import { round } from "./facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 const FILLS = "has:fills";
 const [PLAIN, BORDERED] = ["table-columns", "table.full-width-columns"];

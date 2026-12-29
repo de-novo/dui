@@ -9,7 +9,7 @@ use dui_layout::{
     BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment, TextMeasurer,
     TextStyle,
     drawing_text::DrawingTextLayouts,
-    layout_model_with_units,
+    layout_model_for_paint,
     turns::{finish, turn},
 };
 use gpui::WindowTextSystem;
@@ -19,6 +19,7 @@ use std::{collections::BTreeMap, rc::Rc};
 
 pub struct SharedLayout {
     pub tree: BoxTree,
+    pub(crate) resolved_insets: dui_layout::ResolvedInsets,
     pub coverage: GlyphCoverage,
     pub probe_missing: usize,
     pub missing_by_probe: BTreeMap<&'static str, usize>,
@@ -26,6 +27,8 @@ pub struct SharedLayout {
     units: Rc<LengthUnitsById>,
     /// The page's own fonts, alive while this layout is drawn.
     pub fonts: crate::page_fonts::PageFonts,
+    /// Check actual glyph selection on demand, after line breaking and control styling.
+    web_text: Option<Rc<WindowTextSystem>>,
     /// The text boxes of each element's drawing, broken into lines.
     drawing_text: Rc<DrawingTextLayouts>,
     /// Where the selected text is highlighted.
@@ -38,6 +41,19 @@ pub struct SharedLayout {
 }
 
 impl SharedLayout {
+    /// Prepaint bounds for an unzoomed card at the origin, after device-pixel snapping.
+    /// Layout evidence keeps its original fractional coordinates separately.
+    pub fn snapped_boxes(
+        &self,
+        context: &SharedPaintContext,
+        device: f64,
+    ) -> Vec<LayoutEvidenceBox> {
+        let mut tree = self.tree.clone();
+        super::pixel_snapping::settle_edges(&mut tree.root, &context.styles, device);
+        super::pixel_snapping::apply(&mut tree.root, &context.styles, device, false);
+        flatten_evidence(&tree, Some(context))
+    }
+
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
@@ -69,6 +85,17 @@ impl SharedLayout {
     /// Report each page face that did not load, each `@font-face` rule that takes no part and
     /// each axis of the system font that is not drawn.
     pub fn report_page_fonts(&self, report: &mut crate::RenderReport) {
+        self.report_fonts(report, None);
+    }
+
+    pub(crate) fn report_fonts(
+        &self,
+        report: &mut crate::RenderReport,
+        context: Option<&SharedPaintContext>,
+    ) {
+        if let Some(system) = &self.web_text {
+            super::system_ui::evidence(system, &self.tree.root, context).report(report);
+        }
         for issue in self.fonts.report() {
             report.push(issue);
         }
@@ -112,6 +139,7 @@ pub(crate) async fn layout_page(
         .ok_or_else(|| "model has no components".to_owned())?;
     let coverage = GlyphCoverage::default();
     let web = text_font::is_web(model);
+    let web_text = (web && crate::installed_fonts::web_fonts()).then(|| text_system.clone());
     let mut measurer = GpuiTextMeasurer::new(text_system, coverage.clone(), web, env.device_scale);
     let mut missing_by_probe = BTreeMap::new();
     for probe in ["한국어", "中文漢字", "😀"] {
@@ -147,7 +175,7 @@ pub(crate) async fn layout_page(
         zoom: None,
         color_scheme: Some(env.color_scheme.clone()),
     };
-    let (tree, units) = layout_model_with_units(&source, &input, &mut measurer)
+    let (tree, units, resolved_insets) = layout_model_for_paint(&source, &input, &mut measurer)
         .await
         .map_err(|error| error.to_string())?;
     turn().await;
@@ -160,9 +188,11 @@ pub(crate) async fn layout_page(
     turn().await;
     let selection = dui_layout::text_selection_boxes(&source, &input, &tree, &mut measurer);
     Ok(SharedLayout {
+        web_text,
         selection: Rc::new(selection),
         tree,
         units: Rc::new(units),
+        resolved_insets,
         drawing_text: Rc::new(drawing_text),
         coverage,
         probe_missing,

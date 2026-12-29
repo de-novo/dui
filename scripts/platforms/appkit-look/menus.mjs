@@ -1,7 +1,5 @@
 // Menus and popovers: the rows of a menu on a sheet of glass, and a popover with its arrow.
-import { bubbleArrow, check, chevron, minus } from "../shapes.mjs";
-import { round } from "./facts.mjs";
-import { DRAWN, placed } from "./marks.mjs";
+import { DRAWN, bubbleArrow, check, chevron, minus, placed, round } from "../../../target/look-tools/look-facts.cjs";
 import { castShadow, glassEdge } from "./paint.mjs";
 import { text } from "./shared.mjs";
 

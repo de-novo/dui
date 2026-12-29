@@ -3,7 +3,18 @@
 // the fonts every capture machine has.
 import type { Json } from "../cells.js";
 import { scalarCss } from "../fixturelib.js";
-import { div, el, row, simple, span, stage, target, type CellRow, type Style } from "./kit.js";
+import {
+  div,
+  el,
+  row,
+  SMALL_LENGTHS,
+  simple,
+  span,
+  stage,
+  target,
+  type CellRow,
+  type Style,
+} from "./kit.js";
 
 const px = (amount: number): Json => ({ value: amount, unit: "px" });
 
@@ -263,6 +274,53 @@ function emphasisRows(): Record<string, CellRow> {
   };
 }
 
+// One CSS longhand takes two logical edges. A single CSS length would
+// shorten both ends, so the reference spells out the untouched zero edge.
+function insetRow(): CellRow {
+  return row({
+    ...SMALL_LENGTHS,
+    // At 390px the shared 0.5vw example moves fewer than two pixels.
+    // Keep even the smallest effect distinct under the picture comparison.
+    lengthAmount: (unit) => (/^([sld]?v|cq)/.test(unit) ? 1.5 : SMALL_LENGTHS.lengthAmount(unit)),
+    value: "16px",
+    contrast: "0px",
+    scene: words(
+      {
+        fontSize: "24px",
+        lineHeight: "48px",
+        paddingStart: "16px",
+        paddingEnd: "16px",
+        whiteSpace: "nowrap",
+        textDecorationLine: "underline",
+        textDecorationColor: "#bd1427",
+        textDecorationThickness: "6px",
+        textDecorationSkipInk: "none",
+        textUnderlineOffset: "6px",
+      },
+      "Morning",
+    ),
+    css(_input, view, values) {
+      if (
+        values.textDecorationInsetStart?.value === "auto" &&
+        values.textDecorationInsetEnd?.value === "auto"
+      )
+        return ["text-decoration-inset: auto"];
+      const edge = (v: Json | undefined) => (v ? scalarCss(v, view) : "0px");
+      const start = edge(values.textDecorationInsetStart);
+      const end = edge(values.textDecorationInsetEnd);
+      return start && end ? [`text-decoration-inset: ${start} ${end}`] : [];
+    },
+    mapping:
+      "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+  });
+}
+
 export function textRows(): Record<string, CellRow> {
-  return { ...spacingRows(), ...breakingRows(), ...emphasisRows() };
+  return {
+    ...spacingRows(),
+    ...breakingRows(),
+    ...emphasisRows(),
+    textDecorationInsetStart: insetRow(),
+    textDecorationInsetEnd: insetRow(),
+  };
 }

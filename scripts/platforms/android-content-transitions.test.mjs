@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { transitionLength } from "../../adapters/native-map/motion-window-transitions.mjs";
-import { convertMotion } from "./convert-motion.mjs";
-import { windowAt } from "./window-values.mjs";
+import { transitionLength } from "../../adapters/native-map/motion-assembly.mts";
+import { convertMotion } from "./convert-motion.mts";
+import { windowAt } from "./window-values.mts";
 
 const { takes } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/android.json", import.meta.url), "utf8"));
 const from = { syntax: "attribute", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
@@ -152,4 +152,16 @@ test("a shared element's own transition, its targets and what else differs betwe
   assert.deepEqual(own(excluding).animations, []);
   assert.match(own({ type: "changeBounds", arguments: {}, children: [{ type: "arcMotion", arguments: {} }] }).unresolved[0].reason, /path motion/);
   assert.match(hero("windowSharedElementEnterTransition", { matched: undefined }).unresolved[0].reason, /transition name/);
+});
+
+test("a child's effect starts after its wait, and a random order or an unknown place is said", () => {
+  const FADE = { type: "alpha", arguments: { fromAlpha: 0, toAlpha: 1, duration: 300 } };
+  const effect = (more) => convertMotion([{ from, platform: "Android", motion: "effect", ...FADE, ...more }], { target: "child" });
+  const { animations } = effect({ layoutAnimation: { type: "layoutAnimation", arguments: { delay: "50%" } }, place: { index: 2, count: 4 } });
+  assert.equal(animations[0].timing.delayMs, 300);
+  const reasons = (more) => effect(more).unresolved.map(({ reason }) => reason);
+  assert.match(reasons({ layoutAnimation: { type: "layoutAnimation", arguments: { delay: 0.5, animationOrder: "random" } }, place: { index: 2, count: 4 } })[0], /Random/);
+  assert.match(reasons({ layoutAnimation: { type: "layoutAnimation", arguments: { delay: 0.5 } } })[0], /place of the child/);
+  // Without a delay every child starts at once.
+  assert.equal(effect({ layoutAnimation: { type: "layoutAnimation", arguments: {} }, place: { index: 3, count: 4 } }).animations[0].timing.delayMs ?? 0, 0);
 });

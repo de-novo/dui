@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { superellipseSegments } from "../../adapters/native-map/rust.mts";
-import { convertMotion } from "./convert-motion.mjs";
-import { between, shownAt } from "./play-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
+import { between, shownAt } from "./play-motion.mts";
 
 const { sheets } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/samples.json", import.meta.url), "utf8")).flutter;
 const from = { syntax: "call", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };

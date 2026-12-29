@@ -4,7 +4,7 @@
 // window that asks. This module must load before the engine itself.
 import { freeze } from "./unfrozen.mts";
 import engineEnvironment from "./engine-environment.mts";
-import { height, width } from "../../host/options.mjs";
+import { height, width } from "../../host/options.mts";
 
 Object.freeze = freeze;
 if (Object.isFrozen(engineEnvironment))
@@ -13,8 +13,20 @@ if (Object.isFrozen(engineEnvironment))
 /** A size may be worked out only when a style depends on it. */
 export type WindowSize = { readonly width: number; readonly height: number };
 
-const mainWindow: WindowSize = freeze({ width, height });
+let mainWindow: WindowSize = freeze({ width, height });
 let asking = mainWindow;
+
+// Only a checked resize in the selected replay changes the viewport.
+// The emulated physical screen and each child frame keep their own dimensions.
+export function resizeViewport(size: WindowSize) {
+  if (asking !== mainWindow) throw new Error("cannot resize a nested calculation");
+  mainWindow = freeze(size);
+  asking = mainWindow;
+}
+
+export function viewportSize() {
+  return mainWindow;
+}
 
 Object.defineProperties(engineEnvironment, {
   innerWidth: { get: () => asking.width },

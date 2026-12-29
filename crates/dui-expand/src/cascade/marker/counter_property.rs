@@ -2,6 +2,7 @@
 
 use super::snapshot::ElementSnapshot;
 use dui_core::source_model as sm;
+use dui_css::content::{CounterValue, counter_value};
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct CounterAtom {
@@ -17,81 +18,27 @@ pub(super) struct CounterProperty {
     pub(super) unknown: Option<String>,
 }
 
-fn declaration_value(text: &str) -> &str {
-    let Some((_, value)) = text.split_once(':') else {
-        return text.trim();
-    };
-    let mut value = value.trim();
-    if value.len() >= "!important".len()
-        && value[value.len() - "!important".len()..].eq_ignore_ascii_case("!important")
-    {
-        value = value[..value.len() - "!important".len()].trim_end();
-    }
-    value.trim_end_matches(';').trim()
-}
-
-fn counter_ident(raw: &str) -> Option<(&str, bool)> {
-    let trimmed = raw.trim();
-    if trimmed.eq_ignore_ascii_case("reversed(list-item)") {
-        return Some(("list-item", true));
-    }
-    if let Some(inner) = trimmed
-        .strip_prefix("reversed(")
-        .and_then(|value| value.strip_suffix(')'))
-    {
-        return Some((inner.trim(), true));
-    }
-    Some((trimmed, false))
-}
-
-fn parse_counter_atoms(
-    raw: &str,
-    allow_reversed: bool,
-    default_value: i64,
-) -> Result<Vec<CounterAtom>, ()> {
-    let raw = raw.trim();
-    if raw.eq_ignore_ascii_case("none") {
-        return Ok(Vec::new());
-    }
-    if raw.is_empty() || raw.contains('\\') {
+/// Resets and sets keep their last occurrence. Increments compound
+/// across all occurrences, even when other names separate them.
+fn list_atom(raw: &str, reset: bool, default: i64) -> Result<Option<CounterAtom>, ()> {
+    let Some(CounterValue::List(list)) = counter_value(raw, reset) else {
         return Err(());
-    }
-    let words: Vec<&str> = raw.split_ascii_whitespace().collect();
-    let mut out = Vec::new();
-    let mut index = 0usize;
-    while index < words.len() {
-        let Some((name, reversed)) = counter_ident(words[index]) else {
-            return Err(());
-        };
-        if reversed && !allow_reversed {
-            return Err(());
-        }
-        if name.is_empty()
-            || !name
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+    };
+    let mut result: Option<CounterAtom> = None;
+    for entry in list.into_iter().filter(|item| item.name == "list-item") {
+        let mut value = entry.value.unwrap_or(default);
+        if default == 1
+            && let Some(previous) = result
         {
-            return Err(());
+            value = previous.value.checked_add(value).ok_or(())?;
         }
-        index += 1;
-        let mut value = default_value;
-        let mut explicit_value = false;
-        if index < words.len()
-            && let Ok(integer) = words[index].parse::<i64>()
-        {
-            value = integer;
-            explicit_value = true;
-            index += 1;
-        }
-        if name == "list-item" {
-            out.push(CounterAtom {
-                reversed,
-                value,
-                explicit_value,
-            });
-        }
+        result = Some(CounterAtom {
+            value,
+            reversed: entry.reversed,
+            explicit_value: entry.value.is_some(),
+        });
     }
-    Ok(out)
+    Ok(result)
 }
 
 impl CounterProperty {
@@ -166,19 +113,9 @@ pub(super) fn counter_property(
     }) {
         return unproven_winner();
     }
-    let raw = declaration_value(&winner.text);
-    if !raw.contains("list-item") {
-        if raw.contains("var(") || raw.contains("attr(") || raw.contains("reversed(") {
-            return CounterProperty::unproven(format!(
-                "{css_property} may name the list-item counter through a value function"
-            ));
-        }
-        return CounterProperty::present(None);
-    }
-    match parse_counter_atoms(raw, allow_reversed, default_value) {
-        // CSS Lists 3 §4.1: when one counter name occurs more than once in a
-        // counter property, only the last occurrence is honored.
-        Ok(mut atoms) => CounterProperty::present(atoms.pop()),
+    let raw = crate::cascade::line_clamp::declaration_text(&winner.text);
+    match list_atom(raw, allow_reversed, default_value) {
+        Ok(atom) => CounterProperty::present(atom),
         Err(()) => CounterProperty::unproven(format!(
             "the winning {css_property} value is not a proven counter list"
         )),

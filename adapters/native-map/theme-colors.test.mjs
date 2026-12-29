@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { controlTree } from "./controls.mjs";
-import { colorsOf } from "./look-colors.mjs";
-import { tonalScheme } from "./tonal-colors.mjs";
+import { controlTree } from "./controls.mts";
+import { colorsOf } from "./look-colors.mts";
+import { tonalScheme } from "./android-host.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
 const location = { file: "app", line: 1, column: 1 };

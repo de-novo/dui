@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertMotion } from "./convert-motion.mjs";
-import { between, progressAt, shownAt } from "./play-motion.mjs";
-import { symbolDifferences } from "./symbol-looks.mjs";
+import { convertMotion } from "./convert-motion.mts";
+import { between, progressAt, shownAt } from "./play-motion.mts";
+import { symbolDifferences } from "./symbol-looks.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const recorded = read("fixtures/native-motion/appkit-motion.json");

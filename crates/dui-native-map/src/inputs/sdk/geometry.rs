@@ -21,35 +21,6 @@ fn nonnegative(v: &V) -> Option<f64> {
     points(v).filter(|n| *n >= 0.)
 }
 
-fn track(item: &V) -> Option<V> {
-    let size = &item["size"]["value"];
-    if let Some(fixed) = size.get("fixed") {
-        return Some(dp(nonnegative(fixed)?));
-    }
-    let flex = &size["flexible"];
-    if flex["maximum"]["value"] != "infinity" {
-        return None;
-    }
-    Some(json!({"min":dp(nonnegative(&flex["minimum"])?),"max":{"fr":1}}))
-}
-
-pub(super) fn grid(kind: &str, items: &[V]) -> Option<V> {
-    let first = items.first()?;
-    if kind == "gridItemGap" {
-        // One model gap represents every space between adjacent columns.
-        let gap = nonnegative(&first["spacing"])?;
-        let mut gaps = items.iter().take(items.len() - 1);
-        return gaps
-            .all(|i| points(&i["spacing"]) == Some(gap))
-            .then(|| length(dp(gap)));
-    }
-    if items.len() > 1000 {
-        return None;
-    }
-    let tracks = items.iter().map(track).collect::<Option<Vec<_>>>()?;
-    Some(json!({"kind":"tracks","tracks":tracks}))
-}
-
 const CORNERS: [(&str, &str, &str); 4] = [
     ("topLeft", "topLeading", "layerMinXMinYCorner"),
     ("topRight", "topTrailing", "layerMaxXMinYCorner"),

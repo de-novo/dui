@@ -6,8 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { appResources } from "../../../scripts/platforms/android-app.mjs";
 import { androidLayout } from "../../../scripts/platforms/android.mjs";
-import { controlTree } from "../../../adapters/native-map/controls.mjs";
-import { convertElement } from "../../../scripts/platforms/convert.mjs";
+import { controlTree } from "../../../adapters/native-map/controls.mts";
+import { convertElement } from "../../native-map/offline-styles.mts";
 import { repoRoot } from "./chrome-models.mjs";
 import { location, textNode } from "./picture-content.mjs";
 import { readPng } from "./png.mjs";
@@ -60,11 +60,20 @@ export function treeOf(elements, scene) {
   return nodes[0];
 }
 
+// Android Host.java records system.scales and names each picture with
+// Screen.scale(). Studio.java sets the hardware density from that same
+// Screen (MEDIUM or XHIGH). The comparison scale only selects a capture.
+export function androidPictureDensity(system, pictureScale) {
+  if (!Array.isArray(system?.scales)) return undefined;
+  return system.scales.find((density) => (density === 1 || density === 2) && density === pictureScale);
+}
+
 /// The model of a layout of the Android host's application, whose file the case names.
-export function androidTree(one, scheme) {
+export function androidTree(one, scheme, system, pictureScale) {
   resources ??= appResources(ANDROID_APP);
   const file = path.join(ANDROID_APP, "layout", one.source);
-  const elements = androidLayout(location.file, fs.readFileSync(file), { direction: "ltr", resources });
+  const density = androidPictureDensity(system, pictureScale);
+  const elements = androidLayout(location.file, fs.readFileSync(file), { direction: "ltr", resources, density });
   return treeOf(elements, { scheme, states: one.states });
 }
 

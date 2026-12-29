@@ -11,6 +11,11 @@ impl Check<'_> {
             &document.remote_resources,
             "/executedDocument/remoteResources",
         );
+        if let Some(replay) = document.replay.as_ref()
+            && let Err(reason) = replay.validate()
+        {
+            self.error("/executedDocument/replay", reason);
+        }
         if let Some(time) = document.time.as_ref() {
             self.execution_time(time);
         }

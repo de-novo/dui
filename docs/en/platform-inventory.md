@@ -2,26 +2,190 @@ English | [简体中文](../zh-CN/platform-inventory.md) | [한국어](../ko/pla
 
 # Platform inventory
 
-[Reference inputs](../../scripts/platforms/sources.json) define the collection scope independently of demo usage. The optional snapshot step needs Python 3.10+, Xcode SDK 26.5 and GPUI 0.3.0 in the Cargo cache. It skips existing inputs. Use a fresh directory to refresh moving references. Keep SDK data local.
+[Flutter mobile audit](flutter-audit.md) · [React Native mobile UI](react-native-ui.md) · [iOS UI](ios-ui.md) · [Android UI](android-ui.md) · [Mobile demo candidates](mobile-demos.md) · [First mobile comparisons](mobile-comparison.md)
+
+The [iOS panel review](ios-controls.md#panels) distinguishes 7 measured kinds with remaining gaps from 5 kinds without a base appearance.
+
+[Reference inputs](../../scripts/platforms/sources.json) define the collection scope independently of demo usage. The optional snapshot step needs Python 3.10+, Xcode SDK 26.5, GPUI 0.3.0 in the Cargo cache, JDK 17 (`javap`) and `androidx.compose.material3:material3-android:1.5.0` in the Gradle cache. It skips existing inputs. Use a fresh directory to refresh moving references. Keep SDK data local.
 
 The Node platform tools use the WebAssembly build of `dui-native-map`. Install the Rust target once and run `npm run build:native-map` from the repository root before first use and after changing the converters.
 
 ```sh
 rustup target add wasm32-unknown-unknown
 npm run build:native-map
+node scripts/platforms/native-samples.mjs --write
+npm run support:matrix -- --check
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
-node --test scripts/platforms/*.test.mjs scripts/support-matrix.test.mts
-node scripts/platforms/native-samples.mjs --write
+node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
+
+The [platform converter tests](../../scripts/platforms/convert.test.mjs) run a [Rust check](../../crates/dui-native-map/examples/native-input-coverage/main.rs) for every native input linked from `modelProperties[].sourceInputs`. It sends each spelling, including aliases, through `convertElements` with and without just that fact. A passing example changes the final value of a declared property on the same part and state, with a resolved value that the v1 reader accepts. Fixed fallback constants such as border-box sizing alone do not count. This checks that at least one value reaches the model. Other values, other destinations and pixel accuracy need separate tests.
+
+The check reuses the [sample builder](../../scripts/platforms/native-samples.mjs). For a group or conditional input that needs more context, add one ordered array of facts per line in [compound-inputs.jsonl](../../crates/dui-native-map/examples/native-input-coverage/compound-inputs.jsonl). Each fact names its full `input` and supplies its SDK value and any required unit or context. The check removes one fact at a time and retains its neighbors in order. An incomplete group can be unresolved in the removal control.
+
+The catalog reads the [matrix](../../rules/support-matrix.v1.json) for every spelling’s model destinations, including mirrored writes and additional properties specific to an alias. It checks that the registered writes appear there. Apple font metrics and trait measurements contribute source hashes without adding SDK names.
+
+If a registered or assessed name is missing from the SDK snapshots, the command still fails. It puts diagnostic tables under `target/platforms/incomplete/` and lists missing names in `missing.txt`. The binding table includes all declared routes. Only observed declarations enter the candidate catalog and crosswalk. A missing name does not create a candidate or a renderer result.
 
 The offline step combines Webref and Chromium data with SDK snapshots. It writes source hashes, a candidate catalog and a [binding](../../rules/input/native.v1.json) report. Candidates include methods, overloads and nonvisual APIs. Coverage is partial. The Apple inputs cover four modules each, using public symbol graphs for iOS and declaration scanning for macOS. Compose covers nine modules. Qt and WinUI include type indexes and selected base members. A missing name is inconclusive. Markup, annotations and SDK changes can affect extraction.
 
 `unchecked` means no assessment. `unmapped` identifies a measured CSS gap. `unconverted:<reason>` marks an assessed native input that stays unconverted for the [reason](#assessed-gaps) the registry records. `converter-inert` marks an input whose accepted constants draw nothing. `converter-value` marks a constant or constructor that converts inside another input, such as a named color. A native binding accepts only the indicated value shape. Renderer fractions count [existing model test cells](support-matrix.md) for each concept. Empty cells have no recorded tests. These counts do not measure source execution or pixel fidelity.
 
 Use one dui style property per row in `concepts.csv`. Input columns list recorded paths, including indirect CSS effects. Renderer columns count supported test cases over registered cases. A blank means no record. Use `concept-inputs.csv` to trace each link to a declaration. A candidate may affect several properties. Its ID hashes platform, kind, path, declaration identity and source file, so changes to these fields require review. Group implementation issues by shared model concept. Keep unchecked candidates separate until evidence establishes a link.
+
+<a id="web-api"></a>
+
+## Web API inventory and behavior
+
+Start at the repository root. Fetch the two [pinned public inputs](../../scripts/platforms/reference/web-inputs.v1.json) once. Keep them local. The [Rust audit](../../tools/check/src/web_api/mod.rs) runs offline with cached dependencies and rejects altered files or a reused output directory. It never reads demo results.
+
+```sh
+mkdir -p target
+base=$(mktemp -d target/web-api.XXXXXX)
+rev=d6710620eff8d1e783500c0592c596caefe93d44
+curl -fsSL "https://codeload.github.com/w3c/webref/tar.gz/$rev" -o "$base/webref.tgz"
+tar -xzf "$base/webref.tgz" -C "$base" --strip-components 1 "webref-$rev/ed"
+curl -fsSL https://registry.npmjs.org/@mdn/browser-compat-data/-/browser-compat-data-8.1.14.tgz -o "$base/bcd.tgz"
+tar -xzf "$base/bcd.tgz" -C "$base" package/data.json
+cargo test --locked -p dui-check web_api
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/index"
+```
+
+`sources.json` lists Webref file hashes. `inventory.jsonl` preserves source paths and JSON pointers for specifications, test paths, IDL signatures, CSS, elements, events, definitions, algorithms and compatibility records. `window.json` links each Window property to its declarations, including overloads, partial interfaces, mixins, aliases and [implicit collection methods](https://webidl.spec.whatwg.org/#es-iterable). `cases.json` links [behavior IDs](../../fixtures/web-api/cases.json) to zero-based positions in `window.json`. `summary.json` flags missing crawls and test paths. These overlapping counts cannot be added into a coverage denominator.
+
+Use `realms.jsonl` to trace a declaration through partial definitions and mixins to its host and [global interface](https://webidl.spec.whatwg.org/#Global). Inspect the [exposure set](https://webidl.spec.whatwg.org/#Exposed), `SecureContext` and `CrossOriginIsolated` separately for each path. A null global, missing receiver or conflicting condition remains unresolved. The `realms` section of `summary.json` lists conflicts and reconciles the source links in `window.json`. Only Window has runtime observations in this fixture.
+
+Read `globals.jsonl` for the property checks each environment still needs. A row identifies a global, receiver, placement and property. Follow `paths` back to `realms.jsonl` and the source records for each declaration, overload and inclusion. Keep their exposure and context conditions separate. `windowProbe` links a matching Window location to its existing index. A null index supplies no Window observation. See `realms.byGlobal` in `summary.json` for the counts, including unresolved paths.
+
+The pinned command above produces 31,065 locations in 10 environments, including 11,167 on Window. Of 19,898 checks outside Window, 607 have no matching Window location. They represent 388 distinct locations when grouped across globals. Check individual members even on shared interfaces. For example, `FileSystemFileHandle.createSyncAccessHandle` and `MediaSource.handle` need a dedicated worker.
+
+Inspect `derivedReceivers` on instance rows for inherited [unforgeable properties](https://webidl.spec.whatwg.org/#LegacyUnforgeable). These 206 additional checks need a specific instance, including 100 outside Window and 52 requiring a secure context. `originWindowProbe` identifies the declaring location only. Acquiring the derived instance and checking its own descriptor remain separate work. These counts do not establish runtime behavior or a support denominator.
+
+Run this check on the pinned index to find the two worker members on shared interfaces. The last column gives the zero-based row in `realms.jsonl`. Expect `FileSystemFileHandle` at 8417 and `MediaSource` at 13245, both on the prototype. Review the 18 conflicting paths in `realms.constraints` separately.
+
+```sh
+jq -r 'select(.global == "DedicatedWorkerGlobalScope" and .windowProbe == null and
+  (.name == "createSyncAccessHandle" or .name == "handle")) |
+  [.receiver, .name, .place, .paths[0].realmRow] | @tsv' "$base/index/globals.jsonl"
+```
+
+To compare specification directories with Web Platform Tests, obtain the [pinned manifest](../../scripts/platforms/reference/web-platform-tests.v1.json). The offline command verifies the decoded JSON digest and reads metadata only.
+
+```sh
+wpt=ca6f678db45f6b493e1e3df506a1998c00ec84ea
+curl -fsSL "https://github.com/web-platform-tests/wpt/releases/download/merge_pr_66729/MANIFEST-$wpt.json.gz" -o "$base/manifest.json.gz"
+echo "2354b43b0295bcebd3a222b8d3133a76a66a9c3eff1584c208a469e5fb1c13ee  $base/manifest.json.gz" | shasum -a 256 -c -
+gzip -dc "$base/manifest.json.gz" > "$base/manifest.json"
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt" --wpt "$base/manifest.json"
+```
+
+`wpt-sources.jsonl` preserves the source path, Git object ID, item type, ordered URLs and the specification IDs that include or exclude that file. Match entire directory components, apply exclusions per specification and retain files without a match. Generated variants and query strings identify distinct items. Support files and reference edges add no test items. `wpt-summary.json` records the counts, unlinked items, missing paths and other repositories. Its association digest hashes sorted, distinct UTF-8 records of `spec ID`, type, source and root-relative URL separated by NUL and terminated by LF. These links establish neither applicability nor a test result.
+
+To execute the [reviewed Window selection](../../scripts/platforms/reference/web-window-tests.v1.json), keep `base` and `wpt` from the preceding commands. Fetch the harness and 11 URL parameter tests into a local directory with `curl` and `jq`. The [Rust replay](../../tools/check/src/web_api/wpt/replay.rs) runs offline with cached dependencies and Node on `PATH`. It checks the files and manifest routes, then runs `dui map` and `dui expand --execute` at 390×844 and 1440×920. Build `dui` and `dui-check` together with the same Cargo target and profile. The checker uses the CLI next to its own executable. Each expansion runs with its execution and resource caches disabled.
+
+```sh
+plan=scripts/platforms/reference/web-window-tests.v1.json
+for file in resources/testharness.js $(jq -r '.tests | keys[]' "$plan"); do
+  curl -fsSL --create-dirs "https://raw.githubusercontent.com/web-platform-tests/wpt/$wpt/$file" -o "$base/wpt-input/$file" || exit 1
+done
+npm ci --no-audit --no-fund
+cargo build --locked -p dui -p dui-check
+cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-window" --wpt "$base/manifest.json" --run-window "$base/wpt-input"
+```
+
+Read `wpt-window.json` for the CLI version and hash, inputs, host, viewports and subtest results. The harness must finish and report the 98 expected subtests at each size. The CLI must report an agreeing second execution with no verification warning. The saved report, its metrics and the CLI summary must agree. Check the model for the same URL, served directory and deterministic inputs. Any unexpected execution diagnostic invalidates the run. Duplicate JSON keys invalidate the evidence. The ordered names, statuses and diagnostics in the execution tree must match the materialized model. A failing subtest or inconclusive run returns a nonzero exit code. Inspect the corresponding artifact directory before retrying in a fresh directory. The metadata count in `wpt-summary.json` stays at zero executions. Window results alone cannot qualify an API.
+
+Run the 11 [dedicated worker routes](https://github.com/de-novo/dui/issues/2078) separately with the same pinned input. Each fresh page starts a local classic worker. It loads the verified harness and test script with `importScripts`. The page waits for `fetch_tests_from_worker` and records the messages it receives.
+
+```sh
+cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-worker" --wpt "$base/manifest.json" --run-worker "$base/wpt-input"
+```
+
+Inspect `wpt-worker.json` for the 98 expected subtests at each size. The [Rust verifier](../../tools/check/src/web_api/wpt/replay/worker.rs) checks the staged application, project, script hashes and import order. It requires one worker and an exact match between message counts, the ordered transcript, the execution tree and the materialized model. A missing or late message, unverified route, failure or inconclusive run prevents a clean exit. The harness also checks for `SharedWorker`. Its absence remains in `missingBrowserApis`. This selection exercises dedicated workers only. Keep the Window report and other globals separate.
+
+`params.pair-realm` exercises inner sequences of lengths 0, 1, 2 and 3. For invalid lengths, compare the exception name, constructor, prototype and `instanceof` result against the page's `TypeError`. Check the valid sequence independently. `url.opaque-query` records the path before and after deleting the last query entry and the resulting URL, with and without a fragment. Use the [URL Standard](https://url.spec.whatwg.org/#urlsearchparams) to investigate engine differences. A majority vote cannot decide conformance.
+
+To exercise a build, install the toolchain and project dependencies. `--fixture` builds the [Rust fixture](../../fixtures/web-api/src/lib.rs) to WebAssembly with generated host bindings. Only `--capture` launches Chromium. Set `DUI_CHROMIUM` to the executable if needed. The command compares a reference capture with the same build through `dui map` and `dui expand --execute`. A static fallback cannot supply observations.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+npm ci
+cargo build --locked -p dui
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/fixture" --fixture
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/chromium" --capture
+```
+
+To replay an independent engine such as WebKit or Gecko, use a clean browser context with local request interception. Serve only the files from `fixture/app` at `https://dui.invalid/` with `/` mapped to `index.html`. Block all other requests. After the load event and its microtasks, collect all `body > div` text in document order starting at `DUI_00000_`. An earlier snapshot can still contain unfinished cases. Save `$base/reference.json` as one object with `version` set to `1`, `browser` containing the engine and version, `origin` set to `https://dui.invalid/`, `assets` copied from `fixture/assets.json` after checking the file hashes, and `cells` containing one object per width. Each cell needs `width`, `height`, an `errors` array and the unmodified `fragments` array. Use a new output directory for each run. A changed build, page error, missing case or inconsistent viewport invalidates the replay.
+
+Use a versioned name such as `WebKit 27.2`. Duplicate JSON keys at any depth invalidate the evidence, including keys in reconstructed fragments. If a prerequisite returns an invalid primitive, record its value. A missing or throwing scheduler marks the affected cases and preserves independent observations. Incomplete output invalidates the run.
+
+`comparison.json` identifies the builds and reports gaps. `comparison-<width>.json` retains both observations. Descriptor pairs list the reference first, then dui. `F` means function, `D` data, `G` getter, `B` getter and setter, `S` setter only, `M` missing property, `R` missing receiver and `E` inspection error. Compare behavior independently, including results, exceptions and event order. Equal missing values still need investigation.
+
+Constructor overloads link to the same interface object. An exposed callback interface contributes its object and static constants. The operation invoked on a supplied callback has no corresponding prototype method. The Rust fixture records `undefined`, `null` and `false` separately. A missing method marks affected cases `unavailable` and leaves independent observations intact.
+
+The report records the dui binary digest, engine version, operating system, architecture and the versions of Node on PATH, V8, Rust and wasm-bindgen. Both runs must observe the same origin, including the port used for a local capture. Keep environments separate. Changing the host may change API exposure even with identical inputs. `descriptorDifferences` counts unequal codes. `descriptorInconclusiveEqual` counts identical missing, setter-only or unreadable observations.
+
+```sh
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/replay" --reference "$base/reference.json"
+```
+
+Exit success means the requested measurement completed. The [release gate](roadmap.md#release-gate) stays blocked. `supportDenominator` remains `null` until [#2047](https://github.com/de-novo/dui/issues/2047) reconciles all contexts, extensions, conditions and applicable [Web Platform Tests](https://web-platform-tests.org/). Window observations leave workers, permissions, device effects, rendering and many other cases unverified. This audit cannot promote a support row.
+
+## Compare the catalog with released SDKs
+
+The [pinned sources](../../scripts/platforms/reference/pins.json) list the version, scope, file name, origin and SHA-256 digest for each input. This optional audit leaves the product path unchanged. Keep SDK material and generated files local. Collect the catalog snapshots first. Place the additional release archives listed in the manifest in `target/sdk-releases` under the indicated names. GPUI uses the catalog copy of `style.rs`. Android also uses the matching source archive for XML references.
+
+Use Xcode with both 26.5 SDKs for the symbol graphs. Use Flutter 3.50.4 with Dart 3.14.4 and point `DART_PACKAGES` to the package configuration of a separate Dart package with `analyzer` 14.8.0. The collector uses JDK 21 and the local `kotlin-compiler-embeddable` and `kotlin-stdlib` 2.5.0 JARs. It reads declarations without loading the SDK classes. Use a fresh output directory for each run.
+
+```sh
+export PYTHONPATH=scripts/platforms
+python3 -B -m reference.apple target/sdk-releases iOS
+python3 -B -m reference.apple target/sdk-releases macOS
+"$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" --packages="$DART_PACKAGES" \
+  scripts/platforms/reference/flutter.dart "$FLUTTER_ROOT" > target/sdk-releases/flutter-sdk.jsonl
+python3 -B -m reference.collect target/sdk-inputs target/sdk-releases target/sdk-facts \
+  --javap "$JAVA_HOME/bin/javap" --kotlin-compiler "$KOTLIN_COMPILER" --kotlin-stdlib "$KOTLIN_STDLIB"
+cargo run --locked -p dui-check -- inventory target/sdk-facts target/sdk-audit
+python3 -B -m unittest reference.test_readers
+"$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" --packages="$DART_PACKAGES" \
+  scripts/platforms/reference/flutter_test.dart
+cargo test --locked -p dui-check inventory
+```
+
+`declarations.jsonl` retains the original owner, identity, release, classification and reason. Follow `catalogIds` to `candidates.jsonl`, input keys to `binding-details.json` and model destinations to `model.json`. The inverse index is `by-property.json`. `web-grammar.json` records value references, unit families and unresolved or ambiguous terms. `android-xml-links.json` preserves documentation links, including ambiguous and missing endpoints. A reference to an attribute alone establishes no conversion.
+
+The Swift records separate parameter and return types, generic constraints and availability. Dart records explicit types and argument forms. GTK records C symbols and the two sides of an accessor relationship. Use `relatedDeclarations` to inspect unambiguous references within one platform, including constructor fields, property identifiers and owners. A link does not transfer conversion or rendering evidence. The audit leaves duplicate Dart signatures and ambiguous QML exports unmatched.
+
+For Android and Compose, follow a JVM member to its declaring type by archive and binary name. The catalog keeps a JVM `descriptor` separate from a Kotlin source `signature`. A nested class keeps its `$` separator. A type variable or an ambiguous nested name can leave the descriptor absent. Compose records class and file-facade metadata in `declaringClass` and synthetic, bridge and enum markers in `abiFlags`. A public JVM method alone cannot establish Kotlin source access. The source comparison requires public Kotlin metadata and a matching source shape.
+
+`summary.json` separates unmatched catalog records, unclassified SDK declarations and potential style inputs. The six observations are official declaration, model value, source conversion, GPUI rendering, direct match with the same platform and regression test. A compiled CSS pair tests the source path. A native sample starts with an already resolved fact. A matching renderer example cannot establish that an API produced that value. Partial and unknown observations never count as confirmed. `completeStyleCount` stays null until all relevant inputs, values, units, conditions, inheritance and combinations are reviewed. `registered.json` reports only registered inputs and model examples. The two inventories overlap and their counts must stay separate.
+
+## SDK declarations and availability
+
+- Android SDK 37.1 exposes [`TextView.setMinimumFontMetrics`](https://developer.android.com/reference/android/widget/TextView#setMinimumFontMetrics(android.graphics.Paint.FontMetrics)) as a method taking `Paint.FontMetrics`. The catalog keeps the method signature separate from XML attributes.
+- The [Material 3 property](https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#LocalMinimumInteractiveComponentEnforcement) `LocalMinimumInteractiveComponentEnforcement` is absent from `current.txt`. The 1.5.0 archive still emits a public getter in `InteractiveComponentSizeKt` with a deprecation warning. The snapshot checks Kotlin metadata and the catalog checks the documented source file and symbol. It stays `unconverted:surroundings`.
+- In Flutter 3.50.4, `CircularProgressIndicator` and `LinearProgressIndicator` inherit `color` and `valueColor` from `material.ProgressIndicator`. Each inherited link must resolve to a unique indexed property. The four receiver spellings remain distinct.
+- On macOS the AppKit and SwiftUI symbol graphs supplement declaration scans. They include imported Objective-C methods (`NSView.addConstraint(_:)` and `addConstraints(_:)`) and extensions on other modules’ types (`NSAttributedString.Key.superscript` in `AppKit@Foundation` and `View.alternatingRowBackgrounds(_:)` in `SwiftUI@SwiftUICore`).
+
+Swift 6.3.3 type checking with SDK 26.5 rejects the following former inputs. Each is excluded from binding and linked-input counts. Only the actual declarations count. This establishes no additional rendering coverage.
+
+| Unavailable input | Reason | Live declaration |
+|---|---|---|
+| `iOS/SwiftUI.View.alternatingRowBackgrounds(_:)` | Unavailable on iOS, introduced in macOS 14 | `macOS/SwiftUI.View.alternatingRowBackgrounds(_:)` |
+| `iOS/UIKit.NSParagraphStyle.addTabStop(_:)` | The immutable type has no insertion method | `iOS/UIKit.NSMutableParagraphStyle.addTabStop(_:)` |
+| `iOS/UIKit.NSParagraphStyle.removeTabStop(_:)` | The immutable type has no removal method | `iOS/UIKit.NSMutableParagraphStyle.removeTabStop(_:)` |
+
+## What the comparisons establish
+
+Source links, layout comparisons and picture comparisons answer different questions. The [support matrix](support-matrix.md#source-platforms) counts distinct input spellings and model properties separately. A successful removal comparison establishes one conversion for that spelling. A host picture of a model value cannot establish that every input linked to the value draws correctly.
+
+- [Qt Quick](../../.github/pr-evidence/qt-quick-layers/README.md) matched 112 base and omission pairs on Metal across 21 of 29 registered inputs. The cases distinguish per-draw opacity from a clipped layer, including rotated content. Twelve 2× software references have incomplete pixels. Custom source rectangles and effects remain outside this comparison.
+- [Built CSS](../../.github/pr-evidence/web-decoration-thickness/README.md) produced identical underline masks in Chrome and GPUI for 24 page pairs covering `auto`, `from-font` and controls. The comparison uses the listed system fonts and horizontal lines. Whole-page RGB values can differ at glyph edges.
+- [React Native](../../.github/pr-evidence/react-native-layout/README.md) matched Yoga geometry for 136 trees with 548 boxes across two viewport sizes. The 41 removed style keys each changed geometry. These results cover the recorded trees only. Stretch with an aspect ratio, absolute percentage sizes, relative offsets in reversed flex layouts and flex minimum sizes remain open. Yoga supplies no paint reference.
 
 ## Offline conversion
 
@@ -53,6 +217,38 @@ The [text shadow model](source-model.md#6-style) uses one `textShadow` property.
 
 Supply related fields once per declaration with the same `from`. The XML reader groups attributes only within one element and records the source range from the first through the last contributing attribute. Duplicate or incomplete groups retain their original sources in `unresolvedStyle`. Provide colors without a unit. The converter uses `dp` for resolved UIKit logical points. The model's `pt` represents a typographic length. The GPUI blur is approximate and does not establish pixel parity with a native toolkit.
 
+### Compare GPUI Style with native GPUI
+
+The opt-in [GPUI Style check](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/main.rs) runs two paths from the [same resolved fields](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/scene.rs). The [reference](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/native.rs) builds GPUI 0.3.0 divs, records their child bounds at prepaint and captures the native headless renderer. It uses neither the source model nor dui layout or painting. The other path sends the fields to `scripts/platforms/convert.mjs`, then runs the normal `draw-models` validation, layout and GPUI paint. The two paths share the toolkit's GPU backend. This comparison checks conversion and drawing decisions above it.
+
+On macOS, after building the native converter as above, run from the repository root with a working headless GPU renderer.
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models --example gpui-style
+adapters/render-gpui/target/debug/examples/gpui-style
+```
+
+Under `target/gpui-style` each viewport has the source facts, models, native and dui pictures, bounds and `scores.tsv`. Each removal must change both pictures. The check fails on an unresolved or refused style, different prepaint bounds, or any RGB channel or alpha differing by more than 2. It also records exact channel differences and fractional layout differences before snapping. A native capture failure stops the run. Neither path is used on startup.
+
+GPUI's default display is block even if a flex direction is specified. A display declaration supplies the inherited device-pixel rounding rule. Border widths alone reserve space with transparent ink. GPUI paints the background and border independently, so the antialiased edge of an opaque round border can still show the background underneath. The `foregroundLayers: border` value preserves that coverage and puts the border above content that reaches into it. The `per-draw` rule applies opacity separately to overlapping draws.
+
+Run the same example with `--overlap` to write the [overlap comparison](../../.github/pr-evidence/gpui-style-overlap/README.md) to `target/gpui-style-overlap`. It compares the base scene and 19 single-field removals at each size. An in-flow frame paints its border after its children and before a later overlapping sibling. The second row exercises both a translucent stacking context and, with opacity removed, ordinary positioned content. The two paths use GPUI's resolved `Relative` default when a position is removed. The source records that fallback separately from the `Absolute` declaration. Producers must supply relative positioning where it affects an inset, a containing block or sibling order.
+
+The three overflow frames distinguish the rectangular masks used by GPUI 0.3.0. A non-visible horizontal overflow alone excludes the painted top and bottom edges. A non-visible vertical overflow alone excludes the painted left and right edges. When both axes clip, all four painted edges are excluded. An unpainted border still takes layout space. The last row tests min/max dimensions, flex basis and shrink under width pressure.
+
+The [host ledger](../../adapters/render-gpui/fixtures/platform-verdicts.json) credits GPUI Style only for `style.foregroundLayers=border`. Removing the border's width or color changes the picture but cannot establish paint order. The [recorded comparison](../../rules/controls/measured/gpui-style.v1.json) traces the value to `Style.border_widths` and drops just that one declaration from the overlap frame's model. The child then covers 204 border pixels at each size. The later sibling still covers 576 pixels, which show the border when the sibling's background is removed. The model's layout and prepaint bounds stay fixed when order alone changes.
+
+To refresh the record on Linux (WGPU) or macOS (Metal), run the first command below with a compatible GPU. The archive and host ledger identify the recording platform. A new run replaces the previous comparison and only gives credit to the recorded host. It builds the tools and checks both base scenes, all 17 ordinary and 19 overlap source removals, and the model control at 390×844 and 1440×920. The second command checks the saved inputs, scores, pictures, bounds and ledger offline. Both the column and matrix checks include this offline check.
+
+```sh
+cargo run --locked --quiet -p dui-check -- gpui-style --record
+cargo run --locked --quiet -p dui-check -- gpui-style
+npm run generate:column
+npm run docs:column
+npm run support:matrix
+```
+
 ### Compound inputs
 
 One registry entry may write several properties. Such an entry has `writes` instead of one `property` and `kind`. A call or value object arrives as one fact whose `value` holds each bound argument or member as `{value, unit}` under its documented name, for example `{"horizontal": {"value": 16, "unit": "dp"}}` for Compose `padding(horizontal:)` or `{"left": …, "right": …, "top": …, "bottom": …}` for a Flutter `EdgeInsets`. The producer supplies arguments left at their SDK defaults. A name the entry does not list makes the whole fact unresolved, so a new overload or an unknown member never converts partly.
@@ -69,6 +265,8 @@ One registry entry may write several properties. Such an entry has `writes` inst
 | `default` | A constant the platform uses until something sets the property, such as `boxSizing: border-box` for Android, React Native, GPUI and Flutter `Container` sizes, or GPUI's solid border style. Any explicit declaration of the property replaces it, whatever the order. |
 | `needs` | The write applies only when the named arguments hold one of the listed constants, or with `true` any non-null value. Otherwise the fact stays unresolved, as for a Flutter `Text.style` height without the merged `leadingDistribution`. |
 | `owners` | With kind `owner`, the constant depends on the element tag that owns the input, as the Android `tint` mode does: `SRC_ATOP` for `ImageView` and `ImageButton`, `SRC_IN` for `vector`, `bitmap`, `nine-patch` and `shape`. Another owner leaves that property unresolved and converts the rest. |
+
+With `emptyIsAbsent`, a null or empty record and a record whose recognized fields are all null give no declarations. For example, Flutter encodes no strut when all its fields are absent. An unknown argument or an input with a missing value stays unresolved.
 
 An entry can also list `accepts` (arguments that must hold one of the listed constants, such as a rectangular shape), `required` (arguments that must be present; a list inside it names alternatives, one of which must be present, such as the color or the brush of a border), `ignore` (arguments with no style meaning for this node, such as the child placement of a SwiftUI frame, which the caller's wrapper node owns), `noEffect` (constants that draw nothing) and `substitute` (a constant that the SDK documents to act as another under a condition, such as Compose `MiddleEllipsis`, which falls back to `Clip` when `maxLines` is 2 or more). If one write fails, the whole fact stays unresolved. Two writes with the same property and precedence also leave it unresolved unless they write the same value.
 
@@ -126,6 +324,14 @@ The names that the web platform lists but Chrome does not support stay out of th
 
 ### Apple values and calls
 
+A macOS `QuartzCore.CATextLayer.truncationMode` of `middle` maps to
+`truncationPosition=middle-balanced`. After reserving the ellipsis, each
+end keeps the longest whole grapheme sequence that fits half the remaining
+advance. The [native measurements](../../.github/pr-evidence/balanced-middle/README.md)
+include proportional text and both odd and even character capacities.
+The iOS binding and the other Apple text controls keep their previous values.
+
+
 A fact may hold a call of the SDK in place of a resolved value. The value is then `{api, args}`: `api` is the declared name, and `args` holds each argument as `{value, unit}` under the parameter name of the declaration.
 
 ```json
@@ -145,13 +351,18 @@ node scripts/platforms/apple-values.mjs --write   # record
 
 Such a value may depend on the settings of the screen. The fact supplies them in `environment`: `colorScheme` (`light` or `dark`), `contentSize`, `accentColor`, `contrast` (`normal` when absent) and `level` (`base` when absent). A value that depends on a color scheme, content size or accent color that is not given stays unresolved and names it. Colors of a calibrated or wide-gamut space that sRGB cannot hold stay unresolved.
 
-Fonts and lengths need three more facts of the app and the screen:
+Fonts and lengths can also use these facts of the app and the screen.
 
 | `environment` | Meaning |
 | --- | --- |
 | `fonts` | The fonts of the app by the name the code uses: `{"Inter-BoldItalic": {"family": "Inter", "weight": 700, "italic": true}}`, read from the font files. A font named in code without such an entry stays unresolved. |
 | `displayScale` | The pixels of a point. `UIFontMetrics.scaledValue` and `@ScaledMetric` round a length to whole pixels. |
 | `contentSize` | The text size setting of the reader. macOS has none, so there every text keeps its size. |
+| `system` | The source runtime, for example `{"os":"Version 26.5 (Build 23F77)","idiom":"phone","catalyst":false}`. Supply it only when known. |
+
+For `SwiftUICore.View.font(_:)` and `UIKit.UILabel.font`, the converter matches the runtime, resolved point size, design and weight against [measured system font metrics](../../rules/input/native-values/apple-system-font.v1.json). Core Text reads the regular system face at 15, 17, 18, 20, 28 and 34 points from the installed iOS runtime. To reproduce the measurements, pass its `RuntimeRoot` directory to `xcrun swift scripts/platforms/apple-system-font.swift`. The UIKit host independently records `UIFont.ascender` and `UIFont.descender` at 15, 17 and 18 points in [its phone measurements](../../rules/controls/measured/uikit-phone.v1.json).
+
+The model keeps the ascent and positive descent as fractions of the size in `fontAscentOverride` and `fontDescentOverride`. A text style's `fontLeading` fills the distance between baselines after subtracting this height once. An explicit gap stays as given. An explicit metric override, another face, an unmeasured size or an unknown runtime leaves the font's own metrics or the supplied overrides in effect.
 
 The dictionary of a font descriptor names each attribute by the last part of its key (`family`, `size`, `traits`, `featureSettings`), and each trait likewise. A feature is `{type, selector}` with the numbers of the Apple Advanced Typography registry; one that has no OpenType tag is reported. What each symbolic trait does to the system font and to a named family, and how a text style grows a font or a length, is measured on iOS and recorded in [`apple-font-traits.v1.json`](../../rules/input/native-values/apple-font-traits.v1.json) and `fixtures/native-fonts/ios.json`:
 
@@ -159,6 +370,13 @@ The dictionary of a font descriptor names each attribute by the last part of its
 node scripts/platforms/apple-fonts.mjs           # compare with the files
 node scripts/platforms/apple-fonts.mjs --write   # record
 ```
+
+The [support matrix](support-matrix.md) lists possible destinations of an input. A binding's `property` and `also` entries include conditional writes and companion defaults. Aliases share those routes. The `directAlso` list belongs only to the binding or alias group that declares it. For example, Compose layer alpha can cause a clip, while ripple alpha cannot. The set does not say that a particular value writes every property, or that a picture proves one.
+
+- GTK text tag colors need an active decoration. A single line takes `textDecorationColor`. With a second line, a strike takes `lineThroughColor`, which defaults to `currentcolor` if only the other line specifies ink. A color by itself cannot enable a line.
+- A horizontal UIKit indicator uses left, right and bottom. A vertical one uses top, bottom and right. Right means end in LTR and start in RTL. Both indicators must agree on shared edges. Flutter scrollbars use the chosen edge and its two ends.
+- An offset can supply a zero margin on the other axis. A menu writes the leading edge for its direction and a fallback. A follower can supply absolute placement and default visibility even when only one anchor is set. The follower anchor can also translate the box.
+- Compose pagers size the page along the scrolling axis. A fixed page also disables shrinking. An offscreen layer can add a clip, while a blur can clip overflow on both axes.
 
 These fields of an entry describe Swift calls:
 
@@ -197,7 +415,7 @@ An `item` is `self`, `superview` or `#id` of another child of the same view, whi
 
 An anchor or a constraint may also be a named value, such as `{"api": "UIKit.UIView.topAnchor", "args": {"self": {"value": "superview"}}}`, inside the list of `addConstraints(_:)`, `constraints` or `NSGridCell.customPlacementConstraints`. `constraints(withVisualFormat:options:metrics:views:)` is read as the constraints that the format stands for. Such lists stand on the view around the ones they move, as may a single call. The lists of a `UITrackingLayoutGuide` hold for a docked or hidden keyboard, which is near the bottom edge alone.
 
-`controlTree`, the reader of iOS and macOS trees, brings these facts to the view they move with [`auto-layout-tree.mjs`](../../adapters/native-map/auto-layout-tree.mjs), wherever the source writes them. It reads two more fields of a fact:
+`controlTree`, the reader of iOS and macOS trees, brings these facts to the view they move with [`tree.rs`](../../crates/dui-native-map/examples/bridge/surroundings/content/geometry/tree.rs), wherever the source writes them. It reads two more fields of a fact:
 
 - `id` on the fact that makes a constraint, or beside `api` and `args` in a list, is the name of the constraint in the source.
 - `of` on `NSLayoutConstraint.constant`, `priority` or `isActive` is the `id` of the constraint that the source sets later. The last setting of a view holds. Settings of two views with different values have no known order, so the constraint stays unresolved. A constraint that is set to inactive is no rule, and a setting without its constraint is reported.
@@ -255,21 +473,21 @@ A composed SwiftUI shape becomes the outline that its own `path(in:)` gives ([`s
 - A shape that the app writes itself arrives as `{ api: "SwiftUICore.Shape.path(in:)", args: { path } }` with the path its code returned.
 - A shape with a leading side is mirrored as a whole from right to left, so it needs the `direction`.
 - `ContainerRelativeShape` reads `environment.containerShape`: `{ cornerRadius, style, distance }` with the smallest of the four distances to the edges of the container, or `null` where no container has a shape. `Shape.buttonBorder` reads `environment.buttonBorderShape`: a shape, or `null` where none is set. Without the fact both stay unresolved.
-- `stroke(lineWidth:)` and `stroke(style:)` without a paint show the paint of a `fill` that follows, or else the foreground style ([`apple-strokes.mjs`](../../adapters/native-map/apple-strokes.mjs)). `strokeBorder` with dashes, other joins or no antialiasing is a stroke of the shape inset by half the line width, so it needs `SwiftUICore.GeometryProxy.size`. On a shape that is also filled such a stroke needs a node of its own and stays unresolved.
+- `stroke(lineWidth:)` and `stroke(style:)` without a paint show the paint of a `fill` that follows, or else the foreground style ([`appearance.mts`](../../adapters/native-map/appearance.mts)). `strokeBorder` with dashes, other joins or no antialiasing is a stroke of the shape inset by half the line width, so it needs `SwiftUICore.GeometryProxy.size`. On a shape that is also filled such a stroke needs a node of its own and stays unresolved.
 
 Views, layers and images of Apple need more than one of their facts. The rules were measured on Mac Catalyst and macOS 26.5:
 
-- The views of one SwiftUI `overlay` or `background` form a stack that is aligned as a whole over or behind the view. A style of `background()` is the nearest `backgroundStyle` around it. An overlay that is a paint goes to the part `overlay` of the element ([`apple-backgrounds.mjs`](../../adapters/native-map/apple-backgrounds.mjs)).
+- The views of one SwiftUI `overlay` or `background` form a stack that is aligned as a whole over or behind the view. A style of `background()` is the nearest `backgroundStyle` around it. An overlay that is a paint goes to the part `overlay` of the element ([`modifiers.rs`](../../crates/dui-native-map/examples/bridge/device/modifiers.rs)).
 - `opacity` of SwiftUI fades each drawing by itself (`opacityCompositing: per-draw`), and after `compositingGroup()` or `drawingGroup()` the view as one picture.
-- `mask` of a view or a layer is a clip when it is an outline or a box in one opaque color, and a mask layer when it is a gradient over the whole view ([`apple-masks.mjs`](../../adapters/native-map/apple-masks.mjs)). On macOS its `yAxis` has to be `down`.
-- `CALayer.isGeometryFlipped` mirrors the content of the layer, and `NSView.boundsRotation` turns it about the corner that the y axis starts from ([`apple-views.mjs`](../../adapters/native-map/apple-views.mjs)).
-- Cap insets need the size of the image in points (`UIImage.size`, `NSImage.size`) and become an `imageSlice` ([`apple-images.mjs`](../../adapters/native-map/apple-images.mjs)). UIKit and SwiftUI repeat from the left and the top, AppKit from the left and the bottom. An image view that keeps the ratio of its image cuts the caps in the box of the image, which the model cannot say, and one that keeps the size does not stretch. `NSImageView.imageScaling` is a needed fact, as its usual value does not stretch the image.
+- `mask` of a view or a layer is a clip when it is an outline or a box in one opaque color, and a mask layer when it is a gradient over the whole view ([`modifiers.rs`](../../crates/dui-native-map/examples/bridge/device/modifiers.rs)). On macOS its `yAxis` has to be `down`.
+- `CALayer.isGeometryFlipped` mirrors the content of the layer, and `NSView.boundsRotation` turns it about the corner that the y axis starts from ([`appearance.mts`](../../adapters/native-map/appearance.mts)).
+- Cap insets need the size of the image in points (`UIImage.size`, `NSImage.size`) and become an `imageSlice` ([`appearance.mts`](../../adapters/native-map/appearance.mts)). UIKit and SwiftUI repeat from the left and the top, AppKit from the left and the bottom. An image view that keeps the ratio of its image cuts the caps in the box of the image, which the model cannot say, and one that keeps the size does not stretch. `NSImageView.imageScaling` is a needed fact, as its usual value does not stretch the image.
 - `imageOrientation` turns an image as its name says; `withHorizontallyFlippedOrientation()` needs the orientation that it starts from.
-- A symbol configuration joins its settings ([`symbol-configurations.mjs`](../../adapters/native-map/symbol-configurations.mjs)): a text style and a point size replace each other, a weight of its own stays over that of a text style, and `configurationWithoutTextStyle()` keeps the size but not the weight.
+- A symbol configuration joins its settings ([`shapes.rs`](../../crates/dui-native-map/examples/bridge/surroundings/constructors/resolver/shapes.rs)): a text style and a point size replace each other, a weight of its own stays over that of a text style, and `configurationWithoutTextStyle()` keeps the size but not the weight.
 - `tintAdjustmentMode` `dimmed` turns the tint into the gray of the same light, at 80% of its opacity.
 - `preservesSuperviewLayoutMargins` needs the margins and the size of the view above it and the frame of the view: each margin is at least what the outer margin still covers of the view.
 - `edgesIgnoringSafeArea` leaves out the safe area of the screen. What it does with an open keyboard could not be measured, so it stays unresolved there.
-- A layer's `compositingFilter` by name, such as `multiplyBlendMode`, is a blend mode ([`apple-filters.mjs`](../../adapters/native-map/apple-filters.mjs)). A Core Image filter object, given as `{ type: "CoreImage.CIFilter", arguments: { name, … } }`, mixes linear light, so only `CIGaussianBlur` and the modes that pick one of the two parts convert. Apple's reference excludes both properties for iOS.
+- A layer's `compositingFilter` by name, such as `multiplyBlendMode`, is a blend mode ([`appearance.mts`](../../adapters/native-map/appearance.mts)). A Core Image filter object, given as `{ type: "CoreImage.CIFilter", arguments: { name, … } }`, mixes linear light, so only `CIGaussianBlur` and the modes that pick one of the two parts convert. Apple's reference excludes both properties for iOS.
 - `NSStackView.detachesHiddenViews` around a hidden view decides whether the view keeps its room.
 
 A chain of Compose modifiers converts when one element can express it:
@@ -286,6 +504,8 @@ Limits:
 - `autoSizeStepGranularity` and preset sizes have no model property, so the text fits without steps.
 - A gradient color of a border or of a tint stays unresolved.
 - Sizes in `ems` count line heights (`lh`), as `TextView` computes them.
+- Fourteen Android part colors write only `background` on the named part. The [color tests](../../crates/dui-native-map/tests/android_colors.rs) list the attributes and parts. Thirteen have direct RGBA bindings. `focusedSearchResultHighlightColor` uses `searchResultHighlightColor` in the focused state. Resolved theme colors and color state lists retain their values. A shape, image, gradient, invalid channel or missing theme value stays unresolved.
+- Android [`textColorHighlight`](https://developer.android.com/reference/android/R.attr#textColorHighlight) accepts a color or a reference that resolves to a color. The converter folds the `selectedText` background into the text’s `when.highlight = "selection"` style and preserves alpha. A drawable’s solid fill cannot supply the selection color. The view background and selection handles still accept drawables.
 - A drawable resource as a `background` or `foreground` is resolved to `{drawable, …}`: `color`, `image` with the project path of a vector or bitmap, `shape` with its resolved elements, or `inset` with `inset`, `insetLeft`, `insetTop`, `insetRight`, `insetBottom` and another drawable as `child`.
   - A `ring` takes `innerRadius` or `innerRadiusRatio` (3), `thickness` or `thicknessRatio` (9), `useLevel` (true) and the drawable's `level` (0 to 10000), and becomes a `boxShape` around the middle of the box. The ratios count shares of the width, so they need a known `layout_width`. An open ring with a stroke has no form in the model. The stroke of a closed one becomes an inset shadow along both edges, so the fill ends under the outer edge of the stroke and not in its middle.
   - An inset may be a length or a fraction. A tiled picture inside one, and a fraction inside another inset, stay open. The padding that a drawable gives its view is not written.
@@ -331,7 +551,7 @@ Concepts without a model property include a size that comes from both the conten
 
 ### Motion
 
-A motion fact becomes items of the model's [`animations`](source-model.md#animations). `scripts/platforms/convert-motion.mjs` reads `{"target": NODE, "facts": [...]}` from standard input. A fact has a `platform`, its source in `from` and one `motion`:
+A motion fact becomes items of the model's [`animations`](source-model.md#animations). `scripts/platforms/convert-motion.mts` reads `{"target": NODE, "facts": [...]}` from standard input. A fact has a `platform`, its source in `from` and one `motion`:
 
 | `motion` | Meaning |
 | --- | --- |
@@ -524,7 +744,7 @@ The accessory gauges of SwiftUI have the same shapes on macOS as on iOS, so both
 
 A form cell (`NSFormCell`) is the variant `form` of a text field: it writes its title before a field with the old square bezel, and in Helvetica 12 as long as the application names no font. A disclosure button is an `expander` without a title, and SwiftUI's `DisclosureGroup` is its variant `group`. In dark mode AppKit draws the triangle of the group brighter than that of the button, and it does not dim it when the group is disabled.
 
-Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows, the help button's question mark) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture, or with `--scale 2` its 2x one. A mark whose box starts or ends between two points is placed in the whole points around it, so that the renderer never scales it to whole pixels. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
+Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows, the help button's question mark) are drawn from plain geometry in [`marks.rs`](../../crates/dui-native-map/examples/look/marks.rs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture, or with `--scale 2` its 2x one. A mark whose box starts or ends between two points is placed in the whole points around it, so that the renderer never scales it to whole pixels. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
 
 On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame. A picture is different in any case when a square of 4 x 4 points outside its texts differs in every pixel, such as an icon that is not drawn, when a text has another number of lines than the host's (its ink is half a line or more higher or lower), or when a text is not found near its place. It is near at best when such a square is more than 9 steps of 255 off to one side: a faint fill. A case that is not drawn is no picture of these numbers, so the report names each one with its reason: no look draws its kind, another host compares it, or the host's picture is missing. The square has two limits. A wrong part that is thinner than 4 points is not found by it, whatever its length, because an edge that stands a pixel further looks the same. A color that is off by 24 steps or less in every channel does not count as different, so of such parts only the faint fills are found. The report of a run (`--json`) has the side of the largest square of every picture as `solid`, in points. One whose look does not describe its variant is limited, never equal ([`picture-rules.mts`](../../adapters/render-gpui/scripts/picture-rules.mts)). Texts whose height cannot be compared, fills that are 7 to 9 steps off and sizes that the look does not describe are counted and printed.
 
@@ -540,15 +760,15 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 
 Flags that change a control in one state only are numbers too, drawn by [`FlagCases.swift`](../../scripts/platforms/appkit-host/FlagCases.swift): `hugging` puts the picture of a wide button beside its title, `hover-border` leaves the bezel out until the pointer is over the button or presses it, and `full-size` lets the content of a popover fill its window with the arrow.
 
-The bar of a window is drawn in all of its styles by [`BarCases.swift`](../../scripts/platforms/appkit-host/BarCases.swift). A centered group stands in the middle of the window while there is room for it, items before the title are `navigational`, and a space is a gap of its own ([`bar-items.mjs`](../../adapters/native-map/bar-items.mjs)). A search field can stand in the middle of the bar or, with the placement `sidebar`, over the list of the side pane, 9 points from what is above and below it and 10 from the sides. That is the room AppKit keeps around every accessory of a pane.
+The bar of a window is drawn in all of its styles by [`BarCases.swift`](../../scripts/platforms/appkit-host/BarCases.swift). A centered group stands in the middle of the window while there is room for it, items before the title are `navigational`, and a space is a gap of its own ([`apple/mod.rs`](../../crates/dui-native-map/src/content/widgets/apple/mod.rs)). A search field can stand in the middle of the bar or, with the placement `sidebar`, over the list of the side pane, 9 points from what is above and below it and 10 from the sides. That is the room AppKit keeps around every accessory of a pane.
 
-A SwiftUI sheet offers its content 470 points across, and `page` 704 points and the height of the window less 40. Whether the sheet takes them depends on the content: a text takes what it needs, a list all of it. [`offered-room.mjs`](../../adapters/native-map/offered-room.mjs) finds that out with the list of views in the rule `$offers`. The smallest sheet is 100 by 80 points.
+A SwiftUI sheet offers its content 470 points across, and `page` 704 points and the height of the window less 40. Whether the sheet takes them depends on the content: a text takes what it needs, a list all of it. [`sheet.rs`](../../crates/dui-native-map/src/content/sheet.rs) finds that out with the list of views in the rule `$offers`. The smallest sheet is 100 by 80 points.
 
-AppKit's own layouts place the items of a collection view as a CSS grid does ([`collection-grids.mjs`](../../adapters/native-map/collection-grids.mjs)). A grid layout has as many columns as `maximumNumberOfColumns` says, or as there are items when these are fewer. Columns and rows share the view, up to the largest size of an item. A flow layout has as many columns as fit into the width of the view, spreads them from edge to edge, and puts a column that is alone in the middle. Without that width the places stay open.
+AppKit's own layouts place the items of a collection view as a CSS grid does ([`collections.mts`](../../adapters/native-map/collections.mts)). A grid layout has as many columns as `maximumNumberOfColumns` says, or as there are items when these are fewer. Columns and rows share the view, up to the largest size of an item. A flow layout has as many columns as fit into the width of the view, spreads them from edge to edge, and puts a column that is alone in the middle. Without that width the places stay open.
 
 A SwiftUI list on iOS that is edited puts signs beside its rows, drawn by [`CasesListEdit.swift`](../../scripts/platforms/uikit-host/CasesListEdit.swift): a disc that deletes the row, a circle for a row that can be chosen, which becomes a disc with a check, and a handle that moves the row. Each sign before the row takes its content 40 points aside. The circle and the handle have the color `tertiaryLabel`. The converter gives them as numbers of the row (`editing`, `delete`, `choose`, `chosen`, `reorder`), and the look draws them.
 
-A set of masks says which states an AppKit button shows (`highlightsBy`, `showsStateBy`). A press shows with `pushInCellMask` or `changeGrayCellMask`, and that the button is on with `changeGrayCellMask` or `changeBackgroundCellMask`. The other title and the other picture show when exactly one of the two sets has `contentsCellMask` for a state that the button is in ([`shown-states.mjs`](../../adapters/native-map/shown-states.mjs)).
+A set of masks says which states an AppKit button shows (`highlightsBy`, `showsStateBy`). A press shows with `pushInCellMask` or `changeGrayCellMask`, and that the button is on with `changeGrayCellMask` or `changeBackgroundCellMask`. The other title and the other picture show when exactly one of the two sets has `contentsCellMask` for a state that the button is in ([`masks.rs`](../../crates/dui-native-map/src/content/masks.rs)).
 
 A menu in the style of a palette stands in its parent as a row of its items (`menu-palette`, `menu-swatch`): discs of a color, or the pictures of the application. The items share the width of the menu, and the menu is at least as wide as they ask for. A menu that holds a submenu keeps the column of the arrows in every row.
 
@@ -620,7 +840,7 @@ How the light along the edge of a pane mixes with content under it was measured 
 
 The text area is `UITextView` and `TextEditor`. A text view whose app gives no font draws Helvetica in 12 points, the font of `NSAttributedString.Key.font`; the host takes that from the width of the line. The room that a text style adds to a line is below the words. The host never has the keyboard, so the cursor is not measured.
 
-`scripts/platforms/value-host` proves single values rather than whole controls. `node scripts/platforms/value-cases.mjs` gives each case of [`value-cases`](../../scripts/platforms/value-cases) to a Mac Catalyst app, which sets the native inputs on real views and saves a picture at 2x, the scale at which Catalyst always draws. `compare-platform-pictures.mjs --host uikit-values` converts the same inputs and compares what dui draws. A case marked `exact` counts single pixels, because the usual comparison forgives an edge that is one pixel off. A case with a `limit` counts smaller differences of color, for something as faint as the stripe of a table. Values that only AppKit has go to a second host, [`appkit-value-host`](../../scripts/platforms/appkit-value-host), which draws the layers of its views without a window on screen; `--host appkit-values` compares its pictures: 8 of 9 are equal, and one shows a known difference. The marks of a slider (`NSSlider.numberOfTickMarks`) stay under its bar on macOS 26.5, also with `tickMarkPosition: above`. The first run of the UIKit host gave these rules:
+`scripts/platforms/value-host` proves single values rather than whole controls. `node scripts/platforms/value-cases.mjs` gives each case of [`value-cases`](../../scripts/platforms/value-cases) to a Mac Catalyst app, which sets the native inputs on real views and saves a picture at 2x, the scale at which Catalyst always draws. `compare-platform-pictures.mjs --host uikit-values` converts the same inputs and compares what dui draws. A case marked `exact` counts single pixels, because the usual comparison forgives an edge that is one pixel off. A case with a `limit` counts smaller differences of color, for something as faint as the stripe of a table. Values that only AppKit has go to a second host, [`appkit-value-host`](../../scripts/platforms/appkit-value-host), which draws the layers of its views without a window on screen; `--host appkit-values` compares its pictures. Nine of ten are equal, and one shows a known difference. At 168 points the cut in `text-not-tightened` falls inside a word, so removing `truncationPosition: end-filled` gives the same picture. At 151 points the space after “at” fits before the ellipsis in `text-before-space`. AppKit drops that space, which distinguishes the two settings. The marks of a slider (`NSSlider.numberOfTickMarks`) stay under its bar on macOS 26.5, also with `tickMarkPosition: above`. The first run of the UIKit host gave these rules:
 
 - An edge of a layer is smoothed only with `allowsEdgeAntialiasing`; the mask alone does nothing. An edge that is not smoothed and lies half way between two device pixels goes up and left, and down and right when another edge of the layer is smoothed.
 - `shadowPath` casts the shadow of the whole path in place of the layer's own, and always fills by the nonzero rule.
@@ -650,15 +870,14 @@ The comparison of these cases gives 106 equal pictures, 5 near and none differen
 
 The other cases stay clear of these, because a case is there to show one rule. The near picture left over is `text-struck-words` (164).
 
-**The same cases on an iPhone.** `node scripts/platforms/value-cases.mjs --iphone` draws them with the same host on a simulated iPhone SE with iOS 26.5, which has two pixels for a point, and adds the materials and the vibrancy, which are an iPhone's own. The script makes the simulator and deletes it at the end. `--record` writes the measured file again without drawing. `--host iphone-values` compares the pictures: 152 of 175 are equal, among them all 10 of the materials, all 16 of vibrancy and all 9 popovers, 11 are near, 11 are different and one has another text color. Every one that is not equal shows one of these known differences:
+**The same cases on an iPhone.** `node scripts/platforms/value-cases.mjs --iphone` draws them with the same host on a simulated iPhone SE with iOS 26.5, which has two pixels for a point, and adds the materials and the vibrancy, which are an iPhone's own. The script makes the simulator and deletes it at the end. `--record` writes the measured file again without drawing. `--host iphone-values` compares the pictures. With the recorded phone font metrics, 162 of 175 are equal, including all three title leadings and all three stack priority cases. Eleven are near, one differs and one has another text color. The table lists the recorded differences. The run also reports `symbol-hierarchical` as near and `control-switch-thumb` as different.
 
 | Cases | Side | Pixels | Known difference |
 | --- | --- | ---: | --- |
-| `text-style-title`, `text-style-tight`, `text-style-loose`, `text-scale-secondary`, `text-scaled-space`, `text-scaled-cut`, `text-fitted-cut`, `text-fitted-center`, `space-first`, `space-second`, `space-ranks`, `redacted-unmarked` | dui | 917 to 2930 | The system font of an iPhone reaches 0.952 of its size over the baseline and 0.241 under it, and the one of a Mac, with which dui draws, 0.967 and 0.211. |
 | `constraint-hugging`, `constraint-hugging-last`, `constraint-resistance`, `constraint-resistance-last`, `constraint-glyph-start`, `constraint-wrapped`, `constraint-baseline`, `constraint-last-baseline` | dui | 29 to 190 | An iPhone puts the baseline of a label on a whole point, and dui on the device pixel under its place. |
 | `text-letterpress` | dui | 443 | dui does not draw the dark upper edge of pressed letters. |
 | `text-struck-words` | dui | 239 | The line through words is one point thick on an iPhone and one and a half in dui. |
-| `redacted-lines` | dui | 761 | The first of two lines of bars reaches the end of the room. dui makes both as wide as their glyphs and centers them. |
+| `redacted-lines` | dui | 752 | The first of two lines of bars reaches the end of the room. dui makes both as wide as their glyphs and centers them. |
 
 A popover on an iPad that may not cover its source (`UIPopoverPresentationController.canOverlapSourceViewRect`) is at most as tall as the room above or below the source and at most as wide as the room to the left or right of the middle of the source, each less the 13 points of the arrow. With the permission it keeps its size and moves back into the window. Both were measured on the iPad simulator ([`uikit.json`](../../fixtures/native-popovers/uikit.json)), and the layout engine is compared with the 88 places.
 
@@ -712,7 +931,7 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `picker-wheel` | 4 | 0 | 0 | the rows fade without steps; each has the ink of its middle |
 | `find-bar` | 8 | 0 | 0 | glass blur and shadow; the number of found words; the field for replacing |
 
-The edge of glass shines where it faces the top left or the bottom right corner, by the cosine of its angle to that diagonal, and the light fades out within a point. UIKit and AppKit draw the same light: on the same fill it has the same strength. The model has it as `surfaceLighting`, two opposite `distant` lights, over a `convex` `surfaceRelief`; `surfaceReflection` holds the brightest color, which follows from the edge color the host reads on a side ([`glass-edge.mjs`](../../scripts/platforms/glass-edge.mjs)). With `--scale 2` all 400 button pictures, 24 of a search field and 12 of a toolbar are equal. In AppKit the glass buttons, bars, sidebars, menus and window tabs have the same light. In a menu it lies behind the rows, because a chosen row covers it.
+The edge of glass shines where it faces the top left or the bottom right corner, by the cosine of its angle to that diagonal, and the light fades out within a point. UIKit and AppKit draw the same light: on the same fill it has the same strength. The model has it as `surfaceLighting`, two opposite `distant` lights, over a `convex` `surfaceRelief`; `surfaceReflection` holds the brightest color, which follows from the edge color the host reads on a side ([`marks.rs`](../../crates/dui-native-map/examples/look/marks.rs)). With `--scale 2` all 400 button pictures, 24 of a search field and 12 of a toolbar are equal. In AppKit the glass buttons, bars, sidebars, menus and window tabs have the same light. In a menu it lies behind the rows, because a chosen row covers it.
 
 A `List` of SwiftUI is a `list` whose children are `list-section`s, in the styles `inset-grouped`, `grouped`, `plain` and `inset`; `sidebar` and a list without a style draw like `inset-grouped`. The collection view behind it answers for the places of the rows, titles and footers. Its rows are 52.5 pt high at least, a point more than those of a `UITableView`, and its texts lack the wider letter spacing of UIKit's own. SwiftUI's texts are no labels, so their antialiasing counts as other pixels: 32 of its 48 pictures are near at 1x for that reason. The 8 different pictures show a chosen row in a style with grounds. Mac Catalyst paints it there in the color of the other rows in light and of the ground in dark, while the look gives it the gray of a chosen row elsewhere; the color of an iPad is not measured.
 
@@ -912,7 +1131,13 @@ A row of a shortcuts window for a gesture shows a hand in GTK. The hand is GTK's
 
 A list, a grid or a table that shows a model has parts of its own. The title of a section is a `list-section-header`; in a table its variant is `table`, and it takes the whole width. The arrow and the indent of a row in a tree are a `tree-expander` inside the row, with the numbers `depth`, `children` for a row that can open and `bare` without `indent-for-icon`. A column that can be sorted (`sortable`) keeps the room of the arrow. A cell of a `GtkGridView` takes `share` of the width. A cell of a `GtkIconView` has the variant `icons`: all are 62 points wide, their text wraps in that width, and each is as high as the highest of its line. In a header, `ascending` or `descending` is the place of the sorted column, whose arrow follows its title.
 
+A GTK label with `ellipsize` set to `start` or `middle` keeps the last letter at the end of its line. The converter writes `truncationPosition: start-flush` or `middle-flush`. For a `GtkInscription`, the two GTK looks keep the authored `start` or `middle` on the control and apply the corresponding flush value to its text. After rounding the text runs, the layout adds the remaining space to the ellipsis advance. The glyph keeps its measured width.
+
+The [archived inscription comparison](../../.github/pr-evidence/gtk-ellipsis/README.md) covers both themes, four scenes, two scales and four overflow settings. All 64 pictures compare equal. Removing the authored position restores the default end ellipsis. Removing the explicit `end` has no visible effect, so that case gives no independent proof of the position.
+
 GTK's GPU renderers put the baseline of a text on the nearest whole pixel. Only the Cairo renderer, which the host uses, puts it on quarters of a pixel, so some texts of the pictures stand up to half a pixel from where a screen shows them.
+
+The comparison counts text pixels separately. One limit remains for Adwaita Sans. The renderer does not apply the weight axis of this variable font, so bold labels look too light and regular ones too heavy.
 
 In a tree, a cell that is an expander (`is-expander`) shows the picture of `pixbuf-expander-open` for open and for closed rows. With `pixbuf-expander-closed` alone it shows its own `pixbuf`. That is what GTK 4.24.1 draws, so dui does the same.
 
@@ -921,7 +1146,7 @@ Two cells of a list move by the number that an app sets, so their pictures are f
 - A `GtkCellRendererProgress` that pulses shows a block of one fifth of its bar, in whole points. Each pulse moves it by one twelfth of the free room, and 24 pulses take it there and back. Its bar is as high as its text, 18 points.
 - A `GtkCellRendererSpinner` has twelve spokes of 2 by 5 points that start 3 points from its middle. The opacity of each is one twelfth more than that of the one before, and each pulse turns the wheel by 30 degrees. The spokes are black in both schemes.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 868 equal, 24 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the original 896-picture run across the four scenes recorded 868 equal, 24 near, 0 different and 4 limited. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -972,7 +1197,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 
 An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
 
-Compared with `--host gtk-default`, the counts are 854 equal, 38 near, 0 different and 4 limited of 896:
+Compared with `--host gtk-default`, the counts are 854 equal, 38 near, 0 different and 4 limited in the original 896-picture run.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -1135,8 +1360,6 @@ Compared with `--host android-material2`, all 446 pictures of the 223 cases are 
 
 A layout names a view of the library by its class or by its style. The design is the one that the view's own style names, `@style/Widget.Material3.*` or `@style/Widget.MaterialComponents.*`, or else that of the theme, `Theme.Material3.*` or `Theme.MaterialComponents.*`, given as `androidLayout(file, xml, {theme})`. Without either it is Material 3, except for a class that only the older design has. With such a theme or style a plain `Button`, `CheckBox` or `RadioButton` is the library's view too, as the library's own inflater decides. The text typed into a `TextInputEditText` belongs to the `TextInputLayout` around it, and a button inside a `MaterialButtonToggleGroup` is a segment. A toolbar gives the picture buttons in it a style of their own, with larger pictures, and a floating toolbar is upright when the row in it is. A `NavigationView` has round corners inside a `DrawerLayout` and none beside the page. A `RecyclerView` whose `layoutManager` is `CarouselLayoutManager` is a carousel; its items come from the application's adapter, so the layout alone leaves it empty. A drawer and a `SearchView` show their open state, although an application starts with both closed: a layout does not say when they open.
 
-Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
-
 macOS thickens the strokes of glyphs for its own screens (`AppleFontSmoothing`). Android and GTK do not, so the comparison with these hosts turns that off for the program that draws our pictures, under a name of its own (`draw-models-plain`); the setting of the user stays as it is.
 
 Text pixels count apart, because the two sides rasterize glyphs differently. So the comparison checks each text itself ([`picture-texts.mjs`](../../adapters/render-gpui/scripts/picture-texts.mjs)): at the place the host recorded for it, both pictures must show ink of the text's color, or neither. Texts that are there cover from 0.46 to 1.6 times the host's ink, and the check asks for a quarter of it. This decides before the other pixels do and has three verdicts of its own:
@@ -1178,15 +1401,18 @@ Some style values change no standard control, so no measured look shows them. A 
 
 The models come from the converters of the native inputs, not from a look ([`style-cases.mjs`](../../adapters/render-gpui/scripts/style-cases.mjs)). So an equal picture that changes without the value proves both the drawing and the conversion. The comparison knows the cases as the hosts `android-layouts`, `flutter-styles`, `compose-styles` and `gtk-styles`.
 
+Flutter's `TextStyle.height` sets the line height factor and [`fontMetricsRounding: line-from-bottom`](source-model.md). The six-line cases use both even and proportional leading. With 14 px Roboto, factors 1.6 and 1.61 give 22 and 23 logical px per line. At text scale 1.25, factor 1.63 gives 29 px. [The host test](../../scripts/platforms/flutter-host/test/line_metrics_test.dart) measures each baseline from the rounded line bottom using the fractional descent. The alphabetic distance used to paint the text is the unrounded ascent including leading. At 1.6 with proportional leading, the line reports 17.3333 px and the alphabetic distance is 17.7333 px, so the glyphs stand at 18 px. Device scale changes the picture resolution and leaves those logical distances intact.
+
+Flutter's [StrutStyle](https://api.flutter.dev/flutter/painting/StrutStyle-class.html) also selects completed-line rounding. Its family, weight and slant choose the metrics of the invisible run that sets a minimum or an exact line height. They leave the visible text in its own font. A resolved family can include spaces. A fallback list without the available families and a height that still needs the paragraph's leading distribution stay unresolved. So does a zero height, which Flutter uses for [kTextHeightNone](https://api.flutter.dev/flutter/dart-ui/kTextHeightNone-constant.html).
+
 What the cases found and the model cannot say yet:
 
-- **Whole line heights in Flutter.** Flutter rounds the height of a line to whole logical pixels after it applies the height factor, and measures the baseline from the bottom of the line. 14 px with a factor of 1.6 makes a line of 22 px, where dui keeps 22.4. The cases use heights without a fraction.
 - **`RawScrollbar.padding`** also shortens the thumb: its share is (viewport − padding) / (content − padding). The model's scrollbar insets only move the track, so the cases set the margins and leave the padding out.
 - **A thumb that always shows over the content** (`thumbVisibility`, `fadeScrollbars="false"`) has no value of its own. The cases state a classic scrollbar environment instead.
 - **`LineHeightStyle.Mode.PerLine` in Compose.** Android's text layout gives the lines after a taller line that line's font metrics too. dui measures every line by its own content, so the cases put the taller word in the last line.
 - **`BlurredEdgeTreatment.Rectangle` in Compose** clips the blur at the edge of the element. The model has no value for it, so the cases use `Unbounded`.
 - **Grain and the blur of what is behind an element** are not in a released Compose library, so no picture shows them.
-- **Marks for characters that draw nothing in GTK** (`show-spaces`). The pictures show them: `␣` for a space, a small arrow for a tab, a dot for a no-break space and a box with letters for a control character. They take other widths than the characters. dui draws no marks.
+- **Marks for characters that draw nothing in GTK** (`TextTag.show-spaces`). [Pango show flags](https://docs.gtk.org/Pango/flags.ShowFlags.html) can be combined. The `spaces` flag maps to `spaces tabs separators`, `line-breaks` to `line-breaks` and `ignorables` to `ignorables`. The [host probes](../../scripts/platforms/gtk-host/marks.py) distinguish the return arrow at U+2028 from LF and U+2029, which show no arrow. At five sizes they show a dot for U+00A0 and U+2003 and boxed labels for U+00AD, U+200B, U+200C, U+200D, U+200E, U+202A, U+2060 and U+FEFF. Other default ignorables and separators without measurements remain unresolved, as do joiners outside the measured simple context. TextKit’s invisible-character switch marks spaces alone. Its control-character switch has no measured visible mark.
 - **A character without a glyph in GTK** (`fallback: false`) is a box with its code. dui draws the character from another font and reports `fontFallback`.
 - **The line at the edge of a scrolled Android view** is tinted with the color of the theme. The cases use the host's DeviceDefault theme, so another theme may give it another color.
 
@@ -1204,7 +1430,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 
 | Look | Kinds | Why |
 | --- | --- | --- |
-| `uikit` | `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `font-picker`, `image-placeholder`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, and `cupertino` does not describe them. The UIKit host cannot measure most of them. Another process draws the color, font and photo pickers, the dictionary and the share sheet, and the application's own view stays empty. Mac Catalyst shows the open panel and the tooltip of macOS, leaves the launch screen for documents empty and has no text format panel. The video editor opens only with a film. The reasons per input are in `inputs.iOS` of [`content.v1.json`](../../rules/input/content.v1.json) |
+| `uikit` | `image-placeholder`, `photo-picker`, `print-dialog`, `tooltip`, `video-editor` | The base look and its parent lack entries for these kinds. Check the actual loading phase, system surface, pointer or media. See [control bindings and remaining gaps](ios-controls.md#panels). |
 | `appkit` | `circular-slider`, `custom-box`, `file-picker`, `form`, `icon-label`, `old-style-box`, `palette`, `text-area`, `token-field` | The open and save panels give no picture offscreen. The others are not measured yet, and no other look describes them. |
 
 Every bound kind of Android, Compose, Flutter and GTK has a look. In `adwaita` nine kinds take their sizes from the pictures of the GTK documentation, because the reference host has not drawn them: `dialog`, `emoji-picker`, `file-picker`, `font-button`, `media-controls`, `page-setup-dialog`, `print-dialog`, `video-player` and `wizard-dialog`. `DUI_GTK_RUN=desktop` draws them.
@@ -1213,7 +1439,7 @@ A kind that is drawn can still miss a detail, such as the exact outline of an ic
 
 ## Icons and content
 
-An icon name becomes the [`symbol`](source-model.md#icons-and-particles) of an element. The tables in [`rules/icons`](../../rules/icons) hold the names and code points of the published sources, each with its URL, SHA-256 and license. `node scripts/platforms/icon-tables.mjs DIR` builds them from the pinned sources, which it caches in `DIR`. With `--check` it only compares.
+An icon name becomes the [`symbol`](source-model.md#icons-and-particles) of an element. The tables in [`rules/icons`](../../rules/icons) hold the names and code points of the published sources, each with its URL, SHA-256 and license. Run `cargo run --locked -p dui-check -- icon-tables --check DIR` to compare all six tables. Omit `--check` to regenerate them. Both modes download missing pinned sources into `DIR` (default `target/icon-sources`). The [six missing moves](flutter-animated-icons.md) remain a known gap.
 
 | Table | Used for |
 | --- | --- |
@@ -1235,9 +1461,9 @@ A `CAEmitterLayer` becomes [`particles`](source-model.md#icons-and-particles). W
 
 `themes` names the widgets and theme objects that give arguments to the controls below them: the nearest `ListTileTheme` above a tile, then `listTileTheme` of the nearest `Theme`, then `visualDensity` and `materialTapTargetSize` of that theme for every class. The control's own argument always wins. `merge` adds to the theme above it, `copyWith` keeps what it does not name, and `darkTheme` counts only when `themeMode` asks for it. A theme fact that no control reads is reported with its name, such as `theme.dense`.
 
-`entries` of a platform lists what its own names show, such as `UITabBarItem.SystemItem.search`. `node scripts/platforms/uikit-names.mjs` compares these lists with UIKit under Mac Catalyst; it needs macOS with Xcode. The labels "Share…" and "Rename" of `ShareLink` and `RenameButton` were read from pictures of the same SDK in English. GTK texts with markup are read by [`pango-markup.mjs`](../../adapters/native-map/pango-markup.mjs), which leaves a text with an unknown tag or attribute unresolved.
+`entries` of a platform lists what its own names show, such as `UITabBarItem.SystemItem.search`. `node scripts/platforms/uikit-names.mjs` compares these lists with UIKit under Mac Catalyst; it needs macOS with Xcode. The labels "Share…" and "Rename" of `ShareLink` and `RenameButton` were read from pictures of the same SDK in English. GTK texts with markup are read by [`markup.rs`](../../crates/dui-native-map/examples/bridge/surroundings/content/rich/markup.rs), which leaves a text with an unknown tag or attribute unresolved.
 
-Rules of one concept that touch several classes stand in a file of their own in [`rules/input/content`](../../rules/input/content), in the same form as `content.v1.json`. [`content-tables.mjs`](../../adapters/native-map/content-tables.mjs) puts them together, and no two files may say something about the same argument.
+Rules of one concept that touch several classes stand in a file of their own in [`rules/input/content`](../../rules/input/content), in the same form as `content.v1.json`. [`content/mod.rs`](../../crates/dui-native-map/src/content/mod.rs) combines them in filename order, and no two files may say something about the same argument.
 
 Some arguments are code that the converter does not run. The producer runs it and gives the result:
 
@@ -1245,39 +1471,39 @@ Some arguments are code that the converter does not run. The producer runs it an
 - A format, a formatter, a date style or a span of time is an object with the text that it wrote in `output`. A value without that text stays open.
 - The `runs` of an attributed string are its parts in order. Each is an attributed string with its own style facts, a text, a picture or a view.
 
-Some values hold for every view inside the one that says them. `environment` lists them: `values` says what each one does to the controls in it (`states`) or which classes take it as an `argument`, `holders` names the arguments of UIKit that carry traits, and [`environment-values.mjs`](../../adapters/native-map/environment-values.mjs) hands them down.
+Some values hold for every view inside the one that says them. `environment` lists them: `values` says what each one does to the controls in it (`states`) or which classes take it as an `argument`, `holders` names the arguments of UIKit that carry traits, and [`environment.rs`](../../crates/dui-native-map/src/content/environment.rs) hands them down.
 
 - `disabled(true)` and `environment(\.isEnabled, false)` give the same pictures on macOS 26.5. `disabled(false)` enables nothing that a view around it disabled.
 - `activeAppearance` is the trait with which the inactive UIKit look was measured. In SwiftUI on macOS only the prominent button follows `appearsActive` and `controlActiveState`; 24 other controls and texts keep their picture.
 - At compact width a split view shows one column. The application says which (`preferredCompactColumn`, `compact`, or `topColumn` of a `UISplitViewController`); without that the view stays open.
 - On macOS the size classes and `isLuminanceReduced` changed no picture. `isFocused`, `isPresented`, `isSearching` and `colorSchemeContrast` can only be read, so they set nothing.
 
-Where a scroll view starts is read by [`scroll-position.mjs`](../../adapters/native-map/scroll-position.mjs) from `$scroll` of its class. It was measured on macOS 26.5 and with Mac Catalyst, in a view of 200 by 120 with rows of 50.
+Where a scroll view starts is read by [`scroll.rs`](../../crates/dui-native-map/examples/bridge/surroundings/windows/scroll.rs) from `$scroll` of its class. It was measured on macOS 26.5 and with Mac Catalyst, in a view of 200 by 120 with rows of 50.
 
 - An offset holds as given (`initialScrollOffsetX`, `initialScrollOffsetY`), and an edge shows that end of the content (`initialScrollPosition`). A `contentOffset` of UIKit counts from the content, so the `contentInset` before it is added. A place before the start shows empty space and stays open. The model ends every offset at the end of the content; UIKit can show empty space there.
 - An id that is set after the view has appeared moves the view with that id into sight. The `anchor` of the modifier says where; the one inside `ScrollPosition` changed nothing. Without an anchor a view larger than the scroll view shows its start on macOS (`into-view`) and its end on Mac Catalyst. An id that is there before the view appears moves nothing, so the producer leaves it out for that first picture.
 
-In Compose the state object of a lazy list, a grid or a pager names an item ([`start-items.mjs`](../../adapters/native-map/start-items.mjs)), so the converter marks that item (`initialScrollTarget`) and needs the views of all items before it.
+In Compose the state object of a lazy list, a grid or a pager names an item ([`lazy.rs`](../../crates/dui-native-map/src/content/widgets/lazy.rs)), so the converter marks that item (`initialScrollTarget`) and needs the views of all items before it.
 
 - Offsets of Compose are in pixels of the screen. The converter needs the `density` around the view, or the start stays open. A place inside an item, or before it, is an empty box with that distance to the item. The padding before the content becomes `scrollPaddingTop` or `scrollPaddingLeft`.
 - A call such as `scrollToItem` counts more than where the state began. A list never starts beyond its last item or the end of its content.
 - A staggered grid that begins with a later item fills its lanes from that item on, so the converter leaves out the items before it. Where the remaining items do not fill the view, Compose brings earlier ones back, and the model does not. An item that such a grid was scrolled to keeps the lane it had, so that start stays open.
 - `ScrollController.initialScrollOffset` of Flutter and `scrollX` and `scrollY` of Android are offsets of the model. A `CarouselView` rests at the `initialItem` or `leadingItem` of its controller.
-- A scroll view of any toolkit measures its content without a limit, so its children keep their length (`shrink` 0, [`scroll-room.mjs`](../../adapters/native-map/scroll-room.mjs)). Before that a list of fixed rows showed all of them squeezed into its height.
+- A scroll view of any toolkit measures its content without a limit, so its children keep their length (`shrink` 0, [`layout.rs`](../../crates/dui-native-map/src/content/widgets/layout.rs)). Before that a list of fixed rows showed all of them squeezed into its height.
 
-The bars of Compose take the place of their `scrollBehavior` ([`moved-bars.mjs`](../../adapters/native-map/moved-bars.mjs), rules `compose-moved-bars.v1.json`). The offsets of its state are in pixels of the screen and need the `density`.
+The bars of Compose take the place of their `scrollBehavior` ([`bars.rs`](../../crates/dui-native-map/src/content/widgets/bars.rs), rules `compose-moved-bars.v1.json`). The offsets of its state are in pixels of the screen and need the `density`.
 
 - A top bar with one row gets lower by its `heightOffset` and keeps its content in the middle. It takes the scrolled color when the content has scrolled more than a hundredth of its height (`scrolled`).
 - A bar with two rows is the bar with one row when its offset is at the limit. Between its two heights both titles show in part, and that stays open. Measured on the Compose host at rest: 112 dp (medium), 152 (large), 112 and 120 (the flexible ones), and 136 and 152 with a subtitle.
 - A bottom bar keeps its size and leaves its room to the page. A floating toolbar moves out in its exit direction.
 
-A row of Compose that has more items than fit shows an indicator for the others ([`overflow-items.mjs`](../../adapters/native-map/overflow-items.mjs), rules `compose-overflow.v1.json`).
+A row of Compose that has more items than fit shows an indicator for the others ([`overflow.rs`](../../crates/dui-native-map/src/content/widgets/overflow.rs), rules `compose-overflow.v1.json`).
 
 - With more items than its `maxItemCount`, an `AppBarRow` or `AppBarColumn` shows one item less than that and the indicator. Whether the items fit its width is a fact of the laid-out screen, given as `visibleItemCount`, also for a `ButtonGroup`. Without it all items show.
 - When the `menuState` says `isShowing`, the other items are the entries of a menu at the indicator.
 - `FlowRow`, `FlowColumn` and their contextual forms need `shownItemCount` for an `expandIndicator` or `expandOrCollapseIndicator`. Without it the row stays open.
 
-Some views of Compose stand in the tree of the page and show in a window of their own ([`own-windows.mjs`](../../adapters/native-map/own-windows.mjs), rules `compose-windows.v1.json`). A component that is such a view itself is drawn alone.
+Some views of Compose stand in the tree of the page and show in a window of their own ([`windows.rs`](../../crates/dui-native-map/src/content/widgets/windows.rs), rules `compose-windows.v1.json`). A component that is such a view itself is drawn alone.
 
 - A dialog stands in the middle of the screen, over a page dimmed by 60%. The confirming button of an `AlertDialog` stands last.
 - A `ModalBottomSheet` comes up to half of the screen, or as high as it is when it is lower, expanded, or without a half state. The sheet of a `BottomSheetScaffold` looks out by its peek height until it is expanded. A modal sheet, drawer or rail has the scrim of the app, else the `scrim` color of its theme at 32%.
@@ -1285,9 +1511,9 @@ Some views of Compose stand in the tree of the page and show in a window of thei
 - `expand`, `partialExpand`, `hide`, `open`, `close`, `collapse` and `toggle` on a state object say where it stands.
 - An expanded search bar (`ExpandedFullScreenSearchBar`, `ExpandedDockedSearchBar` and their other forms) shows only while its `SearchBarState` is expanded. A docked one stands over the bar with the same state, from its top down, and needs that bar beside it. A `progress` between the two states is reported.
 
-The carousels of Compose at rest have large, medium and small items by the width of the row ([`resting-carousels.mjs`](../../adapters/native-map/resting-carousels.mjs), [`keylines.mjs`](../../adapters/native-map/keylines.mjs), rules `compose-carousels.v1.json`). `laidOut: {width}` gives that width when the modifier does not. The items at the start, at the end and between were compared with the Compose host. A carousel between two items is reported.
+The carousels of Compose at rest have large, medium and small items by the width of the row ([`carousel.rs`](../../crates/dui-native-map/src/content/widgets/carousel.rs), [`keylines.rs`](../../crates/dui-native-map/src/content/widgets/keylines.rs), rules `compose-carousels.v1.json`). `laidOut: {width}` gives that width when the modifier does not. The items at the start, at the end and between were compared with the Compose host. A carousel between two items is reported.
 
-The bars of Flutter take parts from the route they are on ([`route-bars.mjs`](../../adapters/native-map/route-bars.mjs), rules `flutter-routes.v1.json`): the way back, the button of a drawer and the title of a `CupertinoPageRoute`.
+The bars of Flutter take parts from the route they are on ([`route.rs`](../../crates/dui-native-map/examples/bridge/device/route.rs), rules `flutter-routes.v1.json`): the way back, the button of a drawer and the title of a `CupertinoPageRoute`.
 
 - The app gives `canPop` or `isFirst` as an argument of the route, or the `pages` of its `Navigator`. Without them the way back stays open, and a bar without any route shows none.
 - `AppBar` shows a back button, or a close button on a full-screen dialog. The bars of Cupertino show an arrow with the title of the page below, or "Cancel" in the language of the app. What the app gives itself (`leading`, `middle`) stands instead of it, also of `previousPageTitle`.
@@ -1296,7 +1522,7 @@ The bars of Flutter take parts from the route they are on ([`route-bars.mjs`](..
 
 Values that move or come from above are read at the moment on show:
 
-- An animation of Flutter (`AlwaysStoppedAnimation`, `AnimationController`, `CurvedAnimation`, `ReverseAnimation` and the others of `flutter-animations.v1.json`) is its `value`, or follows from the animations it is made of ([`stopped-animations.mjs`](../../adapters/native-map/stopped-animations.mjs)). One without either stays open.
+- An animation of Flutter (`AlwaysStoppedAnimation`, `AnimationController`, `CurvedAnimation`, `ReverseAnimation` and the others of `flutter-animations.v1.json`) is its `value`, or follows from the animations it is made of ([`stopped-animations.mts`](../../adapters/native-map/stopped-animations.mts)). One without either stays open.
 - `flutter-handed-down.v1.json` names what a widget hands down: `MediaQueryData.alwaysUse24HourFormat` decides over the language in a time picker, and `DefaultTabController` gives its position to the tabs and pages without a controller. `TabBarView` and `CupertinoTabScaffold` show the page of that tab only.
 - A field with `maxLength` writes its counter, such as "3/10", unless the decoration or the `result` of `buildCounter` gives one.
 - A widget of the application stands for the `result` that its code returned. Without it the widget is reported.
@@ -1314,9 +1540,9 @@ GTK shows some widgets by a property of their own (`gtk-shown.v1.json`):
 - `GtkRevealer` shows its child only with `reveal-child`, which is false by default. An action bar and an info bar with `revealed: false` take no room.
 - A `GtkMediaFile` that plays, and a `GtkSvg` with an animation or a state above 0, show one moment. The app gives the picture of that moment as `frame`. Without it the value is reported.
 
-A `ShareLink` whose fact says `isPresented` shows the share sheet with its `SharePreview` ([`share-previews.mjs`](../../adapters/native-map/share-previews.mjs)). Measured on an iPhone 17 Pro with iOS 26.5 (simulator): the image fills the card of 64 points and is cut to it. An icon stands in the center with 32 points and corners of about 1.4, or fills the card when it is 64 points wide or more; its height does not matter. Beside an image the icon does not show. The converter needs the width of the icon in the fact (`size`). A preview without a picture has the application's own icon on the card, so it stays open.
+A `ShareLink` whose fact says `isPresented` shows the share sheet with its `SharePreview` ([`pictures.rs`](../../crates/dui-native-map/examples/bridge/surroundings/windows/pictures.rs)). Measured on an iPhone 17 Pro with iOS 26.5 (simulator): the image fills the card of 64 points and is cut to it. An icon stands in the center with 32 points and corners of about 1.4, or fills the card when it is 64 points wide or more; its height does not matter. Beside an image the icon does not show. The converter needs the width of the icon in the fact (`size`). A preview without a picture has the application's own icon on the card, so it stays open.
 
-A range of selected text becomes the `textSelection` of the screen's state ([`text-selection.mjs`](../../adapters/native-map/text-selection.mjs)). `NSRange` counts UTF-16 units and the model counts UTF-8 bytes, so a range that ends inside a character is reported. So are several ranges and a second field with a selection, because the model has one. `convert.mjs --state` prints it beside the tree. Measured on an iPhone 17 Pro with iOS 26.5 (simulator) and on macOS 26.5:
+A range of selected text becomes the `textSelection` of the screen's state ([`selection.rs`](../../crates/dui-native-map/src/content/widgets/selection.rs)). `NSRange` counts UTF-16 units and the model counts UTF-8 bytes, so a range that ends inside a character is reported. So are several ranges and a second field with a selection, because the model has one. `convert.mjs --state` prints it beside the tree. Measured on an iPhone 17 Pro with iOS 26.5 (simulator) and on macOS 26.5:
 
 - iOS shows a selection only while the field has the keyboard. It lies under the text, which keeps its color: the tint of the view with 0.2 of alpha in light mode and 0.35 in dark mode, and `#0054a6` where the application sets no tint. A handle in the tint stands at each end; no look draws the handles.
 - A text view of AppKit always shows its selection: `#b3d7ff` and in dark mode `#3f638b` (`selectedTextBackgroundColor`), and `#dcdcdc` and `#464646` while its window is not in use. In dark mode the selected text turns white, whatever color it has; in light mode it keeps its color.
@@ -1328,17 +1554,17 @@ A range of selected text becomes the `textSelection` of the screen's state ([`te
 - A Flutter field shows it only with the focus (`FocusNode.hasFocus`): the primary color with 0.4 of alpha in Material, the tint with 0.2 in Cupertino.
 - With the focus Compose for desktop draws two handles too. They are not those of an Android device, so the case of the host has no focus.
 
-A list or a group of SwiftUI that reads rows from `children` shows each entry that has any as a closed group: [`outline-rows.mjs`](../../adapters/native-map/outline-rows.mjs) looks at the key path in the data of each row. A producer that knows which groups are open gives them as the `DisclosureGroup` that SwiftUI makes. Without the data of every row the argument stays open. macOS lists report it too, because the `appkit` look has no such row.
+A list or a group of SwiftUI that reads rows from `children` shows each entry that has any as a closed group: [`lists.rs`](../../crates/dui-native-map/src/content/widgets/tables/lists.rs) looks at the key path in the data of each row. A producer that knows which groups are open gives them as the `DisclosureGroup` that SwiftUI makes. Without the data of every row the argument stays open. macOS lists report it too, because the `appkit` look has no such row.
 
-The `snapshot` of a `UICollectionView` holds the items of an outline, each with the cell that the application's code made for it. [`snapshot-rows.mjs`](../../adapters/native-map/snapshot-rows.mjs) leaves out the cells of items in one that is not expanded. A tab that `TabViewCustomization` hides has no row in the sidebar, and the bar of tabs keeps it; this was measured on macOS 26.5 and with Mac Catalyst.
+The `snapshot` of a `UICollectionView` holds the items of an outline, each with the cell that the application's code made for it. [`navigation.rs`](../../crates/dui-native-map/examples/bridge/navigation.rs) leaves out the cells of items in one that is not expanded. A tab that `TabViewCustomization` hides has no row in the sidebar, and the bar of tabs keeps it; this was measured on macOS 26.5 and with Mac Catalyst.
 
-A SwiftUI `List` whose `editMode` is `active` or `transient` shows what the user can do with each row ([`edited-rows.mjs`](../../adapters/native-map/edited-rows.mjs)). A loop with `onDelete` puts the delete control before the row, one with `onMove` a handle (`line.3.horizontal`) after it, and a `selection` of several values a circle before it, which is `checkmark.circle.fill` for a chosen row. `deleteDisabled` and `moveDisabled` of a row take theirs away. A list with one selected value, and a row without any of these, look as before. `EditButton` says "Edit" or "Done"; in a bar it shows a prominent checkmark in place of "Done". All of this was read from the cells and the bar items that SwiftUI makes on Mac Catalyst 26.5. There the circle and the handle are black with 0.25 of alpha in light and white with 0.25 in dark, and the check of a chosen row is white on the tint; the look has no place for these colors yet, so the symbols take those of its slots.
+A SwiftUI `List` whose `editMode` is `active` or `transient` shows what the user can do with each row ([`editing.rs`](../../crates/dui-native-map/src/content/widgets/tables/editing.rs)). A loop with `onDelete` puts the delete control before the row, one with `onMove` a handle (`line.3.horizontal`) after it, and a `selection` of several values a circle before it, which is `checkmark.circle.fill` for a chosen row. `deleteDisabled` and `moveDisabled` of a row take theirs away. A list with one selected value, and a row without any of these, look as before. `EditButton` says "Edit" or "Done"; in a bar it shows a prominent checkmark in place of "Done". All of this was read from the cells and the bar items that SwiftUI makes on Mac Catalyst 26.5. There the circle and the handle are black with 0.25 of alpha in light and white with 0.25 in dark, and the check of a chosen row is white on the tint; the look has no place for these colors yet, so the symbols take those of its slots.
 
-`setContentOffset(_:forSegmentAt:)` of a `UISegmentedControl` moves the title or the picture inside its segment by exactly that size, and the segment stays (measured with UIKit on Mac Catalyst 26.5). [`list-entries.mjs`](../../adapters/native-map/list-entries.mjs) writes it as a `transform` of the content, which keeps it under a new title. A control without a width of its own also gets narrower by an offset to the right: two segments of 54 points become 46 with 10 points and 42 with 6 points in both. That is not converted, because no rule was found for it.
+`setContentOffset(_:forSegmentAt:)` of a `UISegmentedControl` moves the title or the picture inside its segment by exactly that size, and the segment stays (measured with UIKit on Mac Catalyst 26.5). [`calls.rs`](../../crates/dui-native-map/src/content/widgets/calls.rs) writes it as a `transform` of the content, which keeps it under a new title. A control without a width of its own also gets narrower by an offset to the right: two segments of 54 points become 46 with 10 points and 42 with 6 points in both. That is not converted, because no rule was found for it.
 
-A style that SwiftUI takes as a class (`PlainListStyle()`) is read as its word (`.plain`) by [`style-classes.mjs`](../../adapters/native-map/style-classes.mjs), and a class that starts with `Default` as `automatic`. A collection view with `UICollectionViewCompositionalLayout.list(using:)` is a table in the style of its `appearance` ([`collection-lists.mjs`](../../adapters/native-map/collection-lists.mjs)). `listItemTint` colors the labels of the rows, groups and sections it stands on; on the `List` itself it has no effect, and `monochrome` makes their pictures gray (measured with SwiftUI 26.5 on Mac Catalyst and macOS).
+A style that SwiftUI takes as a class (`PlainListStyle()`) is read as its word (`.plain`) by [`modifiers.rs`](../../crates/dui-native-map/src/content/widgets/modifiers.rs), and a class that starts with `Default` as `automatic`. A collection view with `UICollectionViewCompositionalLayout.list(using:)` is a table in the style of its `appearance` ([`sections.rs`](../../crates/dui-native-map/src/content/widgets/tables/sections.rs)). `listItemTint` colors the labels of the rows, groups and sections it stands on; on the `List` itself it has no effect, and `monochrome` makes their pictures gray (measured with SwiftUI 26.5 on Mac Catalyst and macOS).
 
-The cell of a `UICollectionView` sorts the accessories of the system itself: delete, insert, the circle of a selection and the arrow of an outline before the content, and label, checkmark, detail, menu, chevron and handle after it, whatever order the application lists them in. A view of the application stands beside the content unless its placement names another accessory ([`cell-accessories.mjs`](../../adapters/native-map/cell-accessories.mjs), measured with UIKit on Mac Catalyst 26.5). A tab whose `defaultVisibility` in the sidebar is hidden has no row there, and the tabs of a group with `sidebarAppearance = .inline` stand without its heading. An item of a toolbar with `hidden(true)` is not in the bar, and `toolbar(.hidden, for: .bottomBar)` takes the bar under the page away. The `placement` of `searchable` puts the field in the middle of the bar or in its usual place; another one, such as the sidebar, is reported.
+The cell of a `UICollectionView` sorts the accessories of the system itself: delete, insert, the circle of a selection and the arrow of an outline before the content, and label, checkmark, detail, menu, chevron and handle after it, whatever order the application lists them in. A view of the application stands beside the content unless its placement names another accessory ([`navigation.rs`](../../crates/dui-native-map/examples/bridge/navigation.rs), measured with UIKit on Mac Catalyst 26.5). A tab whose `defaultVisibility` in the sidebar is hidden has no row there, and the tabs of a group with `sidebarAppearance = .inline` stand without its heading. An item of a toolbar with `hidden(true)` is not in the bar, and `toolbar(.hidden, for: .bottomBar)` takes the bar under the page away. The `placement` of `searchable` puts the field in the middle of the bar or in its usual place; another one, such as the sidebar, is reported.
 
 A `UITableViewController` hands `isEditing` to its table (UITableViewController.h), and the table to its rows. The table's or the row's own value is stronger. What another view controller changes while it edits is its own code, so `isEditing` of a plain `UIViewController` stays unresolved.
 
@@ -1346,11 +1572,15 @@ On macOS a `step` gives a SwiftUI slider a mark at every step, and the marks in 
 
 The states of a cell were compared with `updated(for:)` of the default backgrounds and contents under Mac Catalyst 26.5. A cell that a drop would go into looks as a selected one. `isPinned`, `isExpanded` and `cellDragState` change nothing. `isFocused`, `isSwiped` and `isReordering` change the ground of a row, which the look does not draw yet.
 
-A row that is swiped and the disc of a pull stand where their state says ([`moved-content.mjs`](../../adapters/native-map/moved-content.mjs)). `SwipeToDismissBox` of Compose always draws what is behind the row, and `progress` counts only between two different places. `PullToRefreshDefaults.IndicatorBox` stands at `distanceFraction` × `maxDistance` less its own 40 dp, and the edge above it cuts it.
+A row that is swiped and the disc of a pull stand where their state says ([`moved.rs`](../../crates/dui-native-map/examples/bridge/surroundings/windows/moved.rs)). `SwipeToDismissBox` of Compose always draws what is behind the row, and `progress` counts only between two different places. `PullToRefreshDefaults.IndicatorBox` stands at `distanceFraction` × `maxDistance` less its own 40 dp, and the edge above it cuts it.
 
-A tooltip is part of the picture only when the application or the producer says that it shows: `isVisible` in the state of a `TooltipBox` of Compose, `isTooltipVisible` on a widget of Flutter. The rules for Flutter stand in [`tooltips.v1.json`](../../rules/input/content/tooltips.v1.json), and [`tooltips.mjs`](../../adapters/native-map/tooltips.mjs) reads them. A `Tooltip` that does not show leaves its child alone. One that shows stands 24 below the middle of the widget, or at `verticalOffset` and on the side of `preferBelow`. A tooltip near an edge of the window is not moved into it, as Flutter does. A tooltip of an entry (a segment, a tab, a destination of a rail) shows with `isTooltipVisible` on the entry. The buttons inside Flutter's calendars, clocks, tables, chips and search views have tooltips of their own: `visibleTooltip` on the control names the one that shows. The tooltip of a column title, of an item of a `BottomNavigationBar` and of the button for more entries of a toolbar stays open.
+A tooltip is part of the picture only when the application or the producer says that it shows: `isVisible` in the state of a `TooltipBox` of Compose, `isTooltipVisible` on a widget of Flutter. The rules for Flutter stand in [`tooltips.v1.json`](../../rules/input/content/tooltips.v1.json), and [`tips.rs`](../../crates/dui-native-map/src/content/widgets/tips.rs) reads them. A `Tooltip` that does not show leaves its child alone. One that shows stands 24 below the middle of the widget, or at `verticalOffset` and on the side of `preferBelow`. A tooltip near an edge of the window is not moved into it, as Flutter does. A tooltip of an entry (a segment, a tab, a destination of a rail) shows with `isTooltipVisible` on the entry. The buttons inside Flutter's calendars, clocks, tables, chips and search views have tooltips of their own: `visibleTooltip` on the control names the one that shows. The tooltip of a column title, of an item of a `BottomNavigationBar` and of the button for more entries of a toolbar stays open.
 
-An icon does not always have the color of the text beside it. An `Icon` of Flutter without a color takes the one of the nearest `IconTheme`: 87% black or white from a Material theme, the primary color from a Cupertino theme, and that of a control only in the places where the control sets one. A `Card`, a `Dialog` or a `Step` sets none, so an icon in it is not `onSurface`. [`flutter-icons.v1.json`](../../rules/input/content/flutter-icons.v1.json) lists the controls and their places, and [`icon-theme.mjs`](../../adapters/native-map/icon-theme.mjs) hands down what `ThemeData.iconTheme` and `IconTheme` say, to icons and not to texts. An icon that takes the color of the app's theme is a `theme-icon` control, so it follows the scheme. `ImageIcon` does not take part yet. In Compose an `Icon` has the content color, as a text has. What `CompositionLocalProvider` gives as `LocalContentColor` colors both, and the color of a provided text style only the texts ([`compose-content-colors.v1.json`](../../rules/input/content/compose-content-colors.v1.json)).
+An icon does not always have the color of the text beside it. An `Icon` of Flutter without a color takes the one of the nearest `IconTheme`: 87% black or white from a Material theme, the primary color from a Cupertino theme, and that of a control only in the places where the control sets one. A `Card`, a `Dialog` or a `Step` sets none, so an icon in it is not `onSurface`. [`flutter-icons.v1.json`](../../rules/input/content/flutter-icons.v1.json) lists the controls and their places, and [`themes.rs`](../../crates/dui-native-map/examples/bridge/surroundings/content/rich/themes.rs) hands down what `ThemeData.iconTheme` and `IconTheme` say, to icons and not to texts. An icon that takes the color of the app's theme is a `theme-icon` control, so it follows the scheme. `ImageIcon` does not take part yet. In Compose an `Icon` has the content color, as a text has. What `CompositionLocalProvider` gives as `LocalContentColor` colors both, and the color of a provided text style only the texts ([`compose-content-colors.v1.json`](../../rules/input/content/compose-content-colors.v1.json)).
+
+A Flutter Material 3 chip gives its avatar an icon theme. The widget's `iconTheme` wins over `ChipThemeData.iconTheme` as a whole. Missing fields then take the chip defaults, including 18 dp for size. An explicit `Icon.size` still wins. The [slot rules](../../rules/input/content/flutter-icons.v1.json) feed the selected values to the icon through the [native mapper](../../crates/dui-native-map/src/flutter/icon_theme.rs). The avatar box has separate constraints. At the usual label height it is 20 dp square, even with a 12 dp icon. [Measurements and pictures](../../.github/pr-evidence/flutter-chip-avatar/README.md) cover the two boxes separately.
+
+An `InputChip` with no press, selection or deletion callback has disabled interaction even when `isEnabled` is true. Flutter still uses the declared enabled state to choose the default border and ink, then dims the label and avatar. The [content rules](../../rules/input/content.v1.json) record that distinction as the disabled state with the `no-action` count. An explicitly disabled chip uses disabled colors regardless of its callbacks.
 
 Some of what a widget shows is made by code of the application: the rows of a `ListView`, the icon of a step, an annotated string. No converter runs that code. The producer runs it for the state on show and gives what it returned as `{"result": …}`, one entry for each item of a list; a widget or a function of the application itself has its `result` beside its `type`. Without it the argument stays open with the reason "What the code in … returns is not known", so a report can count these cases. The rules are in [`flutter-builders.v1.json`](../../rules/input/content/flutter-builders.v1.json), [`compose-lazy-items.v1.json`](../../rules/input/content/compose-lazy-items.v1.json) and [`compose-texts.v1.json`](../../rules/input/content/compose-texts.v1.json).
 
@@ -1358,7 +1588,7 @@ Some of what a widget shows is made by code of the application: the rows of a `L
 - In Compose the views of one item follow each other in a list, and lie over each other in a grid and in a staggered grid. An item without a view still takes the space between items, or a cell.
 - The name of a string resource (`R.string.title`) is not its text and stays open. Content in the line of a text takes the box of its placeholder; the places `Center` and `TextCenter` of a placeholder have no name in the model and stay open. The selected text of a `SelectionContainer` counts over all its texts.
 - A `SearchAnchor` that is open shows its page with the results of `suggestionsBuilder`, or what `viewBuilder` makes of them. An `ExpansionPanelList` draws the header that `headerBuilder` returned, and the body of an open panel, on one card for each run of closed panels ([`flutter/controls.rs`](../../crates/dui-native-map/src/flutter/controls.rs)).
-- `selectionOverlayBuilder` of the date and timer wheels runs once for each column: its result is a list with a view, or null, for each wheel in the order in which they stand. Each view lies over the chosen row of its own wheel, and the usual band over all of them is gone ([`wheel-bands.mjs`](../../adapters/native-map/wheel-bands.mjs)).
+- `selectionOverlayBuilder` of the date and timer wheels runs once for each column: its result is a list with a view, or null, for each wheel in the order in which they stand. Each view lies over the chosen row of its own wheel, and the usual band over all of them is gone ([`controls.rs`](../../crates/dui-native-map/examples/calendar/controls.rs)).
 - Still open: `ButtonStyle.backgroundBuilder`. The code gets the content of the button with its padding and builds around it, so its result does not say which part is the background alone.
 
 A list of GTK shows the rows of a list model, and models wrap each other. [`gtk-model-lists.v1.json`](../../rules/input/content/gtk-model-lists.v1.json) says what each class does with the rows below it: a slice, several models in one, the selected row, a tree of values. The converter follows them down to the values and gives each row the view that the factory returned, with the header of a table and the rows below an open one of a tree. A row of a `GtkListView` has the variant `view`: in GTK's own theme a chosen one is gray until the view has the focus, unlike that of a `GtkListBox`. A filter, a sorter and a function of the application have their `result`: one answer for each row, the place in the model of each row in the new order, or the new rows. The arrow of a sorted column, the titles of the sections and the indent of a `GtkTreeExpander` come from the same models.
@@ -1367,7 +1597,7 @@ The arrow in the header of a `GtkColumnView` follows `primary-sort-column` and `
 
 What a field of GTK opens shows when the producer says so ([`gtk-opened.v1.json`](../../rules/input/content/gtk-opened.v1.json)): `popup-shown` of a `GtkComboBox`, and `isPopupShowing` of a `GtkEntry` with a completion and of an edited `GtkCellRendererCombo`. The list of a completion has the rows whose text begins with the text of the entry, in capitals or not. A `match-func` of the application decides instead, with one answer for each row in its `result`. A window with `maximized` has the button that restores it in its title bar, and one with `fullscreened` has no title bar.
 
-Flutter's own controls write words in the language of the application: the buttons of a dialog, the weekdays, the entries of a toolbar, the names of the keys beside a menu entry. [`flutter-words.v1.json`](../../rules/input/flutter-words.v1.json) has the words of 117 languages, written from the translation files of `flutter_localizations` (BSD-3-Clause) by `node scripts/platforms/flutter-words.mjs SDK --write`; without `--write` the script checks the file. Words that only a screen reader says are left out. The `words` of [`rules/input/content/flutter-words.v1.json`](../../rules/input/content/flutter-words.v1.json) say which label stands in which slot, and [`local-words.mjs`](../../adapters/native-map/local-words.mjs) puts them there. A calendar and a clock also write their own numbers in the digits of the language: `digits` has the first digit of as, bn, fa, mr, my, ne, ps and Egyptian Arabic, and the look has a slot for each number (`day-12`, `dial-00`). The dates of Arabic have Arabic digits everywhere, and its numbers only in Egypt, as the `intl` package has it. A list of years writes each year as the language writes it in a date (`2025년`, `2025.`). The font of the host has none of these digits, so its pictures show an English calendar and clock with the Latin digits exchanged, which proves that every number comes from the language.
+Flutter's own controls write words in the language of the application: the buttons of a dialog, the weekdays, the entries of a toolbar, the names of the keys beside a menu entry. [`flutter-words.v1.json`](../../rules/input/flutter-words.v1.json) has the words of 117 languages, written from the translation files of `flutter_localizations` (BSD-3-Clause) by `node scripts/platforms/flutter-words.mjs SDK --write`; without `--write` the script checks the file. Words that only a screen reader says are left out. The `words` of [`rules/input/content/flutter-words.v1.json`](../../rules/input/content/flutter-words.v1.json) say which label stands in which slot, and [`local-words.mts`](../../adapters/native-map/local-words.mts) puts them there. A calendar and a clock also write their own numbers in the digits of the language: `digits` has the first digit of as, bn, fa, mr, my, ne, ps and Egyptian Arabic, and the look has a slot for each number (`day-12`, `dial-00`). The dates of Arabic have Arabic digits everywhere, and its numbers only in Egypt, as the `intl` package has it. A list of years writes each year as the language writes it in a date (`2025년`, `2025.`). The font of the host has none of these digits, so its pictures show an English calendar and clock with the Latin digits exchanged, which proves that every number comes from the language.
 
 - The application names its language with `locale` of `MaterialApp`, `CupertinoApp`, `WidgetsApp` or `Localizations`. Of `supportedLocales` the nearest one holds, as in `basicLocaleListResolution`. Words of the application's own delegates come first.
 - Without a language the looks keep their English words, which are those of `DefaultMaterialLocalizations` and `DefaultCupertinoLocalizations`. The result says so beside the tree: `language` is `en` with the `source` `default`, or the language of the application with the `source` `state`.
@@ -1386,12 +1616,12 @@ node scripts/platforms/content-verdicts.mjs content-inputs.tsv verdicts.tsv
 
 The script reads lines of `platform<TAB>path` and names for each input where the converter puts it, from the same tables.
 
-An input that the list has as `needs-control` is `converted` only with a case in [`fixtures/native-content`](../../fixtures/native-content) that proves it. A case is a widget as an application writes it, the facts it gives, and the inputs that each place in it stands for. The input is proven when three things hold: the whole widget converts, removing the value changes the facts, and the look of the control has a place for the change. Every argument label of a Swift initializer has to pass on its own. An input whose value reaches the model without a place in the look stays `needs-control`, and the note names the missing place. `node scripts/platforms/input-proofs.mjs` compares the cases with what the converter gives, and `--write` records it.
+An input that the list has as `needs-control` is `converted` only with a case in [`fixtures/native-content`](../../fixtures/native-content) that proves it. A case is a widget as an application writes it, the facts it gives, and the inputs that each place in it stands for. The input is proven when three things hold: the whole widget converts, removing the value changes the facts, and the look of the control has a place for the change. Every argument label of a Swift initializer has to pass on its own. An input whose value reaches the model without a place in the look stays `needs-control`, and the note names the missing place. `node adapters/native-map/proof-host.mts` compares the cases with what the converter gives, and `--write` records it.
 
-An input whose meaning comes from what stands around the element has a rule in [`native-surroundings.v1.json`](../../rules/input/native-surroundings.v1.json): the safe area, the keyboard, a text direction of its own, the scroll position, the size of a parent or child, or another fact of the same element. The caller gives these as facts of the platform in `around`, such as `widgets.MediaQueryData.padding`, and `Class.member@part` in a rule names the fact of a part. Without one of them the result is unresolved and names it. The rules of UIKit, AppKit and SwiftUI are in [`apple-places.mjs`](../../adapters/native-map/apple-places.mjs): the padding of the scene, clipping, borders, the shadow of an `NSView`, the text of a label that is disabled or highlighted, and the font of a bar button. The rules `callback` and `callbackPlace` read what the app's own code returns, which the caller runs and gives as `{ result }`. Each input has a case in [`fixtures/native-surroundings`](../../fixtures/native-surroundings), and `node scripts/platforms/surroundings-proofs.mjs` checks that the value and every fact around it matter.
+An input whose meaning comes from what stands around the element has a rule in [`native-surroundings.v1.json`](../../rules/input/native-surroundings.v1.json): the safe area, the keyboard, a text direction of its own, the scroll position, the size of a parent or child, or another fact of the same element. The caller gives these as facts of the platform in `around`, such as `widgets.MediaQueryData.padding`, and `Class.member@part` in a rule names the fact of a part. Without one of them the result is unresolved and names it. The rules of UIKit, AppKit and SwiftUI are in [`visual-context.mts`](../../adapters/native-map/visual-context.mts): the padding of the scene, clipping, borders, the shadow of an `NSView`, the text of a label that is disabled or highlighted, and the font of a bar button. The rules `callback` and `callbackPlace` read what the app's own code returns, which the caller runs and gives as `{ result }`. Each input has a case in [`fixtures/native-surroundings`](../../fixtures/native-surroundings), and `node scripts/platforms/surroundings-proofs.mjs` checks that the value and every fact around it matter.
 
-The blocks of a Compose [`Style`](https://developer.android.com/reference/kotlin/androidx/compose/foundation/style/package-summary) that hold in one state, such as `pressed { … }` or `state(StyleStateKey.Disabled) { … }`, are one fact each, whose `facts` are the properties that the block sets. The caller gives the state of the element in `around`: `StyleState.isPressed`, `StyleState.triStateToggle` and the others, the interaction that the element is in, or the values of the app's own keys under `StyleStateKey.processInteraction`. While the state holds, the facts of the block stand in its place among the others, as Compose runs it, and otherwise there are none ([`state-blocks.mjs`](../../adapters/native-map/state-blocks.mjs)). A state that nothing gives is missing and not taken as off. The names of the states and of their blocks are in `states` of the platform. `toggleableState` stays open: no published version of the library has it.
-SwiftUI sizes a view from the room around it ([`apple-sizes.mjs`](../../adapters/native-map/apple-sizes.mjs)). Each rule gives the plain frame with which SwiftUI draws the same picture:
+The blocks of a Compose [`Style`](https://developer.android.com/reference/kotlin/androidx/compose/foundation/style/package-summary) that hold in one state, such as `pressed { … }` or `state(StyleStateKey.Disabled) { … }`, are one fact each, whose `facts` are the properties that the block sets. The caller gives the state of the element in `around`: `StyleState.isPressed`, `StyleState.triStateToggle` and the others, the interaction that the element is in, or the values of the app's own keys under `StyleStateKey.processInteraction`. While the state holds, the facts of the block stand in its place among the others, as Compose runs it, and otherwise there are none ([`state_blocks.rs`](../../crates/dui-native-map/examples/bridge/surroundings/state_blocks.rs)). A state that nothing gives is missing and not taken as off. The names of the states and of their blocks are in `states` of the platform. `toggleableState` stays open: no published version of the library has it.
+SwiftUI sizes a view from the room around it ([`appearance.mts`](../../adapters/native-map/appearance.mts)). Each rule gives the plain frame with which SwiftUI draws the same picture:
 
 - `aspectRatio` and `gridCellUnsizedAxes` read the offered room, `SwiftUICore.GeometryProxy.size`. `containerRelativeFrame` reads the container that scrolls, `SwiftUI.ScrollGeometry.containerSize`.
 - `position` needs the laid-out `size` of the view, because it names the middle of it.
@@ -1408,7 +1638,7 @@ SwiftUI sizes a view from the room around it ([`apple-sizes.mjs`](../../adapters
 | `not-visual` | It does not change a settled picture |
 
 
-SwiftUI sizes a view from the room around it ([`apple-sizes.mjs`](../../adapters/native-map/apple-sizes.mjs)). Each rule gives the plain frame with which SwiftUI draws the same picture:
+SwiftUI sizes a view from the room around it ([`appearance.mts`](../../adapters/native-map/appearance.mts)). Each rule gives the plain frame with which SwiftUI draws the same picture:
 
 - `aspectRatio` and `gridCellUnsizedAxes` read the offered room, `SwiftUICore.GeometryProxy.size`. `containerRelativeFrame` reads the container that scrolls, `SwiftUI.ScrollGeometry.containerSize`.
 - `position` needs the laid-out `size` of the view, because it names the middle of it.

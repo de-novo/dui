@@ -24,8 +24,8 @@ const INPUTS = {
   "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.background": [{ value: { matrix: { value: { r1: 0.5 } }, marked: { value: false } } }],
   "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.foreground": [{ value: { matrix: { value: { r1: 0.5 } }, marked: { value: true } } }],
   "iOS/UIKit.NSParagraphStyle.tabStops": [plain([tab("natural", 28), tab("center", 120)])],
-  "iOS/UIKit.NSParagraphStyle.addTabStop(_:)": [plain(tab("center", 40))],
-  "iOS/UIKit.NSParagraphStyle.removeTabStop(_:)": [plain(tab("natural", 336))],
+  "iOS/UIKit.NSMutableParagraphStyle.addTabStop(_:)": [plain(tab("center", 40))],
+  "iOS/UIKit.NSMutableParagraphStyle.removeTabStop(_:)": [plain(tab("natural", 336))],
   "GTK/TextView.tabs": [
     plain({ positionsInPixels: true, tabs: [{ alignment: "decimal", location: 64 }] }),
   ],
@@ -48,6 +48,12 @@ const INPUTS = {
       with: [named("Android/R.attr.foreground", { drawable: "image", path: "res/drawable/a.png" })],
     },
   ],
+  // Flutter 3.50.4, packages/flutter/lib/src/rendering/list_wheel_viewport.dart:168-169,193
+  // and widgets/list_wheel_scroll_view.dart:604-605,640-641,1032-1033.
+  // Keep the generic positive sample as a control above the SDK limit.
+  "Flutter/rendering.RenderListWheelViewport.perspective": [plain(0.003), plain(1.5)],
+  "Flutter/widgets.ListWheelScrollView.perspective": [plain(0.003), plain(1.5)],
+  "Flutter/widgets.ListWheelViewport.perspective": [plain(0.003), plain(1.5)],
   "Flutter/widgets.Container.foregroundDecoration": [plain({ color: plain([0, 0, 0, 64]) })],
   "iOS/SwiftUICore.View.glassEffectUnion(id:namespace:)": [
     plain({ id: plain("play"), namespace: plain("bar") }),

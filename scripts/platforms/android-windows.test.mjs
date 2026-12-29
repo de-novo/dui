@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { approximated } from "../../adapters/native-map/motion-approximated.mjs";
-import { convertMotion } from "./convert-motion.mjs";
-import { windowAt } from "./window-values.mjs";
+import { approximated } from "../../adapters/native-map/motion-solvers.mts";
+import { convertMotion } from "./convert-motion.mts";
+import { windowAt } from "./window-values.mts";
 
 const { takes } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/android.json", import.meta.url), "utf8"));
 const from = { syntax: "attribute", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };

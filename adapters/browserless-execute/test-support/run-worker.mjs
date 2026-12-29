@@ -1,4 +1,5 @@
 // Runs the worker on a small document, for tests of what an application sees and what is recorded.
+import serverState from './server-state.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const worker = fileURLToPath(new URL('../worker.mjs', import.meta.url));
-const serverWorker = fileURLToPath(new URL('../server-worker.mjs', import.meta.url));
+const serverWorker = fileURLToPath(new URL('../server-worker.mts', import.meta.url));
 
 function inFixture(files, state, commandLine) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'dui-worker-test-')));
@@ -41,12 +42,7 @@ export function runWorker(html, { state = {}, files = {}, boxes } = {}) {
 
 /** The report of one request to a CommonJS server entry that exports `handler(request, response)`. */
 export function renderOnServer(entry) {
-  const state = {
-    serverContract: { export: 'handler', construct: 'direct', invoke: 'node' },
-    serverRoute: '/',
-    serverRouteMatcher: { page: '/', regex: '^/$', namedRegex: '^/$', routeKeys: {} },
-  };
-  return inFixture({ 'entry.cjs': entry }, state, (root) => [
+  return inFixture({ 'entry.cjs': entry }, serverState, (root) => [
     serverWorker, '--entry', path.join(root, 'entry.cjs'), '--url', '/',
   ]);
 }

@@ -1,8 +1,7 @@
 // The menus of iOS 26 (UIMenu): rows on a panel of glass. A part of a menu whose rows have marks of a
 // state or pictures keeps a column for them in every row. Another process draws none of it, but no call
 // tells its places: they, the colors and the marks come from the pictures of a simulated iPhone.
-import { round } from "../look-facts.mjs";
-import { check, minus, sideChevron } from "../shapes.mjs";
+import { check, minus, round, sideChevron } from "../../../target/look-tools/look-facts.cjs";
 import { CORNER } from "./bubble.mjs";
 import { apart, placed } from "./shared.mjs";
 import { bent, floats, rim } from "./sheets.mjs";

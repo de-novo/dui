@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { CONTROLS } from "./appkit-look/controls.mjs";
 import { LABEL, rounded } from "./appkit-look/rounding.mjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
-import { Facts } from "./appkit-look/facts.mjs";
+import { Facts } from "../../target/look-tools/look-facts.cjs";
 import { throughGray } from "./appkit-look/paint.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 import { SYSTEM_COLORS } from "./appkit-look/system-colors.mjs";
@@ -38,6 +38,7 @@ export const SOURCES = {
   slider: `${DOCS}nsslider`,
   progress: `${DOCS}nsprogressindicator`,
   level: `${DOCS}nslevelindicator`,
+  levelTicks: "rules/controls/measured/appkit-level-ticks.json",
   field: `${DOCS}nstextfield`,
   form: "https://developer.apple.com/documentation/swiftui/form",
   iconLabel: "https://developer.apple.com/documentation/swiftui/label",
@@ -50,6 +51,7 @@ export const SOURCES = {
   textView: `${DOCS}nstextview`,
   search: `${DOCS}nssearchfield`,
   combo: `${DOCS}nscombobox`,
+  // Preserve the recorded source label across the Rust migration.
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
   box: `${DOCS}nsbox`,
   row: `${DOCS}nstablerowview`,

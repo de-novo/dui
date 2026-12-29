@@ -6,12 +6,14 @@ import vm from 'node:vm';
 import {
   assetPrefix, insideRoot, moduleFileError, moduleLoadError, mountedAsset, readArtifact, rootReal,
 } from '../host/artifacts.mjs';
-import { baseUrl, htmlPath, root } from '../host/options.mjs';
+import { baseUrl, htmlPath, root } from '../host/options.mts';
 import { context } from '../host/sandbox.mjs';
-import { requestServed, scriptAddresses, servedAt, servedFile, servedOrigin } from '../network/served-origin.mts';
-import { documentBaseUrl } from '../network/served-resources.mjs';
+import { network } from '../network/ledger.mts';
+import { requestServed, scriptAddresses, servedAt, servedOrigin } from '../network/served-origin.mts';
+import { documentBaseUrl } from '../network/served-resources.mts';
 import { hasImportMap, moduleAddress } from './document-import-map.mts';
-import { answersModule, dataModule, moduleDestination, moduleType } from './module-types.mts';
+import { dataModule, moduleDestination, moduleType } from './module-types.mts';
+import { servedImport } from './served-imports.mts';
 
 export const moduleCache = new Map();
 export const moduleRecords = new WeakMap();
@@ -34,14 +36,10 @@ function referrerAddress(referrerFile) {
 }
 function servedModuleFile(specifier, referrerFile, type) {
   const url = new URL(moduleAddress(specifier, referrerAddress(referrerFile)));
+  if (url.protocol === 'blob:') return url.href;
   url.hash = '';
   if (url.origin !== servedOrigin) throw moduleLoadError(`unsupported module address ${url.href}`);
-  const served = servedFile(url.href, moduleDestination(type));
-  if (!served) throw moduleLoadError(`the local server has no module ${url.href}`);
-  if (!answersModule(type, served.type)) {
-    throw moduleLoadError(`${url.href} is ${served.type ?? 'of no type'}, not a ${type} module`);
-  }
-  return served.file;
+  return servedImport(url, type);
 }
 // What the import map of a build makes of a specifier; without a rule for it, itself.
 function mappedSpecifier(specifier, referrerFile) {
@@ -49,9 +47,12 @@ function mappedSpecifier(specifier, referrerFile) {
   const base = referrerFile && insideRoot(referrerFile) && referrerFile !== path.resolve(htmlPath)
     ? asWebUrl(referrerFile) : documentBaseUrl();
   const url = new URL(moduleAddress(specifier, base));
+  if (url.protocol === 'blob:') return url.href;
   return url.origin === new URL(baseUrl).origin ? decodeURIComponent(url.pathname) : url.href;
 }
 export function resolveSpecifier(named, referrerFile, moduleRole = 'dependency', type = 'javascript') {
+  const address = URL.parse(named);
+  if (address?.protocol === 'blob:') return address.href;
   if (servedOrigin) {
     return servedAt(named) ? named : servedModuleFile(named, referrerFile, type);
   }
@@ -77,6 +78,7 @@ export function resolveSpecifier(named, referrerFile, moduleRole = 'dependency',
 }
 function resolveHtmlModuleSpecifier(specifier, htmlFile) {
   const direct = resolveSpecifier(specifier, htmlFile);
+  if (direct.startsWith('blob:')) return direct;
   if (!/^(node:|https?:|data:|blob:)/.test(direct)) {
     const file = path.normalize(direct);
     if (insideRoot(file) && existsSync(file)) return direct;
@@ -103,7 +105,7 @@ function requestImports(mod, file) {
     try {
       const url = new URL(moduleAddress(specifier, referrerAddress(file)));
       url.hash = '';
-      if (url.origin === servedOrigin) requestServed(url.href, moduleDestination(moduleType(attributes)));
+      if (url.protocol !== 'blob:' && url.origin === servedOrigin) requestServed(url.href, moduleDestination(moduleType(attributes)));
     } catch { /* The import itself reports it. */ }
   }
 }
@@ -124,6 +126,11 @@ function registerModule(file, mod, key = file) {
 // the document entry loop can designate a request as an entry.
 export function instantiateModule(specifier, referrerFile = null, role = 'dependency', type = 'javascript') {
   const resolved = resolveSpecifier(specifier, referrerFile, role, type);
+  if (resolved.startsWith('blob:')) {
+    const reason = 'blob URL unavailable for document modules';
+    network.pending.push({ type: 'module', source: 'unavailable', url: 'blob:', reason });
+    throw moduleLoadError(reason);
+  }
   if (/^(node:|https?:|data:|blob:)/.test(resolved)) throw new Error(`unsupported external module ${resolved}`);
   const file = path.normalize(resolved);
   const cached = moduleCache.get(type === 'javascript' ? file : `${type} ${file}`);

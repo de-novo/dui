@@ -1,0 +1,81 @@
+width	group	control	trim	edge	childEdge	y	chromeHeight	gpuiHeight	followingY	raw	exact24	marks24
+390	edges	auto	both	auto	auto	16	30	30	46	232	108	0
+390	edges	text	both	text text	text text	116	30	30	146	232	108	0
+390	edges	text text	both	text text	text text	216	30	30	246	232	108	0
+390	edges	text alphabetic	both	text alphabetic	text alphabetic	316	27	27	343	232	100	0
+390	edges	cap text	both	cap text	cap text	416	24	24	440	228	108	0
+390	edges	cap alphabetic	both	cap alphabetic	cap alphabetic	516	21	21	537	228	100	0
+390	edges	ex text	both	ex text	ex text	616	18	18	634	228	108	0
+390	edges	ex alphabetic	both	ex alphabetic	ex alphabetic	716	15	15	731	228	100	0
+390	cascade	absent	both	cap alphabetic	cap alphabetic	16	21	21	37	228	100	0
+390	cascade	inherit	both	cap alphabetic	cap alphabetic	116	21	21	137	228	100	0
+390	cascade	token	both	ex text	ex text	216	18	18	234	228	108	0
+390	cascade	initial	both	auto	auto	316	30	30	346	232	108	0
+390	cascade	unset	both	cap alphabetic	cap alphabetic	416	21	21	437	228	100	0
+390	cascade	normal	none	auto	auto	516	60	60	576	232	108	0
+390	cascade	trim alone	both	auto	auto	616	30	30	646	232	108	0
+390	cascade	edge alone	both	ex alphabetic	ex alphabetic	716	15	15	731	228	100	0
+390	sides	no declaration	-	cap alphabetic	cap alphabetic	16	60	60	76	232	108	0
+390	sides	none	none	cap alphabetic	cap alphabetic	116	60	60	176	232	108	0
+390	sides	start	start	cap alphabetic	cap alphabetic	216	39	39	255	228	108	0
+390	sides	end	end	cap alphabetic	cap alphabetic	316	42	42	358	232	100	0
+390	sides	both	both	cap alphabetic	cap alphabetic	416	21	21	437	228	100	0
+390	sides	override	both	cap alphabetic	ex text	516	18	18	534	228	108	0
+390	sides	child trim	start	cap alphabetic	ex alphabetic	616	15	15	631	228	100	0
+390	sides	smaller	both	cap alphabetic	cap alphabetic	716	14	14	730	228	0	0
+390	stops	top	both	cap alphabetic	cap alphabetic	16	47	47	63	232	100	0
+390	stops	bottom	both	cap alphabetic	cap alphabetic	116	42	42	158	228	108	0
+390	stops	both	both	cap alphabetic	cap alphabetic	216	70	70	286	232	108	0
+390	stops	flex	both	cap alphabetic	cap alphabetic	316	60	60	376	232	108	0
+390	stops	grid	both	cap alphabetic	cap alphabetic	416	60	60	476	232	108	0
+390	stops	own trim	both	cap alphabetic	ex alphabetic	516	21	21	537	228	108	0
+390	stops	flow root	both	cap alphabetic	cap alphabetic	616	21	21	637	228	100	0
+390	stops	zero	both	cap alphabetic	cap alphabetic	716	21	21	737	228	100	0
+390	flow	nested	both	cap alphabetic	cap alphabetic	16	14	14	30	114	0	0
+390	flow	siblings	both	cap alphabetic	cap alphabetic	116	50	50	166	228	0	0
+390	flow	hidden	both	cap alphabetic	cap alphabetic	216	14	14	230	114	0	0
+390	flow	absolute	both	cap alphabetic	cap alphabetic	316	14	14	330	228	0	0
+390	flow	empty	both	cap alphabetic	cap alphabetic	416	26	26	442	114	0	0
+390	flow	two lines	both	cap alphabetic	cap alphabetic	516	50	50	566	228	0	0
+390	flow	direct	both	cap alphabetic	cap alphabetic	616	14	14	630	114	0	0
+390	flow	middle	both	cap alphabetic	cap alphabetic	716	86	86	802	342	0	0
+1440	edges	auto	both	auto	auto	16	30	30	46	232	108	0
+1440	edges	text	both	text text	text text	116	30	30	146	232	108	0
+1440	edges	text text	both	text text	text text	216	30	30	246	232	108	0
+1440	edges	text alphabetic	both	text alphabetic	text alphabetic	316	27	27	343	232	100	0
+1440	edges	cap text	both	cap text	cap text	416	24	24	440	228	108	0
+1440	edges	cap alphabetic	both	cap alphabetic	cap alphabetic	516	21	21	537	228	100	0
+1440	edges	ex text	both	ex text	ex text	616	18	18	634	228	108	0
+1440	edges	ex alphabetic	both	ex alphabetic	ex alphabetic	716	15	15	731	228	100	0
+1440	cascade	absent	both	cap alphabetic	cap alphabetic	16	21	21	37	228	100	0
+1440	cascade	inherit	both	cap alphabetic	cap alphabetic	116	21	21	137	228	100	0
+1440	cascade	token	both	ex text	ex text	216	18	18	234	228	108	0
+1440	cascade	initial	both	auto	auto	316	30	30	346	232	108	0
+1440	cascade	unset	both	cap alphabetic	cap alphabetic	416	21	21	437	228	100	0
+1440	cascade	normal	none	auto	auto	516	60	60	576	232	108	0
+1440	cascade	trim alone	both	auto	auto	616	30	30	646	232	108	0
+1440	cascade	edge alone	both	ex alphabetic	ex alphabetic	716	15	15	731	228	100	0
+1440	sides	no declaration	-	cap alphabetic	cap alphabetic	16	60	60	76	232	108	0
+1440	sides	none	none	cap alphabetic	cap alphabetic	116	60	60	176	232	108	0
+1440	sides	start	start	cap alphabetic	cap alphabetic	216	39	39	255	228	108	0
+1440	sides	end	end	cap alphabetic	cap alphabetic	316	42	42	358	232	100	0
+1440	sides	both	both	cap alphabetic	cap alphabetic	416	21	21	437	228	100	0
+1440	sides	override	both	cap alphabetic	ex text	516	18	18	534	228	108	0
+1440	sides	child trim	start	cap alphabetic	ex alphabetic	616	15	15	631	228	100	0
+1440	sides	smaller	both	cap alphabetic	cap alphabetic	716	14	14	730	228	0	0
+1440	stops	top	both	cap alphabetic	cap alphabetic	16	47	47	63	232	100	0
+1440	stops	bottom	both	cap alphabetic	cap alphabetic	116	42	42	158	228	108	0
+1440	stops	both	both	cap alphabetic	cap alphabetic	216	70	70	286	232	108	0
+1440	stops	flex	both	cap alphabetic	cap alphabetic	316	60	60	376	232	108	0
+1440	stops	grid	both	cap alphabetic	cap alphabetic	416	60	60	476	232	108	0
+1440	stops	own trim	both	cap alphabetic	ex alphabetic	516	21	21	537	228	108	0
+1440	stops	flow root	both	cap alphabetic	cap alphabetic	616	21	21	637	228	100	0
+1440	stops	zero	both	cap alphabetic	cap alphabetic	716	21	21	737	228	100	0
+1440	flow	nested	both	cap alphabetic	cap alphabetic	16	14	14	30	114	0	0
+1440	flow	siblings	both	cap alphabetic	cap alphabetic	116	50	50	166	228	0	0
+1440	flow	hidden	both	cap alphabetic	cap alphabetic	216	14	14	230	114	0	0
+1440	flow	absolute	both	cap alphabetic	cap alphabetic	316	14	14	330	228	0	0
+1440	flow	empty	both	cap alphabetic	cap alphabetic	416	26	26	442	114	0	0
+1440	flow	two lines	both	cap alphabetic	cap alphabetic	516	50	50	566	228	0	0
+1440	flow	direct	both	cap alphabetic	cap alphabetic	616	14	14	630	114	0	0
+1440	flow	middle	both	cap alphabetic	cap alphabetic	716	86	86	802	342	0	0

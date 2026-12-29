@@ -86,6 +86,7 @@ impl LeafContext {
                 under_first: 0.0,
                 above: 0.0,
                 exact: false,
+                round_from_bottom: false,
             },
             intrinsic: None,
             float_rects: Vec::new(),

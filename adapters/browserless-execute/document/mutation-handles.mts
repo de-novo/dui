@@ -1,0 +1,128 @@
+// Mutation observers, including observers on closed shadow roots, must
+// use this Window's handles. Only identity and connectivity cross into Rust.
+// @ts-expect-error jsdom ships no types for the objects behind its wrappers.
+import idlUtils from "jsdom/lib/generated/idl/utils.js";
+import { hostObserver } from "../host/observers.mts";
+import { isElement, nodeKind } from "../host/node-type.mts";
+import { documentScriptsMode } from "../host/options.mts";
+import { window } from "../host/sandbox.mjs";
+import { shippedPaths } from "../provenance/elements.mjs";
+import { noteStyleInputChange } from "../time/instant-host.mts";
+import { runningTimeDependentCallback, runningTimerCallback } from "../time/virtual-tasks.mjs";
+import { dom, mutationCounts, putText, rules } from "../worker-rules.mts";
+
+const { document } = window;
+const rootOf = window.Node.prototype.getRootNode;
+const seen = new WeakSet<Element>();
+const roots = new WeakSet<Node>();
+const shipped = [...document.querySelectorAll("*")];
+const shadowOf = (node: Element) => idlUtils.implForWrapper(node)?._shadowRoot;
+
+export function hasShadowTree(node: Element) {
+  return Boolean(shadowOf(node));
+}
+
+export function connectedAdditions() {
+  return [...document.querySelectorAll("*")].filter((el) => !shippedPaths.has(el)).length;
+}
+
+export function documentMutationEvidence() {
+  if (!documentScriptsMode) return undefined;
+  rules.dui_dom_scan();
+  for (const el of document.querySelectorAll("*")) {
+    rules.dui_dom_live(shippedPaths.has(el), seen.has(el), hasShadowTree(el));
+  }
+  return mutationCounts(shipped.filter((el) => !el.isConnected).length);
+}
+
+function insert(el: Element, added: Set<Node>, separate = false) {
+  const action = rules.dui_dom_insert(shippedPaths.has(el), seen.has(el), separate);
+  if (action & dom.REMEMBER) seen.add(el);
+  if (action & dom.FOLLOW) {
+    for (const child of el.children) insert(child, added, added.has(child));
+  }
+}
+
+function observe(records: MutationRecord[]) {
+  const added = new Set(records.flatMap((record) => [...record.addedNodes]));
+  for (const row of records) {
+    const shadow = roots.has(row.target) || roots.has(rootOf.call(row.target));
+    if (!rules.dui_dom_mutation(putText(row.type), shadow)) continue;
+    for (const node of row.addedNodes) if (isElement(node)) insert(node, added);
+    for (const node of row.removedNodes) {
+      if (isElement(node)) rules.dui_dom_remove(node.querySelectorAll("*").length);
+    }
+  }
+}
+
+export const timeMutatedElements = new WeakSet<Node>();
+export const timeInsertedNodes = new WeakSet<Node>();
+export const timerMutatedElements = new WeakSet<Node>();
+export const timerInsertedNodes = new WeakSet<Node>();
+function stamp(event: number, node: Node, target: Node) {
+  const role = rules.dui_dom_timer(
+    event,
+    nodeKind(node),
+    nodeKind(target),
+    runningTimeDependentCallback,
+  );
+  if (role & dom.TO_INSERTED) {
+    timerInsertedNodes.add(node);
+    if (role & dom.LATE) timeInsertedNodes.add(node);
+  }
+  const changed = role & dom.TO_ELEMENT ? target : role & dom.TO_PARENT ? node.parentElement : null;
+  if (changed) {
+    timerMutatedElements.add(changed);
+    if (role & dom.LATE) timeMutatedElements.add(changed);
+  }
+}
+
+export function attributeTimeMutations(records: MutationRecord[]) {
+  if (records.length) noteStyleInputChange();
+  if (runningTimerCallback === null) return;
+  for (const row of records) {
+    if (row.type === "childList") {
+      for (const node of row.addedNodes) stamp(dom.TIMER_ADD, node, row.target);
+      for (const node of row.removedNodes) stamp(dom.TIMER_REMOVE, node, row.target);
+    } else {
+      stamp(row.type === "characterData" ? dom.TIMER_TEXT : dom.TIMER_EDIT, row.target, row.target);
+    }
+  }
+}
+
+export let documentScriptObserver: MutationObserver | undefined;
+export let timeObserver: MutationObserver;
+export const timeObserverOptions = {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  characterData: true,
+};
+
+export function installTimeObserver() {
+  timeObserver = hostObserver(window, attributeTimeMutations);
+}
+export function installDocumentMutationObserver() {
+  if (!documentScriptsMode) return;
+  documentScriptObserver = hostObserver(window, observe);
+  documentScriptObserver.observe(document.documentElement, timeObserverOptions);
+}
+function observeRoot(root: ShadowRoot) {
+  if (roots.has(root)) return;
+  roots.add(root);
+  timeObserver.observe(root, timeObserverOptions);
+  documentScriptObserver?.observe(root, timeObserverOptions);
+}
+export function installShadowRootObservation() {
+  const original = window.Element.prototype.attachShadow;
+  if (!original) return;
+  window.Element.prototype.attachShadow = function attachShadow(init) {
+    const root = original.call(this, init);
+    observeRoot(root);
+    return root;
+  };
+  for (const element of document.querySelectorAll("*")) {
+    const impl = shadowOf(element);
+    if (impl) observeRoot(idlUtils.wrapperForImpl(impl));
+  }
+}

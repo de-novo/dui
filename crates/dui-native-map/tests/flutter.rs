@@ -159,3 +159,96 @@ fn a_placeholder_fills_only_the_bounded_axis() {
     assert_eq!(out["gives"][1]["value"].as_f64(), Some(30.));
     assert_eq!(out["gives"][1]["unit"], "dp");
 }
+
+fn change(rule: V, facts: V) -> Result<V, String> {
+    let scope = serde_json::from_value(json!({
+        "rule":rule,"ids":[0],"facts":facts,"around":[]
+    }))
+    .expect("Flutter facts");
+    Ok(json!(resolve(&scope)?))
+}
+
+#[test]
+fn only_resolved_flutter_controls_supply_the_handle_kind() {
+    let controls = |name: &str| {
+        let input = json!({"type":name,"arguments":{}});
+        let result = change(
+            json!({"by":"selectionControls"}),
+            json!([{"value":input,"from":"control"}]),
+        )
+        .expect("selection controls");
+        assert_eq!(result["gives"][0]["from"], "control");
+        result["gives"][0]["value"].clone()
+    };
+    assert_eq!(
+        controls("material.MaterialTextSelectionControls"),
+        "materialTextSelectionControls"
+    );
+    assert_eq!(
+        controls("cupertino.CupertinoTextSelectionHandleControls"),
+        "cupertinoTextSelectionHandleControls"
+    );
+    assert_eq!(
+        controls("app.MaterialTextSelectionControls")["type"],
+        "app.MaterialTextSelectionControls"
+    );
+    let notifier = |value: V| {
+        change(
+            json!({"by":"cursorNotifier"}),
+            json!([{"value":{"type":"foundation.ValueNotifier","arguments":{"_":value}}}]),
+        )
+    };
+    assert_eq!(
+        notifier(json!(false)).expect("hidden")["gives"][0]["value"],
+        false
+    );
+    assert!(notifier(json!("false")).is_err());
+}
+
+#[test]
+fn a_dimmed_wheel_uses_its_center_scale_only_in_the_same_state() {
+    let wheel = |alpha: V, state: &str| {
+        change(
+            json!({"by":"wheelLens","opacity":"opacity","switch":"useMagnifier"}),
+            json!([
+                {"path":"magnification","value":1.4,"from":"scale","state":"active"},
+                {"path":"useMagnifier","value":false,"state":"active"},
+                {"path":"opacity","value":alpha,"state":state}
+            ]),
+        )
+    };
+    for alpha in [0., 0.447, 0.999] {
+        let dimmed = wheel(json!(alpha), "active").expect("dimmed");
+        assert_eq!(dimmed["take"], json!([1]));
+        let lens = &dimmed["gives"][0];
+        assert_eq!(
+            lens["model"],
+            json!({"property":"lensMagnification","value":{"kind":"number","value":1.4}})
+        );
+        assert_eq!(lens["from"], "scale");
+    }
+    for (alpha, state) in [(1., "active"), (0.5, "inactive")] {
+        let normal = wheel(json!(alpha), state).expect("ordinary wheel");
+        assert_eq!(normal["take"], json!([]));
+        assert_eq!(normal["gives"][0]["path"], "magnification");
+    }
+    for invalid in [json!(1.1), json!(-0.1), json!(null)] {
+        assert!(wheel(invalid, "active").is_err());
+    }
+}
+
+#[test]
+fn wheel_geometry_requires_a_positive_extent_and_bounded_perspective() {
+    let valid = |path: &str, value: f64| {
+        change(
+            json!({"by":"wheelBounds"}),
+            json!([{"path":path,"value":value}]),
+        )
+        .is_ok()
+    };
+    assert!(valid("wheel.perspective", 0.01));
+    assert!(!valid("wheel.perspective", 0.011));
+    assert!(!valid("wheel.perspective", 0.));
+    assert!(valid("wheel.itemExtent", 24.));
+    assert!(!valid("wheel.itemExtent", -1.));
+}

@@ -37,6 +37,31 @@ pub(super) fn forget_late_changes(execution: &Value, model: &mut sm::SourceModel
     found
 }
 
+/// Keep the selected snapshot separate from the final queue. A later callback
+/// can drain a timer without changing what was pending in the shown document.
+/// Only project counts, never the request URLs, bodies or script keyframes.
+pub(super) fn timing_evidence(execution: &Value) -> Option<Value> {
+    let times = execution.get("timeStates")?;
+    let selected = &times["selection"];
+    let settle = &execution["settle"];
+    Some(serde_json::json!({
+        "settled": execution["settled"].as_bool()?,
+        "settleMs": settle["virtualTime"].as_u64(),
+        "shown": times["shown"].as_str(),
+        "selectedMs": selected["timeMs"].as_u64(),
+        "quietMs": selected["quietMs"].as_u64(),
+        "pendingRequests": execution["network"]["pending"].as_array().map(Vec::len),
+        "scriptAnimations": execution["scriptAnimationCount"].as_u64(),
+        "recordedEffects": execution["scriptEffects"].as_array().map(Vec::len),
+        "drain": {
+            "pendingTimers": settle["pendingTimers"].as_u64(),
+            "unfinishedFromMs": times["unfinishedFromMs"].as_u64(),
+            "capped": times["capped"].as_bool(),
+            "beyondHorizon": times["beyondHorizon"].as_bool(),
+        },
+    }))
+}
+
 /// Reports a run that never settled, or one whose timers a drain bound cut off.
 pub(super) fn unfinished_time_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
     if never_settled_time_dependent(execution) {

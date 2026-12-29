@@ -81,6 +81,8 @@ pub enum StyleEvidenceKind {
     StylesheetImport,
     IncompleteDocument,
     UnprovenScript,
+    /// Execution observed all author sheets and parsed no author style rules.
+    NoAuthorStyleRules,
 }
 
 /// A stylesheet in the served document whose rules extraction could not read.

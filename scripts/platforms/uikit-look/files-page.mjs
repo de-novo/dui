@@ -1,6 +1,6 @@
 // The page of recent files that iOS shows in its panel of files and under a launch screen: a clock
 // over two lines, and the three ways to files below.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { clock, folder, sharedFolder } from "./file-marks.mjs";
 import { placed } from "./shared.mjs";
 import { bent, floats, words } from "./sheets.mjs";

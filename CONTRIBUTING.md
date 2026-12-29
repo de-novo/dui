@@ -97,10 +97,10 @@ project board, PRs, merge conditions, and approvals) is defined in
 | --- | --- |
 | State combinations, representative data, verification criteria | [dui-core](crates/dui-core/src) |
 | CLI, MCP, browser sessions, result files, replay | [dui](crates/dui/src) |
-| Compiler queries, Vite instrumentation, code that runs in the browser | [TypeScript adapters](adapters) |
+| Official compiler and host entry points | [Adapters](adapters) |
 | Meaning of a framework’s imported symbols | [Rule pack](rules/web.json) and its [schema](rules/schema.json) |
 
-Keep planning and verification deterministic. The shell owns compiler processes, files, and browser sessions. The [ports](crates/dui/src/ports.rs) define the contracts between the shell and its adapters. Write first-party browser and Node code in TypeScript 7.
+Keep planning and verification deterministic. The shell owns compiler processes, files, and browser sessions. The [ports](crates/dui-ports/src/lib.rs) define the contracts between the shell and its adapters. Implement product decisions and tools in Rust. Use TypeScript only at boundaries that require JavaScript. Do not add `.mjs` files. Start with the [runtime contract](docs/en/roadmap.md).
 
 ## Changing analysis or capture
 
@@ -113,7 +113,7 @@ Keep application routes, data samples, and selectors in the capture manifest or 
 Edit [dependency-catalog.json](dependency-catalog.json) to update an npm library or tool.
 Run `npm run deps:sync` from the root with Node 26, then commit the changed manifests
 and lockfiles together. New direct dependencies need a catalog entry and a declaration
-in the consuming package. The root, canvas, and fixtures each support a standalone
+in the consuming package. The root and fixture packages with their own lockfiles support a standalone
 `npm ci`. To install updated versions locally, run `npm ci` in each affected package.
 
 Declare Rust dependencies in the root `Cargo.toml` under `[workspace.dependencies]`.
@@ -139,7 +139,9 @@ Use dependencies under permissive licenses such as MIT, Apache-2.0, BSD, or ISC.
 
 For changes to capture instrumentation, install the public fixture dependencies with `npm ci --prefix fixtures/toggle` and run `npm run check:capture` with Node 26. This checks the transformed TSX with the fixture’s TypeScript compiler, builds it with Vite, and scans the clean production artifacts for probe markers.
 
-## Package a release
+## Verify a package locally
+
+Publication is paused under the [platform release gate](docs/en/roadmap.md#release-gate). These commands verify packaging only.
 
 From a clean checkout with Node.js 26, npm, Rust, and tar installed, run the following commands.
 
@@ -148,4 +150,4 @@ npm ci
 npm run package:release
 ```
 
-The script builds for the Rust host target. It writes `dui-<version>-<target>.tar.gz` with its `.sha256` file and the versioned release’s `install.sh` to the Cargo target directory under `dist/`. Build on each supported target and test the extracted executable there before distributing it. For an approved GitHub release, use tag `v<version>` in `de-novo/dui` and attach `install.sh` once alongside the archives and checksums for all released targets. The stable installer URL resolves through GitHub’s latest release. Packaging produces local files only. Both Cargo packages are private to the workspace. [Installation from an archive](docs/binary-install.md)
+The script builds for the Rust host target. It writes `dui-<version>-<target>.tar.gz` with its `.sha256` file and the versioned release’s `install.sh` to the Cargo target directory under `dist/`. Build on each supported target and test the extracted executable there before distributing it. Packaging produces local files only. Both Cargo packages are private to the workspace. [Installation from an archive](docs/binary-install.md)

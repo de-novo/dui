@@ -3,7 +3,7 @@
 // colors at the top and the bottom and the shadow were read from the 2x picture of a critical
 // alert; the artwork of the system is not copied. Lengths are points in the 64-point square of
 // the sign.
-import { round } from "./facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 const SIDE = 64;
 const MIDDLE = SIDE / 2;

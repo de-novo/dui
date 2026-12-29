@@ -386,6 +386,1187 @@
         },
         "determinism": {
           "$ref": "#/$defs/executionDeterminismEvidence"
+        },
+        "replay": {
+          "$ref": "#/$defs/replayEvidence"
+        }
+      }
+    },
+    "replayLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\s\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "replayEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "initialState",
+        "steps"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "initialState": {
+          "$ref": "#/$defs/text"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/replayStep"
+          }
+        }
+      }
+    },
+    "replayStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "targetId",
+        "outcome"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "focus",
+            "input",
+            "click",
+            "select",
+            "deselect",
+            "key",
+            "gesture",
+            "back",
+            "forward"
+          ]
+        },
+        "targetId": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "sampleId": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "outcome": {
+          "enum": [
+            "changed",
+            "unchanged",
+            "disabled",
+            "readOnly",
+            "missing",
+            "ambiguous",
+            "unsupported",
+            "unvisited",
+            "notFocused",
+            "missed",
+            "blockedNavigation",
+            "documentUnavailable",
+            "historyUnavailable"
+          ]
+        },
+        "effects": {
+          "$ref": "#/$defs/replayEffects"
+        },
+        "optionId": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "selection": {
+          "$ref": "#/$defs/replayChoiceChange"
+        },
+        "stroke": {
+          "$ref": "#/$defs/replayStroke"
+        },
+        "keyboard": {
+          "$ref": "#/$defs/replayKeyboard"
+        },
+        "scoped": {
+          "type": "boolean"
+        },
+        "clickTarget": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "gesture": {
+          "$ref": "#/$defs/replayGesture"
+        },
+        "motion": {
+          "$ref": "#/$defs/replayGestureEvidence"
+        },
+        "navigation": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/replayNavigation"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "input"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sampleId"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "sampleId"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "changed",
+                  "unchanged"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "effects"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "effects"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "readOnly"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "input"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "select",
+                  "deselect"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "optionId"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "optionId"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "selection"
+            ]
+          },
+          "then": {
+            "required": [
+              "effects"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "select",
+                  "deselect"
+                ]
+              }
+            },
+            "required": [
+              "effects"
+            ]
+          },
+          "then": {
+            "required": [
+              "selection"
+            ],
+            "properties": {
+              "selection": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "select"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "deselect"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "selection": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "object",
+                    "properties": {
+                      "multiple": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "key"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stroke"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "stroke"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "key"
+              }
+            },
+            "required": [
+              "effects"
+            ]
+          },
+          "then": {
+            "required": [
+              "keyboard"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "keyboard"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "notFocused"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "key"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "scoped"
+            ],
+            "properties": {
+              "scoped": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "targetId": {
+                "type": "string",
+                "pattern": "^@[1-9][0-9]{0,4}([.](?:[sf][.])?[1-9][0-9]{0,4})*~[1-9][0-9]{0,4}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "clickTarget"
+            ]
+          },
+          "then": {
+            "required": [
+              "effects"
+            ],
+            "properties": {
+              "kind": {
+                "const": "click"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "gesture"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "gesture"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "gesture"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "gesture"
+              }
+            },
+            "required": [
+              "effects"
+            ]
+          },
+          "then": {
+            "required": [
+              "motion"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "motion"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "missed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "gesture"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "back",
+                  "forward"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "targetId": {
+                "const": "history"
+              },
+              "scoped": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "back",
+                  "forward"
+                ]
+              }
+            },
+            "required": [
+              "effects"
+            ]
+          },
+          "then": {
+            "required": [
+              "navigation"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "navigation"
+            ]
+          },
+          "then": {
+            "required": [
+              "effects"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "changed"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "replayHistoryPosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document",
+        "entry",
+        "index",
+        "length"
+      ],
+      "properties": {
+        "document": {
+          "const": 1
+        },
+        "entry": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        }
+      }
+    },
+    "replayNavigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "from",
+        "to",
+        "pathChanged",
+        "queryChanged",
+        "fragmentChanged"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "push",
+            "replace",
+            "fragment",
+            "back",
+            "forward"
+          ]
+        },
+        "from": {
+          "$ref": "#/$defs/replayHistoryPosition"
+        },
+        "to": {
+          "$ref": "#/$defs/replayHistoryPosition"
+        },
+        "pathChanged": {
+          "type": "boolean"
+        },
+        "queryChanged": {
+          "type": "boolean"
+        },
+        "fragmentChanged": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "fragment"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "fragmentChanged": {
+                "const": true
+              },
+              "pathChanged": {
+                "const": false
+              },
+              "queryChanged": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "replayGesture": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "hover",
+                "leave",
+                "press",
+                "release",
+                "cancel",
+                "touch"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "to",
+            "moves"
+          ],
+          "properties": {
+            "kind": {
+              "const": "drag"
+            },
+            "to": {
+              "$ref": "#/$defs/replayLabel"
+            },
+            "moves": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "delta"
+          ],
+          "properties": {
+            "kind": {
+              "const": "scroll"
+            },
+            "delta": {
+              "type": "integer",
+              "minimum": -4096,
+              "maximum": 4096,
+              "not": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "kind": {
+              "const": "resize"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8192
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8192
+            }
+          }
+        }
+      ]
+    },
+    "replayGestureEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "targetId",
+        "prevented"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "pointerover",
+            "pointerenter",
+            "pointermove",
+            "pointerout",
+            "pointerleave",
+            "pointerdown",
+            "pointerup",
+            "pointercancel",
+            "gotpointercapture",
+            "lostpointercapture",
+            "mouseover",
+            "mouseenter",
+            "mousemove",
+            "mouseout",
+            "mouseleave",
+            "mousedown",
+            "mouseup",
+            "click",
+            "dragstart",
+            "drag",
+            "dragenter",
+            "dragover",
+            "drop",
+            "dragend",
+            "touchstart",
+            "touchend",
+            "wheel",
+            "resize"
+          ]
+        },
+        "targetId": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "point": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "prevented": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "resize"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "point"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "point"
+            ]
+          }
+        }
+      ]
+    },
+    "replayGestureEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trusted",
+        "viewport",
+        "finalViewport",
+        "events"
+      ],
+      "properties": {
+        "trusted": {
+          "const": false
+        },
+        "viewport": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          }
+        },
+        "finalViewport": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          }
+        },
+        "scroll": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/replayGestureEvent"
+          }
+        }
+      }
+    },
+    "replayStroke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^(Tab|Space|Enter|[a-z])$"
+        },
+        "ctrl": {
+          "type": "boolean"
+        },
+        "alt": {
+          "type": "boolean"
+        },
+        "shift": {
+          "type": "boolean"
+        },
+        "meta": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "ctrl"
+                ],
+                "properties": {
+                  "ctrl": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "required": [
+                  "alt"
+                ],
+                "properties": {
+                  "alt": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "required": [
+                  "meta"
+                ],
+                "properties": {
+                  "meta": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z]$"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "key": {
+                "enum": [
+                  "Tab",
+                  "Enter",
+                  "Space"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "shift"
+            ],
+            "properties": {
+              "shift": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "properties": {
+                  "key": {
+                    "const": "Tab"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "ctrl"
+                ],
+                "properties": {
+                  "ctrl": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "required": [
+                  "alt"
+                ],
+                "properties": {
+                  "alt": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "required": [
+                  "meta"
+                ],
+                "properties": {
+                  "meta": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "replayKeyboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trusted",
+        "focusBefore",
+        "defaultAction",
+        "events"
+      ],
+      "properties": {
+        "trusted": {
+          "const": false
+        },
+        "focusBefore": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "focusAfter": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "defaultAction": {
+          "enum": [
+            "cancelled",
+            "activate",
+            "focus",
+            "submit",
+            "none",
+            "unsupported"
+          ]
+        },
+        "events": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "prevented"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "keydown",
+                  "keypress",
+                  "keyup",
+                  "focus",
+                  "blur",
+                  "click",
+                  "input",
+                  "change",
+                  "invalid",
+                  "submit"
+                ]
+              },
+              "targetId": {
+                "$ref": "#/$defs/replayLabel"
+              },
+              "submitterId": {
+                "$ref": "#/$defs/replayLabel"
+              },
+              "prevented": {
+                "type": "boolean"
+              },
+              "submissionBlocked": {
+                "type": "boolean"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "submitterId"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "kind": {
+                      "const": "submit"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "submissionBlocked"
+                  ],
+                  "properties": {
+                    "submissionBlocked": {
+                      "const": true
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "kind": {
+                      "const": "submit"
+                    },
+                    "prevented": {
+                      "const": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "replayChoice": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "checked",
+            "indeterminate"
+          ],
+          "properties": {
+            "kind": {
+              "const": "checkbox"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "indeterminate": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "checked"
+          ],
+          "properties": {
+            "kind": {
+              "const": "radio"
+            },
+            "checked": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "multiple",
+            "options",
+            "omitted"
+          ],
+          "properties": {
+            "kind": {
+              "const": "select"
+            },
+            "multiple": {
+              "type": "boolean"
+            },
+            "options": {
+              "type": "array",
+              "maxItems": 128,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "targetId",
+                  "disabled",
+                  "selected"
+                ],
+                "properties": {
+                  "targetId": {
+                    "$ref": "#/$defs/replayLabel"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  },
+                  "selected": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "omitted": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "replayChoiceChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before"
+      ],
+      "properties": {
+        "before": {
+          "$ref": "#/$defs/replayChoice"
+        },
+        "after": {
+          "$ref": "#/$defs/replayChoice"
+        }
+      }
+    },
+    "replayEffects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "markup",
+        "focus",
+        "control",
+        "requests"
+      ],
+      "properties": {
+        "markup": {
+          "type": "boolean"
+        },
+        "focus": {
+          "type": "boolean"
+        },
+        "control": {
+          "type": "boolean"
+        },
+        "requests": {
+          "type": "boolean"
         }
       }
     },
@@ -713,6 +1894,9 @@
           "$ref": "#/$defs/route"
         },
         "routeTemplate": {
+          "$ref": "#/$defs/route"
+        },
+        "endsAt": {
           "$ref": "#/$defs/route"
         },
         "component": {
@@ -4646,7 +5830,8 @@
         "style-element",
         "stylesheet-import",
         "incomplete-document",
-        "unproven-script"
+        "unproven-script",
+        "no-author-style-rules"
       ]
     },
     "readableStylesheet": {
@@ -5143,7 +6328,8 @@
         "equals": true,
         "highlight": {
           "enum": [
-            "selection"
+            "selection",
+            "placeholder"
           ]
         }
       }
@@ -8889,7 +10075,7 @@
                     },
                     "url": {
                       "type": "string",
-                      "pattern": "^https?://"
+                      "pattern": "^(?:https?://|data:image/)"
                     }
                   }
                 }
@@ -9483,7 +10669,7 @@
                               },
                               "url": {
                                 "type": "string",
-                                "pattern": "^https?://"
+                                "pattern": "^(?:https?://|data:image/)"
                               }
                             }
                           }

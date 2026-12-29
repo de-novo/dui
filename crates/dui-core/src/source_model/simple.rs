@@ -591,7 +591,7 @@ simple_styles! {
     FontExtentPadding, "fontExtentPadding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "font-extents"]);
     TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),
-        SimpleValue::Keywords(&["end", "end-filled", "start", "middle"]);
+        SimpleValue::Keywords(&["end", "end-filled", "start", "middle", "start-flush", "middle-flush", "middle-balanced"]);
     OverlongLineAlign, "overlongLineAlign", true, true, SimpleInitial::Keyword("start"),
         SimpleValue::Keywords(&["start", "left", "aligned"]);
     TextWidthBasis, "textWidthBasis", true, true, SimpleInitial::Keyword("available"),
@@ -609,7 +609,7 @@ simple_styles! {
         SimpleValue::Keywords(&["normal", "fill", "contain", "cover", "fit-width", "fit-height",
         "none", "scale-down"]);
     OpacityCompositing, "opacityCompositing", false, false, SimpleInitial::Keyword("group"),
-        SimpleValue::Keywords(&["group", "per-draw", "shadow-apart"]);
+        SimpleValue::Keywords(&["group", "bounded-group", "per-draw", "shadow-apart"]);
     ScrollEdgeEffect, "scrollEdgeEffect", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "soft", "hard"]);
     ScrollEdgeEffectLength, "scrollEdgeEffectLength", false, false,
@@ -741,7 +741,7 @@ simple_styles! {
         SimpleValue::TabStops(&["none"]);
     InvisibleCharacterMarks, "invisibleCharacterMarks", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Groups { single: &["none"],
-        groups: &[&["spaces"], &["tabs"], &["line-breaks"], &["controls"]] };
+        groups: &[&["spaces"], &["tabs"], &["separators"], &["line-breaks"], &["controls"], &["ignorables"]] };
     SymbolVariant, "symbolVariant", true, false, SimpleInitial::Keyword("none"),
         SimpleValue::Groups { single: &["none"], groups: &[&["circle", "square", "rectangle"],
         &["fill"], &["slash"]] };
@@ -981,7 +981,7 @@ simple_styles! {
     GlyphAdvanceRounding, "glyphAdvanceRounding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
     FontMetricsRounding, "fontMetricsRounding", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "none", "whole", "line"]);
+        SimpleValue::Keywords(&["auto", "none", "whole", "line", "line-from-bottom"]);
     TextWidthRounding, "textWidthRounding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
     ShrinkOrder, "shrinkOrder", false, true, SimpleInitial::Keyword("together"),

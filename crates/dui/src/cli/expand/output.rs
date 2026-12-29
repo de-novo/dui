@@ -125,11 +125,22 @@ impl ExpansionOutput {
     }
 
     pub(super) fn write(
+        self,
+        component: &str,
+        model_path: &Path,
+        output: (Option<&Path>, &ExpandArguments<'_>),
+        execution: &ExecutionOutcome,
+    ) -> Reply {
+        self.write_with(component, model_path, output, execution, write_pretty)
+    }
+
+    pub(super) fn write_with(
         mut self,
         component: &str,
         model_path: &Path,
         (out, arguments): (Option<&Path>, &ExpandArguments<'_>),
         execution: &ExecutionOutcome,
+        publish: impl FnOnce(&Path, &expanded_json::Document) -> Result<(), Failure>,
     ) -> Reply {
         execution.label(&mut self.model.metadata);
         if let Some(out) = out {
@@ -155,7 +166,7 @@ impl ExpansionOutput {
             let text = serde_json::to_string_pretty(&self.model).map_err(output_error)?;
             return Ok(json!({ "__rawStdout": text }));
         };
-        write_pretty(out, &self.model)?;
+        publish(out, &self.model)?;
         let mut summary = json!({
             "status": "ok",
             "component": component,

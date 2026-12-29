@@ -1,12 +1,16 @@
+> 선택적 비교 검증용 문서다. 기본 뷰어는 GPUI를 사용한다. [실행 계약](roadmap.md)을 따른다.
+
 [English](../en/render-android.md) | [简体中文](../zh-CN/render-android.md) | 한국어
 
 > **오래된 번역 안내**: 영어판에 Android shared-layout rollout 세부 내용이 추가되었지만 이 번역은 아직 동기화되지 않았다. [영어 원문](../en/render-android.md)을 기준으로 한다.
 
 # Android 렌더 어댑터
 
-`adapters/render-android/`는 플랫폼 id `android`를 위한 dui 0.4 G3 어댑터 스캐폴드다. 버전 관리된 소스 모델을 읽어 Jetpack Compose로 그린다. Android 소스 코드에서 모델을 추출하지는 않는다.
+`adapters/render-android/`는 플랫폼 id `android`를 위한 어댑터 스캐폴드다. 버전 관리된 소스 모델을 읽어 Jetpack Compose로 그린다. Android 소스 코드에서 모델을 추출하지는 않는다.
 
 ## 상태
+
+> 아래 수치는 당시 1,453개 셀의 실행 기록이다. `68fb2fd41`의 [열 비교](android-host.md#column)에서 전체는 1,648개이며 지원 키 217개는 그대로다. 저장된 예제는 여전히 1,453개를 다룬다. 이 선택적 렌더러와 Android 앱 실행은 구분한다.
 
 Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러 증명을 실행했다. **1,453개 셀 중 217개가 supported**다. style 셀 1,428개 중 211개, `when` 셀 5개 전부, `node.layer` 셀 1개가 지원된다. role과 motion 셀은 증명되지 않았다. 나머지 1,236개는 완전한 네이티브 layout 의미 프로브가 아직 구현되지 않아 unsupported다.
 

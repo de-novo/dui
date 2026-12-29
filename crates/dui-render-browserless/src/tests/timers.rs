@@ -1,5 +1,7 @@
 //! Virtual timers, their order and the bounds of a drain.
 
+mod deadlines;
+
 use super::*;
 
 #[test]
@@ -255,4 +257,37 @@ fn an_endless_one_shot_chain_stops_at_the_backstop() {
     assert_eq!(drain["fired"], serde_json::json!(8192), "{drain}");
     assert_eq!(drain["recurringFired"], serde_json::json!(0), "{drain}");
     assert_eq!(drain["remaining"], serde_json::json!(1), "{drain}");
+}
+
+#[test]
+fn a_finite_loader_keeps_its_last_deadline_after_the_offer_limit() {
+    let script = r#"
+const target = document.body.appendChild(document.createElement('p'));
+target.textContent = 'loading';
+for (let i=1;i<=8;i++) setTimeout(() => target.textContent = i,500 + i * 250);
+setTimeout(() => target.textContent = 'ready',3000);
+"#;
+    for selection in [
+        serde_json::json!({"selection":"shown"}),
+        serde_json::json!({"selection":"time","timeMs":3000}),
+    ] {
+        let output =
+            run_selected_fixture(script, serde_json::json!({"executionTime":selection}), &[]);
+        assert_eq!(output["errors"], serde_json::json!([]), "{output}");
+        assert!(
+            output["html"]
+                .as_str()
+                .is_some_and(|html| html.contains("<p>ready</p>")),
+            "{output}"
+        );
+        assert_eq!(output["timeStates"]["capped"], true, "{output}");
+        let offered: Vec<_> = output["timeStates"]["offered"]
+            .as_array()
+            .expect("time options")
+            .iter()
+            .filter(|item| item["kind"] == "time")
+            .map(|item| item["timeMs"].as_u64().expect("deadline"))
+            .collect();
+        assert_eq!(offered, [750, 1000, 1250, 1500, 1750, 2000, 3000]);
+    }
 }

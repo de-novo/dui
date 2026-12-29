@@ -129,18 +129,52 @@ fn a_page_whose_process_ends_while_it_takes_a_change_in_is_opened_again() {
     let viewer = Viewer::open(&server, SCRIPT);
     let good = viewer.until("the page opens", is_current);
     server.wait_for_the_open_page();
-    // Only this address has the loop: a page that opens afresh has none.
-    server.give("/part.js?2", Some(LOOP.to_owned()));
-    server.tell("/part.js?2");
+    // Wait for the worker to request the loop. A single message can arrive
+    // before the new stream listens. A page that opens afresh has no loop.
+    server.update("/part.js?2", LOOP);
     viewer.until("the card says it computes", |card| {
         card.condition == "computing"
     });
     server.give("/part.js", Some(text("five notes")));
-    for process in workers_in(&viewer.temporary()) {
+    let workers = workers_in(&viewer.temporary());
+    assert!(
+        !workers.is_empty(),
+        "the computing worker must still be alive"
+    );
+    for process in workers {
         let number = process.split_whitespace().next().expect("a number");
         let ended = Command::new("kill").args(["-9", number]).status();
         assert!(ended.expect("kill").success(), "{process}");
     }
     let good = next(&viewer, "the page is opened again", &good);
     assert!(viewer.picture(&good).contains("five notes"));
+}
+
+#[test]
+fn a_repair_overtakes_a_loop_while_the_page_opens() {
+    let server = Server::default();
+    server.give("/part.js", Some(text("four notes")));
+    let viewer = Viewer::open(&server, SCRIPT);
+    let good = viewer.until("the page opens", is_current);
+    server.wait_for_the_open_page();
+
+    // A full reload forces the loop into the opening, before the first result.
+    // The marker is requested only by the new module, after it has loaded.
+    server.give("/entered.js", Some("export {};".to_owned()));
+    server.give(
+        "/part.js",
+        Some(format!("await import('/entered.js'); {LOOP}")),
+    );
+    server.tell("saved");
+    viewer.until("the new page enters the module", |_| {
+        server.questions("/entered.js") > 0
+    });
+    server.give("/part.js", Some(text("five notes")));
+    let repaired = Instant::now();
+    let card = viewer.until("the repair shows", |card| {
+        card.condition == "failed" || is_current(card) && card.picture != good.picture
+    });
+    println!("the opening repair showed after {:?}", repaired.elapsed());
+    assert!(is_current(&card), "the limit was waited for: {card:?}");
+    assert!(viewer.picture(&card).contains("five notes"));
 }

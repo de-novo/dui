@@ -151,3 +151,102 @@ fn preserved_tabs_recompute_after_soft_wrap_and_constrain_flex_min_content() {
     let child = box_by_id(&tree, "root");
     assert!((child.width - 37.2).abs() < 0.01, "{child:?}");
 }
+
+fn marked(content: &str, flags: &str) -> BoxTree {
+    let mut root = stops_root(content, "start 40px");
+    root.style.push(declaration(
+        sm::StyleProperty::InvisibleCharacterMarks,
+        keyword(flags),
+    ));
+    layout_test_tree(root)
+}
+
+#[test]
+fn the_line_separator_shows_a_return_but_paragraph_ends_only_break() {
+    let source = "a\u{2028}b\nc\u{2029}d";
+    for flags in [
+        "spaces tabs separators",
+        "line-breaks",
+        "line-breaks ignorables",
+    ] {
+        let tree = marked(source, flags);
+        let lines = &tree.root.text_lines;
+        let visible = lines
+            .iter()
+            .filter(|l| l.text == "\u{2028}")
+            .collect::<Vec<_>>();
+        assert_eq!(
+            visible.len(),
+            usize::from(flags.contains("line-breaks")),
+            "{lines:?}"
+        );
+        if let Some(line) = visible.first() {
+            assert_eq!(line.line, 0);
+            assert!(line.width > 0.);
+        }
+        for (number, letter) in ["a", "b", "c", "d"].iter().enumerate() {
+            assert!(
+                lines.iter().any(|l| l.line == number && l.text == *letter),
+                "{lines:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn mark_advances_do_not_move_tab_stops_or_change_text_node_ids() {
+    let tree = marked(
+        "x\t\u{a0}\u{2003}\u{200b}\u{2060}y",
+        "tabs separators ignorables",
+    );
+    let lines = &tree.root.text_lines;
+    assert_eq!(lines.len(), 7, "{lines:?}");
+    assert_eq!(lines[2].x, 40.);
+    assert_eq!(lines[2].width, lines[3].width);
+    assert_eq!(lines[2].width, lines[5].width);
+    assert!(lines[4].width > lines[5].width);
+    assert!(lines.iter().all(|line| line.node_id == lines[0].node_id));
+    assert_eq!(
+        lines.iter().map(|l| l.text.as_str()).collect::<String>(),
+        "x\t\u{a0}\u{2003}\u{200b}\u{2060}y"
+    );
+}
+
+#[test]
+fn control_marks_do_not_stand_in_for_ignorables_or_change_shaping() {
+    let source = "a\u{200b}b";
+    assert_eq!(
+        marked(source, "controls").root.text_lines,
+        marked(source, "none").root.text_lines
+    );
+    let joined = "👩\u{200d}🚀";
+    let tree = marked(joined, "ignorables");
+    assert!(tree.root.text_lines.iter().any(|l| l.text == joined));
+    assert!(
+        tree.root
+            .unresolved
+            .iter()
+            .any(|s| s.contains("invisibleCharacterMarks")),
+        "{:?}",
+        tree.root.unresolved
+    );
+}
+
+#[test]
+fn visible_marks_keep_unicode_wrap_opportunities() {
+    let wraps = |ch: char| {
+        let mut root = sized_text_root("root", &format!("a{ch}b"), 16.);
+        root.style.push(declaration(
+            sm::StyleProperty::InvisibleCharacterMarks,
+            keyword("separators ignorables"),
+        ));
+        let tree = layout_test_tree(root);
+        tree.root
+            .text_lines
+            .iter()
+            .any(|l| l.line == 1 && l.text == "b")
+    };
+    assert!(wraps('\u{200b}'));
+    assert!(!wraps('\u{2060}'));
+    assert!(!wraps('\u{a0}'));
+}

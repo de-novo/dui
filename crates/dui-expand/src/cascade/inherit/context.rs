@@ -25,88 +25,28 @@ use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeMap;
 
-pub(in crate::cascade) fn initial_root_font_size(
-    source_model: &sm::SourceModel,
-    viewport: Option<Viewport>,
-    base_initial_font_size: f64,
-) -> f64 {
-    if let Some(viewport) = viewport {
-        return viewport.initial_font_size;
-    }
-    if let Some(root_font_size) = source_model
-        .document_style
-        .as_ref()
-        .and_then(|document| document.root_font_size.as_ref())
-    {
-        match root_font_size.unit {
-            sm::LengthUnit::Px | sm::LengthUnit::Dp => return root_font_size.value,
-            sm::LengthUnit::Pt => return root_font_size.value * 96.0 / 72.0,
-            sm::LengthUnit::Vw
-            | sm::LengthUnit::Vh
-            | sm::LengthUnit::Svw
-            | sm::LengthUnit::Svh
-            | sm::LengthUnit::Lvw
-            | sm::LengthUnit::Lvh
-            | sm::LengthUnit::Dvw
-            | sm::LengthUnit::Dvh
-            | sm::LengthUnit::Vmin
-            | sm::LengthUnit::Vmax
-            | sm::LengthUnit::Cqw
-            | sm::LengthUnit::Cqh
-            | sm::LengthUnit::Cqi
-            | sm::LengthUnit::Cqb
-            | sm::LengthUnit::Cqmin
-            | sm::LengthUnit::Cqmax
-            | sm::LengthUnit::Rem
-            | sm::LengthUnit::Em
-            | sm::LengthUnit::Ch
-            | sm::LengthUnit::Ex
-            | sm::LengthUnit::Cap
-            | sm::LengthUnit::Ic
-            | sm::LengthUnit::Lh
-            | sm::LengthUnit::Rlh
-            | sm::LengthUnit::Rex
-            | sm::LengthUnit::Rch
-            | sm::LengthUnit::Rcap
-            | sm::LengthUnit::Ric
-            | sm::LengthUnit::Percent
-            | sm::LengthUnit::Sp => {}
-        }
-    }
-    base_initial_font_size
-}
-
-/// The default font sizes of the user agent.
-#[derive(Clone, Copy)]
-pub(in crate::cascade) struct UserAgentFonts {
-    pub(in crate::cascade) base_initial_font_size: f64,
-    pub(in crate::cascade) font_minimums: Option<sm::FontSizeMinimums>,
-}
-
 /// The inherited values the parent of `root` passes down, from walking the real ancestor
 /// chain of the component root (document shell and mount ancestors).
 pub(in crate::cascade) fn inherited_context(
     root: &sm::Node,
     source_model: &sm::SourceModel,
     pass: CascadePass<'_>,
-    user_agent: UserAgentFonts,
+    defaults: crate::cascade::FontDefaults,
 ) -> (InheritedContext, InheritedFontContext) {
-    let UserAgentFonts {
-        base_initial_font_size,
-        font_minimums,
-    } = user_agent;
-    let root_size = initial_root_font_size(source_model, pass.viewport, base_initial_font_size);
+    // A recorded root size can belong to an earlier expansion.
+    let root_size = defaults.rem_basis();
     let root_font_size =
-        FontSizeState::new(root_size, false, font_minimums).map(|state| FontSizeState {
+        FontSizeState::new(root_size, false, defaults.minimums).map(|state| FontSizeState {
             keyword: ((state.specified - 16.0).abs() <= 1e-9)
                 .then_some(dui_core::font_size::MEDIUM),
             ..state
         });
     let mut fonts = InheritedFontContext {
-        base_initial_font_size,
+        base_initial_font_size: defaults.initial,
+        root_is_proven: defaults.root.is_some(),
         root_font_size,
         parent_font_size: root_font_size,
-        font_minimums,
+        font_minimums: defaults.minimums,
     };
     // An applicable unknown author sheet may declare any inherited property on any
     // ancestor, so the initial value seeded at the root is not proven while one applies.

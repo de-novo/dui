@@ -1,7 +1,7 @@
 // The labels of a tab bar whose items an application gives the inline or the compact style
 // (`UITabBarItemAppearance(style:)`) under their pictures: larger letters, nearer to the picture. The
 // pictures of an iPhone say by how much; the bar itself is the one of the UIKit host.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { font } from "./shared.mjs";
 
 /// The styles of the items, and the number of the bar that asks for each.

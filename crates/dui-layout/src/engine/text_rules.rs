@@ -61,7 +61,7 @@ pub(super) struct TextRules {
     pub ruby: ruby::Rules,
     /// `invisibleCharacterMarks`: a space is drawn as `␣`, with the advance of that glyph
     /// (measured with `NSLayoutManager.showsInvisibleCharacters`).
-    pub shows_spaces: bool,
+    pub marks: crate::invisible_marks::Marks,
 }
 
 impl Default for TextRules {
@@ -83,7 +83,7 @@ impl Default for TextRules {
             trim: glyph_space::SpacingTrim::default(),
             unhyphenated: false,
             ruby: ruby::Rules::default(),
-            shows_spaces: false,
+            marks: Default::default(),
         }
     }
 }
@@ -145,9 +145,10 @@ impl TextRules {
             }
             Some(_) | None => Share::Half,
         };
-        let leading_share = leading_share.on_whole_lines(
-            keyword(&style.values, sm::StyleProperty::FontMetricsRounding) == Some("line"),
-        );
+        let leading_share = leading_share.with_rounding(keyword(
+            &style.values,
+            sm::StyleProperty::FontMetricsRounding,
+        ));
         Self {
             strictness,
             chinese_or_japanese,
@@ -178,14 +179,16 @@ impl TextRules {
             trim: glyph_space::SpacingTrim::of(style),
             unhyphenated: false,
             ruby: ruby::Rules::of(style),
-            shows_spaces: keyword(&style.values, sm::StyleProperty::InvisibleCharacterMarks)
-                .is_some_and(|marks| marks.split(' ').any(|mark| mark == "spaces")),
+            marks: crate::invisible_marks::Marks::of(keyword(
+                &style.values,
+                sm::StyleProperty::InvisibleCharacterMarks,
+            )),
         }
     }
 
     /// The character that is drawn for `ch`.
     pub fn shown(&self, ch: char) -> char {
-        if self.shows_spaces && ch == ' ' {
+        if self.marks.spaces && ch == ' ' {
             '␣'
         } else {
             ch
@@ -381,6 +384,7 @@ pub(super) fn glyph_shape(
         Some(_) | None => None,
     };
     let shape = crate::measure::GlyphShape {
+        mark: None,
         scale_x: number(sm::StyleProperty::GlyphScaleX)
             .filter(|scale| *scale > 0.0)
             .unwrap_or(1.0),
@@ -397,6 +401,7 @@ pub(super) fn glyph_shape(
             Some("whole") => Some(crate::measure::WholeUnit::Whole),
             Some(_) | None => None,
         },
+        ink_offset: 0.0,
         metrics: match keyword(&style.values, sm::StyleProperty::FontMetricsRounding) {
             Some("none") => crate::measure::MetricsRounding::None,
             Some("whole") => crate::measure::MetricsRounding::Whole,
@@ -1084,7 +1089,7 @@ pub(super) struct BoxTrim {
     /// padding, with that padding.
     pub last_baseline: Option<(f64, f64)>,
     /// Room over the first and under the last line for the tallest glyphs of the font.
-    pub padding: (f64, f64),
+    pub padding: FontPadding,
     /// The lines shown under a line clamp. The last of them is the one trimmed.
     pub limit: Option<usize>,
 }
@@ -1125,36 +1130,10 @@ impl BoxTrim {
             "both" => (true, true),
             _ => return Self::default(),
         };
-        let edge = keyword(&style.values, sm::StyleProperty::TextBoxEdge).unwrap_or("auto");
-        let (over, under) = match edge {
-            "auto" => ("text", "text"),
-            pair => pair.split_once(' ').unwrap_or((pair, pair)),
-        };
-        let natural = TextStyle {
-            line_height: None,
-            ..text.clone()
-        };
-        let text_metrics = measurer
-            .first_available_font_metrics(&natural)
-            .map(|(ascent, descent)| (ascent.round(), descent.round()));
-        let font = measurer.font_metrics(&natural);
-        let ideographic = ruby::em_box_descent(&natural, measurer);
-        let over = match over {
-            "text" => text_metrics.map(|(ascent, _)| ascent),
-            "cap" => font.cap_height,
-            "ex" => font.x_height,
-            "ideographic" => Some(natural.font.size - ideographic),
-            _ => None,
-        };
-        let under = match under {
-            "text" => text_metrics.map(|(_, descent)| descent),
-            "alphabetic" => Some(0.0),
-            "ideographic" => Some(ideographic),
-            _ => None,
-        };
+        let edges = super::text_box_edge::TextBoxEdge::of(style).measure(text, measurer);
         Self {
-            start: over.filter(|_| start),
-            end: under.filter(|_| end),
+            start: edges.start.filter(|_| start),
+            end: edges.end.filter(|_| end),
             ..Self::default()
         }
     }
@@ -1202,7 +1181,7 @@ impl BoxTrim {
         Self {
             start: self.start.map(|over| over * first),
             end: self.end.map(|under| under * last),
-            padding: (self.padding.0 * first, self.padding.1 * last),
+            padding: self.padding.by(first, last),
             ..self
         }
     }
@@ -1238,11 +1217,14 @@ impl BoxTrim {
         if let (Some(under), Some(last)) = (self.end, lines[..end].last_mut()) {
             last.trim_end = last.line_height - (last.baseline + under).max(0.0);
         }
-        let (over, under) = self.padding;
+        let FontPadding(over, under, _) = self.padding;
         for line in lines.iter_mut() {
             line.y += over;
         }
         lines[end - 1].trim_end -= under;
+        if let [line] = lines {
+            self.padding.fit_line(line);
+        }
         if let (Some((offset, padding)), Some(first)) = (self.first_baseline, lines.first()) {
             let shift = (offset - (first.y + first.baseline)).max(0.0) - padding;
             for line in lines.iter_mut() {
@@ -1254,6 +1236,63 @@ impl BoxTrim {
             let below = last.line_height - last.trim_end - last.baseline;
             last.trim_end -= (offset - below).max(0.0) - padding;
         }
+    }
+}
+
+/// The spare room and, for a fitted face, its unsnapped top and bottom in
+/// device pixels. The strut scales its original rounded ascent and descent.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct FontPadding(pub f64, f64, Option<Extents>);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Extents {
+    ascent: f64,
+    descent: f64,
+    top: f64,
+    bottom: f64,
+    device: f64,
+}
+
+impl FontPadding {
+    /// A single natural line of the fitted face has its own ascent and descent.
+    /// Keep both edges of the padded box and the baseline in place. Otherwise
+    /// snapping the fractional line top can move an already exact baseline.
+    fn fit_line(self, line: &mut InlineLine) {
+        let Some(metrics) = self.2 else { return };
+        let above = metrics.top.ceil() / metrics.device - self.0;
+        let below = metrics.bottom.ceil() / metrics.device - self.1;
+        if !line.groups.is_empty() || line.baseline != above || line.line_height != above + below {
+            return;
+        }
+        let ascent = metrics.ascent.round() / metrics.device;
+        let descent = metrics.descent.round() / metrics.device;
+        line.y += above - ascent;
+        line.baseline = ascent;
+        line.line_height = ascent + descent;
+        line.trim_end += descent - below;
+    }
+
+    fn by(self, first: f64, last: f64) -> Self {
+        let Some(extents) = self.2 else {
+            return Self(self.0 * first, self.1 * last, None);
+        };
+        // Apply the outward rounding once, after fitting. Keep the strut
+        // contribution separate from the font's full design-space bounds.
+        let side = |extent: f64, padding: f64, scale: f64| {
+            let natural = extent.ceil() / extents.device - padding;
+            (extent * scale).ceil() / extents.device - natural * scale
+        };
+        Self(
+            side(extents.top, self.0, first),
+            side(extents.bottom, self.1, last),
+            Some(Extents {
+                ascent: extents.ascent * first,
+                descent: extents.descent * last,
+                top: extents.top * first,
+                bottom: extents.bottom * last,
+                ..extents
+            }),
+        )
     }
 }
 
@@ -1269,9 +1308,9 @@ pub(super) fn font_padding(
     style: &ComputedStyle,
     text: &TextStyle,
     measurer: &mut dyn TextMeasurer,
-) -> Result<(f64, f64), &'static str> {
+) -> Result<FontPadding, &'static str> {
     if keyword(&style.values, sm::StyleProperty::FontExtentPadding) != Some("font-extents") {
-        return Ok((0.0, 0.0));
+        return Ok(FontPadding::default());
     }
     let natural = TextStyle {
         line_height: None,
@@ -1288,9 +1327,17 @@ pub(super) fn font_padding(
         .filter(|device| device.is_finite() && *device > 0.0)
         .unwrap_or(1.0);
     let outwards = |extent: f64| (extent * device).ceil() / device;
-    Ok((
+    let fitted = keyword(&style.values, sm::StyleProperty::TextFit) == Some("grow-shrink");
+    Ok(FontPadding(
         outwards(top) - ascent.round(),
         outwards(bottom) - descent.round(),
+        fitted.then_some(Extents {
+            ascent: ascent * device,
+            descent: descent * device,
+            top: top * device,
+            bottom: bottom * device,
+            device,
+        }),
     ))
 }
 
@@ -1371,19 +1418,22 @@ pub(super) enum Share {
     /// As `Part`, or by the ascent and the descent without a number, and then the line and what it
     /// has above its baseline are rounded (`fontMetricsRounding: line`).
     Whole(Option<f64>),
+    /// Keep both sides fractional until the line has all its runs and its strut.
+    FromBottom(Option<f64>),
 }
 
 impl Share {
-    /// This share where the line is rounded with its leading, and not the font without it.
-    fn on_whole_lines(self, whole: bool) -> Self {
-        if !whole {
-            return self;
-        }
-        match self {
-            Self::Half => Self::Whole(Some(0.5)),
-            Self::Part(part) => Self::Whole(Some(part)),
-            Self::Proportional => Self::Whole(None),
-            Self::Whole(part) => Self::Whole(part),
+    fn with_rounding(self, rounding: Option<&str>) -> Self {
+        let part = match self {
+            Self::Half => Some(0.5),
+            Self::Part(part) => Some(part),
+            Self::Proportional => None,
+            Self::Whole(part) | Self::FromBottom(part) => part,
+        };
+        match rounding {
+            Some("line") => Self::Whole(part),
+            Some("line-from-bottom") => Self::FromBottom(part),
+            _ => self,
         }
     }
 
@@ -1391,7 +1441,7 @@ impl Share {
     /// browsers round them, unless a native share says otherwise.
     pub(super) fn around(self, (ascent, descent): (f64, f64)) -> (f64, f64) {
         match self {
-            Self::Part(_) | Self::Whole(_) => (ascent, descent),
+            Self::Part(_) | Self::Whole(_) | Self::FromBottom(_) => (ascent, descent),
             Self::Half | Self::Proportional => (ascent.round(), descent.round()),
         }
     }
@@ -1415,8 +1465,8 @@ pub(super) fn leading(ascent: f64, descent: f64, line_height: f64, share: Share)
         Share::Half => {
             return crate::inline_leading_metrics(ascent, descent, line_height);
         }
-        Share::Part(share) => leading * share,
-        Share::Proportional => by_ascent(ascent, descent, leading),
+        Share::Part(share) | Share::FromBottom(Some(share)) => leading * share,
+        Share::Proportional | Share::FromBottom(None) => by_ascent(ascent, descent, leading),
         Share::Whole(share) => {
             let above = share.map_or_else(
                 || by_ascent(ascent, descent, leading),

@@ -1,7 +1,7 @@
 // The tab bar of iOS 26: a glass capsule in the middle of the bar, with a capsule behind the
 // chosen item. The places of the platter, the pictures and the texts are UIKit's answers; the
 // colors and the chosen item's capsule come from the host's pictures.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { font, glassEdge, ink, label, pair, unmeasured } from "./shared.mjs";
 
 const [THREE, PAIR] = ["tab-bar", "tab-bar.pair"];

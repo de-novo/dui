@@ -1,0 +1,161 @@
+key,property,phase,unit,basis,value,regularError,direct,fallback,omission,changed,restoredDefault,failure
+390x844/1,borderDashGap,one,ch,8.8125,0.3404255319148936,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,one,ex,8.5625,0.35036496350364965,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,one,cap,11.4375,0.26229508196721313,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,one,ic,16,0.1875,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,one,lh,21,0.14285714285714285,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,one,rch,9.9140625,0.30260047281323876,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,one,rex,9.6328125,0.31143552311435524,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,one,rcap,12.8671875,0.2331511839708561,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,one,ric,18,0.16666666666666666,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,one,rlh,24,0.125,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,ch,8.8125,0.9078014184397163,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,ex,8.5625,0.9343065693430657,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,cap,11.4375,0.6994535519125683,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,ic,16,0.5,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,lh,21,0.38095238095238093,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,rch,9.9140625,0.8069345941686368,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,rex,9.6328125,0.8304947283049473,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,rcap,12.8671875,0.6217364905889496,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,ric,18,0.4444444444444444,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashGap,two,rlh,24,0.3333333333333333,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,ch,8.8125,0.7943262411347518,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,ex,8.5625,0.8175182481751825,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,cap,11.4375,0.6120218579234973,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,ic,16,0.4375,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,lh,21,0.3333333333333333,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,rch,9.9140625,0.7060677698975572,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,rex,9.6328125,0.7266828872668288,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,rcap,12.8671875,0.5440194292653309,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,ric,18,0.3888888888888889,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,one,rlh,24,0.2916666666666667,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,ch,8.8125,1.3617021276595744,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,ex,8.5625,1.4014598540145986,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,cap,11.4375,1.0491803278688525,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,ic,16,0.75,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,lh,21,0.5714285714285714,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,rch,9.9140625,1.210401891252955,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,rex,9.6328125,1.245742092457421,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,rcap,12.8671875,0.9326047358834244,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,ric,18,0.6666666666666666,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/1,borderDashLength,two,rlh,24,0.5,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,ch,8.8125,0.3404255319148936,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,ex,8.5625,0.35036496350364965,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,cap,11.4375,0.26229508196721313,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,ic,16,0.1875,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,lh,21,0.14285714285714285,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,rch,9.9140625,0.30260047281323876,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,rex,9.6328125,0.31143552311435524,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,rcap,12.8671875,0.2331511839708561,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,ric,18,0.16666666666666666,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,one,rlh,24,0.125,2,0,2,224,122,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,ch,8.8125,0.9078014184397163,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,ex,8.5625,0.9343065693430657,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,cap,11.4375,0.6994535519125683,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,ic,16,0.5,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,lh,21,0.38095238095238093,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,rch,9.9140625,0.8069345941686368,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,rex,9.6328125,0.8304947283049473,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,rcap,12.8671875,0.6217364905889496,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,ric,18,0.4444444444444444,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashGap,two,rlh,24,0.3333333333333333,2,0,2,224,202,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,ch,8.8125,0.7943262411347518,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,ex,8.5625,0.8175182481751825,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,cap,11.4375,0.6120218579234973,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,ic,16,0.4375,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,lh,21,0.3333333333333333,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,rch,9.9140625,0.7060677698975572,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,rex,9.6328125,0.7266828872668288,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,rcap,12.8671875,0.5440194292653309,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,ric,18,0.3888888888888889,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,one,rlh,24,0.2916666666666667,4,0,4,204,88,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,ch,8.8125,1.3617021276595744,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,ex,8.5625,1.4014598540145986,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,cap,11.4375,1.0491803278688525,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,ic,16,0.75,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,lh,21,0.5714285714285714,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,rch,9.9140625,1.210401891252955,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,rex,9.6328125,1.245742092457421,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,rcap,12.8671875,0.9326047358834244,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,ric,18,0.6666666666666666,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/1,borderDashLength,two,rlh,24,0.5,4,0,4,204,84,,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,ch,8.8125,0.3404255319148936,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,ex,8.5625,0.35036496350364965,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,cap,11.4375,0.26229508196721313,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,ic,16,0.1875,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,lh,21,0.14285714285714285,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,rch,9.9140625,0.30260047281323876,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,rex,9.6328125,0.31143552311435524,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,rcap,12.8671875,0.2331511839708561,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,ric,18,0.16666666666666666,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,one,rlh,24,0.125,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,ch,8.8125,0.9078014184397163,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,ex,8.5625,0.9343065693430657,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,cap,11.4375,0.6994535519125683,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,ic,16,0.5,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,lh,21,0.38095238095238093,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,rch,9.9140625,0.8069345941686368,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,rex,9.6328125,0.8304947283049473,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,rcap,12.8671875,0.6217364905889496,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,ric,18,0.4444444444444444,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashGap,two,rlh,24,0.3333333333333333,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+390x844/2,borderDashLength,one,ch,8.8125,0.7943262411347518,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,one,ex,8.5625,0.8175182481751825,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,one,cap,11.4375,0.6120218579234973,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,one,ic,16,0.4375,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,one,lh,21,0.3333333333333333,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,one,rch,9.9140625,0.7060677698975572,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,one,rex,9.6328125,0.7266828872668288,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,one,rcap,12.8671875,0.5440194292653309,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,one,ric,18,0.3888888888888889,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,one,rlh,24,0.2916666666666667,0,0,0,1056,941,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,ch,8.8125,1.3617021276595744,0,0,0,1056,933,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,ex,8.5625,1.4014598540145986,0,0,0,1056,933,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,cap,11.4375,1.0491803278688525,0,0,0,1056,933,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,ic,16,0.75,0,0,0,1056,933,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,lh,21,0.5714285714285714,0,0,0,1056,933,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,rch,9.9140625,1.210401891252955,0,0,0,1056,933,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,rex,9.6328125,1.245742092457421,0,0,0,1056,933,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,rcap,12.8671875,0.9326047358834244,0,0,0,1056,933,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,ric,18,0.6666666666666666,0,0,0,1056,933,,single deletion differs from SDK omission
+390x844/2,borderDashLength,two,rlh,24,0.5,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,ch,8.8125,0.3404255319148936,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,ex,8.5625,0.35036496350364965,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,cap,11.4375,0.26229508196721313,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,ic,16,0.1875,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,lh,21,0.14285714285714285,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,rch,9.9140625,0.30260047281323876,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,rex,9.6328125,0.31143552311435524,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,rcap,12.8671875,0.2331511839708561,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,ric,18,0.16666666666666666,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,one,rlh,24,0.125,4,0,4,544,733,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,ch,8.8125,0.9078014184397163,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,ex,8.5625,0.9343065693430657,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,cap,11.4375,0.6994535519125683,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,ic,16,0.5,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,lh,21,0.38095238095238093,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,rch,9.9140625,0.8069345941686368,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,rex,9.6328125,0.8304947283049473,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,rcap,12.8671875,0.6217364905889496,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,ric,18,0.4444444444444444,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashGap,two,rlh,24,0.3333333333333333,4,0,4,544,1093,0,regular control differs from SDK and single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,ch,8.8125,0.7943262411347518,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,ex,8.5625,0.8175182481751825,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,cap,11.4375,0.6120218579234973,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,ic,16,0.4375,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,lh,21,0.3333333333333333,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,rch,9.9140625,0.7060677698975572,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,rex,9.6328125,0.7266828872668288,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,rcap,12.8671875,0.5440194292653309,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,ric,18,0.3888888888888889,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,one,rlh,24,0.2916666666666667,0,0,0,1056,941,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,ch,8.8125,1.3617021276595744,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,ex,8.5625,1.4014598540145986,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,cap,11.4375,1.0491803278688525,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,ic,16,0.75,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,lh,21,0.5714285714285714,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,rch,9.9140625,1.210401891252955,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,rex,9.6328125,1.245742092457421,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,rcap,12.8671875,0.9326047358834244,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,ric,18,0.6666666666666666,0,0,0,1056,933,,single deletion differs from SDK omission
+1440x920/2,borderDashLength,two,rlh,24,0.5,0,0,0,1056,933,,single deletion differs from SDK omission

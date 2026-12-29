@@ -19,9 +19,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "an annotation beside each character needs upright vertical text in a horizontal line; it is drawn over its base"
         }
         "textSizeAdjust" => "a phone scales text by this percentage, dui-layout does not",
-        "textDecorationInsetStart" | "textDecorationInsetEnd" => {
-            "`auto` and percentage insets have no length CSS defines yet"
-        }
         "textBoxEdge" => "the ink edges of a font's ideographs are not measured",
         "textAutospace" => {
             "Chrome replaces no spaces and separates no punctuation, so there is no reference for it"

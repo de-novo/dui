@@ -1,16 +1,17 @@
 //! The screens of the followed run as the developer's running server has them.
 use super::DuiDesktopView;
-use super::detail::SCREEN_ASPECT;
+use crate::layout::viewport_height;
 use crate::{
     live::Desk,
-    model_card::{self, CardModel, ModelLoad, RunModel},
+    model_card::{self, CardModel, ModelLoad, PaintedCard, RunModel},
+    options::ViewMode,
     store::{RunItem, ScreenItem},
 };
 use dui_render_gpui::viewer::{
     ProjectEntry,
     live::{self, Drawing, LiveNews, LiveNotice, LivePicture, LiveQuery, LiveScreens, LiveView},
 };
-use gpui_kit::{Context, TaskExt, Window};
+use gpui_kit::{AnyElement, Context, TaskExt, WeakEntity, Window};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -21,10 +22,20 @@ pub(super) struct Live {
     screens: LiveScreens,
     /// By the name of the screen in the model.
     pictures: BTreeMap<String, Picture>,
+    /// Only the selected card can report a completed paint in this window.
+    visible: std::cell::RefCell<Option<VisibleCard>>,
+}
+
+/// A new layout can reuse a screen name and picture number. Keep the
+/// identity of the card that painted, without keeping the old layout alive.
+struct VisibleCard {
+    screen: String,
+    card: std::rc::Weak<PaintedCard>,
 }
 
 /// A model of the server's page, and its cards by height, laid out once.
 struct Picture {
+    owner: WeakEntity<DuiDesktopView>,
     model: RunModel,
     cards: BTreeMap<u32, CardModel>,
 }
@@ -36,11 +47,15 @@ impl Live {
             width: 0,
             screens: LiveScreens::default(),
             pictures: BTreeMap::new(),
+            visible: Default::default(),
         }
     }
 
     /// Lays every card out again when the window is on a screen with other pixels.
     pub(super) fn forget_cards(&mut self) {
+        if let Some(shown) = self.visible.take() {
+            self.screens.painted(&shown.screen, None);
+        }
         for picture in self.pictures.values_mut() {
             picture.cards.clear();
         }
@@ -49,11 +64,6 @@ impl Live {
     fn is_for(&self, run: &RunItem) -> bool {
         self.entry.version.as_deref() == Some(run.id.as_str())
     }
-}
-
-/// The height of the followed page's window.
-fn viewport_height(width: u32) -> u32 {
-    ((width as f32) * SCREEN_ASPECT).round().max(1.0) as u32
 }
 
 /// The name that the archived models give a screen.
@@ -117,11 +127,85 @@ impl DuiDesktopView {
     ) -> Option<CardModel> {
         let (_, name) = self.live_screen(run, screen, width)?;
         let (scale, text) = (self.card_scale, self.card_text.clone());
-        let Picture { model, cards } = self.live.as_mut()?.pictures.get_mut(&name)?;
+        let Picture { model, cards, .. } = self.live.as_mut()?.pictures.get_mut(&name)?;
         let card = cards.entry(height).or_insert_with(|| {
             model_card::card_for_screen(model, &name, "", (width, height), scale, text)
         });
         Some(card.clone())
+    }
+
+    /// The card must still belong to this window's selected execution at paint
+    /// time. A later run or a rebuilt card can reuse a screen name and number.
+    fn selected_picture(
+        &self,
+        card: &std::rc::Rc<PaintedCard>,
+    ) -> Option<(&Live, &Picture, String)> {
+        if self.show_capture_evidence
+            || self.canvas_diff_enabled
+            || self.view_mode == ViewMode::Diff
+        {
+            return None;
+        }
+        let live = self.live.as_ref()?;
+        let query = self.live_query()?;
+        // A new save can be computing while the last good card reaches the window.
+        // Its paint belongs to that installed card regardless of the server's condition.
+        if query.viewport.0 != live.width {
+            return None;
+        }
+        let picture = live.pictures.get(&query.screen)?;
+        let CardModel::Painted(installed) = picture.cards.get(&query.viewport.1)? else {
+            return None;
+        };
+        std::rc::Rc::ptr_eq(installed, card).then_some((live, picture, query.screen))
+    }
+
+    /// A clipped or hidden card has no paint callback. After this frame, retire
+    /// the previous receipt unless that same screen actually painted again.
+    pub(super) fn begin_live_frame(&self, cx: &mut Context<Self>) {
+        let Some(previous) = self.live.as_ref().and_then(|live| live.visible.take()) else {
+            return;
+        };
+        let view = cx.weak_entity();
+        cx.defer(move |cx| {
+            let Some(view) = view.upgrade() else { return };
+            let Some(live) = &view.read(cx).live else {
+                return;
+            };
+            if !live
+                .visible
+                .borrow()
+                .as_ref()
+                .is_some_and(|shown| shown.screen == previous.screen)
+            {
+                live.screens.painted(&previous.screen, None);
+            }
+        });
+    }
+
+    pub(super) fn visible_picture(&self, card: &std::rc::Rc<PaintedCard>) -> AnyElement {
+        let Some((_, picture, _)) = self.selected_picture(card) else {
+            return card.card.clone().element();
+        };
+        let owner = picture.owner.clone();
+        let drawn = card.clone();
+        card.card.clone().element_with_paint(move |cx| {
+            let Some(view) = owner.upgrade() else { return };
+            let Some((live, _, name)) = view.read(cx).selected_picture(&drawn) else {
+                return;
+            };
+            let loading = live.screens.notice(&name) == Some(LiveNotice::Loading);
+            live.screens.painted(&name, Some(true));
+            // Only a paint that dismissed the old-picture notice needs another frame.
+            let dismissed = loading && live.screens.notice(&name).is_none();
+            live.visible.replace(Some(VisibleCard {
+                screen: name,
+                card: std::rc::Rc::downgrade(&drawn),
+            }));
+            if dismissed {
+                cx.notify(view.entity_id());
+            }
+        })
     }
 
     pub(super) fn live_notice(
@@ -142,6 +226,7 @@ impl DuiDesktopView {
             live.width = size.0;
             live.screens.clear();
             live.pictures.clear();
+            live.visible.take();
         }
         Some((live, size))
     }
@@ -155,12 +240,47 @@ impl DuiDesktopView {
         live.map_or(Value::Null, |live| live.screens.report())
     }
 
+    /// The renderer's report for the completed paint in the snapshot frame.
+    /// The saved run's summary can still describe the earlier preview.
+    pub fn live_card_report(&self, rows: &Value) -> Option<Value> {
+        let visible = self.live.as_ref()?.visible.borrow();
+        let shown = visible.as_ref()?;
+        let card = shown.card.upgrade()?;
+        let (live, _, name) = self.selected_picture(&card)?;
+        if shown.screen != name {
+            return None;
+        }
+        let (number, _) = live.screens.settled(&name)?;
+        let row = rows.as_array()?.iter().find(|row| {
+            row["screen"] == name && row["number"] == number && row["painted"] == number
+        })?;
+        let report = card.card.known_report()?;
+        let mut entry =
+            super::summary::card_report(&name, self.live_query()?.viewport, &card, &report);
+        entry["number"] = Value::from(number);
+        entry["condition"] = row["condition"].clone();
+        entry["paintSequence"] = row["paintSequence"].clone();
+        Some(entry)
+    }
+
     /// The number of the shown screen's picture and whether it is what the server has, unless a
     /// change is on its way.
     pub fn settled_picture(&self) -> Option<(u64, bool)> {
         let (run, screen) = (self.active_run()?, self.active_screen()?);
         let (live, name) = self.live_screen(run, screen, self.card_viewport_width(screen))?;
         live.screens.settled(&name)
+    }
+
+    /// A local build can finish at a labelled static preview without ever
+    /// publishing a numbered picture.
+    pub fn built_preview_only(&self) -> bool {
+        let (Some(run), Some(screen)) = (self.active_run(), self.active_screen()) else {
+            return false;
+        };
+        self.live_screen(run, screen, self.card_viewport_width(screen))
+            .is_some_and(|(live, name)| {
+                live.entry.built_execution && live.screens.preview_only(&name)
+            })
     }
 }
 
@@ -175,6 +295,8 @@ impl LiveView for DuiDesktopView {
         let width = self.card_viewport_width(screen);
         Some(LiveQuery {
             entry: live.entry.clone(),
+            state: None,
+            selection: 0,
             viewport: (width, viewport_height(width)),
             screen: model_name(self.run_models.get(&run.id)?, screen)?,
         })
@@ -188,7 +310,13 @@ impl LiveView for DuiDesktopView {
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
         if let Some((live, _)) = self.live_at_its_size() {
-            live.screens.hear(news);
+            if live.entry.built_execution {
+                live.screens.hear_built(news, |screen| {
+                    live.pictures.remove(screen);
+                });
+            } else {
+                live.screens.hear(news);
+            }
             cx.notify();
         }
     }
@@ -212,7 +340,14 @@ impl LiveView for DuiDesktopView {
                 return Err(lang.unpainted(reason));
             }
             let cards = BTreeMap::from([(height, card)]);
-            pictures.insert(name.to_owned(), Picture { model, cards });
+            pictures.insert(
+                name.to_owned(),
+                Picture {
+                    owner: cx.weak_entity(),
+                    model,
+                    cards,
+                },
+            );
             Ok(())
         });
         cx.notify();
@@ -241,7 +376,7 @@ mod tests {
     };
 
     /// A model whose one screen says `words`.
-    fn model(words: &str) -> String {
+    fn model(words: &str) -> Value {
         let at = json!({"file": "src/App.tsx", "line": 1, "column": 1, "start": 0, "end": 1});
         json!({
             "schemaVersion": 1,
@@ -259,7 +394,6 @@ mod tests {
                 }],
             }}],
         })
-        .to_string()
     }
 
     /// The number of a picture that never comes.
@@ -283,7 +417,11 @@ mod tests {
                 if number == STUCK.to_string() {
                     return future::pending().await;
                 }
-                return Ok(model(&format!("picture {number}")));
+                let mut live = model(&format!("picture {number}"));
+                live["documentStyle"] = json!({
+                    "rootFontSize": {"value": 19, "unit": "px"}, "colorScheme": "light"
+                });
+                return Ok(live.to_string());
             }
             self.asked.borrow_mut().push(path.to_owned());
             let next = future::poll_fn(|cx| match self.answers.borrow_mut().pop_front() {
@@ -310,12 +448,18 @@ mod tests {
         }
 
         fn now_ms() -> f64 {
-            0.0
+            std::thread_local! {
+                static TICK: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+            }
+            TICK.with(|tick| {
+                tick.set(tick.get() + 1);
+                f64::from(tick.get())
+            })
         }
     }
 
     fn saved_run(dir: &Path) -> RunItem {
-        fs::write(dir.join("source-model.json"), model("archived")).expect("model");
+        fs::write(dir.join("source-model.json"), model("archived").to_string()).expect("model");
         RunItem {
             id: "run-1".into(),
             project_id: "shop".into(),
@@ -344,6 +488,10 @@ mod tests {
     }
 
     fn follow(answers: impl Into<VecDeque<Value>>) -> Followed {
+        follow_with_build(answers, false)
+    }
+
+    fn follow_with_build(answers: impl Into<VecDeque<Value>>, built_execution: bool) -> Followed {
         let home = tempfile::tempdir().expect("home");
         let mut cx = snapshot::undrawn_app();
         let opts = LaunchOptions {
@@ -357,7 +505,8 @@ mod tests {
             asked: Rc::default(),
             loaded: Rc::default(),
         };
-        let runs = json!([{"key": "k", "version": "run-1", "followsServer": true}]);
+        let runs = json!([{"key": "k", "version": "run-1", "followsServer": true,
+            "builtExecution": built_execution}]);
         let mut runs = ProjectManifest::from_value(&runs).expect("runs").projects;
         let source = script.clone();
         cx.update_window(handle, |_, window, cx| {
@@ -382,6 +531,26 @@ mod tests {
     }
 
     impl Followed {
+        fn shown_card(&self) -> Value {
+            self.cx.read_entity(&self.view, |view, _| {
+                view.live_card_report(&view.live_report())
+                    .unwrap_or(Value::Null)
+            })
+        }
+
+        fn frame(&mut self, change: impl FnOnce(&mut DuiDesktopView)) -> Value {
+            self.cx
+                .update_window(self.handle, |_, window, cx| {
+                    self.view.update(cx, |view, cx| {
+                        change(view);
+                        cx.notify();
+                    });
+                    window.render_frame(cx);
+                })
+                .expect("draw native card");
+            report(self)
+        }
+
         /// The server says one more thing after all that it said before was taken in.
         fn hear(&mut self, answer: Value) {
             self.script.answers.borrow_mut().push_back(answer);
@@ -399,6 +568,320 @@ mod tests {
         })
     }
 
+    fn has_home_card(followed: &mut Followed) -> bool {
+        followed.cx.read_entity(&followed.view, |view, _| {
+            let live = view.live.as_ref().expect("following");
+            live.pictures
+                .get("screen-home")
+                .is_some_and(|picture| picture.cards.contains_key(&800))
+        })
+    }
+
+    #[test]
+    fn a_detached_build_loses_the_last_number_even_if_the_archive_is_current() {
+        let mut followed = follow_with_build(
+            [json!({"revision": 1, "screens": [{
+                "screen": "screen-home", "condition": "current",
+                "picture": {"number": 1, "modelRevision": 1, "times": {}}
+            }]})],
+            true,
+        );
+        assert_eq!(report(&mut followed)[0]["number"], 1);
+        assert!(has_home_card(&mut followed));
+        followed.hear(json!({"revision": 2, "screens": [{
+            "screen": "screen-home", "condition": "current"
+        }]}));
+        let status = report(&mut followed);
+        assert!(status[0]["number"].is_null(), "{status}");
+        assert_eq!(status[0]["condition"], "failed");
+        assert!(!has_home_card(&mut followed));
+    }
+
+    #[test]
+    fn a_local_build_returns_to_the_saved_preview_until_the_next_picture() {
+        let current = |revision: u64, number: u64| {
+            json!({"revision": revision, "screens": [{
+                "screen": "screen-home", "condition": "current",
+                "picture": {"number": number, "modelRevision": revision, "times": {}},
+            }]})
+        };
+        for condition in ["unbuilt", "failed"] {
+            let mut followed = follow_with_build([current(1, 1)], true);
+            assert_eq!(report(&mut followed)[0]["number"], 1);
+            assert!(has_home_card(&mut followed));
+
+            followed.hear(json!({"revision": 2, "screens": [{
+                "screen": "screen-home", "condition": condition, "reason": "missing bracket",
+            }]}));
+            let status = report(&mut followed);
+            assert_eq!(status[0]["condition"], condition);
+            assert_eq!(status[0]["reason"], "missing bracket");
+            assert!(status[0]["number"].is_null(), "{status}");
+            assert!(!has_home_card(&mut followed));
+            assert!(followed.shown_card().is_null());
+            followed.cx.read_entity(&followed.view, |view, _| {
+                assert_eq!(view.settled_picture(), None);
+                assert!(view.built_preview_only());
+            });
+            followed
+                .cx
+                .update_window(followed.handle, |_, window, cx| {
+                    window.render_frame(cx);
+                    assert!(window.elements().iter().any(|element| {
+                        element
+                            .value()
+                            .or(element.label())
+                            .is_some_and(|s| s == "missing bracket")
+                    }));
+                })
+                .expect("preview frame");
+
+            followed.hear(current(3, 2));
+            assert_eq!(*followed.script.loaded.borrow(), ["1", "2"]);
+            let recovered = report(&mut followed);
+            assert_eq!(recovered[0]["condition"], "current");
+            assert_eq!(recovered[0]["number"], 2);
+            assert!(has_home_card(&mut followed));
+        }
+    }
+
+    #[test]
+    fn the_report_belongs_to_the_drawn_card_and_leaves_the_archive_alone() {
+        let news = |revision: u64, condition: &str, number| json!({"revision": revision, "screens": [screen("screen-home", condition, number)]});
+        let mut followed = follow([news(1, "current", 1)]);
+        let saved = followed
+            .cx
+            .read_entity(&followed.view, |view, _| view.summary());
+        let archived = &saved["modelCards"]["cards"][0];
+        assert_eq!(archived["model"], "source", "{saved}");
+        followed.frame(|_| {});
+        let shown = followed.shown_card();
+        assert_eq!(shown["screen"], "screen-home", "{shown}");
+        assert_eq!(shown["model"], "expanded");
+        assert_eq!(shown["viewport"], json!([1280, 800]));
+        assert_eq!(shown["number"], 1);
+        assert_eq!(shown["paintSequence"], 1);
+        assert_eq!(shown["condition"], "current");
+        assert!(shown["report"]["unresolved"].is_array());
+        assert!(shown["report"]["unrenderable"].is_array());
+        let has_root_gap = |entry: &Value| {
+            entry["report"]["unresolved"]
+                .as_array()
+                .expect("issues")
+                .iter()
+                .any(|issue| issue["property"] == "rootFontSize")
+        };
+        assert!(has_root_gap(archived), "{archived}");
+        assert!(!has_root_gap(&shown), "{shown}");
+        assert_ne!(archived["unverified"], shown["unverified"]);
+
+        followed.hear(news(2, "computing", 1));
+        followed.frame(|_| {});
+        assert!(followed.shown_card().is_null());
+        followed.hear(news(3, "failed", 1));
+        followed.frame(|_| {});
+        let old = followed.shown_card();
+        assert_eq!(old["condition"], "failed");
+        assert_eq!(old["number"], 1);
+        assert_eq!(old["report"], shown["report"]);
+        followed.hear(news(4, "current", 2));
+        followed.frame(|_| {});
+        let next = followed.shown_card();
+        assert_eq!(next["number"], 2);
+        assert_eq!(next["paintSequence"], 2);
+        followed.cx.read_entity(&followed.view, |view, _| {
+            assert_eq!(view.summary(), saved);
+            assert!(view.live_card_report(&json!([])).is_none());
+            let mut earlier = view.live_report();
+            earlier[0]["painted"] = json!(1);
+            assert!(view.live_card_report(&earlier).is_none());
+        });
+    }
+
+    #[test]
+    fn a_hidden_snapshot_does_not_keep_the_last_paint() {
+        let mut followed = follow([json!({
+            "revision": 1, "screens": [screen("screen-home", "current", 1)]
+        })]);
+        assert_eq!(followed.frame(|_| {})[0]["painted"], 1);
+        followed
+            .cx
+            .update_window(followed.handle, |_, _, cx| {
+                followed.view.update(cx, |view, cx| {
+                    view.show_capture_evidence = true;
+                    cx.notify();
+                });
+            })
+            .expect("hide card");
+        snapshot::render_frame(&mut followed.cx, followed.handle).expect("hidden frame");
+        followed.cx.read_entity(&followed.view, |view, _| {
+            let rows = view.live_report();
+            assert!(view.live_card_report(&rows).is_none());
+            assert!(rows[0]["painted"].is_null(), "{rows}");
+            assert!(rows[0]["paintedAtMs"].is_null());
+            assert_eq!(rows[0]["paintSequence"], 1);
+        });
+    }
+
+    #[test]
+    fn another_viewport_cannot_use_the_last_frames_report() {
+        let mut followed = follow([json!({
+            "revision": 1, "screens": [screen("screen-home", "current", 1)]
+        })]);
+        followed.frame(|_| {});
+        assert_eq!(followed.shown_card()["viewport"], json!([1280, 800]));
+        followed.frame(|view| {
+            view.selected_width = 390;
+            assert!(view.live_card_report(&view.live_report()).is_none());
+        });
+        assert!(followed.shown_card().is_null());
+    }
+
+    #[test]
+    fn a_retired_card_cannot_claim_a_newer_picture() {
+        let current = |n| json!({"revision": n, "screens": [screen("screen-home", "current", n)]});
+        let mut followed = follow([current(1)]);
+        let old = followed.cx.read_entity(&followed.view, |view, _| {
+            let live = view.live.as_ref().expect("live");
+            let CardModel::Painted(card) = &live.pictures["screen-home"].cards[&800] else {
+                panic!("paintable model");
+            };
+            assert!(view.selected_picture(card).is_some());
+            card.clone()
+        });
+        followed.hear(current(2));
+        followed.cx.read_entity(&followed.view, |view, _| {
+            assert!(view.selected_picture(&old).is_none());
+            let live = view.live.as_ref().expect("live");
+            let CardModel::Painted(new) = &live.pictures["screen-home"].cards[&800] else {
+                panic!("new card");
+            };
+            assert!(!Rc::ptr_eq(&old, new));
+            assert!(view.selected_picture(new).is_some());
+        });
+        followed
+            .cx
+            .update_window(followed.handle, |_, _, cx| {
+                followed.view.update(cx, |view, _| {
+                    let live = view.live.as_mut().expect("live");
+                    let CardModel::Painted(new) = live.pictures["screen-home"].cards[&800].clone()
+                    else {
+                        panic!("new card");
+                    };
+                    // Clearing the card cache may retain the same execution number.
+                    live.forget_cards();
+                    assert!(live.screens.report()[0]["painted"].is_null());
+                    assert!(view.selected_picture(&new).is_none());
+                });
+            })
+            .expect("reset cache");
+    }
+
+    #[test]
+    fn a_desktop_picture_is_numbered_as_painted_only_by_its_visible_card() {
+        let current = |n| json!({"revision": n, "screens": [screen("screen-home", "current", n)]});
+        let mut followed = follow([current(1)]);
+        assert_eq!(report(&mut followed)[0]["number"], 1);
+        let first = followed.frame(|_| {});
+        assert_eq!(first[0]["painted"], 1, "{first}");
+        assert_eq!(first[0]["paintSequence"], 1);
+        assert!(first[0]["paintedAtMs"].is_number());
+        followed.hear(current(2));
+        let second = followed.frame(|_| {});
+        assert_eq!(second[0]["painted"], 2, "{second}");
+        assert_eq!(second[0]["paintSequence"], 2);
+        followed.hear(current(3));
+        let third = followed.frame(|_| {});
+        assert_eq!(third[0]["number"], 3);
+        assert_eq!(third[0]["painted"], 3, "{third}");
+        assert_eq!(third[0]["paintSequence"], 3);
+        assert_eq!(
+            followed.frame(|_| {})[0]["paintedAtMs"],
+            third[0]["paintedAtMs"]
+        );
+
+        // Let the server and layout finish both calls, but keep their card hidden.
+        followed.frame(|view| view.show_capture_evidence = true);
+        followed.hear(current(4));
+        followed.hear(current(5));
+        let hidden = followed.frame(|_| {});
+        assert_eq!(hidden[0]["number"], 5);
+        assert!(hidden[0]["painted"].is_null());
+        assert_eq!(hidden[0]["paintSequence"], 3);
+        let visible = followed.frame(|view| view.show_capture_evidence = false);
+        assert_eq!(visible[0]["painted"], 5);
+        assert_eq!(visible[0]["paintSequence"], 4);
+    }
+
+    #[test]
+    fn a_completed_card_is_counted_even_when_the_next_save_is_computing() {
+        let news = |revision: u64, condition: &str, number| json!({"revision": revision, "screens": [screen("screen-home", condition, number)]});
+        let mut followed = follow([news(1, "current", 1)]);
+        assert_eq!(followed.frame(|_| {})[0]["painted"], 1);
+        // Delay the second card's first visible frame until after the following save.
+        followed.frame(|view| view.show_capture_evidence = true);
+        followed.hear(news(2, "current", 2));
+        followed.hear(news(3, "computing", 2));
+        let during = followed.frame(|view| view.show_capture_evidence = false);
+        assert_eq!(during[0]["condition"], "computing");
+        assert_eq!(during[0]["number"], 2);
+        assert_eq!(during[0]["painted"], 2);
+        assert_eq!(during[0]["paintSequence"], 2);
+        followed.hear(news(4, "current", 3));
+        let last = followed.frame(|_| {});
+        assert_eq!(last[0]["painted"], 3);
+        assert_eq!(last[0]["paintSequence"], 3);
+        followed.hear(news(5, "failed", 3));
+        let old = followed.frame(|_| {});
+        assert_eq!(old[0]["condition"], "failed");
+        assert_eq!(old[0]["painted"], 3);
+        assert_eq!(old[0]["paintSequence"], 3);
+    }
+
+    #[test]
+    fn the_same_picture_needs_a_new_paint_after_being_hidden_or_rebuilt() {
+        let mut followed = follow([json!({
+            "revision": 1, "screens": [screen("screen-home", "current", 1)]
+        })]);
+        let mut visible = followed.frame(|_| {});
+        let mut pan = 0.;
+        for hide in 0..4 {
+            let hidden = followed.frame(|view| match hide {
+                0 => view.show_capture_evidence = true,
+                1 => view.canvas_diff_enabled = true,
+                2 => {
+                    view.auto_fit = false;
+                    pan = std::mem::replace(&mut view.pan_x, -100_000.);
+                }
+                _ => {
+                    let live = view.live.as_mut().expect("live");
+                    live.forget_cards();
+                    assert!(live.screens.report()[0]["painted"].is_null());
+                    view.show_capture_evidence = true;
+                }
+            });
+            assert_eq!(hidden[0]["number"], 1);
+            assert!(hidden[0]["painted"].is_null(), "{hide}: {hidden}");
+            assert!(followed.shown_card().is_null(), "{hide}");
+            assert!(hidden[0]["paintedAtMs"].is_null());
+            let again = followed.frame(|view| {
+                view.show_capture_evidence = false;
+                view.canvas_diff_enabled = false;
+                if hide == 2 {
+                    view.pan_x = pan;
+                }
+            });
+            assert_eq!(again[0]["painted"], 1, "{hide}: {again}");
+            assert_eq!(followed.shown_card()["number"], 1, "{hide}");
+            assert_eq!(again[0]["paintSequence"], 1);
+            assert!(
+                again[0]["paintedAtMs"].as_f64().expect("new paint")
+                    > visible[0]["paintedAtMs"].as_f64().expect("old paint")
+            );
+            visible = again;
+        }
+    }
+
     #[test]
     fn a_save_takes_the_place_of_the_archived_picture_and_an_error_leaves_it() {
         let mut followed = follow([
@@ -414,6 +897,12 @@ mod tests {
             .read_entity(&followed.view, |view, _| view.live_report());
         assert_eq!(report[0]["number"], 1, "{report}");
         assert_eq!(report[0]["condition"], "failed");
+        assert!(has_home_card(&mut followed));
+        assert!(
+            !followed
+                .cx
+                .read_entity(&followed.view, |view, _| view.built_preview_only())
+        );
         let seen = followed
             .cx
             .update_window(followed.handle, |_, window, cx| {

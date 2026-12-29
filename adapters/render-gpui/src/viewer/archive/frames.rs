@@ -129,6 +129,9 @@ impl Archive {
             }
             return;
         }
+        if only.is_none() && !self.has_room_to_spare() {
+            self.pack_plain_models();
+        }
         match only {
             Some(card) => self.draw(card, env, surface),
             None => {

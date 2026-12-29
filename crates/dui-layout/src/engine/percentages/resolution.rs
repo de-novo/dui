@@ -2,8 +2,8 @@
 
 use super::{
     bases::{
-        PercentageBasisAxis, independent_content_height, percentage_basis_axis,
-        percentage_containing_bases,
+        PercentageBasisAxis, PercentageContainingBases, independent_content_height,
+        percentage_basis_axis, percentage_containing_bases,
     },
     flex_items::{flex_main_axis_item, hold_items_around, runs_along},
 };
@@ -145,7 +145,7 @@ pub(in crate::engine) fn resolve_flow_heights(
 const MOST_PASSES: usize = 32;
 
 struct PercentageExpressionScan {
-    updates: Vec<(NodeId, sm::StyleProperty, f64, StyleOverrideFacts)>,
+    updates: Vec<(NodeId, sm::StyleProperty, f64, StyleOverrideFacts, f64)>,
 }
 
 /// Whether a property acts on the width of its box; the others act on the height.
@@ -215,7 +215,11 @@ fn scan_percentage_length_expressions(
                 continue;
             };
             changing.insert((index, changes_width(*property)));
-            updates.push((index, axis, (record.taffy, *property, px, record.overrides)));
+            updates.push((
+                index,
+                axis,
+                (record.taffy, *property, px, record.overrides, percent_base),
+            ));
         }
     }
     // A percentage refers to the size its containing box ends up with, so a box waits for the
@@ -249,6 +253,7 @@ fn scan_percentage_length_expressions(
 fn apply_percentage_expression_scan(
     builder: &mut Builder<'_>,
     scan: PercentageExpressionScan,
+    insets: &mut Vec<AppliedInset>,
 ) -> Result<usize, LayoutError> {
     let mut changed = Vec::new();
     for (taffy, property, ..) in &scan.updates {
@@ -258,7 +263,7 @@ fn apply_percentage_expression_scan(
             hold_items_around(builder, *taffy, height)?;
         }
     }
-    for (taffy, property, px, overrides) in scan.updates {
+    for (taffy, property, px, overrides, basis) in scan.updates {
         let mut taffy_style = builder
             .tree
             .style(taffy)
@@ -269,18 +274,32 @@ fn apply_percentage_expression_scan(
             .tree
             .set_style(taffy, taffy_style)
             .map_err(|error| LayoutError(error.to_string()))?;
-        changed.push((taffy, property, px));
+        changed.push((taffy, property, px, basis));
     }
     let count = changed.len();
-    for (taffy, property, px) in changed {
-        let Some(record) = builder
+    for (taffy, property, px, basis) in changed {
+        let Some((index, record)) = builder
             .records
             .iter_mut()
-            .find(|record| record.taffy == taffy)
+            .enumerate()
+            .find(|(_, record)| record.taffy == taffy)
         else {
             continue;
         };
-        record.unresolved_values.remove(&property);
+        use sm::StyleProperty as P;
+        let value = record.unresolved_values.remove(&property);
+        if matches!(property, P::Left | P::Right | P::Top | P::Bottom)
+            && matches!(record.position.as_deref(), Some("absolute" | "fixed"))
+            && (px as f32).is_finite()
+            && let Some(sm::StyleValue::LengthExpression { expression }) = value
+        {
+            insets.push(AppliedInset {
+                index,
+                property,
+                basis,
+                expression,
+            });
+        }
         let prefix = format!("{}:", container_property_name(property));
         record
             .unresolved
@@ -297,6 +316,38 @@ fn apply_percentage_expression_scan(
     Ok(count)
 }
 
+struct AppliedInset {
+    index: usize,
+    property: sm::StyleProperty,
+    basis: f64,
+    expression: sm::LengthExpressionNode,
+}
+
+impl AppliedInset {
+    fn still_resolved(&self, bases: PercentageContainingBases) -> bool {
+        let current = if changes_width(self.property) {
+            bases.width
+        } else {
+            bases.height
+        };
+        self.basis.is_finite() && current == Some(self.basis)
+    }
+
+    /// The final pass can change the size of the containing block.
+    fn record(self, builder: &mut Builder<'_>, viewport: Size2, root_bases: RootPercentageBases) {
+        let Ok(bases) = percentage_containing_bases(builder, self.index, viewport, root_bases)
+        else {
+            return;
+        };
+        if self.still_resolved(bases) {
+            let found = builder.records[self.index]
+                .resolved_insets
+                .get_or_insert_default();
+            std::sync::Arc::make_mut(found).insert(self.property, self.expression);
+        }
+    }
+}
+
 /// Resolve typed length expressions whose percentage basis is proven by CSS2 §10.1,
 /// §10.3.7 and §10.5. Resolution is iterative: proving an outer size can prove the
 /// containing-block basis of a nested expression. A bounded scan leaves the typed
@@ -308,13 +359,45 @@ pub(in crate::engine) fn resolve_percentage_length_expressions(
     viewport: Size2,
     root_bases: RootPercentageBases,
 ) -> Result<(), LayoutError> {
+    let mut insets = Vec::new();
     for _ in 0..MOST_PASSES {
         let scan = scan_percentage_length_expressions(builder, viewport, root_bases)?;
         if scan.updates.is_empty() {
             break;
         }
-        apply_percentage_expression_scan(builder, scan)?;
+        apply_percentage_expression_scan(builder, scan, &mut insets)?;
         builder.compute_layout(root, available)?;
     }
+    for inset in insets {
+        inset.record(builder, viewport, root_bases);
+    }
     Ok(())
+}
+
+#[test]
+fn resolved_insets_require_a_present_unchanged_basis_on_their_own_axis() {
+    use sm::StyleProperty as P;
+    let mut inset = AppliedInset {
+        index: 0,
+        property: P::Top,
+        basis: 240.0,
+        expression: sm::LengthExpressionNode::Dimension {
+            value: 25.0,
+            unit: sm::LengthUnit::Percent,
+        },
+    };
+    let mut bases = PercentageContainingBases {
+        width: Some(240.0),
+        height: None,
+    };
+    assert!(!inset.still_resolved(bases));
+    bases.height = Some(160.0);
+    assert!(!inset.still_resolved(bases));
+    inset.property = P::Right;
+    assert!(inset.still_resolved(bases));
+    bases.width = None;
+    assert!(!inset.still_resolved(bases));
+    inset.basis = f64::INFINITY;
+    bases.width = Some(f64::INFINITY);
+    assert!(!inset.still_resolved(bases));
 }

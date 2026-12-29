@@ -1,10 +1,8 @@
 // A segmented control: a track, and segments of which the chosen ones are filled; and the combo
 // button, which has the same measures: a button and a menu on one track.
 import { shapeRadius } from "./buttons.mjs";
-import { round, SIZES, sized, sizeName } from "./facts.mjs";
-import { DRAWN, markParts, only } from "./marks.mjs";
+import { DRAWN, SIZES, chevron, markParts, only, round, sizeName, sized } from "../../../target/look-tools/look-facts.cjs";
 import { plain, text } from "./shared.mjs";
-import { chevron } from "../shapes.mjs";
 
 const id = (size, part, ...states) => ["segmented-control", part, size, ...states].filter(Boolean).join("-");
 const height = (facts, size) => facts.frame(id(size)).height;

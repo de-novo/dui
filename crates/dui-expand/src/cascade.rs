@@ -30,6 +30,7 @@ mod declaration_projection;
 mod declaration_shapes;
 mod directionality;
 mod document_facts;
+mod document_font;
 mod element_context;
 mod element_ctx;
 mod element_facts;
@@ -102,6 +103,7 @@ mod writing_proof;
 
 pub(crate) use animation_override::shorthand_or_logical_overlap;
 pub(crate) use css_wide::css_initial_value;
+pub(crate) use document_font::DocumentFont;
 pub(crate) use evidence::Tri;
 pub(crate) use font_shaping::resolve::font_shaping_model_properties_for_css_property;
 pub(crate) use generated::detach_boxes as detach_generated_boxes;
@@ -128,19 +130,32 @@ use merged::{MergedTableCascadeOptions, decide_with_merged_table};
 use std::collections::BTreeMap;
 use style_evidence::{
     mark_style_evidence_missing, mark_time_dependent, screen_style_evidence_missing,
-    screen_stylesheet_evidence_missing,
 };
 use unknown_sheets::applicable_unknown_sheets;
+
+/// The initial size and any already proven root basis for this expansion.
+/// Only the former can resolve the document element's own font-size.
+#[derive(Clone, Copy)]
+pub(crate) struct FontDefaults {
+    pub(crate) initial: f64,
+    pub(crate) root: Option<f64>,
+    pub(crate) minimums: Option<sm::FontSizeMinimums>,
+}
+
+impl FontDefaults {
+    fn rem_basis(self) -> f64 {
+        self.root.unwrap_or(self.initial)
+    }
+}
 
 pub(crate) struct CascadeOptions<'a> {
     pub(crate) component: &'a str,
     pub(crate) viewport: Option<Viewport>,
-    pub(crate) base_initial_font_size: f64,
+    pub(crate) fonts: FontDefaults,
     pub(crate) color_scheme: Option<sm::ColorScheme>,
     pub(crate) dom_facts: &'a BTreeMap<String, crate::dom_facts::DomFacts>,
     pub(crate) settled_execution: bool,
     pub(crate) before_observer_delivery: bool,
-    pub(crate) font_minimums: Option<sm::FontSizeMinimums>,
     pub(crate) scrollbar: Option<sm::ScrollbarEnvironment>,
     pub(crate) proven_container_inline_sizes: &'a BTreeMap<String, f64>,
 }
@@ -149,23 +164,22 @@ pub(crate) fn decide_built_css_cascade(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
     options: CascadeOptions<'_>,
-) -> BuiltCssCascadeReport {
+) -> (BuiltCssCascadeReport, Option<DocumentFont>) {
     let CascadeOptions {
         component,
         viewport,
-        base_initial_font_size,
+        fonts,
         color_scheme,
         dom_facts,
         settled_execution,
         before_observer_delivery,
-        font_minimums,
         scrollbar,
         proven_container_inline_sizes,
     } = options;
     let web_input = web_document_input(source_model);
     if source_model.built_css_cascade.is_none() && !web_input {
         inline::settle_without_sheets(root);
-        return BuiltCssCascadeReport::default();
+        return (BuiltCssCascadeReport::default(), None);
     }
     let mut merged_table =
         source_model
@@ -192,23 +206,21 @@ pub(crate) fn decide_built_css_cascade(
         );
     }
     canonicalize_axis_gap_declarations(root);
-    let missing_evidence = web_input
-        && (screen_style_evidence_missing(root, source_model, component)
-            || screen_stylesheet_evidence_missing(source_model, component));
+    let missing_evidence =
+        web_input && screen_style_evidence_missing(root, source_model, component);
     let unknown_sheet_count = (!missing_evidence)
         .then(|| applicable_unknown_sheets(&merged_table, viewport, color_scheme).len());
-    let mut report = decide_with_merged_table(
+    let (mut report, document_font) = decide_with_merged_table(
         root,
         source_model,
         merged_table,
         MergedTableCascadeOptions {
             complete_web_input: web_input && !missing_evidence,
             viewport,
-            base_initial_font_size,
+            fonts,
             color_scheme,
             dom_facts,
             settled_execution: settled_execution && !before_observer_delivery,
-            font_minimums,
             scrollbar,
             proven_container_inline_sizes,
         },
@@ -223,7 +235,7 @@ pub(crate) fn decide_built_css_cascade(
     if settled_execution {
         report.time_dependent = mark_time_dependent(root);
     }
-    report
+    (report, document_font)
 }
 
 #[cfg(test)]

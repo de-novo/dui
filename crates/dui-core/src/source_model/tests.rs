@@ -113,6 +113,9 @@ fn schema_lists_every_serialized_style_property_and_evidence_field() {
     let properties = StyleProperty::deserialize(StrDeserializer::<Names>::new("__probe__"))
         .expect_err("unknown property")
         .0;
+    let highlights = Highlight::deserialize(StrDeserializer::<Names>::new("__probe__"))
+        .expect_err("unknown highlight")
+        .0;
     let fields = UnmodeledStyle::deserialize(MapDeserializer::<_, Names>::new(
         [("__probe__", "")].into_iter(),
     ))
@@ -126,6 +129,16 @@ fn schema_lists_every_serialized_style_property_and_evidence_field() {
     let names = definitions["styleProperty"]["enum"]
         .as_array()
         .expect("style enum");
+    let targets = definitions["condition"]["properties"]["highlight"]["enum"]
+        .as_array()
+        .expect("highlight enum");
+    assert_eq!(
+        highlights.iter().copied().collect::<BTreeSet<_>>(),
+        targets
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<BTreeSet<_>>()
+    );
     let keys = definitions["unmodeledStyle"]["properties"]
         .as_object()
         .expect("evidence fields");

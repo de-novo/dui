@@ -53,6 +53,15 @@ fn write_state(mut state: Value) {
         && let Some(root) = document.document_element()
         && let Ok(text) = serde_json::to_string(&state)
     {
+        // A replay has exactly one recorded viewport. Resizing the window
+        // can scale the presentation but cannot produce another observation.
+        if let Some(button) = document.get_element_by_id("viewport") {
+            if state.get("replay").is_some() {
+                let _ = button.set_attribute("disabled", "");
+            } else {
+                let _ = button.remove_attribute("disabled");
+            }
+        }
         let _ = root.set_attribute("data-dui-gpui", &text);
     }
 }

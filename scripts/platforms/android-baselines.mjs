@@ -1,7 +1,7 @@
 // The baselines that a horizontal LinearLayout aligns when its layout says nothing about them.
 //
 // `baselineAligned` is true unless the layout says otherwise. It moves only children that have a
-// baseline: a view of text, and a layout that names the child whose baseline is its own. Every
+// baseline: text, an image with an explicit baseline, or a layout naming a child. Every
 // other child stays at the top, so the children say it and not the row.
 // https://developer.android.com/reference/android/widget/LinearLayout#attr_android:baselineAligned
 const ROWS = new Set(["LinearLayout"]);
@@ -15,7 +15,10 @@ const isRow = ({ tag, literals }) =>
   literals.baselineAligned === undefined &&
   AT_TOP.test(literals.gravity ?? "top");
 
-const hasBaseline = ({ tag, literals }) => TEXTS.has(tag) || literals.baselineAlignedChildIndex !== undefined;
+const hasBaseline = ({ tag, literals }) =>
+  TEXTS.has(tag) ||
+  literals.baselineAlignedChildIndex !== undefined ||
+  (tag === "ImageView" && literals.baseline !== undefined);
 
 /// Whether the row around an element lines its baseline up with those of its neighbours.
 export const onRowBaseline = (element, parent) =>

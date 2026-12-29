@@ -1,8 +1,6 @@
-name: Release prebuilt binaries
+name: Verify prebuilt binaries (dry run only)
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
@@ -10,17 +8,12 @@ on:
         required: false
         default: ""
         type: string
-      dry_run:
-        description: "Build, verify checksums, and generate Formula/dui.rb without publishing a GitHub Release"
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  # Tag and manual runs each get their own group (the run id) so releases are never cancelled.
+  # Retain each independent verification run.
   group: ${{ github.workflow }}-${{ github.run_id }}
   cancel-in-progress: false
 
@@ -56,9 +49,7 @@ jobs:
             cargo install trunk --version '=0.22.2' --locked
           fi
       - name: Build GPUI WebAssembly bundle
-        working-directory: adapters/render-gpui
-        run: |
-          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
+        run: cargo run --locked -p dui-check -- gpui-web-build --viewer
       - name: Upload GPUI WebAssembly viewer bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -182,12 +173,10 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: Assemble formula and publish release
+    name: Verify packages and assemble the formula
     needs: [build-gpui-viewer, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -210,7 +199,8 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.tag }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          # Publication requires the platform evidence in #2046 and a reviewed workflow change.
+          DRY_RUN: "true"
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -275,50 +265,3 @@ jobs:
           path: dist/Formula/dui.rb
           retention-days: 30
           if-no-files-found: error
-      - name: Publish GitHub Release assets
-        if: steps.assets.outputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.assets.outputs.tag }}
-          CHANNEL: ${{ steps.assets.outputs.channel }}
-        run: |
-          set -euo pipefail
-          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            create_args=(release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --generate-notes)
-            if [ "$CHANNEL" != "stable" ]; then
-              create_args+=(--prerelease)
-            fi
-            gh "${create_args[@]}"
-          fi
-          gh release upload "$RELEASE_TAG" --clobber \
-            dist/assets/*.tar.gz \
-            dist/assets/*.tar.gz.sha256 \
-            dist/assets/install.sh
-      - name: Update Homebrew tap repository (when configured)
-        if: steps.assets.outputs.publish == 'true' && steps.assets.outputs.channel == 'stable'
-        env:
-          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-          TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'de-novo/homebrew-tap' }}
-          RELEASE_TAG: ${{ steps.assets.outputs.tag }}
-        run: |
-          set -euo pipefail
-          if [ -z "${HOMEBREW_TAP_TOKEN:-}" ]; then
-            echo "Skipping Homebrew tap update: HOMEBREW_TAP_TOKEN secret is not configured."
-            exit 0
-          fi
-          tap_dir="$RUNNER_TEMP/homebrew-tap"
-          rm -rf "$tap_dir"
-          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 | tr -d '\n')"
-          git -c "http.https://github.com/.extraheader=$auth_header" clone --depth 1 "https://github.com/${TAP_REPO}.git" "$tap_dir"
-          mkdir -p "$tap_dir/Formula"
-          cp dist/Formula/dui.rb "$tap_dir/Formula/dui.rb"
-          if git -C "$tap_dir" diff --quiet -- Formula/dui.rb && [ -z "$(git -C "$tap_dir" status --porcelain -- Formula/dui.rb)" ]; then
-            echo "Formula/dui.rb is already up to date for $RELEASE_TAG."
-            exit 0
-          fi
-          git -C "$tap_dir" add Formula/dui.rb
-          git -C "$tap_dir" \
-            -c user.name="github-actions[bot]" \
-            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -s -m "chore(formula): update dui to ${RELEASE_TAG}"
-          git -C "$tap_dir" -c "http.https://github.com/.extraheader=$auth_header" push origin HEAD

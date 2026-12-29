@@ -26,9 +26,6 @@ use taffy::{
     prelude::{Dimension, Display, LengthPercentageAuto},
 };
 
-const TEXT_BOX_TRIM_BLOCK_CHILDREN: &str =
-    "textBoxTrim: trimming the first and last lines inside block children is not laid out yet";
-
 /// A drawing keeps the ratio of its natural size, and has that size when it has no other.
 fn keep_drawing_ratio(style: &mut Style, natural: (f64, f64)) {
     let (width, height) = natural;
@@ -39,22 +36,6 @@ fn keep_drawing_ratio(style: &mut Style, natural: (f64, f64)) {
             style.size.height = Dimension::length(height as f32);
         }
     }
-}
-
-/// The first and last formatted lines of a box with block children are inside those
-/// children; trimming through them is not laid out.
-fn line_edge_reasons(boxed: &ElementBox<'_>) -> Vec<String> {
-    let values = &boxed.style.values;
-    let mut reasons = Vec::new();
-    if keyword(values, sm::StyleProperty::TextBoxTrim).is_some_and(|trim| trim != "none")
-        && text_rules::trims_its_lines(boxed.display())
-    {
-        reasons.push(TEXT_BOX_TRIM_BLOCK_CHILDREN.to_owned());
-    }
-    if text_rules::has_baseline_offset(&boxed.style) {
-        reasons.push(text_rules::BASELINE_OFFSET_BLOCK_CHILDREN.to_owned());
-    }
-    reasons
 }
 
 impl Builder<'_> {
@@ -89,6 +70,7 @@ impl Builder<'_> {
         self.child_item_context = ItemContext::children_of(&solver);
         let children = self.build_container_children(&boxed, full_line).await;
         self.child_item_context = previous_context;
+        self.trim_block_lines(&boxed, &children);
         let ordered = self.ordered_children(&children, boxed.role);
         if keyword(&boxed.style.values, sm::StyleProperty::Direction) == Some("overlay") {
             self.overlay_children(&ordered);
@@ -267,7 +249,9 @@ impl Builder<'_> {
         let (element, style) = (boxed.element, &boxed.style);
         let (mut unresolved, scroll_indicator_evidence) =
             split_scrollbar_unresolved(style.unresolved.clone());
-        unresolved.extend(line_edge_reasons(&boxed));
+        if text_rules::has_baseline_offset(style) {
+            unresolved.push(text_rules::BASELINE_OFFSET_BLOCK_CHILDREN.to_owned());
+        }
         let containment = BoxContainment::of(style, self.env, boxed.font_size);
         // The shapes of a drawing are no lines of the box around it either.
         if containment.layout || element.tag == "svg" {

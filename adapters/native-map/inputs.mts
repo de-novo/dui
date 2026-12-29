@@ -20,8 +20,13 @@ export function problem(reason: string) {
 
 // Opaque SDK objects and callbacks travel by reference for the duration of
 // one call. A failed member stays a problem on that member alone.
-function transfer(reader: object, value: unknown, batch = false, keys: string[] = []) {
+export function transfer(reader: object, value: unknown, batch = false, keys: string[] = []) {
   const refs: unknown[] = [];
+  // An explicitly supplied callback without a result still has a name.
+  // JSON drops undefined keys, including in widgets nested inside a slot.
+  const argumentLists = new WeakSet<object>();
+  const missing: [Record<string, unknown>, string][] = [];
+  const widget = "op" in reader && reader.op === "widget";
   const request =
     batch && Array.isArray(value)
       ? value.map((item) => ({ reader, value: item }))
@@ -31,7 +36,12 @@ function transfer(reader: object, value: unknown, batch = false, keys: string[] 
   }
   const result = call(
     request,
-    (_, v) => {
+    function (this: object, key, v) {
+      if (widget) {
+        if (key === "arguments" && v && typeof v === "object") argumentLists.add(v);
+        if (v === undefined && (key === "result" || argumentLists.has(this)))
+          return { "\0undefined": true };
+      }
       if (
         typeof v === "function" ||
         (v && typeof v === "object" && (types.has(v) || problems.has(v)))
@@ -39,14 +49,19 @@ function transfer(reader: object, value: unknown, batch = false, keys: string[] 
         return { "\0ref": refs.push(v) - 1 };
       return v;
     },
-    (_, v) => {
+    function (this: Record<string, unknown>, key, v) {
       if (v && typeof v === "object") {
+        if (widget && "\0undefined" in v) {
+          missing.push([this, key]);
+          return null;
+        }
         if ("\0ref" in v) return refs[Number(v["\0ref"])];
         if ("\0error" in v) return problem(String(v["\0error"])).value;
       }
       return v;
     },
   );
+  for (const [obj, key] of missing) obj[key] = undefined;
   if (keys.length) {
     const records = result.splice(result.length - keys.length);
     keys.forEach((key, i) => rememberName(key, records[i]));
@@ -157,6 +172,12 @@ export const hex = (value: unknown) => call(hexRequest(value)) ?? undefined;
 export const isColor = (value: unknown) => hex(value) !== undefined;
 export const length = (value: unknown, options = {}) =>
   call({ reader: { op: "length", ...options }, value }) ?? undefined;
+export function shadowConflict(value: string[]) {
+  return call({ reader: { op: "shadowConflict" }, value });
+}
+export function filterChain(value: unknown) {
+  return call({ reader: { op: "filterChain" }, value });
+}
 export function textTab(value: unknown) {
   const result = call({ reader: { op: "textTab" }, value });
   return result ? typed("textTab", result) : undefined;
@@ -193,17 +214,30 @@ function element(kind: string, options: Options, { direction, siblings, platform
   return { direction, siblings: facts };
 }
 
-export function convertShape(kind: string, value: unknown, unit?: string, options: Options = {}) {
-  const reader = {
-    op: "shape",
-    kind,
-    unit,
-    options,
-    element: { ...element(kind, options, options), sdkType: typeOf(value as object) },
-  };
-  // Preserve nested constructor identities when a shape contains other shapes.
+// Resolve SDK identity and source handles before the declaration reader
+// selects the shape conversion and the model property together.
+export function shapeDeclaration(
+  kind: string,
+  value: unknown,
+  unit: unknown,
+  options: Options,
+  binding: object,
+) {
+  // A graphics context call carries the typed filter alongside its options.
+  const subject =
+    kind === "contextFilter" ? (value as { filter?: { value?: object } })?.filter?.value : value;
+  const context = { ...element(kind, options, options), sdkType: typeOf(subject as object) };
+  const { size, container, parent, owner } = options;
   const encode = ["shapePath", "outlineClip", "outlineBox"].includes(kind) ? withTypes : undefined;
-  return call({ reader, value }, encode) ?? undefined;
+  return (
+    call(
+      {
+        reader: { op: "declaration", action: "write" },
+        value: { ...binding, value, unit, element: context, size, container, parent, owner },
+      },
+      encode,
+    ) ?? undefined
+  );
 }
 
 function group(kind: string, value: Entry[]) {
@@ -240,3 +274,4 @@ const gap =
 export const gapAt = gap("gapAt");
 export const gapWith = gap("gapWith");
 export const styleGap = gap("styleGap");
+export const systemMetrics = gap("systemMetrics");

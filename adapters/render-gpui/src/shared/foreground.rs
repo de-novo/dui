@@ -23,11 +23,11 @@ pub(crate) fn support(
 ) -> Option<Result<(), &'static str>> {
     (property == "foregroundLayers").then(|| match values.get(property) {
         None => Ok(()),
-        Some(RValue::Keyword(keyword)) if keyword == "none" => Ok(()),
+        Some(RValue::Keyword(keyword)) if matches!(keyword.as_str(), "none" | "border") => Ok(()),
         Some(RValue::FillLayers(layers)) => {
             crate::fill_layers::unsupported_layer(layers, env).map_or(Ok(()), Err)
         }
-        Some(_) => Err("foreground layers are not none or a fill layer list"),
+        Some(_) => Err("expected none, border or a fill layer list"),
     })
 }
 
@@ -36,28 +36,44 @@ impl<'a> SharedPainter<'a> {
     pub(super) fn paint_foreground(&self, of: &Painted<'a>, window: &mut Window) {
         let node = of.node;
         let values = self.values(node);
-        let Some(RValue::FillLayers(layers)) = values.get("foregroundLayers") else {
-            return;
-        };
         if hidden(&values) {
             return;
         }
-        let env = self.env;
-        let opacity = of.opacity;
+        let layers = values.get("foregroundLayers");
+        let draw = |part: &dui_layout::BoxNode, window: &mut Window| {
+            if let Some(RValue::FillLayers(layers)) = layers {
+                crate::fill_layers::paint(
+                    of.opacity,
+                    frame(part),
+                    layers,
+                    &values,
+                    self.env,
+                    window,
+                );
+            } else if matches!(layers, Some(RValue::Keyword(name)) if name == "border") {
+                self.paint_border_lines(part, &values, of.opacity, window);
+            }
+        };
+        let clone = super::style_values::keyword(&values, "boxDecorationBreak") == Some("clone");
         let Some(last) = node
             .inline_fragments
             .len()
             .checked_sub(1)
             .filter(|&last| last > 0)
         else {
-            for (visible, rect) in fragment_parts::background_areas(node, &values) {
+            if node.block_fragments.is_empty() {
+                with_clip(window, frame(node), Default::default(), |window| {
+                    draw(node, window)
+                });
+            }
+            for index in 0..node.block_fragments.len() {
+                let (part, visible) = fragment_parts::block_part(node, index, clone);
                 with_clip(window, visible, Default::default(), |window| {
-                    crate::fill_layers::paint(opacity, rect, layers, &values, env, window);
+                    draw(&part, window)
                 });
             }
             return;
         };
-        let clone = super::style_values::keyword(&values, "boxDecorationBreak") == Some("clone");
         for index in 0..=last {
             let (part, visible) = fragment_parts::inline_part(node, index, clone);
             let mask = crate::transform::local_mask(window);
@@ -71,9 +87,8 @@ impl<'a> SharedPainter<'a> {
                     window.scale_factor(),
                 )
             };
-            let rect = frame(&part);
             with_clip(window, clip, Default::default(), |window| {
-                crate::fill_layers::paint(opacity, rect, layers, &values, env, window);
+                draw(&part, window)
             });
         }
     }

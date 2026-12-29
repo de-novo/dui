@@ -1,0 +1,199 @@
+{
+  "edges": [
+    [
+      "auto",
+      "text-box-trim:trim-both;text-box-edge:auto"
+    ],
+    [
+      "text",
+      "text-box-trim:trim-both;text-box-edge:text"
+    ],
+    [
+      "text text",
+      "text-box-trim:trim-both;text-box-edge:text text"
+    ],
+    [
+      "text alphabetic",
+      "text-box-trim:trim-both;text-box-edge:text alphabetic"
+    ],
+    [
+      "cap text",
+      "text-box-trim:trim-both;text-box-edge:cap text"
+    ],
+    [
+      "cap alphabetic",
+      "text-box-trim:trim-both;text-box-edge:cap alphabetic"
+    ],
+    [
+      "ex text",
+      "text-box-trim:trim-both;text-box-edge:ex text"
+    ],
+    [
+      "ex alphabetic",
+      "text-box-trim:trim-both;text-box-edge:ex alphabetic"
+    ]
+  ],
+  "cascade": [
+    [
+      "absent",
+      "text-box-trim:trim-both"
+    ],
+    [
+      "inherit",
+      "text-box-trim:trim-both;text-box-edge:inherit"
+    ],
+    [
+      "token",
+      "text-box-trim:trim-both;text-box-edge:var(--edge)"
+    ],
+    [
+      "initial",
+      "text-box-trim:trim-both;text-box-edge:initial"
+    ],
+    [
+      "unset",
+      "text-box-trim:trim-both;text-box-edge:unset"
+    ],
+    [
+      "normal",
+      "text-box:normal"
+    ],
+    [
+      "trim alone",
+      "text-box:trim-both"
+    ],
+    [
+      "edge alone",
+      "text-box:ex alphabetic"
+    ]
+  ],
+  "sides": [
+    [
+      "no declaration",
+      ""
+    ],
+    [
+      "none",
+      "text-box-trim:none"
+    ],
+    [
+      "start",
+      "text-box-trim:trim-start"
+    ],
+    [
+      "end",
+      "text-box-trim:trim-end"
+    ],
+    [
+      "both",
+      "text-box-trim:trim-both"
+    ],
+    [
+      "override",
+      "text-box:trim-both cap alphabetic",
+      "text-box-edge:ex text"
+    ],
+    [
+      "child trim",
+      "text-box:trim-start cap alphabetic",
+      "text-box:trim-end ex alphabetic"
+    ],
+    [
+      "smaller",
+      "text-box:trim-both cap alphabetic",
+      "font-size:20px"
+    ]
+  ],
+  "stops": [
+    [
+      "top",
+      "text-box:cap alphabetic",
+      "padding-top:5px"
+    ],
+    [
+      "bottom",
+      "text-box:cap alphabetic",
+      "border-bottom:3px solid #259a87"
+    ],
+    [
+      "both",
+      "text-box:cap alphabetic",
+      "padding:5px"
+    ],
+    [
+      "flex",
+      "text-box:cap alphabetic",
+      "display:flex"
+    ],
+    [
+      "grid",
+      "text-box:cap alphabetic",
+      "display:grid"
+    ],
+    [
+      "own trim",
+      "text-box:cap alphabetic",
+      "padding:3px;text-box:ex alphabetic"
+    ],
+    [
+      "flow root",
+      "text-box:cap alphabetic",
+      "display:flow-root"
+    ],
+    [
+      "zero",
+      "text-box:cap alphabetic",
+      "padding:0;border:0"
+    ]
+  ],
+  "flow": [
+    [
+      "nested",
+      "text-box:cap alphabetic;font-size:20px;line-height:36px",
+      "",
+      "<div><div>AB</div></div>"
+    ],
+    [
+      "siblings",
+      "text-box:cap alphabetic;font-size:20px;line-height:36px",
+      "",
+      "<div>AB</div><div>XY</div>"
+    ],
+    [
+      "hidden",
+      "text-box:cap alphabetic;font-size:20px;line-height:36px",
+      "",
+      "<div style='display:none'>HH</div><div>AB</div>"
+    ],
+    [
+      "absolute",
+      "text-box:cap alphabetic;font-size:20px;line-height:36px",
+      "",
+      "<div style='position:absolute;right:0'>XX</div><div>AB</div>"
+    ],
+    [
+      "empty",
+      "text-box:cap alphabetic;font-size:20px;line-height:36px",
+      "",
+      "<div></div><div>AB</div>"
+    ],
+    [
+      "two lines",
+      "text-box:cap alphabetic;font-size:20px;line-height:36px",
+      "",
+      "<div>AB<br>XY</div>"
+    ],
+    [
+      "direct",
+      "text-box:cap alphabetic;font-size:20px;line-height:36px",
+      "",
+      "AB"
+    ],
+    [
+      "middle",
+      "text-box:cap alphabetic;font-size:20px;line-height:36px",
+      "",
+      "<div>AB</div><div>XY</div><div>CD</div>"
+    ]
+  ]
+}

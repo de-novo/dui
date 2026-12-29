@@ -1,0 +1,65 @@
+width	case	css	model
+390	mixed-omitted	-	-
+390	digits-omitted	-	-
+390	fractions-omitted	-	-
+390	scripts-omitted	-	-
+390	brahmi-omitted	-	-
+390	mixed-normal	text-autospace:normal	textAutospace=normal
+390	digits-normal	text-autospace:normal	textAutospace=normal
+390	fractions-normal	text-autospace:normal	textAutospace=normal
+390	scripts-normal	text-autospace:normal	textAutospace=normal
+390	brahmi-normal	text-autospace:normal	textAutospace=normal
+390	mixed-off	text-autospace:no-autospace	textAutospace=no-autospace
+390	digits-off	text-autospace:no-autospace	textAutospace=no-autospace
+390	fractions-off	text-autospace:no-autospace	textAutospace=no-autospace
+390	scripts-off	text-autospace:no-autospace	textAutospace=no-autospace
+390	brahmi-off	text-autospace:no-autospace	textAutospace=no-autospace
+390	mixed-initial	text-autospace:initial	textAutospace=normal
+390	digits-initial	text-autospace:initial	textAutospace=normal
+390	fractions-initial	text-autospace:initial	textAutospace=normal
+390	scripts-initial	text-autospace:initial	textAutospace=normal
+390	brahmi-initial	text-autospace:initial	textAutospace=normal
+390	trim-omitted	-	-
+390	trim-normal	text-spacing-trim:normal	textSpacingTrim=normal
+390	trim-all	text-spacing-trim:space-all	textSpacingTrim=space-all
+390	trim-start	text-spacing-trim:trim-start	textSpacingTrim=trim-start
+390	trim-first	text-spacing-trim:space-first	textSpacingTrim=space-first
+390	edge-omitted	-	textBoxTrim=both
+390	edge-cap	text-box-edge:cap alphabetic	textBoxEdge=cap alphabetic|textBoxTrim=both
+390	edge-ex	text-box-edge:ex alphabetic	textBoxEdge=ex alphabetic|textBoxTrim=both
+390	edge-text	text-box-edge:text text	textBoxEdge=text text|textBoxTrim=both
+390	edge-alphabetic	text-box-edge:text alphabetic	textBoxEdge=text alphabetic|textBoxTrim=both
+390	alternate	text-autospace:normal;text-spacing-trim:trim-start	textAutospace=normal|textSpacingTrim=trim-start|textAutospace=no-autospace|textSpacingTrim=space-all
+390	boundary	text-autospace:normal	textAutospace=normal
+1440	mixed-omitted	-	-
+1440	digits-omitted	-	-
+1440	fractions-omitted	-	-
+1440	scripts-omitted	-	-
+1440	brahmi-omitted	-	-
+1440	mixed-normal	text-autospace:normal	textAutospace=normal
+1440	digits-normal	text-autospace:normal	textAutospace=normal
+1440	fractions-normal	text-autospace:normal	textAutospace=normal
+1440	scripts-normal	text-autospace:normal	textAutospace=normal
+1440	brahmi-normal	text-autospace:normal	textAutospace=normal
+1440	mixed-off	text-autospace:no-autospace	textAutospace=no-autospace
+1440	digits-off	text-autospace:no-autospace	textAutospace=no-autospace
+1440	fractions-off	text-autospace:no-autospace	textAutospace=no-autospace
+1440	scripts-off	text-autospace:no-autospace	textAutospace=no-autospace
+1440	brahmi-off	text-autospace:no-autospace	textAutospace=no-autospace
+1440	mixed-initial	text-autospace:initial	textAutospace=normal
+1440	digits-initial	text-autospace:initial	textAutospace=normal
+1440	fractions-initial	text-autospace:initial	textAutospace=normal
+1440	scripts-initial	text-autospace:initial	textAutospace=normal
+1440	brahmi-initial	text-autospace:initial	textAutospace=normal
+1440	trim-omitted	-	-
+1440	trim-normal	text-spacing-trim:normal	textSpacingTrim=normal
+1440	trim-all	text-spacing-trim:space-all	textSpacingTrim=space-all
+1440	trim-start	text-spacing-trim:trim-start	textSpacingTrim=trim-start
+1440	trim-first	text-spacing-trim:space-first	textSpacingTrim=space-first
+1440	edge-omitted	-	textBoxTrim=both
+1440	edge-cap	text-box-edge:cap alphabetic	textBoxEdge=cap alphabetic|textBoxTrim=both
+1440	edge-ex	text-box-edge:ex alphabetic	textBoxEdge=ex alphabetic|textBoxTrim=both
+1440	edge-text	text-box-edge:text text	textBoxEdge=text text|textBoxTrim=both
+1440	edge-alphabetic	text-box-edge:text alphabetic	textBoxEdge=text alphabetic|textBoxTrim=both
+1440	alternate	text-autospace:normal;text-spacing-trim:trim-start	textAutospace=normal|textSpacingTrim=trim-start|textAutospace=no-autospace|textSpacingTrim=space-all
+1440	boundary	text-autospace:normal	textAutospace=normal

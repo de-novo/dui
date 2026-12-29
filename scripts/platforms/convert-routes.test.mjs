@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { convertMotion } from "./convert-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
 import { rows } from "./flutter-routes.mjs";
 
 const from = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };

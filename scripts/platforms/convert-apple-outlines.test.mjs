@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import recorded from "../../fixtures/native-corners/swiftui-shapes.json" with { type: "json" };
 import { flattenSegments, subpaths } from "../../adapters/native-map/drawing.mts";
-import { convertElement } from "./convert.mjs";
+import { convertNativeStyles } from "../../adapters/native-map/style-facts.mts";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const from = { syntax: "inline", text: "test", location: { file: "test", line: 1, column: 1, start: 0, end: 4 } };
 const S = "SwiftUICore.";
@@ -213,4 +214,193 @@ test("a container relative shape follows the shape of its container", () => {
   assert.equal(radius({ cornerRadius: dp(24), distance: dp(30) }), 0);
   assert.equal(radius(null), 0);
   assert.match(radius(undefined), /containerShape/);
+});
+
+// The SDK probe in .github/pr-evidence/apple-path-inputs uses these same
+// arguments. A call contributes both declarations at the call site.
+test("a Bezier dash changes both properties in source order and an explicit clear removes the pattern", () => {
+  for (const [platform, base] of [["macOS", "AppKit.NSBezierPath."], ["iOS", "UIKit.UIBezierPath."]]) {
+    const call = (pattern, count, phase, text) => ({
+      platform, path: base + "setLineDash(_:count:phase:)",
+      value: { pattern: dp(pattern), count: v(count), phase: dp(phase) },
+      from: { ...from, text },
+    });
+    const first = call([3, 4, 9], 2, 6, "prefix");
+    const second = call([2, 5, 3], 3, -1, "odd");
+    const off = call([], 0, 0, "clear");
+    const width = { platform, path: base + "lineWidth", ...dp(3), from };
+    const cases = [
+      [[first, width, second], second, [2, 5, 3], -1],
+      [[second, width, first], first, [3, 4], 6],
+      [[first, width, off], off, [], 0],
+      [[first, width], first, [3, 4], 6],
+    ];
+    for (const [facts, winner, pattern, phase] of cases) {
+      const converted = convertElement(facts);
+      assert.deepEqual(converted.unresolvedStyle, []);
+      const last = (name) => converted.style.findLast(({ property }) => property === name);
+      const array = last("strokeDashArray");
+      assert.equal(array.from.text, winner.from.text);
+      assert.equal(last("strokeDashOffset").from.text, winner.from.text);
+      assert.equal(last("strokeDashOffset").value.value, phase);
+      assert.equal(last("strokeWidth").value.value, 3);
+      if (pattern.length) assert.deepEqual(array.value.dashes, pattern.map(dp));
+      else assert.deepEqual(array.value, { kind: "keyword", value: "none" });
+    }
+    const writes = convertNativeStyles([first, second]);
+    assert.equal(writes.length, 4);
+    for (const [index, write] of writes.entries()) assert.equal(write.style.from, index < 2 ? first.from : second.from);
+    assert.deepEqual(convertElement([width]).style.map((s) => s.property), ["strokeWidth"]);
+    for (const bad of [call([3], 2, 1, "short"), call([1, -1], 2, 0, "negative"), call([1], 1, 0, "missing")]) {
+      if (bad.from.text === "missing") delete bad.value.phase;
+      const result = convertElement([bad]);
+      assert.ok(result.unresolvedStyle.length);
+      assert.ok(result.style.every(({ value }) => value.kind === "unresolved"));
+    }
+  }
+});
+
+test("trim fractions and a concrete path have independent provenance and no implicit arguments", () => {
+  const shape = { platform: "iOS", path: S + "Path.init(ellipseIn:)", value: { rect: v({ x: 3, y: 4, width: 40, height: 32 }) }, from };
+  const trim = { platform: "iOS", path: S + "Path.trimmedPath(from:to:)", value: { from: v(0.25), to: v(0.75) }, from: { ...from, text: "trim" } };
+  for (const facts of [[shape, trim], [trim, shape]]) {
+    const result = convertElement(facts);
+    assert.deepEqual(result.unresolvedStyle, []);
+    assert.equal(styleOf(result, "pathTrimStart").value, 0.25);
+    assert.equal(styleOf(result, "pathTrimEnd").value, 0.75);
+    assert.equal(styleOf(result, "pathData").clips[0].shape.path.segments[0].x, 43);
+    for (const style of result.style) assert.equal(style.from.text, style.property === "pathData" ? "test" : "trim");
+  }
+  assert.deepEqual(convertElement([shape]).style.map((s) => s.property), ["pathData"]);
+  for (const value of [{}, { from: v(0.2) }, { to: v(0.7) }, { from: dp(0), to: v(1) }])
+    assert.ok(convertElement([{ ...trim, value }]).unresolvedStyle.length);
+});
+
+test("an AppKit path needs a known axis and keeps the SDK winding and join names separate", () => {
+  const fact = (name, value) => ({ platform: "macOS", path: "AppKit.NSBezierPath." + name, value, from });
+  const path = fact("init(rect:)", { rect: v({ x: 3, y: 4, width: 40, height: 32 }) });
+  assert.ok(convertElement([path]).unresolvedStyle.length);
+  const key = (name) => ({ api: "AppKit.NSBezierPath." + name });
+  const result = convertElement([
+    { ...path, yAxis: "down" },
+    fact("windingRule", key("WindingRule.evenOdd")),
+    fact("lineJoinStyle", key("LineJoinStyle.bevel")),
+    fact("lineCapStyle", key("LineCapStyle.square")),
+    fact("miterLimit", 6),
+  ]);
+  assert.deepEqual(result.unresolvedStyle, []);
+  assert.equal(styleOf(result, "fillRule").value, "evenodd");
+  assert.equal(styleOf(result, "strokeLineCap").value, "square");
+  assert.equal(styleOf(result, "strokeLineJoin").value, "bevel");
+  assert.equal(styleOf(result, "strokeMiterlimit").value, 6);
+  assert.equal(styleOf(result, "pathData").clips[0].shape.path.segments.length, 5);
+});
+
+const contextCall = (platform, filter, extra = {}) => ({
+  platform, path: S + "GraphicsContext.addFilter(_:options:)",
+  value: { filter, ...extra }, from: { ...from, text: "context.addFilter" },
+});
+
+test("a context filter belongs to its drawing call, with the same meaning under both SDK spellings", () => {
+  for (const [platform, prefix] of [["iOS", "GraphicsContext.Filter."], ["macOS", "GraphicsContext."]]) {
+    const opacity = { platform, path: S + "GraphicsContext.opacity", value: 0.75, from };
+    for (const [name, args, expected] of [
+      ["alphaThreshold(min:max:color:)", { min: v(0.25) }, [{ kind: "alphaThreshold", min: 0.25, max: 1, color: "#000000ff" }]],
+      ["contrast(_:)", { amount: v(1.25) }, [{ kind: "contrast", amount: 1.25 }]],
+      ["saturation(_:)", { amount: v(1.25) }, [{ kind: "saturate", amount: 1.25 }]],
+      ["brightness(_:)", { amount: v(-0.25) }, [{ kind: "brightness", amount: 0.666667 }, { kind: "contrast", amount: 1.5 }]],
+      ["grayscale(_:)", { amount: v(0.25) }, [{ kind: "grayscale", amount: 0.25 }]],
+      ["colorInvert(_:)", {}, [{ kind: "invert", amount: 1 }]],
+      ["hueRotation(_:)", { angle: degrees(-15) }, [{ kind: "hueRotate", degrees: -15 }]],
+      ["blur(radius:options:)", { radius: dp(3), options: v([]) }, [{ kind: "blur", radius: dp(3) }]],
+    ]) {
+      const filter = api(prefix + name, args);
+      for (const supplied of [{}, { options: v([]) }]) {
+        const owner = contextCall(platform, filter, supplied);
+        const result = convertElement([opacity, owner]);
+        assert.deepEqual(result.unresolvedStyle, []);
+        assert.deepEqual(styleOf(result, "filter"), { kind: "filters", operations: expected });
+        assert.equal(result.style.find((s) => s.property === "filter").from.text, owner.from.text);
+        assert.deepEqual(styleOf(result, "opacity"), styleOf(convertElement([opacity]), "opacity"));
+      }
+      const detached = { platform, path: S + prefix + name, value: args, from };
+      assert.equal(styleOf(convertElement([opacity, detached]), "filter")?.operations, undefined);
+    }
+    assert.equal(styleOf(convertElement([opacity]), "filter"), undefined);
+  }
+});
+
+// Context filters run last-added first. Until a single declaration can
+// represent the stack, keep both sources unresolved in either order.
+test("repeated addFilter calls cannot overwrite one another", () => {
+  const call = (name) => ({
+    ...contextCall("iOS", api("GraphicsContext.Filter." + name + "(_:)", { amount: v(0.3) })),
+    from: { ...from, text: name },
+  });
+  const a = call("contrast");
+  const b = call("brightness");
+  for (const facts of [[a, b], [b, a]]) {
+    const result = convertElement(facts);
+    assert.equal(result.style.length, 0);
+    assert.deepEqual(result.unresolvedStyle.map((s) => s.text), facts.map((f) => f.from.text));
+    assert.equal(styleOf(convertElement(facts.slice(1)), "filter").kind, "filters");
+  }
+});
+
+test("context options, filter options and constructor identity cannot be discarded", () => {
+  const make = (name, args) => api("GraphicsContext.Filter." + name, args);
+  const cast = (extra) => make("shadow(color:radius:x:y:blendMode:options:)", {
+    color: v([20, 30, 40, 128]), radius: dp(3), y: dp(-2), ...extra,
+  });
+  const good = cast({ blendMode: api("GraphicsContext.BlendMode.normal"), options: v([]) });
+  const owner = (filter, extra) => contextCall("iOS", filter, extra);
+  const result = convertElement([owner(good)]);
+  assert.deepEqual(result.unresolvedStyle, []);
+  assert.deepEqual(styleOf(result, "filter").operations, [
+    { kind: "dropShadow", x: dp(0), y: dp(-2), blur: dp(6), color: "#141e2880" },
+  ]);
+  for (const invalid of [
+    { ...owner(good), value: {} },
+    owner(good, { options: v(["linearColor"]) }),
+    owner(good, { options: dp([]) }),
+    owner(good, { options: v(null) }),
+    owner(good, { extra: v(true) }),
+    owner(v({ amount: v(0.25), sdkType: "contextContrast" })),
+    owner(v({ amount: v(0.25) })),
+    owner(api("Angle.degrees(_:)", { degrees: v(45) })),
+    owner(make("contrast(_:)", {})),
+    owner(make("contrast(_:)", { amount: dp(1) })),
+    owner(make("grayscale(_:)", { amount: v(1.01) })),
+    owner(make("blur(radius:options:)", { radius: dp(2), options: v(["opaque"]) })),
+    owner(cast({ options: v(["shadowAbove"]) })),
+    owner(cast({ blendMode: api("GraphicsContext.BlendMode.multiply") })),
+  ]) {
+    const rejected = convertElement([invalid]);
+    assert.ok(rejected.unresolvedStyle.length, JSON.stringify(invalid));
+    assert.equal(styleOf(rejected, "filter")?.operations, undefined);
+  }
+});
+
+test("AppKit context assignments retain independent sources and disappear independently", () => {
+  const set = (name, value) => ({
+    platform: "macOS", path: "AppKit.NSGraphicsContext." + name,
+    value: { api: "AppKit." + value }, from: { ...from, text: name },
+  });
+  const composite = set("compositingOperation", "NSCompositingOperation.sourceAtop");
+  const sampling = set("imageInterpolation", "NSImageInterpolation.high");
+  for (const [owner, property, value, other] of [
+    [composite, "blendMode", "source-atop", sampling],
+    [sampling, "imageSampling", "high-quality", composite],
+  ]) {
+    const result = convertElement([other, owner]);
+    assert.deepEqual(result.unresolvedStyle, []);
+    assert.deepEqual(styleOf(result, property), { kind: "keyword", value });
+    assert.equal(result.style.find((s) => s.property === property).from.text, owner.from.text);
+    assert.equal(styleOf(convertElement([other]), property), undefined);
+    for (const bad of [other.value, { api: owner.value.api + "Unknown" }, 123, null]) {
+      const rejected = convertElement([{ ...owner, value: bad }]);
+      assert.ok(rejected.unresolvedStyle.length);
+      assert.notEqual(styleOf(rejected, property)?.kind, "keyword");
+    }
+  }
 });

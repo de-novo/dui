@@ -1,6 +1,6 @@
 //! Checks motions.
 
-use super::accepts::{accepts, accepts_refinement};
+use super::accepts::accepts;
 use super::check::Check;
 use super::scope::Scope;
 use crate::source_model::motion::{Motion, MotionEasing, MotionTrigger, ReducedMotion};
@@ -62,7 +62,7 @@ impl<'a> Check<'a> {
             refinement: Some(refinement),
             ..
         } = value
-            && !accepts_refinement(property, refinement)
+            && !accepts(property, refinement)
         {
             self.error(
                 format!("{pointer}/refinement"),

@@ -405,3 +405,132 @@ setTimeout(() => {
         result["network"]
     );
 }
+
+#[test]
+fn replacing_a_shared_image_releases_only_that_consumers_request() {
+    for keep_second in [true, false] {
+        let output = run_resource_fixture(
+            &format!(
+                r#"
+const a = document.body.appendChild(new Image());
+const b = document.body.appendChild(new Image());
+a.src = b.src = 'https://media.example/stale.png';
+setTimeout(() => {{
+  a.src = '/ok.svg';
+  if (!{keep_second}) b.removeAttribute('src');
+}},10);
+"#
+            ),
+            serde_json::json!({"resources":{}}),
+            &[(
+                "ok.svg",
+                br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"></svg>"#,
+            )],
+        );
+        assert_eq!(output["errors"], serde_json::json!([]), "{output}");
+        let network = &output["network"];
+        let count = |bucket: &str, path: &str| {
+            network[bucket]
+                .as_array()
+                .expect("requests")
+                .iter()
+                .filter(|r| r["url"].as_str().is_some_and(|url| url.ends_with(path)))
+                .count()
+        };
+        assert_eq!(
+            count("pending", "/stale.png"),
+            usize::from(keep_second),
+            "{network}"
+        );
+        assert_eq!(count("answered", "/ok.svg"), 1, "{network}");
+    }
+}
+
+#[test]
+fn a_unique_query_answer_wins_and_ambiguous_or_foreign_paths_stay_pending() {
+    let result = run_resource_fixture(
+        r#"
+const req = query => ({ method: "POST", body: JSON.stringify({query, operationName:"Show"}) });
+const response = await fetch("/api", req("query Show { item }"));
+document.body.textContent = await response.clone().text();
+fetch("/duplicate");
+fetch("https://outside.invalid/api", req("query Show { item }"));
+fetch("https://other.invalid/data?query=a&query=b&extensions=bad");
+"#,
+        serde_json::json!({"resources":{
+            "/api":[
+                {"request":{"method":"GET"},"body":"wrong method"},
+                {"request":{"graphql":{"query":"query Show { item }","operationName":"Hide"}},"body":"wrong operation"},
+                {"request":{"method":"post","graphql":{"query":"query Show { item }","operationName":"Show"}},"body":"selected"}
+            ],
+            "/duplicate":[{"body":"one"},{"body":"two"}]
+        }}),
+        &[],
+    );
+    assert!(
+        result["html"]
+            .as_str()
+            .expect("html")
+            .contains("<body>selected</body>"),
+        "{result}"
+    );
+    let ledger = &result["network"];
+    assert_eq!(
+        ledger["answered"].as_array().expect("answered").len(),
+        1,
+        "{ledger}"
+    );
+    let pending = ledger["pending"].as_array().expect("pending");
+    assert_eq!(pending.len(), 3, "{ledger}");
+    assert!(
+        pending
+            .iter()
+            .any(|entry| entry["url"] == "https://dui.local/duplicate")
+    );
+    assert!(
+        pending
+            .iter()
+            .any(|entry| entry["url"] == "https://outside.invalid/api"
+                && entry["reason"] == "the request method is not GET")
+    );
+    assert!(
+        pending
+            .iter()
+            .any(|entry| entry["graphqlBody"] == "duplicate-query-parameter")
+    );
+}
+
+#[test]
+fn inline_answers_and_unavailable_connections_leave_distinct_evidence() {
+    let result = run_timer_fixture(
+        r#"
+const socket=new WebSocket("wss://outside.invalid/socket");
+const source=new EventSource("/stream");
+socket.close();
+source.close();
+const sent=navigator.sendBeacon("/beacon","payload");
+const response=await fetch("data:text/plain,hello");
+document.body.textContent=[socket.readyState,source.readyState,sent,await response.text()].join("|");
+fetch("data:text/plain,hidden",{method:"POST"});
+"#,
+    );
+    assert!(
+        result["html"]
+            .as_str()
+            .expect("html")
+            .contains("<body>3|2|false|hello</body>"),
+        "{result}"
+    );
+    let ledger = &result["network"];
+    assert_eq!(ledger["answered"][0]["url"], "data:", "{ledger}");
+    assert_eq!(ledger["answered"][0]["bytes"], 5);
+    let pending = ledger["pending"].as_array().expect("pending");
+    for kind in ["WebSocket", "EventSource", "sendBeacon", "fetch"] {
+        assert_eq!(
+            pending.iter().filter(|entry| entry["type"] == kind).count(),
+            1,
+            "{ledger}"
+        );
+    }
+    assert!(!ledger.to_string().contains("hidden"));
+}

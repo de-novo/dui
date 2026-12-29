@@ -1,7 +1,7 @@
 // Values of Flutter, GTK, Qt, WinUI and React Native whose place in the model came last.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const from = { syntax: "inline", text: "x", location: { file: "x", line: 1, column: 1, start: 0, end: 1 } };
 const convert = (platform, facts, more = {}) =>
@@ -74,6 +74,6 @@ test("the corner of the content puts the scrollbars on the opposite sides", () =
 
 test("rounding and text placement of the desktop toolkits and React Native", () => {
   assert.deepEqual(styles(convert("WinUI", [["UIElement.UseLayoutRounding", false]])), { pixelSnapping: "none" });
-  assert.deepEqual(styles(convert("Qt", [["Item.layer.enabled", true], ["Item.layer.samples", 4]])), { opacityCompositing: "group", edgeRendering: "auto" });
+  assert.deepEqual(styles(convert("Qt", [["Item.layer.enabled", true], ["Item.layer.samples", 4]])), { opacityCompositing: "bounded-group", edgeRendering: "auto" });
   assert.deepEqual(styles(convert("ReactNative", [["TextStyle.textAlignVertical", "bottom"]])), { alignContent: "end" });
 });

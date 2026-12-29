@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { contentRules } from "./content-rules.mjs";
-import { dialogSlots } from "./dialog-buttons.mjs";
+import { contentRules } from "./content.mts";
+import { dialogSlots } from "./widgets.mts";
 
-const isButton = ({ type }) => type.endsWith("Button");
 const button = (label, more = {}) => ({ type: "SwiftUI.Button", arguments: { _: label, ...more } });
 /** The buttons that a dialog of this class shows, `*` after the one that Return presses. */
 function shown(type, actions) {
   const { $dialog } = contentRules("macos", type).exact;
-  const { actions: buttons } = dialogSlots({ actions }, $dialog, isButton);
+  const { actions: buttons } = dialogSlots({ actions }, $dialog, "macos");
   const marks = { default: "*", destructive: "!" };
   return buttons.map(({ arguments: { _, title, dialogRole, controlSize } }) => {
     assert.equal(controlSize, "large");
@@ -47,14 +46,14 @@ test("AppKit knows the way out of an alert by its title", () => {
 test("A text field among the actions stands above the buttons", () => {
   const { $dialog } = contentRules("macos", "SwiftUI.Alert").exact;
   const field = { type: "SwiftUI.TextField", arguments: {} };
-  const { actions, content } = dialogSlots({ actions: [field, button("A")] }, $dialog, isButton);
+  const { actions, content } = dialogSlots({ actions: [field, button("A")] }, $dialog, "macos");
   assert.deepEqual([content, actions.length], [[field], 1]);
 });
 
 test("A page that draws the buttons itself takes only what they say", () => {
   const { $dialog } = contentRules("ios", "SwiftUI.DocumentLaunchView").exact;
   const picture = { type: "SwiftUI.Label", arguments: { _: "New" } };
-  const { actions } = dialogSlots({ actions: [button("Open"), { type: "SwiftUI.Button", arguments: { label: [picture] } }] }, $dialog, isButton);
+  const { actions } = dialogSlots({ actions: [button("Open"), { type: "SwiftUI.Button", arguments: { label: [picture] } }] }, $dialog, "ios");
   assert.deepEqual(actions, ["Open", picture]);
-  assert.deepEqual(dialogSlots({ title: ["Notes"] }, $dialog, isButton), { title: ["Notes"] });
+  assert.deepEqual(dialogSlots({ title: ["Notes"] }, $dialog, "ios"), { title: ["Notes"] });
 });

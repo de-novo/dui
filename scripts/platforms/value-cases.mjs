@@ -16,8 +16,8 @@ import { readPng } from "../../adapters/render-gpui/scripts/png.mjs";
 import { format } from "./appkit-controls.mjs";
 import * as iphone from "./iphone-values.mjs";
 import { build, toolchain } from "./uikit-controls.mjs";
-import { cases } from "./value-cases/index.mjs";
-import { pictures } from "./value-cases/pictures.mjs";
+import { cases } from "./value-cases/index.mts";
+import { pictures } from "./value-cases/pictures.mts";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const swift = (folder) => readdirSync(path(`scripts/platforms/${folder}/`)).filter((name) => name.endsWith(".swift")).map((name) => path(`scripts/platforms/${folder}/${name}`));

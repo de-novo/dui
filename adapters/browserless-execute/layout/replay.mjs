@@ -1,6 +1,6 @@
 // The measurements of the previous round and the cursor that replays its box lookups.
 import { readFileSync } from 'node:fs';
-import { measurementsPath } from '../host/options.mjs';
+import { measurementsPath } from '../host/options.mts';
 
 export const layoutMeasurements = (() => {
   if (!measurementsPath) return { round: 0, boxes: {}, lookups: [] };

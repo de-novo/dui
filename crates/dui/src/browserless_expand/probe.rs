@@ -87,6 +87,9 @@ pub(super) fn execute_probe_detailed(
 ) -> Result<(Value, SourceModel), ProbeFailure> {
     let job = execution_job(context, measurement_feedback);
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    if let Some(watch) = &context.opening_watch {
+        renderer.watch_opening(watch.clone());
+    }
     let output = dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
         .map_err(|error| {
             let reason = error.to_string();
@@ -124,7 +127,16 @@ pub(super) fn converted_output(
     if let Some((reason, evidence)) = structured_runtime_failure(&output) {
         return Err(ProbeFailure::with_output(reason, output, Some(evidence)));
     }
-    let recorded = if context.served {
+    super::action_replay::record(&context.state, &mut output).map_err(|reason| {
+        ProbeFailure::without_output(format!("execution-proof-missing: {reason}"))
+    })?;
+    let recorded = if context.served && super::action_replay::exploring(&context.state) {
+        context
+            .build
+            .record_served(&output, &context.base_url)
+            .is_some()
+            && context.build.record(&context.executed_files(), reads)
+    } else if context.served {
         context.build.record_alone(&context.executed_files(), reads)
     } else {
         context.build.record(&context.executed_files(), reads)
@@ -245,7 +257,7 @@ fn model_of_output(
             }
         }
     }
-    bind_executed_styles(&mut converted, output, context);
+    bind_executed_styles(&mut converted, component, output, context);
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
     let notes = page_errors_diagnostics(output).chain(unproven_message_diagnostic(output));
     converted.diagnostics.extend(notes);

@@ -1,374 +1,12 @@
-# dui 소스 모델
-> 2026-12-25: 영어판에 저장한 뒤 이전 그림의 컨테이너 크기로 스타일 계산을 시작하는 규칙(`container-sizes`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에, 실행 중인 서버가 준 페이지의 `servedRoot`가 그 서버의 주소라는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 인라인 배경 그림이 적지 않은 크기·위치·반복을 스타일시트에서 가져오는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 드로잉 안의 글자색 상속 기록과 `currentColor`로 선언된 칠의 `provenance` 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 페이지가 자신의 오류를 `error`·`unhandledrejection` 이벤트로 듣는 규칙과, 그 이벤트를 취소한 오류를 `loggedErrors`에 적는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25 경로 읽기와 기하 연산은 `crates/dui-native-map/src/drawing/path.rs`와 `crates/dui-native-map/src/drawing/geometry.rs`로 옮겼다.
-> 2026-12-25 둥근 초타원의 지수 표는 `rules/superellipse.v1.json`에 있다.
-> 2026-12-25: 영어판에, 실행한 페이지의 프레임이 같은 앱의 화면을 가리키면 그 화면을 실행해 `embeddedDocument`에 담는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 `@supports` 조건을 속성별로 잰 단어·길이로 판정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 이후 실행이 마지막이 되는 조건과 앞 실행의 레이아웃을 이어 쓰는 규칙(`layoutOfRound`)이 추가되었습니다. 이 번역은 아직 동기화되지 않았습니다.
-> 2026-12-25: 영어판에 저장한 뒤 이전 레이아웃 답으로 실행을 시작하는 규칙(`layoutBridge.startingAnswers`) 설명이 추가되었습니다. 이 번역은 아직 동기화되지 않았습니다.
-> 2026-12-25: 영어판에 다른 주소에서 끝나는 화면(`endsAt`)의 규칙과 표시가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 앱 자신의 로그인 폼으로 세션을 얻는 규칙과 저장한 뒤 화면을 다시 여는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 적어 둔 응답의 필드(`status`, `headers` 등), 응답 없는 요청의 규칙, 화면의 불러오는 중·오류·빈 상태(`execution.requests`, `<state>@loading` 등)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 기본 상태가 아무것도 그리지 않을 때 카드가 처음으로 그려지는 다른 상태를 이름과 함께 보여 주는 규칙(`shownState`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에서 내용을 알 수 없는 저장소 키에 임의 문자열을 넣지 않고 `needsSession`으로 알리며, 로그인이 필요한 화면을 샘플 세션으로 보여 주는 `<state>@session` 상태를 더하도록 바뀌었다. 이 번역본은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판의 `highlight`에 빈 입력칸의 안내 글을 꾸미는 값 `placeholder`(CSS `::placeholder`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판 룩 표의 부품에 슬롯의 그림을 비율대로 상자에 맞추는 `fills`, 여러 수의 곱을 따르는 `times` 목록, 일반 뷰 안의 컨트롤에도 전해지는 `hands`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 플랫폼 컨트롤 절에 앱이 컨트롤의 한 부분(슬라이더의 손잡이, 칩의 이름표 등)에 주는 스타일 `parts`와 부분 이름의 표, 우선순위, 룩 조건 `part:`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `fontMetricsRounding`에, 글꼴이 아니라 줄 간격을 더한 줄을 반올림하는 값 `line`(Flutter)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판 §5에 `selectionHandles`와 `selectionHandleColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 앱이 그려 넣은 Compose 비트맵(`ImageBitmap`, `GraphicsLayer.toImageBitmap`, `decodeToImageBitmap`)을 그림으로 바꾸는 규칙과 그 호스트 증명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `fontOpticalSize`에 시스템 글꼴의 `opsz` 축에도 적용된다는 설명과 그 범위, 글꼴 파일이 없는 렌더러의 보고 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 글꼴의 위·아래 높이를 글자 크기의 비율로 바꾸는 `fontAscentOverride`와 `fontDescentOverride`, 글꼴 자체의 자간을 빼는 `fontTracking`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 스타일시트를 하나씩 따로 읽는 규칙과, 블록 안에서 선언도 규칙도 아닌 글을 브라우저처럼 세미콜론까지 버리는 규칙(`invalid-css-declaration`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 `fontVariantCaps`(CSS `font-variant-caps`가 요청하는 대문자 형태, 글꼴에 없으면 만들어 낸 작은 대문자) 행이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 SVG의 SMIL 애니메이션(`animate`, `set`, `animateTransform`, `animateMotion`)을 `@keyframes` 규칙과 애니메이션으로 바꾸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `pixelSnapping`에 값 `text-nearest-point`와 `round-half-down`이, `tableLayout: grow`에 남는 너비를 정수 포인트로 나누는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 상자보다 긴 줄의 시작 위치 `overlongLineAlign`과, 말줄임표 없이 마지막 줄이 상자 밖까지 이어지는 `truncationPosition: end-filled`의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 `textFitStep`의 `auto`가 시도하는 크기(0.25픽셀의 배수)와 시도하는 크기마다 글자 폭을 다시 재는 규칙, 블록 자신의 글자도 옮기는 `alignContent`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 `animations`의 `speed`, 스타일 속성 `activityOffset`, `marquee`와 값 없는 `progress`의 움직임이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 프레임 안의 문서를 담는 `embeddedDocument`의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 Core Graphics가 그림을 줄이는 방식(`stepped`)의 실측 설명과 GTK의 자동 글자 그리기가 `glyphHinting: slight`와 같다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 `baselineChild`의 새 값 `none`과 `baselineGroupPosition`·`caretAspectRatio`의 정수 픽셀 규칙, `glyphHinting`·`textBackgroundHeight`의 GTK 4.24 실측 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 iPhone의 시스템 재질(`surfaceMaterialSystem: ios`)과 그 밝기 곡선·흐림 값의 표, 재질 위 내용의 색(`contentVibrancy`, iOS 26 유리 위의 `glass-label` 포함) 규칙과 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 룩 표의 `selection`(선택된 텍스트의 스타일)과 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`, `listMarkerFormat`의 시작 번호, 네이티브 합성 연산자를 도형 안으로 제한하는 규칙과 Apple 그리기 호출, `imageSlice`의 `repeatStart`·`repeatEnd`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 플랫폼 컨트롤 절에 macOS 앱의 강조색(`NSAccentColorName`, `tint`, `accentColor`)이 어느 컨트롤에 닿는지의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 플랫폼 컨트롤 절에 iOS 앱의 색조(`tintColor`, `tint`)가 안쪽 컨트롤에 닿는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `pixelSnapping`(`text-point`의 기준선)과 `caretAspectRatio` 설명이 자세해졌다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `leadingDistribution`, `textScale`(숫자), `lineHeightMode`(`between`), `selectionHighlightHeight` 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `pixelSnapping`에 `text-point`와 `text-pixel` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `edgeConstraint`에 `last-baseline`, 규칙이 정한 폭에서 높이를 다시 재는 규칙, 자식에 맞춰 커지는 부모가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 가려진 글자의 폭 규칙과 `contentPrivacy`, 마지막 줄을 채우는 `truncationPosition: end-filled`, 스타일 `controlSize`가 플랫폼 컨트롤의 크기가 되는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 플랫폼 컨트롤 표에, 앱 테마의 색을 룩의 토큰 이름으로 적는 `colors`와 그 색을 채우는 변환기 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 앱이 직접 놓는 글자(TextKit, `TextRenderer`)와 앱이 한 번 그려 둔 그림의 `pixelsPerUnit`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `wrapShape` 그림 알파를 이제 WebP(정방향, 애니메이션이면 첫 프레임)와 GIF(투명한 화면 위의 첫 프레임)에서도 읽는다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `wrapShape` 그림 알파에 JPEG(전체가 불투명)가 추가되고, GIF·WebP·SVG 그림이 알파 없이 보고되는 이유가 적혔다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `embeddedContentSizing`(frame-sizing)은 배치에 영향을 주지 않는다는 설명이 추가되었다. Chrome 161은 이 값으로 프레임 크기를 바꾸지 않는다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `wrapShape`에 그림이나 그라디언트의 알파로 만드는 `image` 값과, 생산자가 `asset` 참조에 적는 `alpha`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판 유리 절에 밝기만 바꾸고 색은 그대로 두는 계산(Display P3), 큰 유리에 더해지는 주변의 넓은 흐림, 새로 잰 그림자 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 Apple의 연속 모서리(`continuous`)를 SwiftUI가 주는 곡선 그대로 그린다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 가까운 유리 조각이 이어지는 거리의 각도 규칙과 그 측정 범위가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 격자 그라데이션 `smoothLevel`에 점 옆의 작은 걸음의 세 배를 넘지 않는 기울기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 일본어·한국어 글의 구 단위 줄바꿈 `wordBreak: auto-phrase`와, `opacity`가 있는 상자의 그림자가 상자 묶음 뒤에 놓이는 규칙(`elevationUnderBox`), 시스템 재질 `surfaceMaterial`과 `materialActivity`의 측정값, 유리 재질(`glass`, `glass-clear`)과 그 색조·이어짐의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 배경 그림 층의 `resolution`·`filter`와 크기 `scaleDown`, 격자 그라데이션 `meshGradient`, `boxShape`의 상자 경로, 늘어나는 글리프 `stretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 가까운 유리 조각이 이어지는 규칙(`materialUnionDistance`)과 `materialUnion`이 그리는 모양이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 이미지 채움에 그림의 일부만 타일로 쓰는 `part`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 파티클(`particles`)에 그림, 더해지는 빛, 깊이, 그리는 순서, 파티클이 내보내는 파티클이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 룩의 수 `start-rest`와 `whole-이름`, 나눗셈 `이름/이름`, 호의 네모난 끝 `square`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-
-> 2026-12-24: 영어판의 `executedDocument.determinism`에 `unseeded`가 추가되었다. 시드가 닿지 않아 결과가 무작위로 남는 작업(페이지와 서버 렌더)의 이름이며, 있으면 `random-values-unseeded` 진단이 붙고 화면은 미검증으로 남는다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-24: 영어판에 수식 안의 단계를 나타내는 `mathDepth`와, `fontSize`의 `math`, `textTransform`의 `math-auto`, `display`의 `math`와 `block math`가 추가되고, 수식을 배치하지 않는다는 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
-
-> 2026-12-24: 영어판의 `opacityCompositing`에 그림자만 따로 옅어지는 `shadow-apart`가, §6 표에 내용이 잘리는 가장자리의 모서리를 정하는 `overflowClipRadius`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 눌린 곳에서 퍼지는 빛과 그 가장자리의 반짝임을 그리는 채우기 `ripple`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `topLayerScope`에 웹 렌더러가 그 상자를 격리하고 안의 `painted` 상자를 맨 위로 올려 그린다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 변환 `perspective`에 상자의 긴 변에 대한 배수로 거리를 적는 `longerSides`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에서 룩의 부분이 스스로 움직이는 `moves`(끝을 모르는 진행 막대 등)와 그러데이션·그림자가 있는 그림 `drawing`을 가질 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 줄 양 끝의 자간을 빼는 `letterSpacingEdges`와, `pathTrimOffset`이 윤곽의 끝을 지나 처음으로 이어지는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에서 `backdropBlur`가 길이 하나뿐 아니라 `filters` 목록도 받을 수 있게 되었다(`backdrop-filter: saturate(180%) blur(20px)`). 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에서 룩의 부분이 스스로 움직이는 `moves`(끝을 모르는 진행 막대 등)를 가질 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 비치는 상자 아래의 그림자 `elevationUnderBox`, 글자 폭을 기기 픽셀로 맞추는 `glyphAdvanceRounding`, 글 전체의 폭을 올림하는 `textWidthRounding`과, 글 배경·`glyphPlacement`·`rowStripeColor`의 자세한 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`, 자르는 상자의 모서리 `clipRadii`, 주변이 변하는 동안 최종 자리나 크기를 지키는 `holds`, 상자를 바로 데려가는 노드 `movesWith`, 자기를 함께 자르는 노드 `clipWithin`, 내용을 처음부터 최종 크기로 배치해 두는 `keepsContent`가, `topLayer`에 자리는 그대로 두고 화면 위에 그리는 `painted`가, 그런 상자를 자기 끝에 그리는 상자의 `topLayerScope`가, `filter`에 상자의 가장자리 픽셀을 밖으로 되풀이하는 `edgeExtend`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영문판에 `listMarkerFormat`, `symbolScale`, `symbolColorRenderingMode`, `shadowOutline`, `imageMinification`, `imageMinificationBias`, `edgeAntialiasing`, `rowStripeColor`, `borderDashLength`, `fontLeading`이 어떻게 그려지는지에 대한 설명이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
-> 2026-12-23: 영어판에서 컨트롤의 `hands`가 고정된 숫자도 안쪽 컨트롤에 넘길 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `gridAutoFlow`의 `row-lanes`·`column-lanes`(엇갈린 격자), `verticalAlign`·`wordBreak`·`replacedContentFit`의 새 값, `blurRamp`의 문법, 필터 `colorMatrix`·`alphaThreshold`, `baselineChild`의 격자 행 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)와 담은 상자의 크기에 대한 백분율로 옮기는 변환 `translateInContainer`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`, 자르는 상자의 모서리 `clipRadii`, 주변이 변하는 동안 최종 자리나 크기를 지키는 `holds`, 상자를 바로 데려가는 노드 `movesWith`가, `topLayer`에 자리는 그대로 두고 화면 위에 그리는 `painted`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)와 담은 상자의 크기에 대한 백분율로 옮기는 변환 `translateInContainer`, 스크롤 끝에서 내용을 늘이는 필터 함수 `edgeStretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 요소의 콘텐츠를 그리는 `content` 명령, 그림의 `anchor`·`sourceRect`·`interpolation`, 레이어의 `projection`, 선형광 `colorSpace`, 그림 칠과 합성 칠, `shadow`·`alphaThreshold` 필터와 블러의 `past`, `modulate` 합성, 그리고 플랫폼에서 직접 측정한 규칙을 모은 「Measured rules of native drawings」 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 룩 표에 `slot:each:`, 여러 숫자를 보는 `has:a|b`, 반복 `each:NAME`과 슬라이더 표시(`mark-after-N`, `mark-before-N`), 숫자 `each`, `whole`, `hue`, `saturation`, `brightness`, `"as": "hue"`, `"floor"`, 글의 `{accent}`와 `{opacity}`, 숫자 `opacity`, `wheel-left`, `wheel-right`, `wheel-top`, `wheel-bottom`, 값을 직접 적는 `less:brightness=0.5`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 룩 표의 조건에 앱이 준 색을 보는 `accent:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판의 `pixelSnapping`에 값 `half-down`과 각 값의 뜻이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `weekday:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 높이 그림자를 드리우는 빛 `elevationLight`(`levels`, `window`, `overhead`)와 그 정의·공식 출처·측정 결과를 다루는 "Elevation shadows" 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 룩 표에 안쪽 컨트롤이 바깥 컨트롤의 상태와 숫자를 이어받는 `use`의 `inherit`와 `shared` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `column:`이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 룩 표의 `above:` 조건에 다른 숫자의 이름을 쓸 수 있게 되고, 길이의 `times`에 `neutral`, `rest`, `neutral-rest`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 룩 표의 조건에 `current:number`, `before:number`, `after:number`와 여러 `index-2`가 추가되고, 길이의 `times`를 생략할 수 있게 되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 선택된 텍스트 입력 상태 `textSelection`(텍스트 노드와 UTF-8 바이트 오프셋)과 선택된 글자에만 적용되는 스타일 조건 `highlight: "selection"`(CSS `::selection`) 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 룩 표에 조건 `more`, `is`, `before`, `after`, `column`, `below`, `less`, `reaches`, `item`, `previous`와 부분의 `copies`, 숫자 `units`, `level`, 안의 컨트롤에 물려주는 `hands`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 룩 표의 색 값에 한 색을 다른 색 위에 얹는 `over`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 룩 목록에 `material3`를 확장하는 `flutter` 룩이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 §5에 컨트롤의 최소 상호작용 크기 `minInteractiveSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 Flutter `StrutStyle`의 줄 받침(line strut) 속성 `lineStrutFontFamily`, `lineStrutFontSize`, `lineStrutFontWeight`, `lineStrutFontStyle`, `lineStrutLineHeight`, `lineStrutLeading`, `lineStrutLeadingDistribution`, `lineStrutMode`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 글꼴 자체의 기본 줄 높이에 곱하는 `lineHeightMultiple`(`NSParagraphStyle.lineHeightMultiple`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 GPUI가 `lighter`, `xor`, `source-atop`, `destination-atop` 합성을 SVG 필터로 그리는 규칙과, 꼭짓점 색이 있는 삼각형 메시(`drawVertices`, `vertices` 사실)와 UIKit `UIRectFrame`의 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 정적 HTML 설명에 `dialog` 안의 `dialog`도 별도 화면이 된다는 것과, 읽을 수 없는 스타일시트(없는 파일의 `@import`, HTTP·HTTPS가 아닌 주소)를 이유와 함께 읽지 못한 것으로 적고 사이트의 나머지는 그대로 매핑한다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 백분율과 길이를 더한 그리드 트랙의 크기를 정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 `clipShape`에 상자 비율 경로 `boxPath`(CSS `shape()`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 SwiftUI `lineHeight(_:)`의 줄 높이 대응(「Platform mapping for line heights」)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에서 아이콘 글리프의 `families`는 `asset`이 글꼴 파일을 가질 때만 비어 있을 수 있다는 규칙으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `compose` 룩과, 앱이 정한 너비·높이가 룩의 최소 크기를 대신한다는 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 룩 표에 `uikit` 룩, 한 단계만 허용하는 `extends`와 가져온 항목을 `open`에 적는 규칙, `system` 필드가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 `pathMarkerStart`·`pathMarkerMid`·`pathMarkerEnd` 행에 상속, 호(arc) 위 중간 마커의 차이, 문맥 칠(context paint) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 경로 바깥으로 자르는 클립(`ClipOp.Difference`, SwiftUI `inverse`)을 모델의 클립으로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 그라디언트가 끝을 지나 이어지는 방식(`spread`: `pad`, `repeat`, `reflect`)과 그 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 한 변에 둥근 홈을 내는 `edgeCutoutEdge`, `edgeCutoutCenter`, `edgeCutoutRadius`, `edgeCutoutMargin`, `edgeCutoutFilletRadius`, `edgeCutoutOffset`과 레이아웃 결과 `edgeCutout` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 `scrollEdgeEffect: soft`(Android 페이딩 에지)와 레이아웃 결과 `edgeFade` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 `subtreeFit`, `opacityCompositing`, `contentMirroring`을 레이아웃과 그리기에서 적용하는 규칙 문단이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판 플랫폼 컨트롤에 `appkit` 룩과 비활성 창 상태 `inactive`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-24: 영어판 룩 표에 조건의 `or`, 길이의 `most`·`least` 한계, 지금 상태에서 보이지 않는 슬롯을 숨긴 부분으로 남기는 규칙, `density-horizontal`·`density-vertical` 숫자가 추가되었습니다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 레이어 필터(`blur`, `offset`, `colorMatrix`)와 그 변환 규칙, 칠의 흐림 마스크 필터 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 웹 캔버스 기록기가 `globalCompositeOperation`과 그림자 속성을 기록하고, 그리기로 바꾸지 못한 프레임은 `data-dui-canvas-reason`에 이유를 남긴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 GPUI가 칠의 그림자를 HTML 캔버스 그림자 규칙대로 그리는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 점 모드로 그리는 점(`points`)과 다시 그리는 Compose 그래픽 레이어(`drawLayer`)의 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 `repeatedCopies`의 사본마다 움직임이 늦어지는 시간 `repeatedCopyDelay`와 내용이 다른 사본을 담는 요소 `dui:copy`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `repeatedCopies`의 모든 사본에 곱하는 색 `repeatedCopyColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 펼침(expansion) 설명에 Chrome 161에서 잰 `:target-current` 판정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 `repeatedCopies`의 사본 단계 속성 `repeatedCopyOffsetX`, `repeatedCopyOffsetY`, `repeatedCopyScale`, `repeatedCopyTurn`, `repeatedCopyRedStep`, `repeatedCopyGreenStep`, `repeatedCopyBlueStep`, `repeatedCopyOpacityStep`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에서 `fontPalette`가 `@font-palette-values` 규칙의 이름도 받게 되었고, `fontPaletteValues`에 해석된 색의 `overrides`가 추가되었으며, GPUI 그리기가 페이지 글꼴을 그린다는 설명으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 §9의 곡선 목록에 끝점을 중심으로 잦아드는 흔들림 `elastic`(`period`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 여러 단위를 더한 길이 `{"sum": […]}`(length sum)를 채움 레이어, 도형, 그림자, 필터, 점선, 나인 슬라이스, 그리드 트랙이 가질 수 있다는 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `dui expand --at-time MS,MS,…`(여러 순간을 한 번에 폴더로 내보내기) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 모서리의 세로 반지름 속성 `borderTopLeftRadiusY`, `borderTopRightRadiusY`, `borderBottomRightRadiusY`, `borderBottomLeftRadiusY`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 글꼴 면의 `order`, `settings`, `local()`·`tech()` 원본, 모음 파일(`ttc`, `otc`), `fontPaletteValues`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판 그림(Drawings)에 삼각형 꼭짓점마다 색을 갖는 페인트 `mesh`와 SwiftUI 메시 그라디언트의 측정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-24: 영어판의 그림(Drawings)에 앱의 셰이더를 실행해 얻은 그림(`execution`, `replacesElement`)과, 앱 코드에서 셰이더 호출을 컴파일러의 심볼로 찾는 방법이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-
-> 2026-12-24: 영어판에 `NSCIImageRep`의 Core Image 필터를 실행해 얻은 그림(`filter`, `inputs`, `fromOrigin`)과 Core Graphics의 확대 방식(`interpolation`의 `stepped`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 경로에서 계산한 경로(불리언 결합, 뒤집기, 자르기, 평탄화, 선 윤곽, 다른 영역 안팎의 선)를 그리는 규칙과 벡터 이미지 경로 자르기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기 명령에 플랫폼이 배치하는 문단 `textBox`와 dui-layout의 줄 나눔 규칙, 캔버스 글자 기준선을 정수 픽셀에 두는 Chrome 161 측정 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 SVG 2 경로 데이터(경로 문자열과 Compose `PathNode`), 벡터 이미지 `vectorImage`(Compose `ImageVector`, Android `VectorDrawable`), GPUI가 알파 마스크로 그리는 Porter-Duff 연산자 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 스타일 속성 `pathData`(CSS `d`), `vectorViewBox`, `strokeAlignment`, `strokeWaveAmplitude`, `strokeWaveLength`와, 다른 플랫폼의 선 마커가 `pathMarker*`라는 설명, GPUI 인라인 SVG가 한쪽 선·물결 선·고정 선을 채움과 따로 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 `edgeConstraint` 값 문법(선형 규칙, 우선순위, 체인)이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `glyphScaleX`, `glyphSkewX`, `textWidthBasis`, `fontExtentPadding`, `truncationTightening`의 레이아웃 설명과 가운데 줄임의 꼬리 우선 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 보이지 않는 문자 표시 속성 `invisibleCharacterMarks`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 문단의 명시적 탭 위치 속성 `tabStops`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 목록 표지 모양 속성 `listMarkerGap`, `listMarkerSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 `hangingPunctuation`, `lineGridSnap`, `avoidLineBreakInside` 스타일 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 세로 쓰기 모드에서 `paddingStart`·`paddingEnd`(여백 쌍 포함)가 왼쪽·오른쪽 변을 뜻한다는 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 인라인 선언을 스타일시트 계단식 전에 실제 변으로 옮기는 순서, 같은 변의 `!important` 인라인 선언, 스타일 객체 숫자의 `px` 변환, 잘리지 않는 `dir` 값 비교, `input` 종류별 `dir=auto`, 문서에 마운트된 컴포넌트가 물려받는 방향, HTML 사용자 에이전트 규칙의 `bidiMode`, 정적 위치 규칙 변경이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-22: 영어판에 `-webkit-border-*-spacing`, `-webkit-transform-origin-x|y|z`의 계단식 처리와 `contain-intrinsic-inline-size`·`contain-intrinsic-block-size` 대응 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-22: 영어판에 `writingMode` 속성이 추가되었고, 요소마다 `direction`과 `writing-mode`(HTML `dir`, `dir=auto`, `<bdi>` 포함)를 먼저 계산한 뒤 논리 속성을 그 방향에 따라 물리 변에 대응시킨다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 `boxShape`(border-shape) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `foregroundLayers` 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `imageSlice` 속성과 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `imageResolution` 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `imageCrop`(`object-view-box`) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 실행된 페이지의 CSS 이미지(목록 마커 이미지, `content: url()` 상자의 `img`)를 `servedRoot`에서 읽어 자산으로 만드는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에서 문장부호만 있는 첫 글자 규칙(같은 줄에 인라인 텍스트가 이어질 때만)과, 값을 알 수 없는 내용에서 멈춘 첫 글자 탐색이 `unresolvedStyle`로 남는 규칙이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 §5에 `caretColor`, `caretShape`, `caretWidth`, `caretHeight`, `caretCornerRadius`, `selectionHighlightHeight`, `selectionHighlightWidth`, `tickMarks`, `tickMarkSide`와 `outlineStyle: auto`가 추가되었고, `role`을 같은 뜻의 HTML 요소로 읽는 규칙과 `when.expr`를 슬롯 초깃값으로 판정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 §5에 아이콘(`symbol`)과 파티클(`particles`) 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 플랫폼 컨트롤 절이 추가되었다. 요소의 `control` 필드, 룩 표(`rules/controls/<look>.v1.json`)의 구성과 조건·값 표기, 컨트롤을 일반 상자로 펼치는 규칙을 설명한다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 §9에 한 시각의 화면을 그리는 방법(`dui expand --at-time`, `--from-state`, `--start`, `--progress`), 상태 변화에서 노드를 짝짓는 규칙, `animations`의 `startMs`와 `keyframes`, 스크립트 효과(`Element.animate()`)가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 움직임의 통합 모델(`animations`: 타임라인, 키프레임, 곡선, 상자 변화)과 시각별 값을 계산하는 샘플러 설명(§9), `builtCssCascade.keyframes[].frames`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판의 다단 레이아웃 설명에 단을 기준으로 한 백분율·자동 여백, `overflow: hidden` 상자의 분할 금지, 고아·과부 줄 위반이 없어질 때까지 키우는 균형 높이, 강제 나눔 뒤 위쪽 여백과 마지막 아래쪽 여백 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 `content: url()` 이미지가 생성 상자의 `img` 자식이 되는 규칙과 마커 이미지의 `fromContent` 필드가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 `generatedBoxes.firstLetter`·`generatedBoxes.firstLine`(`::first-letter`, `::first-line`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 `wrapShape`(CSS `shape-outside`) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판의 다단 레이아웃 설명이 새로 쓰였다. 줄과 블록의 단 나눔, `breakBefore`/`breakAfter: column`, 고아·과부 줄, Chrome식 균형 맞추기, `columnHeight`·`columnWrap`의 단 행, `column-span: all`, `boxDecorationBreak: clone`, 미해결로 남는 경우를 설명한다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 GPUI 인라인 SVG의 `fillBox`·`strokeBox` 기준 변환, `strokeScaling: fixed`, 선형 광 그라디언트, 페이지에서 오는 텍스트 방향, HTML 텍스트의 `paintOrder` 그리기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 요소의 `drawing`(캔버스 등 명령으로 그리는 그림을 순서 있는 그리기 명령 목록으로 표현하는 개념)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 끝난 애니메이션 아래의 일반 인라인 선언 처리, 대문자 `@KEYFRAMES` 기록, 키프레임 선언 검증, 스타일 선언의 `inherited` 출처(provenance), `use`가 쓰는 중첩 `svg`·`symbol`의 변환과 크기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 입력 상태 환경의 `safeArea`(안전 영역 여백)와 `env(safe-area-inset-*)` 치환 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 스타일 속성 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `wheelOffAxis`, `wheelCompactness`, `wheelPerspective`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 `marginTrim` 설명에 블록 컨테이너만 여백을 자른다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 `dialog:modal`의 `visibility: visible`과 `willChange`의 별칭(`-webkit-*`, `offset`, `mask-image` 등) 및 `view-transition-name`·`-webkit-box-reflect` 항목이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-22: 영어판에 `topLayer` 속성과 `dialog`의 사용자 에이전트 스타일, `:modal`, 실행이 기록하는 `data-dui-dialog-modal` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-22: 영어판에 `anchorName`, `anchorScope`, `placementAnchor`, `placementArea`, `placementFallbacks`, `placementFallbackOrder` 속성과 `anchor` 계산 노드, `alignSelf`·`justifySelf`의 `anchorCenter` 값이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-22: 영어판에 `initialScrollTarget`, `initialScrollPosition`, `scrollSnapType`, `scrollSnapAlign`, `scrollPadding*`, `scrollMargin*`, `scrollMarkerGroup` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-22: 영어판에 `willChange` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판에 글꼴 소스 `unavailable`(아카이브에 싣지 않은 프로젝트 글꼴 파일)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-
-> 2026-12-23: 영어판에 스타일 속성 `shadowBlurStyle`, `grainTexture`, `materialUnion`, `surfaceLighting`, `shaderEffect`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 문서 루트 `html`의 필터 예외, `backdrop-filter`와 읽지 못한 필터의 포함 블록 규칙, 변환·필터 조상 안 fixed 상자의 미해결 기록, `-webkit-box-reflect` 무효 값 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 마스크 테두리 `maskBorder`(`-webkit-mask-box-image`)와 반사 `reflection`(`-webkit-box-reflect`) 속성 및 `reflection` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 `webkitPrefixed` 키프레임 필드, 끝난 애니메이션 값의 새 규칙(접두사 없는 `@keyframes` 우선, 중간 블록 축약, important 규칙 우선, 논리 속성 짝은 미확정, 채워진 `transform: none`은 항등 변환, `currentcolor`와 인라인 값 처리)과 GPUI 인라인 SVG 변환 규칙(작성 순서의 행렬, 바깥 `svg`는 CSS 상자, 중첩 `svg`는 그룹, `display`·`overflow`, 다른 그림을 가리키는 참조 보고)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 속성과, GPUI 인라인 SVG의 CSS 변환 원점 합성, 마커, 중첩 `svg` 기하, 점선으로 그리는 윤곽 자르기, 표현할 수 없는 요소를 빼고 보고하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 `builtCssCascade.keyframes[].frames`(키프레임 블록의 오프셋과 선언) 필드와, 끝난 뒤 forwards로 채우는 애니메이션의 마지막 키프레임 값을 settled 확장이 쓰는 조건(방향, 반복 횟수, easing 끝점, important 우선, 적용 속성 목록)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판의 `display` 값에 `inline-table`, `table-column`, `table-column-group`이 추가되었고, 표 레이아웃이 병합 칸을 포함한 모든 구조에 적용된다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-22: 영어판의 `min-width: fit-content` 설명이 바뀌었다. 근사 레이아웃은 이제 콘텐츠를 측정해 이 값을 적용한다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-22: 영어판의 스타일 표에 CSS Motion Path 속성(`offsetPath`, `offsetDistance`, `offsetRotateMode`, `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`)과 `path`·`ray` 클립 모양, 변환 목록의 `offset` 표시 연산이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판의 스타일 표에 변환 연산(skew, `matrix`, `rotate3d`, `perspective`, `matrix3d`, 3D 이동·확대)과 `transformOriginZ`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 공유 레이아웃이 적용하는 줄 순서와 위치 규칙(UAX #9 양방향 순서, 인라인 블록의 기준선과 `baselineSource`, `firstBaselineOffset`·`lastBaselineOffset`, `truncationPosition`의 `start`·`middle`, 강조점의 줄 공간, 인라인 텍스트 뒤 절대 위치 상자의 정적 위치) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 `::before`·`::after`가 만드는 상자를 담는 `generatedBoxes`와 리더 기능 `GeneratedBoxes`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-22: 영어판에 마스크 레이어(`maskLayers`)와 필터 목록(`filter`) 절이 추가되었다. 마스크 모드와 합성 연산자, `-webkit-mask-*` 별칭, 채우기 레이어의 `blendMode`, Filter Effects 1 함수의 값을 설명한다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판의 `cornerTopLeftShape` 항목에 논리 모서리 모양 속성이 검증된 쓰기 모드에서 물리 모서리와 경쟁한다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 공유 레이아웃이 계산하는 글꼴 크기 규칙(절대 크기 키워드 표, `monospace` 단독일 때 13px 기본값과 크기 환산, `larger`·`smaller`·`math`, 글꼴 속성의 컨테이너 쿼리 단위, 자간·단어 간격 백분율, `lineHeight`의 `lh`, 글꼴보다 낮은 줄 상자)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판의 길이 단위에 루트 글꼴 단위 `rex`, `rch`, `rcap`, `ric`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 GPUI 페인터의 글꼴 선택 규칙(macOS Chrome의 일반 글꼴 이름 해석, 문서 전체에 하나뿐인 `glyphSmoothing` 값)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판의 스타일 표에 `fontSizeAdjust`와 `fontSizeAdjustMetric`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 GPUI 페인터가 `<ruby>`와 `<math>`를 그릴 수 없는 이유를 보고하는 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 `borderImage` 속성과 9분할 값 `nineSlice`, 테두리 이미지 플랫폼 매핑 절이 추가되었고, GPUI 외곽선 매핑이 모든 선 스타일을 그리도록 갱신되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판의 레이어드 채우기 절에 그라데이션의 모서리 방향, 명시적 반지름, 중간점 힌트, 보간 색 공간과 `background-*` 개별 속성의 합성 규칙, GPUI의 `space`/`round` 반복 지원이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 웹 모델에서 `dui expand --all-screens`는 기본적으로 오프라인 브라우저리스 실행을 시도한다. `--no-execute`는 정적 확장을 선택하며 단일 화면은 `--execute`로 실행한다. 정적 대체 사유는 원문 없이 고정된 범주로 표시한다.
-> 2026-12-22: 영어판의 Chromium 지원 데이터가 `chromium-support-v1.2026-12-23`로 갱신되었으며 `(color:lab(0% 0 0))` 측정 결과가 추가되었다.
-> 2026-12-21: 영어판에 모든 재정의 속성이 없거나 거짓임이 확인된 경우에만 적용하는 정적 CSS의 `defaultHost` 규칙이 추가되었다.
-> 2026-12-21: 영어판에 선택한 항목의 텍스트와 빈 선택의 자리표시자를 구분하는 정적 모델의 `selectionDisplay` 규칙이 추가되었다.
-> 2026-12-21: 영어판에 자식을 조건 없이 유지하고 마운트 설정을 전달하는 투명한 `forceMountProvider` 역할이 추가되었다.
-> 2026-12-21: 영어판에 SvelteKit/Angular 프레임워크 라우트 인벤토리의 정적 내비게이션 추출 규칙(`<a href="/...">`, 정적 `routerLink`/`[routerLink]`, `templateUrl`, 선언된 리디렉션은 schema-v1 `edges`로, 동적/매개변수/상대/`goto(...)`/`router.navigate(...)` 호출은 `opaque`로 유지), `SourceModel::screen_edges()`의 `layoutChain` 포함, 그리고 명시적 `--url`/`--build-dir`/`--capture`/`dui.json` 실행 시 라우트 인벤토리 재사용 규칙이 추가되었다(#877). 이 번역은 아직 반영하지 않았다.
-> 2026-12-21: 영어판에 브라우저 없는 Next.js App Router 소스 탐색 규칙이 추가되었다: 프로젝트 루트 `dui map PROJECT` 및 `--entry app/layout.{tsx,ts,jsx,js}` / `src/app/layout.{tsx,ts,jsx,js}` 실행 시 서버나 브라우저 없이 `page.{tsx,ts,jsx,js}`와 중첩 `layout.{tsx,ts,jsx,js}`를 결정적으로 탐색하며, `(group)` 라우트 그룹은 URL에서 제거하되 `layoutChain` 출처에 유지하고, 동적 세그먼트(`[id]`/`[...slug]`/`[[...slug]]`)는 값을 추정하지 않고 매개변수화된 `routeTemplate`으로 유지하며, `_private`·`@slot`·인터셉트 세그먼트는 제외하고, `next/navigation` `redirect()`/`permanentRedirect()` 전용 페이지는 `redirectEdges`(`redirectsTo`)로 기록하며, `next/link` `<Link href="/...">`·`<a href="/...">`·리터럴 `redirect("/...")`는 소유 컴포넌트 및 공유 레이아웃이 감싼 화면에 투영하고 동적 링크는 opaque/unresolved로 유지한다(#436). 이 번역은 아직 반영하지 않았다.
-> 2026-12-21: 영어판에 `executedDocument.determinism` 추가 증거(`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`, `clockReads`, `randomReads`)가 추가되어 선택적 Chrome 레퍼런스 비교에서 결정적 입력 일치 검증과 레거시 미시드 레퍼런스의 시계·난수 의존 행 분리를 지원한다(#998). 이 번역은 아직 반영하지 않았다.
-> 2026-12-21: 영어판의 `rules/component-state.json` 규칙 스키마 설명이 확장되었다: `parts`가 역할당 단일 export 이름뿐 아니라 별칭 배열(예: `Dialog`/`DialogContent`)과 로컬 리네임 import를 지원하고, 중첩 불리언 `subRoot`(`subDefaultOpenProp`), 선택값 기반 규칙(`valueProp`/`defaultValueProp`/`itemValueProp`/`itemValueAutoGenerated`/`itemScopedRoles`/`item` 역할)과 호스트 요소 보존(`rootRendersElement`/`itemRendersElement`)이 추가되었다. 또한 AlertDialog·DropdownMenu·Popover·Tooltip·HoverCard·ContextMenu·Menubar·NavigationMenu·Tabs의 독립 패키지 및 `radix-ui` 우산 패키지 규칙과 Select/Toast 보류 사유가 기록되었다(#1027). 이 번역은 아직 반영하지 않았다.
-> 2026-12-21: 영어판에 생성 상태 예산과 잘림 진단 규칙이 갱신되었다. 선언 상태가 최우선(예산 외)이며, 그다음 독립 예약 상한(128)의 측정 유한 도메인 제어, 마지막으로 컴포넌트 수에 따라 유계 확장(기본 768, 컴포넌트당 16, 최대 1,536) 및 컴포넌트별 공정 라운드 로빈으로 배분되는 일반 모의 변형이 따른다. 잘림이 발생하면 `source-inputs.json`의 최상위 `diagnostics`(`omitted` 목록과 개수 포함)를 기록하고 뷰어 상태 선택기에 표시한다(#668). 이 번역은 아직 반영하지 않았다.
-> 2026-12-21: 영어판의 “Session reads” 규칙이 정교해졌다: `Storage.getItem`→`const` 복사→플랫폼 `JSON.parse`(및 nullish 조건식·`const` 복사) 흐름과 `const`에 바인딩된 `JSON.stringify` 기록(인수 좁힘 표현식 보존), `User | null` 같은 구조화 union 읽기 증명, 읽기 순서와 무관한 증명 집계(미증명 존재 확인이 증명된 읽기 형태를 가리지 않되 충돌하는 기록/읽기 증명은 불투명 유지)가 명문화되었고, 임의 래퍼 호출·객체 리터럴·`!== null` 비교·활성 reviver·사용자 정의 `JSON` 섀도·기본 `string | null` 주석은 증명을 만들지 못한다(#1562). 이 번역은 아직 반영하지 않았다.
-> 2026-12-20: 영어판에 스크롤 인디케이터 모델이 추가되었다. `scrollbarWidth`/`scrollbarColor`/`scrollbarGutter` 세 속성, `scrollbarColor` 값 kind, 입력 상태의 `environment.scrollbar` 사실, 스크롤 인디케이터 플랫폼 매핑 절이 기록되고 측정 브리지의 `classic-scrollbars` 규칙이 새 모델에 맞게 갱신되었다(#1585). 이 번역은 아직 반영하지 않았다.
-> 2026-12-20: 영어판에 `outline` union 스타일 개념이 추가되었다: `outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 네 속성의 어휘 표 행, `outline` 약칭 분해와 `auto` 해석 규칙, paint-only 분류, 플랫폼별 매핑 표(#1584). 이 번역은 아직 반영하지 않았다.
-> 2026-12-20: 영어판에 벡터 페인트 union 스타일 개념이 추가되었다. SVG 2 §13의 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 열 모델 속성, `dashPattern` 값 구조, presentation attribute와 스타일시트 승자가 하나의 캐스케이드에서 만나는 규칙(SVG 2 §6.6), `currentcolor`의 상속 해석, `url()` 페인트 서버와 `context-fill`/`context-stroke`의 unresolved 처리, 그리고 플랫폼별 매핑 표가 추가되었다(#1579). 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 단일 값 벡터 스타일이 추가되었다. 채움 규칙(`fillRule`, `clipFillRule`), 그라데이션 정지점, `textAnchor`, `paintOrder`, `edgeRendering`, `strokeScaling`, `textFillColor`, `glyphSmoothing`, 기준선 두 속성, `maskChannel`, 색 공간과 필터 색, `shape*` 도형 좌표, `transformReferenceBox`, `pathTrim*`의 허용 값과 의미, 그리고 GPUI가 그리지 못하는 값이 정리되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 공유 레이아웃이 적용하는 텍스트 규칙(`textMask`, 소프트 하이픈과 `hyphenationCharacter`, `lineBreakStrictness`, `keep-all`, `break-spaces`, `leadingDistribution`, `lineSpacing`, `paragraphSpacing`, `textBoxTrim`)과 GPUI의 잉크 건너뛰기 밑줄, 장식선 인셋, 강조점 그리기 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판의 `wrap` 행에 `balance`와 `balance-reverse`가 추가되었고, 컨테인먼트, `contentVisibility`, `textJustify`가 값에 따라 일부만 레이아웃에 적용된다는 설명이 더해졌다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-22: 영어판에 단일 값 스타일 130개가 추가되었다. 모서리 모양, 간격 구분선, 원근과 3D, 세로쓰기와 루비, 조각 나눔, 컨테인먼트, 혼합 모드, 이미지, 글자 테두리와 하이픈·줄바꿈·글꼴 합성·강조점, 네이티브 전용 속성(높이, 재질, 틴트, 심벌, 컨트롤 색)의 허용 값과 의미, 그리고 공유 레이아웃이 아직 적용하지 않는 스타일을 미확인으로 다루는 규칙이 정리되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 컨트롤 룩 `gtk`(GTK 기본 테마), 길이를 정수 포인트로 맞추는 `lengthExpression`의 `round` 노드, 남은 너비를 늘어나는 열끼리 나누는 `tableLayout: grow`, 룩의 숫자 `unit`·`later`와 `kept` 열이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-20: 영어판에 `inlineTruncation`(CSS `text-overflow`의 줄 안 overflow 잘림) 모델 속성, CSS 매핑 규칙, 공유 ellipsis 레이아웃 출력 설명이 추가되었다(#1582). 이 번역은 아직 반영하지 않았다.
-> 2026-12-20: 영어판에 document ancestry proof 계약, version-1 build element mapping intake artifact, expansion-only `omittedComponentAncestors` 증거, 그리고 누락·오래됨·모호·동적 또는 settled-only 증거를 보수적 경계로 유지하는 규칙이 추가되었다(#1035). 이 번역은 아직 반영하지 않았다.
-> 2026-12-20: 영어판에 shadow host 경계 증거 규칙이 추가되었다. 버전화된 `shadowRoot`가 shadow tree, slot 배정, 중첩 root, closed/truncated omission과 scoped stylesheet 순서를 기록한다. slot/stylesheet 목록이 없으면 증거가 불완전하며, 증명되지 않은 shadow host는 빈 leaf가 아니라 unverified/unknown으로 남는다(#1350). 이 번역은 아직 반영하지 않았다.
-> 2026-12-20: 영어판의 관측 리다이렉트 규칙에 fail-closed 조항이 추가되었다: 상태 집합의 어떤 상태든 값 형태 증명이 없는 시드 키(declared fixture가 아니면서 `sessionWrites` writer 형태, `consumerShapeProof` reader 증명, 스키마 증명 typed mock 같은 컴파일러 형태 증명이 없는 키——예컨대 `runtime-observed` 불투명 문자열)를 심으면 모든 상태가 같은 대상에 정착해도 edge를 기록하지 않는다. 보고서는 `state-input-unproven: <state>: <key> has no proven value shape`로 fail-closed하고 해당 상태 항목은 `unprovenInputs`을 싣는다(#1015). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 두 결정이 기록되었다. (1) 관측된 이동은 해당 경로의 결정적 상태 집합(기본 상태와 적용되는 모든 `mock:` 상태)에서 실행이 모두 같은 구체 대상 경로에 도달할 때만 `evidence: "observed-all-states"` 리다이렉트 edge가 된다. 상태가 다르거나 하나라도 정착 전에 실패하면 edge 없이 상태별로 보고한다(#1015). 구현 세부가 영어판에 추가되었다: 증명은 기본 상태 실행이 요청 경로를 벗어나 실패했을 때만 돌고, 기본 실행에 최대 3개의 mock 상태 실행을 더하며 각 실행은 같은 시간·메모리 상한 아래 둔다. 더 큰 상태 집합은 증명할 수 없고, slot·표현식만 묶는 상태는 실행할 수 없어 증명을 막으며, 실행 가능한 상태가 하나뿐이어도 edge를 증명할 수 없다. (2) 서버 데이터는 항상 모의 상태다. 응답 본문 형태가 증명된(관측된 method·URL과 맞는 타입 사실, 또는 GraphQL 요청이면 관측된 operation 문서가 검증되는 프로젝트 내 유일한 GraphQL 스키마(introspection 결과 또는 SDL)) 대기 요청은 method·출처와 무관하게 기본으로 `mock:` 출처의 결정적 모의 응답을 받는다. 형태를 증명할 수 없는 요청은 `response-shape-unproven` 사유로 대기·미해결로 남고, Fetch 표준 네트워크 오류("백엔드 연결 불가")는 사용자가 명시적으로 고르는 선택 상태일 뿐 기본값이 아니다(#1552). 본 번역은 아직 동기화되지 않았다.
-> 2026-12-19: 영어판에 `tableLayout`/`borderSpacing` 모델 속성과 `borderSpacing` 복합 값이 추가되고, fixed table layout이 typed 값만 읽는다는 규칙이 추가되었다(#1565). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어 원문에 일급 모델 값 `lengthExpression`이 추가되었다: CSS Values and Units Level 4 §10 수학 함수 `calc()`/`min()`/`max()`/`clamp()`(임의 중첩)가 타입 검사를 통과하면 타입화된 식 트리(리프는 `dimension`/`number`, 연산자는 `sum`/`negate`/`product`/`invert`/`min`/`max`/`clamp`)로 표현되며, `var()` 치환 후 컴파일된 CSS에서 만들어지고 하류에서 텍스트를 다시 파싱하지 않는다; 레이아웃은 속성의 퍼센트 기준(CSS2 §10.1, §10.3.7, §10.5——absolute 위치 박스는 containing block의 padding box)과 뷰포트, 폰트 메트릭, 컨테이너 쿼리 기준으로 식을 평가한다; 명세가 평가할 수 없는 입력(지원하지 않는 단위, `calc(10px + 5)`나 `calc(1px * 1px)` 같은 타입 불일치, `attr()`, 0으로 나누기)은 정확한 이유의 unresolved로 남는다; 레이아웃에서 스타일 텍스트 파싱이 모두 제거되어 `table-layout: fixed`와 `border-spacing`의 레이아웃 동작도 사라지고 승자 선언은 추적되는 갭으로 `unmodeledStyle`에 남는다(#1565). 이 번역은 아직 반영하지 않았다.
-> 2026-12-20: 영어판에 텍스트 장식 색상·선 pattern·두께·밑줄 오프셋·밑줄 위치·skip-ink의 모델 속성, CSS shorthand/longhand 매핑, 상속 규칙, paint-only layout-read 규칙이 추가되었다(#1580). 이 번역은 아직 반영하지 않았다.
-
-> 2026-12-23: 영어판에 애니메이션 `composition`의 `intersect` 값과 스타일 속성 `decorationArea`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-
-> 2026-12-24: 영어판에 스타일 속성 `shrinkOrder`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-
-> 2026-12-24: 영어판의 `fontExtentPadding` 설명이 화면 픽셀 단위로 바깥쪽 반올림하는 것으로 갱신되었다. 이 번역은 아직 동기화되지 않았다.
-
-> 2026-12-24: 영어판에 `fontLeading`의 `below` 값과 길이 값, `tabStops`의 모든 정렬과 `invisibleCharacterMarks`의 공백 표시, `edgeAntialiasing`의 반올림 방향, SF Symbols의 너비와 multicolor 색 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 조건 `item:has:…`(칸 안 컨트롤이 가진 수), 값 `item:depth`(그 수를 따르는 길이), `styled:…`(앱이 직접 준 스타일)와 `hands`의 자리 `before-chosen`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-
-> 2026-12-24: 영어판에 `hands` 항목의 조건(`if`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-
-> 2026-12-24: 영어판에 `fontLeading`의 `below` 값과 `edgeAntialiasing`의 반올림 방향이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-19: 영어판에 `:has()` 상대 선택자를 확장된 구체 렌더 트리에서 평가하는 규칙이 추가되었다. descendant 기본형과 leading child 외에 leading next-sibling/subsequent-sibling과 그 뒤의 상대 복합 선택자 체인을 지원하며, 열린 sibling 위치·opaque attribute·미증명 class evidence는 불확실로 남는다(#1586). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 글꼴 셰이핑 입력(`font-feature-settings`, `font-kerning`, `font-variant-*` longhand와 shorthand, `font-variation-settings`, `font-optical-sizing`, `font-width`/`font-stretch`)이 CSS Fonts 4 §6–7의 두 union 개념 `fontFeatures`/`fontVariationAxes` 모델 속성으로 요소별 합성된다는 규칙이 추가되었다(#1583). 기능 map은 §7.2 우선순위 순서를 따르고(0이 아닌 `letter-spacing`은 ligature를 끄고 low-level 설정이 마지막에 적용), 축 map은 `font-weight`→`wght`(font-matching), italic→`ital`, `font-optical-sizing: auto`→계산된 글자 크기의 `opsz`(optical-sizing), 명시적 `font-variation-settings`(explicit)을 마지막에 적용한다. 두 모델 속성은 상속되고, 해석할 수 없는 입력은 정확한 이유와 부분 map refinement로 unresolved로 남는다. 아카이브 측정기는 해석된 기능과 축으로 셰이핑하고(`wght`는 §7.4로 클램프, 알 수 없는 축은 브라우저처럼 무시), 기능 없는 fallback에 대한 guard 근거가 갱신되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 container query와 container-query unit이 unscaled CSS pixel로 평가된다는 규칙이 추가되었다: unit 기준과 layout이 증명한 query width는 query container의 effective zoom으로 나눈 zoomed-space content box이고, 소비하는 요소의 effective zoom은 used length가 만들어질 때 정확히 한 번 적용된다(#1575). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 실행 보고서의 캔버스 laid-out size는 scaled coordinate이고 expanded canvas fallback 속성은 native zoom과 함께 사용할 unscaled CSS length라는 규칙이 추가되었다(#1575). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 `zoom` 모델 속성, used-length effective-zoom 규칙, 비율·`normal`·0 계산 규칙, 대체 요소 크기와 CSSOM 측정 읽기 규칙이 추가되었다(#1575). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판의 “Session reads” 규칙이 갱신되었다: 보류 중인 요청은 메서드·출처와 무관하게 응답 본문 형태가 증명되면(컴파일러 typed fetch 사실이 관측된 메서드·URL과 일치하거나, GraphQL 요청은 프로젝트 안 단일 스키마가 관측된 operation 문서를 검증하는 경우) 기본으로 결정적 mock 응답을 받고 `mock:` 출처가 형태 증명을 밝힌다. 형태가 증명되지 않은 요청은 `response-shape-unproven` 이유로 보류된 채 unresolved로 보고된다(#1552). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판이 파싱 시점 선언 드롭 규칙을 갱신했다: 값은 명세의 기계 판독 값 정의 문법으로 검증되고, 닫힌 문법이 거부하는 값은 파싱 시점에 무효하여 브라우저와 같이 드롭된다(CSS Values 4). 문법 데이터나 매처가 닫을 수 없는 형태, 벤더 접두사 식별자를 포함한 값, 명세가 사용자 에이전트가 인식할 수 있다고 하는 레거시 별칭 등 엔진이 받아들이는 형태는 결코 무효의 증명이 되지 않아 cascade에 남는다. 드롭은 결코 조용하지 않다——드롭된 각 선언은 속성, 값 텍스트, 소스 위치를 밝히는 `invalid-css-declaration` 진단으로 기록되고 각 추출 경로가 모델 `diagnostics`로 옮긴다(#1561). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 프레임워크 라우트 인벤토리가 프로젝트 루트 `tsconfig.json`으로 프로젝트 설치 official TypeScript compiler program을 열고 그 program이 선택한 TypeScript source files만 검사하며, checker가 key expression의 type을 single string literal로 증명할 때만 key를 인정하고, 사용할 수 없는 tsconfig/TypeScript 또는 program 검사 실패를 `compiler-oracle-unavailable` diagnostic으로 기록한다는 규칙이 추가되었다(#1562). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어 원문에 추가된 규칙: 그린 적이 없음이 증명된 Canvas 2D 비트맵(호출 없음, `clearRect`/상태/변환만, 또는 clipping만)은 투명한 `recorded` frame으로 유지된다. `transferControlToOffscreen`, unsupported context request, 알 수 없는 pixel read/export, 증명되지 않은 path hit-test는 각각 정확한 `frameUnavailable` 이유로 유지하고 `data-dui-canvas-frame-unavailable`이 추가되며, 렌더러는 빈 frame을 투명한 캔버스 박스로 그린다(#1571). 이 번역은 아직 동기화되지 않았다.
-> 2026-12-19: 영어판에 CSS Animations 1 §4.1에 따라 일치하는 `@keyframes` 규칙이 없는 애니메이션은 cascade가 완전할 때 존재하지 않으며 어떤 값도 덮어쓰지 않는다는 규칙, shorthand/longhand 경쟁은 모든 timing lane 배정을 열거하여 합집합을 취하는 규칙, 동일한 값의 벤더 접두사 중복은 어느 승자로도 동등하게 해석한다는 규칙, CSS Lists 3에 따라 outside 이미지 마커는 이미지가 증명된 로컬 리소스이고 고유 크기가 첫 줄 높이를 넘지 않을 때 읽는 기하를 바꿀 수 없어 guard가 해제된다는 규칙이 추가되었다(#1549). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판이 크기 속성 어휘에 `max-content`/`min-content` 고유 크기 제약 키워드를 추가하고 GPUI 매핑 표에 대응하는 Taffy `max_content`/`min_content` dimension을 보강했다(#1561). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판의 “Session reads” 규칙이 갱신되고 최상위 `sessionWrites`가 추가되었다: 컴파일러가 증명한 `Storage.setItem` 기록 형태(값이 플랫폼 `JSON.stringify` 직접 직렬화이고 타입을 표현할 수 있는 경우)와 읽기 측 `consumerShapeProof`(`typeGuard`, `annotatedBinding` 등) 증명은 이제 해당 키의 시드를 그 형태의 canonical JSON 결정적 mock으로 만들고, `mock:` 출처는 증명 위치를 밝힌다. 기록 형태가 읽기 형태보다 우선하고, 증명이 없는 키는 결정적 불투명 문자열을 유지하며, 앱 자체의 runtime 검사를 통과하지 못하는 시드는 이유와 함께 실패한 채로 남고 추측하지 않는다(#1562). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어 원문에 추가된 규칙: browserless 런타임이 HTML Standard §3.2.7대로 `innerText`/`outerText` setter를 구현——LF/CR/CRLF마다 `br` 하나, `innerText`는 모든 자식을 교체, `outerText`는 요소 자체를 교체하고 양방향으로 인접 텍스트 노드를 병합, 부모가 없으면 `NoModificationAllowedError` 발생; getter는 사실이 증명하는 경우에만 응답(자식이 없는 요소, 문서 밖의 요소, 레이아웃 피드백이 박스가 없음을 증명한 요소는 descendant text content 반환——`textContent` 대용이 아니라 명세 답변)하고, 나머지 읽기는 `rendered-text-unproven` 이유의 unknown 측정 읽기로 기록되어 `nonFiniteAnswers`에 계산됨; 표준 WebIDL 인터페이스가 정의하지만 런타임에 없는 읽기-쓰기 접근자에 대한 대입은(읽기 전용 접근자는 탐지하지 않음: 그 대입은 참조 브라우저에서 결코 효력이 없고, 런타임 안에서는 그 값이 플랫폼 구현 자체에 의해 세워지므로 가로채면 구현을 깨고 앱 대입이 만들지 않은 증거를 보고하게 됨) `rules/webidl-accessors.v1.json`(`scripts/generate-webidl-accessors.mts`가 버전·무결성 고정된 MIT 라이선스 `@webref/idl` 데이터 패키지에서 생성)에 따라 `missingBrowserApis`의 `Interface.member` 항목으로 기록됨(#1557). 이 번역은 아직 동기화되지 않음.
-> 2026-12-19: 영어판에 HTML popover 런타임과 관측 사실 규칙이 추가되었다. browserless worker가 표준 popover 메서드, 반사, 버튼/입력 활성화, auto/hint/manual 스택, toggle 이벤트, 제거 단계, 초점 복원 및 `:popover-open` 일치를 구현하고, 실행 결과는 `data-dui-popover-open`으로 캐스케이드를 결정하며, 정적의 입증된 popover는 닫힘, 불확실한 증거는 unresolved로 유지하고, 표준 popover UA 규칙도 추가되었다(#1556). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판의 “Session reads” 규칙이 바뀌어 같은 출처 리다이렉트 복구가 맞는 명시 fixture가 없을 때 정적으로 유도되거나 runtime에서 관측한 absent web-storage key를 bounded seed로 사용하고, 성공 증거에 seed source, key별 source, runtime round를 기록한다(#1550). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 정적 문서 additive runtime structure 증명 규칙이 추가되었다——직접 생성한 additive 문서 구조는 가장 가까운 shipped ancestor 소유로 인정하고, 생성된 wrapper는 shipped 요소를 포함할 수 있으며, 같은 문서 fragment 링크와 텍스트 있는 button은 엄격한 형태에서 유지된다. 또한 DOM mutation-record batch 의미에 맞춰 이동 서브트리 계수를 수정하고, 이후 task에서 shipped 서브트리를 타고 이동하는 이미 목격한 generated descendant는 새 addition으로 다시 세지 않으며, detached subtree 안에 숨겨진 변경은 여전히 unproven이다(#1551). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 worker가 `FontFace`/`document.fonts`를 CSS Font Loading Module Level 3에 따라 구현한다는 규칙이 추가되었다——생성자 구문 분석, 바이너리 소스 파싱, `url()` 소스는 실행시 원격 리소스 채널(CORS 폰트 모드)로 읽고, 실패는 `NetworkError`로 거부된다. 실행 증거는 `fontFaces`로 기록되고 expansion이 이를 `documentStyle.fontFaces` 항목으로 변환하며, 바이트는 해시 재검증 후 스타일시트 폰트와 같은 경로로 측정되고 읽을 수 없는 바이트는 이유 있는 unknown으로 남는다(#1543). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 미결정 unmodeled 선언의 additive `unresolvedStyle` `cssProperty` 증거와 layout-read guard가 속성 효과 표의 paint-only, `scrollContainerOnly`, `layoutDependsOn` 판정을 미결정 승자에도 적용한다는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 연결 여부와 무관한 `img` source write의 토큰화된 실행 생애주기, `srcset` 후보 선택, detached image evidence, `decode()`, WebP 고유 크기 규칙이 추가되었다(#1540). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 원격 폰트 fetch가 CSS Fonts font fetching requirements에 따른 CORS-mode fetch로 고정 합성 문서 origin `https://dui.local`을 `Origin` 헤더에 싣고, 스타일시트는 no-cors로 유지하며, 캐시가 두 mode를 분리하여 키잉하고, provenance에 `requestOrigin` 필드가 추가되었다는 규칙이 추가되었다(#1539). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 정적 HTML intake가 문서가 선언한 원격 폰트 스타일시트와 폰트 파일을 bounded remote intake로 읽고, 증명된 바이트를 `FontSource::External`의 content-addressed 필드로 materialize하며, 실행 경로가 인라인·동일 출처 시트의 `@font-face` 소스도 읽는다는 규칙이 추가되었다(#1539). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 애니메이션 선언의 치환 값 노출과 키프레임 효과·종료 상태에 따른 layout-read guard 범위 규칙이 추가되었다(#1526). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판에 `textIndent`, `lineBreakStrategy`(`greedy`/`balance`/`pretty`), `fieldSizing`(`fixed`/`content`) 세 모델 속성이 추가되었습니다. `text-wrap` 약어는 이제 모델화된 longhand로 캐스케이드 확장되고, `balance`/`pretty` 줄바꿈 전략·첫 줄 들여쓰기·폼 컨트롤 콘텐츠 크기 조정이 공유 레이아웃에 구현되었습니다. 측정할 수 없는 부분집합은 greedy로 조용히 폴백하지 않고 unresolved로 유지됩니다(#1523). 이 번역은 아직 동기화되지 않았습니다.
-> 2026-12-19: 영어판에 spec-inert unmodeled 선언의 layout-read guard 해제 규칙(페인트 전용, 초기 리터럴 값, display 적용 범위, 상속되는 비초깃값 보호)이 추가되었다(#1522). 이 번역은 아직 반영하지 않았다.
-> 2026-12-19: 영어판 스타일 속성 표에 `maxLines`(CSS Overflow 4 `max-lines`, 줄 제한 컨테이너)와 상속되는 `blockEllipsis`(`ellipsis`/`no-ellipsis`) 행이 추가되었다(#1520). 이 번역은 표를 아직 반영하지 않았다.
-> 2026-12-18: 영어판에 컨테이너 쿼리 길이 단위 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`와 `containerType` 속성이 추가되고, 레이아웃에서 각 단위를 해당 축의 가장 가까운 적격 조상 쿼리 컨테이너의 content box에 대해 small-viewport 대체 값과 함께 해석한다는 규칙이 추가되었다(#1511). 이 번역은 아직 반영하지 않았다.
-> 2026-12-18: 영어판에 CSS border-width 키워드 `thin`/`medium`/`thick`가 각각 1/3/5px로 계산되고 해당 변의 border-style이 `none`/`hidden`이면 계산 width가 0이며 스타일이 불확실하면 width가 unresolved로 남는다는 규칙이 추가되었다(#1510). 이 번역은 아직 반영하지 않았다.
-> 2026-12-18: 영어판에 인라인 `style` 선언 목록과 실행 런타임 style 객체의 `background`/`background-*` 값이 built stylesheet와 같은 bounded layered-fill composition을 사용한다는 설명이 추가되었다(#1509). 이 번역은 아직 반영하지 않았다.
-> 2026-12-18: 영어판의 `wordBreak` 키워드에 더 이상 권장되지 않는 `break-word`가 추가되었다. `normal`에 `overflow-wrap: anywhere`를 더한 효과를 낸다(CSS Text 3 §5.2). 이 번역은 아직 반영하지 않았다.
-> 2026-12-18: 영어판에 `lab()`/`lch()` 색을 CSS Color 4 변환식으로 모델 sRGB 값으로 바꾸는 규칙이 추가되었다(#1498). 이 번역은 아직 반영하지 않았다.
-> 2026-12-18: 영어판에 모델 스타일 어휘가 플랫폼 공통 부분이 아니라 화면에 보이는 플랫폼 개념의 합집합이며, 모델이 아직 표현하지 못하는 승자는 `unmodeledStyle`에 추적되는 빈칸으로 남고 원문 그대로 적용되지 않는다는 결정이 추가되었다(#1491). 이 번역은 아직 반영하지 않았다.
-> 2026-12-11: 영어판이 browserless 실행 메모리 상한을 고정 checkpoint에서 강제 GC 후 측정한 V8 heap+external 바이트로 바꾸고 더 큰 RSS 안전 상한을 유지하는 규칙을 추가했다(#1023). 이 번역은 아직 반영하지 않았다.
-> 2026-12-11: 영어판에 unresolved position/inset을 초기값 `static`/`auto`로 간주하지 않고, scheme이 증명되지 않으면 normal-flow 근사치로, scheme은 증명됐지만 inset이 unresolved이면 proven-scheme 근사치로 표시하며 geometry exclusion reason을 남기는 규칙 설명이 추가되었다(#1017). 이 번역은 아직 반영하지 않았다.
-> 또한 가상 MessageChannel/window postMessage 작업, 결정적 requestIdleCallback, scheduler.postTask/TaskController 우선순위·abort, 그리고 누락된 참조 브라우저 전역 API의 missingBrowserApis 실행 증거 규칙(#1002)은 아직 동기화되지 않았습니다.
-> 2026-12-11: 영어판에 component-state 규칙의 일반화(역할·상태·mounted-always override·modal 게이트를 rule-pack 데이터로 기술), radix dialog 규칙 두 개, 그리고 presence가 증명되지 않은 package boundary를 실선 콘텐츠로 칠하지 않는 규칙 설명이 추가되었다(#994). 이 번역은 아직 반영하지 않았다.
-> 2026-12-10: 영어판에 HTML tokenizer html5lib 검증, SVG/MathML 속성 대소문자 조정, HTML tree-construction 지원 하위 집합과 `incomplete-document` 규칙 설명이 추가되었다(#879/#1013). 이 번역은 아직 반영하지 않았다.
-> 또한 정의된 inset이 각 축에 있는 absolute/fixed 박스는 containing block과 자기 하위 트리에만 의존한다는 레이아웃 읽기 증명 규칙은 아직 동기화되지 않았습니다 (#958).
-> 또한 Chromium 이중 font-size 상태, `fontSizeEvidence`, 입력 상태 `environment.fontMinimums` 및 해당 reader 기능 협상 규칙은 아직 동기화되지 않았습니다 (#957).
-> 또한 자동 스크롤 검사가 보낸 `scroll` 이벤트를 디스패치하는 동안 예약된 작업과 그 작업이 이어서 예약한 작업의 시각을 시간 상태로 제공하지 않고 변경만 `time-dependent`로 남기는 규칙은 아직 동기화되지 않았습니다 (#1481).
-> 또한 `executedDocument.remoteResources`의 `icon` 종류는 #1484 이전에 기록된 모델에서만 유효하고 실행기가 더 이상 아이콘 링크를 요청하지 않는다는 설명은 아직 동기화되지 않았습니다 (#1484).
-> 또한 `link`·`a`·`area`의 `relList.supports()`를 기준 엔진(Chrome 158 headless)에서 측정한 지원 토큰으로 답하고, 실행 중 추가된 `preload`·`modulepreload`·`prefetch` 링크는 서빙된 빌드의 일반 파일이면 `load`를 보내며 그 밖의 대상은 이벤트 없이 대기 요청으로 기록한다는 규칙은 아직 동기화되지 않았습니다 (#1488).
-> 또한 element-attached(inline) 스타일의 캐스케이드 우선순위에 대한 설명은 아직 동기화되지 않았습니다 (#957).
-> 또한 `captionSide`, `verticalAlign`, `overflowWrap` 어휘와 `display: contents` 자식 박스 끌어올림, 원자 inline 안의 좁은 float 추출, emergency wrapping 경계 설명은 아직 동기화되지 않았습니다 (#957).
-> 또한 뷰포트 scroll 이벤트를 디스패치하는 동안 요청된 animation-frame 콜백을 같은 렌더링 업데이트로 보고 시간 상태로 세지 않는 규칙은 아직 동기화되지 않았습니다 (#957).
-> 또한 선언된 라우트 리디렉션을 화면이 아닌 최상위 `redirectEdges`(`RedirectEdge` reader feature)로 기록하는 규칙, `stacks.toml` `[stack.route_records]` 데이터, 순수 체인 해석(`resolve_redirect`)과 대상 라우트에서 정착한 실행만 증명으로 받는 규칙(#915)은 아직 동기화되지 않았습니다.
-> 또한 `@container` 크기 쿼리의 구조화된 증거와 per-element 평가, `scale`/`rotate` 독립 속성 합성, SVG transform 프레젠테이션 속성의 단위 없는 문법, document-root 증명 상속 시드는 아직 동기화되지 않았습니다.
-> 또한 CSS multi-column (`columns`, `column-count`, `column-width`, `column-fill`, `column-span`, `break-inside`) 모델과 증명된 whole-box 균형 배치 규칙은 아직 동기화되지 않았습니다.
-> 또한 `--screen` 화면 주소 확장과 viewer/card 실행이 공유 라우트 화면의 concrete route를 전달하는 규칙은 아직 동기화되지 않았습니다.
-> 또한 never-settled 실행 보고서의 `settled` quiet-settle 의미, `completedWithoutFatalError` 필드, 모든 virtual timer/animation-frame mutation의 time-dependent/unverified 규칙은 아직 동기화되지 않았습니다.
-
-> 2026-12-10: 영어판에 HTML `align` 힌트의 `-webkit-left`/`-webkit-center`/`-webkit-right` 블록 하향 정렬 모델 설명(#937)이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 또한 실행기가 drain 진입, 각 timer/animation-frame callback 뒤, viewport scroll 위치 사이, snapshot/serialization 전에 host task boundary를 기다리는 단일 event-loop 규칙은 아직 동기화되지 않았습니다.
-> 또한 요소 부착 declaration의 선택적 `important` 불리언, inline `!important`의 캐스케이드 순서와 unreadable stylesheet 규칙은 아직 동기화되지 않았습니다 (#934).
-> 또한 실행기가 각 애플리케이션 작업 뒤 완전한 microtask checkpoint를 관찰한 다음 virtual timer를 선택하는 event-loop 순서 규칙은 아직 동기화되지 않았습니다.
-> 또한 실행 시간 상태(`executedDocument.time`, `time:` provenance, 최대 8개 상태·settle 후 10000 ms 범위, zero-delay continuation 귀속, `--execute-time-ms`와 viewer `time` 선택) 규칙은 아직 동기화되지 않았습니다.
->
-> 2026-12-25: 영어판에서 실행한 페이지를 기본으로 한 시점(모든 작업이 끝났으면 마지막 변화 뒤, 아니면 안정된 때)으로 보여 주는 규칙과 `shown-before-the-end` 진단, `--execute-time-ms combined`이 추가되었다. 이 번역에는 아직 반영되지 않았다.
-> 2026-12-25: 영어판에 `--execute-time-ms settle`(안정된 상태를 시점을 모른 채 선택)이 추가되었다. 이 번역에는 아직 반영되지 않았다.
-> 2026-12-25: 영어판에 규칙이 추가되었다. 시간 한도 뒤의 작업만 남고 마지막 변화 뒤에 페이지가 그대로 있는 시간이 그 전의 어떤 두 변화 사이보다 길면, 마지막 변화 뒤의 시점을 보여 준다. 이 번역에는 아직 반영되지 않았다.
-> 또한 `clipShape` 클립 도형 union 스타일 개념(`clip-path` 기본 도형과 레거시 `clip`), 그 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1566).
-> 또한 `replacedContentFit`/`replacedContentPosition` 대체 콘텐츠 맞춤·위치 union 스타일 개념(CSS `object-fit`/`object-position`), `position` 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1581).
-> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
-> 또한 browserless worker의 V8 battery-saver 모드와 machine load 아래 대형 jsdom 애플리케이션의 CPU budget 소비 측정 정책 설명은 아직 동기화되지 않았습니다 (#975).
-> 2026-12-09: 영어판에 정적 원격 스타일시트 증거 설명(#969)이 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-24: 영어판에 `listMarkerSize`의 위치 설명과 `textBackgroundJoin`의 줄 끝 공백 설명이 갱신되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 `fontMetricsRounding`과 `glyphAdvanceRounding: whole`이 추가되고 `tabStops`, `caretAspectRatio`, `textBackgroundHeight` 설명이 갱신되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 `glyphPlacement: free`, `glyphPlacement: row-under`와 `flexShareRounding`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에서 프로젝트에 GraphQL 스키마가 둘 이상 있어도 응답 형태가 같으면 받아들이도록 규칙이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판의 `lengthExpression` 설명에 상수 `infinity`, `-infinity`, `NaN`, `pi`, `e`와 결과의 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 또한 실행 경로가 `Content-Type`이 없거나 비어 있거나 `application/x-unknown-content-type`인 원격 스타일시트와 원격 `@import`를 알 수 없는 시트로 유지하는 규칙은 아직 동기화되지 않았습니다 (#993).
-> 또한 runtime storage/cookie read 관찰값 시딩, 3라운드 제한, 해시 라우팅 행동 증거와 `execution-routing-unresolved` 규칙은 아직 동기화되지 않았습니다.
-> 또한 최상위 `fetchReads` 컴파일러 사실, 실행 요청을 먼저 관찰한 뒤 타입화된 응답을 만드는 규칙, 타입이 없는 요청을 pending/unresolved로 유지하는 규칙은 아직 동기화되지 않았습니다.
-> 또한 최상위 `sessionReads` 컴파일러/구문 사실, 타입화된 세션 mock 출처, 행동 기반 인증 세션 재시도 규칙은 아직 동기화되지 않았습니다.
-> 또한 `builtCssCascade.keyframes`, 키프레임 `propertiesUnknown`, 미디어 쿼리 boolean 형식 `booleanFeatures`, `builtCssCascade.unknownSheets`의 additive schema 규칙은 아직 동기화되지 않았습니다.
-> 또한 실행된 폼 컨트롤 IDL 상태(`data-dui-control-*`, `markup`/`property` 출처)와 `:checked`, `:indeterminate`, `:placeholder-shown`, Chrome 감사 규칙은 아직 동기화되지 않았습니다.
-> 또한 원격 스타일시트·폰트 입력(`executedDocument.remoteResources`, `environment.remoteResources`, `remote-resource-unavailable` 진단, 원격 `@import` 해석, 실행되지 않은 `onload`/`onerror` 속성 규칙, `$DUI_REMOTE_CACHE`와 `--offline`, 따옴표 없는 `url(…)`을 하나의 url 토큰으로 읽기, 스타일시트 경계를 넘는 파싱 오류가 걸친 시트를 알 수 없는 시트(`css-parse:`)로 만들기, #935)은 아직 동기화되지 않았습니다.
-> 또한 런타임 공개 원격 리소스 입력과 provenance 규칙(#984: 새로운 `remoteResources` kind, 요청 적격성, `bodyBase64`, CORS/불투명/이미지 타입 규칙, 최대 3라운드, 최종 실행이 읽지 않은 fallback 응답은 모델에서 제외, 기본 `img` credentials 해석)은 아직 동기화되지 않았습니다.
-> 또한 실행된 `img`의 바이트를 `executedDocument.servedRoot`에서 `data-dui-image-path`로 읽는 규칙, GIF/WebP 고유 크기, render-web이 고유 크기를 `width`/`height` 속성으로 쓰지 않는 규칙은 아직 동기화되지 않았습니다.
-
-> 또한 화면 범위 `documentStyle.styleEvidence`, 누락된 스타일 증거의 userAgent unresolved 강등, 초기 읽을 수 없는 스타일시트의 incomplete 표시 규칙은 아직 동기화되지 않았습니다.
-> 또한 스타일시트별 readableStylesheets/cascadeFile 정확 일치 규칙과, 읽은 스타일시트가 누락될 때 author winner·상속 값·user-agent 값을 모두 `style evidence missing`으로 강등하는 규칙은 아직 동기화되지 않았습니다.
-> 또한 SvelteKit 생성 라우트 매니페스트와 Angular 실행 라우트 설정의 프레임워크 라우트 인벤토리 추출, `svelte` 파일 언어 값, 그리고 이 컴포넌트가 당분간 플레이스홀더로 남는다는 설명은 아직 동기화되지 않았습니다.
-> 또한 정적 추출의 served content type/compat-mode 스타일시트 거부, 규칙 없는 스타일시트의 `cascadeFile` 표현, 초기 unreadable sheet의 positioned `unknownSheets` 모델은 아직 동기화되지 않았습니다.
-> 또한 불완전 HTML 문서(`incomplete-document`), 미증명 첫 방문 스크립트(`unproven-script`), 비인라인 규칙 없는 클래스 속성을 `style evidence missing`으로 강등하는 규칙은 아직 동기화되지 않았습니다.
-> 또한 실행기가 `rules/served-content-types.v1.json` 콘텐츠 타입과 문서 모드로 CSS가 아닌 스타일시트를 거부하는 규칙(`stylesheet-load-failed`)과 `cascadeFile`로 증명되는 스타일시트 표현 규칙은 아직 동기화되지 않았습니다.
-> 또한 문서 수준 화면(`<page>.html#document`)의 문서 루트 실행 증명과 `settledUrl` 경로/해시 리다이렉트 가드 규칙은 아직 동기화되지 않았습니다.
-> 또한 `--seed` 결정적 PRNG 기반 `crypto.getRandomValues()`/`crypto.randomUUID()`와 진입 마운트 증명의 `settledUrl` 일치 및 요소별 `parentInitialMarkupReplaced` 조건은 아직 동기화되지 않았습니다.
-> 또한 브라우저리스 실행 환경의 기록 전용 `CanvasRenderingContext2D`/`OffscreenCanvas` 2D 컨텍스트, 미지원 컨텍스트(`webgl` 등)의 `null` 반환 및 기록, 결정적/미해결 `measureText`, 투명 `getImageData`와 결정적 빈 `toDataURL`/`toBlob`, 그리고 각 `<canvas>`의 `unrenderable (canvas drawing not rasterized)` 및 배치 크기 보고 규칙은 아직 동기화되지 않았습니다.
-> 또한 레이아웃 브리지가 측정 읽기를 읽기 시점 xpath가 아닌 노드 동일성(`measurementReads.lookups`의 읽기 시점/정착 xpath)으로 응답하는 규칙과 그 고정점 조건은 아직 동기화되지 않았습니다.
-> 또한 근사 렌더러가 `unrenderable` 캔버스를 자체 박스 크기의 레이블 플레이스홀더로 그리는 규칙은 아직 동기화되지 않았습니다.
-> 또한 비-sRGB 보간 공간에서 계산된 입증 색상의 `StyleValue::Color.css` 정확한 CSS computed-value 직렬화와 sRGB fallback 규칙은 아직 동기화되지 않았습니다.
-> 또한 스타일시트 load/error 내용 속성 핸들러 실행, 글꼴 `screenEvidence` 화면 적용 가능성 증거, 알 수 없는 글꼴에 의존하는 텍스트를 미해결로 유지하는 규칙은 아직 동기화되지 않았습니다.
-> 또한 스타일시트와 인라인 `style` declaration list가 parse time에 Chromium support baseline으로 알 수 없는 비 custom property 이름을 버리는 규칙(#956)은 아직 동기화되지 않았습니다.
-> 또한 확장 캡처 환경에서 CSS `env()` 길이를 평가하는 규칙, 직사각형 viewport의 safe-area inset `0px` 규칙, fallback/invalid 규칙과 선언별 `provenance: "environment"`(#955)는 아직 동기화되지 않았습니다.
 [English](../en/source-model.md) | [简体中文](../zh-CN/source-model.md) | 한국어
 
-> 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이 및 계층 배경 채움 `fillLayers`와 유계 순수 식 `function`/`call`/`builtin`과 정적 리소스 `staticAsset`, 파일 지원 상태, 렌더 범위 객체 리터럴이다. 내용이 다르면 영어가 기준이다. 또한 정적 HTML 문서 스크립트 실행과 boot-data 면제 분류는 동기화되지 않았다.
+> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
 
-> 참고: 이 문서에는 아직 영어판의 `dui expand --execute`, 브라우저리스 실행 샌드박스 계약, 실행 출처 신뢰 라벨, `execution-failed` 폴백 표시가 반영되어 있지 않으며 영어판의 프로덕션 글꼴 리소스 추출, 원격 글꼴 실체화, 라이선스 증거 및 문서 루트 글꼴 클래스 추가 내용과 정적 HTML 어댑터·로컬 이미지 리소스 추가 내용이 반영되어 있지 않으며 규칙 기반 기본 런타임 입력 상태, built CSS 캐스케이드 후보 표와 선언별 후보 참조 및 인스턴스별 캐스케이드 결정, 문서 루트 글꼴 크기 증명, 확장된 `rootFontSize`, 확장된 `documentStyle.colorScheme`, `colorScheme` 스타일 속성 추가 내용도 반영되어 있지 않으며, 타입 유도 mock 입력 상태와 확장된 `mockValues` 증거, 확장된 요소 `classEvidence` 삼값 클래스 증거와 호출자 클래스 출처, 레지스트리 설치 패키지의 정적 데이터/버전화된 렌더링 위임 규칙, 버전화된 레지스트리 클래스 헬퍼 평가, 프로젝트 로컬 클래스 헬퍼 조합과 `extendTailwindMerge` 테마 추출, SVG/런타임 레이아웃 규칙도 반영되어 있지 않으며 뷰포트 미디어 쿼리/크기 호스트 읽기, 확장된 `viewportValues` 증거와 외부 저장소 첫 방문 스냅샷도 반영되어 있지 않으며 zustand 버전화 첫 방문 증명, 화면별 결정적 결합 mock 상태, declared > default > mock 우선순위, 요소 측정 런타임 값의 유한 영역 제어 상태, 첫 렌더 측정 기본값과 measured 출처 표시도 반영되어 있지 않으며 구조화된 null/undefined 비교와 모듈 수준 첫 방문 함수 평가, `justifyItems`, `justifySelf`, `alignSelf`, `alignContent` 속성과 스키마 확장 규칙 및 플랫폼별 대응표, 확장 placeholder의 선택적 `subject` 짧은 라벨과 색상 scheme 인식 그리기 정책도 반영되어 있지 않으며, 뷰포트 길이의 정확한 확장 뷰포트 평가와 선언별 `provenance: "viewport"` 증거도 반영되어 있지 않으며, built CSS `@property` 등록 표와 단순 `box-shadow` 목록 정규화 및 유계 로컬 mutation `program` 문 표현도 아직 반영되어 있지 않으며 유계 정규식 `regexTest`와 `appearance` 스타일 속성, Base UI Dialog의 버전화된 컴포넌트 상태 규칙, 첫 방문 캐스케이드 증명, 형제 결합자, autofocus 초점 증명, `font` 약칭 CSS-wide 키워드 분해와 상속 텍스트 값 해석, 다중 항목 배열 mock의 항목별 구분 값 규칙도 반영되어 있지 않으며, built CSS 의사 요소 주체 후보 제외와 버전화된 Chromium `@supports` 기준 평가와 폼 컨트롤 `appearance`의 플랫폼 매핑, 그리고 미해결 텍스트 표시 위치의 플랫폼 중립 규칙과 첫 방문 언어/외부 리소스 가용성 환경 사실도 반영되어 있지 않다; 또한 일회성 정적 JSON 읽기의 settled firstVisit 데이터, 정적 meta 증거, `number.toFixed`, 순수 함수 스칼라 invoke 결과는 아직 동기화되지 않았습니다. 또한 리소스 요소 load/error Promise 체인이 콜백 prop/ref를 거쳐 부모 setState에 이르는 유계 settled firstVisit 증명은 아직 동기화되지 않았습니다. 또한 설치된 패키지 JavaScript 모듈 해석, 선택적 재수출 추적, 범용 createElement/jsx 요소 구성과 패키지 컴포넌트의 유계 확장은 아직 동기화되지 않았습니다. 또한 확장된 `executedDocument`(실행된 문서 URL과 실행기가 제공한 빌드 출력 루트)와 렌더러가 이 기록으로 동일 출처 `<link>` href를 해석하는 규칙은 아직 동기화되지 않았습니다. 또한 모델 매핑 전 CSS-wide 키워드(`initial`/`inherit`/`unset`/`revert`/`revert-layer`)의 일반 해석과 값 클래스를 명시하는 정밀 미해결 사유는 아직 동기화되지 않았습니다.
-
-> 또한 React Router 객체 라우트의 브라우저리스 실행 발견, 실제 leaf 컴포넌트와 추가 `layoutChain` 증거, `dui expand`의 `layoutChain` 레이아웃 조합 및 `--execute` 출처 증명, 지연 라우트 추적 및 unresolved 라우트 플레이스홀더 의미는 아직 동기화되지 않았습니다.
-
-> 또한 `--execute`의 4라운드 dui-layout 측정 브리지, 알 수 없는 측정 `NaN`/unresolved 증거와 실행 라운드 증거는 아직 동기화되지 않았습니다.
-> 또한 레이아웃 읽기 오염 규칙(실행이 settle 전에 비유한 레이아웃 답(`NaN`)을 앱 코드에 넘기면 `measurementReads.nonFiniteAnswers`에 세고, 화면 전체를 `unverified (layout-read-unknown)`으로 표시하며, 관찰된 스타일은 그대로 그리고 화면 전체 표시를 더하고, 감사와 지오메트리 비교에서는 그 화면의 모든 행을 제외해 `unverifiedLayoutReadUnknown`으로 따로 센다)은 아직 동기화되지 않았습니다.
-> 또한 측정 브리지의 증명된 박스 규칙(#943: 페인트 전용 값이 미해결이어도 박스는 증명된 상태로 남고, 속성 표가 `scrollContainerOnly`로 표시한 속성(예: `scrollbar-width`)은 스크롤 컨테이너가 될 수 있는 요소에서만 따지고, `display: none`은 0을 답하며, `offsetLeft`/`offsetTop`은 증명된 `offsetParent` 기준으로, `scrollWidth`/`scrollHeight`는 하위 트리가 모두 증명되고 텍스트가 없을 때만 답하고, 정수 측정값은 Chrome처럼 픽셀 스냅하며, `ResizeObserver` 콘텐츠 사각형 원점은 패딩 오프셋이며, 레이아웃 범위 안의 다른 박스가 알 수 없으면 그 범위(가장 가까운 absolute/fixed 위치 지정 조상 또는 자신의 하위 트리, 없으면 문서 전체)의 모든 박스가 증명되지 않고(변환만 알 수 없는 요소는 자신의 하위 트리만, 상위 인라인 내용에 포함된 요소는 자신의 선언에 지오메트리 미해결이 있을 때만), 속성 표의 `layoutDependsOn`(`classic-scrollbars`, `text-inflation`, `font-shaping`) 조건은 브리지가 배제하므로 계산하지 않음)은 아직 동기화되지 않았습니다.
-
-> 또한 Next.js App Router의 미리 렌더링된 빌드 HTML을 실행 셸로 사용하는 규칙, 경로별 `routeShells` 증거와 동적 경로 폴백 이유는 아직 동기화되지 않았습니다.
-
-> 또한 글꼴 상대 길이 단위 `ch`, `ex`, `cap`, `ic`, `lh`, `rlh`와 `FontRelativeLength` 리더 기능은 아직 동기화되지 않았습니다.
-
-> 또한 built-CSS `transform-origin`을 `transformOriginX`/`transformOriginY`로 투영하는 인스턴스별 캐스케이드와 렌더러 의미는 아직 동기화되지 않았습니다.
-
-> 또한 TypeScript 컴파일러 의미 정보 덧대기의 1024 위치 일괄 처리, one-shot/상주 서비스 수명주기, 1024 MiB 기본 메모리 상한, 상태 검사 폴백, 타입 유도 mock 상태의 기존 리뷰 우선순위는 아직 동기화되지 않았습니다.
-> 2026-12-25: 영어판에 다른 출처에서 읽은 이미지(`data-dui-image-url`)의 바이트를 `remoteResources`에서 찾는 규칙과 중첩된 인라인 크기 격리 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 정적 빌드에 없는 이미지의 요청을 실패로 처리하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-
-> 또한 `--execute`의 settled runtime stylesheet CSSOM/링크 증거, 최종 문서 순서로 재구성하는 author built-CSS cascade, 읽을 수 없는 runtime stylesheet가 cascade winner를 unresolved로 만드는 규칙은 아직 동기화되지 않았습니다.
-> 또한 기본 `@namespace` 선언을 가진 스타일시트의 selector compound `namespace` 필드와, HTML·SVG user-agent 규칙을 각 네임스페이스 요소에만 적용하는 규칙은 아직 동기화되지 않았습니다.
-
-> 또한 `--execute`가 settled 문서가 실제로 참조하는 초기·런타임 스타일시트 전체로 실행 cascade를 만들고, 참조되지 않은 lazy sheet를 제외하며, 초기 unreadable sheet도 cascade winner를 unresolved로 만들고, settled `style` 속성을 CSS declaration list로 읽는 규칙은 아직 동기화되지 않았습니다. `-webkit-appearance`를 `appearance`의 legacy alias로 처리하는 규칙도 아직 동기화되지 않았습니다.
-
-> 또한 빌드된 CSS가 있을 때 built CSS만 캐스케이드 증거로 사용하고, 빌드가 없을 때 베어 CSS `@import`를 패키지 해석으로 찾으며 빌드 전용 CSS 구문을 `"stylesheet needs a build"`로 미해결 처리하는 규칙(#850)은 아직 동기화되지 않았습니다.
-
-> 또한 `visibility`·`tabSize` 추가 스타일 속성과 모델 어휘 밖의 CSS 승리 선언을 `unmodeledStyle`에 기록하고 명세 근거 데이터 표(`crates/dui-css/rules/css-property-effects.v1.json`)에 따라 페인트·레이아웃 영향 속성을 `"unmodeled property <name>"`으로 강등하는 규칙(#917)은 아직 본문에 동기화되지 않았습니다.
-> 또한 실행 작업 예산을 벽시계 시간이 아닌 CPU 시간으로 재는 규칙, 벽시계 백스톱, `cpuMs` 증거와 `resourceLimit` 라벨([#948](https://github.com/de-novo/dui/issues/948))은 아직 동기화되지 않았습니다.
+# dui 소스 모델
 
 > 상태: 스키마 버전 1, 2026-11-27 결정 ([#353](https://github.com/de-novo/dui/issues/353)). [기본 파이프라인](roadmap.md#default-pipeline)의 1단계다. 관련 문서: [아키텍처](architecture.md) · [도메인 모델](domain-model.md) · [로드맵](roadmap.md).
 
-소스 모델은 소스 코드가 UI에 대해 선언한 내용이다. 언어 어댑터가 문법에서 모델을 쓰고, 공식 컴파일러가 이를 보강할 수 있다. 근사 렌더러, 핫 리로드, 슬롯·상태 토글, 이후의 내보내기는 이 모델만 읽는다. 그래서 새 언어에는 이 모델을 쓰는 어댑터 하나만 있으면 된다.
+소스 분석은 구조와 위치, 상태 후보를 찾는다. 실행 근거를 분리하고 선택한 상태의 실제 웹 트리는 빌드 코드 실행에 성공했을 때 얻는다. [실행 계약](roadmap.md).
 
 | 구성 | 파일 |
 | --- | --- |
@@ -390,6 +28,14 @@ React 클래스 컴포넌트에서는 인스턴스 `render()` 메서드를 읽�
 프로젝트 안에서 명시적으로 지정한 CSS 번들 하나를 읽으려면 `--built-css FILE`을 지정한다. 자동 추출은 `dist/`, `build/`, `.next/` 순서로 검사해 처음으로 `.css` 파일이 있는 출력 디렉터리에서 스타일시트 목록을 만든다. 정확히 이어 붙인 산출물이 있으면 문서 링크를 먼저 해석한 뒤 중복을 제거한다. 링크된 번들의 구성 스타일시트는 링크 위치에 순서대로 들어간다. 독립 링크와 입증된 의존성은 각자의 위치를 유지하며 링크되지 않은 번들이 이를 대체할 수 없다. 진입 문서가 없으면 로컬 스타일시트를 링크한 생성 문서별로 순서 근거를 수집한다. 같은 파일 집합의 순서가 다르면 동순위가 될 수 있다. 각 파일의 순위는 하나이므로 같은 구성 파일이 다른 스타일시트 앞뒤에 모두 연결되면 두 파일도 동순위가 된다. 파일 집합이 충돌하거나 로컬 링크가 모호하거나 소유 요소에 조건이 있으면 `unproven-built-css-applicability`를 기록하고 빌드 스타일시트를 선택하지 않는다. 이때도 빌드가 있으므로 원본 CSS로 대체하지 않는다. 문서나 의존성 근거가 없으면 독립 번들의 구성 스타일시트를 유지한다. 어댑터는 페이지가 적용하는 순서대로 결합한다. 먼저 빌드된 HTML에 링크된 스타일시트를 문서 순서대로 두고, 그 다음 JS chunk의 프리로드 또는 의존성 목록이 이름을 증명하는 CSS를 둔다. `.vite/manifest.json`이 있으면 그 증거도 사용한다. 파일 이름과 해시는 순서를 증명하지 않으며, 바이트가 같은 복사본은 빌드 출력이 이미 이름을 지정한 파일을 식별하는 데만 쓴다. 진단은 사용한 파일과 증명되지 않은 순서를 나열한다. 상대 순서가 증명되지 않은 파일은 같은 캐스케이드 소스 순서를 공유하므로, 다른 캐스케이드 순위가 같은 교차 파일 충돌은 승자를 지어내지 않고 미해결로 남는다. 정적 HTML 요소에서 플렉스 방향·줄바꿈·성장·정렬, 간격, 패딩과 마진, 크기와 상하한, 글자색과 배경색, 불투명도, 테두리 두께·색·반경, 글꼴 크기·줄 높이·자간을 추출한다. 지원하는 규칙은 레이어, 선택자 명시도, 선언 순서에 따라 적용하고 선택된 선언의 바이트 위치를 기록한다. 우선 적용될 수 있는 규칙의 조건이나 값을 해석할 수 없으면 미해결로 남긴다. 모델은 요소에 적용되는 선언을 기록하며, 상속값과 브라우저 기본 계산값은 이 추출 범위에서 제외한다.
 
 같은 스타일시트 읽기는 `root`와 `body` 타이포그래피 선언을 담은 선택적 최상위 `documentStyle` 컨텍스트를 추가할 수 있다. 문서에 고정된 선택자만 참여한다: `html`, `body`, `:root`, 지원하는 복합 선택자, 그리고 `html`의 직접 자식 또는 하위 요소다. `!important`, 레이어, 명시도, 소스 순서, 제공된 루트 속성이 최종 선언을 결정한다. 선택자, at-rule 또는 캐스케이드 결과를 증명할 수 없으면 추측하지 않고 선언을 명시적으로 `unresolved`로 남긴다. 문서 고정점이 없는 단독 클래스나 ID 선택자는 참여하지 않는다.
+
+`documentStyle.rootFontSize`는 확장 단계에서만 기록한다. `dui expand`는 요청한 뷰포트에서 근거가 확인된 루트 글꼴 크기를 픽셀 단위로 저장한다. `--font-size`로 지정한 값이 적용 가능한 `documentStyle.root` 선언보다 우선한다. 두 곳에서 크기를 확인할 수 없으면 실행한 화면에서 선택한 `html` 요소에 적용된 컴파일된 스타일시트의 단일 승자 선언을 확인한다. 규칙과 출처, 계산값이 최종 선언과 일치해야 한다. 최소 글꼴 크기로 인해 `computedPx`가 커져도 `rem`과 초기 `em`의 기준은 최소 크기를 적용하기 전의 `fontSizeEvidence.specifiedPx`다. 승자가 미확정이거나 상속값 또는 브라우저 기본값만 있으면 이전 확장 결과의 값을 지우고 필드를 비워 둔다. 뷰어는 16px 대체값을 미확정으로 표시한다.
+
+뷰포트가 없어도 확장할 때마다 현재 입력을 기준으로 계산한다. 루트 요소 자체의 `font-size`는 초기 크기를 기준으로 계산한다. CLI의 초기 크기가 16px이고 `--font-size 22`를 지정하면 `html { font-size: 1.25rem }`은 20px로 계산된다. 뷰포트 너비가 390px일 때 자식의 `calc(1rem + 1vw)`는 지정값 22px를 사용해 25.9px로 계산된다. 지정값이 없으면 남은 길이 계산에 실행 후 확인한 크기를 쓸 수 있다. 관찰자에게 변경을 전달하기 전의 중간 레이아웃으로는 최종 크기를 확정할 수 없다.
+
+[미디어 쿼리](https://www.w3.org/TR/mediaqueries-4/#units)에서 `em`과 `rem`은 초기 글꼴 크기를 사용한다. 초기 크기가 16px이면 `20em`과 `20rem`은 모두 320px이다. 선언에서 `calc(1rem + 2px)`처럼 단위가 섞인 식은 문서의 기준값이 정해진 뒤 계산한다. 루트가 19px이면 결과는 21px이다.
+
+실행한 문서에서 선택한 화면의 `documentStyle.styleEvidence[].observed`에 `no-author-style-rules`를 추가할 수 있다. 문서가 스타일시트 목록을 명시하고 초기 링크와 스타일 블록을 모두 확인할 수 있어야 한다. 규칙 표가 비어 있고 읽거나 해석하지 못한 입력과 선택자 매칭 제약이 없어야 한다. 초기 스타일시트를 소유한 각 요소가 그대로 남아 있어야 한다. 같은 파일을 가리키는 링크도 하나씩 확인한다. 문서의 기준 URL이 바뀌어도 원래 `href`와 이를 해석한 URL이 모두 초기 목록과 일치해야 한다. 빈 목록과 주석만 있는 읽기 가능한 스타일시트는 모두 이 조건을 충족할 수 있다. 기존 클래스, 스크립트, 스타일시트 기록은 유지한다. 페이지에서 레이아웃을 측정할 때 사용자 에이전트 기본값과 인라인 선언의 출처도 유지한다. 새 스냅샷마다 이 조건을 다시 확인한다. 목록이 누락되거나 문서가 불완전하거나 `@import`를 확인할 수 없으면 미확정 상태로 남긴다.
 
 `--viewport-width PX`를 추가하면 주어진 뷰포트에서 픽셀 단위의 단일 너비 미디어 조건을 평가한다. `min-width`, `max-width`, `(width < 768px)` 같은 비교를 지원한다. 다른 미디어 조건은 미해결로 남긴다.
 
@@ -529,7 +175,6 @@ CLI는 해당 문서에 빌드된 스타일과 공통 레이아웃 엔진을 적
 
 기본 `layout-boxes` 측정기와 브라우저 없는 레이아웃 피드백은 선언된 글꼴 패밀리 순서대로 지원 문자를 확인합니다. 화면에 적용되는 글꼴의 유니코드 범위에 문자가 없거나 검증된 유니코드 매핑에 글리프가 없을 때만 다음 패밀리를 사용합니다. 패밀리가 누락되었거나 화면 적용 여부가 불확실하거나 후보가 겹치거나 파일을 읽을 수 없으면 해당 문자열은 추정값을 유지합니다. 같은 글꼴을 쓰는 인접 문자는 함께 조형합니다. 가로 메트릭을 사용할 수 있고 기록된 해시와 크기가 일치하는 TTF, OTF, WOFF2 파일을 사용합니다. 독립 측정은 모델과 같은 디렉터리에서만 파일을 읽습니다. 브라우저 없는 실행에서는 출력 아카이브를 쓰기 전에도 기록된 글꼴 바이트를 사용할 수 있습니다. 두 경로 모두 외부 글꼴은 실행 문서에 원본 URL, 최종 URL, 유형, 익명 교차 출처 사용 허용 조건이 일치하는 HTTPS 글꼴 응답이 하나만 있어야 합니다. 측정 중간 스냅샷에도 같은 규칙을 적용하여 해당 시점의 활성 스타일시트를 확인합니다. 제한된 범위에서 자간이 0인 정체의 인쇄 가능한 ASCII와 완성형 한글을 처리합니다.
 
-> 2026-12-25: 영어판에 여러 파일을 가진 글꼴에서 측정에 쓸 파일을 고르는 규칙과 WOFF 지원이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 한 번의 확장 안에서 자산 해시, 굵기, 가변 굵기 요구 조건, 문자열이 같으면 성공한 가로 진행 폭 계산을 재사용할 수 있습니다. 레이아웃 계산마다 화면 적용 여부와 현재 파일 내용, 글리프 지원을 다시 확인합니다. 실패 기록은 다음 계산으로 넘기지 않습니다. `fontAdvances`는 반복을 포함해 아카이브 기반 측정과 추정 호출을 집계합니다. `secondaryRuns`는 후순위 패밀리를 사용한 호출 수입니다. `estimatedByReason`은 원문 없이 사유별 횟수를 나타냅니다. `uniqueShapes`는 이번 계산에서 중복을 제외한 요청 수이며 `shapingAttempts`와 `reusedShapes`로 나뉩니다. `verifiedAssets`는 글꼴 파일 검증에 성공한 횟수입니다. `reusedAssets`는 파일을 검증한 뒤 디코딩 결과를 재사용한 횟수입니다. 확장마다 최대 8개 글꼴과 디코딩한 데이터 16 MiB를 캐시에 보관합니다. 외부 측정기를 명시하면 기존 동작을 유지합니다.
 
@@ -601,11 +246,15 @@ CLI는 해당 문서에 빌드된 스타일과 공통 레이아웃 엔진을 적
 
 ## 2. 문서
 
+저장한 v1 화면은 실행이 끝난 경로를 `endsAt`에 기록할 수 있다. 경로는 `/`로 시작한다. Rust 판독기는 정규화한 경로가 화면 자체의 경로와 다른지도 확인한다. 스타일 선언의 `when.highlight`는 선택한 텍스트(`selection`)나 빈 입력란의 안내 문구(`placeholder`)를 가리킨다. 단일 페인트와 채우기 레이어의 외부 이미지 참조에는 `https://`, `http://`, `data:image/`를 쓸 수 있다. 참조를 저장해도 네트워크 요청은 허용되지 않는다.
+
 v1의 선택 필드 `builtCssCascade.keyframes[].unconditionalEndTranslation`은 조건 없는 컴파일된 정의에서 명시된 단일 `to` 또는 `100%` 끝점의 전체 변환을 기록한다. `x`와 `y`는 유한한 `px` 길이다. 이전 모델을 포함해 필드가 없으면 끝점을 증명할 수 없다. 추출기는 이동 하나와 transform 및 opacity 쓰기만 허용한다. 조건부 정의, 중복 끝점, 불완전한 정의에서는 필드를 생략한다. 선택 필드 `executionTimeState.quietMs`는 해당 캡처 시점까지 증명된 무변경 구간(밀리초)이다. 이전 측정 시점의 단계는 증명하지 않는다.
 
 v1 선택 필드 `builtCssCascade.keyframes[].unconditionalStartTranslation`은 끝점이 확인된 단일 명시적 `from` 또는 `0%` 이동을 `px` 또는 `rem` 단위로 기록한다. 지연이 없고 초기 이징이 연속적임이 확인된 경우에만 가상 문서 시간 0에서 실시간 교차 판독에 사용한다. 불투명도나 이후 시점의 위치는 제공하지 않는다.
 
 시각적 측정은 문서 시간축에서 실행 중인 단일 애니메이션 정의가 유일하고 방향이 normal, 반복이 1회, 합성이 replace, 지연과 지속 시간이 0, 채우기가 forwards 또는 both일 때만 이 이동을 조상 행렬과 합성한다. 이때 종료 후 단계는 시간 0에 시작한다. 인라인 지속 시간 0은 일반 우선순위로 증명된 스타일시트 단축 선언을 재정의할 수 있다. 변환이 충돌하거나 시간 또는 우선순위가 불명확하면 시각적 기하는 미확정이다. 이동은 원점에 영향을 받지 않는다. 불투명도, 스크롤 오버플로 및 다른 키프레임 효과는 검증되지 않는다.
+
+루트 `index.html` 외에 다른 진입점이 없고 `dui.json`에 `sourceInputs`만 있으면 HTML에서 화면을 찾는다. 객체를 직접 쓰거나 프로젝트 기준 JSON 경로를 지정한다. `dui map PROJECT`는 입력을 검증한 뒤 `source-model.json` 옆에 `source-inputs.json`을 저장한다. `graph.json`과 `report.json`은 모두 저장된 입력을 가리킨다. `RUN`을 매핑 결과 디렉터리로 바꾸고 `dui expand RUN/source-model.json --screen route:/ --width 390 --height 844 --execute --out expanded.json`을 실행하면 저장한 입력을 재생한다. 첫 방문 시에는 빠진 슬롯과 표현식만 채운다. `default`에 선언한 항목을 포함해 프로젝트가 지정한 값과 출처, 환경, 응답, 재생 단계를 보존한다. 호스트나 다른 탐색 설정, URL 또는 빌드 대상을 지정하거나 `--capture` 또는 `--html-dir`을 사용하면 각각의 기존 탐색 규칙이 적용된다.
 
 공통 진입점이나 확인 가능한 링크가 없는 로컬 문서 모음에는 `dui map PROJECT --html-dir DIR`을 사용한다. `DIR`은 프로젝트 기준 상대 폴더 또는 `.`이다. HTML 루트와 제목, 본문 내용이 있는 독립된 UTF-8 `.html` 및 `.htm` 파일을 선택한다. 숨김 경로, 의존성 폴더, 심볼릭 링크와 메타 새로고침 문서는 제외한다. 경로의 각 부분에는 문자, 숫자, 마침표, 밑줄, 하이픈을 쓸 수 있다. 폴더 항목 16,384개, 문서당 1 MiB, 전체 HTML 16 MiB 중 한도 하나라도 초과하면 지도 생성에 실패한다. 경로와 자산의 기준은 `PROJECT`이다. 문서에 명시된 링크는 선택한 문서끼리 연결하지만 선택 범위를 넓히지 않는다. 다시 불러올 수 있도록 아카이브에 `sourceEntries`와 `screenDiscovery.htmlDirectory`를 기록한다. 파일 경로만으로 공개 URL이나 실행 성공을 증명하지 않는다. 원격 스타일시트를 가져오거나 임의 페이지의 글꼴을 전체에 적용하지 않는다. 스타일시트 구성이 다르면 공통 캐스케이드는 미확정으로 둔다. `--capture`에는 실행 가능한 프로젝트를 별도로 사용한다.
 
@@ -639,7 +288,9 @@ v1 선택 필드 `builtCssCascade.keyframes[].unconditionalStartTranslation`은 
 
 워커는 문서 스크립트 실행 전에 응답 전체를 검사한다. 리디렉션 없이 상태 200으로 받은 공개 CORS 허용 응답 중 UTF-8 `text/javascript` 또는 `application/javascript`만 지원한다. 무결성 값이 있으면 가장 강한 해시가 일치해야 한다. 문서당 요청 32개, 메타데이터 64 KiB, 본문 하나당 2 MiB, 중복을 제외한 본문 합계 8 MiB로 제한한다. 보고서에는 `recorded-script`의 URL과 해시를 남기고 캐시는 메타데이터와 본문을 추적한다. 리디렉션, 인증 정보, 근거 누락, 바이트 변경, 비동기·지연 실행 또는 기록한 코드의 동적 가져오기가 있으면 표시가 붙은 정적 화면을 유지한다. 네트워크 요청은 보내지 않는다.
 
-오프라인 명령 `node scripts/package-viewer-scripts.mjs CAPTURES NEW_DIR URL HTML [URL HTML ...]`은 신뢰하는 응답 기록을 새 `dui-scripts` 디렉터리에 묶는다. 각 쌍은 문서 URL과 빌드된 HTML 파일이다. 외부 요청마다 쿼리를 포함한 절대 URL의 SHA-256 소문자 해시를 파일 이름으로 사용한다. 줄바꿈 없는 정확한 URL에는 `.url`, 마지막 빈 줄까지 포함한 단일 HTTP 응답 헤더에는 `.headers`, 압축하지 않은 본문에는 `.body`를 붙인다. 기록 제공자는 공개 리소스에 대한 익명 GET의 직접 응답을 관측해야 한다. 도구는 전체 입력을 검사한 후 디렉터리를 만들며 스크립트를 가져오거나 실행하지 않는다. 무결성 정보 없이 나중에 기록한 응답으로 이전 빌드가 받은 내용을 증명할 수 없다.
+오프라인 명령 `cargo run --locked -p dui-check --example package-viewer-scripts -- CAPTURES NEW_DIR URL HTML [URL HTML ...]`은 신뢰하는 응답 기록을 새 `dui-scripts` 디렉터리에 묶는다. 각 쌍은 문서 URL과 빌드된 HTML 파일이다. 외부 요청마다 쿼리를 포함한 절대 URL의 SHA-256 소문자 해시를 파일 이름으로 사용한다. 줄바꿈 없는 정확한 URL에는 `.url`, 마지막 빈 줄까지 포함한 단일 HTTP 응답 헤더에는 `.headers`, 압축하지 않은 본문에는 `.body`를 붙인다. 기록 제공자는 공개 리소스에 대한 익명 GET의 직접 응답을 관측해야 한다. 도구는 전체 입력을 검사한 후 디렉터리를 만들며 스크립트를 가져오거나 실행하지 않는다. 무결성 정보 없이 나중에 기록한 응답으로 이전 빌드가 받은 내용을 증명할 수 없다.
+
+Rust 도구는 스크립트를 비활성화한 상태로 빌드된 HTML을 읽습니다. 네트워크 요청을 보내거나 기록된 스크립트를 실행하지 않습니다. 워커는 실행 전에 패키지의 응답을 다시 검증합니다.
 
 문서 실행에는 신뢰도가 높은 `static-html-document` 루트가 필요하며 런타임 오류가 없어야 한다. 워커는 앱 실행 전에 DOM 객체별로 원래 경로를 기록한다. 실행 보고서의 `shippedXpath`는 원본 경로이고 `xpath`는 현재 경로다. 이동한 요소는 원본과 연결되지만 복제하거나 속성으로 지정한 요소는 연결되지 않는다. 각 확장 결과에서 요소와 비어 있지 않은 텍스트에 전위 순회 순서로 서로 다른 `runtime-dom@` ID를 부여한다.
 
@@ -651,8 +302,6 @@ v1 선택 필드 `builtCssCascade.keyframes[].unconditionalStartTranslation`은 
 
 실행한 요소의 인라인 선언은 호스트가 요소와 원본 스타일 속성의 일치를 확인하고, 실행 시 조건 없는 선언의 속성명, 텍스트, 값, 중요도가 모두 같을 때만 원본 위치를 유지한다. 실행 시 속성이 없으면 값을 알 수 없는 원본 속성과 같다고 판단하지 않는다. 실행 중에만 존재하는 선언은 런타임 위치를 유지한다.
 
-> 2026-12-25: 영어판에서 정적 문서의 스크립트가 바꾼 화면을 받아들이는 규칙이 새로 쓰였다. 실행이 끝난 화면을 사실로 보고, 실행 중 추가된 요소는 `runtimeOnly`와 `data-dui-added-in`(가장 가까운 원본 요소의 위치)으로 표시하며, 같은 입력으로 두 번 실행해 다르면 `executed-runs-differ`로 미검증 처리한다. 이전 규칙의 문단은 삭제했다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-25: 영어판에 화면이 그려진 뒤에 난 오류(처리되지 않은 promise 거부, 타이머·이벤트의 오류, `reportError()`)는 실행을 끝내지 않고 소스 위치와 함께 `errors`와 진단 `page-errors`에 기록한다는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 문서를 처음 실행했을 때 스크립트 오류만 보고되고 `getBoundingClientRect()`가 유한하지 않은 값을 반환한 기록이 있으면 한 번 재시도할 수 있다. 요청한 경로만 최대 256개까지 전달한다. 재시도에서는 읽는 시점에 새로 얻은 스냅샷으로 레이아웃을 계산한다(최대 6회 요청). 변경 콜백 전에 추가된 요소도 포함한다. 실측값을 받은 스크립트가 다음 `getBoundingClientRect()` 호출에 도달하면 같은 재시도에서 기존 한도 내로 해당 경로를 측정할 수 있다. 추가로 측정한 경로도 최종 실행에서 다시 확인해야 한다. 재시도 실패 시 `requestedSites`와 `confirmedSites`는 처음 요청한 경로를 기준으로 집계한다. 기존 리소스·DOM·레이아웃 검사를 그대로 적용한다. 재시도와 최종 실행 모두에서 모든 요청 경로의 읽기 시점 측정이 확인되어야 하며, 잘린 읽기 기록이나 유한하지 않은 응답이 없어야 한다. 성공하면 `layoutBridge.recoveredRectangleSites`에 경로 수를 기록한다. 실패하면 정적 결과임을 표시한 화면을 유지한다. 재시도에 실패하면 원래 실패 보고서의 `layoutBridge.rectangleRetry`에 요청한 경로, 스냅샷, 응답, 읽는 시점에 확인한 경로 수를 기록하고 알 수 있으면 유한하지 않은 응답 수도 표시한다. 미확정 경로는 스냅샷마다 따로 세며 모델이 처리하지 못한 CSS 속성 이름은 중복 없이 최대 32개까지 나열한다. 모델 속성의 값이 미확정인 경우와 모델이 처리하지 못한 선언을 구분한다. 커버리지에는 개수, 플래그, `layoutIssues`의 고정 분류만 남긴다. 이 진단으로 좌표를 제공하거나 원래 오류를 대체하지 않는다.
 
@@ -719,6 +368,27 @@ flowchart LR
 | `diagnostics` | 어댑터가 보고할 그 밖의 내용: `code`, `message`, 선택 `location` |
 
 **위치**는 `file`, 1부터 세는 `line`과 `column`(column은 유니코드 스칼라 값 단위), 0부터 세는 UTF-8 바이트 오프셋 `start`와 `end`(`end`는 포함하지 않음)다.
+
+<a id="action-replay"></a>
+**동작 재현.** 선택 항목 `executedDocument.replay`의 사례 `id`와 `initialState`로 실행을 구별합니다. `steps`에는 반복을 포함한 1–16개 명령을 순서대로 보존합니다. 각 단계는 `kind`(`focus`, `input`, `click`, `select`, `deselect`, `key`, `gesture`, `back`, `forward`), `targetId`, `outcome`을 기록합니다. `input`에만 `sampleId`가 있습니다. [입력 계획](web-viewer.md#replay-example)에서 최대 512 UTF-16 코드 단위의 예제 값을 지정합니다. 재현 기록에는 이 값과 쿠키, 저장소 내용을 넣지 않습니다. 사례·대상·예제 ID는 각각 공백과 제어 문자가 없는 유니코드 스칼라 값 1–128개로 구성합니다.
+
+`select`와 `deselect`에는 `targetId`와 같은 제한을 적용하는 `optionId`가 필요합니다. 지원하는 선택 컨트롤에서 동작을 실행하면 `selection.before`를 기록할 수 있으며, 해당 컨트롤을 다시 찾으면 `selection.after`도 기록합니다. 체크박스는 `checked`와 `indeterminate`, 라디오 버튼은 `checked`를 제공합니다. 선택 목록은 `multiple`, 각 항목의 `targetId`, `disabled`, `selected`를 순서대로 담은 `options`, 누락 개수 `omitted`를 제공합니다. 단일 선택 목록에서는 최대 한 항목만 선택합니다. 선택 근거에 항목 레이블, 필드 값, 그룹 이름은 포함하지 않습니다. [기본 선택 컨트롤](state-machine.md#native-choices)을 참고하세요.
+
+`key` 동작에만 `stroke`가 있습니다. `key`는 `Tab`(선택적으로 `shift`), `Enter`, `Space` 또는 `ctrl`, `alt`, `meta` 중 하나 이상과 조합한 ASCII 소문자입니다. 소문자에는 `shift`도 붙일 수 있습니다. `notFocused`이면 이벤트를 보내지 않고 중단합니다. 키를 보내면 `keyboard`에 `trusted: false`, `focusBefore`, 선택 항목 `focusAfter`, `defaultAction`과 순서대로 최대 64개의 `events`를 기록합니다. 이벤트는 `kind`, 선택 항목 `targetId`, 앱의 취소 여부인 `prevented`, 제출 시 관측 가능한 `submitterId`를 담습니다. `submissionBlocked`는 앱이 취소하지 않은 제출을 호스트가 막았음을 나타냅니다. 실제 결과는 `invalid`와 `submit`으로 기록합니다. 키 이벤트가 발생해도 지원하지 않는 기본 동작은 따로 표시합니다. [키보드 재현](state-machine.md#keyboard-replay)을 참고하세요.
+
+기본 `targetId`는 최상위 문서에서 그대로 비교하는 ID입니다. `scoped: true`이면 `@1.2.1.4.s.1~1` 같은 [트리 주소](state-machine.md#target-scope)입니다. `@` 뒤의 양의 정수는 1부터 세는 요소 순번입니다. `s`는 열린 섀도 루트, `f`는 접근 가능한 자식 문서로 진입합니다. `~` 뒤는 해당 위치의 실제 인스턴스 번호입니다. 주소는 최대 48개 구간으로 구성하며 전체 128자 제한을 따릅니다. 같은 리비전에서 앞선 동작을 동일하게 실행해 관측한 주소를 사용합니다. `click`의 선택 항목 `clickTarget`은 소유 문서에서 이벤트 대상이 재지정된 뒤 관측한 대상을 나타냅니다.
+
+`kind: gesture`이면 [명령](state-machine.md#pointer-replay)에 `gesture.kind`를 지정합니다. `drag`는 목적지 ID인 `to`와 1–8회의 `moves`를 지정합니다. `scroll`의 세로 `delta`는 0을 제외하고 양방향으로 최대 4096 CSS 픽셀입니다. `resize`는 문서 요소를 대상으로 하며 `width`와 `height`는 1–8192 범위입니다. 실행된 단계의 `motion`에 `trusted: false`, `viewport`, `finalViewport`, 선택적인 `scroll` 이동 전후 값과 순서대로 최대 32개의 `events`를 기록합니다. 각 이벤트는 수신 대상과 취소 여부를 기록하며 포인터 입력이면 측정하거나 보간한 좌표도 남깁니다. 적중하지 않으면 `missed`로 멈추고, 박스가 불확실하면 `unsupported`로 남깁니다.
+
+**[세션 방문 기록](state-machine.md#history-replay).** 선택 필드 `navigation`은 동작 하나에 최대 16회의 이동을 순서대로 기록합니다. `push`, `replace`, `fragment`, `back`, `forward`의 `from`과 `to`에는 문서 번호, 항목 번호, 0부터 시작하는 인덱스, 길이가 들어갑니다. 항목 번호는 1부터 256까지입니다. `pathChanged`, `queryChanged`, `fragmentChanged`는 바뀐 부분을 나타냅니다. 추적 기록에는 주소, 쿼리 값, `history.state`가 없습니다. 이동 후 `executedDocument.url`은 리소스 해석에 필요한 경로를 유지하고 인증 정보, 쿼리와 프래그먼트를 제외합니다. 그래프는 관측한 각 `history` 위치를 기록합니다. `blockedNavigation`, `documentUnavailable`, `historyUnavailable`은 경로를 멈추는 근거 공백입니다.
+
+**[예제 입력](state-machine.md#input-variants).** `execution.variants`는 256 KiB 이내의 선언된 입력 1–16개를 받습니다. 세션 예제 하나는 `storage`, `sessionStorage`, `cookies`에 걸쳐 키 1–32개를 지정합니다. 관련 예제마다 최대 한 번 새 시작점을 만들고 탐색 한도를 공유합니다. 그래프의 `variants`는 선언 인덱스, 종류, 범위, `observedIn`과 결과 `matched`, `unobserved`, `unvisited`, `failed`를 기록합니다. 대기 중이거나 거부된 응답도 재현되면 `matched`입니다. 하위 경로는 `variant`를 이어받습니다. `sampleOrigin`은 `declared`와 `generated` 입력 동작을 구분합니다. 예제 보고서에는 요청 기록의 위치와 상태만 남기고 제공한 주소, 키, 본문은 제외합니다. 앱이 실제로 표시한 내용은 모델에 나타날 수 있습니다.
+
+**[예약된 전달](state-machine.md#ordered-deliveries).** 탐색과 재생은 `execution.schedule`로 동일 출처 채널 사용 1–16건, 선언 이벤트 최대 64개, 입력 최대 64 KiB를 받습니다. `fetch`는 선언한 응답을 지연합니다. `event-source`와 `web-socket`은 `open`, 최대 4096바이트의 텍스트 `message`, `disconnect`를 제공합니다. `delayMs`는 요청 또는 연결 시작부터 0–10000 ms 범위에서 앞선 값 이상으로 지정합니다. 일치하는 항목을 선언 순서대로 사용합니다. 제어된 실행은 앱 스트림을 열지 않으며 해당 채널로 개발 서버 갱신을 받지 않습니다. 페이지마다 `deliveries.events`에 전체 순번, 가상 시각, 취소 여부, 출처, 1부터 시작하는 채널 번호 또는 타이머 핸들, 0부터 시작하는 인덱스와 예정 시각을 남깁니다. `pending`에는 미전달 작업이 남습니다. 예정 시각이 없으면 아직 채널이 시작되지 않은 상태입니다. 타이머를 포함해 256건을 넘는 재생은 검증할 수 없습니다. 그래프에 메시지 데이터는 기록하지 않습니다. 앱이 표시하는 텍스트는 그대로 보입니다.
+
+**[방문 선택](state-machine.md#replay-visit).** [Rust 투영](../../crates/dui-core/src/state_machine/viewer.rs)은 탐색 그래프 v1을 읽습니다. `GraphView::from_graph`는 구성, 전이, 누락과 미해결 관측을 실행 기록과 대조합니다. 후보와 실패한 시도, 방문하지 않은 선택지는 별도로 유지합니다. `VisitKey`는 `revision`, `replay`, 0부터 시작하는 `visit`으로 구성됩니다. CLI가 반환하는 `visitResult`에는 `selection`과 함께 성공 시 `matched`와 `source`, 실패 시 `failed`와 `reason`이 담깁니다. 출력은 소스 모델 v1입니다. 파일 해시가 일치하고 프로젝트 안의 컴포넌트 범위가 유효할 때만 `source.status`가 `verified`가 되며 `location`과 `sha256`을 제공합니다. `missing`, `stale`, `unsupported`에는 파일 링크가 없습니다. 모델을 표시하기 전에 선택한 실행, 컴포넌트, 방문, 현재 선택 세대를 다시 확인해야 합니다.
+
+실행한 단계는 직렬화한 `markup`, 현재 `focus`, 폼 `control`의 실제 값이나 선택 항목, 네트워크 기록의 `requests`가 달라졌는지 `effects`에 불리언 네 개로 기록합니다. 이동이 기록되거나 이 중 하나, 창 크기, 관측한 스크롤 위치가 바뀌면 `changed`입니다. `unchanged`만으로는 숨은 상태나 픽셀까지 같은지 알 수 없습니다. `disabled`인 컨트롤이나 `readOnly`인 입력란을 수정하려 하면 그 단계만 건너뜁니다. 대상이 `missing`, `ambiguous`, `unsupported`이면 재현을 멈추고 남은 단계는 모두 `unvisited`로 기록합니다. 실제 실행한 단계에만 불리언을 붙입니다. 기록이 없으면 상호작용을 확인할 근거가 없습니다.
 
 ## 3. 식별자
 

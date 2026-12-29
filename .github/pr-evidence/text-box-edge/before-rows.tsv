@@ -1,0 +1,81 @@
+width	group	control	trim	edge	childEdge	y	chromeHeight	gpuiHeight	followingY	raw	exact24	marks24
+390	edges	auto	both	auto	auto	16	30	60	76	12540	12484	12394
+390	edges	text	both	text text	text text	116	30	60	176	12540	12484	12394
+390	edges	text text	both	text text	text text	216	30	60	276	12540	12484	12394
+390	edges	text alphabetic	both	text alphabetic	text alphabetic	316	27	60	376	13566	13510	13436
+390	edges	cap text	both	cap text	cap text	416	24	60	476	14736	14704	14638
+390	edges	cap alphabetic	both	cap alphabetic	cap alphabetic	516	21	60	576	15762	15730	15680
+390	edges	ex text	both	ex text	ex text	616	18	60	676	16916	16916	16874
+390	edges	ex alphabetic	both	ex alphabetic	ex alphabetic	716	15	60	776	17942	17942	17924
+390	cascade	absent	both	cap alphabetic	cap alphabetic	16	21	60	76	15762	15730	15680
+390	cascade	inherit	both	cap alphabetic	cap alphabetic	116	21	60	176	15762	15730	15680
+390	cascade	token	both	ex text	ex text	216	18	60	276	16916	16916	16874
+390	cascade	initial	both	auto	auto	316	30	60	376	12540	12484	12394
+390	cascade	unset	both	cap alphabetic	cap alphabetic	416	21	60	476	15762	15730	15680
+390	cascade	normal	none	auto	auto	516	60	60	576	232	108	0
+390	cascade	trim alone	both	auto	auto	616	30	60	676	12540	12484	12394
+390	cascade	edge alone	both	ex alphabetic	ex alphabetic	716	15	60	776	17942	17942	17924
+390	sides	no declaration	-	cap alphabetic	cap alphabetic	16	60	60	76	232	108	0
+390	sides	none	none	cap alphabetic	cap alphabetic	116	60	60	176	232	108	0
+390	sides	start	start	cap alphabetic	cap alphabetic	216	39	60	276	9606	9574	9500
+390	sides	end	end	cap alphabetic	cap alphabetic	316	42	60	376	8076	7968	7858
+390	sides	both	both	cap alphabetic	cap alphabetic	416	21	60	476	15762	15730	15680
+390	sides	override	both	cap alphabetic	ex text	516	18	60	576	16916	16916	16874
+390	sides	child trim	start	cap alphabetic	ex alphabetic	616	15	42	658	11498	11498	11480
+390	sides	smaller	both	cap alphabetic	cap alphabetic	716	14	60	776	18036	18036	18034
+390	stops	top	both	cap alphabetic	cap alphabetic	16	47	65	81	8076	7968	7858
+390	stops	bottom	both	cap alphabetic	cap alphabetic	116	42	63	179	10680	10648	10590
+390	stops	both	both	cap alphabetic	cap alphabetic	216	70	70	286	232	108	0
+390	stops	flex	both	cap alphabetic	cap alphabetic	316	60	60	376	232	108	0
+390	stops	grid	both	cap alphabetic	cap alphabetic	416	60	60	476	232	108	0
+390	stops	own trim	both	cap alphabetic	ex alphabetic	516	21	21	537	228	108	0
+390	stops	flow root	both	cap alphabetic	cap alphabetic	616	21	60	676	15762	15730	15680
+390	stops	zero	both	cap alphabetic	cap alphabetic	716	21	60	776	15762	15730	15680
+390	flow	nested	both	cap alphabetic	cap alphabetic	16	14	36	52	9386	9356	9336
+390	flow	siblings	both	cap alphabetic	cap alphabetic	116	50	72	188	9548	9460	9432
+390	flow	hidden	both	cap alphabetic	cap alphabetic	216	14	36	252	9386	9356	9336
+390	flow	absolute	both	cap alphabetic	cap alphabetic	316	14	36	352	9416	9304	9272
+390	flow	empty	both	cap alphabetic	cap alphabetic	416	26	36	452	5114	5008	5001
+390	flow	two lines	both	cap alphabetic	cap alphabetic	516	50	72	588	9548	9460	9432
+390	flow	direct	both	cap alphabetic	cap alphabetic	616	14	14	630	114	0	0
+390	flow	middle	both	cap alphabetic	cap alphabetic	716	86	108	824	1834	1688	1654
+1440	edges	auto	both	auto	auto	16	30	60	76	48240	48184	48094
+1440	edges	text	both	text text	text text	116	30	60	176	48240	48184	48094
+1440	edges	text text	both	text text	text text	216	30	60	276	48240	48184	48094
+1440	edges	text alphabetic	both	text alphabetic	text alphabetic	316	27	60	376	52416	52360	52286
+1440	edges	cap text	both	cap text	cap text	416	24	60	476	56736	56704	56638
+1440	edges	cap alphabetic	both	cap alphabetic	cap alphabetic	516	21	60	576	60912	60880	60830
+1440	edges	ex text	both	ex text	ex text	616	18	60	676	65216	65216	65174
+1440	edges	ex alphabetic	both	ex alphabetic	ex alphabetic	716	15	60	776	69392	69392	69374
+1440	cascade	absent	both	cap alphabetic	cap alphabetic	16	21	60	76	60912	60880	60830
+1440	cascade	inherit	both	cap alphabetic	cap alphabetic	116	21	60	176	60912	60880	60830
+1440	cascade	token	both	ex text	ex text	216	18	60	276	65216	65216	65174
+1440	cascade	initial	both	auto	auto	316	30	60	376	48240	48184	48094
+1440	cascade	unset	both	cap alphabetic	cap alphabetic	416	21	60	476	60912	60880	60830
+1440	cascade	normal	none	auto	auto	516	60	60	576	232	108	0
+1440	cascade	trim alone	both	auto	auto	616	30	60	676	48240	48184	48094
+1440	cascade	edge alone	both	ex alphabetic	ex alphabetic	716	15	60	776	69392	69392	69374
+1440	sides	no declaration	-	cap alphabetic	cap alphabetic	16	60	60	76	232	108	0
+1440	sides	none	none	cap alphabetic	cap alphabetic	116	60	60	176	232	108	0
+1440	sides	start	start	cap alphabetic	cap alphabetic	216	39	60	276	35856	35824	35750
+1440	sides	end	end	cap alphabetic	cap alphabetic	316	42	60	376	31176	31068	30958
+1440	sides	both	both	cap alphabetic	cap alphabetic	416	21	60	476	60912	60880	60830
+1440	sides	override	both	cap alphabetic	ex text	516	18	60	576	65216	65216	65174
+1440	sides	child trim	start	cap alphabetic	ex alphabetic	616	15	42	658	44048	44048	44030
+1440	sides	smaller	both	cap alphabetic	cap alphabetic	716	14	60	776	70536	70536	70534
+1440	stops	top	both	cap alphabetic	cap alphabetic	16	47	65	81	31176	31068	30958
+1440	stops	bottom	both	cap alphabetic	cap alphabetic	116	42	63	179	40080	40048	39990
+1440	stops	both	both	cap alphabetic	cap alphabetic	216	70	70	286	232	108	0
+1440	stops	flex	both	cap alphabetic	cap alphabetic	316	60	60	376	232	108	0
+1440	stops	grid	both	cap alphabetic	cap alphabetic	416	60	60	476	232	108	0
+1440	stops	own trim	both	cap alphabetic	ex alphabetic	516	21	21	537	228	108	0
+1440	stops	flow root	both	cap alphabetic	cap alphabetic	616	21	60	676	60912	60880	60830
+1440	stops	zero	both	cap alphabetic	cap alphabetic	716	21	60	776	60912	60880	60830
+1440	flow	nested	both	cap alphabetic	cap alphabetic	16	14	36	52	36686	36656	36636
+1440	flow	siblings	both	cap alphabetic	cap alphabetic	116	50	72	188	36848	36760	36732
+1440	flow	hidden	both	cap alphabetic	cap alphabetic	216	14	36	252	36686	36656	36636
+1440	flow	absolute	both	cap alphabetic	cap alphabetic	316	14	36	352	36716	36604	36572
+1440	flow	empty	both	cap alphabetic	cap alphabetic	416	26	36	452	19814	19708	19701
+1440	flow	two lines	both	cap alphabetic	cap alphabetic	516	50	72	588	36848	36760	36732
+1440	flow	direct	both	cap alphabetic	cap alphabetic	616	14	14	630	114	0	0
+1440	flow	middle	both	cap alphabetic	cap alphabetic	716	86	108	824	6034	5888	5854

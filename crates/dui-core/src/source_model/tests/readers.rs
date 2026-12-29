@@ -718,9 +718,9 @@ fn reader_accepts_additive_document_context_and_length_refinement() {
 }
 
 #[test]
-fn font_dependent_decoration_thickness_is_a_refinement_not_a_concrete_keyword() {
+fn decoration_thickness_accepts_keywords_and_legacy_refinements() {
     for keyword in ["auto", "from-font"] {
-        assert!(!accepts_style_value(
+        assert!(accepts_style_value(
             StyleProperty::TextDecorationThickness,
             &StyleValue::Keyword {
                 value: keyword.into()
@@ -747,9 +747,12 @@ fn font_dependent_decoration_thickness_is_a_refinement_not_a_concrete_keyword() 
             "value": keyword
         });
         let errors = rust_errors(&document);
+        assert!(errors.is_empty(), "{keyword}: {errors:?}");
+        document["components"][0]["root"]["style"][0]["value"]["value"] = json!("font");
         assert!(
-            errors.iter().any(|error| error.contains("not a value for")),
-            "concrete {keyword} must stay outside the model value vocabulary: {errors:?}"
+            rust_errors(&document)
+                .iter()
+                .any(|error| error.contains("not a value for"))
         );
     }
 }

@@ -1,0 +1,1178 @@
+[
+  {
+    "name": "GTK-style-caret_color-390-1.png",
+    "pixels": "33da087067f9783abb1af6bda4562173689c035f02f26fd76f545e503c25fffb",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 190,
+        "height": 21.19921875,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "GTK-style-caret_color-390-2.png",
+    "pixels": "4448601c54ef657f04c0377afe991a115d55d1688366a848c3f7c9c42a64ed02",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 190,
+        "height": 21.19921875,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "GTK-style-caret_color-1440-1.png",
+    "pixels": "aba9e24fe3e029c08f5048cbedec9ad150ca62ee34413b92c04a0fb73086839f",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 190,
+        "height": 21.19921875,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "GTK-style-caret_color-1440-2.png",
+    "pixels": "6ceae3b835a6b6a1180bcdc2b8f36223f4610b517511257f78243af1c461815c",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 190,
+        "height": 21.19921875,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "GTK-style-caret_ratio-390-1.png",
+    "pixels": "b0cd85f6680bfae2d8a344682ca93372e81f020918ae56251fb71944407b8cb3",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 190,
+        "height": 21.19921875,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "GTK-style-caret_ratio-390-2.png",
+    "pixels": "dd34bd7a82f511b0c86604b95417094588b98c09ab53fd9fb93b798ef055ae51",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 190,
+        "height": 21.19921875,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "GTK-style-caret_ratio-1440-1.png",
+    "pixels": "038da45e1e33f3518d0c53d706c082aa48f8d7f5cf83ff2f9910e70575a4d2a2",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 190,
+        "height": 21.19921875,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "GTK-style-caret_ratio-1440-2.png",
+    "pixels": "7afb36fdc519914a1227a820a76eb63161a33c8cecc6216f425dfdc0a2de7880",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 190,
+        "height": 21.19921875,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Compose-style.caret_color-focused-390-1.png",
+    "pixels": "10f243a39f2f1c3ac7b1adb12204e0fe468e51eb687b7d3d06399efa70bc3a39",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 26,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Compose-style.caret_color-focused-390-2.png",
+    "pixels": "153e436352b470e9f876f557e0dd518557cef24e90de6031e883e5f32b0d9a4f",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 26,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Compose-style.caret_color-focused-1440-1.png",
+    "pixels": "70b6f1c87305997d3ae84e687d8b80ba8f1492d902ddaeb6b9e08336a3edc86b",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 26,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Compose-style.caret_color-focused-1440-2.png",
+    "pixels": "e45d41b497850b7c509d31719fdf524ffb05a15fb2eb6a8a7c291871dd73596f",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 26,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_size-material3-390-1.png",
+    "pixels": "fb2d984af839f4525b0bd43a3c3a2c9b3282d613fa93e2162cfee898efa2a8d2",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_size-material3-390-2.png",
+    "pixels": "f8a7a6f4e7366a014720b57253ef814fa717416353ed6e896004f8765b14ad8f",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_size-material3-1440-1.png",
+    "pixels": "d9e4894c4a67fc8aa9f42349f1bc5b819a76d0bd7dc848eae16ac30383c160dd",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_size-material3-1440-2.png",
+    "pixels": "eb08aa76214be2e036957fa1f7e8f861611e433a0fb28739654acdfad1293a06",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_under_text-material3-390-1.png",
+    "pixels": "e647c3d6b7b632575e99f6f06d93db8d7e0fa3d5b1bb7fcde406e4faef12c4cb",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_under_text-material3-390-2.png",
+    "pixels": "81ba40e36f28a8331a37c1ebd82c17695e1d0254c0f0e1d8214383a9d3aed83c",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_under_text-material3-1440-1.png",
+    "pixels": "c3a80503d1c0676fd631e8d491c1c1cd069831c7c15df05c47affc804bc2106c",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_under_text-material3-1440-2.png",
+    "pixels": "b06c57f4db0b0ec205077aa7d8ee097367b7c4514faef1374caa49be02e7f313",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_over_text-material3-390-1.png",
+    "pixels": "df66bd80dcd56304d67cdd0d14d9b7aae56a16db65cb39b1892a7f93cd52f784",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_over_text-material3-390-2.png",
+    "pixels": "387414bcada165375c5dc790ea02d50ed1c1e270fa2f0df48248d8588cd1ca99",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_over_text-material3-1440-1.png",
+    "pixels": "7a8ea1394f013afd5741fdc211cb52c74e89394f29103c6ec510080657461b2a",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  },
+  {
+    "name": "Flutter-style.caret_over_text-material3-1440-2.png",
+    "pixels": "5c01dca5163c13e0324102d3df482c12348bebe9f1b1dd67d4ff5a12fad1145d",
+    "boxes": [
+      {
+        "id": "case",
+        "kind": "element",
+        "tag": "input",
+        "x": 32,
+        "y": 32,
+        "width": 120,
+        "height": 25,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "id": "root",
+        "kind": "element",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "border": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "padding": {
+          "left": 32,
+          "top": 32,
+          "right": 32,
+          "bottom": 32
+        }
+      }
+    ],
+    "texts": []
+  }
+]

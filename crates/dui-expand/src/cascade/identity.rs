@@ -58,6 +58,19 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
         &[direction, signature.inline_style_possible as u8],
     );
     hash_bytes(&mut hash, format!("{:?}", signature.inline_axes).as_bytes());
+    use super::transform::font::SizeInput;
+    match signature.transform_font {
+        SizeInput::Unknown => hash_bytes(&mut hash, &[0]),
+        SizeInput::Sheet { may_inherit } => hash_bytes(&mut hash, &[1, may_inherit as u8]),
+        SizeInput::Inline { px_bits, important } => {
+            hash_bytes(&mut hash, &[2, important as u8]);
+            hash_bytes(&mut hash, &px_bits.to_le_bytes());
+        }
+    }
+    if let Some(text) = &signature.inline_transform {
+        hash_bytes(&mut hash, &(text.len() as u64).to_le_bytes());
+        hash_bytes(&mut hash, text.as_bytes());
+    }
     hash_bytes(
         &mut hash,
         &(signature.inline_custom_properties.len() as u64).to_le_bytes(),
@@ -256,6 +269,7 @@ pub(super) fn next_evaluation_scope() -> usize {
 
 pub(super) fn cascade_environment_key(
     viewport: Option<Viewport>,
+    root_font_size: Option<f64>,
     color_scheme: Option<sm::ColorScheme>,
     scrollbar: Option<&sm::ScrollbarEnvironment>,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
@@ -265,5 +279,5 @@ pub(super) fn cascade_environment_key(
         .map(|(id, width)| format!("{id}={}", width.to_bits()))
         .collect::<Vec<_>>()
         .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
+    format!("{viewport:?}:{root_font_size:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
 }

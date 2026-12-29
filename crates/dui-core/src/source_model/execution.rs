@@ -25,6 +25,9 @@ pub struct ExecutedDocument {
     /// Deterministic environment inputs and observed clock/randomness usage for this execution.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub determinism: Option<ExecutionDeterminismEvidence>,
+    /// The action prefix observed on this document, without the supplied input values.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replay: Option<crate::action_replay::ReplayEvidence>,
 }
 
 /// Deterministic sandbox inputs and observed clock/randomness reads recorded by the executor.

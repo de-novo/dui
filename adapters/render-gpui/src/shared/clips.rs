@@ -85,9 +85,16 @@ pub(super) fn overflow_clip(
         return None;
     }
     let rect = frame(node);
+    let foreground = keyword(values, "foregroundLayers") == Some("border")
+        && !contained
+        && !values.contains_key("overflowClipBox")
+        && !values.contains_key("overflowClipMargin");
     // `overflowClipBox` and `overflowClipMargin` move the edge only for `clip`
     // (CSS Overflow 4 §overflow-clip-margin), never for a scrollable box.
-    let (mut area, radii) = if scrolls {
+    let (mut area, radii) = if foreground {
+        let hidden = |axis| mode(axis).is_some_and(|value| value != "visible");
+        foreground_clip(node, values, hidden("overflowX"), hidden("overflowY"))
+    } else if scrolls {
         inset(rect, elliptical_radii(values, rect), edges(node.border))
     } else {
         clip_edge(node, values)
@@ -96,6 +103,7 @@ pub(super) fn overflow_clip(
         Some(radius) => round(area, radius),
         None => radii,
     };
+    let (x, y) = (x || foreground, y || foreground);
     if !x {
         area.origin.x = parent.origin.x;
         area.size.width = parent.size.width;
@@ -115,6 +123,30 @@ pub(super) fn overflow_clip(
             EllipticalRadii::default()
         },
     ))
+}
+
+/// A foreground stroke covers a rectangular content mask. Clipping along one
+/// axis spans the outer box on that axis and excludes the two perpendicular
+/// edges with ink. Clipping both axes excludes all four painted edges.
+fn foreground_clip(node: &BoxNode, values: &Values, x: bool, y: bool) -> (Rect, EllipticalRadii) {
+    let [top, right, bottom, left] = super::border_sides::border_sides(values, edges(node.border));
+    let width = |side: super::border_sides::Stroke<'_>, exclude: bool| {
+        if exclude && side.color & 0xff != 0 {
+            side.width
+        } else {
+            px(0.)
+        }
+    };
+    inset(
+        frame(node),
+        EllipticalRadii::default(),
+        Edges {
+            left: width(left, y),
+            right: width(right, y),
+            top: width(top, x),
+            bottom: width(bottom, x),
+        },
+    )
 }
 
 /// Corners of one radius, as far as they fit into the area.
@@ -275,6 +307,35 @@ mod tests {
                 .0
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn foreground_stroke_masks_are_rectangular_and_only_exclude_ink() {
+        let node: BoxNode = serde_json::from_value(json!({
+            "id":"panel","kind":"element","x":10,"y":20,"width":100,"height":50,
+            "border":{"left":1,"right":2,"top":3,"bottom":4}
+        }))
+        .expect("box");
+        let mut values = values_with_radius(Px(10.));
+        values.insert("foregroundLayers".into(), Keyword("border".into()));
+        values.insert("borderStyle".into(), Keyword("solid".into()));
+        let parent = rect(400., 300.);
+        assert!(overflow_clip(&node, &values, parent).is_none());
+        for (x, y, alpha, expected) in [
+            ("clip", "visible", 128, (10., 23., 100., 43.)),
+            ("visible", "hidden", 128, (11., 20., 97., 50.)),
+            ("hidden", "hidden", 128, (11., 23., 97., 43.)),
+            ("hidden", "hidden", 0, (10., 20., 100., 50.)),
+        ] {
+            values.insert("overflowX".into(), Keyword(x.into()));
+            values.insert("overflowY".into(), Keyword(y.into()));
+            values.insert("borderColor".into(), RValue::Color(0x12345600 | alpha));
+            let (area, radii) = overflow_clip(&node, &values, parent).expect("mask");
+            let (left, top, width, height) = expected;
+            assert_eq!(area.origin, contour_point(left, top));
+            assert_eq!(area.size, size(px(width), px(height)));
+            assert_eq!(radii, EllipticalRadii::default());
+        }
     }
 
     #[test]

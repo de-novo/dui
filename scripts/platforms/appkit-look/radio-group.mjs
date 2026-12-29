@@ -1,7 +1,7 @@
 // A group of radio buttons as SwiftUI lays it out for a picker: the label, and beside it the
 // choices, one below the other or in a row.
 import { radio } from "./choices.mjs";
-import { round, sized } from "./facts.mjs";
+import { round, sized } from "../../../target/look-tools/look-facts.cjs";
 import { plain, text } from "./shared.mjs";
 
 const ROW = "variant:horizontal";

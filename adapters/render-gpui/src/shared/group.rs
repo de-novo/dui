@@ -22,9 +22,8 @@ use super::{
     images::Image,
     painter::SharedPainter,
     projected_layer,
-    style_values::{Rect, Values, frame, number},
-    text_font,
-    text_runs::{styled_runs, tracked_layout},
+    style_values::{Rect, Values, frame, keyword},
+    text_runs::apply_tracking,
 };
 use crate::{
     paint_order::{Chain, Painted, Step},
@@ -117,16 +116,16 @@ impl Glyphs for WindowGlyphs<'_> {
         text: &str,
         (scale, start): (f32, f32),
     ) -> Option<(LineInk, f32)> {
-        let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
-        let font_size = text_font::glyph_size(&fragment.style, self.web);
-        let mut line = super::web_line::shape(self.window.text_system(), text, font_size, &runs);
+        let (runs, mut line, _) = super::system_ui::shape(
+            self.window.text_system(),
+            text,
+            &fragment.style,
+            self.web,
+            None,
+        );
         super::vertical_forms::apply(&mut line, (text, &runs), &fragment.style);
         super::formula_text::apply(&mut line, fragment);
-        let spacing = fragment.style.font.letter_spacing;
-        let word_spacing = fragment.style.font.word_spacing;
-        if spacing != 0.0 || word_spacing != 0.0 {
-            *line = std::sync::Arc::new(tracked_layout(&line, text, spacing, word_spacing, None));
-        }
+        apply_tracking(&mut line, text, &fragment.style.font);
         if glyph_ink::may_change_form(
             (&line, &runs),
             &fragment.style,
@@ -299,7 +298,7 @@ impl Drawer<'_, '_> {
             Step::Foreground(of, _) => self.painter.draw_light(out, self.shift, of.node, alpha),
             Step::Content(of, own, inside) => {
                 let node = of.node;
-                if matches!(self.painter.tag(node), "svg" | "img")
+                if plan::is_picture(self.painter, node)
                     && let Some(entry) = self.painter.context.nodes.get(&node.id)
                 {
                     self.image(out, node, entry, alpha)?;
@@ -377,7 +376,7 @@ impl Drawer<'_, '_> {
         if !layered(self.painter, of.node) && self.page != Some(of.node.id.as_str()) {
             return self.steps(out, steps, base, glyphs);
         }
-        self.group(out, of, steps, false, glyphs)
+        self.group(out, of, steps, Some(base), glyphs)
     }
 
     /// Draws the steps of `of` as a group: its content, then its filter, reflection, mask
@@ -388,18 +387,26 @@ impl Drawer<'_, '_> {
         out: &mut Raster,
         of: &Painted<'_>,
         steps: &[Step<'_>],
-        root: bool,
+        parent_alpha: Option<f32>,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
         let node = of.node;
-        let base = of.opacity;
-        if base <= 0.0 && !root {
+        let root = parent_alpha.is_none();
+        if of.opacity <= 0.0 && !root {
             return Some(());
         }
         let painter = self.painter;
         let empty = Values::new();
         let raw = own(painter, node).unwrap_or(&empty);
         let values = painter.values(node);
+        // An effect (a clip, for example) may need a raster even for
+        // per-draw opacity. In that case keep the fade in each paint step.
+        let parent = parent_alpha.unwrap_or(1.0);
+        let (base, own_opacity) = if keyword(raw, "opacityCompositing") == Some("per-draw") {
+            (parent, 1.0)
+        } else {
+            (of.opacity, self.alpha(of.opacity, parent))
+        };
         let border_box = self.at(frame(node));
         // The paint that reaches `out` once the filter and reflection have spread it.
         let needed = self.at(reach(painter, node, raw, out.bounds() - self.shift));
@@ -420,7 +427,9 @@ impl Drawer<'_, '_> {
             self.show_behind(&mut layer, out, node, behind);
         }
         match &node.edge_fade {
-            Some(fade) => self.edge_faded(&mut layer, of, (fade, border_box), steps, glyphs)?,
+            Some(fade) => {
+                self.edge_faded(&mut layer, (node, base), (fade, border_box), steps, glyphs)?
+            }
             None => self.steps(&mut layer, steps, base, glyphs)?,
         }
         let mut filtered = self.filtered(out, layer, node, (raw, &values), (border_box, needed))?;
@@ -432,11 +441,6 @@ impl Drawer<'_, '_> {
             filtered = self.reflected(out, filtered, value, border_box, widths)?;
         }
         self.masked(&mut filtered, raw, border_box, widths, before)?;
-        let own_opacity = if root {
-            of.opacity
-        } else {
-            number(raw, "opacity").map_or(1.0, |value| value.clamp(0.0, 1.0) as f32)
-        };
         if let Some(Behind::Vibrancy(vibrancy)) = behind {
             vibrancy.color(&mut filtered, out);
         }
@@ -450,12 +454,12 @@ impl Drawer<'_, '_> {
     fn edge_faded(
         &self,
         layer: &mut Raster,
-        of: &Painted<'_>,
+        (node, base): (&BoxNode, f32),
         (fade, border_box): (&dui_layout::EdgeFade, Rect),
         steps: &[Step<'_>],
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
-        let of_box = |step: &Step<'_>| head(step).0.node.id == of.node.id;
+        let of_box = |step: &Step<'_>| head(step).0.node.id == node.id;
         let below = steps
             .iter()
             .take_while(|step| matches!(step, Step::Decoration(..)) && of_box(step))
@@ -467,13 +471,13 @@ impl Drawer<'_, '_> {
             .take_while(|step| matches!(step, Step::Foreground(..)) && of_box(step))
             .count();
         let (inside, above) = inside.split_at(inside.len() - above);
-        self.steps(layer, below, of.opacity, glyphs)?;
+        self.steps(layer, below, base, glyphs)?;
         if let Some(mut content) = sub_raster(layer, layer.bounds()) {
-            self.steps(&mut content, inside, of.opacity, glyphs)?;
+            self.steps(&mut content, inside, base, glyphs)?;
             super::edge_fade::apply(&mut content, fade, border_box, self.painter.scale);
             over_into(layer, &content, 1.0);
         }
-        self.steps(layer, above, of.opacity, glyphs)
+        self.steps(layer, above, base, glyphs)
     }
 }
 
@@ -710,7 +714,7 @@ impl SharedPainter<'_> {
         };
         let web = self.context.web;
         let glyphs = &mut WindowGlyphs { window, cx, web };
-        drawer.group(&mut out, of, steps, true, glyphs)?;
+        drawer.group(&mut out, of, steps, None, glyphs)?;
         if let Some(clips) = self.context.clips.get(&of.node.id) {
             let areas = clip_areas(self, of.node, clips);
             clip_coverage::apply(&mut out, &areas, sheet.offset);

@@ -8,6 +8,7 @@ pub mod cache;
 pub mod comments;
 pub mod compiler_oracle;
 pub mod diff;
+pub mod explorer;
 pub mod graph_view;
 pub mod inspect;
 #[cfg(all(unix, feature = "source-edit"))]

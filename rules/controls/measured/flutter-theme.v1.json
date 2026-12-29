@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "system": "Flutter 3.50.4",
+  "revision": "fd84ba6db81a704a5cc59ea539c3ecc244c930b3",
+  "platform": "android",
+  "textScale": 1,
+  "colors": {
+    "primary": {
+      "light": "#6750a4",
+      "dark": "#d0bcff"
+    },
+    "onPrimary": {
+      "light": "#ffffff",
+      "dark": "#381e72"
+    },
+    "primaryContainer": {
+      "light": "#eaddff",
+      "dark": "#4f378b"
+    },
+    "onPrimaryContainer": {
+      "light": "#4f378b",
+      "dark": "#eaddff"
+    },
+    "secondary": {
+      "light": "#625b71",
+      "dark": "#ccc2dc"
+    },
+    "onSecondary": {
+      "light": "#ffffff",
+      "dark": "#332d41"
+    },
+    "secondaryContainer": {
+      "light": "#e8def8",
+      "dark": "#4a4458"
+    },
+    "onSecondaryContainer": {
+      "light": "#4a4458",
+      "dark": "#e8def8"
+    },
+    "tertiary": {
+      "light": "#7d5260",
+      "dark": "#efb8c8"
+    },
+    "onTertiary": {
+      "light": "#ffffff",
+      "dark": "#492532"
+    },
+    "tertiaryContainer": {
+      "light": "#ffd8e4",
+      "dark": "#633b48"
+    },
+    "onTertiaryContainer": {
+      "light": "#633b48",
+      "dark": "#ffd8e4"
+    },
+    "error": {
+      "light": "#b3261e",
+      "dark": "#f2b8b5"
+    },
+    "onError": {
+      "light": "#ffffff",
+      "dark": "#601410"
+    },
+    "errorContainer": {
+      "light": "#f9dedc",
+      "dark": "#8c1d18"
+    },
+    "onErrorContainer": {
+      "light": "#8c1d18",
+      "dark": "#f9dedc"
+    },
+    "surface": {
+      "light": "#fef7ff",
+      "dark": "#141218"
+    },
+    "onSurface": {
+      "light": "#1d1b20",
+      "dark": "#e6e0e9"
+    },
+    "onSurfaceVariant": {
+      "light": "#49454f",
+      "dark": "#cac4d0"
+    },
+    "surfaceDim": {
+      "light": "#ded8e1",
+      "dark": "#141218"
+    },
+    "surfaceBright": {
+      "light": "#fef7ff",
+      "dark": "#3b383e"
+    },
+    "surfaceContainerLowest": {
+      "light": "#ffffff",
+      "dark": "#0f0d13"
+    },
+    "surfaceContainerLow": {
+      "light": "#f7f2fa",
+      "dark": "#1d1b20"
+    },
+    "surfaceContainer": {
+      "light": "#f3edf7",
+      "dark": "#211f26"
+    },
+    "surfaceContainerHigh": {
+      "light": "#ece6f0",
+      "dark": "#2b2930"
+    },
+    "surfaceContainerHighest": {
+      "light": "#e6e0e9",
+      "dark": "#36343b"
+    },
+    "outline": {
+      "light": "#79747e",
+      "dark": "#938f99"
+    },
+    "outlineVariant": {
+      "light": "#cac4d0",
+      "dark": "#49454f"
+    },
+    "inverseSurface": {
+      "light": "#322f35",
+      "dark": "#e6e0e9"
+    },
+    "onInverseSurface": {
+      "light": "#f5eff7",
+      "dark": "#322f35"
+    },
+    "inversePrimary": {
+      "light": "#d0bcff",
+      "dark": "#6750a4"
+    },
+    "shadow": {
+      "light": "#000000",
+      "dark": "#000000"
+    },
+    "scrim": {
+      "light": "#000000",
+      "dark": "#000000"
+    },
+    "surfaceTint": {
+      "light": "#6750a4",
+      "dark": "#d0bcff"
+    },
+    "primaryFixed": {
+      "light": "#eaddff",
+      "dark": "#eaddff"
+    },
+    "primaryFixedDim": {
+      "light": "#d0bcff",
+      "dark": "#d0bcff"
+    },
+    "onPrimaryFixed": {
+      "light": "#21005d",
+      "dark": "#21005d"
+    },
+    "onPrimaryFixedVariant": {
+      "light": "#4f378b",
+      "dark": "#4f378b"
+    },
+    "secondaryFixed": {
+      "light": "#e8def8",
+      "dark": "#e8def8"
+    },
+    "secondaryFixedDim": {
+      "light": "#ccc2dc",
+      "dark": "#ccc2dc"
+    },
+    "onSecondaryFixed": {
+      "light": "#1d192b",
+      "dark": "#1d192b"
+    },
+    "onSecondaryFixedVariant": {
+      "light": "#4a4458",
+      "dark": "#4a4458"
+    },
+    "tertiaryFixed": {
+      "light": "#ffd8e4",
+      "dark": "#ffd8e4"
+    },
+    "tertiaryFixedDim": {
+      "light": "#efb8c8",
+      "dark": "#efb8c8"
+    },
+    "onTertiaryFixed": {
+      "light": "#31111d",
+      "dark": "#31111d"
+    },
+    "onTertiaryFixedVariant": {
+      "light": "#633b48",
+      "dark": "#633b48"
+    }
+  },
+  "text": {
+    "displayLarge": {
+      "fontFamily": "Roboto",
+      "fontSize": 57.0,
+      "height": 1.12,
+      "fontWeight": 400,
+      "letterSpacing": -0.25
+    },
+    "displayMedium": {
+      "fontFamily": "Roboto",
+      "fontSize": 45.0,
+      "height": 1.16,
+      "fontWeight": 400,
+      "letterSpacing": 0.0
+    },
+    "displaySmall": {
+      "fontFamily": "Roboto",
+      "fontSize": 36.0,
+      "height": 1.22,
+      "fontWeight": 400,
+      "letterSpacing": 0.0
+    },
+    "headlineLarge": {
+      "fontFamily": "Roboto",
+      "fontSize": 32.0,
+      "height": 1.25,
+      "fontWeight": 400,
+      "letterSpacing": 0.0
+    },
+    "headlineMedium": {
+      "fontFamily": "Roboto",
+      "fontSize": 28.0,
+      "height": 1.29,
+      "fontWeight": 400,
+      "letterSpacing": 0.0
+    },
+    "headlineSmall": {
+      "fontFamily": "Roboto",
+      "fontSize": 24.0,
+      "height": 1.33,
+      "fontWeight": 400,
+      "letterSpacing": 0.0
+    },
+    "titleLarge": {
+      "fontFamily": "Roboto",
+      "fontSize": 22.0,
+      "height": 1.27,
+      "fontWeight": 400,
+      "letterSpacing": 0.0
+    },
+    "titleMedium": {
+      "fontFamily": "Roboto",
+      "fontSize": 16.0,
+      "height": 1.5,
+      "fontWeight": 500,
+      "letterSpacing": 0.15
+    },
+    "titleSmall": {
+      "fontFamily": "Roboto",
+      "fontSize": 14.0,
+      "height": 1.43,
+      "fontWeight": 500,
+      "letterSpacing": 0.1
+    },
+    "bodyLarge": {
+      "fontFamily": "Roboto",
+      "fontSize": 16.0,
+      "height": 1.5,
+      "fontWeight": 400,
+      "letterSpacing": 0.5
+    },
+    "bodyMedium": {
+      "fontFamily": "Roboto",
+      "fontSize": 14.0,
+      "height": 1.43,
+      "fontWeight": 400,
+      "letterSpacing": 0.25
+    },
+    "bodySmall": {
+      "fontFamily": "Roboto",
+      "fontSize": 12.0,
+      "height": 1.33,
+      "fontWeight": 400,
+      "letterSpacing": 0.4
+    },
+    "labelLarge": {
+      "fontFamily": "Roboto",
+      "fontSize": 14.0,
+      "height": 1.43,
+      "fontWeight": 500,
+      "letterSpacing": 0.1
+    },
+    "labelMedium": {
+      "fontFamily": "Roboto",
+      "fontSize": 12.0,
+      "height": 1.33,
+      "fontWeight": 500,
+      "letterSpacing": 0.5
+    },
+    "labelSmall": {
+      "fontFamily": "Roboto",
+      "fontSize": 11.0,
+      "height": 1.45,
+      "fontWeight": 500,
+      "letterSpacing": 0.5
+    }
+  }
+}

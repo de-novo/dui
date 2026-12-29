@@ -16,12 +16,14 @@ static CONTROLS: &[ControlKind] = &[ControlKind {
     },
 }];
 static FIRST: Area = Area {
+    selectors: &[],
     name: "one",
     kinds: &[],
     groups: &[],
     controls: CONTROLS,
 };
 static OTHER: Area = Area {
+    selectors: &[],
     name: "two",
     kinds: &[],
     groups: &[],
@@ -30,30 +32,60 @@ static OTHER: Area = Area {
 
 #[test]
 fn controls_and_value_kinds_are_registered_once() {
-    let table =
-        Register::new(&[&foundation::AREA, &FIRST], &[]).expect("independent registrations");
+    let table = Register::new(&[&foundation::AREA, &FIRST]).expect("independent registrations");
     let button = table.control("sample", "Button").expect("registered");
     assert_eq!((button.read)(&[]).expect("read").kind, "button");
     assert!(table.control("other", "Button").is_none());
     assert!(table.kind("dp").is_some());
     assert!(matches!(
-        Register::new(&[&FIRST, &OTHER], &[]),
+        Register::new(&[&FIRST, &OTHER]),
         Err(RegisterError::DuplicateControl("sample", "Button"))
     ));
     assert!(matches!(
-        Register::new(&[&FIRST, &FIRST], &[]),
+        Register::new(&[&FIRST, &FIRST]),
         Err(RegisterError::DuplicateArea("one"))
     ));
 }
 
 #[test]
-fn the_pending_list_and_register_cover_the_real_rules() {
-    let converter = dui_native_map::converter().expect("valid native rules");
-    for pending in dui_native_map::not_ported::NOT_PORTED {
-        assert!(
-            converter.rules.kinds().any(|name| name == pending.kind),
-            "stale pending kind {}",
-            pending.kind
+fn readers_cannot_shadow_a_selector_or_cover_an_unknown_kind() {
+    use foundation::register::{Converted, GroupKind, ValueKind};
+    static COLLISION: Area = Area {
+        name: "other",
+        controls: &[],
+        groups: &[],
+        selectors: &[],
+        kinds: &[ValueKind {
+            name: "owner",
+            convert: |_, _| Converted::Nothing,
+        }],
+    };
+    static GROUP: Area = Area {
+        name: "group",
+        controls: &[],
+        kinds: &[],
+        selectors: &[],
+        groups: &[GroupKind {
+            name: "owner",
+            combine: |_, _| None,
+            unresolved: "missing",
+        }],
+    };
+    for pair in [
+        [&foundation::AREA, &COLLISION],
+        [&GROUP, &foundation::AREA],
+        [&COLLISION, &GROUP],
+    ] {
+        assert!(matches!(
+            Register::new(&pair),
+            Err(RegisterError::Duplicate("owner"))
+        ));
+    }
+    let empty = Register::new(&[]).expect("empty register");
+    for name in ["owner", "reactNativeShadow", "unlisted"] {
+        assert_eq!(
+            empty.check([name].into_iter()),
+            Err(RegisterError::Unknown(name.into()))
         );
     }
 }

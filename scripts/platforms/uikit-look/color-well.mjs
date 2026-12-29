@@ -1,7 +1,7 @@
 // The color well of an iPhone: a wheel of hues that fades to its middle, and over it the chosen
 // color in a ring of the window's own color. Without a color the wheel is all there is.
 import { MIDDLE, layers, percent, wheel } from "../appkit-look/colors.mjs";
-import { channels, round } from "../look-facts.mjs";
+import { channels, round } from "../../../target/look-tools/look-facts.cjs";
 import { text, unmeasured } from "./shared.mjs";
 
 const ID = "color-button";

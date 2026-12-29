@@ -1,7 +1,7 @@
 // What a view that moves by itself shows at rest.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 const location = { file: "app", line: 1, column: 1 };
 const tree = (type, args, ...calls) => controlTree({ platform: "ios", type, arguments: args, calls: calls.map((name) => ({ name, arguments: {} })), location }, () => ({ style: [], unresolvedStyle: [] }));

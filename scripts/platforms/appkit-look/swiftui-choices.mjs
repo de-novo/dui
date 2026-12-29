@@ -1,6 +1,6 @@
 // The checkbox, the switch and the toggle button of SwiftUI on macOS, where they differ from the
 // controls of AppKit that draw them: the words stand closer to the box, or before the switch.
-import { round, sized } from "./facts.mjs";
+import { round, sized } from "../../../target/look-tools/look-facts.cjs";
 
 /// The variant that a toggle of SwiftUI has.
 export const SWIFTUI = "variant:swiftui";

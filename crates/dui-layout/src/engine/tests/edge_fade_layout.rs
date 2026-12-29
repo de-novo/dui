@@ -51,6 +51,7 @@ fn soft_edges_fade_toward_the_overflow_by_the_length_left_to_scroll() {
     long.push((P::ScrollEdgeEffectLength, px(80.0)));
     let fade = scroller((300.0, 100.0), long).edge_fade.expect("fade");
     assert_eq!((fade.right, fade.bottom), (50.0, 0.0));
+    assert_eq!(fade.gradients, Some([0., 80., 0., 0.]));
     assert_eq!(scroller((100.0, 200.0), Vec::new()).edge_fade, None);
 }
 
@@ -64,4 +65,33 @@ fn a_hard_edge_effect_is_reported() {
             .any(|reason| reason.starts_with("scrollEdgeEffect: hard")),
         "{node:#?}"
     );
+}
+
+#[test]
+fn optional_edge_fade_round_trips_without_changing_its_wire_shape() {
+    use serde_json::{from_value, json, to_value};
+
+    let soft = (P::ScrollEdgeEffect, keyword("soft"));
+    let mut expected = json!({
+        "area": {"x": 0.0, "y": 0.0, "width": 100.0, "height": 100.0},
+        "top": 0.0, "right": 12.0, "bottom": 0.0, "left": 0.0
+    });
+    let ordinary = expected.clone();
+    expected["right"] = json!(50.0);
+    expected["gradients"] = json!([0.0, 80.0, 0.0, 0.0]);
+    for (style, fade) in [
+        (vec![], None),
+        (vec![soft.clone()], Some(ordinary)),
+        (
+            vec![soft, (P::ScrollEdgeEffectLength, px(80.0))],
+            Some(expected),
+        ),
+    ] {
+        let node = scroller((300.0, 100.0), style);
+        let wire = to_value(&node).expect("serialize scroller");
+        assert_eq!(wire.get("edgeFade"), fade.as_ref());
+        let decoded: BoxNode = from_value(wire.clone()).expect("read scroller");
+        assert_eq!(decoded.edge_fade, node.edge_fade);
+        assert_eq!(to_value(decoded).expect("serialize again"), wire);
+    }
 }

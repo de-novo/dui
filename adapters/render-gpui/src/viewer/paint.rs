@@ -32,6 +32,8 @@ pub(super) struct Painted {
     pub(super) reported: usize,
     pub(super) unresolved: usize,
     pub(super) unrenderable: usize,
+    /// Keep the first report with a missing rendering capability for this paint only.
+    pub(super) first_unsupported: Option<std::rc::Rc<crate::RenderReport>>,
     /// What the frame has still time for.
     pub(super) pace: crate::Pace,
 }
@@ -491,6 +493,9 @@ impl Viewer {
             painted.reported += 1;
             painted.unresolved += report.unresolved.len();
             painted.unrenderable += report.unrenderable.len();
+            if !report.unrenderable.is_empty() {
+                painted.first_unsupported.get_or_insert(report);
+            }
         }
         window.paint_quad(fill(rect, crate::hsla(frame.background)));
         let zoom = self.camera.zoom;
@@ -498,6 +503,9 @@ impl Viewer {
         let (inexact, blank) = (pace.inexact(), pace.blank());
         let failures = frame.paint_on_map(rect.origin, zoom, pace, window, cx);
         let shows = pace.blank() == blank;
+        if shows {
+            self.archive.preview_presented(i);
+        }
         let complete = shows.then_some(pace.inexact() == inexact);
         self.live.painted(self.archive.cards[i].id(), complete);
         // Paint the static report cannot know about, such as an effect
@@ -555,6 +563,10 @@ impl Viewer {
     fn screen_label(&self, card: &Card, rect: Rect) -> Option<String> {
         let text = match &card.frame {
             Err(err) => missing_label(err),
+            Ok(_) if self.archive.is_replay() => card
+                .name
+                .split_once(" · ")
+                .map_or(&*card.name, |(_, visit)| visit),
             Ok(_) => &card.route,
         };
         let short = text

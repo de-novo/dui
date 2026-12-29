@@ -1,5 +1,5 @@
 //! Why a fact was not converted. Each text is written in one place, as the present converter
-//! writes it (adapters/native-map/style-facts.mjs).
+//! writes it (adapters/native-map/style-facts.mts).
 
 use std::fmt;
 
@@ -17,8 +17,6 @@ pub enum Reason {
     Unmapped,
     /// The reader could not resolve the fact.
     Problem(String),
-    /// The kind of the rule belongs to an area that is not in Rust yet.
-    NotPortedYet { kind: String, area: &'static str },
 }
 
 impl fmt::Display for Reason {
@@ -32,10 +30,6 @@ impl fmt::Display for Reason {
             }
             Reason::Unmapped => formatter.write_str("Unmapped native style input"),
             Reason::Problem(text) => formatter.write_str(text),
-            Reason::NotPortedYet { kind, area } => write!(
-                formatter,
-                "Not ported yet: the kind {kind} of the area {area}"
-            ),
         }
     }
 }

@@ -45,7 +45,9 @@ fn style_key(painter: &SharedPainter<'_>, id: &str) -> u64 {
     .hash(&mut hasher);
     if let Some(entry) = context.nodes.get(id)
         && let Some(tag) = entry.get("tag").and_then(Value::as_str)
-        && (matches!(tag, "svg" | "img" | "canvas") || is_field_tag(tag))
+        && (entry.get("symbol").is_some()
+            || matches!(tag, "svg" | "img" | "canvas")
+            || is_field_tag(tag))
     {
         entry.to_string().hash(&mut hasher);
         context.drawings.text(id).hash(&mut hasher);

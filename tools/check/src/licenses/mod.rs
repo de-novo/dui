@@ -98,7 +98,9 @@ impl Review {
 }
 
 fn skipped(path: &str) -> bool {
-    path.starts_with("fixtures/") || path.starts_with("examples/")
+    // This fixture is our own Web API verifier, so review its dependencies.
+    (path.starts_with("fixtures/") && !path.starts_with("fixtures/web-api/"))
+        || path.starts_with("examples/")
 }
 fn tracked(pattern: &str) -> Result<Vec<String>> {
     let files = output(Command::new("git").args(["ls-files", "-z", "--", pattern]))?;

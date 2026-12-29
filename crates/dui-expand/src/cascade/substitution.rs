@@ -1,6 +1,7 @@
 //! Replaces a declaration's `var()` references and reads the result with the property's grammar.
 
-use super::calc::parse_calc_length_viewport;
+use super::calc::LengthContext;
+use super::calc::parse_calc_length;
 use super::candidates::Candidates;
 use super::custom_properties::{Substitution, find_var_call, substitute_vars};
 use super::element_ctx::ElementCascadeCtx;
@@ -18,7 +19,6 @@ use super::substituted_value::{
     normalize_font_family_list, parse_substituted_value,
 };
 use super::value_text::{css_wide_keyword_name, raw_text};
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeSet;
@@ -47,12 +47,13 @@ impl ElementCascadeCtx<'_> {
             css_properties,
             css_property: declaration_css_property,
             from,
-            viewport: self.viewport,
+            lengths: self.lengths(property),
             pending_shorthand: reason
                 == "CSS custom property substitution is required before shorthand decomposition",
         };
         let value = match substitute_vars(text, self, &mut BTreeSet::new(), 0) {
             Substitution::Unknown => return decision,
+            Substitution::Invalid if declaration.scroll_inset() => Some(scroll_reset()),
             Substitution::Invalid => (property == sm::StyleProperty::MaskLayers)
                 .then(|| invalid_mask_geometry(css_properties))
                 .flatten(),
@@ -84,12 +85,25 @@ struct SubstitutedDeclaration<'a> {
     /// The property the winning declaration names.
     css_property: &'a str,
     from: &'a sm::StyleSource,
-    viewport: Option<Viewport>,
+    lengths: LengthContext,
     /// The declaration is a shorthand that substitution kept from being split.
     pending_shorthand: bool,
 }
 
+/// A scroll inset is not inherited. A computed-invalid shorthand resets
+/// both sides even if one of its tokens was a perfectly good length.
+fn scroll_reset() -> sm::StyleValue {
+    sm::StyleValue::Keyword {
+        value: "unset".into(),
+    }
+}
+
 impl SubstitutedDeclaration<'_> {
+    fn scroll_inset(&self) -> bool {
+        self.css_property.starts_with("scroll-margin")
+            || self.css_property.starts_with("scroll-padding")
+    }
+
     /// The value `text` gives the property; `None` when it cannot hold such a value.
     fn value(&self, text: &str, exact_typed: Option<sm::StyleValue>) -> Option<sm::StyleValue> {
         let property = self.property;
@@ -103,6 +117,12 @@ impl SubstitutedDeclaration<'_> {
                 text,
                 "Cannot determine style value locally from built CSS",
             ));
+        }
+        if self.scroll_inset()
+            && (css_token_stream_empty(text)
+                || dui_css::grammar::invalid_at_parse_time(self.css_property, text))
+        {
+            return Some(scroll_reset());
         }
         if css_token_stream_empty(text) {
             return Some(invalid_substitution_value(property).unwrap_or_else(|| {
@@ -162,7 +182,7 @@ impl SubstitutedDeclaration<'_> {
                     text,
                     self.css_properties,
                     self.from,
-                    self.viewport,
+                    self.lengths,
                 )
                 .unwrap_or_else(|| unresolved(text, "Cannot decompose CSS shorthand locally")),
             );
@@ -175,6 +195,7 @@ impl SubstitutedDeclaration<'_> {
         if matches!(
             self.css_property,
             "display"
+                | "white-space"
                 | "zoom"
                 | "grid-auto-flow"
                 | "grid-auto-columns"
@@ -209,17 +230,17 @@ impl SubstitutedDeclaration<'_> {
                 .then(|| normalize_font_family_list(text))
                 .flatten()
                 .map(|value| sm::StyleValue::Keyword { value }),
-            parse_calc_length_viewport(text, self.viewport),
+            parse_calc_length(text, self.lengths),
             typed_math_substitution(self.css_property, text).and_then(Result::ok),
             dui_css::declaration(self.css_property, text)
                 .map(|(_, value)| value)
                 .filter(resolved),
-            parse_substituted_value(text, self.viewport),
+            parse_substituted_value(text, self.lengths),
             (property == sm::StyleProperty::BoxShadow)
                 .then(|| parse_box_shadow_text(text))
                 .flatten(),
             (property == sm::StyleProperty::BackdropBlur)
-                .then(|| parse_backdrop_blur_text(text, self.viewport))
+                .then(|| parse_backdrop_blur_text(text, self.lengths))
                 .flatten(),
         ]
         .into_iter()
@@ -308,6 +329,17 @@ pub(super) fn property_text(
         return Ok(Some(raw.to_owned()));
     }
     match substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
+        // The substitution has already won. A provably invalid counter
+        // list computes to none and cannot revive an earlier declaration.
+        Substitution::Value { text, .. }
+            if matches!(
+                property,
+                "counter-reset" | "counter-increment" | "counter-set"
+            ) && (css_token_stream_empty(&text)
+                || dui_css::grammar::invalid_at_parse_time(property, &text)) =>
+        {
+            Ok(Some("unset".to_owned()))
+        }
         Substitution::Value { text, .. } => Ok(Some(text)),
         Substitution::Invalid => Ok(Some("unset".to_owned())),
         Substitution::Unknown => Err(unproven()),

@@ -162,6 +162,15 @@ pub fn wait_within(
     budget: ProcessBudget,
     cancellation: Option<&Arc<AtomicBool>>,
 ) -> std::io::Result<Result<Usage, LimitHit>> {
+    wait_observing(child, budget, cancellation, &mut |_| {})
+}
+
+pub(crate) fn wait_observing(
+    child: &mut Child,
+    budget: ProcessBudget,
+    cancellation: Option<&Arc<AtomicBool>>,
+    observe: &mut dyn FnMut(Usage),
+) -> std::io::Result<Result<Usage, LimitHit>> {
     let started = Instant::now();
     let pid = child.id();
     let mut usage = Usage::default();
@@ -193,6 +202,7 @@ pub fn wait_within(
             if sampled_at.is_none_or(|at| at.elapsed() >= SAMPLE_EVERY) {
                 if let Some(sample) = tree_usage(pid) {
                     merge_sample(&mut usage, sample);
+                    observe(usage);
                 }
                 sampled_at = Some(Instant::now());
             }

@@ -290,6 +290,16 @@ pub(super) fn cut(
 /// A line with the part to keep on its right.
 type Seam = (Point<Pixels>, Point<Pixels>);
 
+/// The circular outline of a dot, including dots smaller than a device pixel.
+pub(super) fn round_dot(centre: Point<Pixels>, half: f32) -> Vec<Point<Pixels>> {
+    (0..32)
+        .map(|step| {
+            let a = step as f32 / 32.0 * std::f32::consts::TAU;
+            centre + point(px(a.cos() * half), px(a.sin() * half))
+        })
+        .collect()
+}
+
 /// Adds a dot around `centre`, cut at `seams`.
 fn push_dot(centre: Point<Pixels>, width: f32, round: bool, seams: &[Seam], out: &mut Vec<Shape>) {
     let half = width / 2.0;
@@ -302,12 +312,7 @@ fn push_dot(centre: Point<Pixels>, width: f32, round: bool, seams: &[Seam], out:
         return;
     }
     let mut polygon: Vec<Point<Pixels>> = if round {
-        (0..32)
-            .map(|step| {
-                let a = step as f32 / 32.0 * std::f32::consts::TAU;
-                centre + point(px(a.cos() * half), px(a.sin() * half))
-            })
-            .collect()
+        round_dot(centre, half)
     } else {
         vec![
             square.origin,

@@ -12,6 +12,7 @@
 use dui_layout::transform::Homography;
 use std::sync::Arc;
 
+mod aligned;
 mod composite;
 
 /// The largest edge of a raster, in device pixels.
@@ -469,6 +470,7 @@ pub(crate) fn warp(
     let from_screen = invert(to_screen)?;
     let (w, h) = (u32::try_from(x1 - x0).ok()?, u32::try_from(y1 - y0).ok()?);
     let (left, top) = (x0 as f64, y0 as f64);
+    let aligned = aligned::exact(layer, to_screen, scale);
     let composited = match layer.sampling {
         Sampling::Supersampled => None,
         Sampling::Composited | Sampling::Aliased => {
@@ -480,6 +482,7 @@ pub(crate) fn warp(
         for column in 0..w {
             let pixel = (left + f64::from(column), top + f64::from(row));
             let sum = match &composited {
+                None if aligned => aligned::pixel(layer, &from_screen, region, pixel, scale),
                 None => supersampled(layer, &from_screen, region, pixel, scale),
                 Some(outline) => {
                     composite::pixel(layer, (&from_screen, outline), region, pixel, scale)

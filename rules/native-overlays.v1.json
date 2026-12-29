@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "description": "The positions of overlays and bars and the alignments of a view within a layer.",
+  "places": {
+    "center": [["position","fixed"],["top",0],["right",0],["bottom",0],["left",0],["display","flex"],["alignItems","center"],["justifyContent","center"]],
+    "bottom": [["position","fixed"],["top",0],["right",0],["bottom",0],["left",0],["display","flex"],["alignItems","end"],["justifyContent","center"]],
+    "start": [["position","fixed"],["top",0],["right",0],["bottom",0],["left",0],["display","flex"],["alignItems","stretch"],["justifyContent","start"]],
+    "screen": [["position","fixed"],["top",0],["right",0],["bottom",0],["left",0],["display","flex"],["alignItems","stretch"],["justifyContent","stretch"]],
+    "above": [["position","absolute"],["bottom","100%"],["left",0]],
+    "below": [["position","absolute"],["top","100%"],["left",0]],
+    "above-middle": [["position","absolute"],["bottom","100%"],["left","50%"],["transform",{"kind":"transforms","operations":[{"translate":{"x":{"value":-50,"unit":"percent"},"y":{"value":0,"unit":"dp"}}}]}]],
+    "before": [["position","absolute"],["right","100%"],["top",0]],
+    "after": [["position","absolute"],["left","100%"],["top",0]],
+    "onto": [["position","absolute"],["top",0],["left",0]],
+    "ontoRight": [["position","absolute"],["top",0],["right",0]],
+    "behind": [["position","absolute"],["top",0],["right",0],["bottom",0],["left",0],["display","flex"],["alignItems","stretch"]],
+    "filled": [["position","absolute"],["top",0],["right",0],["bottom",0],["left",0],["direction","overlay"]],
+    "over": [["position","absolute"],["top",0],["right",0],["bottom",0],["left",0],["display","flex"],["alignItems","stretch"]]
+  },
+  "edges": {
+    "top": ["column",true],
+    "bottom": ["column",false],
+    "leading": ["row",true],
+    "trailing": ["row",false]
+  },
+  "alignments": {
+    "top": "start",
+    "leading": "start",
+    "center": "center",
+    "bottom": "end",
+    "trailing": "end",
+    "fill": "stretch"
+  },
+  "corners": {
+    "topLeading": ["start","start"],
+    "top": ["center","start"],
+    "topTrailing": ["end","start"],
+    "leading": ["start","center"],
+    "center": ["center","center"],
+    "trailing": ["end","center"],
+    "bottomLeading": ["start","end"],
+    "bottom": ["center","end"],
+    "bottomTrailing": ["end","end"]
+  }
+}

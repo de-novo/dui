@@ -9,10 +9,12 @@ mod arguments;
 mod bundles;
 mod colors;
 mod constraints;
+pub mod declarations;
 pub mod groups;
 mod named;
 mod paint;
 pub mod placement;
+mod react_native;
 mod register;
 mod sdk;
 pub mod shapes;
@@ -184,6 +186,21 @@ impl Inputs {
                 }
                 for name in entry.at("inputs").items().iter().filter_map(F::text) {
                     let key = format!("{platform}/{name}");
+                    if self.registry.rule(&key).is_some()
+                        || self.registry.unconverted(&key).is_some()
+                    {
+                        return Err(format!("Duplicate style binding {key}"));
+                    }
+                    if let Some(alias) = spec.string("as")
+                        && self.registry.rule(alias).is_none()
+                    {
+                        return Err(format!("Unknown defining input {alias}"));
+                    }
+                    if let Some(reason) = spec.string("reason")
+                        && self.registry.reason(reason).is_none()
+                    {
+                        return Err(format!("Unknown reason {reason}"));
+                    }
                     if self.direct(&key) {
                         return Err(format!("Duplicate native input {key}"));
                     }
@@ -206,6 +223,7 @@ impl Inputs {
     /// Breadth first, most specific family first at each level.
     pub fn candidates(&self, input: &str) -> Vec<String> {
         let mut queue = vec![input.to_string()];
+        queue.extend(self.inherited_view_style(input));
         let mut i = 0;
         while i < queue.len() {
             for (prefix, from) in &self.families {

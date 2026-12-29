@@ -1,7 +1,7 @@
 use crate::measure::FontMetrics;
 use dui_core::source_model as sm;
 use dui_core::source_model::calculation;
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LayoutEnvironment {
@@ -811,22 +811,22 @@ fn value_length_pixels_condition(length: &sm::Length, env: LayoutEnvironment) ->
     length_px(length, env.without_zoom(), env.root_font_size, env.width).unwrap_or(f64::INFINITY)
 }
 
-fn resolve_value(
-    value: &sm::StyleValue,
+fn resolve_value<'a>(
+    value: &'a sm::StyleValue,
     parent: &ComputedStyle,
     property: sm::StyleProperty,
     depth: usize,
-) -> Result<Option<sm::StyleValue>, String> {
+) -> Result<Option<sm::StyleValue>, Cow<'a, str>> {
     if depth > 8 {
-        return Err("token recursion".to_owned());
+        return Err("token recursion".into());
     }
     match value {
-        sm::StyleValue::Unresolved { reason, .. } => Err(reason.clone()),
+        sm::StyleValue::Unresolved { reason, .. } => Err(Cow::Borrowed(reason)),
         sm::StyleValue::Token { token, resolved } => {
             if let Some(resolved) = resolved {
                 resolve_value(resolved, parent, property, depth + 1)
             } else {
-                Err(format!("missing token {token}"))
+                Err(Cow::Owned(format!("missing token {token}")))
             }
         }
         sm::StyleValue::Keyword { value } if value == "inherit" => {
@@ -866,26 +866,26 @@ fn resolve_value(
             }
         }
         sm::StyleValue::GridAreas { rows } => {
-            sm::grid_template_area_rects(rows).map_err(str::to_owned)?;
+            sm::grid_template_area_rects(rows)?;
             Ok(Some(value.clone()))
         }
         sm::StyleValue::GridLine { name, index, span } => {
             if !sm::is_valid_grid_line_name(name) {
-                return Err("must be a valid CSS grid <custom-ident>".to_owned());
+                return Err("must be a valid CSS grid <custom-ident>".into());
             }
             if let Some(index) = *index {
                 if *span {
                     if index < 1 {
-                        return Err("named grid span count must be a positive integer".to_owned());
+                        return Err("named grid span count must be a positive integer".into());
                     }
                 } else if index == 0 {
-                    return Err("named grid line index must be a non-zero integer".to_owned());
+                    return Err("named grid line index must be a non-zero integer".into());
                 }
             }
             Ok(Some(value.clone()))
         }
         sm::StyleValue::Tracks { tracks } if !crate::length_sum::tracks_are_sizable(tracks) => {
-            Err("a track that adds a percentage and a length is not sized".to_owned())
+            Err("a track that adds a percentage and a length is not sized".into())
         }
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
@@ -975,28 +975,32 @@ pub fn compute_style(
             }
             // A font size that is not known leaves the inherited one with its evidence.
             Ok(None) => {
+                if declaration.property.requires_list() {
+                    values.remove(&declaration.property);
+                    unresolved_values.insert(declaration.property, declaration.value.clone());
+                }
                 unresolved.push(format!(
                     "{}: no proven inherited value",
                     declaration.property_name()
                 ));
             }
             Err(reason) => {
-                if matches!(
-                    declaration.property,
-                    sm::StyleProperty::WordBreak
-                        | sm::StyleProperty::GridTemplateAreas
-                        | sm::StyleProperty::GridAutoFlow
-                        | sm::StyleProperty::GridAutoColumns
-                        | sm::StyleProperty::GridAutoRows
-                        | sm::StyleProperty::GridColumnStart
-                        | sm::StyleProperty::GridColumnEnd
-                        | sm::StyleProperty::GridRowStart
-                        | sm::StyleProperty::GridRowEnd
-                ) {
+                if declaration.property.requires_list()
+                    || matches!(
+                        declaration.property,
+                        sm::StyleProperty::WordBreak
+                            | sm::StyleProperty::GridTemplateAreas
+                            | sm::StyleProperty::GridAutoFlow
+                            | sm::StyleProperty::GridColumnStart
+                            | sm::StyleProperty::GridColumnEnd
+                            | sm::StyleProperty::GridRowStart
+                            | sm::StyleProperty::GridRowEnd
+                    )
+                {
                     values.remove(&declaration.property);
                 }
                 unresolved_values.insert(declaration.property, declaration.value.clone());
-                unresolved.push(format!("{}: {reason}", declaration.property_name()));
+                unresolved.push([declaration.property_name(), ": ", reason.as_ref()].concat());
             }
         }
     }
@@ -1451,8 +1455,10 @@ mod geometry_tests {
         let declaration = sm::StyleDeclaration {
             important: None,
             property: sm::StyleProperty::BorderTopColor,
-            value: sm::StyleValue::Keyword {
-                value: "red".to_owned(),
+            value: sm::StyleValue::Unresolved {
+                text: "red".into(),
+                reason: "stylesheet missing: 색상".into(),
+                refinement: None,
             },
             when: None,
             provenance: None,
@@ -1470,9 +1476,33 @@ mod geometry_tests {
                 },
             },
         };
-        let entry = format!("{}: some reason", declaration.property_name());
+        let env = LayoutEnvironment {
+            width: 390.0,
+            height: 844.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let token = sm::StyleDeclaration {
+            property: sm::StyleProperty::PaddingStart,
+            value: sm::StyleValue::Token {
+                token: "inset".into(),
+                resolved: None,
+            },
+            ..declaration.clone()
+        };
+        let style = compute_style(&[declaration, token], &ComputedStyle::default(), env);
         assert_eq!(
-            unresolved_entry_property(&entry),
+            style.unresolved,
+            [
+                "borderTopColor: stylesheet missing: 색상",
+                "paddingStart: missing token inset"
+            ]
+        );
+        assert_eq!(
+            unresolved_entry_property(&style.unresolved[0]),
             Some(sm::StyleProperty::BorderTopColor)
         );
         let serde_name = serde_json::to_string(&sm::StyleProperty::PaddingStart)

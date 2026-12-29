@@ -1,12 +1,13 @@
-// Astro static models must mount document body content, not an `[html]` placeholder, and a
-// source save must invalidate the unchanged static dist in the same mounted card.
+// Verify the document body and both disclosure states before and after a source-only edit.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { withChromiumPage } from "./chromium-page.mts";
+
+import { withGpuiChromium, gpuiViewports } from "./verify-gpui-viewer.mts";
+import { openFixture, nodes, text, layoutBoxes } from "./gpui-fixture.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
@@ -51,12 +52,12 @@ try {
   const archive = mapped.output;
   assert.ok(readFileSync(join(archive, "astro-source-state.json"), "utf8").includes("Mingalaba"));
   const model = JSON.parse(readFileSync(join(archive, "source-model.json"), "utf8")) as {
-    components?: { root?: unknown }[];
+    screens?: { id: string; component: string }[];
   };
   const graph = JSON.parse(readFileSync(join(archive, "graph.json"), "utf8")) as {
     nodes: { id: string; kind: string; component?: string }[];
   };
-  const screens = (model as { screens?: { id: string; component: string }[] }).screens ?? [];
+  const screens = model.screens ?? [];
   for (const screen of screens) {
     assert.ok(
       graph.nodes.some(
@@ -68,7 +69,7 @@ try {
   }
   const serialized = JSON.stringify(model);
   assert.ok(serialized.includes("mounted cell"), "table content is materialized");
-  assert.ok(!serialized.includes('"tag":"html"'), "document root stays structural");
+  assert.ok(screens.some((screen) => screen.id === "route:/"));
 
   server = spawn(binary, ["serve", archive], { env, stdio: ["ignore", "pipe", "ignore"] });
   const url = await new Promise<string>((done, fail) => {
@@ -82,96 +83,52 @@ try {
     });
   });
 
-  await withChromiumPage(async (page) => {
-    const ev = async <T,>(expression: string) =>
-      (
-        (await page.call("Runtime.evaluate", {
-          expression,
-          returnByValue: true,
-          awaitPromise: true,
-        })) as { result: { value: T } }
-      ).result.value;
-    const openViewer = async (width: number, height: number) => {
-      const target = new URL(url);
-      target.searchParams.set("view", "overview");
-      target.searchParams.set("screen", "route:/");
-      target.searchParams.set("width", String(width));
-      target.searchParams.set("height", String(height));
-      await page.call("Emulation.setDeviceMetricsOverride", {
-        width,
-        height,
-        deviceScaleFactor: 1,
-        mobile: width < 600,
-      });
-      await page.call("Page.navigate", { url: String(target) });
-    };
-    const cardText = () =>
-      ev<string>(`(() => {
-        const cards=[...document.querySelectorAll('.screen-card,.mobile-deck-card')];
-        const card=cards.find(c=>c.dataset.selected==='true'||c.classList.contains('selected'))??cards[0];
-        const frame=card?.querySelector('.approximate-model-content');
-        const shadow=frame?.shadowRoot;
-        return shadow?[...shadow.children].filter(el=>el.tagName!=='STYLE').map(el=>el.textContent).join(' ').replace(/\\s+/g,' ').trim():'';
-      })()`);
-    const waitText = async (needle: string, timeout = 8000) => {
-      const start = performance.now();
-      for (;;) {
-        const text = await cardText();
-        if (text.includes(needle)) return text;
-        if (performance.now() - start > timeout) {
-          const dom = await ev<string>(`(() => {
-            const cards=[...document.querySelectorAll('.screen-card,.mobile-deck-card')];
-            const card=cards[0];
-            const frame=card?.querySelector('.approximate-model-content');
-            return JSON.stringify({
-              url:location.href,ready:document.readyState,cards:cards.length,
-              body:document.body.innerText.slice(0,300),card:card?.outerHTML.slice(0,500),
-              frame:frame?.outerHTML.slice(0,300),shadowText:frame?.shadowRoot?.textContent?.slice(0,500),shadow:(()=>{const html=frame?.shadowRoot?.innerHTML??'';const at=html.indexOf('Mingalaba');return html.slice(Math.max(0,at-80),at+500)||html.slice(0,500)})()
-            });
-          })()`);
-          throw Error(`missing ${needle}; card text was ${text.slice(0, 300)}; dom ${dom}`);
-        }
-        await new Promise((resolve) => setTimeout(resolve, 40));
+  await withGpuiChromium(gpuiViewports[0], async (page) => {
+    const marker = "Mingalaba mounted save marker";
+    const revisions = new Map<number, number>();
+    for (const heading of ["Mingalaba", marker]) {
+      if (heading === marker) writeFileSync(sourcePath, pageSource.replace("Mingalaba", marker));
+      for (const { width, height } of gpuiViewports) {
+        const read = await openFixture(page, url, "route:/", width, height);
+        const { model, root, execution } = await read(heading);
+        if (heading === marker) assert.ok(execution.modelRevision > revisions.get(width)!);
+        revisions.set(width, execution.modelRevision);
+        const body = nodes(root, "main")[0];
+        assert.ok(body, "missing main content");
+        assert.equal(text(nodes(body, "h1")[0]).trim(), heading);
+        assert.equal(text(nodes(body, "td")[0]), "mounted cell");
+        assert.equal(
+          text(nodes(body, "p")[0]).replace(/\s+/g, " ").trim(),
+          "Updated Friday at noon UTC, note2.",
+        );
+        assert.doesNotMatch(text(body), /\[html\]|stale static-build content/);
+        const boxes = layoutBoxes(binary, stage, model, width, height);
+        const visible = boxes
+          .filter((box) => box.visible)
+          .flatMap((box) => box.textLines.map((line) => line.text))
+          .join(" ")
+          .replace(/\s+/g, " ");
+        assert.ok(visible.includes(heading), visible);
+        assert.ok(visible.includes("mounted cell"), visible);
+        const details = nodes(body, "details");
+        assert.deepEqual(
+          details.map((el) => [
+            Object.hasOwn(el.props ?? {}, "open"),
+            text(nodes(el, "summary")[0]),
+          ]),
+          [
+            [false, "More"],
+            [true, "Note"],
+          ],
+        );
+        assert.equal(text(nodes(details[0], "p")[0]), "Initially concealed");
+        assert.equal(text(nodes(details[1], "blockquote")[0]), "Initially shown");
+        assert.ok(visible.includes("Initially shown"), visible);
+        assert.ok(!visible.includes("Initially concealed"), visible);
       }
-    };
-
-    for (const [width, height] of [
-      [390, 844],
-      [1440, 920],
-    ] as const) {
-      await openViewer(width, height);
-      const initial = await waitText("Mingalaba");
-      assert.ok(initial.includes("mounted cell"), initial);
-      assert.ok(initial.includes("Updated Friday at noon UTC, note2."), initial);
-      assert.ok(!initial.includes("[html]"), initial);
-      const disclosure = await ev<string[]>(`(() => {
-        const root = document.querySelector('.approximate-model-content')?.shadowRoot;
-        return [...root.querySelectorAll('details')].map(el => [
-          el.open, el.querySelector('summary')?.textContent,
-          el.querySelector('p')?.checkVisibility({contentVisibilityAuto: true}),
-          el.querySelector('blockquote p')?.textContent ?? ''
-        ].join('|'));
-      })()`);
-      assert.deepEqual(disclosure, ["false|More|false|", "true|Note|true|Initially shown"]);
-    }
-
-    writeFileSync(sourcePath, pageSource.replace("Mingalaba", "Mingalaba mounted save marker"));
-    const desktopHot = await waitText("Mingalaba mounted save marker");
-    assert.ok(desktopHot.includes("mounted cell"), desktopHot);
-    await openViewer(390, 844);
-    const mobileHot = await waitText("Mingalaba mounted save marker");
-    for (const hot of [desktopHot, mobileHot]) {
-      assert.ok(hot.includes("mounted cell"), hot);
-      assert.ok(!hot.includes("[html]"), hot);
-      assert.ok(
-        !hot.includes("stale static-build content"),
-        "an exactly correlated text edit must not fall back to the stale-source placeholder",
-      );
     }
   });
-  console.log(
-    JSON.stringify({ ok: true, mountedDocumentBody: true, mountedSourceInvalidation: true }),
-  );
+  console.log(JSON.stringify({ ok: true, documentBody: true, sourceInvalidation: true }));
 } finally {
   server?.kill("SIGTERM");
   rmSync(stage, { recursive: true, force: true });

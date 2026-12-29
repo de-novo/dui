@@ -1,7 +1,7 @@
 //! Expands every requested screen of a model.
 
 use crate::document_defaults::{
-    html_color_scheme, proven_document_color_scheme, proven_document_root_font_size,
+    RootFontSize, html_color_scheme, proven_document_color_scheme, proven_document_root_font_size,
 };
 use crate::drawability::model_drawability_counts;
 use crate::equality_conditions::simplify_proven_equality_conditions;
@@ -71,7 +71,7 @@ fn component_already_composes_layout_chain(
 /// What the document proves before any element is expanded.
 struct DocumentDefaults {
     initial_font_size: f64,
-    root_font_size: Option<f64>,
+    root_font_size: Option<RootFontSize>,
     color_scheme: Option<sm::ColorScheme>,
 }
 
@@ -83,9 +83,13 @@ impl DocumentDefaults {
             .unwrap_or(16.0);
         Self {
             initial_font_size,
-            root_font_size: options.root_font_size.or_else(|| {
-                proven_document_root_font_size(model, options.viewport, initial_font_size)
-            }),
+            root_font_size: options
+                .root_font_size
+                .map(RootFontSize::Explicit)
+                .or_else(|| {
+                    proven_document_root_font_size(model, options.viewport, initial_font_size)
+                        .map(RootFontSize::Document)
+                }),
             color_scheme: proven_document_color_scheme(model, options.viewport, initial_font_size),
         }
     }
@@ -93,10 +97,9 @@ impl DocumentDefaults {
     fn applied_to(&self, requested: &ExpandOptions) -> ExpandOptions {
         let mut options = requested.clone();
         if let Some(viewport) = &mut options.viewport {
+            // Media Queries 4 §1.3 resolves em and rem in queries from the
+            // initial font size. The root basis travels separately.
             viewport.color_scheme = self.color_scheme;
-            if let Some(root_font_size) = self.root_font_size {
-                viewport.initial_font_size = root_font_size;
-            }
         }
         options
     }
@@ -256,22 +259,26 @@ pub(crate) fn expand_model_inner(
     marks.put(&mut root);
     html_content::complete(&mut root);
     html_content::mark_focus(&mut root);
-    expander.report.built_css_cascade = cascade::decide_built_css_cascade(
+    let (report, document_font) = cascade::decide_built_css_cascade(
         &mut root,
         model,
         cascade::CascadeOptions {
             component: &options.component,
             viewport: options.viewport,
-            base_initial_font_size: defaults.initial_font_size,
+            fonts: cascade::FontDefaults {
+                initial: defaults.initial_font_size,
+                root: defaults.root_font_size.map(RootFontSize::px),
+                minimums: options.values.environment.font_minimums,
+            },
             color_scheme: defaults.color_scheme,
             dom_facts: &dom_facts,
             settled_execution: options.settled_execution,
             before_observer_delivery,
-            font_minimums: options.values.environment.font_minimums,
             scrollbar: options.values.environment.scrollbar,
             proven_container_inline_sizes: &options.proven_container_inline_sizes,
         },
     );
+    expander.report.built_css_cascade = report;
     simplify_proven_equality_conditions(&mut root);
     drop_empty_unresolved_values(&mut root);
     cascade::detach_generated_boxes(&mut root);
@@ -295,17 +302,24 @@ pub(crate) fn expand_model_inner(
         .color_scheme
         .or_else(|| html_color_scheme(&output, options.viewport));
     expand_controls(&mut output, &mut expander, options, color_scheme)?;
+    // The selected document may now prove a size the earlier pass could not.
+    // Never feed it back into the root's own relative font calculation.
+    let root_font_size = defaults.root_font_size.or_else(|| {
+        document_font?
+            .verified_size(&output, &expander.report.built_css_cascade)
+            .map(RootFontSize::Executed)
+    });
     published::record_document_defaults(
         &mut output,
         &mut expander.report.notes,
         color_scheme,
-        defaults.root_font_size,
-        options.root_font_size.is_some(),
+        root_font_size,
     );
     published::add_user_agent_files(&mut output, model);
     viewport::resolve_viewport_lengths(
         &mut output,
-        options.viewport,
+        requested_options.viewport,
+        root_font_size.map(RootFontSize::px),
         options.values.environment.safe_area.unwrap_or_default(),
     );
     for component in &mut output.components {

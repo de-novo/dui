@@ -1,16 +1,22 @@
 //! Opacity of an element whose own paint overlaps (CSS Color 4 §3.2: the element and its
 //! content fade as one picture).
 //!
-//! GPUI has no offscreen group, so the painter fades every box and text on its own. That is
-//! the same picture only where nothing lies on top of another part of the element.
+//! A bounded image has an explicit CPU group. Its refusals are reported by
+//! `effects::support` and by the painter after layout. Other fades can fall
+//! back to drawing the parts separately.
 use crate::{RValue, RenderIssue, effects, issue as note};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-const REASON: &str = "content on top of a painted box fades part by part, because an element \
-     that fades as one picture needs an offscreen group, which GPUI does not have";
+const REASON: &str = "overlapping paint may fade part by part if the CPU group raster cannot \
+     draw the entire subtree";
 
 pub(crate) fn issue(node: &Value, values: &BTreeMap<String, RValue>) -> Option<RenderIssue> {
+    if effects::bounded_group(values)
+        || matches!(values.get("opacityCompositing"), Some(RValue::Keyword(mode)) if mode == "per-draw")
+    {
+        return None;
+    }
     let translucent = matches!(values.get("opacity"),
         Some(RValue::Number(opacity)) if *opacity > 0.0 && *opacity < 1.0);
     // A drawing in place of the element is one picture.
@@ -45,6 +51,20 @@ mod tests {
             json!([{"property": "background", "value": {"kind": "color", "value": "#ff0000"}}]);
         let style = if painted { paint } else { json!([]) };
         json!({"kind": "element", "tag": "div", "style": style, "children": children})
+    }
+
+    #[test]
+    fn per_draw_opacity_needs_no_group_even_with_overlap() {
+        let node = element(true, json!([element(true, json!([]))]));
+        let values = [
+            ("opacity".to_owned(), RValue::Number(0.5)),
+            (
+                "opacityCompositing".to_owned(),
+                RValue::Keyword("per-draw".into()),
+            ),
+        ];
+        assert!(issue(&node, &values.into()).is_none());
+        assert!(faded(0.5, &node));
     }
 
     #[test]

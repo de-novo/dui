@@ -107,6 +107,9 @@ impl MetricsRounding {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlyphShape {
+    /// A standalone mark painted in place of its original character.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<crate::invisible_marks::VisibleMark>,
     /// The horizontal stretch of the glyphs and their advances.
     pub scale_x: f64,
     /// The shift toward the line end per unit of height above the baseline.
@@ -126,6 +129,10 @@ pub struct GlyphShape {
     /// How the ascent and the descent of the font are rounded (`fontMetricsRounding`).
     #[serde(default, skip_serializing_if = "MetricsRounding::is_nearest")]
     pub metrics: MetricsRounding,
+    /// On a laid-out fragment, how far its painted glyphs stand below the
+    /// fractional line metric used for alignment and selection.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ink_offset: f64,
     /// The ascent of the first available font in place of its own, as a part of the font size
     /// (`fontAscentOverride`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -158,6 +165,7 @@ fn is_one(value: &f64) -> bool {
 impl Default for GlyphShape {
     fn default() -> Self {
         Self {
+            mark: None,
             scale_x: 1.0,
             skew_x: 0.0,
             fixed_advance: None,
@@ -165,6 +173,7 @@ impl Default for GlyphShape {
             whole_places: false,
             whole_advances: None,
             metrics: MetricsRounding::Nearest,
+            ink_offset: 0.0,
             ascent: None,
             descent: None,
             without_tracking: false,

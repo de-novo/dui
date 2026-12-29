@@ -114,6 +114,19 @@ pub fn validate_value(css_property: &str, value_text: &str) -> GrammarVerdict {
         return GrammarVerdict::Valid;
     }
     let lower = css_property.to_ascii_lowercase();
+    // The grammar table describes <counter-name> as <custom-ident>.
+    // The latter excludes CSS-wide keywords and default, and Lists excludes none.
+    if matches!(lower.as_str(), "counter-reset" | "counter-set" | "counter-increment")
+        && !matches!(tokens.as_slice(), [Cv::Ident(name)] if name.eq_ignore_ascii_case("none"))
+        && tokens.iter().any(|token| match token {
+            Cv::Ident(name) => crate::content::counters::reserved(name),
+            Cv::Function { name, args } if name.eq_ignore_ascii_case("reversed") =>
+                matches!(args.as_slice(), [Cv::Ident(inner)] if crate::content::counters::reserved(inner)),
+            _ => false,
+        })
+    {
+        return GrammarVerdict::Invalid;
+    }
     if lower == "-webkit-box-reflect" && crate::reflection::invalid(value_text) {
         return GrammarVerdict::Invalid;
     }
@@ -244,6 +257,35 @@ mod tests {
         assert!(
             matches!(&tokens[4], Cv::Dimension { value, unit, .. } if *value == 100.0 && unit == "ms")
         );
+    }
+
+    #[test]
+    fn length_percentage_bounds_survive_alternatives_and_shorthands() {
+        for (property, value) in [
+            ("padding", "-1cm"),
+            ("padding-inline", "1pc -1%"),
+            ("border-radius", "1in / -1Q"),
+            ("font-size", "-1mm"),
+            ("line-height", "-1px"),
+        ] {
+            assert_eq!(
+                verdict(property, value),
+                GrammarVerdict::Invalid,
+                "{property} {value}"
+            );
+        }
+        for (property, value) in [
+            ("padding", "-0cm 0%"),
+            ("padding", "calc(-1cm)"),
+            ("margin", "-1cm -1%"),
+            ("left", "-1Q"),
+        ] {
+            assert_eq!(
+                verdict(property, value),
+                GrammarVerdict::Valid,
+                "{property} {value}"
+            );
+        }
     }
 
     #[test]

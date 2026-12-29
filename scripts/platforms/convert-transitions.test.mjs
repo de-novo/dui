@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertMotion } from "./convert-motion.mjs";
-import { shownAt } from "./play-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
+import { shownAt } from "./play-motion.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const from = { syntax: "call", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };

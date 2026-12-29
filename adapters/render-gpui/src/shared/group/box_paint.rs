@@ -256,6 +256,23 @@ impl Drawer<'_, '_> {
         if area.is_empty() {
             return Some(());
         }
+        if entry.get("symbol").is_some() {
+            use crate::shared::symbol_image::{Target, picture};
+            // Opacity applies to the completed group, once. The glyph may overhang its em box.
+            if let Some(ink) = picture(
+                self.painter,
+                entry,
+                &values,
+                area,
+                1.0,
+                Target::Group(out.scale),
+            )
+            .ok()?
+            {
+                image_into(out, &ink, (ink.1, EllipticalRadii::default()), alpha)?;
+            }
+            return Some(());
+        }
         if entry.get("tag").and_then(Value::as_str) == Some("svg") {
             // Rasterized at the device size of the raster, as the GPU path does.
             let content = (

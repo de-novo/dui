@@ -1611,7 +1611,7 @@ checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
 
 [[package]]
 name = "dui-core"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "csv",
  "serde",
@@ -1622,7 +1622,7 @@ dependencies = [
 
 [[package]]
 name = "dui-desktop"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "dui-loopback",
@@ -1641,7 +1641,7 @@ dependencies = [
 
 [[package]]
 name = "dui-layout"
-version = "0.2.1"
+version = "0.0.1"
 dependencies = [
  "dui-core",
  "serde",
@@ -1655,7 +1655,7 @@ dependencies = [
 
 [[package]]
 name = "dui-loopback"
-version = "0.2.1"
+version = "0.0.1"
 
 [[package]]
 name = "dui-render-gpui"

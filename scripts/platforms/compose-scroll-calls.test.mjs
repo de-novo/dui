@@ -3,8 +3,8 @@
 // the application has.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertMotion } from "./convert-motion.mjs";
-import { valueAt } from "./started-values.mjs";
+import { convertMotion } from "./convert-motion.mts";
+import { valueAt } from "./started-values.mts";
 
 const from = {
   syntax: "call",

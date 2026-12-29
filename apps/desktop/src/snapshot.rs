@@ -1,5 +1,7 @@
 //! `--snapshot-out`: draws the window offscreen into a PNG and reports what it shows.
 
+#[cfg(test)]
+mod replay_tests;
 use crate::{options::LaunchOptions, tokens, view::DuiDesktopView};
 use gpui_kit::{
     AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, PlatformHeadlessRenderer,
@@ -101,11 +103,19 @@ pub fn open_offscreen(
     cx: &mut HeadlessAppContext,
     opts: LaunchOptions,
 ) -> Result<(AnyWindowHandle, Entity<DuiDesktopView>), String> {
-    let extent = size(
-        px(opts.viewport_width as f32),
-        px(opts.viewport_height as f32),
-    );
-    let built: Rc<RefCell<Option<Entity<DuiDesktopView>>>> = Rc::default();
+    let extent = (opts.viewport_width, opts.viewport_height);
+    open_view(cx, extent, move |window, cx| {
+        cx.new(|cx| DuiDesktopView::new(opts, window, cx))
+    })
+}
+
+fn open_view<V: gpui_kit::Render + 'static>(
+    cx: &mut HeadlessAppContext,
+    extent: (u32, u32),
+    build: impl FnOnce(&mut Window, &mut gpui_kit::App) -> Entity<V> + 'static,
+) -> Result<(AnyWindowHandle, Entity<V>), String> {
+    let extent = size(px(extent.0 as f32), px(extent.1 as f32));
+    let built: Rc<RefCell<Option<Entity<V>>>> = Rc::default();
     let opening = cx.update(|cx| {
         let built = built.clone();
         gpui_kit::open_window(
@@ -120,7 +130,7 @@ pub fn open_offscreen(
             },
             cx,
             move |window, cx| {
-                let view = cx.new(|cx| DuiDesktopView::new(opts, window, cx));
+                let view = build(window, cx);
                 *built.borrow_mut() = Some(view.clone());
                 view
             },
@@ -151,23 +161,66 @@ const PATIENCE: Duration = Duration::from_secs(120);
 /// How often the window is asked for a new picture.
 const LOOK: Duration = Duration::from_millis(20);
 
+#[derive(Clone, Copy, PartialEq)]
+enum SnapshotFrame {
+    Preview,
+    Picture(u64, bool),
+}
+
+impl SnapshotFrame {
+    fn shown(view: &DuiDesktopView) -> Option<Self> {
+        if view.built_preview_only() {
+            Some(Self::Preview)
+        } else {
+            view.settled_picture()
+                .map(|(number, current)| Self::Picture(number, current))
+        }
+    }
+}
+
+/// Closing this window update finishes deferred visibility bookkeeping.
+/// Capture the resulting scene before polling the server again.
+pub(crate) fn render_frame(
+    cx: &mut HeadlessAppContext,
+    handle: AnyWindowHandle,
+) -> Result<(), String> {
+    cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+        .map_err(|e| format!("render offscreen frame: {e}"))
+}
+
 /// Runs the window until the server said something newer than `shown` about its screen: a
 /// picture, or why the last one does not show. The headless clock stands still by itself, so it goes on with the real one.
 fn next_picture(
     cx: &mut HeadlessAppContext,
     handle: AnyWindowHandle,
     view: &Entity<DuiDesktopView>,
-    shown: Option<(u64, bool)>,
-) -> Result<Option<(u64, bool)>, String> {
+    shown: Option<SnapshotFrame>,
+    out: &Path,
+) -> Result<(SnapshotFrame, Value), String> {
     let deadline = Instant::now() + PATIENCE;
     while Instant::now() < deadline {
-        // A frame loads the models that say which screen to ask for.
-        cx.update_window(handle, |_, window, cx| window.render_frame(cx))
-            .map_err(|e| format!("render offscreen frame: {e}"))?;
+        // Process answers before drawing. Read the identity, actual paint
+        // and report from one frame with no event turn in between.
         cx.run_until_parked();
-        let settled = cx.read_entity(view, |view, _| view.settled_picture());
-        if settled.is_some() && settled != shown {
-            return Ok(settled);
+        render_frame(cx, handle)?;
+        let captured = cx
+            .update_window(handle, |_, window, cx| {
+                let view = view.read(cx);
+                let frame = SnapshotFrame::shown(view)?;
+                if Some(frame) == shown {
+                    return None;
+                }
+                Some(capture(window, out).map(|mut picture| {
+                    picture["live"] = view.live_report();
+                    picture["liveCard"] = view
+                        .live_card_report(&picture["live"])
+                        .unwrap_or(Value::Null);
+                    (frame, picture)
+                }))
+            })
+            .map_err(|e| format!("render offscreen frame: {e}"))?;
+        if let Some(result) = captured {
+            return result;
         }
         thread::sleep(LOOK);
         cx.advance_clock(LOOK);
@@ -185,19 +238,10 @@ fn numbered(out: &Path, place: usize) -> PathBuf {
     out.with_file_name(format!("{stem}-{place}.png"))
 }
 
-fn draw_window(
-    cx: &mut HeadlessAppContext,
-    handle: AnyWindowHandle,
-    out: &Path,
-) -> Result<Value, String> {
-    let elements = cx
-        .update_window(handle, |_, window, cx| {
-            window.render_frame(cx);
-            collect_elements(window)
-        })
-        .map_err(|e| format!("render offscreen frame: {e}"))?;
-    let img = cx
-        .capture_screenshot(handle)
+fn capture(window: &Window, out: &Path) -> Result<Value, String> {
+    let elements = collect_elements(window);
+    let img = window
+        .render_to_image()
         .map_err(|e| format!("capture desktop screenshot: {e}"))?;
     let (width, height) = img.dimensions();
     write_rgba_png(out, width, height, &img.into_raw())?;
@@ -227,13 +271,17 @@ pub fn run_snapshot(opts: LaunchOptions, out: &Path) -> Result<Value, String> {
     let mut pictures = Vec::new();
     if live {
         for place in 1..=wanted {
-            shown = next_picture(&mut cx, handle, &view, shown)?;
-            let mut picture = draw_window(&mut cx, handle, &numbered(out, place))?;
-            picture["live"] = cx.read_entity(&view, |view, _| view.live_report());
+            let (frame, picture) =
+                next_picture(&mut cx, handle, &view, shown, &numbered(out, place))?;
+            shown = Some(frame);
             pictures.push(picture);
         }
     } else {
-        pictures.push(draw_window(&mut cx, handle, out)?);
+        render_frame(&mut cx, handle)?;
+        let picture = cx
+            .update_window(handle, |_, window, _| capture(window, out))
+            .map_err(|e| format!("render offscreen frame: {e}"))??;
+        pictures.push(picture);
     }
     let summary = cx.read_entity(&view, |view, _| view.summary());
 
@@ -246,4 +294,60 @@ pub fn run_snapshot(opts: LaunchOptions, out: &Path) -> Result<Value, String> {
         report["pictures"] = json!(pictures);
     }
     Ok(report)
+}
+
+/// Read the selection and pixels from the same rendered frame. A pending
+/// selection must not replace the last picture with a different visit.
+fn replay_frame(
+    cx: &mut HeadlessAppContext,
+    handle: AnyWindowHandle,
+    view: &Entity<dui_render_gpui::viewer::Viewer>,
+    out: &Path,
+) -> Result<Option<Value>, String> {
+    cx.run_until_parked();
+    render_frame(cx, handle)?;
+    cx.update_window(handle, |_, window, cx| {
+        let state = view
+            .read(cx)
+            .replay_selection()
+            .ok_or("No selected replay visit")?;
+        if state["waiting"] != false {
+            return Ok(None);
+        }
+        if let Some(message) = state["error"].as_str() {
+            return Err(message.to_owned());
+        }
+        let mut picture = capture(window, out)?;
+        picture["ok"] = json!(true);
+        picture["renderer"] = json!(RENDERER);
+        picture["selection"] = state;
+        Ok(Some(picture))
+    })
+    .map_err(|e| format!("render replay frame: {e}"))?
+}
+
+pub fn replay(
+    opts: LaunchOptions,
+    input: (dui_render_gpui::viewer::Archive, String),
+    out: &Path,
+) -> Result<Value, String> {
+    let mut cx = headless_app();
+    let (handle, view) = open_view(
+        &mut cx,
+        (opts.viewport_width, opts.viewport_height),
+        move |window, cx| {
+            cx.new(|cx| dui_render_gpui::viewer::Viewer::new(Ok(input), |_| {}, window, cx))
+        },
+    )?;
+    let start = Instant::now();
+    loop {
+        if let Some(picture) = replay_frame(&mut cx, handle, &view, out)? {
+            return Ok(picture);
+        }
+        if start.elapsed() >= PATIENCE {
+            return Err("Timed out drawing the selected visit".into());
+        }
+        thread::sleep(LOOK);
+        cx.advance_clock(LOOK);
+    }
 }

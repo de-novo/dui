@@ -1,7 +1,7 @@
 // The alert of UIAlertController, and the sheet of actions, which iOS 26 shows on the same panel in
 // the middle of the screen. The texts and their places are the labels' answers; the panel, the
 // buttons and the dimmed page behind them come from the pictures of a simulated iPhone.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { apart, byte, font, label, opacity, seen, text, tinted, veil } from "./shared.mjs";
 import { CORNER, glass, POINTS, pointer, WIDE_SHADOW } from "./bubble.mjs";
 import { bent, floats, rim } from "./sheets.mjs";

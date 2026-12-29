@@ -170,7 +170,7 @@ impl KeptDocument {
             known: &self.known,
         };
         let mut step = document.resumed(output, executed, times);
-        if let (Some(shown), ServedStep::Settled(page, _)) = (&self.shown, &mut step) {
+        if let (Some(shown), ServedStep::Settled(page, ..)) = (&self.shown, &mut step) {
             label(page, request, shown);
         }
         Ok(step)

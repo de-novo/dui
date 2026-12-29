@@ -1,5 +1,6 @@
 // Every layout answer handed to the application, and which of them were not proven.
-import { xpath } from '../dom/xpath.mjs';
+import { isElement } from '../host/node-type.mts';
+import { xpath } from '../host/paths.mts';
 
 const MAX_READ_SAMPLES = 1024;
 export const measurementReads = [];
@@ -45,7 +46,7 @@ export function noteNonFiniteLayoutAnswer(element, api) {
   nonFiniteLayoutAnswers.apis[api] = (nonFiniteLayoutAnswers.apis[api] ?? 0) + 1;
   if (!nonFiniteLayoutAnswers.first) {
     let readXpath = null;
-    try { readXpath = element?.nodeType === 1 ? xpath(element) : null; } catch { readXpath = null; }
+    try { readXpath = isElement(element) ? xpath(element) : null; } catch { readXpath = null; }
     nonFiniteLayoutAnswers.first = { api, xpath: readXpath, readIndex: measurementReadCount };
   }
 }
@@ -74,7 +75,7 @@ export function rectMeasurementAnswer(rect) {
 }
 
 export function sampleMeasurementRead(element, api, found, answer) {
-  if (!found.box) {
+  if (!found.box && !found.probe) {
     const prior = unresolvedMeasurementElements.get(element) ?? [];
     if (!prior.includes(api)) prior.push(api);
     unresolvedMeasurementElements.set(element, prior);

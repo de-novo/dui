@@ -147,28 +147,13 @@ fn text_decoration_longhands_parse_spec_values() {
         panic!("negative calculated thickness must parse")
     };
     assert_eq!((value, unit), (-2.0, m::LengthUnit::Px));
-    for (raw, keyword, reason_part) in [
-        ("auto", "auto", "user-agent or font metrics"),
-        (
-            "from-font",
-            "from-font",
-            "first-available-font underline metrics",
-        ),
-    ] {
-        let Some((
-            _,
-            V::Unresolved {
-                reason, refinement, ..
-            },
-        )) = declaration("text-decoration-thickness", raw)
+    for (raw, keyword) in [("AUTO", "auto"), (" From-Font ", "from-font")] {
+        let Some((props, V::Keyword { value })) = declaration("text-decoration-thickness", raw)
         else {
-            panic!("font-dependent thickness must stay unresolved: {raw}")
+            panic!("expected a thickness keyword: {raw}")
         };
-        assert!(reason.contains(reason_part), "{reason}");
-        assert!(
-            matches!(refinement.as_deref(), Some(V::Keyword { value }) if value == keyword),
-            "{refinement:?}"
-        );
+        assert_eq!(props, vec![P::TextDecorationThickness]);
+        assert_eq!(value, keyword);
     }
 
     let Some((_, V::Unresolved { reason, .. })) =

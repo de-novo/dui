@@ -1,3 +1,5 @@
+> 선택적 비교 검증용 문서다. 기본 뷰어는 GPUI를 사용한다. [실행 계약](roadmap.md)을 따른다.
+
 # macOS 렌더러 증명
 
 > **오래된 번역**: 영어 원문이 macOS 공유 레이아웃 렌더링 경로로 업데이트되었습니다. [영어 원문](../en/render-macos.md)을 기준으로 하세요.
@@ -48,10 +50,11 @@ cd adapters/render-macos/validator
 cargo build --locked
 ```
 
-파생 셀 fixture 재생성:
+저장소 루트에서 새 디렉터리에 파생 셀 픽스처를 생성한다. 매니페스트에는 저장소 기준 상대 경로를 유지한다. `b9e984e8f`에서 생성 결과는 1,133건이고 저장된 매니페스트는 743건이다. 추가 390건은 검증 또는 지원 실적에 포함하지 않는다. 이 명령은 기존 근거를 변경하지 않는다.
 
 ```sh
-node adapters/render-macos/scripts/generate-cell-fixtures.mjs
+out=$(mktemp -d)
+cargo run --locked -p dui-check --example macos-cells -- "$out"
 ```
 
 모든 fixture 모델 검증:

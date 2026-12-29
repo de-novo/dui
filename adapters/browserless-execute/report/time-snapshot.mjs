@@ -1,13 +1,13 @@
 // The report of one exact virtual time, captured while its nodes are connected.
 import { collectCanvases } from '../canvas/canvas-elements.mjs';
-import { documentMutationEvidence } from '../document/document-mutations.mjs';
+import { documentMutationEvidence } from '../document/mutation-handles.mts';
 import { countDocumentElements, serializeDocumentTree } from '../document/document-tree.mjs';
 import { serializeMediaEvidence } from '../document/media-evidence.mjs';
-import { mountEvidence } from '../document/mount.mjs';
-import { documentRouting } from '../document/routing.mjs';
+import { mountEvidence } from '../document/mount-handles.mts';
+import { documentRouting } from '../document/address-handles.mts';
 import { pageAddress } from '../document/address-reads.mts';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
-import { baseUrl } from '../host/options.mjs';
+import { baseUrl } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { settledBoxLookups } from '../layout/box-lookups.mjs';
@@ -23,20 +23,19 @@ import { reportedLookupCount } from '../layout/replay.mjs';
 import { hasElementScroll } from '../layout/scroll-state.mjs';
 import { unresolvedScrolls } from '../layout/scrolling.mjs';
 import { deliverySnapshot } from '../layout/snapshot-exchange.mjs';
-import { network } from '../network/ledger.mjs';
+import { network } from '../network/ledger.mts';
+import { captureReplayTime, markRestCaptured, restCaptured, selectedTimeSnapshot } from './replay-time.mts';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
-import { lastMutationTime } from '../time/clock.mjs';
+import { lastMutationTime } from '../time/instant-host.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import { restingChange } from '../time/shown-time.mts';
 import {
   SETTLE_QUIET_MS, executionTimeProvenance, executionTimeStateId, requestedSettleState,
   offeredStateTimes, requestedShownState, requestedTimeMs, settleTime, TIME_STATE_HORIZON_MS,
-} from '../time/time-states.mjs';
+} from '../time/time-states.mts';
 
-export let selectedTimeSnapshot = null;
-/** The selected snapshot is of a page that rests although later work is due. */
-export let restCaptured = false;
+export { restCaptured, selectedTimeSnapshot };
 
 function captureExecutionTimeSnapshot(kind, timeMs) {
   forgetPastReads();
@@ -50,7 +49,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     // system reads changes: a document mutation, a form-control IDL state change
     // or a CSSOM write (or the initial parse). The quiet window ending at this
     // capture is the proven minimum age of every effect visible in it.
-    quietMs: Math.max(0, timeMs - lastMutationTime),
+    quietMs: Math.max(0, timeMs - lastMutationTime()),
     provenance: executionTimeProvenance(kind, timeMs),
     settledUrl: window.location?.href ?? baseUrl,
     location: pageAddress(),
@@ -70,6 +69,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
       answered: network.answered.slice(),
       failed: network.failed.slice(),
       pending: network.pending.slice(),
+      ...(network.workers ? { workers: network.workers.map(worker => ({ ...worker })) } : {}),
     },
     storageReads: runtimeStorageReads.map(entry => ({ ...entry })),
     stylesheets: collectStylesheets(),
@@ -89,7 +89,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     boxLookupCount: reportedLookupCount(),
     boxLookups: settledBoxLookups(),
   };
-  selectedTimeSnapshot = snapshot;
+  captureReplayTime(snapshot);
 }
 export async function captureRequestedTimeSnapshot(kind, timeMs) {
   const selected = kind === 'settle'
@@ -110,7 +110,7 @@ export async function captureRest() {
   await hostTaskBoundary();
   captureExecutionTimeSnapshot('time', timeMs);
   selectedTimeSnapshot.quietMs = SETTLE_QUIET_MS;
-  restCaptured = true;
+  markRestCaptured();
 }
 /**
  * Replaces the settled state by the document after its last change, at `timeMs`. The viewport has

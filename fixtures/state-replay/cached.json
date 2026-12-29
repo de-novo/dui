@@ -1,0 +1,9 @@
+{
+  "states": {
+    "default": {
+      "execution": {
+        "replay": { "id": "cached-sheet", "steps": [{ "kind": "focus", "targetId": "query" }] }
+      }
+    }
+  }
+}

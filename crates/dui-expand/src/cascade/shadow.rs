@@ -1,10 +1,10 @@
 //! Shadow text after substitution and the scalar parts of a single shadow.
 
-use super::calc::{parse_calc_length_viewport, parse_length_text};
+use super::calc::LengthContext;
+use super::calc::{parse_calc_length, parse_length_text};
 use super::color::{parse_color_text, split_top_level_whitespace};
 use super::evidence::Decision;
 use super::value_text::style_value_css_text;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 fn split_shadow_layers(text: &str) -> Option<Vec<&str>> {
@@ -72,13 +72,19 @@ pub(super) fn declaration_value_without_importance(text: &str) -> &str {
 
 pub(super) fn parse_backdrop_blur_text(
     text: &str,
-    viewport: Option<Viewport>,
+    lengths: LengthContext,
 ) -> Option<sm::StyleValue> {
     let inner = text
         .trim()
         .strip_prefix("blur(")
         .and_then(|value| value.strip_suffix(')'))?;
-    parse_length_text(inner).or_else(|| parse_calc_length_viewport(inner, viewport))
+    parse_length_text(inner)
+        .or_else(|| parse_calc_length(inner, lengths))
+        .or_else(|| {
+            let expression = dui_css::math::length_expression(inner).ok()?;
+            (!expression.contains_percentage())
+                .then_some(sm::StyleValue::LengthExpression { expression })
+        })
 }
 
 pub(super) fn typed_math_substitution(

@@ -1,10 +1,10 @@
 // The values of Flutter's animation objects at the moment on show.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
+import { convertWidget } from "./proof-host.mts";
 import { convertCase } from "../../scripts/platforms/surroundings-proofs.mjs";
-import { changeRules } from "./content-rules.mjs";
-import { isAnimation, stoppedValue } from "./stopped-animations.mjs";
+import { changeRules } from "./content.mts";
+import { isAnimation, stoppedValue } from "./stopped-animations.mts";
 
 const rules = changeRules("flutter").animations;
 const made = (type, args) => ({ type: `animation.${type}`, arguments: args });

@@ -1,0 +1,70 @@
+# 모듈 경계와 버전
+
+[English](../en/modules.md) | [简体中文](../zh-CN/modules.md) | 한국어
+
+각 행은 하나의 책임을 나타내며 한 크레이트가 여러 역할을 맡을 수 있다. [의존성 규칙](architecture.md#engine-boundaries)과 `dui-ports`의 세 인터페이스(`TypeOracle`, `Host`, `Renderer`)를 유지한다. 독립 소비자나 의존성 경계가 필요할 때만 크레이트를 분리한다.
+
+| 모듈 | 구현 위치 | 책임과 검사 |
+|---|---|---|
+| 공통 모델 | `dui-core`, `dui-expand` | 사실을 검증하고 모델을 결정적으로 확장한다. 잘못된 참조를 거부한다. |
+| 소스 분석 | `dui-lang-html`, `dui-lang-typescript` | 후보와 위치를 추출한다. 타입이 없을 때를 검사하고 관측과 후보를 구분한다. |
+| 실행 런타임 | `dui-render-browserless`, `adapters/browserless-execute` | DOM, 이벤트, 큐를 관리한다. 실행 한도, 실패, 취소를 검사한다. 가져오기가 거부된 뒤 같은 모듈의 새 버전으로 최신 결과가 복구되는지 검사한다. 다른 스크립트의 오류는 유지한다. Rust는 응답 유형을 검사하고 해결되지 않은 가져오기를 추적한다. 호스트는 각 예외를 해당 세대와 연결한다. Unix에서는 Rust CLI가 워커마다 별도 프로세스 그룹을 관리한다. CLI를 강제 종료하면 실행 중인 빌드 서버 진입점과 시작 도중 서버가 중단된 페이지가 2초 안에 종료되는지 검사한다. `TMPDIR`에 심볼릭 링크가 있어도 서버 워커의 `HOME`은 쓰기가 허용된 전용 디렉터리와 같은 물리 경로를 사용해야 한다. Rust는 만료 시각과 등록 순서로 서버 타이머를 처리하고 호스트 작업 중에는 가상 시간을 멈추며 반복 콜백 횟수를 제한한다. Node는 실제 콜백, 비동기 컨텍스트, 코덱 훅을 유지한다. `cargo test --locked -p dui-render-browserless --lib server`로 규칙과 빌드된 진입점을 검사한다. 두 워커 모두 호스트에 세 번 제어를 넘긴다. Rust는 메모리 압박이 생기면 그때부터 마지막 차례까지 수집을 요청하며 마지막에는 항상 수집한다. 수집 후 힙과 외부 메모리의 최종 합계가 한도를 넘을 때만 실패한다. 두 보고서 모두 최댓값을 처음 기록한 표본을 유지한다. 갱신으로 문서를 열었을 때 남은 공간의 50%를 쓰면 문서 워커는 2초 동안 새 입력이 없을 때 재시작한다. 75%에 도달하면 즉시 재시작한다. Rust는 네 가지 압축·해제 코덱 쌍의 바인딩을 생성한다. 호스트는 진행 중인 쓰기와 플러시를 추적해 두 읽기 사이에 타이머가 실행될 수 있게 한다. 서버, 문서, 선택적 참조 캡처는 초기 시각과 시드 기반 값에 같은 Rust 규칙을 사용한다. 각 호스트는 읽기 위치를 따로 유지하고 네이티브 바인딩을 설치한다. Rust는 두 서버 인터페이스의 요청 입력, 누락된 헤더의 기본값, 쿼리 교체 값, 출처와 기록된 경로 일치 규칙을 선택한다. Node는 빌드에서 나온 정규식을 적용하고 URL, 요청, 응답과 스트림을 연결한다. Rust가 서버 생성 계약을 준비하고 선언된 서버 리소스를 분류한다. 절대 URL에 응답이 없다고 명시한 경우에도 경로에 대한 응답보다 우선한다. Node가 실제 내보내기 값을 불러오고 호스트 입출력을 연결한다. Rust가 선언된 리소스 응답을 선택하고 요청과 GraphQL 증거를 확인하며 인라인 로드의 크기를 제한한다. 실행 중인 페이지는 로컬 빌드 자산과 범위가 지정된 갱신을 요청할 수 있다. 응답이 없는 fetch는 외부 연결을 열지 않는다. Node가 실제 응답과 신호, 페이지 이벤트를 연결한다. |
+| 상태 머신 | `dui-core::state_machine`, `dui-app::explorer` | 코어가 전이를 구성하고 앱이 탐색을 조율한다. 같은 화면에서 갈라지는 이력을 재현한다. |
+| 스타일 엔진 | `dui-built-css`, `dui-css` | 빌드된 선언을 해석한다. 캐스케이드 결과와 미해결 값을 검사한다. |
+| 레이아웃 엔진 | `dui-layout`, `dui-layout-reads` | 배치와 글자 위치를 계산한다. 측정값을 처음부터 실행한 결과와 비교한다. |
+| 렌더러 | `adapters/render-gpui` | 재배치 없이 모델 좌표에 그린다. 픽셀을 비교하고 그릴 수 없는 항목을 기록한다. |
+| 플랫폼 어댑터 | `dui-native-map`, `dui-loopback`, `adapters/native-map` | 네이티브 입력을 변환하거나 로컬 응답을 얻는다. 출처와 호스트 제한을 확인한다. |
+| 뷰어 | `apps/desktop`, `adapters/render-gpui/src/viewer`, `crates/dui/src/viewer` | 선택과 리비전을 관리한다. 데스크톱과 WebAssembly에서 최신 화면을 각각 검증한다. |
+| 저장소 | `dui-storage` | 실행 결과와 캐시를 저장한다. 업그레이드와 과거 실행 다시 열기를 검사한다. |
+| CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
+| 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
+
+실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. `node scripts/platforms/uikit-look.mjs`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
+
+`cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
+
+저장소 루트에서 네이티브 렌더러의 요소 경계를 대조한다. Android와 iOS의 HTML 내보내기 및 GTK의 모델 내보내기는 Chrome 참조 호스트를 명시적으로 실행한다. 먼저 `npm --prefix adapters/render-web run build`로 빌드한다. SwiftUI 비교는 파일만 읽고 2픽셀을 초과하는 차이를 보고한다. 이 진단만으로 픽셀 일치를 입증할 수 없다.
+
+```sh
+cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
+cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
+```
+
+## 버전 결정
+
+제품 버전은 `dui` 하나로 관리한다. 루트 워크스페이스와 데스크톱 패키지는 [Cargo.toml](../../Cargo.toml)을 따른다. [GPUI](../../adapters/render-gpui/Cargo.toml) 등 별도 빌드 구성, 픽스처, 내부 도구의 버전은 제품 출시를 뜻하지 않는다. 외부 소비자가 생기고 별도 출시 주기가 필요할 때만 독립 SemVer를 검토한다. 먼저 공개 API, 관리 주체, 호환성 검사를 문서화한다.
+
+[소스 모델](source-model.md) v1과 [탐색 그래프](state-machine.md) v1은 따로 관리한다. 호환되는 추가는 현 형식을 유지한다. 호환성이 깨지면 해당 형식의 버전을 올리고 기존 픽스처를 보존해 이전 리더, 마이그레이션 또는 명시적 거부를 검사한다. 제품 버전만 바뀌면 형식은 유지한다.
+
+[DB 마이그레이션](../../crates/dui-storage/src/migrations.rs)은 순서를 따르고 [MCP 프로토콜](../../crates/dui/src/mcp.rs)은 날짜를 쓴다. 도구 데이터 호환성은 별도로 추적한다. 뷰어 메시지, 저장 아카이브, 독립 소비자가 있는 어댑터 API의 호환성을 깨기 전에 생산자와 리더 버전을 문서화하고 식별자가 없으면 추가한 뒤 버전 간 조합을 검사한다. 내부 Rust 포트는 함께 변경한다.
+
+## 모듈별 근거
+
+PR 근거에 모듈, 플랫폼, 사례, 리비전, 명령, 결과, 공백, 다음 단계를 기록한다. 아래 단계는 그 범위에만 적용한다. 작업 상태는 보드, 생성된 판정은 매트릭스, 출시는 [출시 조건](roadmap.md#release-gate)을 따른다.
+
+- **Planned** — 사례 정의
+- **Experimental** — 시제품
+- **Implemented** — 실제 제품 경로와 회귀 검사
+- **Verified** — 독립 비교
+- **Stable** — 지원 리비전과 복구 사례에서 반복 검증.
+
+Rust 2024로 구현한다. Rust 밖에는 필수 호스트 연결부만 둔다. 기존 구현을 제거하기 전에 결과, 실패 동작, 자원 제한, 성능을 대조한다. 아래에서 해당하는 검사와 변경한 크레이트의 테스트를 실행한다.
+
+```sh
+npm run check:version
+npm run check:deps
+npm run support:matrix -- --check
+```
+
+<a id="web-worker-evidence"></a>
+
+## Web 워커의 판단 검증
+
+`cargo test --locked -p dui-check --example worker-rules`로 Rust의 판단을 직접 테스트한다. `cargo test --locked -p dui-render-browserless`로 번들에 포함된 워커가 규칙을 어떻게 적용하는지 확인한다.
+
+**애플리케이션 오류.** [스택 필터](../../adapters/browserless-execute/application_stack.rs)는 문서와 서버의 호출 스택에서 워커 프레임을 제거한다. 누락된 의존성은 로더만 확인할 수 있다. 가져오기에 실패한 경우와 애플리케이션에서 같은 메시지로 예외를 발생시킨 경우를 비교한다. [문서 규칙](../../adapters/browserless-execute/rules/error.rs)은 두 오류의 출처를 구분한다.
+
+**실행 입력.** [문서 옵션](../../adapters/browserless-execute/rules/options.rs)은 중복 인자 중 처음 등장한 값을 선택한다. 값이 빠지거나 반복될 때 뷰포트와 실행 모드가 어떻게 선택되는지 확인한다. 호스트가 기존 런타임에서 경로를 해석하고 숫자를 변환한다.
+
+**기록 시점.** [시간 선택 규칙](../../adapters/browserless-execute/rules/moments.rs)은 작업이 끝나지 않은 시점부터 이후의 모든 시점을 제외한다. 실행을 마쳤지만 선택지 수가 한도를 넘었다면 마지막 관측이 남는지 확인한다. 실행이 끝나지 않았다면 먼저 완료된 관측과 잘림 보고를 확인한다.

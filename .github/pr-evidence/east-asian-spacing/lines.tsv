@@ -1,0 +1,503 @@
+width	case	row	autospace	trim	edge	original	chromeHeight	height	chromeRanges	lineWidths	extents	visible
+390	mixed-omitted	0	no-autospace	normal	auto	日本語ABC漢字12月	40	40	230.390625	230.3759994506836	230.3759994506836	日本語ABC漢字12月
+390	mixed-omitted	1	no-autospace	normal	auto	あA漢9カ。	40	40	130.546875	130.53600120544434	130.53600120544434	あA漢9カ。
+390	mixed-omitted	2	no-autospace	normal	auto	漢A1字（2026）	40	40	195.15625	195.14400100708008	195.14400100708008	漢A1字（2026）
+390	mixed-omitted	3	no-autospace	normal	auto	漢 A 国 1 字	40	40	138.515625	138.50400161743164	138.50400161743164	漢 A 国 1 字
+390	mixed-omitted	4	no-autospace	normal	auto	漢Ａ国１字	40	40	120	120	120	漢Ａ国１字
+390	mixed-omitted	5	no-autospace	normal	auto	国é国	40	40	62.453125	62.44799995422363	62.44799995422363	国é国
+390	mixed-omitted	6	no-autospace	normal	auto	漢A1漢A1漢	80	80	82.546875,58.546875	82.5359992980957,58.5359992980957	82.5359992980957,58.5359992980957	漢A1漢|A1漢
+390	mixed-omitted	7	no-autospace	normal	auto	漢A1字	80	80	42.390625,0,40.15625	42.38400077819824,40.152000427246094	42.38400077819824,40.152000427246094	漢A|1字
+390	digits-omitted	0	no-autospace	normal	auto	漢႐国	40	40	66.265625	66.28800010681152	66.28800010681152	漢႐国
+390	digits-omitted	1	no-autospace	normal	auto	あ႓カ	40	40	65.28125	65.3759994506836	65.3759994506836	あ႓カ
+390	digits-omitted	2	no-autospace	normal	auto	漢꧑国	40	40	70.515625	70.51199913024902	70.51199913024902	漢꧑国
+390	digits-omitted	3	no-autospace	normal	auto	国𑁦あ	40	40	54.25	55.3828125	55.3828125	国𑁦あ
+390	digits-omitted	4	no-autospace	normal	auto	漢၁国	40	40	62.953125	62.97599983215332	62.97599983215332	漢၁国
+390	digits-omitted	5	no-autospace	normal	auto	漢௧国	40	40	65.109375	65.28515625	65.28515625	漢௧国
+390	digits-omitted	6	no-autospace	normal	auto	国१字	40	40	59.59375	59.42399978637695	59.42399978637695	国१字
+390	digits-omitted	7	no-autospace	normal	auto	国１字	40	40	72	72	72	国１字
+390	digits-omitted	8	no-autospace	normal	auto	漢①国	40	40	72	72	72	漢①国
+390	digits-omitted	9	no-autospace	normal	auto	漢Ⅳ国	40	40	72	72	72	漢Ⅳ国
+390	digits-omitted	10	no-autospace	normal	auto	漢 ႐ 字	40	40	82.25	82.27200031280518	82.27200031280518	漢 ႐ 字
+390	digits-omitted	11	no-autospace	normal	auto	漢、႐。字	40	40	114.265625	114.28800010681152	114.28800010681152	漢、႐。字
+390	fractions-omitted	0	no-autospace	normal	auto	漢৴国	40	40	57.5625	57.72000026702881	57.72000026702881	漢৴国
+390	fractions-omitted	1	no-autospace	normal	auto	漢৵国	40	40	64.375	64.39200019836426	64.39200019836426	漢৵国
+390	fractions-omitted	2	no-autospace	normal	auto	漢৶国	40	40	63.171875	63.359999656677246	63.359999656677246	漢৶国
+390	fractions-omitted	3	no-autospace	normal	auto	漢৷国	40	40	54.5625	54.74399995803833	54.74399995803833	漢৷国
+390	fractions-omitted	4	no-autospace	normal	auto	漢৸国	40	40	61.59375	61.920000076293945	61.920000076293945	漢৸国
+390	fractions-omitted	5	no-autospace	normal	auto	漢৹国	40	40	60.734375	61.248000144958496	61.248000144958496	漢৹国
+390	fractions-omitted	6	no-autospace	normal	auto	漢৭国	40	40	61.5625	61.80000019073486	61.80000019073486	漢৭国
+390	fractions-omitted	7	no-autospace	normal	auto	あ7カ	40	40	64.15625	64.1520004272461	64.1520004272461	あ7カ
+390	fractions-omitted	8	no-autospace	normal	auto	漢。৴、字	40	40	105.5625	105.72000026702881	105.72000026702881	漢。৴、字
+390	fractions-omitted	9	no-autospace	normal	auto	国 ৴ 国	40	40	73.546875	73.70400047302246	73.70400047302246	国 ৴ 国
+390	scripts-omitted	0	no-autospace	normal	auto	漢𐒠国	40	40	63.078125	63.07199954986572	63.07199954986572	漢𐒠国
+390	scripts-omitted	1	no-autospace	normal	auto	漢𑁦国	40	40	54.25	55.3828125	55.3828125	漢𑁦国
+390	scripts-omitted	2	no-autospace	normal	auto	あ𑃰カ	40	40	59.953125	59.95199966430664	59.95199966430664	あ𑃰カ
+390	scripts-omitted	3	no-autospace	normal	auto	漢𑄶国	40	40	61.8125	61.80000019073486	61.80000019073486	漢𑄶国
+390	scripts-omitted	4	no-autospace	normal	auto	国𑇐字	40	40	57.75	57.74400043487549	57.74400043487549	国𑇐字
+390	scripts-omitted	5	no-autospace	normal	auto	国𑙐字	40	40	60.515625	60.50399971008301	60.50399971008301	国𑙐字
+390	scripts-omitted	6	no-autospace	normal	auto	漢𖩠国	40	40	65.75	65.73600006103516	65.73600006103516	漢𖩠国
+390	scripts-omitted	7	no-autospace	normal	auto	あ🯰国	40	40	72	74.40234375	74.40234375	あ🯰国
+390	scripts-omitted	8	no-autospace	normal	auto	国𝟙字	40	40	57.703125	57.69600009918213	57.69600009918213	国𝟙字
+390	scripts-omitted	9	no-autospace	normal	auto	国７字	40	40	72	72	72	国７字
+390	brahmi-omitted	0	no-autospace	normal	auto	漢𑁦国あ𑁩カ	40	40	114.09375	115.46484375	115.46484375	漢𑁦国あ𑁩カ
+390	brahmi-omitted	1	no-autospace	normal	auto	東京𑁦年𑁧月	40	40	113.015625	114.7734375	114.7734375	東京𑁦年𑁧月
+390	brahmi-omitted	2	no-autospace	normal	auto	日本A𑁨語	40	40	102.890625	103.49728202819824	103.49728202819824	日本A𑁨語
+390	brahmi-omitted	3	no-autospace	normal	auto	漢𑁦漢𑁦漢	80	80	60.5,24	62.765625,24	62.765625,24	漢𑁦漢𑁦|漢
+390	brahmi-omitted	4	no-autospace	normal	auto	漢。𑁦、字	40	40	102.25	103.3828125	103.3828125	漢。𑁦、字
+390	brahmi-omitted	5	no-autospace	normal	auto	国 𑁦 国	40	40	70.234375	71.36681270599365	71.36681270599365	国 𑁦 国
+390	mixed-normal	0	normal	normal	auto	日本語ABC漢字12月	40	40	242.390625	242.3759994506836	242.3759994506836	日本語ABC漢字12月
+390	mixed-normal	1	normal	normal	auto	あA漢9カ。	40	40	142.546875	142.53600120544434	142.53600120544434	あA漢9カ。
+390	mixed-normal	2	normal	normal	auto	漢A1字（2026）	40	40	201.15625	201.14400100708008	201.14400100708008	漢A1字（2026）
+390	mixed-normal	3	normal	normal	auto	漢 A 国 1 字	40	40	138.515625	138.50400161743164	138.50400161743164	漢 A 国 1 字
+390	mixed-normal	4	normal	normal	auto	漢Ａ国１字	40	40	120	120	120	漢Ａ国１字
+390	mixed-normal	5	normal	normal	auto	国é国	40	40	68.453125	68.44799995422363	68.44799995422363	国é国
+390	mixed-normal	6	normal	normal	auto	漢A1漢A1漢	120	120	61.546875,61.546875,24	61.5359992980957,61.5359992980957,24	61.5359992980957,61.5359992980957,24	漢A1|漢A1|漢
+390	mixed-normal	7	normal	normal	auto	漢A1字	80	80	45.390625,0,43.15625	45.38400077819824,43.152000427246094	45.38400077819824,43.152000427246094	漢A|1字
+390	digits-normal	0	normal	normal	auto	漢႐国	40	40	72.265625	72.28800010681152	72.28800010681152	漢႐国
+390	digits-normal	1	normal	normal	auto	あ႓カ	40	40	71.28125	71.3759994506836	71.3759994506836	あ႓カ
+390	digits-normal	2	normal	normal	auto	漢꧑国	40	40	76.515625	76.51199913024902	76.51199913024902	漢꧑国
+390	digits-normal	3	normal	normal	auto	国𑁦あ	40	40	60.25	55.3828125	55.3828125	国𑁦あ
+390	digits-normal	4	normal	normal	auto	漢၁国	40	40	68.953125	68.97599983215332	68.97599983215332	漢၁国
+390	digits-normal	5	normal	normal	auto	漢௧国	40	40	71.109375	71.28515625	71.28515625	漢௧国
+390	digits-normal	6	normal	normal	auto	国१字	40	40	65.59375	65.42399978637695	65.42399978637695	国१字
+390	digits-normal	7	normal	normal	auto	国１字	40	40	72	72	72	国１字
+390	digits-normal	8	normal	normal	auto	漢①国	40	40	72	72	72	漢①国
+390	digits-normal	9	normal	normal	auto	漢Ⅳ国	40	40	72	72	72	漢Ⅳ国
+390	digits-normal	10	normal	normal	auto	漢 ႐ 字	40	40	82.25	82.27200031280518	82.27200031280518	漢 ႐ 字
+390	digits-normal	11	normal	normal	auto	漢、႐。字	40	40	114.265625	114.28800010681152	114.28800010681152	漢、႐。字
+390	fractions-normal	0	normal	normal	auto	漢৴国	40	40	57.5625	57.72000026702881	57.72000026702881	漢৴国
+390	fractions-normal	1	normal	normal	auto	漢৵国	40	40	64.375	64.39200019836426	64.39200019836426	漢৵国
+390	fractions-normal	2	normal	normal	auto	漢৶国	40	40	63.171875	63.359999656677246	63.359999656677246	漢৶国
+390	fractions-normal	3	normal	normal	auto	漢৷国	40	40	54.5625	54.74399995803833	54.74399995803833	漢৷国
+390	fractions-normal	4	normal	normal	auto	漢৸国	40	40	61.59375	61.920000076293945	61.920000076293945	漢৸国
+390	fractions-normal	5	normal	normal	auto	漢৹国	40	40	60.734375	61.248000144958496	61.248000144958496	漢৹国
+390	fractions-normal	6	normal	normal	auto	漢৭国	40	40	67.5625	67.80000019073486	67.80000019073486	漢৭国
+390	fractions-normal	7	normal	normal	auto	あ7カ	40	40	70.15625	70.1520004272461	70.1520004272461	あ7カ
+390	fractions-normal	8	normal	normal	auto	漢。৴、字	40	40	105.5625	105.72000026702881	105.72000026702881	漢。৴、字
+390	fractions-normal	9	normal	normal	auto	国 ৴ 国	40	40	73.546875	73.70400047302246	73.70400047302246	国 ৴ 国
+390	scripts-normal	0	normal	normal	auto	漢𐒠国	40	40	69.078125	63.07199954986572	63.07199954986572	漢𐒠国
+390	scripts-normal	1	normal	normal	auto	漢𑁦国	40	40	60.25	55.3828125	55.3828125	漢𑁦国
+390	scripts-normal	2	normal	normal	auto	あ𑃰カ	40	40	65.953125	59.95199966430664	59.95199966430664	あ𑃰カ
+390	scripts-normal	3	normal	normal	auto	漢𑄶国	40	40	67.8125	61.80000019073486	61.80000019073486	漢𑄶国
+390	scripts-normal	4	normal	normal	auto	国𑇐字	40	40	63.75	57.74400043487549	57.74400043487549	国𑇐字
+390	scripts-normal	5	normal	normal	auto	国𑙐字	40	40	66.515625	60.50399971008301	60.50399971008301	国𑙐字
+390	scripts-normal	6	normal	normal	auto	漢𖩠国	40	40	71.75	65.73600006103516	65.73600006103516	漢𖩠国
+390	scripts-normal	7	normal	normal	auto	あ🯰国	40	40	78	74.40234375	74.40234375	あ🯰国
+390	scripts-normal	8	normal	normal	auto	国𝟙字	40	40	63.703125	63.69600009918213	63.69600009918213	国𝟙字
+390	scripts-normal	9	normal	normal	auto	国７字	40	40	72	72	72	国７字
+390	brahmi-normal	0	normal	normal	auto	漢𑁦国あ𑁩カ	40	40	126.09375	115.46484375	115.46484375	漢𑁦国あ𑁩カ
+390	brahmi-normal	1	normal	normal	auto	東京𑁦年𑁧月	40	40	125.015625	114.7734375	114.7734375	東京𑁦年𑁧月
+390	brahmi-normal	2	normal	normal	auto	日本A𑁨語	40	40	108.890625	106.49728202819824	106.49728202819824	日本A𑁨語
+390	brahmi-normal	3	normal	normal	auto	漢𑁦漢𑁦漢	80	80	69.5,24	62.765625,24	62.765625,24	漢𑁦漢𑁦|漢
+390	brahmi-normal	4	normal	normal	auto	漢。𑁦、字	40	40	102.25	103.3828125	103.3828125	漢。𑁦、字
+390	brahmi-normal	5	normal	normal	auto	国 𑁦 国	40	40	70.234375	71.36681270599365	71.36681270599365	国 𑁦 国
+390	mixed-off	0	no-autospace	normal	auto	日本語ABC漢字12月	40	40	230.390625	230.3759994506836	230.3759994506836	日本語ABC漢字12月
+390	mixed-off	1	no-autospace	normal	auto	あA漢9カ。	40	40	130.546875	130.53600120544434	130.53600120544434	あA漢9カ。
+390	mixed-off	2	no-autospace	normal	auto	漢A1字（2026）	40	40	195.15625	195.14400100708008	195.14400100708008	漢A1字（2026）
+390	mixed-off	3	no-autospace	normal	auto	漢 A 国 1 字	40	40	138.515625	138.50400161743164	138.50400161743164	漢 A 国 1 字
+390	mixed-off	4	no-autospace	normal	auto	漢Ａ国１字	40	40	120	120	120	漢Ａ国１字
+390	mixed-off	5	no-autospace	normal	auto	国é国	40	40	62.453125	62.44799995422363	62.44799995422363	国é国
+390	mixed-off	6	no-autospace	normal	auto	漢A1漢A1漢	80	80	82.546875,58.546875	82.5359992980957,58.5359992980957	82.5359992980957,58.5359992980957	漢A1漢|A1漢
+390	mixed-off	7	no-autospace	normal	auto	漢A1字	80	80	42.390625,0,40.15625	42.38400077819824,40.152000427246094	42.38400077819824,40.152000427246094	漢A|1字
+390	digits-off	0	no-autospace	normal	auto	漢႐国	40	40	66.265625	66.28800010681152	66.28800010681152	漢႐国
+390	digits-off	1	no-autospace	normal	auto	あ႓カ	40	40	65.28125	65.3759994506836	65.3759994506836	あ႓カ
+390	digits-off	2	no-autospace	normal	auto	漢꧑国	40	40	70.515625	70.51199913024902	70.51199913024902	漢꧑国
+390	digits-off	3	no-autospace	normal	auto	国𑁦あ	40	40	54.25	55.3828125	55.3828125	国𑁦あ
+390	digits-off	4	no-autospace	normal	auto	漢၁国	40	40	62.953125	62.97599983215332	62.97599983215332	漢၁国
+390	digits-off	5	no-autospace	normal	auto	漢௧国	40	40	65.109375	65.28515625	65.28515625	漢௧国
+390	digits-off	6	no-autospace	normal	auto	国१字	40	40	59.59375	59.42399978637695	59.42399978637695	国१字
+390	digits-off	7	no-autospace	normal	auto	国１字	40	40	72	72	72	国１字
+390	digits-off	8	no-autospace	normal	auto	漢①国	40	40	72	72	72	漢①国
+390	digits-off	9	no-autospace	normal	auto	漢Ⅳ国	40	40	72	72	72	漢Ⅳ国
+390	digits-off	10	no-autospace	normal	auto	漢 ႐ 字	40	40	82.25	82.27200031280518	82.27200031280518	漢 ႐ 字
+390	digits-off	11	no-autospace	normal	auto	漢、႐。字	40	40	114.265625	114.28800010681152	114.28800010681152	漢、႐。字
+390	fractions-off	0	no-autospace	normal	auto	漢৴国	40	40	57.5625	57.72000026702881	57.72000026702881	漢৴国
+390	fractions-off	1	no-autospace	normal	auto	漢৵国	40	40	64.375	64.39200019836426	64.39200019836426	漢৵国
+390	fractions-off	2	no-autospace	normal	auto	漢৶国	40	40	63.171875	63.359999656677246	63.359999656677246	漢৶国
+390	fractions-off	3	no-autospace	normal	auto	漢৷国	40	40	54.5625	54.74399995803833	54.74399995803833	漢৷国
+390	fractions-off	4	no-autospace	normal	auto	漢৸国	40	40	61.59375	61.920000076293945	61.920000076293945	漢৸国
+390	fractions-off	5	no-autospace	normal	auto	漢৹国	40	40	60.734375	61.248000144958496	61.248000144958496	漢৹国
+390	fractions-off	6	no-autospace	normal	auto	漢৭国	40	40	61.5625	61.80000019073486	61.80000019073486	漢৭国
+390	fractions-off	7	no-autospace	normal	auto	あ7カ	40	40	64.15625	64.1520004272461	64.1520004272461	あ7カ
+390	fractions-off	8	no-autospace	normal	auto	漢。৴、字	40	40	105.5625	105.72000026702881	105.72000026702881	漢。৴、字
+390	fractions-off	9	no-autospace	normal	auto	国 ৴ 国	40	40	73.546875	73.70400047302246	73.70400047302246	国 ৴ 国
+390	scripts-off	0	no-autospace	normal	auto	漢𐒠国	40	40	63.078125	63.07199954986572	63.07199954986572	漢𐒠国
+390	scripts-off	1	no-autospace	normal	auto	漢𑁦国	40	40	54.25	55.3828125	55.3828125	漢𑁦国
+390	scripts-off	2	no-autospace	normal	auto	あ𑃰カ	40	40	59.953125	59.95199966430664	59.95199966430664	あ𑃰カ
+390	scripts-off	3	no-autospace	normal	auto	漢𑄶国	40	40	61.8125	61.80000019073486	61.80000019073486	漢𑄶国
+390	scripts-off	4	no-autospace	normal	auto	国𑇐字	40	40	57.75	57.74400043487549	57.74400043487549	国𑇐字
+390	scripts-off	5	no-autospace	normal	auto	国𑙐字	40	40	60.515625	60.50399971008301	60.50399971008301	国𑙐字
+390	scripts-off	6	no-autospace	normal	auto	漢𖩠国	40	40	65.75	65.73600006103516	65.73600006103516	漢𖩠国
+390	scripts-off	7	no-autospace	normal	auto	あ🯰国	40	40	72	74.40234375	74.40234375	あ🯰国
+390	scripts-off	8	no-autospace	normal	auto	国𝟙字	40	40	57.703125	57.69600009918213	57.69600009918213	国𝟙字
+390	scripts-off	9	no-autospace	normal	auto	国７字	40	40	72	72	72	国７字
+390	brahmi-off	0	no-autospace	normal	auto	漢𑁦国あ𑁩カ	40	40	114.09375	115.46484375	115.46484375	漢𑁦国あ𑁩カ
+390	brahmi-off	1	no-autospace	normal	auto	東京𑁦年𑁧月	40	40	113.015625	114.7734375	114.7734375	東京𑁦年𑁧月
+390	brahmi-off	2	no-autospace	normal	auto	日本A𑁨語	40	40	102.890625	103.49728202819824	103.49728202819824	日本A𑁨語
+390	brahmi-off	3	no-autospace	normal	auto	漢𑁦漢𑁦漢	80	80	60.5,24	62.765625,24	62.765625,24	漢𑁦漢𑁦|漢
+390	brahmi-off	4	no-autospace	normal	auto	漢。𑁦、字	40	40	102.25	103.3828125	103.3828125	漢。𑁦、字
+390	brahmi-off	5	no-autospace	normal	auto	国 𑁦 国	40	40	70.234375	71.36681270599365	71.36681270599365	国 𑁦 国
+390	mixed-initial	0	no-autospace	normal	auto	日本語ABC漢字12月	40	40	230.390625	242.3759994506836	242.3759994506836	日本語ABC漢字12月
+390	mixed-initial	1	no-autospace	normal	auto	あA漢9カ。	40	40	130.546875	142.53600120544434	142.53600120544434	あA漢9カ。
+390	mixed-initial	2	no-autospace	normal	auto	漢A1字（2026）	40	40	195.15625	201.14400100708008	201.14400100708008	漢A1字（2026）
+390	mixed-initial	3	no-autospace	normal	auto	漢 A 国 1 字	40	40	138.515625	138.50400161743164	138.50400161743164	漢 A 国 1 字
+390	mixed-initial	4	no-autospace	normal	auto	漢Ａ国１字	40	40	120	120	120	漢Ａ国１字
+390	mixed-initial	5	no-autospace	normal	auto	国é国	40	40	62.453125	68.44799995422363	68.44799995422363	国é国
+390	mixed-initial	6	no-autospace	normal	auto	漢A1漢A1漢	80	120	82.546875,58.546875	61.5359992980957,61.5359992980957,24	61.5359992980957,61.5359992980957,24	漢A1|漢A1|漢
+390	mixed-initial	7	no-autospace	normal	auto	漢A1字	80	80	42.390625,0,40.15625	45.38400077819824,43.152000427246094	45.38400077819824,43.152000427246094	漢A|1字
+390	digits-initial	0	no-autospace	normal	auto	漢႐国	40	40	66.265625	72.28800010681152	72.28800010681152	漢႐国
+390	digits-initial	1	no-autospace	normal	auto	あ႓カ	40	40	65.28125	71.3759994506836	71.3759994506836	あ႓カ
+390	digits-initial	2	no-autospace	normal	auto	漢꧑国	40	40	70.515625	76.51199913024902	76.51199913024902	漢꧑国
+390	digits-initial	3	no-autospace	normal	auto	国𑁦あ	40	40	54.25	55.3828125	55.3828125	国𑁦あ
+390	digits-initial	4	no-autospace	normal	auto	漢၁国	40	40	62.953125	68.97599983215332	68.97599983215332	漢၁国
+390	digits-initial	5	no-autospace	normal	auto	漢௧国	40	40	65.109375	71.28515625	71.28515625	漢௧国
+390	digits-initial	6	no-autospace	normal	auto	国१字	40	40	59.59375	65.42399978637695	65.42399978637695	国१字
+390	digits-initial	7	no-autospace	normal	auto	国１字	40	40	72	72	72	国１字
+390	digits-initial	8	no-autospace	normal	auto	漢①国	40	40	72	72	72	漢①国
+390	digits-initial	9	no-autospace	normal	auto	漢Ⅳ国	40	40	72	72	72	漢Ⅳ国
+390	digits-initial	10	no-autospace	normal	auto	漢 ႐ 字	40	40	82.25	82.27200031280518	82.27200031280518	漢 ႐ 字
+390	digits-initial	11	no-autospace	normal	auto	漢、႐。字	40	40	114.265625	114.28800010681152	114.28800010681152	漢、႐。字
+390	fractions-initial	0	no-autospace	normal	auto	漢৴国	40	40	57.5625	57.72000026702881	57.72000026702881	漢৴国
+390	fractions-initial	1	no-autospace	normal	auto	漢৵国	40	40	64.375	64.39200019836426	64.39200019836426	漢৵国
+390	fractions-initial	2	no-autospace	normal	auto	漢৶国	40	40	63.171875	63.359999656677246	63.359999656677246	漢৶国
+390	fractions-initial	3	no-autospace	normal	auto	漢৷国	40	40	54.5625	54.74399995803833	54.74399995803833	漢৷国
+390	fractions-initial	4	no-autospace	normal	auto	漢৸国	40	40	61.59375	61.920000076293945	61.920000076293945	漢৸国
+390	fractions-initial	5	no-autospace	normal	auto	漢৹国	40	40	60.734375	61.248000144958496	61.248000144958496	漢৹国
+390	fractions-initial	6	no-autospace	normal	auto	漢৭国	40	40	61.5625	67.80000019073486	67.80000019073486	漢৭国
+390	fractions-initial	7	no-autospace	normal	auto	あ7カ	40	40	64.15625	70.1520004272461	70.1520004272461	あ7カ
+390	fractions-initial	8	no-autospace	normal	auto	漢。৴、字	40	40	105.5625	105.72000026702881	105.72000026702881	漢。৴、字
+390	fractions-initial	9	no-autospace	normal	auto	国 ৴ 国	40	40	73.546875	73.70400047302246	73.70400047302246	国 ৴ 国
+390	scripts-initial	0	no-autospace	normal	auto	漢𐒠国	40	40	63.078125	63.07199954986572	63.07199954986572	漢𐒠国
+390	scripts-initial	1	no-autospace	normal	auto	漢𑁦国	40	40	54.25	55.3828125	55.3828125	漢𑁦国
+390	scripts-initial	2	no-autospace	normal	auto	あ𑃰カ	40	40	59.953125	59.95199966430664	59.95199966430664	あ𑃰カ
+390	scripts-initial	3	no-autospace	normal	auto	漢𑄶国	40	40	61.8125	61.80000019073486	61.80000019073486	漢𑄶国
+390	scripts-initial	4	no-autospace	normal	auto	国𑇐字	40	40	57.75	57.74400043487549	57.74400043487549	国𑇐字
+390	scripts-initial	5	no-autospace	normal	auto	国𑙐字	40	40	60.515625	60.50399971008301	60.50399971008301	国𑙐字
+390	scripts-initial	6	no-autospace	normal	auto	漢𖩠国	40	40	65.75	65.73600006103516	65.73600006103516	漢𖩠国
+390	scripts-initial	7	no-autospace	normal	auto	あ🯰国	40	40	72	74.40234375	74.40234375	あ🯰国
+390	scripts-initial	8	no-autospace	normal	auto	国𝟙字	40	40	57.703125	63.69600009918213	63.69600009918213	国𝟙字
+390	scripts-initial	9	no-autospace	normal	auto	国７字	40	40	72	72	72	国７字
+390	brahmi-initial	0	no-autospace	normal	auto	漢𑁦国あ𑁩カ	40	40	114.09375	115.46484375	115.46484375	漢𑁦国あ𑁩カ
+390	brahmi-initial	1	no-autospace	normal	auto	東京𑁦年𑁧月	40	40	113.015625	114.7734375	114.7734375	東京𑁦年𑁧月
+390	brahmi-initial	2	no-autospace	normal	auto	日本A𑁨語	40	40	102.890625	106.49728202819824	106.49728202819824	日本A𑁨語
+390	brahmi-initial	3	no-autospace	normal	auto	漢𑁦漢𑁦漢	80	80	60.5,24	62.765625,24	62.765625,24	漢𑁦漢𑁦|漢
+390	brahmi-initial	4	no-autospace	normal	auto	漢。𑁦、字	40	40	102.25	103.3828125	103.3828125	漢。𑁦、字
+390	brahmi-initial	5	no-autospace	normal	auto	国 𑁦 国	40	40	70.234375	71.36681270599365	71.36681270599365	国 𑁦 国
+390	trim-omitted	0	no-autospace	normal	auto	「国」「国」、（国）	40	40	204	204	204	「国」「国」、（国）
+390	trim-omitted	1	no-autospace	normal	auto	漢。」「あ」	40	40	120	120	120	漢。」「あ」
+390	trim-omitted	2	no-autospace	normal	auto	漢字漢「国」	80	80	72,72	72,72	72,72	漢字漢|「国」
+390	trim-omitted	3	no-autospace	normal	auto	漢字漢「国」	80	80	72,0,72	72,72	72,72	漢字漢|「国」
+390	trim-omitted	4	no-autospace	normal	auto	漢字漢」「国	80	80	84,48	84,48	84,48	漢字漢」|「国
+390	trim-omitted	5	no-autospace	normal	auto	「国」「国」	80	80	72,72	72,72	72,72	「国」|「国」
+390	trim-omitted	6	no-autospace	normal	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+390	trim-omitted	7	no-autospace	normal	auto	漢（A）「1」字	40	40	166.546875	166.53600120544434	166.53600120544434	漢（A）「1」字
+390	trim-normal	0	no-autospace	normal	auto	「国」「国」、（国）	40	40	204	204	204	「国」「国」、（国）
+390	trim-normal	1	no-autospace	normal	auto	漢。」「あ」	40	40	120	120	120	漢。」「あ」
+390	trim-normal	2	no-autospace	normal	auto	漢字漢「国」	80	80	72,72	72,72	72,72	漢字漢|「国」
+390	trim-normal	3	no-autospace	normal	auto	漢字漢「国」	80	80	72,0,72	72,72	72,72	漢字漢|「国」
+390	trim-normal	4	no-autospace	normal	auto	漢字漢」「国	80	80	84,48	84,48	84,48	漢字漢」|「国
+390	trim-normal	5	no-autospace	normal	auto	「国」「国」	80	80	72,72	72,72	72,72	「国」|「国」
+390	trim-normal	6	no-autospace	normal	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+390	trim-normal	7	no-autospace	normal	auto	漢（A）「1」字	40	40	166.546875	166.53600120544434	166.53600120544434	漢（A）「1」字
+390	trim-all	0	no-autospace	space-all	auto	「国」「国」、（国）	40	40	240	240	240	「国」「国」、（国）
+390	trim-all	1	no-autospace	space-all	auto	漢。」「あ」	40	40	144	144	144	漢。」「あ」
+390	trim-all	2	no-autospace	space-all	auto	漢字漢「国」	80	80	72,72	72,72	72,72	漢字漢|「国」
+390	trim-all	3	no-autospace	space-all	auto	漢字漢「国」	80	80	72,0,72	72,72	72,72	漢字漢|「国」
+390	trim-all	4	no-autospace	space-all	auto	漢字漢」「国	120	120	48,48,48	48,48,48	48,48,48	漢字|漢」|「国
+390	trim-all	5	no-autospace	space-all	auto	「国」「国」	80	80	72,72	72,72	72,72	「国」|「国」
+390	trim-all	6	no-autospace	space-all	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+390	trim-all	7	no-autospace	space-all	auto	漢（A）「1」字	40	40	178.546875	178.53600120544434	178.53600120544434	漢（A）「1」字
+390	trim-start	0	no-autospace	trim-start	auto	「国」「国」、（国）	40	40	204	192	192	「国」「国」、（国）
+390	trim-start	1	no-autospace	trim-start	auto	漢。」「あ」	40	40	120	120	120	漢。」「あ」
+390	trim-start	2	no-autospace	trim-start	auto	漢字漢「国」	80	80	72,60	72,60	72,60	漢字漢|「国」
+390	trim-start	3	no-autospace	trim-start	auto	漢字漢「国」	80	80	72,0,72	72,60	72,60	漢字漢|「国」
+390	trim-start	4	no-autospace	trim-start	auto	漢字漢」「国	80	80	84,36	84,36	84,36	漢字漢」|「国
+390	trim-start	5	no-autospace	trim-start	auto	「国」「国」	80	80	72,60	60,60	60,60	「国」|「国」
+390	trim-start	6	no-autospace	trim-start	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+390	trim-start	7	no-autospace	trim-start	auto	漢（A）「1」字	40	40	166.546875	166.53600120544434	166.53600120544434	漢（A）「1」字
+390	trim-first	0	no-autospace	space-first	auto	「国」「国」、（国）	40	40	204	204	204	「国」「国」、（国）
+390	trim-first	1	no-autospace	space-first	auto	漢。」「あ」	40	40	120	120	120	漢。」「あ」
+390	trim-first	2	no-autospace	space-first	auto	漢字漢「国」	80	80	72,60	72,60	72,60	漢字漢|「国」
+390	trim-first	3	no-autospace	space-first	auto	漢字漢「国」	80	80	72,0,72	72,72	72,72	漢字漢|「国」
+390	trim-first	4	no-autospace	space-first	auto	漢字漢」「国	80	80	84,36	84,36	84,36	漢字漢」|「国
+390	trim-first	5	no-autospace	space-first	auto	「国」「国」	80	80	72,60	72,60	72,60	「国」|「国」
+390	trim-first	6	no-autospace	space-first	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+390	trim-first	7	no-autospace	space-first	auto	漢（A）「1」字	40	40	166.546875	166.53600120544434	166.53600120544434	漢（A）「1」字
+390	edge-omitted	0	no-autospace	normal	auto	日本語 Agx 12	24	24	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+390	edge-omitted	1	no-autospace	normal	auto	あいう ABC	24	24	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+390	edge-omitted	2	no-autospace	normal	auto	漢A1漢A1漢	24	24	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+390	edge-cap	0	no-autospace	normal	cap alphabetic	日本語 Agx 12	18.5	18.50400161743164	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+390	edge-cap	1	no-autospace	normal	cap alphabetic	あいう ABC	18.5	18.50400161743164	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+390	edge-cap	2	no-autospace	normal	cap alphabetic	漢A1漢A1漢	18.5	18.50400161743164	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+390	edge-ex	0	no-autospace	normal	ex alphabetic	日本語 Agx 12	13.203125	13.200000762939453	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+390	edge-ex	1	no-autospace	normal	ex alphabetic	あいう ABC	13.203125	13.200000762939453	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+390	edge-ex	2	no-autospace	normal	ex alphabetic	漢A1漢A1漢	13.203125	13.200000762939453	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+390	edge-text	0	no-autospace	normal	text	日本語 Agx 12	24	24	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+390	edge-text	1	no-autospace	normal	text	あいう ABC	24	24	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+390	edge-text	2	no-autospace	normal	text	漢A1漢A1漢	24	24	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+390	edge-alphabetic	0	no-autospace	normal	text alphabetic	日本語 Agx 12	21	21	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+390	edge-alphabetic	1	no-autospace	normal	text alphabetic	あいう ABC	21	21	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+390	edge-alphabetic	2	no-autospace	normal	text alphabetic	漢A1漢A1漢	21	21	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+390	alternate	0	normal	trim-start	auto	漢A1「漢」「国」	40	40	193.546875	193.5359992980957	193.5359992980957	漢A1「漢」「国」
+390	alternate	1	no-autospace	trim-start	auto	漢A1「漢」「国」	40	40	190.546875	190.5359992980957	190.5359992980957	漢A1「漢」「国」
+390	alternate	2	normal	space-all	auto	漢A1「漢」「国」	40	40	205.546875	205.5359992980957	205.5359992980957	漢A1「漢」「国」
+390	alternate	3	no-autospace	trim-start	auto	漢A1「漢」「国」	40	40	190.546875	193.5359992980957	193.5359992980957	漢A1「漢」「国」
+390	alternate	4	normal	trim-start	auto	漢A1「漢」「国」	40	40	193.546875	193.5359992980957	193.5359992980957	漢A1「漢」「国」
+390	boundary	0	normal	normal	auto	漢A1漢A1漢	120	120	61.546875,61.546875,24	61.5359992980957,61.5359992980957,24	61.5359992980957,61.5359992980957,24	漢A1|漢A1|漢
+390	boundary	1	normal	normal	auto	漢A1漢A1漢	200	200	24,34.546875,24,34.546875,24	24,34.5359992980957,24,34.5359992980957,24	24,34.5359992980957,24,34.5359992980957,24	漢|A1|漢|A1|漢
+390	boundary	2	normal	normal	auto	漢A1漢A1漢	120	120	61.546875,61.546875,24	61.5359992980957,61.5359992980957,24	61.5359992980957,61.5359992980957,24	漢A1|漢A1|漢
+390	boundary	3	normal	normal	auto	漢A1漢A1漢	80	80	61.546875,0,88.546875	61.5359992980957,88.5359992980957	61.5359992980957,88.5359992980957	漢A1|漢A1漢
+390	boundary	4	normal	normal	auto	漢A1漢	40	40	27,37.546875,37.546875,24	88.546875	88.546875	漢A1漢
+390	boundary	5	normal	normal	auto	漢 A1 漢	40	40	24,50.53125,50.53125,24	98.53125	98.53125	漢 A1 漢
+390	boundary	6	normal	normal	auto	漢Ａ１漢	40	40	24,48,48,24	96	96	漢Ａ１漢
+1440	mixed-omitted	0	no-autospace	normal	auto	日本語ABC漢字12月	40	40	230.390625	230.3759994506836	230.3759994506836	日本語ABC漢字12月
+1440	mixed-omitted	1	no-autospace	normal	auto	あA漢9カ。	40	40	130.546875	130.53600120544434	130.53600120544434	あA漢9カ。
+1440	mixed-omitted	2	no-autospace	normal	auto	漢A1字（2026）	40	40	195.15625	195.14400100708008	195.14400100708008	漢A1字（2026）
+1440	mixed-omitted	3	no-autospace	normal	auto	漢 A 国 1 字	40	40	138.515625	138.50400161743164	138.50400161743164	漢 A 国 1 字
+1440	mixed-omitted	4	no-autospace	normal	auto	漢Ａ国１字	40	40	120	120	120	漢Ａ国１字
+1440	mixed-omitted	5	no-autospace	normal	auto	国é国	40	40	62.453125	62.44799995422363	62.44799995422363	国é国
+1440	mixed-omitted	6	no-autospace	normal	auto	漢A1漢A1漢	80	80	82.546875,58.546875	82.5359992980957,58.5359992980957	82.5359992980957,58.5359992980957	漢A1漢|A1漢
+1440	mixed-omitted	7	no-autospace	normal	auto	漢A1字	80	80	42.390625,0,40.15625	42.38400077819824,40.152000427246094	42.38400077819824,40.152000427246094	漢A|1字
+1440	digits-omitted	0	no-autospace	normal	auto	漢႐国	40	40	66.265625	66.28800010681152	66.28800010681152	漢႐国
+1440	digits-omitted	1	no-autospace	normal	auto	あ႓カ	40	40	65.28125	65.3759994506836	65.3759994506836	あ႓カ
+1440	digits-omitted	2	no-autospace	normal	auto	漢꧑国	40	40	70.515625	70.51199913024902	70.51199913024902	漢꧑国
+1440	digits-omitted	3	no-autospace	normal	auto	国𑁦あ	40	40	54.25	55.3828125	55.3828125	国𑁦あ
+1440	digits-omitted	4	no-autospace	normal	auto	漢၁国	40	40	62.953125	62.97599983215332	62.97599983215332	漢၁国
+1440	digits-omitted	5	no-autospace	normal	auto	漢௧国	40	40	65.109375	65.28515625	65.28515625	漢௧国
+1440	digits-omitted	6	no-autospace	normal	auto	国१字	40	40	59.59375	59.42399978637695	59.42399978637695	国१字
+1440	digits-omitted	7	no-autospace	normal	auto	国１字	40	40	72	72	72	国１字
+1440	digits-omitted	8	no-autospace	normal	auto	漢①国	40	40	72	72	72	漢①国
+1440	digits-omitted	9	no-autospace	normal	auto	漢Ⅳ国	40	40	72	72	72	漢Ⅳ国
+1440	digits-omitted	10	no-autospace	normal	auto	漢 ႐ 字	40	40	82.25	82.27200031280518	82.27200031280518	漢 ႐ 字
+1440	digits-omitted	11	no-autospace	normal	auto	漢、႐。字	40	40	114.265625	114.28800010681152	114.28800010681152	漢、႐。字
+1440	fractions-omitted	0	no-autospace	normal	auto	漢৴国	40	40	57.5625	57.72000026702881	57.72000026702881	漢৴国
+1440	fractions-omitted	1	no-autospace	normal	auto	漢৵国	40	40	64.375	64.39200019836426	64.39200019836426	漢৵国
+1440	fractions-omitted	2	no-autospace	normal	auto	漢৶国	40	40	63.171875	63.359999656677246	63.359999656677246	漢৶国
+1440	fractions-omitted	3	no-autospace	normal	auto	漢৷国	40	40	54.5625	54.74399995803833	54.74399995803833	漢৷国
+1440	fractions-omitted	4	no-autospace	normal	auto	漢৸国	40	40	61.59375	61.920000076293945	61.920000076293945	漢৸国
+1440	fractions-omitted	5	no-autospace	normal	auto	漢৹国	40	40	60.734375	61.248000144958496	61.248000144958496	漢৹国
+1440	fractions-omitted	6	no-autospace	normal	auto	漢৭国	40	40	61.5625	61.80000019073486	61.80000019073486	漢৭国
+1440	fractions-omitted	7	no-autospace	normal	auto	あ7カ	40	40	64.15625	64.1520004272461	64.1520004272461	あ7カ
+1440	fractions-omitted	8	no-autospace	normal	auto	漢。৴、字	40	40	105.5625	105.72000026702881	105.72000026702881	漢。৴、字
+1440	fractions-omitted	9	no-autospace	normal	auto	国 ৴ 国	40	40	73.546875	73.70400047302246	73.70400047302246	国 ৴ 国
+1440	scripts-omitted	0	no-autospace	normal	auto	漢𐒠国	40	40	63.078125	63.07199954986572	63.07199954986572	漢𐒠国
+1440	scripts-omitted	1	no-autospace	normal	auto	漢𑁦国	40	40	54.25	55.3828125	55.3828125	漢𑁦国
+1440	scripts-omitted	2	no-autospace	normal	auto	あ𑃰カ	40	40	59.953125	59.95199966430664	59.95199966430664	あ𑃰カ
+1440	scripts-omitted	3	no-autospace	normal	auto	漢𑄶国	40	40	61.8125	61.80000019073486	61.80000019073486	漢𑄶国
+1440	scripts-omitted	4	no-autospace	normal	auto	国𑇐字	40	40	57.75	57.74400043487549	57.74400043487549	国𑇐字
+1440	scripts-omitted	5	no-autospace	normal	auto	国𑙐字	40	40	60.515625	60.50399971008301	60.50399971008301	国𑙐字
+1440	scripts-omitted	6	no-autospace	normal	auto	漢𖩠国	40	40	65.75	65.73600006103516	65.73600006103516	漢𖩠国
+1440	scripts-omitted	7	no-autospace	normal	auto	あ🯰国	40	40	72	74.40234375	74.40234375	あ🯰国
+1440	scripts-omitted	8	no-autospace	normal	auto	国𝟙字	40	40	57.703125	57.69600009918213	57.69600009918213	国𝟙字
+1440	scripts-omitted	9	no-autospace	normal	auto	国７字	40	40	72	72	72	国７字
+1440	brahmi-omitted	0	no-autospace	normal	auto	漢𑁦国あ𑁩カ	40	40	114.09375	115.46484375	115.46484375	漢𑁦国あ𑁩カ
+1440	brahmi-omitted	1	no-autospace	normal	auto	東京𑁦年𑁧月	40	40	113.015625	114.7734375	114.7734375	東京𑁦年𑁧月
+1440	brahmi-omitted	2	no-autospace	normal	auto	日本A𑁨語	40	40	102.890625	103.49728202819824	103.49728202819824	日本A𑁨語
+1440	brahmi-omitted	3	no-autospace	normal	auto	漢𑁦漢𑁦漢	80	80	60.5,24	62.765625,24	62.765625,24	漢𑁦漢𑁦|漢
+1440	brahmi-omitted	4	no-autospace	normal	auto	漢。𑁦、字	40	40	102.25	103.3828125	103.3828125	漢。𑁦、字
+1440	brahmi-omitted	5	no-autospace	normal	auto	国 𑁦 国	40	40	70.234375	71.36681270599365	71.36681270599365	国 𑁦 国
+1440	mixed-normal	0	normal	normal	auto	日本語ABC漢字12月	40	40	242.390625	242.3759994506836	242.3759994506836	日本語ABC漢字12月
+1440	mixed-normal	1	normal	normal	auto	あA漢9カ。	40	40	142.546875	142.53600120544434	142.53600120544434	あA漢9カ。
+1440	mixed-normal	2	normal	normal	auto	漢A1字（2026）	40	40	201.15625	201.14400100708008	201.14400100708008	漢A1字（2026）
+1440	mixed-normal	3	normal	normal	auto	漢 A 国 1 字	40	40	138.515625	138.50400161743164	138.50400161743164	漢 A 国 1 字
+1440	mixed-normal	4	normal	normal	auto	漢Ａ国１字	40	40	120	120	120	漢Ａ国１字
+1440	mixed-normal	5	normal	normal	auto	国é国	40	40	68.453125	68.44799995422363	68.44799995422363	国é国
+1440	mixed-normal	6	normal	normal	auto	漢A1漢A1漢	120	120	61.546875,61.546875,24	61.5359992980957,61.5359992980957,24	61.5359992980957,61.5359992980957,24	漢A1|漢A1|漢
+1440	mixed-normal	7	normal	normal	auto	漢A1字	80	80	45.390625,0,43.15625	45.38400077819824,43.152000427246094	45.38400077819824,43.152000427246094	漢A|1字
+1440	digits-normal	0	normal	normal	auto	漢႐国	40	40	72.265625	72.28800010681152	72.28800010681152	漢႐国
+1440	digits-normal	1	normal	normal	auto	あ႓カ	40	40	71.28125	71.3759994506836	71.3759994506836	あ႓カ
+1440	digits-normal	2	normal	normal	auto	漢꧑国	40	40	76.515625	76.51199913024902	76.51199913024902	漢꧑国
+1440	digits-normal	3	normal	normal	auto	国𑁦あ	40	40	60.25	55.3828125	55.3828125	国𑁦あ
+1440	digits-normal	4	normal	normal	auto	漢၁国	40	40	68.953125	68.97599983215332	68.97599983215332	漢၁国
+1440	digits-normal	5	normal	normal	auto	漢௧国	40	40	71.109375	71.28515625	71.28515625	漢௧国
+1440	digits-normal	6	normal	normal	auto	国१字	40	40	65.59375	65.42399978637695	65.42399978637695	国१字
+1440	digits-normal	7	normal	normal	auto	国１字	40	40	72	72	72	国１字
+1440	digits-normal	8	normal	normal	auto	漢①国	40	40	72	72	72	漢①国
+1440	digits-normal	9	normal	normal	auto	漢Ⅳ国	40	40	72	72	72	漢Ⅳ国
+1440	digits-normal	10	normal	normal	auto	漢 ႐ 字	40	40	82.25	82.27200031280518	82.27200031280518	漢 ႐ 字
+1440	digits-normal	11	normal	normal	auto	漢、႐。字	40	40	114.265625	114.28800010681152	114.28800010681152	漢、႐。字
+1440	fractions-normal	0	normal	normal	auto	漢৴国	40	40	57.5625	57.72000026702881	57.72000026702881	漢৴国
+1440	fractions-normal	1	normal	normal	auto	漢৵国	40	40	64.375	64.39200019836426	64.39200019836426	漢৵国
+1440	fractions-normal	2	normal	normal	auto	漢৶国	40	40	63.171875	63.359999656677246	63.359999656677246	漢৶国
+1440	fractions-normal	3	normal	normal	auto	漢৷国	40	40	54.5625	54.74399995803833	54.74399995803833	漢৷国
+1440	fractions-normal	4	normal	normal	auto	漢৸国	40	40	61.59375	61.920000076293945	61.920000076293945	漢৸国
+1440	fractions-normal	5	normal	normal	auto	漢৹国	40	40	60.734375	61.248000144958496	61.248000144958496	漢৹国
+1440	fractions-normal	6	normal	normal	auto	漢৭国	40	40	67.5625	67.80000019073486	67.80000019073486	漢৭国
+1440	fractions-normal	7	normal	normal	auto	あ7カ	40	40	70.15625	70.1520004272461	70.1520004272461	あ7カ
+1440	fractions-normal	8	normal	normal	auto	漢。৴、字	40	40	105.5625	105.72000026702881	105.72000026702881	漢。৴、字
+1440	fractions-normal	9	normal	normal	auto	国 ৴ 国	40	40	73.546875	73.70400047302246	73.70400047302246	国 ৴ 国
+1440	scripts-normal	0	normal	normal	auto	漢𐒠国	40	40	69.078125	63.07199954986572	63.07199954986572	漢𐒠国
+1440	scripts-normal	1	normal	normal	auto	漢𑁦国	40	40	60.25	55.3828125	55.3828125	漢𑁦国
+1440	scripts-normal	2	normal	normal	auto	あ𑃰カ	40	40	65.953125	59.95199966430664	59.95199966430664	あ𑃰カ
+1440	scripts-normal	3	normal	normal	auto	漢𑄶国	40	40	67.8125	61.80000019073486	61.80000019073486	漢𑄶国
+1440	scripts-normal	4	normal	normal	auto	国𑇐字	40	40	63.75	57.74400043487549	57.74400043487549	国𑇐字
+1440	scripts-normal	5	normal	normal	auto	国𑙐字	40	40	66.515625	60.50399971008301	60.50399971008301	国𑙐字
+1440	scripts-normal	6	normal	normal	auto	漢𖩠国	40	40	71.75	65.73600006103516	65.73600006103516	漢𖩠国
+1440	scripts-normal	7	normal	normal	auto	あ🯰国	40	40	78	74.40234375	74.40234375	あ🯰国
+1440	scripts-normal	8	normal	normal	auto	国𝟙字	40	40	63.703125	63.69600009918213	63.69600009918213	国𝟙字
+1440	scripts-normal	9	normal	normal	auto	国７字	40	40	72	72	72	国７字
+1440	brahmi-normal	0	normal	normal	auto	漢𑁦国あ𑁩カ	40	40	126.09375	115.46484375	115.46484375	漢𑁦国あ𑁩カ
+1440	brahmi-normal	1	normal	normal	auto	東京𑁦年𑁧月	40	40	125.015625	114.7734375	114.7734375	東京𑁦年𑁧月
+1440	brahmi-normal	2	normal	normal	auto	日本A𑁨語	40	40	108.890625	106.49728202819824	106.49728202819824	日本A𑁨語
+1440	brahmi-normal	3	normal	normal	auto	漢𑁦漢𑁦漢	80	80	69.5,24	62.765625,24	62.765625,24	漢𑁦漢𑁦|漢
+1440	brahmi-normal	4	normal	normal	auto	漢。𑁦、字	40	40	102.25	103.3828125	103.3828125	漢。𑁦、字
+1440	brahmi-normal	5	normal	normal	auto	国 𑁦 国	40	40	70.234375	71.36681270599365	71.36681270599365	国 𑁦 国
+1440	mixed-off	0	no-autospace	normal	auto	日本語ABC漢字12月	40	40	230.390625	230.3759994506836	230.3759994506836	日本語ABC漢字12月
+1440	mixed-off	1	no-autospace	normal	auto	あA漢9カ。	40	40	130.546875	130.53600120544434	130.53600120544434	あA漢9カ。
+1440	mixed-off	2	no-autospace	normal	auto	漢A1字（2026）	40	40	195.15625	195.14400100708008	195.14400100708008	漢A1字（2026）
+1440	mixed-off	3	no-autospace	normal	auto	漢 A 国 1 字	40	40	138.515625	138.50400161743164	138.50400161743164	漢 A 国 1 字
+1440	mixed-off	4	no-autospace	normal	auto	漢Ａ国１字	40	40	120	120	120	漢Ａ国１字
+1440	mixed-off	5	no-autospace	normal	auto	国é国	40	40	62.453125	62.44799995422363	62.44799995422363	国é国
+1440	mixed-off	6	no-autospace	normal	auto	漢A1漢A1漢	80	80	82.546875,58.546875	82.5359992980957,58.5359992980957	82.5359992980957,58.5359992980957	漢A1漢|A1漢
+1440	mixed-off	7	no-autospace	normal	auto	漢A1字	80	80	42.390625,0,40.15625	42.38400077819824,40.152000427246094	42.38400077819824,40.152000427246094	漢A|1字
+1440	digits-off	0	no-autospace	normal	auto	漢႐国	40	40	66.265625	66.28800010681152	66.28800010681152	漢႐国
+1440	digits-off	1	no-autospace	normal	auto	あ႓カ	40	40	65.28125	65.3759994506836	65.3759994506836	あ႓カ
+1440	digits-off	2	no-autospace	normal	auto	漢꧑国	40	40	70.515625	70.51199913024902	70.51199913024902	漢꧑国
+1440	digits-off	3	no-autospace	normal	auto	国𑁦あ	40	40	54.25	55.3828125	55.3828125	国𑁦あ
+1440	digits-off	4	no-autospace	normal	auto	漢၁国	40	40	62.953125	62.97599983215332	62.97599983215332	漢၁国
+1440	digits-off	5	no-autospace	normal	auto	漢௧国	40	40	65.109375	65.28515625	65.28515625	漢௧国
+1440	digits-off	6	no-autospace	normal	auto	国१字	40	40	59.59375	59.42399978637695	59.42399978637695	国१字
+1440	digits-off	7	no-autospace	normal	auto	国１字	40	40	72	72	72	国１字
+1440	digits-off	8	no-autospace	normal	auto	漢①国	40	40	72	72	72	漢①国
+1440	digits-off	9	no-autospace	normal	auto	漢Ⅳ国	40	40	72	72	72	漢Ⅳ国
+1440	digits-off	10	no-autospace	normal	auto	漢 ႐ 字	40	40	82.25	82.27200031280518	82.27200031280518	漢 ႐ 字
+1440	digits-off	11	no-autospace	normal	auto	漢、႐。字	40	40	114.265625	114.28800010681152	114.28800010681152	漢、႐。字
+1440	fractions-off	0	no-autospace	normal	auto	漢৴国	40	40	57.5625	57.72000026702881	57.72000026702881	漢৴国
+1440	fractions-off	1	no-autospace	normal	auto	漢৵国	40	40	64.375	64.39200019836426	64.39200019836426	漢৵国
+1440	fractions-off	2	no-autospace	normal	auto	漢৶国	40	40	63.171875	63.359999656677246	63.359999656677246	漢৶国
+1440	fractions-off	3	no-autospace	normal	auto	漢৷国	40	40	54.5625	54.74399995803833	54.74399995803833	漢৷国
+1440	fractions-off	4	no-autospace	normal	auto	漢৸国	40	40	61.59375	61.920000076293945	61.920000076293945	漢৸国
+1440	fractions-off	5	no-autospace	normal	auto	漢৹国	40	40	60.734375	61.248000144958496	61.248000144958496	漢৹国
+1440	fractions-off	6	no-autospace	normal	auto	漢৭国	40	40	61.5625	61.80000019073486	61.80000019073486	漢৭国
+1440	fractions-off	7	no-autospace	normal	auto	あ7カ	40	40	64.15625	64.1520004272461	64.1520004272461	あ7カ
+1440	fractions-off	8	no-autospace	normal	auto	漢。৴、字	40	40	105.5625	105.72000026702881	105.72000026702881	漢。৴、字
+1440	fractions-off	9	no-autospace	normal	auto	国 ৴ 国	40	40	73.546875	73.70400047302246	73.70400047302246	国 ৴ 国
+1440	scripts-off	0	no-autospace	normal	auto	漢𐒠国	40	40	63.078125	63.07199954986572	63.07199954986572	漢𐒠国
+1440	scripts-off	1	no-autospace	normal	auto	漢𑁦国	40	40	54.25	55.3828125	55.3828125	漢𑁦国
+1440	scripts-off	2	no-autospace	normal	auto	あ𑃰カ	40	40	59.953125	59.95199966430664	59.95199966430664	あ𑃰カ
+1440	scripts-off	3	no-autospace	normal	auto	漢𑄶国	40	40	61.8125	61.80000019073486	61.80000019073486	漢𑄶国
+1440	scripts-off	4	no-autospace	normal	auto	国𑇐字	40	40	57.75	57.74400043487549	57.74400043487549	国𑇐字
+1440	scripts-off	5	no-autospace	normal	auto	国𑙐字	40	40	60.515625	60.50399971008301	60.50399971008301	国𑙐字
+1440	scripts-off	6	no-autospace	normal	auto	漢𖩠国	40	40	65.75	65.73600006103516	65.73600006103516	漢𖩠国
+1440	scripts-off	7	no-autospace	normal	auto	あ🯰国	40	40	72	74.40234375	74.40234375	あ🯰国
+1440	scripts-off	8	no-autospace	normal	auto	国𝟙字	40	40	57.703125	57.69600009918213	57.69600009918213	国𝟙字
+1440	scripts-off	9	no-autospace	normal	auto	国７字	40	40	72	72	72	国７字
+1440	brahmi-off	0	no-autospace	normal	auto	漢𑁦国あ𑁩カ	40	40	114.09375	115.46484375	115.46484375	漢𑁦国あ𑁩カ
+1440	brahmi-off	1	no-autospace	normal	auto	東京𑁦年𑁧月	40	40	113.015625	114.7734375	114.7734375	東京𑁦年𑁧月
+1440	brahmi-off	2	no-autospace	normal	auto	日本A𑁨語	40	40	102.890625	103.49728202819824	103.49728202819824	日本A𑁨語
+1440	brahmi-off	3	no-autospace	normal	auto	漢𑁦漢𑁦漢	80	80	60.5,24	62.765625,24	62.765625,24	漢𑁦漢𑁦|漢
+1440	brahmi-off	4	no-autospace	normal	auto	漢。𑁦、字	40	40	102.25	103.3828125	103.3828125	漢。𑁦、字
+1440	brahmi-off	5	no-autospace	normal	auto	国 𑁦 国	40	40	70.234375	71.36681270599365	71.36681270599365	国 𑁦 国
+1440	mixed-initial	0	no-autospace	normal	auto	日本語ABC漢字12月	40	40	230.390625	242.3759994506836	242.3759994506836	日本語ABC漢字12月
+1440	mixed-initial	1	no-autospace	normal	auto	あA漢9カ。	40	40	130.546875	142.53600120544434	142.53600120544434	あA漢9カ。
+1440	mixed-initial	2	no-autospace	normal	auto	漢A1字（2026）	40	40	195.15625	201.14400100708008	201.14400100708008	漢A1字（2026）
+1440	mixed-initial	3	no-autospace	normal	auto	漢 A 国 1 字	40	40	138.515625	138.50400161743164	138.50400161743164	漢 A 国 1 字
+1440	mixed-initial	4	no-autospace	normal	auto	漢Ａ国１字	40	40	120	120	120	漢Ａ国１字
+1440	mixed-initial	5	no-autospace	normal	auto	国é国	40	40	62.453125	68.44799995422363	68.44799995422363	国é国
+1440	mixed-initial	6	no-autospace	normal	auto	漢A1漢A1漢	80	120	82.546875,58.546875	61.5359992980957,61.5359992980957,24	61.5359992980957,61.5359992980957,24	漢A1|漢A1|漢
+1440	mixed-initial	7	no-autospace	normal	auto	漢A1字	80	80	42.390625,0,40.15625	45.38400077819824,43.152000427246094	45.38400077819824,43.152000427246094	漢A|1字
+1440	digits-initial	0	no-autospace	normal	auto	漢႐国	40	40	66.265625	72.28800010681152	72.28800010681152	漢႐国
+1440	digits-initial	1	no-autospace	normal	auto	あ႓カ	40	40	65.28125	71.3759994506836	71.3759994506836	あ႓カ
+1440	digits-initial	2	no-autospace	normal	auto	漢꧑国	40	40	70.515625	76.51199913024902	76.51199913024902	漢꧑国
+1440	digits-initial	3	no-autospace	normal	auto	国𑁦あ	40	40	54.25	55.3828125	55.3828125	国𑁦あ
+1440	digits-initial	4	no-autospace	normal	auto	漢၁国	40	40	62.953125	68.97599983215332	68.97599983215332	漢၁国
+1440	digits-initial	5	no-autospace	normal	auto	漢௧国	40	40	65.109375	71.28515625	71.28515625	漢௧国
+1440	digits-initial	6	no-autospace	normal	auto	国१字	40	40	59.59375	65.42399978637695	65.42399978637695	国१字
+1440	digits-initial	7	no-autospace	normal	auto	国１字	40	40	72	72	72	国１字
+1440	digits-initial	8	no-autospace	normal	auto	漢①国	40	40	72	72	72	漢①国
+1440	digits-initial	9	no-autospace	normal	auto	漢Ⅳ国	40	40	72	72	72	漢Ⅳ国
+1440	digits-initial	10	no-autospace	normal	auto	漢 ႐ 字	40	40	82.25	82.27200031280518	82.27200031280518	漢 ႐ 字
+1440	digits-initial	11	no-autospace	normal	auto	漢、႐。字	40	40	114.265625	114.28800010681152	114.28800010681152	漢、႐。字
+1440	fractions-initial	0	no-autospace	normal	auto	漢৴国	40	40	57.5625	57.72000026702881	57.72000026702881	漢৴国
+1440	fractions-initial	1	no-autospace	normal	auto	漢৵国	40	40	64.375	64.39200019836426	64.39200019836426	漢৵国
+1440	fractions-initial	2	no-autospace	normal	auto	漢৶国	40	40	63.171875	63.359999656677246	63.359999656677246	漢৶国
+1440	fractions-initial	3	no-autospace	normal	auto	漢৷国	40	40	54.5625	54.74399995803833	54.74399995803833	漢৷国
+1440	fractions-initial	4	no-autospace	normal	auto	漢৸国	40	40	61.59375	61.920000076293945	61.920000076293945	漢৸国
+1440	fractions-initial	5	no-autospace	normal	auto	漢৹国	40	40	60.734375	61.248000144958496	61.248000144958496	漢৹国
+1440	fractions-initial	6	no-autospace	normal	auto	漢৭国	40	40	61.5625	67.80000019073486	67.80000019073486	漢৭国
+1440	fractions-initial	7	no-autospace	normal	auto	あ7カ	40	40	64.15625	70.1520004272461	70.1520004272461	あ7カ
+1440	fractions-initial	8	no-autospace	normal	auto	漢。৴、字	40	40	105.5625	105.72000026702881	105.72000026702881	漢。৴、字
+1440	fractions-initial	9	no-autospace	normal	auto	国 ৴ 国	40	40	73.546875	73.70400047302246	73.70400047302246	国 ৴ 国
+1440	scripts-initial	0	no-autospace	normal	auto	漢𐒠国	40	40	63.078125	63.07199954986572	63.07199954986572	漢𐒠国
+1440	scripts-initial	1	no-autospace	normal	auto	漢𑁦国	40	40	54.25	55.3828125	55.3828125	漢𑁦国
+1440	scripts-initial	2	no-autospace	normal	auto	あ𑃰カ	40	40	59.953125	59.95199966430664	59.95199966430664	あ𑃰カ
+1440	scripts-initial	3	no-autospace	normal	auto	漢𑄶国	40	40	61.8125	61.80000019073486	61.80000019073486	漢𑄶国
+1440	scripts-initial	4	no-autospace	normal	auto	国𑇐字	40	40	57.75	57.74400043487549	57.74400043487549	国𑇐字
+1440	scripts-initial	5	no-autospace	normal	auto	国𑙐字	40	40	60.515625	60.50399971008301	60.50399971008301	国𑙐字
+1440	scripts-initial	6	no-autospace	normal	auto	漢𖩠国	40	40	65.75	65.73600006103516	65.73600006103516	漢𖩠国
+1440	scripts-initial	7	no-autospace	normal	auto	あ🯰国	40	40	72	74.40234375	74.40234375	あ🯰国
+1440	scripts-initial	8	no-autospace	normal	auto	国𝟙字	40	40	57.703125	63.69600009918213	63.69600009918213	国𝟙字
+1440	scripts-initial	9	no-autospace	normal	auto	国７字	40	40	72	72	72	国７字
+1440	brahmi-initial	0	no-autospace	normal	auto	漢𑁦国あ𑁩カ	40	40	114.09375	115.46484375	115.46484375	漢𑁦国あ𑁩カ
+1440	brahmi-initial	1	no-autospace	normal	auto	東京𑁦年𑁧月	40	40	113.015625	114.7734375	114.7734375	東京𑁦年𑁧月
+1440	brahmi-initial	2	no-autospace	normal	auto	日本A𑁨語	40	40	102.890625	106.49728202819824	106.49728202819824	日本A𑁨語
+1440	brahmi-initial	3	no-autospace	normal	auto	漢𑁦漢𑁦漢	80	80	60.5,24	62.765625,24	62.765625,24	漢𑁦漢𑁦|漢
+1440	brahmi-initial	4	no-autospace	normal	auto	漢。𑁦、字	40	40	102.25	103.3828125	103.3828125	漢。𑁦、字
+1440	brahmi-initial	5	no-autospace	normal	auto	国 𑁦 国	40	40	70.234375	71.36681270599365	71.36681270599365	国 𑁦 国
+1440	trim-omitted	0	no-autospace	normal	auto	「国」「国」、（国）	40	40	204	204	204	「国」「国」、（国）
+1440	trim-omitted	1	no-autospace	normal	auto	漢。」「あ」	40	40	120	120	120	漢。」「あ」
+1440	trim-omitted	2	no-autospace	normal	auto	漢字漢「国」	80	80	72,72	72,72	72,72	漢字漢|「国」
+1440	trim-omitted	3	no-autospace	normal	auto	漢字漢「国」	80	80	72,0,72	72,72	72,72	漢字漢|「国」
+1440	trim-omitted	4	no-autospace	normal	auto	漢字漢」「国	80	80	84,48	84,48	84,48	漢字漢」|「国
+1440	trim-omitted	5	no-autospace	normal	auto	「国」「国」	80	80	72,72	72,72	72,72	「国」|「国」
+1440	trim-omitted	6	no-autospace	normal	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+1440	trim-omitted	7	no-autospace	normal	auto	漢（A）「1」字	40	40	166.546875	166.53600120544434	166.53600120544434	漢（A）「1」字
+1440	trim-normal	0	no-autospace	normal	auto	「国」「国」、（国）	40	40	204	204	204	「国」「国」、（国）
+1440	trim-normal	1	no-autospace	normal	auto	漢。」「あ」	40	40	120	120	120	漢。」「あ」
+1440	trim-normal	2	no-autospace	normal	auto	漢字漢「国」	80	80	72,72	72,72	72,72	漢字漢|「国」
+1440	trim-normal	3	no-autospace	normal	auto	漢字漢「国」	80	80	72,0,72	72,72	72,72	漢字漢|「国」
+1440	trim-normal	4	no-autospace	normal	auto	漢字漢」「国	80	80	84,48	84,48	84,48	漢字漢」|「国
+1440	trim-normal	5	no-autospace	normal	auto	「国」「国」	80	80	72,72	72,72	72,72	「国」|「国」
+1440	trim-normal	6	no-autospace	normal	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+1440	trim-normal	7	no-autospace	normal	auto	漢（A）「1」字	40	40	166.546875	166.53600120544434	166.53600120544434	漢（A）「1」字
+1440	trim-all	0	no-autospace	space-all	auto	「国」「国」、（国）	40	40	240	240	240	「国」「国」、（国）
+1440	trim-all	1	no-autospace	space-all	auto	漢。」「あ」	40	40	144	144	144	漢。」「あ」
+1440	trim-all	2	no-autospace	space-all	auto	漢字漢「国」	80	80	72,72	72,72	72,72	漢字漢|「国」
+1440	trim-all	3	no-autospace	space-all	auto	漢字漢「国」	80	80	72,0,72	72,72	72,72	漢字漢|「国」
+1440	trim-all	4	no-autospace	space-all	auto	漢字漢」「国	120	120	48,48,48	48,48,48	48,48,48	漢字|漢」|「国
+1440	trim-all	5	no-autospace	space-all	auto	「国」「国」	80	80	72,72	72,72	72,72	「国」|「国」
+1440	trim-all	6	no-autospace	space-all	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+1440	trim-all	7	no-autospace	space-all	auto	漢（A）「1」字	40	40	178.546875	178.53600120544434	178.53600120544434	漢（A）「1」字
+1440	trim-start	0	no-autospace	trim-start	auto	「国」「国」、（国）	40	40	204	192	192	「国」「国」、（国）
+1440	trim-start	1	no-autospace	trim-start	auto	漢。」「あ」	40	40	120	120	120	漢。」「あ」
+1440	trim-start	2	no-autospace	trim-start	auto	漢字漢「国」	80	80	72,60	72,60	72,60	漢字漢|「国」
+1440	trim-start	3	no-autospace	trim-start	auto	漢字漢「国」	80	80	72,0,72	72,60	72,60	漢字漢|「国」
+1440	trim-start	4	no-autospace	trim-start	auto	漢字漢」「国	80	80	84,36	84,36	84,36	漢字漢」|「国
+1440	trim-start	5	no-autospace	trim-start	auto	「国」「国」	80	80	72,60	60,60	60,60	「国」|「国」
+1440	trim-start	6	no-autospace	trim-start	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+1440	trim-start	7	no-autospace	trim-start	auto	漢（A）「1」字	40	40	166.546875	166.53600120544434	166.53600120544434	漢（A）「1」字
+1440	trim-first	0	no-autospace	space-first	auto	「国」「国」、（国）	40	40	204	204	204	「国」「国」、（国）
+1440	trim-first	1	no-autospace	space-first	auto	漢。」「あ」	40	40	120	120	120	漢。」「あ」
+1440	trim-first	2	no-autospace	space-first	auto	漢字漢「国」	80	80	72,60	72,60	72,60	漢字漢|「国」
+1440	trim-first	3	no-autospace	space-first	auto	漢字漢「国」	80	80	72,0,72	72,72	72,72	漢字漢|「国」
+1440	trim-first	4	no-autospace	space-first	auto	漢字漢」「国	80	80	84,36	84,36	84,36	漢字漢」|「国
+1440	trim-first	5	no-autospace	space-first	auto	「国」「国」	80	80	72,60	72,60	72,60	「国」|「国」
+1440	trim-first	6	no-autospace	space-first	auto	漢字。漢字、漢字。	120	120	72,72,72	72,72,72	72,72,72	漢字。|漢字、|漢字。
+1440	trim-first	7	no-autospace	space-first	auto	漢（A）「1」字	40	40	166.546875	166.53600120544434	166.53600120544434	漢（A）「1」字
+1440	edge-omitted	0	no-autospace	normal	auto	日本語 Agx 12	24	24	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+1440	edge-omitted	1	no-autospace	normal	auto	あいう ABC	24	24	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+1440	edge-omitted	2	no-autospace	normal	auto	漢A1漢A1漢	24	24	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+1440	edge-cap	0	no-autospace	normal	cap alphabetic	日本語 Agx 12	18.5	18.50400161743164	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+1440	edge-cap	1	no-autospace	normal	cap alphabetic	あいう ABC	18.5	18.50400161743164	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+1440	edge-cap	2	no-autospace	normal	cap alphabetic	漢A1漢A1漢	18.5	18.50400161743164	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+1440	edge-ex	0	no-autospace	normal	ex alphabetic	日本語 Agx 12	13.203125	13.200000762939453	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+1440	edge-ex	1	no-autospace	normal	ex alphabetic	あいう ABC	13.203125	13.200000762939453	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+1440	edge-ex	2	no-autospace	normal	ex alphabetic	漢A1漢A1漢	13.203125	13.200000762939453	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+1440	edge-text	0	no-autospace	normal	text	日本語 Agx 12	24	24	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+1440	edge-text	1	no-autospace	normal	text	あいう ABC	24	24	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+1440	edge-text	2	no-autospace	normal	text	漢A1漢A1漢	24	24	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+1440	edge-alphabetic	0	no-autospace	normal	text alphabetic	日本語 Agx 12	21	21	167.765625	167.76000118255615	167.76000118255615	日本語 Agx 12
+1440	edge-alphabetic	1	no-autospace	normal	text alphabetic	あいう ABC	21	21	134.078125	134.06399869918823	134.06399869918823	あいう ABC
+1440	edge-alphabetic	2	no-autospace	normal	text alphabetic	漢A1漢A1漢	21	21	141.078125	141.0719985961914	141.0719985961914	漢A1漢A1漢
+1440	alternate	0	normal	trim-start	auto	漢A1「漢」「国」	40	40	193.546875	193.5359992980957	193.5359992980957	漢A1「漢」「国」
+1440	alternate	1	no-autospace	trim-start	auto	漢A1「漢」「国」	40	40	190.546875	190.5359992980957	190.5359992980957	漢A1「漢」「国」
+1440	alternate	2	normal	space-all	auto	漢A1「漢」「国」	40	40	205.546875	205.5359992980957	205.5359992980957	漢A1「漢」「国」
+1440	alternate	3	no-autospace	trim-start	auto	漢A1「漢」「国」	40	40	190.546875	193.5359992980957	193.5359992980957	漢A1「漢」「国」
+1440	alternate	4	normal	trim-start	auto	漢A1「漢」「国」	40	40	193.546875	193.5359992980957	193.5359992980957	漢A1「漢」「国」
+1440	boundary	0	normal	normal	auto	漢A1漢A1漢	120	120	61.546875,61.546875,24	61.5359992980957,61.5359992980957,24	61.5359992980957,61.5359992980957,24	漢A1|漢A1|漢
+1440	boundary	1	normal	normal	auto	漢A1漢A1漢	200	200	24,34.546875,24,34.546875,24	24,34.5359992980957,24,34.5359992980957,24	24,34.5359992980957,24,34.5359992980957,24	漢|A1|漢|A1|漢
+1440	boundary	2	normal	normal	auto	漢A1漢A1漢	120	120	61.546875,61.546875,24	61.5359992980957,61.5359992980957,24	61.5359992980957,61.5359992980957,24	漢A1|漢A1|漢
+1440	boundary	3	normal	normal	auto	漢A1漢A1漢	80	80	61.546875,0,88.546875	61.5359992980957,88.5359992980957	61.5359992980957,88.5359992980957	漢A1|漢A1漢
+1440	boundary	4	normal	normal	auto	漢A1漢	40	40	27,37.546875,37.546875,24	88.546875	88.546875	漢A1漢
+1440	boundary	5	normal	normal	auto	漢 A1 漢	40	40	24,50.53125,50.53125,24	98.53125	98.53125	漢 A1 漢
+1440	boundary	6	normal	normal	auto	漢Ａ１漢	40	40	24,48,48,24	96	96	漢Ａ１漢

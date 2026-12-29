@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "description": "A resolved style object is unordered. Yoga chooses a single edge before an axis and an axis before all edges. A View starts with the non-web layout defaults before its explicit style declarations. With Fabric's compatibility errata an unspecified minimum imposes no intrinsic size floor.",
+  "sources": [
+    {
+      "platform": "react-native",
+      "url": "https://github.com/facebook/react-native/blob/v0.89.1/packages/react-native/ReactCommon/yoga/yoga/style/Style.h",
+      "facts": "Yoga resolves an edge from the individual edge, the axis shorthand and the all-edges shorthand in that order. The non-web defaults are column flex layout, start line packing, stretch alignment, relative positioning, border-box sizing and zero shrink."
+    },
+    {
+      "platform": "react-native",
+      "url": "https://github.com/facebook/react-native/blob/v0.89.1/packages/react-native/ReactCommon/react/renderer/components/view/YogaLayoutableShadowNode.cpp",
+      "facts": "Fabric's default layout conformance includes the Yoga erratum for an undefined minimum size."
+    }
+  ],
+  "platforms": {
+    "react-native": {
+      "styleOptions": { "unordered": true },
+      "types": {
+        "View": {
+          "$style": {
+            "display": "flex",
+            "direction": "column",
+            "alignContent": "start",
+            "alignItems": "stretch",
+            "position": "relative",
+            "boxSizing": "border-box",
+            "shrink": 0,
+            "minWidth": 0,
+            "minHeight": 0
+          }
+        }
+      }
+    }
+  }
+}

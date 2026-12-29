@@ -1,6 +1,6 @@
 // Idle callbacks with a deterministic idle period.
 import { define } from '../host/sandbox.mjs';
-import { virtualNow } from './clock.mjs';
+import { virtualNow } from './instant-host.mts';
 import {
   ensureSchedulerContinuationTracking, runningSchedulerState, setRunningSchedulerState,
 } from './scheduler.mjs';
@@ -20,7 +20,7 @@ class SandboxIdleDeadline {
     this._didTimeout = didTimeout;
   }
   timeRemaining() {
-    return Math.max(0, this._deadline - virtualNow);
+    return Math.max(0, this._deadline - virtualNow());
   }
   get didTimeout() {
     return this._didTimeout;
@@ -63,7 +63,7 @@ function sandboxRequestIdleCallback(callback, options = {}) {
   handle.idleId = enqueueVirtualTask(() => {
     if (handle.cancelled || handle.finished) return;
     const nextDeadlineTime = earliestIdleDeadlineTaskTime();
-    const deadline = Math.min(virtualNow + IDLE_PERIOD_CAP_MS, nextDeadlineTime);
+    const deadline = Math.min(virtualNow() + IDLE_PERIOD_CAP_MS, nextDeadlineTime);
     runIdleCallback(handle, new SandboxIdleDeadline(deadline, false));
   }, {
     kind: TASK_KIND_IDLE,
@@ -75,7 +75,7 @@ function sandboxRequestIdleCallback(callback, options = {}) {
     handle.timeoutId = enqueueVirtualTask(() => {
       if (handle.cancelled || handle.finished) return;
       virtualTimers.delete(handle.idleId);
-      runIdleCallback(handle, new SandboxIdleDeadline(virtualNow, true));
+      runIdleCallback(handle, new SandboxIdleDeadline(virtualNow(), true));
     }, {
       kind: TASK_KIND_IDLE_TIMEOUT,
       delay: timeout,

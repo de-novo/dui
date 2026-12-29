@@ -10,6 +10,46 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 
+DART_LIBRARIES = {
+    "widgets", "material", "cupertino", "rendering", "painting", "animation",
+    "gestures", "services", "foundation", "scheduler", "semantics", "dart-ui", "physics",
+}
+
+
+def inherited_properties(name, text):
+    # Dartdoc indexes the declaring class. Subclass pages link back to its declaration.
+    owners = re.findall(r"<title>(\w+) class - (\w+) library - Dart API</title>", text)
+    if len(owners) != 1 or name != f"flutter-{owners[0][0]}.html":
+        raise ValueError("Unexpected Dart receiver in " + name)
+    receiver, library = owners[0]
+    pattern = (r'<dt id="(\w+)" class="property inherited">\s*'
+               r'<span class="name"><a href="([^"]+)">\1</a>')
+    for member, href in re.findall(pattern, text):
+        if href.partition("/")[0] in DART_LIBRARIES:
+            yield "Flutter", "dartdoc-inherited", f"{library}.{receiver}.{member}", href
+
+
+def check_inheritance(rows):
+    index, inherited, declared = {}, {}, set()
+    for platform, kind, path, href, *_ in rows:
+        if platform != "Flutter":
+            continue
+        if kind == "dartdoc-inherited":
+            inherited.setdefault(path, set()).add(href)
+        else:
+            index.setdefault(href, set()).add((path, kind))
+            declared.add(path)
+    for path, links in inherited.items():
+        owner, _, member = path.rpartition(".")
+        page = owner.replace(".", "/") + "-class.html"
+        if index.get(page) != {(owner, "dartdoc-3")} or len(links) != 1 or path in declared:
+            raise ValueError("Missing receiver or ambiguous inheritance for " + path)
+        href, = links
+        declaration = href.removesuffix(".html").replace("/", ".")
+        if (not declaration.endswith("." + member) or declaration == path or
+                index.get(href) != {(declaration, "dartdoc-16")}):
+            raise ValueError(f"Stale inherited property {path} -> {href}")
+
 
 def extract(name, text):
     """Yield (platform, kind, qualified path, declaration identity)."""
@@ -22,6 +62,17 @@ def extract(name, text):
     elif name == "android.html":
         for attr in re.findall(r'<h3 class="api-name" id="(\w+)"', text):
             yield "Android", "attribute", "R.attr." + attr, ""
+    elif name == "android-text-view.html":
+        owners = re.findall(r'<meta itemprop="name" content="([\w.]+)"', text)
+        if owners != ["android.widget.TextView"]:
+            raise ValueError("Unexpected Android owner in " + name)
+        for signature, method in re.findall(r'<h3 class="api-name" id="((\w+)\([^"]*\))"', text):
+            yield "Android", "method", owners[0] + "." + method, signature
+    elif name == "material3-accessors.csv":
+        for owner, prop, getter in csv.reader(text.splitlines()):
+            if getter != "get" + prop + "()" or not owner.endswith("Kt"):
+                raise ValueError("Stale Kotlin accessor for " + owner + "." + prop)
+            yield "Compose", "kotlin-property", owner + "." + prop, getter
     elif name == "widgets.html":
         for widget in re.findall(r'href="/reference/android/widget/(\w+)"', text):
             yield "Android", "type", "android.widget." + widget, ""
@@ -50,11 +101,10 @@ def extract(name, text):
                 yield "Compose", kind, owner + "." + member, hashlib.sha256(line.encode()).hexdigest()
     elif name == "flutter.json":
         for item in json.loads(text):
-            if item["href"].split("/")[0] in {
-                "widgets", "material", "cupertino", "rendering", "painting", "animation",
-                "gestures", "services", "foundation", "scheduler", "semantics", "dart-ui", "physics",
-            }:
+            if item["href"].split("/")[0] in DART_LIBRARIES:
                 yield "Flutter", "dartdoc-" + str(item["kind"]), item["qualifiedName"], item["href"]
+    elif name.startswith("flutter-") and name.endswith(".html"):
+        yield from inherited_properties(name, text)
     elif name == "gtk.json":
         for item in json.loads(text)["symbols"]:
             path = ".".join(filter(None, (item.get("type_name"), item["name"])))
@@ -90,7 +140,9 @@ def extract(name, text):
                 prefix = "Controls." if scope == "controls" else "UIElement."
                 yield "WinUI", "type" if scope == "controls" else "member", prefix + label, ""
     elif name.endswith(".csv"):
-        sdk, module = name[:-4].split("-")
+        sdk, module = name[:-4].removesuffix("-symbols").split("-")
+        if sdk not in ("macosx", "iphonesimulator"):
+            raise ValueError("Unknown Apple SDK in " + name)
         for kind, path, usr in csv.reader(text.splitlines()):
             yield "iOS" if sdk == "iphonesimulator" else "macOS", kind, module + "." + path, usr
     else:
@@ -114,7 +166,7 @@ def web_inputs():
 
 
 def properties(binding):
-    """The model properties one registry entry can write, in registry order."""
+    """Explicit destinations in registry order, then the remaining matrix routes."""
     names = []
     for write in [*binding.get("writes", [binding]), *filter(None, [binding.get("list")])]:
         # A write whose property another input chooses, such as an extent along the scroll axis.
@@ -125,13 +177,35 @@ def properties(binding):
                 names.append(name)
         # Properties that a group of parts sets besides the first one.
         names += write.get("also", [])
-    return list(dict.fromkeys(names))
+    return list(dict.fromkeys([*names, *binding.get("matrixProperties", [])]))
+
+
+def linked_bindings(bindings, rows):
+    """Use the Rust matrix for conditional, mirrored and spelling-specific writes."""
+    routes = {name: [] for name in bindings}
+    for row in rows:
+        for platform, inputs in row["sourceInputs"].items():
+            if platform != "Web":
+                for name in inputs:
+                    routes[name].append(row["property"])
+    for name, binding in bindings.items():
+        missing = set(properties(binding)) - set(routes[name])
+        if missing:
+            raise ValueError(f"Stale native support matrix for {name}: {sorted(missing)}")
+    # Two aliases of the same definition may have different directAlso destinations.
+    return {name: dict(binding, matrixProperties=routes[name]) for name, binding in bindings.items()}
 
 
 INPUT_FILES = sorted((ROOT / "rules/input/native-inputs").glob("*.json"))
 
 
 VALUE_FILES = sorted((ROOT / "rules/input/native-values").glob("*.json"))
+
+
+def sdk_values():
+    # Font traits and metrics are measurements, not API names. Still hash both files.
+    measurements = {"apple-font-traits.v1.json", "apple-system-font.v1.json"}
+    return native_values([json.loads(f.read_text()) for f in VALUE_FILES if f.name not in measurements])
 
 
 def through_families(name, families, known):
@@ -233,9 +307,17 @@ def native_inputs(registry, files):
 def build(directory, sources, bindings, assessed=None, values=(), families=()):
     rows = set(web_inputs())
     hashes = {}
+    kotlin_sources = set()
     for name in sources:
         data = (directory / name).read_bytes()
         hashes[name] = hashlib.sha256(data).hexdigest()
+        if name == "material3.html":
+            # Package docs tie Kotlin names to source files, not JVM class names.
+            kotlin_sources = set(re.findall(r'href="https://cs\.android\.com/search\?q=file:([\w/]+)\.kt\+symbol:(\w+)"',
+                                             data.decode()))
+            if not kotlin_sources:
+                raise ValueError("Missing Kotlin source links")
+            continue
         found = False
         for platform, kind, path, identity in extract(name, data.decode()):
             found = True
@@ -252,6 +334,12 @@ def build(directory, sources, bindings, assessed=None, values=(), families=()):
             rows.add((platform, kind, path, identity, name, status))
         if not found:
             raise ValueError("No API records in " + name)
+    check_inheritance(rows)
+    for _, kind, path, *_ in rows:
+        if kind == "kotlin-property":
+            facade, _, prop = path.rpartition(".")
+            if (facade.removesuffix("Kt").replace(".", "/"), prop) not in kotlin_sources:
+                raise ValueError("No matching documented Kotlin source for " + path)
     return sorted(rows), hashes
 
 
@@ -301,31 +389,29 @@ def write_crosswalk(output, rows, concepts, bindings, families=()):
                                      for p in platforms], *cells])
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("snapshots", type=Path)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
+def generate(snapshots, output):
     sources = json.loads((HERE / "sources.json").read_text())
     registry = json.loads((ROOT / "rules/input/native.v1.json").read_text())
     inputs = [json.loads(f.read_text()) for f in INPUT_FILES]
     bindings, assessed = native_inputs(registry, inputs)
+    matrix = json.loads((ROOT / "rules/support-matrix.v1.json").read_text())
+    bindings = linked_bindings(bindings, matrix["modelProperties"])
     families = shared_types(inputs)
-    values = native_values([json.loads(f.read_text()) for f in VALUE_FILES])
-    rows, hashes = build(args.snapshots, sources, bindings, assessed, values, families)
+    values = sdk_values()
+    rows, hashes = build(snapshots, sources, bindings, assessed, values, families)
     missing = (bindings.keys() | assessed.keys()) - {r[0] + "/" + canonical(r[0], r[2]) for r in rows}
     missing -= generic_inputs(registry, inputs)
+    # Keep diagnostic files out of the normal output when the SDK index is incomplete.
     if missing:
-        raise ValueError("Bindings missing from SDK snapshots: " + str(sorted(missing)))
-    matrix = json.loads((ROOT / "rules/support-matrix.v1.json").read_text())
+        output = output / "incomplete"
+    output.mkdir(parents=True, exist_ok=True)
     concepts = {row["property"]: row for row in matrix["modelProperties"]}
-    args.output.mkdir(parents=True, exist_ok=True)
-    write_crosswalk(args.output, rows, concepts, bindings, families)
-    with (args.output / "catalog.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    write_crosswalk(output, rows, concepts, bindings, families)
+    with (output / "catalog.csv").open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
         writer.writerow(["platform", "kind", "path", "identity", "source", "inputMapping"])
         writer.writerows(rows)
-    with (args.output / "bindings.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    with (output / "bindings.csv").open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
         platforms = sorted({p for row in concepts.values() for p in row["renderers"]})
         writer.writerow(["input", "valueKind", "property", "affectsGeometry", *platforms])
@@ -344,7 +430,18 @@ if __name__ == "__main__":
                  "rules/browser-chromium-support.v1.json", "crates/dui-css/rules/css-property-values.v1.json"):
         sources[file] = "repo:" + file
         hashes[file] = hashlib.sha256((ROOT / file).read_bytes()).hexdigest()
-    (args.output / "sources.json").write_text(json.dumps({
+    (output / "sources.json").write_text(json.dumps({
         name: {"source": sources[name], "sha256": digest} for name, digest in hashes.items()
     }, indent=2, sort_keys=True) + "\n")
+    if missing:
+        (output / "missing.txt").write_text("".join(name + "\n" for name in sorted(missing)))
+        raise ValueError("Bindings missing from SDK snapshots: " + str(sorted(missing)))
     print(len(rows), "records,", len(bindings), "native bindings,", len(assessed), "assessed gaps")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("snapshots", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    generate(args.snapshots, args.output)

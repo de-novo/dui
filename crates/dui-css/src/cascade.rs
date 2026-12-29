@@ -16,6 +16,7 @@ mod property_name;
 mod registration;
 mod selector;
 mod shorthand;
+pub(crate) mod size;
 mod stylesheet;
 mod table;
 mod text;
@@ -27,7 +28,7 @@ pub use change::{CascadeChange, ElementNames, SheetRules};
 pub use container::condition::container_condition;
 pub use container::names::{container_name_idents, container_shorthand_parts};
 pub use diagnostics::{INVALID_CSS_DECLARATION_CODE, invalid_css_declaration_diagnostic};
-pub use media::media_condition;
+pub use media::{media_condition, media_limits};
 pub(crate) use nesting::nested_selector;
 pub use property_name::css_property;
 pub use selector::{

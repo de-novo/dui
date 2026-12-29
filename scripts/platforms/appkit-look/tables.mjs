@@ -1,12 +1,10 @@
 // Tables: the header with its columns, and the rows with what the table draws behind them.
 // The table draws the bands, the chosen rows and the lines, because those of neighbouring rows
 // touch; a row places its cells and colors its text.
-import { round } from "./facts.mjs";
-import { DRAWN } from "./marks.mjs";
+import { DRAWN, chevron, round } from "../../../target/look-tools/look-facts.cjs";
 import { text } from "./shared.mjs";
 import { bareLine, edge, headerLine, noLastLine, sharedEnd, sharedRoom, sharedWidth, titleEnd } from "./table-columns.mjs";
 import { outlineArrows, outlineCell, outlineTitle, perLevel } from "./outline-rows.mjs";
-import { chevron } from "../shapes.mjs";
 
 /// AppKit's own styles; a table that names none is inset.
 const STYLES = { inset: "table", plain: "table.plain", "full-width": "table.full-width", "source-list": "table.source-list" };

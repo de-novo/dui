@@ -1,10 +1,11 @@
 import { androidLayout } from "./android.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { execFileSync } from "node:child_process";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import matrix from "../../rules/support-matrix.v1.json" with { type: "json" };
-import { inputWrites } from "../../adapters/native-map/style-facts.mjs";
-import { convertElement } from "./convert.mjs";
+import { inputWrites } from "../../adapters/native-map/style-facts.mts";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 import { SAMPLES, samples } from "./native-samples.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 
@@ -89,6 +90,35 @@ test("every binding has a recorded sample, and the record is current", () => {
     if (entry.writes?.length !== 0) assert(mine.some((s) => s.style.length), entry.input);
   }
 });
+test("each linked native input changes an accepted value at a declared destination", () => {
+  execFileSync("cargo", ["run", "--locked", "--quiet", "-p", "dui-native-map", "--example", "native-input-coverage", "--", process.execPath], {
+    cwd: new URL("../../", import.meta.url),
+    stdio: "inherit",
+  });
+});
+
+test("GPUI direction leaves display at block and widths reserve an unpainted border until styled", () => {
+  const direction = fact("GPUI/Style.flex_direction", "ColumnReverse");
+  const widths = fact("GPUI/Style.border_widths", { left: { value: 7, unit: "px" } });
+  const flex = fact("GPUI/Style.display", "Flex");
+  const ink = fact("GPUI/Style.border_color", [8, 16, 32, 128]);
+  const dashed = fact("GPUI/Style.border_style", "Dashed");
+  const defaults = convertElement([direction, widths]);
+  const values = (node) => Object.fromEntries(node.style.map(({ property, value }) => [property, value.value]));
+  assert.deepEqual(defaults.unresolvedStyle, []);
+  assert.deepEqual(values(defaults), {
+    direction: "column-reverse", display: "block", borderLeftWidth: 7,
+    borderStyle: "solid", borderColor: "#00000000", foregroundLayers: "border",
+  });
+  for (const order of [[direction, widths, flex, ink, dashed], [flex, dashed, ink, widths, direction]]) {
+    const explicit = convertElement(order);
+    assert.deepEqual(explicit.unresolvedStyle, []);
+    assert.deepEqual(values(explicit), {
+      ...values(defaults), display: "flex", pixelSnapping: "round", borderStyle: "dashed", borderColor: "#08102080",
+    });
+  }
+});
+
 test("shadow groups combine every field and reject a lone field", () => {
   for (const [kind, group] of Object.entries(shadowGroups)) {
     const expected = layer(group[0].unit);
@@ -217,6 +247,36 @@ test("a nil UILabel shadow color clears the label shadow without inventing a def
   });
   assert.equal(convertElement([{ ...ink, value: undefined }]).unresolvedStyle.length, 1);
 });
+// Each child of a stack starts in the first cell. Its own opening tag supplies both spans.
+function frameCell(xml, index, file = "res/layout/main.xml") {
+  const { index: offset } = [...xml.matchAll(/<TextView/g)][index];
+  const prefix = xml.slice(0, offset);
+  const start = Buffer.byteLength(prefix);
+  const text = "<TextView";
+  const location = {
+    file, line: prefix.split("\n").length, column: offset - prefix.lastIndexOf("\n"),
+    start, end: start + text.length,
+  };
+  return ["gridColumnStart", "gridRowStart"].map((property) => ({
+    property, value: { kind: "number", value: 1 }, from: { syntax: "inline", text, location },
+  }));
+}
+
+test("Android XML leaves unrelated children and a lone unaligned frame child in normal flow", () => {
+  for (const [tag, count] of [["LinearLayout", 2], ["com.example.Container", 2], ["FrameLayout", 1]]) {
+    const xml = `<${tag} xmlns:a="http://schemas.android.com/apk/res/android">${'<TextView a:alpha=".6"/>'.repeat(count)}</${tag}>`;
+    const [parent, ...children] = androidLayout("layout.xml", xml);
+    assert.equal(children.length, count);
+    assert.equal(parent.style.some((d) => d.property.startsWith("grid") || d.value.value === "grid"), false);
+    for (const child of children) {
+      const expected = [["opacity", 0.6]];
+      if (tag === "LinearLayout") expected.push(["alignSelf", "baseline"]);
+      assert.deepEqual(child.style.map((d) => [d.property, d.value.value]), expected);
+      assert.deepEqual(child.unresolvedStyle, []);
+    }
+  }
+});
+
 test("Android XML combines literal shadow attributes per element with byte-exact source", () => {
   const attrs = `a:shadowDy="1"
     a:shadowColor="#ff0001fe" a:alpha=".6" a:shadowDx="-2" a:shadowRadius="5"`;
@@ -229,8 +289,10 @@ test("Android XML combines literal shadow attributes per element with byte-exact
   assert.deepEqual(full.unresolvedStyle, []);
   assert.deepEqual(
     full.style.map((s) => s.property),
-    ["opacity", "textShadow"],
+    ["opacity", "textShadow", "gridColumnStart", "gridRowStart"],
   );
+  assert.deepEqual(full.style.slice(2), frameCell(xml, 0, "layout.xml"));
+  assert.deepEqual(clear.style.slice(2), frameCell(xml, 1, "layout.xml"));
   const shadow = full.style[1];
   assert.deepEqual(shadow.value, { kind: "textShadows", layers: [layer("px")] });
   const { text, location } = shadow.from;
@@ -239,14 +301,16 @@ test("Android XML combines literal shadow attributes per element with byte-exact
   assert.equal(location.column, xml.split("\n")[1].indexOf("a:shadowDy") + 1);
   assert.equal(Buffer.from(xml).subarray(location.start, location.end).toString(), attrs);
   assert.deepEqual(clear.style[1].value, { kind: "textShadows", layers: [] });
-  assert.deepEqual([first.style.length, second.style.length], [0, 0]);
+  assert.deepEqual(first.style, frameCell(xml, 2, "layout.xml"));
+  assert.deepEqual(second.style, frameCell(xml, 3, "layout.xml"));
   assert.deepEqual([first.unresolvedStyle.length, second.unresolvedStyle.length], [1, 3]);
   for (const broken of ["-1", "5dp", "5px", "@dimen/blur", "#abc"]) {
     const [, bad] = androidLayout("layout.xml", xml.replace('Radius="5"', `Radius="${broken}"`));
     assert.deepEqual(
       bad.style.map((s) => s.property),
-      ["opacity"],
+      ["opacity", "gridColumnStart", "gridRowStart"],
     );
+    assert.deepEqual(bad.style.slice(1), frameCell(xml, 0, "layout.xml"));
     assert.equal(bad.unresolvedStyle.length, 4);
     assert.equal(bad.unresolvedStyle[3].text, `a:shadowRadius="${broken}"`);
   }
@@ -407,6 +471,26 @@ test("Android XML preserves namespaces, Unicode spans, resource gaps and element
     );
   }
 });
+test("only a framework multiple-choice indicator selects the box on checked text", () => {
+  const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android">
+    <CheckedTextView a:checkMark="?android:attr/listChoiceIndicatorMultiple" a:checked="true" a:checkMarkTint="#80345678"/>
+    <CheckedTextView a:checkMark="?attr/listChoiceIndicatorMultiple" a:checked="true"/>
+    <CheckedTextView a:checkMark="@drawable/own" a:checked="true"/>
+    <CheckedTextView a:checked="true" a:checkMarkTint="#abcdef"/>
+  </FrameLayout>`;
+  const [, box, local, other, bare] = androidLayout("res/layout/choices.xml", xml);
+  assert.equal(box.control.variant, "multiple-choice");
+  assert.deepEqual(box.control.state, ["checked"]);
+  const [mark] = box.control.parts;
+  assert.equal(mark.part, "mark");
+  assert.equal(mark.style[0].property, "contentTintColor");
+  assert.equal(mark.style[0].value.value, "#34567880");
+  assert.equal(mark.style[0].from.text, 'a:checkMarkTint="#80345678"');
+  // Choosing the framework shape does not resolve the app's theme drawable.
+  assert.equal(box.parts[0].unresolvedStyle[0].text, 'a:checkMark="?android:attr/listChoiceIndicatorMultiple"');
+  for (const row of [local, other, bare]) assert.equal(row.control.variant, "checked-text");
+});
+
 test("Android XML rejects DTDs and malformed markup", () => {
   for (const xml of ['<!DOCTYPE node [<!ENTITY value "test">]><node/>', "<node>"])
     assert.throws(() => androidLayout("test.xml", xml));
@@ -491,7 +575,7 @@ test("Android XML reports assessed gaps and accepts inert constants", () => {
   <TextView a:lineSpacingMultiplier="1.5" a:lineSpacingExtra="2dp"/>
 </FrameLayout>`;
   const [, gap, spacing] = androidLayout("res/layout/main.xml", xml);
-  assert.deepEqual(gap.style, []);
+  assert.deepEqual(gap.style, frameCell(xml, 0));
   assert.deepEqual(
     gap.unresolvedStyle.map((u) => [u.text, u.reason]),
     [['a:paddingLeft="16dp"', "It names a physical side, and the facts do not include the text direction"]],
@@ -514,9 +598,12 @@ test("Android XML lineHeight overrides lineSpacingExtra", () => {
     [
       ["lineHeight", 24],
       ["lineHeightMode", "between"],
+      ["gridColumnStart", 1],
+      ["gridRowStart", 1],
     ],
   );
-  assert.deepEqual(unresolved.style, []);
+  assert.deepEqual(fixed.style.slice(2), frameCell(xml, 0));
+  assert.deepEqual(unresolved.style, frameCell(xml, 1));
   assert.deepEqual(
     unresolved.unresolvedStyle.map((u) => u.text).sort(),
     ['a:lineHeight="@dimen/line"', 'a:lineSpacingExtra="8dp"'],

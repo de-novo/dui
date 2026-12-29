@@ -3,7 +3,7 @@
 // field finds their side by its writing direction.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const from = { syntax: "inline", text: "test", location: { file: "test", line: 1, column: 1, start: 0, end: 4 } };
 const DIRECTION = "AppKit.NSControl.baseWritingDirection";

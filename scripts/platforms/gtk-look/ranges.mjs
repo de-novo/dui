@@ -1,6 +1,6 @@
 // Controls that show a number as a length.
 import { FAINT, HALF_ON, KNOB_EDGE, KNOB_SHADOW, look, ringOutside } from "./shared.mjs";
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { disabled } from "./buttons.mjs";
 import { bouncingBlock, cellWheel } from "./cells.mjs";
 

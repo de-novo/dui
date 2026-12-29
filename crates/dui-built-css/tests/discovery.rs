@@ -231,3 +231,58 @@ fn relinked_constituent_does_not_give_its_sibling_a_false_win() {
     assert!(!input.files[2].order_tied);
     assert!(input.files[2].order_group > input.files[1].order_group);
 }
+
+#[test]
+fn linked_compiled_sheet_yields_typed_lengths_and_keeps_the_emitted_origin() {
+    use dui_core::source_model::{LengthUnit, StyleSyntax, StyleValue};
+    let dir = tempfile::tempdir().expect("temp");
+    let root = dir.path();
+    fs::create_dir(root.join("src")).expect("source folder");
+    fs::write(root.join("src/styles.css"), ".panel{width:9in!important}").expect("source CSS");
+    write(
+        root,
+        "index.html",
+        r#"<link rel="stylesheet" href="/assets/site.css">"#,
+    );
+    write(
+        root,
+        "assets/site.css",
+        ".panel{width:.5IN;padding:.25in .635cm 6.35mm 25.4Q;gap:1pc 2pc}",
+    );
+    let evidence = cascade_model(root).expect("parse").expect("compiled sheet");
+    let [rule] = evidence.cascade.rules.as_slice() else {
+        panic!("only the linked rule")
+    };
+    let declarations = &rule.declarations;
+    let mut actual = std::collections::BTreeMap::new();
+    for declaration in declarations {
+        assert_eq!(declaration.from.location.file, "dist/assets/site.css");
+        assert_eq!(declaration.from.syntax, StyleSyntax::Stylesheet);
+        for longhand in &declaration.longhands {
+            let StyleValue::Length {
+                unit: LengthUnit::Px,
+                value,
+            } = longhand.value
+            else {
+                panic!("missing absolute length {longhand:?}");
+            };
+            assert!(
+                actual
+                    .insert(longhand.css_property.as_str(), value)
+                    .is_none()
+            );
+        }
+    }
+    assert_eq!(
+        actual,
+        std::collections::BTreeMap::from([
+            ("width", 48.),
+            ("padding-top", 24.),
+            ("padding-right", 24.),
+            ("padding-bottom", 24.),
+            ("padding-left", 24.),
+            ("row-gap", 16.),
+            ("column-gap", 32.),
+        ])
+    );
+}

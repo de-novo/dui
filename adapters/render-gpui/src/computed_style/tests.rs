@@ -292,3 +292,78 @@ fn fill_layers_decode_without_rejecting_newer_models() {
     assert!(matches!(resolved, RValue::FillLayers(_)));
     assert!(fill_layers::validate(&value, &env()).is_none());
 }
+
+#[test]
+fn structured_inherit_copies_the_winning_list_only_on_request() {
+    let fill = json!({"paint":{"kind":"solid","color":"#abcdef"}});
+    let mask = json!({"paint":{"kind":"solid","color":"#000000"},"mode":"alpha"});
+    let tracks = json!({"kind":"tracks","tracks":["auto",{"fr":2},"auto"]});
+    let inherit = json!({"kind":"keyword","value":"inherit"});
+    let unknown = json!({"kind":"unresolved","text":"inherit","reason":"unknown winner"});
+    for (property, list) in [
+        (
+            "transform",
+            json!({"kind":"transforms","operations":[
+                {"rotate":{"degrees":15}},{"scale":{"x":2,"y":1}},{"rotate":{"degrees":15}}
+            ]}),
+        ),
+        (
+            "filter",
+            json!({"kind":"filters","operations":[
+                {"kind":"invert","amount":0.5},{"kind":"invert","amount":0.5}
+            ]}),
+        ),
+        (
+            "fillLayers",
+            json!({"kind":"fillLayers","layers":[fill,fill]}),
+        ),
+        (
+            "maskLayers",
+            json!({"kind":"fillLayers","layers":[mask,mask]}),
+        ),
+        ("gridTemplateColumns", tracks.clone()),
+        ("gridTemplateRows", tracks.clone()),
+        ("gridAutoColumns", tracks.clone()),
+        ("gridAutoRows", tracks),
+    ] {
+        let compute = |parent: &ComputedStyle, declarations: &[&Value]| {
+            let style = declarations
+                .iter()
+                .map(|value| json!({"property":property,"value":value}))
+                .collect::<Vec<_>>();
+            compute_style(
+                &json!({"kind":"element","tag":"div","style":style}),
+                &parent.values,
+                &BTreeMap::new(),
+                &env(),
+            )
+        };
+        let mut first = list.clone();
+        let (items, expected) = match property {
+            "transform" => ("operations", RValue::Transforms(list.clone())),
+            "filter" => ("operations", RValue::FillLayers(list.clone())),
+            "fillLayers" | "maskLayers" => ("layers", RValue::FillLayers(list.clone())),
+            _ => ("tracks", RValue::Tracks(list.clone())),
+        };
+        first[items].as_array_mut().expect("list").truncate(1);
+        let root = ComputedStyle::default();
+        let parent = compute(&root, &[&first, &list]);
+        let child = compute(&parent, &[&first, &inherit]);
+        assert_eq!(child.values[property], expected);
+        assert!(child.issues.is_empty());
+        assert_eq!(compute(&child, &[&inherit]).values[property], expected);
+        assert!(!compute(&parent, &[]).values.contains_key(property));
+        assert_eq!(
+            compute(&parent, &[&inherit, &first]).values[property],
+            compute(&root, &[&first]).values[property]
+        );
+        let missing = compute(&root, &[&list, &unknown]);
+        assert!(!missing.values.contains_key(property));
+        for ancestor in [&root, &missing] {
+            let failed = compute(ancestor, &[&first, &inherit]);
+            assert!(!failed.values.contains_key(property));
+            assert!(!failed.declared.contains(property));
+            assert_eq!(failed.issues[0].reason, "no inherited value");
+        }
+    }
+}

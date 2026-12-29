@@ -1,7 +1,7 @@
 // A control in a row of a List of SwiftUI. Under Mac Catalyst the row grows with the control; on an
 // iPhone the control reaches into the space around the content, and the row stays as high as one
 // with a line of text.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 const FORM = "list.inset-grouped.form";
 /// The rows of the form, by the control in each.

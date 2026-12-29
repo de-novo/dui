@@ -678,3 +678,51 @@ requestAnimationFrame(frame);
         serde_json::to_string_pretty(target).unwrap_or_default()
     );
 }
+
+#[test]
+fn a_late_finish_cannot_retime_an_earlier_animation_snapshot() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+const effect = target.animate([{opacity:0},{opacity:1}],4000);
+fetch('/pending');
+setTimeout(() => {
+  effect.finish();
+  target.textContent = 'ready';
+}, 3000);
+"#,
+        ),
+    );
+    let out = directory.path().join("snapshot.json");
+    let report = directory.path().join("report.json");
+    for (selection, time, start) in [("settle", 500, 0), ("3000", 3000, -1000)] {
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &out,
+            &[
+                "--execute",
+                "--execute-time-ms",
+                selection,
+                "--execution-report",
+                &report.to_string_lossy(),
+            ],
+        );
+        let execution = &response["execution"];
+        assert_eq!(execution["status"], "executed", "{stderr} {response}");
+        let timing = &execution["evidence"]["timing"];
+        assert_eq!(timing["selectedMs"], time, "{timing}");
+        assert_eq!(timing["settleMs"], 500);
+        assert_eq!(timing["pendingRequests"], 1);
+        assert_eq!(timing["scriptAnimations"], 1);
+        assert_eq!(timing["recordedEffects"], 1);
+        assert_eq!(timing["drain"]["pendingTimers"], 0);
+        assert_eq!(
+            execution["verification"]["reason"],
+            "script-animation-unverified"
+        );
+        let raw: Value = serde_json::from_slice(&fs::read(&report).expect("report")).expect("json");
+        assert_eq!(raw["scriptEffects"][0]["startMs"], start);
+    }
+}

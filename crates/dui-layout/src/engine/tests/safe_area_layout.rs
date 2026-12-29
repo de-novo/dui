@@ -21,6 +21,10 @@ fn screen(children: Vec<sm::Node>, insets: Option<sm::SafeAreaInsets>) -> BoxTre
         declaration(P::PaddingBottom, px(34.0)),
         declaration(P::Height, px(419.0)),
     ];
+    with_insets(root, insets)
+}
+
+fn with_insets(root: sm::Element, insets: Option<sm::SafeAreaInsets>) -> BoxTree {
     let mut model = test_model(root);
     model.environment = Some(sm::ExpansionEnvironment {
         safe_area: insets,
@@ -79,4 +83,56 @@ fn a_box_that_ignores_the_safe_area_extends_to_the_screen_edge() {
     // Without insets nothing moves.
     let tree = screen(children(Some("all"), None, Some("all")), None);
     assert_eq!(frame(&tree, "bar"), (0.0, 47.0, 500.0, 40.0));
+}
+
+fn horizontal(parent: &str, child: Option<&str>, edge: &str) -> (f64, f64) {
+    let insets = sm::SafeAreaInsets {
+        left: 16.0,
+        right: 24.0,
+        ..NOTCH
+    };
+    let mut panel = element("panel", "div", vec![]);
+    panel.style = vec![
+        declaration(P::Position, keyword("absolute")),
+        declaration(P::Left, px(insets.left)),
+        declaration(P::Width, px(500.0 - insets.left - insets.right)),
+        declaration(P::Height, px(40.0)),
+        declaration(P::SafeAreaInsets, keyword(edge)),
+    ];
+    if let Some(direction) = child {
+        panel
+            .style
+            .push(declaration(P::WritingDirection, keyword(direction)));
+    }
+    let mut root = element("root", "div", vec![sm::Node::Element(panel)]);
+    root.style = vec![declaration(P::WritingDirection, keyword(parent))];
+    let tree = with_insets(root, Some(insets));
+    let (x, _, width, _) = frame(&tree, "panel");
+    (x, width)
+}
+
+#[test]
+fn logical_safe_edges_use_the_panels_computed_writing_direction() {
+    let left = (0.0, 476.0);
+    let right = (16.0, 484.0);
+    for (parent, child, start, end) in [
+        ("ltr", Some("ltr"), left, right),
+        ("ltr", Some("rtl"), right, left),
+        ("rtl", None, right, left),
+        ("rtl", Some("inherit"), right, left),
+        ("rtl", Some("ltr"), left, right),
+    ] {
+        for (edge, expected) in [
+            ("start", start),
+            ("end", end),
+            ("start end", (0.0, 500.0)),
+            ("auto", (16.0, 460.0)),
+        ] {
+            assert_eq!(
+                horizontal(parent, child, edge),
+                expected,
+                "{parent} {child:?} {edge}"
+            );
+        }
+    }
 }

@@ -27,7 +27,13 @@ impl Card {
             return known;
         }
         let env = &self.env;
-        let mut report = report_in_turns(model, env, self.layout.settles).await;
+        let mut report = report_in_turns(
+            model,
+            env,
+            self.layout.settles,
+            Some((&self.layout.tree, &self.layout.resolved_insets)),
+        )
+        .await;
         turn().await;
         report_layout(&mut report, &self.layout.tree);
         turn().await;
@@ -35,7 +41,7 @@ impl Card {
         turn().await;
         // Images whose bytes the painter cannot draw are known once the context loaded them.
         self.context.report_unloaded_images(env, &mut report);
-        self.layout.report_page_fonts(&mut report);
+        self.layout.report_fonts(&mut report, Some(&self.context));
         turn().await;
         embedded_document::report(&self.context, &self.layout.tree.root, &mut report);
         let report = Rc::new(report);

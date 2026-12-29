@@ -1,7 +1,7 @@
 // The font panel before a font is chosen: a sheet of glass for the families, the tools over the
 // page, and what the app adds under the page.
 import { panelLine, toolLights } from "./color-panel.mjs";
-import { DRAWN } from "./marks.mjs";
+import { DRAWN } from "../../../target/look-tools/look-facts.cjs";
 import { castShadow, glassEdge } from "./paint.mjs";
 import { CELL } from "./rounding.mjs";
 import { sidebarGlass } from "./splits.mjs";

@@ -380,6 +380,8 @@ pub(in crate::engine) struct InlineToken {
     pub(in crate::engine) line_height: f64,
     pub(in crate::engine) space: bool,
     pub(in crate::engine) preserved_space: bool,
+    /// A truncation marker that takes the free space before the retained suffix.
+    pub(in crate::engine) flush_suffix: bool,
     pub(in crate::engine) pretty: bool,
     /// What another line costs when the lines of the block are balanced; see `balance`.
     pub(in crate::engine) balance: Option<f64>,
@@ -390,6 +392,7 @@ pub(in crate::engine) struct InlineToken {
     /// The area that the text of the block flows around. Only the first token has it.
     pub(in crate::engine) exclusion: Option<std::sync::Arc<super::exclusion::Exclusion>>,
     pub(in crate::engine) unsupported_word_break: bool,
+    pub(in crate::engine) unknown_mark: bool,
     /// Automatic hyphenation has no rules for the language of a word here.
     pub(in crate::engine) unhyphenated: bool,
     /// More width that must fit for the token to stay on a line that began before it.

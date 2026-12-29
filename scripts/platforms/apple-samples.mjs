@@ -77,6 +77,10 @@ const item = (size) => ({
   args: { size, spacing: dp(8) },
 });
 const KINDS = {
+  applePathRect: { value: { x: 3, y: 4, width: 40, height: 32 } },
+  cgPathElements: {
+    value: { segments: [{ op: "moveTo", x: 3, y: 4 }, { op: "lineTo", x: 43, y: 4 }] },
+  },
   // A paint by itself, such as the picture that fills a color of UIKit.
   gradientFill: TYPED.imagePaint(),
   matrixTransform: { value: [2, 0, 0, 2, 5, 6] },
@@ -88,6 +92,9 @@ const KINDS = {
   turn: { value: 45 },
   frameOriginY: { value: 45 },
   maskedRadius: { value: ["layerMinXMinYCorner", "layerMaxXMaxYCorner"] },
+  contextFilter: {
+    value: { filter: api("SwiftUICore.GraphicsContext.Filter.contrast(_:)", { amount: { value: 1.5 } }) },
+  },
   filterAmount: { value: 0.5 },
   filterHue: { value: 90 },
   filterBlur: dp(3),
@@ -117,8 +124,11 @@ export const appleSample = (kind) =>
   Object.hasOwn(KINDS, kind) ? structuredClone(KINDS[kind]) : undefined;
 
 /** The sample of one argument of a value that reads several. */
-export const appleRole = (kind, name) =>
-  kind === "shapePath" ? { shape: insetCapsule, rect: { value: { x: 0, y: 0, width: 100, height: 60 } } }[name] : undefined;
+export const appleRole = (kind, name) => {
+  if (kind === "bezierDash") return { pattern: dp([2, 5, 3]), count: { value: 3 }, phase: dp(-1) }[name];
+  if (kind === "pathTrim") return { from: { value: 0.25 }, to: { value: 0.75 } }[name];
+  if (kind === "shapePath") return { shape: insetCapsule, rect: { value: { x: 0, y: 0, width: 100, height: 60 } } }[name];
+};
 
 /** The laid-out size that the value of a write follows from. */
 export const appleSize = (write) =>

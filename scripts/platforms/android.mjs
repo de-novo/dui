@@ -1,14 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { anchoredViews } from "../../adapters/native-map/anchored-views.mjs";
-import { controlParts, splitFacts } from "../../adapters/native-map/control-parts.mjs";
-import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
-import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
+import { androidValue } from "../../adapters/native-map/android-host.mts";
+import { controlParts, splitFacts } from "../../adapters/native-map/parts.mts";
+import { bindingFor, readControl } from "../../adapters/native-map/controls.mts";
+import { clipAtPadding, placeChildren } from "./android-placement.mts";
+import { anchoredViews, isSiblingRule, siblingConstraint, siblingFacts } from "../../adapters/native-map/geometry.mts";
+import { textSizing } from "./android-sizing.mts";
 import { onRowBaseline } from "./android-baselines.mjs";
 import { isOptical, layOutOptically } from "./android-optical.mjs";
 import { besideDashes, outlined, plain } from "./android-outline.mjs";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const LITERALS = { true: true, false: false };
 
@@ -205,7 +207,8 @@ const TEXT_VIEW = [
 // `options.direction` is the text direction of the locale and `options.values` holds the
 // values of the app's theme under names such as `R.attr.colorPrimary`. `options.resources`
 // answers the value of a resource by its reference, such as `@drawable/card` (android-app.mjs).
-export function androidLayout(file, input, { direction, values, theme, resources } = {}) {
+// options.density gives device pixels per logical pixel when the screen is known.
+export function androidLayout(file, input, { direction, values, theme, resources, density } = {}) {
   const script = fileURLToPath(
     new URL("../../adapters/native-map/android_xml.py", import.meta.url),
   );
@@ -233,13 +236,25 @@ export function androidLayout(file, input, { direction, values, theme, resources
   const library = withLibrary(elements, theme);
   const anchored = anchoredViews(elements, sides, library.map(({ type }) => type));
   const parents = new Set(elements.map(({ parent }) => parent));
+  const resolved = (index) => {
+    const { literals, parent } = elements[index];
+    return siblings.facts[index].flatMap((fact) => withResource(fact, literals, elements[parent], resources));
+  };
+  const drawable = ["shape", "inset", "layer-list", "bitmap"].includes(elements[0]?.tag)
+    ? androidValue("drawableXml", {
+        nodes: elements.map(({ tag, parent, opening, literals }, index) => ({
+          tag, parent, opening, attributes: Object.keys(literals), facts: resolved(index),
+        })),
+      })
+    : undefined;
   const views = elements.map((source, index) => {
     const { facts: _facts, literals, words, opening, ...element } = source;
     const parent = elements[element.parent];
     const container = parent && { tag: parent.tag, orientation: parent.literals.orientation };
-    const known = siblings.facts[index].flatMap((fact) => withResource(fact, literals, parent, resources)).map((fact) => ({
+    const known = (drawable ? drawable[index] : resolved(index)).map((fact) => ({
       ...fact,
-      container,
+      from: fact.strokeSources ? span(fact.strokeSources) : fact.from,
+      container: fact.container ?? container,
       direction: PLACED.test(fact.path) && parent ? sides[element.parent] : sides[index],
     }));
     const drawn = controlOf(library[index]);
@@ -247,7 +262,9 @@ export function androidLayout(file, input, { direction, values, theme, resources
     const { rest, facts, numbers = {} } = drawn.control ? splitFacts({ platform: "android", kind: drawn.control.kind }, known) : { rest: known };
     if (Object.keys(numbers).length) drawn.control.numbers = { ...drawn.control.numbers, ...numbers };
     const converted = convert(rest);
+    if (parents.has(index)) clipAtPadding(source, converted, convert);
     if (drawn.control) styleParts(drawn.control, facts, converted, convert);
+    textSizing(converted.style, element.tag, literals, density, converted.unresolvedStyle, rest);
     const constraint = siblings.constraints.get(index) ?? anchored.constraints.get(index);
     if (constraint?.reason)
       converted.unresolvedStyle.push({ ...constraint.from, reason: constraint.reason });
@@ -263,7 +280,7 @@ export function androidLayout(file, input, { direction, values, theme, resources
       converted.style.push({ property: "alignSelf", from: opening, value: { kind: "keyword", value: "baseline" } });
     // A control whose layout gives it no background has the outline of its look.
     outlined(element, converted, plain(element.tag) && !words && !parents.has(index));
-    besideDashes(converted, !words && !parents.has(index));
+    besideDashes(converted, !!drawable || (!words && !parents.has(index)));
     // A look rounds the text of its controls; other text says so itself.
     if (words && !drawn.control)
       converted.style.push(...TEXT_VIEW.map((one) => ({ ...one, from: words })));
@@ -272,6 +289,7 @@ export function androidLayout(file, input, { direction, values, theme, resources
     const inside = bar === undefined ? {} : { parent: bar, slot: "floating-button" };
     return { ...element, ...inside, ...drawn, ...converted };
   });
+  placeChildren(elements, views, sides, { isSiblingRule, siblingConstraint });
   layOutOptically(elements, views);
   return views;
 }

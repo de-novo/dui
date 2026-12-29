@@ -16,16 +16,9 @@ use crate::runtime::value::{
     Eval, NodeContent, PureFunction, RuntimeObject, RuntimeValue as V, Scope,
 };
 use dui_core::source_model as sm;
+use dui_css::evaluation::media_length_px;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
-
-fn length_px(value: &sm::Length, initial_font_size: f64) -> Option<f64> {
-    match value.unit {
-        sm::LengthUnit::Px | sm::LengthUnit::Pt | sm::LengthUnit::Dp => Some(value.value),
-        sm::LengthUnit::Rem | sm::LengthUnit::Em => Some(value.value * initial_font_size),
-        _ => None,
-    }
-}
 
 /// A bound that does not hold decides the answer before the next one is read.
 fn viewport_matches(
@@ -34,12 +27,12 @@ fn viewport_matches(
     max_width: Option<&sm::Length>,
 ) -> Option<bool> {
     if let Some(min) = min_width
-        && viewport.width < length_px(min, viewport.initial_font_size)?
+        && viewport.width < media_length_px(min, viewport.initial_font_size)?
     {
         return Some(false);
     }
     if let Some(max) = max_width
-        && viewport.width > length_px(max, viewport.initial_font_size)?
+        && viewport.width > media_length_px(max, viewport.initial_font_size)?
     {
         return Some(false);
     }

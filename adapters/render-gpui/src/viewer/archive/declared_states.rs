@@ -1,4 +1,4 @@
-//! Gives each card the named states that concern its slots.
+//! Gives each card its slot states and, on a local build, its execution states.
 
 use super::{
     Archive, Card,
@@ -8,26 +8,42 @@ use super::{
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Archive {
+    /// A local build can run named environments even on screens without slots.
+    pub(in crate::viewer) fn enable_local_build(&mut self) {
+        if self.local_build {
+            // Reopening a cached project starts a new live session. No
+            // picture or first-paint marker belongs to the new selection.
+            self.restore_previews();
+            return;
+        }
+        self.local_build = true;
+        if let Some(inputs) = &self.unread.inputs {
+            for card in &mut self.cards {
+                card.attach_source_inputs(inputs, true);
+            }
+        }
+    }
+
     pub fn attach_source_inputs(&mut self, inputs: &SourceInputs) {
         self.source_inputs_truncation = inputs.truncation.clone();
         for card in &mut self.cards {
-            card.attach_source_inputs(inputs);
+            card.attach_source_inputs(inputs, self.local_build);
         }
         self.unread.inputs = Some(inputs.clone());
     }
 }
 
 impl Card {
-    pub(super) fn attach_source_inputs(&mut self, inputs: &SourceInputs) {
+    pub(super) fn attach_source_inputs(&mut self, inputs: &SourceInputs, local_build: bool) {
         self.state_truncation = None;
-        if self.slot_ids.is_empty() {
+        if self.slot_ids.is_empty() && !local_build {
             return;
         }
         self.state_truncation = inputs
             .truncation
             .as_ref()
             .and_then(|truncation| card_truncation(truncation, &self.slot_ids));
-        if let Some(states) = card_states(inputs, &self.slot_ids) {
+        if let Some(states) = card_states(inputs, &self.slot_ids, local_build) {
             self.states = states;
             self.select_state(0);
         }
@@ -56,14 +72,18 @@ fn card_truncation(
 
 /// The states that touch one card's slots: the default one first, then the declared, measured and
 /// mock ones. `None` when there is nothing to switch to.
-fn card_states(inputs: &SourceInputs, slot_ids: &BTreeSet<String>) -> Option<Vec<DeclaredState>> {
+fn card_states(
+    inputs: &SourceInputs,
+    slot_ids: &BTreeSet<String>,
+    local_build: bool,
+) -> Option<Vec<DeclaredState>> {
     let default_name = inputs.default_state.as_deref().unwrap_or("default");
     let mut default = None;
     let mut declared = Vec::new();
     let mut measured = Vec::new();
     let mut mocks = Vec::new();
     for (name, state) in &inputs.states {
-        let Some(entry) = card_state(inputs, name, state, slot_ids) else {
+        let Some(entry) = card_state(inputs, name, state, slot_ids, local_build) else {
             continue;
         };
         if name == default_name {
@@ -100,10 +120,11 @@ fn card_state(
     name: &str,
     state: &SourceInputState,
     slot_ids: &BTreeSet<String>,
+    local_build: bool,
 ) -> Option<DeclaredState> {
     let is_default = name == "default" || Some(name) == inputs.default_state.as_deref();
     let touches = state.slots.keys().any(|slot| slot_ids.contains(slot));
-    if !touches && !is_default {
+    if !(touches || is_default || (local_build && state.has_execution)) {
         return None;
     }
     let mut slots = inputs.resolve_slots(name);
@@ -134,6 +155,59 @@ mod tests {
     use super::*;
     use crate::RenderEnv;
     use serde_json::json;
+
+    #[test]
+    fn reopening_a_cached_project_never_starts_with_the_previous_execution() {
+        let text = include_str!("../../../fixtures/basic.json");
+        let mut archive = Archive::read(text).expect("saved");
+        archive.enable_local_build();
+        let id = archive.cards[0].id().to_owned();
+        let mut result = Archive::read(text).expect("executed");
+        result.cards[0].ends_at = Some("/previous".to_owned());
+        archive.replace_picture(&id, result).expect("swap");
+        assert_eq!(archive.cards[0].ends_at(), Some("/previous"));
+
+        // switch_project reactivates small archives without reloading them.
+        archive.enable_local_build();
+        assert_eq!(archive.cards[0].ends_at(), None);
+    }
+
+    #[test]
+    fn only_local_builds_offer_slotless_environments_and_restore_the_preview() {
+        let text = include_str!("../../../fixtures/basic.json");
+        let mut archive = Archive::read(text).expect("saved");
+        let id = archive.cards[0].id().to_owned();
+        archive.cards[0].slot_ids.clear();
+        let inputs = SourceInputs::from_value(&json!({
+            "defaultState":"guest",
+            "states":{
+                "member":{"execution":{"storage":{"account":"Member"}}},
+                "guest":{"execution":{"storage":{"account":"Guest"}}},
+                "other":{"slots":{"elsewhere":true}},
+                "empty":{}
+            }
+        }))
+        .expect("inputs");
+        archive.attach_source_inputs(&inputs);
+        assert!(archive.cards[0].states.is_empty());
+        archive.enable_local_build();
+        assert_eq!(archive.cards[0].active_state_id(), Some("guest"));
+        assert_eq!(archive.cards[0].states.len(), 2);
+        let mut result = Archive::read(text).expect("result");
+        result.cards[0].ends_at = Some("/member".to_owned());
+        archive.replace_picture(&id, result).expect("swap");
+        assert_eq!(archive.cards[0].ends_at(), Some("/member"));
+        archive.restore_preview(0);
+        let card = &mut archive.cards[0];
+        assert_eq!(card.ends_at(), None);
+        card.edited_inputs = true;
+        assert!(!card.accepts_built_picture());
+        card.select_state(1);
+        assert_eq!(card.active_state_id(), Some("member"));
+        assert!(card.accepts_built_picture());
+        card.active_overlay = Some(0);
+        assert!(!card.accepts_built_picture());
+    }
 
     #[test]
     fn declared_states_and_branches_switch_and_never_invent_states() {

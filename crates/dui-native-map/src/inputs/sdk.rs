@@ -6,9 +6,13 @@ use super::{
 };
 use crate::foundation::{color::hex, number::six_decimals as tidy};
 use serde_json::{Value as V, json};
+mod apple_context;
+pub(super) mod apple_members;
 mod effects;
 mod fill;
+mod font_metrics;
 mod geometry;
+mod grid;
 mod layers;
 mod lighting;
 mod outline;
@@ -16,6 +20,7 @@ mod properties;
 mod text;
 
 pub(super) use layers::group;
+pub use layers::shadow_conflict;
 pub use outline::gap as outline_gap;
 pub(super) use properties::cells;
 pub use properties::gap as font_gap;
@@ -110,6 +115,7 @@ pub(super) fn read(kind: &str, v: &V, u: &V, o: &V, element: &ElementInputs) -> 
     let free = || v.as_f64().filter(|_| u.is_null());
     let tag = element.sdk_type.as_deref();
     Some(match kind {
+        "contextFilter" => apple_context::read(v, tag?)?,
         "filterAmount" => {
             let n = free()?;
             if n < o["min"].as_f64().unwrap_or(0.) || n > o["max"].as_f64().unwrap_or(f64::INFINITY)
@@ -136,7 +142,7 @@ pub(super) fn read(kind: &str, v: &V, u: &V, o: &V, element: &ElementInputs) -> 
         "share" => length(percent(free()?)),
         "negativeDp" => length(dp(-amount(v, u).filter(|n| *n <= 0.)? + 0.)),
         "gradientFill" => fill::gradient(v, tag?)?,
-        "gridItems" | "gridItemGap" => geometry::grid(kind, v.as_array()?)?,
+        "gridItems" | "gridItemGap" => grid::read(kind, v.as_array()?)?,
         "shapeRadius" | "shapeCorner" | "shapeOverflow" | "shapeSquare" | "shapeClip"
         | "concentricMinimum" => geometry::shape(kind, v, o, tag?)?,
         "maskedRadius" => geometry::masked(v, o, element)?,

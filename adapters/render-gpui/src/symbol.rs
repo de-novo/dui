@@ -128,6 +128,17 @@ impl Look {
         self.dark = dark;
     }
 
+    /// A letter in an icon font is monochrome. Give its outline the same
+    /// coverage treatment as other glyphs, then apply the declared ink alpha.
+    pub(crate) fn tint_glyph(&self, pixels: &mut Pixels) {
+        let [red, green, blue, opacity] = self.ink.to_be_bytes();
+        let tone = crate::glyph_tone::Tone::of_color(self.ink);
+        for pixel in pixels.pixels_mut() {
+            let alpha = tone.share(pixel.0[3]) * f32::from(opacity);
+            pixel.0 = [blue, green, red, alpha.round() as u8];
+        }
+    }
+
     /// The value of one axis: what the element sets, or its font weight.
     fn axis(&self, tag: &str) -> Option<f32> {
         self.axes
@@ -207,13 +218,13 @@ impl Picture {
         }
     }
 
-    pub(crate) fn pixels(&self, columns: u32, rows: u32) -> Option<Pixels> {
+    pub(crate) fn pixels(&self, columns: u32, rows: u32, _points: (f32, f32)) -> Option<Pixels> {
         match self {
             Self::Outlines(vector) => {
                 Pixels::from_raw(columns, rows, vector.pixels(columns, rows)?)
             }
             #[cfg(target_os = "macos")]
-            Self::System(image) => image.pixels(columns, rows),
+            Self::System(image) => image.pixels(columns, rows, _points),
         }
     }
 }
@@ -283,8 +294,44 @@ mod tests {
         let symbol = of(&node).expect("symbol");
         picture(&symbol, &look(&node, values), |_| None)
             .expect("picture")
-            .pixels(side, side)
+            .pixels(side, side, (side as f32, side as f32))
             .expect("pixels")
+    }
+
+    #[test]
+    fn each_palette_slot_can_follow_the_foreground_without_changing_the_other() {
+        let palette = values(&[
+            ("color", RValue::Color(0xb83871ff)),
+            ("symbolSecondaryColor", RValue::Color(0x1cbb3dff)),
+            ("symbolTertiaryColor", RValue::Color(0x5c27cdff)),
+        ]);
+        for slot in ["symbolSecondaryColor", "symbolTertiaryColor"] {
+            let mut bound = palette.clone();
+            bound.insert(slot.into(), RValue::Keyword("currentcolor".into()));
+            for ink in [0xb83871ff, 0x3e8fceff] {
+                bound.insert("color".into(), RValue::Color(ink));
+                let paint = look(&Value::Null, &bound);
+                let expected = if slot == "symbolSecondaryColor" {
+                    (ink, 0x5c27cdff)
+                } else {
+                    (0x1cbb3dff, ink)
+                };
+                assert_eq!((paint.second, paint.third), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn icon_font_coverage_keeps_the_ink_alpha_separate() {
+        let style = values(&[("color", RValue::Color(0xffeeee80))]);
+        let mut mask = Pixels::from_fn(3, 1, |x, _| {
+            image::Rgba([0, 0, 0, [0, 128, 255][x as usize]])
+        });
+        look(&Value::Null, &style).tint_glyph(&mut mask);
+        assert_eq!(mask.get_pixel(0, 0).0[3], 0);
+        assert_eq!(mask.get_pixel(2, 0).0, [238, 238, 255, 128]);
+        let expected = (crate::glyph_tone::Tone::of_color(0xffeeee80).share(128) * 128.).round();
+        assert_eq!(mask.get_pixel(1, 0).0[3], expected as u8);
     }
 
     #[test]

@@ -1,6 +1,8 @@
 // The recording 2D context.
+import { hostObserver } from '../host/observers.mts';
+import { isElement } from '../host/node-type.mts';
 import { CanvasFrame } from '../canvas-frame.mjs';
-import { xpath } from '../dom/xpath.mjs';
+import { xpath } from '../host/paths.mts';
 import { state } from '../host/artifacts.mjs';
 import { window } from '../host/sandbox.mjs';
 import { recordMeasurementRead } from '../layout/box-lookups.mjs';
@@ -45,7 +47,7 @@ export function createRecordingContext2DClass(tagName) {
         internal.frame = new CanvasFrame(defaultCanvasState(), gradientStops, canvasSourceFrame);
         if (record.kind !== 'html-canvas') return;
         // Attribute writes bypass the IDL reset hook. Fail closed even on a same-size write.
-        internal.dimensions = new window.MutationObserver(() => internal.frame.reject('attribute-resize'));
+        internal.dimensions = hostObserver(window, () => internal.frame.reject('attribute-resize'));
         internal.dimensions.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
       }
     }
@@ -331,7 +333,7 @@ export function createRecordingContext2DClass(tagName) {
       const letterSpacingPx = fontSize === null ? null : parseCanvasLetterSpacing(internal.state.letterSpacing, fontSize);
       if (fontSize === null || letterSpacingPx === null) {
         internal.record.textMetrics.unresolved += 1;
-        if (internal.canvas?.nodeType === 1) {
+        if (isElement(internal.canvas)) {
           recordMeasurementRead(
             internal.canvas,
             'CanvasRenderingContext2D.measureText',
@@ -345,7 +347,7 @@ export function createRecordingContext2DClass(tagName) {
       internal.record.textMetrics.deterministic += 1;
       if (
         internal.record.textMetrics.deterministic === 1
-        && internal.canvas?.nodeType === 1
+        && isElement(internal.canvas)
         && internal.canvas.isConnected
       ) {
         recordDeterministicMeasurement(internal.canvas, 'CanvasRenderingContext2D.measureText',

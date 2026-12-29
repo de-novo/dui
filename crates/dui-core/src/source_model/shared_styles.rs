@@ -125,6 +125,9 @@ fn unshare_at_most(most: usize, document: Value) -> Result<Value, String> {
         Value::Object(fields) if fields.contains_key(TABLES) => fields,
         plain => return Ok(plain),
     };
+    // Validate every table entry, but only copy the declarations a node actually uses.
+    // A live picture can refer to the same large declaration in many different lists.
+    let model = fields.remove(MODEL);
     let mut lists = Vec::new();
     {
         let tables = &fields[TABLES];
@@ -136,21 +139,17 @@ fn unshare_at_most(most: usize, document: Value) -> Result<Value, String> {
             .ok_or("the shared styles have no lists")?
         {
             let positions = list.as_array().ok_or("a shared style list is no list")?;
-            let style = positions
-                .iter()
-                .map(|position| at(declarations, position).cloned());
+            let style = positions.iter().map(|position| at(declarations, position));
             lists.push(style.collect::<Result<Vec<_>, _>>()?);
         }
     }
-    let mut model = fields
-        .remove(MODEL)
-        .ok_or("the shared styles have no model")?;
+    let mut model = model.ok_or("the shared styles have no model")?;
     let mut left = most;
     give_back(&mut model, &lists, &mut left)?;
     Ok(model)
 }
 
-fn give_back(value: &mut Value, lists: &[Vec<Value>], left: &mut usize) -> Result<(), String> {
+fn give_back(value: &mut Value, lists: &[Vec<&Value>], left: &mut usize) -> Result<(), String> {
     match value {
         Value::Object(fields) => {
             let in_tree = fields.contains_key("kind") && fields.contains_key("location");
@@ -163,7 +162,8 @@ fn give_back(value: &mut Value, lists: &[Vec<Value>], left: &mut usize) -> Resul
                 *left = left
                     .checked_sub(style.len())
                     .ok_or("the screen has too many styles to be drawn")?;
-                fields.insert(STYLE.to_owned(), Value::Array(style.clone()));
+                let declarations = style.iter().copied().cloned().collect();
+                fields.insert(STYLE.to_owned(), Value::Array(declarations));
             }
             Ok(())
         }
@@ -254,6 +254,19 @@ mod tests {
         assert_eq!(
             unshare_at_most(400, sent),
             Err("the screen has too many styles to be drawn".to_owned())
+        );
+    }
+
+    #[test]
+    fn an_unused_list_is_checked_but_does_not_count_as_an_expanded_node() {
+        let mut sent = share_styles(page(1));
+        let lists = sent["sharedStyles"]["lists"].as_array_mut().expect("lists");
+        lists.push(json!([0, 0, 0, 1]));
+        assert_eq!(unshare_at_most(41, sent.clone()), Ok(page(1)));
+        sent["sharedStyles"]["lists"][2][2] = json!(90);
+        assert_eq!(
+            unshare_at_most(41, sent),
+            Err("the shared styles have no entry 90".to_owned())
         );
     }
 

@@ -599,3 +599,20 @@ fn an_atomic_box_keeps_its_own_width_whatever_its_text_takes() {
         .map(|line| line.x);
     assert_eq!(last, Some(30.203125));
 }
+
+#[test]
+fn a_flush_ellipsis_reserves_the_rounded_advances_of_the_runs_before_the_suffix() {
+    use sm::StyleProperty as P;
+    let mut label = inline_truncation_case("label", vec![text("a", "abcdefghij")], "ellipsis");
+    label
+        .style
+        .push(declaration(P::TruncationPosition, keyword("middle-flush")));
+    // At 7.1 px per glyph, rounding the prefix and marker adds over 0.01 px.
+    // Filling the space before rounding would cause a second cut at the end.
+    let tree = layout_test_tree_with_measurer(label, &mut WideLetters);
+    let lines = &box_by_id(&tree, "label").text_lines;
+    let text: String = lines.iter().map(|run| run.text.as_str()).collect();
+    assert_eq!(text, "abc…hij");
+    let tail = lines.last().expect("suffix");
+    assert!((tail.x + tail.width - 50.0).abs() < 1e-9);
+}

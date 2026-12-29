@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { test } from "node:test";
 
-import { cellForm, cellUses, hostFindings, rewrittenModel, sameLength, sameValueTries, triedPictures, valueWords, withoutCell } from "./platform-proofs.mjs";
+import { cellForm, cellUses, hostFindings, rewrittenModel, sameLength, sameValueTries, triedPictures, valueWords, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
 
 const declare = (property, value) => ({ property, value });
 const model = {
@@ -86,4 +89,19 @@ test("the other forms of a proven property are tried, and nothing else", () => {
     "style.caretWidth=length:px", "style.caretWidth=length:rem", "style.caretWidth=clamp", "style.caretWidth=token", "style.caretWidth=inherit", "style.caretWidthStep=length:px", "style.caretWidth=auto",
   ]);
   assert.deepEqual(tries.map(({ cell }) => cell), ["style.caretWidth=length:rem", "style.caretWidth=clamp", "style.caretWidth=token", "style.caretWidth=inherit"]);
+});
+
+test("updating one host preserves required comparisons and other hosts", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dui-hosts-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "platform-verdicts.json");
+  const key = "android style.scrollEdgeLine=start end";
+  const series = { [key]: { narrow: "equal", wide: "near" } };
+  const cells = { [key]: "shown in narrow" };
+  fs.writeFileSync(file, JSON.stringify({ hosts: { android: { host: "android" } }, cells, series }));
+  writeHostProofs("gtk", { host: "gtk" }, { "style.a=x": "shown in example" }, file);
+  const result = JSON.parse(fs.readFileSync(file));
+  assert.deepEqual(result.series, series);
+  assert.equal(result.cells[key], cells[key]);
+  assert.equal(result.cells["gtk style.a=x"], "shown in example");
 });

@@ -304,7 +304,7 @@ pub(super) struct ResolveCtx<'a, 'b> {
     pub(super) files: &'a Files,
     pub(super) file: &'a File,
     pub(super) model: &'b m::SourceModel,
-    pub(super) dynamic: BTreeMap<String, (String, String)>,
+    pub(super) dynamic: &'a BTreeMap<String, (String, String)>,
     pub(super) local_consts: &'b BTreeMap<String, Ast<'a>>,
     pub(super) shadowed: &'b BTreeSet<String>,
 }
@@ -407,7 +407,7 @@ impl<'a> ResolveCtx<'a, '_> {
     }
 
     fn component_id(&self, name: Ast<'a>) -> Option<String> {
-        resolve_component_id(self.files, self.file, self.model, &self.dynamic, name)
+        resolve_component_id(self.files, self.file, self.model, self.dynamic, name)
     }
 
     fn resolve_element(

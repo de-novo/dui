@@ -1,0 +1,15 @@
+host	case	omitted	verdict	pixels	rawGT2	withoutVerdict	withoutPixels	withoutRawGT2
+iphone	text-style-title	fontAscentOverride	equal	0	3404	near	952	4690
+iphone	text-style-tight	fontLeading	equal	4	4251	different	1864	5475
+iphone	text-style-loose	fontDescentOverride	equal	0	3404	near	1434	5051
+iphone	space-first	spacePriority	equal	0	2969	different	4539	7066
+iphone	space-second	spacePriority	equal	0	2904	different	8498	10246
+iphone	space-ranks	spacePriority	equal	0	3256	different	9434	10890
+uikit	text-style-title	fontLeading	equal	0	3247	different	1810	4953
+uikit	text-style-tight	fontLeading	equal	3	4176	near	898	5009
+uikit	text-style-loose	fontLeading	equal	0	3247	different	4795	7764
+uikit	space-first	spacePriority	equal	0	2892	different	4990	7373
+uikit	space-second	spacePriority	equal	0	2891	different	9231	11046
+uikit	space-ranks	spacePriority	equal	0	3106	different	10247	11788
+appkit	text-not-tightened	truncationPosition	equal	0	1831	equal	0	1831
+appkit	text-before-space	truncationPosition	equal	0	1650	near	84	1716

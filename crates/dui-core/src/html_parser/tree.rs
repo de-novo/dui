@@ -37,6 +37,7 @@ struct PendingText {
 
 pub(super) struct Parser {
     pub(super) tokenizer: HtmlTokenizer,
+    pub(super) scripting: bool,
     pub(super) input_len: usize,
     pub(super) nodes: Vec<HtmlNode>,
     pub(super) stack: Vec<StackEntry>,
@@ -56,6 +57,7 @@ impl Parser {
     pub(super) fn new(src: &str) -> Self {
         Self {
             tokenizer: HtmlTokenizer::new(src),
+            scripting: true,
             input_len: src.len(),
             nodes: vec![HtmlNode {
                 kind: HtmlNodeKind::Document,

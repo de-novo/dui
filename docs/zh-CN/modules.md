@@ -1,0 +1,70 @@
+# 模块边界与版本
+
+[English](../en/modules.md) | 简体中文 | [한국어](../ko/modules.md)
+
+每行定义一项职责，同一 crate 可承担多项职责。遵守[依赖规则](architecture.md#engine-boundaries)，保留 `dui-ports` 中的三个接口（`TypeOracle`、`Host`、`Renderer`）。仅在存在独立使用方或依赖边界时拆分 crate。
+
+| 模块 | 实现位置 | 职责与测试 |
+|---|---|---|
+| 核心模型 | `dui-core`, `dui-expand` | 校验事实并确定性展开模型。拒绝无效引用。 |
+| 源码分析 | `dui-lang-html`, `dui-lang-typescript` | 提取候选项和位置。测试缺少类型的情况，区分候选与观察结果。 |
+| 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 导入被拒绝后，检查同一模块的新版本能否恢复最新结果。保留其他脚本的错误。Rust 检查响应类型并跟踪尚未解决的导入。宿主将每个异常与对应的代次关联。 在 Unix 上，Rust CLI 为每个工作进程管理独立的进程组。检查强制终止 CLI 后，正在执行的构建产物服务端入口和启动期间服务器停止的页面是否都在 2 秒内退出。 当 `TMPDIR` 包含符号链接时，服务端工作进程的 `HOME` 必须使用与获准写入的专用目录相同的物理路径。 Rust 按到期时间和注册顺序处理服务端计时器，在宿主工作期间暂停虚拟时间，并限制重复回调次数。Node 保留实际回调、异步上下文和编解码器钩子。运行 `cargo test --locked -p dui-render-browserless --lib server` 检查规则和构建后的入口。 两个工作进程都向宿主交还三次控制权。Rust 在出现内存压力后持续请求回收，最后一轮始终回收。只有最终的堆与外部内存总量超过上限才判定失败。 两份报告都保留首次达到峰值的样本。当更新用掉打开文档时剩余空间的 50% 时，文档工作进程在连续 2 秒没有新输入后重启。达到 75% 时立即重启。 Rust 生成四对压缩和解压缩绑定。宿主跟踪尚未完成的写入和刷新操作，让两次读取之间的计时器仍可运行。 服务器、文档和可选的参考捕获使用相同的 Rust 规则确定初始时间和种子生成的值。各宿主独立维护读取位置并安装原生绑定。 Rust 为两种服务器接口选择请求输入、缺失标头的默认值、查询参数替换值、来源和已记录的路由匹配器。Node 应用构建产物中的正则表达式，并绑定 URL、请求、响应和流。 Rust 准备服务器构造约定并对已声明的服务器资源进行分类。即使绝对 URL 明确没有响应，它仍优先于路径的响应。Node 加载实际导出值并绑定宿主输入输出。 Rust 选择已声明的资源响应，检查请求和 GraphQL 证据并限制内联加载量。运行中的页面可请求本地构建资源和限定范围内的更新。没有响应的 fetch 不会建立外部连接。Node 绑定实际响应、信号和页面事件。 |
+| 状态机 | `dui-core::state_machine`, `dui-app::explorer` | 核心构建转换，应用层协调探索。重放相同画面下出现分歧的历史。 |
+| 样式引擎 | `dui-built-css`, `dui-css` | 解析编译后的声明。测试层叠结果和未解析值。 |
+| 布局引擎 | `dui-layout`, `dui-layout-reads` | 计算几何和文本位置。将测量值与全新运行结果对比。 |
+| 渲染器 | `adapters/render-gpui` | 按模型坐标绘制，不重新布局。比较像素并记录不支持的绘制操作。 |
+| 平台适配器 | `dui-native-map`, `dui-loopback`, `adapters/native-map` | 转换原生输入或获取本地响应。检查来源与主机限制。 |
+| 查看器 | `apps/desktop`, `adapters/render-gpui/src/viewer`, `crates/dui/src/viewer` | 管理选择和版本。在桌面和 WebAssembly 中分别验证最新画面。 |
+| 存储 | `dui-storage` | 持久化运行结果与缓存。测试升级和重新打开旧记录。 |
+| CLI / MCP | `dui`, `dui-app` | CLI 连接适配器，应用层协调用例。检查命令和工具输出。 |
+| 验证 | `tools/check`, `tools/live-check` | 对照独立证据。测试能否发现刻意引入的差异和过期结果。 |
+
+运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。其 TypeScript 绑定让 Wasm 访问 Node 构建器共享的实时对象。运行 `node scripts/platforms/uikit-look.mjs` 可将生成的表与已记录的表进行比较，不会写入文件。
+
+运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
+
+在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
+
+```sh
+cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
+cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
+```
+
+## 版本决策
+
+产品统一使用一个 `dui` 版本。根工作区和桌面包与 [Cargo.toml](../../Cargo.toml) 保持一致。[GPUI](../../adapters/render-gpui/Cargo.toml) 等独立构建清单、样例和内部工具的版本不代表产品发布。只有出现外部使用方且需要独立发布周期时才考虑独立 SemVer。先记录公开 API、维护方和兼容性测试。
+
+[源码模型](source-model.md) v1 和[探索图](state-machine.md) v1 分开演进。兼容扩展沿用当前格式。破坏兼容性时升级相应格式，保留旧样例并测试旧读取器、迁移或明确拒绝。仅升级产品版本不会改变格式。
+
+使用有序的[数据库迁移](../../crates/dui-storage/src/migrations.rs)和 [MCP 协议日期](../../crates/dui/src/mcp.rs)。单独跟踪工具数据兼容性。在不兼容地修改查看器消息、存档或独立使用的适配器 API 前，记录生产方和读取方版本，补齐版本标识并测试混合版本。内部 Rust 接口同步演进。
+
+## 各模块的证据
+
+在 PR 证据中记录模块、平台、案例、修订、命令、结果、缺口和下一步。以下等级只适用于该范围。任务状态由看板管理，生成的判定保留在矩阵中，发布遵循[发布条件](roadmap.md#release-gate)。
+
+- **Planned** — 案例定义
+- **Experimental** — 原型
+- **Implemented** — 产品路径和回归测试
+- **Verified** — 独立对比
+- **Stable** — 跨支持版本和恢复案例重复验证。
+
+使用 Rust 2024 实现。仅在 Rust 之外保留必要的宿主绑定。移除旧实现前比较输出、失败行为、资源限制和性能。运行下列适用检查以及所改 crate 的测试。
+
+```sh
+npm run check:version
+npm run check:deps
+npm run support:matrix -- --check
+```
+
+<a id="web-worker-evidence"></a>
+
+## 验证 Web 工作线程的决策
+
+运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
+
+**应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
+
+**运行输入。** [文档选项](../../adapters/browserless-execute/rules/options.rs) 选取重复参数中首次出现的值。用缺失值和重复值检查选定的视口及执行模式。宿主在原运行时中解析路径并转换数值。
+
+**记录时间。** [时间选项](../../adapters/browserless-execute/rules/moments.rs) 排除仍有未完成工作的时刻及所有后续时刻。已完成的运行超出选项上限时，确认保留了最后一次观测。运行未完成时，检查最早完成的观测和截断报告。

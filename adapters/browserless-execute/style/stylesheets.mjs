@@ -1,21 +1,22 @@
 // The style sheets of the document as evidence: text, media, source and refusals.
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
-import { xpath } from '../dom/xpath.mjs';
+import { xpath } from '../host/paths.mts';
 import { html, readArtifact } from '../host/artifacts.mjs';
-import { baseUrl } from '../host/options.mjs';
-import { window } from '../host/sandbox.mjs';
+import { isElement } from '../host/node-type.mts';
+import { baseUrl } from '../host/options.mts';
+import { dom, window } from '../host/sandbox.mjs';
+import { initialSheetOwners, styleSourceRanges } from './style-blocks.mts';
 import {
-  remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
-} from '../network/served-resources.mjs';
+  documentBaseUrl, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
+} from '../network/served-resources.mts';
 import { cssomModifiedSheets, ruleText } from './cssom-writes.mjs';
 
-const initialStylesheetOwners = new WeakMap(
-  [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner)
-    .map((node) => [node, Boolean(node.sheet?.disabled ?? node.disabled)]),
+const initialStylesheetOwners = initialSheetOwners(
+  [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner),
 );
 
 export function stylesheetOwner(node) {
-  if (!node || node.nodeType !== 1) return false;
+  if (!isElement(node)) return false;
   if (node.closest?.('noscript')) return false;
   if (node.localName === 'style') return true;
   if (node.localName !== 'link') return false;
@@ -23,34 +24,21 @@ export function stylesheetOwner(node) {
 }
 
 // Initial inline-sheet evidence is captured before application code runs. CSSOM
-// serialization is compared with the settled serialization so runtime mutations are
-// evidence rather than guesses. The raw source range is best-effort provenance used
-// only to replace the corresponding map-time rules when the sheet changed.
+// serialization is compared with the settled serialization. The parser ties
+// each initial owner to its original byte range independently of its text.
 const initialStyleEvidence = new WeakMap();
 export function captureInitialStyles() {
-  let initialStyleSearchIndex = 0;
+  const sourceRange = styleSourceRanges(dom, html);
   for (const node of window.document.querySelectorAll('style')) {
     if (!stylesheetOwner(node)) continue;
     const textContent = node.textContent ?? '';
-    let sourceStartByte;
-    let sourceEndByte;
-    if (textContent) {
-      const start = html.indexOf(textContent, initialStyleSearchIndex);
-      if (start >= 0) {
-        const end = start + textContent.length;
-        initialStyleSearchIndex = end;
-        sourceStartByte = Buffer.byteLength(html.slice(0, start), 'utf8');
-        sourceEndByte = Buffer.byteLength(html.slice(0, end), 'utf8');
-      }
-    }
     const initialSheet = node.sheet ?? null;
     const evidence = styleElementEvidence(node, initialSheet);
     initialStyleEvidence.set(node, {
       cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
       textContent,
       baseURI: node.baseURI,
-      sourceStartByte,
-      sourceEndByte,
+      ...sourceRange(node),
     });
   }
 }
@@ -121,7 +109,7 @@ export function linkedStylesheetEvidence(node, sheet) {
   const href = node.getAttribute('href') ?? '';
   const file = href ? resolveLocal(href, false, 'style') : null;
   if (file) {
-    const decision = stylesheetResponseDecision(file, new URL(href, baseUrl).href, node.ownerDocument);
+    const decision = stylesheetResponseDecision(file, new URL(href, documentBaseUrl()).href, node.ownerDocument);
     if (decision.outcome === 'refused') {
       return { status: 'failed', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
     }
@@ -185,22 +173,26 @@ export function collectStylesheets() {
     const sheet = node.sheet ?? [...window.document.styleSheets].find((candidate) => candidate.ownerNode === node) ?? null;
     const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : styleElementEvidence(node, sheet);
     const initialEvidence = initialStyleEvidence.get(node);
-    const initial = initialStylesheetOwners.has(node);
+    const original = initialStylesheetOwners.get(node);
+    const initial = original !== undefined;
     const disabled = Boolean(sheet?.disabled ?? node.disabled);
     const runtimeModified = Boolean(initial && (
       cssomModifiedSheets.has(sheet)
-      || initialStylesheetOwners.get(node) !== disabled
+      || original.disabled !== disabled
       || (kind === 'style' && initialEvidence && initialEvidence.cssText !== evidence.cssText)
     ));
     out.push({
       order: index,
       kind,
       href: kind === 'link' ? (node.getAttribute('href') ?? '') : undefined,
-      resolvedHref: kind === 'link' && node.getAttribute('href') ? new URL(node.getAttribute('href'), baseUrl).href : undefined,
+      resolvedHref: kind === 'link' && node.getAttribute('href') ? new URL(node.getAttribute('href'), documentBaseUrl()).href : undefined,
       ownerXpath: xpath(node),
       media: stylesheetMedia(sheet, node),
       disabled,
       initial,
+      initialHref: original?.initialHref,
+      initialBaseURI: original?.initialBaseURI,
+      initialOwnerCount: original?.initialOwnerCount,
       runtimeModified,
       initialCssText: initialEvidence?.cssText,
       initialText: initialEvidence?.textContent,

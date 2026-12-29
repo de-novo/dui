@@ -1,14 +1,16 @@
 // Resources of SVG image and use elements.
+import { hostObserver } from '../host/observers.mts';
 import { imageResponseDecision } from '../remote-rules.mjs';
 import { readArtifact, servedContentType } from '../host/artifacts.mjs';
+import { isElement } from '../host/node-type.mts';
 import { window } from '../host/sandbox.mjs';
-import { network } from '../network/ledger.mjs';
-import { elementRequestFacts, ineligibleRemoteRequestReason } from '../network/request-facts.mjs';
-import { answerDeclaredResource } from '../network/responses.mjs';
+import { network } from '../network/ledger.mts';
+import { elementRequestFacts, ineligibleRemoteRequestReason } from '../network/request-facts.mts';
+import { answerDeclaredResource } from '../network/responses.mts';
 import {
   absoluteRequestUrl, crossOriginUrl, executedOrigin, remoteResourceEntry, resolveLocal,
   resourceEntry,
-} from '../network/served-resources.mjs';
+} from '../network/served-resources.mts';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 
 const externalResourceStates = new WeakMap();
@@ -21,7 +23,7 @@ const externalResourceLedger = new Set();
 // here would run handlers the reference never runs, and an unavailable icon would block a screen
 // it cannot change.
 function externalResourceSpec(element) {
-  if (!element || element.nodeType !== 1) return null;
+  if (!isElement(element)) return null;
   if (element.localName === 'image') {
     const href = element.getAttribute('href') ?? element.getAttribute('xlink:href') ?? '';
     return { type: 'svg-image', url: href };
@@ -121,11 +123,11 @@ function imageContentTypeAcceptedForWorker(contentType) {
 }
 function scanExternalResources(rootNode) {
   if (!rootNode) return;
-  if (rootNode.nodeType === 1) processExternalResource(rootNode);
+  processExternalResource(rootNode);
   if (rootNode.querySelectorAll) for (const element of rootNode.querySelectorAll('image,use')) processExternalResource(element);
 }
 export function installExternalResources() {
-  const externalResourceObserver = new window.MutationObserver((records) => {
+  const externalResourceObserver = hostObserver(window, (records) => {
     for (const record of records) {
       if (record.type === 'attributes') processExternalResource(record.target);
       for (const node of record.addedNodes ?? []) scanExternalResources(node);

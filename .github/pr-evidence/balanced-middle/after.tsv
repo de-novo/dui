@@ -1,0 +1,25 @@
+sample	scale	verdict	RGB>2	SDK change	GPUI change	comparator	text	values	painted	omission change	omission vs SDK
+390-middle	1	equal	2099	0	0	7	0	["middle-balanced"]	Archive-…team.pdf	1833	2765
+390-end	1	equal	2037	1656	1833	4	0	["end"]	Archive-2026-12-2…	0	2037
+390-reset	1	equal	2037	1656	1833	4	0	["middle-balanced","end"]	Archive-2026-12-2…	1833	2762
+1440-middle	1	near	9208	0	0	25	0	["middle-balanced"]	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf	6218	11199
+1440-end	1	near	9220	5819	6218	23	0	["end"]	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…	0	9220
+1440-reset	1	near	9220	5819	6218	23	0	["middle-balanced","end"]	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…	6218	11198
+390-columns-middle	1	equal	1935	0	0	7	0	["middle-balanced"]	Archive…eam.pdf	1624	2462
+390-columns-end	1	equal	1712	1452	1624	4	0	["end"]	Archive-2026-1…	0	1712
+390-columns-reset	1	equal	1712	1452	1624	4	0	["middle-balanced","end"]	Archive-2026-1…	1624	2500
+1440-columns-middle	1	near	7586	0	0	19	0	["middle-balanced"]	Archive-2026-12-26-incoming-doc…ents-from-the-research-team.pdf	5274	9291
+1440-columns-end	1	near	7610	4952	5274	21	0	["end"]	Archive-2026-12-26-incoming-documents-and-attachments-from-the…	0	7610
+1440-columns-reset	1	near	7610	4952	5274	21	0	["middle-balanced","end"]	Archive-2026-12-26-incoming-documents-and-attachments-from-the…	5274	9222
+390-middle	2	near	5593	0	0	2477	0	["middle-balanced"]	Archive-…team.pdf	5991	8545
+390-end	2	near	5413	5565	5991	2418	0	["end"]	Archive-2026-12-2…	0	5413
+390-reset	2	near	5413	5565	5991	2418	0	["middle-balanced","end"]	Archive-2026-12-2…	5991	8550
+1440-middle	2	near	24572	0	0	10875	0	["middle-balanced"]	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf	19833	33340
+1440-end	2	near	24599	18591	19833	11025	0	["end"]	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…	0	24599
+1440-reset	2	near	24599	18591	19833	11025	0	["middle-balanced","end"]	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…	19833	33415
+390-columns-middle	2	near	5156	0	0	2250	0	["middle-balanced"]	Archive…eam.pdf	5386	7734
+390-columns-end	2	near	4553	5014	5386	2001	0	["end"]	Archive-2026-1…	0	4553
+390-columns-reset	2	near	4553	5014	5386	2001	0	["middle-balanced","end"]	Archive-2026-1…	5386	7850
+1440-columns-middle	2	near	20231	0	0	9085	0	["middle-balanced"]	Archive-2026-12-26-incoming-doc…ents-from-the-research-team.pdf	16407	27591
+1440-columns-end	2	near	20291	15902	16407	8875	0	["end"]	Archive-2026-12-26-incoming-documents-and-attachments-from-the…	0	20291
+1440-columns-reset	2	near	20291	15902	16407	8875	0	["middle-balanced","end"]	Archive-2026-12-26-incoming-documents-and-attachments-from-the…	16407	27513

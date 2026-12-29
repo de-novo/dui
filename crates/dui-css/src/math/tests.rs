@@ -102,13 +102,20 @@ fn rejects_type_mismatches() {
 }
 
 #[test]
-fn rejects_unsupported_units_and_functions() {
-    assert!(
-        length_expression("calc(1in + 1px)")
-            .expect_err("unsupported unit")
-            .reason()
-            .contains("`in`")
+fn fixed_units_fold_to_their_reference_pixel_dimension() {
+    assert_eq!(
+        length_expression("calc(1in + 1px)").expect("one inch and one pixel"),
+        length_expression("calc(96px + 1px)").expect("equivalent pixels"),
     );
+}
+
+#[test]
+fn rejects_unsupported_units_and_functions() {
+    for unit in ["inx", "fr", "dvi"] {
+        let error =
+            length_expression(&format!("calc(1{unit} + 1px)")).expect_err("unsupported unit");
+        assert!(error.reason().contains(&format!("`{unit}`")), "{error:?}");
+    }
     assert!(
         length_expression("mod(5px, 2px)")
             .expect_err("unsupported function")

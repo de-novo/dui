@@ -1,15 +1,12 @@
 [English](../en/render-web.md) | 简体中文 | [한국어](../ko/render-web.md)
-> 2026-12-23：英文版新增了把 `boxShape` 写成 `border-shape` 的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了用覆盖子元素绘制 `foregroundLayers` 的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了把 `imageSlice` 画成 img 自身边框图像的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了把 `imageResolution` 写成 `srcset` 密度描述符的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了把 `imageCrop` 写成 `object-view-box` 的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了把 flex 或 grid 生成盒子的内容包在一个块中的规则。本译文尚未同步。
-> 2026-12-23：英文版新增说明：DOM 渲染器使用 Chrome 自身的多列布局（默认 `nativeColumns`）、`shape-outside` 以及 `::first-letter`、`::first-line` 规则。本译文尚未同步。
 
-# Web 渲染适配器（dui 0.4）
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/render-web.md)为准。
 
-`adapters/render-web` 是 `web` 平台的 dui 0.4 G3 适配器。它读取 schema-v1 源模型并把模型绘制成 DOM 和 CSS。它不从 Web 源代码提取模型，也不使用 v0.3 近似渲染器、`--built-css`、`apps/canvas` 或 #502 测量路径。
+> 仅用于可选参考验证。默认查看器使用 GPUI。参见[运行约定](roadmap.md)。
+
+# Web 渲染适配器
+
+`adapters/render-web` 在 `web` 平台上将 schema v1 源模型绘制为 DOM 和 CSS。
 
 当模型没有已证明的父级颜色时，`color: inherit` 会保留为真实的 CSS 继承声明。因此被渲染的子元素使用父元素实际采用的回退颜色，而不是链接或按钮颜色等 UA 覆盖；由于缺失的父级声明仍然未知，子元素仍标记为 unresolved。已证明的文档 `color` 声明会初始化这条继承链。
 
@@ -37,10 +34,24 @@ npm --prefix adapters/render-web run check:cell -- style.width=length:px
 
 验证器 crate 有意位于根 Cargo workspace 之外，并有自己的 lock 文件。TypeScript 包也有自己的 lock 文件；依赖版本是精确版本，并表示在 `dependency-catalog.json` 中。
 
+## 继承结构化值
+
+`filter`、`transform`、`fillLayers`、`maskLayers`、`gridAutoRows`、`gridAutoColumns`、`gridTemplateRows` 和 `gridTemplateColumns` 的 `inherit` 单元在父元素上指定非空列表。子元素仅声明一次待测属性。Chrome 参考图将父元素的字面值直接指定给子元素。基线图仅移除子元素的这条声明。
+
+[离线比较工具](../../tools/check/examples/structured_inherit.rs) 在 Chrome 和 GPUI 中以 390×844 和 1440×920 绘制全部三个模型。在每个渲染器中，继承与直接赋值的图片必须完全相同。移除声明后，至少 256 个像素的某个 RGB 通道差值必须大于 2。对于三个模型，两个渲染器在相同坐标处的各个 RGBA 通道差值都不得超过 2。工具还会检查每个模型的渲染器诊断和常规 GPUI 图片判定。结果表另列两个渲染器之间最大的通道差值。
+
+生成夹具后，在 macOS 上将 `DUI_CHROME` 设置为记录的 Chrome 版本，从仓库根目录执行以下命令。请使用新的输出目录。在目录后加上 `--record`，仅当两种尺寸都通过检查时才会更新八项判定。
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models
+cargo run --locked -p dui-check --example structured_inherit -- target/inherit
+```
+
 ## 范围说明
 
 在 Web 没有单一原生 API 的地方，适配器自行实现平台语义：中立 flex/grid 映射、点图案、五部分阴影字段、使用夹具字体缩放的 `sp` 长度、有序 transform 操作、`lineSpacing`、layer 顺序、role、条件声明以及 motion 触发器/easing。unresolved 值绘制成带标签的 placeholder。它们作为 placeholder 得到证明，而不是算作原生属性支持。
 
 在捕获之前（`render-model`、其 geometry 盒子以及 `check`），render-web 通过 Web Animations（`document.getAnimations()`，对每个 `CSSTransition` 和 `CSSAnimation` 调用 `finish()`）把样式表中的 CSS transition 和有限 CSS animation 推进到结束状态，因此捕获显示 Chrome 参考和模型所描述的稳定页面，相同模型得到相同测量（[#942](https://github.com/de-novo/dui/issues/942)）。样式表文本从不改写。样式表保持暂停的 animation 保持原位。无限 CSS animation 没有结束状态：它被固定在开始时间，并在 `render-model` 输出及其 geometry 盒子（`styleAnimation`）上带原因报告为 unresolved。dui 自己的 motion 记录是由夹具控制时间的普通 Web Animations，不会被改动。
 
-图像适配/声明宽高比和命中测试仍在设计笔记记录的 maintainer 决策之外，因此不在 0.4 单元列表中。
+图像适配/声明宽高比和命中测试仍在设计笔记记录的 maintainer 决策之外，因此不在 单元列表中。
