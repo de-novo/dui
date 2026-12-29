@@ -30,39 +30,6 @@ pub(crate) fn endpoint(low: f64, last: f64) -> f64 {
         crate::nearest(low + delta / 0.75).clamp(0., 255.)
     }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn gradient_extrapolates_only_visible_steps() {
-        assert_eq!(endpoint(16., 15.), 16.);
-        assert_eq!(endpoint(16., 19.), 20.);
-        assert_eq!(endpoint(16., 14.), 13.);
-        assert_eq!(endpoint(5., 0.), 0.);
-        assert_eq!(endpoint(250., 255.), 255.);
-    }
-    #[test]
-    fn original_marks_match_the_recorded_paths() {
-        let table: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../../rules/controls/adwaita.v1.json"
-        ))
-        .expect("recorded look");
-        let recorded = &table["glyphs"];
-        for (name, path) in glyphs::gestures() {
-            assert_eq!(recorded[format!("gesture-{name}")]["d"], path, "{name}");
-        }
-        assert_eq!(recorded["apps"]["d"], glyphs::apps());
-        for &(name, size, path, stroke) in glyphs::MARKS {
-            assert_eq!(recorded[name]["d"], path);
-            assert_eq!(recorded[name]["viewBox"], format!("0 0 {size} {size}"));
-            assert_eq!(
-                recorded[name]["stroke"].as_f64().unwrap_or_default(),
-                stroke
-            );
-        }
-    }
-}
-
 // The size slider runs from 6 to 72 points. Round to the nearest whole
 // point before expressing a measured mark as a fraction of the range.
 pub(crate) fn font_marks(xs: &[f64]) -> (f64, f64, Vec<f64>) {
@@ -127,4 +94,39 @@ fn compare_header_padding_before_paint() {
         check_titles(4., 16.5, 12.),
         Err("the titles of a column view are not alike".into())
     );
+}
+
+#[cfg(test)]
+mod recorded;
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn gradient_extrapolates_only_visible_steps() {
+        assert_eq!(endpoint(16., 15.), 16.);
+        assert_eq!(endpoint(16., 19.), 20.);
+        assert_eq!(endpoint(16., 14.), 13.);
+        assert_eq!(endpoint(5., 0.), 0.);
+        assert_eq!(endpoint(250., 255.), 255.);
+    }
+    #[test]
+    fn original_marks_match_the_recorded_paths() {
+        let table: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../rules/controls/adwaita.v1.json"
+        ))
+        .expect("recorded look");
+        let recorded = &table["glyphs"];
+        for (name, path) in glyphs::gestures() {
+            assert_eq!(recorded[format!("gesture-{name}")]["d"], path, "{name}");
+        }
+        assert_eq!(recorded["apps"]["d"], glyphs::apps());
+        for &(name, size, path, stroke) in glyphs::MARKS {
+            assert_eq!(recorded[name]["d"], path);
+            assert_eq!(recorded[name]["viewBox"], format!("0 0 {size} {size}"));
+            assert_eq!(
+                recorded[name]["stroke"].as_f64().unwrap_or_default(),
+                stroke
+            );
+        }
+    }
 }
