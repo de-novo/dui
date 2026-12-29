@@ -23,6 +23,8 @@
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
+如需采集 iOS 面板参考图，请在安装了 Xcode 的 macOS 上启动首选语言为英语的模拟器，将 `DUI_SIMULATOR` 设为其 UDID，然后运行 `cargo run --locked -p dui-check --example ios-panels -- capture`。Swift 宿主显示 UIKit 面板。离线运行 `cargo run --locked -p dui-check --example ios-panels -- measure` 可替换裁剪图并更新 iPhone 和 iPad 表格。缺少浅色或深色图片时保留之前的测量值。表格沿用原有的来源标识。
+
 在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
 
 ```sh

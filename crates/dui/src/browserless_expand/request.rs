@@ -42,6 +42,8 @@ pub struct ExecuteOptions {
     pub exploration: Option<Vec<dui_core::state_machine::recorded::Action>>,
     /// The caller expands the executed model itself, so a stored expansion does not do.
     pub keep_model: bool,
+    /// The seed's confirmed target geometry, scoped to a single search.
+    pub exploration_boxes: Option<Arc<std::sync::OnceLock<Value>>>,
     /// Preserve a default navigation as the result of its requested archive card.
     pub archive_navigation: bool,
     /// Media selections also apply to script when no static width was supplied.

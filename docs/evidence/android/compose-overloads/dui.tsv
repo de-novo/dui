@@ -1,0 +1,10 @@
+file	sha256	source
+docs/evidence/android/compose/abi.tsv	b532a0f721319553a154266de73d7c3f08c9305bb8b3a2151325d8c8a026d60f	https://github.com/de-novo/dui/blob/79667a7f22bc4a9958acbbdba13e1ba8be7f91bf/docs/evidence/android/compose/abi.tsv
+docs/evidence/android/compose/binding-probes.tsv	c6d2ce82b7a3242e6b33bffb1ce3a94541f4fcc0c9e2016b079ebb650bb1d186	https://github.com/de-novo/dui/blob/79667a7f22bc4a9958acbbdba13e1ba8be7f91bf/docs/evidence/android/compose/binding-probes.tsv
+docs/evidence/android/compose/modules.tsv	fbbb71c702337360a236a0871a80bb0546ab484287457f75cebbb313938578d8	https://github.com/de-novo/dui/blob/79667a7f22bc4a9958acbbdba13e1ba8be7f91bf/docs/evidence/android/compose/modules.tsv
+docs/evidence/android/compose/probes.tsv	8132f29e2bd2ea39e3c12ad3fa60e6e8987346434deaa65a371935bb96b8ca30	https://github.com/de-novo/dui/blob/79667a7f22bc4a9958acbbdba13e1ba8be7f91bf/docs/evidence/android/compose/probes.tsv
+docs/evidence/android/compose/reverse.tsv	39ad71f1a32fa0f79b002cae0533b6105570c59dd57646828659f175ffa01991	https://github.com/de-novo/dui/blob/79667a7f22bc4a9958acbbdba13e1ba8be7f91bf/docs/evidence/android/compose/reverse.tsv
+docs/evidence/android/compose/review.tsv	8298be8b5c855445f923ce83efc5789ec526560ab871b43cd4cd7056c118dec2	https://github.com/de-novo/dui/blob/79667a7f22bc4a9958acbbdba13e1ba8be7f91bf/docs/evidence/android/compose/review.tsv
+docs/evidence/android/compose/routes.tsv	34fa7669e2e0a54f57510f951bdfc64fee011e4f33e015a21fe703566e371a9c	https://github.com/de-novo/dui/blob/79667a7f22bc4a9958acbbdba13e1ba8be7f91bf/docs/evidence/android/compose/routes.tsv
+docs/evidence/android/compose/selectors.tsv	fec4d3d1ac4db01f25bfc64a1d8ad23fb1d3828f08eda7af1871796a89e67046	https://github.com/de-novo/dui/blob/79667a7f22bc4a9958acbbdba13e1ba8be7f91bf/docs/evidence/android/compose/selectors.tsv
+docs/evidence/android/compose/sources.tsv	4e246e5e1a17e8351e84d680b021fc9607ca4d56bcabed94448ee11420da74c1	https://github.com/de-novo/dui/blob/79667a7f22bc4a9958acbbdba13e1ba8be7f91bf/docs/evidence/android/compose/sources.tsv
