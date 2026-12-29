@@ -27,7 +27,7 @@ fn entry(item: Js, names: Js, action: Js, shown: bool) -> Js {
         .find(|&v| !absent(v))
         .filter(|_| !tags.iter().any(|s| s == "collapseActionView"))
     {
-        let result = apply_one(Js(5).field("returned"), view);
+        let result = returned(view);
         if is_string(result.field("type")) {
             return spread(
                 result,

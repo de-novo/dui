@@ -33,7 +33,7 @@ fn sources(facts: Js, join: Js, others: Js) -> Outcome {
                 loc.field("start"),
                 loc.field("end"),
             ]);
-            let key = string_value(single(port("serialize"), source)?);
+            let key = string_value(builtins::serialize(source)?);
             let index = locations.len();
             let n = locations.entry(key).or_insert(index);
             set(row, text("source"), numeric(*n as f64))
@@ -127,7 +127,7 @@ fn observe(item: Js) -> Outcome {
         set(out, text("unit"), fact.field("unit"))
     }
     if equal(kind, text("named")) {
-        set(out, text("key"), single(port("string"), v)?)
+        set(out, text("key"), builtins::written(v)?)
     }
     if truth(kind) && null(v) {
         set(out, text("isNull"), boolean(true))
@@ -182,7 +182,7 @@ fn native(items: Js, combine: Js, join: Js, last: Js) -> Outcome {
     }
     mapped(styles, |_, style| {
         let usual = style.yes("usual");
-        pair(port("remove"), style, text("usual"))?;
+        builtins::remove(style, text("usual"))?;
         set(style, text("from"), from);
         let row = object([
             ("style", style),
@@ -197,16 +197,21 @@ fn native(items: Js, combine: Js, join: Js, last: Js) -> Outcome {
         Ok(row)
     })
 }
-fn reason(kind: Js) -> Js {
-    match string_value(kind).as_str() {
+fn reason(kind: Js) -> Outcome {
+    Ok(match string_value(kind).as_str() {
         "androidShadow" => text("Incomplete, ambiguous or invalid native text shadow"),
         "viewTransform" => {
             text("Native transform parts are invalid or compose in an undocumented order")
         }
-        _ => entries(port("declarations"))
-            .find(|&pair| equal(at(pair, 0), kind))
-            .map_or(NONE, |row| at(row, 1)),
-    }
+        _ => {
+            let names = builtins::lasting("declaration groups", || {
+                builtins::wire(object([("kind", text("$declarationGroups"))]))
+            })?;
+            entries(names)
+                .find(|&pair| equal(at(pair, 0), kind))
+                .map_or(NONE, |row| at(row, 1))
+        }
+    })
 }
 fn unresolved_row(fact: Js, reason: Js) -> Js {
     list(&[object([(
@@ -217,11 +222,12 @@ fn unresolved_row(fact: Js, reason: Js) -> Js {
 fn combine(items: Js, results: Js, join: Js) -> Outcome {
     let kind = at(items, 0).field("rule").field("kind");
     let last = at(items, length(items) - 1);
-    let (result, reason) = if own(port("groups"), kind) {
-        let group = get(port("groups"), kind);
+    let native_groups = builtins::lasting("style groups", readers::elements::style_groups)?;
+    let (result, reason) = if own(native_groups, kind) {
+        let group = get(native_groups, kind);
         (native(items, at(group, 0), join, last)?, at(group, 1))
     } else {
-        (grouped(items, kind, join)?, reason(kind))
+        (grouped(items, kind, join)?, reason(kind)?)
     };
     if truth(result) {
         let rows = mapped(flat_one(list(&[result])), |_, v| {
@@ -240,10 +246,17 @@ fn combine(items: Js, results: Js, join: Js) -> Outcome {
     }
     Ok(NONE)
 }
-pub(super) fn many(facts: Js, join: Js, others: Js) -> Outcome {
+pub(in super::super) fn many(facts: Js, join: Js, others: Js) -> Outcome {
     let plan = sources(facts, join, others)?;
-    let siblings = triple(port("siblings"), plan, facts, others)?;
-    let consumed = callback(port("set"), &[])?;
+    let siblings = builtins::bound(
+        "styles.siblings",
+        &[object([
+            ("plan", plan),
+            ("facts", facts),
+            ("others", others),
+        ])],
+    );
+    let consumed = builtins::new_set()?;
     let mut groups: Vec<(Js, Js)> = Vec::new();
     let results = mapped(facts, |i, original| {
         let row = at(plan.field("rows"), i);
@@ -252,7 +265,7 @@ pub(super) fn many(facts: Js, join: Js, others: Js) -> Outcome {
         }
         let fact = write(original, "siblings", siblings);
         let input = input(fact);
-        let rule = entry(row.field("name"));
+        let rule = entry(row.field("name"))?;
         let from = fact.field("from");
         if row.yes("failed") {
             return convert::failed(input, from, object([("reason", fact.field("problem"))]));
@@ -291,7 +304,7 @@ pub(super) fn many(facts: Js, join: Js, others: Js) -> Outcome {
     }
     let out = array();
     for (i, rows) in populated(results) {
-        if !truth(pair(port("has"), consumed, at(facts, i))?) {
+        if !truth(builtins::method(consumed, "has", &[at(facts, i)])?) {
             for r in entries(rows) {
                 append(out, write(r, "index", numeric(f64::from(i))))
             }

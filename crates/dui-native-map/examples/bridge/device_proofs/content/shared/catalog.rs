@@ -62,10 +62,7 @@ fn claim(seen: &mut BTreeMap<String, bool>, file: &str, key: &str, depth: usize,
 }
 #[test]
 fn each_argument_has_one_owner() {
-    let tables = run(vec![json!([
-        "adapters/native-map/content.mts#conceptTables",
-        []
-    ])]);
+    let tables = run(vec![json!(["@catalog.concepts", []])]);
     let mut seen = BTreeMap::new();
     let mut add = |name: &str, table: &V| {
         for (platform, sections) in table["platforms"].as_object().expect("platforms") {
@@ -82,7 +79,7 @@ fn each_non_naming_rule_has_one_action() {
     let tables = run(vec![
         json!(["adapters/native-map/content-host.mts#ACTIONS", []]),
         json!(["keys",[{"$reply":[0]}]]),
-        json!(["adapters/native-map/content.mts#platforms", []]),
+        json!(["@catalog.platforms", []]),
         json!(["readContent",[{"platform":"plan9","type":"x","arguments":{"a":1}}]]),
     ]);
     assert_eq!(tables[3]["rest"], json!({"a":1}));

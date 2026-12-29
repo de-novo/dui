@@ -20,7 +20,7 @@ fn field(kind: &str, selection: V, given: V) -> V {
         args[key] = value.clone();
     }
     call(
-        "controls.controlScreen",
+        "@screen.screen",
         json!([
             {"platform":"flutter","location":{"file":"app.dart","line":1,"column":1},"type":kind,"arguments":args},
             {"$log":"convert","fresh":{"style":[],"unresolvedStyle":[]}}

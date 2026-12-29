@@ -42,7 +42,7 @@ struct Selector {
 }
 
 // Only an explicit mirrored write permits the opposite side. These are
-// the same pairs used by inputWrites in adapters/native-map/style-facts.mts.
+// the same pairs used by inputWrites in crates/dui-native-map/examples/bridge/surroundings/content/styles.
 fn opposite(property: &str) -> Result<String> {
     for (side, other) in [
         ("Left", "Right"),

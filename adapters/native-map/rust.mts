@@ -90,6 +90,17 @@ function load() {
         copy: (a: number) => hold({ ...handles[a] }),
         spread: (a: number, b: number) => hold({ ...handles[a], ...handles[b] }),
         string: (start: number, len: number) => hold(written(start, len)),
+        // What the host itself has, and what must last between two calls.
+        globals: () => hold(globalThis),
+        kept: () => hold(kept),
+        entry: () => hold(project),
+        type_name: (a: number) => hold(typeof handles[a]),
+        later: (operation: number, first: number) => {
+          const [name, before] = [handles[operation], handles[first]];
+          return hold((...given: unknown[]) =>
+            checkedProject("live_actions", name, [...before, ...given]),
+          );
+        },
         // A literal of the module. Texts of other lengths can share its address.
         constant: (start: number, len: number) => {
           const key = start * 2 ** 21 + len;
@@ -97,27 +108,6 @@ function load() {
           if (value === undefined) literals.set(key, (value = written(start, len)));
           return hold(value);
         },
-      },
-      groups: {
-        list: (value: number) => hold([handles[value] ?? []].flat()),
-        count: (list: number) => handles[list].length,
-        item: (list: number, index: number) => hold(handles[list][index]),
-        type_of: (entry: number) => hold(handles[entry]?.type),
-        arguments_of: (entry: number) => hold(handles[entry].arguments),
-        own: (value: number, key: number) =>
-          hold(
-            handles[value] && Object.hasOwn(handles[value], handles[key])
-              ? handles[value][handles[key]]
-              : undefined,
-          ),
-        truthy: (value: number) => Boolean(handles[value]),
-        enter: (entry: number) => {
-          if (handles[4].has(handles[entry]))
-            throw new RangeError("Maximum call stack size exceeded");
-          handles[4].add(handles[entry]);
-        },
-        leave: (entry: number) => handles[4].delete(handles[entry]),
-        emit: (entry: number) => handles[2].push(handles[entry]),
       },
       math: {
         platform_sin: Math.sin,
@@ -149,24 +139,13 @@ type Projection =
   | "visual_gray"
   | "android_context"
   | "compose_choice"
-  | "shortcut_label"
   | "shortcut_action"
   | "dialog_action"
-  | "sdk_constructor"
-  | "named_values"
   | "window_content"
   | "android_look"
-  | "look_palette_query"
   | "content_proofs"
   | "offline_styles"
-  | "live_dates"
-  | "inherited_theme"
-  | "style_records"
-  | "view_geometry"
-  | "rich_content"
   | "android_change"
-  | "native_motion"
-  | "motion_part"
   | "surrounding_index"
   | "surrounding_round"
   | "surrounding_like"
@@ -223,21 +202,21 @@ type Projection =
   | "apply_layout"
   | "ordered_views"
   | "cell_rows"
-  | "around_rule"
-  | "value_readers"
   | "live_actions"
   | "item_action"
   | "window_action";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   __stack_pointer: WebAssembly.Global;
-  expand_groups(): void;
   reserve(length: number): number;
   convert_value(): number;
   result(): number;
   stretch_reference(distance: number, speed: number, length: number): number;
   stretch_index(time: number): number;
 };
+// Rust keeps its live tables, caches and formatters here, by name. The codec of
+// inputs.mts is here too, because Rust asks for it.
+export const kept: Record<string, unknown> = { root: new URL("../../", import.meta.url), call };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const literals = new Map<number, string>();
@@ -333,24 +312,11 @@ export function stretchReference(distance: number, speed: number, length: number
   return (time: number) => samples[wasm.stretch_index(time)];
 }
 
-// Group members may contain functions or circular references. Reserve handle 0
-// for undefined. Save the prior table in case an SDK getter reenters the reader.
+// Reserve handle 0 for undefined. Save the prior table in case an SDK getter
+// reenters the reader.
 let handles: any[] = [];
 function hold(value: unknown) {
   return value === undefined ? 0 : handles.push(value) - 1;
-}
-export function expandGroups(entries: unknown, groups: object) {
-  const prior = handles;
-  const result: unknown[] = [];
-  handles = [undefined, groups, result, entries, new Set()];
-  const stack = wasm.__stack_pointer.value;
-  try {
-    wasm.expand_groups();
-    return result;
-  } finally {
-    wasm.__stack_pointer.value = stack;
-    handles = prior;
-  }
 }
 
 // Callback results and nested SDK arguments can be cyclic or shared. Rust
@@ -371,31 +337,19 @@ export function project(operation: Projection, ...args: unknown[]) {
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
   operation:
-    | "shortcut_label"
     | "shortcut_action"
     | "dialog_action"
-    | "sdk_constructor"
-    | "named_values"
     | "window_content"
     | "android_look"
-    | "look_palette_query"
-    | "value_readers"
     | "content_proofs"
     | "offline_styles"
-    | "live_dates"
-    | "inherited_theme"
-    | "style_records"
-    | "view_geometry"
-    | "rich_content"
     | "compose_choice"
     | "gtk_context"
     | "android_context"
     | "android_change"
     | "live_actions"
     | "item_action"
-    | "window_action"
-    | "native_motion"
-    | "motion_part",
+    | "window_action",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);

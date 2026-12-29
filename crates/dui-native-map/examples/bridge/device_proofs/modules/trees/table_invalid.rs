@@ -7,7 +7,7 @@ fn screen(platform: &str, kind: &str, given: V) -> V {
         json!({"location":location()}),
     );
     call(
-        "controls.controlScreen",
+        "@screen.screen",
         json!([root, export("offline-styles.convertElement")]),
     )
 }

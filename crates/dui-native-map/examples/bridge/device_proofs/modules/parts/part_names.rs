@@ -8,17 +8,16 @@ type Table = BTreeMap<String, V>;
 fn tables() -> &'static (Table, Table) {
     static TABLES: OnceLock<(Table, Table)> = OnceLock::new();
     TABLES.get_or_init(|| {
-        let rows = run(vec![
-            show(export("inputs.nativeAliases")),
-            show(export("inputs.nativeBundles")),
-        ]);
-        let table = |row: &V| -> Table {
-            list(row)
-                .iter()
-                .map(|entry| (written(&entry[0]), entry[1].clone()))
+        let tables = json!([{"reader":{"op":"tables"}}]);
+        let rows = run(vec![call("rust.call", tables)]);
+        let names = &value(&rows[0])[0];
+        let table = |name: &str| -> Table {
+            let entries = names[name].as_object().expect("a table").iter();
+            entries
+                .map(|(key, entry)| (key.clone(), entry.clone()))
                 .collect()
         };
-        let found = (table(&rows[0]), table(&rows[1]));
+        let found = (table("aliases"), table("bundles"));
         assert!(!found.0.is_empty() && !found.1.is_empty());
         found
     })
@@ -95,7 +94,7 @@ fn widget_of(class: &str) -> &str {
 fn bound_kinds(platform: &str, classes: BTreeSet<&str>) -> BTreeMap<String, String> {
     let rows = run(classes
         .iter()
-        .map(|class| call("controls.bindingFor", json!([platform, class])))
+        .map(|class| call("@catalog.binding", json!([platform, class])))
         .collect());
     classes
         .iter()

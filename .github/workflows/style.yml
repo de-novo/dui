@@ -117,6 +117,10 @@ jobs:
         run: cargo test --locked -p dui-check --example release
       - name: Check polling with the browser runtime
         run: cargo test --locked -p dui-check --example vite-probes
+      - name: Test the document worker on the Rust DOM
+        run: |
+          cargo test --locked -p dui-check --example rust-dom
+          DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
       - name: Test framework links and Vue compiler evidence
@@ -175,10 +179,11 @@ jobs:
         run: cargo test --locked -p dui-core --test html5lib_tokenizer
       - name: Keep source model v1 changes additive
         if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
+        # The base is the commit that this run was merged with. The newest base branch can have
+        # additions that the run does not have, and they would look like removals.
         run: |
-          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          base=$(git cat-file commit HEAD | awk '$1 == "parent" { print $2; exit }')
+          git fetch --no-tags --depth=1 origin "${base:?no parent commit}"
           SOURCE_MODEL_BASE=FETCH_HEAD npm run check:source-model-additive
       - name: Keep the source model reader building for wasm
         run: |

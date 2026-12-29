@@ -5,9 +5,8 @@ use std::fs;
 fn allowed(name: &str) -> Option<&'static [&'static str]> {
     match name {
         "dui-core" | "dui-loopback" | "dui-check" => Some(&[]),
-        "dui-css" | "dui-ports" | "dui-layout" | "dui-native-map" | "dui-live-check" => {
-            Some(&["dui-core"])
-        }
+        "dui-css" | "dui-dom" | "dui-ports" | "dui-layout" | "dui-native-map"
+        | "dui-live-check" => Some(&["dui-core"]),
         "dui-app" | "dui-storage" => Some(&["dui-core", "dui-ports"]),
         "dui-expand" | "dui-built-css" => Some(&["dui-core", "dui-css"]),
         "dui-layout-reads" => Some(&["dui-core", "dui-css", "dui-layout"]),
@@ -47,6 +46,7 @@ const PURE: &[(&str, &[&str])] = &[
         "dui-layout-reads",
         &["dui-core", "dui-css", "dui-layout", "serde_json"],
     ),
+    ("dui-dom", &["dui-core"]),
     ("dui-native-map", &["dui-core", "serde", "serde_json"]),
 ];
 
@@ -97,6 +97,7 @@ pub fn check() -> Result {
     // These libraries must take all inputs as arguments, including in unit-test sources.
     for name in [
         "dui-css",
+        "dui-dom",
         "dui-layout",
         "dui-native-map",
         "dui-layout-reads",

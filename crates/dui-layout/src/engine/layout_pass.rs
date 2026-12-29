@@ -25,7 +25,7 @@ use super::{
     multicol, optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
-    percentage_tracks,
+    percentage_tracks, percentage_widths,
     percentages::resolution::{resolve_flow_heights, resolve_percentage_length_expressions},
     placement, quarter_turns, ratio_items,
     reflow::{fit_static_position_boxes, reflow_column_blocks, reflow_percentage_caps},
@@ -329,6 +329,13 @@ async fn solve_sizes(
     table::prepare(builder)?;
     turn().await;
     content_rows::apply(builder)?;
+    turn().await;
+    percentage_widths::settle(
+        builder,
+        root,
+        available,
+        pass.root_sizing.width_from_contents,
+    )?;
     turn().await;
     builder.compute_layout(root, available)?;
     turn().await;

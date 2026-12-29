@@ -10,7 +10,7 @@ fn rank(row: Js) -> Js {
     ])
 }
 pub(super) fn blocked(result: Js) -> Outcome {
-    let writes = single(port("inputWrites"), result.field("input"))?;
+    let writes = styles::writes(result.field("input"))?;
     let selected = result.field("properties");
     if !truth(selected) {
         return Ok(writes);
@@ -37,20 +37,20 @@ fn observed(i: u32, row: Js) -> Outcome {
         let value = style.field("value");
         set(item, text("property"), style.field("property"));
         set(item, text("keyword"), boolean(value.is("kind", "keyword")));
-        set(item, text("value"), single(port("serialize"), value)?)
+        set(item, text("value"), builtins::serialize(value)?)
     } else {
         let rows = mapped(blocked(row)?, |_, w| {
             Ok(spread(
                 object([
                     ("property", w.field("property")),
-                    ("constant", single(port("serialize"), w.field("constant"))?),
+                    ("constant", builtins::serialize(w.field("constant"))?),
                 ]),
                 rank(w),
             ))
         })?;
         let issue = row.field("unresolvedStyle");
         let replacement = if truth(issue) {
-            single(port("serialize"), unresolved(issue, issue.field("reason"))?)?
+            builtins::serialize(styles::unresolved(issue, issue.field("reason")))?
         } else {
             issue
         };
@@ -86,7 +86,7 @@ fn selected(results: Js, plan: Js, indexed: bool) -> Outcome {
         ]);
         let style = object([
             ("property", stale),
-            ("value", unresolved(issue, issue.field("reason"))?),
+            ("value", styles::unresolved(issue, issue.field("reason"))),
             ("from", from),
         ]);
         Ok(object([
@@ -161,7 +161,7 @@ pub(super) fn sizing(results: Js, facts: Js) -> Outcome {
                 ("index", index),
             ]),
         );
-        unresolved(from, reason)?
+        styles::unresolved(from, reason)
     } else {
         plan.field("value")
     };

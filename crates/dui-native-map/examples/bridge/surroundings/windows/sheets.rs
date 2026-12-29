@@ -28,9 +28,8 @@ fn name(v: Js) -> Outcome {
         return Ok(NONE);
     }
     if !is_string(written) {
-        let message = text("The name of a detent is not a text");
-        let error = single(port("typeError"), message)?;
-        return Err(object([("failed", boolean(true)), ("error", error)]));
+        let message = "The name of a detent is not a text";
+        return Err(builtins::failure("TypeError", message));
     }
     let input = string_value(written);
     let end = input

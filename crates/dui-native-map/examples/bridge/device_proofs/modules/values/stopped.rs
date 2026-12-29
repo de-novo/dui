@@ -8,11 +8,11 @@ fn at(value: impl Into<V>) -> V {
     made("AlwaysStoppedAnimation", arg(value.into()))
 }
 fn rules() -> V {
-    call_as("rules", "content.changeRules", json!(["flutter"]))
+    call_as("rules", "@catalog.changes", json!(["flutter"]))
 }
 fn value_of(animation: V) -> V {
     call(
-        "stopped-animations.stoppedValue",
+        "actions.moments.stoppedValue",
         json!([reference("rules.animations"), animation]),
     )
 }
@@ -128,7 +128,7 @@ fn a_tween_with_an_animation_lies_between_its_ends_and_one_alone_is_no_value() {
             json!({"begin":10,"end":20,"parent":at(0.25)}),
         )),
         call(
-            "stopped-animations.isAnimation",
+            "actions.moments.isAnimation",
             json!([
                 reference("rules.animations"),
                 made("Tween", json!({"begin":10,"end":20}))

@@ -10,8 +10,8 @@
 //!
 //! Tree construction is deliberately narrower than a browser. This module implements the
 //! document-structure insertion needed by measured documents: optional `html`/`head`/`body`
-//! elements are synthesized, head content and body content are separated, whitespace outside the
-//! body is ignored where the standard ignores it, and content after `</body>`/`</html>` is
+//! elements are synthesized, head content and body content are separated, blank text outside the
+//! body is ignored or kept as the standard says, and content after `</body>`/`</html>` is
 //! reprocessed in the same body rather than duplicated. It does not implement the full
 //! insertion-mode machine, the adoption agency algorithm, or foster parenting. It does support
 //! explicit document structure, void elements, common optional end-tag closure, raw-text and

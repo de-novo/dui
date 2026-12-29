@@ -1,4 +1,5 @@
 //! Serve the isolated build only while the base CLI is capturing its routes.
+use super::static_files::{directory_file, serve_connection};
 use std::{
     net::{Ipv4Addr, TcpListener},
     path::Path,
@@ -12,7 +13,9 @@ pub(super) fn serve(copy: &Path, port: u16) -> Result<(), String> {
     let server = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(|e| e.to_string())?;
     for incoming in server.incoming() {
         let stream = incoming.map_err(|e| e.to_string())?;
-        super::static_files::serve_connection(stream, &root, true);
+        serve_connection(stream, |method, target, _| {
+            directory_file(&root, true, method, target)
+        });
     }
     Ok(())
 }
