@@ -78,6 +78,8 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
         // Those of this build are for another target.
         .env_remove("CARGO_ENCODED_RUSTFLAGS")
         .env_remove("RUSTFLAGS")
+        // Clippy's compiler would leave the code without optimization.
+        .env_remove("RUSTC_WORKSPACE_WRAPPER")
         .status()
         .expect("could not run cargo for the DOM in Rust");
     assert!(status.success(), "the DOM in Rust did not compile");

@@ -409,8 +409,10 @@ extern "C" fn matches_media(width: f64, height: f64) {
             return Err("texts expected".to_owned());
         };
         let chosen: Vec<_> = facts
-            .chunks_exact(3)
-            .map(|fact| (fact[0].clone(), fact[1].clone(), !fact[2].is_empty()))
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(|[name, word, bare]| (name.clone(), word.clone(), !bare.is_empty()))
             .collect();
         let screen = media::Screen {
             width,
