@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-view-host.md) | [한국어](../ko/andr
 
 # Android Views · Material host inputs
 
-[Host limits](android-host.md) · [Earlier library sample](android-libraries.md) · [Call order](android-view-calls.md) · [XML ownership](android-attribute-owners.md)
+[Host limits](android-host.md) · [Earlier library sample](android-libraries.md) · [Call order](android-view-calls.md) · [XML ownership](android-attribute-owners.md) · [Compose host inputs](android-compose-host.md)
 
 **Check the Material archive before comparing controls.** On 2026-12-29 a direct GET of the host-selected URL for line 45 returned HTTP 404. The Google Maven copy of `material-1.14.0.aar` matched the pinned digest. With no cached file the reviewed loader would stop on that response. With matching cached bytes it skips the request. Host setup, build, execution and all UI outcomes remain unverified.
 

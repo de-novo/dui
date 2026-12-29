@@ -2,7 +2,7 @@
 
 # Android Views · Material 宿主输入
 
-[宿主限制](android-host.md) · [既有库样本](android-libraries.md) · [调用顺序](android-view-calls.md) · [XML 使用方](android-attribute-owners.md)
+[宿主限制](android-host.md) · [既有库样本](android-libraries.md) · [调用顺序](android-view-calls.md) · [XML 使用方](android-attribute-owners.md) · [Compose 宿主输入](android-compose-host.md)
 
 **比较控件前先检查 Material 归档。** 2026-12-29 对宿主为第 45 行选择的地址直接发送 GET，收到 HTTP 404。Google Maven 的 `material-1.14.0.aar` 与固定摘要相符。若无缓存文件，所查加载器遇此响应将停止。若命中相同字节的缓存则跳过请求。宿主准备、构建、执行和所有界面结果均未验证。
 
