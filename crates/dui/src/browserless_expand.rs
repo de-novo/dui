@@ -60,6 +60,8 @@ mod probe;
 mod probe_context;
 mod rectangle_retry;
 mod remote_fonts;
+mod replay_departure;
+mod replay_page;
 mod request;
 mod routes;
 mod runtime_fonts;
