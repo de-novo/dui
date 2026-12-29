@@ -228,6 +228,10 @@ fn snapshot_feedback(
     let width = f64::from(context.width);
     let height = f64::from(context.height);
     bind_executed_styles(&mut converted, component, snapshot, context);
+    // Nobody waits for the answer any more. The steps from here on take the most time.
+    if context.is_cancelled() {
+        return None;
+    }
     let ContainerFixedPointExpansion {
         mut expanded,
         layout,
@@ -248,6 +252,9 @@ fn snapshot_feedback(
             .diagnostics
             .iter()
             .any(|diag| diag.code.starts_with("runtime-stylesheet-"));
+    if context.is_cancelled() {
+        return None;
+    }
     if reads["initialIntersection"] == true {
         reads["initialRem"] = json!(initial_intersection_rem(snapshot, &expanded.model, options));
     }

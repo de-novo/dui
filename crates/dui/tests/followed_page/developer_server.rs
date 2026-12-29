@@ -135,8 +135,13 @@ impl Server {
             }
             None => ("404 Not Found", String::new()),
         };
-        let is_page = text.starts_with("<!doctype html>");
-        let kind = if is_page { "html" } else { "javascript" };
+        let kind = if text.starts_with("<!doctype html>") {
+            "html"
+        } else if path.ends_with(".css") {
+            "css"
+        } else {
+            "javascript"
+        };
         let length = text.len();
         let answer = format!(
             "HTTP/1.1 {status}\r\ncontent-type: text/{kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"

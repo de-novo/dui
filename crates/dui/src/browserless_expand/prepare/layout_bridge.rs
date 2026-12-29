@@ -223,7 +223,7 @@ impl<'a> LayoutBridge<'a> {
             kept_answers::keep(place, kept.filter(|_| !has_fonts));
         }
         self.kept_containers.keep(&self.known.containers);
-        check_result(&run.output, recovered)?;
+        check_result(&run.output, recovered, self.stays_open)?;
         if let Some(difference) = self.check_repetition(run, second, &feedback_path)? {
             if let Some(expanded) = &mut expanded {
                 expanded.model.diagnostics.push(difference.clone());
@@ -330,25 +330,7 @@ impl<'a> LayoutBridge<'a> {
     }
 
     fn snapshot_routes(&self, run: &ExecutedRun) -> SnapshotRoutes<'a> {
-        SnapshotRoutes {
-            request: &self.context.base_url,
-            source: (self.component, self.context.proof_url()),
-            destination: navigation_destination(
-                self.source,
-                self.component,
-                self.context,
-                &run.output,
-            )
-            .and_then(|destination| {
-                Some((
-                    run.output["settledUrl"].as_str()?.to_owned(),
-                    destination
-                        .screen
-                        .map_or(self.component, |screen| screen.component.as_str()),
-                    destination.url,
-                ))
-            }),
-        }
+        snapshot_routes(self.source, self.component, self.context, &run.output)
     }
 
     fn replay(
@@ -383,8 +365,37 @@ impl<'a> LayoutBridge<'a> {
     }
 }
 
+/// The addresses that a live layout may answer for: the requested one, and the one that the
+/// execution with `output` proved.
+pub(super) fn snapshot_routes<'a>(
+    source: &'a SourceModel,
+    component: &'a str,
+    context: &'a ProbeContext,
+    output: &Value,
+) -> SnapshotRoutes<'a> {
+    SnapshotRoutes {
+        request: &context.base_url,
+        source: (component, context.proof_url()),
+        destination: navigation_destination(source, component, context, output).and_then(
+            |destination| {
+                Some((
+                    output["settledUrl"].as_str()?.to_owned(),
+                    destination
+                        .screen
+                        .map_or(component, |screen| screen.component.as_str()),
+                    destination.url,
+                ))
+            },
+        ),
+    }
+}
+
 /// Rejects a run whose selected time state failed or whose boot geometry stayed unconfirmed.
-fn check_result(output: &Value, recovered: &RecoveredReads) -> Result<(), BridgeStop> {
+fn check_result(
+    output: &Value,
+    recovered: &RecoveredReads,
+    stays_open: bool,
+) -> Result<(), BridgeStop> {
     if let Some(selection_error) = output
         .pointer("/timeStates/selectionError")
         .and_then(Value::as_str)
@@ -394,7 +405,7 @@ fn check_result(output: &Value, recovered: &RecoveredReads) -> Result<(), Bridge
             evidence: output.get("timeStates").cloned(),
         });
     }
-    if !recovered.confirmed_by(output) {
+    if !recovered.confirmed_by(output, stays_open) {
         return Err(BridgeStop::Unproven {
             reason: "execution-proof-missing: live rectangle retry could not be confirmed".into(),
             evidence: None,

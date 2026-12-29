@@ -10,7 +10,7 @@ const MINIMUM_STEP: f64 = 200.;
 pub extern "C" fn dui_sweep_source(observed: bool, live: bool, moved: bool, root: bool) -> u32 {
     if !observed {
         SKIP
-    } else if live && moved && root {
+    } else if live && (moved || super::readback::retention::is_open()) && root {
         LIVE
     } else {
         EXTENT
