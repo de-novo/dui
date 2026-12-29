@@ -1,6 +1,7 @@
 //! Carry live widgets through the catalog's ordered content writes.
 use super::*;
 mod colors;
+mod live_tree;
 mod palette;
 mod prepared;
 mod selected;
