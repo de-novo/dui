@@ -55,9 +55,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every test of the workspace is in one part: the slowest test binary, the other
-        # targets of its crate, and the other crates.
-        part: [browserless-expand, dui, libraries]
+        # Every test of the workspace is in one part: the slowest test binary, whose tests are
+        # dealt out to three jobs, the other targets of its crate, and the other crates.
+        part: [browserless-expand 1/3, browserless-expand 2/3, browserless-expand 3/3, dui, libraries]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -93,12 +93,26 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Run the tests of this part
+        # Names bash so that a failure inside a pipe fails the step (pipefail).
+        shell: bash
         env:
           PART: ${{ matrix.part }}
         run: |
           case "$PART" in
-            browserless-expand)
-              cargo test --locked -p dui --test browserless_expand_cli ;;
+            browserless-expand*)
+              # Deal the binary's own list out in turn, so a new test always lands in one job
+              # and the slow neighbours in a module are spread.
+              shard="${PART#* }"
+              lists="$(mktemp -d)"
+              cargo test --locked -p dui --test browserless_expand_cli -- --list --format terse > "$lists/names"
+              sed -n 's/: test$//p' "$lists/names" > "$lists/all"
+              awk -v i="${shard%/*}" -v n="${shard#*/}" 'NR % n == i % n' "$lists/all" > "$lists/mine"
+              echo "$(wc -l < "$lists/mine") of $(wc -l < "$lists/all") tests"
+              test -s "$lists/mine"
+              mapfile -t tests < "$lists/mine"
+              cargo test --locked -p dui --test browserless_expand_cli -- --exact "${tests[@]}" | tee "$lists/out"
+              # --exact ignores a name it does not find.
+              grep -qx "running $(wc -l < "$lists/mine") tests" "$lists/out" ;;
             dui)
               # Named one by one from the files, so that a new test file is run here.
               targets=(--bins)
