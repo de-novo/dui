@@ -1014,7 +1014,7 @@ export function checkedProject(
     | "platform_verdict"
     | "android_look"
     | "look_palette_query"
-  | "tree_inputs"
+    | "tree_inputs"
     | "content_proofs"
     | "offline_styles"
     | "control_screen"
