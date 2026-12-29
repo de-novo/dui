@@ -1,6 +1,5 @@
 // Checkboxes, radio buttons and switches.
 import { appkitBuilder, DRAWN, check, markParts, plain, round, sized, text, without, layerShadows, shadowsOf } from "../../../target/look-tools/look-facts.cjs";
-import { cardSwitch } from "./swiftui-forms.mjs";
 
 /// A checkbox or radio button: a box or circle, then its title.
 function choice(facts, kind, token) {
@@ -201,7 +200,7 @@ function switchTrack(facts) {
 /// A switch, and before it the words that SwiftUI gives it: they keep their color when it is disabled.
 export function toggle(facts) {
   const { sizes, part } = switchTrack(facts);
-  const { row, track } = cardSwitch(facts);
+  const { row, track } = appkitBuilder("card-switch")(facts);
   // The words and the gap after them are as large before a switch of any size.
   const gap = appkitBuilder("switch-gap")(facts);
   return {

@@ -1,6 +1,7 @@
 //! Geometry shared by AppKit controls which override only the dimensions
 //! that differ from the regular size.
 use super::*;
+pub(super) mod forms;
 mod linear;
 pub(super) mod marks;
 mod motion;

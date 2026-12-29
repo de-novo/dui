@@ -19,6 +19,9 @@ mod values;
 use values::options;
 pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "form" | "icon-label" | "radio-group" | "card-section" | "card-row" | "card-switch" => {
+            values::forms::build(f, kind)
+        }
         "button-capsule" => options::capsule(f),
         "button-tinted" => options::tinted(f),
         "button-hover-border" => Ok(options::hover()),
@@ -252,8 +255,20 @@ fn continuous(mut style: F) -> F {
 // The existing row and field builders supply the contents. Keep their order
 // when adding the two swipe directions or attaching the three popup variants.
 pub(crate) fn layer(f: &impl Measurements, kind: &str, mut look: F) -> Read<F> {
+    if kind == "field-variants" {
+        let condition = values::marks::condition_control(f, "field", look)?;
+        let entry = values::forms::layer(f, "form-entry", condition)?;
+        let suggestions = layer(f, "text-field", entry)?;
+        return values::forms::layer(f, "card-field", suggestions);
+    }
     if let Some(control) = kind.strip_prefix("condition-") {
         return values::marks::condition_control(f, control, look);
+    }
+    if matches!(
+        kind,
+        "form-entry" | "card-field" | "token-field" | "radio-item"
+    ) {
+        return values::forms::layer(f, kind, look);
     }
     let mut root = look.at("root").clone();
     let mut style = root.at("style").clone();
