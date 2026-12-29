@@ -147,6 +147,8 @@ cargo test --locked -p dui-render-browserless
 
 두 뷰어는 추적 중인 화면마다 `paintSequence`를 기록한다. 처음으로 완전히 그린 화면을 1로 세고, 이후 다른 번호의 화면을 완전히 그릴 때마다 1씩 늘린다. 이전 번호로 돌아갈 때도 센다. 창에서 사라졌다가 같은 번호를 다시 그리면 값이 유지된다. 화면의 실시간 기록을 지우면 값이 초기화된다. 이 값을 `painted` 및 해당 번호의 모델과 대조해 관측 사이에 다른 화면이 표시됐는지 확인한다.
 
+실행을 추적하는 동안 `dui desktop --snapshot-out`은 `pictures`의 각 항목에 `liveCard`를 기록한다. 해당 프레임에서 그린 선택 카드의 정보다. `screen`, `number`, `condition`, `paintSequence`를 `live` 행과 대조하고 `painted`와 `number`가 같은지 확인한다. 갱신이 실패하면 이전 카드가 계속 보일 수 있다. 그 카드의 `viewport`, `model`, `report`, `unverified`로 그리기 결과를 확인한다. 미리보기이거나 카드가 가려지거나 교체된 경우, 또는 보고서가 없으면 `liveCard: null`로 기록한다. 이 값으로는 그리기에 문제가 없다고 판단할 수 없다. `summary.modelCards`는 계속 저장된 모델을 집계한다.
+
 오프라인 검증에는 `dui desktop --draw-cards LIST`를 사용한다. 각 줄은 실제 탭으로 구분한 `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT` 형식이다. 전체 모델을 먼저 검증하고 첫 번째 컴포넌트를 참조하는 첫 화면으로 해당 컴포넌트를 그린다. 참조하는 화면이 없으면 모델을 그대로 두고 데스크톱에서 임시 조회 항목을 사용한다. 명령이 성공해도 각 `OUT.png.json`에 `error`가 있는지 확인한다. 그리기에 성공하면 데스크톱 카드 경로가 검증된다. 저장된 실행과 WebAssembly 뷰어는 각각 별도로 검증한다.
 
 <a id="plain-archive-memory"></a>
