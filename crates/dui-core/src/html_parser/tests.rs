@@ -634,6 +634,62 @@ fn synthesizes_measured_optional_document_structure() {
     assert!(doc.parse_errors);
 }
 
+/// The tree as `tag(children)`, with texts in quotes.
+fn shape(doc: &HtmlDocument, at: usize) -> String {
+    let node = &doc.nodes[at];
+    let children: Vec<_> = node
+        .children
+        .iter()
+        .map(|child| shape(doc, *child))
+        .collect();
+    match &node.kind {
+        HtmlNodeKind::Text { text } => format!("{text:?}"),
+        HtmlNodeKind::Document => children.join(" "),
+        HtmlNodeKind::Element { tag, .. } if children.is_empty() => tag.clone(),
+        HtmlNodeKind::Element { tag, .. } => format!("{tag}({})", children.join(" ")),
+    }
+}
+
+/// HTML Standard §13.2.6.4.2 to §13.2.6.4.22. A browser has the same trees.
+#[test]
+fn keeps_blank_text_where_the_standard_keeps_it() {
+    for (html, expected) in [
+        // Before the head nothing is kept. After it, the root element has the text.
+        (
+            "\n<!doctype html>\n<html>\n<head> <title>T</title>\n</head>\n  <body>x</body></html>",
+            r#"html(head(" " title("T") "\n") "\n  " body("x"))"#,
+        ),
+        ("<html>\n<body>x</body></html>", r#"html(head body("x"))"#),
+        (
+            "<head></head> <!--c--> <p>x</p>",
+            r#"html(head " " " " body(p("x")))"#,
+        ),
+        // After the body the text goes on in the body, also after the root element.
+        (
+            "<body><p>x</p>\n</body>\n</html>\n\n",
+            r#"html(head body(p("x") "\n\n\n\n"))"#,
+        ),
+        (
+            "<body><p>x</p></body> </html> ",
+            r#"html(head body(p("x") "  "))"#,
+        ),
+        ("<body>x</html>\n", r#"html(head body("x\n"))"#),
+        // A comment before the end tag keeps two texts apart.
+        ("<body>x<!--c--></body>\n", r#"html(head body("x" "\n"))"#),
+        // A paragraph without an end tag is still open.
+        ("<body><p>x</body>\n", r#"html(head body(p("x\n")))"#),
+        (
+            "<body>x</body>\n<script></script>\n",
+            r#"html(head body("x\n" script "\n"))"#,
+        ),
+        ("<frameset></frameset>", "html(head frameset)"),
+    ] {
+        let doc = parse(html);
+        assert!(!doc.parse_errors, "{html:?}");
+        assert_eq!(shape(&doc, 0), expected, "{html:?}");
+    }
+}
+
 #[test]
 fn reprocesses_after_body_content_in_the_same_body() {
     let doc = parse(

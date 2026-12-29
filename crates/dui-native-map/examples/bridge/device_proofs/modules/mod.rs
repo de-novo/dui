@@ -21,14 +21,14 @@ fn call(export: &str, args: V) -> V {
     json!(["$call", [null, { "$export": export }, args]])
 }
 fn entry(export: &str, args: V) -> (&str, V) {
-    let (entry, op) = match export.split_once('.') {
-        Some(("dates", op)) => ("calendar-interop.dates", op),
-        Some(("actions", op)) => ("content-host.content", op),
+    let op = match export.split_once('.') {
+        Some(("dates", _)) => export,
+        Some(("actions", op)) => op,
         _ => return (export, args),
     };
     let mut all = vec![json!(op)];
     all.extend(args.as_array().expect("arguments").iter().cloned());
-    (entry, json!(all))
+    ("content-host.content", json!(all))
 }
 /// The same call. Its live result stays available to `reference(name)`.
 fn call_as(name: &str, export: &str, args: V) -> V {
@@ -105,7 +105,7 @@ fn tree(root: V, convert: V) -> V {
     if root.get("location").is_none() {
         root["location"] = json!({"file":"app","line":1,"column":1,"start":0,"end":1});
     }
-    call("controls.controlTree", json!([root, convert]))
+    call("content-host.controlTree", json!([root, convert]))
 }
 
 #[test]
@@ -119,7 +119,7 @@ fn live_steps_keep_identity_callbacks_and_values_outside_json() {
         same(reference("held.a"), json!({"b":1})),
         call_as(
             "tint",
-            "app-tint.tintAt",
+            "actions.moments.tint",
             json!(["ios",{"arguments":{"accentColor":null}},{"said":"tint","colors":{"label":{}}}]),
         ),
         call(

@@ -18,7 +18,7 @@ fn default(v: Js, rest: f64) -> f64 {
     }
 }
 fn error(message: &str) -> Js {
-    let error = single(Js(4), text(message)).unwrap_or_else(|failure| failure.field("error"));
+    let error = single(Js(3), text(message)).unwrap_or_else(|failure| failure.field("error"));
     object([("failed", boolean(true)), ("error", error)])
 }
 // Fail before an invalid object access can throw across a live Wasm frame.
@@ -37,7 +37,7 @@ fn required(v: Js, field: &str, destructured: bool) -> Read<()> {
     }))
 }
 fn ease(curve: Js, t: f64) -> Read<f64> {
-    Ok(as_number(pair(Js(2), curve, numeric(t))?))
+    Ok(as_number(around::moment("eased", curve, numeric(t), NONE)?))
 }
 fn progress(timing: Js, time: f64) -> Read<f64> {
     let e = timing.field("easing");
@@ -179,7 +179,7 @@ fn moved(from: Js, to: Js, t: f64, [x, y, z, w]: Point, size: Js) -> Read<Point>
         }
         "rotate3d" => {
             let [u, v, r] = ["x", "y", "z"].map(|k| one.field(k));
-            let norm = as_number(triple(Js(3), u, v, r)?);
+            let norm = as_number(triple(Js(2), u, v, r)?);
             play_axis(
                 x,
                 y,
@@ -325,7 +325,7 @@ fn shown(animations: Js, time: f64, size: Js) -> Outcome {
 }
 
 fn sample() -> Outcome {
-    let (a, b, c) = (Js(5), Js(6), Js(7));
+    let (a, b, c) = (Js(4), Js(5), Js(6));
     match string_value(Js(1)).as_str() {
         "between" => {
             let s = Span::sample(a, b, as_number(c))?;

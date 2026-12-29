@@ -1,8 +1,6 @@
 //! Resolve only published names, code points and settled drawing endpoints.
 use super::*;
-fn none() -> Js {
-    port("none")
-}
+use builtins::{data as file_data, lasting, nil};
 fn own_key(data: Js, key: Js) -> Js {
     if truth(data) && own(data, key) {
         get(data, key)
@@ -11,7 +9,7 @@ fn own_key(data: Js, key: Js) -> Js {
     }
 }
 fn table(name: &str) -> Outcome {
-    single(port("table"), text(name))
+    file_data(&format!("rules/icons/{name}.v1.json"))
 }
 fn index(data: Js, style: &str) -> Option<u32> {
     (0..length(data.field("styles"))).find(|&i| equal(at(data.field("styles"), i), text(style)))
@@ -42,9 +40,9 @@ fn point(data: Js, key: Js, style: u32) -> Option<u32> {
 }
 fn glyph(data: Js, key: Js, style: u32, name: Js, families: Js, mirrored: bool) -> Outcome {
     let Some(p) = point(data, key, style) else {
-        return Ok(none());
+        return Ok(nil());
     };
-    let c = single(port("point"), numeric(f64::from(p)))?;
+    let c = code_point(p);
     let out = symbol(data.field("set"), name, mirrored);
     set(
         out.field("symbol"),
@@ -68,19 +66,17 @@ fn compose(name: &str) -> Outcome {
         .unwrap_or(name)
         .split_once('.')
     else {
-        return Ok(none());
+        return Ok(nil());
     };
     if !matches!(
         style,
         "Default" | "Filled" | "Outlined" | "Rounded" | "Sharp" | "TwoTone"
     ) || !word(id)
     {
-        return Ok(none());
+        return Ok(nil());
     }
-    let cache = port("cache");
-    let mut names = cache.field("compose");
-    if names == NONE {
-        names = fresh();
+    let names = lasting("compose icons", || {
+        let names = fresh();
         for icon in data.field("icons").fields() {
             let mut key = string_value(icon).replace('_', "").to_ascii_lowercase();
             if key.starts_with(|c: char| c.is_ascii_digit()) {
@@ -88,11 +84,11 @@ fn compose(name: &str) -> Outcome {
             }
             define(names, text(&key), icon)
         }
-        set(cache, text("compose"), names)
-    }
+        Ok(names)
+    })?;
     let key = own_key(names, text(&id.to_ascii_lowercase()));
     if key == NONE {
-        return Ok(none());
+        return Ok(nil());
     }
     let style = if style == "Default" {
         "filled".to_owned()
@@ -100,7 +96,7 @@ fn compose(name: &str) -> Outcome {
         style.to_ascii_lowercase()
     };
     let Some(i) = index(data, &style) else {
-        return Ok(none());
+        return Ok(nil());
     };
     glyph(
         data,
@@ -115,7 +111,7 @@ fn animated(name: Js, options: Js) -> Outcome {
     let data = table("flutter-animated-icons")?;
     let icon = own_key(data.field("icons"), name);
     if icon == NONE {
-        return Ok(none());
+        return Ok(nil());
     }
     let progress = fallback(options.field("progress"), || numeric(0.));
     let paths = get(
@@ -123,7 +119,7 @@ fn animated(name: Js, options: Js) -> Outcome {
         progress,
     );
     if !truth(paths) {
-        return Ok(none());
+        return Ok(nil());
     }
     let size = icon.field("size");
     let out = symbol(data.field("set"), name, icon.yes("mirrored"));
@@ -148,10 +144,10 @@ fn flutter(name: &str, options: Js) -> Outcome {
         .or_else(|| name.strip_prefix("cupertino."))
         .unwrap_or(name);
     let Some((owner, icon)) = input.rsplit_once('.') else {
-        return Ok(none());
+        return Ok(nil());
     };
     if !word(icon) {
-        return Ok(none());
+        return Ok(nil());
     }
     if owner == "AnimatedIcons" {
         return animated(text(icon), options);
@@ -186,10 +182,10 @@ fn flutter(name: &str, options: Js) -> Outcome {
                 ("more", true) => "more_horiz",
                 ("share", false) => "share",
                 ("share", true) => "ios_share",
-                _ => return Ok(none()),
+                _ => return Ok(nil()),
             }
         }
-        _ => return Ok(none()),
+        _ => return Ok(nil()),
     };
     let data = table("flutter-material-icons")?;
     let i = index(data, suffix).unwrap_or(0);
@@ -205,7 +201,7 @@ fn flutter(name: &str, options: Js) -> Outcome {
 }
 pub(super) fn read(set: Js, name: Js, options: Js) -> Outcome {
     if !is_string(name) {
-        return Ok(none());
+        return Ok(nil());
     }
     let id = string_value(name);
     match string_value(set).as_str() {
@@ -223,10 +219,10 @@ pub(super) fn read(set: Js, name: Js, options: Js) -> Outcome {
             } else if is_string(style) {
                 string_value(style)
             } else {
-                return Ok(none());
+                return Ok(nil());
             };
             let Some(i) = index(data, &style) else {
-                return Ok(none());
+                return Ok(nil());
             };
             glyph(
                 data,
@@ -253,6 +249,6 @@ pub(super) fn read(set: Js, name: Js, options: Js) -> Outcome {
         {
             Ok(symbol(set, name, false))
         }
-        _ => Ok(none()),
+        _ => Ok(nil()),
     }
 }

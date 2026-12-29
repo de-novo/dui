@@ -106,8 +106,8 @@ fn uneven_ticks_and_incomplete_corner_sizes_remain_unresolved() {
                 {"rule":{"at":"n","evenTicks":"marks","within":"range"},"given":{}}]),
         ),
         show(reference("found.numbers")),
-        call("native-values.clearOf", json!([corners])),
-        call("native-values.clearOf", json!([corners, "horizontal"])),
+        call("@sdk.clear", json!([corners])),
+        call("@sdk.clear", json!([corners, "horizontal"])),
     ]);
     assert_eq!(value(&rows[1]), false);
     assert_eq!(rows[2], json!({}));
@@ -126,7 +126,7 @@ fn supported_script_precedes_a_region_match_and_invalid_locales_remain_arguments
             "App",
             json!({"locale":locale,"supported":["zh_CN","zh_Hant_TW"]}),
         );
-        call("local-words.withLanguage", json!([app, {}, rules]))
+        call("actions.words.withLanguage", json!([app, {}, rules]))
     };
     let rows = run(vec![app("zh_Hant_CN"), app("invalid")]);
     assert_eq!(value(&rows[0])["environment"]["locale"], "zh_Hant_TW");

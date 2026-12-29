@@ -1,4 +1,5 @@
 //! Derive device and route parts before the converter visits a widget.
+use super::surroundings::{builtins, returned};
 use super::*;
 mod menu;
 mod route;
@@ -41,7 +42,8 @@ fn put(v: Js, k: &str, x: Js) {
     set(v, text(k), x)
 }
 fn plan(kind: &str, data: Js) -> Js {
-    apply_pair(Js(5).field("plan"), text(kind), data)
+    let plan = builtins::lasting("device plan", || Ok(builtins::bound("plans.control", &[])));
+    apply_pair(plan.unwrap_or(NONE), text(kind), data)
 }
 pub(super) use route::{bar, route};
 

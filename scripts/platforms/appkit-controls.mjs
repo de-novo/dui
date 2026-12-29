@@ -29,7 +29,7 @@ export function swiftSources(host) {
 }
 
 /// Builds the host and returns its executable.
-export function buildHost() {
+function buildHost() {
   mkdirSync(TARGET, { recursive: true });
   const binary = TARGET + "appkit-host";
   run("xcrun", ["--sdk", "macosx", "swiftc", "-O", "-target", "arm64-apple-macos26.0", ...swiftSources(HOST), "-o", binary]);
@@ -51,7 +51,7 @@ async function measurePart(binary, index) {
 }
 
 /// The parts of one run as the host writes them alone: its cases in the order of its list.
-export function joined(parts) {
+function joined(parts) {
   const cases = parts.flatMap((part) => part.cases).sort((a, b) => a.at - b.at);
   for (const one of cases) delete one.at;
   return { ...parts[0], cases };

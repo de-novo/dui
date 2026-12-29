@@ -38,7 +38,7 @@ fn traits(args: Js, attr: Js) -> Outcome {
         let item = values.field(name);
         let v = item.field("value");
         if is_array(v) || (is_number(v) && !finite(v)) {
-            let n = single(port("number"), v)?;
+            let n = single(builtins::global("Number"), v)?;
             let change = spread(item, wrap(if finite(n) { n } else { NONE }));
             values = spread(values, object([(name, change)]))
         }
@@ -109,7 +109,7 @@ pub(super) fn apply(make: Js, args: Js, context: Js) -> Outcome {
         return Ok(NONE);
     }
     if result.yes("reason") {
-        return single(port("problem"), result.field("reason"));
+        return issue(result.field("reason"));
     }
     if result.yes("absent") {
         return Ok(wrap(NONE));
@@ -127,5 +127,5 @@ pub(super) fn apply(make: Js, args: Js, context: Js) -> Outcome {
             set(value, k, get(refs, item.field(REF)))
         }
     }
-    pair(port("typed"), text("font"), value)
+    typed(text("font"), value, NONE)
 }

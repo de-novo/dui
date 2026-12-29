@@ -38,8 +38,7 @@ fn restore(refs: Js, plan: Js) -> Js {
 }
 pub(super) fn data(value: Js, outer: Js, root: Js, defaults: Js) -> Outcome {
     let refs = array();
-    let plan = pair(
-        port("resolve"),
+    let plan = actions::resolved(
         text("part"),
         object([
             ("as", root.field("as")),
@@ -92,8 +91,7 @@ pub(super) fn part(rules: Js, key: Js, args: Js, scope: Js, merge: bool) -> Outc
     };
     let theme = if merge {
         let refs = array();
-        let plan = pair(
-            port("resolve"),
+        let plan = actions::resolved(
             text("part"),
             object([
                 ("merge", boolean(true)),
@@ -136,8 +134,7 @@ pub(super) fn apply(rules: Js, rule: Js, args: Js, scope: Js) -> Outcome {
     })?;
     let key = rule.field("holds");
     let holder = if truth(key) { given(args, key) } else { NONE };
-    let plan = pair(
-        port("resolve"),
+    let plan = actions::resolved(
         text("take"),
         object([
             ("rule", rule),

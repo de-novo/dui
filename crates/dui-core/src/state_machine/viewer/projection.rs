@@ -105,7 +105,7 @@ impl GraphView {
                 .steps()
                 .iter()
                 .enumerate()
-                .filter(|(_, s)| s.effects.is_some())
+                .filter(|(index, _)| trace.has_page(*index))
                 .nth(edge.from.visit)
                 .ok_or(INVALID)?;
             transitions.push(Transition {
@@ -134,6 +134,7 @@ impl GraphView {
             let (kind, reason) = match &step.outcome {
                 Err(Reason::Disabled) => (GapKind::Disabled, "disabled"),
                 Err(Reason::Unvisited) => (GapKind::Unvisited, "unvisited"),
+                Err(Reason::Departed) => (GapKind::Unvisited, "departure"),
                 Err(Reason::MissingResponse(_)) => (GapKind::MissingResponse, "missing-response"),
                 Err(Reason::Failed(reason)) => (GapKind::Failed, reason.as_str()),
                 Ok(_) => return Err(INVALID),

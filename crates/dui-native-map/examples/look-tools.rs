@@ -1,8 +1,10 @@
 //! Measured look builders. Only the developer tools load this synchronous Wasm module.
 #![cfg(any(test, target_arch = "wasm32"))]
+#![expect(
+    dead_code,
+    reason = "apple-looks uses all of these modules; the comparison of pictures only needs UIKit"
+)]
 
-#[path = "look/appkit/mod.rs"]
-mod appkit;
 #[path = "look/builders/mod.rs"]
 mod builders;
 #[cfg(target_arch = "wasm32")]

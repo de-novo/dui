@@ -18,8 +18,17 @@ fn member(v: Js, k: Js) -> Js {
 fn node(v: Js) -> bool {
     is_object(v) && is_string(v.field("type"))
 }
-fn port(name: &str) -> Js {
-    Js(5).field(name)
+fn overlay(place: &str, items: Js) -> Outcome {
+    content::actions::call("tree.overlay", &[text(place), items])
+}
+/// The declarations of a node, and more of them after those.
+fn declarations(first: Js, more: Js) -> Outcome {
+    let out = array();
+    if !absent(first) {
+        builtins::push(out, first)?;
+    }
+    builtins::push(out, more)?;
+    Ok(out)
 }
 fn slots() -> Js {
     Js(2).field("slots")
@@ -49,7 +58,10 @@ fn tabs(group: Js, rule: Js) -> Outcome {
     }
     let content = array();
     for window in entries(windows) {
-        let selected = pair(port("equal"), window, args.field("selectedWindow"))?;
+        let selected = boolean(crate::views::live::collection::deep_equal(
+            window,
+            args.field("selectedWindow"),
+        ));
         let own = window.field("arguments");
         let tab = own.field("tab").field("arguments");
         let label = [

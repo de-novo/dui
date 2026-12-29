@@ -1,12 +1,13 @@
 //! Flutter route facts and bar assembly. Preserve explicit argument order,
 // title identity and callback receiver across nested Rust control requests.
+use super::super::surroundings::said;
 use super::*;
 fn named(rules: Js, kind: Js, name_of: Js) -> Js {
     lookup(rules, apply_pair(name_of, kind, rules))
 }
 fn top(pages: Js, rules: Js, name_of: Js) -> Js {
     let count = length(pages);
-    let mut previous = Js(5).field("none");
+    let mut previous = builtins::nil();
     if count > 1 {
         let below = at(pages, count - 2);
         if named(rules.field("routes"), below.field("type"), name_of).yes("isTitled") {
@@ -110,31 +111,27 @@ fn keep(values: Js, v: Js) -> Js {
     append(values, v);
     object([("ref", index)])
 }
-fn read(values: Js, v: Js, bar: Js, node: Js) -> Js {
+fn read(values: Js, v: Js, bar: Js, node: Js) -> Result<Js, Js> {
     if v.yes("cancel") {
         let cancel = bar.field("cancel");
-        let child = apply_pair(
-            Js(5).field("say"),
-            node.field("speaker"),
-            cancel.field("word"),
-        );
-        return object([
+        let child = said(node.field("speaker"), cancel.field("word"))?;
+        return Ok(object([
             ("type", cancel.field("type")),
             ("gives", object([("variant", cancel.field("variant"))])),
             ("arguments", object([("child", child)])),
-        ]);
+        ]));
     }
-    if v.field("ref") == NONE {
+    Ok(if v.field("ref") == NONE {
         v
     } else {
         get(values, v.field("ref"))
-    }
+    })
 }
-pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
+pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Result<Js, Js> {
     let kind = node.field("type");
     let bar = named(rules.field("bars"), kind, name_of);
     if !truth(bar) {
-        return node;
+        return Ok(node);
     }
     let env = node.field("environment");
     let args = or(node.field("arguments"), fresh());
@@ -163,11 +160,7 @@ pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
     };
     let input = fresh();
     for key in args.fields() {
-        set(
-            input,
-            key,
-            or(keep(refs, get(args, key)), Js(5).field("none")),
-        )
+        set(input, key, or(keep(refs, get(args, key)), builtins::nil()))
     }
     let reply = plan(
         "bar",
@@ -199,7 +192,7 @@ pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
     for key in proposed.fields() {
         let v = get(proposed, key);
         if !null(v) || get(args, key) != NONE {
-            set(given, key, read(refs, v, bar, node))
+            set(given, key, read(refs, v, bar, node)?)
         }
     }
     let out = copy(node);
@@ -217,5 +210,5 @@ pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
         )
     }
     put(out, "arguments", given);
-    out
+    Ok(out)
 }

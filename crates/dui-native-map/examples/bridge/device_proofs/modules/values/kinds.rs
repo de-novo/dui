@@ -21,15 +21,15 @@ fn android_and_compose_values_retain_the_order_and_result_of_each_write() {
         let read = if kind == "gap" {
             steps.add(call_as(
                 "read",
-                "android-host.modelGap",
-                refs(&["case.1.value", "case.1.size"]),
+                "@readers.androidValue",
+                json!(["gap", {"value":reference("case.1.value"),"size":reference("case.1.size")}]),
             ))
         } else {
             let siblings = json!({"siblings":returns("siblings",reference("case.1.extra"))});
             steps.add(spread("options", "case.1.options", siblings));
             steps.add(call_as(
                 "read",
-                "android-host.convertAndroid",
+                "@readers.convertAndroid",
                 json!([
                     kind,
                     reference("case.1.value"),
@@ -44,7 +44,7 @@ fn android_and_compose_values_retain_the_order_and_result_of_each_write() {
         cases.push((kind.clone(), read, skipped, written, expected));
         kinds.insert(kind);
     }
-    let names = steps.add(show(export("android-host.ANDROID_KINDS")));
+    let names = steps.add(call("rust.call", json!([{"android":"names"}])));
     let rows = steps.run();
     for (index, (kind, read, skipped, written, expected)) in cases.iter().enumerate() {
         let case = format!("{kind} case {}", index + 1);
@@ -62,7 +62,7 @@ fn android_and_compose_values_retain_the_order_and_result_of_each_write() {
         };
         assert_eq!(actual, said(&rows[*expected]), "{case}");
     }
-    let mut known: BTreeSet<_> = list(&rows[names])
+    let mut known: BTreeSet<_> = list(value(&rows[names]))
         .iter()
         .map(|name| said(name).to_owned())
         .collect();
@@ -75,7 +75,7 @@ fn an_absent_drawable_is_unresolved_and_an_explicit_null_clears_it() {
     let convert = |kind: &str, value: V, options: V| {
         call_as(
             "read",
-            "android-host.convertAndroid",
+            "@readers.convertAndroid",
             json!([kind, value, undefined(), options]),
         )
     };

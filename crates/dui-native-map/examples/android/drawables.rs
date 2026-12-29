@@ -308,7 +308,7 @@ fn inset(child: V, more: V) -> V {
 
 fn drawable(value: &V, options: V) -> V {
     json!([
-        "adapters/native-map/android-host.mts#convertAndroid",
+        "@readers.convertAndroid",
         ["androidDrawable", value, undef(), options]
     ])
 }

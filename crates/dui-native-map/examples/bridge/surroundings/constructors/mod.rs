@@ -3,14 +3,18 @@
 use super::*;
 mod fonts;
 mod resolver;
-fn port(name: &str) -> Js {
-    Js(4).field(name)
+use content::readers::wire::{problem as issue, typed};
+/// Ask the constructor tables with a request that holds no live object.
+pub(super) fn request(name: &str, value: Js) -> Outcome {
+    builtins::answer(object([("constructor", text(name)), ("value", value)]))
 }
-fn request(name: &str, value: Js) -> Outcome {
-    pair(port("request"), text(name), value)
-}
+/// The SDK type of a live object.
 fn tag(v: Js) -> Outcome {
-    single(port("typeOf"), v)
+    single(builtins::host("typeOf"), v)
+}
+/// Why a live value could not be read.
+fn marked(v: Js) -> Outcome {
+    single(builtins::host("problemOf"), v)
 }
 fn absent(v: Js) -> bool {
     v == NONE || null(v)
@@ -21,7 +25,7 @@ fn record(v: Js) -> bool {
 fn bind(entry: Js, given: Js) -> Outcome {
     let names = entry.field("args");
     let defaults = entry.field("given");
-    let points = single(port("points"), entry.field("options"))?;
+    let points = builtins::required(entry.field("options"), "points")?;
     if !truth(names) && !truth(defaults) && !truth(points) {
         return Ok(spread(fresh(), given));
     }
@@ -30,7 +34,7 @@ fn bind(entry: Js, given: Js) -> Outcome {
     for key in entries(fields) {
         let arg = get(given, key);
         if absent(arg) {
-            return single(port("unit"), arg);
+            return builtins::required(arg, "unit");
         }
         if arg.field("unit") == NONE && finite(arg.field("value")) {
             append(scalars, key)
@@ -82,7 +86,10 @@ fn defaults(fact: Js, declared: Js) -> Outcome {
     }
     Ok(spread(
         fact,
-        wrap(spread(v, single(port("clone"), defaults)?)),
+        wrap(spread(
+            v,
+            single(builtins::global("structuredClone"), defaults)?,
+        )),
     ))
 }
 // Use an explicit stack. A shared wrapper in two sibling fields gets two
@@ -104,7 +111,7 @@ fn observe(input: Js, refs: Js) -> Outcome {
         let id = length(refs);
         append(refs, arg);
         let kind = tag(v)?;
-        let problem = truth(single(port("problemOf"), v)?);
+        let problem = truth(marked(v)?);
         let node = object([
             ("id", numeric(f64::from(id))),
             ("kind", kind),
@@ -127,7 +134,7 @@ fn observe(input: Js, refs: Js) -> Outcome {
             continue;
         }
         if ancestors.iter().any(|a| equal(*a, v)) {
-            return single(port("cycle"), v);
+            return Err(builtins::cycle());
         }
         ancestors.push(v);
         let members = fresh();
@@ -141,7 +148,7 @@ fn observe(input: Js, refs: Js) -> Outcome {
 }
 fn fit(fact: Js, known: Js) -> Outcome {
     let v = fact.field("value");
-    if !truth(known) || truth(single(port("problemOf"), v)?) {
+    if !truth(known) || truth(marked(v)?) {
         return Ok(fact);
     }
     let refs = array();
@@ -151,12 +158,19 @@ fn fit(fact: Js, known: Js) -> Outcome {
     } else {
         NONE
     };
+    let names = array();
+    let path = fact.field("path");
+    let short = if absent(path) {
+        NONE
+    } else {
+        builtins::checked_method(path, "endsWith", &[text("(_:)")], "fact.path?")?
+    };
     let plan = request(
         "fit",
         object([
-            ("known", single(port("items"), known)?),
+            ("known", builtins::push(names, known).map(|_| names)?),
             ("unit", boolean(unit != NONE)),
-            ("short", pair(port("endsWith"), fact, text("(_:)"))?),
+            ("short", short),
             ("root", root),
         ]),
     )?;
@@ -177,22 +191,20 @@ fn fit(fact: Js, known: Js) -> Outcome {
     }
     let system = fact.field("environment").field("system");
     if truth(system) && plan.yes("metrics") {
-        let metrics = callback(
-            port("systemMetrics"),
-            &[fact.field("platform"), system, value, plan.field("style")],
-        )?;
+        let reader = object([("op", text("fontGap")), ("action", text("systemMetrics"))]);
+        let given = list(&[fact.field("platform"), system, value, plan.field("style")]);
+        let metrics = builtins::answer(object([("reader", reader), ("value", given)]))?;
         if truth(metrics) {
             value = spread(value, metrics)
         }
     }
     Ok(spread(fact, wrap(value)))
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn sdk_constructor() -> u32 {
-    reply(match string_value(Js(1)).as_str() {
-        "bind" => bind(Js(2), Js(3)),
-        "defaults" => defaults(Js(2), Js(3)),
-        "fit" => fit(Js(2), Js(3)),
-        _ => fonts::apply(Js(1), Js(2), Js(3)),
-    })
+/// Read the live SDK values of facts. `a` is a fact, a list of them or a value.
+pub(super) fn apply(op: &str, a: Js, b: Js) -> Outcome {
+    match op {
+        "defaults" => defaults(a, b),
+        "fit" => fit(a, b),
+        _ => resolver::apply(op, a, b),
+    }
 }

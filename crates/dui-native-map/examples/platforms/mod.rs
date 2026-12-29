@@ -264,7 +264,7 @@ fn convert_with(facts: impl Js, options: impl Js) -> V {
 }
 
 fn convert_in_theme(facts: impl Js, platform: &str, theme: &str) -> V {
-    let make = json!({"$export": "adapters/native-map/inputs.mts#sdkTheme"});
+    let make = json!({"$export": "@readers.theme"});
     let convert = json!({"$export": "adapters/native-map/offline-styles.mts#convertElement"});
     let options = json!({"values": {"$ref": "theme"}});
     let replies = batch(vec![
@@ -275,25 +275,29 @@ fn convert_in_theme(facts: impl Js, platform: &str, theme: &str) -> V {
     replies[1]["value"].clone()
 }
 
-/// A table that the host exports as a map, as its entries.
-fn entries_of(export: &str) -> V {
-    let table = json!({"$export": format!("adapters/native-map/{export}")});
-    batch(vec![json!(["$show", [table]])]).remove(0)
+/// The entries of a table of input names: `aliases`, `bundles` or `gaps`.
+fn input_names(table: &str) -> V {
+    let tables = call(
+        "adapters/native-map/rust.mts#call",
+        json!([{"reader": {"op": "tables"}}]),
+    );
+    let entries = tables[0][table].as_object().expect("a table").iter();
+    entries.map(|(name, entry)| json!([name, entry])).collect()
 }
 
 fn convert_native_styles(facts: impl Js) -> V {
-    let name = "adapters/native-map/style-facts.mts#convertNativeStyles";
+    let name = "@styles.convertNativeStyles";
     call(name, json!([facts]))
 }
 
 /// The closed parts of an outline, each with its start.
 fn subpaths(segments: impl Js) -> V {
-    let name = "adapters/native-map/drawing.mts#subpaths";
+    let name = "@drawings.subpaths";
     call(name, json!([segments]))
 }
 
 fn flatten_segments(segments: impl Js, tolerance: impl Js) -> V {
-    let name = "adapters/native-map/drawing.mts#flattenSegments";
+    let name = "@drawings.flattenSegments";
     call(name, json!([segments, tolerance]))
 }
 
@@ -339,14 +343,11 @@ fn convert_motion(facts: impl Js, options: impl Js) -> V {
 }
 
 fn native_motion(facts: impl Js, options: impl Js) -> V {
-    motion_fact("nativeMotion", json!([facts, options]))
+    motion_fact("native", json!([facts, options]))
 }
 
 fn motion_fact(name: &str, args: V) -> V {
-    call(
-        &format!("adapters/native-map/motion-facts.mts#{name}"),
-        args,
-    )
+    call(&format!("@motion.{name}"), args)
 }
 
 fn between(track: impl Js, timing: impl Js, time: impl Js) -> V {

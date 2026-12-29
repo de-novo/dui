@@ -95,7 +95,7 @@ fn build(f: &Facts, kind: &str) -> Read<F> {
 
 /// The measured files: the UIKit host under Mac Catalyst and in the runtime of an iPhone, the panels
 /// that iOS itself lays out, from pictures of a simulated iPhone and a simulated iPad, and how the
-/// colors change in an app with a tint of its own (uikit-tints.mjs).
+/// colors change in an app with a tint of its own (`apple-looks -- tints uikit`).
 pub(crate) const MEASURED: [(&str, &str); 5] = [
     ("mac", "uikit"),
     ("phone", "uikit-phone"),
