@@ -370,6 +370,7 @@ name = "dui-dom"
 version = "0.0.1"
 dependencies = [
  "dui-core",
+ "dui-css",
 ]
 
 [[package]]
