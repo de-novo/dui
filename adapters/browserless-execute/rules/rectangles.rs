@@ -20,6 +20,8 @@ protocol! {
     PRIORITY=1, INITIAL=2,
     NONE=0, BOX=1, PAGE=2, NO_REPLY=3, MISSING_BOX=4,
     CACHED=1, NEW_LAYOUT=2, LIMITED=3, STOP=4,
+    CLIENT_SAMPLE=1, RECENT_SAMPLE=2, REQUEST_SAMPLE=3,
+    KEEP_SIBLINGS=1, KEEP_SWEEP=2, KEEP_EQUIVALENT=4,
     SCHEDULED=1, LEARNED=2, MOVED_METRIC=3, MOVED_TARGET=4, REPLIES=5,
 }
 
@@ -171,6 +173,53 @@ pub extern "C" fn dui_layout_action(
         if purpose == EXTENT { STOP } else { LIMITED }
     } else {
         NEW_LAYOUT
+    }
+}
+
+/// Never use an unrelated delivery over a cached answer, including a
+/// recorded failure. Only the compact client request can use width alone.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_layout_delivery(
+    plan: u32,
+    cached: bool,
+    limited: bool,
+    sampling: bool,
+) -> u32 {
+    if cached {
+        NONE
+    } else if limited {
+        if sampling { NONE } else { REQUEST_SAMPLE }
+    } else if plan & SHARED_CLIENT != 0 {
+        CLIENT_SAMPLE
+    } else if plan & OBSERVE != 0 {
+        RECENT_SAMPLE
+    } else {
+        NONE
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_layout_sample(
+    source: u32,
+    finite: bool,
+    size_only: bool,
+    width: bool,
+) -> bool {
+    match source {
+        CLIENT_SAMPLE => size_only && width,
+        RECENT_SAMPLE | REQUEST_SAMPLE => finite && !size_only,
+        _ => false,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_layout_retain(purpose: u32, reply: bool) -> u32 {
+    let keep = if reply { KEEP_EQUIVALENT } else { 0 };
+    match purpose {
+        SIBLINGS => KEEP_SIBLINGS,
+        INTERSECTION => KEEP_SWEEP | keep,
+        EXTENT => keep,
+        _ => 0,
     }
 }
 

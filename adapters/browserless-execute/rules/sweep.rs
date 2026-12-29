@@ -57,6 +57,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn each_step_keeps_the_original_timer_limit_and_distinct_return_action() {
+        let codes: std::collections::BTreeMap<_, _> = CODES.iter().copied().collect();
+        assert_eq!(codes.len(), CODES.len());
+        assert_eq!(codes["RETURN"], dui_sweep_action(0., -1.));
+        assert_ne!(codes["RETURN"], codes["SKIP"]);
+        assert_eq!(SCROLL_TIMERS, 64);
+    }
+
+    #[test]
     fn only_a_live_moved_intersection_requests_an_extent() {
         for bits in 0..16 {
             let yes = |mask| bits & mask != 0;

@@ -17,6 +17,7 @@ protocol! {
     CONTAINER=0, TEXT=1, LINE=2, RECT=3, CIRCLE=4, ELLIPSE=5, PATH=6, POINTS=7,
     ANCHOR_MIDDLE=1, ANCHOR_END=2, CENTRAL=4,
     ELEMENT_DEPTH=64, SPAN_DEPTH=32,
+    DONE=0, FIRST_CHILD=1, DESCEND=2,
 }
 
 /// The host must read these attributes from each live element, in order.
@@ -94,6 +95,21 @@ pub extern "C" fn dui_svg_depth(depth: u32, span: bool) -> bool {
         depth < SPAN_DEPTH
     } else {
         depth <= ELEMENT_DEPTH
+    }
+}
+
+/// Only a chain of single tspan children supplies an unambiguous text
+/// origin. A branching run must not read an arbitrary first child's style.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_svg_span(children: u32, inspecting: bool) -> u32 {
+    if children != 1 {
+        DONE
+    } else if !inspecting {
+        FIRST_CHILD
+    } else if utf16::read(|name| name.iter().copied().eq("tspan".encode_utf16())) {
+        DESCEND
+    } else {
+        DONE
     }
 }
 
@@ -229,6 +245,20 @@ mod tests {
         assert_eq!(ATTRIBUTES[RECT as usize], ["x", "y", "width", "height"]);
         assert_eq!(UNSUPPORTED, "unsupported-svg-geometry");
         assert!(CODES.contains(&("PATH", PATH)));
+    }
+
+    #[test]
+    fn only_a_single_tspan_extends_the_inherited_origin() {
+        assert_eq!(dui_svg_span(0, false), DONE);
+        assert_eq!(dui_svg_span(2, false), DONE);
+        assert_eq!(dui_svg_span(1, false), FIRST_CHILD);
+        for tag in ["", "text", "Tspan", "title"] {
+            utf16::write(tag);
+            assert_eq!(dui_svg_span(1, true), DONE);
+        }
+        utf16::write("tspan");
+        assert_eq!(dui_svg_span(1, true), DESCEND);
+        assert_eq!(dui_svg_span(2, true), DONE);
     }
 
     #[test]

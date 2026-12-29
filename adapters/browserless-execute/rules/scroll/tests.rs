@@ -71,6 +71,21 @@ fn live_offsets_need_current_proofs_and_valid_dictionary_members() {
 fn the_scroll_context_needs_supported_axes_and_flow() {
     use style::{dui_scroll_axes, dui_scroll_overflow, dui_scroll_reject};
     let code = std::collections::BTreeMap::from_iter(style::CODES.iter().copied());
+    // In particular, a failing direction getter must run before a
+    // potentially throwing transform or ancestor overflow getter.
+    assert_eq!(
+        style::CONTEXT,
+        [
+            ("position", code["POSITION"]),
+            ("writingMode", code["WRITING"]),
+            ("direction", code["DIRECTION"]),
+            ("dir", code["DIRECTION"]),
+            ("scrollBehavior", code["BEHAVIOR"]),
+            ("scrollSnapType", code["SNAP"]),
+            ("transform", code["TRANSFORM"]),
+        ],
+    );
+    assert_eq!(style::ANCESTOR, ["overflow", "overflowX", "overflowY"]);
     assert_eq!(style::MARGINS.len(), 4);
     assert_eq!(style::PADDING.len(), 4);
     for (css, allowed) in [

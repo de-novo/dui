@@ -70,6 +70,39 @@ fn restored_digests_win_even_after_exhaustion_but_never_from_counts_alone() {
 }
 
 #[test]
+fn delivery_never_turns_a_width_or_stale_box_into_full_evidence() {
+    let choose = dui_layout_delivery;
+    assert_eq!(choose(SHARED_CLIENT, false, false, false), CLIENT_SAMPLE);
+    assert_eq!(choose(OBSERVE, false, false, true), RECENT_SAMPLE);
+    assert_eq!(choose(OBSERVE, true, false, false), NONE);
+    assert_eq!(choose(SHARED_CLIENT, true, true, false), NONE);
+    assert_eq!(choose(FULL, false, true, false), REQUEST_SAMPLE);
+    assert_eq!(choose(FULL, false, true, true), NONE);
+    assert_eq!(choose(RETRY, false, false, false), NONE);
+
+    let accept = dui_layout_sample;
+    assert!(accept(CLIENT_SAMPLE, false, true, true));
+    assert!(!accept(CLIENT_SAMPLE, true, false, true));
+    assert!(!accept(CLIENT_SAMPLE, true, true, false));
+    for source in [RECENT_SAMPLE, REQUEST_SAMPLE] {
+        assert!(accept(source, true, false, false));
+        assert!(!accept(source, false, false, true));
+        assert!(!accept(source, true, true, true));
+    }
+    assert!(!accept(NONE, true, false, true));
+
+    assert_eq!(dui_layout_retain(SIBLINGS, false), KEEP_SIBLINGS);
+    assert_eq!(dui_layout_retain(INTERSECTION, false), KEEP_SWEEP);
+    assert_eq!(
+        dui_layout_retain(INTERSECTION, true),
+        KEEP_SWEEP | KEEP_EQUIVALENT
+    );
+    assert_eq!(dui_layout_retain(EXTENT, true), KEEP_EQUIVALENT);
+    assert_eq!(dui_layout_retain(EXTENT, false), 0);
+    assert_eq!(dui_layout_retain(RECTANGLE, true), 0);
+}
+
+#[test]
 fn samples_follow_the_pair_and_never_admit_an_unproven_rectangle() {
     assert!(dui_layout_sampling(true, true, false, 4., 4., true));
     assert!(!dui_layout_sampling(true, true, false, 5., 4., true));

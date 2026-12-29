@@ -347,8 +347,7 @@ function siblingBox(element: Element, key: string) {
   const batch = siblingBatch;
   if (!batch) return;
   if (currentBatch(batch, batch.parent === element.parentElement && batch.elements.has(element))) {
-    const box = batch.boxes[key];
-    return finiteMeasurement(box) && !box?.sizeOnly ? box : null;
+    return replyAnswer(batch.boxes, key, code.SIBLINGS, 0);
   }
   clearSiblingLayout();
   return;
@@ -412,6 +411,37 @@ function replyAnswer(
   if (action === code.PAGE) return box?.pageExtent ?? null;
   return action === code.BOX && box ? box : null;
 }
+function deliveredSample(
+  source: number,
+  element: Element,
+  key: string,
+  snapshot: Snapshot,
+  digest: string,
+) {
+  let box: Box | null | undefined;
+  switch (source) {
+    case code.CLIENT_SAMPLE:
+      box = delivery.deliveryRectangle(element, key, snapshot, digest, true);
+      break;
+    case code.RECENT_SAMPLE:
+      box = delivery.deliveredRectangle(element, key, digest);
+      break;
+    case code.REQUEST_SAMPLE:
+      box = delivery.deliveryRectangle(element, key, snapshot, digest);
+      break;
+    default:
+      return null;
+  }
+  return rules.dui_layout_sample(
+    source,
+    finiteMeasurement(box),
+    !!box?.sizeOnly,
+    Number.isFinite(box?.clientWidth),
+  )
+    ? box
+    : null;
+}
+
 function measure(element: Element, key: string, purpose: number): Answer {
   const doc = window.document;
   if (snapshotLimit(doc)) return null;
@@ -445,16 +475,9 @@ function measure(element: Element, key: string, purpose: number): Answer {
   const size = Buffer.byteLength(bytes);
   if (rules.dui_layout_frame(size) === code.BYTE_LIMIT) return null;
   const digest = sha256Hex(bytes);
-  if (!slot(digest)) {
-    if (plan & code.SHARED_CLIENT) {
-      const box = delivery.deliveryRectangle(element, key, snapshot, digest, true);
-      if (box?.sizeOnly && Number.isFinite(box.clientWidth)) return box;
-    }
-    if (observation) {
-      const box = delivery.deliveredRectangle(element, key, digest);
-      if (box && finiteMeasurement(box) && !box.sizeOnly) return box;
-    }
-  }
+  const shared = rules.dui_layout_delivery(plan, !!slot(digest), false, sampling);
+  const delivered = deliveredSample(shared, element, key, snapshot, digest);
+  if (delivered) return delivered;
   const action = rules.dui_layout_action(
     purpose,
     plan,
@@ -464,9 +487,10 @@ function measure(element: Element, key: string, purpose: number): Answer {
   );
   if (action === code.STOP) return null;
   if (action === code.LIMITED) {
-    const box = sampling ? null : delivery.deliveryRectangle(element, key, snapshot, digest);
+    const source = rules.dui_layout_delivery(plan, false, true, sampling);
+    const box = deliveredSample(source, element, key, snapshot, digest);
     if (observation) saveSweepLayout(doc, digest, true);
-    if (box && finiteMeasurement(box) && !box.sizeOnly) return box;
+    if (box) return box;
     rules.dui_layout_limit(plan, false);
     return null;
   }
@@ -476,9 +500,10 @@ function measure(element: Element, key: string, purpose: number): Answer {
     );
   }
   const reply = replies[slot(digest)];
-  if (purpose === code.SIBLINGS) saveSiblingLayout(doc, element.parentElement, reply);
-  if (observation) saveSweepLayout(doc, digest, false);
-  if ((observation || purpose === code.EXTENT) && reply) saveEquivalentLayout(doc, reply);
+  const keep = rules.dui_layout_retain(purpose, !!reply);
+  if (keep & code.KEEP_SIBLINGS) saveSiblingLayout(doc, element.parentElement, reply);
+  if (keep & code.KEEP_SWEEP) saveSweepLayout(doc, digest, false);
+  if (keep & code.KEEP_EQUIVALENT) saveEquivalentLayout(doc, reply!);
   return replyAnswer(reply, key, purpose, plan);
 }
 

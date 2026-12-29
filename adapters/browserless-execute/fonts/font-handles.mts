@@ -157,10 +157,13 @@ function svgText(element: Element) {
   let y = svgNumber(node, "y");
   let font = measurementFontSize(node);
   let flags = alignment(node, 0);
-  for (let depth = 0; rules.dui_svg_depth(depth, true) && node.childNodes.length === 1; depth++) {
+  for (let depth = 0; rules.dui_svg_depth(depth, true); depth++) {
+    const count = node.childNodes.length;
+    if (rules.dui_svg_span(count, false) !== shapes.FIRST_CHILD) break;
     const span = node.firstChild as Element | null;
-    if (span?.localName !== "tspan") break;
-    node = span;
+    putUnits(span?.localName ?? "");
+    if (rules.dui_svg_span(count, true) !== shapes.DESCEND) break;
+    node = span!;
     x = svgNumber(node, "x", x);
     y = svgNumber(node, "y", y);
     if (node.hasAttribute("font-size")) font = measurementFontSize(node);

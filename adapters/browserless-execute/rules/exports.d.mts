@@ -593,6 +593,7 @@ export interface Rules {
   dui_layout_attempt(): number;
   dui_layout_compact(enabled: boolean): number;
   dui_layout_count(kind: number): number;
+  dui_layout_delivery(plan: number, cached: boolean, limited: boolean, sampling: boolean): number;
   dui_layout_frame(bytes: number): number;
   dui_layout_limit(plan: number, skipped: boolean): void;
   dui_layout_metadata(
@@ -613,6 +614,8 @@ export interface Rules {
   ): number;
   dui_layout_possible(attributes: number): number;
   dui_layout_reply(length: number): number;
+  dui_layout_retain(purpose: number, reply: boolean): number;
+  dui_layout_sample(source: number, finite: boolean, size_only: boolean, width: boolean): number;
   dui_layout_sampling(
     pending: boolean,
     compact: boolean,
@@ -1012,6 +1015,7 @@ export interface Rules {
   dui_svg_pixels(value: number): number;
   dui_svg_presentation(scale: number): number;
   dui_svg_shape(kind: number, x: number, y: number, a: number, b: number): number;
+  dui_svg_span(children: number, inspecting: boolean): number;
   dui_svg_substring(font: number, start: number, length: number, supplied: boolean): number;
   dui_svg_text(x: number, y: number, width: number, font: number, alignment: number): number;
   dui_sweep_action(previous: number, next: number): number;

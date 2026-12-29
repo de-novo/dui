@@ -1,4 +1,6 @@
 //! The previous layout is usable only while its lookup path is still valid.
+mod followed;
+
 use super::{Value, run_prepared_fixture, run_timer_fixture};
 use serde_json::json;
 const FIRST: &str = "/html[1]/body[1]/div[1]";
