@@ -1,5 +1,47 @@
 use super::*;
 
+/// The finished table follows each measured color with its inactive-window
+/// color. A builder returns only the active one, so add the pass's rules here
+/// for the tokens whose two windows were measured apart.
+fn with_inactive(f: &Recorded, part: &F, tokens: &[(&str, &str, &str)]) -> F {
+    let dimmed: Vec<&str> = tokens
+        .iter()
+        .filter(|(_, id, name)| {
+            let case = f.case(id, &[]).expect("measured icon");
+            let seen = |scene: &str| {
+                let sample = case.at("scenes").at(scene).at("measured").at(name);
+                let color = sample.field("color").unwrap_or(sample);
+                color.text().expect("measured color").to_owned()
+            };
+            ["light", "dark"]
+                .iter()
+                .any(|scheme| seen(scheme) != seen(&format!("{scheme}-inactive")))
+        })
+        .map(|(token, _, _)| *token)
+        .collect();
+    let mut when = Vec::new();
+    for entry in part.at("when").items() {
+        when.push(entry.clone());
+        let Some(color) = entry.at("style").string("color") else {
+            continue;
+        };
+        let twin = crate::inactive::substitute(color, |token| {
+            dimmed.contains(&token).then(|| format!("{token}Inactive"))
+        });
+        if twin != color {
+            let mut flags = entry.at("if").items().to_vec();
+            flags.push(text("inactive"));
+            when.push(F::object([
+                ("if", F::List(flags)),
+                ("style", F::object([("color", F::Text(twin))])),
+            ]));
+        }
+    }
+    let mut out = part.clone();
+    out.put("when", F::List(when));
+    out
+}
+
 #[test]
 fn forms_and_tokens_follow_the_recorded_geometry() {
     let load = |name: &str| -> F {
@@ -17,8 +59,21 @@ fn forms_and_tokens_follow_the_recorded_geometry() {
     let controls = table.at("controls");
     let build = |kind| appkit::build(&f, kind).expect("form control");
     assert_eq!(&build("form"), controls.at("form"));
+    let icon_label = build("icon-label");
+    let mut parts = icon_label.at("root").at("parts").items().to_vec();
+    let chosen = "table.source-list-outline-icons-chosen-focused";
+    parts[0] = with_inactive(
+        &f,
+        &parts[0],
+        &[
+            ("listIcon", "list-icons", "icon0"),
+            ("sidebarIcon", "list.sidebar-icons", "icon0"),
+            ("sidebarRowIcon", "table.source-list-outline-icons", "icon0"),
+            ("sidebarChosenRowIcon", chosen, "icon0"),
+        ],
+    );
     assert_eq!(
-        build("icon-label").at("root").at("parts"),
+        &F::List(parts),
         controls.at("icon-label").at("root").at("parts")
     );
     let radio = build("radio-group");
