@@ -12,6 +12,8 @@
 
 运行 `cargo run --locked -p dui-check -- icon-tables --check DIR` 比对 6 张[图标表](../../rules/icons)。省略 `--check` 可重新生成。两种模式都会将缺失的固定版本源文件下载至 `DIR`（默认为 `target/icon-sources`）。[缺少 6 条移动指令](flutter-animated-icons.md)的问题仍未解决。
 
+在仓库根目录运行 `cargo run --locked -p dui-check --example motion-host -- samples compose flutter`，将两个框架的动画测量值写入 [samples.json](../../fixtures/native-motion/samples.json)。为 Compose 设置 `DUI_GRADLE` 和 `JAVA_HOME`，为 Flutter 设置 `DUI_FLUTTER`。仅指定其中一个框架时，另一个框架的原有测量值会保留。
+
 Node 平台工具使用 `dui-native-map` 的 WebAssembly 构建。只需安装一次 Rust 目标。首次使用前及每次修改转换器后，请在仓库根目录运行 `npm run build:native-map`。
 
 ```sh
