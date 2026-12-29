@@ -13,7 +13,7 @@ use super::{
         replay_departure,
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
-        shown_state::{note_empty_page, note_unmounted_page},
+        shown_state::{blank_picture, note_empty_page, note_unmounted_page},
     },
     BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files,
     first_run::{FirstRun, RecoveredReads},
@@ -454,12 +454,9 @@ impl<'a> ServedDocument<'a> {
         if let Some(states) = offered_states(self.state, &context.state, output) {
             record_evidence(output, REQUEST_STATES, states);
         }
-        note_empty_page(
-            output,
-            &expanded?.model,
-            self.request.expand_options?,
-            layout,
-        )
+        let (expanded, options) = expanded.zip(self.request.expand_options)?;
+        note_empty_page(output, &expanded.model, options, layout);
+        blank_picture(output, self.request)
     }
 }
 
