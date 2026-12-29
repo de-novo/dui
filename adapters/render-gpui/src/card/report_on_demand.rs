@@ -41,7 +41,7 @@ impl Card {
         turn().await;
         // Images whose bytes the painter cannot draw are known once the context loaded them.
         self.context.report_unloaded_images(env, &mut report);
-        self.layout.report_page_fonts(&mut report);
+        self.layout.report_fonts(&mut report, Some(&self.context));
         turn().await;
         embedded_document::report(&self.context, &self.layout.tree.root, &mut report);
         let report = Rc::new(report);
