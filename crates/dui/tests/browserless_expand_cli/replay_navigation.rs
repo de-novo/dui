@@ -397,8 +397,9 @@ fn a_replay_of_another_state_leaves_no_departure_in_the_archive() {
             .env("HOME", root.join("home"))
             .args(["expand", "--all-screens"])
             .arg(root.join("model/source-model.json"))
-            .args(["--width", "390", "--height", "844", "--execute", "--out"])
+            .args(["--width", "390", "--height", "844", "--out"])
             .arg(&out)
+            .arg("--execute")
             .output()
             .expect("archive");
         assert!(output.status.success(), "{output:?}");

@@ -484,7 +484,8 @@ fn a_saved_run_shows_where_a_replay_left_a_screen() {
         let mut desk = Desk::saved(home, &model, false, (1440, 920));
         let links = desk.change(|view| {
             let links = view.links_on_page().to_vec();
-            let labels = links.iter().map(|link| view.destination_label(link));
+            let links = links.iter().filter_map(|id| view.leads_to(id));
+            let labels = links.map(|link| view.destination_label(&link));
             labels.collect::<Vec<_>>()
         });
         let said = desk
