@@ -1,0 +1,52 @@
+//! These checks run in separate Node processes with a disposable working directory.
+use super::{Host, build_probe};
+use crate::{Output, call, get, object};
+use js_sys::{Array, Function};
+use wasm_bindgen::prelude::*;
+
+fn builtin(process: &JsValue, module: &str) -> Output {
+    call(process, "getBuiltinModule", &[module.into()])
+}
+
+pub(crate) fn changed_directory() -> Result<(), JsValue> {
+    let process = get(&js_sys::global(), "process")?;
+    let path = builtin(&process, "path")?;
+    let fs = builtin(&process, "fs")?;
+    let child = builtin(&process, "child_process")?;
+    let modules = object(&[
+        ("join", get(&path, "join")?),
+        ("resolve", get(&path, "resolve")?),
+        ("readFileSync", get(&fs, "readFileSync")?),
+        ("execFileSync", get(&child, "execFileSync")?),
+    ])?;
+    // Both run.js and package.json exist only beside the original entry.
+    let args = Array::of2(&"--check".into(), &"run.js".into());
+    let host = Host::new(modules, get(&process, "execPath")?, args)?;
+    call(&fs, "mkdirSync", &["elsewhere".into()])?;
+    call(&process, "chdir", &["elsewhere".into()])?;
+    host.scan("discover", ".".into())?;
+    let response = host.read("package.json")?;
+    if get(&response, "type")? != "module" {
+        return Err("scanner read from the changed working directory".into());
+    }
+    Ok(())
+}
+
+pub(crate) async fn failed_build() -> Result<(), JsValue> {
+    let global = js_sys::global();
+    let process = get(&global, "process")?;
+    let fs = builtin(&process, "fs")?;
+    let exit = get(&process, "exit")?.dyn_into::<Function>()?;
+    // A pending plugin timer must not mask the original failure. If the host
+    // only sets exitCode, the timer fires and the parent sees a different code.
+    let timer = exit.bind1(&process, &93.into());
+    call(&global, "setTimeout", &[timer.into(), 3000.into()])?;
+    let fail =
+        Closure::<dyn Fn() -> Output>::new(|| Err(js_sys::Error::new("fixture failure").into()));
+    let modules = object(&[
+        ("resolve", fail.as_ref().clone()),
+        ("writeFileSync", get(&fs, "writeFileSync")?),
+    ])?;
+    build_probe(modules, process).await?;
+    Err("expected a failed build to terminate the host".into())
+}

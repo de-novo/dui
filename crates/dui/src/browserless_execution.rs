@@ -4,13 +4,15 @@ use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput};
 use dui_render_browserless::budget;
 use serde_json::json;
 use std::{
-    io::Read as _,
     path::PathBuf,
     process::{Command, Stdio},
     time::Duration,
 };
 
 mod media;
+mod pipe;
+#[cfg(test)]
+mod toolchain_pipes;
 pub(crate) use media::bind_media;
 
 pub(crate) fn node_program() -> String {
@@ -34,39 +36,49 @@ pub(crate) fn run_bounded(
     budget: Duration,
     label: &str,
 ) -> Result<std::process::Output, String> {
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let mut child = command.spawn().map_err(|e| e.to_string())?;
-    let _guard = crate::interrupt::kill_on_interrupt(child.id());
-    let mut stdout_pipe = child.stdout.take();
-    let mut stderr_pipe = child.stderr.take();
-    let stdout_reader = std::thread::spawn(move || {
-        let mut out = Vec::new();
-        if let Some(pipe) = stdout_pipe.as_mut() {
-            let _ = pipe.read_to_end(&mut out);
-        }
-        out
-    });
-    let stderr_reader = std::thread::spawn(move || {
-        let mut out = Vec::new();
-        if let Some(pipe) = stderr_pipe.as_mut() {
-            let _ = pipe.read_to_end(&mut out);
-        }
-        out
-    });
-    let waited = budget::wait_within(&mut child, budget::ProcessBudget::cpu(budget), None)
-        .map_err(|e| e.to_string())?;
-    if let Err(hit) = waited {
-        // The limit's code leads, so `resource_limit_of` labels the failure.
+    command.stdin(Stdio::null());
+    let limits = budget::ProcessBudget::cpu(budget);
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let (mut child, group) = crate::interrupt::spawn_private(command).map_err(|e| e.to_string())?;
+    let deadline = pipe::Deadline::new(limits.wall_backstop);
+    let stdout = child.stdout.take().expect("piped stdout");
+    let stderr = child.stderr.take().expect("piped stderr");
+    let stdout_reader = std::thread::spawn(move || pipe::drain(deadline, stdout, 64 << 20));
+    let stderr_reader = std::thread::spawn(move || pipe::drain(deadline, stderr, 1 << 20));
+    let waited = budget::wait_within(&mut child, limits, None);
+    // A Vite plugin may have spawned a helper which still owns both output pipes.
+    drop(group);
+    let status = child.wait().map_err(|e| e.to_string())?;
+    let stdout = stdout_reader
+        .join()
+        .map_err(|_| "toolchain output reader stopped")?;
+    let stderr = stderr_reader
+        .join()
+        .map_err(|_| "toolchain diagnostic reader stopped")?;
+    let usage = waited
+        .map_err(|e| e.to_string())?
+        .map_err(|hit| format!("{hit} ({label})"))?;
+    if deadline.elapsed() {
+        let hit = budget::LimitHit::WallClock {
+            limit: limits.wall_backstop,
+            cpu: Some(usage.cpu),
+        };
         return Err(format!("{hit} ({label})"));
     }
-    let status = child.wait().map_err(|e| e.to_string())?;
+    let (stdout, overflow) = stdout.map_err(|e| e.to_string())?;
+    if overflow {
+        return Err(format!(
+            "output-size-cap-exceeded: toolchain stdout exceeds 64 MiB ({label})"
+        ));
+    }
+    let (mut stderr, truncated) = stderr.map_err(|e| e.to_string())?;
+    if truncated {
+        stderr.extend_from_slice(b"\n[diagnostics truncated at 1 MiB]");
+    }
     Ok(std::process::Output {
         status,
-        stdout: stdout_reader.join().unwrap_or_default(),
-        stderr: stderr_reader.join().unwrap_or_default(),
+        stdout,
+        stderr,
     })
 }
 
