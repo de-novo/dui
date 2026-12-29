@@ -198,6 +198,8 @@ impl Dom {
         if recipients.is_empty() {
             return Ok(());
         }
+        // The observers of the worker share a record. No page can see that.
+        let mut shared = [None; 2];
         for (&observer, effect) in &recipients {
             let is_own = self.observer(observer)?.is_own;
             let pending = &mut self.observers.pending[usize::from(is_own)];
@@ -208,18 +210,25 @@ impl Dom {
             if *effect == Effect::Cleanup {
                 continue;
             }
-            let record = self.add(Object::Record(Record {
-                kind: record.kind,
-                target: record.target,
-                added: record.added.clone(),
-                removed: record.removed.clone(),
-                previous: record.previous,
-                next: record.next,
-                name: record.name.clone(),
-                namespace: record.namespace.clone(),
-                old: record.old.clone().filter(|_| *effect == Effect::IncludeOld),
-                lists: None,
-            }));
+            let has_old = *effect == Effect::IncludeOld;
+            let known = shared[usize::from(has_old)].filter(|_| is_own);
+            let record = known.unwrap_or_else(|| {
+                self.add(Object::Record(Record {
+                    kind: record.kind,
+                    target: record.target,
+                    added: record.added.clone(),
+                    removed: record.removed.clone(),
+                    previous: record.previous,
+                    next: record.next,
+                    name: record.name.clone(),
+                    namespace: record.namespace.clone(),
+                    old: record.old.clone().filter(|_| has_old),
+                    lists: None,
+                }))
+            });
+            if is_own {
+                shared[usize::from(has_old)] = Some(record);
+            }
             self.observer(observer)?.records.push(record);
         }
         Ok(())

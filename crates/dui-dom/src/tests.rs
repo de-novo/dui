@@ -643,13 +643,13 @@ fn a_computed_value_without_proof_is_refused() {
 fn left(page: &[u32], asked: &[u32]) -> Vec<u32> {
     let there = dom(|dom| {
         let reached = dom.reach(page);
-        dom.part();
+        dom.part(page);
         dom.end(page);
         // A second look finds everything that it needs.
         assert_eq!(dom.reach(page), reached);
-        dom.objects.check().expect("no object ended too early");
         dom.objects.iter().map(|(id, _)| id).collect::<Vec<_>>()
     });
+    crate::free::check().expect("no object ended too early");
     asked
         .iter()
         .copied()
@@ -681,7 +681,7 @@ fn a_node_ends_when_neither_the_document_nor_the_page_has_it() {
     let next = id(call(DOCUMENT, "createElement", &["i".into()]));
     assert!(next > tree[2]);
     assert!(dom(|dom| dom.node(tree[0]).is_err()));
-    let error = dom(|dom| dom.objects.check()).expect_err("an object that ended");
+    let error = crate::free::check().expect_err("an object that ended");
     assert_eq!(
         error,
         format!("the Rust DOM freed object {} too early", tree[0])
@@ -790,7 +790,7 @@ fn an_event_a_walker_and_a_signal_keep_what_they_hand_out() {
     // An iterator that the page let go does not hear of a removal.
     assert!(left(&[root], &walks).is_empty());
     call(child, "remove", &[]).expect("a child");
-    dom(|dom| dom.objects.check()).expect("no iterator");
+    crate::free::check().expect("no iterator");
     assert!(left(&[], &[root, child, text, event]).is_empty());
 
     let controller = new("AbortController", &[]);
