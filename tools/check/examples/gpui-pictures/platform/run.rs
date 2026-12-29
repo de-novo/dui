@@ -70,16 +70,30 @@ pub struct Run<'a> {
     pub native: &'a Native<'a>,
     pub styles: Styles<'a>,
     pub values: Option<Values<'a>>,
+    /// The faces to draw with in place of the host's own.
+    pub fonts: Option<PathBuf>,
+    /// Whether the reports of the pictures say how long the units of each font are.
+    pub has_font_units: bool,
 }
 
 impl<'a> Run<'a> {
     pub fn new(repo: &'a Path, options: &'a Options, native: &'a Native<'a>) -> Result<Self> {
         let host = Host::named(&options.host)?;
-        let adapter = repo.join("adapters/render-gpui");
         let seeded = format!("target/{}-host-seeded/measured.v1.json", options.host);
         let is_seeded = options.seed.is_some();
         let file = if is_seeded { &seeded } else { host.measured };
-        let measured = read(&repo.join(file))?;
+        Self::of(repo, options, native, read(&repo.join(file))?)
+    }
+
+    /// The comparison with what a host measured elsewhere than in its own file.
+    pub fn of(
+        repo: &'a Path,
+        options: &'a Options,
+        native: &'a Native<'a>,
+        measured: Json,
+    ) -> Result<Self> {
+        let host = Host::named(&options.host)?;
+        let adapter = repo.join("adapters/render-gpui");
         let values = host.values.map(|name| Values::new(native, name));
         let values = values.transpose()?;
         let measured = match &values {
@@ -99,6 +113,8 @@ impl<'a> Run<'a> {
             native,
             styles: Styles { repo, native },
             values,
+            fonts: None,
+            has_font_units: false,
         };
         run.set_limits()?;
         Ok(run)
@@ -116,7 +132,8 @@ impl<'a> Run<'a> {
         let name = format!("{LOOK_FACTS}#{limit}");
         let open = |one: &Json| one["captureLimit"].is_none();
         let calls = self.cases().iter().filter(|(_, one)| open(one));
-        let calls = calls.map(|(id, one)| call(&name, Json::Arr(vec![id.as_str().into(), one.clone()])));
+        let calls =
+            calls.map(|(id, one)| call(&name, Json::Arr(vec![id.as_str().into(), one.clone()])));
         let replies = self.native.batch(calls.collect())?;
         let mut replies = replies.into_iter();
         if let Some(Json::Obj(cases)) = self.measured.get_mut("cases") {
@@ -307,9 +324,11 @@ impl<'a> Run<'a> {
         }
         let before = calls.len();
         let name = "adapters/native-map/theme-colors.mts#withThemeColors";
-        calls.extend(found.iter().map(|control| {
-            call(name, Json::Arr(vec![(**control).clone(), theme.clone()]))
-        }));
+        calls.extend(
+            found
+                .iter()
+                .map(|control| call(name, Json::Arr(vec![(**control).clone(), theme.clone()]))),
+        );
         let dressed = self.native.batch(calls)?.split_off(before);
         for (control, dressed) in found.into_iter().zip(dressed) {
             *control = dressed;
@@ -475,7 +494,10 @@ impl<'a> Run<'a> {
         }
         let draw = self.draw_tool()?;
         draw.expand_jobs(&jobs)?;
-        draw.draw(&self.out, jobs.iter().map(|job| (job, &*job.expanded, &*job.dui)))?;
+        draw.draw(
+            &self.out,
+            jobs.iter().map(|job| (job, &*job.expanded, &*job.dui)),
+        )?;
         let rows = self.rows(&jobs)?;
         let is_current = self.report(&rows, &left_out);
         if let Some(file) = &self.options.json {

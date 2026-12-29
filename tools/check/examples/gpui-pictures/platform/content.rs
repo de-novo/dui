@@ -62,7 +62,9 @@ const GIVEN_SIDES: [(&str, &str); 7] = [
     ("rowDividerInsetCapEnd", "rowDividerInsetCapEnd"),
 ];
 pub fn given_style(given: &Json) -> Vec<Json> {
-    let sides = GIVEN_SIDES.iter().filter(|(name, _)| !given[*name].is_none());
+    let sides = GIVEN_SIDES
+        .iter()
+        .filter(|(name, _)| !given[*name].is_none());
     let mut style: Vec<Json> = sides
         .map(|(name, property)| declare(property, px(&given[*name])))
         .collect();
@@ -202,7 +204,10 @@ fn control_of(piece: &Json, id: &str, parent: Parent<'_>) -> Json {
         "look" => &parent.control["look"], "scheme" => &parent.control["scheme"],
     };
     control.set("variant", piece["variant"].told().map(Json::from));
-    control.set("size", piece["size"].told().and_then(Json::str).map(size_name));
+    control.set(
+        "size",
+        piece["size"].told().and_then(Json::str).map(size_name),
+    );
     control.set("numbers", piece["numbers"].told().map(Json::from));
     let state = if piece.has("state") {
         &piece["state"]
@@ -283,7 +288,14 @@ fn piece_of(piece: &Json, id: &str, parent: Parent<'_>) -> Json {
     if cover.truthy() {
         let scheme = parent.control["scheme"].str().unwrap_or_default();
         let is_ink = *cover == Json::Bool(true);
-        return cover_of(if is_ink { &parent.on_surface[scheme] } else { cover }, id);
+        return cover_of(
+            if is_ink {
+                &parent.on_surface[scheme]
+            } else {
+                cover
+            },
+            id,
+        );
     }
     let block = piece["block"].or(&piece["box"]);
     let paint = &block["color"];
@@ -291,10 +303,12 @@ fn piece_of(piece: &Json, id: &str, parent: Parent<'_>) -> Json {
         return box_of(block, id);
     }
     // One side of a square, or the width and the height.
-    let (width, height) = match block {
-        Json::Arr(_) => (&block[0], &block[1]),
-        _ if paint.truthy() => (&block["width"], &block["height"]),
-        _ => (block, block),
+    let (width, height) = if matches!(block, Json::Arr(_)) {
+        (&block[0], &block[1])
+    } else if paint.truthy() {
+        (&block["width"], &block["height"])
+    } else {
+        (block, block)
     };
     if piece["themed"].truthy() {
         let control = obj! {
@@ -313,11 +327,7 @@ fn piece_of(piece: &Json, id: &str, parent: Parent<'_>) -> Json {
 fn pieces_of(owner: &Json) -> Vec<Json> {
     let slots = owner["slots"].entries().iter();
     let slotted = slots.flat_map(|(slot, items)| {
-        let items = match items {
-            Json::Arr(items) => items.as_slice(),
-            item => std::slice::from_ref(item),
-        };
-        items.iter().map(move |item| {
+        items.listed().iter().map(move |item| {
             let mut piece = obj! { "slot" => slot.as_str() };
             piece.extend(&whole(item));
             piece
@@ -328,12 +338,7 @@ fn pieces_of(owner: &Json) -> Vec<Json> {
 }
 
 /// The content of `owner` as nodes, with the names of their slots in `control`.
-pub fn content_nodes(
-    owner: &Json,
-    id: &str,
-    control: &mut Json,
-    on_surface: &Json,
-) -> Vec<Json> {
+pub fn content_nodes(owner: &Json, id: &str, control: &mut Json, on_surface: &Json) -> Vec<Json> {
     let mut nodes = Vec::new();
     for (at, mut piece) in pieces_of(owner).into_iter().enumerate() {
         let slot = piece.take("slot");
@@ -342,7 +347,10 @@ pub fn content_nodes(
             on_surface,
         };
         let node = piece_of(&piece, &format!("{id}.{at}"), parent);
-        if let Some(slot) = slot.str().filter(|slot| !slot.is_empty() && *slot != "content") {
+        if let Some(slot) = slot
+            .str()
+            .filter(|slot| !slot.is_empty() && *slot != "content")
+        {
             if !control.has("slots") {
                 control.set("slots", obj! {});
             }

@@ -83,13 +83,19 @@ fn is_recolored(own: &Side, host: &Side, inner: [&[Color]; 2], limit: i32) -> bo
     let factor = f64::from(dot(way, host_way)) / f64::from(dot(host_way, host_way));
     let apart = (0..3).map(|at| f64::from(way[at]) - f64::from(host_way[at]) * factor);
     let furthest_apart = apart.fold(0.0, |most: f64, one| {
-        if one.is_nan() { one } else { most.max(one.abs()) }
+        if one.is_nan() {
+            one
+        } else {
+            most.max(one.abs())
+        }
     });
     if furthest_apart > f64::from(limit) {
         return true;
     }
     let whole = |colors: &[Color], from: Color| -> f64 {
-        let ink = colors.iter().map(|color| dot(minus(*color, from), host_way));
+        let ink = colors
+            .iter()
+            .map(|color| dot(minus(*color, from), host_way));
         ink.map(|one| f64::from(one.max(0))).sum()
     };
     let amount = whole(inner[0], own.ground) / whole(inner[1], host.ground);

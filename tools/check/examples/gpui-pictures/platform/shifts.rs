@@ -198,13 +198,17 @@ pub fn shift_of(ours: &Image, theirs: &Image, frame: &Frame, scale: usize) -> Op
     // A text that fits on a next pixel is followed from there; any other is looked for.
     let mut at = steps.iter().fold(None, |_, one| attempt(*one));
     if at.is_none() {
-        at = moves_of(scale).into_iter().fold(None, |_, one| attempt(one));
+        at = moves_of(scale)
+            .into_iter()
+            .fold(None, |_, one| attempt(one));
     }
     let mut from = None;
     while at != from {
         from = at;
         if let Some((x, y)) = from {
-            at = steps.iter().fold(at, |_, (dx, dy)| attempt((x + dx, y + dy)));
+            at = steps
+                .iter()
+                .fold(at, |_, (dx, dy)| attempt((x + dx, y + dy)));
         }
     }
     at

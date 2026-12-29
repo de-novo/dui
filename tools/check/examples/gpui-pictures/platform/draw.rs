@@ -24,7 +24,10 @@ const ICON_ASSET: &str = "asset-material-icons.otf";
 fn with_icon_font(node: &mut Json) {
     let glyph = node.get_mut("symbol").and_then(|one| one.get_mut("glyph"));
     if let Some(glyph) = glyph
-        && glyph["families"].items().iter().any(|one| one.is(ICON_FAMILY))
+        && glyph["families"]
+            .items()
+            .iter()
+            .any(|one| one.is(ICON_FAMILY))
         && glyph["asset"].is_none()
     {
         glyph.set("asset", ICON_ASSET);
@@ -112,7 +115,10 @@ impl<'a> Run<'a> {
         Ok(Draw {
             run: self,
             // The faces the host's own pictures draw with, when it names them.
-            fonts: self.host.fonts(self.repo)?,
+            fonts: match &self.fonts {
+                Some(fonts) => Some(fonts.clone()),
+                None => self.host.fonts(self.repo)?,
+            },
             looks: self.looks()?,
             tool,
         })
@@ -164,6 +170,10 @@ impl Draw<'_> {
         let mut command = Command::new(program);
         if let Some(fonts) = &self.fonts {
             command.env("DUI_DRAW_FONTS", fonts);
+        }
+        if self.run.has_font_units {
+            command.env("DUI_DRAW_BOXES", "1");
+            command.env("DUI_DRAW_FONT_UNITS", "1");
         }
         command
     }

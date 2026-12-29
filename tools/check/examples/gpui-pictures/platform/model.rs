@@ -84,7 +84,10 @@ impl Run<'_> {
         let look = self.look_of(one);
         let mut control = obj! { "kind" => &one["kind"], "look" => look, "scheme" => scheme };
         control.set("variant", one["variant"].told().map(Json::from));
-        control.set("size", one["size"].told().and_then(Json::str).map(size_name));
+        control.set(
+            "size",
+            one["size"].told().and_then(Json::str).map(size_name),
+        );
         if !state.is_empty() {
             control.set("state", state);
         }
@@ -92,16 +95,12 @@ impl Run<'_> {
         let mut children: Vec<Json> = Vec::new();
         let mut slots = obj! {};
         for (name, value) in one["texts"].entries() {
-            let texts = match value {
-                Json::Arr(texts) => texts.as_slice(),
-                text => std::slice::from_ref(text),
-            };
+            let texts = value.listed();
             // Texts the host records as items are controls of their own in the content.
             if name == "segments" {
                 let items = texts.iter().enumerate();
-                children.extend(
-                    items.map(|(at, text)| segment(text, at, &one["numbers"], &control)),
-                );
+                children
+                    .extend(items.map(|(at, text)| segment(text, at, &one["numbers"], &control)));
                 continue;
             }
             let Some(slot) = slot_of(name, kind) else {
@@ -128,8 +127,11 @@ impl Run<'_> {
         // row, stands where the host put it: the app's layout, not the look.
         let placed = &one["parts"]["contentFrame"];
         if placed.truthy() {
-            let is_content =
-                |child: &Json| child["id"].str().is_some_and(|id| id.starts_with("content."));
+            let is_content = |child: &Json| {
+                child["id"]
+                    .str()
+                    .is_some_and(|id| id.starts_with("content."))
+            };
             let (content, others): (Vec<Json>, Vec<Json>) =
                 children.into_iter().partition(is_content);
             let style = vec![declare("marginStart", px(&placed["x"]))];

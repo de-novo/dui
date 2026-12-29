@@ -39,7 +39,9 @@ impl Letters {
     fn new() -> Result<Self> {
         // The spaces of JavaScript, by which the recorded verdicts were made.
         let spaces = r"\t\n\x0B\x0C\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
-        Ok(Letters(Regex::new(&format!(r"[{spaces}\p{{Cf}}\u{{fffc}}]+"))?))
+        Ok(Letters(Regex::new(&format!(
+            r"[{spaces}\p{{Cf}}\u{{fffc}}]+"
+        ))?))
     }
     fn of(&self, text: &str) -> String {
         self.0.replace_all(text, "").into_owned()

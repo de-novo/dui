@@ -7,7 +7,7 @@ use serde::{
 };
 use std::{fmt, fs, ops::Index, path::Path};
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default)]
 pub enum Json {
     /// A value that is not there. An object does not keep it.
     #[default]
@@ -18,6 +18,23 @@ pub enum Json {
     Str(String),
     Arr(Vec<Json>),
     Obj(Vec<(String, Json)>),
+}
+
+/// Two objects with the same entries are equal in whatever order they stand.
+impl PartialEq for Json {
+    fn eq(&self, other: &Json) -> bool {
+        match (self, other) {
+            (Json::Absent, Json::Absent) | (Json::Null, Json::Null) => true,
+            (Json::Bool(a), Json::Bool(b)) => a == b,
+            (Json::Num(a), Json::Num(b)) => a == b,
+            (Json::Str(a), Json::Str(b)) => a == b,
+            (Json::Arr(a), Json::Arr(b)) => a == b,
+            (Json::Obj(a), Json::Obj(b)) => {
+                a.len() == b.len() && a.iter().all(|(key, value)| other[key.as_str()] == *value)
+            }
+            (_, _) => false,
+        }
+    }
 }
 
 static ABSENT: Json = Json::Absent;
@@ -94,6 +111,15 @@ impl Json {
             items
         } else {
             &[]
+        }
+    }
+
+    /// The items of an array, or any other value as the only one.
+    pub fn listed(&self) -> &[Json] {
+        if let Json::Arr(items) = self {
+            items
+        } else {
+            std::slice::from_ref(self)
         }
     }
 

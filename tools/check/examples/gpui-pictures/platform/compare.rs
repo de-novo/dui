@@ -204,7 +204,10 @@ impl Run<'_> {
         let window = rgb(window.str().ok_or("a window without a color")?)?;
         let (mut checked, mut missing) = (0, Vec::new());
         for (name, point) in job.one["points"].entries() {
-            let Some(value) = measured[name.as_str()].str().filter(|value| value.len() == 7) else {
+            let Some(value) = measured[name.as_str()]
+                .str()
+                .filter(|value| value.len() == 7)
+            else {
                 continue;
             };
             let value = rgb(value)?;
@@ -268,9 +271,10 @@ impl Run<'_> {
                 }
             }
         }
-        let unread = said.unread.iter().map(|place| {
-            named(&place.text, &place.frame).with("isSaid", place.is_said)
-        });
+        let unread = said
+            .unread
+            .iter()
+            .map(|place| named(&place.text, &place.frame).with("isSaid", place.is_said));
         Ok((wrong, unread.collect()))
     }
 
@@ -330,7 +334,8 @@ impl Run<'_> {
                 }
             })
             .collect();
-        (found.wrong, found.unread) = self.other_words(root, &places, &painted, (&ours, &theirs))?;
+        (found.wrong, found.unread) =
+            self.other_words(root, &places, &painted, (&ours, &theirs))?;
         found.heights = compare_heights(&places, &painted, &ours, &theirs);
         let is_left_out = |x: usize, y: usize| past_window(x, y) || is_text(x, y);
         found.solid = solid_difference(&mark, ours.width, self.scale, is_left_out);
@@ -396,9 +401,7 @@ impl Run<'_> {
         let model = read(&job.expanded)?;
         let root = &model["components"][0]["root"];
         let shown = &root["children"][0];
-        let open = shown["control"]
-            .or(&shown["children"][0]["control"])["open"]
-            .items();
+        let open = shown["control"].or(&shown["children"][0]["control"])["open"].items();
         let open: Vec<String> = open.iter().map(Json::shown).collect();
         let report = read(&job.report())?;
         let found = if report["error"].truthy() {

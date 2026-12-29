@@ -21,9 +21,9 @@ pub struct Frame {
 
 impl Frame {
     pub fn of(source: &Json) -> Frame {
-        let side = |name: &str| match &source[name] {
-            Json::Null => 0.0,
-            value => value.number(),
+        let side = |name: &str| {
+            let is_null = matches!(source[name], Json::Null);
+            if is_null { 0.0 } else { source[name].number() }
         };
         Frame {
             x: side("x"),
@@ -95,9 +95,10 @@ pub fn round(value: f64) -> f64 {
 /// The smallest and the largest number, or none where one of them is none.
 pub fn least(values: impl IntoIterator<Item = f64>) -> f64 {
     let lower = |a: f64, b: f64| if b.is_nan() || b < a { b } else { a };
-    values
-        .into_iter()
-        .fold(f64::INFINITY, |a, b| if a.is_nan() { a } else { lower(a, b) })
+    values.into_iter().fold(
+        f64::INFINITY,
+        |a, b| if a.is_nan() { a } else { lower(a, b) },
+    )
 }
 pub fn most(values: impl IntoIterator<Item = f64>) -> f64 {
     -least(values.into_iter().map(|value| -value))

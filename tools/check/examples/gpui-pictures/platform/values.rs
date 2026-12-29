@@ -317,10 +317,7 @@ impl Case<'_> {
         if !reasons.is_empty() {
             return Err(format!("{id}: {}", reasons.join("; ")).into());
         }
-        let style = match found.take("style") {
-            Json::Arr(style) => style,
-            _ => Vec::new(),
-        };
+        let style = found.take("style").items().to_vec();
         Ok((style, found))
     }
 
@@ -410,7 +407,9 @@ impl Case<'_> {
             // The header of the file holds its size.
             for (property, at) in [("intrinsicWidth", 16), ("intrinsicHeight", 20)] {
                 let side = bytes.get(at..at + 4).ok_or("a picture without a size")?;
-                let side = side.iter().fold(0.0, |sum, byte| sum * 256.0 + f64::from(*byte));
+                let side = side
+                    .iter()
+                    .fold(0.0, |sum, byte| sum * 256.0 + f64::from(*byte));
                 props.set(property, super::content::literal(side));
             }
         }

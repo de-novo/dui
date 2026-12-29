@@ -65,9 +65,8 @@ const UNSIZED: &str = "The look does not describe the size ";
 /// number of pixels says. A variant that no look describes is drawn like the plain control, so
 /// that its picture is right by chance.
 pub fn strict_verdict(verdict: Verdict, found: &Found<'_>) -> Verdict {
-    let is_wrong = !found.heights.other.is_empty()
-        || !found.lost.is_empty()
-        || found.solid >= SOLID_POINTS;
+    let is_wrong =
+        !found.heights.other.is_empty() || !found.lost.is_empty() || found.solid >= SOLID_POINTS;
     if verdict == Verdict::Different || is_wrong {
         return Verdict::Different;
     }
@@ -176,8 +175,18 @@ pub struct LeftOut(Vec<(String, Vec<String>)>);
 impl LeftOut {
     /// Adds a case with the reason that keeps it out, if there is one. `scenes` are those of
     /// which the host has a picture.
-    pub fn check(&mut self, id: &str, one: &Json, is_compared: bool, is_drawn: bool, scenes: &[&str]) {
-        let measured = one["scenes"].entries().iter().map(|(name, _)| name.as_str());
+    pub fn check(
+        &mut self,
+        id: &str,
+        one: &Json,
+        is_compared: bool,
+        is_drawn: bool,
+        scenes: &[&str],
+    ) {
+        let measured = one["scenes"]
+            .entries()
+            .iter()
+            .map(|(name, _)| name.as_str());
         let missing: Vec<&str> = measured.filter(|name| !scenes.contains(name)).collect();
         let reason = if !is_compared {
             "not compared with this host".into()
@@ -200,7 +209,10 @@ impl LeftOut {
     pub fn report(&self, host: &str) -> Vec<String> {
         let line = |(reason, ids): &(String, Vec<String>)| {
             let count = ids.len();
-            format!("{host}: {count} cases left out, {reason}: {}", ids.join(", "))
+            format!(
+                "{host}: {count} cases left out, {reason}: {}",
+                ids.join(", ")
+            )
         };
         self.0.iter().map(line).collect()
     }
@@ -262,7 +274,9 @@ pub fn report_kinds(mut kinds: Vec<(String, Count)>) -> Vec<String> {
 /// The three channels of a color such as `#1a2b3c`.
 pub fn rgb(hex: &str) -> Result<[i32; 3]> {
     let channel = |at: usize| -> Result<i32> {
-        let digits = hex.get(at..at + 2).ok_or("a color without three channels")?;
+        let digits = hex
+            .get(at..at + 2)
+            .ok_or("a color without three channels")?;
         Ok(i32::from_str_radix(digits, 16)?)
     };
     Ok([channel(1)?, channel(3)?, channel(5)?])

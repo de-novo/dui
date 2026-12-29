@@ -1,4 +1,4 @@
-//! Offline audits of compare-platform-pictures --proofs output.
+//! Offline audits of the output of `platform --proofs`.
 mod corners;
 mod picture;
 mod stripes;

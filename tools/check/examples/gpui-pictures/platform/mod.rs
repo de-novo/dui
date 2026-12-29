@@ -22,21 +22,25 @@
 //! `--scale` compares at another scale the host drew: Catalyst shrinks its glass from two pixels.
 mod args;
 mod compare;
+mod compose;
 mod content;
 mod draw;
 mod extents;
 mod heights;
 mod hosts;
 pub mod json;
+mod lengths;
 mod model;
 mod native;
 mod order;
 mod pixels;
 mod proofs;
 mod record;
+mod replicators;
 mod rules;
 mod run;
 mod shifts;
+mod sizes;
 mod solids;
 mod styles;
 #[cfg(test)]
@@ -49,8 +53,19 @@ use super::Result;
 use std::{ffi::OsString, path::Path, process::ExitCode};
 
 pub use args::USAGE;
+pub use sizes::run as sizes;
+#[cfg(test)]
+pub use {native::Native, styles::Styles, values::Values};
 
 pub fn run(repo: &Path, args: &[OsString]) -> Result<ExitCode> {
+    if args.iter().any(|arg| arg == "--metric-lengths") {
+        return lengths::run(repo, args);
+    }
+    let host = lengths::given(args, "--host").flatten();
+    if host.is_some_and(|host| host == replicators::HOST) {
+        replicators::run(repo, args)?;
+        return Ok(ExitCode::SUCCESS);
+    }
     let options = args::parse(args)?;
     let native = native::Native::new(repo);
     let is_current = run::Run::new(repo, &options, &native)?.run()?;

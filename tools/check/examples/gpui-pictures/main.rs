@@ -18,12 +18,12 @@ use std::{
     error::Error,
     fs,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, ExitCode},
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
-fn main() -> Result<std::process::ExitCode> {
+fn main() -> Result<ExitCode> {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()?;
@@ -34,12 +34,20 @@ fn main() -> Result<std::process::ExitCode> {
         println!("gpui-pictures corners RUNS HOST_DIR");
         println!("gpui-pictures text RUNS HOST [--draw-omissions] [--tool FILE]");
         println!("{}", platform::USAGE);
-        return Ok(std::process::ExitCode::SUCCESS);
+        println!("gpui-pictures platform --metric-lengths [--host NAME] [OPTIONS]");
+        println!("gpui-pictures sizes MODELS");
+        return Ok(ExitCode::SUCCESS);
     }
     if let [mode, options @ ..] = args.as_slice()
         && mode == "platform"
     {
         return platform::run(&repo, options);
+    }
+    if let [mode, models] = args.as_slice()
+        && mode == "sizes"
+    {
+        platform::sizes(&repo, Path::new(models))?;
+        return Ok(ExitCode::SUCCESS);
     }
     if let [mode, runs, host, options @ ..] = args.as_slice()
         && matches!(mode.to_str(), Some("corners" | "stripes" | "text"))
@@ -47,7 +55,7 @@ fn main() -> Result<std::process::ExitCode> {
         return Ok(audit::run(mode, Path::new(runs), host, options));
     }
     run(&repo, args::parse(&repo, args)?)?;
-    Ok(std::process::ExitCode::SUCCESS)
+    Ok(ExitCode::SUCCESS)
 }
 
 fn relative(cwd: &Path, path: &Path) -> PathBuf {

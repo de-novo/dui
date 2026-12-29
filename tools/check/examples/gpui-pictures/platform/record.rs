@@ -49,7 +49,10 @@ impl Draw<'_> {
         self.expand(&authored)?;
         // Drawn as the host's pictures were, so that an unchanged model gives the same picture.
         if !entries.is_empty() {
-            self.draw(folder, all().map(|(entry, (model, png))| (entry.job, &**model, &**png)))?;
+            self.draw(
+                folder,
+                all().map(|(entry, (model, png))| (entry.job, &**model, &**png)),
+            )?;
         }
         files
             .iter()
@@ -112,7 +115,8 @@ impl Run<'_> {
         }
         let job_of = |name: &str| -> Result<&Job> {
             let at = pictures.iter().position(|one| one.name == name);
-            at.map(|at| &jobs[at]).ok_or_else(|| "a picture without a job".into())
+            at.map(|at| &jobs[at])
+                .ok_or_else(|| "a picture without a job".into())
         };
         let equal: Vec<&Picture> = pictures.iter().filter(|one| one.is_equal).collect();
         let mut names = Vec::new();

@@ -152,10 +152,7 @@ pub struct Extents {
 
 pub fn extents_in(ours: &Image, theirs: &Image, frame: &Frame, scale: usize) -> Result<Extents> {
     let more = if frame.tight { AROUND } else { 0.0 };
-    let (width, height) = (
-        ours.width.min(theirs.width),
-        ours.height.min(theirs.height),
-    );
+    let (width, height) = (ours.width.min(theirs.width), ours.height.min(theirs.height));
     let rect = frame.shown(more, width, height);
     if rect.width == 0 || rect.height == 0 {
         return Ok(Extents::default());
@@ -172,9 +169,7 @@ pub fn extents_in(ours: &Image, theirs: &Image, frame: &Frame, scale: usize) -> 
     let mark = marks(&own.part, &host.part, FAINTEST)?;
     let edge = (0..mark.len())
         .filter(|at| mark[*at] != 0 && is_box(*at))
-        .map(|at| {
-            (rect.top + at / rect.width) * ours.width + rect.left + at % rect.width
-        })
+        .map(|at| (rect.top + at / rect.width) * ours.width + rect.left + at % rect.width)
         .collect();
     let wider = match (own.ink_width(), host.ink_width()) {
         (Some(own), Some(host)) => own - host,
@@ -199,7 +194,10 @@ pub fn report_wider(rows: &[(&str, &str, &[Resized])], host: &str) -> Vec<String
     let mut lines: Vec<String> = Vec::new();
     for (id, scene, resized) in rows {
         lines.extend(resized.iter().map(|Resized { text, wider }| {
-            format!("{host} {id} ({scene}) \"{text}\": {} px wide", signed(*wider))
+            format!(
+                "{host} {id} ({scene}) \"{text}\": {} px wide",
+                signed(*wider)
+            )
         }));
     }
     let count = format!("{} texts of another width, whose pixels count", lines.len());

@@ -109,7 +109,8 @@ pub fn tried_pictures<'a>(
             }
         }
         let rounds = cases.iter().map(Vec::len).max().unwrap_or(0);
-        let turns = (0..rounds).flat_map(|round| cases.iter().filter_map(move |one| one.get(round)));
+        let turns =
+            (0..rounds).flat_map(|round| cases.iter().filter_map(move |one| one.get(round)));
         let turns: Vec<&Picture> = turns.copied().take(MOST_TRIED).collect();
         if !turns.is_empty() {
             tried.push((cell.clone(), turns));
@@ -204,6 +205,23 @@ pub fn write_host_proofs(
     Ok(fs::write(file, text)?)
 }
 
+/// Adds the verdicts of whole comparisons to a file of proofs, in the order of their names.
+pub fn write_series(file: &Path, series: &[(String, Json)]) -> Result<()> {
+    let mut proofs = read_proofs(file)?;
+    let mut known = proofs["series"].clone();
+    if known.is_none() {
+        known = obj! {};
+    }
+    for (key, verdicts) in series {
+        known.set(key.as_str(), verdicts);
+    }
+    if let Json::Obj(entries) = &mut known {
+        entries.sort_by(|(a, _), (b, _)| order::by_units(a, b));
+    }
+    proofs.set("series", known);
+    Ok(fs::write(file, proofs.indented(2) + "\n")?)
+}
+
 /// Whether a finding proves its cell: an equal picture it shows in, or the same picture.
 pub fn is_proof(finding: &str) -> bool {
     finding.starts_with("shown in ") || finding.starts_with("same picture as the proven ")
@@ -261,7 +279,10 @@ pub fn same_length(value: &Json, form: &str, context: Context) -> Option<Json> {
 fn font_size_of(node: &Json, inherited: Option<f64>, root: Option<f64>) -> Option<f64> {
     let mut style = node["style"].items().iter().rev();
     let own = style.find(|one| one["property"].is("fontSize"));
-    let Some(value) = own.map(|one| &one["value"]).filter(|one| one["kind"].is("length")) else {
+    let Some(value) = own
+        .map(|one| &one["value"])
+        .filter(|one| one["kind"].is("length"))
+    else {
         return inherited;
     };
     let amount = value["value"].num()?;

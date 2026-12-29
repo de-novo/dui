@@ -59,7 +59,10 @@ fn around(frame: &Frame, lines: &[&Line]) -> Frame {
 /// How many rows lie between the first and the last one with this ink.
 fn ink_height(rows: &[Vec<Color>], ground: Color, ink: Color, part: f64) -> usize {
     let is_shown = |row: &Vec<Color>| inked(row, ground, ink, part) > 0;
-    match (rows.iter().position(is_shown), rows.iter().rposition(is_shown)) {
+    match (
+        rows.iter().position(is_shown),
+        rows.iter().rposition(is_shown),
+    ) {
         (Some(first), Some(last)) => last - first + 1,
         (_, _) => 0,
     }
@@ -86,7 +89,12 @@ fn heights_in(ours: &Image, theirs: &Image, frame: &Frame) -> Option<[(usize, us
 /// The texts of `places` that are higher or lower than the host's by a line, and those whose
 /// height cannot be told, because dui paints no line there or a picture shows no ink. `painted`
 /// are the lines of the render report in pixels.
-pub fn compare_heights(places: &[Place], painted: &[Line], ours: &Image, theirs: &Image) -> Heights {
+pub fn compare_heights(
+    places: &[Place],
+    painted: &[Line],
+    ours: &Image,
+    theirs: &Image,
+) -> Heights {
     let mut found = Heights::default();
     for place in places {
         let is_inside = |line: &&Line| line.is_in(&place.frame);

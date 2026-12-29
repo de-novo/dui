@@ -121,7 +121,9 @@ impl Styles<'_> {
             let own = elements_own(children);
             children.insert(own, node);
         }
-        nodes.pop().ok_or_else(|| "a layout without elements".into())
+        nodes
+            .pop()
+            .ok_or_else(|| "a layout without elements".into())
     }
 
     /// Bars that stay on the screen take room of their own; others only show while something
@@ -206,11 +208,7 @@ impl Styles<'_> {
                 given.with("from", from(&fact["path"]))
             })
             .collect();
-        let args = Json::Arr(vec![
-            given.into(),
-            missing(),
-            obj! { "unordered" => true },
-        ]);
+        let args = Json::Arr(vec![given.into(), missing(), obj! { "unordered" => true }]);
         let converted = self.native.ask("convertElement", args)?;
         let (parts, placed, marks) = self.parts_of(piece)?;
         let orientation = &piece["orientation"];
@@ -228,9 +226,15 @@ impl Styles<'_> {
             let mut node = self.fact_node(child, platform, &format!("{id}.{at}"), orientation)?;
             // The row that a wheel starts at stands in its middle.
             if piece.has("item") {
-                node.push("style", said("scrollSnapAlign", &keyword("center center"), tag));
+                node.push(
+                    "style",
+                    said("scrollSnapAlign", &keyword("center center"), tag),
+                );
                 if piece["item"].num() == Some(at as f64) {
-                    node.push("style", said("initialScrollTarget", &keyword("nearest"), tag));
+                    node.push(
+                        "style",
+                        said("initialScrollTarget", &keyword("nearest"), tag),
+                    );
                 }
             }
             inside.push(node);
@@ -296,7 +300,10 @@ impl Styles<'_> {
 /// How many nodes of an element are its own texts, which have no elements in them.
 fn elements_own(children: &[Json]) -> usize {
     let is_text = |node: &Json| node["kind"].is("text");
-    children.iter().position(|node| !is_text(node)).unwrap_or(children.len())
+    children
+        .iter()
+        .position(|node| !is_text(node))
+        .unwrap_or(children.len())
 }
 
 /// The control of an element in the scheme and the states of the case, with its texts.
@@ -495,5 +502,7 @@ fn in_scheme(node: &mut Json, scheme: &str) {
 
 /// The styles of a box that has this width and height.
 pub fn sized_as(frame: &Json) -> Vec<Json> {
-    ["width", "height"].map(|side| declare(side, px(&frame[side]))).to_vec()
+    ["width", "height"]
+        .map(|side| declare(side, px(&frame[side])))
+        .to_vec()
 }

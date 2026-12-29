@@ -26,7 +26,9 @@ fn weight(c: char) -> (u32, u32) {
 pub fn by_name(a: &str, b: &str) -> Ordering {
     let part = |text: &str, tail: bool| -> Vec<u32> {
         let weights = text.chars().map(weight);
-        weights.map(|(name, case)| if tail { case } else { name }).collect()
+        weights
+            .map(|(name, case)| if tail { case } else { name })
+            .collect()
     };
     let named = part(a, false).cmp(&part(b, false));
     named.then_with(|| part(a, true).cmp(&part(b, true)))
