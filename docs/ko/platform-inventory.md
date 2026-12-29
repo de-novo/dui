@@ -32,7 +32,7 @@ cargo test -p dui-core --test native_style_fixtures
 
 Rust가 규칙 파일을 선택하고 주변 정보를 검증하며 콘텐츠와 모션 보고서를 작성한다. `context-proof.mts`는 실행 중인 변환기와 Node 파일 API를 연결한다. `verdict-host.mts`는 설치된 콜백과 네이티브 예외, 콘솔 출력을 제공한다. `motion-report.mts`는 같은 Node 호스트의 모션 진입점을 선택한다. Wasm 빌드에는 파일 시스템과 모듈 로더가 없다. 인수가 `--write`와 정확히 일치할 때만 주변 정보 픽스처를 갱신한다.
 
-Rust [GTK 외형 도구](../../crates/dui-native-map/examples/look/gtk)는 두 GTK 테마의 팔레트, 기호, 창 테두리, 제목 표시줄, 툴팁, 메뉴, 팝오버, 대화상자, 달력, 색상 및 글꼴 선택기, 키보드 단축키, 목록, 그리드, 표, 트리를 생성한다. 같은 등록부에서 버튼, 선택 컨트롤, 입력 필드, 창 구획, 슬라이더와 진행 표시기를 생성한다. 기록된 장면 순서대로 채색과 글자 색상을 대조한다. Node는 기존 WebAssembly 바인딩으로 측정 객체를 전달한다. 새 관측 없이 두 표를 비교하려면 `node scripts/platforms/adwaita-look.mjs`와 `node scripts/platforms/gtk-look.mjs`를 실행한다.
+Rust [GTK 외형 도구](../../crates/dui-native-map/examples/look/gtk)는 두 GTK 테마의 팔레트, 기호, 창 테두리, 제목 표시줄, 툴팁, 메뉴, 팝오버, 대화상자, 달력, 색상 및 글꼴 선택기, 키보드 단축키, 목록, 그리드, 표, 트리를 생성한다. 같은 등록부에서 버튼, 선택 컨트롤, 입력 필드, 창 구획, 슬라이더와 진행 표시기를 생성한다. 기록된 장면 순서대로 채색과 글자 색상을 대조한다. 새 관측 없이 두 표를 비교하려면 `cargo run -p dui-native-map --example gtk-looks -- adwaita`와 `cargo run -p dui-native-map --example gtk-looks -- gtk`를 실행한다.
 
 Linux(WGPU) 또는 macOS(Metal)에서 호환 GPU로 `cargo run --locked --quiet -p dui-check -- gpui-style --record`를 실행하면 GPUI Style 비교 결과를 새로 기록한다. 이전 결과를 교체하며 실제 기록한 플랫폼만 근거로 인정한다. `--record`를 빼면 GPU 없이 저장된 결과를 검증한다. [비교 절차](../en/platform-inventory.md#compare-gpui-style-with-native-gpui)
 

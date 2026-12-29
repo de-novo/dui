@@ -90,8 +90,14 @@ pub(super) fn cli(design: Js, args: Js, framework: bool) -> Outcome {
     } else {
         built(design)?
     };
-    let written = single(bindings::module("adwaita-look")?.field("written"), result)?;
-    record(look, written, args)
+    let table = string_value(single(port("serialize"), result)?);
+    let written = serde_json::from_str(&table)
+        .map_err(|error| error.to_string())
+        .and_then(|table| lines::json(&table));
+    match written {
+        Ok(written) => record(look, text(&written), args),
+        Err(error) => fail(&error),
+    }
 }
 /// Compares or writes the look of Compose. Its table is written with a line for each value.
 pub(super) fn compose(args: Js) -> Outcome {
