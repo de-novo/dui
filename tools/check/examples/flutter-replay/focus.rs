@@ -48,7 +48,7 @@ pub const VERIFIED: [Case; 2] = [CASES[0], CASES[4]];
 pub fn folder(base: &Path, [p, g, ..]: Case) -> PathBuf {
     base.join(format!("{g}-{p}"))
 }
-fn classic(node: &V) -> bool {
+pub fn classic(node: &V) -> bool {
     node["scrollbar"].is_object()
         || node["children"]
             .as_array()

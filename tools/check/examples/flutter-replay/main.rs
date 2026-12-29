@@ -17,14 +17,17 @@ macro_rules! require {
         }
     }};
 }
+mod blend;
 mod caret;
 mod focus;
 mod ledger;
+mod lengths;
 mod metrics;
 mod model;
 mod output;
 mod pixels;
 mod probes;
+mod struts;
 #[cfg(test)]
 mod tests;
 use metrics::*;
@@ -146,6 +149,9 @@ fn expand(pairs: Vec<PathBuf>, prior: Option<&Path>) -> Result {
 }
 fn main() -> Result {
     let args: Vec<_> = env::args().skip(1).collect();
+    if let Some(mode @ ("strut-models" | "strut-verify")) = args.first().map(String::as_str) {
+        return struts::run(mode, &args[1..]);
+    }
     let opt = |k: &str| {
         args.iter()
             .position(|a| a == k)
@@ -164,6 +170,9 @@ fn main() -> Result {
     )?;
     let fonts = root().join("adapters/render-gpui/fonts");
     if let Some(host) = opt("--host").flatten() {
+        if host == "flutter-layers" {
+            return blend::run(&args, tool);
+        }
         for flag in args.iter().filter(|arg| arg.starts_with("--")) {
             require!(
                 matches!(
@@ -180,6 +189,7 @@ fn main() -> Result {
             );
         }
         let (folder, default, out) = match host.as_str() {
+            "flutter-styles" => ("flutter-metric-lengths", "", "target/metric-checks"),
             "flutter-caret" => ("flutter-caret-proof", "sdk", "target/flutter-caret"),
             "flutter-focus" => ("flutter-focus-controls", "", "target/focus-checks"),
             _ => return Err("unknown Flutter host".into()),
@@ -211,6 +221,9 @@ fn main() -> Result {
             proofs,
             filter,
         };
+        if host == "flutter-styles" {
+            return lengths::run(&run);
+        }
         return ledger::replay(host, &run);
     }
     let [mode, input, output, rest @ ..] = args.as_slice() else {
