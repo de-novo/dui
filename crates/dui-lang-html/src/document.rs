@@ -146,6 +146,7 @@ fn dialog_trigger_edges(
                         to: m::EdgeTarget::Screen {
                             screen: format!("route:{route}#overlay:{slugged}"),
                         },
+                        address: None,
                         origin: m::Origin::Syntax,
                         location: node.location.clone(),
                     });
