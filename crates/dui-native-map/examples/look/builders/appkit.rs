@@ -12,8 +12,24 @@ mod ring;
 mod slider;
 mod text;
 mod values;
+use values::options;
 pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "button-capsule" => options::capsule(f),
+        "button-tinted" => options::tinted(f),
+        "button-hover-border" => Ok(options::hover()),
+        "button-arrowless" => options::arrowless(f),
+        "toggle-heights" => options::heights(f),
+        "checkbox-room" => options::checkbox(f),
+        "switch-gap" => {
+            let base = f.case("switch-regular", &["geometry/frame"])?;
+            Ok(number(options::gap(
+                f,
+                "switch-swiftui-regular-checked",
+                "regular",
+                value(frame(&base), "width")?,
+            )?))
+        }
         "slider" => values::slider(f),
         "progress-bar" => values::bar(f),
         "plain-bar" => values::plain_bar(f),

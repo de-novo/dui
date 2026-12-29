@@ -726,3 +726,45 @@ fn phone_bars_keep_page_outside_ground_and_order_selected_styles() {
         &words(&["number:inline-items", "number:compact-items"])
     );
 }
+
+#[test]
+fn button_variants_keep_regular_geometry_and_inactive_overrides_first() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rules/controls/measured/appkit.v1.json");
+    let data: F = serde_json::from_slice(&std::fs::read(file).expect("AppKit measurements"))
+        .expect("decode cases");
+    let f = Recorded {
+        cases: data.at("cases").clone(),
+        tokens: RefCell::default(),
+    };
+    let variant = |kind| appkit::build(&f, kind).expect("build AppKit variant");
+    let tinted = variant("button-tinted");
+    assert_eq!(tinted.items().len(), 6);
+    assert_eq!(
+        tinted.items()[3].at("if"),
+        &words(&["variant:tinted", "pressed", "inactive"])
+    );
+    assert_eq!(
+        tinted.items()[5].at("style").string("color"),
+        Some("$disabledControlText")
+    );
+    for (kind, flag) in [
+        ("button-capsule", "has:capsule"),
+        ("button-arrowless", "has:no-arrow"),
+        ("toggle-heights", "variant:swiftui"),
+    ] {
+        let rules = variant(kind);
+        assert_eq!(rules.items()[0].at("if"), &words(&[flag]));
+        assert!(
+            rules
+                .items()
+                .iter()
+                .skip(1)
+                .all(|r| r.at("if").items().len() == 2)
+        );
+    }
+    let checkbox = variant("checkbox-room");
+    assert!(checkbox.at("row").items()[0].at("style").has("gap"));
+    assert!(checkbox.at("box").items()[0].at("style").has("marginTop"));
+    assert!(variant("switch-gap").number().is_some());
+}

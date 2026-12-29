@@ -1,8 +1,6 @@
 // Buttons: a flat bezel around a title.
-import { DRAWN, SIZES, chevron, markParts, only, plain, question, round, sized, text, without, castShadow, appkitGlassEdge as glassEdge, wordColor } from "../../../target/look-tools/look-facts.cjs";
-import { arrowless, capsule, hoverBorder, tinted } from "./button-options.mjs";
+import { appkitBuilder, DRAWN, SIZES, chevron, markParts, only, plain, question, round, sized, text, without, castShadow, appkitGlassEdge as glassEdge, wordColor } from "../../../target/look-tools/look-facts.cjs";
 import { bordered, clearGlass, likeSystem, paleGlass, prominentGlass, swiftUIButtons } from "./swiftui-buttons.mjs";
-import { SWIFTUI, toggleHeights } from "./swiftui-choices.mjs";
 
 /// The room of a bezel around its title: AppKit places a title on whole points, or above the
 /// middle, and the rest of the room is on its other side.
@@ -402,9 +400,9 @@ export function button(facts) {
         ...roomy(facts),
         ...swiftUIButtons(facts),
         ...glassVariant(facts),
-        ...tinted(facts),
-        ...capsule(facts),
-        ...hoverBorder,
+        ...appkitBuilder("button-tinted")(facts),
+        ...appkitBuilder("button-capsule")(facts),
+        ...appkitBuilder("button-hover-border")(facts),
       ],
       parts: [
         ...outlined.map((one) => one.part),
@@ -448,7 +446,7 @@ export function popup(facts, kind = "drop-down-list", marks = { upArrow: "up", d
   };
   const ends = sized((size) => ({ paddingStart: facts.cell(id(size)).titleRect.x, paddingEnd: end(size) }));
   const strip = (style) => without(style, "paddingX");
-  const bare = kind === "drop-down-list" ? arrowless(facts) : [];
+  const bare = kind === "drop-down-list" ? appkitBuilder("button-arrowless")(facts) : [];
   return {
     source: "popup",
     plain: plain([...entries, ...ends.entries]),
@@ -490,7 +488,7 @@ export function toggleButton(facts) {
       when: [
         ...entries,
         ...bordered(facts),
-        ...toggleHeights(facts),
+        ...appkitBuilder("toggle-heights")(facts),
         { if: ["pressed"], style: { background: facts.color("buttonPressed", "toggle-button-checked-gray-pressed", "fill") } },
         {
           if: ["checked"],
@@ -506,7 +504,7 @@ export function toggleButton(facts) {
           },
         },
         // In SwiftUI its words are half as strong as on a chosen one.
-        { if: [SWIFTUI, "checked", "disabled"], style: { color: facts.color("toggleOnInkDisabled", "toggle-button.swiftui-swiftui-regular-checked-disabled", "ink") } },
+        { if: ["variant:swiftui", "checked", "disabled"], style: { color: facts.color("toggleOnInkDisabled", "toggle-button.swiftui-swiftui-regular-checked-disabled", "ink") } },
       ],
       parts: [text("content", "content"), text("label", "label")],
     },
