@@ -92,6 +92,8 @@ jobs:
         run: cargo test --locked -p dui-check --example package-viewer-scripts
       - name: Test PR capture preparation and verdicts
         run: cargo test --locked -p dui-check --example pr-captures
+      - name: Test local archive and release metadata
+        run: cargo test --locked -p dui-check --example release
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime
