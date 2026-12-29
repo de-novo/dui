@@ -2,7 +2,7 @@
 
 # Android Views · 생성 뒤 호출
 
-[SDK](android-sdk.md) · [XML](android-attribute-owners.md) · [뷰 사례](android-views.md) · [호스트](android-host.md)
+[SDK](android-sdk.md) · [XML](android-attribute-owners.md) · [뷰 사례](android-views.md) · [호스트](android-host.md) · [라이브러리 호출](android-library-ui-calls.md)
 
 [`members.tsv`](../evidence/android/view-calls/members.tsv)의 2715, 3539, 3540행에 있는 `setTextSize`부터 비교한다. 확정된 XML 값에서 시작한다. 실제 수신자의 호출을 JVM 서술자와 함께 순서대로 기록한다. 같은 이름도 픽셀, 배율 단위나 무시된 요청을 뜻할 수 있다. 아래는 SDK 선언과 선택한 소스 분기다. 화면 결과는 전부 미검증이다.
 
