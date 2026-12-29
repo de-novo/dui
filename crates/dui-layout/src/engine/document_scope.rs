@@ -60,6 +60,7 @@ pub(super) fn document_scope(
     let mut env = LayoutEnvironment {
         width: input.width,
         height: input.height,
+        viewport_gutter: outer.map_or(0.0, |outer| outer.viewport_gutter),
         root_font_size,
         font_scale: input.font_scale.unwrap_or(1.0),
         zoom: input.zoom.unwrap_or(1.0),
