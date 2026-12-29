@@ -1,6 +1,5 @@
 // Keep opt-in metric proofs independent of ordinary host comparison runs.
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "../chrome-models.mjs";
 import { units } from "./proof.mts";

@@ -398,8 +398,9 @@ function convertSourceFile(sf: TsSourceFile, enums: TsSyntaxEnums): AstNode {
 }
 
 function resolveTypeScriptCompiler() {
-  const discovery: { compiler: TypeScriptCompilerCandidate | null; reason?: string } =
-    JSON.parse(readFileSync(new URL("../typescript-selection.json", import.meta.url), "utf8"));
+  const discovery: { compiler: TypeScriptCompilerCandidate | null; reason?: string } = JSON.parse(
+    readFileSync(new URL("../typescript-selection.json", import.meta.url), "utf8"),
+  );
   if (discovery.compiler) {
     return {
       compiler: discovery.compiler,
@@ -419,7 +420,7 @@ function normalizedExt(file: string): string {
     : ".tsx";
 }
 
-async function createTypeScriptAstParser(app: string): Promise<AstParser> {
+async function createTypeScriptAstParser(): Promise<AstParser> {
   const { compiler: tsCompiler, require: tsRequire } = resolveTypeScriptCompiler();
   const tsVersion = tsCompiler.version ?? "";
   const Visitor = createVisitorClass();
@@ -574,7 +575,6 @@ async function createTypeScriptAstParser(app: string): Promise<AstParser> {
 
 export async function createAstParser({
   vite,
-  app,
 }: {
   vite: ViteModule;
   app: string;
@@ -587,5 +587,5 @@ export async function createAstParser({
       close() {},
     };
   }
-  return createTypeScriptAstParser(app);
+  return createTypeScriptAstParser();
 }

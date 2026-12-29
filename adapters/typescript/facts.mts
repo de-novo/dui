@@ -40,10 +40,23 @@ import {
 } from "../typescript-compiler-discovery.mjs";
 
 const [root, planPath] = process.argv.slice(2);
-const { compiler: compilerSelection, rules, configs, queries, attributes, literalKinds, controlSymbols, fieldLimit, fieldRules, response, shapeLimits, primitiveAdapter }: {
+const {
+  compiler: compilerSelection,
+  rules,
+  configs,
+  queries,
+  attributes,
+  literalKinds,
+  controlSymbols,
+  fieldLimit,
+  fieldRules,
+  response,
+  shapeLimits,
+  primitiveAdapter,
+}: {
   compiler: TypeScriptCompilerCandidate;
   rules: Rule[];
-  primitiveAdapter: {symbol: string; path: string};
+  primitiveAdapter: { symbol: string; path: string };
   configs: string[];
   attributes: string[];
   controlSymbols: string[];
@@ -158,8 +171,7 @@ if (queries) {
   let nodes: Syntax[] = [];
   let types: Type[] = [];
   let at: Syntax;
-  const handle = (type?: Type) =>
-    type && { ref: types.push(type) - 1, flags: type.flags };
+  const handle = (type?: Type) => type && { ref: types.push(type) - 1, flags: type.flags };
   function invoke(request: { op: string; file: string; ref: number }) {
     if (request.op === "open") {
       const config = resolve(root, request.file);
@@ -220,7 +232,10 @@ if (queries) {
       try {
         send({ value: invoke(request) });
       } catch (error) {
-        send({ error: String(error), file: request.file && relative(root, resolve(root, request.file)) });
+        send({
+          error: String(error),
+          file: request.file && relative(root, resolve(root, request.file)),
+        });
       }
     }
   } finally {
@@ -534,8 +549,11 @@ try {
       const path = compiler.declarationPath(callee?.declarations?.[0]) ?? "";
       const declSf = decl.getSourceFile();
       return {
-        symbol: callee?.name, path, file: relative(root, declSf.fileName).split(sep).join("/"),
-        start: init.getStart(declSf), end: init.end,
+        symbol: callee?.name,
+        path,
+        file: relative(root, declSf.fileName).split(sep).join("/"),
+        start: init.getStart(declSf),
+        end: init.end,
       };
     }
     function primitiveOptions(obj: Syntax | undefined) {
@@ -700,8 +718,8 @@ try {
               operator: jsxGuard && K[n.operatorToken.kind],
               right: span(n.right),
               rightText: renderedText(n.right),
-              then: span(n.thenStatement),
-              otherwise: span(n.elseStatement),
+              thenStatement: span(n.thenStatement),
+              elseStatement: span(n.elseStatement),
               yes: span(n.whenTrue),
               yesText: renderedText(n.whenTrue),
               no: span(n.whenFalse),
@@ -718,7 +736,11 @@ try {
             facts.push({
               ...base,
               kind: "renderObservation",
-              site: { symbol: sym.name, path: declPath, file: relative(root, declPath).split(sep).join("/") },
+              site: {
+                symbol: sym.name,
+                path: declPath,
+                file: relative(root, declPath).split(sep).join("/"),
+              },
             });
         }
         if (n.kind === K.CallExpression) {
@@ -741,18 +763,25 @@ try {
             const other =
               fn.name.text === "get" &&
               parent.kind === K.BinaryExpression &&
-              [K.EqualsEqualsEqualsToken, K.ExclamationEqualsEqualsToken].includes(parent.operatorToken.kind)
-                ? parent.left === n ? parent.right : parent.left
+              [K.EqualsEqualsEqualsToken, K.ExclamationEqualsEqualsToken].includes(
+                parent.operatorToken.kind,
+              )
+                ? parent.left === n
+                  ? parent.right
+                  : parent.left
                 : undefined;
-            const literal = other && [K.StringLiteral, K.NumericLiteral].includes(other.kind)
-              ? other : undefined;
+            const literal =
+              other && [K.StringLiteral, K.NumericLiteral].includes(other.kind) ? other : undefined;
             let holder: Syntax | undefined = parent;
             while (
               holder &&
-              ([K.AsExpression, K.ParenthesizedExpression, K.NonNullExpression].includes(holder.kind) ||
+              ([K.AsExpression, K.ParenthesizedExpression, K.NonNullExpression].includes(
+                holder.kind,
+              ) ||
                 (holder.kind === K.BinaryExpression &&
                   [K.QuestionQuestionToken, K.BarBarToken].includes(holder.operatorToken.kind)))
-            ) holder = holder.parent;
+            )
+              holder = holder.parent;
             const variable = holder?.kind === K.VariableDeclaration ? holder.name : undefined;
             const t = checker.getTypeAtLocation(literal ?? variable ?? n);
             facts.push({
@@ -775,11 +804,12 @@ try {
           );
           if (sym?.name === primitiveAdapter.symbol && path.includes(primitiveAdapter.path)) {
             const target = primitiveReference(n);
-            if (target) facts.push({
-              ...base,
-              kind: "instanceObservation",
-              site: { target, options: primitiveOptions(n.arguments[1]) },
-            });
+            if (target)
+              facts.push({
+                ...base,
+                kind: "instanceObservation",
+                site: { target, options: primitiveOptions(n.arguments[1]) },
+              });
           }
           if (rule?.kind === "primitive") {
             facts.push(primitiveFact(n, sf, filename, rule.package));
@@ -802,8 +832,10 @@ try {
                 owner: stmt.parent.parent && K[stmt.parent.parent.kind],
                 identifier: name.kind === K.Identifier,
                 binding: binding(name),
-                setter: n.parent.name.elements[1]?.name?.kind === K.Identifier
-                  ? n.parent.name.elements[1].name.getText() : undefined,
+                setter:
+                  n.parent.name.elements[1]?.name?.kind === K.Identifier
+                    ? n.parent.name.elements[1].name.getText()
+                    : undefined,
                 name: name.getText(),
                 type: t && checker.typeToString(t),
                 shape: shape(t),
@@ -817,7 +849,10 @@ try {
             facts.push({
               ...base,
               kind: "queryObservation",
-              site: { symbol: sym.name, shape: prop && shape(checker.getTypeOfSymbolAtLocation(prop, n)) },
+              site: {
+                symbol: sym.name,
+                shape: prop && shape(checker.getTypeOfSymbolAtLocation(prop, n)),
+              },
             });
           } else if (rule && fieldRules.includes(rule.kind)) {
             const type = checker.getTypeAtLocation(n);
@@ -841,8 +876,10 @@ try {
               site: {
                 rule,
                 symbol: sym.name,
-                variable: n.parent.kind === K.VariableDeclaration && n.parent.name.kind === K.Identifier
-                  ? n.parent.name.getText() : undefined,
+                variable:
+                  n.parent.kind === K.VariableDeclaration && n.parent.name.kind === K.Identifier
+                    ? n.parent.name.getText()
+                    : undefined,
                 type: rule.kind !== "search" && type ? checker.typeToString(type) : undefined,
                 shape: rule.kind !== "search" && shape(type),
                 fields,
@@ -878,9 +915,10 @@ try {
               inner = inner.expression;
             }
             const syntax = inner && literalNames.get(inner.kind);
-            const type = value && (requested || (expr && !syntax))
-              ? checker.getTypeAtLocation(value)
-              : undefined;
+            const type =
+              value && (requested || (expr && !syntax))
+                ? checker.getTypeAtLocation(value)
+                : undefined;
             observations.push({
               name,
               expr: expr && [expr.getStart(sf), expr.end],

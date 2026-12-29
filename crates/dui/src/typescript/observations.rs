@@ -42,8 +42,8 @@ fn branch(row: &mut Value, site: &Value) {
             no = rendered(&site["rightText"]);
         }
         json!({"kind":"logical","right":site["right"],"and":and})
-    } else if site["then"].is_array() {
-        json!({"kind":"if","yes":site["then"],"no":site["otherwise"]})
+    } else if site["thenStatement"].is_array() {
+        json!({"kind":"if","yes":site["thenStatement"],"no":site["elseStatement"]})
     } else {
         json!({"kind":"conditional","yes":site["yes"],"no":site["no"]})
     };
@@ -229,6 +229,27 @@ mod tests {
             json!({"operator":"truthy","binding":null})
         );
         assert_eq!(row["arms"]["and"], false);
+    }
+    #[test]
+    fn statement_and_conditional_arms_keep_their_spans() {
+        for (site, arms) in [
+            (
+                json!({"thenStatement":[1,2],"elseStatement":[3,4]}),
+                json!({"kind":"if","yes":[1,2],"no":[3,4]}),
+            ),
+            (
+                json!({"thenStatement":[1,2]}),
+                json!({"kind":"if","yes":[1,2],"no":null}),
+            ),
+            (
+                json!({"yes":[5,6],"no":[7,8]}),
+                json!({"kind":"conditional","yes":[5,6],"no":[7,8]}),
+            ),
+        ] {
+            let mut row = json!({});
+            branch(&mut row, &site);
+            assert_eq!(row["arms"], arms);
+        }
     }
     #[test]
     fn search_rows_keep_optional_flags_and_store_fields_do_not() {
