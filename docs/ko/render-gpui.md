@@ -45,11 +45,19 @@ Rust 명령은 상대 URL로 Trunk를 실행합니다. 기존 뷰어를 교체�
 rustup target add wasm32-unknown-unknown
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
 ```
 
-`RUN_DIR`은 `map` 결과의 `output` 디렉터리로 바꿉니다. 비교하려면 같은 프로젝트의 실행 두 개를 최신 순으로 전달합니다. 출력된 URL을 열거나 Chromium이 있는 환경에서 `node adapters/render-gpui/scripts/verify-dui-open.mjs URL`을 실행합니다. 필요하면 `DUI_CHROMIUM`에 실행 파일 경로를 지정합니다. 이 검사는 두 뷰포트, 확장 모델, 화면 선택, 인스펙터 탭, 리뷰 요청, 비공유 WebAssembly 메모리를 검증합니다. 프레임을 저장하려면 기존 디렉터리를 `DUI_OPEN_FRAMES`에 지정합니다.
+`RUN_DIR`은 `map` 결과의 `output` 디렉터리로 바꿉니다. 비교하려면 같은 프로젝트의 실행 두 개를 최신 순으로 전달합니다. Workspace 예제를 검증하려면 서버를 실행한 채 다른 터미널에서 아래 `URL`을 출력된 `http://127.0.0.1` 주소로 바꿉니다. 이 선택적 Rust 테스트는 Chromium을 실행합니다. 필요하면 `DUI_CHROMIUM`에 실행 파일 경로를 지정합니다.
+
+```sh
+DUI_OPEN_URL="URL" cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::open::workspace -- --ignored --exact --nocapture
+```
+
+1440×920과 390×844에서 카드 네 개가 모두 그려질 때까지 기다린 뒤 확장 모델, 댓글·비교 요청, 화면·상태 선택, 인스펙터 탭, 테마, 컨트롤 경계와 비공유 WebAssembly 메모리를 확인합니다. 로컬 실행이 켜져 있으면 선택한 화면의 갱신 번호와 실제로 그려진 번호가 일치할 때까지 기다립니다. `--no-execute`를 쓰면 저장된 미리보기만 검증합니다. 프레임을 저장하려면 `DUI_OPEN_FRAMES`에 비공개 출력 디렉터리를 지정합니다.
 
 미리 빌드한 디렉터리를 바이너리에 패키징하려면 `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`를 실행합니다. 빌드는 기본적으로 `adapters/render-gpui/target/web`을 읽으며, `DUI_GPUI_WEB_DIR`로 덮어쓸 수 있습니다. 빌드 시 상대 경로는 저장소 루트에서, 런타임 경로는 작업 디렉터리에서 시작합니다. [로컬 뷰어 선택과 아카이브 URL](web-viewer.md#local-viewer)을 참고하세요.
 

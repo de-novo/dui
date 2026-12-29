@@ -43,11 +43,19 @@ Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) emb
 rustup target add wasm32-unknown-unknown
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
 ```
 
-Replace `RUN_DIR` with the map result’s `output` directory. For a comparison, pass two runs of the same project, newest first. Open the printed URL or run `node adapters/render-gpui/scripts/verify-dui-open.mjs URL` with that URL and Chromium available. Set `DUI_CHROMIUM` to its executable if needed. The check exercises both viewports, the expanded model, screen selection, inspector tabs, review requests and unshared WebAssembly memory. Set `DUI_OPEN_FRAMES` to an existing directory to save the frames.
+Replace `RUN_DIR` with the map result’s `output` directory. For a comparison, pass two runs of the same project, newest first. To verify the Workspace fixture, keep the server running and replace `URL` below with the printed `http://127.0.0.1` URL in another terminal. This optional Rust test launches Chromium. Set `DUI_CHROMIUM` to its executable if needed.
+
+```sh
+DUI_OPEN_URL="URL" cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::open::workspace -- --ignored --exact --nocapture
+```
+
+At 1440×920 and 390×844 the check waits for all four cards and verifies the expanded model, comments and comparison requests, screen and state selection, inspector tabs, theme, control bounds and nonshared WebAssembly memory. When local execution is enabled it waits for the selected screen’s painted revision. With `--no-execute` the check covers the saved preview only. Set `DUI_OPEN_FRAMES` to a private output directory to save the frames.
 
 To package the prebuilt directory in the binary, run `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`. The build reads `adapters/render-gpui/target/web` by default. Set `DUI_GPUI_WEB_DIR` to override it. Relative paths at build time start at the repository root and runtime paths start at the working directory. See [local viewer selection and archive URLs](web-viewer.md#local-viewer).
 

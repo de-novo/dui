@@ -16,6 +16,8 @@ mod live_proxy;
 mod login;
 mod network;
 mod observation;
+#[cfg(test)]
+mod open_trace;
 mod overlays;
 mod render_back;
 #[cfg(test)]
