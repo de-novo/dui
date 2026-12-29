@@ -4,7 +4,7 @@ import surroundings from "../../rules/input/native-surroundings.v1.json" with { 
 import { changeRules, contentRules } from "./content.mts";
 import { controlTree } from "./controls.mjs";
 import { ACTIONS } from "./content-actions.mjs";
-import { withSelected } from "./content-facts.mjs";
+import { withSelected } from "./content-host.mts";
 import { calendarParts } from "./calendar-values.mts";
 import { withStateBlocks } from "./surroundings.mts";
 import { withImpliedParts } from "./device.mts";

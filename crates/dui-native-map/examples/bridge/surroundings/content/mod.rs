@@ -1,0 +1,170 @@
+//! Carry live widgets through the catalog's ordered content writes.
+use super::*;
+mod colors;
+mod prepared;
+mod selected;
+mod steps;
+#[link(wasm_import_module = "objects")]
+unsafe extern "C" {
+    safe fn slice(value: Js, start: f64, end: f64) -> Js;
+    safe fn assign(target: Js, source: Js);
+}
+fn port(key: &str) -> Js {
+    Js(5).field(key)
+}
+fn absent(v: Js) -> bool {
+    v == NONE || null(v)
+}
+fn fallback(v: Js, default: impl FnOnce() -> Js) -> Js {
+    if absent(v) { default() } else { v }
+}
+fn keyed(key: Js, value: Js) -> Js {
+    let out = fresh();
+    define(out, key, value);
+    out
+}
+fn write(v: Js, key: &str, value: Js) -> Js {
+    spread(v, object([(key, value)]))
+}
+fn populated(v: Js) -> impl Iterator<Item = (u32, Js)> {
+    (0..length(v))
+        .filter(move |&i| has(v, numeric(f64::from(i))))
+        .map(move |i| (i, at(v, i)))
+}
+fn mapped(v: Js, mut apply: impl FnMut(u32, Js) -> Outcome) -> Outcome {
+    let out = array();
+    resize(out, length(v));
+    for (i, item) in populated(v) {
+        set(out, numeric(f64::from(i)), apply(i, item)?)
+    }
+    Ok(out)
+}
+fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
+    if equal(plan, NONE) {
+        plan = pair(port("contentPlan"), node, pass)?
+    }
+    let platform = node.field("platform");
+    let rules = triple(
+        port("contentRules"),
+        platform,
+        node.field("type"),
+        node.field("kind"),
+    )?;
+    let exact = fallback(rules.field("exact"), fresh);
+    let given = fallback(node.field("arguments"), fresh);
+    let facts = fallback(node.field("facts"), array);
+    let found = object([
+        ("children", array()),
+        ("style", array()),
+        ("unresolved", array()),
+        ("rest", fresh()),
+        ("slots", fresh()),
+        ("states", array()),
+        ("numbers", fresh()),
+        ("calendar", fresh()),
+        ("first", array()),
+        ("uncalled", array()),
+        ("missing", array()),
+        ("replaced", callback(port("set"), &[])?),
+        ("handed", array()),
+    ]);
+    let actions = port("actions");
+    let keys = keys(actions);
+    for entry in entries(plan.field("actions")) {
+        let name = at(entry, 0);
+        let rule = get(
+            if truth(at(entry, 1)) {
+                exact
+            } else {
+                rules.field("any")
+            },
+            name,
+        );
+        let mut value = get(given, name);
+        if rule.yes("code") {
+            value = single(port("returned"), value)?;
+            let count = get(given, rule.field("count"));
+            if is_array(value) && finite(count) && as_number(count).fract() == 0. {
+                value = slice(value, 0., as_number(count))
+            }
+        }
+        if value == NONE {
+            append(found.field("uncalled"), name)
+        } else {
+            let action = entries(keys).find(|&k| own(rule, k)).unwrap_or(NONE);
+            let context = object([
+                ("platform", platform),
+                ("name", name),
+                ("rule", rule),
+                ("given", given),
+                ("apple", node.field("apple")),
+                ("speaker", node.field("speaker")),
+                ("facts", facts),
+                ("read", port("read")),
+            ]);
+            match triple(get(actions, action), found, value, context) {
+                Ok(answer) if !equal(answer, boolean(false)) => continue,
+                Ok(_) => {}
+                Err(err) => {
+                    let error = err.field("error");
+                    if !truth(single(port("missing"), error)?) {
+                        return Err(err);
+                    }
+                    append(found.field("missing"), error.field("message"));
+                    continue;
+                }
+            }
+        }
+        append(found.field("unresolved"), name)
+    }
+    let pick = found.field("pick");
+    if pick != NONE {
+        let selected = if null(pick) {
+            array()
+        } else {
+            triple(
+                port("slice"),
+                found.field("children"),
+                pick,
+                add(pick, numeric(1.)),
+            )?
+        };
+        set(found, text("children"), selected)
+    }
+    let rest = fresh();
+    for name in entries(plan.field("rest")) {
+        define(rest, name, get(given, name))
+    }
+    set(found, text("rest"), rest);
+    if exact.yes("$control") {
+        set(found, text("control"), exact.field("$control"))
+    }
+    if !equal(pass, text("shared")) {
+        pair(
+            port("prepend"),
+            found.field("style"),
+            fallback(exact.field("$style"), fresh),
+        )?;
+    }
+    Ok(found)
+}
+fn project() -> Outcome {
+    let (a, b, c) = (Js(2), Js(3), Js(4));
+    match string_value(Js(1)).as_str() {
+        "withContentColors" => colors::project(a, b, c),
+        "asCall" => Ok(colors::as_call(a, b, c)),
+        "withSelected" => selected::mark(a, b, c),
+        "readContent" => read(a, b, c),
+        "defaultContent" => Ok(fallback(
+            pair(port("contentRules"), a.field("platform"), a.field("type"))?
+                .field("exact")
+                .field("$content"),
+            fresh,
+        )),
+        _ => prepared::run(Js(1), a, b, c),
+    }
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn widget_content() -> u32 {
+    reply(project())
+}
