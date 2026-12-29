@@ -31,6 +31,8 @@ Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inhe
 
 Run `cargo test --locked -p dui-check --example apple-proofs` to check the recorded symbol modes and AppKit and Catalyst metric lengths. The live comparison still needs the SDK evidence and the existing Node model converter.
 
+The Rust `gpui-pictures platform` example compares what dui paints of platform controls with the recorded pictures of each host. It judges the texts, their colors and places, and writes what the pictures prove with `--proofs`. `--metric-lengths` replays lengths written in other units. `gpui-pictures sizes MODELS` checks the size an AppKit control takes by itself, on macOS only. The converters of native inputs still run in Node through `adapters/native-map/widget-proofs.mts`. The scripts left in `adapters/render-gpui/scripts` serve recorded evidence, other platform scripts and the two opt-in Chrome comparisons.
+
 For opt-in iOS panel references, run `cargo run --locked -p dui-check --example ios-panels -- capture` on macOS with Xcode. Set `DUI_SIMULATOR` to the UDID of an already booted simulator with English as its first language before capture. The Swift host presents UIKit panels. Run `cargo run --locked -p dui-check --example ios-panels -- measure` offline to replace the crops and update the iPhone and iPad tables. A missing light or dark picture keeps the previous measurement. The tables retain their historical source identifier.
 
 Rust uses the recorded form and radio group frames to place titles, controls and card rows. Token fields measure each style against the plain text baseline at the same size.

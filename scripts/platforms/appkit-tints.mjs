@@ -10,7 +10,7 @@
 //   … --reuse                                          with the first color as it was drawn last
 //
 // The pictures of the first color stay in target/appkit-host-seeded, where
-// compare-platform-pictures.mjs --host appkit --seed #2e7d32 reads them.
+// gpui-pictures platform --host appkit --seed #2e7d32 reads them.
 import { execFile, execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

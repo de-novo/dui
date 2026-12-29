@@ -163,7 +163,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | 未解析的值，绘制为占位符（`placeholder-only`） | 563 |
 | **合计** | **8941** |
 
-当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元即已证明。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`compare-platform-pictures.mjs --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
+当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元即已证明。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`gpui-pictures platform --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 
 常规 Chrome 比较允许最多 8 个像素在任一颜色通道上与另一张图片相邻像素取值范围的距离超过 24。通过比较的图片仍可能有抗锯齿或颜色差异。只有尺寸相同且每个坐标的所有通道值都相同，才算像素完全一致。[排版测量结果](../../.github/pr-evidence/web-type-controls/rgb.tsv)还列出同一坐标上任一 RGB 通道相差超过 2 的像素数量和百分比。数量为 0 时仍可能有更小的差异。每个 unsupported 行的 `detail` 用通俗的话说明原因以及 dui 对该模型的报告。`npm run check:column` 不绘制，逐行与判定核对。
 
@@ -201,7 +201,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 生成每个单元的行，并用通俗的话写明原因。 |
 | [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 用 `tools/draw-models` 和经由 Web 渲染器的 Chrome 绘制单元模型并比较图片；`--verdicts` 记录判定。 |
 | [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 已提交的每张单元图片的判定，以及比较所用的 Chrome 和选项。 |
-| [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`compare-platform-pictures.mjs --proofs`）。 |
+| [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`gpui-pictures platform --proofs`）。 |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | GPUI platform column：以 JSON 数据记录 renderer 环境和全部 cell 结果。 |
@@ -227,12 +227,12 @@ cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 -
 cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts --filter style.wrapShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
-# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
-node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+# (a whole run in the host's own look; see gpui-pictures platform for each host).
+cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host gtk --proofs
 
 # Replay the AppKit alignment and Core Animation copy controls at both sizes and scales.
 npm run build:native-map
-node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths
+cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host appkit-values --metric-lengths
 
 # Optional offscreen Apple and Android publication, from the repository root.
 # Use the native map and draw-models built above, with JDK 21 and macOS 26.5.

@@ -2,7 +2,7 @@
 // input each, for the values of the model that no browser can show. The UIKit host runs under
 // Mac Catalyst without a simulator, the AppKit host as a tool. Opt-in: it needs a Mac with
 // Xcode. The pictures stay in target/uikit-values and target/appkit-values; compare them with
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values
+//   cargo run --locked --release --quiet -p dui-check --example gpui-pictures -- platform --host uikit-values
 //
 //   node scripts/platforms/value-cases.mjs [--iphone] [--only a,b | --record]
 // writes the tools and the names of the cases to rules/controls/measured/uikit-values.v1.json

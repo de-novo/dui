@@ -347,12 +347,11 @@ fn every_text_series_includes_all_measured_controls_and_their_actual_verdicts() 
     Ok(())
 }
 
+/// A change of a document, by what it does.
+type Change<'a> = (&'a str, &'a dyn Fn(&mut Json));
+
 /// Changes one value of a document and expects that it is refused.
-fn refused(
-    document: &Json,
-    check: impl Fn(&Json) -> Result<()>,
-    changes: &[(&str, &dyn Fn(&mut Json))],
-) {
+fn refused(document: &Json, check: impl Fn(&Json) -> Result<()>, changes: &[Change<'_>]) {
     for (name, change) in changes {
         let mut copy = document.clone();
         change(&mut copy);
@@ -372,9 +371,10 @@ fn at<'a>(document: &'a mut Json, path: &str) -> &'a mut Json {
     })
 }
 fn list<'a>(document: &'a mut Json, path: &str) -> &'a mut Vec<Json> {
-    match at(document, path) {
-        Json::Arr(items) => items,
-        other => panic!("{path} is no list: {other:?}"),
+    if let Json::Arr(items) = at(document, path) {
+        items
+    } else {
+        panic!("{path} is no list")
     }
 }
 fn add(document: &mut Json, path: &str, amount: f64) {
