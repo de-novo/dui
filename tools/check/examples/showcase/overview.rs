@@ -1,4 +1,5 @@
 //! Decode an archive graph into the screens, captures and links a viewer lists first.
+#[path = "overview/preview.rs"]
 mod preview;
 
 use crate::Result;

@@ -85,8 +85,9 @@ jobs:
       - name: Compare measured look tables through the Rust Wasm binding
         run: |
           cargo test --locked -p dui-native-map --example look-tools
+          cargo test --locked -p dui-native-map --example apple-looks
           cargo test --locked -p dui-native-map --example native-map-tools -- --test-threads=2
-          for look in uikit appkit adwaita gtk; do
+          for look in appkit adwaita gtk; do
             node "scripts/platforms/$look-look.mjs"
           done
           for look in android-views android-material android-material2 compose; do
@@ -112,8 +113,6 @@ jobs:
         run: |
           npm ci --prefix fixtures/web-frameworks/vue
           cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
-      - name: Test the browserless runtime
-        run: node --test 'adapters/browserless-execute/**/*.test.m[jt]s'
       - run: python3 -B scripts/platforms/test_catalog.py
       - name: Test the native viewer audit rules and staged manifest
         run: cargo test --locked -p dui-check --example viewer-check
@@ -256,19 +255,19 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- audit
           cargo run --locked -p dui-check --example cli-cases -- design-audit
           cargo run --locked -p dui-check --example cli-cases -- query-params
-          node scripts/check-p2-rules.mts
+          cargo run --locked -p dui-check --example cli-cases -- p2-rules
           node scripts/check-ui-sdk-primitives.mts
           node scripts/check-real-api.mts
-          node scripts/check-branch-diff.mts
-          node scripts/check-universal-web.mts
-          node scripts/check-tui.mts
-          node scripts/check-android.mts
-          node scripts/check-ios.mts
-          node scripts/check-electron.mts
+          cargo run --locked -p dui-check --example cli-cases -- branch-diff
+          cargo run --locked -p dui-check --example cli-cases -- universal-web
+          cargo run --locked -p dui-check --example cli-cases -- tui
+          cargo run --locked -p dui-check --example cli-cases -- android
+          cargo run --locked -p dui-check --example cli-cases -- ios
+          cargo run --locked -p dui-check --example cli-cases -- electron
           node scripts/check-radix-nextjs.mts
           cargo run --locked -p dui-check --example cli-cases -- box-model
           cargo run --locked -p dui-check --example compiler-oracles
-          node scripts/check-reliability.mts
+          cargo run --locked -p dui-check --example cli-cases -- reliability
           cargo run --locked -p dui-check --example cli-cases -- settle
           node scripts/check-browserless-map.mts
           node scripts/check-map-thumbnails.mts
@@ -277,7 +276,7 @@ jobs:
           cargo run --locked --quiet -p dui-check --example html-cases
           node scripts/check-html-cards.mts
           node scripts/check-auth-and-pr-diff.mts
-          node scripts/check-vite7.mts
+          cargo run --locked -p dui-check --example cli-cases -- vite7
   # The Chrome proofs of every cell take longer than one job may run, so three jobs check
   # interleaved thirds of the cells; each also regenerates the fixtures and runs the tests.
   render-web-cells:

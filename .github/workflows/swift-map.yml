@@ -6,7 +6,9 @@ on:
       - "fixtures/swiftui-map/**"
       - "crates/dui/src/native_map.rs"
       - "crates/dui/src/native_map/**"
-      - "scripts/check-swift-map.mts"
+      - "tools/check/examples/cli-cases/**"
+      - "tools/check/examples/showcase/overview.rs"
+      - "tools/check/examples/showcase/overview/**"
       - "scripts/capture-home-assistant-ios.py"
       - "fixtures/home-assistant-ios-capture/**"
       - ".github/workflows/swift-map.yml"
@@ -37,7 +39,7 @@ jobs:
           node-version: 26
       - run: npm ci && cargo build --locked --bin dui
       - name: Map the SwiftUI rule fixture from its index store
-        run: node scripts/check-swift-map.mts
+        run: cargo run --locked -p dui-check --example cli-cases -- swift-map
 
   home-assistant:
     runs-on: macos-26

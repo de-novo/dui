@@ -114,7 +114,7 @@ fn shape(m: &F, draw: &str) -> Read<F> {
 pub(super) fn directed_shape(m: &F, draw: &str, direction: &str) -> Read<F> {
     mark_shape(m, draw, direction, 0.)
 }
-fn mark_shape(m: &F, draw: &str, direction: &str, arg: f64) -> Read<F> {
+pub(crate) fn mark_shape(m: &F, draw: &str, direction: &str, arg: f64) -> Read<F> {
     let x = n(m, "x")?;
     let y = n(m, "y")?;
     let width = n(m, "width")?;
@@ -144,7 +144,7 @@ fn paint(f: &impl Measurements, token: &str, id: &str, name: &str, field: Option
     f.panel_color(token, id, name, field, false)
         .map(|s| text(&s))
 }
-fn placed(f: &impl Measurements, key: &str, m: &F, shape: F, x: f64, y: f64) -> Read<F> {
+pub(crate) fn placed(f: &impl Measurements, key: &str, m: &F, shape: F, x: f64, y: f64) -> Read<F> {
     f.glyph(key, shape)?;
     let style = F::object([
         ("position", text("absolute")),

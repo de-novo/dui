@@ -9,7 +9,7 @@ export interface Rules {
   dui_integer(fraction: number, min: number, max: number): number;
   dui_processors(): number;
   dui_quota_exceeded(length: number): number;
-  dui_variant(byte: number): number;
-  dui_version(byte: number, version: number): number;
+  dui_uuid(a: number, b: number, c: number, d: number): number;
+  dui_uuid_at(time: number, a: number, b: number, c: number, d: number): number;
   dui_word(cursor: number): number;
 }

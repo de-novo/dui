@@ -1,0 +1,6 @@
+<html><body><div id="app"></div><script>
+      setTimeout(() => {
+        history.replaceState(null, "", "/dashboard");
+        document.querySelector("#app").innerHTML = "<h1>Live Server</h1><a href='/docs'>Docs</a><a href='/dashboard'>Current screen</a>";
+      }, 900);
+    </script></body></html>

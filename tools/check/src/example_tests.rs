@@ -1,5 +1,7 @@
 //! `cargo test` builds examples without running their tests. Require a command
-//! for every workspace example that has tests, so a new one cannot be missed.
+//! for every workspace example that has tests, and accept only arguments that
+//! keep them all running. Test files outside an examples folder and separate
+//! Cargo workspaces are not covered.
 use crate::{Result, output, rust_sources};
 use regex::Regex;
 use serde::Deserialize;
@@ -11,6 +13,12 @@ use std::{
 };
 
 const WORKFLOW: &str = ".github/workflows/style.yml";
+
+// Filters that leave out only tests `dui-render-browserless` also compiles.
+const FILTERED: [(&str, &str, &str); 2] = [
+    ("dui-check", "worker-rules", "bindings::"),
+    ("dui-check", "capture-chrome-reference", "--skip inputs::"),
+];
 
 #[derive(Deserialize)]
 struct Metadata {
@@ -58,11 +66,14 @@ fn commands(workflow: &str) -> Result<BTreeSet<(String, String)>> {
     let command = Regex::new(
         r"(?m)^\s*(?:- )?(?:run: )?(?:\w+=\S+ )*cargo test --locked -p (\S+) --example (\S+)(?: -- (.+))?$",
     )?;
+    let complete = Regex::new(r"^(?:--test-threads=\d+|--include-ignored)$")?;
     Ok(command
         .captures_iter(workflow)
         .filter(|c| {
-            c.get(3)
-                .is_none_or(|args| args.as_str().split_whitespace().all(|s| s != "--ignored"))
+            c.get(3).is_none_or(|args| {
+                args.as_str().split(' ').all(|arg| complete.is_match(arg))
+                    || FILTERED.contains(&(&c[1], &c[2], args.as_str()))
+            })
         })
         .map(|c| (c[1].to_owned(), c[2].to_owned()))
         .collect())
@@ -78,6 +89,7 @@ fn unrun(package: &Package, commands: &BTreeSet<(String, String)>) -> Result<BTr
     if !dir.is_dir() {
         return Ok(missing);
     }
+    let has_test = Regex::new(r"(?m)^(?:[^/\n]|/[^/\n])*#\[(?:\w+::)*test\b")?;
     let mut examples = Vec::new();
     for target in &package.targets {
         if target.kind.iter().any(|kind| kind == "example") {
@@ -86,21 +98,18 @@ fn unrun(package: &Package, commands: &BTreeSet<(String, String)>) -> Result<BTr
     }
     for file in rust_sources(&dir)? {
         let source = fs::read_to_string(&file)?;
-        if !source
-            .lines()
-            .any(|s| s.trim_start().starts_with("#[test]"))
-        {
+        if !has_test.is_match(&source) {
             continue;
         }
-        // A folder without its own main.rs belongs to the examples that name it
-        // in a module path.
+        // A folder with its own target belongs to that target. Another folder
+        // belongs to the examples that name it in a module path.
         let entry = file.strip_prefix(&dir)?.iter().next().ok_or("empty path")?;
-        let folder = format!("\"{}/", Path::new(entry).display());
+        let folder = format!("#[path = \"{}/", Path::new(entry).display());
+        let own = |target: &Target| target.src_path.starts_with(dir.join(entry));
+        let has_own = examples.iter().any(|(target, _)| own(target));
         let owners: Vec<_> = examples
             .iter()
-            .filter(|(target, text)| {
-                target.src_path.starts_with(dir.join(entry)) || text.contains(&folder)
-            })
+            .filter(|(target, text)| own(target) || (!has_own && text.contains(&folder)))
             .map(|(target, _)| *target)
             .collect();
         let runs = |target: &&Target| {
@@ -130,13 +139,19 @@ mod tests {
              \x20     - run: cargo test --locked -p a --example threads -- --test-threads=1\n\
              \x20         DUI_BIN=\"$PWD/dui\" cargo test --locked -p a --example all -- --include-ignored\n\
              \x20         cargo test --locked -p a --example host -- --ignored\n\
+             \x20         cargo test --locked -p a --example filter -- no_such_test\n\
+             \x20         cargo test --locked -p a --example skip -- --skip tests\n\
+             \x20         cargo test --locked -p a --example list -- --list\n\
+             \x20         cargo test --locked -p a --example hidden || true\n\
+             \x20         cargo test --locked -p a --example worker-rules -- bindings::\n\
+             \x20         cargo test --locked -p dui-check --example worker-rules -- bindings::\n\
              \x20         # cargo test --locked -p a --example comment\n\
              \x20         cargo run --locked -p a --example tool\n\
              \x20         cargo test --locked -p a --example built --no-run\n",
         )
         .expect("commands");
         let names: Vec<_> = found.iter().map(|(_, name)| name.as_str()).collect();
-        assert_eq!(names, ["all", "plain", "threads"]);
+        assert_eq!(names, ["all", "plain", "threads", "worker-rules"]);
     }
 
     #[test]
@@ -146,7 +161,14 @@ mod tests {
         let test = "#[cfg(test)]\nmod tests {\n    #[test]\n    fn works() {}\n}\n";
         for (file, text) in [
             ("single.rs", test),
-            ("quiet.rs", "fn main() {}\n"),
+            (
+                "quiet.rs",
+                "// #[test]\nfn main() { println!(\"folder/part\"); }\n",
+            ),
+            (
+                "inline.rs",
+                "mod tests { #[tokio::test] async fn works() {} }\n",
+            ),
             ("folder/main.rs", "mod part;\n"),
             ("folder/part.rs", test),
             ("linked.rs", "#[path = \"shared/part.rs\"]\nmod part;\n"),
@@ -169,18 +191,24 @@ mod tests {
             targets: vec![
                 target("single", "single.rs", false),
                 target("quiet", "quiet.rs", false),
+                target("inline", "inline.rs", false),
                 target("folder", "folder/main.rs", false),
                 target("linked", "linked.rs", false),
             ],
         };
         let missing = unrun(&package, &BTreeSet::new()).expect("check");
-        assert_eq!(missing.len(), 4);
-        for name in ["a: single", "a: folder", "a: linked"] {
+        assert_eq!(missing.len(), 5);
+        for name in ["a: single", "a: inline", "a: folder", "a: linked"] {
             assert!(missing.contains(name), "{name}");
         }
         fs::remove_dir_all(examples.join("orphan")).expect("remove");
         package.targets[0].test = true;
-        let run = ["folder", "linked"].map(|name| ("a".to_owned(), name.to_owned()));
+        let names = ["inline", "linked", "quiet"].map(|name| ("a".to_owned(), name.to_owned()));
+        assert_eq!(
+            unrun(&package, &names.into()).expect("check"),
+            BTreeSet::from(["a: folder".to_owned()])
+        );
+        let run = ["inline", "folder", "linked"].map(|name| ("a".to_owned(), name.to_owned()));
         assert_eq!(
             unrun(&package, &run.into()).expect("check"),
             BTreeSet::new()

@@ -1,24 +1,22 @@
-// The built route uses ECMAScript regular expressions. Both server interfaces
-// receive the same request, with native string conversion and URL semantics.
-interface Matcher {
-  regex: string;
-  namedRegex?: string;
-  flags?: string;
-  page?: string;
+// Applies the planned request with the regular expressions and the URLs of the host. Both server
+// interfaces receive the same request.
+/** The expression of a built route. */
+export interface Matcher {
+  pattern: string;
+  flags: string;
+  page?: unknown;
 }
 interface Plan {
-  method: unknown;
-  headers: Record<string, unknown> | null;
-  defaults: [string, string][];
-  cookies: Record<string, unknown> | null;
-  searchParams: Record<string, unknown[]>;
+  method: string;
+  headers: [string, string][];
+  searchParams: [string, string[]][];
   applied: { type: string; provenance: unknown }[];
   route?: string | null;
   matcher?: Matcher | null;
 }
 
 function checkRoute(matcher: Matcher | null | undefined, pathname: string) {
-  if (typeof matcher?.regex !== "string") {
+  if (!matcher) {
     return {
       type: "route-matcher-missing",
       reason: "no official built route matcher was recorded for the emitted server entry",
@@ -26,7 +24,7 @@ function checkRoute(matcher: Matcher | null | undefined, pathname: string) {
   }
   let regex;
   try {
-    regex = new RegExp(matcher.namedRegex ?? matcher.regex, matcher.flags ?? "");
+    regex = new RegExp(matcher.pattern, matcher.flags);
   } catch (error) {
     return {
       type: "route-matcher-missing",
@@ -50,25 +48,11 @@ export function bindRequest(
   runtimeMatcher: Matcher | undefined,
   diagnostics: { appliedInputs: unknown[]; unresolvedInputs: unknown[] },
 ) {
-  const headers: Record<string, string> = {};
-  for (const [name, value] of Object.entries(plan.headers ?? {})) {
-    if (value !== null)
-      headers[name.toLowerCase()] = Array.isArray(value) ? value.join(", ") : String(value);
-  }
-  for (const [name, value] of plan.defaults) headers[name] = value;
-  const cookies = Object.entries(plan.cookies ?? {}).map(
-    ([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`,
-  );
-  if (cookies.length) {
-    headers.cookie = headers.cookie
-      ? `${headers.cookie}; ${cookies.join("; ")}`
-      : cookies.join("; ");
-  }
   diagnostics.appliedInputs.push(...plan.applied);
   const url = new URL(address, "https://dui.local");
-  for (const [name, items] of Object.entries(plan.searchParams)) {
+  for (const [name, items] of plan.searchParams) {
     url.searchParams.delete(name);
-    for (const item of items) url.searchParams.append(name, String(item));
+    for (const item of items) url.searchParams.append(name, item);
   }
   const failure = checkRoute(runtimeMatcher ?? plan.matcher, url.pathname);
   if (failure) {
@@ -81,8 +65,8 @@ export function bindRequest(
     return undefined;
   }
   return {
-    method: String(plan.method).toUpperCase(),
-    headers,
+    method: plan.method,
+    headers: Object.fromEntries(plan.headers),
     url,
     target: url.pathname + url.search,
   };
