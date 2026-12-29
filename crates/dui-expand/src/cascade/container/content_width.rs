@@ -93,7 +93,7 @@ impl ContainerWidth<'_> {
             } => query_length_px(
                 &sm::Length { value, unit },
                 self.root_font_size,
-                self.ctx.viewport,
+                self.ctx.tree.length_viewport(self.ctx.viewport),
             )
             .map(Declared::Px),
             Decision::Winner {

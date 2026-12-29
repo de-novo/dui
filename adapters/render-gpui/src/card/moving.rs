@@ -50,6 +50,11 @@ impl Pace {
         }
     }
 
+    /// A frame that may take `time`, but never less than any frame.
+    pub fn with_least(time: Duration) -> Self {
+        Self::with_time(time.max(TIME))
+    }
+
     /// How many cards showed something else than they will when the map rests.
     pub fn inexact(&self) -> usize {
         self.inexact

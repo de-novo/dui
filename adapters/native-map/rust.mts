@@ -138,7 +138,6 @@ type Projection =
   | "visual_gray"
   | "android_context"
   | "compose_choice"
-  | "window_content"
   | "android_look"
   | "content_proofs"
   | "offline_styles"
@@ -200,8 +199,7 @@ type Projection =
   | "ordered_views"
   | "cell_rows"
   | "live_actions"
-  | "item_action"
-  | "window_action";
+  | "item_action";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   __stack_pointer: WebAssembly.Global;
@@ -334,7 +332,6 @@ export function project(operation: Projection, ...args: unknown[]) {
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
   operation:
-    | "window_content"
     | "android_look"
     | "content_proofs"
     | "offline_styles"
@@ -343,8 +340,7 @@ export function checkedProject(
     | "android_context"
     | "android_change"
     | "live_actions"
-    | "item_action"
-    | "window_action",
+    | "item_action",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);

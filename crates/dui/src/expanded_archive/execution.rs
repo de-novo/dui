@@ -144,8 +144,12 @@ impl ArchiveExecution {
             },
         )
         .map_err(|(_, error)| archive_failure_code(error["reason"].as_str().unwrap_or_default()))?;
-        if let Some(reason) = prepared.failure {
-            return Err(archive_failure_code(&reason));
+        if let Some(reason) = &prepared.failure {
+            return Err(if prepared.draws_nothing() {
+                "draws-nothing"
+            } else {
+                archive_failure_code(reason)
+            });
         }
         let mut expanded = match prepared.expanded {
             Some(runtime::PreparedExpansion::Expanded(e)) => e.model,

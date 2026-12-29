@@ -7,12 +7,6 @@ fn rules() -> Value {
     let file: Json = serde_json::from_str(file).expect("the word rules");
     Value::of(&file["platforms"]["flutter"]["words"])
 }
-fn part(owner: &Value, path: &str) -> Value {
-    let owner = std::slice::from_ref(owner);
-    scope(owner, |args| {
-        value(path.split('.').fold(args[0], Js::field))
-    })
-}
 struct Speaker {
     all: Value,
     screen: Value,

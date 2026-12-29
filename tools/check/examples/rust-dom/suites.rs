@@ -11,6 +11,9 @@ use std::{
 /// What a developer build prints when it starts a page.
 const RUNS: &str = "a page runs on the Rust DOM";
 const MISSING: &str = "the Rust DOM has no ";
+/// The tests that started a page in the last recorded run. Fewer means that the count lost some,
+/// not that the Rust DOM got better. Change it with the tests, and say why in the pull request.
+const PAGES: usize = 606;
 
 /// Runs the suites on one DOM after the other. Failing tests are a result, not an error.
 pub fn run(folder: &Path) -> Result<String> {
@@ -27,7 +30,12 @@ pub fn run(folder: &Path) -> Result<String> {
             .status()?;
         Ok(fs::read_to_string(file)?)
     };
-    Ok(table(&log("jsdom.log", "0")?, &log("rust.log", "1")?))
+    let (table, pages) = table(&log("jsdom.log", "0")?, &log("rust.log", "1")?);
+    if pages < PAGES {
+        print!("{table}");
+        return Err(format!("only {pages} tests start a page, and there were {PAGES}").into());
+    }
+    Ok(table)
 }
 
 #[derive(Default, Debug, PartialEq)]
@@ -76,7 +84,8 @@ fn missing(output: &str) -> BTreeSet<&str> {
         .collect()
 }
 
-pub fn table(jsdom: &str, rust: &str) -> String {
+/// The report on two logs, and how many tests start a page.
+pub fn table(jsdom: &str, rust: &str) -> (String, usize) {
     let (jsdom, rust) = (tests(jsdom), tests(rust));
     // A test that starts no page says nothing about a DOM. One that shares the page of another test
     // does not print that it runs, but it fails with it.
@@ -121,7 +130,7 @@ pub fn table(jsdom: &str, rust: &str) -> String {
     if !only.is_empty() {
         let _ = writeln!(out, "\nOnly on the Rust DOM:\n{}", only.join("\n"));
     }
-    out
+    (out, all)
 }
 
 #[test]
@@ -136,7 +145,8 @@ fn a_test_counts_when_it_starts_a_page_and_misses_no_api() {
         TypeError: the Rust DOM has no Element.animate\n    at a.js\n\n\
         ---- three stdout ----\na page runs on the Rust DOM\n\n\
         successes:\n    one\n";
-    let table = table(jsdom, rust);
+    let (table, pages) = table(jsdom, rust);
+    assert_eq!(pages, 4);
     assert!(
         table.starts_with(
             "4 tests start a page. 1 start none and are not counted.\n\

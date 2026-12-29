@@ -57,6 +57,14 @@ pub(super) fn first_that_draws<'a>(
     Ok(own)
 }
 
+impl ExecutionPreparation<'_> {
+    /// Whether the page ran and has nothing to see.
+    pub(crate) fn draws_nothing(&self) -> bool {
+        let evidence = self.evidence.as_ref();
+        evidence.is_some_and(|evidence| evidence[DRAWS_NOTHING].is_string())
+    }
+}
+
 /// A page without anything to see.
 pub(super) struct EmptyPage {
     reason: String,

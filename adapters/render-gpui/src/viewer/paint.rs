@@ -350,8 +350,13 @@ impl Viewer {
         }
         let mut painted = Painted::default();
         // A saved picture that is on its way does not wait for such a long frame.
-        if self.laying_out && !self.live_awaited && self.rest.rests() {
-            painted.pace = crate::Pace::with_time(BETWEEN_LAYOUTS);
+        let began = web_time::Instant::now();
+        if !self.live_awaited && self.rest.rests() {
+            painted.pace = if self.laying_out {
+                crate::Pace::with_time(BETWEEN_LAYOUTS)
+            } else {
+                crate::Pace::with_least(self.next_frame.time(began))
+            };
         }
         let canvas = Rect {
             origin: point(px(0.), px(0.)),
@@ -400,7 +405,7 @@ impl Viewer {
             }
         });
         let pace = &painted.pace;
-        if (self.next_frame).follows(pace.inexact(), pace.needs_frame()) {
+        if (self.next_frame).follows(began, pace.inexact(), pace.needs_frame()) {
             window.request_animation_frame();
         }
         let selected = self.selected.and_then(|i| rects[i]);

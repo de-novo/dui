@@ -23,6 +23,7 @@ unsafe extern "C" {
     fn reload();
     fn traverse(delta: i32);
     fn now() -> f64;
+    fn date() -> f64;
     fn activate(element: u32, event: u32);
     fn supports(element: u32);
     /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
@@ -184,6 +185,9 @@ impl Host for JavaScript {
     }
     fn now(&self) -> f64 {
         unsafe { now() }
+    }
+    fn date(&self) -> f64 {
+        unsafe { date() }
     }
     fn activate(&self, element: u32, event: u32) -> Answer<()> {
         unsafe { activate(element, event) }

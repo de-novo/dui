@@ -2,6 +2,15 @@
 //! supplies. The look tables and SDK class names belong to the host.
 use super::*;
 
+/// `Object.values`.
+fn members(v: Js) -> Js {
+    let out = array();
+    for key in v.fields() {
+        append(out, get(v, key))
+    }
+    out
+}
+
 /// Unknown SDK brightness arguments can be objects or non-finite numbers.
 /// Preserve them by identity, even when a wire response is cached.
 struct Schemes(Js);

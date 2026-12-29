@@ -1,17 +1,10 @@
-//! Results of the app's own callbacks. Only an observed result unwraps. A
-//! string describes source that did not run, so it holds no value.
+//! Results of the app's own callbacks.
 use super::*;
 use crate::observations::Observation;
 use serde_json::Value as V;
-pub(in super::super::super::super) fn returned(value: Js) -> Js {
-    if is_object(value) && own(value, text("result")) {
-        value.field("result")
-    } else if is_string(value) {
-        NONE
-    } else {
-        value
-    }
-}
+#[path = "returned.rs"]
+mod result;
+pub(in super::super::super::super) use result::returned;
 fn message(plan: &V, key: &str) -> Js {
     text(plan[key].as_str().unwrap_or_default())
 }

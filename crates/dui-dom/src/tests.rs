@@ -1,6 +1,6 @@
 use super::value::{Host, THROWN};
 use super::*;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
 const NOTHING: u32 = u32::MAX;
@@ -15,6 +15,7 @@ const THROWS: u32 = 52;
 const OPTIONS: u32 = 60;
 
 thread_local! {
+    static DATE: Cell<f64> = const { Cell::new(0.0) };
     static CALLS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 fn note(text: String) {
@@ -77,6 +78,9 @@ impl Host for Page {
     }
     fn now(&self) -> f64 {
         7.0
+    }
+    fn date(&self) -> f64 {
+        DATE.get()
     }
     fn activate(&self, element: u32, event: u32) -> Answer<()> {
         events::activate(element, event).map(drop)
@@ -365,6 +369,26 @@ fn media_queries_follow_the_screen_and_the_reader() {
     }
     let error = media::matches("(width > calc(1px))", &screen).expect_err("calc");
     assert_eq!(error, "the Rust DOM has no calc() in a media query");
+}
+
+#[test]
+fn a_page_sees_its_cookies_in_order_until_they_end() {
+    start("");
+    let write = |text: &str| set(DOCUMENT, "cookie", text.into());
+    for text in [
+        "a=1; path=/",
+        "b=2; max-age=60",
+        "c=3; path=/start",
+        "d=4; path=/other",
+    ] {
+        write(text);
+    }
+    write("a=5; path=/");
+    assert_eq!(get(DOCUMENT, "cookie"), "c=3; a=5; b=2".into());
+    DATE.set(60_000.0);
+    assert_eq!(get(DOCUMENT, "cookie"), "c=3; a=5".into());
+    write("a=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT");
+    assert_eq!(get(DOCUMENT, "cookie"), "c=3".into());
 }
 
 #[test]
