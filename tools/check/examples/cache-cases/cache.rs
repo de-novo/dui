@@ -78,8 +78,30 @@ fn normalized(report: &Value) -> Vec<Value> {
         .collect()
 }
 #[cfg(unix)]
+fn identity(file: &fs::File) -> Result<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = file.metadata()?;
+    Ok((meta.dev(), meta.ino()))
+}
+
+#[cfg(windows)]
+fn identity(file: &fs::File) -> Result<(u64, u64)> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
+    };
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the file remains open for the call. The output points to a
+    // writable structure of the exact type required by the Windows API.
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
+    Ok((u64::from(info.dwVolumeSerialNumber), index))
+}
+
 fn disk(dirs: &[&Path]) -> Result<Value> {
-    use std::{collections::BTreeMap, os::unix::fs::MetadataExt};
+    use std::collections::BTreeMap;
     let mut unique = BTreeMap::new();
     let mut files = 0;
     let mut logical = 0;
@@ -94,10 +116,11 @@ fn disk(dirs: &[&Path]) -> Result<Value> {
             if !name.ends_with(".png") || name.starts_with("thumb-") {
                 continue;
             }
-            let meta = fs::metadata(file.path())?;
+            let handle = fs::File::open(file.path())?;
+            let size = handle.metadata()?.len();
             files += 1;
-            logical += meta.len();
-            unique.insert((meta.dev(), meta.ino()), meta.len());
+            logical += size;
+            unique.insert(identity(&handle)?, size);
         }
     }
     let bytes = unique.values().sum::<u64>();
@@ -109,9 +132,21 @@ fn disk(dirs: &[&Path]) -> Result<Value> {
         json!({"logicalFiles":files,"logicalBytes":logical,"uniqueInodes":unique.len(),"uniqueBytes":bytes}),
     )
 }
-#[cfg(not(unix))]
-fn disk(_: &[&Path]) -> Result<Value> {
-    Err("device and inode checks require Unix".into())
+
+#[test]
+fn only_hard_links_share_file_identity() -> Result {
+    let dir = tempfile::tempdir()?;
+    let a = dir.path().join("a.png");
+    fs::write(&a, b"same bytes")?;
+    fs::hard_link(&a, dir.path().join("b.png"))?;
+    fs::copy(&a, dir.path().join("copy.png"))?;
+    fs::copy(&a, dir.path().join("thumb-a.png"))?;
+    let report = disk(&[dir.path()])?;
+    assert_eq!(
+        report,
+        json!({"logicalFiles":3,"logicalBytes":30,"uniqueInodes":2,"uniqueBytes":20})
+    );
+    Ok(())
 }
 fn counts(report: &Value, rendered: usize, hits: usize) {
     assert_eq!(report["cache"]["rendered"], rendered, "{}", report["cache"]);
