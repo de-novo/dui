@@ -1,5 +1,6 @@
 //! Executes the screens of an archive, with the static expansion as the fallback.
 
+use dui_core::action_replay::{Departure, Destination, UnresolvedDestination};
 use dui_core::source_model as sm;
 use serde_json::{Value, json};
 
@@ -164,9 +165,33 @@ impl ArchiveExecution {
                 location: Some(screen.location.clone()),
             });
         }
+        let replay = (expanded.executed_document.as_ref()).and_then(|page| page.replay.as_ref());
+        if let Some(departure) = replay.and_then(|replay| replay.departure.as_ref()) {
+            self.diagnostics.push(sm::Diagnostic {
+                code: "browserless-replay-departure".into(),
+                message: format!("{}: {}", screen.id, led_to(departure)),
+                location: Some(screen.location.clone()),
+            });
+        }
         publish_page(&mut expanded, &mut self.images, &prepared.dependencies)?;
         Ok((expanded, unverified))
     }
+}
+
+/// Where a replay led. The combined model keeps no evidence of the run itself.
+fn led_to(departure: &Departure) -> String {
+    let there = match &departure.to {
+        Destination::Screen { screen } => format!("the screen {screen}"),
+        Destination::Unresolved { reason } => match reason {
+            UnresolvedDestination::Unmapped => "an address without a screen".to_owned(),
+            UnresolvedDestination::Ambiguous => "an address of several screens".to_owned(),
+            UnresolvedDestination::External => "an address outside the application".to_owned(),
+        },
+    };
+    format!(
+        "step {} of the replay led to {there}, {}",
+        departure.step, departure.route
+    )
 }
 
 /// Copies the images of an executed page and of the pages inside its frames, and removes what
