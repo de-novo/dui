@@ -1,0 +1,2 @@
+import {createRoot} from 'react-dom/client';
+  createRoot(document.getElementById('app')!).render(<main><h1>Responsive</h1><label>Note<input id="note"/></label><label>Party<select defaultValue="one"><option value="one">One</option><option value="two">Two</option></select></label><div className="toolbar"><button id="first">One</button><button id="second">Two</button></div><section id="pane"><div className="actions"><button>Actions</button><button id="more">More</button></div><p id="wrap">{'Visible words '.repeat(15)}</p></section><footer id="bottom">Footer</footer></main>);

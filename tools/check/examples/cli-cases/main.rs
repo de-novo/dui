@@ -33,15 +33,19 @@ mod browserless;
     reason = "the showcase also reads page events and opens pages without a GPU"
 )]
 mod chrome;
+mod comments;
 mod compose;
 mod design;
 mod desktop;
+mod diffs;
 mod electron;
 mod frameworks;
 mod hosts;
 mod html;
 mod ios;
+mod locales;
 mod map_url;
+mod maps;
 mod mobile;
 mod mocks;
 mod next;
@@ -54,6 +58,7 @@ mod files {
                 .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
     }
 }
+mod overlays;
 #[path = "../showcase/overview.rs"]
 mod overview;
 mod page;
@@ -62,12 +67,15 @@ mod primitives;
 mod real_api;
 mod reliability;
 mod reload;
+mod responsive;
 mod router;
 mod rules;
 mod saves;
 mod shadow;
+mod source_inputs;
 mod swift;
 mod terminal;
+mod transitions;
 mod tree;
 mod tsx;
 mod viewer;
@@ -446,11 +454,12 @@ fn main() -> Result<()> {
         rest.retain(|arg| arg != "--verify-render");
         rest.len() != count
     };
-    let toolchain = (case == "web-frameworks")
+    let folder = ["web-frameworks", "native-map-viewer"]
+        .contains(&case)
         .then(|| {
             (!rest.is_empty())
                 .then(|| rest.remove(0))
-                .ok_or("pass the path to an installed Astro toolchain (see web-frameworks.yml)")
+                .ok_or("pass an installed Astro toolchain (see web-frameworks.yml) or an archive")
         })
         .transpose()?;
     let binary = rest
@@ -481,37 +490,47 @@ fn main() -> Result<()> {
         "box-model" => box_model(&c)?,
         "branch-diff" => branches::check(&c)?,
         "browserless-map" => browserless::check(&c)?,
+        "comments" => comments::check(&c)?,
         "compose" => compose::check(&c)?,
         "design-audit" => design::check(&c)?,
         "desktop-search" => desktop::search(&c)?,
+        "diff" => diffs::check(&c)?,
         "electron" => electron::check(&c)?,
+        "fact-overlays" => overlays::check(&c)?,
         "factory-defaults" => saves::check(&c, &saves::Factory)?,
         "field-shape" => saves::check(&c, &saves::Fields)?,
         "hot-reload" => reload::check(&c)?,
         "html-model" => html::check(&c)?,
+        "i18n" => locales::check(&c)?,
         "ios" => ios::check(&c)?,
         "jsx-locals" => saves::check(&c, &saves::Locals)?,
         "large-router" => router::check(&c)?,
         "m1-gates" => plans::check(&c)?,
         "map-mocks" => mocks::check(&c)?,
+        "map-thumbnails" => maps::thumbnails(&c)?,
         "map-url" => map_url::check(&c)?,
+        "native-map-viewer" => maps::native(&c, Path::new(&folder.ok_or("missing archive")?))?,
         "p2-rules" => rules::check(&c)?,
         "query-params" => query(&c)?,
         "radix-nextjs" => next::check(&c)?,
         "real-api" => real_api::check(&c)?,
         "reliability" => reliability::check(&c)?,
+        "responsive-preview" => responsive::check(&c)?,
         "settle" => settle(&c)?,
         "shadow-host-boundaries" => shadow::check(&c)?,
+        "source-inputs" => source_inputs::check(&c)?,
         "state-attributes" => saves::check(&c, &saves::Attributes)?,
         "svg-card-geometry" => saves::check(&c, &saves::Icon)?,
         "swift-map" => swift::check(&c)?,
+        "transitions" => transitions::check(&c)?,
         "tsx-model" => tsx::check(&c, verify_render)?,
         "tui" => terminal::check(&c)?,
         "ui-sdk-primitives" => primitives::check(&c)?,
         "universal-web" => web::check(&c)?,
         "vite7" => vite7::check(&c)?,
+        "viewer-renders" => maps::renders(&c)?,
         "web-frameworks" => {
-            frameworks::check(&c, Path::new(&toolchain.ok_or("missing Astro toolchain")?))?
+            frameworks::check(&c, Path::new(&folder.ok_or("missing Astro toolchain")?))?
         }
         _ => return Err(format!("unknown case {case:?}").into()),
     };

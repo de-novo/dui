@@ -14,14 +14,14 @@ const TIMER: &str = "completion of each controlled source file write until the c
 const ORDERS: &str = "src/Orders.tsx";
 
 /// A viewer server and the model API of its only run.
-struct Server {
+pub(super) struct Server {
     _running: Running,
     url: String,
     api: String,
     shell: &'static str,
 }
 impl Server {
-    fn start(command: &mut Command, limit: Duration) -> Result<Self> {
+    pub(super) fn start(command: &mut Command, limit: Duration) -> Result<Self> {
         let (running, url) = viewer::start(command, limit)?;
         let shell = viewer::shell(&url)?;
         let runs = viewer::read(&format!("{url}/archive/runs.json"))?;
@@ -35,7 +35,7 @@ impl Server {
             shell,
         })
     }
-    fn latest(&self) -> Result<Value> {
+    pub(super) fn latest(&self) -> Result<Value> {
         viewer::read(&self.api)
     }
     fn since(&self, revision: i64) -> Result<Value> {
@@ -52,11 +52,11 @@ fn number(hot: &Value, key: &str) -> Result<i64> {
         .as_i64()
         .ok_or_else(|| format!("missing {key}: {hot}").into())
 }
-fn revision(hot: &Value) -> Result<i64> {
+pub(super) fn revision(hot: &Value) -> Result<i64> {
     number(hot, "revision")
 }
 /// Read until the reply is accepted.
-fn poll(
+pub(super) fn poll(
     limit: Duration,
     pause: Duration,
     what: &str,
@@ -73,7 +73,7 @@ fn poll(
         sleep(pause);
     }
 }
-fn ready(hot: &Value) -> Result<bool> {
+pub(super) fn ready(hot: &Value) -> Result<bool> {
     Ok(hot["watch"]["status"] == "ready")
 }
 
