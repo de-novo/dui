@@ -1,18 +1,29 @@
 //! The AppKit host supplies the alignment rectangles, the title inset and
 //! selected-row ink. Keep the row available to the SwiftUI list builder.
 use super::*;
+use panels::n as metric;
 
 const SIZES: [&str; 5] = ["mini", "small", "regular", "large", "extraLarge"];
 pub(crate) const SELECTION_STATES: [(&str, &str, &str); 2] = [
     ("inactive", "background", "$unemphasizedSelectedText"),
     ("scheme:dark", "color", "#ffffff"),
 ];
+mod browser;
 mod image;
 mod ring;
+mod ruler;
+mod scrubber;
 mod slider;
 mod text;
 mod values;
-pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
+
+// AppKit owns each arrow exactly once. Shared panel glyphs may be reused,
+// but an AppKit name collision must remain an error.
+pub(crate) trait Marks: Measurements {
+    fn register(&self, key: &str, shape: F) -> Read<()>;
+}
+
+pub(crate) fn build(f: &impl Marks, kind: &str) -> Read<F> {
     match kind {
         "slider" => values::slider(f),
         "progress-bar" => values::bar(f),
@@ -25,6 +36,13 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "group-box" => group(f),
         "list-row" => row(f),
         "image-view" => image::view(f),
+        "column-browser" => browser::browser(f),
+        "browser-column" => browser::column(f),
+        "browser-row" => browser::row(f),
+        "ruler" => ruler::ruler(f),
+        "ruler-marker" => Ok(ruler::marker()),
+        "carousel" => scrubber::strip(f),
+        "carousel-item" => scrubber::item(f),
         _ => Err(format!("unknown AppKit control {kind}")),
     }
 }

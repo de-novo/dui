@@ -462,6 +462,13 @@ operation!(control_registry, |_f| {
 #[path = "scenes.rs"]
 mod scenes;
 operation!(phone_scenes, |_f, phone, mac| Ok(scenes::merge(phone, mac)));
+impl builders::appkit::Marks for Js {
+    fn register(&self, key: &str, shape: F) -> Result<(), String> {
+        apple::glyph(*self, Js::str(key), transfer(&shape)?)?;
+        Ok(())
+    }
+}
+
 operation!(appkit_control, |f, kind| builders::appkit::build(
     &f,
     &kind.text()
