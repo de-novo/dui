@@ -1,15 +1,18 @@
 // Synchronous compiler handles cannot cross the JSON-lines transport. Their
 // lifetime is one Rust inspection or type batch, within one project snapshot.
-import { ast, SyntaxKind } from "./compiler.mjs";
-import type { ProjectSession } from "./project.mjs";
+export type Project = { program: any; checker: any; compilerOptions?: any };
+/** The current snapshot of the compiler and the project of the session. */
+type Session = { snapshot: any; project: Project | undefined };
 
 export class Handles {
   #objects: any[] = [undefined];
   #ids = new WeakMap<object, number>();
+  #ast: any;
   #project: any;
   #source: any;
 
-  constructor(project: unknown) {
+  constructor(ast: any, project: unknown) {
+    this.#ast = ast;
     this.#project = project;
   }
 
@@ -31,7 +34,7 @@ export class Handles {
     });
     return {
       id: id(node),
-      kind: SyntaxKind[node.kind] ?? String(node.kind),
+      kind: this.#ast.SyntaxKind[node.kind] ?? String(node.kind),
       pos: node.pos,
       end: node.end,
       flags: node.flags,
@@ -77,7 +80,7 @@ export class Handles {
   #declaration = (d: any) =>
     d && {
       ref: this.#id(d),
-      kind: SyntaxKind[d.kind] ?? String(d.kind),
+      kind: this.#ast.SyntaxKind[d.kind] ?? String(d.kind),
       path: d.path,
       fileName: d.fileName,
     };
@@ -93,7 +96,7 @@ export class Handles {
     };
 
   // Each operation projects one public compiler API call or reads a handle.
-  invoke(session: ProjectSession, request: any): unknown {
+  invoke(session: Session, request: any): unknown {
     const { action, path, arg, args } = request;
     const obj = this.#objects[request.ref];
     const id = this.#id;
@@ -102,8 +105,8 @@ export class Handles {
     const sf = this.#source;
     switch (action) {
       case "file":
-        if (arg === "configured") this.#project = session.configured;
-        if (arg === "default") this.#project = session.defaultProject(path);
+        if (arg === "configured") this.#project = session.project;
+        if (arg === "default") this.#project = session.snapshot.getDefaultProjectForFile?.(path);
         this.#source = this.#project?.program?.getSourceFile?.(path);
         return (
           this.#source && {
@@ -121,7 +124,7 @@ export class Handles {
       case "position":
         return sf.getLineAndCharacterOfPosition(arg);
       case "starts":
-        return args.map((pos: number) => ast.skipTrivia?.(sf.text, pos));
+        return args.map((pos: number) => this.#ast.skipTrivia?.(sf.text, pos));
       case "names":
         return program.getSourceFileNames?.();
       case "metadata": {

@@ -584,7 +584,7 @@ impl Host {
     }
 
     fn probe(&self) {
-        let methods: Vec<Value> = serde_json::from_str(&protocol::descriptors()).expect("methods");
+        let methods: Vec<Value> = serde_json::from_value(protocol::descriptors()).expect("methods");
         self.reply(json!({
             "probe":{"methods":vec![true; methods.len()], "api":true, "syntax":true,
                 "syncExportName":"sync","astExportName":"ast","selected":true},
@@ -604,6 +604,7 @@ fn transport() -> (TypeScriptSemanticSession, Host) {
             project: Default::default(),
             samples: memory::Samples::default(),
             enums: Value::Null,
+            parts: Value::Null,
             startup: Value::Null,
             sampled: None,
             deadline: None,
@@ -626,7 +627,10 @@ fn ready() -> (TypeScriptSemanticSession, Host) {
     host.probe();
     host.reply(json!({"id":0,"rss":11}));
     let session = session.await_ready().service.expect("startup");
-    assert_eq!(host.next(), json!({"op":"start","id":0,"sample":true}));
+    assert_eq!(
+        host.next(),
+        json!({"op":"start","id":0,"sample":true,"calls":protocol::calls(true)})
+    );
     (session, host)
 }
 
