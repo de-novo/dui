@@ -36,19 +36,9 @@ fn geometry(name: &str, a: &V) -> Option<V> {
             first["counterclockwise"] == true
         )),
         "subpaths" => json!(g::subpaths(&segments()?)),
-        "segmentsOf" => json!(g::segments(get(first)?)),
-        "reverseSegments" => json!(g::reverse(&segments()?)),
         "pointAt" => json!(g::point_at(get(first)?, &get(&a[1])?, a[2].as_f64()?)),
-        "tAtLength" => json!(g::parameter(
-            get(first)?,
-            &get(&a[1])?,
-            a[2].as_f64()?,
-            a[3].as_f64()?
-        )),
         "measured" => json!(g::measured(&get(first)?)),
         "pathLength" => json!(g::length(&segments()?)),
-        "contourCount" => json!(g::contours(&segments()?)),
-        "trimSegments" => json!(g::trim(&segments()?, a[1].as_f64()?, a[2].as_f64()?)),
         "flattenSegments" => json!(g::flatten(&segments()?, a[1].as_f64().unwrap_or(0.6))),
         "pathOutline" if a[1].is_null() => json!(outlines::path(
             first,
@@ -92,9 +82,7 @@ pub fn convert(name: &str, input: &FactValue) -> Option<V> {
     let a = input.to_json();
     let (v, b) = (&a[0], &a[1]);
     Some(match name {
-        "meshLayers" | "meshSource" => {
-            swift_mesh::mesh(v, name == "meshSource").unwrap_or_else(|reason| json!(reason))
-        }
+        "meshLayers" => swift_mesh::mesh(v, false).unwrap_or_else(|reason| json!(reason)),
         "meshView" => swift_mesh::view(v)?,
         "meshPoints" => swift_mesh::points(v)?,
         "particles" => {

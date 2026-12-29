@@ -6,6 +6,8 @@ mod bridge;
 mod case_pictures;
 #[path = "bridge/clock.rs"]
 mod clock;
+#[path = "bridge/drawn.rs"]
+mod drawn;
 #[path = "bridge/dynamics.rs"]
 mod dynamics;
 #[path = "bridge/inputs.rs"]
@@ -68,9 +70,10 @@ struct Input {
     motion: Option<dui_native_map::motion::Action>,
     recipe: Option<dui_native_map::recipes::Recipe>,
     drawing: Option<String>,
+    calls: Option<drawn::Calls>,
     android: Option<dui_native_map::android::Action>,
     flutter: Option<String>,
-    shape: Option<Shape>,
+    superellipse: Option<[drawing::shapes::Radius; 4]>,
     #[serde(flatten)]
     rule: Rule,
 }
@@ -146,6 +149,9 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     if let Some(name) = input.drawing {
         return serde_json::to_vec(&input.value.as_ref().and_then(|v| bridge::convert(&name, v)));
     }
+    if let Some(calls) = input.calls {
+        return serde_json::to_vec(&calls.reply());
+    }
     if let Some(action) = input.placement {
         return serde_json::to_vec(&action.read(input.value.as_ref().unwrap_or(&FactValue::Null)));
     }
@@ -202,8 +208,10 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     if let Some(recipe) = input.recipe {
         return serde_json::to_vec(&input.value.as_ref().and_then(|v| recipe.read(v)));
     }
-    if let Some(shape) = input.shape {
-        return shape.convert(input.value.as_ref().unwrap_or(&FactValue::Null));
+    if let Some(radii) = input.superellipse {
+        let rect = input.value.as_ref().and_then(drawing::shapes::Rect::read);
+        let outline = rect.and_then(|r| drawing::superellipse::outline(r, radii));
+        return serde_json::to_vec(&outline);
     }
     let value = input.value.as_ref();
     let context = KindContext {
@@ -287,118 +295,14 @@ pub extern "C" fn six_decimals(n: f64) -> f64 {
     dui_native_map::foundation::number::six_decimals(n)
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn radians(value: f64, degrees: bool) -> f64 {
-    drawing::shapes::radians(value, degrees)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-enum Shape {
-    Rect,
-    Arc(f64, f64),
-    Corners(FactValue),
-    RoundBox(FactValue),
-    Rounded([drawing::shapes::Radius; 4]),
-    Superellipse([drawing::shapes::Radius; 4]),
-    Path(bool),
-}
-
-impl Shape {
-    fn convert(self, value: &FactValue) -> serde_json::Result<Vec<u8>> {
-        use serde_json::to_vec;
-        let rect = drawing::shapes::Rect::read(value);
-        match self {
-            Self::Rect => match rect {
-                Some(r) => to_vec(&r.outline(None)),
-                None => to_vec(&incomplete_rect(value)),
-            },
-            Self::Arc(start, sweep) => to_vec(&rect.map(|r| r.arc(start, sweep))),
-            Self::RoundBox(spec) => {
-                to_vec(&rect.and_then(|r| Some(r.outline(Some(r.radii(&spec)?)))))
-            }
-            Self::Corners(given) => to_vec(&rect.and_then(|r| r.radii(&given))),
-            Self::Rounded(radii) => to_vec(&rect.map(|r| r.outline(Some(radii)))),
-            Self::Superellipse(radii) => {
-                to_vec(&rect.and_then(|r| drawing::superellipse::outline(r, radii)))
-            }
-            Self::Path(degrees) => path_reply(value, degrees),
-        }
-    }
-}
-
-fn path_reply(value: &FactValue, degrees: bool) -> serde_json::Result<Vec<u8>> {
-    let mut missing = Vec::new();
-    let result = drawing::shapes::trace(value, degrees, |index, rect| {
-        missing.push((index, incomplete_rect(rect)));
-        true
-    });
-    match result {
-        Err(reason) => serde_json::to_vec(&reason),
-        Ok(path) if missing.is_empty() => serde_json::to_vec(&path),
-        Ok(path) => {
-            let mut reply = serde_json::to_value(path)?;
-            if let Some(segments) = reply["path"]["segments"].as_array_mut() {
-                for (index, parts) in missing.into_iter().rev() {
-                    segments.splice(index..index, parts);
-                }
-            }
-            serde_json::to_vec(&reply)
-        }
-    }
-}
-
-// The Node probes deliberately omit each field in turn. Missing origins
-// disappear from JSON, while a missing end computed by addition becomes
-// null. Keep those diagnostics outside the typed model.
-fn incomplete_rect(value: &FactValue) -> Vec<serde_json::Value> {
-    use drawing::shapes::{edges, vertices};
-    use serde_json::json;
-    let [l, t, r, b] = edges(value);
-    let points = vertices([l.map(Some), t.map(Some), Some(r), Some(b)]);
-    let mut result = vec![];
-    for [x, y] in points {
-        let mut point = json!({"kind": if result.is_empty() { "move" } else { "line" }});
-        if let Some(x) = x {
-            point["x"] = json!(x);
-        }
-        if let Some(y) = y {
-            point["y"] = json!(y);
-        }
-        result.push(point);
-    }
-    result.push(json!({"kind":"close"}));
-    result
-}
-
-#[test]
-fn missing_origins_are_omitted_and_uncomputable_ends_are_null() {
-    let input = serde_json::from_str(r#"{"top":2,"bottom":6}"#).expect("probe");
-    let segments = incomplete_rect(&input);
-    assert_eq!(segments[0], serde_json::json!({"kind":"move", "y":2.0}));
-    assert_eq!(
-        segments[1],
-        serde_json::json!({"kind":"line", "x":null, "y":2.0})
-    );
-    assert!(drawing::shapes::Rect::read(&input).is_none());
-    let path =
-        serde_json::from_str(r#"{"segments":[{"op":"addRect","rect":{"top":2,"bottom":6}}]}"#)
-            .expect("path");
-    assert!(drawing::shapes::outline(&path, false).is_err());
-    let reply = path_reply(&path, false).expect("reply");
-    let wire: serde_json::Value = serde_json::from_slice(&reply).expect("json");
-    assert_eq!(wire["path"]["segments"], serde_json::json!(segments));
-}
-
 #[test]
 fn batch_matches_single_requests_in_order() {
     use serde_json::{Value as V, json};
     let register = Register::new(AREAS).expect("drawing registry");
     let requests = [
-        json!({"shape":{"path":false},"value":{"data":"M3 2h7v9z"}}),
-        json!({"shape":"rect","value":{"left":1,"top":0,"right":9,"bottom":4}}),
-        json!({"shape":{"path":false},"value":{"data":"?"}}),
-        json!({"drawing":"contourCount","value":[[]]}),
+        json!({"value":{"left":1,"top":0,"right":9,"bottom":4},"superellipse":vec![json!({"x":2,"y":2}); 4]}),
+        json!({"calls":{"facts":[],"width":1,"height":1}}),
+        json!({"drawing":"subpaths","value":[[]]}),
     ];
     let run = |v: V| {
         let bytes = serde_json::to_vec(&v).expect("request");
@@ -427,3 +331,7 @@ mod content_proof;
 #[cfg(test)]
 #[path = "bridge/device_proofs/mod.rs"]
 mod device_proofs;
+
+#[cfg(test)]
+#[path = "bridge/mesh_proof.rs"]
+mod mesh_proof;
