@@ -1,7 +1,5 @@
 // Checkboxes, radio buttons and switches.
-import { DRAWN, check, markParts, plain, round, sized, text, without } from "../../../target/look-tools/look-facts.cjs";
-import { layerShadows, shadowsOf } from "./paint.mjs";
-import { checkboxRoom, gapOf } from "./swiftui-choices.mjs";
+import { appkitBuilder, DRAWN, check, markParts, plain, round, sized, text, without, layerShadows, shadowsOf } from "../../../target/look-tools/look-facts.cjs";
 import { cardSwitch } from "./swiftui-forms.mjs";
 
 /// A checkbox or radio button: a box or circle, then its title.
@@ -35,7 +33,7 @@ function choice(facts, kind, token) {
 
 function choiceLook(facts, kind, token, mark) {
   const { box, row, title, fill, states } = choice(facts, kind, token);
-  const hosted = kind === "checkbox" ? checkboxRoom(facts, (size) => facts.cell(`checkbox-${size}`).imageRect.width) : { row: [], box: [] };
+  const hosted = kind === "checkbox" ? appkitBuilder("checkbox-room")(facts) : { row: [], box: [] };
   return {
     source: kind === "checkbox" ? "checkbox" : "radio",
     plain: plain([...box.entries, ...row.entries]),
@@ -205,7 +203,7 @@ export function toggle(facts) {
   const { sizes, part } = switchTrack(facts);
   const { row, track } = cardSwitch(facts);
   // The words and the gap after them are as large before a switch of any size.
-  const gap = gapOf(facts, "switch-swiftui-regular-checked", "regular", part.style.width);
+  const gap = appkitBuilder("switch-gap")(facts);
   return {
     source: "switch",
     plain: sizes,

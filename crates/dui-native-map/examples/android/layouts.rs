@@ -479,3 +479,66 @@ fn a_text_view_of_any_class_rounds_the_advances_of_its_glyphs() {
     assert_eq!(hinted["glyphAdvanceRounding"], "device-pixel");
     assert!(own_style("", "View")["glyphAdvanceRounding"].is_null());
 }
+
+const CENTERED: &str = r#"<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="164dp" android:layout_height="112dp" android:padding="8dp">
+<View android:layout_width="44dp" android:layout_height="28dp" android:layout_gravity="center" android:layout_marginStart="8dp" android:layout_marginEnd="4dp" android:layout_marginTop="6dp" android:layout_marginBottom="2dp" />
+</FrameLayout>"#;
+
+#[test]
+fn padded_frame_keeps_the_original_source_and_offsets_only_half_the_margin_difference() {
+    let views = layout(RES, "host", CENTERED, None);
+    for view in list(&views) {
+        located(view, "host", CENTERED);
+    }
+    let parent = style_of(&views[0]);
+    assert_eq!(parent["overflowClipBox"], "content-box");
+    assert_eq!(parent["overflowX"], "clip");
+    assert_eq!(parent["overflowY"], "clip");
+    let child = style_of(&views[1]);
+    assert_eq!(child["gridColumnStart"], 1);
+    assert_eq!(child["gridRowStart"], 1);
+    assert_eq!(child["left"], 2);
+    assert_eq!(child["top"], 2);
+    assert_eq!(child["position"], "relative");
+    let opt_out = CENTERED.replace(
+        "<FrameLayout",
+        r#"<FrameLayout android:clipToPadding="false""#,
+    );
+    let parent = style_of(&layout(RES, "host", &opt_out, None)[0]);
+    assert_eq!(parent["overflowClipBox"], "padding-box");
+    assert!(parent.get("overflowX").is_none());
+}
+
+#[test]
+fn mixed_centering_units_leave_the_other_axis_intact() {
+    let xml = CENTERED.replace("marginEnd=\"4dp\"", "marginEnd=\"4px\"");
+    let views = layout(RES, "host", &xml, None);
+    let child = &views[1];
+    located(child, "host", &xml);
+    assert_eq!(
+        reasons(child),
+        json!(["Centered layout gravity needs resolved opposite margins and a free offset"])
+    );
+    let style = style_of(child);
+    assert!(style.get("left").is_none());
+    assert_eq!(style["top"], 2);
+}
+
+#[test]
+fn unlinked_relative_child_keeps_parent_edges_and_width_provenance() {
+    let xml = CENTERED
+        .replace("FrameLayout", "RelativeLayout")
+        .replace(r#" android:layout_gravity="center""#, "");
+    let views = layout(RES, "host", &xml, None);
+    let child = &views[1];
+    located(child, "host", &xml);
+    let edge = list(&child["style"])
+        .iter()
+        .find(|d| d["property"] == "edgeConstraint")
+        .expect("parent edges");
+    assert_eq!(
+        edge["value"]["value"],
+        r#""left = parent.left + 8, top = parent.top + 6""#
+    );
+    assert!(word(&edge["from"]["text"]).contains("44dp"));
+}

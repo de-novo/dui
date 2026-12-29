@@ -168,9 +168,15 @@ pub(super) fn replaced_inline_size(
     sizing.resolve_percent_width(&mut sides);
     let mut used = sizing.proven_size(&sides)?;
     let limits = sizing.limits()?;
-    let ratio = (!used.width_axis_unproven)
-        .then(|| ratio.or_else(|| (used.height > 0.0).then(|| used.width / used.height)))
-        .flatten();
+    let ratio = if used.width_axis_unproven {
+        None
+    } else if ratio.is_some() {
+        ratio
+    } else if used.height > 0.0 {
+        Some(used.width / used.height)
+    } else {
+        None
+    };
     limits.apply(&mut used, &sides, ratio);
     let (horizontal_extras, vertical_extras) = sizing.query.extras;
     Ok(ReplacedInline {

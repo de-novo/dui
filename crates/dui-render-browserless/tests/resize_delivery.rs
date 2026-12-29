@@ -476,3 +476,87 @@ observer.observe(document.querySelector('aside'));
         );
     }
 }
+
+#[test]
+fn live_delivery_accepts_exact_source_limits_and_rejects_the_next_unit() {
+    // Compute the remaining space from the worker's actual serialization.
+    // The module source itself is ASCII, so each added U+754C costs 3 bytes.
+    for (setup, reason, width, height) in [
+        (
+            "const n = 16384 - document.getElementsByTagName('*').length; document.body.insertAdjacentHTML('beforeend','<i></i>'.repeat(n + extra));",
+            "delivery-element-limit",
+            1440,
+            920,
+        ),
+        (
+            "document.body.append('x'.repeat(524288 - root.outerHTML.length + extra));",
+            "delivery-html-limit",
+            390,
+            844,
+        ),
+        (
+            r"const n=1048576 - root.outerHTML.length + extra; document.body.append('\u754c'.repeat(Math.floor(n/3))+'x'.repeat(n%3));",
+            "delivery-byte-limit",
+            1440,
+            920,
+        ),
+    ] {
+        for extra in 0..=1 {
+            let dir = tempfile::tempdir().expect("fixture");
+            let html = dir.path().join("index.html");
+            fs::write(
+                &html,
+                format!(
+                    r#"<!doctype html><body><div></div><script type="module">
+const extra={extra}, root=document.documentElement;
+const observer = new ResizeObserver(() => {{}});
+observer.observe(document.querySelector('div'));
+{setup}
+</script></body>"#
+                ),
+            )
+            .expect("document");
+            let mut frames = 0;
+            let output = BrowserlessRenderer::new()
+                .execute_browserless_with_resize(
+                    &BrowserlessExecutionJob {
+                        artifact_root: dir.path().to_owned(),
+                        html,
+                        width,
+                        height,
+                        document_scripts: true,
+                        state: json!({"environment":{}}),
+                        ..BrowserlessExecutionJob::default()
+                    },
+                    Some(&mut |snapshot| {
+                        assert!(snapshot["tree"].is_object());
+                        frames += 1;
+                        None
+                    }),
+                )
+                .expect("live document")
+                .output;
+            let reads = &output["measurementReads"];
+            assert_eq!(frames, 1 - extra, "{reason}: {reads}");
+            assert_eq!(reads["pendingResizes"], 1);
+            if extra == 1 {
+                assert_eq!(reads["reads"][0]["pendingReason"], reason);
+                assert_eq!(reads["reads"][0]["status"], "unknown");
+                assert!(reads["deliverySnapshot"].is_null());
+            } else {
+                let snapshot = &reads["deliverySnapshot"];
+                assert!(
+                    snapshot["wireBytes"]
+                        .as_u64()
+                        .is_some_and(|size| size <= 1_048_576)
+                );
+                if reason == "delivery-element-limit" {
+                    assert_eq!(snapshot["elements"], 16384);
+                }
+                if reason == "delivery-byte-limit" {
+                    assert!(snapshot["decodedBytes"].as_u64().expect("expanded bytes") > 1_048_576);
+                }
+            }
+        }
+    }
+}

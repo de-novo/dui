@@ -91,10 +91,6 @@ pub(super) fn write_adapter(work: &Path) -> Result<PathBuf, (u8, Value)> {
             include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
         ),
         (
-            "navigation.mjs",
-            include_str!(concat!(env!("OUT_DIR"), "/route-inventory/navigation.mjs")),
-        ),
-        (
             "server-contracts.json",
             include_str!("../../../../rules/server-render.json"),
         ),

@@ -2,7 +2,8 @@
 // type into (`TimeInput`) and the two columns to scroll (`TimeScroll`). All three write the
 // hour, a colon and the minute in a row, and beside them the half of the day.
 import { caret } from "./caret.mjs";
-import { answer, described, styled } from "./entries.mjs";
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, described, styled } = android.compose;
 
 const HALF = "!variant:twenty-four";
 const FULL = "variant:twenty-four";

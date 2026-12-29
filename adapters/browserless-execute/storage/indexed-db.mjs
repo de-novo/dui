@@ -1,5 +1,6 @@
 // Standard ephemeral in-memory IndexedDB API (IDBFactory / IDBKeyRange),
 // parallel to jsdom's ephemeral localStorage and sessionStorage.
+import { rules } from '../worker-rules.mts';
 import { nameInterface } from '../host/platform-names.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { SandboxIDBKeyRange, idbCompareKeys } from './indexed-db-keys.mjs';
@@ -123,14 +124,14 @@ class SandboxIDBObjectStore {
   getAll(query, count) {
     return this._enqueue(() => {
       const entries = this._sortedEntries(query);
-      const sliced = count !== undefined ? entries.slice(0, count) : entries;
+      const sliced = count !== undefined ? entries.slice(0, rules.dui_idb_slice(entries.length, +count)) : entries;
       return sliced.map(([, value]) => idbClone(value));
     });
   }
   getAllKeys(query, count) {
     return this._enqueue(() => {
       const entries = this._sortedEntries(query);
-      const sliced = count !== undefined ? entries.slice(0, count) : entries;
+      const sliced = count !== undefined ? entries.slice(0, rules.dui_idb_slice(entries.length, +count)) : entries;
       return sliced.map(([key]) => idbClone(key));
     });
   }
@@ -187,7 +188,7 @@ class SandboxIDBObjectStore {
           value: idbClone(value),
           continue() { queueMicrotask(step); },
           advance(count) {
-            index += Math.max(0, Number(count) - 1);
+            index = rules.dui_idb_advance(index, Number(count));
             queueMicrotask(step);
           },
         };

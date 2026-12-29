@@ -1,6 +1,7 @@
 //! Live constraint bindings for Android and Apple layout observations.
 use super::*;
 mod anchors;
+mod placement;
 mod siblings;
 mod tree;
 fn plan(action: &str, value: Js) -> Outcome {
@@ -53,6 +54,8 @@ fn dispatch() -> Outcome {
         "siblingConstraint" => siblings::constraint(a, siblings::Reader::Callback(b), c),
         "siblingEdges" => siblings::edges(a),
         "siblingFacts" => siblings::facts(a, b),
+        "placeChildren" => placement::children(a, b, c),
+        "clipAtPadding" => placement::clip(a, b, c),
         "anchoredViews" => anchors::views(a, b, c),
         "alignmentDimensions" => tree::dimensions(a, b),
         "withOwnConstraints" => tree::apply(a),

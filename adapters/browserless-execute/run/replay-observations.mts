@@ -1,21 +1,32 @@
-import { nextDeliveries, readDeliveries } from "../time/delivery-host.mts";
 // Document facts for bounded exploration. Never record form values, labels,
 // text, response bodies or live handles. Rust decides what to attempt next.
+import { movedIntersections } from "../layout/past-reads.mts";
 import { sha256Hex } from "../host/digest.mjs";
+import { height, liveResizeEnabled } from "../host/options.mts";
+import { xpath } from "../host/paths.mts";
 import { window } from "../host/sandbox.mjs";
+import { hostTaskBoundary } from "../host/task-boundary.mjs";
 import { trackRequests } from "../network/replay-requests.mts";
+import { currentRectangle } from "../report/replay-time.mts";
+import { drainVirtualTimers } from "../report/time-snapshot.mjs";
+import { nextDeliveries, readDeliveries } from "../time/delivery-host.mts";
 import { virtualNow } from "../time/instant-host.mts";
-import { dom, putUnits, rules } from "../worker-rules.mts";
+import { dom, putUnits, rules, sweep } from "../worker-rules.mts";
 
-import { type bindGestures, gestureListener } from "./replay-gesture.mts";
+import {
+  gestureListener,
+  pageScrollExtent,
+  sweepViewportTo,
+  type bindGestures,
+} from "./replay-gesture.mts";
 import { accessReader } from "./replay-access.mts";
 import { historyBinding } from "./replay-history.mts";
 import {
   activeElement,
-  type bindTargets,
   identifier,
   realm,
   treeMarkup,
+  type bindTargets,
 } from "./replay-targets.mts";
 
 function repeatedIds(tree: Document | ShadowRoot = window.document) {
@@ -154,4 +165,37 @@ export function pageReader(
       nextDeliveries();
     },
   };
+}
+
+// Capture the extent before any scroll listener can replace the document.
+// Each visit resumes after the timer drain and the host's task boundary.
+export async function scrollViewportThrough() {
+  const op = sweep.operations;
+  const observed = !!rules.dui_intersection_active();
+  const root = observed ? window.document.documentElement : null;
+  const source = rules.dui_sweep_source(
+    observed,
+    liveResizeEnabled,
+    !!movedIntersections.size,
+    !!root,
+  );
+  if (source === op.SKIP) return { scrolled: false, positions: 0, scrollHeight: 0 };
+  const checkpoint =
+    source === op.LIVE && root ? currentRectangle(root, xpath(root), "extent") : null;
+  const scrollHeight = checkpoint ?? pageScrollExtent("y", "height");
+  let positions = 0;
+  let previous = -1;
+  for (;;) {
+    const next = rules.dui_sweep_next(height, scrollHeight, previous);
+    const action = rules.dui_sweep_action(previous, next);
+    if (action === op.INVALID) throw new RangeError("No finite viewport position");
+    if (action === op.SKIP) break;
+    sweepViewportTo(action === op.RETURN ? 0 : next);
+    if (action === op.VISIT) positions++;
+    await drainVirtualTimers(sweep.scrollTimers);
+    await hostTaskBoundary();
+    if (action === op.RETURN) break;
+    previous = next;
+  }
+  return { scrolled: positions > 0, positions, scrollHeight };
 }

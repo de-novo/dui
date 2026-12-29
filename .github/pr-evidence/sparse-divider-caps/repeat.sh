@@ -14,7 +14,7 @@ python3 "$here/prepare.py" "$dest"
 for size in 390x844 1440x920; do
   for group in cells controls; do
     folder="$dest/$size/$group"
-    node "$gpui/scripts/compare-chrome-pictures.mjs" --line-height 24 \
+    cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 \
       --width "${size%x*}" --height "${size#*x}" --dir "$dest/$group" \
       --out "$folder" --json "$folder/comparison.json"
   done

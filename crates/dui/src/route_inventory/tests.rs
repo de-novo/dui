@@ -119,11 +119,6 @@ fn route_inventory_adapter_reads_compiled_stacks_metadata() {
     )
     .expect("write inventory.mjs");
     fs::write(
-        work.path().join("navigation.mjs"),
-        include_str!(concat!(env!("OUT_DIR"), "/route-inventory/navigation.mjs")),
-    )
-    .expect("write navigation.mjs");
-    fs::write(
         work.path().join("server-contracts.json"),
         include_str!("../../../../rules/server-render.json"),
     )

@@ -102,7 +102,8 @@ export class Handles {
     const sf = this.#source;
     switch (action) {
       case "file":
-        if (arg) this.#project = session.projectForFile(path);
+        if (arg === "configured") this.#project = session.configured;
+        if (arg === "default") this.#project = session.defaultProject(path);
         this.#source = this.#project?.program?.getSourceFile?.(path);
         return (
           this.#source && {

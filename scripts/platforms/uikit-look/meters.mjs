@@ -1,7 +1,6 @@
 // The gauge. SwiftUI has no labels to ask, so the places come from the pictures.
 import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { text, tinted } from "./shared.mjs";
+import { round, uikitText as text, uikitTinted as tinted } from "../../../target/look-tools/look-facts.cjs";
 
 const end = ({ x, width }) => x + width;
 
