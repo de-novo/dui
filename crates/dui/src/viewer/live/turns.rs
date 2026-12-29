@@ -23,6 +23,8 @@ pub(super) struct Turns {
     echoed: Option<[Instant; 2]>,
     /// Since when the shown page takes something in.
     taking_in: Option<Instant>,
+    /// Whether that can be an echo.
+    is_unclear: bool,
 }
 
 impl Turns {
@@ -35,6 +37,12 @@ impl Turns {
             self.ask();
         }
         self.taking_in = Some(now);
+        self.is_unclear = can_be_echo;
+    }
+
+    /// Whether the shown page takes in something that can be an echo, and can be news as well.
+    pub(super) fn hears_a_possible_echo(&self) -> bool {
+        self.taking_in.is_some() && self.is_unclear
     }
 
     /// The server said again what it had said before.

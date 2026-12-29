@@ -23,13 +23,6 @@ pub(super) fn convert(fact: V, target: &str) -> V {
     )
 }
 
-/// What a box of a size shows at each time, by the shipped sampler.
-pub(super) fn shown_at(animations: &V, times: &[f64], width: &V, height: &V) -> Vec<V> {
-    let name = "scripts/platforms/window-values.mts#windowAt";
-    let at = |time| json!([name, [animations, time, {"width": width, "height": height}]]);
-    batch(times.iter().map(at).collect())
-}
-
 pub(super) fn column(take: &V, name: &str) -> usize {
     let at = list(&take["columns"]).iter().position(|c| c == name);
     at.unwrap_or_else(|| panic!("no column {name}"))

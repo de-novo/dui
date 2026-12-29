@@ -1,7 +1,7 @@
 //! What the native converter writes, at times whose values the platforms document or their
 //! frameworks gave: `fixtures/native-motion/timings.json` has the curves with their `source`,
-//! `frames.json` whole animations. scripts/platforms/convert-motion.test.mjs checks that the
-//! converter still writes them.
+//! `frames.json` whole animations. `examples/platforms/motion.rs` of dui-native-map checks that
+//! the converter still writes them.
 
 use dui_core::motion::timing::progress;
 use dui_core::motion::{BoxChange, LaidOutBox, Moment, MotionNote, MotionNoteKind, Places, sample};

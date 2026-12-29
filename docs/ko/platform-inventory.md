@@ -26,7 +26,7 @@ npm run support:matrix -- --check
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
-node --test scripts/platforms/*.test.mjs
+cargo test -p dui-native-map --example native-map-tools
 cargo test -p dui-core --test native_style_fixtures
 ```
 
