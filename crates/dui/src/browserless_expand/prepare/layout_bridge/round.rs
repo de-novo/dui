@@ -281,10 +281,12 @@ impl LayoutBridge<'_> {
 
     fn finish(
         &mut self,
-        expansion: RoundExpansion,
+        mut expansion: RoundExpansion,
         run: &mut ExecutedRun,
     ) -> Result<RoundEnd, (u8, Value)> {
         let since = Instant::now();
+        let layout = expansion.fixed_point.layout.take();
+        self.finished = layout.map(|layout| layout.tree);
         let expanded = self.publish(expansion, run)?;
         self.times.add(Step::Publish, since);
         Ok(RoundEnd::Finished(Some(Box::new(expanded))))
