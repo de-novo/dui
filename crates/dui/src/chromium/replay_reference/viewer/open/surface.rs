@@ -36,8 +36,12 @@ fn property(page: &mut Reference<'_>, object: &Value, name: &str) -> Result<Valu
     Err(format!("missing {name} on {}", object["className"]).into())
 }
 
-fn memories(page: &mut Reference<'_>, document: &Value) -> Result<()> {
-    let node = page.call("DOM.resolveNode", json!({"nodeId":document}))?;
+pub(super) fn memories(page: &mut Reference<'_>) -> Result<()> {
+    let document = page.call("DOM.getDocument", json!({"depth":0}))?;
+    let node = page.call(
+        "DOM.resolveNode",
+        json!({"nodeId":document["root"]["nodeId"]}),
+    )?;
     let mut object = node["object"].clone();
     for name in ["defaultView", "WebAssembly", "Memory", "prototype"] {
         object = property(page, &object, name)?;
@@ -73,7 +77,7 @@ fn memories(page: &mut Reference<'_>, document: &Value) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn verify(page: &mut Reference<'_>, width: u32, height: u32) -> Result<()> {
+pub(super) fn bounds(page: &mut Reference<'_>, width: u32, height: u32) -> Result<()> {
     let metrics = page.call("Page.getLayoutMetrics", json!({}))?;
     let viewport = &metrics["cssLayoutViewport"];
     if viewport["clientWidth"].as_f64() != Some(width.into())
@@ -118,7 +122,7 @@ pub(super) fn verify(page: &mut Reference<'_>, width: u32, height: u32) -> Resul
             .into());
         }
     }
-    memories(page, root)
+    Ok(())
 }
 
 #[test]

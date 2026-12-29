@@ -147,7 +147,10 @@ fn visit(url: &Url, run: &Value, frames: Option<&Path>, width: u32, height: u32)
         "{width}×{height} painted {} cards, local execution {live}",
         first["painted"]
     );
-    let shot = |page: &mut Reference<'_>, name: &str| frame(page, frames, width, name);
+    let shot = |page: &mut Reference<'_>, name: &str| {
+        surface::bounds(page, width, height)?;
+        frame(page, frames, width, name)
+    };
     shot(&mut page, "map")?;
     trace(&page)?.verify(run)?;
     let focus = page.node("textarea")?;
@@ -184,7 +187,7 @@ fn visit(url: &Url, run: &Value, frames: Option<&Path>, width: u32, height: u32)
             0,
         )?;
         waiting_for(&mut page, run, tab, |s| {
-            s["tab"] == tab
+            progress::tab_open(s, tab)
                 && s["selection"]["route"] == "/orders/detail"
                 && progress::painted(s, run, "/orders/detail", None)
         })?;
@@ -194,11 +197,12 @@ fn visit(url: &Url, run: &Value, frames: Option<&Path>, width: u32, height: u32)
     waiting_for(&mut page, run, "theme switch", |s| {
         s["theme"].is_string()
             && s["theme"] != first["theme"]
+            && progress::tab_open(s, "inspect")
             && s["selection"]["route"] == "/orders/detail"
             && progress::painted(s, run, "/orders/detail", None)
     })?;
     shot(&mut page, "theme")?;
-    surface::verify(&mut page, width, height)?;
+    surface::memories(&mut page)?;
     trace(&page)?.verify(run)?;
     let revision =
         |s: &Value, route: &str| progress::revision(s, route).and_then(|r| r["painted"].as_u64());

@@ -1,6 +1,12 @@
 //! Read the viewer's own draw acknowledgements, including the selected local build.
 use super::{Value, json};
 
+// Selecting a card on a narrow screen can leave a tab selected behind a
+// closed inspector. A numbered shortcut must expose the chosen panel.
+pub(super) fn tab_open(status: &Value, name: &str) -> bool {
+    status["inspectorOpen"] == true && status["tab"] == name
+}
+
 pub(super) fn revision<'a>(status: &'a Value, route: &str) -> Option<&'a Value> {
     let id = format!("route:{route}");
     status["live"]
@@ -61,6 +67,7 @@ pub(super) fn summary(status: &Value) -> Value {
         "selected",
         "state",
         "tab",
+        "inspectorOpen",
         "theme",
         "pendingCard",
     ] {
@@ -74,6 +81,17 @@ pub(super) fn summary(status: &Value) -> Value {
         });
     }
     last
+}
+
+#[test]
+fn a_selected_tab_does_not_prove_its_panel_is_visible() {
+    let mut status = json!({"tab":"diff"});
+    assert!(!tab_open(&status, "diff"));
+    status["inspectorOpen"] = json!(false);
+    assert!(!tab_open(&status, "diff"));
+    status["inspectorOpen"] = json!(true);
+    assert!(!tab_open(&status, "comments"));
+    assert!(tab_open(&status, "diff"));
 }
 
 #[test]
