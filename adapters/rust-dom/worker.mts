@@ -63,6 +63,7 @@ const { memoryCheckpoint, memoryEvidence } = monitorMemory(
   rules,
   heapCapBytes,
   () => new Promise((resolve) => setImmediate(resolve)),
+  () => true,
   (_, message) => {
     throw new Error(message);
   },
