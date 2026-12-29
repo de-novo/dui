@@ -63,7 +63,7 @@ impl Stack {
             start += line.len() + 1;
         }
         for place in &self.places {
-            let kind = u32::from(place.module) * MODULE | u32::from(place.file != 0) * SERVED;
+            let kind = (u32::from(place.module) * MODULE) | (u32::from(place.file != 0) * SERVED);
             self.numbers.extend([
                 f64::from(kind),
                 place.start as f64,

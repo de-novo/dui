@@ -100,6 +100,21 @@ mod tests {
     }
 
     #[test]
+    fn the_end_of_the_longest_message_that_is_kept_is_still_compared() {
+        for count in [1, MESSAGES] {
+            dui_words_begin();
+            for index in 1..=count {
+                utf16::write(&format!("message number {index}."));
+                assert!(dui_words_shown());
+            }
+            let last = format!("message number {count}.");
+            let before = ".".repeat(LENGTH as usize - last.len());
+            utf16::write(&(before + &last));
+            assert!(dui_words_quoted());
+        }
+    }
+
+    #[test]
     fn a_message_has_to_contain_a_text_that_is_long_enough() {
         let say = |text: &str| {
             utf16::write(text);

@@ -153,6 +153,23 @@ pub extern "C" fn dui_link_default(
 mod tests {
     use super::*;
     #[test]
+    fn every_recorded_move_has_one_name() {
+        for code in [
+            HISTORY_PUSH,
+            HISTORY_REPLACE,
+            HISTORY_FRAGMENT,
+            REPLAY_BACK,
+            REPLAY_FORWARD,
+        ] {
+            assert_eq!(MOVES.iter().filter(|(known, _)| *known == code).count(), 1);
+        }
+        assert!(
+            MOVES
+                .iter()
+                .all(|(code, _)| *code != REPLAY_HISTORY_UNAVAILABLE)
+        );
+    }
+    #[test]
     fn an_opaque_origin_or_a_password_in_an_address_blocks_a_link() {
         for (opaque, credentials) in [(true, false), (false, true)] {
             assert_eq!(

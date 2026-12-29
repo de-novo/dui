@@ -37,7 +37,7 @@ pub extern "C" fn dui_target_clips() -> u32 {
             let value = if axis.is_empty() { both } else { axis };
             !value.is_empty() && !is(value, "visible")
         };
-        u32::from(clips(x)) * CLIPS_X | u32::from(clips(y)) * CLIPS_Y
+        (u32::from(clips(x)) * CLIPS_X) | (u32::from(clips(y)) * CLIPS_Y)
     })
 }
 

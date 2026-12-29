@@ -265,6 +265,25 @@ pub extern "C" fn dui_gesture_flags() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_listener_belongs_to_one_interest() {
+        let lists = [HOVERED, PRESSED, TOUCHED, MOVED];
+        let names: Vec<_> = lists.into_iter().flatten().collect();
+        let distinct: std::collections::BTreeSet<_> = names.iter().collect();
+        assert_eq!(names.len(), distinct.len());
+        // A listener that these gestures reach is one that their plan sends.
+        for (list, kind) in [(HOVERED, GESTURE_HOVER), (PRESSED, GESTURE_PRESS)] {
+            let plan = Dispatch {
+                kind,
+                ..Dispatch::default()
+            };
+            let sent: Vec<_> = (0..GESTURE_EVENTS as usize)
+                .map_while(|i| plan.event(i))
+                .collect();
+            assert!(list.iter().all(|name| sent.contains(name)), "{sent:?}");
+        }
+    }
     #[test]
     fn no_wrong_sequence_or_missing_measurement_can_dispatch() {
         let action = |kind, access, down| {

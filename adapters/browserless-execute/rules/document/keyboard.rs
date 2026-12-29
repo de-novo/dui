@@ -168,6 +168,22 @@ pub extern "C" fn dui_submit_action() -> u32 {
 mod tests {
     use super::*;
     #[test]
+    fn a_finished_stroke_has_a_name_and_an_unfinished_one_has_none() {
+        let named = |code| DEFAULTS.iter().any(|(known, _)| *known == code);
+        for phase in [KEY_DOWN, KEY_PRESSED, KEY_UP] {
+            for key in [9, 13, 32, 65] {
+                for control in [KEY_TEXT, KEY_BUTTON, KEY_TOGGLE, KEY_OTHER] {
+                    for (cancelled, focused) in [(true, true), (false, true), (false, false)] {
+                        let action =
+                            dui_replay_key_default(phase, key, cancelled, focused, control);
+                        assert_ne!(named(action), matches!(action, KEY_PRESS | KEY_ARM));
+                    }
+                }
+            }
+        }
+        assert_eq!(RECORDED[..3], ["keydown", "keypress", "keyup"]);
+    }
+    #[test]
     fn activate_in_the_correct_phase_and_only_after_uncancelled_dispatch() {
         let decide = dui_replay_key_default;
         assert_eq!(decide(KEY_DOWN, 9, false, true, KEY_TEXT), KEY_TRAVERSE);

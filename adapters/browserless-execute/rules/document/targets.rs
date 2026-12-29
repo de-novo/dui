@@ -332,6 +332,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn every_access_has_a_name() {
+        let codes: Vec<_> = ACCESS.iter().map(|(code, _)| *code).collect();
+        assert_eq!(
+            codes,
+            (TARGET_ELIGIBLE..=TARGET_UNKNOWN).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
     fn ids_are_bounded_in_unicode_scalars() {
         for (value, valid) in [
             ("".to_owned(), false),

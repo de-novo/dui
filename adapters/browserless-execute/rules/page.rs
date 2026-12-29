@@ -35,3 +35,37 @@ fn find(units: &[u16], part: &[u16]) -> Option<usize> {
     }
     units.windows(part.len()).position(|w| w == part)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The host reads each table by name, so a second code with one name
+    /// would replace the first.
+    #[test]
+    fn no_two_codes_of_a_table_share_a_name() {
+        for codes in [
+            client::CODES,
+            follow::CODES,
+            opening::CODES,
+            scripts::CODES,
+            sign_in::CODES,
+            startup::CODES,
+        ] {
+            let names: std::collections::BTreeSet<_> = codes.iter().map(|(name, _)| name).collect();
+            assert_eq!(names.len(), codes.len());
+        }
+    }
+
+    #[test]
+    fn the_client_draws_no_text_with_elements_that_never_show() {
+        for name in client::SILENT {
+            super::super::utf16::write(name);
+            let silent = opening::dui_opening_shows(false);
+            super::super::utf16::write("template");
+            assert_eq!(silent, opening::dui_opening_shows(false), "{name}");
+            super::super::utf16::write("img");
+            assert_ne!(silent, opening::dui_opening_shows(false), "{name}");
+        }
+    }
+}
