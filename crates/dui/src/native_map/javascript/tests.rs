@@ -92,3 +92,38 @@ fn deep_trees_and_groups_that_contain_themselves_do_not_exhaust_the_stack() {
     let result = inventory_of(&[("Routes.tsx", looped)], &["@react-navigation/stack"]);
     assert_eq!(result.limitations, ["Maximum call stack size exceeded"]);
 }
+
+/// ECMAScript strings may hold a lone surrogate, but the model holds only Unicode text.
+#[test]
+fn a_lone_surrogate_in_a_target_becomes_the_replacement_character() {
+    let home = "import { router } from 'expo-router'\n\
+         export default function Home() { router.push('/\\ud83d'); return null }\n";
+    let result = inventory_of(&[("app/index.tsx", home)], &["expo-router"]);
+    assert_eq!(result.screens.len(), 1);
+    let edge = unresolved(&result, "unknown-target");
+    assert_eq!(edge.target.as_deref(), Some("/\u{fffd}"));
+}
+
+/// JSX allows `<x:Navigator>`. It owns no screens and must not hide the others.
+#[test]
+fn a_namespaced_tag_does_not_stop_discovery() {
+    let routes = "import { createStackNavigator } from '@react-navigation/stack'\n\
+         const Stack = createStackNavigator()\n\
+         export const other = <x:Navigator><Stack.Screen name=\"Stray\"/></x:Navigator>\n\
+         export const all = <Stack.Navigator><Stack.Screen name=\"Home\"/></Stack.Navigator>\n";
+    let result = inventory_of(&[("Routes.tsx", routes)], &["@react-navigation/stack"]);
+    let names: Vec<_> = result.screens.iter().map(|s| s.path.as_str()).collect();
+    assert_eq!(names, ["Home"], "{:?}", result.limitations);
+}
+
+#[test]
+fn an_app_without_sources_needs_no_compiler() {
+    let root = tempfile::tempdir().expect("fixture");
+    write(root.path(), &[], &["@react-navigation/stack"]);
+    let result = discover(root.path()).expect("inventory");
+    assert!(result.screens.is_empty());
+    assert_eq!(
+        result.limitations,
+        ["No statically declared native screens found"]
+    );
+}
