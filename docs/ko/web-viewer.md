@@ -532,6 +532,8 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 가장 가까운 요소별로 행을 집계하면 각 요소를 가리키는 행 수를 알 수 있다. 경로에 위치가 불확실한 다른 요소가 남아 있으면 가장 가까운 요소의 불확실성만 해소해도 그 행은 여전히 페이지 좌표 측정에서 제외된다. 마지막 불확실성까지 해소해도 상자의 위치와 크기가 정확하다고 단정할 수 없다. 비교를 다시 실행해 측정해야 한다.
 
+스타일시트를 읽지 못하면 모든 요소의 `display`가 미확정으로 남을 수 있다. 이때 레이아웃은 `head`, `style`, `script`, `title`, `template`처럼 HTML이 숨기는 요소에 [HTML 표준 §15.3.1](https://html.spec.whatwg.org/multipage/rendering.html#hidden-elements)의 기본값을 쓰므로 그 원본 텍스트를 그리지 않는다. 이것은 증명이 아니다. 값은 미확정으로 남고, 스타일시트는 계속 보고되며, 원본 텍스트도 모델에 남는다. `style { display: block }`처럼 증명된 `display`가 있으면 요소를 그대로 표시한다. HTML이 숨기지 않는 요소는 상자를 유지한다.
+
 ### 참조 비교의 출처 근거
 
 `chrome-oracle audit` 또는 `chrome-oracle geometry`의 결과를 회귀 근거로 쓰기 전에 보고서의 `provenance`를 확인한다. 두 도구는 같은 선택 입력을 받으며 점수나 제외 규칙을 바꾸지 않는다. 스타일 감사는 다음과 같이 실행한다.

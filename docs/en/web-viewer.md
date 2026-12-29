@@ -572,6 +572,8 @@ The `chrome-oracle geometry` report stores each model element with unverified re
 
 A count grouped by nearest source tells how many rows point to it. If another source remains on a path, clearing the nearest one alone leaves that row excluded from page measurement. Even clearing the last source cannot establish that a box is correct. Rerun the comparison to measure it.
 
+An unreadable stylesheet can leave the `display` of any element unresolved. Layout then uses the default of the [HTML Standard §15.3.1](https://html.spec.whatwg.org/multipage/rendering.html#hidden-elements) for elements that HTML hides, such as `head`, `style`, `script`, `title` and `template`, so their source text is not drawn. This is no proof: the value stays unresolved, the sheet stays reported and the source text stays in the model. A proven `display`, as in `style { display: block }`, still shows the element. An element that HTML does not hide keeps its box.
+
 ### Reference comparison provenance
 
 Before using `chrome-oracle audit` or `chrome-oracle geometry` as regression evidence, check the report’s `provenance`. Both tools accept the same optional evidence without changing scores or exclusions. Run the style audit with:
