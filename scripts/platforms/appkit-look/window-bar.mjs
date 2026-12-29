@@ -1,8 +1,7 @@
 // The bar of a window: its three buttons, the title, the places of the items, and the line under
 // it. AppKit answers where the texts and buttons stand; the pictures give the colors.
-import { cellWidth, labelWidth, round } from "../../../target/look-tools/look-facts.cjs";
+import { cellWidth, labelWidth, round, lightDisc, windowLights } from "../../../target/look-tools/look-facts.cjs";
 import { BESIDE, HANDED, PLAIN, STYLE_NUMBERS, TOOLS, TWO_ROWS, UNTITLED, id, itemsOf, labelled, perStyle, roomsOf } from "./bar-styles.mjs";
-import { lightDisc, windowLights } from "./paint.mjs";
 
 const SIDE = 14;
 const heightOf = (facts, name) => facts.frame(name).height;

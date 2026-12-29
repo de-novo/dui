@@ -1,7 +1,6 @@
 // Split views: the dividers between panes, and the panes of a split view controller, whose
 // sidebar floats on glass and whose inspector ends the row behind a line.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { castShadow, glassEdge, rings } from "./paint.mjs";
+import { round, castShadow, appkitGlassEdge as glassEdge, rings } from "../../../target/look-tools/look-facts.cjs";
 
 const id = (name) => `split-view-${name}`;
 const divider = (style) => `split-view.${style}`;

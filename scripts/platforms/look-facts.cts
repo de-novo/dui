@@ -172,6 +172,17 @@ type Operation =
   | "case_sources"
   | "phone_scenes"
   | "build_control"
+  | "appkit_hex_byte"
+  | "appkit_hairline"
+  | "appkit_rings"
+  | "appkit_disc"
+  | "appkit_lights"
+  | "appkit_shadows"
+  | "appkit_layers"
+  | "appkit_cast"
+  | "appkit_glass"
+  | "appkit_word"
+  | "appkit_through"
   | "appkit_control"
   | "apple_inactive"
   | "apple_rounded"
@@ -528,3 +539,24 @@ export const wideColumns = (facts: Facts, glass: object, base: object) =>
   call("pad_columns", facts, glass, base);
 export const withTopTabs = (facts: Facts, bar: object, item: object) =>
   call("pad_tabs", facts, bar, item);
+export const hexByte = (alpha: number) => call("appkit_hex_byte", alpha);
+export const hairline = (color: string) => call("appkit_hairline", color);
+export const rings = (outer: string, inner: string) => call("appkit_rings", outer, inner);
+export const lightDisc = (side: number) => call("appkit_disc", side);
+export const windowLights = (facts: Facts, spec: object) => call("appkit_lights", facts, spec);
+export const shadowsOf = (facts: Facts, id: string) => call("appkit_shadows", facts, id);
+export const layerShadows = (facts: Facts, token: string, id: string, seen?: object) =>
+  call("appkit_layers", facts, token, id, seen);
+export const castShadow = (facts: Facts, id: string, rect?: object, prefix?: string) =>
+  call("appkit_cast", facts, id, rect, prefix);
+export const appkitGlassEdge = (
+  facts: Facts,
+  token: string,
+  id: string,
+  fill: string,
+  edge: string,
+) => call("appkit_glass", facts, token, id, fill, edge);
+export const wordColor = (facts: Facts, token: string, id: string, suffix?: string) =>
+  call("appkit_word", facts, token, id, suffix);
+export const throughGray = (facts: Facts, token: string, window: object, proofs: object) =>
+  call("appkit_through", facts, token, window, proofs);

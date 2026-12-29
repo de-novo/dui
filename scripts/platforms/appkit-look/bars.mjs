@@ -1,7 +1,6 @@
 // The items of a toolbar on glass; window-bar.mjs has the bar they stand in.
 // AppKit answers where the texts and buttons stand; the pictures give every fill and ink.
-import { DRAWN, chevron, cross, magnifier, round } from "../../../target/look-tools/look-facts.cjs";
-import { castShadow, glassEdge } from "./paint.mjs";
+import { DRAWN, chevron, cross, magnifier, round, castShadow, appkitGlassEdge as glassEdge } from "../../../target/look-tools/look-facts.cjs";
 import { PLAIN, STYLE_NUMBERS, id, itemsOf, labelled, perStyle, roomsOf } from "./bar-styles.mjs";
 
 /// The radius of a filled box from the area it covers.

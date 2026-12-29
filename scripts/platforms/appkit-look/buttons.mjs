@@ -1,6 +1,5 @@
 // Buttons: a flat bezel around a title.
-import { DRAWN, SIZES, chevron, markParts, only, plain, question, round, sized, text, without } from "../../../target/look-tools/look-facts.cjs";
-import { castShadow, glassEdge, wordColor } from "./paint.mjs";
+import { DRAWN, SIZES, chevron, markParts, only, plain, question, round, sized, text, without, castShadow, appkitGlassEdge as glassEdge, wordColor } from "../../../target/look-tools/look-facts.cjs";
 import { arrowless, capsule, hoverBorder, tinted } from "./button-options.mjs";
 import { bordered, clearGlass, likeSystem, paleGlass, prominentGlass, swiftUIButtons } from "./swiftui-buttons.mjs";
 import { SWIFTUI, toggleHeights } from "./swiftui-choices.mjs";

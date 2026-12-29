@@ -256,5 +256,7 @@ operation!(mark_position, |m, from, end, whole| Ok(mark_position_of(
     whole.yes()
 )));
 operation!(size_only, |size, sizes| Ok(only(size, sizes)));
+#[path = "paint_host.rs"]
+mod paint;
 #[path = "sized_host.rs"]
 mod sized;

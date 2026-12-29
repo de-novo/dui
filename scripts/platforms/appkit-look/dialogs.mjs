@@ -1,6 +1,6 @@
 // Alerts. AppKit answers where each text, button and picture of the panel stands; the pictures
 // give the panel's fill, rim and corner.
-import { glassEdge } from "./paint.mjs";
+import { appkitGlassEdge as glassEdge } from "../../../target/look-tools/look-facts.cjs";
 import { caution } from "./signs.mjs";
 
 const below = ({ y, height }) => y + height;

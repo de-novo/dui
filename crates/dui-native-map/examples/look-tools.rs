@@ -10,6 +10,8 @@ mod gtk;
 mod host;
 #[path = "look/marks.rs"]
 mod marks;
+#[path = "look/paint.rs"]
+mod paint;
 #[path = "look/selection.rs"]
 mod selection;
 #[path = "look/tint.rs"]

@@ -1,6 +1,5 @@
 // The scroller of a scroll view: a slot with a knob as long as the share of the content that shows.
-import { channels, round, sized } from "../../../target/look-tools/look-facts.cjs";
-import { hexByte } from "./paint.mjs";
+import { channels, round, sized, hexByte } from "../../../target/look-tools/look-facts.cjs";
 
 const OVERLAY = "variant:overlay";
 const caseOf = (style, size) => `scrollbar.${style}-${size === "mini" || size === "small" ? "small" : "regular"}`;

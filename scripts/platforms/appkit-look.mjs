@@ -5,12 +5,11 @@
 //
 //   node scripts/platforms/appkit-look.mjs            compare with the recorded table
 //   node scripts/platforms/appkit-look.mjs --write    write the table
-import { Facts, labelWidth, rounded, withInactive } from "../../target/look-tools/look-facts.cjs";
+import { Facts, labelWidth, rounded, withInactive, throughGray } from "../../target/look-tools/look-facts.cjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CONTROLS } from "./appkit-look/controls.mjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
-import { throughGray } from "./appkit-look/paint.mjs";
 import { SYSTEM_COLORS } from "./appkit-look/system-colors.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));

@@ -1,6 +1,6 @@
 // The button styles of SwiftUI on macOS that no bezel of AppKit draws, and the bordered ones, whose
 // colors the tint of a view changes: rules/input/app-tint.v1.json.
-import { glassEdge } from "./paint.mjs";
+import { appkitGlassEdge as glassEdge } from "../../../target/look-tools/look-facts.cjs";
 import { SYSTEM_COLORS } from "./system-colors.mjs";
 
 const CLEAR = "#00000000";

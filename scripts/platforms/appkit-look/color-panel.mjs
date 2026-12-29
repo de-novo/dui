@@ -2,8 +2,7 @@
 // brightness of the color, in the color space of the display; here that is sRGB.
 import { glass, radius } from "./bars.mjs";
 import { FULL, layers, line, MIDDLE, percent, seeThrough } from "./colors.mjs";
-import { DRAWN, round } from "../../../target/look-tools/look-facts.cjs";
-import { lightDisc, windowLights } from "./paint.mjs";
+import { DRAWN, round, lightDisc, windowLights } from "../../../target/look-tools/look-facts.cjs";
 
 const WHITE = "color-picker-white";
 const [ONE, OPAQUE] = ["has:single", "has:opaque"];
