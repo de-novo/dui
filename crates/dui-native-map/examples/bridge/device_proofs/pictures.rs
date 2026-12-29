@@ -35,17 +35,15 @@ fn a_view_shows_the_picture_that_its_state_names_in_any_order_of_the_arguments()
             written.reverse();
         }
         for (lit, moves) in [(false, false), (true, false), (false, true), (true, true)] {
-            let mut args = serde_json::Map::new();
-            for (name, value) in &written {
-                args.insert((*name).to_owned(), value.clone());
-            }
+            let mut args = written.to_vec();
             if lit {
-                args.insert("isHighlighted".to_owned(), json!(true));
+                args.push(("isHighlighted", json!(true)));
             }
             if moves {
-                args.insert("isAnimating".to_owned(), json!(true));
+                args.push(("isAnimating", json!(true)));
             }
-            requests.push(image(V::Object(args), &[]));
+            // A JSON object here sorts its names, so the order goes as a list.
+            requests.push(image(json!({"$ordered":args}), &[]));
         }
     }
     let names = ["still", "lit", "a", "c"].repeat(2);
