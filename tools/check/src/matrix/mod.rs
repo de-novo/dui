@@ -353,6 +353,7 @@ pub fn run(check: bool) -> Result {
     )?;
     sources::Catalog::read()?.attach(&mut matrix, evidence)?;
     matrix["replayCases"] = replay::catalog()?;
+    matrix["projectReplayCases"] = crate::replay_project::matrix()?;
     crate::schema::validate("rules/support-matrix.schema.json", &matrix)?;
     let paths = ["rules/support-matrix.v1.json", "docs/en/support-matrix.md"];
     let mut diffs = vec![];

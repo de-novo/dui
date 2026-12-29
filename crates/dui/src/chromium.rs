@@ -20,6 +20,28 @@ mod overlays;
 mod render_back;
 #[cfg(test)]
 mod replay_reference;
+
+// Keep the external-project prerequisite separate from the bundled references.
+#[test]
+#[ignore = "explicit comparison with two prepared Web builds"]
+fn replay_project_reference() -> Result<()> {
+    replay_reference::projects::record()
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "explicit GPUI comparison on isolated project archives"]
+fn replay_project_viewers() -> Result<()> {
+    replay_reference::projects::viewer::record()
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "explicit save-to-paint comparison in the WebAssembly viewer"]
+fn replay_project_saves() -> Result<()> {
+    replay_reference::projects::viewer::saves::record()
+}
+
 mod request_policy;
 mod responses;
 mod settling;
