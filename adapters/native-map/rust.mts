@@ -222,7 +222,8 @@ type Projection =
   | "grid_layout"
   | "apply_layout"
   | "ordered_views"
-  | "cell_rows";
+  | "cell_rows"
+  | "around_rule";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   expand_groups(): void;
