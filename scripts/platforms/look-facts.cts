@@ -142,6 +142,12 @@ type Operation =
   | "gtk_menu_bar_item"
   | "gtk_alert_dialog"
   | "gtk_dialog_action"
+  | "gtk_toggle"
+  | "gtk_checkbox"
+  | "gtk_radio"
+  | "gtk_segments"
+  | "gtk_segment"
+  | "gtk_button_states"
   | "gtk_palette"
   | "gtk_calendar"
   | "gtk_chooser"
@@ -570,3 +576,9 @@ export const text = (name: string, slot: string) => call("apple_text", name, slo
 export const selectable = (part: object) => call("apple_selectable", part);
 export const labelWidth = () => call("apple_label_width", null);
 export const cellWidth = () => call("apple_cell", null);
+export const gtkToggle = (facts: GtkFacts, gtk: boolean) => call("gtk_toggle", facts, gtk);
+export const gtkCheckbox = (facts: GtkFacts, gtk: boolean) => call("gtk_checkbox", facts, gtk);
+export const gtkRadio = (facts: GtkFacts, gtk: boolean) => call("gtk_radio", facts, gtk);
+export const gtkSegments = (facts: GtkFacts, gtk: boolean) => call("gtk_segments", facts, gtk);
+export const gtkSegment = (facts: GtkFacts, gtk: boolean) => call("gtk_segment", facts, gtk);
+export const gtkButtonStates = (facts: GtkFacts) => call("gtk_button_states", facts);

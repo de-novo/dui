@@ -9,6 +9,8 @@ mod bars;
 mod boxes;
 #[path = "calendar.rs"]
 mod calendar;
+#[path = "choices.rs"]
+mod choices;
 #[path = "chooser.rs"]
 mod chooser;
 #[path = "facts.rs"]

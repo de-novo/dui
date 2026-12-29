@@ -96,7 +96,7 @@ pub(super) fn measured(root: Js, open: Js) -> Js {
 fn square() -> Js {
     object([("square", n(16.))])
 }
-fn outside(color: Js, radius: Js, only: Js) -> Js {
+pub(super) fn outside(color: Js, radius: Js, only: Js) -> Js {
     let only = if unsafe { equal(only, Js::UNDEFINED) } {
         list([t("focused")])
     } else {

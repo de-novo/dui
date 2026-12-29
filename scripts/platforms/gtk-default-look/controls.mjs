@@ -5,6 +5,7 @@ import {
   aboutCredit, aboutDialog,
   gtkTitleBar, gtkToolbar, gtkWindowControls, gtkWindowParts,
   gtkCalendar, gtkChooser,
+  gtkToggle, gtkCheckbox, gtkRadio, gtkSegment, gtkSegments,
   gtkMenu, gtkMenuBar, gtkMenuItem, gtkMenuSeparator, gtkPopover, gtkMenuBarItem, gtkAlertDialog,
   gtkList, gtkListRow, gtkTree, gtkTreeItem, gtkTable, gtkTableRow,
   grid, gridCell, sectionTitle, treeExpander,
@@ -14,7 +15,6 @@ import {
 } from "../../../target/look-tools/look-facts.cjs";
 import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
-import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, sidebar, sidebarItem, tab, tabStrip } from "./panes.mjs";
 import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
@@ -30,7 +30,7 @@ export const CONTROLS = {
   "alert-dialog": gtkAlertDialog,
   button: (facts) => withLock(facts, button(facts)),
   calendar: (facts) => gtkCalendar(facts, true),
-  checkbox,
+  checkbox: (facts) => gtkCheckbox(facts, true),
   "color-button": colorButton,
   "color-picker": (facts) => gtkChooser(facts, true),
   "dialog-action": dialogAction,
@@ -70,14 +70,14 @@ export const CONTROLS = {
   popover: (facts) => gtkPopover(facts, true),
   "progress-bar": progress,
   "progress-ring": spinner,
-  "radio-button": radio,
+  "radio-button": (facts) => gtkRadio(facts, true),
   scrollbar,
   "search-field": searchField,
-  segment,
-  "segmented-control": segments,
+  segment: (facts) => gtkSegment(facts, true),
+  "segmented-control": (facts) => gtkSegments(facts, true),
   slider,
   "status-bar": statusBar,
-  switch: toggle,
+  switch: (facts) => gtkToggle(facts, true),
   tab,
   "tab-strip": tabStrip,
   table: (facts) => gtkTable(facts, true),

@@ -76,7 +76,7 @@ fn fill_of(facts: Js, color: Js) -> Js {
     }
 }
 operation!(gtk_fill_of, |facts, color| Ok(fill_of(facts, color)));
-fn ring(color: Js, radius: Js, conditions: Js, more: Js) -> Js {
+pub(super) fn ring(color: Js, radius: Js, conditions: Js, more: Js) -> Js {
     let style = object([
         ("inset", Js::num(-1.)),
         ("border", Js::num(2.)),

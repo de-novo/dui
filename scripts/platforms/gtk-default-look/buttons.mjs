@@ -1,3 +1,4 @@
+import { gtkButtonStates as states } from "../../../target/look-tools/look-facts.cjs";
 // The buttons of GTK's own theme.
 import { EDITOR, NOT_EDITOR, aboveBox, besideEntry, cellIcon, comboBox, inPlace, namedCell } from "../gtk-look/buttons.mjs";
 import { DISABLED, icon, look, mark, selectedText, text } from "../gtk-look/shared.mjs";
@@ -6,27 +7,6 @@ import { EDGE, NONE, box, flat, innerRing, ring } from "./boxes.mjs";
 /// An icon in a control that is disabled is half as strong as the text beside it.
 const faint = { if: ["disabled"], style: { opacity: DISABLED } };
 const inVariant = (variant, rules) => rules.map((rule) => ({ ...rule, if: [`variant:${variant}`, ...rule.if] }));
-
-/// The states of a plain button. In a window that is not active only the edge is left, and
-/// what is held or on keeps a fill.
-export function states(facts) {
-  const inactive = { edge: "$dimLine", below: NONE, inactive: true };
-  const rule = (conditions, id, parts, color) => ({ if: conditions, style: { ...box(facts, id, parts), ...(color ? { color: facts.ink(id, "label", color, 0, parts.inactive) } : {}) } });
-  return [
-    rule(["hovered"], "button-hovered", { edge: "$line", fill: "$moved" }),
-    rule(["pressed"], "button-pressed", { edge: "$line", fill: "$pressed", below: NONE }),
-    rule(["checked"], "toggle-button-checked", { edge: "$line", fill: "$on", below: NONE }),
-    rule(["checked", "hovered"], "toggle-button-checked-hovered", { edge: "$line", fill: "$onMoved", below: NONE }),
-    rule(["checked", "pressed"], "toggle-button-checked-pressed", { edge: "$line", fill: "$onPressed", below: NONE }),
-    rule(["inactive"], "button", { ...inactive, fill: "$window" }, "$dimText"),
-    rule(["inactive", "pressed"], "button-pressed", { ...inactive, fill: "$onInactive" }),
-    rule(["inactive", "checked"], "toggle-button-checked", { ...inactive, fill: "$onInactive" }),
-    rule(["disabled"], "button-disabled", { edge: "$dimLine", fill: "$dim" }, "$dimText"),
-    rule(["disabled", "checked"], "toggle-button-checked-disabled", { edge: "$dimLine", fill: "$onDim", below: NONE }),
-    rule(["disabled", "inactive"], "button-disabled", { ...inactive, fill: "$dim" }, "$inactiveDimText"),
-    rule(["disabled", "inactive", "checked"], "toggle-button-checked-disabled", { ...inactive, fill: "$onInactive" }),
-  ];
-}
 
 /// A button filled with a color of its own; it looks the same in a window that is not active.
 function colored(facts, name) {

@@ -4,6 +4,7 @@ import {
   aboutCredit, aboutDialog,
   gtkTitleBar, gtkToolbar, gtkWindowControls, gtkWindowParts,
   gtkCalendar, gtkChooser,
+  gtkToggle, gtkCheckbox, gtkRadio, gtkSegment, gtkSegments,
   gtkMenu, gtkMenuBar, gtkMenuItem, gtkMenuSeparator, gtkPopover, gtkMenuBarItem, gtkAlertDialog, gtkDialogAction,
   gtkList, gtkListRow, gtkTree, gtkTreeItem, gtkTable, gtkTableRow,
   grid, gridCell, sectionTitle, treeExpander,
@@ -12,7 +13,6 @@ import {
   gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip,
 } from "../../../target/look-tools/look-facts.cjs";
 import { button, colorButton, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
-import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip } from "./panes.mjs";
 import { gauge, progress, ring, scrollbar, slider } from "./ranges.mjs";
@@ -28,7 +28,7 @@ export const CONTROLS = {
   "alert-dialog": gtkAlertDialog,
   button: (facts) => withLock(facts, button(facts)),
   calendar: (facts) => gtkCalendar(facts, false),
-  checkbox,
+  checkbox: (facts) => gtkCheckbox(facts, false),
   "color-button": colorButton,
   "color-picker": (facts) => gtkChooser(facts, false),
   "dialog-action": (facts) => gtkDialogAction(facts, button(facts)),
@@ -68,14 +68,14 @@ export const CONTROLS = {
   popover: (facts) => gtkPopover(facts, false),
   "progress-bar": progress,
   "progress-ring": ring,
-  "radio-button": radio,
+  "radio-button": (facts) => gtkRadio(facts, false),
   scrollbar,
   "search-field": searchField,
-  segment,
-  "segmented-control": segments,
+  segment: (facts) => gtkSegment(facts, false),
+  "segmented-control": (facts) => gtkSegments(facts, false),
   slider,
   "status-bar": statusBar,
-  switch: toggle,
+  switch: (facts) => gtkToggle(facts, false),
   tab,
   "tab-strip": tabStrip,
   table: (facts) => gtkTable(facts, false),
