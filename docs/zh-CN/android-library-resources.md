@@ -2,7 +2,7 @@
 
 # Android Views · 控件样式与状态颜色
 
-[库](android-libraries.md) · [库调用](android-library-ui-calls.md) · [宿主输入](android-view-host.md) · [模型](mobile-model.md)
+[库](android-libraries.md) · [库调用](android-library-ui-calls.md) · [宿主输入](android-view-host.md) · [模型](mobile-model.md) · [绘制与过渡](android-library-artwork.md)
 
 **追踪按下开关时的输入。** `styles.tsv` 第 1430 行的 `Widget.Material3.CompoundButton.MaterialSwitch` 有 12 项，包含 `thumbTint`。沿 `@color/mtrl_switch_thumb_tint` 找到 `selectors.tsv` 第 266 行。在 `states.tsv` 中取 `selectorRow=266` 的行。按选中、启用、按下的顺序读位。
 
