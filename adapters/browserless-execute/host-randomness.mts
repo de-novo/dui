@@ -6,7 +6,7 @@ import {
   createDeterministicCrypto,
   createSeededPrng,
   fillSeededBytes,
-  formatUuid,
+  readUuid,
 } from "./determinism.mts";
 import { noteUnseededObjects, seededNodeKeys } from "./seeded-node-keys.mjs";
 import { seededSubtle } from "./seeded-subtle.mjs";
@@ -64,11 +64,9 @@ function seededNodeCrypto(random: () => number, nextUint32: () => number) {
       return answer(callback, inputs.dui_integer(random(), min as number, max as number));
     },
     randomUUIDv7() {
-      const bytes = fillSeededBytes(Buffer.alloc(16), nextUint32);
-      bytes.writeUIntBE(Date.now(), 0, 6);
-      bytes[6] = inputs.dui_version(bytes[6], 7);
-      bytes[8] = inputs.dui_variant(bytes[8]);
-      return formatUuid(bytes);
+      return readUuid(
+        inputs.dui_uuid_at(Date.now(), nextUint32(), nextUint32(), nextUint32(), nextUint32()),
+      );
     },
   };
   return { ...members, pseudoRandomBytes: members.randomBytes };
