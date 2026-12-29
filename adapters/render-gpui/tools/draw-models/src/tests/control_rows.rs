@@ -49,7 +49,9 @@ fn ink(
     assert_eq!(pixels.len(), 400 * 300 * 4 * device * device);
     // Only the label is red. Backgrounds, clips and the card surround cannot count as text.
     let glyphs: Vec<_> = pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .enumerate()
         .filter_map(|(index, p)| (p[0].saturating_sub(p[1]) > 64 && p[3] > 128).then_some(index))
         .collect();
