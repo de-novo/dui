@@ -4,6 +4,8 @@ English | [简体中文](../zh-CN/platform-inventory.md) | [한국어](../ko/pla
 
 [Flutter mobile audit](flutter-audit.md) · [React Native mobile UI](react-native-ui.md) · [iOS UI](ios-ui.md)
 
+The [iOS panel review](ios-controls.md#panels) distinguishes 7 measured kinds with remaining gaps from 5 kinds without a base appearance.
+
 [Reference inputs](../../scripts/platforms/sources.json) define the collection scope independently of demo usage. The optional snapshot step needs Python 3.10+, Xcode SDK 26.5, GPUI 0.3.0 in the Cargo cache, JDK 17 (`javap`) and `androidx.compose.material3:material3-android:1.5.0` in the Gradle cache. It skips existing inputs. Use a fresh directory to refresh moving references. Keep SDK data local.
 
 The Node platform tools use the WebAssembly build of `dui-native-map`. Install the Rust target once and run `npm run build:native-map` from the repository root before first use and after changing the converters.
@@ -1428,7 +1430,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 
 | Look | Kinds | Why |
 | --- | --- | --- |
-| `uikit` | `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `font-picker`, `image-placeholder`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, and `cupertino` does not describe them. The UIKit host cannot measure most of them. Another process draws the color, font and photo pickers, the dictionary and the share sheet, and the application's own view stays empty. Mac Catalyst shows the open panel and the tooltip of macOS, leaves the launch screen for documents empty and has no text format panel. The video editor opens only with a film. The reasons per input are in `inputs.iOS` of [`content.v1.json`](../../rules/input/content.v1.json) |
+| `uikit` | `image-placeholder`, `photo-picker`, `print-dialog`, `tooltip`, `video-editor` | The base look and its parent lack entries for these kinds. Check the actual loading phase, system surface, pointer or media. See [control bindings and remaining gaps](ios-controls.md#panels). |
 | `appkit` | `circular-slider`, `custom-box`, `file-picker`, `form`, `icon-label`, `old-style-box`, `palette`, `text-area`, `token-field` | The open and save panels give no picture offscreen. The others are not measured yet, and no other look describes them. |
 
 Every bound kind of Android, Compose, Flutter and GTK has a look. In `adwaita` nine kinds take their sizes from the pictures of the GTK documentation, because the reference host has not drawn them: `dialog`, `emoji-picker`, `file-picker`, `font-button`, `media-controls`, `page-setup-dialog`, `print-dialog`, `video-player` and `wizard-dialog`. `DUI_GTK_RUN=desktop` draws them.
