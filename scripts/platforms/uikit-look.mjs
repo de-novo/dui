@@ -9,11 +9,10 @@
 //
 //   node scripts/platforms/uikit-look.mjs            compare with the recorded table
 //   node scripts/platforms/uikit-look.mjs --write    write the table
+import { Facts, controlRegistry, shadesOfTint, withInactive } from "../../target/look-tools/look-facts.cjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { controlRegistry, Facts, shadesOfTint } from "../../target/look-tools/look-facts.cjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
-import { withInactive } from "./appkit-look/shared.mjs";
 import { backButton, navigationBar, sharedGlass, toolbar, toolbarButton } from "./uikit-look/bars.mjs";
 import { button, buttonToggle } from "./uikit-look/buttons.mjs";
 import { findBar } from "./uikit-look/find.mjs";
@@ -26,7 +25,6 @@ import { plainButton } from "./uikit-look/plain-buttons.mjs";
 import { progressRing } from "./uikit-look/ring.mjs";
 import { search, token } from "./uikit-look/search.mjs";
 import { listSection } from "./uikit-look/sections.mjs";
-import { segment, segmentedControl } from "./uikit-look/segments.mjs";
 import { slider } from "./uikit-look/sliders.mjs";
 import { rowCheck, rowHandle } from "./uikit-look/row-marks.mjs";
 import { splitView } from "./uikit-look/split.mjs";
@@ -67,8 +65,6 @@ const bindings = {
   rowCheck,
   rowHandle,
   search,
-  segment,
-  segmentedControl,
   slider,
   splitView,
   stepper,

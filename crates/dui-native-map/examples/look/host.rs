@@ -190,6 +190,9 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn appkit_window(&self) -> Result<[String; 2], String> {
+        Ok(self.field("colors").field("windowBackgroundColor").colors())
+    }
     fn glyph(&self, key: &str, shape: F) -> Result<(), String> {
         let name = Js::str(key);
         if !self.field("glyphs").at(name).yes() {
@@ -394,3 +397,32 @@ operation!(control_registry, |_f| {
 #[path = "scenes.rs"]
 mod scenes;
 operation!(phone_scenes, |_f, phone, mac| Ok(scenes::merge(phone, mac)));
+operation!(appkit_control, |f, kind| builders::appkit::build(
+    &f,
+    &kind.text()
+)
+.and_then(|entry| transfer(&entry)));
+#[path = "inactive_host.rs"]
+mod inactive_host;
+operation!(apple_inactive, |part, twins| inactive_host::expand(
+    part, twins
+));
+operation!(apple_rounded, |kind, look| inactive_host::rounded(
+    kind, look
+));
+operation!(apple_plain, |entries, sizes| inactive_host::plain(
+    entries, sizes
+));
+operation!(apple_without, |style, keys| inactive_host::without(
+    style, keys
+));
+operation!(apple_text, |name, slot| inactive_host::text(name, slot));
+operation!(apple_selectable, |part| inactive_host::selectable(part));
+operation!(apple_label_width, |_receiver| Ok(Js::literal(
+    "device-pixel"
+)));
+operation!(apple_cell, |_receiver| {
+    let style = Js::object();
+    style.write("textWidthRounding", Js::literal("none"));
+    Ok(style)
+});

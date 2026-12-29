@@ -1,9 +1,8 @@
 // The bar of a window: its three buttons, the title, the places of the items, and the line under
 // it. AppKit answers where the texts and buttons stand; the pictures give the colors.
+import { cellWidth, labelWidth, round } from "../../../target/look-tools/look-facts.cjs";
 import { BESIDE, HANDED, PLAIN, STYLE_NUMBERS, TOOLS, TWO_ROWS, UNTITLED, id, itemsOf, labelled, perStyle, roomsOf } from "./bar-styles.mjs";
 import { lightDisc, windowLights } from "./paint.mjs";
-import { CELL, LABEL } from "./rounding.mjs";
-import { round } from "../../../target/look-tools/look-facts.cjs";
 
 const SIDE = 14;
 const heightOf = (facts, name) => facts.frame(name).height;
@@ -49,10 +48,10 @@ function title(facts) {
   return {
     name: "titles",
     source: "measured",
-    style: { ...CELL, grow: 1, height: heightOf(facts, PLAIN), alignItems: "center", marginStart: low.frame.x, color: facts.color("lowTitle", PLAIN, "title", "color") },
+    style: { ...cellWidth(), grow: 1, height: heightOf(facts, PLAIN), alignItems: "center", marginStart: low.frame.x, color: facts.color("lowTitle", PLAIN, "title", "color") },
     when: [
       { if: BUTTONLESS, style: { marginStart: start("titled") } },
-      { if: BESIDE, style: { textWidthRounding: LABEL, height: heightOf(facts, id("icon")), direction: "column", alignItems: "start", justifyContent: "center", minWidth: TITLE_ROOM, marginStart: tall.frame.x, color: facts.color("barTitle", id("texts"), "title", "color") } },
+      { if: BESIDE, style: { textWidthRounding: labelWidth(), height: heightOf(facts, id("icon")), direction: "column", alignItems: "start", justifyContent: "center", minWidth: TITLE_ROOM, marginStart: tall.frame.x, color: facts.color("barTitle", id("texts"), "title", "color") } },
       { if: [...TOOLS, "has:compact"], style: { height: heightOf(facts, id("compact")), marginStart: start("compact") } },
       { if: [...TOOLS, "has:preference"], style: { justifyContent: "center", marginStart: 0, height: 2 * centered.y + centered.height } },
       { if: ["slot:leading", `!has:${TWO_ROWS.join("|")}`], style: { marginStart: after("leading") } },

@@ -1,10 +1,9 @@
 // The items of a Touch Bar that no other control draws: the stepper, the suggestions, the slider
 // with what stands beside it, and the buttons that open the colors. AppKit gives each of them as
 // a view, which the host drew in a window.
-import { DRAWN, placed, round, sideChevron } from "../../../target/look-tools/look-facts.cjs";
+import { DRAWN, placed, round, sideChevron, text } from "../../../target/look-tools/look-facts.cjs";
 import { hues, MIDDLE, percent, wheel } from "./colors.mjs";
 import { FONT } from "./scrubbers.mjs";
-import { text } from "./shared.mjs";
 
 const id = (variant) => `touch-bar-item.${variant}`;
 const [STEPPER, SUGGESTIONS, CLOSED, COLOR] = ["stepper", "suggestions", "suggestions-collapsed", "color"].map(id);
