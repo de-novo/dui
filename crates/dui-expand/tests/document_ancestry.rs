@@ -275,6 +275,7 @@ fn navigation_on_an_intermediate_boundary_cannot_be_omitted() {
         to: sm::EdgeTarget::Route {
             route: "/other".into(),
         },
+        address: None,
         origin: sm::Origin::Syntax,
         location: sm::Location {
             file: "src/test.tsx".into(),
