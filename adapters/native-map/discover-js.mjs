@@ -1,8 +1,8 @@
 // Syntax host of the native screen map: parse the files that dui names with the project's own
 // official TypeScript compiler. It selects nothing; `crates/dui/src/native_map/javascript` reads
-// the trees. One JSON request per line of stdin gets one JSON reply per line of stdout.
+// the trees. Each line of stdin is one JSON request; each line of stdout is one JSON reply.
 import { Buffer } from "node:buffer";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { extname } from "node:path";
 import { createInterface } from "node:readline";
 import {
@@ -108,17 +108,29 @@ async function open(root, files) {
   }
 }
 
+// TypeScript 7 keeps the place of a literal's text in 24 bits. Past about two million literals in
+// one file it throws a RangeError for some. Those go out without text instead of losing the file.
+function textOf(node) {
+  try {
+    return typeof node.text === "string" ? node.text.toWellFormed() : undefined;
+  } catch (error) {
+    if (error instanceof RangeError) return undefined;
+    throw error;
+  }
+}
+
 // Every node once, in a flat list, so a deep tree needs no recursion here or in dui. A link is
 // the index of a requested field followed by the indexes of the nodes that the field holds.
-function flatten(sf, fields) {
+// Large trees come in parts, because one JavaScript string cannot hold all of their JSON.
+function* flatten(sf, fields) {
   const queue = [sf];
-  const indexes = new Map([[sf, 0]]);
-  const index = (node) => {
-    if (!indexes.has(node)) indexes.set(node, queue.push(node) - 1);
-    return indexes.get(node);
-  };
-  const nodes = [];
+  let nodes = [];
   for (const node of queue) {
+    const indexes = new Map();
+    const index = (child) => {
+      if (!indexes.has(child)) indexes.set(child, queue.push(child) - 1);
+      return indexes.get(child);
+    };
     const children = [];
     node.forEachChild((child) => {
       children.push(index(child));
@@ -138,31 +150,36 @@ function flatten(sf, fields) {
       operator: node.operator,
       typeOnly: Boolean(node.isTypeOnly),
       exportEquals: Boolean(node.isExportEquals),
-      text: typeof node.text === "string" ? node.text.toWellFormed() : undefined,
+      text: textOf(node),
       children,
       links,
     });
+    if (nodes.length === 10_000) {
+      yield nodes;
+      nodes = [];
+    }
   }
-  return nodes;
+  yield nodes;
 }
 
+// A synchronous write waits for dui to read, so the parts do not pile up in memory.
+const send = (reply) => writeFileSync(1, `${JSON.stringify(reply)}\n`);
 let compiler;
 let fields;
 for await (const line of createInterface({ input: process.stdin })) {
-  let reply;
   try {
     const request = JSON.parse(line);
     if (compiler) {
       const sf = compiler.file(request.file);
-      reply = { nodes: sf ? flatten(sf, fields) : null };
+      if (sf) for (const nodes of flatten(sf, fields)) send({ nodes });
+      send({ parsed: Boolean(sf) });
     } else {
       fields = request.fields;
       compiler = await open(request.root, request.files);
-      reply = { kinds: compiler.kinds, constFlag: compiler.constFlag };
+      send({ kinds: compiler.kinds, constFlag: compiler.constFlag });
     }
   } catch (error) {
-    reply = { error: String(error.message).split("\n")[0] };
+    send({ error: String(error.message).split("\n")[0] });
   }
-  console.log(JSON.stringify(reply));
 }
 compiler?.close();

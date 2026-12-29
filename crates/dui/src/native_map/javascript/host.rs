@@ -29,7 +29,9 @@ struct Reply {
     error: Option<String>,
     kinds: BTreeMap<String, Value>,
     const_flag: u32,
-    nodes: Option<Vec<RawNode>>,
+    /// One part of a tree. More replies follow until `parsed` arrives.
+    nodes: Vec<RawNode>,
+    parsed: Option<bool>,
 }
 
 pub(super) struct Host {
@@ -93,22 +95,36 @@ impl Host {
 
     /// The tree of one file, or `None` when the compiler reports a syntax error in it.
     pub(super) fn parse(&mut self, file: &str) -> Result<Option<Tree>, Stop> {
-        self.ask(&json!({"file": file}))?
-            .nodes
-            .map(|nodes| {
-                Tree::new(nodes, &self.numbers)
-                    .ok_or_else(|| failed("the syntax host sent an incomplete tree"))
-            })
-            .transpose()
+        let mut reply = self.ask(&json!({"file": file}))?;
+        let mut nodes = Vec::new();
+        while reply.parsed.is_none() {
+            nodes.append(&mut reply.nodes);
+            reply = self.reply()?;
+        }
+        if reply.parsed == Some(false) {
+            return Ok(None);
+        }
+        Tree::new(nodes, &self.numbers)
+            .map(Some)
+            .ok_or_else(|| failed("the syntax host sent an incomplete tree"))
     }
 
     fn ask(&mut self, request: &Value) -> Result<Reply, Stop> {
+        // Node also ends a line at these two characters, which JSON allows inside a string.
+        let request = request
+            .to_string()
+            .replace('\u{2028}', "\\u2028")
+            .replace('\u{2029}', "\\u2029");
         let sent = self
             .stdin
             .as_mut()
             .is_some_and(|stdin| writeln!(stdin, "{request}").is_ok());
+        if sent { self.reply() } else { Err(self.died()) }
+    }
+
+    fn reply(&mut self) -> Result<Reply, Stop> {
         let mut line = String::new();
-        if !sent || self.stdout.read_line(&mut line).map_err(failed)? == 0 {
+        if self.stdout.read_line(&mut line).map_err(failed)? == 0 {
             return Err(self.died());
         }
         let reply: Reply = serde_json::from_str(&line).map_err(failed)?;
@@ -135,5 +151,31 @@ impl Drop for Host {
     fn drop(&mut self) {
         self.stdin = None;
         let _ = self.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One reply with a whole large tree would pass the longest string that Node can hold.
+    #[test]
+    fn a_large_tree_comes_in_parts() {
+        let source = format!("const sum = [{}]\n", "0,".repeat(25_000));
+        let root = super::super::tests::fixture(&[("large.js", &source)], &[]);
+        let root = root.path().to_str().expect("path");
+        let file = format!("{root}/large.js");
+        let mut host = Host::open(root, std::slice::from_ref(&file))
+            .ok()
+            .expect("host");
+        let mut parts = Vec::new();
+        let mut reply = host.ask(&json!({"file": file})).ok().expect("reply");
+        while reply.parsed.is_none() {
+            parts.push(reply.nodes.len());
+            reply = host.reply().ok().expect("reply");
+        }
+        assert_eq!(parts[..2], [10_000, 10_000]);
+        assert!(parts.len() == 3 && parts[2] > 5_000, "{parts:?}");
+        assert!(matches!(host.parse(&file), Ok(Some(_))));
     }
 }

@@ -21,7 +21,7 @@ fn write(root: &Path, files: &[(&str, &str)], dependencies: &[&str]) {
 }
 
 /// Resolve from this fixture; the adapter itself must always use the project's compiler.
-fn fixture(files: &[(&str, &str)], dependencies: &[&str]) -> tempfile::TempDir {
+pub(super) fn fixture(files: &[(&str, &str)], dependencies: &[&str]) -> tempfile::TempDir {
     let root = tempfile::tempdir().expect("fixture");
     write(root.path(), files, dependencies);
     let compiler = repository()
@@ -104,6 +104,24 @@ fn a_lone_surrogate_in_a_target_becomes_the_replacement_character() {
     assert_eq!(edge.target.as_deref(), Some("/\u{fffd}"));
 }
 
+/// The compiler cannot give the text of every literal in such a file. The old script never asked.
+#[test]
+fn a_file_with_millions_of_literals_does_not_hide_the_screens() {
+    let routes = "import { createStackNavigator } from '@react-navigation/stack'\n\
+         const Stack = createStackNavigator()\n\
+         export const all = <Stack.Navigator><Stack.Screen name=\"Home\"/></Stack.Navigator>\n";
+    let data = format!(
+        "import '@react-navigation/stack'\nexport const data = [{}]\n",
+        "0,".repeat(2_200_000)
+    );
+    let result = inventory_of(
+        &[("Routes.tsx", routes), ("data.js", &data)],
+        &["@react-navigation/stack"],
+    );
+    assert_eq!(result.screens.len(), 1, "{:?}", result.limitations);
+    assert!(result.limitations.is_empty(), "{:?}", result.limitations);
+}
+
 /// JSX allows `<x:Navigator>`. It owns no screens and must not hide the others.
 #[test]
 fn a_namespaced_tag_does_not_stop_discovery() {
@@ -114,6 +132,19 @@ fn a_namespaced_tag_does_not_stop_discovery() {
     let result = inventory_of(&[("Routes.tsx", routes)], &["@react-navigation/stack"]);
     let names: Vec<_> = result.screens.iter().map(|s| s.path.as_str()).collect();
     assert_eq!(names, ["Home"], "{:?}", result.limitations);
+}
+
+/// Node ends a line of input at U+2028 and U+2029, and file names may hold them.
+#[test]
+fn a_line_separator_in_a_path_reaches_the_compiler() {
+    let routes = "import { createStackNavigator } from '@react-navigation/stack'\n\
+         const Stack = createStackNavigator()\n\
+         export const all = <Stack.Navigator><Stack.Screen name=\"Home\"/></Stack.Navigator>\n";
+    let result = inventory_of(
+        &[("p\u{2028}q\u{2029}r.tsx", routes)],
+        &["@react-navigation/stack"],
+    );
+    assert_eq!(result.screens.len(), 1, "{:?}", result.limitations);
 }
 
 #[test]
