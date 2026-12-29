@@ -16,7 +16,7 @@ fn run(arguments: &[&str]) -> Result {
         ["suites", folder] => print!("{}", suites::run(Path::new(folder))?),
         ["count", jsdom, rust] => {
             let [jsdom, rust] = [jsdom, rust].map(fs::read_to_string);
-            print!("{}", suites::table(&jsdom?, &rust?));
+            print!("{}", suites::table(&jsdom?, &rust?).0);
         }
         _ => {
             return Err(
