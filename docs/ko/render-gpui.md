@@ -194,7 +194,6 @@ Chrome 그림과 다른 셀은 없습니다.
 | [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | 공유 GPUI 대화형 뷰어(데스크톱 + WASM): 다중 프로젝트 전환기, 선언된 상태·슬롯·오버레이 전환, 인스펙터 탭(`Inspect` / `Diff` / `Comments`), 카메라·필터·검색, `dui-layout` 기반 캔버스 페인팅. |
 | [`crates/dui/src/chromium/replay_reference/viewer/gates.rs`](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) | 명시적 [뷰어 전환 게이트](#viewer-switch-gates) 검사: 정적 및 `dui open` 호스트, 두 뷰포트, 키보드, 한국어 IME, 선택, 접근성, 테마, 딥 링크, 실시간 코멘트 및 갱신 신호. |
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 네이티브 대화형 지도 뷰어 검증, 쇼케이스 근거 및 측정값(1440×920 및 390×844에서 WebGPU 및 WebGL2). |
-| [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | `dui-core` parsing과 validation을 사용하는 canonical fixture validator입니다. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | schema v1 smoke fixture입니다. |
 | [`npm run check:column -- --list`](../../tools/check/src/column/mod.rs) | GPUI column의 render cell 인벤토리: `rules/render/web.json`에 있는 웹 column의 id입니다. |
 | [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 웹 column, 그림 판정, 플랫폼 호스트 증명에서 `rules/render/gpui.json`을 다시 생성합니다. |
@@ -205,7 +204,6 @@ Chrome 그림과 다른 셀은 없습니다.
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | Chrome이 그릴 수 없는 값을 플랫폼 호스트의 그림이 증명하는지 정합니다(`compare-platform-pictures.mjs --proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 커밋된 플랫폼 호스트 증명과 각 호스트의 버전 및 옵션입니다. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 이 문서의 생성 부분을 `gpui-column` 표시 사이에 씁니다. `--check`는 오래된 부분이 있으면 실패합니다. |
-| [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | `validate-fixture`(`GPUI_VALIDATOR`)로 소스 모델과 뷰어 메타데이터를 검사합니다. `--layout`을 추가하면 `dui-render-gpui`(`GPUI_BINARY`)가 네이티브 창을 열고 390×844에서 새로 기록한 논리 좌표로 줄바꿈, 최대 너비, 링크 상속을 검증합니다. 픽셀은 비교하지 않습니다. |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | GPUI platform column: renderer 환경과 모든 cell 결과를 JSON 데이터로 담습니다. |
 
 ## 명령
@@ -256,13 +254,6 @@ npm run support:matrix
 npm run check:column
 npm run docs:column -- --check
 npm run support:matrix -- --check
-
-# Build the standalone fixture crate and validate the models and viewer metadata.
-cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-cargo run --locked -p dui-check --example gpui-fixtures
-
-# Optional native windows for logical bounds at 390x844.
-cargo run --locked -p dui-check --example gpui-fixtures -- --layout
 ```
 <!-- gpui-column:commands:end -->
 
