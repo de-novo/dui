@@ -2,7 +2,7 @@
 
 # Compose UI · Android 호스트에서 확인할 수 있는 화면
 
-[Android 호스트](android-host.md) · [Material Views](android-view-host.md) · [Compose](android-compose.md) · [SDK](android-compose-sdk.md) · [#1495](https://github.com/de-novo/dui/issues/1495)
+[Android 호스트](android-host.md) · [Material Views](android-view-host.md) · [Compose](android-compose.md) · [SDK](android-compose-sdk.md) · [#1495](https://github.com/de-novo/dui/issues/1495) · [Compose 프레임 근거](android-compose-observations.md)
 
 `AC03`은 기록한 컨트롤과 서체를 확인한다. `AC02`는 먼저 앱 빌드를 찾는다. [호스트](https://github.com/de-novo/dui/blob/26c6fe60389fa7884a05565451ca4b009087b67b/scripts/platforms/compose-android-host/src/main/kotlin/ComposePage.kt#L20-L65)는 자체 콘텐츠를 만들고 수명 주기 소유자가 없으면 빈 저장 상태를 복원하고 재개된 수명 주기를 제공한다. [라이브러리 58개](https://github.com/de-novo/dui/blob/26c6fe60389fa7884a05565451ca4b009087b67b/scripts/platforms/android-host/compose.txt#L1-L58)에는 [설정 화면](https://github.com/de-novo/dui/blob/26c6fe60389fa7884a05565451ca4b009087b67b/fixtures/android-compose/src/main/java/sh/dui/fixture/SettingsActivity.kt#L26-L55)에서 쓰는 `activity-compose`와 `material3-android`가 모두 없다. 이 목록을 재현해도 해당 액티비티의 상태와 픽셀은 확정할 수 없다.
 
