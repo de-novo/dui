@@ -7,6 +7,7 @@ pub mod image;
 mod jobs;
 mod models;
 mod output;
+mod platform;
 mod report;
 mod verdicts;
 
@@ -20,7 +21,7 @@ use std::{
     process::Command,
 };
 
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
+type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
 fn main() -> Result<std::process::ExitCode> {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -32,7 +33,13 @@ fn main() -> Result<std::process::ExitCode> {
         println!("gpui-pictures stripes RUNS HOST");
         println!("gpui-pictures corners RUNS HOST_DIR");
         println!("gpui-pictures text RUNS HOST [--draw-omissions] [--tool FILE]");
+        println!("{}", platform::USAGE);
         return Ok(std::process::ExitCode::SUCCESS);
+    }
+    if let [mode, options @ ..] = args.as_slice()
+        && mode == "platform"
+    {
+        return platform::run(&repo, options);
     }
     if let [mode, runs, host, options @ ..] = args.as_slice()
         && matches!(mode.to_str(), Some("corners" | "stripes" | "text"))

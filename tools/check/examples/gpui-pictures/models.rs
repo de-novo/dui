@@ -14,7 +14,7 @@ mod assets;
 #[cfg(test)]
 mod tests;
 
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
+type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 type Entries = Vec<(String, Value)>;
 
 // serde_json::Value would sort the keys before we could observe cell order.
