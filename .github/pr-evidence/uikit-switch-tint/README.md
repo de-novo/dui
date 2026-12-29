@@ -1,6 +1,6 @@
 # Switch thumb tint
 
-The [UIKit value case](../../../scripts/platforms/value-cases/controls.mjs) sets a checked switch’s `thumbTintColor` to `#0060e0`. Mac Catalyst and the simulated iPhone keep the knob white, as [recorded for iOS 26](../../../docs/en/platform-inventory.md). The converted model keeps `controlThumbColor: #0060e0ff` in both runs. The extra blue fill came from the whole-control fallback during control expansion.
+The [UIKit value case](../../../crates/dui-native-map/examples/bridge/value_cases/controls.rs) sets a checked switch’s `thumbTintColor` to `#0060e0`. Mac Catalyst and the simulated iPhone keep the knob white, as [recorded for iOS 26](../../../docs/en/platform-inventory.md). The converted model keeps `controlThumbColor: #0060e0ff` in both runs. The extra blue fill came from the whole-control fallback during control expansion.
 
 GPUI output on `73f4f8fc7` and `9b56a33df`, using the same converted inputs and 2× host captures. The last column adds an explicit red thumb background to the model to test part precedence independently of UIKit.
 

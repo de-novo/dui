@@ -101,6 +101,14 @@ function load() {
   }
 }
 type Projection =
+  | "case_popovers"
+  | "case_matrix"
+  | "case_dp"
+  | "case_rect"
+  | "case_view"
+  | "case_layer"
+  | "case_colors"
+  | "value_inputs"
   | "measured_view"
   | "measured_drop"
   | "measured_row"

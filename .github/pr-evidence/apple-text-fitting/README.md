@@ -9,7 +9,7 @@ GPUI painted the [390×844 point phone](gpui-780x1688.png) and [1440×920 point 
 
 The [14 measurements](measurements.tsv) include the three phone priority cases on the larger canvas. All 14 scored equal under the [default comparison](../../../adapters/render-gpui/scripts/compare-platform-pictures.mjs). Removing the named property changed 13 verdicts. The 151 pt AppKit label went from 0 to 84 differing pixels when a space stayed before the ellipsis. The 168 pt control still scored 0. The raw columns count a pixel once if any RGB channel differs from the official picture by more than two at that exact coordinate. An equal verdict allows edge differences.
 
-The [recorded face](../../../rules/input/native-values/apple-system-font.v1.json) is upright, regular, default-design `.SFUI-Regular` on iOS 26.5 (23F77), phone idiom, at 15, 17, 18, 20, 28 and 34 pt only. These phone examples use 28 pt. The [Catalyst](../../../rules/controls/measured/uikit-values.v1.json) comparisons on macOS 26.5.2 (25F84) and [AppKit](../../../scripts/platforms/value-cases/appkit.mjs) comparisons with 17 pt Helvetica Neue on macOS 26.5 (25F71) use their own metrics.
+The [recorded face](../../../rules/input/native-values/apple-system-font.v1.json) is upright, regular, default-design `.SFUI-Regular` on iOS 26.5 (23F77), phone idiom, at 15, 17, 18, 20, 28 and 34 pt only. These phone examples use 28 pt. The [Catalyst](../../../rules/controls/measured/uikit-values.v1.json) comparisons on macOS 26.5.2 (25F84) and [AppKit](../../../crates/dui-native-map/examples/bridge/value_cases/appkit.rs) comparisons with 17 pt Helvetica Neue on macOS 26.5 (25F71) use their own metrics.
 
 ## Reproduce on Apple silicon
 

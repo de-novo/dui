@@ -2,6 +2,8 @@
 //! request into a buffer owned by this instance, then reads the reply before
 //! the next call. Scalar math and collection imports, no WASI or foreign pointers.
 mod bridge;
+#[path = "bridge/case_pictures.rs"]
+mod case_pictures;
 #[path = "bridge/clock.rs"]
 mod clock;
 #[path = "bridge/dynamics.rs"]
@@ -56,6 +58,7 @@ struct Input {
     unit: FactUnit,
     reader: Option<inputs::Reader>,
     palette: Option<look_palette::Query>,
+    case_pictures: Option<bool>,
     observation: Option<observations::Observation>,
     placement: Option<dui_native_map::placement::Action>,
     resolution: Option<dui_native_map::resolution::Action>,
@@ -103,6 +106,9 @@ fn host_sin_cos(angle: f64) -> (f64, f64) {
 }
 
 fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
+    if input.case_pictures == Some(true) {
+        return serde_json::to_vec(&case_pictures::pictures());
+    }
     if let Some(query) = input.palette {
         return serde_json::to_vec(&query.reply(input.value));
     }
@@ -405,3 +411,7 @@ fn batch_matches_single_requests_in_order() {
 #[cfg(test)]
 #[path = "calendar/mod.rs"]
 mod calendar_proofs;
+
+#[cfg(test)]
+#[path = "bridge/value_proof.rs"]
+mod value_proof;
