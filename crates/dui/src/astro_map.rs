@@ -2,19 +2,23 @@
 //! it never starts a browser, application server, or even the static loopback file server.
 use crate::{Reply, analysis, archive, failure, replay::io};
 use dui_core::source_model::{
-    Component, DocumentElementFacts, Edge, Element, Expr, Language, Node, Screen, SourceFile,
-    SourceModel, validate,
+    DocumentElementFacts, Element, Expr, Language, Node, SourceModel, validate,
 };
 use dui_ports::SurfaceAdapter;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
-    process::{Child, ChildStdin, Command, Stdio},
-    sync::{Mutex, OnceLock},
 };
+
+mod built_page;
+mod pages;
+mod static_build;
+mod template;
+mod text;
+
+use static_build::Extracted;
 
 fn package_has_astro(project: &Path) -> bool {
     let Ok(bytes) = fs::read(project.join("package.json")) else {
@@ -59,66 +63,23 @@ pub(crate) fn extract(
     project: &Path,
     source_state: Option<&Value>,
 ) -> Result<AstroExtraction, (u8, Value)> {
-    let work = tempfile::tempdir().map_err(io)?;
-    let script = work.path().join("astro-model.mjs");
-    fs::write(
-        &script,
-        include_str!(concat!(env!("OUT_DIR"), "/vite/astro-model.mjs")),
-    )
-    .map_err(io)?;
-    let state_path = source_state
-        .map(|state| {
-            let path = work.path().join("source-state.json");
-            fs::write(&path, serde_json::to_vec(state).map_err(io)?).map_err(io)?;
-            Ok::<PathBuf, (u8, Value)>(path)
-        })
-        .transpose()?;
-    let mut command = Command::new("node");
-    command.arg(&script).arg(project);
-    if let Some(path) = state_path {
-        command.arg(path);
-    }
-    let output = command.output().map_err(io)?;
-    if !output.status.success() {
-        return Err(failure(3, &String::from_utf8_lossy(&output.stderr)));
-    }
-    let extracted: Value =
-        serde_json::from_slice(&output.stdout).map_err(|e| failure(3, &e.to_string()))?;
-    let model_json = extracted
-        .get("model")
-        .cloned()
-        .ok_or_else(|| failure(3, "Astro extraction did not produce a source model"))?;
-    let model_text = serde_json::to_string_pretty(&model_json).map_err(io)?;
-    let mut model = SourceModel::from_json(&model_text).map_err(|errors| {
+    let static_build::Whole {
+        mut model,
+        routes,
+        source_state,
+    } = static_build::extract(project, source_state).map_err(|error| failure(3, &error))?;
+    validate(&model).map_err(|errors| {
         failure(
             3,
             &format!(
                 "invalid Astro source model: {}",
-                errors
-                    .iter()
-                    .map(|error| format!("{}: {}", error.pointer, error.message))
-                    .collect::<Vec<_>>()
-                    .join("; ")
+                invalid_model_message(&errors)
             ),
         )
     })?;
-    let routes = extracted["routes"]
-        .as_array()
-        .cloned()
-        .ok_or_else(|| failure(3, "Astro extraction did not produce routes"))?;
     if routes.is_empty() {
         return Err(failure(3, "Astro static build contains no HTML routes"));
     }
-    let source_state = extracted
-        .get("sourceState")
-        .cloned()
-        .filter(|state| state.is_object())
-        .ok_or_else(|| {
-            failure(
-                3,
-                "Astro extraction did not produce source invalidation state",
-            )
-        })?;
     let assets =
         attach_static_html_evidence(project, &mut model).map_err(|error| failure(3, &error))?;
     Ok(AstroExtraction {
@@ -416,21 +377,9 @@ pub(crate) fn extract_hot(
     previous: &SourceModel,
     changed: Option<&[String]>,
 ) -> Result<HotAstro, String> {
-    let mut request = json!({
-        "project": project,
-        "state": source_state,
-        "reuse": true,
-    });
-    if let Some(changed) = changed {
-        request["changed"] = json!(changed);
-    }
-    match worker_request(&request) {
-        Ok(value) => match apply_hot_response(value, previous, project) {
-            Ok(extracted) => Ok(extracted),
-            Err(_) => full_fallback(project, source_state),
-        },
-        Err(_) => full_fallback(project, source_state),
-    }
+    static_build::extract_changes(project, source_state, changed)
+        .and_then(|extracted| apply_changes(extracted, source_state, previous, project))
+        .or_else(|_| full_fallback(project, source_state))
 }
 
 fn full_fallback(project: &Path, source_state: &Value) -> Result<HotAstro, String> {
@@ -449,98 +398,65 @@ fn full_fallback(project: &Path, source_state: &Value) -> Result<HotAstro, Strin
     })
 }
 
-fn apply_hot_response(
-    value: Value,
+fn apply_changes(
+    extracted: Extracted,
+    source_state: &Value,
     previous: &SourceModel,
     project: &Path,
 ) -> Result<HotAstro, String> {
-    let source_state = value
-        .get("sourceState")
-        .cloned()
-        .filter(Value::is_object)
-        .ok_or_else(|| "Astro extraction did not produce source invalidation state".to_owned())?;
-    if value["mode"] == "incremental" {
-        let parsed = string_list(&value["parsedFiles"]);
-        let model = if value["empty"].as_bool().unwrap_or(false) {
-            previous.clone()
-        } else {
-            let mut model = splice_route(previous, &value)?;
+    let (model, parsed) = match extracted {
+        Extracted::Whole(whole) => {
+            let mut model = whole.model;
             validate(&model).map_err(|errors| invalid_model_message(&errors))?;
             attach_static_html_evidence(project, &mut model)?;
-            model
-        };
-        let parsed_set: BTreeSet<_> = parsed.iter().cloned().collect();
-        let mut reused: Vec<String> = model
-            .files
-            .iter()
-            .map(|file| file.path.clone())
-            .filter(|path| !parsed_set.contains(path))
-            .collect();
-        reused.sort();
-        return Ok(HotAstro {
-            model,
-            source_state,
-            parsed,
-            reused,
-        });
-    }
-    if value["mode"] == "full" || value.get("model").is_some() {
-        let mut model = model_from_value(value.get("model").unwrap_or(&Value::Null))?;
-        attach_static_html_evidence(project, &mut model)?;
-        let parsed = model.files.iter().map(|file| file.path.clone()).collect();
-        return Ok(HotAstro {
-            model,
-            source_state,
-            parsed,
-            reused: Vec::new(),
-        });
-    }
-    Err(value["error"]
-        .as_str()
-        .unwrap_or("Astro extraction failed")
-        .to_owned())
+            return Ok(HotAstro {
+                parsed: model.files.iter().map(|file| file.path.clone()).collect(),
+                model,
+                source_state: whole.source_state,
+                reused: Vec::new(),
+            });
+        }
+        Extracted::Unchanged => (previous.clone(), Vec::new()),
+        Extracted::Page(page) => {
+            let parsed = page.parsed.clone();
+            let mut model = splice_route(previous, *page);
+            validate(&model).map_err(|errors| invalid_model_message(&errors))?;
+            attach_static_html_evidence(project, &mut model)?;
+            (model, parsed)
+        }
+    };
+    let mut reused: Vec<String> = model
+        .files
+        .iter()
+        .map(|file| file.path.clone())
+        .filter(|path| !parsed.contains(path))
+        .collect();
+    reused.sort();
+    Ok(HotAstro {
+        model,
+        source_state: source_state.clone(),
+        parsed,
+        reused,
+    })
 }
 
-fn model_from_value(value: &Value) -> Result<SourceModel, String> {
-    let model: SourceModel =
-        serde_json::from_value(value.clone()).map_err(|error| error.to_string())?;
-    validate(&model).map_err(|errors| {
-        errors
-            .iter()
-            .map(|error| format!("{}: {}", error.pointer, error.message))
-            .collect::<Vec<_>>()
-            .join("; ")
-    })?;
-    Ok(model)
-}
-
-fn splice_route(previous: &SourceModel, value: &Value) -> Result<SourceModel, String> {
-    let component: Component =
-        serde_json::from_value(value["component"].clone()).map_err(|error| error.to_string())?;
-    let screen: Screen =
-        serde_json::from_value(value["screen"].clone()).map_err(|error| error.to_string())?;
-    let edges: Vec<Edge> =
-        serde_json::from_value(value["edges"].clone()).map_err(|error| error.to_string())?;
-    let files: Vec<SourceFile> =
-        serde_json::from_value(value["files"].clone()).map_err(|error| error.to_string())?;
-    let prefix = format!("{}@", component.id);
+fn splice_route(previous: &SourceModel, page: static_build::Page) -> SourceModel {
+    let prefix = format!("{}@", page.component.id);
     let mut model = previous.clone();
-    upsert(&mut model.components, component, |item| &item.id);
+    upsert(&mut model.components, page.component, |item| &item.id);
     model
         .components
         .sort_by(|left, right| left.id.cmp(&right.id));
-    upsert(&mut model.screens, screen, |item| &item.id);
+    upsert(&mut model.screens, page.screen, |item| &item.id);
     model.screens.sort_by(|left, right| left.id.cmp(&right.id));
     model.edges.retain(|edge| !edge.from.starts_with(&prefix));
-    model.edges.extend(edges);
+    model.edges.extend(page.edges);
     model.edges.sort_by(|left, right| left.id.cmp(&right.id));
-    for file in files {
-        upsert(&mut model.files, file, |item| &item.path);
-    }
+    upsert(&mut model.files, page.source, |item| &item.path);
     model
         .files
         .sort_by(|left, right| left.path.cmp(&right.path));
-    Ok(model)
+    model
 }
 
 fn upsert<T>(items: &mut Vec<T>, next: T, id: impl Fn(&T) -> &str) {
@@ -549,100 +465,6 @@ fn upsert<T>(items: &mut Vec<T>, next: T, id: impl Fn(&T) -> &str) {
         *slot = next;
     } else {
         items.push(next);
-    }
-}
-
-fn string_list(value: &Value) -> Vec<String> {
-    let mut paths = value
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|item| item.as_str().map(str::to_owned))
-        .collect::<Vec<_>>();
-    paths.sort();
-    paths.dedup();
-    paths
-}
-
-struct AstroWorker {
-    _dir: tempfile::TempDir,
-    child: Child,
-    stdin: ChildStdin,
-    stdout: BufReader<std::process::ChildStdout>,
-}
-
-impl AstroWorker {
-    fn spawn() -> Result<Self, String> {
-        let dir = tempfile::tempdir().map_err(|error| error.to_string())?;
-        let script = dir.path().join("astro-model.mjs");
-        fs::write(
-            &script,
-            include_str!(concat!(env!("OUT_DIR"), "/vite/astro-model.mjs")),
-        )
-        .map_err(|error| error.to_string())?;
-        let mut child = Command::new("node")
-            .arg(&script)
-            .arg("--worker")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|error| error.to_string())?;
-        let stdin = child.stdin.take().ok_or("Astro worker stdin is missing")?;
-        let stdout = child
-            .stdout
-            .take()
-            .ok_or("Astro worker stdout is missing")?;
-        Ok(Self {
-            _dir: dir,
-            child,
-            stdin,
-            stdout: BufReader::new(stdout),
-        })
-    }
-
-    fn ask(&mut self, request: &Value) -> Result<Value, String> {
-        let mut line = serde_json::to_vec(request).map_err(|error| error.to_string())?;
-        line.push(b'\n');
-        self.stdin
-            .write_all(&line)
-            .map_err(|error| error.to_string())?;
-        self.stdin.flush().map_err(|error| error.to_string())?;
-        let mut response = String::new();
-        let read = self
-            .stdout
-            .read_line(&mut response)
-            .map_err(|error| error.to_string())?;
-        if read == 0 {
-            return Err("Astro worker closed".to_owned());
-        }
-        serde_json::from_str(&response).map_err(|error| error.to_string())
-    }
-}
-
-impl Drop for AstroWorker {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
-}
-
-fn worker_slot() -> &'static Mutex<Option<AstroWorker>> {
-    static SLOT: OnceLock<Mutex<Option<AstroWorker>>> = OnceLock::new();
-    SLOT.get_or_init(|| Mutex::new(None))
-}
-
-fn worker_request(request: &Value) -> Result<Value, String> {
-    let mut guard = worker_slot()
-        .lock()
-        .unwrap_or_else(|error| error.into_inner());
-    let worker = match guard.as_mut() {
-        Some(worker) => worker,
-        None => guard.insert(AstroWorker::spawn()?),
-    };
-    match worker.ask(request) {
-        Ok(reply) => Ok(reply),
-        Err(_) => guard.insert(AstroWorker::spawn()?).ask(request),
     }
 }
 

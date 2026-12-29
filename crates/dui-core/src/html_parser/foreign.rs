@@ -136,6 +136,23 @@ const FOREIGN_ATTRIBUTE_ADJUSTMENTS: &[(
     ),
 ];
 
+/// The name an attribute token in lowercase has on an SVG element, when the standard adjusts it.
+pub fn svg_attribute_name(token: &str) -> Option<&'static str> {
+    adjusted(SVG_ATTRIBUTE_ADJUSTMENTS, token)
+}
+
+/// The name a tag token in lowercase has in the SVG namespace, when the standard adjusts it.
+pub fn svg_tag_name(token: &str) -> Option<&'static str> {
+    adjusted(SVG_TAG_NAME_ADJUSTMENTS, token)
+}
+
+fn adjusted(table: &[(&str, &'static str)], token: &str) -> Option<&'static str> {
+    table
+        .iter()
+        .find(|(name, _)| *name == token)
+        .map(|(_, adjusted)| *adjusted)
+}
+
 pub(super) fn adjust_foreign_attributes(attrs: &mut [HtmlAttribute], namespace: Namespace) {
     for attr in attrs {
         if namespace == Namespace::MathMl && attr.name == "definitionurl" {
@@ -143,11 +160,9 @@ pub(super) fn adjust_foreign_attributes(attrs: &mut [HtmlAttribute], namespace: 
             attr.name = "definitionURL".into();
         }
         if namespace == Namespace::Svg
-            && let Some((_, adjusted)) = SVG_ATTRIBUTE_ADJUSTMENTS
-                .iter()
-                .find(|(token_name, _)| *token_name == attr.name)
+            && let Some(adjusted) = svg_attribute_name(&attr.name)
         {
-            attr.name = (*adjusted).into();
+            attr.name = adjusted.into();
         }
         if let Some((_, prefix, local_name, attribute_namespace)) = FOREIGN_ATTRIBUTE_ADJUSTMENTS
             .iter()
@@ -204,10 +219,8 @@ const SVG_TAG_NAME_ADJUSTMENTS: &[(&str, &str)] = &[
 
 pub(super) fn adjust_svg_tag_name(tag: &mut String, namespace: Namespace) {
     if namespace == Namespace::Svg
-        && let Some((_, adjusted)) = SVG_TAG_NAME_ADJUSTMENTS
-            .iter()
-            .find(|(token_name, _)| *token_name == tag)
+        && let Some(adjusted) = svg_tag_name(tag)
     {
-        *tag = (*adjusted).into();
+        *tag = adjusted.into();
     }
 }
