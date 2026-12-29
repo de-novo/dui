@@ -592,6 +592,29 @@ Apply the saved theme before the first viewer paint. With the system setting, fo
 
 Use the [shared palette](../../apps/desktop/src/tokens.rs) and GPUI controls. Give icon buttons accessible names and preserve keyboard focus when closing details. Check both themes at 390×844 and 1440×920. Verify navigation, readable labels, unobstructed controls and links between screens.
 
+<a id="document-preview-scheme"></a>
+
+### Document colors when reopening a screen
+
+Each card opens with the [document scheme](source-model.md) saved in `documentStyle.colorScheme`. With no proven scheme, the card uses light colors and reports `colorScheme` as unresolved. The initial viewer theme supplies no evidence about the document. Selecting a theme in the WebAssembly viewer overrides the preview until the viewer closes. Selecting light again keeps that explicit choice. The saved model stays unchanged.
+
+After `npm ci`, point `DUI_GPUI_WEB_DIR` to a built viewer. Use the [catalog](state-machine.md) with a [compiled rule](../../fixtures/state-replay/scheme.built.css) that leaves the scheme open.
+
+```sh
+cargo build --locked -p dui
+app=$(mktemp -d)
+cp fixtures/state-replay/index.html "$app/"
+cat fixtures/state-replay/catalog.built.css fixtures/state-replay/scheme.built.css > "$app/catalog.built.css"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/client.ts
+home=$(mktemp -d)
+run=$(HOME="$home" target/debug/dui --offline map "$app" | jq -r .output)
+HOME="$home" target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/expanded-model.json"
+HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no-execute
+```
+
+Open the printed address with `?reports=all`. Check 390×844 and repeat at 1440×920. The initial report has 2 unresolved items. Focus the theme button and press Enter, then click it. Both selections leave 1 unresolved item, `rootFontSize`. For the control, use only `catalog.built.css`. It specifies light and starts with 1 unresolved item. Compare the [two viewer reports](https://github.com/de-novo/dui/issues/2320) independently of image similarity.
+
 <a id="portable-source-map"></a>
 
 ### Review a portable component on the map

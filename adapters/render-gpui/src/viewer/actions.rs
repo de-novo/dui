@@ -76,7 +76,7 @@ impl Viewer {
                 self.change_viewport(window, cx);
             }
             Action::Theme => {
-                self.env.color_scheme = if self.dark() { "light" } else { "dark" }.into();
+                self.env.toggle_preview_scheme();
                 self.archive.layout(&self.env, window, None);
             }
             Action::Filter => self.toggle_filter(window),
