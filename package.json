@@ -16,7 +16,7 @@
     "check:adapters": "tsc --project tsconfig.json",
     "check:style": "npm run check:adapters && npm run lint && npm run format:check && cargo run --locked --quiet -p dui-check -- style",
     "check:inspect": "tsc --project scripts && cargo build --locked && node scripts/check-inspect.mts",
-    "check:capture": "tsc --project scripts && cargo build && node scripts/check-capture.mts",
+    "check:capture": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example vite-probes --",
     "check:m1": "tsc --project scripts && cargo build --locked && node scripts/check-m1-gates.mts",
     "check:i18n": "tsc --project scripts && cargo build --locked && node scripts/check-i18n.mts",
     "check:cache": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cache-cases -- cache",
