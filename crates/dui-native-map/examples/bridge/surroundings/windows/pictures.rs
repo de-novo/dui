@@ -48,7 +48,7 @@ pub(super) fn frame(view: Js, rule: Js) -> Outcome {
         object([("facts", rest), ("control", control), ("slots", slots)]),
     ))
 }
-pub(super) fn card(value: Js, rule: Js) -> Outcome {
+pub(super) fn card(found: Js, value: Js, rule: Js) -> Outcome {
     if !node(value) {
         return Ok(boolean(false));
     }
@@ -75,23 +75,25 @@ pub(super) fn card(value: Js, rule: Js) -> Outcome {
     let declares = declarations(value.field("declares"), size)?;
     append(declares, list(&[text("replacedContentFit"), text("cover")]));
     set(
-        slots(),
+        found.field("slots"),
         text("image"),
         list(&[spread(value, object([("declares", declares)]))]),
     );
     Ok(NONE)
 }
-pub(super) fn preview(value: Js, context: Js) -> Outcome {
+pub(super) fn preview(found: Js, value: Js, context: Js) -> Outcome {
     if !node(value) {
         return Ok(boolean(false));
     }
     let input = spread(value, object([("platform", context.field("platform"))]));
     let result = single(context.field("read"), input)?;
     let slots = result.field("slots");
-    if !slots.yes("image")
-        || length(result.field("unresolved")) > 0
-        || length(keys(result.field("rest"))) > 0
-    {
+    // A reader always says what it left out. An answer without that is a mistake.
+    let left = |name: &str| {
+        let given = result.field(name);
+        builtins::required(given, "length").map(|_| given)
+    };
+    if !slots.yes("image") || length(left("unresolved")?) > 0 || length(keys(left("rest")?)) > 0 {
         return Ok(boolean(false));
     }
     let content = object([
@@ -100,6 +102,6 @@ pub(super) fn preview(value: Js, context: Js) -> Outcome {
         ("content", array()),
     ]);
     let overlay = overlay("bottom", list(&[content]))?;
-    append(Js(2).field("children"), overlay);
+    append(found.field("children"), overlay);
     Ok(NONE)
 }

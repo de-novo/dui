@@ -128,7 +128,7 @@ pub(super) fn read(v: Js, opts: Js) -> Outcome {
         opts.field("fractions"),
     )
 }
-pub(super) fn apply(v: Js, rule: Js, given: Js) -> Outcome {
+pub(super) fn apply(found: Js, v: Js, rule: Js, given: Js) -> Outcome {
     let sizes = flat_one(list(&[v]));
     let out = numbers(
         sizes,
@@ -139,7 +139,7 @@ pub(super) fn apply(v: Js, rule: Js, given: Js) -> Outcome {
     if out == NONE {
         return Ok(boolean(false));
     }
-    let target = Js(2).field("numbers");
+    let target = found.field("numbers");
     for k in out.fields() {
         set(target, k, get(out, k))
     }
