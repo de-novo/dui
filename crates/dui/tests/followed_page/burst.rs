@@ -96,7 +96,6 @@ new EventSource('/events').onmessage = ({data}) => import(data);
     );
     let initial = viewer.until("the page opens", is_current);
     server.wait_for_the_open_page();
-    let opened = server.openings();
     let first = "/large-update.js";
     let last = "/last-update.js";
     server.hold(&[first]);
@@ -122,12 +121,15 @@ new EventSource('/events').onmessage = ({data}) => import(data);
             && viewer.picture(card).contains("last save")
     });
     assert!(!viewer.picture(&shown).contains("first save"));
+    // A late initial subscription can arrive while the first save is being
+    // delivered. The replacement cannot subscribe until main.js is released.
+    let opened = server.openings();
     drop(renewal);
     wait_until("the worker renews under memory pressure", || {
         server.openings() > opened
     });
     assert_eq!(
-        server.questions(last),
+        server.worker_requests(last),
         1,
         "an event cannot be replayed by reopening"
     );

@@ -31,6 +31,7 @@ pub struct Server {
     pub is_loud: Arc<AtomicBool>,
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
+    worker_requests: Arc<Mutex<BTreeMap<String, usize>>>,
     listening: Arc<Mutex<Vec<SocketAddr>>>,
     replying: Arc<AtomicUsize>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
@@ -83,11 +84,30 @@ impl Server {
         let Some(Ok(request)) = lines.next() else {
             return;
         };
-        while lines
-            .next()
-            .is_some_and(|line| line.is_ok_and(|line| !line.is_empty()))
-        {}
+        // The viewer also rechecks served inputs through dui-loopback.
+        // Those GETs request identity encoding and close the connection.
+        // Count any unfamiliar request as a load, so a changed
+        // client cannot silently hide an extra application request.
+        let mut identity = false;
+        let mut close = false;
+        for line in lines
+            .map_while(Result::ok)
+            .take_while(|line| !line.is_empty())
+        {
+            let Some((name, value)) = line.split_once(':') else {
+                continue;
+            };
+            match name.to_ascii_lowercase().as_str() {
+                "accept-encoding" => identity = value.trim().eq_ignore_ascii_case("identity"),
+                "connection" => close = value.trim().eq_ignore_ascii_case("close"),
+                _ => {}
+            }
+        }
         let path = request.split(' ').nth(1).unwrap_or("/").to_owned();
+        if !(identity && close) {
+            let mut loads = self.worker_requests.lock().expect("script loads");
+            *loads.entry(path.clone()).or_default() += 1;
+        }
         let mut asked = self.asked.lock().expect("asked");
         *asked.entry(path.clone()).or_default() += 1;
         drop(asked);
@@ -165,6 +185,11 @@ impl Server {
         let held = self.held.0.lock().expect("held files");
         let waited = self.held.1.wait_while(held, |held| held.contains(path));
         drop(waited.expect("held files"));
+    }
+
+    pub fn worker_requests(&self, path: &str) -> usize {
+        let loads = self.worker_requests.lock().expect("script loads");
+        loads.get(path).copied().unwrap_or_default()
     }
 
     /// How often `path` was asked for.
@@ -497,3 +522,33 @@ pub fn is_current(card: &Card) -> bool {
 }
 
 mod built;
+
+#[test]
+fn a_validation_between_script_loads_only_increments_the_total() {
+    let server = Server::default();
+    let path = "/last-update.js";
+    server.give(path, Some("export default 2".into()));
+    let origin = server.start();
+    let address = origin
+        .trim_start_matches("http://")
+        .parse::<SocketAddr>()
+        .expect("address");
+    let load = || {
+        let mut socket = TcpStream::connect(address).expect("worker connection");
+        write!(socket, "GET {path} HTTP/1.1\r\nHost: {address}\r\nsec-fetch-dest: script\r\nConnection: keep-alive\r\n\r\n").expect("script request");
+        let mut reply = String::new();
+        socket.read_to_string(&mut reply).expect("script response");
+        assert!(reply.ends_with("export default 2"));
+    };
+    load();
+    assert_eq!(server.worker_requests(path), 1);
+    let answer = dui_loopback::get(dui_loopback::Server::own(address.port()), path, "script")
+        .expect("viewer recheck");
+    assert_eq!(answer.body, b"export default 2");
+    assert_eq!(server.questions(path), 2);
+    assert_eq!(server.worker_requests(path), 1);
+    load();
+    assert_eq!(server.worker_requests(path), 2);
+    assert_eq!(server.questions(path), 3);
+    server.stop();
+}
