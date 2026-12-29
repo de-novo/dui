@@ -9,6 +9,8 @@ mod android;
 mod blocks;
 #[path = "../around/engine.rs"]
 mod engine;
+#[path = "../around/gtk/mod.rs"]
+mod gtk;
 #[path = "../around/moving.rs"]
 mod moving;
 #[path = "../around/picked.rs"]
@@ -52,7 +54,13 @@ fn world() -> Outcome {
         let android = android::tables();
         let apple = views::tables()?;
         let (modules, choices) = (array(), fresh());
-        for group in [apple, visual::tables(), scroll::tables(), android] {
+        for group in [
+            gtk::tables(),
+            apple,
+            visual::tables(),
+            scroll::tables(),
+            android,
+        ] {
             for name in group.fields() {
                 let table = get(group, name);
                 if string_value(name).ends_with("Choices") {
@@ -65,7 +73,7 @@ fn world() -> Outcome {
         let platforms = builtins::data("rules/input/native-surroundings.v1.json")?;
         assign(choices, moving::choices());
         let platforms = platforms.field("platforms");
-        surrounded::world(modules, platforms, choices, bind("same", NONE))
+        surrounded::world(modules, platforms, choices, bind("gtk.values", NONE))
     })
 }
 /// The facts of an element after the rules around it.
@@ -78,9 +86,9 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
     let (family, name) = op.split_once('.').unwrap_or((op, ""));
     match family {
         "number" => number(held, a),
-        "same" => Ok(a),
         "android" => android::apply(name, held, a),
         "moving" => moving::apply(name, a),
+        "gtk" => gtk::apply(name, held, a),
         "visual" => visual::apply(name, held, a),
         "views" => views::apply(name, held, a),
         "scroll" => scroll::apply(name, held, a),

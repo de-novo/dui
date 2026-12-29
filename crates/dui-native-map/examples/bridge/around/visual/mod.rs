@@ -26,37 +26,12 @@ const DIRECTIONS: [&str; 6] = [
     "scrollbarSide",
 ];
 
-/// What a rule gets: itself, the facts that it reads, and readers of the others.
-#[derive(Clone, Copy)]
-struct Context(Js);
-impl Context {
-    fn field(self, name: &str) -> Js {
-        self.0.field(name)
-    }
-    fn rule(self, name: &str) -> Js {
-        self.field("rule").field(name)
-    }
-    fn first(self) -> Js {
-        at(self.field("read"), 0)
-    }
-    fn last(self) -> Js {
-        entries(self.field("read")).next_back().unwrap_or(NONE)
-    }
-    fn near(self, name: &str) -> Outcome {
-        single(self.field("near"), self.rule(name))
-    }
-    fn given(self, name: &str) -> Outcome {
-        single(self.field("given"), text(name))
-    }
-    fn around(self, name: &str, reason: &str) -> Outcome {
-        pair(self.field("around"), self.rule(name), text(reason))
-    }
-    fn like(self, name: Js, value: Js) -> Outcome {
-        pair(self.field("like"), name, value)
-    }
-    fn emit(self, value: Js) -> Outcome {
-        before(self.like(self.rule("gives"), value)?)
-    }
+/// Another fact of the element, by the name that the rule gives it.
+fn beside(c: Context, name: &str) -> Outcome {
+    single(c.field("near"), c.rule(name))
+}
+fn emit(c: Context, value: Js) -> Outcome {
+    before(c.like(c.rule("gives"), value)?)
 }
 fn before(v: Js) -> Outcome {
     Ok(object([("gives", list(&[v]))]))

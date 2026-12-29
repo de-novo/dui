@@ -23,7 +23,6 @@ fn extend_array(out: Js, values: Js) {
         }
     }
 }
-mod gtk;
 
 // A thrown host exception bypasses Wasm stack cleanup. Return the original
 // exception handle to the outermost JS caller after all Rust frames unwind.

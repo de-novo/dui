@@ -54,33 +54,6 @@ const COMPOSE: [&str; 10] = [
     "outlineResult",
     "callbackResult",
 ];
-/// What a rule gets: itself, the facts that it reads, and readers of the others.
-#[derive(Clone, Copy)]
-struct Context(Js);
-impl Context {
-    fn field(self, name: &str) -> Js {
-        self.0.field(name)
-    }
-    fn rule(self, k: &str) -> Js {
-        self.field("rule").field(k)
-    }
-    fn given(self, k: &str) -> Outcome {
-        single(self.field("given"), text(k))
-    }
-    fn near(self, k: &str) -> Outcome {
-        single(self.field("near"), text(k))
-    }
-    fn read(self, k: Js, what: &str) -> Outcome {
-        pair(self.field("around"), k, text(what))
-    }
-    fn around(self, k: &str, what: &str) -> Outcome {
-        self.read(self.rule(k), what)
-    }
-    /// The last fact that the rule reads.
-    fn last(self) -> Js {
-        entries(self.field("read")).next_back().unwrap_or(NONE)
-    }
-}
 fn measure(v: Js) -> Outcome {
     operation("readers.measurement", &[v])
 }

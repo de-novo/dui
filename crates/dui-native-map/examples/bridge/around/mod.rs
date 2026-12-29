@@ -1,16 +1,16 @@
 //! Resolve the facts around an element. Existing readers use numbered handle
 //! slots, so each one runs through `enter` with a handle table of its own.
 //! `bind` gives a Rust operation to a caller as a live JS function.
-use super::builtins::{enter, global, missing, nil, parse, raised as failure, serialize};
+use super::builtins::{enter, missing, parse, raised as failure, serialize};
 use super::*;
 mod android;
 mod blocks;
 mod easing;
 mod engine;
+mod gtk;
 mod modules;
 mod moving;
 mod picked;
-mod platforms;
 mod scroll;
 mod steps;
 mod stopped;
@@ -63,15 +63,6 @@ fn destructured(owner: Js, key: &str) -> Outcome {
     }
     Ok(owner.field(key))
 }
-/// Enter a reader that answers with `{value}` or `{failed, error}`.
-fn replied(operation: &str, args: &[Js]) -> Outcome {
-    let reply = enter(operation, args)?;
-    if reply.yes("failed") {
-        Err(reply)
-    } else {
-        Ok(reply.field("value"))
-    }
-}
 fn bind(operation: &str, held: Js) -> Js {
     builtins::bound(&format!("around.{operation}"), &[held])
 }
@@ -94,7 +85,6 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
     match op {
         "missing" => Err(missing(a)),
         "number" => number(held, a),
-        "numberOf" => number(a, at(args, 1)),
         "plan" => views::plan(a, at(args, 1), at(args, 2), &mut None),
         _ => {
             let (family, name) = op.split_once('.').unwrap_or((op, ""));
@@ -104,7 +94,7 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
                 "visual" => visual::apply(name, held, a),
                 "views" => views::apply(name, held, a),
                 "scroll" => scroll::apply(name, held, a),
-                "platforms" => platforms::apply(name, held, a),
+                "gtk" => gtk::apply(name, held, a),
                 "surrounded" => surrounded::apply(name, held, args),
                 "modules" => modules::apply(name, held, args),
                 _ => Err(failure("Error", text("Unknown surrounding operation"))),

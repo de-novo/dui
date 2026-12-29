@@ -144,11 +144,14 @@ fn picture(c: Context, outside: Js) -> Outcome {
 pub(super) fn apply(k: &str, c: Context) -> Outcome {
     let change = || Ok(object([("edit", boolean(true))]));
     if k == "scrollbarSide" {
-        return c.emit(direction(
-            k,
-            single(c.field("given"), last_name(c.first().field("path")))?,
-            fresh(),
-        )?);
+        return emit(
+            c,
+            direction(
+                k,
+                single(c.field("given"), last_name(c.first().field("path")))?,
+                fresh(),
+            )?,
+        );
     }
     if k == "ownOffset" {
         return if truth(direction(k, c.given("textDirection")?, fresh())?) {

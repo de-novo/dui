@@ -1,25 +1,24 @@
 //! Bind measured appearance plans to the original GTK arguments and targets.
 use super::*;
-mod selectors;
-fn appearance(op: Js, input: Js) -> Outcome {
+pub(super) fn appearance(op: Js, input: Js) -> Outcome {
     select("appearance", spread(object([("op", op)]), input))
 }
-fn hide(target: Js) -> Outcome {
-    one(rule("gives"), boolean(false), object([("on", target)]))
+fn hide(c: Context, target: Js) -> Outcome {
+    one(c, c.rule("gives"), boolean(false), object([("on", target)]))
 }
-fn hidden(targets: Js) -> Outcome {
+fn hidden(c: Context, targets: Js) -> Outcome {
     let rows = array();
     for target in entries(targets) {
         append(
             rows,
-            like(rule("gives"), boolean(false), object([("on", target)]))?,
+            c.write(c.rule("gives"), boolean(false), object([("on", target)]))?,
         )
     }
     Ok(gives(rows))
 }
-fn box_facts(fact: Js) -> Outcome {
+fn box_facts(c: Context, fact: Js) -> Outcome {
     let v = fact.field("value");
-    let args = fallback(v.field("args"), fresh());
+    let args = or(v.field("args"), fresh());
     let names = keys(args);
     let params = array();
     let values = array();
@@ -37,7 +36,7 @@ fn box_facts(fact: Js) -> Outcome {
         object([
             ("path", path),
             ("owner", fact.field("owner")),
-            ("api", js_string(fallback(v.field("api"), v))),
+            ("api", js_string(or(v.field("api"), v))),
             ("args", params),
         ]),
     )?;
@@ -45,38 +44,34 @@ fn box_facts(fact: Js) -> Outcome {
     for (i, row) in entries(plan.field("fields")).enumerate() {
         append(
             children,
-            like(
+            c.write(
                 row.field("path"),
                 at(values, i as u32),
                 object([("unit", row.field("unit"))]),
             )?,
         )
     }
-    let out = list(&[like(
-        path,
-        NONE,
-        object([("model", plan.field("display"))]),
-    )?]);
+    let out = list(&[c.write(path, NONE, object([("model", plan.field("display"))]))?]);
     for row in entries(super::values::apply(children)?) {
         append(out, row)
     }
     Ok(gives(out))
 }
-fn own(table: Js, key: Js) -> Js {
-    if truth(table) && super::super::own(table, key) {
+fn own_member(table: Js, key: Js) -> Js {
+    if truth(table) && own(table, key) {
         get(table, key)
     } else {
         NONE
     }
 }
-fn icon() -> Outcome {
+fn icon(c: Context) -> Outcome {
     let plan = appearance(
-        rule("by"),
+        c.rule("by"),
         object([
-            ("source", given("-gtk-icon-source")?),
-            ("near", near("icon-name")?),
-            ("style", given("-gtk-icon-style")?),
-            ("theme", given("gtk-icon-theme-name")?),
+            ("source", c.given("-gtk-icon-source")?),
+            ("near", c.near("icon-name")?),
+            ("style", c.given("-gtk-icon-style")?),
+            ("theme", c.given("gtk-icon-theme-name")?),
         ]),
     )?;
     if !truth(plan) {
@@ -84,25 +79,26 @@ fn icon() -> Outcome {
     }
     if plan.yes("hide") {
         return one(
-            rule("gives").field("shown"),
+            c,
+            c.rule("gives").field("shown"),
             boolean(false),
             object([("on", text("icon"))]),
         );
     }
     if plan.yes("take") {
-        single(field("take"), text("icon-name"))?;
+        single(c.field("take"), text("icon-name"))?;
     }
     let mut path = plan.field("path");
     if plan.yes("keys") {
-        let icons = around("icons", "the files of the icon theme")?;
+        let icons = c.around("icons", "the files of the icon theme")?;
         let theme = plan.field("theme");
         let files = if theme == NONE {
             icons
         } else {
-            own(icons, theme)
+            own_member(icons, theme)
         };
         for key in entries(plan.field("keys")) {
-            path = own(files, key);
+            path = own_member(files, key);
             if truth(path) {
                 break;
             }
@@ -112,7 +108,7 @@ fn icon() -> Outcome {
         text("picture"),
         object([
             ("path", path),
-            ("icons", rule("icons")),
+            ("icons", c.rule("icons")),
             ("name", plan.field("name")),
         ]),
     )?;
@@ -120,8 +116,8 @@ fn icon() -> Outcome {
     for model in entries(rows) {
         append(
             out,
-            like(
-                rule("gives").field("image"),
+            c.write(
+                c.rule("gives").field("image"),
                 NONE,
                 object([("on", text("icon")), ("model", model)]),
             )?,
@@ -129,43 +125,46 @@ fn icon() -> Outcome {
     }
     Ok(gives(out))
 }
-pub(super) fn apply(name: &str) -> Outcome {
-    let op = rule("by");
-    let r = field("rule");
-    let last = || entries(field("read")).next_back().unwrap_or(NONE);
+pub(super) fn apply(c: Context, name: &str) -> Outcome {
+    let op = c.rule("by");
+    let r = c.field("rule");
+    let last = || entries(c.field("read")).next_back().unwrap_or(NONE);
     Ok(match name {
-        "cssRules" => selectors::apply()?,
+        "cssRules" => selectors::apply(c)?,
         "partShown" => {
             let hide_part = appearance(
                 op,
                 object([
                     ("rule", r),
                     ("value", value(last())),
-                    ("path", at(field("read"), 0).field("path")),
+                    ("path", at(c.field("read"), 0).field("path")),
                 ]),
             )?;
             if truth(hide_part) {
-                hide(rule("on"))?
+                hide(c, c.rule("on"))?
             } else {
                 fresh()
             }
         }
-        "fontLevel" => hidden(select(
-            "fontParts",
-            object([("rule", r), ("value", last().field("value"))]),
-        )?)?,
+        "fontLevel" => hidden(
+            c,
+            select(
+                "fontParts",
+                object([("rule", r), ("value", last().field("value"))]),
+            )?,
+        )?,
         "shownPage" => {
             let raw = last().field("value");
-            let pages = around("pages", "the names of the pages")?;
-            let name = fallback(raw.field("value"), fallback(raw.field("name"), raw));
-            hidden(appearance(
-                op,
-                object([("rule", r), ("name", name), ("pages", pages)]),
-            )?)?
+            let pages = c.around("pages", "the names of the pages")?;
+            let name = or(raw.field("value"), or(raw.field("name"), raw));
+            hidden(
+                c,
+                appearance(op, object([("rule", r), ("name", name), ("pages", pages)]))?,
+            )?
         }
-        "layoutObject" => box_facts(last())?,
+        "layoutObject" => box_facts(c, last())?,
         "textResolution" => {
-            let dpi = given("gtk-xft-dpi")?;
+            let dpi = c.given("gtk-xft-dpi")?;
             if truth(appearance(op, object([("rule", r), ("dpi", dpi)]))?) {
                 object([("dpi", dpi)])
             } else {
@@ -173,31 +172,41 @@ pub(super) fn apply(name: &str) -> Outcome {
             }
         }
         "ownMenubar" => {
-            let wants = given("show-menubar")?;
+            let wants = c.given("show-menubar")?;
             let wants = if absent(wants) {
-                near("show-menubar")?
+                c.near("show-menubar")?
             } else {
                 wants
             };
-            let shell = fallback(given("gtk-shell-shows-menubar")?, NONE);
-            let v = measured("appearance", object([("wants", wants), ("shell", shell)]))?;
-            one(rule("gives"), v, object([("on", rule("on"))]))?
+            let shell = or(c.given("gtk-shell-shows-menubar")?, NONE);
+            let v = measured(
+                c,
+                "appearance",
+                object([("wants", wants), ("shell", shell)]),
+            )?;
+            one(c, c.rule("gives"), v, object([("on", c.rule("on"))]))?
         }
         "menuArrow" => one(
-            rule("gives"),
+            c,
+            c.rule("gives"),
             measured(
+                c,
                 "appearance",
-                object([("always", given("always-show-arrow")?)]),
+                object([("always", c.given("always-show-arrow")?)]),
             )?,
             object([("on", text("arrow"))]),
         )?,
         "shrinkingLabel" => {
-            let rows = measured("appearance", object([("enabled", given("can-shrink")?)]))?;
+            let rows = measured(
+                c,
+                "appearance",
+                object([("enabled", c.given("can-shrink")?)]),
+            )?;
             let out = array();
             for row in entries(rows) {
                 append(
                     out,
-                    like(
+                    c.write(
                         row.field("path"),
                         row.field("value"),
                         object([("on", text("label")), ("unit", row.field("unit"))]),
@@ -209,7 +218,7 @@ pub(super) fn apply(name: &str) -> Outcome {
         "alwaysSensitive" => {
             let state = appearance(
                 op,
-                object([("rule", r), ("enabled", given("draw-sensitive")?)]),
+                object([("rule", r), ("enabled", c.given("draw-sensitive")?)]),
             )?;
             if null(state) {
                 fresh()
@@ -218,31 +227,31 @@ pub(super) fn apply(name: &str) -> Outcome {
             }
         }
         "treeIndent" => {
-            let depth = around("depth", "the depth of the row in the tree")?;
+            let depth = c.around("depth", "the depth of the row in the tree")?;
             let model = select(
                 "geometry",
                 object([
                     ("op", op),
                     ("depth", depth),
-                    ("step", given("level-indentation")?),
+                    ("step", c.given("level-indentation")?),
                 ]),
             )?;
-            one(rule("gives"), NONE, object([("model", model)]))?
+            one(c, c.rule("gives"), NONE, object([("model", model)]))?
         }
-        "iconFile" => icon()?,
+        "iconFile" => icon(c)?,
         _ => NONE,
     })
 }
-pub(super) fn change(result: Js, fact: Js) -> Outcome {
+pub(super) fn change(c: Context, result: Js, fact: Js) -> Outcome {
     if has(result, text("state")) {
         if equal(fact.field("state"), result.field("state")) {
             return Ok(spread(fact, object([("dropped", boolean(true))])));
         }
-    } else if includes(rule("sizes"), fact.field("path")) {
+    } else if includes(c.rule("sizes"), fact.field("path")) {
         let value = appearance(
-            rule("by"),
+            c.rule("by"),
             object([
-                ("rule", field("rule")),
+                ("rule", c.field("rule")),
                 ("dpi", result.field("dpi")),
                 ("path", fact.field("path")),
                 ("size", fact.field("value")),

@@ -139,3 +139,42 @@ pub(super) fn selection(kind: &str, name: Js, value: Js) -> Outcome {
     }
     Ok(plan)
 }
+/// What a rule gets: itself, the facts that it reads, and readers of the others.
+#[derive(Clone, Copy)]
+pub(super) struct Context(pub(super) Js);
+impl Context {
+    pub(super) fn field(self, name: &str) -> Js {
+        self.0.field(name)
+    }
+    pub(super) fn rule(self, name: &str) -> Js {
+        self.field("rule").field(name)
+    }
+    /// The first fact that the rule reads.
+    pub(super) fn first(self) -> Js {
+        at(self.field("read"), 0)
+    }
+    /// The last fact that the rule reads.
+    pub(super) fn last(self) -> Js {
+        entries(self.field("read")).next_back().unwrap_or(NONE)
+    }
+    pub(super) fn given(self, name: &str) -> Outcome {
+        single(self.field("given"), text(name))
+    }
+    pub(super) fn near(self, name: &str) -> Outcome {
+        single(self.field("near"), text(name))
+    }
+    /// A fact around the element. `what` is how a missing one is named in the reason.
+    pub(super) fn read(self, name: Js, what: &str) -> Outcome {
+        pair(self.field("around"), name, text(what))
+    }
+    pub(super) fn around(self, name: &str, what: &str) -> Outcome {
+        self.read(self.rule(name), what)
+    }
+    /// A fact of the element that the rule writes.
+    pub(super) fn like(self, name: Js, value: Js) -> Outcome {
+        pair(self.field("like"), name, value)
+    }
+    pub(super) fn write(self, name: Js, value: Js, more: Js) -> Outcome {
+        triple(self.field("like"), name, value, more)
+    }
+}

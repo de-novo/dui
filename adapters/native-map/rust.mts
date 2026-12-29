@@ -131,7 +131,6 @@ type Projection =
   | "outer_modifiers"
   | "painted_facts"
   | "mask_facts"
-  | "gtk_context"
   | "content_proofs"
   | "offline_styles"
   | "case_layer"
@@ -286,8 +285,7 @@ export function checkedProject(
   operation:
     | "content_proofs"
     | "offline_styles"
-    | "gtk_context"
-    | "live_actions"
+      | "live_actions"
     | "item_action",
   ...args: unknown[]
 ) {

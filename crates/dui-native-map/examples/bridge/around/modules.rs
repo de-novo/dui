@@ -10,36 +10,6 @@ fn live(operation: &str) -> Js {
 fn reader(name: &str) -> Js {
     live(&format!("readers.{name}"))
 }
-fn shared() -> Js {
-    let ports = object([
-        ("plan", live("plans.control")),
-        ("resolve", live("plans.resolve")),
-        ("serialize", global("JSON").field("stringify")),
-        ("number", global("Number")),
-        ("repeated", bind("modules.repeated", NONE)),
-        ("member", bind("modules.member", NONE)),
-        ("replace", bind("modules.replace", NONE)),
-        ("channels", bind("modules.channels", NONE)),
-        ("expandBundles", live("plans.expandBundles")),
-        ("bundle", live("plans.bundle")),
-        ("map", bind("modules.map", NONE)),
-        ("kind", bind("modules.kind", NONE)),
-        ("lookup", bind("modules.lookup", NONE)),
-        ("changeRules", live("catalog.changes")),
-        ("stoppedValue", live("moments.stoppedValue")),
-    ]);
-    for name in [
-        "place",
-        "placed",
-        "display",
-        "measurement",
-        "androidValue",
-        "selection",
-    ] {
-        set(ports, text(name), reader(name))
-    }
-    ports
-}
 /// Rules that change the paint and the mask of an Apple view.
 fn modifiers() -> Outcome {
     let ports = object([
@@ -146,7 +116,7 @@ fn surroundings(found: Js) -> Outcome {
         groups,
         builtins::data("rules/input/native-surroundings.v1.json")?.field("platforms"),
         choices,
-        found.field("gtk-context").field("gtkValues"),
+        bind("gtk.values", NONE),
     )?;
     Ok(object([
         ("withStateBlocks", bind("surrounded.blocks", world)),
@@ -154,7 +124,6 @@ fn surroundings(found: Js) -> Outcome {
     ]))
 }
 fn modules() -> Outcome {
-    let ports = shared();
     let visual = visual::tables();
     set(visual, text("grayOf"), bind("visual.gray", NONE));
     let found = object([
@@ -162,7 +131,7 @@ fn modules() -> Outcome {
         ("visual-context", visual),
         ("scroll-facts", scroll::tables()),
         ("android-context", android::tables()),
-        ("gtk-context", platforms::gtk_tables(ports)?),
+        ("gtk-context", gtk::tables()),
         ("modifiers", modifiers()?),
     ]);
     set(found, text("surroundings"), surroundings(found)?);
@@ -172,14 +141,6 @@ pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
     let (a, b) = (at(args, 0), at(args, 1));
     match name {
         "all" => modules(),
-        "repeated" => repeated(a, b),
-        "member" => in_record(a, b).map(boolean),
-        "replace" => replaced(a, b),
-        // A color can be any iterable, such as a text or a typed array.
-        "channels" => channels(a),
-        "map" => builtins::construct(global("Map"), &[a]),
-        "lookup" => builtins::method(a, "get", &[b]),
-        "kind" => Ok(builtins::kind(a)),
         "inner" => enter("inner_modifiers", &[a, held]),
         "outer" => enter("outer_modifiers", &[a, held, b]),
         "painted" => {

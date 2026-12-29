@@ -64,7 +64,7 @@ fn transformed(c: Context) -> Outcome {
         "preferredTint" => Ok(fresh()),
         "monochromeTint" => changed(scheme(c, c.rule("colors"))?),
         "grayscale" => {
-            let v = c.near("color")?;
+            let v = beside(c, "color")?;
             if !color(v) {
                 return issue("The color before its transformer is no color of its own");
             }
@@ -89,10 +89,13 @@ fn scene(c: Context, v: Js) -> Outcome {
     } else {
         v
     };
-    c.emit(object([
-        ("edges", wrap(or(word(edges), text("all")))),
-        ("length", dp(c.rule("length"))),
-    ]))
+    emit(
+        c,
+        object([
+            ("edges", wrap(or(word(edges), text("all")))),
+            ("length", dp(c.rule("length"))),
+        ]),
+    )
 }
 fn border(c: Context, v: Js) -> Outcome {
     let palette = lookup(c.rule("types"), word(v));
@@ -130,18 +133,21 @@ fn shadow(c: Context, value: Js) -> Outcome {
     let zero = numeric(0.);
     let width = defaulted(member(offset, "width")?, zero);
     let height = defaulted(offset.field("height"), zero);
-    c.emit(object([
-        (
-            "color",
-            wrap(defaulted(input.field("shadowColor"), c.rule("usual"))),
-        ),
-        (
-            "radius",
-            dp(defaulted(input.field("shadowBlurRadius"), zero)),
-        ),
-        ("x", dp(width)),
-        ("y", dp(numeric(-as_number(height)))),
-    ]))
+    emit(
+        c,
+        object([
+            (
+                "color",
+                wrap(defaulted(input.field("shadowColor"), c.rule("usual"))),
+            ),
+            (
+                "radius",
+                dp(defaulted(input.field("shadowBlurRadius"), zero)),
+            ),
+            ("x", dp(width)),
+            ("y", dp(numeric(-as_number(height)))),
+        ]),
+    )
 }
 /// Whether a text begins in a script that runs from right to left. Its first
 /// letter decides, and so does a mark of such a script before that letter.
@@ -167,14 +173,14 @@ fn side(c: Context, natural: bool) -> Outcome {
     if !equal(value, boolean(natural)) {
         return Ok(fresh());
     }
-    let align = word(c.near("alignment")?);
+    let align = word(beside(c, "alignment")?);
     if align != NONE && !equal(align, text("natural")) {
         return Ok(fresh());
     }
     let right = if natural {
-        let dir = word(c.near("direction")?);
+        let dir = word(beside(c, "direction")?);
         if equal(dir, text("leftToRight")) || equal(dir, text("rightToLeft")) {
-            return c.emit(text("natural"));
+            return emit(c, text("natural"));
         }
         let written = js_string(c.around("text", "the text of the field")?);
         right_to_left(&string_value(written))
@@ -184,7 +190,7 @@ fn side(c: Context, natural: bool) -> Outcome {
             text("rightToLeft"),
         )
     };
-    c.emit(text(if right { "right" } else { "left" }))
+    emit(c, text(if right { "right" } else { "left" }))
 }
 fn rendering(c: Context) -> Outcome {
     let input = c.last().field("value");
@@ -205,7 +211,7 @@ pub(super) fn apply(k: &str, c: Context) -> Outcome {
         "scenePadding" => scene(c, v),
         "unclipped" => {
             if truth(or(if node(v) { v.field("_") } else { v }, boolean(true))) {
-                c.emit(boolean(false))
+                emit(c, boolean(false))
             } else {
                 Ok(object([("gives", array())]))
             }
@@ -219,7 +225,7 @@ pub(super) fn apply(k: &str, c: Context) -> Outcome {
             }
         }
         "highlightedText" => {
-            let color = c.near("color")?;
+            let color = beside(c, "color")?;
             if equal(v, boolean(true)) && truth(color) {
                 after(c.like(c.rule("gives"), color)?)
             } else {
@@ -234,17 +240,20 @@ pub(super) fn apply(k: &str, c: Context) -> Outcome {
                     string_value(v)
                 ));
             }
-            c.emit(object([(
-                "font",
-                wrap(object([
-                    ("pointSize", dp(c.rule("size"))),
-                    ("weight", wrap(weight)),
-                ])),
-            )]))
+            emit(
+                c,
+                object([(
+                    "font",
+                    wrap(object([
+                        ("pointSize", dp(c.rule("size"))),
+                        ("weight", wrap(weight)),
+                    ])),
+                )]),
+            )
         }
         "viewShadow" => shadow(c, v),
         "strokeOutset" => {
-            let width = or(c.near("width")?, numeric(0.));
+            let width = or(beside(c, "width")?, numeric(0.));
             after(triple(
                 c.field("like"),
                 c.first().field("path"),
