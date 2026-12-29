@@ -5,7 +5,7 @@ import { barSlots, settled, windowAt, arranged, listContent, layout, contextual,
 import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } from "./content.mts";
 import { plan } from "./observations.mts";
 import { tintAt } from "./app-tint.mts";
-import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
+import { withModelNames, withOwnConstraints } from "./geometry.mts";
 import { calendarOf, calendarParts } from "./calendar-values.mts";
 import { asCall, withContentColors } from "./content-host.mts";
 import { iconsInside, usualIcons, withIcons } from "./icon-host.mts";
