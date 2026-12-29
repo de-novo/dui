@@ -104,6 +104,12 @@ cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests
 cargo test --locked -p dui --test framework_route_inventory
 ```
 
+Astro page models come from `crates/dui/src/astro_map`. It reads the static build in Rust, matches each route with its page source and applies an edit only when exactly one static text changed. Other edits hide the affected pages until the next build. No Node process runs.
+
+```sh
+cargo test --locked -p dui --bin dui -- astro_map
+```
+
 <a id="web-worker-evidence"></a>
 
 ## Verify Web worker decisions

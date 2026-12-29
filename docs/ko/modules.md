@@ -104,6 +104,12 @@ cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests
 cargo test --locked -p dui --test framework_route_inventory
 ```
 
+Astro 페이지 모델은 `crates/dui/src/astro_map`에서 만듭니다. Rust가 정적 빌드를 읽고 각 라우트를 페이지 소스와 연결하며, 정적 텍스트가 정확히 하나만 바뀐 편집만 반영합니다. 그 밖의 편집이 영향을 주는 페이지는 다음 빌드까지 숨깁니다. Node 프로세스는 실행하지 않습니다.
+
+```sh
+cargo test --locked -p dui --bin dui -- astro_map
+```
+
 <a id="web-worker-evidence"></a>
 
 ## Web 워커의 판단 검증
