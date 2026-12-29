@@ -118,14 +118,30 @@ pub(crate) fn worker_command(
     command
 }
 
+pub(crate) struct DiagnosticInputs {
+    pub fixed_now: Option<i64>,
+    pub seed: Option<u32>,
+}
+
 pub(crate) fn execute(
     node: &Path,
     job: &BrowserlessExecutionJob,
     measure: Option<&mut ResizeMeasurement<'_>>,
     watch: Option<&crate::OpeningWatch>,
+    diagnostic: Option<DiagnosticInputs>,
 ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
     let directory = worker_directory(job)?;
     let mut command = worker_command(node, job, directory.path());
+    if let Some(DiagnosticInputs { fixed_now, seed }) = diagnostic {
+        // Keep the example's JSON data separate from annotated provenance probes.
+        command.env("DUI_JSON_PROBE", "1");
+        if let Some(now) = fixed_now {
+            command.arg("--fixed-now").arg(now.to_string());
+        }
+        if let Some(seed) = seed {
+            command.arg("--seed").arg(seed.to_string());
+        }
+    }
     if measure.is_some() {
         command.arg("--resize-measurement").stdin(Stdio::piped());
     }

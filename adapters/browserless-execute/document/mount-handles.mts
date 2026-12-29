@@ -5,7 +5,7 @@ import { hostObserver } from "../host/observers.mts";
 import { content, isElement, nodeKind } from "../host/node-type.mts";
 import { window } from "../host/sandbox.mjs";
 import { provenanceFor, shellElements } from "../provenance/elements.mjs";
-import { dom, rules } from "../worker-rules.mts";
+import { dom, rectangles, rules } from "../worker-rules.mts";
 import {
   bodyElements,
   containers,
@@ -162,4 +162,140 @@ export function mountEvidence() {
       };
     }),
   };
+}
+
+// The page owns the live document. Rust bounds the source, frame and reply.
+// Only the synchronous Node pipe and zlib work with these host buffers.
+import { readSync, writeSync } from "node:fs";
+import { deflateSync } from "node:zlib";
+import { serializeNode } from "./document-tree.mjs";
+import { connectedAdditions } from "./mutation-handles.mts";
+import { documentScriptsMode } from "../host/options.mts";
+import { collectStylesheets } from "../style/stylesheets.mjs";
+import type { Box } from "../layout/past-reads.mts";
+
+const code = rectangles.operations;
+const reasons: Readonly<Record<number, string>> = rectangles.reasons;
+export type Snapshot = ReturnType<typeof liveDocumentSnapshot>;
+type Invariance = {
+  containedSubtrees?: string[];
+  attributesComplete?: boolean;
+  animationPreservesLayout?: boolean;
+  layoutAttributes?: string[];
+  subtreeVisualAttributes?: string[];
+  layoutClasses?: string[];
+  subtreeVisualClasses?: string[];
+};
+export type Reply = Record<string, Box> & { _invariance?: Invariance };
+export let deliverySnapshot:
+  | { elements: number; decodedBytes: number; wireBytes: number }
+  | undefined;
+export const snapshotDecodedLimit = rectangles.decoded;
+
+type Entry = { kind: string; attributes?: Record<string, string>; children?: Entry[] };
+export function snapshotAttributeCount(tree: Snapshot["tree"]) {
+  let count = 0;
+  const pending: Entry[] = tree ? [tree] : [];
+  while (pending.length) {
+    const node = pending.pop();
+    if (node?.kind !== "element") continue;
+    count += Object.keys(node.attributes ?? {}).length;
+    for (const child of node.children ?? []) pending.push(child);
+  }
+  return count;
+}
+export function liveAttributeCount(doc: Document) {
+  const walker = doc.createTreeWalker(doc.documentElement, 1);
+  let count = 0;
+  for (let node: Node | null = walker.currentNode; node; node = walker.nextNode()) {
+    // The serializer uses qualified names as plain object keys. Collisions
+    // overwrite and the prototype setter writes no attribute.
+    const names = new Set((node as Element).getAttributeNames());
+    names.delete("__proto__");
+    count += names.size;
+  }
+  return count;
+}
+export function snapshotLimit(doc: Document) {
+  const count = doc.getElementsByTagName("*").length;
+  const elements = rules.dui_layout_source(count, 0, 0);
+  if (elements) return reasons[elements];
+  const html = doc.documentElement.outerHTML;
+  const length = rules.dui_layout_source(count, html.length, 0);
+  if (length) return reasons[length];
+  return reasons[rules.dui_layout_source(count, html.length, Buffer.byteLength(html))];
+}
+export function liveDocumentSnapshot(doc: Document) {
+  return {
+    tree: serializeNode(doc.documentElement, false, true),
+    stylesheets: collectStylesheets(),
+    settledUrl: window.location.href,
+    documentScripts: documentScriptsMode
+      ? { connectedGeneratedCount: connectedAdditions() }
+      : undefined,
+  };
+}
+export function rectangleBytes(
+  snapshot: Snapshot & { rectanglePath?: string; initialIntersection?: boolean },
+) {
+  return JSON.stringify({ rectangle: true, targets: [], ...snapshot });
+}
+
+const pause = new Int32Array(new SharedArrayBuffer(4));
+function transfer(buffer: Buffer, move: (offset: number, size: number) => number) {
+  for (let offset = 0; offset < buffer.length;) {
+    let count;
+    try {
+      count = move(offset, buffer.length - offset);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "EAGAIN") throw error;
+      Atomics.wait(pause, 0, 0, 1);
+      continue;
+    }
+    if (!count) return false;
+    offset += count;
+  }
+  return true;
+}
+
+function receive(length: number) {
+  const buffer = Buffer.allocUnsafe(length);
+  if (!transfer(buffer, (offset, rest) => readSync(0, buffer, offset, rest, null)))
+    throw new Error("Layout measurement unavailable");
+  return buffer;
+}
+
+export function requestLayoutSnapshot(
+  serialized: string,
+  delivery?: { pendingReason?: string },
+): Reply | null {
+  const length = Buffer.byteLength(serialized);
+  const reject = () => {
+    if (delivery) delivery.pendingReason = reasons[code.BYTE_LIMIT];
+    return null;
+  };
+  const action = rules.dui_layout_frame(length);
+  if (action === code.BYTE_LIMIT) return reject();
+  let bytes = Buffer.from(serialized);
+  if (action === code.COMPRESS) {
+    try {
+      // The leading NUL distinguishes zlib from an ordinary JSON object.
+      const payload = deflateSync(bytes, { level: 1, maxOutputLength: rectangles.frame - 1 });
+      bytes = Buffer.concat([Buffer.from([0]), payload]);
+    } catch {
+      return reject();
+    }
+  }
+  if (delivery)
+    deliverySnapshot = {
+      elements: window.document.getElementsByTagName("*").length,
+      decodedBytes: length,
+      wireBytes: bytes.length,
+    };
+  const frame = Buffer.allocUnsafe(bytes.length + 4);
+  frame.writeUInt32BE(bytes.length);
+  bytes.copy(frame, 4);
+  if (!transfer(frame, (offset, rest) => writeSync(1, frame, offset, rest))) return null;
+  const size = receive(4).readUInt32BE();
+  return rules.dui_layout_reply(size) ? JSON.parse(receive(size).toString()) : null;
 }

@@ -3,9 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { complexOf } from "../../adapters/native-map/motion-table.mts";
+import { complexOf, timingOf } from "../../adapters/native-map/motion-facts.mts";
 import { stretchReference } from "../../adapters/native-map/rust.mts";
-import { timingOf } from "../../adapters/native-map/motion-timing.mts";
 import { convertMotion } from "./convert-motion.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
@@ -681,7 +680,7 @@ test("a window that slides away has its edges extended", () => {
   const extend = (given, size) => ({ platform: "Android", motion: "effect", type: "extend", arguments: given, size });
   const [{ timing, tracks: [{ property, keyframes }] }] = animations(extend({ fromExtendRight: "10%", toExtendRight: "10%", toExtendTop: 5, fromExtendLeft: -3, duration: 450 }, { width: 400, height: 800 }));
   const sides = keyframes.map(({ value: { operations: [{ kind, ...lengths }] } }) => [kind, ...Object.values(lengths).map(({ value }) => value)]);
-  // A compiled resource holds 10% as 0.10000002 (motion-table.mts).
+  // A compiled resource holds 10% as 0.10000002 (motion/prepare/android.rs).
   const tenth = complexOf(10, 0.01) * 400;
   assert.deepEqual([property, timing.durationMs, sides], ["filter", 450, [["edgeExtend", 0, tenth, 0, 0], ["edgeExtend", 5, tenth, 0, 0]]]);
   assert.match(reason(extend({ toExtendLeft: "10%", duration: 450 })), /size of the window/);

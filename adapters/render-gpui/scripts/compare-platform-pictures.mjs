@@ -16,7 +16,7 @@
 // that declares such a value is drawn again without it, and proves the cell when that changes
 // dui's picture. It needs a whole run in the host's own look.
 // --look draws the cases in another look than the host's, to see where two looks agree.
-// The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
+// The metric is the one used by the gpui-pictures Rust example: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
 // glyphs with their own antialiasing. What no rasterizer makes counts all the same

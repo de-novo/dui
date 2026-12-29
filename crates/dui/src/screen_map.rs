@@ -486,6 +486,11 @@ fn url_with_router(project: &Path, url: &str) -> Reply {
 
 /// Run the Vite route discovery and return its capture manifest.
 fn vite_discovery(project: &Path) -> Reply {
+    if crate::vue::is_vue_project(project) {
+        let mut routed = crate::vue::discover(project)?;
+        crate::source_assertions::attach_derived(project, &mut routed);
+        return Ok(routed);
+    }
     let work = tempfile::tempdir().map_err(io)?;
     let vite_dir = work.path().join("vite");
     fs::create_dir_all(&vite_dir).map_err(io)?;
@@ -504,12 +509,7 @@ fn vite_discovery(project: &Path) -> Reply {
         )
     })
     .map_err(io)?;
-    let adapter = if crate::vue::is_vue_project(project) {
-        crate::vue::write_routes_module(&vite_dir)?;
-        include_str!(concat!(env!("OUT_DIR"), "/vue/discover.mjs"))
-    } else {
-        include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs"))
-    };
+    let adapter = include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs"));
     fs::write(&discover, adapter).map_err(io)?;
     fs::write(
         vite_dir.join("parser.mjs"),

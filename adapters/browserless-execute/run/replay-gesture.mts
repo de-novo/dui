@@ -2,9 +2,32 @@
 // Rust checks the hit and orders every dispatch, including conditional defaults.
 // @ts-expect-error jsdom does not ship types for its internal modules.
 import idl from "jsdom/lib/generated/idl/utils.js";
+import {
+  currentScrollEvidence,
+  localScrollBounds,
+  noteElementScroll,
+  queuedElementScrolls,
+  rememberScroll,
+  scrollEvidence,
+  unsupportedScrollContext,
+  viewportScroll,
+} from "../document/control-handles.mts";
+import { height, width } from "../host/options.mts";
 import { define, window } from "../host/sandbox.mjs";
+import { deliverIntersections } from "../layout/intersection-options.mts";
+import {
+  layoutMeasurements,
+  measurementBoxFor,
+  recordMeasurementRead,
+} from "../layout/past-reads.mts";
 import { resizeViewport } from "../style/window-facts/environment.mts";
-import { dom, readUnits, rules } from "../worker-rules.mts";
+import {
+  dispatchingViewportScroll,
+  scheduleVirtual,
+  setDispatchingViewportScroll,
+  setSweepScrollDispatch,
+} from "../time/timer-arguments.mts";
+import { dom, readUnits, rules, scroll } from "../worker-rules.mts";
 import { accessCode, accessReader, invisible } from "./replay-access.mts";
 import { hiddenReason, type bindTargets } from "./replay-targets.mts";
 
@@ -275,4 +298,278 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
     return { action, dispatch };
   }
   return { prepare, interests };
+}
+
+// Scrolling uses the same JS realm for property access, coercion, promises
+// and dispatch. Rust owns the viewport, proof checks and destinations.
+const op = scroll.codes;
+export let unresolvedScrolls = 0;
+const numeric = (value: unknown) => (typeof value === "number" ? value : NaN);
+
+export function pageScrollExtent(axis: "x" | "y", size: "width" | "height") {
+  let extent = 0;
+  for (const box of Object.values(layoutMeasurements.boxes)) {
+    extent = rules.dui_scroll_extent(
+      extent,
+      !!box?.hidden,
+      !!box?.insideScrollport,
+      numeric(box?.[axis]),
+      numeric(box?.[size]),
+    );
+  }
+  return extent;
+}
+
+function setViewportScroll(x: number, y: number, mode = op.INSTANT) {
+  const change = rules.dui_scroll_viewport(x, y, mode);
+  if (change === op.UNKNOWN) unresolvedScrolls = rules.dui_scroll_unresolved();
+  if (change !== op.MOVE) return;
+  // A nested listener reads the already committed position. The document
+  // is the event target even when a listener is installed on the Window.
+  const outer = dispatchingViewportScroll;
+  setDispatchingViewportScroll(true);
+  try {
+    window.document.dispatchEvent(new window.Event("scroll", { bubbles: true }));
+  } finally {
+    setDispatchingViewportScroll(outer);
+  }
+  deliverIntersections();
+}
+
+type ScrollInput = Partial<
+  Record<"behavior" | "left" | "top" | "block" | "container" | "inline", unknown>
+>;
+type Resolve = (value: object) => void;
+
+function dictionary(value: unknown): value is ScrollInput {
+  return value !== null && (typeof value === "object" || typeof value === "function");
+}
+
+function member(values: string[], value: unknown, intoView = true) {
+  if (value === undefined) return;
+  if (intoView && typeof value === "symbol")
+    throw new window.TypeError("Invalid scrollIntoView option");
+  return values.indexOf(String(value));
+}
+
+function behaviorOf(value: unknown, intoView: boolean) {
+  const index = member(scroll.behaviors, value, intoView);
+  return rules.dui_scroll_behavior(index !== undefined, index ?? 0);
+}
+
+function scrollRequest(args: unknown[]) {
+  const first = args[0];
+  const arity = rules.dui_scroll_arity(args.length, first == null, dictionary(first));
+  if (arity === op.INVALID) throw new window.TypeError("Invalid scroll options");
+  const pair = arity === 2;
+  const options: ScrollInput = pair
+    ? { left: first, top: args[1] }
+    : ((first ?? {}) as ScrollInput);
+  const behavior = behaviorOf(options.behavior, false);
+  if (behavior === op.INVALID) throw new window.TypeError("Invalid scroll behavior");
+  return { options, behavior, pair };
+}
+
+// The getter for the current position runs before ToNumber. A BigInt,
+// Symbol or throwing valueOf must propagate through the original Promise.
+function coordinate(value: unknown, current: number, pair: boolean, relative = false) {
+  return rules.dui_scroll_coordinate(
+    relative,
+    !pair && value === undefined,
+    numeric(current),
+    +(value as number),
+  );
+}
+
+function queueElementScroll(element: Element) {
+  if (queuedElementScrolls.has(element)) return;
+  queuedElementScrolls.add(element);
+  scheduleVirtual(
+    () => {
+      queuedElementScrolls.delete(element);
+      element.dispatchEvent(new window.Event("scroll"));
+    },
+    0,
+    [],
+    false,
+  );
+}
+
+function done(resolve: Resolve) {
+  resolve(Object.assign(new window.Object(), { interrupted: false }));
+}
+
+function scrollElement(element: Element, method: number, args: unknown[], resolve: Resolve) {
+  if (!(element instanceof window.Element)) throw new window.TypeError("Illegal invocation");
+  const { options, behavior, pair } = scrollRequest(args);
+  const relative = !!rules.dui_scroll_relative(method);
+  const rawLeft = options.left;
+  const left = coordinate(rawLeft, element.scrollLeft, pair, relative);
+  const rawTop = options.top;
+  const top = coordinate(rawTop, element.scrollTop, pair, relative);
+  const found = measurementBoxFor(element);
+  const implicit = !pair && (rawLeft === undefined || rawTop === undefined);
+  const usesOffset = rules.dui_scroll_uses_offset(!!found.flowRead, relative, implicit);
+  const moved = !!usesOffset && !!(element.scrollLeft || element.scrollTop);
+  const bounds = rules.dui_scroll_offset_known(moved, moved && !!currentScrollEvidence(element))
+    ? localScrollBounds(element, found.box)
+    : null;
+  const api = scroll.methods[method];
+  if (rules.dui_scroll_move(behavior, !!bounds, left, top) === op.UNKNOWN) {
+    scrollEvidence.delete(element);
+    unresolvedScrolls = rules.dui_scroll_unresolved();
+    recordMeasurementRead(element, api, { ...found, box: null });
+    return;
+  }
+  const x = rules.dui_scroll_clip(left, bounds!.left);
+  const y = rules.dui_scroll_clip(top, bounds!.top);
+  recordMeasurementRead(element, api, found, { left: x, top: y });
+  const previousX = element.scrollLeft;
+  // Preserve the short circuit if the first getter already proves a move.
+  const previousY = previousX === x ? element.scrollTop : NaN;
+  if (!rules.dui_scroll_same_bounds(x, y, numeric(previousX), numeric(previousY))) {
+    element.scrollLeft = x;
+    element.scrollTop = y;
+    noteElementScroll(element);
+    rememberScroll(element, found, x, y, bounds!);
+    queueElementScroll(element);
+    deliverIntersections();
+  }
+  done(resolve);
+}
+
+function scrollElementIntoView(
+  element: Element,
+  input: unknown,
+  resolve: Resolve,
+  reject: (reason: unknown) => void,
+) {
+  if (!(element instanceof window.Element)) {
+    reject(new window.TypeError("Illegal invocation"));
+    return;
+  }
+  const options = dictionary(input) ? input : undefined;
+  const alignment = (value: unknown, horizontal: boolean) => {
+    const index = member(scroll.alignments, value);
+    return rules.dui_scroll_alignment(
+      index !== undefined,
+      index ?? 0,
+      horizontal,
+      !!input,
+      input === null,
+    );
+  };
+  const behavior = behaviorOf(options?.behavior, true);
+  const block = alignment(options?.block, false);
+  const index = member(scroll.containers, options?.container);
+  const container = rules.dui_scroll_container(index !== undefined, index ?? 0);
+  const inline = alignment(options?.inline, true);
+  if (!rules.dui_scroll_options(behavior, block, container, inline)) {
+    reject(new window.TypeError("Invalid scrollIntoView option"));
+    return;
+  }
+  const attached = !!element.isConnected;
+  if (
+    rules.dui_scroll_target(attached, attached && element.ownerDocument === window.document) ===
+    op.STAY
+  ) {
+    return done(resolve);
+  }
+  const found = measurementBoxFor(element);
+  const box = found.box;
+  const decision = rules.dui_scroll_into(!!box?.hidden, !!box, behavior);
+  if (decision === op.STAY) return done(resolve);
+  if (decision === op.UNKNOWN || unsupportedScrollContext(element)) {
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      scrollEvidence.delete(parent);
+    }
+    unresolvedScrolls = rules.dui_scroll_unresolved();
+    recordMeasurementRead(element, "scrollIntoView", { ...found, box: null });
+    return;
+  }
+  const left = rules.dui_scroll_destination(
+    numeric(box?.x),
+    numeric(box?.width),
+    viewportScroll.x,
+    width,
+    inline,
+    pageScrollExtent("x", "width"),
+  );
+  const top = rules.dui_scroll_destination(
+    numeric(box?.y),
+    numeric(box?.height),
+    viewportScroll.y,
+    height,
+    block,
+    pageScrollExtent("y", "height"),
+  );
+  recordMeasurementRead(element, "scrollIntoView", found, { left, top });
+  setViewportScroll(left, top);
+  done(resolve);
+}
+
+export function installElementScrolling() {
+  for (const [method, api] of scroll.methods.entries()) {
+    if (api in window.Element.prototype) continue;
+    Object.defineProperty(window.Element.prototype, api, {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: function (this: Element, ...args: unknown[]) {
+        return new window.Promise((resolve) => scrollElement(this, method, args, resolve));
+      },
+    });
+  }
+  if (!("scrollIntoView" in window.Element.prototype)) {
+    Object.defineProperty(window.Element.prototype, "scrollIntoView", {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: function scrollIntoView(this: Element, options: unknown = true) {
+        return new window.Promise((resolve, reject) =>
+          scrollElementIntoView(this, options, resolve, reject),
+        );
+      },
+    });
+  }
+}
+
+// A frame has no measured scroll bounds. Leave its promise pending.
+export function installFrameScrolling(frame: Pick<typeof window, "Element">) {
+  for (const api of [...scroll.methods, "scrollIntoView"]) {
+    define(
+      api,
+      () => {
+        unresolvedScrolls = rules.dui_scroll_unresolved();
+        return new window.Promise(() => {});
+      },
+      frame.Element.prototype,
+    );
+  }
+}
+
+export function installViewportScrolling() {
+  define("scrollTo", (...args: unknown[]) => {
+    const { options, pair, behavior } = scrollRequest(args);
+    const left = coordinate(options.left, viewportScroll.x, pair);
+    const top = coordinate(options.top, viewportScroll.y, pair);
+    setViewportScroll(left, top, behavior);
+  });
+  for (const [key, axis] of [
+    ["scrollX", "x"],
+    ["scrollY", "y"],
+    ["pageXOffset", "x"],
+    ["pageYOffset", "y"],
+  ] as const) {
+    Object.defineProperty(window, key, { configurable: true, get: () => viewportScroll[axis] });
+  }
+}
+
+export function sweepViewportTo(y: number) {
+  setSweepScrollDispatch(true);
+  try {
+    setViewportScroll(0, y);
+  } finally {
+    setSweepScrollDispatch(false);
+  }
 }

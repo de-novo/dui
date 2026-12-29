@@ -15,6 +15,7 @@ import {
   servedMode,
 } from "../host/options.mts";
 import { wallClockNow } from "../host/wall-clock.mts";
+import { putUnits, rules } from "../worker-rules.mts";
 import { network } from "./ledger.mts";
 import { noteServedInput } from "./served-inputs.mts";
 
@@ -139,22 +140,17 @@ const ACCEPT: Record<string, string> = {
   image: "image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
 };
 // A server may answer these otherwise than a script of the same address.
-const ANSWERED_APART = new Set(["document", "style", "image", "font"]);
 function keyOf(url: string, destination: string) {
-  return ANSWERED_APART.has(destination) ? `${destination} ${url}` : url;
+  putUnits(destination);
+  return rules.dui_served_separate() ? `${destination} ${url}` : url;
 }
 // The server of a single-page app answers an address that it does not have with the page of the
 // app. That is no image and no font, whatever the page says.
 function isPageInPlace(destination: string, { type, body }: Reply) {
-  if (destination !== "image" && destination !== "font") return false;
-  const isHtml = type?.split(";")[0].trim().toLowerCase() === "text/html";
-  return (
-    isHtml &&
-    Buffer.from(body ?? [])
-      .toString("latin1")
-      .trimStart()
-      .startsWith("<")
-  );
+  putUnits(destination + (type ?? ""));
+  if (!rules.dui_served_check_html(destination.length)) return false;
+  putUnits(Buffer.from(body ?? []).toString("latin1"));
+  return Boolean(rules.dui_served_html_body());
 }
 /** Asks for a resource that will be needed soon; a later read finds it on its way. */
 export function requestServed(url: string, destination = "script") {
@@ -191,10 +187,9 @@ function waitFor(id: number): Reply {
 }
 // The time an answer may be used again without asking (RFC 9111, 4.2), as wall clock time.
 function freshUntil(cacheControl: string | null | undefined): number {
-  const directives = (cacheControl ?? "").toLowerCase();
-  if (/\bno-(?:store|cache)\b/.test(directives)) return 0;
-  const age = /\bmax-age\s*=\s*"?(\d+)/.exec(directives);
-  return age ? wallClockNow() + Number(age[1]) * 1000 : 0;
+  putUnits(cacheControl ?? "");
+  const age = rules.dui_served_age();
+  return age < 0 ? 0 : wallClockNow() + age * 1000;
 }
 function answerOf(url: string, destination: string): Answer {
   const key = keyOf(url, destination);

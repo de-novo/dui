@@ -5,7 +5,7 @@ import { imageResponseDecision } from '../remote-rules.mjs';
 import { assetPrefix, readArtifact, rootReal, servedContentType } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
-import { computeIntersection } from '../layout/intersection-observer.mjs';
+import { computeIntersection } from '../layout/intersection-options.mts';
 import { network } from '../network/ledger.mts';
 import { elementRequestFacts, ineligibleRemoteRequestReason } from '../network/request-facts.mts';
 import { answerDeclaredResource } from '../network/responses.mts';
@@ -14,7 +14,7 @@ import {
   resourceEntry,
 } from '../network/served-resources.mts';
 import { noteStyleInputChange } from '../time/instant-host.mts';
-import { scheduleVirtual } from '../time/virtual-tasks.mjs';
+import { scheduleVirtual } from '../time/timer-arguments.mts';
 import { inspectImage, selectImageSource } from './image-handles.mts';
 import { missingFile } from './missing-files.mts';
 import { pendingImages } from './pending.mts';

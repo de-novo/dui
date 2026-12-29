@@ -13,7 +13,6 @@ import {
   requestedTimeMs,
   settleTime,
 } from "../time/time-states.mts";
-import { virtualTimers } from "../time/virtual-tasks.mjs";
 import { restCaptured, selectedTimeSnapshot } from "./replay-time.mts";
 
 const labels: Readonly<Record<number, string | undefined>> = moments.labels;
@@ -26,13 +25,7 @@ type TimeChoice = {
   provenance: string;
 };
 
-export function earliestUnfinishedStateTime() {
-  let pending = Infinity;
-  for (const timer of virtualTimers.values()) {
-    pending = rules.dui_time_pending(pending, timer.stateTime);
-  }
-  return pending;
-}
+export const earliestUnfinishedStateTime = rules.dui_task_pending;
 
 export function offerTimeStates(incompleteFrom: number) {
   const { times, capped } = offeredStateTimes(incompleteFrom);

@@ -95,9 +95,18 @@ fn prepare(root: &Path) -> Result {
 
 fn compare(root: &Path, out: &Path, group: &str, w: u32, h: u32) -> Result {
     let dir = out.join(group);
-    let mut command = Command::new("node");
+    let mut command = Command::new("cargo");
     command
-        .arg("adapters/render-gpui/scripts/compare-chrome-pictures.mjs")
+        .args([
+            "run",
+            "--locked",
+            "-q",
+            "-p",
+            "dui-check",
+            "--example",
+            "gpui-pictures",
+            "--",
+        ])
         .args([
             "--line-height",
             "24",

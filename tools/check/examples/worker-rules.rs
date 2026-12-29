@@ -28,13 +28,16 @@ pub mod error;
 pub mod font;
 #[path = "../../../adapters/browserless-execute/rules/form_data.rs"]
 pub mod form_data;
+#[path = "../../../adapters/browserless-execute/rules/geometry.rs"]
+pub mod geometry;
 #[path = "../../../adapters/browserless-execute/rules/image.rs"]
 pub mod image;
-#[cfg(test)]
 #[path = "../../../adapters/browserless-execute/rules/instants.rs"]
-mod instants;
+pub mod instants;
 #[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
 pub mod intersection;
+#[path = "../../../adapters/browserless-execute/rules/measurement.rs"]
+pub mod measurement;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
 pub mod messages;
 #[path = "../../../adapters/browserless-execute/rules/moments.rs"]
@@ -55,10 +58,22 @@ mod protocol;
 pub mod range_input;
 #[path = "../../../adapters/browserless-execute/rules/range_state.rs"]
 pub mod range_state;
+#[path = "../../../adapters/browserless-execute/rules/readback.rs"]
+pub mod readback;
+#[path = "../../../adapters/browserless-execute/rules/rectangles.rs"]
+pub mod rectangles;
 #[path = "../../../adapters/browserless-execute/rules/reflection.rs"]
 pub mod reflection;
+#[path = "../../../adapters/browserless-execute/rules/resize.rs"]
+pub mod resize;
 #[path = "../../../adapters/browserless-execute/rules/script.rs"]
 pub mod script;
+#[path = "../../../adapters/browserless-execute/rules/scroll.rs"]
+pub mod scroll;
+#[path = "../../../adapters/browserless-execute/rules/sweep.rs"]
+pub mod sweep;
+#[path = "../../../adapters/browserless-execute/rules/tasks.rs"]
+pub mod tasks;
 #[path = "../../../adapters/browserless-execute/utf16.rs"]
 pub mod utf16;
 
@@ -165,7 +180,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
             .copied()
             .collect::<std::collections::BTreeMap<_, _>>()
     };
-    serde_json::json!({
+    let mut worker = serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
         "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS},
         "errorEvents": codes(error::CODES),
@@ -209,6 +224,14 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "scriptTypes": script::MODULES,
         "intersection": codes(intersection::CODES),
         "messages": codes(messages::CODES),
+        "tasks": {
+            "recurring": tasks::MAX_RECURRING,
+            "callbacks": tasks::MAX_CALLBACKS,
+            "priorities": codes(tasks::kinds::PRIORITIES),
+            "kinds": tasks::kinds::KINDS.iter().copied().collect::<std::collections::BTreeMap<_,_>>(),
+            "frameMs": tasks::kinds::FRAME_MS,
+            "effects": codes(tasks::drive::CODES),
+        },
         "moments": {
             "quiet": moments::QUIET_MS, "horizon": moments::HORIZON_MS,
             "max": moments::MAX_STATES, "labels": moments::labels(),
@@ -216,5 +239,41 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "blobs": codes(blob_urls::CODES),
         "requestMembers": blob_urls::request::FIELDS,
         "observers": codes(observers::CODES),
-    })
+    });
+    worker["intersection"]["outcomes"] = serde_json::json!(intersection::projection::outcomes());
+    worker["readback"] = serde_json::json!({
+        "operations": codes(readback::CODES),
+        "labels": readback::LABELS, "rect": readback::RECT,
+        "separators": readback::SEPARATORS, "limit": readback::TEXT_LIMIT,
+        "bounding": readback::BOUNDING, "rects": readback::RECTS,
+    });
+    worker["sweep"] = serde_json::json!({
+        "operations": codes(sweep::CODES), "scrollTimers": sweep::SCROLL_TIMERS
+    });
+    worker["rectangles"] = serde_json::json!({
+        "operations": codes(rectangles::CODES),
+        "reasons": rectangles::reasons(), "purposes": rectangles::purposes(),
+        "equivalence": codes(rectangles::equivalence::CODES),
+        "frame": rectangles::wire::FRAME, "decoded": rectangles::wire::DECODED,
+        "compact": rectangles::wire::COMPACT,
+    });
+    worker["resize"] = serde_json::json!({
+        "codes": codes(resize::CODES), "fields": resize::measurement::FIELDS,
+    });
+    worker["scroll"] = serde_json::json!({
+        "codes": codes(scroll::CODES), "methods": scroll::METHODS,
+        "behaviors": scroll::BEHAVIORS, "alignments": scroll::ALIGNMENTS,
+        "containers": scroll::CONTAINERS, "style": codes(scroll::style::CODES),
+        "context": scroll::style::CONTEXT, "ancestor": scroll::style::ANCESTOR,
+        "margins": scroll::style::MARGINS, "padding": scroll::style::PADDING,
+    });
+    worker["geometry"] = serde_json::json!({
+        "codes": codes(geometry::CODES), "numbers": geometry::NUMBERS,
+    });
+    worker["measurement"] = serde_json::json!({
+        "shapes": codes(measurement::CODES), "fonts": codes(measurement::fonts::CODES),
+        "glyphs": codes(measurement::glyphs::CODES), "leaves": measurement::glyphs::LEAVES,
+        "attributes": measurement::ATTRIBUTES, "unsupported": measurement::UNSUPPORTED,
+    });
+    worker
 }
