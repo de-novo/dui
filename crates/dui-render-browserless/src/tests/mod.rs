@@ -11,6 +11,7 @@ mod fixed_inputs;
 mod fonts;
 mod limits;
 mod names;
+mod popover;
 mod resources;
 mod scheduling;
 mod script_effects;

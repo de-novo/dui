@@ -9,7 +9,7 @@
 //
 //   node scripts/platforms/uikit-look.mjs            compare with the recorded table
 //   node scripts/platforms/uikit-look.mjs --write    write the table
-import { Facts, controlRegistry, shadesOfTint, withInactive } from "../../target/look-tools/look-facts.cjs";
+import { Facts, controlRegistry, panelSystem, shadesOfTint, withInactive } from "../../target/look-tools/look-facts.cjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
@@ -36,7 +36,9 @@ import { list, sectionHeader } from "./uikit-look/tables.mjs";
 import { progress, toggle } from "./uikit-look/values.mjs";
 import { onGround } from "./uikit-look/bar-ground.mjs";
 import { withItemStyles } from "./uikit-look/tab-item-styles.mjs";
-import { PANELS } from "./uikit-look/panels.mjs";
+import { bottomSheet } from "./uikit-look/bottom-sheet.mjs";
+import { colorSheet } from "./uikit-look/color-sheet.mjs";
+import { formatItem, formatPanel, formatRow, formatStyle } from "./uikit-look/formats.mjs";
 import { withTopTabs } from "./uikit-look/top-tabs.mjs";
 import { wideColumns } from "./uikit-look/columns.mjs";
 import { phoneBars, phoneGlass } from "./uikit-look/phone-bars.mjs";
@@ -204,10 +206,7 @@ const IPHONE_TEXT = { glyphSmoothing: "grayscale", fontMetricsRounding: "none", 
 /// The facts of the panels, which share the colors and the shapes of the table. An iPhone has no
 /// inactive window.
 function panelFacts(facts, measured) {
-  // The window of the table is not behind a panel, so only an opaque color of the system can be
-  // told from a picture.
-  const opaque = Object.entries(facts.system.tokens).filter(([, color]) => [color.light, color.dark].every((value) => value.length === "#rrggbb".length));
-  const panels = new Facts(measured, { ...facts.system, tokens: Object.fromEntries(opaque) });
+  const panels = new Facts(measured, panelSystem(facts));
   Object.assign(panels, { tokens: facts.tokens, glyphs: facts.glyphs, inactive: facts.inactive });
   panels.color = (token, id, name, field, under) => Facts.prototype.color.call(panels, token, id, name, field, under, { inactive: false });
   return panels;
@@ -227,7 +226,8 @@ export function table({ mac, phone, panels: measuredPanels, pad, tints }) {
   const controls = {};
   for (const [kind, build] of controlRegistry(bindings)) if (phone || !SHAPED_BY_PHONE.includes(kind)) controls[kind] = build(facts);
   const panels = panelFacts(facts, measuredPanels);
-  for (const [kind, build] of Object.entries(PANELS)) controls[kind] = build(panels);
+  const panelBindings = { bottomSheet, colorSheet, formatItem, formatPanel, formatRow, formatStyle };
+  for (const [kind, build] of controlRegistry(panelBindings, true)) controls[kind] = build(panels);
   if (phone) Object.assign(controls, phoneBars(panels, controls), { "split-view": wideColumns(panelFacts(facts, pad), sharedGlass(facts), controls["split-view"]) });
   if (phone) phoneGlass(panels);
   controls["navigation-bar"] = onGround(panels, controls["navigation-bar"]);

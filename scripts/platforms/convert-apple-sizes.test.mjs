@@ -3,7 +3,7 @@
 // 120 points). fixtures/native-surroundings proves that each fact around the view is needed.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertCase } from "./surroundings-proofs.mjs";
+import { convertCase } from "../../adapters/native-map/context-proof.mts";
 
 const V = "SwiftUICore.View.";
 const U = "SwiftUI.View.";

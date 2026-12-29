@@ -255,9 +255,15 @@ fn row(f: Js, cap: Js) -> Reply {
         ("root", root),
     ]))
 }
-operation!(gtk_shortcuts_group, |f| places(f).map(group));
-operation!(gtk_shortcuts_column, |f| places(f).map(column));
-operation!(gtk_shortcuts_section, |f| places(f).map(section));
+pub(super) fn build_shortcuts_group(f: Js, _gtk: bool) -> Reply {
+    places(f).map(group)
+}
+pub(super) fn build_shortcuts_column(f: Js, _gtk: bool) -> Reply {
+    places(f).map(column)
+}
+pub(super) fn build_shortcuts_section(f: Js, _gtk: bool) -> Reply {
+    places(f).map(section)
+}
 fn has_class(node: Js, name: &str) -> bool {
     node.field("classes")
         .items()
@@ -566,10 +572,21 @@ fn keys(f: Js, width: Js, button: Js) -> Reply {
     };
     window(f, spec)
 }
-operation!(gtk_shortcut_label, |f, gtk| cap(f, gtk.yes())
-    .and_then(|cap| places(f).map(|p| label(p, cap))));
-operation!(gtk_shortcuts_row, |f, gtk| cap(f, gtk.yes())
-    .and_then(|cap| row(f, cap)));
-operation!(gtk_shortcuts_window, |f, width, button| keys(
-    f, width, button
-));
+pub(super) fn build_shortcut_label(f: Js, gtk: bool) -> Reply {
+    cap(f, gtk).and_then(|cap| places(f).map(|p| label(p, cap)))
+}
+pub(super) fn build_shortcuts_row(f: Js, gtk: bool) -> Reply {
+    cap(f, gtk).and_then(|cap| row(f, cap))
+}
+fn shortcut_window(f: Js, gtk: bool) -> Reply {
+    let width = frame(f, PAGES, "button", 3)?.field("width");
+    let plain = if gtk {
+        buttons::button(f, true, "icon-button")?.field("root")
+    } else {
+        Js::UNDEFINED
+    };
+    keys(f, width, plain)
+}
+pub(super) fn build_shortcuts_window(f: Js, gtk: bool) -> Reply {
+    shortcut_window(f, gtk)
+}
