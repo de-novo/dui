@@ -260,3 +260,47 @@ fn a_save_during_a_request_cannot_publish_the_old_revision() {
     session.published(1, 0);
     check(&app, &server.origin, size, "Details");
 }
+
+/// The click shrinks the container of the button, so its box is another one at each visit.
+#[test]
+fn follow_a_local_build_whose_controls_move_like_a_clean_search() {
+    let app = App::styled("shrinking.html", "shrinking.ts", "shrinking.built.css");
+    let root = app.root.path();
+    fs::write(
+        root.join("case.json"),
+        include_str!("../../../../../../fixtures/state-replay/shrinking.json"),
+    )
+    .expect("case");
+    let size = (390, 844);
+    let session = Follower::start(&app, "", size);
+    session.published(1, 0);
+    check(&app, "", size, "Ready");
+    let script = root.join("dist/shrinking.js");
+    let first = fs::read_to_string(&script).expect("script");
+    // In one step, so that no search can begin with a part of the file.
+    let edited = root.join("edited.js");
+    fs::write(&edited, first.replace("Ready", "Open")).expect("edit");
+    fs::rename(&edited, &script).expect("save");
+    session.published(2, 0);
+    check(&app, "", size, "Open");
+    drop(session);
+
+    let refused = |graph: &str| {
+        let restore = ["--replay", graph, "--replay-id", "r1", "--out", "no.json"];
+        let output = expand(&app, "", size, &restore);
+        let reply: Value = serde_json::from_slice(&output.stdout).expect("reply");
+        assert!(!output.status.success(), "{reply}");
+        let reason = reply["reason"].as_str().expect("reason");
+        assert!(reason.starts_with("replay-mismatch"), "{reason}");
+        assert!(!root.join("no.json").exists());
+    };
+    // The button is clipped after the click. A graph that says otherwise is not of this build.
+    let mut other = report_json(&root.join("following.json"));
+    let access = &mut other["replays"][1]["trace"]["pages"][1]["controls"][0]["access"];
+    assert_eq!(access["pointer"], "outsideViewport", "{access}");
+    access["pointer"] = json!("eligible");
+    fs::write(root.join("other.json"), other.to_string()).expect("other graph");
+    refused("other.json");
+    fs::write(&script, first).expect("another build");
+    refused("following.json");
+}

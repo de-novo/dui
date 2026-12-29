@@ -7,7 +7,6 @@ use super::{
     observed, publish, repeated, report, revision::Proof, samples::Samples,
 };
 use crate::{
-    browserless_expand::ExecuteOptions,
     cli::expand::{ExecutionOutcome, ExpansionOutput, expand_statically},
     ports::{Reply, failure},
 };
@@ -297,31 +296,21 @@ fn verify<'a>(
             .map(Action::from)
             .collect(),
     );
-    let execute = |options: &ExecuteOptions| {
-        let run = browserless_expand::prepare_model(
-            model,
-            &PrepareModelRequest {
-                inputs: supplied.as_ref().or(request.inputs),
-                options,
-                ..*request
-            },
-        )?;
-        if let Some(reason) = &run.failure {
-            return Err(failure(3, reason));
-        }
-        let (trace, clock) = observed(&run)
-            .filter(|_| repeated(&run))
-            .ok_or_else(|| failure(3, MISMATCH))?;
-        Ok((run, trace, clock))
-    };
     options.measure_targets = Some(Arc::new(AtomicBool::new(true)));
-    let (mut run, mut trace, mut clock) = execute(&options)?;
-    if &trace != expected && !options.served {
-        // A graph of follow mode has the boxes of the last layout. Either way the path has to
-        // show exactly the recorded visits.
-        options.measure_targets = None;
-        (run, trace, clock) = execute(&options)?;
+    let mut run = browserless_expand::prepare_model(
+        model,
+        &PrepareModelRequest {
+            inputs: supplied.as_ref().or(request.inputs),
+            options: &options,
+            ..*request
+        },
+    )?;
+    if let Some(reason) = &run.failure {
+        return Err(failure(3, reason));
     }
+    let (trace, clock) = observed(&run)
+        .filter(|_| repeated(&run))
+        .ok_or_else(|| failure(3, MISMATCH))?;
     // A selected visit can precede the request that justifies a variant.
     // The complete path always has to prove its use first.
     if prefix.is_none()

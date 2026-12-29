@@ -180,7 +180,7 @@ fn search(
             let mut options = request.options.clone();
             options.keep_model = true;
             options.exploration = Some(suffix);
-            options.measure_targets = (!follow).then(|| measure_targets.clone());
+            options.measure_targets = Some(measure_targets.clone());
             options.timeout_ms = Some(worker_ms.min(left.as_millis() as u64).max(1));
             let run = || {
                 browserless_expand::prepare_model(
