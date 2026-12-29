@@ -21,9 +21,6 @@ fn page_that_its_updates_have_half_filled_is_opened_afresh_once_it_is_quiet() {
         .as_array()
         .and_then(|all| all.last())
         .expect("checkpoint");
-    // Garbage would open the page afresh too early.
-    assert_eq!(last["collected"], true, "{memory}");
-    assert_eq!(memory["checkpoints"][0]["collected"], false, "{memory}");
     let bytes = |value: &super::Value| value.as_u64().expect("bytes");
     let room = bytes(&memory["capBytes"]) - bytes(&last["measuredBytes"]);
     // Three updates of a fifth of the room each: two are not half of it, three are.

@@ -1,3 +1,4 @@
+use super::tabs::*;
 use super::*;
 pub(super) fn swiped(rule: Js, given: Js) -> bool {
     let swiped = rule.field("swiped");
@@ -12,7 +13,7 @@ pub(super) fn swiped(rule: Js, given: Js) -> bool {
     };
     includes(swiped.field("names"), name)
 }
-fn picture(node: Js, rule: Js) -> Js {
+fn picture(node: Js, rule: Js) -> Outcome {
     let kind = rule.field("type");
     let given = or(node.field("arguments"), fresh());
     let pictures = rule.field("pictures");
@@ -21,29 +22,29 @@ fn picture(node: Js, rule: Js) -> Js {
         if value != NONE && !valid_node(value) {
             let args = fresh();
             set(args, get(pictures, key), value);
-            return object([("type", kind), ("arguments", args)]);
+            return Ok(object([("type", kind), ("arguments", args)]));
         }
     }
     let children = array();
     for key in given.fields() {
         append(children, get(given, key))
     }
-    collection::extend(children, default(node.field("children"), array()));
+    builtins::push(children, default(node.field("children"), array()))?;
     for child in items(flat_one(children)).filter(|&v| valid_node(v)) {
         if equal(child.field("type"), kind) {
-            return child;
+            return Ok(child);
         }
-        let found = picture(child, rule);
+        let found = picture(child, rule)?;
         if found != NONE {
-            return found;
+            return Ok(found);
         }
     }
-    NONE
+    Ok(NONE)
 }
-pub(super) fn show(found: Js, pages: Js, rule: Js, given: Js) {
+pub(super) fn show(found: Js, pages: Js, rule: Js, given: Js) -> Result<(), Js> {
     let swiped = rule.field("swiped");
     let behind = swiped.field("behind");
-    let index = chosen(pages, get(given, rule.field("selected")), rule);
+    let index = chosen(pages, get(given, rule.field("selected")), rule)?;
     let mode = get(args(get(given, swiped.field("by"))), swiped.field("dots"));
     let background = get(args(get(given, behind.field("by"))), behind.field("mode"));
     let control = plan(
@@ -54,9 +55,9 @@ pub(super) fn show(found: Js, pages: Js, rule: Js, given: Js) {
             ("count", numeric(f64::from(length(pages)))),
             ("index", index),
         ]),
-    );
+    )?;
     if !truth(control) {
-        return;
+        return Ok(());
     }
     let dot = object([("control", control)]);
     let pictures = array();
@@ -65,7 +66,7 @@ pub(super) fn show(found: Js, pages: Js, rule: Js, given: Js) {
             "arguments",
             or(tab(page, rule, false).field("arguments"), fresh()),
         )]);
-        let image = picture(entry, swiped);
+        let image = picture(entry, swiped)?;
         if image == NONE {
             continue;
         }
@@ -79,5 +80,6 @@ pub(super) fn show(found: Js, pages: Js, rule: Js, given: Js) {
     if length(pictures) > 0 && length(pictures) == length(pages) {
         set(dot, text("content"), pictures)
     }
-    put(found, "page-indicator", dot)
+    put(found, "page-indicator", dot);
+    Ok(())
 }
