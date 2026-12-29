@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 615
+# Tests that start a page, at least: 617
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -8,7 +8,6 @@ src/lib.rs: tests::bodies::stream_chunks
 src/lib.rs: tests::dom::detached_box_proof_excludes_shadow_trees_svg_and_foreign_documents
 src/lib.rs: tests::dom::range_geometry_is_empty_only_for_proven_detached_content
 src/lib.rs: tests::dom::svg_font_size_presentation_yields_to_css_and_tracks_mutations
-src/lib.rs: tests::dom::svg_font_size_resolves_relative_attributes_without_mutating_the_document
 src/lib.rs: tests::fixed_inputs::disabled_focus
 src/lib.rs: tests::fixed_inputs::event_origins
 src/lib.rs: tests::fixed_inputs::frame_sequence
@@ -34,18 +33,12 @@ src/lib.rs: tests::popover::validity_force_cancel_and_reflection
 src/lib.rs: tests::popover::visibility_selectors_styles_and_tree
 src/lib.rs: tests::rendered_text::fragment_offsets_preserve_surrogates
 src/lib.rs: tests::scheduling::focus::a_detached_shadow_tree_cannot_postpone_the_documents_quiet_time
-src/lib.rs: tests::scheduling::focus::an_explicit_blur_abort_after_a_scheduled_response_is_not_a_timeout
 src/lib.rs: tests::scheduling::focus::reattaching_a_shadow_host_keeps_its_observer_and_restarts_quiet_time
 src/lib.rs: tests::scheduling::focus::shadow_mutations_keep_their_time_across_focus_and_timer_checkpoints
 src/lib.rs: tests::scheduling::messages::an_inherited_frame_origin_uses_the_surrounding_document_for_delivery
 src/lib.rs: tests::scheduling::queue::cancellation_checks_the_realm_and_task_kind
-src/lib.rs: tests::script_effects::active_replacements_follow_composite_order_in_both_delay_orders
-src/lib.rs: tests::script_effects::alternate_progress_and_unsupported_effects_preserve_priority
-src/lib.rs: tests::script_effects::decimal_finish_and_exact_offsets_use_the_chromium_serialization_profile
-src/lib.rs: tests::script_effects::live_opacity_advances_without_writing_to_inline_style
 src/lib.rs: tests::script_effects::only_a_matching_important_style_can_cover_a_sample
 src/lib.rs: tests::scroll::dictionary_members_run_once_and_conversion_failures_reject_promises
-src/lib.rs: tests::text_probes::nested_svg_text_keeps_its_origin_size_and_central_baseline
 src/lib.rs: tests::timers::classic::text_handlers_of_a_child_frame_declare_names_in_that_frame
 src/lib.rs: tests::windows::decoded_images_and_realm_errors
 src/lib.rs: tests::windows::image_requests_stay_in_the_frame
@@ -139,16 +132,11 @@ tests/document_worker/main.rs: sign_in::form_that_the_page_leaves_to_the_server_
 tests/document_worker/main.rs: sign_in::page_keeps_what_its_own_form_stored
 tests/document_worker/main.rs: sign_in::sign_in_that_asks_a_backend_stores_nothing
 tests/document_worker/main.rs: sign_in::validation_of_the_page_and_its_disabled_button_hold
-tests/document_worker/main.rs: style_blocks::a_computed_style_between_two_writes_has_the_rules_so_far
 tests/document_worker/main.rs: style_blocks::a_listener_hears_of_every_version_and_one_that_came_later_of_the_last
 tests/document_worker/main.rs: style_blocks::rules_that_a_script_inserted_go_with_the_next_text_as_without_the_wait
 tests/document_worker/main.rs: style_blocks::the_list_of_the_document_has_every_sheet_also_of_an_element_that_left
 tests/document_worker/main.rs: window_facts::a_frame_has_the_size_of_its_element_and_the_document_around_it_keeps_its_own
 tests/document_worker/main.rs: window_facts::a_rule_and_match_media_give_one_answer_to_a_query
-tests/document_worker/main.rs: window_facts::host_answers_and_standalone_keywords_select_the_same_rules_and_script_branches
-tests/document_worker/main.rs: window_facts::lengths_of_the_window_are_computed_for_this_window
-tests/document_worker/main.rs: window_facts::missing_or_incomplete_answers_leave_the_engines_own_conditions_intact
-tests/document_worker/main.rs: window_facts::the_preferred_color_scheme_decides_where_the_page_supports_both
 tests/document_worker/main.rs: window_facts::the_selected_media_are_answered_in_both_and_the_query_stays_as_written
 tests/dom_node_identity.rs: a_late_clone_has_its_own_path_and_mount_evidence_without_calling_its_getter
 tests/dom_node_identity.rs: independent_insertions_and_moves_survive_a_shadow_mutation_and_a_later_timer
@@ -186,12 +174,8 @@ tests/html_reflection.rs: custom_element_reactions_and_mutation_records_include_
 tests/html_reflection.rs: form_and_select_wrappers_retain_their_identity_across_windows
 tests/http_exchange.rs: request_bodies_keep_their_evidence
 tests/image_loading/main.rs: detached_load_inserts_a_visible_image_once
-tests/intersection_options.rs: document_and_implicit_roots_use_the_selected_viewport
-tests/intersection_options.rs: failed_and_nested_constructors_cannot_replace_a_sweeping_observers_data
 tests/intersection_options.rs: frozen_attributes_and_errors_belong_to_the_constructor_window
-tests/intersection_options.rs: measured_geometry_keeps_parsed_sides_private_and_uses_width_on_both_axes
 tests/intersection_options.rs: missing_boxes_clips_and_frame_coordinates_do_not_reuse_unrelated_evidence
-tests/intersection_options.rs: scroll_margin_and_root_margin_use_the_same_unexpanded_scrollport
 tests/media_ranges.rs: borrowed_members_check_the_receiver_before_converting_an_argument
 tests/media_ranges.rs: conversion_callbacks_cannot_redirect_native_operations_through_page_globals
 tests/media_ranges.rs: conversion_is_reentrant_and_propagates_the_original_thrown_value
@@ -228,7 +212,6 @@ tests/range_input.rs: type_changes_keep_other_value_modes_and_validity_flags_liv
 tests/repeated_rectangle.rs: a_changed_document_or_identity_cannot_reuse_a_displaced_box
 tests/resize_delivery.rs: delivery_layout_does_not_transfer_to_changed_documents_or_replacements
 tests/resize_delivery.rs: later_targets_stay_pending_when_the_document_or_registration_changes
-tests/scroll_into_view.rs: scroll_into_view_uses_measured_bounds_and_withholds_unproven_completion
 tests/served.rs: follow::cssom_write_without_a_dom_mutation_publishes_a_picture
 tests/served.rs: interfaces::a_text_event_comes_from_create_event_and_is_filled_by_init_text_event
 tests/served.rs: modules::modules_and_script_order
@@ -239,7 +222,6 @@ tests/served.rs: update_client::bundle_that_draws_the_page_too_can_show_a_dialog
 tests/served.rs: update_client::client_can_repeat_what_failed_in_the_page
 tests/served.rs: update_client::installed_client_that_repeats_the_server_s_words_has_its_message_held_back
 tests/served.rs: update_client::text_of_an_unknown_script_that_the_server_did_not_say_is_drawn_and_not_verified
-tests/served.rs: updates::a_new_link_loads_the_latest_stylesheet
 tests/served.rs: updates::repeated_mounts_only_report_present_elements
 tests/url_parameters.rs: coercion_cannot_be_repeated_through_a_replaced_window_string
 tests/url_parameters.rs: construction_errors_belong_to_the_interface_window
