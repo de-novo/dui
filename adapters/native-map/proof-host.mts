@@ -6,7 +6,6 @@ import { isDeepStrictEqual } from "node:util";
 import { changeRules, contentRule } from "./content.mts";
 import { bindingFor, controlScreen } from "./controls.mts";
 import { content } from "./content-host.mts";
-import { colorsOf } from "./look-colors.mts";
 import { checkedProject } from "./rust.mts";
 export const proofPorts = {
   changeRules,
@@ -15,7 +14,7 @@ export const proofPorts = {
   controlScreen,
   callRule: (...args: unknown[]) => content("tree.call", ...args),
   holds: (rule: object, given: object) => content("widgets.holds", rule, given),
-  colorsOf,
+  colorsOf: (...args: unknown[]) => content("looks.tokens", ...args),
   fixtures: new URL("../../fixtures/native-content/", import.meta.url),
   controls: new URL("../../rules/controls/", import.meta.url),
   list: (folder: URL) => readdirSync(folder),

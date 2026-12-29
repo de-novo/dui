@@ -2,7 +2,7 @@
 //! selects the requests, precedence, edits and errors around each reply.
 use super::*;
 mod android;
-mod callbacks;
+pub(super) mod callbacks;
 mod drawing;
 mod elements;
 mod names;
@@ -20,7 +20,7 @@ fn fail(message: &str) -> Outcome {
     single(port("fail"), text(message))
 }
 fn missing(message: Js) -> Outcome {
-    single(port("missing"), message)
+    Err(builtins::missing(message))
 }
 fn own_fact() -> Js {
     object([("own", boolean(true))])

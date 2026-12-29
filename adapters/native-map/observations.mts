@@ -1,6 +1,6 @@
 // Bindings for live SDK values. Rust receives the original objects and
 // callbacks and returns the same references, never copies of them.
-import { call, expandGroups } from "./rust.mts";
+import { call } from "./rust.mts";
 import { readers } from "./inputs.mts";
 type Fields = Record<string, any>;
 type Like = (path: string, value: unknown, extra?: Fields) => unknown;
@@ -109,6 +109,3 @@ export const callbackRules = {
   callback: (context: object) => readers("callback", context),
   callbackPlace: (context: object) => readers("callbackPlace", context),
 };
-// Entries that cannot be expanded are retained verbatim for the caller to diagnose.
-export type Groups = Record<string, string | string[]>;
-export const ungrouped = (entries: unknown, groups?: Groups) => expandGroups(entries, groups!);

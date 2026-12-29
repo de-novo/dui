@@ -90,6 +90,24 @@ function load() {
         copy: (a: number) => hold({ ...handles[a] }),
         spread: (a: number, b: number) => hold({ ...handles[a], ...handles[b] }),
         string: (start: number, len: number) => hold(written(start, len)),
+        // What the host itself has, and what must last between two calls.
+        globals: () => hold(globalThis),
+        kept: () => hold(kept),
+        entry: () => hold(project),
+        type_name: (a: number) => hold(typeof handles[a]),
+        later: (operation: number, first: number, ports: number) => {
+          const [name, before, shared] = [handles[operation], handles[first], handles[ports]];
+          return hold((...given: unknown[]) =>
+            checkedProject(
+              "live_actions",
+              name,
+              [...before, ...given],
+              undefined,
+              undefined,
+              shared,
+            ),
+          );
+        },
         // A literal of the module. Texts of other lengths can share its address.
         constant: (start: number, len: number) => {
           const key = start * 2 ** 21 + len;
@@ -97,27 +115,6 @@ function load() {
           if (value === undefined) literals.set(key, (value = written(start, len)));
           return hold(value);
         },
-      },
-      groups: {
-        list: (value: number) => hold([handles[value] ?? []].flat()),
-        count: (list: number) => handles[list].length,
-        item: (list: number, index: number) => hold(handles[list][index]),
-        type_of: (entry: number) => hold(handles[entry]?.type),
-        arguments_of: (entry: number) => hold(handles[entry].arguments),
-        own: (value: number, key: number) =>
-          hold(
-            handles[value] && Object.hasOwn(handles[value], handles[key])
-              ? handles[value][handles[key]]
-              : undefined,
-          ),
-        truthy: (value: number) => Boolean(handles[value]),
-        enter: (entry: number) => {
-          if (handles[4].has(handles[entry]))
-            throw new RangeError("Maximum call stack size exceeded");
-          handles[4].add(handles[entry]);
-        },
-        leave: (entry: number) => handles[4].delete(handles[entry]),
-        emit: (entry: number) => handles[2].push(handles[entry]),
       },
       math: {
         platform_sin: Math.sin,
@@ -149,7 +146,6 @@ type Projection =
   | "visual_gray"
   | "android_context"
   | "compose_choice"
-  | "shortcut_label"
   | "shortcut_action"
   | "dialog_action"
   | "sdk_constructor"
@@ -157,14 +153,10 @@ type Projection =
   | "window_content"
   | "platform_verdict"
   | "android_look"
-  | "look_palette_query"
   | "content_proofs"
   | "offline_styles"
-  | "live_dates"
-  | "inherited_theme"
   | "style_records"
   | "view_geometry"
-  | "rich_content"
   | "android_change"
   | "native_motion"
   | "motion_part"
@@ -224,7 +216,6 @@ type Projection =
   | "apply_layout"
   | "ordered_views"
   | "cell_rows"
-  | "around_rule"
   | "value_readers"
   | "live_actions"
   | "item_action"
@@ -232,7 +223,6 @@ type Projection =
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   __stack_pointer: WebAssembly.Global;
-  expand_groups(): void;
   exceptional_dimension(value: number): boolean;
   reserve(length: number): number;
   convert_value(): number;
@@ -343,6 +333,8 @@ const wasm = load().exports as Record<Projection, () => number> & {
   play_project(px: number, py: number, w: number): number;
   window_map(...values: number[]): number;
 };
+// Rust keeps its live tables, caches and formatters here, by name.
+const kept = { root: new URL("../../", import.meta.url) };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const literals = new Map<number, string>();
@@ -542,24 +534,11 @@ export function stretchReference(distance: number, speed: number, length: number
 
 export const exceptionalDimension = (value: number) => wasm.exceptional_dimension(value);
 
-// Group members may contain functions or circular references. Reserve handle 0
-// for undefined. Save the prior table in case an SDK getter reenters the reader.
+// Reserve handle 0 for undefined. Save the prior table in case an SDK getter
+// reenters the reader.
 let handles: any[] = [];
 function hold(value: unknown) {
   return value === undefined ? 0 : handles.push(value) - 1;
-}
-export function expandGroups(entries: unknown, groups: object) {
-  const prior = handles;
-  const result: unknown[] = [];
-  handles = [undefined, groups, result, entries, new Set()];
-  const stack = wasm.__stack_pointer.value;
-  try {
-    wasm.expand_groups();
-    return result;
-  } finally {
-    wasm.__stack_pointer.value = stack;
-    handles = prior;
-  }
 }
 
 // Callback results and nested SDK arguments can be cyclic or shared. Rust
@@ -580,7 +559,6 @@ export function project(operation: Projection, ...args: unknown[]) {
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
   operation:
-    | "shortcut_label"
     | "shortcut_action"
     | "dialog_action"
     | "sdk_constructor"
@@ -588,15 +566,11 @@ export function checkedProject(
     | "window_content"
     | "platform_verdict"
     | "android_look"
-    | "look_palette_query"
     | "value_readers"
     | "content_proofs"
     | "offline_styles"
-    | "live_dates"
-    | "inherited_theme"
     | "style_records"
     | "view_geometry"
-    | "rich_content"
     | "compose_choice"
     | "gtk_context"
     | "android_context"

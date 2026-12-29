@@ -126,7 +126,7 @@ fn supported_script_precedes_a_region_match_and_invalid_locales_remain_arguments
             "App",
             json!({"locale":locale,"supported":["zh_CN","zh_Hant_TW"]}),
         );
-        call("local-words.withLanguage", json!([app, {}, rules]))
+        call("actions.words.withLanguage", json!([app, {}, rules]))
     };
     let rows = run(vec![app("zh_Hant_CN"), app("invalid")]);
     assert_eq!(value(&rows[0])["environment"]["locale"], "zh_Hant_TW");

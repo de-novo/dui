@@ -17,7 +17,7 @@ fn push(found: Js, key: Js, item: Js) {
     append(out, item)
 }
 fn gesture(found: Js, value: Js, rule: Js, given: Js) -> Outcome {
-    let raw = string_value(single(Js(4).field("string"), value)?);
+    let raw = string_value(single(builtins::global("String"), value)?);
     let last = raw.rsplit('.').next().unwrap_or_default();
     let name = last
         .strip_prefix("GTK_SHORTCUT_")
@@ -136,7 +136,8 @@ fn apply() -> Outcome {
             let mut words = 0;
             for (i, k) in entries(keys).enumerate() {
                 if !is_string(k) {
-                    single(Js(4).field("characters"), k)?;
+                    let refusal = "key is not iterable";
+                    builtins::items(k, refusal, None)?;
                     continue;
                 }
                 if string_value(k).chars().count() > 1 {
@@ -161,7 +162,7 @@ fn apply() -> Outcome {
             }
             append(
                 found.field("children"),
-                pair(Js(4).field("join"), keys, text("+"))?,
+                builtins::method(keys, "join", &[text("+")])?,
             )
         }
         "activator" => {

@@ -92,10 +92,12 @@ pub(super) fn begin(
             set(
                 element,
                 text("control"),
-                pair(
-                    port("withThemeColors"),
-                    object([("kind", text("theme-icon")), ("look", p.look)]),
-                    node.field("theme"),
+                call(
+                    "themes.apply",
+                    &[
+                        object([("kind", text("theme-icon")), ("look", p.look)]),
+                        node.field("theme"),
+                    ],
                 )?,
             )
         }

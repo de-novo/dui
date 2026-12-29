@@ -135,7 +135,7 @@ fn a_gap_raises_the_exception_of_the_converter_after_the_earlier_writes() {
             "content-host.ACTIONS.grid",
             json!([held("found"), [{"type":"A"}], {"rule":{"apart":[1,2]},"given":{"numberOfColumns":0}}]),
         ),
-        call("theme-colors.seedColors", json!(["flutter", "unknown"])),
+        call("actions.themes.seed", json!(["flutter", "unknown"])),
         show("found"),
     ]);
     assert_eq!(rows[1]["value"], false);
@@ -170,13 +170,13 @@ fn a_class_that_no_table_lists_passes_through_unchanged() {
 fn repeated_unreadable_inputs_leave_the_module_usable() {
     let mut steps = vec![hold("start", json!(1))];
     for _ in 0..4000 {
-        steps.push(call("theme-colors.seedColors", json!(["nowhere", null])));
+        steps.push(call("actions.themes.seed", json!(["nowhere", null])));
     }
     steps.push(call(
         "actions.widgets.dialog",
         json!([{"actions":[null]}, {}, "macos"]),
     ));
-    steps.push(call("theme-colors.colorPairs", json!([[]])));
+    steps.push(call("actions.themes.pairs", json!([[]])));
     let rows = run(steps);
     let message = |row: &V| row["error"]["message"].clone();
     assert_eq!(

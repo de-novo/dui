@@ -3,8 +3,17 @@ use super::*;
 pub(super) fn many(v: Js) -> Js {
     flat_one(list(&[fallback(v, array)]))
 }
+/// A list with the items of both.
+pub(super) fn joined(before: Js, after: Js) -> Outcome {
+    let out = array();
+    for items in [before, after] {
+        let refusal = "after is not iterable";
+        extend_array(out, builtins::items(items, refusal, None)?)
+    }
+    Ok(out)
+}
 fn prepare(action: Js, input: Js) -> Outcome {
-    pair(port("prepareValue"), action, input)
+    actions::prepared_value(action, input)
 }
 pub(super) fn push(found: Js, key: Js, items: Js) -> Outcome {
     let slots = found.field("slots");
@@ -13,8 +22,7 @@ pub(super) fn push(found: Js, key: Js, items: Js) -> Outcome {
         target = array();
         set(slots, key, target)
     }
-    pair(port("push"), target, items)?;
-    Ok(NONE)
+    builtins::push(target, items)
 }
 fn observed(v: Js) -> Js {
     if !is_object(v) {
@@ -63,7 +71,7 @@ fn inline(action: Js, found: Js, value: Js) -> Outcome {
         return Ok(boolean(false));
     }
     if prior != NONE {
-        single(port("pop"), children)?;
+        resize(children, length(children) - 1);
     }
     for item in entries(plan) {
         let next = if is_string(item) {
@@ -74,11 +82,7 @@ fn inline(action: Js, found: Js, value: Js) -> Outcome {
                 run
             } else {
                 let first = list(&[list(&[text("display"), text("inline")])]);
-                let declares = pair(
-                    port("concat"),
-                    first,
-                    fallback(run.field("declares"), array),
-                )?;
+                let declares = joined(first, fallback(run.field("declares"), array))?;
                 write(run, "declares", declares)
             }
         };
@@ -93,7 +97,7 @@ fn marks(action: Js, found: Js, value: Js, context: Js) -> Outcome {
         list(&[numeric(0.), numeric(1.)])
     });
     let (values, step) = if equal(action, text("evenTicks")) {
-        let items = pair(port("ungrouped"), value, rule.field("groups"))?;
+        let items = groups::expand(value, rule.field("groups"))?;
         (
             mapped(items, |_, v| {
                 Ok(get(v.field("arguments"), rule.field("at")))
@@ -106,7 +110,7 @@ fn marks(action: Js, found: Js, value: Js, context: Js) -> Outcome {
         } else {
             value
         };
-        (NONE, single(port("number"), number)?)
+        (NONE, single(builtins::global("Number"), number)?)
     };
     let count = prepare(
         action,

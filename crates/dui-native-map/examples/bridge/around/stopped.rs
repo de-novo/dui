@@ -46,7 +46,7 @@ pub(super) fn is_animation(rules: Js, v: Js) -> Result<bool, Js> {
     Ok(entries(from).any(|name| !absent(own_of(arguments(v), name))))
 }
 /// The easing of a curve, which the motion table reads as a widget-like value.
-fn easing_of(ports: Js, curve: Js) -> Outcome {
+fn easing_of(curve: Js) -> Outcome {
     let source = if node(curve) && curve.yes("api") {
         object([
             ("type", curve.field("api")),
@@ -55,14 +55,14 @@ fn easing_of(ports: Js, curve: Js) -> Outcome {
     } else {
         curve
     };
-    pair(ports.field("curveOf"), text("flutter"), source).map_err(|failed| {
-        let error = failed.field("error");
-        if truth(apply_one(ports.field("isGap"), error)) {
-            missing(error.field("message"))
-        } else {
-            failed
-        }
-    })
+    let answer = replied(
+        "motion_part",
+        &[nil(), text("curveOf"), text("flutter"), source],
+    )?;
+    if answer.field("gap") != NONE {
+        return Err(missing(answer.field("gap")));
+    }
+    Ok(answer.field("value"))
 }
 fn six(n: f64) -> Js {
     numeric(crate::six_decimals(n))
@@ -74,14 +74,14 @@ fn goes_back(status: Js) -> bool {
         .is_some_and(|rest| !rest.ends_with(|c: char| c == '_' || c.is_ascii_alphanumeric()))
 }
 /// The end of a way is exact, whatever the curve says.
-fn curved(ports: Js, share: Js, args: Js) -> Outcome {
+fn curved(share: Js, args: Js) -> Outcome {
     let back = args.field("reverseCurve");
     let is_back = !absent(back) && goes_back(args.field("status"));
     if equal(share, numeric(0.)) || equal(share, numeric(1.)) {
         return Ok(share);
     }
     let curve = if is_back { back } else { args.field("curve") };
-    let easing = easing_of(ports, curve)?;
+    let easing = easing_of(curve)?;
     Ok(six(as_number(easing::eased(easing, share)?)))
 }
 fn extreme(values: Js, largest: bool) -> Js {
@@ -107,7 +107,7 @@ fn extreme(values: Js, largest: bool) -> Js {
         }
     }))
 }
-fn combined(ports: Js, does: Js, values: Js, args: Js) -> Outcome {
+fn combined(does: Js, values: Js, args: Js) -> Outcome {
     let (one, other) = (at(values, 0), at(values, 1));
     Ok(match string_value(js_string(does)).as_str() {
         // The first of two when they are apart, else the one it goes on with.
@@ -126,7 +126,7 @@ fn combined(ports: Js, does: Js, values: Js, args: Js) -> Outcome {
         "mean" => six(as_number(add(one, other)) / 2.),
         "largest" => extreme(values, true),
         "smallest" => extreme(values, false),
-        "curved" => curved(ports, one, args)?,
+        "curved" => curved(one, args)?,
         "tweened" => {
             let (begin, end) = (args.field("begin"), args.field("end"));
             if absent(begin) || absent(end) {
@@ -138,7 +138,7 @@ fn combined(ports: Js, does: Js, values: Js, args: Js) -> Outcome {
     })
 }
 /// The value of such an object at the moment on show.
-pub(super) fn value(ports: Js, rules: Js, v: Js) -> Outcome {
+pub(super) fn value(rules: Js, v: Js) -> Outcome {
     if !is_animation(rules, v)? {
         return Ok(v);
     }
@@ -149,7 +149,7 @@ pub(super) fn value(ports: Js, rules: Js, v: Js) -> Outcome {
     let args = or(arguments(v), fresh());
     let given = args.field("value");
     if !absent(given) {
-        return value(ports, rules, given);
+        return value(rules, given);
     }
     let parents = array();
     for name in entries(or(rule.field("from"), array())) {
@@ -167,13 +167,13 @@ pub(super) fn value(ports: Js, rules: Js, v: Js) -> Outcome {
     }
     let values = array();
     for parent in entries(parents) {
-        append(values, value(ports, rules, parent)?)
+        append(values, value(rules, parent)?)
     }
-    combined(ports, rule.field("does"), values, args)
+    combined(rule.field("does"), values, args)
 }
 /// The widget with the values that its animations have. One without a value
 /// stays as it is, so that the argument is reported.
-pub(super) fn widget(ports: Js, rules: Js, widget: Js) -> Outcome {
+pub(super) fn widget(rules: Js, widget: Js) -> Outcome {
     let args = or(member(widget, "arguments")?, fresh());
     let given: Vec<_> = args.fields().map(|key| (key, get(args, key))).collect();
     let mut moves = false;
@@ -190,7 +190,7 @@ pub(super) fn widget(ports: Js, rules: Js, widget: Js) -> Outcome {
     }
     let out = fresh();
     for (key, v) in given {
-        let shown = match value(ports, rules, v) {
+        let shown = match value(rules, v) {
             Err(failed) if is_missing(failed) => v,
             Err(failed) => return Err(failed),
             Ok(shown) => shown,

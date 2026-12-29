@@ -120,7 +120,7 @@ fn a_control_has_the_colors_of_the_theme_for_each_scheme_apart() {
         on("flutter", app(more, switch())),
         call_as(
             "known",
-            "look-colors.colorsOf",
+            "actions.looks.tokens",
             json!(["flutter", "switch"]),
         ),
         show(reference("known.size")),

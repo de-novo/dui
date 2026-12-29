@@ -1,6 +1,7 @@
 //! Live content actions. The arguments, the caller's ports and every written
 //! record stay in the handle table of one invocation. Only reduced requests
 //! cross the serializing reader, because opaque SDK objects travel by identity.
+use super::builtins::missing;
 use super::*;
 use crate::views::live::{collection::extend, content_items::device};
 mod catalog;
@@ -37,18 +38,8 @@ fn members(v: Js) -> Js {
     }
     out
 }
-fn failed(error: Js) -> Js {
-    object([("failed", boolean(true)), ("error", error)])
-}
-/// The host makes the exception, so that its class stays the caller's own.
-fn raised(port_name: &str, message: Js) -> Js {
-    match single(port(port_name), message) {
-        Ok(error) => failed(error),
-        Err(error) => error,
-    }
-}
 fn unreadable(message: &str) -> Js {
-    raised("typeError", text(message))
+    builtins::failure("TypeError", message)
 }
 /// Read a member of a required record. A host exception must not cross the
 /// Rust frames, because each one that does leaks a part of the Wasm stack.
@@ -66,15 +57,22 @@ fn required(v: Js, key: Js) -> Outcome {
 pub(super) fn unknown(op: &str) -> Js {
     unreadable(&format!("{op} is not an operation"))
 }
-fn missing(message: Js) -> Js {
-    raised("missing", message)
-}
 /// Send a request without opaque objects to the serializing reader.
-fn wire(request: Js) -> Outcome {
+pub(super) fn wire(request: Js) -> Outcome {
     single(port("call"), request)
 }
-fn resolved(action: Js, value: Js) -> Outcome {
+pub(super) fn resolved(action: Js, value: Js) -> Outcome {
     let request = object([("resolution", action), ("value", value)]);
+    Ok(fallback(wire(request)?, || NONE))
+}
+/// Read a drawing with the converter of its name.
+pub(super) fn drawing(name: Js, value: Js) -> Outcome {
+    let request = object([("drawing", name), ("value", value)]);
+    Ok(fallback(wire(request)?, || NONE))
+}
+/// Plan what a control shows from observed values.
+pub(super) fn prepared_value(name: Js, value: Js) -> Outcome {
+    let request = object([("preparation", name), ("value", value)]);
     Ok(fallback(wire(request)?, || NONE))
 }
 fn transfer(action: Js, value: Js) -> Outcome {
@@ -86,6 +84,10 @@ fn projected(name: &str, args: &[Js]) -> Outcome {
     let mut all = vec![text(name)];
     all.extend(args);
     callback(port("project"), &all)
+}
+/// The words of the application for a label, which can be a rule of its own.
+pub(super) fn said(speaker: Js, label: Js) -> Outcome {
+    builtins::checked_method(speaker, "say", &[label], "speaker")
 }
 fn push_slots(found: Js, slots: Js) {
     for key in slots.fields() {
@@ -112,22 +114,33 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "catalog" => catalog::apply(op, args),
         "collections" => collections::apply(op, args),
         "content" => written(op, a, b, c),
-        "dates" => replied(
-            "live_dates",
-            &[text(op), arguments(args), NONE, NONE, port("dates")],
-        ),
+        "around" => {
+            let more = list(&args[1..]);
+            around::run(op, a, more)
+        }
+        "dates" => live_dates::run(op, arguments(args)),
+        "drawings" => drawing(text(op), arguments(args)),
         "device" => on_device(op, a, b, c),
         "flutter" => flutter::apply(op, args),
-        "icons" => replied("rich_content", &[text(op), a, b, c, kit("icons")]),
+        "icons" | "texts" => rich::apply(op, a, b, c),
+        "looks" => palette::run(text(op), a, b, c),
+        "moments" => around::moment(op, a, b, c),
+        "groups" => groups::expand(a, b),
+        "plans" => planned(op, a, b),
+        "readers" => {
+            let given = list(&[text(op)]);
+            extend(given, arguments(args));
+            applied_reader(given)
+        }
         "parts" | "tree" => live_tree::apply(op, a, b, c),
         "registry" => registry::apply(op, args),
         "screen" => screens::apply(op, a, b),
         "shortcuts" => shortcut(op, a, b),
         "tables" => tables::apply(op, args),
-        "texts" => replied("rich_content", &[text(op), a, b, c, kit("texts")]),
         "themes" => themes::apply(op, args),
         "values" => values::apply(args),
         "widgets" => widgets::apply(op, args),
+        "words" => words::run(op, arguments(args)),
         "windows" => replied("window_action", &[text(op), fresh(), a, b, kit("windows")]),
         _ => Err(unknown(name)),
     }
@@ -139,6 +152,27 @@ fn arguments(args: [Js; 5]) -> Js {
         .rposition(|&v| v != NONE)
         .map_or(0, |last| last + 1);
     list(&args[..given])
+}
+/// A reader of live SDK values, by its name and its arguments.
+fn applied_reader(given: Js) -> Outcome {
+    builtins::apply(port("readers"), NONE, given)
+}
+/// The names that the converter gives inputs, and the inputs that it splits.
+fn names() -> Outcome {
+    builtins::lasting("input names", || {
+        let reader = object([("op", text("tables"))]);
+        Ok(at(wire(object([("reader", reader)]))?, 0))
+    })
+}
+fn planned(op: &str, a: Js, b: Js) -> Outcome {
+    match op {
+        "control" => plan(a, b),
+        "resolve" => resolved(a, b),
+        "prepare" => prepared_value(a, b),
+        "bundle" => Ok(member(names()?.field("bundles"), a)),
+        "expandBundles" => pair(port("transfer"), object([("op", text("expand"))]), a),
+        _ => Err(unknown(op)),
+    }
 }
 fn on_device(op: &str, a: Js, b: Js, c: Js) -> Outcome {
     Ok(match op {
@@ -162,13 +196,10 @@ fn shortcut(op: &str, value: Js, options: Js) -> Outcome {
         "keySigns" if options == NONE => list(&[text("command")]),
         _ => options,
     };
-    replied(
-        "shortcut_label",
-        &[text(op), value, options, kit("shortcuts")],
-    )
+    shortcuts::label(op, value, options)
 }
 /// Call an operation of another area in this handle table.
-pub(super) fn call(name: &str, args: &[Js]) -> Outcome {
+pub(in super::super) fn call(name: &str, args: &[Js]) -> Outcome {
     run(
         name,
         std::array::from_fn(|i| args.get(i).copied().unwrap_or(NONE)),

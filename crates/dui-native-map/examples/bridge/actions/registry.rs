@@ -237,15 +237,14 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
         Values => values::apply(slots(NONE)),
         Collections => collections::apply(known, [found, value, context, NONE, NONE]),
         Items => {
-            let tint = single(port("bind"), text("tree.tint"))?;
-            let slots = [name, found, value, context, tint, kit("items")];
+            let tint = builtins::bound("tree.tint", &[]);
+            let slots = [name, found, value, context, tint];
             replied("item_action", &slots)
         }
         Navigation => navigation(slots(kit("navigation"))),
         Prepared => written(known, found, value, context),
         Dialogs => replied("dialog_action", &slots(kit("dialogs"))),
-        Rich => replied("rich_content", &slots(kit("rich"))),
-        Texts => replied("rich_content", &slots(kit("texts"))),
+        Rich | Texts => rich::apply(known, found, value, context),
         Windows => replied("window_action", &slots(kit("windows"))),
         Pages => replied("window_content", &slots(kit("pages"))),
         Shortcuts => replied(
@@ -254,7 +253,7 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
         ),
         Drawing => {
             let args = [text("partImage"), name, found, value, context];
-            callback(port("readers"), &args)
+            applied_reader(list(&args))
         }
         Flutter => flutter::apply("content", [name, found, value, context, NONE]),
         Tables => tables::apply(known, [found, value, context, NONE, NONE]),

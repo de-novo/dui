@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contentRule, contentRules, inputs } from "./content.mts";
 import { bindingFor } from "./controls.mts";
-import { iconSymbol } from "./icon-host.mts";
+import { content } from "./content-host.mts";
 import { motionTable, ruleOf } from "./motion-facts.mts";
 import { lookTables, provenInputs, SILENT } from "./proof-host.mts";
 import { checkedProject } from "./rust.mts";
@@ -21,7 +21,7 @@ const ports = {
   contentRules,
   inputs,
   bindingFor,
-  iconSymbol,
+  iconSymbol: (...args: unknown[]) => content("icons.iconSymbol", ...args),
   motionTable,
   ruleOf,
   silent: SILENT.test,

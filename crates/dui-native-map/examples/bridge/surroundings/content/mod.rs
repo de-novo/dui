@@ -1,7 +1,7 @@
 //! Carry live widgets through the catalog's ordered content writes.
 use super::*;
 #[path = "../../actions/mod.rs"]
-mod actions;
+pub(super) mod actions;
 mod colors;
 mod live_tree;
 mod palette;
@@ -65,7 +65,10 @@ fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
         ("first", array()),
         ("uncalled", array()),
         ("missing", array()),
-        ("replaced", callback(port("set"), &[])?),
+        (
+            "replaced",
+            builtins::construct(builtins::global("Set"), &[])?,
+        ),
         ("handed", array()),
     ]);
     for entry in entries(plan.field("actions")) {
@@ -80,7 +83,7 @@ fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
         );
         let mut value = get(given, name);
         if rule.yes("code") {
-            value = single(port("returned"), value)?;
+            value = readers::callbacks::returned(value);
             let count = get(given, rule.field("count"));
             if is_array(value) && finite(count) && as_number(count).fract() == 0. {
                 value = slice(value, 0., as_number(count))
@@ -98,14 +101,14 @@ fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
                 ("apple", node.field("apple")),
                 ("speaker", node.field("speaker")),
                 ("facts", facts),
-                ("read", port("readContent")),
+                ("read", builtins::bound("content.readContent", &[])),
             ]);
             match actions::act(action, found, value, context) {
                 Ok(answer) if !equal(answer, boolean(false)) => continue,
                 Ok(_) => {}
                 Err(err) => {
                     let error = err.field("error");
-                    if !truth(single(port("isMissing"), error)?) {
+                    if !builtins::is_missing(error) {
                         return Err(err);
                     }
                     append(found.field("missing"), error.field("message"));
@@ -120,11 +123,10 @@ fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
         let selected = if null(pick) {
             array()
         } else {
-            triple(
-                port("slice"),
+            builtins::method(
                 found.field("children"),
-                pick,
-                add(pick, numeric(1.)),
+                "slice",
+                &[pick, add(pick, numeric(1.))],
             )?
         };
         set(found, text("children"), selected)
@@ -138,10 +140,15 @@ fn read(node: Js, pass: Js, mut plan: Js) -> Outcome {
         set(found, text("control"), exact.field("$control"))
     }
     if !equal(pass, text("shared")) {
-        pair(
-            port("prepend"),
+        let usual = fallback(exact.field("$style"), fresh);
+        let rows = array();
+        for key in usual.fields() {
+            append(rows, list(&[key, get(usual, key)]))
+        }
+        builtins::apply(
+            found.field("style").field("unshift"),
             found.field("style"),
-            fallback(exact.field("$style"), fresh),
+            rows,
         )?;
     }
     Ok(found)
@@ -163,6 +170,7 @@ fn written(op: &str, a: Js, b: Js, c: Js) -> Outcome {
 }
 mod convert;
 mod geometry;
+mod groups;
 #[path = "../../dates/mod.rs"]
 mod live_dates;
 mod proofs;

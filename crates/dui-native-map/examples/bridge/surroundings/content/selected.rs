@@ -11,36 +11,32 @@ pub(super) fn mark(items: Js, select: Js, kind: Js) -> Outcome {
         rule.field("on")
     };
     mapped(items, |i, item| {
-        let control_of = || single(port("control"), item);
-        let part = rule.yes("item") && !truth(control_of()?);
+        let control = |item: Js| truth(item.field("control"));
+        let part = rule.yes("item") && !control(item);
         let same = part && equal(single(kind, item)?, rule.field("item"));
         let chosen = truth(pair(select.field("is"), item, numeric(f64::from(i)))?);
-        let control = !part && chosen && truth(control_of()?);
-        let node = !part && chosen && !control && is_object(item) && is_string(item.field("type"));
+        let controlled = !part && chosen && control(item);
+        let node =
+            !part && chosen && !controlled && is_object(item) && is_string(item.field("type"));
         let observed = object([
             ("part", boolean(part)),
             ("same", boolean(same)),
-            ("control", boolean(control)),
+            ("control", boolean(controlled)),
             ("node", boolean(node)),
             ("chosen", boolean(chosen)),
         ]);
-        let mark = pair(port("plan"), text("mark"), observed)?;
+        let mark = actions::plan(text("mark"), observed)?;
         let state = |name: &str, key: &str| -> Outcome {
             let original = item.field(name);
-            let states = pair(
-                port("concat"),
-                fallback(original.field(key), array),
-                list(&[on]),
-            )?;
+            let given = fallback(original.field(key), array);
+            let states = prepared::joined(given, list(&[on]))?;
             Ok(write(item, name, write(original, key, states)))
         };
         match string_value(mark).as_str() {
-            "wrap" => triple(
-                port("partOf"),
-                item,
-                rule.field("item"),
-                if chosen { list(&[on]) } else { array() },
-            ),
+            "wrap" => {
+                let state = if chosen { list(&[on]) } else { array() };
+                rich::apply("partOf", item, rule.field("item"), state)
+            }
             "give" => state("gives", "states"),
             "control" => state("control", "state"),
             "argument" => {

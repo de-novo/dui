@@ -1,7 +1,6 @@
 // Bindings of the Rust value readers for the Node proof tools. Node keeps the
 // identity of live SDK objects, the JSON codec, callbacks and exceptions.
 import { call, checkedProject } from "./rust.mts";
-import { Missing } from "./missing-fact.mts";
 
 const types = new WeakMap<object, string>();
 const problems = new WeakMap<object, string>();
@@ -79,9 +78,6 @@ const ports = {
   },
   typeError(message: string) {
     throw new TypeError(message);
-  },
-  missing(message: string) {
-    throw new Missing(message);
   },
 };
 // The operation list of checkedProject belongs to rust.mts.

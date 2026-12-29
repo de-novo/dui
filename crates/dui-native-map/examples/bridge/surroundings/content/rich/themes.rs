@@ -19,7 +19,7 @@ fn colored(facts: Js) -> bool {
     entries(facts).any(|f| equal(last(f), text("color")) && !absent(f.field("value")))
 }
 fn omit(v: Js, k: &[Js]) -> Outcome {
-    pair(port("omit"), v, list(k))
+    builtins::without(v, list(k))
 }
 fn written(args: Js, rules: Js, location: Js) -> Js {
     let out = array();
@@ -121,8 +121,8 @@ fn inside(rules: Js, node: Js, around: Js, ctx: Js) -> Outcome {
     if truth(rule) {
         extend_array(
             facts,
-            callback(
-                port("slotIcons"),
+            actions::call(
+                "flutter.icons",
                 &[rule, rules.field("data"), node.field("facts"), location],
             )?,
         )

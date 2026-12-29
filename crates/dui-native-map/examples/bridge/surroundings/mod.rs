@@ -286,6 +286,7 @@ fn reply(result: Outcome) -> u32 {
 }
 #[path = "../around/mod.rs"]
 mod around;
+mod builtins;
 mod constructors;
 mod content;
 mod dialogs;

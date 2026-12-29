@@ -3,7 +3,7 @@
 use super::*;
 use crate::observations::Observation;
 use serde_json::Value as V;
-pub(super) fn returned(value: Js) -> Js {
+pub(in super::super) fn returned(value: Js) -> Js {
     if is_object(value) && own(value, text("result")) {
         value.field("result")
     } else if is_string(value) {

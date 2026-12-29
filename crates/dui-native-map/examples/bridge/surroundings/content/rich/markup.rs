@@ -3,7 +3,7 @@ use super::*;
 // Built-in tags reuse their declaration pair across calls. The larger and
 // smaller span sizes also reference the corresponding tag's length object.
 fn shared(name: &str, make: impl FnOnce() -> Option<Js>) -> Option<Js> {
-    let cache = port("declarations");
+    let cache = builtins::lasting("markup", || Ok(fresh())).ok()?;
     let key = text(name);
     if own(cache, key) {
         return Some(get(cache, key));
@@ -216,7 +216,7 @@ impl Input {
                 if code > 0x10ffff {
                     return None;
                 }
-                apply_one(port("point"), numeric(f64::from(code)))
+                code_point(code)
             } else {
                 text(match body.as_str() {
                     "amp" => "&",
@@ -232,7 +232,7 @@ impl Input {
             start = self.i;
         }
         append(parts, self.part(start));
-        Some(apply_one(port("join"), parts))
+        builtins::method(parts, "join", &[text("")]).ok()
     }
     fn parse(&mut self) -> Option<Js> {
         let root = array();
@@ -267,8 +267,10 @@ impl Input {
     }
 }
 pub(super) fn read(value: Js) -> Js {
-    let units = (0..length(value))
-        .map(|i| as_number(apply_pair(port("unit"), value, numeric(f64::from(i)))) as u16)
-        .collect();
+    let unit = |i| builtins::method(value, "charCodeAt", &[numeric(f64::from(i))]);
+    let units = (0..length(value)).map(|i| Ok(as_number(unit(i)?) as u16));
+    let Ok(units) = units.collect::<Result<_, Js>>() else {
+        return NONE;
+    };
     Input { value, units, i: 0 }.parse().unwrap_or(NONE)
 }

@@ -2,8 +2,6 @@ import { verdictOf, verdicts } from "./verdict-host.mts";
 import { nativeMotion } from "./motion-facts.mts";
 import { inputWrites, convertNativeStyles } from "./style-facts.mts";
 import { anchoredViews, withOwnConstraints } from "./geometry.mts";
-import { iconSymbol } from "./icon-host.mts";
-import { pangoMarkup } from "./rich-text.mts";
 import { ACTIONS, content, readContent } from "./content-host.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
@@ -23,16 +21,6 @@ function recordedSdk(line: string) {
   const [{ value, unit }] = resolveValues([fact]) as { value: unknown; unit?: string }[];
   return [JSON.stringify([value, unit, sdkTags(value)]), JSON.stringify(expected)];
 }
-import {
-  daysAround,
-  daysOf,
-  decorationsOf,
-  following,
-  weekOf,
-  weekStartOf,
-  weekdayNames,
-  dates,
-} from "./calendar-interop.mts";
 import { controlTree, controlScreen } from "./controls.mts";
 import { convertWidget } from "./proof-host.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
@@ -46,7 +34,8 @@ import {
 } from "./context-proof.mts";
 const { applePlaceRules, transformedColorRules, grayOf } = modules["visual-context"];
 const visualRules = { ...applePlaceRules, ...transformedColorRules };
-import { speakerAt } from "./local-words.mts";
+const speakerAt = content.bind(undefined, "words.speakerAt");
+const pangoMarkup = content.bind(undefined, "texts.pangoMarkup");
 import { constructorPorts } from "./constructor-host.mts";
 import { contentRules, changeRules } from "./content.mts";
 import {
@@ -82,14 +71,13 @@ function recordedContent(name: string) {
 }
 
 import { androidLook, checkedProject } from "./rust.mts";
-import { colorsOf } from "./look-colors.mts";
 const api = {
   held: (value: unknown) => value,
   keys: (value: object) => Object.keys(value),
   invoke: (call: (...args: unknown[]) => unknown, ...args: unknown[]) => call(...args),
   androidTable: androidLook.bind(undefined, "table"),
   composeShapes: androidLook.bind(undefined, "compose-shapes"),
-  paletteItems: (...args: Parameters<typeof colorsOf>) => Array.from(colorsOf(...args)),
+  paletteItems: (...args: unknown[]) => Array.from(content("looks.tokens", ...args)),
   definingInput,
   surroundingFiles,
   surroundingEntries: () => [...surroundingProofs()],
@@ -140,7 +128,7 @@ const api = {
   },
   withOwnConstraints,
   convertElement,
-  iconSymbol,
+  iconSymbol: content.bind(undefined, "icons.iconSymbol"),
   pangoMarkup,
   markupReferences(first: string, second: string) {
     const a = pangoMarkup(first)[0].declares;
@@ -237,23 +225,23 @@ const api = {
     const value = content("device.composed", node);
     return [value, value === node.arguments];
   },
-  calendarFacts: dates.bind(undefined, "calendarFacts"),
-  calendarOf: dates.bind(undefined, "calendarOf"),
-  isCalendarValue: dates.bind(undefined, "isCalendarValue"),
-  closedDays: dates.bind(undefined, "closedDays"),
-  dateIn: dates.bind(undefined, "dateIn"),
-  dateOf: dates.bind(undefined, "dateOf"),
-  secondsOf: dates.bind(undefined, "secondsOf"),
-  yearsOf: dates.bind(undefined, "yearsOf"),
-  daysAround,
-  daysOf,
-  decorationsOf,
-  following,
-  weekOf,
-  weekStartOf,
-  weekdayNames,
-  numbersAround: dates.bind(undefined, "numbersAround"),
-  wheelsOf: dates.bind(undefined, "wheelsOf"),
+  calendarFacts: content.bind(undefined, "dates.calendarFacts"),
+  calendarOf: content.bind(undefined, "dates.calendarOf"),
+  isCalendarValue: content.bind(undefined, "dates.isCalendarValue"),
+  closedDays: content.bind(undefined, "dates.closedDays"),
+  dateIn: content.bind(undefined, "dates.dateIn"),
+  dateOf: content.bind(undefined, "dates.dateOf"),
+  secondsOf: content.bind(undefined, "dates.secondsOf"),
+  yearsOf: content.bind(undefined, "dates.yearsOf"),
+  daysAround: content.bind(undefined, "dates.daysAround"),
+  daysOf: content.bind(undefined, "dates.daysOf"),
+  decorationsOf: content.bind(undefined, "dates.decorationsOf"),
+  following: content.bind(undefined, "dates.following"),
+  weekOf: content.bind(undefined, "dates.weekOf"),
+  weekStartOf: content.bind(undefined, "dates.weekStartOf"),
+  weekdayNames: content.bind(undefined, "dates.weekdayNames"),
+  numbersAround: content.bind(undefined, "dates.numbersAround"),
+  wheelsOf: content.bind(undefined, "dates.wheelsOf"),
   controlTree,
   convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
   convertedScreen: (root: Parameters<typeof controlScreen>[0]) =>

@@ -1,7 +1,8 @@
 //! Tint a widget from its declared inputs. Never read the value of a fact
 //! that the rules did not select. A widget can include a cyclic tree.
 use super::*;
-pub(super) fn at_widget(platforms: Js, platform: Js, widget: Js, around: Js) -> Outcome {
+pub(super) fn at_widget(platform: Js, widget: Js, around: Js) -> Outcome {
+    let platforms = builtins::data("rules/input/app-tint.v1.json")?.field("platforms");
     let input = enter("tint_observations", &[platforms, platform, widget])?;
     if !truth(input) {
         return Ok(around);

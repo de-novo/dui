@@ -52,10 +52,8 @@ fn table_content_matches_every_captured_call() {
         steps.push(text(reference(&was)));
         // Only a missing fact may stop a reader.
         if case[2].get("missing").is_some() {
-            steps.push(same(
-                reference(&format!("{thrown}.constructor")),
-                export("missing-fact.Missing"),
-            ));
+            let args = json!([reference(&thrown)]);
+            steps.push(call("actions.moments.isMissing", args));
         }
     }
     let rows = run(steps);
@@ -72,7 +70,7 @@ fn table_content_matches_every_captured_call() {
         let last = match reply.get("value") {
             Some(done) => format!("\"ok\":{}", done != &json!(false)),
             None => {
-                assert_eq!(rows.get(at + 6), Some(&json!(true)), "{label}: {reply}");
+                assert_eq!(value(&rows[at + 6]), true, "{label}: {reply}");
                 format!("\"missing\":{}", json!(message(reply)))
             }
         };

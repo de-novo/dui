@@ -28,31 +28,10 @@ export type ControlNode = {
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
 import { bindingFor } from "./content.mts";
-import { tintAt } from "./app-tint.mts";
-import { withModelNames, withOwnConstraints } from "./geometry.mts";
-import { content, provide } from "./content-host.mts";
-import { themed } from "./theme-arguments.mts";
-import { colorReaders, withThemeColors } from "./theme-colors.mts";
-import { speakerAt, withLanguage, withWords } from "./local-words.mts";
-import { withStoppedValues } from "./stopped-animations.mts";
+import { content } from "./content-host.mts";
 
 export { bindingFor };
 export const readControl = (node: object) => content("widgets.control", node);
-provide({
-  tintAt,
-  withModelNames,
-  withOwnConstraints,
-  themed,
-  colorReaders,
-  withThemeColors,
-  speakerAt,
-  withLanguage,
-  withWords,
-  withStoppedValues,
-  fail: (message: string) => {
-    throw new Error(message);
-  },
-});
 export function controlScreen(
   root: Widget,
   convert: Convert,
