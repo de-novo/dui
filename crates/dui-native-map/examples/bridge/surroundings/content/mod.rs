@@ -170,6 +170,8 @@ pub extern "C" fn widget_content() -> u32 {
 }
 mod convert;
 mod geometry;
+#[path = "../../dates/mod.rs"]
+mod live_dates;
 mod proofs;
 mod rich;
 mod screens;

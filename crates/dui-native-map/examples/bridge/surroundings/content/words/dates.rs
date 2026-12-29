@@ -16,12 +16,12 @@ fn has(locale: Js, label: Js) -> Result<bool, Js> {
         .into_iter()
         .any(|name| lookup(name, label) != NONE))
 }
-pub(super) fn count(state: Js, label: Js, options: Js) -> Outcome {
+pub(super) fn count(state: Js, label: Js, plural: Js, n: Js) -> Outcome {
     let explicit = member(state.field("words"), label);
     if is_string(explicit) {
         return Ok(explicit);
     }
-    let category = pair(port("select"), options.field("plural"), options.field("n"))?;
+    let category = method(plural, "select", &[n])?;
     let form = FORMS
         .into_iter()
         .find(|s| s.eq_ignore_ascii_case(&string_value(category)))
@@ -40,8 +40,8 @@ fn timer(state: Js, columns: Js) -> Outcome {
     let widest = fresh();
     for key in columns.fields() {
         let label = get(columns, key);
-        let plural = single(port("plural"), tag(fallback(locale, || text("en"))))?;
-        define(out, key, triple(port("count"), state, label, plural)?)
+        let plural = intl("PluralRules", &[tag(fallback(locale, || text("en")))])?;
+        define(out, key, bound("count", &[state, label, plural])?)
     }
     for key in columns.fields() {
         let label = get(columns, key);
@@ -61,7 +61,7 @@ fn timer(state: Js, columns: Js) -> Outcome {
                 append(distinct, value)
             }
         }
-        define(widest, key, pair(port("join"), distinct, text("\n"))?)
+        define(widest, key, method(distinct, "join", &[text("\n")])?)
     }
     set(out, text("widest"), widest);
     Ok(out)
@@ -71,13 +71,13 @@ fn region_zero(locale: Js, zeros: Js) -> Outcome {
         return Ok(NONE);
     }
     let found = locale_names(locale)?;
-    Ok(fallback(member(zeros, found.field("regional")), || {
-        member(zeros, found.field("language"))
+    Ok(fallback(member(zeros, text(&found.regional)), || {
+        member(zeros, text(&found.language))
     }))
 }
 pub(super) fn read(state: Js, keys: Js) -> Outcome {
     let rules = state.field("rules");
-    let rule = member(rules.field("dates"), pair(port("join"), keys, text("/"))?);
+    let rule = member(rules.field("dates"), method(keys, "join", &[text("/")])?);
     if !truth(rule) {
         return Ok(fresh());
     }
@@ -116,7 +116,7 @@ pub(super) fn read(state: Js, keys: Js) -> Outcome {
     let start = member(given, text("material.firstDayOfWeekIndex"));
     if rule.yes("weeks") && (truth(locale) || start != NONE) {
         let first = if absent(start) {
-            single(port("weekStartOf"), tag(locale))?
+            week_start(tag(locale))?
         } else {
             start
         };
@@ -134,7 +134,7 @@ pub(super) fn read(state: Js, keys: Js) -> Outcome {
     }
     let clock = rule.field("clock");
     if truth(clock) && known(state, clock) {
-        let format = prepare("clockFormat", say(state, clock, NONE)?)?;
+        let format = prepared(Text::ClockFormat, say(state, clock, NONE)?)?;
         set(result, text("is24Hour"), format.field("is24Hour"));
         set(words, text("clock"), format.field("clock"))
     }
@@ -166,7 +166,7 @@ pub(super) fn read(state: Js, keys: Js) -> Outcome {
                 out,
                 name,
                 if key == "errors" {
-                    pair(port("error"), state, value)?
+                    bound("error", &[state, value])?
                 } else {
                     labels(value)?
                 },

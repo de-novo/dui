@@ -1,11 +1,18 @@
 //! Bind only recognized language arguments. Keep unsupported delegates
 //! visible in the application input.
 use super::*;
-fn take(args: Js, key: Js) -> Outcome {
-    if !absent(member(args, key)) {
-        pair(port("remove"), args, key)?;
+/// The arguments without one that is bound.
+fn without(args: Js, taken: Js) -> Js {
+    if absent(member(args, taken)) {
+        return args;
     }
-    Ok(NONE)
+    let out = fresh();
+    for key in args.fields() {
+        if !equal(key, js_string(taken)) {
+            define(out, key, get(args, key))
+        }
+    }
+    out
 }
 pub(super) fn apply(node: Js, outer: Js, rules: Js) -> Outcome {
     let holder = member(rules.field("holders"), node.field("type"));
@@ -13,7 +20,7 @@ pub(super) fn apply(node: Js, outer: Js, rules: Js) -> Outcome {
         return Ok(node);
     }
     let original = node.field("arguments");
-    let args = copy(original);
+    let mut args = copy(original);
     let here = fresh();
     let supported = holder.field("supported");
     let list = if truth(supported) {
@@ -24,16 +31,16 @@ pub(super) fn apply(node: Js, outer: Js, rules: Js) -> Outcome {
         supported
     };
     let locale = holder.field("locale");
-    let selection = prepare(
-        "language",
+    let selection = prepared(
+        Text::Language,
         object([("wanted", member(args, locale)), ("supported", list)]),
     )?;
     if selection.field("locale") != NONE {
-        take(args, locale)?;
+        args = without(args, locale);
         set(here, text("locale"), selection.field("locale"))
     }
     if truth(list) && selection.yes("valid") {
-        take(args, supported)?;
+        args = without(args, supported);
     }
     let delegates = holder.field("delegates");
     let given = flat_one(super::list(&[fallback(member(args, delegates), array)]));
@@ -74,7 +81,7 @@ pub(super) fn apply(node: Js, outer: Js, rules: Js) -> Outcome {
         set(here, text("isGlobal"), boolean(true))
     }
     if length(given) > 0 && valid {
-        take(args, delegates)?;
+        args = without(args, delegates);
     }
     if length(keys(here)) == 0 && length(keys(args)) == length(keys(fallback(original, fresh))) {
         return Ok(node);
@@ -87,9 +94,8 @@ pub(super) fn apply(node: Js, outer: Js, rules: Js) -> Outcome {
         ]),
     ))
 }
-pub(super) fn slots(slots: Js, control: Js, context: Js) -> Outcome {
-    let speaker = context.field("speaker");
-    let rules = context.field("rules").field("slots");
+pub(super) fn slots(slots: Js, control: Js, speaker: Js, rules: Js) -> Outcome {
+    let rules = rules.field("slots");
     let usual = field_name(control.field("look"), "/", control.field("kind"));
     let variant = field_name(usual, ":", control.field("variant"));
     let out = copy(slots);
@@ -99,8 +105,8 @@ pub(super) fn slots(slots: Js, control: Js, context: Js) -> Outcome {
             append(filled, key)
         }
     }
-    let plan = prepare(
-        "wordSlots",
+    let plan = prepared(
+        Text::WordSlots,
         object([
             ("usual", member(rules, usual)),
             ("variant", member(rules, variant)),
@@ -137,7 +143,8 @@ pub(super) fn complete(state: Js, node: Js, library: Js) -> Outcome {
         }
         if args == NONE {
             if active.iter().any(|&v| equal(v, item)) {
-                return callback(port("cycle"), &[]);
+                let message = "Maximum call stack size exceeded";
+                return Err(failure("RangeError", message));
             }
             active.push(item);
             args = copy(item.field("arguments"));
@@ -165,8 +172,8 @@ pub(super) fn complete(state: Js, node: Js, library: Js) -> Outcome {
         for k in entries(keys) {
             define(observed, k, member(args, k))
         }
-        let plan = prepare(
-            "word",
+        let plan = prepared(
+            Text::Word,
             object([
                 ("rule", rule),
                 ("args", observed),
@@ -180,7 +187,7 @@ pub(super) fn complete(state: Js, node: Js, library: Js) -> Outcome {
                 args,
                 name,
                 if plan.yes("upper") {
-                    single(port("upper"), word)?
+                    method(word, "toUpperCase", &[])?
                 } else {
                     word
                 },
