@@ -3,7 +3,7 @@
 // what the converter makes of the same facts: nothing here says how dui should draw a case.
 import { declare, location, px, textNode } from "./picture-content.mjs";
 import { controlTree } from "../../native-map/controls.mjs";
-import { withOwnConstraints } from "../../native-map/auto-layout-tree.mjs";
+import { withOwnConstraints } from "../../native-map/geometry.mts";
 import { convertElement } from "../../../scripts/platforms/convert.mjs";
 import { cases } from "../../../scripts/platforms/value-cases/index.mts";
 import { pictures } from "../../../scripts/platforms/value-cases/pictures.mts";

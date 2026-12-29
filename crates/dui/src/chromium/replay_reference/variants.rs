@@ -23,6 +23,7 @@ enum Case {
     Guest,
     Consent,
     Editor,
+    Catalog,
 }
 const CASES: [Case; 9] = [
     Case::Ready,
@@ -36,21 +37,33 @@ const CASES: [Case; 9] = [
     Case::Editor,
 ];
 
-struct Origin {
-    port: u16,
+pub(super) struct Origin {
+    pub(super) port: u16,
     done: Arc<AtomicBool>,
     worker: Option<thread::JoinHandle<()>>,
 }
 
 impl Origin {
     fn new(client: &Client, case: Case) -> Result<Self> {
-        let listener = TcpListener::bind("127.0.0.1:0")?;
-        let port = listener.local_addr()?.port();
         let html = client.html.replace(
             "</body>",
             r#"<script type="module" src="./variants.js"></script></body>"#,
         );
-        let script = client.script.clone();
+        Self::serve(html, client.script.clone(), String::new(), case)
+    }
+
+    pub(super) fn catalog(root: &std::path::Path) -> Result<Self> {
+        Self::serve(
+            std::fs::read_to_string(root.join("index.html"))?,
+            std::fs::read_to_string(root.join("client.js"))?,
+            std::fs::read_to_string(root.join("catalog.built.css"))?,
+            Case::Catalog,
+        )
+    }
+
+    fn serve(html: String, script: String, css: String, case: Case) -> Result<Self> {
+        let listener = TcpListener::bind("127.0.0.1:0")?;
+        let port = listener.local_addr()?.port();
         let done = Arc::new(AtomicBool::new(false));
         let stop = done.clone();
         let worker = thread::spawn(move || {
@@ -69,7 +82,7 @@ impl Origin {
                     .is_some_and(|line| line.is_ok_and(|l| !l.is_empty()))
                 {}
                 let path = request.split_whitespace().nth(1).unwrap_or("");
-                let cookie = if path == "/seed" && !matches!(case, Case::Consent) {
+                let cookie = if path == "/seed" && !matches!(case, Case::Consent | Case::Catalog) {
                     "Set-Cookie: terms=sample; Path=/\r\n"
                 } else {
                     ""
@@ -81,13 +94,24 @@ impl Origin {
                         r#"<output id="result">Seed</output>"#,
                     ),
                     "/" => ("200 OK", "text/html", html.as_str()),
-                    "/variants.js" => ("200 OK", "text/javascript", script.as_str()),
+                    "/client.js" if matches!(case, Case::Catalog) => {
+                        ("200 OK", "text/javascript", script.as_str())
+                    }
+                    "/catalog.built.css" if matches!(case, Case::Catalog) => {
+                        ("200 OK", "text/css", css.as_str())
+                    }
+                    "/variants.js" if !matches!(case, Case::Catalog) => {
+                        ("200 OK", "text/javascript", script.as_str())
+                    }
+                    "/retry" if matches!(case, Case::Catalog) => {
+                        ("200 OK", "application/json", r#"["Recovered"]"#)
+                    }
                     "/items" if matches!(case, Case::Waiting) => {
                         waiting.push(stream);
                         continue;
                     }
                     "/items" if matches!(case, Case::Failed) => continue,
-                    "/items" if matches!(case, Case::Outage) => {
+                    "/items" if matches!(case, Case::Outage | Case::Catalog) => {
                         ("503 Unavailable", "application/json", "[]")
                     }
                     "/items" if matches!(case, Case::Denied) => {

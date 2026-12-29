@@ -3,7 +3,7 @@ import test from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { gtkSizeRules } from "./gtk-context.mts";
 import { place } from "./observations.mts";
-import { siblingConstraint } from "./relative-layout.mjs";
+import { siblingConstraint } from "./geometry.mts";
 
 const from = { syntax: "inline", text: "placement", location: { file: "card", line: 3, column: 2, start: 5, end: 14 } };
 const margins = { top: 2, bottom: 7, left: 11, right: 13, start: 5, end: 9 };

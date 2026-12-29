@@ -16,6 +16,74 @@
     "schemaVersion": {
       "const": 1
     },
+    "projectReplayCases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixture", "fixtureSha256", "revision", "command", "rows"],
+      "properties": {
+        "fixture": {
+          "const": "fixtures/state-replay/projects.json"
+        },
+        "fixtureSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["caseId", "session", "viewport", "actions", "expected", "status"],
+            "properties": {
+              "caseId": {
+                "type": "string",
+                "pattern": "^web[.]replay[.]project[.][a-z-]+[.][0-9]+x[0-9]+$"
+              },
+              "session": {
+                "enum": ["guest", "sample"]
+              },
+              "viewport": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "actions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "expected": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "enum": ["changed", "unchanged", "disabled"]
+                }
+              },
+              "status": {
+                "const": "unverified"
+              }
+            }
+          }
+        }
+      }
+    },
     "replayCases": {
       "type": "object",
       "additionalProperties": false,
@@ -35,14 +103,25 @@
             "additionalProperties": false,
             "required": ["caseId", "session", "viewport", "actions", "expectedText", "status"],
             "properties": {
-              "caseId": { "type": "string", "pattern": "^web[.]catalog[.][a-z-]+[.][0-9]+x[0-9]+$" },
+              "caseId": {
+                "type": "string",
+                "pattern": "^web[.]catalog[.][a-z-]+[.][0-9]+x[0-9]+$"
+              },
               "session": { "enum": ["guest", "sample"] },
-              "viewport": { "enum": [[390, 844], [1440, 920]] },
+              "viewport": {
+                "enum": [
+                  [390, 844],
+                  [1440, 920]
+                ]
+              },
               "actions": {
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 32,
-                "items": { "type": "string", "pattern": "^(back|forward|(hover|leave|press|release|cancel|touch) [a-zA-Z0-9_.:-]{1,128}|drag [a-zA-Z0-9_.:-]{1,128} [a-zA-Z0-9_.:-]{1,128} [1-8]|scroll [a-zA-Z0-9_.:-]{1,128} -?[1-9][0-9]{0,3}|resize [a-zA-Z0-9_.:-]{1,128} [1-9][0-9]{0,3}x[1-9][0-9]{0,3}|key [a-zA-Z0-9_.:-]{1,128} (Tab|Shift[+]Tab|Enter|Space|((Ctrl|Alt|Shift|Meta)[+]){1,4}[a-z])|(focus|input|click) ([a-zA-Z0-9_.:-]{1,128}|@[1-9][0-9]{0,4}([.](?:[sf][.])?[1-9][0-9]{0,4})*~[1-9][0-9]{0,4})|(select|deselect) [a-zA-Z0-9_.:-]{1,128} [a-zA-Z0-9_.:-]{1,128})$" }
+                "items": {
+                  "type": "string",
+                  "pattern": "^(back|forward|(hover|leave|press|release|cancel|touch) [a-zA-Z0-9_.:-]{1,128}|drag [a-zA-Z0-9_.:-]{1,128} [a-zA-Z0-9_.:-]{1,128} [1-8]|scroll [a-zA-Z0-9_.:-]{1,128} -?[1-9][0-9]{0,3}|resize [a-zA-Z0-9_.:-]{1,128} [1-9][0-9]{0,3}x[1-9][0-9]{0,3}|key [a-zA-Z0-9_.:-]{1,128} (Tab|Shift[+]Tab|Enter|Space|((Ctrl|Alt|Shift|Meta)[+]){1,4}[a-z])|(focus|input|click) ([a-zA-Z0-9_.:-]{1,128}|@[1-9][0-9]{0,4}([.](?:[sf][.])?[1-9][0-9]{0,4})*~[1-9][0-9]{0,4})|(select|deselect) [a-zA-Z0-9_.:-]{1,128} [a-zA-Z0-9_.:-]{1,128})$"
+                }
               },
               "expectedText": { "type": "string" },
               "server": { "const": true },
@@ -56,10 +135,7 @@
     "inputConverters": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "registryPattern",
-        "entries"
-      ],
+      "required": ["registryPattern", "entries"],
       "properties": {
         "registryPattern": {
           "type": "string",
@@ -76,12 +152,7 @@
         "native": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "aliases",
-            "bundles",
-            "noWrites",
-            "unconverted"
-          ],
+          "required": ["aliases", "bundles", "noWrites", "unconverted"],
           "properties": {
             "aliases": {
               "$ref": "#/$defs/inputNames"
@@ -138,10 +209,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "cell",
-          "renderers"
-        ],
+        "required": ["cell", "renderers"],
         "properties": {
           "cell": {
             "type": "string",
@@ -198,13 +266,7 @@
           "description": "Legacy comparison tally, including native host matches. See gpuiExamples for primary attribution.",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "supported",
-            "total",
-            "placeholder",
-            "noWebForm",
-            "referenceCannotDraw"
-          ],
+          "required": ["supported", "total", "placeholder", "noWebForm", "referenceCannotDraw"],
           "properties": {
             "supported": {
               "type": "integer",
@@ -240,12 +302,7 @@
         "hostComparisons": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "variants",
-            "raw",
-            "byPlatform",
-            "distinctCells"
-          ],
+          "required": ["variants", "raw", "byPlatform", "distinctCells"],
           "properties": {
             "variants": {
               "$ref": "#/$defs/count"
@@ -274,10 +331,7 @@
     "rendererCount": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "supported",
-        "total"
-      ],
+      "required": ["supported", "total"],
       "properties": {
         "supported": {
           "type": "integer",
@@ -292,15 +346,10 @@
     "rendererCellSupport": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "status"
-      ],
+      "required": ["status"],
       "properties": {
         "status": {
-          "enum": [
-            "supported",
-            "unsupported"
-          ]
+          "enum": ["supported", "unsupported"]
         },
         "reason": {
           "type": "string",
@@ -311,13 +360,7 @@
     "cssEffect": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "cssProperty",
-        "category",
-        "affectsPaint",
-        "affectsLayout",
-        "classified"
-      ],
+      "required": ["cssProperty", "category", "affectsPaint", "affectsLayout", "classified"],
       "properties": {
         "cssProperty": {
           "type": "string",
@@ -360,10 +403,7 @@
           "minLength": 1
         },
         "canonicalCssProperty": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
         "directChromeCssInputNames": {
           "type": "array",
@@ -416,10 +456,7 @@
           }
         },
         "viewerCssProperty": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
         "sourceInputs": {
           "type": "object",
@@ -501,12 +538,7 @@
     "comparisons": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "direct",
-        "equivalent",
-        "noVisibleEffect",
-        "unequal"
-      ],
+      "required": ["direct", "equivalent", "noVisibleEffect", "unequal"],
       "properties": {
         "direct": {
           "$ref": "#/$defs/count"

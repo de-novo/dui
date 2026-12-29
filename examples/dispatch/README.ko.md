@@ -48,7 +48,7 @@ Rust, Node.js 26, Trunk 0.22.2, Chromium이 설치된 환경에서 저장소 루
 ```sh
 npm ci
 rustup target add wasm32-unknown-unknown
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 npm run check:example
 ```
 

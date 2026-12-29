@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-controls.md) | [한국어](../ko/andro
 
 # Android control bindings
 
-[Screens](android-ui.md) · [Property routes](android-inputs.md) · [Kinds across families](../evidence/android/model/kinds.tsv) · [Host limits](android-host.md)
+[Screens](android-ui.md) · [Property routes](android-inputs.md) · [Kinds across families](../evidence/android/model/kinds.tsv) · [Host limits](android-host.md) · [Material and AndroidX](android-libraries.md)
 
 At [`1c52849964d004075f88f1a973eb6bba32444f2a`](https://github.com/de-novo/dui/commit/1c52849964d004075f88f1a973eb6bba32444f2a) the same visible kind can have several bindings. Retain the actual source family, original name, instance and theme. Compare the active state after the action and after re-entry. All trials below remain unverified.
 

@@ -32,6 +32,10 @@ cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-ren
 
 Trunk는 상대 에셋 URL을 사용해 git 무시 대상인 `site/demo/` 디렉터리에 단일 스레드 앱을 출력합니다. 정적 랜딩 페이지(`site/src/pages/index.astro`)는 실제 GPUI 캡처를 표시하며 `./demo/`로 연결됩니다. 내보낸 근거와 조작 규칙은 [Pages 계약](web-viewer.md#github-pages-demo)을 참고하세요.
 
+저장소 루트에서 `cargo run --locked -p dui-check -- gpui-web-build --viewer`를 실행하면 보고서를 쓰지 않고 `adapters/render-gpui/target/web`을 교체합니다. 아카이브를 준비하기 전에 `site/demo`를 교체하려면 `--viewer` 대신 `--pages`를 사용하세요. 두 플래그를 모두 생략하면 로컬 뷰어를 빌드하고 경과 시간(초), 선택한 Wasm 경로, 바이트 수와 레벨 9 gzip 압축 크기를 `adapters/render-gpui/evidence/web-build.json`에 기록합니다. 캐시된 도구와 의존성을 사용하려면 `--offline`을 추가하세요.
+
+Rust 명령은 상대 URL로 Trunk를 실행합니다. 기존 뷰어를 교체하기 전에 임시 디렉터리에서 생성된 모듈의 참조와 무결성 값을 확인합니다. 빌드에 실패하거나 번들이 올바르지 않으면 기존 디렉터리를 유지합니다.
+
 <a id="serve-a-saved-run"></a>
 ### 저장된 실행 열기
 
@@ -39,7 +43,7 @@ Trunk는 상대 에셋 URL을 사용해 git 무시 대상인 `site/demo/` 디렉
 
 ```sh
 rustup target add wasm32-unknown-unknown
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
@@ -70,7 +74,7 @@ DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-brow
 번들과 CLI를 빌드한 뒤 저장소 루트에서 게이트 검사를 실행합니다. Chromium이 필요하며 기본 경로 밖에 있으면 `DUI_CHROMIUM`을 설정합니다.
 
 ```sh
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 node adapters/render-gpui/scripts/verify-gates.mjs
 ```

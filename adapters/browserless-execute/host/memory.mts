@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { monitorMemory } from "../memory-checkpoint.mts";
 import { rules as memoryRules } from "../worker-rules.mts";
-import { heapCapBytes, out, started } from "./options.mjs";
+import { heapCapBytes, out, started } from "./options.mts";
 import { hostTaskBoundary } from "./task-boundary.mjs";
 import { wallClockNow } from "./wall-clock.mts";
 

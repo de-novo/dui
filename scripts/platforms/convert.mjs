@@ -8,14 +8,14 @@ import {
   prepareOptionalRecord,
   ruleFor,
   unresolvedValue,
-} from "../../adapters/native-map/style-facts.mjs";
-import { alignmentDimensions } from "../../adapters/native-map/auto-layout-tree.mjs";
+} from "../../adapters/native-map/style-facts.mts";
+import { alignmentDimensions } from "../../adapters/native-map/geometry.mts";
 import { controlScreen } from "../../adapters/native-map/controls.mjs";
 import { argumentNames, definingInput, filterChain, readElements } from "../../adapters/native-map/inputs.mts";
 import { withSurroundings } from "../../adapters/native-map/surroundings.mts";
 import { resolve } from "../../adapters/native-map/observations.mts";
 import { composeModifiers, arrangeModifiers } from "../../adapters/native-map/modifiers.mts";
-import { checkedSdkFact, factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
+import { checkedSdkFact, factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mts";
 import { foldSelection } from "./selection-highlight.mjs";
 
 const schema = JSON.parse(

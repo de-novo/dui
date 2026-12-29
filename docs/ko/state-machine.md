@@ -468,3 +468,35 @@ DUI_REPLAY_PICTURES=$(mktemp -d) cargo test --locked --manifest-path apps/deskto
 DUI_REPLAY_WEB_PICTURES=$(mktemp -d) cargo test --locked -p dui --bin dui \
   -- visit_tour --ignored --test-threads=1
 ```
+
+<a id="project-replay"></a>
+
+## 19. 독립 관찰과 재생 비교
+
+[사례 파일](../../fixtures/state-replay/projects.json)은 빌드 리비전, 잠금 파일, 세션, 동작 순서와 예상 결과를 고정한다. 마지막 화면에서 컨트롤 위치와 크기의 각 값에 2 CSS 픽셀 오차를 허용한다. [뷰어 빌드 도구](web-viewer.md), 데스크톱 GPU 또는 지원하는 소프트웨어 백엔드, Chrome과 pnpm 10.34.10이 필요하다. Chrome이 일반적인 경로에 없으면 `DUI_CHROMIUM`을 지정한다. `--reference`에서만 브라우저를 시작한다. 출력 디렉터리는 로컬 아카이브, 빌드 파일과 화면 캡처가 들어 있으므로 비공개로 유지한다.
+
+[검색 예제](../../fixtures/state-replay/client.ts)에서 비로그인과 실패 후 복구 경로를 실행한다. 대시보드는 컴파일한 빌드를 사용하고 소스 컴파일러의 타입은 이 검사에 사용하지 않는다. 두 엔진에 같은 주석 전용 원격 스타일시트를 제공한다. 독립 검사는 실제 포커스 이동, 입력과 클릭을 실행하고 접근성 트리와 컨트롤 위치를 읽는다. CLI는 제한된 실행을 기록하고 각 방문을 처음부터 재생해 복원한다. 방문마다 표시된 결과나 선택된 탭, 컨트롤의 이름과 역할, 선택 여부, 사용 가능 여부와 포커스를 비교한다. 문구가 그대로여도 실행한 동작의 순서와 내용을 확인한다. 최종 레이아웃을 새 환경에서 실행한 결과와 비교하고 오래된 리비전과 편집한 전이도 거부한다.
+
+```sh
+npm ci
+root=$(mktemp -d)
+git clone https://github.com/satnaing/shadcn-admin.git "$root/project"
+git -C "$root/project" checkout --detach e16c87f213a5ba5e45964e9b67c792105ec74d26
+(cd "$root/project" && pnpm install --frozen-lockfile && pnpm run build)
+cargo build --locked --manifest-path apps/desktop/Cargo.toml
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web)
+export DUI_DESKTOP_BIN="$PWD/apps/desktop/target/debug/dui-desktop"
+export DUI_GPUI_WEB_DIR="$PWD/adapters/render-gpui/target/web"
+cargo run --locked -p dui-check -- replay-project --reference "$root/project" "$root/evidence"
+cargo run --locked -p dui-check -- replay-project --check "$root/evidence"
+cp -R "$root/evidence" "$root/wrong"
+case_dir="$root/wrong/web.replay.project.guest.390x844"
+cp "$case_dir/invalid-edge.json" "$case_dir/graph.json"
+cargo run --locked -p dui-check -- replay-project --check "$root/wrong"
+```
+
+처음 두 검사는 성공해야 하고 마지막 명령은 수정한 복사본에서 실패해야 한다. `--check`는 빌드 없이 보관한 근거와 `project-replay.json`을 다시 비교한다. 관찰 누락, 입력 변경과 보고서 불일치는 실패로 처리한다. 행별 파일 해시, 시도 횟수, 탐색과 복원 시간, 보관한 그래프 바이트 수와 워커 최대 RSS를 확인한다. 각 뷰어는 자신이 새로 그린 화면을 재현해야 한다. 컨트롤 위치와 문제 수는 따로 비교한다. 크기마다 5번 연속 저장하고 해당 번호의 WebAssembly 화면이 그려지기까지 걸린 시간의 중앙값과 최근접 순위 p95를 구한다. 갱신이 누락되면 검사가 실패한다.
+
+문제 수와 함께 `knownGaps`를 확인한다. 검색 예제에서 Web에만 [시스템 글꼴 대체](web-viewer.md#system-ui-line-break)가 한 건 나타날 수 있다. 뷰어는 첫 보고 항목이 짧으면 `firstUnrenderable`에 기록한다. 차이가 있을 때는 속성, 값과 사유가 모두 `catalogWebFont`와 일치해야 한다. 건수만 있거나 다른 글꼴 대체 또는 추가 실패가 있으면 검증에 실패한다. 대시보드에는 이 예외가 없다.
+
+`web.replay.project`는 390×844와 1440×920에서 3개 경로를 기록한다. 비활성 동작 시도에는 나가는 전이가 없다. 같은 화면에 머무는 동작도 다음 선택을 바꿀 수 있다. CLI는 시계와 시드를 고정한다. 독립 관찰 범위는 지정한 단계로 한정되며 가능한 동작의 총수는 알 수 없다. 이 결과로 Web을 인증하거나 두 뷰어의 픽셀이 일치한다고 판단할 수 없다.

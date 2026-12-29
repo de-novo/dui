@@ -1,7 +1,7 @@
 // Keeps the settled document of a running local server open: the page's own update client gets
 // what the server sends, applies it, and every settled change is written as a new result.
 import { hostObserver } from "../host/observers.mts";
-import { out } from "../host/options.mjs";
+import { out } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { wallClockNow } from "../host/wall-clock.mts";
 import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
@@ -18,7 +18,7 @@ import { failures } from "../report/page-errors.mts";
 import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
 import { noteStyleInputChange } from "../time/instant-host.mts";
 import { allowAnimationsAgain } from "../time/script-animations.mjs";
-import { settleAgain } from "../time/time-states.mjs";
+import { settleAgain } from "../time/time-states.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
 import { needsRenewal } from "./renewal.mts";

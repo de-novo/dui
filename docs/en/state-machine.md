@@ -468,3 +468,35 @@ DUI_REPLAY_PICTURES=$(mktemp -d) cargo test --locked --manifest-path apps/deskto
 DUI_REPLAY_WEB_PICTURES=$(mktemp -d) cargo test --locked -p dui --bin dui \
   -- visit_tour --ignored --test-threads=1
 ```
+
+<a id="project-replay"></a>
+
+## 19. Compare replay with independent observations
+
+The [case file](../../fixtures/state-replay/projects.json) fixes the build revision, lockfile, sessions, action order, expected results and a 2 CSS pixel tolerance for each component of the last control rectangles. Run on a machine with the [viewer build tools](web-viewer.md), a desktop GPU or supported software backend, Chrome and pnpm 10.34.10. Set `DUI_CHROMIUM` if Chrome is outside the usual paths. Only `--reference` launches a browser. Keep the output directory private. It contains local archives, built files and screenshots.
+
+Use the [catalog](../../fixtures/state-replay/client.ts) for guest and failure recovery runs. The dashboard input is a compiled build. Its source compiler supplies no types to this test. Both engines get the same pinned, comment-only remote stylesheet. The reference drives native focus, typing and clicks and reads the accessibility tree and control geometry. The CLI records bounded execution and restores every visit from the beginning. At each visit the check compares the displayed result or selected tab, control names, roles, selection, availability and focus. It checks the exact action history even when the text stays the same. It compares the final layout with a clean run, then rejects a stale revision and an edited edge.
+
+```sh
+npm ci
+root=$(mktemp -d)
+git clone https://github.com/satnaing/shadcn-admin.git "$root/project"
+git -C "$root/project" checkout --detach e16c87f213a5ba5e45964e9b67c792105ec74d26
+(cd "$root/project" && pnpm install --frozen-lockfile && pnpm run build)
+cargo build --locked --manifest-path apps/desktop/Cargo.toml
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web)
+export DUI_DESKTOP_BIN="$PWD/apps/desktop/target/debug/dui-desktop"
+export DUI_GPUI_WEB_DIR="$PWD/adapters/render-gpui/target/web"
+cargo run --locked -p dui-check -- replay-project --reference "$root/project" "$root/evidence"
+cargo run --locked -p dui-check -- replay-project --check "$root/evidence"
+cp -R "$root/evidence" "$root/wrong"
+case_dir="$root/wrong/web.replay.project.guest.390x844"
+cp "$case_dir/invalid-edge.json" "$case_dir/graph.json"
+cargo run --locked -p dui-check -- replay-project --check "$root/wrong"
+```
+
+The first two checks should succeed. The last command should fail on the modified copy. `--check` compares the retained evidence with `project-replay.json` again without rebuilding. Missing observations, changed inputs and mismatched reports fail. Check the file hashes, attempts, search and restore times, retained graph bytes and peak worker RSS in each row. Each viewer must reproduce its own cold render. Compare control positions and issue counts separately. Five successive saves per size provide median and nearest-rank p95 times to a numbered WebAssembly paint. A missing update fails the comparison.
+
+Read `knownGaps` beside the issue totals. The catalog can show one Web-only [system font substitution](web-viewer.md#system-ui-line-break). The viewer records the first short report entry in `firstUnrenderable`. The check requires the exact property, value and reason from `catalogWebFont` whenever that difference appears. A count alone, a different fallback or another failure fails the comparison. The dashboard gets no such exception.
+
+`web.replay.project` indexes 3 paths at 390×844 and 1440×920. A disabled attempt has no outgoing edge. An unchanged action can still change the next choice. The CLI uses a fixed clock and seed. The independent observations cover only the specified steps. The total number of possible actions remains unknown. These results do not certify Web or establish pixel parity between viewers.
