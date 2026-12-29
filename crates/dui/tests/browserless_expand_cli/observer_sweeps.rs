@@ -674,15 +674,16 @@ START_OBSERVER
     }
 }
 
-#[test]
-fn an_entrance_animation_is_checked_where_it_starts_on_a_page_that_does_not_change() {
-    let template = r#"
+/// Two cards that enter with an animation, one at the top and one below the window. What an
+/// observer says about them is all that the script changes.
+const CARDS: &str = r#"
 const host=document.body.appendChild(document.createElement('main'));
 host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
 document.head.appendChild(document.createElement('style')).textContent=`
   body { margin:0 }
   @keyframes enter { from { opacity:0; transform:translateY(START) } to { opacity:1; transform:translateY(0) } }
-  .card { height:40px; animation:enter TIMING }
+  .card { height:40px; STYLE }
+  .card.in { animation-play-state:running }
 `;
 host.innerHTML='<div id="top" class="card">A</div><div style="height:1200px"></div>'+
   '<div id="below" class="card">B</div><div style="height:1200px"></div>';
@@ -691,6 +692,7 @@ function watch(){
   const observer=new IntersectionObserver(entries=>{
     for(const e of entries) if(e.isIntersecting){
       observer.unobserve(e.target);
+      e.target.classList.add('in');
       seen.push(e.target.id);
     }
     host.dataset.seen=seen.join(' ');
@@ -699,56 +701,130 @@ function watch(){
 }
 WATCH
 "#;
-    // The third page starts far below the window. Its final place would be inside. The rest
-    // asks when no position is proven: without a fill during the delay, inside the animation
-    // from its start, and while the elements move.
-    let shown = Some("top below");
-    for (start, timing, watch, first, seen) in [
-        (".75rem", "1s both", "watch();", Some(12.0), shown),
-        (".75rem", "1s 200ms both", "watch();", Some(12.0), shown),
-        ("1000px", "1s both", "watch();", Some(1000.0), None),
-        (".75rem", "1s 200ms forwards", "watch();", None, None),
-        (".75rem", "1s -200ms both", "watch();", None, None),
-        (".75rem", "1s both", "setTimeout(watch,10);", None, None),
-    ] {
-        for (width, height) in [(390, 844), (1440, 920)] {
-            let directory = tempfile::tempdir().expect("fixture");
-            let root = directory.path();
-            write_fixture(
-                root,
-                &template
-                    .replace("START", start)
-                    .replace("TIMING", timing)
-                    .replace("WATCH", watch),
-            );
-            let path = root.join("report.json");
-            let (response, stderr) = run_expand_with_size(
-                root,
-                &root.join("expanded.json"),
-                width,
-                height,
-                &[
-                    "--execute",
-                    "--execution-report",
-                    path.to_str().expect("path"),
-                ],
-            );
-            assert_eq!(response["execution"]["status"], "executed", "{stderr}");
-            let report = report_json(&path);
-            let html = report["html"].as_str().expect("document");
-            let checks = &report["measurementReads"]["intersections"];
-            let read = &report["measurementReads"]["reads"][0];
-            assert_eq!(checks["targets"], 2, "{checks}");
-            if first.is_some() {
-                assert_eq!(read["answer"]["top"].as_f64(), first, "{start}: {read}");
-                assert_eq!(checks["unknownChecks"], 0, "{start}: {checks}");
-            } else {
-                assert_eq!(checks["unknownTargets"], 2, "{timing} {watch}: {checks}");
-                assert!(!html.contains("data-seen"), "{timing} {watch}: {html}");
+
+/// The place of the first card at its first check, `None` for an unknown one. Checks that both
+/// cards are then found, or that nothing is taken for visible.
+#[track_caller]
+fn check_cards(start: &str, style: &str, watch: &str, first: Option<f64>) {
+    for (width, height) in [(390, 844), (1440, 920)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        let script = CARDS
+            .replace("START", start)
+            .replace("STYLE", style)
+            .replace("WATCH", watch);
+        write_fixture(root, &script);
+        let path = root.join("report.json");
+        let report_path = path.to_str().expect("path");
+        let (response, stderr) = run_expand_with_size(
+            root,
+            &root.join("expanded.json"),
+            width,
+            height,
+            &["--execute", "--execution-report", report_path],
+        );
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let report = report_json(&path);
+        let html = report["html"].as_str().expect("document");
+        let checks = &report["measurementReads"]["intersections"];
+        let read = &report["measurementReads"]["reads"][0];
+        let case = format!("{start} {style} {watch} at {width}: {checks}");
+        assert_eq!(checks["targets"], 2, "{case}");
+        assert_eq!(read["answer"]["top"].as_f64(), first, "{case}: {read}");
+        match first {
+            Some(top) => {
+                assert_eq!(checks["unknownChecks"], 0, "{case}");
+                let both = html.contains(r#"data-seen="top below""#);
+                assert!(both || top > f64::from(height), "{case}: {html}");
             }
-            if let Some(seen) = seen {
-                assert!(html.contains(&format!(r#"data-seen="{seen}""#)), "{html}");
+            None => {
+                assert_eq!(checks["unknownTargets"], 2, "{case}");
+                assert!(!html.contains("data-seen"), "{case}: {html}");
             }
         }
+    }
+}
+
+#[test]
+fn an_entrance_animation_is_checked_where_it_starts_on_a_page_that_does_not_change() {
+    // The second page starts far below the window. Its final place would be inside.
+    for (start, timing, first) in [
+        (".75rem", "1s both", Some(12.0)),
+        ("1000px", "1s both", Some(1000.0)),
+        (".75rem", "1s 200ms both", Some(12.0)),
+        // Nothing holds the first keyframe during this delay.
+        (".75rem", "1s 200ms forwards", Some(0.0)),
+        (".75rem", "1s -200ms both", None),
+    ] {
+        check_cards(
+            start,
+            &format!("animation:enter {timing}"),
+            "watch();",
+            first,
+        );
+    }
+    // The elements move by then.
+    let late = "setTimeout(watch,10);";
+    check_cards(".75rem", "animation:enter 1s both", late, None);
+}
+
+#[test]
+fn an_entrance_animation_that_waits_for_its_check_is_checked_where_it_starts() {
+    let own = "transform:translateY(40px)";
+    let curve = "cubic-bezier(.4,0,.2,1)";
+    for (start, style, first) in [
+        (
+            "40px",
+            format!("{own};animation:enter 1s {curve} forwards;animation-play-state:paused"),
+            Some(40.0),
+        ),
+        ("12px", format!("{own};animation:enter 1s both"), Some(12.0)),
+        // Nothing holds the first keyframe during this delay, so its own place counts.
+        (
+            "12px",
+            format!("{own};animation:enter 1s .2s forwards"),
+            Some(40.0),
+        ),
+        (
+            "12px",
+            "transform:scale(.9);animation:enter 1s .2s forwards".into(),
+            None,
+        ),
+        // The delay comes from the shorthand or from its own declaration. Here both give 40px.
+        (
+            "40px",
+            format!("{own};animation:enter 1s forwards;animation-delay:.1s"),
+            Some(40.0),
+        ),
+        // And here they do not.
+        (
+            "12px",
+            format!("{own};animation:enter 1s forwards;animation-delay:.1s"),
+            None,
+        ),
+        (
+            "12px",
+            "animation:enter 1s both;animation-delay:-.1s".into(),
+            None,
+        ),
+        // An important declaration stands above the animation.
+        (
+            "12px",
+            format!("{own}!important;animation:enter 1s both"),
+            None,
+        ),
+        (
+            "12px",
+            "transform:none!important;animation:enter 1s both".into(),
+            None,
+        ),
+        (
+            "12px",
+            "animation:enter 1s steps(2,jump-start) both".into(),
+            None,
+        ),
+        ("12px", "animation:enter 1s linear(.5,1) both".into(), None),
+    ] {
+        check_cards(start, &style, "watch();", first);
     }
 }
