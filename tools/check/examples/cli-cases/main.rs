@@ -530,6 +530,7 @@ fn main() -> Result<()> {
         "universal-web" => web::check(&c)?,
         "vite7" => vite7::check(&c)?,
         "viewer-links" => links::check(&c)?,
+        "viewer-parameter-link" => links::check_parameter(&c)?,
         "viewer-renders" => maps::renders(&c)?,
         "web-frameworks" => {
             frameworks::check(&c, Path::new(&folder.ok_or("missing Astro toolchain")?))?

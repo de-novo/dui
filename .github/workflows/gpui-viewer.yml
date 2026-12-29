@@ -101,6 +101,7 @@ jobs:
           node scripts/check-viewer.mts
           cargo run --locked -p dui-check --example cli-cases -- viewer-renders
           cargo run --locked -p dui-check --example cli-cases -- viewer-links
+          cargo run --locked -p dui-check --example cli-cases -- viewer-parameter-link
           cargo run --locked -p dui-check --example cli-cases -- astro-hot-reload
           cargo run --locked -p dui-check --example cli-cases -- factory-defaults
           cargo run --locked -p dui-check --example cli-cases -- field-shape

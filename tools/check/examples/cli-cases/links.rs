@@ -149,6 +149,48 @@ fn follow(walk: &mut Walk) -> Result<Value> {
     Ok(json!({"from":source,"to":target,"links":count}))
 }
 
+/// The page with the link and the address in its source.
+const ORDERS: &str = "/workspace/orders";
+const ORDER: &str = "/workspace/orders/:orderId";
+
+/// Follow the link to `/workspace/orders/ord-1001`, whose screen has another address.
+fn follow_parameter(walk: &mut Walk) -> Result<Value> {
+    let mut shown = walk.press([4., 240.], 0)?;
+    let cards = shown["cards"].as_u64().ok_or("no cards")?;
+    for _ in 0..cards {
+        shown = walk.key("ArrowRight", "ArrowRight", 39, 0)?;
+        if route(&shown) == ORDERS {
+            break;
+        }
+    }
+    assert_eq!(route(&shown), ORDERS, "no card for {ORDERS}");
+    let label = format!("{ORDER} · Discovered");
+    let mut chosen = walk.next_link()?;
+    let count = chosen["links"]["count"].as_u64().ok_or("no links")?;
+    for _ in 0..count {
+        if chosen["links"]["label"] == label.as_str() {
+            break;
+        }
+        chosen = walk.next_link()?;
+    }
+    assert_eq!(chosen["links"]["label"], label.as_str(), "{count} links");
+    assert_eq!(chosen["links"]["leads"], true);
+    let from = chosen["selected"].clone();
+    let there = walk.press(middle(&chosen), 0)?;
+    assert_eq!(route(&there), ORDER, "the click moves to the card");
+    assert_ne!(there["selected"], from);
+    let card: Vec<_> = array(&there["selectedBounds"])
+        .iter()
+        .filter_map(Value::as_f64)
+        .collect();
+    let window = [&there["width"], &there["height"]].map(|side| side.as_f64().unwrap_or_default());
+    let is_seen = |i: usize| card[i] < window[i] && card[i] + card[i + 2] > 0.;
+    assert!(is_seen(0) && is_seen(1), "the card is in view: {card:?}");
+    assert_eq!(steps(&there), [1, 0]);
+    assert_eq!(route(&walk.back()?), ORDERS);
+    Ok(json!({"from":ORDERS,"to":ORDER,"links":count}))
+}
+
 /// Write the frames with a list that says how long each one stays.
 fn save(out: &Path, name: &str, film: &[(f64, String)]) -> Result {
     let mut list = String::from("ffconcat version 1.0\n");
@@ -163,6 +205,14 @@ fn save(out: &Path, name: &str, film: &[(f64, String)]) -> Result {
 }
 
 pub(super) fn check(c: &Case) -> Result<Value> {
+    walk_map(c, follow)
+}
+pub(super) fn check_parameter(c: &Case) -> Result<Value> {
+    walk_map(c, follow_parameter)
+}
+
+/// Take the same walk at both sizes on the map of the large router.
+fn walk_map(c: &Case, follow: fn(&mut Walk) -> Result<Value>) -> Result<Value> {
     let map = router::build(c)?;
     let archive = string(&map.report["output"]);
     let (_server, url, _) = serve(c, &c.home("home-built"), archive)?;
