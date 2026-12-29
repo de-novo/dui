@@ -1,19 +1,18 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { appearance } from "./appearance.mts";
 import { plan } from "./observations.mts";
+import { accessories, buttons, outline, pagePictureActions, stack, tabs } from "./navigation.mts";
 import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts";
 import { meshView, partImageActions, particles } from "./drawing.mts";
 import { isDeepStrictEqual } from "node:util";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
 import { annotatedTextActions } from "./annotated-texts.mjs";
 import { flutterActions } from "./flutter.mts";
-import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mts";
 import { preparedActions } from "./prepared-widgets.mjs";
 import { contentValue } from "./content-values.mts";
 import { iconSymbol } from "./icon-names.mjs";
 import { grid, collectionActions } from "./collections.mts";
-import { stack } from "./page-bars.mjs";
 import {
   cellPulseActions,
   paletteActions,
@@ -32,12 +31,9 @@ import { gtkAppsActions } from "./gtk-apps.mjs";
 import { gtkFontsActions } from "./gtk-fonts.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
-import { pagePictureActions } from "./page-pictures.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
 import { sheetActions } from "./sheet-detents.mjs";
-import { outline } from "./snapshot-rows.mjs";
 import { sizingActions, maskActions, hiddenTextActions } from "./widgets.mts";
-import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./tables.mts";
 import { decorations } from "./window-decorations.mjs";
 import { shortcutText } from "./flutter-shortcuts.mjs";

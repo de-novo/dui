@@ -5,8 +5,7 @@ use std::{
     path::Path,
     process::{Command, Stdio},
 };
-#[test]
-fn items_accept_and_reject_without_losing_slot_updates() {
+fn run(cases: Value) -> Vec<Value> {
     let mut host = Command::new("node")
         .arg("adapters/native-map/content-proof.mts")
         .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
@@ -14,6 +13,18 @@ fn items_accept_and_reject_without_losing_slot_updates() {
         .stdout(Stdio::piped())
         .spawn()
         .expect("Node");
+    host.stdin
+        .take()
+        .expect("input")
+        .write_all(cases.to_string().as_bytes())
+        .expect("write");
+    let reply = host.wait_with_output().expect("response");
+    assert!(reply.status.success());
+    let rows: Vec<Value> = serde_json::from_slice(&reply.stdout).expect("mutations");
+    rows
+}
+#[test]
+fn items_accept_and_reject_without_losing_slot_updates() {
     let cases = json!([
     ["bounces","3",{"bounces":12}],["bounces",null,{"bounces":12}],["bounces",1.5,{"bounces":12}],
     ["bounces",6,{"bounces":12}],["turns",15,{"turns":12}],
@@ -34,14 +45,7 @@ fn items_accept_and_reject_without_losing_slot_updates() {
     ["paging",[{"type":"A"},{"type":"B"}],{"page":"p","direction":"d"},{"p":1,"d":"vertical"}],
     ["browse",[{"type":"AppKit.NSMatrix","arguments":{"cells":[{"type":"Cell"}],"selectedCell":{"type":"Cell"}}}],{"room":"r","focused":"f"},{"r":2,"f":true}]
     ]);
-    host.stdin
-        .take()
-        .expect("input")
-        .write_all(cases.to_string().as_bytes())
-        .expect("write");
-    let reply = host.wait_with_output().expect("response");
-    assert!(reply.status.success());
-    let rows: Vec<Value> = serde_json::from_slice(&reply.stdout).expect("mutations");
+    let rows = run(cases);
     assert_eq!(rows.len(), 21);
     for (index, row) in rows.iter().enumerate() {
         if matches!(index, 0..=2 | 10 | 11) {
@@ -78,3 +82,6 @@ fn items_accept_and_reject_without_losing_slot_updates() {
     assert_eq!(columns[0]["control"]["state"], json!(["focused"]));
     assert_eq!(columns[1]["control"]["numbers"]["empty"], 1);
 }
+
+#[path = "navigation_proof.rs"]
+mod navigation;

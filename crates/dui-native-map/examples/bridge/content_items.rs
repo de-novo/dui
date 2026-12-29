@@ -305,3 +305,6 @@ pub extern "C" fn content_item() -> u32 {
     };
     if valid { NONE } else { boolean(false) }.0
 }
+
+#[path = "navigation.rs"]
+mod navigation;
