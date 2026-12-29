@@ -2,6 +2,7 @@
 mod archived;
 mod cached;
 mod choices;
+mod history;
 mod keyboard;
 mod live;
 mod pointer;

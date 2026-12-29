@@ -11,7 +11,9 @@ const SERVED_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/l
 const REFRESH_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs";
 
 pub(super) fn catalog() -> Result<Value> {
-    const CLIENTS: [&str; 5] = ["cached", "choices", "keyboard", "targets", "pointer"];
+    const CLIENTS: [&str; 6] = [
+        "cached", "choices", "keyboard", "targets", "pointer", "history",
+    ];
     let mut digest = Sha256::new();
     for member in [
         "index.html",
@@ -141,6 +143,7 @@ fn rows(manifest: &Value, actions: &[Value], examples: &[Example]) -> Result<Vec
                     "{kind} {target} {}",
                     action["optionId"].as_str().ok_or("missing option ID")?
                 ),
+                "back" | "forward" if target == "history" => kind.to_owned(),
                 "gesture" => {
                     let g = &action["gesture"];
                     let key = g["kind"].as_str().ok_or("missing gesture")?;

@@ -94,7 +94,7 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
         }
         match control.kind {
             ControlKind::Region => {}
-            ControlKind::Button => {
+            ControlKind::Button | ControlKind::Link => {
                 buttons.push(choice(ActionKind::Click));
                 if !control.focused {
                     focus.push(choice(ActionKind::Focus));
@@ -134,6 +134,29 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
             })),
         }
     }
+    if let Some(history) = facts.history {
+        for (kind, available) in [
+            (ActionKind::Back, history.index > 0),
+            (
+                ActionKind::Forward,
+                history.index < history.length.saturating_sub(1),
+            ),
+        ] {
+            if available {
+                buttons.push(Choice {
+                    action: Action {
+                        kind,
+                        target_id: "history".into(),
+                        scoped: false,
+                        stroke: None,
+                        gesture: None,
+                        option_id: None,
+                    },
+                    blocked: None,
+                });
+            }
+        }
+    }
     buttons.extend(fields);
     buttons.extend(focus);
     buttons.extend(keys);
@@ -144,6 +167,8 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
 fn label(action: &Action) -> String {
     let kind = match action.kind {
         ActionKind::Click => "click",
+        ActionKind::Back => return "back".into(),
+        ActionKind::Forward => return "forward".into(),
         ActionKind::Focus => "focus",
         ActionKind::Input => "input",
         ActionKind::Gesture => {
@@ -187,6 +212,7 @@ fn selections(facts: &Facts, origin: &str) -> Vec<Selection> {
         }
         let kind = match control.kind {
             ControlKind::Button => "button",
+            ControlKind::Link => "link",
             ControlKind::Region => "region",
             ControlKind::Text => "text",
             ControlKind::Choice => match &control.selection {
@@ -256,6 +282,17 @@ fn selections(facts: &Facts, origin: &str) -> Vec<Selection> {
             region: format!("control {}", control.target_id),
             active_path: Some(path),
             origin: format!("{origin}/controls/{index}"),
+        });
+    }
+    if let Some(history) = facts.history {
+        regions.push(Selection {
+            region: "history".into(),
+            active_path: Some(vec![
+                format!("document {}", history.document),
+                format!("entry {}", history.entry),
+                format!("index {} of {}", history.index, history.length),
+            ]),
+            origin: format!("{origin}/history"),
         });
     }
     // The actual focus may be outside the observed set. Do not guess a target.
@@ -333,6 +370,9 @@ pub fn replay(
             ActionOutcome::Disabled => Err(Gap::Disabled),
             ActionOutcome::Unvisited => Err(Gap::Unvisited),
             ActionOutcome::Missed => Err(Gap::Failed("missed".into())),
+            ActionOutcome::BlockedNavigation => Err(Gap::Failed("blocked-navigation".into())),
+            ActionOutcome::DocumentUnavailable => Err(Gap::Failed("document-unavailable".into())),
+            ActionOutcome::HistoryUnavailable => Err(Gap::Failed("history-unavailable".into())),
             ActionOutcome::NotFocused => Err(Gap::Failed("notFocused".into())),
             ActionOutcome::Missing => Err(Gap::Failed("missing".into())),
             ActionOutcome::Ambiguous => Err(Gap::Failed("ambiguous".into())),
