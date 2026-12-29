@@ -4,6 +4,10 @@ use super::{
     sorted, string,
 };
 
+/// The route discovery that `dui map` runs.
+#[path = "../../../../crates/dui/src/vite_routes/mod.rs"]
+mod vite_routes;
+
 /// A copy of the toggle fixture whose Vite has the bundler API but no parser.
 fn project(c: &Case, name: &str, version: &str) -> Result<PathBuf> {
     let fixture = env::current_dir()?.join("fixtures/toggle");
@@ -84,13 +88,8 @@ struct Routes {
     paths: Vec<String>,
     discovery: Value,
 }
-fn discover(root: &Path, adapters: &Path, app: &Path) -> Result<Routes> {
-    let found: Value = serde_json::from_str(&output(
-        Command::new("node")
-            .arg(adapters.join("vite/discover.mjs"))
-            .arg(app)
-            .arg(fs::read_to_string(root.join("rules/web.json"))?),
-    )?)?;
+fn discover(adapters: &Path, app: &Path) -> Result<Routes> {
+    let found = vite_routes::discover(&app.canonicalize()?, &adapters.join("vite"))?;
     let scenarios = array(&found["scenarios"]).iter();
     let paths = sorted(
         scenarios
@@ -114,7 +113,7 @@ fn react_router(c: &Case, root: &Path, adapters: &Path) -> Result {
     )?;
     fs::create_dir(app.join("src"))?;
     fs::write(app.join("src/router.tsx"), include_str!("vite7/router.tsx"))?;
-    let seven = discover(root, adapters, &app)?;
+    let seven = discover(adapters, &app)?;
     assert_eq!(
         seven.paths,
         [
@@ -161,7 +160,7 @@ fn react_router(c: &Case, root: &Path, adapters: &Path) -> Result {
             .canonicalize()?,
         &vite,
     )?;
-    let eight = discover(root, adapters, &app)?;
+    let eight = discover(adapters, &app)?;
     assert_eq!(eight.paths, seven.paths);
     assert_eq!(eight.discovery["unresolved"], unresolved);
     Ok(())
@@ -185,7 +184,7 @@ pub(super) fn check(c: &Case) -> Result<Value> {
     fs::create_dir_all(&routes)?;
     fs::write(routes.join("orders.tsx"), include_str!("vite7/orders.tsx"))?;
     let adapters = adapters(c, &root)?;
-    let discovered = discover(&root, &adapters, &app)?.paths;
+    let discovered = discover(&adapters, &app)?.paths;
     assert_eq!(
         discovered,
         ["/dashboard", "/orders/active", "/orders/archived"]

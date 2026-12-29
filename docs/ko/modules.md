@@ -19,7 +19,7 @@
 | CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
 | 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
 
-실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩은 표와 측정값을 JSON으로 Rust에 전달한다. 예제 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs)는 iPhone과 Mac Catalyst 사례의 병합, 줄 높이와 틴트 음영을 포함한 UIKit 표와 AppKit 표 전체를 Rust로 생성한다. Node와 Wasm 빌드가 필요 없다. `cargo run -p dui-native-map --example apple-looks -- uikit`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다. [`gtk-looks`](../../crates/dui-native-map/examples/gtk-looks.rs) 예제는 같은 방식으로 `adwaita`와 `gtk` 표를 만들고, GTK 호스트가 관측한 값에서 GTK 애니메이션의 곡선을 읽는다.
+실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩은 표와 측정값을 JSON으로 Rust에 전달한다. 예제 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs)는 iPhone과 Mac Catalyst 사례의 병합, 줄 높이와 틴트 음영을 포함한 UIKit 표와 AppKit 표 전체를 Rust로 생성한다. Node와 Wasm 빌드가 필요 없다. `cargo run -p dui-native-map --example apple-looks -- uikit`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다. [`gtk-looks`](../../crates/dui-native-map/examples/gtk-looks.rs) 예제는 같은 방식으로 `adwaita`와 `gtk` 표를 만들고, GTK 호스트가 측정한 사실, 그림에서 읽은 값과 애니메이션 곡선을 기록한다.
 
 Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러버를 생성한다. `cargo run -p dui-native-map --example apple-looks -- appkit`를 실행하면 파일을 쓰지 않고 전체 표를 비교한다.
 
@@ -97,6 +97,12 @@ npm run support:matrix -- --check
 cargo test --locked -p dui-lang-typescript --lib instrument
 cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
+```
+
+Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을 선택하고 선언을 읽어 캡처 매니페스트를 구성합니다. 바인딩 `adapters/vite/discover.mts`는 지정된 파일을 프로젝트의 Vite로, Vite 7에서는 프로젝트의 공식 TypeScript로 파싱해 노드를 나열합니다.
+
+```sh
+cargo test --locked -p dui --bin dui -- vite_routes::
 ```
 
 `crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. 프레임워크 준비와 라우트 목록 조립은 기존 호스트에 남아 있습니다.

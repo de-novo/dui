@@ -5,15 +5,25 @@
 //!   cargo run -p dui-native-map --example gtk-looks -- adwaita --write    write the table
 //!   … -- gtk [--write]                                                    the same for GTK's own theme
 //!
+//! `controls [DIR]` compares what the host measured (default target/gtk-host and, for GTK's own
+//! theme, target/gtk-default-host) with rules/controls/measured, and `styles [DIR]` its style cases
+//! (default target/gtk-host/styles). `--write` records them. See scripts/platforms/gtk-host.
+//!
 //! `motion [DIR]` reads the `motion.json` that the host wrote (default target/gtk-host) and prints
 //! the curves of GTK's animations; with `--write` it records them in measured/gtk-motion.v1.json.
 use dui_native_map::foundation::fact::FactValue as F;
-use std::{env, fs, path::PathBuf, process::ExitCode};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
 
 #[path = "look/gtk/fit.rs"]
 mod fit;
 #[path = "look/gtk/mod.rs"]
 mod gtk;
+#[path = "look/indented.rs"]
+mod indented;
 #[path = "look/lines.rs"]
 mod lines;
 #[cfg_attr(
@@ -24,6 +34,12 @@ mod lines;
 mod measure;
 #[path = "look/gtk/motion.rs"]
 mod motion;
+#[path = "look/gtk/pictures.rs"]
+mod pictures;
+#[path = "look/gtk/probes.rs"]
+mod probes;
+#[path = "look/gtk/record.rs"]
+mod record;
 use measure::{nearest, round};
 
 fn main() -> ExitCode {
@@ -52,19 +68,28 @@ fn read(name: &str) -> Result<String, String> {
 fn parsed(name: &str) -> Result<F, String> {
     serde_json::from_str(&read(name)?).map_err(|error| format!("{name}: {error}"))
 }
-fn record_motion(args: &[&str]) -> Result<String, String> {
+/// A folder of the host's, if the arguments name one, and whether to write.
+fn folder<'a>(args: &'a [&'a str]) -> Result<(Option<&'a Path>, bool), String> {
     let (args, write) = match args {
         [args @ .., "--write"] | ["--write", args @ ..] => (args, true),
         args => (args, false),
     };
-    let folder = match args {
-        [] => [env!("CARGO_MANIFEST_DIR"), "../../target/gtk-host"]
-            .iter()
-            .collect(),
-        [folder] if !folder.starts_with("--") => PathBuf::from(folder),
-        _ => return Err(format!("unknown options: {}", args.join(" "))),
-    };
-    let file = folder.join("motion.json");
+    match args {
+        [] => Ok((None, write)),
+        [folder] if !folder.starts_with("--") => Ok((Some(Path::new(folder)), write)),
+        _ => Err(format!("unknown options: {}", args.join(" "))),
+    }
+}
+fn target(folder: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target")
+        .join(folder)
+}
+fn record_motion(args: &[&str]) -> Result<String, String> {
+    let (folder, write) = folder(args)?;
+    let file = folder
+        .map_or_else(|| target("gtk-host"), Path::to_owned)
+        .join("motion.json");
     let seen = fs::read_to_string(&file).map_err(|error| format!("{}: {error}", file.display()))?;
     let seen = serde_json::from_str(&seen).map_err(|error| format!("motion.json: {error}"))?;
     let made = motion::json(&motion::facts(&seen)?)?;
@@ -74,15 +99,59 @@ fn record_motion(args: &[&str]) -> Result<String, String> {
     }
     Ok(made)
 }
+fn record_cases(name: &str, cases: &F, write: bool) -> Result<String, String> {
+    let made = record::format(cases)?;
+    let file = format!("measured/{name}");
+    if write {
+        fs::write(path(&file), made).map_err(|error| error.to_string())?;
+        return Ok(format!("wrote {} cases", cases.at("cases").pairs().len()));
+    }
+    match made == read(&file)? {
+        true => Ok(format!("{name} controls: same as recorded")),
+        false => Err(format!("{name} controls: differ from the recorded file")),
+    }
+}
+fn record_styles(args: &[&str]) -> Result<String, String> {
+    let (folder, write) = folder(args)?;
+    let folder = folder.map_or_else(|| target("gtk-host/styles"), Path::to_owned);
+    record_cases("gtk-styles", &record::styles(&folder)?, write)
+}
+fn record_controls(args: &[&str]) -> Result<String, String> {
+    let (folder, write) = folder(args)?;
+    let mut folders: Vec<_> = folder.map(Path::to_owned).into_iter().collect();
+    if folders.is_empty() {
+        folders.extend(["gtk-host", "gtk-default-host"].map(target));
+        folders.retain(|folder| folder.exists());
+    }
+    if folders.is_empty() {
+        return Err(
+            "target/gtk-host does not exist; run scripts/platforms/gtk-host first".to_owned(),
+        );
+    }
+    let made = folders.iter().map(|folder| {
+        let (name, cases) = record::controls(folder)?;
+        record_cases(name, &cases, write)
+    });
+    // Each theme has its own word, also after one that differs.
+    let made: Vec<_> = made.collect();
+    let differs = made.iter().any(Result::is_err);
+    let words = made
+        .into_iter()
+        .map(|made| made.unwrap_or_else(|error| error));
+    let words = words.collect::<Vec<_>>().join("\n");
+    if differs { Err(words) } else { Ok(words) }
+}
 fn run(args: &[&str]) -> Result<String, String> {
     let (look, table) = match args {
         ["motion", args @ ..] => return record_motion(args),
+        ["controls", args @ ..] => return record_controls(args),
+        ["styles", args @ ..] => return record_styles(args),
         ["adwaita", ..] => {
             let table = gtk::look::adwaita(&parsed("measured/gtk")?, &parsed("adwaita")?)?;
             ("adwaita", table)
         }
         ["gtk", ..] => ("gtk", gtk::look::gtk(&parsed("measured/gtk-default")?)?),
-        _ => return Err("name a look, adwaita or gtk, or motion".to_owned()),
+        _ => return Err("name a look, adwaita or gtk, or controls, styles or motion".to_owned()),
     };
     let made = lines::json(&table)? + "\n";
     match &args[1..] {
