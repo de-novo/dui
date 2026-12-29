@@ -42,8 +42,10 @@ new EventSource('/events').onmessage = ({data}) => { if (data !== 'heartbeat') i
     let original = viewer.picture(&first);
     assert!(original.contains("Plum"), "{original}");
     assert!(original.contains("check-retry"), "missing replay evidence");
-    // The picture is there, so the first page that is left is the one that stays open.
-    wait_until("a page stays open", || !server.pages().is_empty());
+    // The pages for the picture are gone before the one that stays open starts, but not always
+    // when the picture is there. One that takes in a word shows that this one is open, and only
+    // pages for a comparison are newer.
+    server.update("/hello.js?t=1", "");
     let page = server.pages()[0];
     let stays = || server.pages().contains(&page);
     // A word that changes nothing has the replay run once more in a fresh page. The page's own
