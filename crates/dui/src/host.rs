@@ -297,13 +297,9 @@ fn probed_sources(project: &Path, facts: &Value) -> Result<Value, (u8, Value)> {
     Ok(Value::Object(sources.collect()))
 }
 
-/// The host and its module, as one program directory with its request.
+/// The host in its program directory with its request.
 fn write_host_program(work: &Path, request: &Value) -> std::io::Result<()> {
     fs::write(work.join("request.json"), request.to_string())?;
-    fs::write(
-        work.join("module-resolution.mjs"),
-        include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
-    )?;
     fs::write(
         work.join("host.mjs"),
         include_str!(concat!(env!("OUT_DIR"), "/vite/host.mjs")),

@@ -101,7 +101,7 @@ cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
-Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读取声明并组装捕获清单。绑定 `adapters/vite/discover.mts` 使用项目的 Vite 解析指定文件，对于 Vite 7 则使用项目的官方 TypeScript，并列出节点。
+Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读取声明并组装捕获清单。绑定 `adapters/vite/discover.mts` 使用项目的 Vite 解析指定文件并列出节点。Vite 7 没有解析器，因此 `crates/dui/src/vite_typescript.rs` 使用项目的官方 TypeScript 解析，并为节点赋予相同的名称。`crates/dui/src/vite_package.rs` 查找已安装的 Vite 并检查其版本。Vue 路由和模型由 `crates/dui/src/vue` 读取：通过 `adapters/vue/model.mts` 调用项目的 Vue 编译器，脚本和表达式则由项目的官方 TypeScript 解析。
 
 ```sh
 cargo test --locked -p dui --bin dui -- vite_routes::

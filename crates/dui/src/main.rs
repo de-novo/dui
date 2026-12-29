@@ -71,7 +71,9 @@ mod typescript;
 mod universal_web;
 mod update;
 mod viewer;
+mod vite_package;
 mod vite_routes;
+mod vite_typescript;
 mod vue;
 
 pub(crate) use dui_app::{compiler_oracle, graph_view, inspect};
