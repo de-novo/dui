@@ -2,6 +2,7 @@
 //! one source file: here it finds the same names with [`values`] behind them.
 #[path = "values.rs"]
 mod values;
+use actions::run as operation;
 use actions::said;
 use dates as live_dates;
 use returned::returned;
@@ -9,6 +10,9 @@ use values::*;
 pub(crate) use values::{Operation, Value};
 #[path = "plain/actions.rs"]
 mod actions;
+#[cfg(test)]
+#[path = "plain/actions_tests.rs"]
+mod actions_tests;
 #[path = "plain/builtins.rs"]
 mod builtins;
 #[path = "plain/date_host.rs"]
@@ -26,6 +30,8 @@ mod dialogs;
 mod easing;
 #[path = "plain/language.rs"]
 mod language;
+#[path = "plain/motion.rs"]
+mod motion;
 #[path = "plain/projection.rs"]
 mod projection;
 #[path = "readers/returned.rs"]
@@ -37,6 +43,11 @@ mod shortcuts;
 #[cfg(test)]
 #[path = "plain/shortcuts_tests.rs"]
 mod shortcuts_tests;
+#[path = "surroundings/windows/mod.rs"]
+mod windows;
+#[cfg(test)]
+#[path = "plain/windows_tests.rs"]
+mod windows_tests;
 #[path = "plain/word_host.rs"]
 mod word_host;
 #[path = "surroundings/content/words/mod.rs"]
@@ -85,9 +96,6 @@ fn destructured(owner: Js, name: &str) -> Outcome {
 
 fn fallback(v: Js, default: impl FnOnce() -> Js) -> Js {
     if absent(v) { default() } else { v }
-}
-fn define(owner: Js, name: Js, item: Js) {
-    set(owner, name, item)
 }
 fn write(v: Js, name: &str, item: Js) -> Js {
     spread(v, object([(name, item)]))
@@ -167,6 +175,20 @@ pub(crate) fn same(a: &Value, b: &Value) -> bool {
 pub(crate) fn pair(a: &Value, b: &Value) -> Value {
     scope(&[a.clone(), b.clone()], |args| value(list(args)))
 }
+/// A record of these members.
+pub(crate) fn record<const N: usize>(members: [(&str, &Value); N]) -> Value {
+    scope(&[], |_| {
+        value(object(
+            members.map(|(name, item)| (name, hold(item.clone()))),
+        ))
+    })
+}
+/// Write a member of a record.
+pub(crate) fn put(owner: &Value, name: &str, item: &Value) {
+    scope(&[owner.clone(), item.clone()], |args| {
+        set(args[0], text(name), args[1])
+    })
+}
 /// A member by its path, with a dot between the names.
 pub(crate) fn part(owner: &Value, path: &str) -> Value {
     scope(std::slice::from_ref(owner), |args| {
@@ -222,6 +244,16 @@ pub(crate) fn content(op: &str, read: &Value, context: &Value) -> Result<Value, 
         Ok(value(object([("found", found), ("answer", answer)])))
     })
 }
+
+/// Run a rule of the windows, sheets and tables on a control that has some parts already: those
+/// parts with what the rule adds, and its answer.
+pub(crate) fn window(op: &str, found: &Value, read: &Value, context: &Value) -> Outcomes {
+    scope(&[found.clone(), read.clone(), context.clone()], |args| {
+        let answer = windows::act(op, args[0], args[1], args[2]).map_err(string_value)?;
+        Ok((value(args[0]), value(answer)))
+    })
+}
+type Outcomes = Result<(Value, Value), String>;
 
 /// Call an operation that a converter gave out.
 pub(crate) fn call(operation: &Value, args: &[Value]) -> Result<Value, String> {

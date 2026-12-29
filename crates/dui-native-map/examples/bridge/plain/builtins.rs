@@ -65,9 +65,9 @@ pub(super) fn checked_method(target: Js, name: &str, args: &[Js], source: &str) 
     }
     callback(method, args)
 }
-/// Send a request to the shipped crate, in the form that the Node tools send it.
-pub(super) fn wire(request: Js) -> Outcome {
-    let sent = |request: &dui_native_map::FactValue| {
+/// What the shipped crate answers, in the form in which the Node tools ask it.
+pub(super) fn reply(request: &dui_native_map::FactValue) -> Result<dui_native_map::FactValue, Js> {
+    let sent = || {
         let request = serde_json::to_vec(request)?;
         let reply = crate::REGISTER.with(|register| match register {
             Ok(register) => crate::convert(register, &request),
@@ -75,10 +75,54 @@ pub(super) fn wire(request: Js) -> Outcome {
         })?;
         serde_json::from_slice(&reply)
     };
-    match sent(&date_host::fact_of(&value(request))) {
-        Ok(reply) => date_host::live(&reply),
-        Err(error) => Err(failure("Error", &error.to_string())),
+    sent().map_err(|error: serde_json::Error| failure("Error", &error.to_string()))
+}
+pub(super) fn wire(request: Js) -> Outcome {
+    date_host::live(&reply(&date_host::fact_of(&value(request)))?)
+}
+/// A map with the values themselves as keys: here the list of its pairs.
+pub(super) fn map(pairs: Js) -> Outcome {
+    Ok(pairs)
+}
+/// Add a value to a set: here a list that holds each value once.
+pub(super) fn add_once(set: Js, value: Js) -> Outcome {
+    if !is_array(set) {
+        return Err(failure("TypeError", "there is no set to add a value to"));
     }
+    if !includes(set, value) {
+        append(set, value)
+    }
+    Ok(NONE)
+}
+/// Add the items of a list or the signs of a text to a list.
+pub(super) fn push(target: Js, more: Js) -> Outcome {
+    if is_string(more) {
+        let signs = string_value(more);
+        signs
+            .chars()
+            .for_each(|sign| append(target, text(&sign.to_string())))
+    } else if is_array(more) {
+        extend_array(target, more)
+    } else {
+        return Err(failure("TypeError", "only a list has items to add"));
+    }
+    Ok(NONE)
+}
+/// A copy without some members.
+pub(super) fn without(source: Js, names: Js) -> Outcome {
+    let out = fresh();
+    for name in source.fields().filter(|&name| !includes(names, name)) {
+        set(out, name, get(source, name))
+    }
+    Ok(out)
+}
+/// What the rules throw for a value that holds itself.
+pub(super) fn cycle() -> Js {
+    failure("RangeError", "Maximum call stack size exceeded")
+}
+/// A fact that a rule needs and that nobody gave. Its message is the reason in the result.
+pub(super) fn missing(message: Js) -> Js {
+    failure("Error", &string_value(message))
 }
 /// The same, for a reader that answers null when it has no value.
 pub(super) fn answer(request: Js) -> Outcome {
