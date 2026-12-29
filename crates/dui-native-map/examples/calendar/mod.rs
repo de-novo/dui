@@ -20,9 +20,12 @@ fn checked(requests: Vec<V>, inspect: impl FnOnce(&[u8])) -> Vec<V> {
         .spawn()
         .expect("Node calendar host");
     let mut input = host.stdin.take().expect("piped input");
-    input
-        .write_all(&serde_json::to_vec(&requests).expect("requests"))
-        .expect("write requests");
+    // Node also ends a line at these two characters, which JSON allows inside a string.
+    let line = serde_json::to_string(&requests)
+        .expect("requests")
+        .replace('\u{2028}', "\\u2028")
+        .replace('\u{2029}', "\\u2029");
+    input.write_all(line.as_bytes()).expect("write requests");
     drop(input);
     let output = host.wait_with_output().expect("calendar replies");
     assert!(
