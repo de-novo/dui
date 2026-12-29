@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-libraries.md) | [한국어](../ko/andr
 
 # Android Views · Material and AndroidX controls
 
-[Entries](android-ui.md) · [Framework XML](android-sdk.md) · [Platform scenarios](android-views.md) · [Bindings](android-controls.md) · [Build and capture](android-host.md) · [Case sources](../evidence/android/libraries/sources.tsv)
+[Entries](android-ui.md) · [Framework XML](android-sdk.md) · [Platform scenarios](android-views.md) · [Bindings](android-controls.md) · [Build and capture](android-host.md) · [Case sources](../evidence/android/libraries/sources.tsv) · [Material host inventory](android-view-host.md)
 
 Keep the concrete class, XML namespace, style owner and state together. For a switch, even two controls with the same superclass and the same model kind have different visual inputs. Start with `AV01` on the framework widget, then compare `AL02` under each library theme. All application outcomes below are **unverified**.
 
