@@ -313,6 +313,28 @@ pub extern "C" fn dui_popover_nth(a: f64, b: f64, index: f64) -> bool {
 mod tests {
     use super::*;
     #[test]
+    fn generated_names_match_the_public_reflection_and_exception_order() {
+        let codes: std::collections::BTreeMap<_, _> = CODES.iter().copied().collect();
+        assert_eq!(codes.len(), CODES.len());
+        assert_eq!(MODES[codes["NONE"] as usize], None);
+        for (raw, mode, action) in [
+            ("", "auto", "toggle"),
+            ("HiNt", "hint", "toggle"),
+            ("SHOW", "manual", "show"),
+            ("hide", "manual", "hide"),
+        ] {
+            utf16::write(raw);
+            assert_eq!(MODES[dui_popover_mode() as usize], Some(mode));
+            assert_eq!(ACTIONS[dui_popover_action() as usize], action);
+        }
+        assert!(ERRORS[..MISSING as usize].iter().all(|s| s.is_empty()));
+        assert!(
+            ERRORS[MISSING as usize..=FULLSCREEN as usize]
+                .iter()
+                .all(|s| !s.is_empty())
+        );
+    }
+    #[test]
     fn traversal_respects_direction_and_shadow_scope() {
         for (token, forward, backward) in [
             (">", CHILDREN, PARENT),
