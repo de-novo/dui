@@ -5,10 +5,13 @@ import { hostObserver } from "../host/observers.mts";
 import { content, isElement, nodeKind } from "../host/node-type.mts";
 import { window } from "../host/sandbox.mjs";
 import { provenanceFor, shellElements } from "../provenance/elements.mjs";
+import { virtualNow } from "../time/instant-host.mts";
 import { dom, rectangles, rules } from "../worker-rules.mts";
+import { hasShadowTree } from "./mutation-handles.mts";
 import {
   bodyElements,
   containers,
+  documentChanges,
   initialBodyElements,
   initialChildren,
   initialContent,
@@ -225,11 +228,20 @@ export function snapshotLimit(doc: Document) {
   if (length) return reasons[length];
   return reasons[rules.dui_layout_source(count, html.length, Buffer.byteLength(html))];
 }
+/** Changes inside a shadow tree have no record in the document. */
+function provenChanges(doc: Document) {
+  const changes = documentChanges();
+  if (changes === undefined) return;
+  for (const element of doc.querySelectorAll("*")) if (hasShadowTree(element)) return;
+  return changes;
+}
 export function liveDocumentSnapshot(doc: Document) {
   return {
     tree: serializeNode(doc.documentElement, false, true),
     stylesheets: collectStylesheets(),
     settledUrl: window.location.href,
+    // First frames depend on them, and every request at the clock origin shares its layout.
+    changes: virtualNow() === 0 ? provenChanges(doc) : undefined,
     documentScripts: documentScriptsMode
       ? { connectedGeneratedCount: connectedAdditions() }
       : undefined,
