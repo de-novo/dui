@@ -45,6 +45,7 @@ mod html;
 mod ios;
 mod locales;
 mod map_url;
+mod maps;
 mod mobile;
 mod mocks;
 mod next;
@@ -66,6 +67,7 @@ mod primitives;
 mod real_api;
 mod reliability;
 mod reload;
+mod responsive;
 mod router;
 mod rules;
 mod saves;
@@ -452,11 +454,12 @@ fn main() -> Result<()> {
         rest.retain(|arg| arg != "--verify-render");
         rest.len() != count
     };
-    let toolchain = (case == "web-frameworks")
+    let folder = ["web-frameworks", "native-map-viewer"]
+        .contains(&case)
         .then(|| {
             (!rest.is_empty())
                 .then(|| rest.remove(0))
-                .ok_or("pass the path to an installed Astro toolchain (see web-frameworks.yml)")
+                .ok_or("pass an installed Astro toolchain (see web-frameworks.yml) or an archive")
         })
         .transpose()?;
     let binary = rest
@@ -504,12 +507,15 @@ fn main() -> Result<()> {
         "large-router" => router::check(&c)?,
         "m1-gates" => plans::check(&c)?,
         "map-mocks" => mocks::check(&c)?,
+        "map-thumbnails" => maps::thumbnails(&c)?,
         "map-url" => map_url::check(&c)?,
+        "native-map-viewer" => maps::native(&c, Path::new(&folder.ok_or("missing archive")?))?,
         "p2-rules" => rules::check(&c)?,
         "query-params" => query(&c)?,
         "radix-nextjs" => next::check(&c)?,
         "real-api" => real_api::check(&c)?,
         "reliability" => reliability::check(&c)?,
+        "responsive-preview" => responsive::check(&c)?,
         "settle" => settle(&c)?,
         "shadow-host-boundaries" => shadow::check(&c)?,
         "source-inputs" => source_inputs::check(&c)?,
@@ -522,8 +528,9 @@ fn main() -> Result<()> {
         "ui-sdk-primitives" => primitives::check(&c)?,
         "universal-web" => web::check(&c)?,
         "vite7" => vite7::check(&c)?,
+        "viewer-renders" => maps::renders(&c)?,
         "web-frameworks" => {
-            frameworks::check(&c, Path::new(&toolchain.ok_or("missing Astro toolchain")?))?
+            frameworks::check(&c, Path::new(&folder.ok_or("missing Astro toolchain")?))?
         }
         _ => return Err(format!("unknown case {case:?}").into()),
     };

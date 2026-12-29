@@ -157,6 +157,6 @@ fn served(c: &Case, runs: [&str; 3], same: &Value, changed: &Value, overlay: &st
     assert_eq!(reply["summary"], changed["summary"]);
     assert_eq!(cells(&reply), cells(changed));
     let image = format!("{url}/api/diff/overlay?{}&file={overlay}", pair(2));
-    assert_eq!(viewer::content_type(&image)?, "image/png");
+    assert_eq!(viewer::file(&image)?.0, "image/png");
     Ok(())
 }
