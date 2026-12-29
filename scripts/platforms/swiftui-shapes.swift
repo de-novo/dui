@@ -1,4 +1,4 @@
-// The outlines of composed SwiftUI shapes, as their `path(in:)` gives them. Run by swiftui-shapes.mjs.
+// The outlines of composed SwiftUI shapes, as their `path(in:)` gives them. Run by tools/check/examples/motion/recorders.rs.
 import SwiftUI
 
 let box = CGRect(x: 0, y: 0, width: 100, height: 60)
