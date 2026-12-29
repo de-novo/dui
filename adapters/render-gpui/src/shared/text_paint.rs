@@ -25,7 +25,7 @@ use unicode_segmentation::UnicodeSegmentation;
 /// A right-to-left fragment without a letter of that direction, such as a bracket on its own,
 /// looks left-to-right to it: the characters are put in visual order here and those with a
 /// mirrored form take it (Unicode Bidirectional Algorithm, rule L4).
-fn shown_text(fragment: &dui_layout::TextLineFragment) -> Cow<'_, str> {
+pub(super) fn shown_text(fragment: &dui_layout::TextLineFragment) -> Cow<'_, str> {
     use unicode_bidi::{BidiClass, bidi_class};
     let text = line_glyphs(&fragment.text);
     let reads_itself = |ch| matches!(bidi_class(ch), BidiClass::R | BidiClass::AL);
@@ -246,11 +246,14 @@ impl SharedPainter<'_> {
             super::invisible_marks::paint(node, fragment, mark, paint(fill), window, cx);
             return;
         }
-        let mut runs = styled_runs(window.text_system(), &text, &fragment.style, context.web);
-        for run in &mut runs {
-            run.color = paint(fill);
-        }
-        let (mut line, plain) = self.shaped_line(fragment, &text, &runs, window);
+        let (runs, line, _) = super::system_ui::shape(
+            window.text_system(),
+            &text,
+            &fragment.style,
+            context.web,
+            Some(paint(fill)),
+        );
+        let (mut line, plain) = self.shaped_line(fragment, &text, &runs, line, window);
         // The fragment baseline is exact shared-layout output. Painting with a line height of
         // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
@@ -377,14 +380,9 @@ impl SharedPainter<'_> {
         fragment: &dui_layout::TextLineFragment,
         text: &str,
         runs: &[TextRun],
+        mut line: ShapedLine,
         window: &Window,
     ) -> (ShapedLine, Arc<LineLayout>) {
-        let mut line = super::web_line::shape(
-            window.text_system(),
-            text,
-            text_font::glyph_size(&fragment.style, self.context.web),
-            runs,
-        );
         vertical_forms::apply(&mut line, (text, runs), &fragment.style);
         formula_text::apply(&mut line, fragment);
         self.coverage.count_line(&line);

@@ -19,6 +19,8 @@ use unicode_segmentation::UnicodeSegmentation;
 struct Drawn {
     family: String,
     page_features: Option<Vec<(String, u32)>>,
+    /// This choice came from the system-ui keyword, before family names were mapped.
+    system_ui: bool,
 }
 
 /// Whether `family` is drawn from face files: a page family, or, outside of a web page, an
@@ -43,6 +45,7 @@ fn drawn_by(
         font_supports_char(text_system, name, font.weight, font.italic, character).then(|| Drawn {
             family: name.to_owned(),
             page_features: None,
+            system_ui: false,
         })
     };
     match request {
@@ -50,6 +53,7 @@ fn drawn_by(
             Choice::Face { family, features } => Some(Drawn {
                 family,
                 page_features: Some(features),
+                system_ui: false,
             }),
             Choice::Absent => None,
             Choice::Installed(name) => installed(&name),
@@ -65,11 +69,14 @@ fn fallback_text_runs(
     text: &str,
     font: &dui_layout::TextFont,
     web: bool,
+    selected: &mut super::system_ui::Selected,
 ) -> Vec<TextRun> {
     if text.is_empty() {
         return Vec::new();
     }
     let families = shared_text_families(&font.family, web);
+    let system_ui =
+        web && crate::installed_fonts::web_fonts() && super::system_ui::uses_keyword(&font.family);
     let is_file = |family: &String| from_file(text_system, family, web);
     let request = families
         .iter()
@@ -96,6 +103,7 @@ fn fallback_text_runs(
             .cloned()
             .unwrap_or_else(|| platform_sans().to_owned()),
         page_features: None,
+        system_ui: false,
     };
     let mut pieces: Vec<(Drawn, String)> = Vec::new();
     let mut current: Option<Drawn> = None;
@@ -106,7 +114,11 @@ fn fallback_text_runs(
                 current.clone()
             } else {
                 available_families.iter().find_map(|family| {
-                    drawn_by(text_system, family, request_of(family), font, character)
+                    let mut chosen =
+                        drawn_by(text_system, family, request_of(family), font, character)?;
+                    chosen.system_ui =
+                        system_ui && family == platform_sans() && chosen.page_features.is_none();
+                    Some(chosen)
                 })
             };
         if selected != current && !current_text.is_empty() {
@@ -122,9 +134,14 @@ fn fallback_text_runs(
         pieces.push((current.unwrap_or_else(|| default.clone()), current_text));
     }
     let variant_numeric = font.variant_numeric.as_deref();
+    let mut offset = 0;
     pieces
         .into_iter()
         .map(|(drawn, piece)| {
+            if drawn.system_ui {
+                selected.push(offset..offset + piece.len());
+            }
+            offset += piece.len();
             let font = match drawn.page_features {
                 // A prepared face is its own family of one face, with synthetic styles
                 // already in its outlines.
@@ -169,8 +186,18 @@ pub(super) fn styled_runs(
     style: &TextStyle,
     web: bool,
 ) -> Vec<TextRun> {
+    select_runs(system, text, style, web).0
+}
+
+pub(super) fn select_runs(
+    system: &WindowTextSystem,
+    text: &str,
+    style: &TextStyle,
+    web: bool,
+) -> (Vec<TextRun>, super::system_ui::Selected) {
     let font = &style.font;
-    let mut runs = fallback_text_runs(system, text, font, web);
+    let mut selected = super::system_ui::Selected::default();
+    let mut runs = fallback_text_runs(system, text, font, web, &mut selected);
     if !font.features.is_empty() {
         let features: Vec<(String, u32)> = font
             .features
@@ -181,7 +208,7 @@ pub(super) fn styled_runs(
             run.font.features = merged_features(&run.font.features, &features);
         }
     }
-    runs
+    (runs, selected)
 }
 
 /// Walk emitted clusters in visual order, including across font runs. A ligature

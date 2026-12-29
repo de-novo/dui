@@ -621,6 +621,31 @@ Open the printed address with `?reports=all`. Check 390×844 and repeat at 1440�
 
 For the control, use only `catalog.built.css`. It specifies light, so both viewers start with 0 unresolved items. Older recordings can lack the root font size. Compare `colorScheme` in the [two viewer reports](https://github.com/de-novo/dui/issues/2320) separately from any other missing evidence.
 
+<a id="system-ui-line-break"></a>
+
+### Check where a system font breaks a line
+
+Use the [catalog above](#document-preview-scheme). After compiling the client and before mapping, replace the stylesheet with the [narrow example](../../fixtures/state-replay/narrow.built.css). Map and expand at 390×844 and 1440×920. Open each saved model in both viewers. Compare the row of **Search** and **Retry** with the same build in a browser on that machine.
+
+```sh
+f=fixtures/state-replay
+cat "$f/catalog.built.css" "$f/narrow.built.css" > "$app/catalog.built.css"
+cargo test --locked --manifest-path adapters/render-gpui/Cargo.toml --lib shared::system_ui::
+```
+
+Repeat with the [page font](../../fixtures/state-replay/page-face.built.css) on the buttons. Use the regular face already pinned for the viewer.
+
+```sh
+manifest=$(cargo metadata --locked --manifest-path adapters/render-gpui/Cargo.toml --format-version 1 |
+  jq -r '.packages[] | select(.name == "damascene-fonts-roboto") | .manifest_path')
+cp "$(dirname "$manifest")/fonts/Roboto-Regular.ttf" "$app/control.ttf"
+cat "$f/page-face.built.css" >> "$app/catalog.built.css"
+```
+
+In [the macOS comparison](https://github.com/de-novo/dui/issues/2371), **Retry** wraps at 167px with `system-ui`. Both buttons fit on one line with the page font. Other systems can have different metrics.
+
+When the unquoted `system-ui` selects packaged Roboto, GPUI Web uses the host’s measured width for ordinary text runs whose glyph boundaries it can verify. It keeps the page font wherever that face supplied the glyphs. The Web report marks `fontFamily` as `unrenderable` because the outlines and vertical metrics still come from Roboto. It also says when the viewer must keep the packaged width, for example when the host cannot measure a run or the style specifies a variation axis explicitly. A heading or field can still use the generic even if both buttons use the page font. The desktop viewer keeps its own font selection. This comparison does not change the [support matrix](support-matrix.md).
+
 <a id="portable-source-map"></a>
 
 ### Review a portable component on the map

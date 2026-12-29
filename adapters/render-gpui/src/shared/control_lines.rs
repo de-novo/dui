@@ -2,7 +2,9 @@
 
 use super::{
     caret, control_rows,
-    control_text::{Line, NUMBER_ARROWS, Setting, Shown, content_box, painted, wrapped},
+    control_text::{
+        Line, NUMBER_ARROWS, Setting, Shown, content_box, painted, transformed, wrapped,
+    },
     native_controls,
     painter::SharedPainter,
     style_values::{Rect, Values, frame, keyword},
@@ -122,12 +124,7 @@ impl SharedPainter<'_> {
             None if caret::shows(entry) => (String::new(), None),
             None => return None,
         };
-        let text = dui_layout::letter_case::shown(
-            &text,
-            keyword(values, "textTransform").unwrap_or("none"),
-            keyword(values, "contentLanguage").unwrap_or_default(),
-            "",
-        );
+        let text = transformed(&text, values);
         let kind = native_controls::kind(entry);
         let rtl = keyword(values, "writingDirection") == Some("rtl");
         let unit = self.css_pixel(&node.id);

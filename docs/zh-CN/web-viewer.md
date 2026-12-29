@@ -563,6 +563,31 @@ HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no
 
 作为对照，仅使用 `catalog.built.css`。该文件指定浅色，因此两个查看器的初始报告均有 0 个未确定项。较早的记录可能缺少根元素字号。比较[两个查看器的报告](https://github.com/de-novo/dui/issues/2320)时，请将 `colorScheme` 与其他缺失的证据分开。
 
+<a id="system-ui-line-break"></a>
+
+### 检查系统字体的换行位置
+
+使用[上面的目录示例](#document-preview-scheme)。编译客户端后，在映射前将样式表替换为[窄版示例](../../fixtures/state-replay/narrow.built.css)。分别以 390×844 和 1440×920 映射并展开。在两个查看器中打开各自保存的模型，对照同一台机器上浏览器运行的同一构建，比较 **Search** 和 **Retry** 所在的行。
+
+```sh
+f=fixtures/state-replay
+cat "$f/catalog.built.css" "$f/narrow.built.css" > "$app/catalog.built.css"
+cargo test --locked --manifest-path adapters/render-gpui/Cargo.toml --lib shared::system_ui::
+```
+
+为按钮指定[页面字体](../../fixtures/state-replay/page-face.built.css)后重复检查。使用查看器已锁定版本的常规字重字体文件。
+
+```sh
+manifest=$(cargo metadata --locked --manifest-path adapters/render-gpui/Cargo.toml --format-version 1 |
+  jq -r '.packages[] | select(.name == "damascene-fonts-roboto") | .manifest_path')
+cp "$(dirname "$manifest")/fonts/Roboto-Regular.ttf" "$app/control.ttf"
+cat "$f/page-face.built.css" >> "$app/catalog.built.css"
+```
+
+在 [macOS 对照测试](https://github.com/de-novo/dui/issues/2371)中，宽度为 167px 时，使用 `system-ui` 会让 **Retry** 换行。使用页面字体时，两个按钮在同一行。其他系统上的字体度量可能不同。
+
+当不带引号的 `system-ui` 选中内置的 Roboto 时，GPUI Web 对能确认字形边界的普通文本段使用宿主测得的宽度。由页面字体提供的字形仍使用该字体。由于轮廓和垂直度量仍来自 Roboto，Web 报告会将 `fontFamily` 标记为 `unrenderable`。如果宿主无法测量某个文本段，或样式明确指定了可变字体轴，报告也会说明查看器需要保留内置字体的宽度。即使两个按钮都使用页面字体，标题或输入框仍可能使用通用字体。桌面查看器保留原有的字体选择方式。此对照测试不改变[支持矩阵](support-matrix.md)的判定。
+
 <a id="portable-source-map"></a>
 
 ### 在地图中查看组件源码预览

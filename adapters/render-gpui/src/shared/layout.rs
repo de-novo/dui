@@ -27,6 +27,8 @@ pub struct SharedLayout {
     units: Rc<LengthUnitsById>,
     /// The page's own fonts, alive while this layout is drawn.
     pub fonts: crate::page_fonts::PageFonts,
+    /// Check actual glyph selection on demand, after line breaking and control styling.
+    web_text: Option<Rc<WindowTextSystem>>,
     /// The text boxes of each element's drawing, broken into lines.
     drawing_text: Rc<DrawingTextLayouts>,
     /// Where the selected text is highlighted.
@@ -83,6 +85,17 @@ impl SharedLayout {
     /// Report each page face that did not load, each `@font-face` rule that takes no part and
     /// each axis of the system font that is not drawn.
     pub fn report_page_fonts(&self, report: &mut crate::RenderReport) {
+        self.report_fonts(report, None);
+    }
+
+    pub(crate) fn report_fonts(
+        &self,
+        report: &mut crate::RenderReport,
+        context: Option<&SharedPaintContext>,
+    ) {
+        if let Some(system) = &self.web_text {
+            super::system_ui::evidence(system, &self.tree.root, context).report(report);
+        }
         for issue in self.fonts.report() {
             report.push(issue);
         }
@@ -126,6 +139,7 @@ pub(crate) async fn layout_page(
         .ok_or_else(|| "model has no components".to_owned())?;
     let coverage = GlyphCoverage::default();
     let web = text_font::is_web(model);
+    let web_text = (web && crate::installed_fonts::web_fonts()).then(|| text_system.clone());
     let mut measurer = GpuiTextMeasurer::new(text_system, coverage.clone(), web, env.device_scale);
     let mut missing_by_probe = BTreeMap::new();
     for probe in ["한국어", "中文漢字", "😀"] {
@@ -174,6 +188,7 @@ pub(crate) async fn layout_page(
     turn().await;
     let selection = dui_layout::text_selection_boxes(&source, &input, &tree, &mut measurer);
     Ok(SharedLayout {
+        web_text,
         selection: Rc::new(selection),
         tree,
         units: Rc::new(units),
