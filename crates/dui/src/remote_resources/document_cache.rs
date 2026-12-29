@@ -80,6 +80,15 @@ impl CacheReads {
         !self.changed
     }
 
+    pub(crate) fn covers(&self, other: &Self) -> bool {
+        !self.changed
+            && !other.changed
+            && other
+                .entries
+                .iter()
+                .all(|(key, observed)| self.entries.get(key) == Some(observed))
+    }
+
     pub(crate) fn current(&self) -> bool {
         !self.changed
             && self

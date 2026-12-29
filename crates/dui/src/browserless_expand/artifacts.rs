@@ -27,23 +27,7 @@ pub(super) fn project_app_root_near_model(
 ) -> Option<PathBuf> {
     let bytes = fs::read(model_path.parent()?.join("snapshot.json")).ok()?;
     let snapshot = serde_json::from_slice::<Value>(&bytes).ok()?;
-    let app = match snapshot.get("app") {
-        None | Some(Value::Null) => return Some(project_root.to_path_buf()),
-        Some(value) => value.as_str()?,
-    };
-    if app.is_empty() || app == "." {
-        return Some(project_root.to_path_buf());
-    }
-    if app.contains('\\')
-        || !Path::new(app)
-            .components()
-            .all(|part| matches!(part, std::path::Component::Normal(_)))
-    {
-        return None;
-    }
-    let root = project_root.canonicalize().ok()?;
-    let candidate = root.join(app);
-    (candidate.is_dir() && candidate.canonicalize().ok()? == candidate).then_some(candidate)
+    crate::archive::snapshot_app_root(project_root, &snapshot)
 }
 
 fn has_artifact_evidence(root: &Path) -> bool {

@@ -6,7 +6,7 @@ use gpui::{prelude::*, *};
 
 impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.inspector_focus.get_mut().visible = 0;
+        self.inspector_focus.get_mut().begin_frame(window);
         self.archive.follow_screen(&self.env, window);
         let small = self.small(window);
         let p = Palette::new(self.dark());
@@ -211,18 +211,21 @@ impl Viewer {
             .when(focus && !self.inspecting(), |s| {
                 s.child(self.tool("inspect", "Inspect", Action::ToggleInspector, cx))
             })
-            .when(focus && self.inspecting(), |s| {
-                s.child(self.tool(
-                    "overview",
-                    if self.camera.fitted {
-                        "Focus"
-                    } else {
-                        "Overview"
-                    },
-                    Action::ToggleOverview,
-                    cx,
-                ))
-            })
+            .when(
+                focus && self.inspecting() && !(small && self.archive.is_replay()),
+                |s| {
+                    s.child(self.tool(
+                        "overview",
+                        if self.camera.fitted {
+                            "Focus"
+                        } else {
+                            "Overview"
+                        },
+                        Action::ToggleOverview,
+                        cx,
+                    ))
+                },
+            )
             .when(!cfg!(target_family = "wasm") && !small, |s| {
                 self.screen_tools(s, cx)
             })
@@ -230,13 +233,14 @@ impl Viewer {
 
     /// The viewport and theme buttons, which a web page has outside the map.
     fn screen_tools(&self, bar: Div, cx: &mut Context<Self>) -> Div {
+        let dimensions = format!("{}×{}", self.env.width, self.env.height);
+        let bar = if self.archive.is_replay() {
+            bar.items_center()
+                .child(div().px(px(10.)).text_size(px(13.)).child(dimensions))
+        } else {
+            bar.child(self.tool("viewport", dimensions, Action::Viewport, cx))
+        };
         bar.child(self.tool(
-            "viewport",
-            format!("{}×{}", self.env.width, self.env.height),
-            Action::Viewport,
-            cx,
-        ))
-        .child(self.tool(
             "theme",
             if self.dark() { "Light" } else { "Dark" },
             Action::Theme,

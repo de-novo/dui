@@ -383,6 +383,8 @@ flowchart LR
 
 **[计划投递](state-machine.md#ordered-deliveries)。** 探索和重放接受 `execution.schedule`，可声明 1–16 次同源通道使用，最多 64 个事件，输入上限 64 KiB。`fetch` 延迟已声明的响应。`event-source` 与 `web-socket` 提供 `open`、文本 `message`（最多 4096 字节）和 `disconnect`。每个 `delayMs` 从请求或连接开始计时，范围为 0–10000 ms，按非递减顺序排列。匹配项按声明顺序消耗。受控执行不会开启应用流，也不会通过这些通道接收开发服务器更新。每页的 `deliveries.events` 保留全局顺序、虚拟时间、取消标志、来源、从 1 开始的通道编号或计时器句柄、从 0 开始的索引和到期时间。`pending` 保留未投递任务。无到期时间表示通道尚未启动。包括计时器在内超过 256 条记录的重放无法验证。图中省略消息数据。应用文本仍可见。
 
+**[访问选择](state-machine.md#replay-visit)。** [Rust 投影](../../crates/dui-core/src/state_machine/viewer.rs) 读取探索图 v1。`GraphView::from_graph` 把配置、转换、缺口和未解决的观测与轨迹对照。候选项、失败的尝试和未访问的选择分别保留。`VisitKey` 组合 `revision`、`replay` 和从 0 开始的 `visit`。CLI 返回带有 `selection` 的 `visitResult`，成功时附带 `matched` 和 `source`，失败时附带 `failed` 和 `reason`。输出仍为源模型 v1。只有文件摘要匹配且组件范围在项目内有效，`source.status` 才是 `verified`，并附带 `location` 和 `sha256`。`missing`、`stale` 和 `unsupported` 不提供文件链接。显示模型前仍须检查所选运行、组件、访问和当前选择代次。
+
 已执行的步骤在 `effects` 中用四个布尔值分别记录序列化的 `markup`、当前 `focus`、表单 `control` 的实时值或选项、网络记录中的 `requests` 是否变化。观测到导航，或任一项、窗口大小或观测到的滚动位置变化时记为 `changed`。其余情况记为 `unchanged`，隐藏状态和像素是否相同仍然未知。控件为 `disabled` 或修改时为 `readOnly` 只跳过该步。目标为 `missing`、`ambiguous` 或 `unsupported` 时停止，剩余步骤均为 `unvisited`。只有已执行的步骤才附带布尔值。没有轨迹时无法证明发生过交互。
 
 ## 3. 标识符
