@@ -174,6 +174,15 @@ type Operation =
   | "case_sources"
   | "phone_scenes"
   | "build_control"
+  | "appkit_control"
+  | "apple_inactive"
+  | "apple_rounded"
+  | "apple_plain"
+  | "apple_without"
+  | "apple_text"
+  | "apple_selectable"
+  | "apple_label_width"
+  | "apple_cell"
   | "control_registry"
   | "lookup"
   | "read_channels"
@@ -550,3 +559,14 @@ export function markParts(
     };
   });
 }
+export const appkitBuilder = (kind: string) => (facts: Facts) =>
+  call("appkit_control", facts, kind);
+
+export const withInactive = (part: object, twins: object) => call("apple_inactive", part, twins);
+export const rounded = (kind: string, look: object) => call("apple_rounded", kind, look);
+export const plain = (entries: object[]) => call("apple_plain", entries, SIZES);
+export const without = (style: object, ...keys: string[]) => call("apple_without", style, keys);
+export const text = (name: string, slot: string) => call("apple_text", name, slot);
+export const selectable = (part: object) => call("apple_selectable", part);
+export const labelWidth = () => call("apple_label_width", null);
+export const cellWidth = () => call("apple_cell", null);
