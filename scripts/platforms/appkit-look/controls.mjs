@@ -8,7 +8,6 @@ import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
 import { conditionField, conditionLabel, conditionMenu, ruleEditor, ruleRow } from "./rules.mjs";
-import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
@@ -17,9 +16,7 @@ import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { iconLabel } from "./icon-label.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { radioGroup, radioItem } from "./radio-group.mjs";
-import { ruler, rulerMarker } from "./rulers.mjs";
 import { scrollbar } from "./scrollbars.mjs";
-import { scrubber, scrubberItem } from "./scrubbers.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
 import { stepper } from "./steppers.mjs";
@@ -46,8 +43,8 @@ export const CONTROLS = {
   button,
   "button-group": buttonGroup,
   calendar,
-  carousel: scrubber,
-  "carousel-item": scrubberItem,
+  carousel: appkitBuilder("carousel"),
+  "carousel-item": appkitBuilder("carousel-item"),
   checkbox,
   "date-field": dateField,
   "date-picker": datePicker,
@@ -55,9 +52,9 @@ export const CONTROLS = {
   expander,
   "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
   "circular-slider": appkitBuilder("circular-slider"),
-  "column-browser": columnBrowser,
-  "browser-column": browserColumn,
-  "browser-row": browserRow,
+  "column-browser": appkitBuilder("column-browser"),
+  "browser-column": appkitBuilder("browser-column"),
+  "browser-row": appkitBuilder("browser-row"),
   "find-bar": findBar,
   form,
   gauge,
@@ -87,8 +84,8 @@ export const CONTROLS = {
   "rating-bar": rating,
   "rule-editor": ruleEditor,
   "rule-editor-row": ruleRow,
-  ruler,
-  "ruler-marker": rulerMarker,
+  ruler: appkitBuilder("ruler"),
+  "ruler-marker": appkitBuilder("ruler-marker"),
   scrollbar,
   "search-field": (facts) => withSuggestions(withToolbarSearch(inSidebar(search(facts), facts), facts), facts, "search", ["size", "variant"]),
   segment,

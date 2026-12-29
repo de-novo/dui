@@ -431,6 +431,10 @@ impl Measurements for Js {
         apple::add(*self, Js::str(token), entry)?;
         Ok(format!("${token}"))
     }
+    fn register_glyph(&self, key: &str, shape: F) -> Result<(), String> {
+        apple::glyph(*self, Js::str(key), transfer(&shape)?)?;
+        Ok(())
+    }
 }
 operation!(build_control, |f, kind| builders::build(&f, &kind.text())
     .and_then(|entry| transfer(&entry)));
@@ -518,6 +522,7 @@ operation!(control_registry, |bindings, factory| {
 #[path = "scenes.rs"]
 mod scenes;
 operation!(phone_scenes, |_f, phone, mac| Ok(scenes::merge(phone, mac)));
+
 operation!(appkit_control, |f, kind| builders::appkit::build(
     &f,
     &kind.text()

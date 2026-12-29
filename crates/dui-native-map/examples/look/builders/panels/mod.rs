@@ -105,13 +105,13 @@ fn sample(f: &impl Measurements, id: &str, key: &str) -> Read<F> {
     let case = f.case(id, &[&format!("scenes/light/measured/{key}")])?;
     Ok(probe(&case, id, key)?.clone())
 }
-fn n(m: &F, key: &str) -> Read<f64> {
+pub(super) fn n(m: &F, key: &str) -> Read<f64> {
     value(m, key).map(round)
 }
 fn shape(m: &F, draw: &str) -> Read<F> {
     directed_shape(m, draw, "right")
 }
-fn directed_shape(m: &F, draw: &str, direction: &str) -> Read<F> {
+pub(super) fn directed_shape(m: &F, draw: &str, direction: &str) -> Read<F> {
     mark_shape(m, draw, direction, 0.)
 }
 fn mark_shape(m: &F, draw: &str, direction: &str, arg: f64) -> Read<F> {
