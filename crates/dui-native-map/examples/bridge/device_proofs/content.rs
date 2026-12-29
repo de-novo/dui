@@ -168,3 +168,5 @@ fn format_components_and_shared_items() {
         assert_eq!(row["answer"], false)
     }
 }
+
+mod shared;
