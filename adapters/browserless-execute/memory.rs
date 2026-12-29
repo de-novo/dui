@@ -14,7 +14,7 @@ pub extern "C" fn dui_memory_probe(remaining: u32, pressure: bool) -> bool {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_memory_pressure(heap: f64, external: f64, cap: f64) -> bool {
-    heap + external >= cap
+    dui_memory_measured(heap, external) >= cap
 }
 
 // Only the final sample after collection can fail the checkpoint.
@@ -23,9 +23,30 @@ pub extern "C" fn dui_memory_exceeded(measured: f64, cap: f64) -> bool {
     measured > cap
 }
 
+// Keep the first checkpoint at the high-water mark, including the initial
+// zero-byte sentinel when no sample exceeds it.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_memory_new_peak(measured: f64, previous: f64) -> bool {
+    measured > previous
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_memory_measured(heap: f64, external: f64) -> f64 {
+    heap + external
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn external_bytes_can_set_the_peak_but_an_equal_sample_never_replaces_it() {
+        let measured = dui_memory_measured(10., 20.);
+        assert!(dui_memory_new_peak(measured, 29.));
+        assert!(!dui_memory_new_peak(measured, 30.));
+        assert!(!dui_memory_new_peak(measured, 31.));
+        assert!(!dui_memory_new_peak(0., 0.));
+    }
 
     fn collections(cap: f64, samples: &[(f64, f64)]) -> Vec<bool> {
         let mut readings = samples.iter();

@@ -2,6 +2,8 @@
 export interface Rules {
   memory: WebAssembly.Memory;
   dui_memory_exceeded(measured: number, cap: number): number;
+  dui_memory_measured(heap: number, external: number): number;
+  dui_memory_new_peak(measured: number, previous: number): number;
   dui_memory_pressure(heap: number, external: number, cap: number): number;
   dui_memory_probe(remaining: number, pressure: boolean): number;
   dui_memory_turns(cap: number): number;

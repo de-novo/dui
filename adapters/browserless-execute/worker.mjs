@@ -9,7 +9,7 @@ import './style/window-facts/environment.mts';
 import './host/observer-events.mts';
 import { state } from './host/artifacts.mjs';
 import { endWithCaller } from './host/caller.mts';
-import './host/memory.mjs';
+import './host/memory.mts';
 import { reportAbsentWindowApi, window } from './host/sandbox.mjs';
 import { installObservers } from './host/observers.mts';
 import { installHostErrorHandlers, installWindowErrorHandlers } from './host/errors.mjs';
