@@ -283,3 +283,4 @@ fn reply(result: Outcome) -> u32 {
     }
     .0
 }
+mod shortcuts;

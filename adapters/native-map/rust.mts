@@ -141,6 +141,8 @@ type Projection =
   | "visual_gray"
   | "android_context"
   | "compose_choice"
+  | "shortcut_label"
+  | "shortcut_action"
   | "android_change"
   | "surrounding_index"
   | "surrounding_round"
@@ -983,7 +985,13 @@ export function project(operation: Projection, ...args: unknown[]) {
 
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
-  operation: "compose_choice" | "gtk_context" | "android_context" | "android_change",
+  operation:
+    | "shortcut_label"
+    | "shortcut_action"
+    | "compose_choice"
+    | "gtk_context"
+    | "android_context"
+    | "android_change",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);
