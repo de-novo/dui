@@ -346,6 +346,10 @@ mod tests {
             assert_eq!(MODES[dui_popover_mode() as usize], Some(mode));
             assert_eq!(ACTIONS[dui_popover_action() as usize], action);
         }
+        assert_eq!(exception(MISSING), "NotSupportedError");
+        for code in DISCONNECTED..=FULLSCREEN {
+            assert_eq!(exception(code), "InvalidStateError");
+        }
         assert!(ERRORS[..MISSING as usize].iter().all(|s| s.is_empty()));
         assert!(
             ERRORS[MISSING as usize..=FULLSCREEN as usize]
@@ -440,6 +444,13 @@ mod tests {
             let next = dui_popover_toggle(first, !opening);
             assert_eq!(next & OPEN, first & OPEN);
             assert_eq!(next >> 2, u32::from(!opening));
+            let (old, new) = if opening {
+                ("closed", "open")
+            } else {
+                ("open", "closed")
+            };
+            assert_eq!(toggle_states(first), (old, new));
+            assert_eq!(toggle_states(next), (old, old));
         }
     }
     #[test]
