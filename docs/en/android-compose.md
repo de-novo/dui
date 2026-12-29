@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-compose.md) | [한국어](../ko/androi
 
 # Compose UI · from the first switch to a repeatable screen
 
-[Entries](android-ui.md) · [Build artifacts and hosts](android-host.md) · [SDK comparison](android-compose-sdk.md) · [Source lines](../evidence/android/trials/sources.tsv) · [Member groups](../evidence/android/compose/probes.tsv) · [Control groups](../evidence/android/compose/binding-probes.tsv)
+[Entries](android-ui.md) · [Build artifacts and hosts](android-host.md) · [SDK comparison](android-compose-sdk.md) · [Source lines](../evidence/android/trials/sources.tsv) · [Member groups](../evidence/android/compose/probes.tsv) · [Control groups](../evidence/android/compose/binding-probes.tsv) · [Overloads](android-compose-overloads.md)
 
 Start with `AC02`. Prove one change end to end before expanding. At [`e6388ddaaca178b3c4a2e1e1cb8857c5649a98b4`](https://github.com/de-novo/dui/commit/e6388ddaaca178b3c4a2e1e1cb8857c5649a98b4) these are **unverified** scenario specifications. A default is specific to the referenced overload, owner, state and release. Read the actual resolved configuration. The cited source files provide input constraints and test expectations. No application, compiler or host ran in this review.
 
