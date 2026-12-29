@@ -112,15 +112,8 @@ pub extern "C" fn dui_resource_sheet(known: bool, css: bool) -> usize {
         let mime = fields.next().filter(|_| known);
         let file = fields.next().unwrap_or_default();
         let href = fields.next().unwrap_or_default();
-        let info = headers::sheet(
-            href,
-            file,
-            mime,
-            css,
-            || mode,
-            |a, b, c, d| network::dui_stylesheet_known(a, b, c, d),
-        )
-        .expect("stylesheet decision");
+        let info = headers::sheet(href, file, mime, css, || mode, network::stylesheet_known)
+            .expect("stylesheet decision");
         result(&format!(
             "{}\0{}",
             info.outcome,
