@@ -5,7 +5,7 @@
 // after it.
 import { gap, isRecord, numberOf } from "./motion-table.mts";
 import { thinned } from "./motion-outlines.mts";
-import { transform } from "./motion-tracks.mjs";
+import { transform } from "./motion-tracks.mts";
 
 const SIDES = ["x", "y", "width", "height"];
 const AXES = [["x", "width"], ["y", "height"]];

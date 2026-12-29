@@ -2,7 +2,7 @@
 // duration and gives way to the next at once, or as the drawable `<animation-list>` of Android
 // (rules/input/motion.v1.json names `AnimationDrawable` under `sources`).
 import { gap, ruleOf } from "./motion-table.mts";
-import { timingOf } from "./motion-timing.mjs";
+import { timingOf } from "./motion-timing.mts";
 import { COVERING } from "./motion-solvers.mts";
 
 const HOLD = { kind: "steps", count: 1, position: "jumpEnd" };

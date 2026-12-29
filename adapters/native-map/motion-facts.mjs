@@ -40,17 +40,17 @@
 // - `sceneTransition`: the views of an Android scene root change to those of another scene
 //   (motion-assembly.mts), and `popupTransition`: an Android popup comes or goes by the
 //   transition of its style (motion-assembly.mts).
-// `given` has the values that the source reads from the running application (motion-given.mjs).
+// `given` has the values that the source reads from the running application (motion-given.mts).
 import { bounceMotion, overscrollMotion, pulledBarMotion, isSimulation, simulated } from "./motion-release.mts";
 import { selectorMotion, vectorMotion, navigationMotion, backdropMotion, windowMoveMotion, windowTransitionMotion, popupTransitionMotion, sceneMotion } from "./motion-assembly.mts";
 import { widgetPlan, gap, isRecord, MotionGap, motion, motionTable, own, prepare, ruleOf } from "./motion-table.mts";
 import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./drawing.mts";
-import { removedAfter, withGiven } from "./motion-given.mjs";
-import { grouped, madeInput, piledUp } from "./motion-layers.mjs";
+import { removedAfter, withGiven } from "./motion-given.mts";
+import { grouped, madeInput, piledUp } from "./motion-layers.mts";
 import { smoothFrames } from "./motion-outlines.mts";
 import { levelMotion } from "./motion-level.mjs";
-import { markMotion } from "./motion-marks.mjs";
+import { markMotion } from "./motion-marks.mts";
 import { bent, boxChange, changedBox, heldMotion, isShared, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { flyingBarMotion } from "./motion-flying-bars.mjs";
 import { alongPath, scrolled, scrollToMotion, framesAlong, layoutStart } from "./motion-solvers.mts";
@@ -62,10 +62,10 @@ import { builtEffects } from "./motion-builders.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
 import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
-import { changeTiming, timingOf } from "./motion-timing.mjs";
+import { changeTiming, timingOf } from "./motion-timing.mts";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-geometry.mts";
-import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
+import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mts";
 import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mjs";
 
 /** The timing of an effect that is not inside a repetition holds its ends, unless the spec

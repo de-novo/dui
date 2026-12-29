@@ -1,7 +1,7 @@
 // A view of SwiftUI that goes through phases (source model §9). The animation of a phase takes the
 // value there, and the next phase begins when its duration is over, whether a spring has come to
 // rest by then or not. Measured with scripts/platforms/motion-host-shared/Phases.swift.
-import { valueOf } from "./motion-running.mjs";
+import { valueOf } from "./motion-running.mts";
 import { springAt } from "./motion-solvers.mts";
 import { gap, listOf, ruleOf } from "./motion-table.mts";
 import { thinned } from "./motion-outlines.mts";

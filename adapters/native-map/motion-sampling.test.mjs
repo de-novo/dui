@@ -8,7 +8,7 @@ import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
 import { valueAt } from "../../scripts/platforms/started-values.mjs";
 import { springAt } from "./motion-solvers.mts";
 import { MotionGap, ruleOf } from "./motion-table.mts";
-import { timingOf } from "./motion-timing.mjs";
+import { timingOf } from "./motion-timing.mts";
 
 const call = (type, args) => ({ type, arguments: args });
 const spring = call("SpringDescription", { mass: 1, stiffness: 100, damping: 20 });

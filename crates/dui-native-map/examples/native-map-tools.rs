@@ -2,6 +2,8 @@
 //! request into a buffer owned by this instance, then reads the reply before
 //! the next call. Scalar math imports, no WASI or foreign pointers.
 mod bridge;
+#[path = "bridge/clock.rs"]
+mod clock;
 #[path = "bridge/inputs.rs"]
 mod inputs;
 #[path = "bridge/pace.rs"]

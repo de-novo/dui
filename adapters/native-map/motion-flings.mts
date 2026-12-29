@@ -1,7 +1,7 @@
 // The SDK clock callback may close over the application. Pass only the selected
 // quantities into the Rust fling solver, and keep the property handle here.
 import { gap, motion, numberOf, observedNumber } from "./motion-table.mts";
-import { timingOf } from "./motion-timing.mjs";
+import { timingOf } from "./motion-timing.mts";
 type Data = Record<string, any>;
 function pagerOf(fact: Data) {
   if (fact.pageSize === undefined || fact.pageCount === undefined || !Array.isArray(fact.bounds))
