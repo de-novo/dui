@@ -15,6 +15,11 @@ fn document_digest(file: &str) -> Option<&str> {
         .filter(|digest| files::is_digest(digest))
 }
 
+/// Whether JavaScript trims the character, as the retired rule did.
+fn blank(c: char) -> bool {
+    (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
+}
+
 /// The screens that report an outcome, and whether each one stays unverified.
 fn outcomes<'a>(
     source: &BTreeMap<&str, &Value>,
@@ -46,7 +51,6 @@ fn outcomes<'a>(
             "{label} misassigned outcome {id}"
         );
         let unverified = outcome == "executed, unverified";
-        let blank = |c: char| c.is_whitespace() || c == '\u{feff}';
         ensure!(
             if unverified {
                 !code.chars().all(blank) && code != "browserless-execution"
@@ -170,7 +174,7 @@ pub(crate) fn state_file(width: u64, state: &str, screen: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{check_state_bytes, outcomes, require_executed};
+    use super::{blank, check_state_bytes, outcomes, require_executed};
     use crate::files;
     use serde_json::{Value, json};
     use std::collections::BTreeMap;
@@ -317,6 +321,17 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_blank_code_holds_only_what_javascript_trims() {
+        let expected: Vec<_> = "\t\n\u{b}\u{c}\r \u{a0}\u{1680}"
+            .chars()
+            .chain('\u{2000}'..='\u{200a}')
+            .chain("\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}".chars())
+            .collect();
+        let found: Vec<_> = ('\0'..=char::MAX).filter(|c| blank(*c)).collect();
+        assert_eq!(found, expected);
+    }
+
     /// Every branch of an execution message: its two outcomes, the fallback and other notes.
     #[test]
     fn an_outcome_names_one_screen_on_one_line() {
@@ -356,6 +371,10 @@ mod tests {
                 refused("other", &executed, code, "unexpected");
             }
         }
+        assert_eq!(
+            read("a", "a: executed, unverified", "\u{85}"),
+            Ok(Some(true))
+        );
         // These name no screen, so they are ordinary notes and never evidence.
         for id in ["", "\n", "a\nb", "a\rb", "a\u{2028}b", "a\u{2029}b", "a\n"] {
             for end in ["executed", "executed, unverified", FALLBACK] {
