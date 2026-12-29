@@ -1,7 +1,5 @@
 // The open project of one compiler service.
-import { resolve } from "node:path";
-import { root, tsconfig } from "./compiler.mjs";
-import { isNodeModulesPath } from "./modules.mjs";
+import { tsconfig } from "./compiler.mjs";
 
 function configuredProject(snapshotValue, config) {
   if (typeof snapshotValue?.getConfiguredProject === "function") {
@@ -26,14 +24,10 @@ export class ProjectSession {
     this.#api.close?.();
   }
 
-  open(request) {
-    const changed = Array.isArray(request.fileChanges)
-      ? request.fileChanges.map((file) => resolve(root, file))
-      : [];
-    const invalidateAll = request.invalidateAll === true;
-    if (this.#project && !changed.length && !invalidateAll) return this.#project;
+  open({ refresh }) {
+    if (this.#project && !refresh) return this.#project;
     const next = this.#project
-      ? this.#update({ fileChanges: invalidateAll ? { invalidateAll: true } : { changed } })
+      ? this.#update({ fileChanges: refresh })
       : this.#create({ openProjects: [tsconfig] });
     const project = configuredProject(next, tsconfig);
     if (!project) throw Error("compiler did not open " + tsconfig);
@@ -47,7 +41,6 @@ export class ProjectSession {
     const missing = files.filter(
       (file) =>
         !this.#openedExtraFiles.has(file) &&
-        !isNodeModulesPath(file) &&
         !this.#project.program.getSourceFile(file),
     );
     if (!missing.length) return;
