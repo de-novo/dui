@@ -1,6 +1,7 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, extend, frame, size } = android.compose;
 // What divides a page in the `compose` look: the handle between two panes, and the row of
 // items around a large one.
-import { answer, extend, frame, size } from "./entries.mjs";
 
 const HANDLE = "pane-divider-compose";
 

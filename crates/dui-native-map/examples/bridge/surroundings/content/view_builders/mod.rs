@@ -5,6 +5,7 @@ mod actions;
 mod bindings;
 mod buttons;
 mod choices;
+mod compose;
 mod entries_cli;
 mod facts;
 mod fields;
@@ -95,6 +96,7 @@ fn dispatch() -> Outcome {
             a,
             bindings::module("android-look/probes")?.field("INSET"),
         ),
+        op if op.starts_with("compose-") => compose::apply(op, a, b, c, d),
         op if op.starts_with("window-") => windows::apply(op, a),
         "media-panel" => panels::panel(a),
         op if op.starts_with("surface-") => surfaces::apply(op, a),
