@@ -4,10 +4,10 @@ cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Carg
   --target-dir adapters/render-gpui/target
 
 # Compare every cell model with Chrome and record the verdicts.
-node adapters/render-gpui/scripts/compare-chrome-pictures.mjs {options} --verdicts
+cargo run --locked -q -p dui-check --example gpui-pictures -- {options} --verdicts
 
-# Compare some models again; the verdicts of the others are kept.
-node adapters/render-gpui/scripts/compare-chrome-pictures.mjs {options} --verdicts --filter style.wrapShape
+# Compare selected models again and keep the other verdicts.
+cargo run --locked -q -p dui-check --example gpui-pictures -- {options} --verdicts --filter style.wrapShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
