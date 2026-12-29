@@ -1,9 +1,0 @@
-pack	group	rows	kinds	sourceLabels	light	dark	frame1x	provenance	file
-android-layouts	cases	35	1	35	35	35	12	Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059)	rules/controls/measured/android-layouts.v1.json
-android	cases	179	44	64	179	179	60	Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059)	rules/controls/measured/android.v1.json
-android-material	cases	319	37	84	319	319	104	Measured by scripts/platforms/android-host with layoutlib, Material Components for Android 1.14.0, Android 17 (SDK 37.2, build CLR4.261002.059)	rules/controls/measured/android-material.v1.json
-android-material2	cases	224	31	60	224	224	55	Measured by scripts/platforms/android-host with layoutlib, Material Components for Android 1.14.0, Android 17 (SDK 37.2, build CLR4.261002.059)	rules/controls/measured/android-material2.v1.json
-compose-styles	cases	48	1	47	48	48	11	Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059)	rules/controls/measured/compose-styles.v1.json
-compose	cases	474	42	129	474	418	0	Measured by scripts/platforms/compose-host with ImageComposeScene, Compose Multiplatform 1.13.0, Kotlin 2.5.0, JDK 21.0.13.1+2-LTS	rules/controls/measured/compose.v1.json
-android-lengths	inputs	147	-	-	-	-	-	Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java	rules/controls/measured/android-lengths.v1.json
-compose-drawing	measured	7	-	-	-	-	-	Measured by scripts/platforms/compose-host with ImageComposeScene, Compose Multiplatform 1.13.0, Kotlin 2.5.0, JDK 21.0.13.1+2-LTS	rules/controls/measured/compose-drawing.v1.json

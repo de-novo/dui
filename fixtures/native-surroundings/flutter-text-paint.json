@@ -1,8 +1,0 @@
-{
-  "platform": "Flutter",
-  "cases": [
-    {"facts":[["painting.TextStyle.decoration",{"api":"dart:ui.TextDecoration.TextDecoration.combine","args":{"decorations":{"value":["none","underline","underline"]}}}]],"proves":{"facts/0":"painting.TextStyle.decoration"},"gives":[{"style":[["textDecorationLine",{"kind":"keyword","value":"underline"}]]}]},
-    {"facts":[["painting.TextStyle.shadows",[{"api":"dart:ui.Shadow.Shadow.new","args":{"offset":{"value":{"dx":-2,"dy":1}},"color":{"value":[2,3,4,128]}}}],{"unit":"dp"}]],"proves":{"facts/0":"painting.TextStyle.shadows"},"gives":[{"style":[["textShadow",{"kind":"textShadows","layers":[{"x":{"value":-2,"unit":"dp"},"y":{"value":1,"unit":"dp"},"blur":{"value":0,"unit":"dp"},"color":"#02030480"}]}]]}]},
-    {"facts":[["widgets.Text.style",{"fontSize":{"value":20,"unit":"dp"},"decorationThickness":{"value":2}}]],"around":[["font.underlineThickness",0.05]],"proves":{"facts/0":"widgets.Text.style"},"gives":[{"style":[["fontSize",{"kind":"length","value":20,"unit":"dp"}],["textDecorationThickness",{"kind":"length","value":2,"unit":"dp"}]]}]}
-  ]
-}

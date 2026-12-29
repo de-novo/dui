@@ -1,2 +1,0 @@
-id	path	form	inventory	role	shape	flags	contract	contractPath	bound	redirected	limit	via	chain	consumer	site	use	action	expression	point	destination	transfer	closure	conditions	atPhase	phasePath	allContexts	outbound	sampleOut	outClosure	outConditions
-sdk05894	dart_plugin_registrant.dart.dartPluginRegistrantLibrary	variable	value	outOfRoots	constant	unexposed	-	-	-	-	outOfRoots	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-

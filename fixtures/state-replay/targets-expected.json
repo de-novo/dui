@@ -1,9 +1,0 @@
-{
-  "text": "first right shadow slot frame",
-  "events": "anonymous clone panel slotted inside",
-  "focus": ["through", "under", "cut", "off"],
-  "hit": {
-    "390": ["blocked"],
-    "1440": ["blocked", "off"]
-  }
-}

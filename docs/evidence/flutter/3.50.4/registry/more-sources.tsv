@@ -1,6 +1,0 @@
-unit	file	sha256	source
-fx01	async/timer.dart	dd23554547616775c04f0738f3f85d5abf84eaa8021b981ab78ed85497058f16	https://github.com/dart-lang/sdk/blob/d3a238dfe09ec01d7a421364e6bca21e8d677ad3/sdk/lib/async/timer.dart
-fx02	collection/hash_set.dart	8a00ebc3497aaa92f5ee8557a37956505fb0d07c57578620ac2ec3369481e336	https://github.com/dart-lang/sdk/blob/d3a238dfe09ec01d7a421364e6bca21e8d677ad3/sdk/lib/collection/hash_set.dart
-fx03	collection/queue.dart	825d022b6ce9cba864a7e6c34486f642b0a2370d0c7478f0ce042618bbd35c4c	https://github.com/dart-lang/sdk/blob/d3a238dfe09ec01d7a421364e6bca21e8d677ad3/sdk/lib/collection/queue.dart
-fx04	core/weak.dart	c34b088c848f2c0dcce4e29828c89af029cb8e527212e3a3c793b77e8127c0a3	https://github.com/dart-lang/sdk/blob/d3a238dfe09ec01d7a421364e6bca21e8d677ad3/sdk/lib/core/weak.dart
-fx05	ffi/ffi.dart	611d4e6f24c46aa65a3c3d8b1762f7d7c9fbf974cca1afb584827c36a888d204	https://github.com/dart-lang/sdk/blob/d3a238dfe09ec01d7a421364e6bca21e8d677ad3/sdk/lib/ffi/ffi.dart
