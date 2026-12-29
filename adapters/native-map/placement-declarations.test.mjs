@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
-import { gtkSizeRules } from "./gtk-sizes.mjs";
+import { gtkSizeRules } from "./gtk-context.mts";
 import { place } from "./observations.mts";
 import { siblingConstraint } from "./relative-layout.mjs";
 
