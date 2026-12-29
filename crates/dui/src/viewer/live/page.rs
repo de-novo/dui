@@ -63,6 +63,9 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     let refused = Refused::default();
     // The page that did not come to rest before this one.
     let mut stuck: Option<Ended> = None;
+    // What the last page had loaded that ended for a newer save. The next one is not to: see
+    // `run_to_the_end`.
+    let mut overtaken: Option<ServedInputs> = None;
     while !ended(cancel) {
         inner.change(cancel, |state| state.page = Openness::Opening);
         let before = stuck.take();
@@ -72,6 +75,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             is_kept_right,
             known: &missed,
             refused: &refused,
+            overtaken: overtaken.as_ref(),
         };
         let run = |attempt: &Arc<AtomicBool>, at_rest: &AtomicBool| {
             open(inner, screen, opening, attempt, at_rest)
@@ -84,11 +88,15 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         let Some((found, end)) = end else {
             continue;
         };
+        let is_overtaken = found.overtaken.is_some();
+        if is_overtaken || found.is_whole {
+            overtaken = found.overtaken;
+        }
         if let Some(script) = found.lost {
             wait_for_repair(origin, &script, cancel);
             continue;
         }
-        if found.is_overtaken {
+        if is_overtaken {
             // In this order the old picture is at no time called current.
             say(Condition::Loading);
             inner.change(cancel, |state| state.server_spoke());
@@ -154,6 +162,8 @@ struct Opening<'a> {
     known: &'a ServedInputs,
     /// Since when no picture was shown because newer saves came.
     refused: &'a Refused,
+    /// What the page before it had loaded, which ended for a newer save. This one goes on then.
+    overtaken: Option<&'a ServedInputs>,
 }
 
 /// Opens the page of `screen` and keeps it open until `cancel` or until it ends. Sets `at_rest` as
@@ -173,6 +183,9 @@ fn open(
         at_rest,
         opening.refused,
     );
+    if let Some(before) = opening.overtaken {
+        follower.run_to_the_end(before);
+    }
     let stays = StaysOpen {
         cancellation: Arc::clone(cancel),
         opened_with: opening.opened_with.map(Path::to_owned),

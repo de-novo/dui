@@ -31,8 +31,10 @@ pub(super) struct Found {
     pub(super) last: Option<Ended>,
     /// A save that the page has not read and will not hear of.
     pub(super) missed: Option<ServedInputs>,
-    /// The server has a newer version of what the page computes with.
-    pub(super) is_overtaken: bool,
+    /// What the page had loaded when it ended because the server had a newer version of some of it.
+    pub(super) overtaken: Option<ServedInputs>,
+    /// The page listened and had missed nothing.
+    pub(super) is_whole: bool,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
@@ -145,6 +147,12 @@ pub(super) struct Follower<'a> {
     refused: &'a Refused,
     /// The page hears each save, so what it shows is of one.
     listens: bool,
+    /// What the server had when this began. Then it goes on beside newer saves: the page before it
+    /// ended for one.
+    start: Option<ServedInputs>,
+    /// The server has another version of something that the page loaded.
+    is_behind: bool,
+    has_opened: bool,
     pub(super) found: Found,
 }
 
@@ -169,8 +177,24 @@ impl<'a> Follower<'a> {
             pending: None,
             refused,
             listens: false,
+            start: None,
+            is_behind: false,
+            has_opened: false,
             found: Found::default(),
         }
+    }
+
+    /// Has the page come to its end beside newer saves. While they keep coming, each page would end
+    /// for the next one, and none would ever be shown. The page `before` it ended like that.
+    pub(super) fn run_to_the_end(&mut self, before: &ServedInputs) {
+        let loaded = self
+            .current()
+            .map(|state| state.screens.loaded(self.screen));
+        let mut changes = ServedChanges::with(&self.inner.texts);
+        let mut loaded = loaded.unwrap_or_default();
+        loaded.extend(before.clone());
+        let start = changes.now(&self.inner.common.origin, &loaded);
+        self.start = Some(start.unwrap_or_default());
     }
 
     /// The kept page of the screen, which can be opened again as it is, and whether the picture
@@ -186,21 +210,37 @@ impl<'a> Follower<'a> {
             PageStep::Heard => self.change(LiveState::server_heard),
             PageStep::Unchanged(revision) => self.publish(Some(revision), Update::Unchanged),
             PageStep::Settled(outcome, sheets, revision) => {
+                if !self.has_opened && self.is_overtaken_by_now(&outcome, known) {
+                    return self.show_behind(outcome);
+                }
                 self.publish(revision, Update::Picture(outcome, sheets))
             }
             PageStep::Computing { inputs, over } => {
                 let screen = self.screen;
                 self.change(|state| state.screens.set_computing(Some(screen), state.revision));
                 let computes = || !ended(self.generation) && !ended(self.cancel) && !ended(&over);
-                self.found.is_overtaken = is_overtaken(self.inner, self.screen, &inputs, &computes);
-                !self.found.is_overtaken
+                if self.start.is_none() && is_overtaken(self.inner, screen, &inputs, &computes) {
+                    self.found.overtaken = Some(inputs);
+                }
+                self.found.overtaken.is_none()
             }
             PageStep::Opened(facts, revision) => {
+                self.has_opened = true;
+                // A later change that computes for long can be repaired again.
+                self.start = None;
+                if self.is_behind {
+                    return self.open_behind(facts);
+                }
                 self.publish(Some(revision), Update::Confirm(facts))
             }
             PageStep::Listens => {
                 self.found.missed = self.missed_programs(known);
+                if self.is_behind {
+                    // The picture was not accepted, so another page has to come to it.
+                    self.found.missed.get_or_insert_default();
+                }
                 self.listens = self.found.missed.is_none();
+                self.found.is_whole = self.listens;
                 self.listens
                     && self.change(|state| {
                         state.page = Openness::Listening;
@@ -210,15 +250,61 @@ impl<'a> Follower<'a> {
         }
     }
 
-    /// A file that only names others by newer addresses is what the page loaded.
-    fn missed_programs(&self, known: &ServedInputs) -> Option<ServedInputs> {
+    /// Whether a page that goes on beside newer saves came to a picture of an older one.
+    fn is_overtaken_by_now(&mut self, outcome: &Outcome, known: &ServedInputs) -> bool {
+        if self.start.is_none() {
+            return false;
+        }
+        self.is_behind = self.missed_of(&outcome.inputs, known).is_some();
+        self.is_behind
+    }
+
+    /// Shows the picture of a page that came to it after a newer save, as an old one. A failure is
+    /// not worth it: the newer save can be the repair.
+    fn show_behind(&mut self, outcome: Outcome) -> bool {
+        self.found.last = Some(Ended::of(&outcome));
+        let start = self.start.take().unwrap_or_default();
         let origin = &self.inner.common.origin;
+        let mut changes = ServedChanges::with(&self.inner.texts);
+        let now = changes.now(origin, &outcome.inputs);
+        let is_whole = outcome.refused.is_empty()
+            && now.as_ref().is_some_and(|now| {
+                changes.is_of_one_save(origin, &start, &outcome.inputs, now) == Some(true)
+            });
+        self.start = Some(now.unwrap_or(start));
+        if is_whole && let Ok(picture) = outcome.picture {
+            self.change(|state| {
+                state
+                    .screens
+                    .show_late(self.screen, picture, state.revision);
+                state.server_spoke();
+            });
+        }
+        true
+    }
+
+    /// The page is open, and what it shows is old already.
+    fn open_behind(&mut self, facts: Option<Box<ServedFacts>>) -> bool {
+        self.at_rest.store(true, Ordering::SeqCst);
+        if let Some(facts) = facts {
+            self.loaded = facts.inputs;
+        }
+        self.change(|state| state.page = Openness::Open)
+    }
+
+    fn missed_programs(&self, known: &ServedInputs) -> Option<ServedInputs> {
         // A page may already be listening while its opening is awaiting confirmation.
         let loaded = match &self.pending {
             Some((_, Update::Picture(outcome, _))) => &outcome.inputs,
             Some((_, Update::Confirm(Some(facts)))) => &facts.inputs,
             Some((_, Update::Confirm(None) | Update::Unchanged)) | None => &self.loaded,
         };
+        self.missed_of(loaded, known)
+    }
+
+    /// A file that only names others by newer addresses is what the page loaded.
+    fn missed_of(&self, loaded: &ServedInputs, known: &ServedInputs) -> Option<ServedInputs> {
+        let origin = &self.inner.common.origin;
         let missed = missed_answers(origin, loaded, known)?;
         let mut changes = ServedChanges::with(&self.inner.texts);
         // Without an answer nothing is proven, and the page is loaded again.

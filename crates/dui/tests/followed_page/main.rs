@@ -14,6 +14,7 @@ mod plain_site;
 mod routes;
 mod same_twice;
 mod saved_sources;
+mod slow_opening;
 mod state_that_draws;
 mod stuck;
 mod two_sizes;

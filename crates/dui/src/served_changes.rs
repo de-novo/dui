@@ -166,6 +166,37 @@ impl ServedChanges {
         Some(changed)
     }
 
+    /// What the server answers by now for all that was `loaded`; nothing when it does not for one.
+    pub(crate) fn now(&mut self, origin: &Url, loaded: &ServedInputs) -> Option<ServedInputs> {
+        self.answers(origin, loaded.keys().cloned().collect())
+    }
+
+    /// Whether a page can only have `loaded` files as they were at one time between `start` and
+    /// `now`. When it has the new version of one file and the old one of another, it can be a page
+    /// that never was. Nothing when the server does not answer.
+    pub(crate) fn is_of_one_save(
+        &mut self,
+        origin: &Url,
+        start: &ServedInputs,
+        loaded: &ServedInputs,
+        now: &ServedInputs,
+    ) -> Option<bool> {
+        let others = |known: &ServedInputs, than: &ServedInputs| -> ServedInputs {
+            let known = known
+                .iter()
+                .filter(|(input, before)| than.get(*input).is_some_and(|answer| answer != *before));
+            let answer = |input| Some((ServedInput::clone(input), now.get(input)?.clone()));
+            known.filter_map(|(input, _)| answer(input)).collect()
+        };
+        let newer = self.new_programs(origin, start, others(start, loaded))?;
+        let older = self.new_programs(origin, loaded, others(loaded, now))?;
+        Some(
+            newer
+                .keys()
+                .all(|new| older.keys().all(|old| old.is_version_of(new))),
+        )
+    }
+
     /// The digests of the answers now. Every new text gets kept.
     fn answers(&mut self, origin: &Url, wanted: BTreeSet<ServedInput>) -> Option<ServedInputs> {
         let texts = &self.texts;
