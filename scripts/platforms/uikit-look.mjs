@@ -9,7 +9,7 @@
 //
 //   node scripts/platforms/uikit-look.mjs            compare with the recorded table
 //   node scripts/platforms/uikit-look.mjs --write    write the table
-import { Facts, controlRegistry, panelSystem, shadesOfTint, withInactive } from "../../target/look-tools/look-facts.cjs";
+import { Facts, controlRegistry, panelSystem, panelTable, shadesOfTint, withInactive } from "../../target/look-tools/look-facts.cjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
@@ -36,9 +36,6 @@ import { list, sectionHeader } from "./uikit-look/tables.mjs";
 import { progress, toggle } from "./uikit-look/values.mjs";
 import { onGround } from "./uikit-look/bar-ground.mjs";
 import { withItemStyles } from "./uikit-look/tab-item-styles.mjs";
-import { bottomSheet } from "./uikit-look/bottom-sheet.mjs";
-import { colorSheet } from "./uikit-look/color-sheet.mjs";
-import { formatItem, formatPanel, formatRow, formatStyle } from "./uikit-look/formats.mjs";
 import { withTopTabs } from "./uikit-look/top-tabs.mjs";
 import { wideColumns } from "./uikit-look/columns.mjs";
 import { phoneBars, phoneGlass } from "./uikit-look/phone-bars.mjs";
@@ -226,8 +223,7 @@ export function table({ mac, phone, panels: measuredPanels, pad, tints }) {
   const controls = {};
   for (const [kind, build] of controlRegistry(bindings)) if (phone || !SHAPED_BY_PHONE.includes(kind)) controls[kind] = build(facts);
   const panels = panelFacts(facts, measuredPanels);
-  const panelBindings = { bottomSheet, colorSheet, formatItem, formatPanel, formatRow, formatStyle };
-  for (const [kind, build] of controlRegistry(panelBindings, true)) controls[kind] = build(panels);
+  Object.assign(controls, panelTable(panels));
   if (phone) Object.assign(controls, phoneBars(panels, controls), { "split-view": wideColumns(panelFacts(facts, pad), sharedGlass(facts), controls["split-view"]) });
   if (phone) phoneGlass(panels);
   controls["navigation-bar"] = onGround(panels, controls["navigation-bar"]);

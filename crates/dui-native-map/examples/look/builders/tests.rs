@@ -575,3 +575,54 @@ fn panel_color_grid_keeps_twelve_hard_stops_and_optional_opacity() {
     assert_eq!(parts[3].at("only"), &words(&["!has:opaque"]));
     assert_eq!(parts[5].at("parts").items().len(), 7);
 }
+
+#[test]
+fn panel_table_preserves_shared_measurement_order_and_format_layers() {
+    let f = phone_panels();
+    let table = panel_table(&f).expect("complete phone panel table");
+    let kinds = table
+        .pairs()
+        .iter()
+        .map(|(key, _)| key.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(kinds.len(), 23);
+    assert_eq!(
+        &kinds[..4],
+        [
+            "action-sheet",
+            "alert-dialog",
+            "dialog-action",
+            "sheet-action"
+        ]
+    );
+    assert_eq!(
+        &kinds[19..],
+        [
+            "text-format-panel",
+            "text-format-row",
+            "text-format-item",
+            "text-format-style"
+        ]
+    );
+    let items = table.at("text-format-item").at("root").at("parts").items();
+    assert_eq!(items.len(), 13);
+    assert_eq!(items[1].at("parts").items().len(), 4);
+    assert_eq!(items[2].at("parts").items().len(), 3);
+    let underline = &items[1].at("parts").items()[2].at("parts").items()[0];
+    assert_eq!(
+        underline.at("parts").items()[1].string("glyph"),
+        Some("format-underline1")
+    );
+    let well = &items[0].at("parts").items()[0];
+    let stops = well.at("parts").items()[0]
+        .at("style")
+        .at("fillLayers")
+        .at("layers")
+        .items()[0]
+        .at("paint")
+        .at("stops")
+        .items();
+    assert_eq!(stops.len(), 25);
+    assert_eq!(stops[0].at("color"), stops[24].at("color"));
+    assert!(f.tokens.borrow().contains_key("formatPale"));
+}

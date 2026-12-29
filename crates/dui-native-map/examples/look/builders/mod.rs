@@ -91,7 +91,7 @@ mod area;
 mod calendar;
 mod registry;
 #[cfg(target_arch = "wasm32")]
-pub(super) use registry::{CONTROLS, PANELS};
+pub(super) use registry::CONTROLS;
 mod containers;
 mod empty;
 mod fields;
@@ -127,3 +127,13 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
 
 #[cfg(test)]
 mod tests;
+
+// Complete the panel table in measurement order. Earlier builders establish
+// the glyphs and tokens referenced by later entries.
+pub(super) fn panel_table(f: &impl Measurements) -> Read<F> {
+    let mut table = F::object([]);
+    for &kind in registry::PANELS {
+        table.put(kind, panels::build(f, kind)?);
+    }
+    Ok(table)
+}

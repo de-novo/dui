@@ -446,13 +446,10 @@ operation!(panel_system, |facts| {
     Ok(copy)
 });
 
-operation!(control_registry, |_f, panels| {
-    let rows = if panels.yes() {
-        builders::PANELS
-    } else {
-        builders::CONTROLS
-    };
-    let pairs = rows
+operation!(panel_table, |f| builders::panel_table(&f)
+    .and_then(|table| transfer(&table)));
+operation!(control_registry, |_f| {
+    let pairs = builders::CONTROLS
         .iter()
         .map(|&(kind, binding)| F::List(vec![F::Text(kind.into()), F::Text(binding.into())]))
         .collect();
