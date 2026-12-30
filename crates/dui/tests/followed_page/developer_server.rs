@@ -717,6 +717,8 @@ fn dui_from(root: &Path, executable: &Path) -> Command {
     command
         .env("HOME", root.join("home"))
         .env("TMPDIR", temporary)
+        // The page of a server has the zone of the computer.
+        .env("TZ", "UTC")
         .stderr(Stdio::null());
     command
 }
