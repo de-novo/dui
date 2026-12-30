@@ -1,6 +1,8 @@
 //! Synchronous WebAssembly entry for development tools only. Node copies the
 //! request into a buffer owned by this instance, then reads the reply before
 //! the next call. Scalar math and collection imports, no WASI or foreign pointers.
+#[path = "bridge/android_files/mod.rs"]
+mod android_files;
 mod bridge;
 #[path = "bridge/case_pictures.rs"]
 mod case_pictures;
@@ -60,6 +62,7 @@ struct Input {
     recipe: Option<dui_native_map::recipes::Recipe>,
     drawing: Option<String>,
     calls: Option<drawn::Calls>,
+    android_files: Option<android_files::Request>,
     android: Option<dui_native_map::android::Action>,
     flutter: Option<String>,
     superellipse: Option<[drawing::shapes::Radius; 4]>,
@@ -114,6 +117,9 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     }
     if let Some(query) = input.palette {
         return serde_json::to_vec(&query.reply(input.value));
+    }
+    if let Some(request) = input.android_files {
+        return request.reply();
     }
     if let Some(action) = input.android {
         return action.reply(input.value.as_ref().unwrap_or(&FactValue::Null));
