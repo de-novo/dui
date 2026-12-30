@@ -1,4 +1,4 @@
-//! Row inputs from src/cell-rows/boxes.ts. Each named scene holds the children
+//! Row inputs from src/cell-rows/{boxes,motion}.ts. Each named scene holds the children
 //! of the common stage, before adding the parent, contrast or tested declaration.
 use super::fixture::{
     color, keyword, location, model, px, region_equal, source, stage, standard_spec, text,
@@ -13,11 +13,18 @@ use std::sync::LazyLock;
 mod box_css;
 static BOXES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("boxes.json")).expect("box row inputs"));
+static MOTION: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("motion.json")).expect("motion row inputs"));
+
+fn table(p: &str) -> Option<&'static Value> {
+    [&*BOXES, &*MOTION]
+        .into_iter()
+        .find(|table| table["rows"].get(p).is_some())
+}
+
 const TOKEN: &str = "src/Fixture.tsx#cellToken";
 pub(super) fn handles(cell: &Value) -> bool {
-    cell["property"]
-        .as_str()
-        .is_some_and(|p| BOXES["rows"].get(p).is_some())
+    cell["property"].as_str().and_then(table).is_some()
 }
 fn word(v: &Value) -> &str {
     v.as_str().expect("fixture word")
@@ -164,7 +171,11 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            box_css::write(p, v, &values, &mut declarations)?;
+            if MOTION["rows"].get(p).is_some() {
+                motion_css(p, v, &values, &mut declarations)?;
+            } else {
+                box_css::write(p, v, &values, &mut declarations)?;
+            }
         }
         let tag = word(&node["tag"]);
         let mut html = format!(
@@ -182,7 +193,8 @@ impl Scene<'_> {
 pub(super) fn draw(cell: &Value) -> Result<Value> {
     let id = word(&cell["id"]);
     let p = word(&cell["property"]);
-    let row = &BOXES["rows"][p];
+    let table = table(p).ok_or("missing row table")?;
+    let row = &table["rows"][p];
     let input = &cell["value"];
     let (test, contrast) = pair(p, row, input)?;
     let scene = Scene {
@@ -193,7 +205,7 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
     };
     let percent = input["unit"] == "percent" && row["percent"].is_string();
     let key = word(&row[if percent { "percent" } else { "scene" }]);
-    let root=scene.build(&json!({"style":{"width":px(160.),"height":px(100.),"background":color("#ffffff"),"fontSize":px(20.),"color":color("#111111"),"position":keyword("relative")},"children":BOXES["scenes"][key]}),"root");
+    let root=scene.build(&json!({"style":{"width":px(160.),"height":px(100.),"background":color("#ffffff"),"fontSize":px(20.),"color":color("#111111"),"position":keyword("relative")},"children":table["scenes"][key]}),"root");
     let mut equal = region_equal();
     let mut differ = json!({"type":"regionsDiffer","reference":stage(128),"baseline":stage(256)});
     if percent {
@@ -218,4 +230,79 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
         format!("adapter writes the model value as the CSS {css} of the same meaning")
     };
     Ok(json!({"cell":id,"model":model,"spec":spec,"mapping":mapping}))
+}
+
+// The path and distance follow the declaration. Rotation and paired axes are
+// composed from the final values each time a contributing property is written.
+fn motion_css(p: &str, v: &Value, values: &Value, out: &mut Vec<String>) -> Result<()> {
+    let name = word(&MOTION["rows"][p]["css"]);
+    let value = match name {
+        "offset-path" => {
+            if let Some(segments) = v["clips"][0]["shape"]["path"]["segments"].as_array() {
+                let path = segments
+                    .iter()
+                    .map(|segment| {
+                        let command = if segment["kind"] == "move" { "M" } else { "L" };
+                        format!("{command}{} {}", segment["x"], segment["y"])
+                    })
+                    .collect::<Vec<_>>();
+                format!("path(\"{}\")", path.join(" "))
+            } else {
+                box_css::shape(v)?
+            }
+        }
+        "offset-distance" => css(v)?,
+        "offset-rotate" => {
+            let mode = values["offsetRotateMode"]["value"]
+                .as_str()
+                .unwrap_or("auto");
+            let angle = values["offsetRotateAngle"]["value"]
+                .as_f64()
+                .unwrap_or_default();
+            if mode == "fixed" {
+                format!("{angle}deg")
+            } else {
+                format!("{mode} {angle}deg")
+            }
+        }
+        "offset-position" | "offset-anchor" => {
+            let prefix = &p[..p.len() - 1];
+            let initial = if name == "offset-position" {
+                "normal"
+            } else {
+                "auto"
+            };
+            let mut parts = Vec::new();
+            for axis in ["X", "Y"] {
+                let key = format!("{prefix}{axis}");
+                parts.push(
+                    values
+                        .get(&key)
+                        .map(css)
+                        .transpose()?
+                        .unwrap_or_else(|| initial.into()),
+                );
+            }
+            if parts.iter().all(|value| value == initial) {
+                initial.into()
+            } else if name == "offset-position" && parts.iter().any(|value| value == "auto") {
+                return Ok(());
+            } else {
+                parts
+                    .iter()
+                    .map(|value| {
+                        if value == initial {
+                            "50%"
+                        } else {
+                            value.as_str()
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            }
+        }
+        _ => return Err(format!("missing motion property {name}").into()),
+    };
+    out.push(format!("{name}: {value}"));
+    Ok(())
 }
