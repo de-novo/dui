@@ -112,7 +112,14 @@ const urls = new Map<string, ServedFile>();
 const newestScripts = new Map<string, string>();
 /** Where the scripts of the document came from. */
 export const scriptAddresses = new Set<string>();
-export const servedStatistics = { requests: 0, scripts: 0, bytes: 0, waitedMs: 0 };
+export const servedStatistics = {
+  requests: 0,
+  scripts: 0,
+  bytes: 0,
+  waitedMs: 0,
+  /** The document is the server's page for an address that it does not have. */
+  missingPage: false,
+};
 
 if (servedMode) {
   // A thread starts with a look at the folder that it works in, and a caller that is gone can have
@@ -148,6 +155,12 @@ function isPageInPlace(destination: string, { type, body }: Reply) {
   if (!rules.dui_served_check_html(destination.length)) return false;
   putUnits(Buffer.from(body ?? []).toString("latin1"));
   return Boolean(rules.dui_served_html_body());
+}
+/** The page that a browser shows for a document that the server does not have. `get_page` of
+ * dui-loopback has the same rule. */
+function isMissingPage({ status, type, body }: Reply) {
+  const kind = (type ?? "").split(";")[0].trim().toLowerCase();
+  return status === 404 && kind === "text/html" && /\S/.test(Buffer.from(body ?? []).toString());
 }
 /** Asks for a resource that will be needed soon; a later read finds it on its way. */
 export function requestServed(url: string, destination = "script") {
@@ -212,7 +225,9 @@ function answerOf(url: string, destination: string): Answer {
     if (destination === "document")
       throw new Error(`the local server does not answer ${url}: ${reply.error}`);
   }
-  const served = savedFile(key, url, reply);
+  const isMissing = destination === "document" && isMissingPage(reply);
+  if (isMissing) servedStatistics.missingPage = true;
+  const served = savedFile(key, url, isMissing ? { ...reply, status: 200 } : reply);
   if (served && destination === "script") {
     newestScripts.set(new URL(url).pathname, served.file);
     servedStatistics.scripts += 1;

@@ -44,7 +44,10 @@ impl ServedPictures for Inner {
     }
 
     fn hear_of_saves(&self, files: &BTreeSet<String>) {
-        self.change_sources(|state| state.screens.hear_of_saves(files, state.revision));
+        self.change_sources(|state| {
+            state.saves += 1;
+            state.screens.hear_of_saves(files, state.revision);
+        });
     }
 
     fn take_routes_note(&self, note: Option<&Value>) {

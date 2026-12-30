@@ -5,6 +5,7 @@ use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 
+use dui_expand::document_route::address_of_template;
 pub(crate) use dui_expand::document_route::normalize_route_path;
 pub(super) use dui_expand::document_route::{route_from_url, screen_matches_route};
 
@@ -290,17 +291,21 @@ fn deterministic_template_route_input(template: &str) -> Option<String> {
 
 /// The address of a screen with parameters when nothing gives them a value.
 fn made_up_address(template: &str) -> Result<String, String> {
-    deterministic_template_route_input(template).ok_or_else(|| {
-        format!(
-            "execution-input-missing: route template {template} requires concrete route inputs in the selected state"
-        )
-    })
+    deterministic_template_route_input(template).ok_or_else(|| needs_inputs(template))
+}
+
+fn needs_inputs(template: &str) -> String {
+    format!(
+        "execution-input-missing: route template {template} requires concrete route inputs in the selected state"
+    )
 }
 
 /// Where a running server is asked for `screen`, and whether dui made up a part of it. The address
 /// of the selected state counts when it leads to this screen: a state belongs to all screens.
+/// `screens` are all of the application.
 pub(crate) fn served_address(
     screen: &sm::Screen,
+    screens: &[sm::Screen],
     inputs: Option<&Value>,
     state: Option<&str>,
 ) -> Result<(String, bool), String> {
@@ -318,7 +323,7 @@ pub(crate) fn served_address(
         });
     match declared {
         Some(url) => Ok((url[url::Position::BeforePath..].to_owned(), false)),
-        None => made_up_address(template).map(|address| (address, true)),
+        None => address_of_template(screen, screens).ok_or_else(|| needs_inputs(template)),
     }
 }
 
@@ -442,7 +447,8 @@ mod tests {
         let mut model = screens_model(&[("/tag/x", "home.ts#Home")]);
         let screen = &mut model.screens[0];
         let address = |screen: &sm::Screen, inputs: Option<&Value>| {
-            served_address(screen, inputs, None).expect("address")
+            let screens = std::slice::from_ref(screen);
+            served_address(screen, screens, inputs, None).expect("address")
         };
         assert_eq!(address(screen, None), ("/tag/x".into(), false));
         screen.route = None;
@@ -455,9 +461,16 @@ mod tests {
         ] {
             assert_eq!(address(screen, Some(&state(url))), expected);
         }
-        screen.route_template = Some("/docs/*".into());
-        let missing = served_address(screen, None, None).expect_err("no value");
-        assert!(missing.contains("/docs/*"), "{missing}");
+        screen.route_template = Some("/docs/*rest".into());
+        assert_eq!(address(screen, None), ("/docs/mock".into(), true));
+        let named = state("/docs/start/install");
+        let own = ("/docs/start/install".to_owned(), false);
+        assert_eq!(address(screen, Some(&named)), own);
+        for template in ["/docs/v[number]", "/docs/v[number]/:id"] {
+            screen.route_template = Some(template.into());
+            let missing = served_address(screen, &[], None, None).expect_err("no value");
+            assert!(missing.contains(template), "{missing}");
+        }
     }
 
     #[test]

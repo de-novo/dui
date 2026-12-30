@@ -435,9 +435,23 @@ fn model_of_output(
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
     let notes = page_errors_diagnostics(output)
         .chain(unproven_message_diagnostic(output))
+        .chain(missing_page_diagnostic(context, output))
         .chain(replay_page::lost_component_diagnostic(output, component));
     converted.diagnostics.extend(notes);
     Ok(converted)
+}
+
+/// The note that the server has no page at the address, with the page that says so.
+fn missing_page_diagnostic(context: &ProbeContext, output: &Value) -> Option<sm::Diagnostic> {
+    let is_missing = output["served"]["missingPage"] == true;
+    let route = context.asked_route().filter(|_| is_missing)?;
+    Some(sm::Diagnostic {
+        code: "page-not-found".to_owned(),
+        message: format!(
+            "The server answered {route} with status 404. This is its page for an address that it does not have."
+        ),
+        location: None,
+    })
 }
 
 /// The model of an output that `converted_output` proved before, with other stylesheets since.

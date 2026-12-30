@@ -7,10 +7,10 @@ use super::{
     ended,
     follower::Found,
     missed::unchanged,
-    page::say,
+    page::{say, wait_for_page},
     repair::{Ended, has_changed},
 };
-use crate::{served_inputs::ServedInputs, silent_save::ProjectFiles};
+use crate::{served_inputs::ServedInputs, served_page::MissingPage, silent_save::ProjectFiles};
 use dui_ports::FollowEnd;
 use serde_json::Value;
 use std::{
@@ -42,6 +42,8 @@ pub(super) struct SameEnd {
     files: Option<ProjectFiles>,
     /// Its last picture, when that is a later one than the one it opened with.
     later: Option<Drawn>,
+    /// The page that the server does not have, when this one was in its place.
+    missing: Option<MissingPage>,
 }
 
 impl SameEnd {
@@ -66,6 +68,7 @@ impl SameEnd {
             loaded,
             files: ProjectFiles::open(&inner.source.session.source_root()),
             later: later.flatten(),
+            missing: found.missing.clone(),
         })
     }
 
@@ -107,7 +110,10 @@ impl SameEnd {
             let failed = Condition::Failed(reason);
             state.screens.set_condition(screen, failed, revision);
         });
-        wait(inner, screen, now, before.files, heard, cancel);
+        match &self.missing {
+            Some(missing) => wait_for_page(inner, missing, cancel),
+            None => wait(inner, screen, now, before.files, heard, cancel),
+        }
         say(inner, screen, Condition::Loading, cancel);
         inner.change(cancel, LiveState::server_spoke);
         true

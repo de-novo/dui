@@ -1,7 +1,7 @@
 //! A page that measures one text after another in an element of its own and draws only what it has
 //! a size for, as a chart does with the labels of its axis.
 
-use super::developer_server::{Card, EACH_LOAD, PATIENCE, Server, Viewer, is_current, next};
+use super::developer_server::{Card, PATIENCE, Server, Viewer, is_current, next};
 use serde_json::json;
 use std::{
     thread,
@@ -134,7 +134,7 @@ fn a_click_that_opens_something_with_new_sizes_measures_it() {
 /// script is displayed, as the one that holds the tools of `next dev`.
 fn page_with_an_id(head: &str, words: &str) -> String {
     let id = format!(
-        "<p>{words}</p><div><script>self.request = '{EACH_LOAD}';</script></div>\
+        "<p>{words}</p><div><script>self.request = 'load-{{{{number}}}}';</script></div>\
          <script class=\"tools\" type=\"text/plain\">Tools of {words}</script>"
     );
     let head = &format!("<style>.tools {{ display: inline-block }}</style>{head}");

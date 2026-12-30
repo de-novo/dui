@@ -24,6 +24,8 @@ pub(super) use screens::ScreenSource;
 use crate::{
     served_changes::SharedTexts,
     served_inputs::{ServedInput, ServedInputs},
+    served_texts::PackedText,
+    silent_save::Saved,
 };
 use asking::Asking;
 use dui_ports::Words;
@@ -137,6 +139,10 @@ struct LiveState {
     last_word: Option<Instant>,
     /// The same without the echoes, which are answers to dui's own questions and no save.
     last_news: Option<Instant>,
+    /// The same without all that the server said while dui asked it something.
+    unasked_news: Option<Instant>,
+    /// How often saved source files were heard of.
+    saves: u64,
     /// Everything that the picture of the shown screen is made of was read after this.
     read_after: Option<Instant>,
     /// The shown screen, and what to say about a saved file that its page did not hear of.
@@ -156,6 +162,9 @@ enum Openness {
     Open,
     Listening,
 }
+
+/// The last news that is no answer of the server to dui, and how often saved source files were heard of.
+type News = (Option<Instant>, u64);
 
 /// Ends what holds a copy of its flag.
 struct Cancel(Arc<AtomicBool>);
@@ -194,6 +203,10 @@ struct Outcome {
     refused: Vec<ServedInput>,
     /// The scripts that its errors came from.
     failed: Vec<ServedInput>,
+    /// The document that it was made of, by its digest.
+    document: Option<(String, PackedText)>,
+    /// The server was asked for all of it after this.
+    began: Instant,
     /// The page, when it was loaded once and closed.
     kept: Option<Arc<dyn Restylable>>,
 }
@@ -409,6 +422,8 @@ impl LiveState {
             page: Openness::Opening,
             last_word: None,
             last_news: None,
+            unasked_news: None,
+            saves: 0,
             read_after: None,
             silence: None,
             answers: ServedInputs::default(),
@@ -429,6 +444,7 @@ impl LiveState {
         self.turns.rest();
         self.last_word = None;
         self.last_news = None;
+        self.unasked_news = None;
         self.read_after = None;
         self.silence = None;
         self.sheets.clear();
@@ -446,7 +462,7 @@ impl LiveState {
         let is_repeated = words == Words::Repeated;
         let can_be_echo = is_repeated || self.screens.can_echo();
         self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
-        self.take_as_word(now, !can_be_echo);
+        self.take_as_word(now, !can_be_echo, self.turns.hears_only_answers());
     }
 
     /// A word of the server can mean a change for any screen. What it only says again does not:
@@ -455,6 +471,7 @@ impl LiveState {
         let now = Instant::now();
         self.screens.set_computing(None, self.revision);
         let is_echo = self.screens.take_echo();
+        let is_answer = self.turns.hears_only_answers();
         if self.turns.hears_nothing() {
             self.turns.rest();
             return;
@@ -465,7 +482,7 @@ impl LiveState {
             self.turns.rest();
             self.turns.ask();
         }
-        self.take_as_word(now, !is_echo);
+        self.take_as_word(now, !is_echo, is_answer);
     }
 
     /// The server said only what it had said before, and the page is the same. The next question to
@@ -478,16 +495,18 @@ impl LiveState {
             return;
         }
         self.turns.end_echo(now);
-        self.take_as_word(now, false);
+        self.take_as_word(now, false, false);
     }
 
-    /// A file was saved, and it was still the old one at `after`. When the server says something new
-    /// about that, all screens are looked at for it. Otherwise they are looked at for the save itself:
-    /// the server can have repeated something, or tell nobody.
-    fn file_saved(&mut self, after: Instant, now: Instant) {
-        if self.last_news.is_none_or(|news| news < after) {
-            self.turns.echo(now);
+    /// A file was `saved`. When the server says something new about that, all screens are looked at
+    /// for it. Otherwise they are looked at for the save itself: the server can have repeated
+    /// something, or tell nobody. The word of the server can have come before.
+    fn file_saved(&mut self, saved: Saved) {
+        let news = self.last_news.filter(|news| *news >= saved.after);
+        if news.is_none() {
+            self.turns.echo(saved.before);
         }
+        self.screens.saved(&self.shown, saved, news, self.revision);
     }
 
     /// The page of the shown screen takes nothing in any more. One that was open has everything
@@ -504,17 +523,25 @@ impl LiveState {
     /// The shown page tells no more what it heard last. When that is not clear, it counts as news.
     fn stop_hearing(&mut self) -> bool {
         if self.hears_something_unclear() {
-            self.last_news = Some(Instant::now());
+            let now = Some(Instant::now());
+            self.last_news = now;
+            if !self.turns.hears_only_answers() {
+                self.unasked_news = now;
+            }
         }
         self.turns.rest()
     }
 
     /// What a page says before it listens is no answer to a save.
-    fn take_as_word(&mut self, now: Instant, is_news: bool) {
+    fn take_as_word(&mut self, now: Instant, is_news: bool, is_answer: bool) {
         if self.page == Openness::Listening {
             self.last_word = Some(now);
             if is_news {
                 self.last_news = Some(now);
+                if !is_answer {
+                    self.unasked_news = Some(now);
+                }
+                self.screens.server_answered(now);
             }
         }
     }
@@ -525,6 +552,11 @@ impl LiveState {
         let now = Some(Instant::now());
         self.last_word = now;
         self.last_news = now;
+        self.unasked_news = now;
+    }
+
+    fn news(&self) -> News {
+        (self.unasked_news, self.saves)
     }
 
     /// Whether there can have been a save since the last news was `last_news`. What the shown page
@@ -590,6 +622,10 @@ impl Inner {
                 state.silence = silence;
             });
         }
+    }
+
+    fn news(&self) -> News {
+        self.lock().map(|state| state.news()).unwrap_or_default()
     }
 
     /// Changes what is known, unless `cancel` ended the work that found it out. A newer order

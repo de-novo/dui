@@ -214,6 +214,16 @@ impl DuiDesktopView {
         })
     }
 
+    /// That the followed server has no page at the address of the screen.
+    pub(super) fn not_found(&self, run: &RunItem, screen: &ScreenItem, width: u32) -> Option<&str> {
+        let (live, name) = self.live_screen(run, screen, width)?;
+        let cards = live.pictures.get(&name)?.cards.values();
+        cards.into_iter().find_map(|card| match card {
+            CardModel::Painted(painted) => painted.not_found.as_deref(),
+            CardModel::Unrenderable(_) => None,
+        })
+    }
+
     pub(super) fn live_notice(
         &self,
         run: &RunItem,
