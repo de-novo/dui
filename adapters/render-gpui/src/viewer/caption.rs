@@ -214,7 +214,7 @@ mod tests {
         };
         let gone = json!({"code": "page-not-found", "message": "status 404"});
         let error = json!({"code": "page-errors", "message": "boom"});
-        let made_up = json!([{"expression": "execution.url", "provenance": "value": "/docs/mock", "provenance": "mock: dui"}]);
+        let made_up = json!([{"expression": "execution.url", "value": "/docs/mock", "provenance": "mock: dui"}]);
         let real = json!({"diagnostics": [gone, error]});
         assert_eq!(said(real, 40), "/docs · not found");
         let mock = json!({"diagnostics": [gone], "mockValues": made_up});

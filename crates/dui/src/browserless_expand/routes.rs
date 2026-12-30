@@ -290,11 +290,13 @@ fn deterministic_template_route_input(template: &str) -> Option<String> {
 
 /// The address of a screen with parameters when nothing gives them a value.
 fn made_up_address(template: &str) -> Result<String, String> {
-    deterministic_template_route_input(template).ok_or_else(|| {
-        format!(
-            "execution-input-missing: route template {template} requires concrete route inputs in the selected state"
-        )
-    })
+    deterministic_template_route_input(template).ok_or_else(|| needs_inputs(template))
+}
+
+fn needs_inputs(template: &str) -> String {
+    format!(
+        "execution-input-missing: route template {template} requires concrete route inputs in the selected state"
+    )
 }
 
 /// Where a running server is asked for `screen`, and whether dui made up a part of it. The address
@@ -320,8 +322,7 @@ pub(crate) fn served_address(
         });
     match declared {
         Some(url) => Ok((url[url::Position::BeforePath..].to_owned(), false)),
-        None => address_of_template(screen, screens)
-            .ok_or_else(|| made_up_address(template).err().unwrap_or_default()),
+        None => address_of_template(screen, screens).ok_or_else(|| needs_inputs(template)),
     }
 }
 
@@ -464,9 +465,11 @@ mod tests {
         let named = state("/docs/start/install");
         let own = ("/docs/start/install".to_owned(), false);
         assert_eq!(address(screen, Some(&named)), own);
-        screen.route_template = Some("/docs/v[number]".into());
-        let missing = served_address(screen, &[], None, None).expect_err("no value");
-        assert!(missing.contains("/docs/v[number]"), "{missing}");
+        for template in ["/docs/v[number]", "/docs/v[number]/:id"] {
+            screen.route_template = Some(template.into());
+            let missing = served_address(screen, &[], None, None).expect_err("no value");
+            assert!(missing.contains(template), "{missing}");
+        }
     }
 
     #[test]
