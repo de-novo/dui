@@ -10,12 +10,14 @@ pub(super) struct Beside<'a> {
     /// The state that is shown because the default one draws nothing.
     state: Option<&'a str>,
     data: Option<DataMark>,
-    /// That the page raised errors, or that nothing proves the picture to be the application's.
+    /// That it is a page in place of the asked one, that the page raised errors, or that nothing proves the picture to be the application's.
     note: Option<&'static str>,
 }
 
 /// How a caption says that the page raised errors.
 const PAGE_ERROR: &str = "page error";
+/// How a caption says that this is the server's page for an address that it does not have.
+const NOT_FOUND: &str = "not found";
 const UNVERIFIED: &str = "unverified";
 
 impl<'a> Beside<'a> {
@@ -24,7 +26,9 @@ impl<'a> Beside<'a> {
             ends_at: card.ends_at(),
             state: card.shown_state().map(|state| state.name.as_str()),
             data: card.data_mark(),
-            note: if card.raised_an_error() {
+            note: if !card.not_found().is_empty() {
+                Some(NOT_FOUND)
+            } else if card.raised_an_error() {
                 Some(PAGE_ERROR)
             } else {
                 (!card.unverified().is_empty()).then_some(UNVERIFIED)
@@ -44,7 +48,7 @@ impl<'a> Beside<'a> {
 }
 
 /// The caption of a card with a picture: its name, where the application went, where the data is
-/// from, and whether the page raised errors or is not verified. A card that ends elsewhere keeps its own name first, so that the two stay apart.
+/// from, and whether the page was not found, raised errors or is not verified. A card that ends elsewhere keeps its own name first, so that the two stay apart.
 pub(super) fn caption_text(name: &str, beside: &Beside<'_>, max: usize) -> String {
     let origins = beside.origins();
     let whole = captioned(name, &marks(beside, &origins), max);
@@ -106,7 +110,8 @@ pub(super) fn cut(text: &str, max: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::{Beside, PAGE_ERROR, caption_text};
-    use crate::viewer::archive::DataMark;
+    use crate::viewer::archive::{Archive, DataMark, test_support::interactive_fixture_json};
+    use serde_json::{Value, json};
 
     #[test]
     fn a_caption_says_that_data_is_mocked_at_every_width() {
@@ -193,5 +198,27 @@ mod tests {
         );
         assert_eq!(caption(Some("/home"), None, 20), "/start · page error");
         assert_eq!(caption(Some("/home"), mocked, 10), "page error");
+    }
+
+    #[test]
+    fn a_caption_says_that_the_server_does_not_have_the_page() {
+        let said = |notes: Value, max| {
+            let mut model: Value =
+                serde_json::from_str(&interactive_fixture_json()).expect("fixture");
+            for name in ["diagnostics", "mockValues"] {
+                model[name] = notes.get(name).cloned().unwrap_or_else(|| json!([]));
+            }
+            let sent = dui_core::source_model::share_styles(model).to_string();
+            let archive = Archive::read(&sent).expect("model");
+            caption_text("/docs", &Beside::of(&archive.cards[0]), max)
+        };
+        let gone = json!({"code": "page-not-found", "message": "status 404"});
+        let error = json!({"code": "page-errors", "message": "boom"});
+        let made_up = json!([{"expression": "execution.url", "value": "/docs/mock", "provenance": "mock: dui"}]);
+        let real = json!({"diagnostics": [gone, error]});
+        assert_eq!(said(real, 40), "/docs · not found");
+        let mock = json!({"diagnostics": [gone], "mockValues": made_up});
+        assert_eq!(said(mock.clone(), 40), "/docs · mock data · not found");
+        assert_eq!(said(mock, 12), "not found");
     }
 }

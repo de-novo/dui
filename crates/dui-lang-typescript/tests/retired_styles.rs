@@ -100,6 +100,7 @@ fn camel(property: &str) -> String {
 fn every_retired_property_has_a_sample() {
     let mut listed: Vec<&str> = RETIRED_CSS.iter().map(|(name, _)| *name).collect();
     listed.sort_unstable();
+    listed.dedup();
     let samples = samples();
     let named: Vec<&str> = samples.iter().map(|s| s.property.as_str()).collect();
     assert_eq!(named, listed);
@@ -166,5 +167,31 @@ fn a_condition_that_does_not_hold_reports_nothing() {
             let [a, _] = page(&css, "");
             assert_eq!(reported(&a), [""; 0], "{css}");
         }
+    }
+}
+
+#[test]
+fn shorthand_resets_do_not_report_retired_properties() {
+    for element in page("*{font:16px/1.5 serif}", "") {
+        assert!(!reported(&element).contains(&"font-size-adjust"));
+    }
+    for (name, value, property) in [
+        ("font", "bold 16px Arial", "font-size-adjust"),
+        (
+            "font-synthesis",
+            "style small-caps",
+            "font-synthesis-small-caps",
+        ),
+    ] {
+        for raw in [value, "initial", "inherit", "unset", "revert"] {
+            let [a, _] = page(&format!(".a{{{name}:{raw}}}"), "");
+            assert!(!reported(&a).contains(&property), "{name}: {raw}");
+        }
+    }
+    for [a, _] in [
+        page(".a{font-synthesis:none}", ""),
+        page("", "fontSynthesis: \"none\""),
+    ] {
+        assert!(reported(&a).contains(&"font-synthesis-small-caps"));
     }
 }

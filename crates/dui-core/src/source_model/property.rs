@@ -1409,6 +1409,17 @@ pub const RETIRED_STYLES: &[StyleProperty] = &[
     StyleProperty::EmbeddedContentSizing,
     StyleProperty::MarginTrim,
     StyleProperty::BaselineSource,
+    StyleProperty::TextDecorationInsetStart,
+    StyleProperty::TextDecorationInsetEnd,
+    StyleProperty::TextEmphasisMark,
+    StyleProperty::TextEmphasisPosition,
+    StyleProperty::TextEmphasisColor,
+    StyleProperty::CombinedUprightText,
+    StyleProperty::VerticalGlyphOrientation,
+    StyleProperty::FontPalette,
+    StyleProperty::FontSizeAdjust,
+    StyleProperty::FontSizeAdjustMetric,
+    StyleProperty::FontSynthesisSmallCaps,
 ];
 
 impl StyleProperty {

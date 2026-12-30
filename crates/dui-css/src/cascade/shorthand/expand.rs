@@ -149,6 +149,7 @@ fn expand<'v>(name: &str, value: &'v str) -> Expansion<'v> {
         "place-content" => expand_place(name, ["align-content", "justify-content"], into),
         "font-variant" => expand_font_variant(name, into),
         "font" => expand_font(into),
+        "font-synthesis" | "text-emphasis" => expand_simple(name, into),
         "text-wrap" => expand_text_wrap(name, into),
         "text-decoration" => match parse_text_decoration(value) {
             Some(parts) => into.set_all(parts),
@@ -216,8 +217,17 @@ fn expand_legacy_break_inside(expansion: &mut Expansion<'_>) {
 }
 
 fn expand_simple(name: &str, expansion: &mut Expansion<'_>) {
-    let Some(parts) = crate::simple_shorthand::expand(name, expansion.value) else {
-        return expansion.fail(crate::simple_shorthand::targets(name).unwrap_or_default());
+    // The cascade includes retired parts so they can win, reset or be reported.
+    let parts = match name {
+        "font-synthesis" => crate::simple_shorthand::font_synthesis(&css_words(expansion.value)),
+        "text-emphasis" => crate::simple_shorthand::text_and_color(
+            super::targets::TEXT_EMPHASIS,
+            &css_words(expansion.value),
+        ),
+        _ => crate::simple_shorthand::expand(name, expansion.value),
+    };
+    let Some(parts) = parts else {
+        return expansion.fail_shorthand(name);
     };
     for (property, part) in parts {
         if let Some(part) = part {

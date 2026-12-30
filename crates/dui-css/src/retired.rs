@@ -18,6 +18,17 @@ pub const RETIRED_CSS: &[(&str, P)] = &[
     ("frame-sizing", P::EmbeddedContentSizing),
     ("margin-trim", P::MarginTrim),
     ("baseline-source", P::BaselineSource),
+    ("text-decoration-inset", P::TextDecorationInsetStart),
+    ("text-decoration-inset", P::TextDecorationInsetEnd),
+    ("text-emphasis-style", P::TextEmphasisMark),
+    ("text-emphasis-position", P::TextEmphasisPosition),
+    ("text-emphasis-color", P::TextEmphasisColor),
+    ("text-combine-upright", P::CombinedUprightText),
+    ("text-orientation", P::VerticalGlyphOrientation),
+    ("font-palette", P::FontPalette),
+    ("font-size-adjust", P::FontSizeAdjust),
+    ("font-size-adjust", P::FontSizeAdjustMetric),
+    ("font-synthesis-small-caps", P::FontSynthesisSmallCaps),
 ];
 
 /// What one declaration of a retired property asks for.
@@ -236,6 +247,21 @@ mod tests {
             // Through `font-variant`, `font` can name this one.
             ("font: var(--text)", "font-variant-caps", Value),
             // These have a place in the shorthand.
+            ("font-synthesis: none", "font-synthesis-small-caps", Value),
+            (
+                "font-synthesis: weight style",
+                "font-synthesis-small-caps",
+                Value,
+            ),
+            (
+                "font-synthesis: weight style small-caps",
+                "font-synthesis-small-caps",
+                Nothing,
+            ),
+            ("text-emphasis: red", "text-emphasis-style", Nothing),
+            ("text-emphasis: dot", "text-emphasis-color", Nothing),
+            ("text-emphasis: dot", "text-emphasis-style", Value),
+            ("text-emphasis: none", "text-emphasis-style", Nothing),
             ("columns: 3", "column-count", Value),
             ("columns: 10em", "column-count", Nothing),
             ("columns: var(--x)", "column-count", Value),

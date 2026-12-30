@@ -1,6 +1,6 @@
 //! The value grammar of each simple style that keywords, numbers and lengths alone do not cover.
 
-use super::words::{auto, number, px, quoted_text, word_set, words};
+use super::words::{auto, number, px, word_set, words};
 use dui_core::source_model::StyleValue as V;
 
 /// CSS `<line-width>`. The keyword thicknesses are those of borders.
@@ -9,16 +9,6 @@ pub(super) fn line_width(raw: &str) -> Option<V> {
         Some(value) => Some(px(value)),
         None => crate::value::length(raw),
     }
-}
-
-/// CSS Writing Modes 4 §9.1: `digits` without a count is `digits 2`.
-pub(super) fn combine_upright(raw: &str) -> Option<V> {
-    let lower = raw.to_ascii_lowercase();
-    let parts: Vec<&str> = lower.split_ascii_whitespace().collect();
-    words(match parts.as_slice() {
-        ["digits"] => "digits 2".into(),
-        parts => parts.join(" "),
-    })
 }
 
 /// CSS Containment 2 §2: `strict` and `content` name fixed sets.
@@ -231,35 +221,6 @@ pub(super) fn text_box_edge(raw: &str) -> Option<V> {
         [edge] => format!("{edge} {edge}"),
         [over, under] => format!("{over} {under}"),
         _ => return None,
-    })
-}
-
-/// CSS Text Decoration 4 §3.1. A shape alone is filled. A fill alone picks its shape from
-/// the writing mode, so it stays unresolved.
-pub(super) fn emphasis_mark(raw: &str) -> Option<V> {
-    let lower = raw.to_ascii_lowercase();
-    if lower == "none" {
-        return words(lower);
-    }
-    if let Some(text) = quoted_text(raw) {
-        return Some(text);
-    }
-    const SHAPES: &[&str] = &["dot", "circle", "double-circle", "triangle", "sesame"];
-    let value = word_set(&lower, &[&["filled", "open"], SHAPES])?;
-    words(if SHAPES.contains(&value.as_str()) {
-        format!("filled {value}")
-    } else {
-        value
-    })
-}
-
-pub(super) fn emphasis_position(raw: &str) -> Option<V> {
-    let lower = raw.to_ascii_lowercase();
-    let value = word_set(&lower, &[&["over", "under"], &["right", "left"]])?;
-    words(if matches!(value.as_str(), "over" | "under") {
-        format!("{value} right")
-    } else {
-        value
     })
 }
 
