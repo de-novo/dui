@@ -3,11 +3,12 @@
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
 macro_rules! ensure {
-    ($check:expr, $($message:tt)+) => {
-        if !$check {
+    ($check:expr, $($message:tt)+) => {{
+        let satisfied = $check;
+        if !satisfied {
             return Err(format!($($message)+).into());
         }
-    };
+    }};
 }
 
 mod args;
@@ -44,7 +45,8 @@ const USAGE: &str = "usage: showcase COMMAND
   pixels PNG [PNG]
   site [--check]
   stage DIR [--source-only]
-  export-captured-model RUN DIR HOME";
+  export-captured-model RUN DIR HOME
+  layout SITE";
 
 /// The two reviewed screen sizes.
 const VIEWPORTS: [[u32; 2]; 2] = [[390, 844], [1440, 920]];
@@ -67,6 +69,7 @@ fn run() -> Result {
         "pixels" => pixels::run(rest),
         "site" => site::run(rest),
         "stage" => pages::stage::run(rest),
+        "layout" => pages::browser::run(rest),
         "export-captured-model" => pages::export::run(rest),
         _ => Err(USAGE.into()),
     }

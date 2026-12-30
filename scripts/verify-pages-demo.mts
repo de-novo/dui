@@ -38,15 +38,10 @@ const showcase = (...args: string[]) =>
 const validateModel = new Ajv2020({ strict: false }).compile(
   JSON.parse(fs.readFileSync(path.join(root, "schemas/source-model.v1.schema.json"), "utf8")),
 );
-/** Checks the built pages without a demo beside them. */
-const layoutOnly = process.argv.includes("--layout-only");
 /** Checks the staged pages. The demo beside them was verified when it was built. */
 const pagesOnly = process.argv.includes("--pages-only");
 // `npm run build:site` writes the pages; `showcase stage` adds the demo and the installer.
-const siteDir = path.resolve(
-  root,
-  process.env.DUI_SITE_DIR || (layoutOnly ? "site/dist" : "target/pages"),
-);
+const siteDir = path.resolve(root, process.env.DUI_SITE_DIR || "target/pages");
 const demoDir = path.join(siteDir, "demo");
 const archiveDir = path.join(demoDir, "archive");
 
@@ -533,7 +528,7 @@ async function checkLinks(page: ChromiumPage, base: string) {
   );
   for (const href of links) {
     const url = new URL(href);
-    if (url.origin !== base || (layoutOnly && url.pathname.startsWith("/demo/"))) continue;
+    if (url.origin !== base) continue;
     const local = path.join(
       siteDir,
       decodeURIComponent(url.pathname),
@@ -558,7 +553,7 @@ async function verifyContent(port: number) {
       }
     }
     // Recompute the pinned evidence independently of the GPUI application.
-    if (!layoutOnly && !pagesOnly) {
+    if (!pagesOnly) {
       const runs: Entry[] = JSON.parse(fs.readFileSync(path.join(archiveDir, "runs.json"), "utf8"));
       for (const run of runs) {
         for (const frame of run.comparison?.frames ?? []) {
@@ -1054,7 +1049,6 @@ async function verifyPages(port: number) {
 async function main() {
   const { server, port } = await startStaticServer();
   try {
-    if (layoutOnly) return await verifyPages(port);
     const installer = await fetch(`http://127.0.0.1:${port}/install`);
     if (
       installer.status !== 200 ||

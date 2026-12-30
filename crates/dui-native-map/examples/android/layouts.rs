@@ -11,21 +11,14 @@ fn layout(folder: &str, file: &str, xml: &str, density: Option<f64>) -> V {
     let density = density.map_or_else(undef, |v| json!(v));
     let options = json!({"direction": "ltr", "resources": {"$reply": [0]}, "density": density});
     batch(vec![
-        json!(["scripts/platforms/android-app.mjs#appResources", [folder]]),
+        json!(["androidResources", [folder]]),
         json!(["androidLayout", [file, xml, options]]),
     ])
     .remove(1)
 }
 
-fn resource(name: V) -> V {
-    let rows = batch(vec![
-        json!([
-            "scripts/platforms/android-app.mjs#appResources",
-            [root().join(RES)]
-        ]),
-        json!(["invoke", [{"$reply": [0]}, name]]),
-    ]);
-    rows[1].clone()
+fn resource(name: &str) -> V {
+    call("androidResources", json!([root().join(RES)]))[name].take()
 }
 
 fn source(name: &str) -> String {
@@ -66,16 +59,15 @@ fn length(value: f64, unit: &str) -> V {
 
 #[test]
 fn the_resources_of_the_application_are_read_as_its_layouts_name_them() {
-    let literal = |raw| call("scripts/platforms/android-app.mjs#literal", json!([raw]));
+    let literal = |raw| crate::android_files::literal(raw).to_json();
     same!(literal("7dp"), {"value": 7, "unit": "dp"});
     same!(literal("#80112233"), [17, 34, 51, 128]);
     same!(literal("0.5"), 0.5);
     same!(
-        each(&resource(json!("@array/sizes"))["value"], "/value"),
+        each(&resource("@array/sizes")["value"], "/value"),
         [12, 17, 40]
     );
-    assert!(!known(&resource(json!("@drawable/missing"))));
-    assert!(!known(&resource(undef())));
+    assert!(!known(&resource("@drawable/missing")));
 }
 
 #[test]
