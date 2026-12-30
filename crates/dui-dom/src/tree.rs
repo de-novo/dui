@@ -309,6 +309,7 @@ impl Dom {
             self.link(parent, node, before)?;
             self.own(node, owner)?;
         }
+        self.renew_sheet(parent);
         self.version += 1;
         self.record(Change::tree(parent, nodes, Vec::new(), previous, before))
     }
@@ -404,6 +405,8 @@ impl Dom {
             return Ok(());
         };
         self.leave(node);
+        self.renew_sheets(node);
+        self.renew_sheet(parent);
         self.lose_focus(node);
         self.unlink(node)?;
         self.version += 1;
@@ -418,9 +421,11 @@ impl Dom {
         self.record(Change::tree(parent, Vec::new(), removed, None, None))
     }
     fn take_children(&mut self, parent: u32) -> Answer<Vec<u32>> {
+        self.renew_sheet(parent);
         let removed: Vec<_> = self.children(parent).collect();
         for &child in &removed {
             self.leave(child);
+            self.renew_sheets(child);
             self.lose_focus(child);
             self.unlink(child)?;
         }
@@ -534,6 +539,9 @@ impl Dom {
                 return illegal();
             }
         };
+        if let Some(parent) = self.parent(id) {
+            self.renew_sheet(parent);
+        }
         self.version += 1;
         self.record(Change::data(id, old))
     }
