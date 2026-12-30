@@ -147,7 +147,8 @@ impl ModelParts {
     /// each document of [`Self::model_of`].
     pub fn read(text: &str) -> Result<Self, String> {
         let unreadable = |error: serde_json::Error| error.to_string();
-        let document: Document = serde_json::from_str(text).map_err(unreadable)?;
+        let mut document: Document = serde_json::from_str(text).map_err(unreadable)?;
+        document.head.values_mut().for_each(leave_candidates_out);
         let mut pieces = BTreeMap::new();
         for component in document.components {
             let component = component.get();
@@ -440,8 +441,12 @@ mod tests {
             "reason": "Cannot prove the winning built CSS cascade"});
         let expected = style.clone();
         style["cascade"] = json!({"cssProperty": "color", "candidateSetId": "set"});
+        // The page itself has such styles too.
+        let page = model["components"][0]["root"]["style"].clone();
+        model["documentStyle"] = json!({"root": {"style": page}});
         let part = part(&model.to_string(), "page:a");
         assert_eq!(part["components"][0]["root"]["style"][0], expected);
+        assert_eq!(part["documentStyle"]["root"]["style"][0], expected);
         assert!(part.get("builtCssCascade").is_none());
         SourceModel::from_document(&part).expect("a valid model");
     }
