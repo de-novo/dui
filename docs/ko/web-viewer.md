@@ -599,7 +599,7 @@ cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --out report.json --fail-on-wrong
 ```
 
-다음 명령으로 저장한 상자를 같은 참조 데이터와 비교한다. `--boxes`를 생략하면 필요한 경우 render-web을 빌드하고 Chrome에서 상자를 내보낸다.
+다음 명령으로 상자를 같은 참조 데이터와 비교한다. `--boxes`는 필수다.
 
 ```sh
 cargo run --locked -p dui-check --example chrome-oracle -- geometry \
@@ -622,6 +622,7 @@ dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
 - 따로 배치되는 인라인 수준 상자 안의 고정 상자나 sticky 상자는 그 상자와 함께 움직인다.
 - 뷰포트의 스크롤바는 공간을 차지하지 않으며, 오른쪽에서 왼쪽으로 쓰는 페이지는 음수 위치로 스크롤하지 않는다.
 - 변형이 미해결인 상자는 자리가 없다. 보고서는 이 상자를 미검증으로 남긴다.
+- `system-ui`처럼 페이지가 직접 제공하지 않는 글꼴의 글은 dui 뷰어가 그리는 대로 뷰어의 글꼴로 측정한다. Chrome은 컴퓨터에 설치된 글꼴을 쓴다. 해당 행도 비교에 포함되며, 이런 차이는 레이아웃이 아니라 글꼴에서 올 수 있으므로 보고서의 `machineFonts`에 글꼴 이름을 적는다.
 
 참조 캡처를 명시적으로 실행하려면 다음 명령을 사용한다. 로컬 빌드에서는 `--url URL`을 `--html dist/index.html --root dist`로 바꾼다. 진입 파일과 리소스는 제공 루트 안에 둔다. 도구는 실행 중인 브라우저 버전과 UA 기준 자료 버전을 표준 오류에 구분해 출력한다. 글꼴 최솟값 두 개를 직접 지정하지 않으면 기준 자료를 사용한다. `npm run test:oracle-alignment`로 `en-US`와 `ko-KR`에서 워커와 Chrome을 비교한다. 브라우저 검사를 건너뛰면 동등성은 미검증 상태다.
 
@@ -634,7 +635,7 @@ cargo run --locked -p dui-check --example capture-chrome-reference -- --capture 
 ```
 
 1. 확장에 쓴 프로덕션 빌드 산출물 전체와 참조를 캡처할 때 제공한 산출물 전체를 보존한다. 수집 시점에 각 불변 아카이브의 SHA-256을 기록하고 `--model-build-sha256 HEX --chrome-build-sha256 HEX`로 두 해시를 전달한다. 도구는 이 기록을 신뢰한다. 모르는 해시는 생략한다. 소스 리비전이나 스타일시트 해시, 같은 디렉터리 이름만으로 두 빌드를 식별할 수 없다.
-2. 기록한 확장 크기를 `--model-width PX --model-height PX`로 전달한다. `--boxes`를 쓰면 저장된 박스가 같은 확장과 뷰포트에서 나왔는지 확인한다. Chrome 덤프는 `viewport`와 최종 `url`을 제공한다. 최종 경로를 `executedDocument.url` 또는 컴포넌트의 유일한 화면 경로와 대조한다. 쿼리와 프래그먼트 차이도 반영한다.
+2. 기록한 확장 크기를 `--model-width PX --model-height PX`로 전달한다. `--boxes`의 박스가 같은 확장과 뷰포트에서 나왔는지 확인한다. Chrome 덤프는 `viewport`와 최종 `url`을 제공한다. 최종 경로를 `executedDocument.url` 또는 컴포넌트의 유일한 화면 경로와 대조한다. 쿼리와 프래그먼트 차이도 반영한다.
 3. 같은 단계를 비교한다. 참조가 `settle.settled: true`이면 `dui expand --execute --execute-time-ms settle`로 안정된 상태를 선택하고 `executedDocument.time.selection`을 확인한다. 초기 HTML 문서에는 스크립트 효과가 아직 반영되지 않았다. 통합 실행 결과로는 정확한 단계를 입증할 수 없다.
 
 `matched`일 때만 이 필드들의 일치가 확인된다. 행의 변화를 회귀로 판단하기 전에 참조 유효성과 기존 검증 제외 항목을 확인한다. `inconsistent` 또는 `insufficient`이면 원본 행은 탐색에만 쓴다. `conflicts`와 `missing`을 확인하고 조건이 맞는 근거를 다시 수집한다. `provenance`가 없는 이전 보고서도 탐색에만 쓴다.

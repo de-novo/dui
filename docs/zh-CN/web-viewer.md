@@ -599,7 +599,7 @@ cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --out report.json --fail-on-wrong
 ```
 
-使用以下命令将已保存的盒子与同一参考数据进行比较。省略 `--boxes` 时，工具会在需要时构建 render-web，并在 Chrome 中导出盒子。
+使用以下命令将盒子与同一参考数据进行比较。`--boxes` 为必填项。
 
 ```sh
 cargo run --locked -p dui-check --example chrome-oracle -- geometry \
@@ -622,6 +622,7 @@ dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
 - 单独布局的行内级盒子中的固定盒子或粘性盒子随该盒子移动。
 - 视口的滚动条不占空间，从右到左的页面不会滚动到负位置。
 - 变换未解析的盒子没有位置。报告将其保留为未验证。
+- 对于页面未自带的字体（例如 `system-ui`），文本按 dui 查看器的绘制方式使用查看器的字体测量，而 Chrome 使用本机字体。这些行仍参与比较，报告在 `machineFonts` 中列出字体，因为这种差异可能来自字体而不是布局。
 
 使用以下命令显式采集参考数据。对于本地构建，将 `--url URL` 替换为 `--html dist/index.html --root dist`。入口文件及其资源须位于服务根目录中。工具将运行中的浏览器版本与 UA 基准资料版本分别输出到标准错误流。未显式指定两个最小字号时使用基准资料。运行 `npm run test:oracle-alignment`，在 `en-US` 和 `ko-KR` 下比较工作进程和 Chrome。跳过浏览器检查时，一致性仍未验证。
 
@@ -634,7 +635,7 @@ cargo run --locked -p dui-check --example capture-chrome-reference -- --capture 
 ```
 
 1. 冻结展开所用的完整生产构建产物和采集参考时服务器提供的完整产物。采集时记录各自不可变归档的 SHA-256，通过 `--model-build-sha256 HEX --chrome-build-sha256 HEX` 传入两个摘要。工具信任这些记录。未知的摘要请省略。源码修订号、样式表哈希或相同的目录名都无法确定两个构建的身份。
-2. 通过 `--model-width PX --model-height PX` 传入已记录的展开尺寸。使用 `--boxes` 时，确认保存的框来自同一次展开和同一视口。Chrome 转储提供 `viewport` 和最终 `url`。对照 `executedDocument.url` 或组件唯一的屏幕路由检查最终路由。查询参数和片段的差异也计入比较。
+2. 通过 `--model-width PX --model-height PX` 传入已记录的展开尺寸。确认 `--boxes` 中的框来自同一次展开和同一视口。Chrome 转储提供 `viewport` 和最终 `url`。对照 `executedDocument.url` 或组件唯一的屏幕路由检查最终路由。查询参数和片段的差异也计入比较。
 3. 比较相同阶段。对于 `settle.settled: true` 的参考，通过 `dui expand --execute --execute-time-ms settle` 选择已稳定的状态，并检查 `executedDocument.time.selection`。初始 HTML 文档尚未反映脚本效果。合并执行结果无法证明确切阶段。
 
 只有 `matched` 表示上述字段一致。将行变化归因于回归前，先检查参考的有效性及现有验证排除项。对于 `inconsistent` 或 `insufficient`，原始行仅供探索。查看 `conflicts` 和 `missing`，再重新采集兼容的证据。缺少 `provenance` 的旧报告也仅供探索。
