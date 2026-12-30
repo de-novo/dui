@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- With `--server`, a save in a server component, such as one of a Next.js app, now also shows on screens that are not open. Before, their cards kept the old text and said nothing. When dui cannot tell whether such a picture is old, the card says so until it is drawn again.
 - Static HTML sites are no longer refused when a `dialog` contains another `dialog`, when two dialogs would get the same screen name, or when a stylesheet cannot be read (a missing `@import`, an address that is not HTTP or HTTPS). Such stylesheets are listed as unread with their reason. `rel="STYLESHEET"` is now read like `rel="stylesheet"`.
 - `dui desktop` now draws a screen that has no route, such as an entry component beside the router. If two screens without a route have the same name, neither is drawn, as before.
 - With `--server`, a run that dui cannot follow no longer stays silent. When dui finds no entry file in the project, or the project folder is gone, every card gives that reason, and the run list promises no current page.
