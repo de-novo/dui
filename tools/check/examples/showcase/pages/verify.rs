@@ -3,7 +3,7 @@
 use super::{archive, browser, demo, server};
 use crate::{Result, VIEWPORTS, command, files, repository};
 use serde_json::{Value, json};
-use std::{path::Path, process::Command, time::Duration};
+use std::{path::Path, process::Command, thread, time::Duration};
 
 fn tool(args: &[&str]) -> Result<String> {
     command::output(
@@ -59,7 +59,13 @@ pub(crate) fn run(args: &[String]) -> Result {
         println!("{}", json!(browser::check(site)?));
         return Ok(());
     }
-    let archive = archive::verify(&root.join("demo/archive"))?;
+    // The models take 2 GB. The allocator returns that when their thread ends, before Chrome starts.
+    let archive = thread::scope(|scope| {
+        let work =
+            || archive::verify(&root.join("demo/archive")).map_err(|error| error.to_string());
+        let work = scope.spawn(work).join();
+        work.map_err(|_| "The archive check panicked".to_owned())?
+    })?;
     let path = root.to_str().ok_or("Invalid site path")?;
     let cards = tool(&["--", "demo-routes", path])?.trim().parse()?;
     let mut rendered = vec![];
