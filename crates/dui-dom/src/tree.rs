@@ -2,6 +2,7 @@
 use super::attributes::Attribute;
 use super::free::Names;
 use super::value::Answer;
+use super::window::Task;
 use super::{DOCUMENT, Dom, Object, illegal, missing, observers::Change};
 use std::iter::successors;
 
@@ -287,6 +288,7 @@ impl Dom {
         {
             element.content = Some(self.make(Kind::Fragment, owner));
         }
+        self.has_frames |= matches!(&kind, Kind::Element(element) if element.is("iframe"));
         self.add(Object::Node(Node::new(kind, owner)))
     }
 
@@ -336,10 +338,24 @@ impl Dom {
         }
         for &node in &nodes {
             self.tell_connected(node);
+            self.load_frames(node)?;
         }
         self.renew_sheet(parent);
         self.version += 1;
         self.record(Change::tree(parent, nodes, Vec::new(), previous, before))
+    }
+    /// A frame is a box without a document. It still says once that it loaded, as a frame does whose
+    /// page nobody can read.
+    fn load_frames(&mut self, node: u32) -> Answer<()> {
+        if !self.has_frames || !self.is_connected(node) {
+            return Ok(());
+        }
+        for id in self.whole(node) {
+            if self.is(id, "iframe") {
+                self.later(Task::Fire(id, "load", false))?;
+            }
+        }
+        Ok(())
     }
     /// Moves a node and all below it to another document.
     pub fn own(&mut self, node: u32, owner: u32) -> Answer<()> {
@@ -377,7 +393,7 @@ impl Dom {
         if elements > 0 && self.top(parent) == DOCUMENT {
             for &node in nodes {
                 let frame = self.whole(node).into_iter().find(|id| {
-                    ["iframe", "frame", "object", "embed"]
+                    ["frame", "object", "embed"]
                         .iter()
                         .any(|name| self.is(*id, name))
                 });
