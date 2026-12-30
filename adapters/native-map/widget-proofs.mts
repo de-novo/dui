@@ -22,6 +22,7 @@ function recordedSdk(line: string) {
 }
 import { convertWidget } from "./proof-host.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
+import { androidResources } from "./rust.mts";
 import {
   convertCase,
   problemOf,
@@ -165,6 +166,7 @@ const api = {
   androidPartNames: () => Object.keys(modules["android-context"].androidPartRules),
   layout: op("tree.layout"),
   androidLayout,
+  androidResources,
   calendarFacts: op("dates.calendarFacts"),
   calendarOf: op("dates.calendarOf"),
   isCalendarValue: op("dates.isCalendarValue"),
