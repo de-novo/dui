@@ -1,20 +1,41 @@
 //! What a session has of the screens that only the router of the project knows.
 
 use super::{
-    ArchivedMap, HotSession,
+    ArchivedMap, HotSession, ScreenMap, ServedPictures,
     test_support::{component, location, model},
 };
-use dui_core::source_model::{Origin, Screen};
-use serde_json::json;
+use dui_core::source_model::{Origin, Screen, SourceModel};
+use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
+    sync::{Arc, Mutex, Weak},
     thread,
     time::{Duration, Instant},
 };
 
 const LIMIT: Duration = Duration::from_secs(10);
+
+/// Pictures that only remember the last note about the routes.
+#[derive(Default)]
+struct Pictures(Mutex<Option<Value>>);
+
+impl ServedPictures for Pictures {
+    fn are_at_work(&self) -> bool {
+        false
+    }
+
+    fn hear_of_saves(&self, _: &BTreeSet<String>) {}
+
+    fn take_routes_note(&self, note: Option<&Value>) {
+        *self.0.lock().expect("note") = note.cloned();
+    }
+
+    fn checking_routes(&self, _: bool) {}
+
+    fn take_sources(&self, _: &SourceModel, _: Option<&ScreenMap>) {}
+}
 
 /// An app that registers its route through a helper, so that no analysis of the sources finds it.
 fn save(project: &Path, text: &str) {
@@ -83,6 +104,17 @@ fn a_screen_of_the_router_outlives_the_first_reading_and_a_save() {
         false,
     );
     assert_eq!(screens_after(&session, "first words"), ["route:/orders"]);
+    let until = Instant::now() + LIMIT;
+    // These come after the note was there, and nothing about it changes any more.
+    let pictures = Arc::new(Pictures::default());
+    let served: Weak<dyn ServedPictures> = Arc::downgrade(&pictures) as _;
+    session.stand_back_for(served);
+    while (pictures.0.lock().expect("note").as_ref())
+        .is_none_or(|note| note["status"] != "unconfirmed")
+    {
+        assert!(Instant::now() < until, "the pictures hear of the routes");
+        thread::sleep(Duration::from_millis(5));
+    }
     save(folder.path(), "second words");
     assert_eq!(screens_after(&session, "second words"), ["route:/orders"]);
     let until = Instant::now() + LIMIT;

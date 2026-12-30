@@ -399,9 +399,10 @@ impl Watcher {
                 state.status_revision += 1;
                 state.routes = note.cloned();
             });
-            for pictures in self.inner.pictures() {
-                pictures.take_routes_note(note);
-            }
+        }
+        // Also without news: pictures can begin before the first note was there to read.
+        for pictures in self.inner.pictures() {
+            pictures.take_routes_note(note);
         }
     }
 
