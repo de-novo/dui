@@ -1,10 +1,13 @@
 //! Keeps the screens that only the project's own router knows. An analysis of the sources does
 //! not run the router, so it finds fewer of them than the map did. The archive does not record
 //! every input of a router run, so nothing proves that its routes still hold: the router runs
-//! again in the background, and only a success replaces what is known.
+//! again in the background, and only a success replaces what is known. After that a save that
+//! changes only display text or style values starts no run.
 
 use super::source_scan::generated_output;
-use crate::executed_routes::{ExecutedRouteReport, apply, can_help_a_slow_router};
+use crate::executed_routes::{
+    ExecutedRouteReport, Shapes, apply, can_help_a_slow_router, shape, shapes,
+};
 use dui_core::source_model::{
     Component, Diagnostic, EdgeTarget, Node, Placeholder, RedirectEdge, Screen, SourceModel,
 };
@@ -199,6 +202,9 @@ fn stand_back() {
 /// Runs the router on a model of the sources, which it changes.
 pub(super) type RunRouter = fn(&Path, &Path, &Path, &mut SourceModel) -> ExecutedRouteReport;
 
+/// A run that ended, with the sources as it found them.
+type Ended = (SourceModel, ExecutedRouteReport, Shapes);
+
 /// The routes of a session, and the run that looks for newer ones.
 pub(super) struct ExecutedRoutes {
     project: PathBuf,
@@ -212,13 +218,16 @@ pub(super) struct ExecutedRoutes {
     sources: Option<SourceModel>,
     /// The content of each file that was heard of, as a hash.
     heard: BTreeMap<String, u64>,
+    /// The sources as the last run found them. Empty during a run and after one that failed, so
+    /// that every save counts.
+    seen: Shapes,
     /// What may have changed the routes. None when a run has seen everything.
     changed: Option<Changed>,
     /// Something that can help a slow router changed since the last run began.
     can_help: bool,
     /// The last run ended at a limit. The next one waits for a change that can help.
     is_limited: bool,
-    running: Option<Receiver<(SourceModel, ExecutedRouteReport)>>,
+    running: Option<Receiver<Ended>>,
     note: Option<Value>,
 }
 
@@ -246,6 +255,7 @@ impl ExecutedRoutes {
             routes: executed.then(|| Routes::archived(archive)),
             sources: None,
             heard: BTreeMap::new(),
+            seen: Shapes::new(),
             changed: Some(Changed {
                 first: None,
                 last: Instant::now(),
@@ -275,11 +285,12 @@ impl ExecutedRoutes {
         }
     }
 
-    /// Hears of changed files. Any of them can be an input of the router's build.
+    /// Hears of changed files. Each can be an input of the router's build, unless only what it
+    /// shows has changed since the last run.
     pub(super) fn hear(&mut self, files: &[String], now: Instant) {
         let mut is_news = false;
         for file in files.iter().filter(|file| !generated_output(file)) {
-            if self.is_news(file) {
+            if self.is_news(file) && !self.keeps_the_routes(file) {
                 is_news = true;
                 self.can_help |= (self.sources.as_ref())
                     .is_none_or(|sources| can_help_a_slow_router(&self.source_root, sources, file));
@@ -313,6 +324,12 @@ impl ExecutedRoutes {
         self.heard.insert(file.to_owned(), hash) != Some(hash)
     }
 
+    /// Whether `file` differs only in display text or style values from what the last run saw.
+    fn keeps_the_routes(&self, file: &str) -> bool {
+        let seen = self.seen.get(file);
+        seen.is_some() && shape(&self.source_root, file).as_ref() == seen
+    }
+
     /// Takes in a run that ended and starts the next one if the routes may have changed. The
     /// answer is the model with new routes.
     pub(super) fn follow(&mut self, is_busy: bool, now: Instant) -> Option<SourceModel> {
@@ -320,7 +337,7 @@ impl ExecutedRoutes {
         let has_ended = ended.is_some();
         let news = match ended {
             Some(Err(TryRecvError::Empty)) => return None,
-            Some(Ok((model, report))) => self.take(&model, report),
+            Some(Ok((model, report, seen))) => self.take(&model, report, seen),
             Some(Err(TryRecvError::Disconnected)) => {
                 self.fail("route-run-ended-without-an-answer");
                 None
@@ -344,19 +361,27 @@ impl ExecutedRoutes {
         self.changed = None;
         self.can_help = false;
         self.is_limited = false;
+        self.seen.clear();
         let (send, receive) = channel();
         let (run, project) = (self.run, self.project.clone());
         let (source_root, entry) = (self.source_root.clone(), self.entry.clone());
         thread::spawn(move || {
             stand_back();
+            // Read first: what is saved from now on differs from it.
+            let seen = shapes(&source_root, &model);
             let report = run(&project, &source_root, &entry, &mut model);
             // Nobody waits for it when the session has ended.
-            send.send((model, report)).ok();
+            send.send((model, report, seen)).ok();
         });
         self.running = Some(receive);
     }
 
-    fn take(&mut self, model: &SourceModel, report: ExecutedRouteReport) -> Option<SourceModel> {
+    fn take(
+        &mut self,
+        model: &SourceModel,
+        report: ExecutedRouteReport,
+        seen: Shapes,
+    ) -> Option<SourceModel> {
         if report.hit_limit {
             self.is_limited = true;
             if !self.can_help {
@@ -367,6 +392,7 @@ impl ExecutedRoutes {
             self.fail(report.reason.as_deref().unwrap_or("route-execution-failed"));
             return None;
         }
+        self.seen = seen;
         // Without a router the sources alone say which screens there are.
         self.routes = (report.executed).then(|| Routes::of(model, Links::Resolve(report.others)));
         if self.changed.is_none() || self.routes.is_none() {
@@ -605,6 +631,92 @@ mod tests {
     fn a_run_that_failed_by_an_error_starts_again_after_any_save() {
         for file in ["pages.tsx", "app.css", "router.tsx"] {
             assert!(starts_again(broken, file), "{file}");
+        }
+    }
+
+    /// How many runs start for each save of `file` after a run that succeeded.
+    fn starts(file: &str, saves: &[&str]) -> Vec<usize> {
+        let (folder, mut model) = project();
+        let page = "export const Orders = () => <p className=\"p-2\">Orders</p>;";
+        fs::write(folder.path().join("pages.tsx"), page).expect("written");
+        fs::write(folder.path().join("app.css"), "p { color: red }").expect("written");
+        let (mut routes, _) = session(moved, true);
+        routes.source_root = folder.path().to_owned();
+        routes.complete(&mut model);
+        let mut now = Instant::now() + QUIET;
+        finished(&mut routes, now).expect("new routes");
+        let count = |text: &&str| {
+            fs::write(folder.path().join(file), text).expect("written");
+            routes.hear(&[file.into()], now);
+            let was_old = routes.note().is_some();
+            now += LIMIT;
+            let mut starts = 0;
+            while routes.changed.is_some() {
+                finished(&mut routes, now).expect("new routes");
+                starts += 1;
+            }
+            assert_eq!(
+                was_old,
+                starts > 0,
+                "the note says when the routes may be old"
+            );
+            starts
+        };
+        saves.iter().map(count).collect()
+    }
+
+    #[test]
+    fn a_saved_text_or_style_starts_no_run_and_a_saved_route_starts_one() {
+        let page = |class: &str, text: &str, more: &str| {
+            format!("export const Orders = () => <p className=\"{class}\">{text}</p>;{more}")
+        };
+        let pages = [
+            page("p-2", "All orders", ""),
+            page("p-4", "All orders", ""),
+            page("p-4", "All orders", "export const PATH = '/orders';"),
+            page("p-4", "Orders", "export const PATH = '/orders';"),
+            page("p-4", "Orders", "export const PATH = '/bills';"),
+            page("p-4", "Bills", "import './more';"),
+        ];
+        let pages = pages.each_ref().map(String::as_str);
+        assert_eq!(starts("pages.tsx", &pages), [0, 0, 1, 0, 1, 1]);
+        let sheets = ["p { color: blue }", "@import 'more.css'; p { color: blue }"];
+        assert_eq!(starts("app.css", &sheets), [0, 1]);
+        let router = "import { createBrowserRouter } from 'react-router';";
+        let commented = format!("{router}\n// text");
+        assert_eq!(starts("router.tsx", &[&commented, router]), [1, 1]);
+        assert_eq!(starts("new.tsx", &["export const a = 1;"]), [1]);
+        assert_eq!(starts(".env", &["A=1"]), [1]);
+    }
+
+    #[test]
+    fn a_saved_text_during_a_run_or_after_a_failed_one_starts_a_run() {
+        for (run, has_failed) in [(moved as RunRouter, false), (broken as RunRouter, true)] {
+            let (folder, mut model) = project();
+            let page = |text| format!("export const Orders = () => <p>{text}</p>;");
+            let path = folder.path().join("pages.tsx");
+            fs::write(&path, page("one")).expect("written");
+            let (mut routes, _) = session(moved, true);
+            routes.source_root = folder.path().to_owned();
+            routes.complete(&mut model);
+            let now = Instant::now() + QUIET;
+            finished(&mut routes, now).expect("new routes");
+            routes.run = run;
+            save(&mut routes, ".env", "A=1", now);
+            assert_eq!(routes.follow(false, now + LIMIT), None);
+            assert!(routes.running.is_some());
+            // The run that goes on may have read the page already, or not yet.
+            fs::write(&path, page("two")).expect("written");
+            routes.hear(&["pages.tsx".into()], now);
+            assert!(routes.changed.is_some(), "a save during a run");
+            routes.changed = None;
+            while routes.running.is_some() {
+                thread::yield_now();
+                routes.follow(true, now);
+            }
+            fs::write(&path, page("three")).expect("written");
+            routes.hear(&["pages.tsx".into()], now);
+            assert_eq!(routes.changed.is_some(), has_failed, "a save after it");
         }
     }
 
