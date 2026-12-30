@@ -2,7 +2,9 @@
 //! that each time. With the same files the next page would only do the same.
 
 use super::{
-    Condition, Inner, LiveState, ended,
+    Condition, Inner, LiveState,
+    asking::TRAIL,
+    ended,
     follower::Found,
     missed::unchanged,
     page::say,
@@ -13,8 +15,8 @@ use dui_ports::FollowEnd;
 use serde_json::Value;
 use std::{
     sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -24,6 +26,9 @@ use std::{
 const LOOK: Duration = Duration::from_secs(1);
 /// How soon it is noticed that another page heard something, or that nobody waits any more.
 const CHECK: Duration = Duration::from_millis(200);
+/// How long after a look that found no change the next one comes, at first and at most. A server can
+/// say something new for each question, and then every look asks for another one.
+const LOOK_PAUSES: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(16)];
 
 /// A picture with what is known of its making.
 pub(super) type Drawn = (Arc<[u8]>, Value);
@@ -76,6 +81,8 @@ impl SameEnd {
         let Some(mut before) = before.filter(|before| before.reason == self.reason) else {
             return false;
         };
+        // What an open page hears during the question below can be an answer to it, and more.
+        let heard = Heard::by_now(inner);
         say(inner, screen, Condition::Loading, cancel);
         let mut loaded = self.loaded.clone();
         loaded.append(&mut before.loaded);
@@ -100,7 +107,7 @@ impl SameEnd {
             let failed = Condition::Failed(reason);
             state.screens.set_condition(screen, failed, revision);
         });
-        wait(inner, screen, now, before.files, cancel);
+        wait(inner, screen, now, before.files, heard, cancel);
         say(inner, screen, Condition::Loading, cancel);
         inner.change(cancel, LiveState::server_spoke);
         true
@@ -111,20 +118,98 @@ pub(super) fn cannot_stay_open(reason: &str) -> String {
     format!("the page cannot be kept open: {reason}; it is opened again after a change")
 }
 
+/// What the open pages of all sizes heard so far.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Heard {
+    news: u64,
+    unsure: u64,
+    repeated: u64,
+}
+
+impl Heard {
+    fn by_now(inner: &Inner) -> Self {
+        let count = |counter: &AtomicU64| counter.load(Ordering::SeqCst);
+        Self {
+            news: count(&inner.common.news),
+            unsure: count(&inner.common.unsure),
+            repeated: count(&inner.common.repeated),
+        }
+    }
+}
+
+/// The looks for a change behind words that can be answers to dui.
+struct Looks {
+    heard: Heard,
+    pause: Duration,
+    /// When the next one may come; at once for the first one.
+    next: Option<Instant>,
+}
+
+impl Looks {
+    fn after(heard: Heard) -> Self {
+        Self {
+            heard,
+            pause: Duration::ZERO,
+            next: None,
+        }
+    }
+
+    fn is_due(&self, heard: Heard, now: Instant) -> bool {
+        (heard.unsure, heard.repeated) != (self.heard.unsure, self.heard.repeated)
+            && self.next.is_none_or(|next| now >= next)
+    }
+
+    /// A look that found no change ended at `now`. Something new that came since it `began` asks for
+    /// another one: it can be about a file that was answered before. What the server only repeats to
+    /// the look does not.
+    fn end(&mut self, began: Heard, heard: Heard, now: Instant) {
+        self.heard.unsure = began.unsure;
+        self.heard.repeated = heard.repeated;
+        let [first, longest] = LOOK_PAUSES;
+        self.pause = (self.pause * 2).clamp(first, longest);
+        self.next = Some(now + self.pause);
+    }
+}
+
 /// Waits until one of `files` is saved, or until another open page hears something new. While no page
-/// is open, nothing asks the server: it can tell each question to the pages that the developer has
+/// is open, no clock asks the server: it can tell each question to the pages that the developer has
 /// open. Without `files` nobody sees a save, so the server is asked for the scripts and stylesheets in
-/// `loaded`, more rarely with time.
+/// `loaded`, more rarely with time. A change can hide behind what another page hears while dui asks,
+/// and behind what the server repeats. So dui asks for all of `loaded` again, and more rarely while
+/// the server says something new to that.
 fn wait(
     inner: &Inner,
     screen: &str,
     loaded: ServedInputs,
     files: Option<ProjectFiles>,
+    heard: Heard,
     cancel: &AtomicBool,
 ) {
-    let news = || inner.common.news.load(Ordering::SeqCst);
-    let before = news();
-    let rests = || !ended(cancel) && news() == before;
+    let looks = Mutex::new(Looks::after(heard));
+    let is_undisturbed = || !ended(cancel) && Heard::by_now(inner).news == heard.news;
+    let everything = loaded.clone();
+    let is_same = || {
+        let may_ask = || inner.wait_for_quiet(&is_undisturbed);
+        let _asking = inner.common.asking.begin();
+        unchanged(&inner.common.origin, &everything, &may_ask).is_some()
+    };
+    let rests = || {
+        // Another thread that asks looks already.
+        if let Ok(mut looks) = looks.try_lock() {
+            let began = Heard::by_now(inner);
+            if looks.is_due(began, Instant::now()) {
+                if !is_same() {
+                    return false;
+                }
+                let answered = Instant::now();
+                while is_undisturbed() && answered.elapsed() < TRAIL {
+                    thread::sleep(CHECK);
+                }
+                looks.end(began, Heard::by_now(inner), answered);
+            }
+        }
+        is_undisturbed()
+    };
     let Some(mut files) = files else {
         let page = Ended::without_documents(loaded);
         if page.loaded.is_empty() {
@@ -145,5 +230,42 @@ fn wait(
             }
             looked = Instant::now();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How many seconds after the first look the others come in the next minute, when the open pages
+    /// hear `during` each look what is added to what they heard.
+    fn looks(during: impl Fn(&mut Heard)) -> Vec<u64> {
+        let start = Instant::now();
+        let mut heard = Heard::default();
+        let mut looks = Looks::after(heard);
+        assert!(!looks.is_due(heard, start), "nobody heard anything");
+        heard.unsure += 1;
+        let seconds = (0..60).filter(|second| {
+            let now = start + Duration::from_secs(*second);
+            let is_due = looks.is_due(heard, now);
+            if is_due {
+                let began = heard;
+                during(&mut heard);
+                looks.end(began, heard, now);
+            }
+            is_due
+        });
+        seconds.collect()
+    }
+
+    #[test]
+    fn a_server_that_says_something_new_for_each_question_is_asked_more_and_more_rarely() {
+        assert_eq!(looks(|heard| heard.unsure += 1), [0, 1, 3, 7, 15, 31, 47]);
+    }
+
+    #[test]
+    fn what_the_server_repeats_for_a_question_asks_for_no_other_one() {
+        assert_eq!(looks(|heard| heard.repeated += 1), [0]);
+        assert_eq!(looks(|_| ()), [0]);
     }
 }

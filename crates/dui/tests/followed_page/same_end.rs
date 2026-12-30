@@ -5,6 +5,7 @@ use super::{
     routes::wait_until,
 };
 use std::{
+    sync::atomic::{AtomicBool, Ordering},
     thread,
     time::{Duration, Instant},
 };
@@ -141,8 +142,9 @@ fn outside_a_repository_only_scripts_are_asked_for() {
     assert!(viewer.picture(&card).contains("Bare two"));
 }
 
-#[test]
-fn a_word_that_the_page_in_another_window_hears_opens_it_again() {
+/// The page stopped, and another window has it open and hears the server. Nothing asks the server any
+/// more, not for what that window heard before either.
+fn stopped_beside_a_window() -> (Server, Viewer) {
     let (server, viewer) = opened(WITH_ID, Viewer::over);
     let phone = viewer.beside();
     wait_until("the page opens in the other window", || {
@@ -151,12 +153,109 @@ fn a_word_that_the_page_in_another_window_hears_opens_it_again() {
     server.wait_for_the_open_page();
     end_the_page(&server, &viewer);
     stop_the_page(&server, &viewer);
-    // An answer to the last question of dui is no news.
-    thread::sleep(Duration::from_secs(2));
+    let asked = || server.asked.lock().expect("asked").clone();
+    let started = Instant::now();
+    let mut before = asked();
+    let mut since = Instant::now();
+    // dui looks at all screens up to five seconds after a word that it knows.
+    while since.elapsed() < Duration::from_secs(8) {
+        assert!(started.elapsed() < PATIENCE, "dui asks all the time");
+        thread::sleep(Duration::from_millis(100));
+        if asked() != before {
+            (before, since) = (asked(), Instant::now());
+        }
+    }
+    assert!(is_stopped(&viewer.card()), "{:?}", viewer.card());
+    (server, viewer)
+}
+
+/// Says one new word, once, as a server does.
+fn say_a_new_word(server: &Server) {
+    server.give("/word.js", Some("document.title = 'New';".to_owned()));
+    server.tell("/word.js");
+}
+
+#[test]
+fn a_word_outside_the_questions_of_dui_opens_it_again() {
+    let (server, viewer) = stopped_beside_a_window();
     let pages = server.worker_requests("/");
-    server.update("/word.js", "document.title = 'New';");
+    say_a_new_word(&server);
     viewer.until("the word opens it again", is_current);
     assert!(server.worker_requests("/") > pages);
+}
+
+/// Says the word while dui waits for its last answer, and has the one about the script already.
+/// `change` comes before the word.
+fn say_it_during_the_questions(server: &Server, change: impl FnOnce()) {
+    let scripts = server.questions("/main.js");
+    let documents = server.questions("/");
+    server.hold(&["/"]);
+    // The window knows this word, so that dui looks for a change behind it.
+    server.tell("measure");
+    wait_until("dui asks", || {
+        server.questions("/main.js") > scripts && server.questions("/") > documents
+    });
+    // The answer about the script is on its way since then.
+    thread::sleep(Duration::from_millis(500));
+    change();
+    say_a_new_word(server);
+    wait_until("the window hears it", || server.questions("/word.js") > 0);
+    server.release("/");
+}
+
+#[test]
+fn a_word_during_the_questions_of_dui_with_a_change_behind_it_opens_it_again() {
+    let (server, viewer) = stopped_beside_a_window();
+    say_it_during_the_questions(&server, || server.give("/main.js", Some(script("two"))));
+    let card = viewer.until("the look after the word finds the change", is_current);
+    assert!(viewer.picture(&card).contains("Bare two"));
+}
+
+#[test]
+fn a_word_during_the_questions_of_dui_without_a_change_leaves_it_stopped() {
+    let (server, viewer) = stopped_beside_a_window();
+    let scripts = server.questions("/main.js");
+    say_it_during_the_questions(&server, || ());
+    wait_until("dui looks again after the word", || {
+        server.questions("/main.js") > scripts + 1
+    });
+    thread::sleep(A_WHILE);
+    assert!(is_stopped(&viewer.card()), "{:?}", viewer.card());
+}
+
+/// Each question for the script makes this server say something new to the open pages, so dui's own
+/// looks make it speak.
+#[test]
+fn a_change_behind_words_for_each_question_of_dui_opens_it_again() {
+    let (server, viewer) = stopped_beside_a_window();
+    let is_over = AtomicBool::new(false);
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            let mut answered = server.questions("/main.js");
+            while !is_over.load(Ordering::SeqCst) {
+                let asked = server.questions("/main.js");
+                if asked > answered {
+                    answered = asked;
+                    server.tell(&format!("/none.js?{asked}"));
+                }
+                thread::sleep(Duration::from_millis(10));
+            }
+        });
+        // The window knows this word, so that dui looks for a change behind it.
+        server.tell("measure");
+        thread::sleep(A_WHILE);
+        let card = viewer.card();
+        server.give("/main.js", Some(script("two")));
+        let wanted = |card: &Card| is_current(card) && viewer.picture(card).contains("Bare two");
+        let started = Instant::now();
+        while !wanted(&viewer.card()) && started.elapsed() < PATIENCE {
+            thread::sleep(Duration::from_millis(50));
+        }
+        is_over.store(true, Ordering::SeqCst);
+        assert!(is_stopped(&card), "nothing changed: {card:?}");
+    });
+    let card = viewer.until("the change opens it again", is_current);
+    assert!(viewer.picture(&card).contains("Bare two"));
 }
 
 /// The next page is no reason to go back to less than was shown already.
