@@ -12,6 +12,7 @@ use super::{
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
         runtime_fonts,
+        scroll_places::place_scrolled_elements,
         step_times::{Step, StepTimes},
         verification::non_finite_layout_answers,
     },
@@ -252,6 +253,9 @@ impl<'a> LayoutBridge<'a> {
             run.model.diagnostics.push(difference);
         }
         attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
+        if let Some(expanded) = expanded.as_mut() {
+            place_scrolled_elements(&mut expanded.model, self.finished.as_ref());
+        }
         if non_finite_layout_answers(&run.output).is_some()
             && let Some(expanded) = expanded.as_mut()
         {

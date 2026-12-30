@@ -91,6 +91,25 @@ port.scrollTo({top:300,left:30,behavior:'BEHAVIOR'});
                 (behavior == "instant").then_some(value)
             );
         }
+        // Layout and renderer start the element where the page left it.
+        let offsets: Vec<_> = port["style"]
+            .as_array()
+            .expect("style")
+            .iter()
+            .filter(|style| {
+                let property = style["property"].as_str().expect("property");
+                property.starts_with("initialScrollOffset")
+            })
+            .map(|style| (&style["property"], &style["value"]["value"]))
+            .collect();
+        if behavior == "instant" {
+            assert_eq!(
+                serde_json::json!(offsets),
+                serde_json::json!([["initialScrollOffsetX", 20], ["initialScrollOffsetY", 110]])
+            );
+        } else {
+            assert!(offsets.is_empty());
+        }
         if behavior == "instant" {
             assert_eq!(measurements["unresolvedScrolls"], 0, "{measurements}");
             assert_eq!(measurements["elementScrollMoved"], true);
