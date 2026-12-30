@@ -159,7 +159,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 当矩形读取没有稳定后的布局框时，现有的 4 轮循环可以请求一份较早的文档。默认选择第一次记录的非有限写入。若多次写入仍然存在，同一元素上未解析的几何值直接引用的写入可以优先。这只决定测量顺序。执行器最多采集 16,384 个元素和 1 MiB 的序列化证据。回放检查查找前缀、读取序号、API、XPath、先前的非有限写入以及树、样式表和 URL 的摘要。未知回答的诊断记录不参与文档摘要。没有独立的读取时证据时，所选前缀中较早的未知矩形保持未知，以免后续结果改变自身输入。不同路径上连续两次 `getBoundingClientRect` 需要分别证明布局框并匹配相同的文档摘要。紧接的 `getClientRects` 只有在元素相同、证据匹配时才可共用前一个矩形。报告以 `readTime` 标记这些回答。客户端重新计算样式，保留字面无效的 CSS。
 
-执行后的元素可以带有 `data-dui-scroll-left`、`data-dui-scroll-top`、`data-dui-scroll-max-left` 和 `data-dui-scroll-max-top` 字面量属性。转换器会丢弃应用自行设置的同名保留属性。仅当选定状态下两个轴的范围均已测得且位置非零时，才记录局部滚动位置。恢复后会核对两个轴的实际位置。屏幕仍标记为 `layout-read-unknown`，并排除在比较之外。
+执行后的元素可以带有 `data-dui-scroll-left`、`data-dui-scroll-top`、`data-dui-scroll-max-left` 和 `data-dui-scroll-max-top` 字面量属性。转换器会丢弃应用自行设置的同名保留属性。仅当选定状态下两个轴的范围均已测得且位置非零时，才记录局部滚动位置。展开后的模型把该位置写成 `initialScrollOffsetX` 和 `initialScrollOffsetY`，因此布局和渲染器不需要另外的规则。只有当 dui 布局中该元素的可滚动范围与执行时一致，并且位置是整数像素时才会写入。否则两个轴的位置都保留为未解析并注明原因，元素从起始位置绘制。脚本直接设置 `scrollTop` 或 `scrollLeft` 的情况目前还不会记录（[#3233](https://github.com/de-novo/dui/issues/3233)）。屏幕仍标记为 `layout-read-unknown`，并排除在比较之外。
 
 对于 `height: calc(100% - 1px)` 等常规流中的高度，共享布局使用父元素确定的[内容盒高度](https://www.w3.org/TR/css-sizing-3/#box-sizing)。布局先应用固定的最小和最大高度，再为 `border-box` 减去上下内边距和边框。模型保留层叠胜出的声明。如果父元素高度为自动、所需的边距或约束不确定，或子树被隐藏，计算结果保持未解析。如果布局改变了计算基准，组件会禁用这些计算并重新布局一次。
 
