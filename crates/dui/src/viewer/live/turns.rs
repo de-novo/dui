@@ -32,12 +32,21 @@ pub(super) struct Turns {
     is_repeated: bool,
     /// Whether it is only an answer to dui's own questions.
     is_own: bool,
+    /// Whether saved files are noticed. Without that a save can only be known by a word, which can
+    /// hide behind an answer.
+    sees_saves: bool,
 }
 
 impl Turns {
+    /// From now on each saved file is told as well.
+    pub(super) fn see_saves(&mut self) {
+        self.sees_saves = true;
+    }
+
     /// The shown page heard something from the server and takes it in from now on. When that can be
     /// an echo, it is known only then what was said. What the server repeats while dui itself asks is
-    /// an answer: another look would only make it say that again, for ever.
+    /// an answer: another look would only make it say that again, for ever. That holds only where a
+    /// save is seen by itself.
     pub(super) fn hear(
         &mut self,
         now: Instant,
@@ -47,7 +56,7 @@ impl Turns {
     ) {
         let is_first = self.taking_in.is_none();
         self.is_repeated = is_repeated && (self.is_repeated || is_first);
-        let is_own = is_repeated && dui_asks;
+        let is_own = is_repeated && dui_asks && self.sees_saves;
         self.is_own = is_own && (self.is_own || is_first);
         if is_own {
         } else if can_be_echo {
@@ -248,6 +257,7 @@ mod tests {
     fn what_the_server_repeats_to_dui_asks_for_nothing() {
         let start = Instant::now();
         let mut turns = Turns::default();
+        turns.see_saves();
         turns.hear(start, true, true, true);
         assert!(!turns.are_free(start), "the shown page takes it in");
         turns.end_echo(start);
@@ -256,6 +266,7 @@ mod tests {
         // Something else at the same time can be a save.
         for is_repeated in [true, false] {
             let mut turns = Turns::default();
+            turns.see_saves();
             turns.hear(start, true, true, true);
             turns.hear(start, is_repeated, is_repeated, false);
             turns.end_echo(start);

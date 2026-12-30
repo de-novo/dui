@@ -485,6 +485,7 @@ mod tests {
         };
         for refused in [None, Some("broken")] {
             let mut state = at_rest();
+            state.turns.see_saves();
             let asked = until_rest(&mut state, refused, echo);
             assert_eq!(asked, Asked::default());
             // Somebody else asked the server, or it repeats itself for a save.
@@ -498,6 +499,20 @@ mod tests {
             state.file_saved(now, now);
             let asked = until_rest(&mut state, refused, echo);
             assert!((1..=3).contains(&asked.looks), "{asked:?}");
+        }
+    }
+
+    #[test]
+    fn without_a_watch_for_saves_an_answer_to_dui_can_be_a_save() {
+        for sees_saves in [true, false] {
+            let mut state = at_rest();
+            if sees_saves {
+                state.turns.see_saves();
+            }
+            state.server_heard(Words::Repeated, true);
+            state.server_repeated();
+            let asked = until_rest(&mut state, Some("broken"), |_| {});
+            assert_eq!(asked.looks > 0, !sees_saves, "{asked:?}");
         }
     }
 

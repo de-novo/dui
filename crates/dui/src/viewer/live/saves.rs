@@ -15,6 +15,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         let Some(mut watch) = SaveWatch::open(&session.source_root(), Instant::now()) else {
             return;
         };
+        inner.change(&cancel, |state| state.turns.see_saves());
         while !ended(&cancel) {
             thread::sleep(LOOK);
             let Some((page, shown, loaded)) = inner.lock().map(|state| {
