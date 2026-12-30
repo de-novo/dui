@@ -254,3 +254,6 @@ fn main() -> Result {
         _ => Err("unknown Flutter replay".into()),
     }
 }
+
+#[path = "../gpui-pictures/platform/shared.rs"]
+pub mod platform;
