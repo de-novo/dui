@@ -21,6 +21,9 @@ unsafe extern "C" {
     fn promise();
     /// Slot 0 has the name.
     fn property(object: u32, kind: u32);
+    /// Slot 0 has the names with a space between them. The answer is a number with two bits for
+    /// each: whether it is given, and whether it says yes.
+    fn flags(object: u32);
     fn report();
     fn microtask(own: bool);
     /// Slot 0 has the address.
@@ -248,6 +251,15 @@ impl Host for JavaScript {
         give(&[name.into()]);
         unsafe { property(object, u32::from(kind)) }
         read(0)
+    }
+    fn flags(&self, object: u32, names: &[&str]) -> Answer<Vec<Option<bool>>> {
+        give(&[names.join(" ").into()]);
+        unsafe { flags(object) }
+        let all = read(0)?.number() as u32;
+        let bits = (0..names.len()).map(|at| all >> (at * 2));
+        Ok(bits
+            .map(|two| (two & 1 == 1).then_some(two & 2 == 2))
+            .collect())
     }
     fn report(&self) {
         unsafe { report() }

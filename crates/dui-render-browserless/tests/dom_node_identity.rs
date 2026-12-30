@@ -316,3 +316,47 @@ p.title = seen.join("; ");
     );
     assert_eq!(p["attributes"]["x:b"], "5");
 }
+
+#[test]
+fn an_observer_reads_its_options_once_and_in_their_order() {
+    let result = execute(
+        "<p></p>",
+        r#"
+const p = document.querySelector("p"), seen = [], heard = [];
+const observer = new MutationObserver(() => {});
+const observe = (values) => {
+  const options = {};
+  for (const name of ["subtree", "childList", "characterDataOldValue", "characterData",
+    "attributes", "attributeOldValue", "attributeFilter"]) {
+    Object.defineProperty(options, name, { get() {
+      seen.push(name);
+      p.hasAttribute("title");
+      if (values[name] === "throw") throw new RangeError(name);
+      return values[name];
+    } });
+  }
+  try { observer.observe(p, options); seen.push("done"); } catch (error) { seen.push(error.name); }
+};
+observe({ attributes: 1, attributeOldValue: "yes", childList: null });
+p.className = "a"; p.className = "b"; p.append("text");
+heard.push(observer.takeRecords().map((one) => one.type + " " + one.oldValue));
+observe({ childList: true, characterData: "throw" });
+observe({ attributes: false, attributeOldValue: true });
+observe({ attributeOldValue: true });
+p.className = "c";
+heard.push(observer.takeRecords().map((one) => one.type + " " + one.oldValue));
+observer.disconnect();
+p.title = seen.join() + "; " + heard.join();
+"#,
+    );
+    let all = "attributeFilter,attributeOldValue,attributes,characterData,characterDataOldValue,\
+               childList,subtree";
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["attributes"]["title"],
+        format!(
+            "{all},done,attributeFilter,attributeOldValue,attributes,characterData,RangeError,\
+             {all},TypeError,{all},done; \
+             attributes null,attributes a,attributes b"
+        )
+    );
+}

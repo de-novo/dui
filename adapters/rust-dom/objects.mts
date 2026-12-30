@@ -233,6 +233,17 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
           return convert(letter, value, name);
         });
       },
+      flags(target: number) {
+        const names = (read() as string).split(" ");
+        guarded(() => {
+          let all = 0;
+          for (const [at, name] of names.entries()) {
+            const value = (heldAt(target) as Realm)[name];
+            if (value !== undefined) all |= (value ? 3 : 1) << (at * 2);
+          }
+          return all;
+        });
+      },
       report: () => worker.report(thrown),
       microtask: (own: number) => queueMicrotask(() => void ask(() => rust.notify(own))),
       leave(replace: number) {

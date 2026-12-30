@@ -94,6 +94,13 @@ impl Host for Page {
             Value::Undefined
         })
     }
+    fn flags(&self, object: u32, names: &[&str]) -> Answer<Vec<Option<bool>>> {
+        let read = |name: &&str| match self.property(object, name, 'B')? {
+            Value::Undefined => Ok(None),
+            value => Ok(Some(value.is_true())),
+        };
+        names.iter().map(read).collect()
+    }
     fn report(&self) {
         note("reported".into());
     }

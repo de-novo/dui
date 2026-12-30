@@ -276,12 +276,12 @@ fn observe(this: Id, arguments: &[Value]) -> Answer {
             options.filter = names.iter().map(|n| n.encode_utf16().collect()).collect();
             present |= ATTRIBUTE_FILTER;
         }
-        for (name, flag) in FLAGS {
-            let value = host()?.property(given, name, 'B')?;
-            if value != Value::Undefined {
+        let values = host()?.flags(given, &FLAGS.map(|(name, _)| name))?;
+        for ((_, flag), value) in FLAGS.iter().zip(values) {
+            if value.is_some() {
                 present |= flag;
             }
-            if value.is_true() {
+            if value == Some(true) {
                 flags |= flag;
             }
         }
