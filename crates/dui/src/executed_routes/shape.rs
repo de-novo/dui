@@ -43,12 +43,13 @@ pub(crate) fn shape(source_root: &Path, file: &str) -> Option<u64> {
             if names_a_router(&source) {
                 return None;
             }
-            let mut from = 0;
+            let (mut rest, mut from) = (String::new(), 0);
             for shown in shown_only(&source, extension != "ts")? {
-                source[from..shown.start].hash(&mut hasher);
+                rest += &source[from..shown.start];
                 from = shown.end;
             }
-            source[from..].hash(&mut hasher);
+            rest += &source[from..];
+            rest.hash(&mut hasher);
         }
         _ => return None,
     }
@@ -90,10 +91,14 @@ fn shown_only(source: &str, has_jsx: bool) -> Option<Vec<Range<usize>>> {
             && (node.child(0)).is_some_and(|name| &source[name.byte_range()] == "className");
         let mut cursor = node.walk();
         let children: Vec<_> = node.children(&mut cursor).collect();
-        // The first child is the next one, so the parts come in their order.
-        let children = children.into_iter().rev();
-        pending.extend(children.map(|child| (child, in_class || is_class)));
+        if node.kind() == "jsx_element" {
+            // The spaces beside a text are no part of its node.
+            let pairs = children.windows(2);
+            found.extend(pairs.map(|pair| pair[0].end_byte()..pair[1].start_byte()));
+        }
+        pending.extend((children.into_iter()).map(|child| (child, in_class || is_class)));
     }
+    found.sort_by_key(|part| part.start);
     Some(found)
 }
 
