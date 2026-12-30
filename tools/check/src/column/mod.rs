@@ -282,7 +282,7 @@ fn derive<'a>(cell: &'a str, web: &Value, proofs: &Proofs) -> Result<Row<'a>> {
             "assertion-failed" => unsupported(
                 cell,
                 NO_PROOF,
-                "the reference page cannot draw this value, so Chrome's picture of it proves nothing",
+                "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing",
             ),
             "placeholder-only" => unsupported(cell, "placeholder-only", UNRESOLVED),
             // A host picture must not hide a picture that differs from Chrome's.

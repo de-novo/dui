@@ -158,7 +158,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 | 증명됨: dui가 값을 플랫폼 호스트와 같게 그립니다 | 1769 |
 | 참조 페이지를 그린 Chrome 그림과 다르거나 dui가 그리지 않는다고 보고함 (`picture-check-failed`) | 148 |
 | 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 636 |
-| 증명 없음: 참조 페이지가 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 47 |
+| 증명 없음: 참조 페이지의 그림이 Chrome이 직접 그린 그림과 다름 (`no-official-renderer-proof`) | 47 |
 | 미해결 값, placeholder로 그림 (`placeholder-only`) | 545 |
 | **합계** | **8719** |
 

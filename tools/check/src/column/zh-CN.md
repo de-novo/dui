@@ -8,7 +8,7 @@
 | 已证明：dui 的绘制结果与平台宿主相同 | {host_proven} |
 | 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | {failed} |
 | 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | {chrome} |
-| 未证明：参考页面无法绘制该值（`no-official-renderer-proof`） | {reference_unproven} |
+| 未证明：参考页面对该值的画面与 Chrome 自身的绘制不同（`no-official-renderer-proof`） | {reference_unproven} |
 | 未解析的值，绘制为占位符（`placeholder-only`） | {placeholder} |
 | **合计** | **{total}** |
 
