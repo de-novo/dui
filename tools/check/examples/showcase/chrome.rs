@@ -77,6 +77,7 @@ impl<'a> Page<'a> {
                 "--use-mock-keychain",
                 "--password-store=basic",
                 "--no-startup-window",
+                "--disable-extensions",
                 "--disable-dev-shm-usage",
                 "--remote-debugging-pipe",
             ])

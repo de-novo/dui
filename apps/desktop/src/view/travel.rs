@@ -7,7 +7,9 @@ use crate::{
     store::{RunItem, ScreenItem},
     tokens::Palette,
 };
-use dui_render_gpui::viewer::links::{Destination, History, Link, Screens, outline, outset, under};
+use dui_render_gpui::viewer::links::{
+    Destination, History, Link, Screens, SeenDeparture, outline, outset, under,
+};
 use gpui_kit::{
     Bounds, ClickEvent, Context, Div, MouseMoveEvent, PathBuilder, Pixels, Point, ScrollHandle,
     Stateful, Window, canvas, div, point, prelude::*, px,
@@ -129,7 +131,7 @@ impl DuiDesktopView {
         };
         let known = self.travel.on_page.as_ref();
         if known.is_none_or(|(of, _)| !std::ptr::eq(of.as_ptr(), Rc::as_ptr(&card))) {
-            let links = card.links.all(&card.card).into();
+            let links = card.links.all(&card.card, &card.state).into();
             self.travel.on_page = Some((Rc::downgrade(&card), links));
         }
         self.travel.card = Some(card.clone());
@@ -174,14 +176,31 @@ impl DuiDesktopView {
     /// Where the element `id` of the selected screen leads.
     pub(super) fn leads_to(&self, id: &str) -> Option<Link> {
         let card = self.travel.card.as_ref()?;
+        card.links
+            .leads_to(&card.card, id, &self.known_screens(&card.state)?)
+    }
+
+    fn known_screens<'a>(&'a self, state: &'a str) -> Option<Screens<'a>> {
         let screens = self.active_run()?.screens.iter().enumerate();
-        let screens = Screens {
+        Some(Screens {
             all: screens
                 .map(|(i, screen)| (i, screen.id.as_str(), screen.path.as_str()))
                 .collect(),
             here: self.selected_screen,
+            state,
+        })
+    }
+
+    /// Where replays left the selected screen, in this state or another one.
+    pub(super) fn departures(&self) -> Vec<SeenDeparture> {
+        let Some(card) = &self.travel.card else {
+            return Vec::new();
         };
-        card.links.leads_to(&card.card, id, &screens)
+        let Some(screens) = self.known_screens(&card.state) else {
+            return Vec::new();
+        };
+        let departures = card.links.departures(&card.screen);
+        departures.map(|one| one.seen(&screens)).collect()
     }
 
     fn link_under(&self, at: Point<Pixels>) -> Option<Link> {

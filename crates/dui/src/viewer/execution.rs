@@ -715,6 +715,7 @@ mod tests {
                 layout_chain: Vec::new(),
                 ends_at: None,
                 shown_state: None,
+                departures: Vec::new(),
                 origin: dui_core::source_model::Origin::Syntax,
                 location: location.clone(),
             })

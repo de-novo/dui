@@ -378,9 +378,30 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 }
 ```
 
-`step` 是 `steps` 中从 0 开始的索引，用来指明操作。之后的步骤全部为 `unvisited`，它们属于目标屏幕的运行。源屏幕保留该步骤之前自己页面的模型。dui 会重新执行此前的步骤，如果结果不能重复则拒绝。图轨迹中该步骤没有页面，而是列为原因是 `departure` 的缺口。探索不会从这里继续。包含所有屏幕的归档通过诊断 `browserless-replay-departure` 说明目标。
+`step` 是 `steps` 中从 0 开始的索引，用来指明操作。之后的步骤全部为 `unvisited`，它们属于目标屏幕的运行。源屏幕保留该步骤之前自己页面的模型。dui 会重新执行此前的步骤，如果结果不能重复则拒绝。图轨迹中该步骤没有页面，而是列为原因是 `departure` 的缺口。探索不会从这里继续。包含所有屏幕的归档将该步骤保存在 [`Screen.departures`](#saved-departures) 中，并通过诊断 `browserless-replay-departure` 说明目标。
 
 `inputs` 只包含名称。若要用相同的值运行目标，请从 `initialState` 重放相同的步骤。`route` 和 `via` 是不含查询和片段的路径。外部 `route` 是源加路径，或者像 `mailto:` 那样只有地址的方案。路径本身可能含有私密值，因此在共享模型或图之前请先审查。覆盖率报告[只显示已审查的路径](web-viewer.md)，且不复制 `departure`。
+
+<a id="saved-departures"></a>
+
+**在包含所有屏幕的归档中。** `dui expand --all-screens` 将每个这样的步骤写入其屏幕的可选列表 `departures`：
+
+```json
+{
+  "state": "signed-out", "replay": "open-orders", "step": 1, "action": "click",
+  "element": "src/Login.tsx#Login/4",
+  "route": "/orders",
+  "to": { "kind": "screen", "screen": "route:/orders" },
+  "inputs": { "queryKeys": [], "storage": [], "sessionStorage": [], "cookies": [] }
+}
+```
+
+- `state` 是运行开始执行离开步骤时所处的状态，为 `default` 时也会写出。状态名称只在 `source-inputs.json` 中，不在模型中。因此模型检查只要求有名称，不声称该状态存在。状态改名后，旧名称会保留到下一次 `dui expand`。
+- `element` 是该步骤在此屏幕上操作的元素。没有时由 `elementReason` 说明原因：`treeAddress`（步骤以页面中的位置指明目标）、`history`（后退或前进）、`missing` 或 `several`（没有元素或有多个元素具有该 ID）。
+- `replay` 是你为回放起的名称，按原样写入。请勿在其中放入私密数据。
+- 如果运行无法判断状态，则不写条目，诊断及其原因保留。
+
+查看器只对卡片所显示的状态将链接标为已观测。在其他状态中看到的步骤不改变该链接，详细信息会给出那个状态的名称。如果同一元素通向不同位置，则全部列出。没有回放离开的屏幕没有此列表。旧归档只有诊断，其文字绝不会作为数据读取。
 
 运行 `cargo test --locked -p dui --test browserless_expand_cli replay_navigation::`，在 390×844 和 1440×920 下检查这些案例。
 

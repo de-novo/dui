@@ -1,11 +1,12 @@
 // Hand the project's own Vite the build that dui prepared in `crates/dui/src/host/build.rs`.
 // Vite takes its plugins as JavaScript objects, so the two hooks live here.
 import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-import { assertSupportedViteVersion, resolveViteEntry, viteVersion } from "./module-resolution.mjs";
 
 const request: {
-  app: string;
+  /** The manifest from which the project resolves `vite`. */
+  vite: string;
   config: object;
   /** Sources with the state probes in them. An error waits until Vite loads the file. */
   sources: Record<string, { code: string } | { error: string }>;
@@ -18,11 +19,9 @@ const request: {
     server: string;
   };
 } = JSON.parse(readFileSync(process.argv[2], "utf8"));
-const { app, config, nitro } = request;
-const entry = resolveViteEntry(app);
-assertSupportedViteVersion(viteVersion(app, entry));
+const { config, nitro } = request;
 const load = (file: string) => import(pathToFileURL(file).href);
-const vite = await load(entry);
+const vite = await load(createRequire(request.vite).resolve("vite"));
 const sources = new Map(Object.entries(request.sources));
 
 const probes = {

@@ -38,12 +38,7 @@ pub(in super::super) fn value(action: Js, value: Js, binding: Js) -> Outcome {
             fallback(reply, || NONE)
         });
     }
-    let reply = ask(object([("android", action), ("value", value)]))?;
-    Ok(if reply.is("tag", "skip") {
-        builtins::nothing()
-    } else {
-        reply.field("output")
-    })
+    measures::android(action, value)
 }
 /// The query names an input, or the rule member that holds its name.
 fn path(query: &V, options: Js) -> Js {

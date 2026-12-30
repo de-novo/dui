@@ -1759,6 +1759,10 @@
         "contentType": {
           "type": "string"
         },
+        "requestOrigin": {
+          "type": "string",
+          "pattern": "^https?://[^/?#]+$"
+        },
         "accessControlAllowOrigin": {
           "type": "string"
         },
@@ -1980,6 +1984,68 @@
         }
       }
     },
+    "screenDeparture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "replay",
+        "step",
+        "action",
+        "route",
+        "to",
+        "inputs"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "element"
+          ]
+        },
+        {
+          "required": [
+            "elementReason"
+          ]
+        }
+      ],
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/text"
+        },
+        "replay": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "action": {
+          "$ref": "#/$defs/replayStep/properties/kind"
+        },
+        "element": {
+          "$ref": "#/$defs/id"
+        },
+        "elementReason": {
+          "enum": [
+            "treeAddress",
+            "history",
+            "missing",
+            "several"
+          ]
+        },
+        "step": {
+          "$ref": "#/$defs/replayDeparture/properties/step"
+        },
+        "route": {
+          "$ref": "#/$defs/replayDeparture/properties/route"
+        },
+        "to": {
+          "$ref": "#/$defs/replayDeparture/properties/to"
+        },
+        "via": {
+          "$ref": "#/$defs/replayDeparture/properties/via"
+        },
+        "inputs": {
+          "$ref": "#/$defs/replayDeparture/properties/inputs"
+        }
+      }
+    },
     "screen": {
       "type": "object",
       "additionalProperties": false,
@@ -2005,6 +2071,29 @@
         },
         "endsAt": {
           "$ref": "#/$defs/route"
+        },
+        "departures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/screenDeparture"
+          }
+        },
+        "shownState": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "reason"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/text"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
         },
         "component": {
           "$ref": "#/$defs/id"

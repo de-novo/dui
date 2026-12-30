@@ -3,7 +3,7 @@ use super::{
     DuiDesktopView,
     link_bar::BAR,
     live::Live,
-    viewer_links_tests::{app, departed, replayed},
+    viewer_links_tests::{SAVED, app, departed, replayed},
 };
 use crate::{
     model_card::load_run_model,
@@ -17,7 +17,9 @@ use dui_render_gpui::viewer::{
 };
 use gpui_kit::{
     AnyWindowHandle, Entity, HeadlessAppContext, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, PlatformInput, ScrollEvent, point, px,
+    MouseMoveEvent, MouseUpEvent, PlatformInput, ScrollEvent,
+    base::test_support::texts,
+    point, px,
     test::{TestQueryExt as _, TestWindowExt as _},
 };
 use serde_json::{Value, json};
@@ -67,8 +69,13 @@ impl Desk {
         Self::of(&app(), full, size)
     }
 
-    fn of(model: &str, full: bool, (width, height): (u32, u32)) -> Self {
+    fn of(model: &str, full: bool, size: (u32, u32)) -> Self {
         let home = tempfile::tempdir().expect("example folder");
+        Self::saved(home, model, full, size)
+    }
+
+    /// A run whose folder can hold more than its model.
+    fn saved(home: TempDir, model: &str, full: bool, (width, height): (u32, u32)) -> Self {
         let mut cx = snapshot::undrawn_app();
         let opts = LaunchOptions {
             dui_home: home.path().join("nothing"),
@@ -441,6 +448,45 @@ fn a_notice_on_the_card_leaves_the_chosen_link_in_sight() {
 }
 
 #[test]
+fn a_notice_stands_below_a_page_whose_only_content_is_at_its_top() {
+    // The window, and the width of the page in it.
+    for (size, width) in [((1440, 920), 1440), ((390, 844), 390)] {
+        for lines in [1, 9] {
+            let mut desk = Desk::sized(false, size);
+            let reason: Vec<String> = (1..=lines).map(|line| format!("reason {line}")).collect();
+            let news = LiveNews {
+                screen: "route:/".into(),
+                condition: LiveCondition::Failed(reason.join("\n")),
+                awaited: false,
+                place: None,
+            };
+            desk.change(|view| {
+                view.selected_width = width;
+                // In detail, a notice stands at the bottom without this rule.
+                view.view_mode = ViewMode::Overview;
+            });
+            desk.change(|view| {
+                view.auto_fit = false;
+                (view.zoom, view.pan_x, view.pan_y) = (view.zoom.max(0.4), 60.0, 60.0);
+            });
+            let view = desk.view.clone();
+            desk.cx.update(|app| {
+                view.update(app, |view, cx| {
+                    view.live = Some(followed());
+                    view.hear_live(vec![news], cx);
+                });
+            });
+            desk.frame();
+            let notice = desk.places("live-notice")[0];
+            let card = desk.change(|view| view.card_sides(0)).expect("the card");
+            let below = card[3] - notice[3];
+            assert!((0.0..60.0).contains(&below), "{notice:?} {card:?}");
+            assert!(notice[1] > card[1] + 60.0, "{notice:?} {card:?}");
+        }
+    }
+}
+
+#[test]
 fn the_panel_lists_each_link_that_the_bar_counts() {
     let mut desk = Desk::open(false);
     let count = desk.change(|view| view.links_on_page().len());
@@ -461,4 +507,40 @@ fn a_step_that_left_the_screen_is_followed_as_an_observed_link() {
     desk.press("l l l");
     assert_eq!(desk.label(), "/settings · Observed");
     assert_eq!(desk.press("enter"), (2, (1, 0)));
+}
+
+#[test]
+fn a_saved_run_shows_where_a_replay_left_a_screen() {
+    // The runs of these tests have their first screen at `/`.
+    let model = SAVED.replace("/demo", "/");
+    let desk = |inputs: Option<Value>| {
+        let home = tempfile::tempdir().expect("example folder");
+        if let Some(inputs) = inputs {
+            let dir = home.path().join("run");
+            fs::create_dir_all(&dir).expect("run folder");
+            fs::write(dir.join("source-inputs.json"), inputs.to_string()).expect("inputs");
+        }
+        let mut desk = Desk::saved(home, &model, false, (1440, 920));
+        let links = desk.change(|view| {
+            let links = view.links_on_page().to_vec();
+            let links = links.iter().filter_map(|id| view.leads_to(id));
+            let labels = links.map(|link| view.destination_label(&link));
+            labels.collect::<Vec<_>>()
+        });
+        let said = desk
+            .cx
+            .update_window(desk.handle, |_, window, _| {
+                let all = texts(window).into_iter();
+                all.map(|text| text.text().to_string()).collect::<Vec<_>>()
+            })
+            .expect("window");
+        let observed = links.iter().filter(|one| *one == "/orders · Observed");
+        let line = "/orders · Observed · replay ran in state: default";
+        assert!(said.iter().any(|one| one == line), "{said:?}");
+        observed.count()
+    };
+    assert_eq!(desk(None), 1);
+    // The state was renamed after the run, so the picture is of no state that a replay left.
+    let renamed = json!({"defaultState": "visitor", "states": {"visitor": {"slots": {}}}});
+    assert_eq!(desk(Some(renamed)), 0);
 }

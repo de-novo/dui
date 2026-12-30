@@ -1,12 +1,7 @@
 //! Scan, capture and discover routes with Vite 7, which lacks Vite 8's parser API.
 use super::{
-    Case, Command, Path, PathBuf, Result, Value, array, env, fs, json, link, output, path, read,
-    sorted, string,
+    Case, Path, PathBuf, Result, Value, array, env, fs, json, link, path, read, sorted, string,
 };
-
-/// The route discovery that `dui map` runs.
-#[path = "../../../../crates/dui/src/vite_routes/mod.rs"]
-mod vite_routes;
 
 /// A copy of the toggle fixture whose Vite has the bundler API but no parser.
 fn project(c: &Case, name: &str, version: &str) -> Result<PathBuf> {
@@ -56,54 +51,22 @@ fn project(c: &Case, name: &str, version: &str) -> Result<PathBuf> {
     Ok(app)
 }
 
-/// Compile the TypeScript adapters that `dui` embeds, to call them directly.
-fn adapters(c: &Case, root: &Path) -> Result<PathBuf> {
-    let out = c.dir.path().join("adapters-out");
-    output(
-        Command::new("node")
-            .arg(root.join("node_modules/typescript/bin/tsc"))
-            .arg("--project")
-            .arg(root.join("tsconfig.json"))
-            .arg("--outDir")
-            .arg(&out),
-    )?;
-    let discovery = "typescript-compiler-discovery.mjs";
-    fs::copy(root.join("adapters").join(discovery), out.join(discovery))?;
-    // Both projects link the pinned compiler of the toggle fixture. The scan and the capture
-    // exercise the production selection.
-    let compiler = root.join("fixtures/toggle/node_modules/typescript");
-    fs::write(
-        out.join("typescript-selection.json"),
-        json!({"compiler":{
-            "directory": path(&compiler),
-            "version": "7.1.2",
-            "api": {"sync":"typescript/sync","ast":"typescript/ast"},
-        }})
-        .to_string(),
-    )?;
-    Ok(out)
-}
-
 struct Routes {
     paths: Vec<String>,
     discovery: Value,
 }
-fn discover(adapters: &Path, app: &Path) -> Result<Routes> {
-    let found = vite_routes::discover(&app.canonicalize()?, &adapters.join("vite"))?;
-    let scenarios = array(&found["scenarios"]).iter();
-    let paths = sorted(
-        scenarios
-            .chain([&found])
-            .map(|screen| string(&screen["path"]).to_owned()),
-    );
-    let discovery = found["screenDiscovery"].clone();
-    assert_eq!(discovery["mode"], "router");
+fn discover(c: &Case, app: &Path) -> Result<Routes> {
+    let report = c.run(&["map", path(app), "--no-execute"])?;
+    let discovery = report["screenDiscovery"].clone();
+    let sources = discovery["sources"].as_object().ok_or("sources")?;
+    let paths = sorted(sources.keys().cloned());
+    assert_eq!(discovery["mode"], "router+links");
     assert_eq!(discovery["parseFailures"], json!([]));
     Ok(Routes { paths, discovery })
 }
 
 /// React Router routes, layouts and redirects are the same with either parser.
-fn react_router(c: &Case, root: &Path, adapters: &Path) -> Result {
+fn react_router(c: &Case, root: &Path) -> Result {
     let app = project(c, "rr-discovery-app", "7.3.1")?;
     fs::write(
         app.join("dui.json"),
@@ -113,17 +76,19 @@ fn react_router(c: &Case, root: &Path, adapters: &Path) -> Result {
     )?;
     fs::create_dir(app.join("src"))?;
     fs::write(app.join("src/router.tsx"), include_str!("vite7/router.tsx"))?;
-    let seven = discover(adapters, &app)?;
+    let seven = discover(c, &app)?;
     assert_eq!(
         seven.paths,
         [
             "/",
+            "/attribute",
             "/billing/invoices",
             "/billing/plans",
             "/extra-standalone",
             "/items",
             "/items/42",
             "/login",
+            "/property",
             "/settings",
             "/settings/members/42",
             "/settings/profile",
@@ -160,9 +125,11 @@ fn react_router(c: &Case, root: &Path, adapters: &Path) -> Result {
             .canonicalize()?,
         &vite,
     )?;
-    let eight = discover(adapters, &app)?;
+    let eight = discover(c, &app)?;
     assert_eq!(eight.paths, seven.paths);
-    assert_eq!(eight.discovery["unresolved"], unresolved);
+    for part in ["unresolved", "layouts", "redirects", "sources"] {
+        assert_eq!(eight.discovery[part], seven.discovery[part], "{part}");
+    }
     Ok(())
 }
 
@@ -183,13 +150,12 @@ pub(super) fn check(c: &Case) -> Result<Value> {
     let routes = app.join("src/routes");
     fs::create_dir_all(&routes)?;
     fs::write(routes.join("orders.tsx"), include_str!("vite7/orders.tsx"))?;
-    let adapters = adapters(c, &root)?;
-    let discovered = discover(&adapters, &app)?.paths;
+    let discovered = discover(c, &app)?.paths;
     assert_eq!(
         discovered,
         ["/dashboard", "/orders/active", "/orders/archived"]
     );
-    react_router(c, &root, &adapters)?;
+    react_router(c, &root)?;
 
     let help = c.expect(&[], &["--help"], 0)?.stdout;
     for command in ["dui map", "dui run", "dui auth login", "dui open"] {
