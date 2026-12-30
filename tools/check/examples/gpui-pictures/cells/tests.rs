@@ -141,8 +141,8 @@ fn the_column_has_the_verdict_of_every_listed_cell() {
     for cell in known.failing() {
         assert!(!equal.contains(cell), "{cell} fails and has a proof");
     }
-    let mut proven = known.normal_line_height.iter().chain(&known.equality_only);
-    assert!(proven.all(|cell| equal.contains(cell)));
+    // `normalLineHeight` says how a cell is drawn, so a failing cell can be in it too.
+    assert!(known.equality_only.iter().all(|cell| equal.contains(cell)));
 }
 
 #[test]
