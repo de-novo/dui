@@ -58,7 +58,7 @@ impl Doubts {
 
 impl Screen {
     /// Gives the screen its turn when a save can have changed its document.
-    pub(super) fn doubt(&mut self, doubts: &Doubts) {
+    pub(super) fn suspect(&mut self, doubts: &Doubts) {
         let inputs = match (&self.condition, &self.failed) {
             (Condition::Current, _) => &self.inputs,
             (Condition::Failed(_), Some(failed)) => failed,
@@ -85,7 +85,7 @@ impl Screens {
         for (name, screen) in &mut self.known {
             let before = screen.condition.clone();
             if name != shown {
-                screen.doubt(&self.doubts);
+                screen.suspect(&self.doubts);
             }
             if screen.condition != before {
                 screen.revision = revision;

@@ -627,7 +627,7 @@ impl Screens {
                     && reach(&screen.inputs, &answers.now) == Reach::Same;
             }
             if name != shown {
-                screen.doubt(&self.doubts);
+                screen.suspect(&self.doubts);
             }
             if (screen.condition.clone(), screen.is_unsure) != before {
                 screen.revision = revision;
