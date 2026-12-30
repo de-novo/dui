@@ -24,6 +24,7 @@ mod value_methods;
 
 use super::dom::Dom;
 use document_scripts::collect_scripts;
+pub(crate) use document_scripts::script_type;
 use dui_core::source_model as m;
 pub(crate) use facts::{AttrFact, ScriptFacts, TextFact};
 use interpreter::Interpreter;

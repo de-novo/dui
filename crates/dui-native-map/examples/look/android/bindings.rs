@@ -14,7 +14,7 @@ fn framework() -> Js {
         (
             "drawn",
             text(
-                "scripts/platforms/android-look/glyphs.mjs: plain geometry at the places the host measured",
+                "crates/dui-native-map/examples/look/android/glyphs.rs: plain geometry at the places the host measured",
             ),
         ),
     ]);

@@ -30,7 +30,7 @@
 | --- | --- |
 | 선언 | [CarouselController](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/carousel.dart#L1900)의 초기 항목을 2로 둔다. 가중치 [1,6,1], 항목 수와 폭을 고정한다. `consumeMaxWeight`와 무한 모드를 각각 바꾼다. |
 | 관측 | 연결 전, 첫 배치 후, 스크롤 후, 크기 변경과 분리 후의 위치를 기록한다. 단일 위치가 연결된 경우에만 [읽는다](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/carousel.dart#L1910). 연결이 없거나 여러 개면 디버그 거부 사례다. [가중치 보정과 순환](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/carousel.dart#L1710)을 보존한다. |
-| 변환 | [캐러셀 처리기](../../crates/dui-native-map/examples/bridge/viewport.rs)는 뷰포트와 가중치 또는 크기를 요구한다. 초기 또는 선두 항목이 있으면 이동값 누락을 허용할 수 있다. 초기 선언, 관측된 인덱스와 측정 이동값을 나눈다. 양 끝 부분 항목과 각 인스턴스를 보존한다. |
+| 변환 | [캐러셀 처리기](../../crates/dui-native-map/examples/bridge/around/scroll/viewport.rs)는 뷰포트와 가중치 또는 크기를 요구한다. 초기 또는 선두 항목이 있으면 이동값 누락을 허용할 수 있다. 초기 선언, 관측된 인덱스와 측정 이동값을 나눈다. 양 끝 부분 항목과 각 인스턴스를 보존한다. |
 | 배치와 검증 | [스크롤 사례](flutter-scroll.md)와 C48을 독립적으로 얻은 항목 인덱스, 사각형, 가시 비율과 적중 대상과 대조한다. 스크롤 후 실제 이동값을 지운다. 그럴듯한 초기 그림으로 현재 위치를 검증할 수 없다. |
 
 <a id="case-t03"></a>

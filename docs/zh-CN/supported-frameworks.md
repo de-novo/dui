@@ -14,9 +14,9 @@
 |---|---|---|
 | 提取有类型的 UI 状态 | `dui scan` 读取项目的 TypeScript 程序。规则匹配特定符号，根据编译器提供的类型提取状态槽、路由参数等信息。 | [提取器](../../crates/dui/src/typescript/extract.rs) · [规则检查](../../tools/check/examples/cli-cases/rules.rs) |
 | 绘制可访问的网页 | 向 `dui map` 提供本地 URL（`--url`）或静态构建目录（`--build-dir`）。dui 不启动浏览器，沿服务器发送的 HTML 中的同源链接访问页面；使用 `--capture` 时，Chromium 沿渲染后页面的链接访问，并按指定宽度捕获。运行中的 Angular 应用可以使用 URL。静态构建路径使用 Vue Router、SvelteKit、Astro 和 Preact 的构建产物进行检查。 | [URL 检查](../../tools/check/examples/cli-cases/map_url.rs) · [构建产物检查](../../tools/check/examples/cli-cases/frameworks.rs) |
-| 清点框架路由 | 在默认的无浏览器地图中，SvelteKit 项目会求值构建生成的路由清单，Angular 项目会执行其延迟加载的路由配置。两者都在项目的构建工具链产出构建产物之后，于 dui 受限的无浏览器 worker 中进行。`source-model.json` 记录确切路由和参数化路由、可证明的源组件以及布局链。无法解析的组件会明确保留，声明的重定向作为重定向边显示在目标卡片上，通配路由记为诊断信息。在语言适配器出现之前，模板展开仍是占位符。 | [路由清单适配器](../../crates/dui/src/route_inventory.rs) · [回归测试](../../crates/dui/tests/framework_route_inventory/main.rs) |
+| 清点框架路由 | 在默认的无浏览器地图中，SvelteKit 项目会求值构建生成的路由清单，Angular 项目会执行其延迟加载的路由配置。两者都在项目的构建工具链产出构建产物之后，于 dui 受限的无浏览器 worker 中进行。如果 Angular 项目带有 `@angular/compiler`，它会先于路由加载，因为含有注入式守卫的路由文件会导入 npm 以部分编译形式发布的包。`source-model.json` 记录确切路由和参数化路由、可证明的源组件以及布局链。无法解析的组件会明确保留，声明的重定向作为重定向边显示在目标卡片上，通配路由记为诊断信息。在语言适配器出现之前，模板展开仍是占位符。 | [路由清单适配器](../../crates/dui/src/route_inventory.rs) · [回归测试](../../crates/dui/tests/framework_route_inventory/main.rs) |
 | 查找原生界面声明 | `dui map` 用项目的 TypeScript 工具读取 React Navigation 和 Expo Router 声明，用 Dart 分析器读取 Flutter 路由。在装有 Xcode 的 macOS 上通过应用的索引库与 swift-syntax 读取 SwiftUI 屏幕（[规则](roadmap.md#swiftui-screen-discovery)，实验性）。每张卡片指向源码位置。此步骤无需设备，捕获尝试次数为零。 | [发现适配器](../../adapters/native-map) · [开源应用检查](../../tools/check/examples/cli-cases/native.rs) |
-| 从源码预览原生组件 | 导出工具提供有限的 UI 基元，使用 `swiftc` 或 `kotlinc` 编译 SwiftUI 或 Compose 组件。`dui map` 保存观察到的状态和开关；遇到不支持的调用时保存原因。查看器目前还不显示这些内容（[#2781](https://github.com/de-novo/dui/issues/2781)）。导出工具也可生成独立的 HTML 文件。 | [导出工具](../../scripts/source-preview.mts) · [交互检查](../../scripts/check-source-preview.mts) · [地图工作流](web-viewer.md#portable-source-map) |
+| 从源码预览原生组件 | `dui map` 提供有限的 UI 基元，使用 `swiftc` 或 `kotlinc` 编译 SwiftUI 或 Compose 组件。它保存观察到的状态和开关；遇到不支持的调用时保存原因。查看器目前还不显示这些内容（[#2781](https://github.com/de-novo/dui/issues/2781)）。另有工具可生成独立的 HTML 文件。 | [状态记录](../../crates/dui/src/native_map/previews/scene.rs) · [状态检查](../../tools/check/examples/cli-cases/components.rs) · [HTML 导出工具](../../scripts/source-preview.mts) · [HTML 检查](../../scripts/check-source-preview.mts) · [地图工作流](web-viewer.md#portable-source-map) |
 | 捕获原生移动界面 | Android 使用已连接的设备或模拟器。iOS 使用安装在 macOS 模拟器上的应用构建。用 `dui map attach` 将录制的 PNG 关联到源码卡片。导入的格子保持未验证（`unverified`），已验证覆盖率不增加。 缺少捕获所需的运行环境时，相应格子标为无法渲染（`unrenderable`）并记录原因。 | [Compose 模拟器检查](../../tools/check/examples/cli-cases/compose.rs) · [iOS 模拟器检查](../../.github/workflows/ios-simulator.yml) · [录制关联检查](../../tools/check/examples/cli-cases/native.rs) |
 | 捕获桌面或终端界面 | GPUI 示例渲染已声明的状态并记录元素树。Electron 宿主通过 Chromium 捕获 Web 渲染进程的内容，可配置 IPC 模拟。命令在伪终端运行后得到字符网格和 PNG。 | [GPUI](../../tools/check/examples/gpui-kit/capture.rs) · [Electron](../../tools/check/examples/cli-cases/electron.rs) · [终端](../../tools/check/examples/cli-cases/terminal.rs) |
 
@@ -31,6 +31,8 @@
 ## 编译器与宿主要求
 
 设计以官方 TypeScript 7 为目标。当前 CLI 也为官方稳定版 6.x 项目提供兼容路径。运行 `dui check-ts PROJECT` 可检查项目的编译器。TypeScript 扫描会检查已安装的 React 和 React DOM 稳定版 18+、Vite 7+，在使用 Next 宿主且已安装 Next.js 时检查 16+。规则所用库的版本可能产生诊断提示，扫描会继续。[编译器检查](../../crates/dui/src/cli.rs) · [扫描版本检查](../../crates/dui/src/typescript/versions.rs)
+
+dui 用项目的 `node` 运行的内容需要 Node 22.20 或更高版本，或 24.4 或更高版本，包括无浏览器的页面执行、`dui map` 的路由构建和类型事实。页面 worker 读取 `vm` 模块的 `moduleRequests`，它在 22.20 和 24.4 中加入，Node 23 没有。项目自身的工具可能要求更高：Vite 8 标明 22.12，页面 worker 所含的 jsdom 31 标明 22.22.2 和 24.15。版本过旧时，原因会写明所需版本和找到的版本。[版本规则](../../crates/dui-render-browserless/src/node.rs)
 
 `dui check-ts PROJECT` 通过 Rust 读取已安装的软件包清单并选择编译器，查找过程无需启动 Node。随后运行选定软件包的 `tsc --version`，并与安装信息核对。编译器启动程序可能需要 Node。TypeScript 6 包装程序仍用 Node 验证底层 API 版本。事实提取、语义、Vite 和原生适配器仍使用 Node 查找模块。若未安装编译器，命令会返回 `unsupported`，不会下载编译器。[查找代码](../../crates/dui-lang-typescript/src/discovery.rs) · [CLI 测试](../../crates/dui/tests/check_ts_cli.rs)
 

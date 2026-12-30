@@ -1,7 +1,7 @@
 // Synchronous calls for the Node proof tools. The shipped CLI does not load this module.
 import { isDeepStrictEqual } from "node:util";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 const target = process.env.CARGO_TARGET_DIR ?? resolve(import.meta.dirname, "../../target");
 const file = resolve(target, "wasm32-unknown-unknown/release/examples/native_map_tools.wasm");
@@ -131,59 +131,14 @@ type Projection =
   | "outer_modifiers"
   | "painted_facts"
   | "mask_facts"
-  | "gtk_context"
-  | "visual_context"
-  | "visual_edit"
-  | "visual_gray"
-  | "android_context"
-  | "compose_choice"
   | "content_proofs"
   | "offline_styles"
-  | "android_change"
-  | "surrounding_index"
-  | "surrounding_round"
-  | "surrounding_like"
-  | "surrounding_named"
-  | "surrounding_read"
-  | "surrounding_rules"
-  | "surrounding_group"
-  | "surrounding_problem"
-  | "surrounding_apply"
-  | "surrounding_finish"
-  | "state_blocks"
-  | "surrounding_pick"
   | "case_layer"
   | "case_colors"
   | "value_inputs"
-  | "measured_view"
-  | "measured_drop"
-  | "measured_row"
-  | "parent_child"
-  | "parent_view"
-  | "compose_view"
-  | "change_parent"
-  | "viewport_pages"
-  | "viewport_number"
-  | "viewport_action"
   | "theme_source"
   | "theme_result"
   | "theme_unread"
-  | "tint_observations"
-  | "tint_result"
-  | "project_view"
-  | "project_edges"
-  | "project_weight"
-  | "stroke_arguments"
-  | "stroke_writes"
-  | "project_style"
-  | "project_label"
-  | "lookup_key"
-  | "view_input"
-  | "receiver"
-  | "effects"
-  | "foreground"
-  | "current_color"
-  | "project_named_style"
   | "frame_sources"
   | "frame_observations"
   | "collection_columns"
@@ -327,18 +282,28 @@ export function project(operation: Projection, ...args: unknown[]) {
 
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
-  operation:
-    | "content_proofs"
-    | "offline_styles"
-    | "compose_choice"
-    | "gtk_context"
-    | "android_context"
-    | "android_change"
-    | "live_actions"
-    | "item_action",
+  operation: "content_proofs" | "offline_styles" | "live_actions" | "item_action",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);
   if (reply.failed) throw reply.error;
   return reply.value;
+}
+
+type AndroidFile = { file: string; text: string };
+function androidFiles(files: { layout: AndroidFile } | { resources: AndroidFile[] }) {
+  const { read, error } = call({ android_files: files });
+  if (error) throw new Error(error);
+  return read;
+}
+/** The elements of a layout or drawable file, with the facts that it states. */
+export const androidElements = (file: string, text: string) =>
+  androidFiles({ layout: { file, text } });
+/** The resources in a `res` folder, by the reference that a layout writes. */
+export function androidResources(folder: string) {
+  const names = readdirSync(folder, { recursive: true, encoding: "utf8" });
+  const files = names.filter((name) => name.endsWith(".xml"));
+  return androidFiles({
+    resources: files.map((file) => ({ file, text: readFileSync(join(folder, file), "utf8") })),
+  });
 }

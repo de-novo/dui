@@ -93,7 +93,7 @@ To archive this plan with the build, put `{"sourceInputs":"outage.json"}` in `du
 - Discovery records up to 128 buttons, text controls, checkboxes, radio buttons, selects and regions with [gesture listeners](#pointer-replay) in tree order. It uses literal IDs or [scoped addresses](#target-scope). Each visit keeps its omissions and the reasons for them.
 - The explorer tries buttons and choices, then text field focus or editing, then focus on the other controls in document order within each group. Generated edits use the synthetic text `sample`. The graph records a reference to the sample. Each sibling starts in a fresh worker and must reproduce every preceding observation. A second execution must also match. The last group tries [keyboard actions](#keyboard-replay) on the focused form control.
 - `--explore-depth` defaults to 4 additional steps, up to 16. `--explore-runs` defaults to 12 attempts including the initial plan, up to 64. The search permits 16 total steps per path, 256 planned steps across attempts including prefixes, 30 seconds and 8 MiB of retained serialized traces. Worker time and memory limits still apply. The CLI summary reports elapsed time and worker measurements separately.
-- Within one offline build search without variants or follow mode, a candidate can start with the initial run’s confirmed action target boxes. The host marks its own probes. If the application also reads geometry or the list is incomplete, the candidate starts again without those boxes. The current layout must confirm the answers and an independent run must reproduce the result. No boxes carry over to another search or window size.
+- Within an offline search of a build, also in follow mode, the first run of a path measures each control check of the host in the document of that visit. No boxes carry over from another path. If the application also reads geometry, the path starts again, and its second run measures the checks. So do the later paths of the search. A check that gets no layout, for example after the address changes, is answered by a second run with the settled boxes. An independent run must reproduce the result. Restoring a path with `--replay` measures the same way. Served pages measure as a single replay does.
 - `gaps` records blocked steps and their untouched suffixes. `unvisited` lists choices skipped by the policy or a limit. `unresolved` lists pending responses and omitted controls. `failed` lists failed attempts and divergent repeats. At the search deadline, an interrupted attempt is `failed` and each queued choice is `unvisited`. Both carry `time-limit`. The report contains no raw request URLs or response bodies. `httpStatus` is included when observed. Ledger references are local to that execution.
 - The search checks the model, archive snapshot, selected inputs and files consumed across all paths before replacing the report. Remap when the source model changes. Use §10 to follow the same archive and build. [#1931](https://github.com/de-novo/dui/issues/1931) tracks viewer publication.
 
@@ -106,7 +106,7 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
 ```
 
-The CLI reruns the build and checks the model and input digests, the files consumed by the selected path, the environment and every step before replacing the output. A changed sample or even a whitespace-only change to the built script invalidates the path. The graph contains digests of the inputs. Use synthetic data even when sharing only the graph.
+The CLI reruns the build and checks the model and input digests, the files consumed by the selected path, the environment and every step before replacing the output. A changed sample or even a whitespace-only change to the built script invalidates the path. A graph saved before [#2767](https://github.com/de-novo/dui/issues/2767) can hold wrong positions of controls that moved. Such a path is refused too. After a `replay-mismatch`, search again with `--explore`. The graph contains digests of the inputs. Use synthetic data even when sharing only the graph.
 
 <a id="cached-replay"></a>
 
@@ -378,9 +378,30 @@ The step that leaves the screen is recorded as `departure`:
 }
 ```
 
-`step` is the zero-based index in `steps`, which names the action. All later steps are `unvisited`: they belong to a run of the destination. The source keeps the model of its own page before that step. dui runs the steps up to there again and rejects the result when they do not repeat. A graph trace has no page for the step and lists it as a gap with the reason `departure`. Exploration does not continue from it. An archive of all screens names the destination in the diagnostic `browserless-replay-departure`.
+`step` is the zero-based index in `steps`, which names the action. All later steps are `unvisited`: they belong to a run of the destination. The source keeps the model of its own page before that step. dui runs the steps up to there again and rejects the result when they do not repeat. A graph trace has no page for the step and lists it as a gap with the reason `departure`. Exploration does not continue from it. An archive of all screens keeps the step in [`Screen.departures`](#saved-departures) and names the destination in the diagnostic `browserless-replay-departure`.
 
 `inputs` holds only names. To run the destination with the same values, replay the same steps from `initialState`. `route` and `via` are paths without query or fragment. An external `route` is an origin and path, or only the scheme of an address such as `mailto:`. A path can hold a private value itself, so review it before sharing a model or graph. Coverage reports show [reviewed paths only](web-viewer.md) and do not copy `departure`.
+
+<a id="saved-departures"></a>
+
+**In an archive of all screens.** `dui expand --all-screens` writes each such step into the optional list `departures` of its screen:
+
+```json
+{
+  "state": "signed-out", "replay": "open-orders", "step": 1, "action": "click",
+  "element": "src/Login.tsx#Login/4",
+  "route": "/orders",
+  "to": { "kind": "screen", "screen": "route:/orders" },
+  "inputs": { "queryKeys": [], "storage": [], "sessionStorage": [], "cookies": [] }
+}
+```
+
+- `state` is the state in which the run began the step that left, also when it is `default`. The names of states are only in `source-inputs.json`, not in the model. The model check therefore asks for a name and doesn't claim that such a state exists. After a state is renamed, the old name stays until the next `dui expand`.
+- `element` is the element of this screen that the step acted on. When there is none, `elementReason` says why: `treeAddress` (the step names its target by its place in the page), `history` (a step back or forward), `missing` or `several` (no element, or more than one, has that ID).
+- `replay` is the name you gave the replay, written as it is. Don't put private data in it.
+- If the run can't tell the state, there is no entry, and the diagnostic stays with its reason.
+
+The viewer marks a link as observed only for the state that the card shows. A step seen in another state leaves the link as it is, and the details name that state. If one element led to different places, all of them are listed. A screen that no replay left has no list. An archive from before keeps only the diagnostic, and its text is never read as data.
 
 Run `cargo test --locked -p dui --test browserless_expand_cli replay_navigation::` for these cases at 390×844 and 1440×920.
 

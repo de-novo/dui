@@ -1,0 +1,1835 @@
+[{"platform":"Android","path":"R.attr.actionBarTheme","value":"@style/Warm"},{"platform":"Android","path":"R.attr.background","value":{"api":"R.attr.colorPrimary"},"on":"actionBar"}]
+[{"platform":"Android","path":"R.style.Warm"}]
+err TypeError: Cannot convert undefined or null to object
+
+[{"platform":"Android","path":"R.attr.actionBarPopupTheme","value":"@style/Warm"},{"platform":"Android","path":"R.attr.background","value":{"api":"R.attr.colorPrimary"},"on":"popup"}]
+[{"platform":"Android","path":"R.style.Warm","value":{"colorPrimary":[180,60,20,255]}}]
+ok [{"platform":"Android","path":"R.attr.background","value":[180,60,20,255],"on":"popup"}]
+
+[{"platform":"Android","path":"R.attr.actionBarPopupTheme","value":"@style/Warm"},{"platform":"Android","path":"R.attr.background","on":"popup"}]
+[]
+ok [{"platform":"Android","path":"R.attr.actionBarPopupTheme","value":"$undefined","problem":"It depends on the values of the theme, and the facts around the element do not include R.style.Warm"},{"platform":"Android","path":"R.attr.background","on":"popup"}]
+
+[{"platform":"Android","path":"R.attr.adjustViewBounds","value":true}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.intrinsicSize","value":{"width":320,"height":180}}]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"aspectRatio","value":{"kind":"number","value":1.777778}}}]
+
+[{"platform":"Android","path":"R.attr.adjustViewBounds","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.adjustViewBounds","value":"$undefined","problem":"It depends on the size of the picture, and the facts around the element do not include android.graphics.drawable.Drawable.intrinsicSize"}]
+
+[{"platform":"Android","path":"R.attr.adjustViewBounds","value":true}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.intrinsicSize","value":""}]
+ok [{"platform":"Android","path":"R.attr.adjustViewBounds","value":"$undefined","problem":"the width of the picture is not one number"}]
+
+[{"platform":"Android","path":"R.attr.adjustViewBounds","value":true}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.intrinsicSize","value":{"width":320}}]
+ok [{"platform":"Android","path":"R.attr.adjustViewBounds","value":"$undefined","problem":"the height of the picture is not one number"}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"clipShape","value":{"kind":"clipShape","clips":[{"shape":{"inset":{"top":{"value":0,"unit":"px"},"right":{"value":60,"unit":"px"},"bottom":{"value":0,"unit":"px"},"left":{"value":0,"unit":"px"}}}}]}}}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000}]
+ok [{"platform":"Android","path":"R.attr.clipOrientation","value":"$undefined","problem":"It depends on the size of the drawable, and the facts around the element do not include android.graphics.drawable.Drawable.bounds"}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":[]}]
+ok [{"platform":"Android","path":"R.attr.clipOrientation","value":"$undefined","problem":"the width of the drawable is not one number"}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100}}]
+ok [{"platform":"Android","path":"R.attr.clipOrientation","value":"$undefined","problem":"the height of the drawable is not one number"}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":true},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.clipOrientation","value":"$undefined","problem":"android.graphics.drawable.Drawable.level is not one number"}]
+
+[{"platform":"Android","path":"R.attr.scaleWidth","value":0.5},{"platform":"Android","path":"R.attr.scaleHeight","value":0.25},{"platform":"Android","path":"R.attr.scaleGravity","value":"right|bottom"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.layout_x","value":30,"unit":"dp","on":"drawable"},{"platform":"Android","path":"R.attr.layout_y","value":6,"unit":"dp","on":"drawable"},{"platform":"Android","path":"R.attr.layout_width","value":70,"unit":"dp","on":"drawable"},{"platform":"Android","path":"R.attr.layout_height","value":34,"unit":"dp","on":"drawable"}]
+
+[{"platform":"Android","path":"R.attr.scaleWidth","value":["a"]},{"platform":"Android","path":"R.attr.scaleHeight","value":0.25},{"platform":"Android","path":"R.attr.scaleGravity","value":"right|bottom"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.scaleWidth","value":"$undefined","problem":"scaleWidth is not one number"},{"platform":"Android","path":"R.attr.scaleHeight","value":"$undefined","problem":"scaleWidth is not one number"},{"platform":"Android","path":"R.attr.scaleGravity","value":"$undefined","problem":"scaleWidth is not one number"}]
+
+[{"platform":"Android","path":"R.attr.scaleWidth","value":0.5},{"platform":"Android","path":"R.attr.scaleHeight","value":""},{"platform":"Android","path":"R.attr.scaleGravity","value":"right|bottom"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.scaleWidth","value":"$undefined","problem":"scaleHeight is not one number"},{"platform":"Android","path":"R.attr.scaleHeight","value":"$undefined","problem":"scaleHeight is not one number"},{"platform":"Android","path":"R.attr.scaleGravity","value":"$undefined","problem":"scaleHeight is not one number"}]
+
+[{"platform":"Android","path":"R.attr.variablePadding","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.variablePadding","value":"$undefined","problem":"It depends on the padding of each state of the drawable, and the facts around the element do not include android.graphics.drawable.StateListDrawable.paddings"}]
+
+[{"platform":"Android","path":"R.attr.variablePadding","value":{}}]
+[{"platform":"Android","path":"android.graphics.drawable.StateListDrawable.paddings","value":{"default":{"left":4,"right":4},"pressed":{"left":8,"top":2}}}]
+ok [{"platform":"Android","path":"R.attr.paddingLeft","value":8,"unit":"dp","direction":"ltr"},{"platform":"Android","path":"R.attr.paddingTop","value":2,"unit":"dp","direction":"ltr"},{"platform":"Android","path":"R.attr.paddingRight","value":4,"unit":"dp","direction":"ltr"},{"platform":"Android","path":"R.attr.paddingBottom","value":0,"unit":"dp","direction":"ltr"}]
+
+[{"platform":"Android","path":"R.attr.variablePadding","value":true}]
+[{"platform":"Android","path":"android.graphics.drawable.StateListDrawable.paddings","value":{"default":{"left":"","right":4},"pressed":{"left":8,"top":2}}}]
+ok [{"platform":"Android","path":"R.attr.variablePadding","value":"$undefined","problem":"left is not one number"}]
+
+[{"platform":"Android","path":"R.attr.layoutMode","value":"opticalBounds"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.opticalInsets","value":{"left":3,"top":2,"right":3,"bottom":5},"on":"child"}]
+ok [{"platform":"Android","path":"R.attr.layout_marginLeft","value":-3,"unit":"dp","direction":"ltr","on":"child"},{"platform":"Android","path":"R.attr.layout_marginTop","value":-2,"unit":"dp","direction":"ltr","on":"child"},{"platform":"Android","path":"R.attr.layout_marginRight","value":-3,"unit":"dp","direction":"ltr","on":"child"},{"platform":"Android","path":"R.attr.layout_marginBottom","value":-5,"unit":"dp","direction":"ltr","on":"child"}]
+
+[{"platform":"Android","path":"R.attr.layoutMode","value":"opticalBounds"}]
+[]
+ok [{"platform":"Android","path":"R.attr.layoutMode","value":"$undefined","problem":"It depends on the optical insets of the child, and the facts around the element do not include android.graphics.drawable.Drawable.opticalInsets@child"}]
+
+[{"platform":"Android","path":"R.attr.stateListAnimator","value":"@animator/raise"}]
+[{"platform":"Android","path":"R.animator.raise","value":[{"state":"pressed","sets":{"translationZ":4}},{"sets":{"translationZ":0}}]}]
+ok [{"platform":"Android","path":"R.attr.translationZ","value":4,"unit":"dp","state":"pressed"},{"platform":"Android","path":"R.attr.translationZ","value":0,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.stateListAnimator","value":"@animator/raise"}]
+[]
+ok [{"platform":"Android","path":"R.attr.stateListAnimator","value":"$undefined","problem":"It depends on the states of the animator, and the facts around the element do not include R.animator.raise"}]
+
+[{"platform":"Android","path":"R.attr.stateListAnimator","value":"@animator/raise"}]
+[{"platform":"Android","path":"R.animator.raise"}]
+err TypeError: Cannot read properties of undefined (reading 'flatMap')
+
+[{"platform":"Android","path":"R.attr.dropDownAnchor","value":"field"}]
+[{"platform":"Android","path":"android.view.View.bounds","value":{"left":20,"top":100,"right":220,"bottom":148},"on":"field"},{"platform":"Android","path":"android.view.View.bounds","value":{"left":180,"top":100,"right":220,"bottom":148}}]
+ok [{"platform":"Android","path":"R.attr.layout_x","value":-160,"unit":"dp","on":"popup"},{"platform":"Android","path":"R.attr.layout_y","value":48,"unit":"dp","on":"popup"},{"platform":"Android","path":"R.attr.layout_width","value":200,"unit":"dp","on":"popup"}]
+
+[{"platform":"Android","path":"R.attr.dropDownAnchor","value":"field"}]
+[{"platform":"Android","path":"android.view.View.bounds","value":{"left":180,"top":100,"right":220,"bottom":148}}]
+ok [{"platform":"Android","path":"R.attr.dropDownAnchor","value":"$undefined","problem":"It depends on the place of the view from which the list hangs, and the facts around the element do not include android.view.View.bounds@field"}]
+
+[{"platform":"Android","path":"R.attr.dropDownAnchor","value":"field"}]
+[{"platform":"Android","path":"android.view.View.bounds","value":{"left":20,"top":100,"right":220,"bottom":148},"on":"field"}]
+ok [{"platform":"Android","path":"R.attr.dropDownAnchor","value":"$undefined","problem":"It depends on the place of the view itself, and the facts around the element do not include android.view.View.bounds"}]
+
+[{"platform":"Android","path":"R.attr.dropDownAnchor","value":"field"}]
+[{"platform":"Android","path":"android.view.View.bounds","value":{"left":20,"top":100,"bottom":148},"on":"field"},{"platform":"Android","path":"android.view.View.bounds","value":{"left":180,"top":100,"right":220,"bottom":148}}]
+ok [{"platform":"Android","path":"R.attr.dropDownAnchor","value":"$undefined","problem":"right is not one number"}]
+
+[{"platform":"Android","path":"R.attr.fadeScrollbars","value":true},{"platform":"Android","path":"R.attr.scrollbars","value":"vertical"}]
+[{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.scrollbars","value":"none","unit":"$undefined"}]
+
+[{"platform":"Android","path":"R.attr.fadeScrollbars","value":true},{"platform":"Android","path":"R.attr.scrollbars","value":"vertical"}]
+[]
+ok [{"platform":"Android","path":"R.attr.fadeScrollbars","value":"$undefined","problem":"It depends on whether the view is being scrolled, and the facts around the element do not include android.view.View.isScrolling"},{"platform":"Android","path":"R.attr.scrollbars","value":"vertical"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.count","value":200},{"platform":"Android","path":"android.widget.AbsListView.childCount","value":12},{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"fastScroll"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.childCount","value":12},{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.fastScrollEnabled","value":"$undefined","problem":"It depends on how many items the list has, and the facts around the element do not include android.widget.AbsListView.count"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.count","value":200},{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.fastScrollEnabled","value":"$undefined","problem":"It depends on how many of them it shows, and the facts around the element do not include android.widget.AbsListView.childCount"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.count","value":200},{"platform":"Android","path":"android.widget.AbsListView.childCount","value":12}]
+ok [{"platform":"Android","path":"R.attr.fastScrollEnabled","value":"$undefined","problem":"It depends on whether the list is being scrolled, and the facts around the element do not include android.view.View.isScrolling"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.count","value":200},{"platform":"Android","path":"android.widget.AbsListView.childCount","value":{"width":10,"height":20}},{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.fastScrollEnabled","value":"$undefined","problem":"android.widget.AbsListView.childCount is not one number"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"aboveThumb"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":600}},{"platform":"Android","path":"android.view.View.size","value":{"width":80,"height":60},"on":"fastScroll/text"},{"platform":"Android","path":"android.widget.AbsListView.fastScrollThumbMiddle","value":300}]
+ok [{"platform":"Android","path":"R.attr.layout_y","value":240,"unit":"dp","on":"fastScroll/text"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"aboveThumb"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":80,"height":60},"on":"fastScroll/text"},{"platform":"Android","path":"android.widget.AbsListView.fastScrollThumbMiddle","value":300}]
+ok [{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"$undefined","problem":"It depends on the size of the list, and the facts around the element do not include android.view.View.size"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"aboveThumb"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":600}},{"platform":"Android","path":"android.widget.AbsListView.fastScrollThumbMiddle","value":300}]
+ok [{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"$undefined","problem":"It depends on the size of the text of the handle, and the facts around the element do not include android.view.View.size@fastScroll/text"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"aboveThumb"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":600}},{"platform":"Android","path":"android.view.View.size","value":{"width":80,"height":60},"on":"fastScroll/text"}]
+ok [{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"$undefined","problem":"It depends on the middle of the handle, and the facts around the element do not include android.widget.AbsListView.fastScrollThumbMiddle"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":600}},{"platform":"Android","path":"android.view.View.size","value":{"width":80,"height":60},"on":"fastScroll/text"},{"platform":"Android","path":"android.widget.AbsListView.fastScrollThumbMiddle","value":300}]
+ok [{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"$undefined","problem":"The place of the text is not one of atThumb, aboveThumb and floating"}]
+
+[{"platform":"Android","path":"R.attr.headerDividersEnabled","value":false},{"platform":"Android","path":"R.attr.divider","value":{"drawable":"shape","solid":[0,0,0,40],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"owner":"ListView"}]
+[]
+ok [{"platform":"Android","path":"R.attr.divider","value":{"drawable":"shape","solid":[0,0,0,0],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"unit":"$undefined","on":"header","owner":"ListView"},{"platform":"Android","path":"R.attr.divider","value":{"drawable":"shape","solid":[0,0,0,40],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"owner":"ListView"}]
+
+[{"platform":"Android","path":"R.attr.headerDividersEnabled","value":false},{"platform":"Android","path":"R.attr.divider","value":{"solid":[0,0,0,40],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"owner":"ListView"}]
+[]
+ok [{"platform":"Android","path":"R.attr.headerDividersEnabled","value":"$undefined","problem":"The facts do not include the divider of the list"},{"platform":"Android","path":"R.attr.divider","value":{"solid":[0,0,0,40],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"owner":"ListView"}]
+
+[{"platform":"Android","path":"R.attr.autoLink","value":"web|phone"}]
+[{"platform":"Android","path":"android.text.util.Linkify.links","value":[{"kind":"web","start":4,"end":20},{"kind":"email","start":24,"end":30}]},{"platform":"Android","path":"R.attr.textColorLink","value":[0,90,200,255]}]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"textDecorationLine","value":{"kind":"keyword","value":"underline"}},"on":"link-1"},{"platform":"Android","path":"R.attr.textColor","value":[0,90,200,255],"unit":"$undefined","on":"link-1"}]
+
+[{"platform":"Android","path":"R.attr.autoLink","value":"web|phone"}]
+[{"platform":"Android","path":"R.attr.textColorLink","value":[0,90,200,255]}]
+ok [{"platform":"Android","path":"R.attr.autoLink","value":"$undefined","problem":"It depends on the links in the text, and the facts around the element do not include android.text.util.Linkify.links"}]
+
+[{"platform":"Android","path":"R.attr.autoLink","value":"web|phone"}]
+[{"platform":"Android","path":"android.text.util.Linkify.links","value":[{"kind":"web","start":4,"end":20},{"kind":"email","start":24,"end":30}]}]
+ok [{"platform":"Android","path":"R.attr.autoLink","value":"$undefined","problem":"It depends on the color of links, and the facts around the element do not include R.attr.textColorLink"}]
+
+[{"platform":"Android","path":"R.attr.font","value":"@font/noto","on":"file-1"},{"platform":"Android","path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[{"platform":"Android","path":"font.familyName","value":"Noto Sans KR","on":"@font/noto#2"}]
+ok [{"platform":"Android","path":"R.attr.fontFamily","value":"Noto Sans KR","on":"$undefined","unit":"$undefined"}]
+
+[{"platform":"Android","path":"R.attr.font","value":"@font/noto","on":"file-1"},{"platform":"Android","path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[]
+ok [{"platform":"Android","path":"R.attr.font","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font @font/noto#2, and the facts around the element do not include font.familyName@@font/noto#2"},{"platform":"Android","path":"R.attr.ttcIndex","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font @font/noto#2, and the facts around the element do not include font.familyName@@font/noto#2"}]
+
+[{"platform":"Android","path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[{"platform":{"width":10,"height":20},"path":"font.familyName","value":"Noto Sans KR","on":"@font/noto#2"}]
+ok [{"platform":"Android","path":"R.attr.ttcIndex","value":"$undefined","on":"file-1","problem":"The facts do not include the file of the font"}]
+
+[{"platform":"Android","path":"R.attr.font","value":[1,2,3],"on":"file-1"},{"platform":"Android","path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[{"platform":"Android","path":"font.familyName","value":"Noto Sans KR","on":"@font/noto#2"}]
+ok [{"platform":"Android","path":"R.attr.font","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font 1,2,3#2, and the facts around the element do not include font.familyName@1,2,3#2"},{"platform":"Android","path":"R.attr.ttcIndex","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font 1,2,3#2, and the facts around the element do not include font.familyName@1,2,3#2"}]
+
+[{"platform":"Android","path":"R.attr.font","value":"@font/noto","on":"file-1"},{"path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[{"platform":"Android","path":"font.familyName","value":"Noto Sans KR","on":"@font/noto#2"}]
+ok [{"platform":"Android","path":"R.attr.font","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font @font/noto, and the facts around the element do not include font.familyName@@font/noto"},{"path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.localeMetrics","value":{"ascent":17,"descent":6}},{"platform":"Android","path":"font.metrics","value":{"size":16,"ascent":15,"descent":4}}]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"lineStrutLineHeight","value":{"kind":"number","value":1.4375}}},{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"lineStrutLeadingDistribution","value":{"kind":"number","value":0.5}}},{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"lineStrutLeading","value":{"kind":"number","value":0}}}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.metrics","value":{"size":16,"ascent":15,"descent":4}}]
+ok [{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":"$undefined","problem":"It depends on the metrics of the font for the user's language, and the facts around the element do not include font.localeMetrics"}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.localeMetrics","value":{"ascent":17,"descent":6}}]
+ok [{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":"$undefined","problem":"It depends on the metrics of the view's font, and the facts around the element do not include font.metrics"}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.localeMetrics","value":{"ascent":17,"descent":6}},{"platform":"Android","path":"font.metrics","value":{"size":16,"ascent":15}}]
+ok [{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":"$undefined","problem":"the descent in the metrics of the view's font is not one number"}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.localeMetrics","value":{"ascent":"-0","descent":6}},{"platform":"Android","path":"font.metrics","value":{"size":16,"ascent":15,"descent":4}}]
+ok [{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":"$undefined","problem":"the ascent in the metrics of the font for the user's language is not one number"}]
+
+[{"platform":"Android","path":"R.attr.windowTranslucentStatus","value":true}]
+[{"platform":"Android","path":"android.R.color.system_neutral2_900","value":[27,27,31,255]}]
+ok [{"platform":"Android","path":"R.attr.background","value":[27,27,31,128],"unit":"$undefined","on":"statusBar"}]
+
+[{"platform":"Android","path":"R.attr.windowTranslucentStatus","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.windowTranslucentStatus","value":"$undefined","problem":"It depends on the dark neutral color of the system, and the facts around the element do not include android.R.color.system_neutral2_900"}]
+
+[{"platform":"Android","path":"R.attr.windowTranslucentNavigation","value":true}]
+[{"platform":"Android","path":"android.R.color.system_neutral2_900","value":0}]
+err TypeError: observed is not iterable (cannot read property Symbol(Symbol.iterator))
+
+[{"platform":"Android","path":"R.attr.windowShowWallpaper","value":true}]
+[{"platform":"Android","path":"android.app.WallpaperManager.drawable","value":{"drawable":"image","path":"wallpaper.png"}}]
+ok [{"platform":"Android","path":"R.attr.background","value":{"drawable":"image","path":"wallpaper.png"},"unit":"$undefined","on":"behindWindow"}]
+
+[{"platform":"Android","path":"R.attr.windowShowWallpaper","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.windowShowWallpaper","value":"$undefined","problem":"It depends on the picture of the wallpaper, and the facts around the element do not include android.app.WallpaperManager.drawable"}]
+
+[{"platform":"Android","path":"R.attr.maxAspectRatio","value":1.5}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Android","path":"R.attr.layout_width","value":400,"unit":"dp","on":"window"},{"platform":"Android","path":"R.attr.layout_height","value":600,"unit":"dp","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.maxAspectRatio","value":1.5}]
+[]
+ok [{"platform":"Android","path":"R.attr.maxAspectRatio","value":"$undefined","problem":"It depends on the size of the display, and the facts around the element do not include android.util.DisplayMetrics.size"}]
+
+[{"platform":"Android","path":"R.attr.maxAspectRatio","value":1.5}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400}}]
+ok [{"platform":"Android","path":"R.attr.maxAspectRatio","value":"$undefined","problem":"height is not one number"}]
+
+[{"platform":"Android","path":"R.attr.defaultWidth","value":500,"unit":"dp"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}},{"platform":"Android","path":"android.app.Activity.isInMultiWindowMode","value":true}]
+ok [{"platform":"Android","path":"R.attr.layout_width","value":500,"unit":"dp","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.defaultWidth","unit":"dp"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Android","path":"R.attr.defaultWidth","unit":"dp","value":"$undefined","problem":"It depends on whether the app runs in a window that the user may move, and the facts around the element do not include android.app.Activity.isInMultiWindowMode"}]
+
+[{"platform":"Android","path":"R.attr.defaultWidth","unit":"dp"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}},{"platform":"Android","path":"android.app.Activity.isInMultiWindowMode","value":true}]
+ok [{"platform":"Android","path":"R.attr.defaultWidth","unit":"dp","value":"$undefined","problem":"R.attr.defaultWidth is not one number"}]
+
+[{"platform":"Android","path":"R.attr.defaultHeight","value":50,"unit":"percent"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}},{"platform":"Android","path":"android.app.Activity.isInMultiWindowMode","value":true}]
+ok [{"platform":"Android","path":"R.attr.layout_height","value":400,"unit":"dp","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.defaultHeight","value":50,"unit":"percent"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}},{"platform":"Android","value":true}]
+ok [{"platform":"Android","path":"R.attr.defaultHeight","value":"$undefined","unit":"percent","problem":"measurement is not one number"}]
+
+[{"platform":"Android","path":"R.attr.targetCellWidth","value":3}]
+[{"platform":"Android","path":"android.appwidget.AppWidgetManager.cellSize","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.layout_width","value":219,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.targetCellWidth","value":3}]
+[]
+ok [{"platform":"Android","path":"R.attr.targetCellWidth","value":"$undefined","problem":"It depends on the size of one cell of the launcher, and the facts around the element do not include android.appwidget.AppWidgetManager.cellSize"}]
+
+[{"platform":"Android","path":"R.attr.targetCellWidth","value":3}]
+[{"platform":"Android","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.targetCellWidth","value":"$undefined","problem":"width is not one number"}]
+
+[{"platform":"Android","path":"R.attr.targetCellWidth","value":{}}]
+[{"platform":"Android","path":"android.appwidget.AppWidgetManager.cellSize","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.targetCellWidth","value":"$undefined","problem":"targetCellWidth is not one number"}]
+
+[{"platform":"Android","path":"R.attr.targetCellHeight","value":3}]
+[{"platform":"Android","path":"android.appwidget.AppWidgetManager.cellSize","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.layout_height","value":306,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.targetCellHeight","value":""}]
+[{"platform":"Android","path":"android.appwidget.AppWidgetManager.cellSize","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.targetCellHeight","value":"$undefined","problem":"targetCellHeight is not one number"}]
+
+[{"platform":"Android","path":"R.attr.windowLayoutInDisplayCutoutMode","value":"default"}]
+[{"platform":"Android","path":"android.view.WindowInsets.displayCutout","value":{"top":32}},{"platform":"Android","path":"android.view.WindowInsets.systemBars","value":{"top":24,"bottom":48}},{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Android","path":"R.attr.paddingTop","value":32,"unit":"dp","on":"behindWindow"}]
+
+[{"platform":"Android","path":"R.attr.windowLayoutInDisplayCutoutMode","value":"default"}]
+[{"platform":"Android","path":"android.view.WindowInsets.systemBars","value":{"top":24,"bottom":48}},{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Android","path":"R.attr.windowLayoutInDisplayCutoutMode","value":"$undefined","problem":"It depends on the cutout of the display, and the facts around the element do not include android.view.WindowInsets.displayCutout"}]
+
+[{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":true}]
+[{"platform":"Android","path":"android.view.WindowInsets.systemBars","value":{"top":24,"bottom":48}}]
+ok [{"platform":"Android","path":"R.attr.paddingTop","value":24,"unit":"dp","on":"window"},{"platform":"Android","path":"R.attr.paddingBottom","value":48,"unit":"dp","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":"$undefined","problem":"It depends on the system bars, and the facts around the element do not include android.view.WindowInsets.systemBars"}]
+
+[{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":true}]
+[{"platform":"Android","value":{"top":24,"bottom":48}}]
+ok [{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":"$undefined","problem":"top is not one number"}]
+
+[{"platform":"Android","path":"R.attr.uiOptions","value":"splitActionBarWhenNarrow"}]
+[{"platform":"Android","path":"android.R.bool.split_action_bar_is_narrow","value":false}]
+ok [{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"splitBar"}]
+
+[{"platform":"Android","path":"R.attr.uiOptions","value":"splitActionBarWhenNarrow"}]
+[]
+ok [{"platform":"Android","path":"R.attr.uiOptions","value":"$undefined","problem":"It depends on whether the screen is narrow, and the facts around the element do not include android.R.bool.split_action_bar_is_narrow"}]
+
+[{"platform":"Android","path":"R.attr.supportsRtl","value":true}]
+[{"platform":"Android","path":"android.content.res.Configuration.layoutDirection","value":"rtl"}]
+ok [{"platform":"Android","path":"R.attr.layoutDirection","value":"rtl","unit":"$undefined","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.supportsRtl","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.supportsRtl","value":"$undefined","problem":"It depends on the direction of the user's language, and the facts around the element do not include android.content.res.Configuration.layoutDirection"}]
+
+[{"platform":"Android","path":"R.attr.textCursorDrawable","value":{"drawable":"shape","solid":[0,90,200,255],"size":{"width":{"value":3,"unit":"dp"}}}}]
+[]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"caretColor","value":{"kind":"color","value":"#005ac8ff"}}},{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"caretWidth","value":{"kind":"length","value":3,"unit":"dp"}}}]
+
+[{"platform":"Android","path":"R.attr.textCursorDrawable","value":{"value":3}}]
+[]
+ok [{"platform":"Android","path":"R.attr.textCursorDrawable","value":"$undefined","problem":"The text cursor is a picture, and the model has a cursor of one color"}]
+
+[{"platform":"Android","path":"R.attr.thumbPosition","value":"midpoint"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":40,"height":48},"on":"fastScroll/thumb"}]
+ok [{"platform":"Android","path":"R.attr.layout_marginTop","value":24,"unit":"dp","on":"fastScroll/track"},{"platform":"Android","path":"R.attr.layout_marginBottom","value":24,"unit":"dp","on":"fastScroll/track"}]
+
+[{"platform":"Android","path":"R.attr.thumbPosition","value":"midpoint"}]
+[]
+ok [{"platform":"Android","path":"R.attr.thumbPosition","value":"$undefined","problem":"It depends on the size of the handle, and the facts around the element do not include android.view.View.size@fastScroll/thumb"}]
+
+[{"platform":"Android","path":"R.attr.thumbPosition","value":"-0"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":40,"height":48},"on":"fastScroll/thumb"}]
+ok [{"platform":"Android","path":"R.attr.thumbPosition","value":"$undefined","problem":"The place of the handle is not one of midpoint and inside"}]
+
+[{"platform":"Android","path":"R.attr.scaleWidth","value":0.5}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.scaleWidth","value":"$undefined","problem":"It depends on the level of the drawable, and the facts around the element do not include android.graphics.drawable.Drawable.level"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"api":"androidx.compose.material3.TopAppBarDefaults.windowInsets"},"direction":"ltr"}]
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.systemBars","value":{"top":{"value":24,"unit":"dp"},"bottom":{"value":48,"unit":"dp"}}},{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.displayCutout","value":{"left":{"value":30,"unit":"dp"}}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"left":{"value":30,"unit":"dp"},"right":{"value":0,"unit":"dp"},"top":{"value":24,"unit":"dp"}},"direction":"ltr"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"api":"androidx.compose.material3.DrawerDefaults.windowInsets"},"direction":"ltr"}]
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.systemBars","value":{"top":{"value":24,"unit":"dp"},"bottom":{"value":48,"unit":"dp"}}},{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.displayCutout","value":{"left":{"value":30,"unit":"dp"}}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":"$undefined","direction":"ltr","problem":"It depends on whether the text runs from left to right, and the facts around the element do not include androidx.compose.ui.platform.CompositionLocalsKt.LocalLayoutDirection"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"api":"androidx.compose.material3.BottomSheetDefaults.windowInsets"},"direction":"ltr"}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":"$undefined","direction":"ltr","problem":"It depends on the parts of the screen that the system covers, and the facts around the element do not include androidx.compose.foundation.layout.WindowInsets.Companion.safeDrawing"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"api":"androidx.compose.material3.BottomSheetDefaults.modalWindowInsets"},"direction":"ltr"}]
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.safeDrawing","value":{"top":{"unit":"dp"},"bottom":{"value":48,"unit":"dp"},"left":{"value":30,"unit":"dp"}}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":"$undefined","direction":"ltr","problem":"an inset is not one number"}]
+
+[{"platform":"Compose","path":[1,2,3],"value":{"rulers":{"value":{"api":"androidx.compose.ui.layout.WindowInsetsRulers.maximum","args":{}}}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutCoordinates.size","value":{"width":400,"height":800}},{"platform":"Compose","path":"androidx.compose.ui.layout.WindowInsetsRulers.Companion.StatusBars","value":{"top":{"value":24,"unit":"dp"}},"on":"maximum"}]
+ok [{"platform":"Compose","path":[1,2,3],"value":"$undefined","problem":"The value names no part of the system"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BorderKt.border","value":{"width":{"value":{"api":"androidx.compose.ui.unit.Dp.Companion.Hairline"}},"color":{"value":[0,0,0,255]}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2.5}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BorderKt.border","value":{"width":{"value":0.4,"unit":"dp"},"color":{"value":[0,0,0,255]}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BorderKt.border","value":{"width":{"value":{"api":"androidx.compose.ui.unit.Dp.Companion.Hairline"}},"color":{"value":[0,0,0,255]}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BorderKt.border","value":"$undefined","problem":"It depends on the pixels of the screen in one dp, and the facts around the element do not include androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.SurfaceKt.Surface.color","args":{"surface":{"value":[254,247,255,255]},"surfaceTint":{"value":[103,80,164,255]},"elevation":{"value":3,"unit":"dp"}}}}}}]
+[{"platform":"Compose","path":"androidx.compose.material3.SurfaceKt.LocalAbsoluteTonalElevation","value":3},{"platform":"Compose","path":"androidx.compose.material3.ColorSchemeKt.LocalTonalElevationEnabled","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":[238,229,245,255]}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.SurfaceKt.Surface.color","args":{"surface":{"value":[254,247,255,255]},"surfaceTint":{"value":[103,80,164,255]},"elevation":{"value":3,"unit":"dp"}}}}}}]
+[{"platform":"Compose","path":"androidx.compose.material3.ColorSchemeKt.LocalTonalElevationEnabled","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":"$undefined","problem":"It depends on the elevation of the surfaces around the element, and the facts around the element do not include androidx.compose.material3.SurfaceKt.LocalAbsoluteTonalElevation"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.SurfaceKt.Surface.color","args":{"surface":{"value":[254,247,255,255]},"surfaceTint":{"value":[103,80,164,255]},"elevation":{"value":3,"unit":"dp"}}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":"$undefined","problem":"It depends on whether surfaces are tinted by their elevation, and the facts around the element do not include androidx.compose.material3.ColorSchemeKt.LocalTonalElevationEnabled"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":{"api":"androidx.compose.ui.text.font.DeviceFontFamilyNameFontKt.Font","args":{"familyName":{"value":"sans-serif-condensed"}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":"sans-serif-condensed"}]
+
+[{"platform":"Compose","path":[1,2,3],"value":{"api":"androidx.compose.ui.text.font.DeviceFontFamilyNameFontKt.Font","args":{"familyName":{"value":"sans-serif-condensed"}}}}]
+[]
+ok [{"platform":"Compose","path":[1,2,3],"value":"sans-serif-condensed"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":{"api":"androidx.compose.ui.text.font.FontKt.toFontFamily","args":{"font":{"value":{"api":"androidx.compose.ui.text.font.FontKt.Font","args":{"resId":{"value":"R.font.inter"}}}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":"$undefined","problem":"It depends on the family name in the font R.font.inter, and the facts around the element do not include androidx.compose.ui.text.font.Typeface.fontFamily@R.font.inter"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":{"api":"androidx.compose.ui.text.font.FontKt.toFontFamily","args":{"font":{}}}}]
+[1]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":"$undefined","problem":"The value names no font"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":{"api":"androidx.compose.ui.text.font.AndroidTypeface_androidKt.FontFamily","args":{"typeface":{"value":{"file":"assets/inter.ttf"}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":"$undefined","problem":"It depends on the family name in the font assets/inter.ttf, and the facts around the element do not include androidx.compose.ui.text.font.Typeface.fontFamily@assets/inter.ttf"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.draw.ClipKt.clip","value":{"shape":{"value":{"api":"androidx.compose.ui.graphics.Shape.createOutline","args":{"result":{"value":{"path":{"segments":[{"op":"moveTo","x":0,"y":0},{"op":"lineTo","x":40,"y":10},{"op":"lineTo","x":0,"y":20},{"op":"close"}]}}}}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.draw.ClipKt.clip","value":{"shape":{"value":{"shape":"Outline","outline":{"path":{"segments":[{"op":"moveTo","x":0,"y":0},{"op":"lineTo","x":40,"y":10},{"op":"lineTo","x":0,"y":20},{"op":"close"}]}}}}}}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.draw.ClipKt.clip","value":{"shape":{"value":{"api":"androidx.compose.foundation.shape.GenericShape.createOutline","args":{"width":10,"height":20}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.draw.ClipKt.clip","value":"$undefined","problem":"androidx.compose.foundation.shape.GenericShape.createOutline is code of the app, and the facts do not include what it returns"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.DynamicTonalPaletteKt.dynamicDarkColorScheme","args":{"role":{"value":"primaryContainer"}}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":"$undefined","problem":"It depends on the colors that the system makes from the wallpaper, and the facts around the element do not include android.R.color.system_primary_container_dark"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.DynamicTonalPaletteKt.dynamicDarkColorScheme","args":{"role":{}}}}}}]
+[{"platform":"Compose","path":[],"value":[200,220,255,255]}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":"$undefined","problem":"The value names no role of the color scheme"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.grid.GridCells.Adaptive","args":{"minSize":{"value":100,"unit":"dp"}}}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth","value":360}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"cells":"Fixed","count":3}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.grid.GridCells.Adaptive"}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth","value":360}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":"$undefined","problem":"minSize is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.grid.GridCells.FixedSize","args":{"size":{"value":100,"unit":"dp"}}}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":"$undefined","problem":"androidx.compose.ui.unit.Constraints.maxWidth is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.grid.GridCells.FixedSize","args":{"size":{"value":100,"unit":"dp"}}}},"horizontalArrangement.space":{"value":3}}}]
+[1]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":"$undefined","problem":"It depends on the room for the grid, and the facts around the element do not include androidx.compose.ui.unit.Constraints.maxWidth"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive","args":{"minSize":{"value":100,"unit":"dp"}}}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth","value":360}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":{"columns":{"value":{"cells":"Fixed","count":3}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize","args":{}}},"horizontalArrangement.space":{"value":10,"unit":[1,2,3]}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth","value":360}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":"$undefined","problem":"size is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.calculateCrossAxisCellSizes","args":{}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":"$undefined","problem":"androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.calculateCrossAxisCellSizes is code of the app, and the facts do not include what it returns"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift.Companion.Subscript"}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2},{"platform":"Compose","path":"font.ascent","value":15.3}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":-8,"unit":"dp"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift.Companion.Subscript"}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":"$undefined","problem":"It depends on the ascent of the font at its size, and the facts around the element do not include font.ascent"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift.Companion.Subscript"}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity"},{"platform":"Compose","path":"font.ascent","value":15.3}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":"$undefined","problem":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift","args":{"multiplier":{}}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2},{"platform":"Compose","path":"font.ascent","value":15.3}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":"$undefined","problem":"multiplier is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift","args":{"multiplier":{"value":0.3}}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2},{"platform":"Compose","path":"font.ascent","value":[1,2,3]}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":"$undefined","problem":"font.ascent is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOn","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isChecked","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.disabled","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isDisabled","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.dragged","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isDragged","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":{"key":"androidx.compose.foundation.style.StyleStateKey.Companion.Enabled","facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isEnabled","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":{"key":[1,2,3],"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isEnabled","value":true}]
+err TypeError: path.split is not a function
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.focused","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isFocused","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.hovered","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isHovered","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.hovered","value":false}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isHovered","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.hovered","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.hovered is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.pressed","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isPressed","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.selected","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isSelected","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.selected","value":{}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isSelected","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.selected","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.selected is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.dragged","value":{"width":10,"height":20}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.isDragged","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.dragged","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.dragged is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.pressed","value":{"facts":{"a":1}}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.isPressed","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.pressed","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.pressed is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":{"key":"PlayingStateKey","facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":"$undefined","problem":"The block holds in one state of the element, and the facts around it do not include PlayingStateKey"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.checked","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.On"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.checked","value":{}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.On"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.checked","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.checked is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.disabled","value":null}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.isEnabled","value":false}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.disabled","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.disabled is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.focused","value":{}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.isFocused","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.focused","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.focused is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOff","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.Off"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOff"}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.Off"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOff","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOff is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOn","value":{}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOn","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOn is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state"}]
+[{"platform":"Compose","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateScope.state is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.On"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":"$undefined","problem":"The block holds in one state, and its facts do not include the key of the state"}]
+
+[{"platform":"Flutter","path":"painting.BoxDecoration.color","value":{"api":"cupertino.CupertinoDynamicColor","args":{"color":{"value":[0,20,30,255]},"darkColor":{"value":[10,20,30,255]},"highContrastColor":{"value":[20,20,30,255]},"darkHighContrastColor":{"value":[30,20,30,255]},"elevatedColor":{"value":[40,20,30,255]},"darkElevatedColor":{"value":[50,20,30,255]},"highContrastElevatedColor":{"value":[60,20,30,255]},"darkHighContrastElevatedColor":{"value":[70,20,30,255]}}}}]
+[{"platform":"Flutter","path":"cupertino.CupertinoThemeData.brightness","value":{}},{"platform":"Flutter","path":"widgets.MediaQueryData.highContrast","value":false},{"platform":"Flutter","path":"cupertino.CupertinoUserInterfaceLevel.data","value":"base"}]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":[0,20,30,255]}]
+
+[{"platform":"Flutter","path":"painting.BoxDecoration.color","value":{"api":"cupertino.CupertinoDynamicColor","args":[]}}]
+[{"platform":"Flutter","path":"cupertino.CupertinoThemeData.brightness","value":"light"},{"platform":"Flutter","path":"widgets.MediaQueryData.highContrast","value":true},{"platform":"Flutter","path":"cupertino.CupertinoUserInterfaceLevel.data","value":"base"}]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":"$undefined","problem":"The color has no member for the light appearance"}]
+
+[{"platform":"Flutter","path":"painting.BoxDecoration.color","value":{"api":"material.MaterialAccentColor.shade400","args":[]}}]
+[]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":"$undefined","problem":"The swatch has no shade 400"}]
+
+[{"platform":"Flutter","path":"painting.TextStyle.color","value":{"api":"dart:ui.SystemColorPalette.accentColorText"}}]
+[{"platform":"Flutter","path":"dart:ui.SystemColorPalette.accentColorText","value":[1,2,3,255]}]
+ok [{"platform":"Flutter","path":"painting.TextStyle.color","value":[1,2,3,255]}]
+
+[{"platform":"Flutter","path":"painting.TextStyle.color","value":{"api":"dart:ui.SystemColorPalette.grayText"}}]
+[]
+ok [{"platform":"Flutter","path":"painting.TextStyle.color","value":"$undefined","problem":"It depends on the colors of the system, and the facts around the element do not include dart:ui.SystemColorPalette.grayText"}]
+
+[{"platform":"Flutter","path":"widgets.Opacity.opacity","value":{"api":"animation.Tween","args":{"begin":0.2,"end":1}}}]
+[{"platform":"Flutter","path":"animation.Animation.value","value":0.25}]
+ok [{"platform":"Flutter","path":"widgets.Opacity.opacity","value":0.4}]
+
+[{"platform":"Flutter","path":"widgets.Opacity.opacity","value":{"api":"animation.Tween","args":{"begin":0.2,"end":1}}}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Opacity.opacity","value":"$undefined","problem":"It depends on how far the animation is, and the facts around the element do not include animation.Animation.value"}]
+
+[{"platform":"Flutter","path":"painting.BoxDecoration.color","value":{"api":"material.ColorScheme.shadow"}}]
+[]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":"$undefined","problem":"It depends on the theme of the app, and the facts around the element do not include material.ColorScheme.shadow"}]
+
+[{"platform":"GTK","path":"Settings.gtk-xft-dpi","value":147456},true]
+[]
+ok [true]
+
+[{"platform":"Flutter","path":"rendering.RenderStack.textDirection","value":"rtl","direction":"ltr"},""]
+[]
+ok [{"value":"$undefined"}]
+
+[{"platform":"Android","path":"R.attr.outlineProvider","value":"none"},1.5]
+[]
+ok [{"platform":"Android","path":"R.attr.elevation","value":0,"unit":"dp"},1.5]
+
+[{"platform":"GTK","path":"Window.decorated","value":false}]
+[]
+ok [{"platform":"GTK","path":"Widget.visible","value":false,"unit":"$undefined","on":"titlebar"}]
+
+[{"platform":"GTK","path":"Editable.width-chars","value":12}]
+[{"platform":"GTK","value":8}]
+ok [{"platform":"GTK","path":"Gtk.min-width","value":12,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.iconSpaceReserved"}]
+[]
+ok [{"platform":"Android","path":"R.attr.visibility","unit":"$undefined","on":"icon","value":"gone"}]
+
+[{"platform":"GTK","path":"Window.decorated"}]
+[]
+ok [{"platform":"GTK","path":"Window.decorated","value":"$undefined","problem":"decorated is not true or false"}]
+
+[{"platform":"Android","path":"R.attr.useDefaultMargins","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.layout_margin","value":4,"unit":"dp","on":"child"}]
+
+[{"platform":"GTK","path":"FontChooser.level","value":{}}]
+[]
+ok [{"platform":"GTK","path":"FontChooser.level","value":"$undefined","problem":"{} is no level of detail"}]
+
+[{"platform":"Android","path":"R.attr.collapseColumns","value":1}]
+[]
+ok [{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"column-2"}]
+
+[{"platform":"Flutter","path":"widgets.ListWheelViewport.perspective","value":0.01}]
+[]
+ok [{"path":"widgets.ListWheelViewport.perspective","platform":"Flutter","value":0.01}]
+
+[{"platform":"iOS","path":"SwiftUI.View.scrollClipDisabled(_:)","value":true}]
+[]
+ok [{"platform":"iOS","path":"UIKit.UIView.clipsToBounds","value":false,"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"rendering.RenderEditable.showCursor","value":[1,2,3]}]
+[]
+ok [{"path":"rendering.RenderEditable.showCursor","platform":"Flutter","value":[1,2,3]}]
+
+[{"platform":"GTK","path":"Settings.gtk-dialogs-use-header","value":true}]
+[]
+ok [{"platform":"GTK","path":"Widget.visible","value":false,"unit":"$undefined","on":"actionArea"}]
+
+[{"platform":"Flutter","path":"rendering.RenderClipOval.clipBehavior","value":"antiAlias"}]
+[]
+ok [{"platform":"Flutter","path":"widgets.ClipOval.clipBehavior","value":"antiAlias"}]
+
+[{"platform":"GTK","path":"Popover.pointing-to","value":true}]
+[]
+ok [{"platform":"GTK","path":"Popover.pointing-to","value":"$undefined","problem":"pointing-to is not one number"}]
+
+[{"platform":"Flutter","path":"material.Scrollbar.scrollbarOrientation","value":"top"},{}]
+[]
+ok [{"path":"widgets.RawScrollbar.scrollbarOrientation","platform":"Flutter","value":"top"},{}]
+
+[{"platform":"iOS","path":"UIKit.UIBackgroundConfiguration.strokeOutset","value":-6}]
+[]
+ok [{"platform":"iOS","path":"UIKit.UIBackgroundConfiguration.strokeOutset","value":-6,"unit":"dp"}]
+
+[{"platform":"Flutter","path":"material.ChipThemeData.brightness","value":"dark"}]
+[]
+ok [{"on":"checkmark","path":"painting.TextStyle.color","platform":"Flutter","value":[255,255,255,222]}]
+
+[{"platform":"GTK","path":"CellView.draw-sensitive","value":true},{"platform":"GTK","path":"Gtk.color","value":[1,2,3,120]}]
+[]
+ok [{"platform":"GTK","path":"Gtk.color","value":[1,2,3,120]}]
+
+[{"platform":"Flutter","path":"widgets.Viewport.crossAxisDirection","value":"left"}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Directionality.textDirection","value":"rtl","unit":"$undefined"}]
+
+[-1,{"platform":"Android","path":"R.attr.windowBlurBehindRadius","value":20,"unit":"dp"}]
+[{"platform":"Android","path":"android.view.WindowManager.isCrossWindowBlurEnabled","value":true}]
+ok [-1]
+
+[{"platform":"Flutter","path":"painting.PlaceholderSpan.alignment","value":"middle"}]
+[]
+ok [{"platform":"Flutter","path":"painting.PlaceholderSpan.alignment","value":"middle","unit":"$undefined"}]
+
+[{"platform":"GTK","path":"TextTag.line-height","value":1}]
+[{"platform":"GTK","path":"Pango.FontMetrics.height","value":20}]
+ok [{"platform":"GTK","path":"Gtk.line-height","value":20,"unit":"dp"}]
+
+[{"platform":"GTK","path":"Inscription.min-lines","value":2}]
+[{"platform":"GTK","path":"Pango.FontMetrics.height","value":20}]
+ok [{"platform":"GTK","path":"Gtk.min-height","value":40,"unit":"dp"}]
+
+[{"platform":"GTK","path":"Gtk.-gtk-icon-source","value":"-0"}]
+[]
+ok [{"platform":"GTK","path":"Gtk.-gtk-icon-source","value":"$undefined","problem":"The facts do not include the name of the icon"}]
+
+[{"platform":"Qt","path":"Item.anchors.bottom"}]
+[]
+ok [{"platform":"Qt","path":"Item.anchors.bottom","value":"$undefined","problem":"The facts do not include the line that the item is anchored to"}]
+
+[{"platform":"Flutter","path":"widgets.ReorderableList.itemExtentBuilder","value":{"result":[56]}}]
+[]
+ok [{"platform":"Flutter","path":"widgets.SizedBox.height","value":56,"unit":"dp","on":"item-1"}]
+
+[{"platform":"Android","path":"R.attr.measureWithLargestChild","value":true},null]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":90,"height":40},"on":"largest-child"}]
+ok [null]
+
+[{"platform":"Android","path":"R.attr.weightSum","value":4},1]
+[]
+ok [{"platform":"Android","path":"R.attr.weightSum","value":"$undefined","problem":"The facts do not include the weights of the children"},1]
+
+[{"platform":"Flutter","path":"widgets.ScrollbarPainter.textDirection","value":"rtl"}]
+[]
+ok [{"platform":"Flutter","path":"widgets.ScrollbarPainter.scrollbarOrientation","value":"left","unit":"$undefined"}]
+
+[{"platform":"GTK","path":"IconView.cell-area","value":false}]
+[]
+ok [{"platform":"GTK","path":"IconView.cell-area","value":"$undefined","problem":"The facts do not include how a false places the children"}]
+
+[{"platform":"Flutter","path":"material.TextField.strutStyle"}]
+[{"platform":"Flutter","path":"font.families","value":["Roboto","Noto Sans"]}]
+ok [{"path":"material.TextField.strutStyle","platform":"Flutter"}]
+
+[{"platform":"iOS","path":"SwiftUICore.View.buttonSizing(_:)","value":1}]
+[]
+ok [{"platform":"iOS","path":"SwiftUICore.View.buttonSizing(_:)","value":"$undefined","problem":"The size 1 of a button is not known"}]
+
+[{"platform":"GTK","path":"TreeViewColumn.sizing","value":"fixed"}]
+[]
+ok [{"platform":"GTK","path":"TreeViewColumn.sizing","value":"$undefined","problem":"The facts do not include the fixed width of the column"}]
+
+[{"platform":"GTK","path":"Settings.gtk-dialogs-use-header"}]
+[]
+ok [{"platform":"GTK","path":"Settings.gtk-dialogs-use-header","value":"$undefined","problem":"Settings.gtk-dialogs-use-header is not true or false"}]
+
+[{"platform":"GTK","path":"Notebook.scrollable"}]
+[{"platform":"GTK","path":"Notebook.tab-widths","value":[120,130,90]}]
+ok [{"platform":"GTK","path":"Widget.visible","unit":"$undefined","on":"arrow","value":false}]
+
+[{"platform":"GTK","path":"MenuButton.always-show-arrow","value":false}]
+[{"platform":"GTK","path":"MenuButton.content"}]
+ok [{"platform":"GTK","path":"Widget.visible","value":false,"unit":"$undefined","on":"arrow"}]
+
+[{"platform":"GTK","path":"TreeViewColumn.sizing","value":"grow-only"}]
+[{"platform":"GTK","path":"TreeViewColumn.cell-widths","value":[80,60]}]
+ok [{"platform":"GTK","path":"CellRenderer.width","value":80,"unit":"dp"}]
+
+[{"platform":"GTK","path":"Stack.visible-child","value":"tasks"}]
+[{"platform":"GTK","path":"Stack.pages","value":["mail","tasks"]}]
+ok [{"platform":"GTK","path":"Widget.visible","value":false,"unit":"$undefined","on":"mail"}]
+
+[{"platform":"GTK","path":"Settings.gtk-theme-name","value":"Warm"}]
+[{"platform":"GTK","path":"CssProvider.themes","value":{"Warm":[["color",null]]}}]
+ok [{"platform":"GTK","path":"Gtk.color","value":null,"unit":"$undefined"}]
+
+[{"platform":"GTK","path":"Stack.visible-child","value":"tasks"}]
+[{"platform":"GTK","value":["mail","tasks"]}]
+ok [{"platform":"GTK","path":"Stack.visible-child","value":"$undefined","problem":"measurement is not one number"}]
+
+[{"platform":"Flutter","path":"widgets.OverflowBox.fit","value":"max"}]
+[]
+ok [{"path":"widgets.SizedBox.width","platform":"Flutter","value":"infinity"},{"path":"widgets.SizedBox.height","platform":"Flutter","value":"infinity"}]
+
+[{"platform":"iOS","path":"SwiftUI.View.scenePadding(_:)","value":"all"}]
+[]
+ok [{"platform":"iOS","path":"SwiftUICore.View.padding(_:_:)","value":{"edges":{"value":"all"},"length":{"value":16,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"GTK","path":"GridView.min-columns","value":{"a":1}}]
+[{"platform":"GTK","path":"Widget.width","value":300},{"platform":"GTK","path":"GridView.items-natural-width","value":[100]}]
+err RangeError: Invalid array length
+
+[{"platform":"GTK","path":"IconView.columns"}]
+[]
+ok [{"platform":"GTK","path":"IconView.columns","value":"$undefined","problem":"It depends on the width of the box, and the facts around the element do not include Widget.width"}]
+
+[{"platform":"GTK","path":"Settings.gtk-shell-shows-menubar","value":true}]
+[]
+ok [{"platform":"GTK","path":"Settings.gtk-shell-shows-menubar","value":"$undefined","problem":"The facts do not include show-menubar of the window"}]
+
+[{"platform":"Flutter","path":"widgets.SliverSafeArea.top","value":false}]
+[{"platform":"Flutter","path":"widgets.MediaQueryData.padding"}]
+ok [{"platform":"Flutter","path":"widgets.Padding.padding","value":{},"unit":"$undefined"}]
+
+[{"platform":"GTK","path":"TextTag.line-height"}]
+[{"platform":"GTK","path":"Pango.FontMetrics.height","value":20}]
+ok [{"platform":"GTK","path":"TextTag.line-height","value":"$undefined","problem":"line-height is not one number"}]
+
+[{"platform":"GTK","path":"MenuButton.always-show-arrow","value":false}]
+[{"platform":"GTK","value":"icon"}]
+ok [{"platform":"GTK","path":"MenuButton.always-show-arrow","value":"$undefined","problem":"measurement is not one number"}]
+
+[{"platform":"Qt","path":"Item.anchors.top","value":"title.top"}]
+[]
+ok [{"platform":"Qt","path":"Item.anchors.top","value":"title.top","model":{"property":"edgeConstraint","value":{"kind":"keyword","value":"\"top = #title.top\""}}}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.Alignment.align","value":{"result":{"x":false,"y":8}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.Alignment.align","value":"$undefined","problem":"x is not one number"}]
+
+[{"platform":"GTK","path":"Settings.gtk-overlay-scrolling","value":false}]
+[{"platform":"GTK","value":true}]
+ok [{"platform":"GTK","path":"Settings.gtk-overlay-scrolling","value":"$undefined","problem":"measurement is not one number"}]
+
+[{"platform":"macOS","path":"QuartzCore.CALayer.compositingFilter","value":{"a":1}}]
+[]
+ok [{"platform":"macOS","path":"QuartzCore.CALayer.compositingFilter","value":"$undefined","problem":"The value is no Core Image filter with a name"}]
+
+[{"platform":"GTK","path":"Stack.vhomogeneous","value":true}]
+[{"platform":"GTK","path":"Stack.pages-natural-size","value":[{"width":200,"height":90},{"height":160}]}]
+ok [{"platform":"GTK","path":"Gtk.min-height","value":160,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.drawSelectorOnTop","value":true}]
+[]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"zIndex","value":{"kind":"number","value":1}},"on":"selector"}]
+
+[{"platform":"GTK","path":"Widget.css-name","value":"note"}]
+[{"platform":"GTK","path":"CssProvider.rules","value":{"note":[1]}}]
+ok [{"platform":"GTK","path":"Widget.css-name","value":"$undefined","problem":"Invalid declarations for note"}]
+
+[{"platform":"Android","path":"R.attr.alignmentMode","value":"alignBounds","direction":"ltr"}]
+[{"platform":"Android","path":"android.widget.GridLayout.children","value":{"width":10,"height":20}}]
+err TypeError: children.map is not a function
+
+[{"platform":"GTK","path":"ScrolledWindow.propagate-natural-width","value":true}]
+[{"platform":"GTK","path":"ScrolledWindow.child-natural-size","value":{"width":700}}]
+ok [{"platform":"GTK","path":"CellRenderer.width","value":700,"unit":"dp"}]
+
+[{"platform":"GTK","path":"ApplicationWindow.show-menubar","value":true}]
+[{"platform":"GTK","path":"Settings.gtk-shell-shows-menubar","value":-1}]
+ok [{"platform":"GTK","path":"Widget.visible","value":true,"unit":"$undefined","on":"menubar"}]
+
+[{"platform":"GTK","path":"Notebook.scrollable","value":false}]
+[{"platform":"GTK","path":"Notebook.tab-widths"}]
+ok [{"platform":"GTK","path":"Notebook.scrollable","value":"$undefined","problem":"Notebook.tab-widths is not a list of widths"}]
+
+[{"platform":"Flutter","path":"material.ButtonThemeData.alignedDropdown","value":true}]
+[]
+ok [{"on":"dropdownButton","path":"widgets.Padding.padding","platform":"Flutter","value":{"end":{"unit":"dp","value":4},"start":{"unit":"dp","value":16}}}]
+
+[{"platform":"GTK","path":"AspectFrame.obey-child","value":true}]
+[{"platform":"GTK","value":{"width":160,"height":90},"on":"child"}]
+ok [{"platform":"GTK","path":"AspectFrame.obey-child","value":"$undefined","problem":"width is not one number"}]
+
+[{"platform":"iOS","path":"UIKit.UIBarButtonItemAppearance.init(style:)","value":false}]
+[]
+ok [{"platform":"iOS","path":"UIKit.UIBarButtonItemAppearance.init(style:)","value":"$undefined","problem":"The style false of a bar button is not known"}]
+
+[{"platform":"Flutter","path":"widgets.ImageIcon.useOriginalColors","value":false}]
+[{"platform":"Flutter","path":"widgets.IconThemeData.color","value":[10,20,30,255]}]
+ok [{"path":"widgets.Image.color","platform":"Flutter","value":[10,20,30,255]}]
+
+[{"platform":"GTK","path":"SizeGroup.mode","value":"both"}]
+[{"platform":"GTK","path":"SizeGroup.widgets","value":[{"width":80,"height":30},-1]}]
+ok [{"platform":"GTK","path":"SizeGroup.mode","value":"$undefined","problem":"width is not one number"}]
+
+[{"platform":"GTK","path":"CellView.cell-area","value":{"api":"Gtk.CellAreaBox"}}]
+[]
+ok [{"platform":"GTK","path":"CellView.cell-area","value":"$undefined","unit":"$undefined","model":{"property":"display","value":{"kind":"keyword","value":"flex"}}}]
+
+[{"platform":"GTK","path":"TreeView.level-indentation","value":null}]
+[{"platform":"GTK","path":"TreePath.depth","value":2}]
+ok [{"platform":"GTK","path":"TreeView.level-indentation","value":"$undefined","problem":"level-indentation is not one number"}]
+
+[{"platform":"Compose","path":{"a":1},"value":true},{"platform":"Compose","path":"androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentEnforcement","value":false}]
+[]
+ok [{"platform":"Compose","path":{"a":1},"value":true}]
+
+[{"platform":"iOS","path":"UIKit.UIView.tintAdjustmentMode","value":"dimmed"},{"platform":"iOS","path":"UIKit.UIView.tintColor","value":[255,0,0,255]}]
+[]
+ok [{"platform":"iOS","path":"UIKit.UIView.tintColor","value":[130,130,130,204],"unit":"$undefined"}]
+
+[{"platform":"GTK","path":"OverlayLayoutChild.measure","value":true}]
+[{"platform":"GTK","path":"Widget.natural-size","value":{"height":40}}]
+ok [{"platform":"GTK","path":"OverlayLayoutChild.measure","value":"$undefined","problem":"width is not one number"}]
+
+[{"platform":"Flutter","path":"widgets.TreeSliver.indentation","value":"standard"}]
+[{"platform":"Flutter","path":"widgets.TreeSliverNode.depth","value":2}]
+ok [{"path":"widgets.Padding.padding","platform":"Flutter","value":{"start":{"unit":"dp","value":20}}}]
+
+[{"platform":"macOS","path":"QuartzCore.CALayer.compositingFilter","value":"multiplyBlendMode"}]
+[]
+ok [{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"blendMode","value":{"kind":"keyword","value":"multiply"}}}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.SearchBarWidth.Companion.adaptive","value":{}}]
+[{"platform":"Compose","value":800,"unit":"dp"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.SizeKt.width","value":1,"unit":"dp"}]
+
+[{"platform":"GTK","path":"Inscription.min-lines","value":2}]
+[{"platform":"GTK","path":"Pango.FontMetrics.height","value":["a"]}]
+ok [{"platform":"GTK","path":"Inscription.min-lines","value":"$undefined","problem":"Pango.FontMetrics.height is not one number"}]
+
+[{"platform":"Flutter","path":"widgets.ClipOval.clipper","value":[1,2,3]}]
+[]
+ok [{"platform":"Flutter","path":"widgets.ClipOval.clipper","value":"$undefined","problem":"widgets.ClipOval.clipper is code of the app, and the facts do not include what it returns"}]
+
+[{"platform":"Android","path":"R.attr.windowMinWidthMinor","value":80}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Android","path":"R.attr.minWidth","value":80,"unit":"dp","on":"window"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoPageScaffold.resizeToAvoidBottomInset","value":true}]
+[{"platform":"Flutter","path":"widgets.MediaQueryData.viewInsets"}]
+ok [{"platform":"Flutter","path":"widgets.Padding.padding","value":{},"unit":"$undefined"}]
+
+[{"platform":"iOS","path":"SwiftUI.View.scenePadding(_:edges:)","value":{"_":{"a":1},"edges":"bottom"}}]
+[]
+ok [{"platform":"iOS","path":"SwiftUI.View.scenePadding(_:edges:)","value":"$undefined","problem":"The [object Object] padding of a scene is not measured"}]
+
+[{"platform":"macOS","path":"AppKit.NSView.contentFilters","value":[{"type":"CoreImage.CIFilter","arguments":["a"]}]}]
+[]
+ok [{"platform":"macOS","path":"AppKit.NSView.contentFilters","value":"$undefined","problem":"The value is no Core Image filter with a name"}]
+
+[{"platform":"Android","path":"R.attr.weightSum","value":4},{"path":"R.attr.layout_weight","value":1,"on":"child-1"}]
+[]
+ok [{"path":"model","value":"$undefined","on":"child-1","unit":"$undefined","model":{"property":"grow","value":{"kind":"number","value":0.25}}}]
+
+[{"platform":"GTK","path":"ScrolledWindow.propagate-natural-width","value":true}]
+[{"platform":"GTK","value":{"width":700,"height":90}}]
+ok [{"platform":"GTK","path":"ScrolledWindow.propagate-natural-width","value":"$undefined","problem":"width is not one number"}]
+
+[{"platform":"GTK","path":"Settings.gtk-xft-dpi"},{"platform":"GTK","path":"TextTag.size-points"}]
+[]
+ok [{"platform":"GTK","path":"Settings.gtk-xft-dpi","value":"$undefined","problem":"gtk-xft-dpi is not one number"},{"platform":"GTK","path":"TextTag.size-points"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.pager.PagerKt.VerticalPager","value":{"pageSize":{}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.pager.PagerKt.VerticalPager","value":"$undefined","problem":"pageSize is not one number"}]
+
+[{"platform":"Flutter","path":"material.Tooltip.positionDelegate","value":{"result":{"dx":20,"dy":40}}}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Positioned.left","value":20,"unit":"dp"},{"platform":"Flutter","path":"widgets.Positioned.top","value":40,"unit":"dp"}]
+
+[{"platform":"iOS","path":"UIKit.UIImage.withHorizontallyFlippedOrientation()","value":{}}]
+[{"platform":"iOS","path":"UIKit.UIImage.imageOrientation","value":"up"}]
+ok [{"platform":"iOS","path":"UIKit.UIImage.imageOrientation","value":"upMirrored","unit":"$undefined"}]
+
+[{"platform":"Android","path":"R.attr.windowBackgroundBlurRadius","value":20,"unit":"dp"}]
+[{"platform":"Android","value":true}]
+ok [{"platform":"Android","path":"R.attr.windowBackgroundBlurRadius","value":"$undefined","unit":"dp","problem":"measurement is not one number"}]
+
+[{"platform":"Flutter","path":"widgets.Viewport.crossAxisDirection","value":""}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Viewport.crossAxisDirection","value":"$undefined","problem":"It orders the rows of a view that scrolls sideways, and the model has no order for them"}]
+
+[{"platform":"Android","path":"R.attr.layout_columnWeight","value":1,"on":"child-2"}]
+[{"platform":"Android","path":"android.widget.GridLayout.children","value":0},{"platform":"Android","path":"android.view.View.width","value":300}]
+err TypeError: children.map is not a function
+
+[{"platform":"GTK","path":"Button.can-shrink","value":true}]
+[]
+ok [{"platform":"GTK","path":"Button.can-shrink","value":"$undefined","problem":"It depends on whether the button shows a label, an icon or a child, and the facts around the element do not include Button.content"}]
+
+[{"platform":"Flutter","path":"widgets.Viewport.anchor","value":0.25}]
+[{"platform":"Flutter","path":"widgets.ScrollMetrics.viewportDimension","value":600}]
+ok [{"platform":"Flutter","path":"widgets.Padding.padding","value":{"top":{"value":150,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"material.Scaffold.extendBody"}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":400,"height":80},"on":"bottomNavigationBar"}]
+ok [{"on":"body","path":"widgets.Positioned.bottom","platform":"Flutter","unit":"dp","value":80}]
+
+[{"platform":"GTK","path":"Inscription.min-chars","value":12}]
+[{"platform":"GTK","path":"Pango.FontMetrics.approximate-char-width"}]
+ok [{"platform":"GTK","path":"Inscription.min-chars","value":"$undefined","problem":"Pango.FontMetrics.approximate-char-width is not one number"}]
+
+[{"platform":"GTK","path":"CellRendererText.wrap-width","value":160}]
+[]
+ok [{"platform":"GTK","path":"CellRendererText.wrap-width","value":"$undefined","problem":"It depends on the width of the cell, and the facts around the element do not include CellRenderer.allocated-width"}]
+
+[{"platform":"Qt","path":"Item.layer.sourceRect","value":{"x":10,"y":0,"width":40,"height":50}}]
+[]
+ok [{"platform":"Qt","path":"Item.layer.sourceRect","value":"$undefined","problem":"It depends on the size of the item, and the facts around the element do not include Item.size"}]
+
+[{"platform":"Flutter","path":"material.TabBarThemeData.indicatorSize","value":"label"}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":52},"on":"label"}]
+ok [{"on":"indicator","path":"widgets.SizedBox.width","platform":"Flutter","unit":"dp","value":52}]
+
+[{"platform":"Android","path":"R.attr.windowMinWidthMajor","value":320,"unit":"dp"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size"}]
+ok [{"platform":"Android","path":"R.attr.windowMinWidthMajor","value":"$undefined","unit":"dp","problem":"width is not one number"}]
+
+[{"platform":"Flutter","path":"widgets.SafeArea.top","value":false}]
+[]
+ok [{"platform":"Flutter","path":"widgets.SafeArea.top","value":"$undefined","problem":"It depends on the safe area of the screen, and the facts around the element do not include widgets.MediaQueryData.padding"}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.TabRowDefaults.tabIndicatorOffset","value":{"currentTabPosition":[]}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.material3.TabRowDefaults.tabIndicatorOffset","value":"$undefined","problem":"left is not one number"}]
+
+[{"platform":"Flutter","path":"widgets.EditableText.backgroundCursorColor","value":[128,128,128,255]}]
+[{"platform":"Flutter","path":"rendering.RenderEditable.floatingCursorOn","value":true}]
+ok [{"path":"material.TextField.cursorColor","platform":"Flutter","value":[128,128,128,255]}]
+
+[{"platform":"Android","path":"R.attr.measureAllChildren","value":true}]
+[{"platform":"Android","path":"android.view.View.size","value":{"value":3},"on":"gone-child"}]
+ok [{"platform":"Android","path":"R.attr.measureAllChildren","value":"$undefined","problem":"width is not one number"}]
+
+[{"platform":"Flutter","path":"material.DropdownButton.elevation","value":4}]
+[]
+ok [{"model":{"property":"boxShadow","value":{"kind":"keyword","value":"0px 2px 4px -1px #00000033, 0px 4px 5px 0px #00000024, 0px 1px 10px 0px #0000001f"}},"on":"menu","path":"model","platform":"Flutter"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoNavigationBar.automaticBackgroundVisibility","value":true}]
+[{"platform":"Flutter","path":"widgets.ScrollMetrics.extentBefore","value":0}]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":[0,0,0,0],"unit":"$undefined"}]
+
+[{"platform":"iOS","path":"UIKit.UIView.tintAdjustmentMode","value":"dimmed"}]
+[]
+ok [{"platform":"iOS","path":"UIKit.UIView.tintAdjustmentMode","value":"$undefined","problem":"It depends on the tint color of the view, and the facts around the element do not include UIKit.UIView.tintColor"}]
+
+[{"platform":"GTK","path":"CellView.cell-area-context","value":"menu"}]
+[{"platform":"GTK","path":"CellAreaContext.cell-widths","value":[[20,90],["a"]]}]
+ok [{"platform":"GTK","path":"CellView.cell-area-context","value":"$undefined","problem":"CellAreaContext.cell-widths is not one number"}]
+
+[{"platform":"Flutter","path":"material.ButtonBarThemeData.layoutBehavior","value":"padded"}]
+[]
+ok [{"path":"widgets.Padding.padding","platform":"Flutter","value":{"bottom":{"unit":"dp","value":8},"left":{"unit":"dp","value":4},"right":{"unit":"dp","value":4},"top":{"unit":"dp","value":8}}}]
+
+[{"platform":"macOS","path":"AppKit.NSImage.alignmentRect","value":[]}]
+[{"platform":"macOS","path":"AppKit.NSImage.size","value":{"width":20,"height":20}}]
+ok [{"platform":"macOS","path":"AppKit.NSImage.alignmentRect","value":"$undefined","problem":"The alignment rectangle is no rectangle"}]
+
+[{"platform":"GTK","path":"Button.can-shrink","value":true}]
+[{"platform":"GTK","path":"Button.content","value":"label"}]
+ok [{"platform":"GTK","path":"Label.ellipsize","value":"end","unit":"$undefined","on":"label"},{"platform":"GTK","path":"Gtk.min-width","value":0,"unit":"dp","on":"label"}]
+
+[{"platform":"Flutter","path":"widgets.Viewport.anchor","value":0.25}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Viewport.anchor","value":"$undefined","problem":"It depends on the size of the viewport, and the facts around the element do not include widgets.ScrollMetrics.viewportDimension"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoPicker.magnification","value":1.4},{"platform":"Flutter","path":"cupertino.CupertinoPicker.useMagnifier","value":false}]
+[]
+ok [{"model":{"property":"lensMagnification","value":{"kind":"number","value":1.4}},"path":"model","platform":"Flutter"}]
+
+[{"platform":"macOS","path":"AppKit.NSView.shadow","value":"x"}]
+[]
+ok [{"platform":"macOS","path":"SwiftUICore.View.shadow(color:white:opacity:)","value":{"color":{"value":[0,0,0,85]},"radius":{"value":0,"unit":"dp"},"x":{"value":0,"unit":"dp"},"y":{"value":0,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"rendering.BoxParentData.offset","value":{"dx":{"value":12,"unit":"dp"},"dy":{"value":8,"unit":"dp"}}}]
+[]
+ok [{"path":"widgets.Positioned.left","platform":"Flutter","unit":"dp","value":12},{"path":"widgets.Positioned.top","platform":"Flutter","unit":"dp","value":8}]
+
+[{"platform":"iOS","path":"SwiftUI.View.containerRelativeFrame(_:alignment:_:)","value":{"_":{"value":"horizontal"},"result":{"value":{"width":60}}}}]
+[]
+ok [{"platform":"iOS","path":"SwiftUICore.View.frame(width:height:alignment:)","value":{"width":{"value":60,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"macOS","path":"SwiftUICore.EnvironmentValues.legibilityWeight","value":{"api":"SwiftUICore.LegibilityWeight.bold"}},{"path":"SwiftUICore.View.fontWeight(_:)","value":"light"}]
+[]
+ok [{"platform":"macOS","path":"SwiftUICore.View.fontWeight(_:)","value":"regular","unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"widgets.Icon.applyTextScaling","value":true},{"platform":1,"path":"widgets.Icon.size","value":20,"unit":"dp"}]
+[{"platform":"Flutter","path":"widgets.MediaQueryData.textScaler","value":1.5}]
+ok [{"platform":"Flutter","path":"widgets.Icon.size","value":30,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.windowIsFloating","value":{"a":1}}]
+[]
+ok [{"platform":"Android","path":"R.attr.layout_width","value":"match_parent","unit":"$undefined","on":"window"},{"platform":"Android","path":"R.attr.layout_height","value":"match_parent","unit":"$undefined","on":"window"}]
+
+[{"platform":"GTK","path":"Paned.resize-end-child","value":false},{"platform":"GTK","path":"Paned.position","value":150,"unit":"dp"}]
+[{"platform":"GTK","path":"Paned.previous-width","value":400},{"platform":"GTK","value":520}]
+ok [{"platform":"GTK","path":"Paned.position","value":-249,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.navigationBarDividerColor","value":"x"}]
+[]
+ok [{"platform":"Android","path":"R.attr.background","value":"x","unit":"$undefined","on":"navigationBar/divider"},{"platform":"Android","path":"R.attr.layout_height","value":1,"unit":"dp","on":"navigationBar/divider"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.Alignment.Vertical.align","value":{"result":12}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.OffsetKt.absoluteOffset","value":{"x":{"value":0,"unit":"dp"},"y":{"value":12,"unit":"dp"}},"unit":"$undefined","on":"content"}]
+
+[{"platform":"GTK","path":"TreeView.level-indentation","value":12}]
+[{"platform":"GTK","path":"TreePath.depth","value":2}]
+ok [{"platform":"GTK","path":"TextView.left-margin","value":"$undefined","unit":"$undefined","model":{"property":"paddingStart","value":{"value":24,"unit":"dp","kind":"length"}}}]
+
+[{"platform":"Flutter","path":"material.TabBar.indicatorSize","value":"label"}]
+[]
+ok [{"platform":"Flutter","path":"material.TabBar.indicatorSize","value":"$undefined","problem":"It depends on the width of the tab label, and the facts around the element do not include rendering.RenderBox.size@label"}]
+
+[{"platform":"iOS","path":"UIKit.UIBarButtonItemAppearance.init(style:)","value":"prominent"}]
+[]
+ok [{"platform":"iOS","path":"UIKit.UIBarButtonItemStateAppearance.titleTextAttributes","value":{"font":{"value":{"pointSize":{"value":17,"unit":"dp"},"weight":{"value":"semibold"}}}},"unit":"$undefined"}]
+
+[{"platform":"iOS","path":"UIKit.NSTextLayoutManager.addRenderingAttribute(_:value:for:)","value":{"_":{"value":"backgroundColor"},"value":{"value":[255,221,0,255]},"for":null}}]
+[]
+ok [{"platform":"iOS","path":"UIKit.NSAttributedString.Key.backgroundColor","value":[255,221,0,255],"unit":"$undefined"}]
+
+[{"platform":"GTK","path":"CellView.cell-area-context"}]
+[{"platform":"GTK","path":"CellAreaContext.cell-widths","value":[[20,90],[24,60]]}]
+ok [{"platform":"GTK","path":"Gtk.min-width","unit":"dp","on":"cell-1","value":24},{"platform":"GTK","path":"Gtk.min-width","unit":"dp","on":"cell-2","value":90}]
+
+[{"platform":"Flutter","path":"dart:ui.FlutterView.displayCornerRadii","value":[["a"]]}]
+[{"platform":"Flutter","path":"dart:ui.FlutterView.devicePixelRatio","value":3}]
+ok [{"platform":"Flutter","path":"dart:ui.FlutterView.displayCornerRadii","value":"$undefined","problem":"topLeft is not one number"}]
+
+[{"platform":"Android","path":"R.attr.rowOrderPreserved","value":false}]
+[]
+ok [{"platform":"Android","path":"R.attr.rowOrderPreserved","value":"$undefined","problem":"It depends on the places and sizes of the children, and the facts around the element do not include android.widget.GridLayout.children"}]
+
+[{"platform":"Flutter","path":"material.Scaffold.extendBody","value":false}]
+[]
+ok [{"platform":"Flutter","path":"material.Scaffold.extendBody","value":"$undefined","problem":"It depends on the height of the bar, and the facts around the element do not include rendering.RenderBox.size@bottomNavigationBar"}]
+
+[{"platform":"iOS","path":"SwiftUI.View.gridCellUnsizedAxes(_:)","value":"horizontal"}]
+[]
+ok [{"platform":"iOS","path":"SwiftUI.View.gridCellUnsizedAxes(_:)","value":"$undefined","problem":"It depends on the size of the cell, and the facts around the element do not include SwiftUICore.GeometryProxy.size"}]
+
+[{"platform":"iOS","path":"UIKit.UILabel.isHighlighted","value":true},{"platform":"iOS","value":[255,0,0,255]},{"platform":"iOS","path":"UIKit.UILabel.textColor","value":[0,0,255,255]}]
+[]
+ok [{"platform":"iOS","value":[255,0,0,255]},{"platform":"iOS","path":"UIKit.UILabel.textColor","value":[0,0,255,255]}]
+
+[{"platform":"Flutter","path":"widgets.LimitedBox.maxWidth","value":300,"unit":"dp"},"-0"]
+[{"platform":"Flutter","path":"rendering.BoxConstraints.hasBoundedWidth","value":false},false]
+ok [{"path":"widgets.ConstrainedBox.constraints","platform":"Flutter","value":{"maxWidth":{"unit":"dp","value":300}}},"-0"]
+
+[{"platform":"Flutter","path":"widgets.TreeSliver.indentation","value":"standard"}]
+[]
+ok [{"platform":"Flutter","path":"widgets.TreeSliver.indentation","value":"$undefined","problem":"It depends on how deep the row is in the tree, and the facts around the element do not include widgets.TreeSliverNode.depth"}]
+
+[{"platform":"Flutter","path":"material.RefreshIndicator.edgeOffset","value":30,"unit":"dp"},{"platform":"Flutter","path":"material.RefreshIndicator.displacement","value":50,"unit":"dp"}]
+[]
+ok [{"on":"indicator","path":"widgets.Positioned.top","platform":"Flutter","state":"refreshing","unit":"dp","value":80}]
+
+[{"platform":"iOS","path":"SwiftUICore.View.buttonSizing(_:)","value":"flexible"}]
+[]
+ok [{"platform":"iOS","path":"SwiftUICore.View.frame(minWidth:idealWidth:maxWidth:minHeight:idealHeight:maxHeight:alignment:)","value":{"minWidth":{"value":0,"unit":"dp"},"maxWidth":{"value":"infinity"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"widgets.Wrap.textDirection","value":"rtl","direction":"ltr"},{"value":3}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Wrap.textDirection","value":"$undefined","direction":"ltr","problem":"It depends on the axis of the children, and the facts do not include direction"},{"value":3}]
+
+[{"platform":"macOS","path":"AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection","value":true,"direction":1}]
+[{"platform":"macOS","path":"AppKit.NSControl.stringValue","value":"Hello"}]
+ok [{"platform":"macOS","path":"AppKit.NSControl.alignment","value":"left","direction":1,"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"widgets.Table.textDirection","value":"rtl","direction":"ltr"}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Directionality.textDirection","value":"rtl","direction":"ltr"},{"platform":"Flutter","path":"widgets.Directionality.textDirection","value":"ltr","direction":"ltr","on":"cell"}]
+
+[{"platform":"Flutter","path":"widgets.ImageIcon.useOriginalColors","value":false}]
+[]
+ok [{"platform":"Flutter","path":"widgets.ImageIcon.useOriginalColors","value":"$undefined","problem":"It depends on the color of the icons around it, and the facts around the element do not include widgets.IconThemeData.color"}]
+
+[{"platform":"iOS","path":"SwiftUICore.Shape.stroke(lineWidth:)","value":{"self":{"value":{}},"lineWidth":{"value":5,"unit":"dp"}}}]
+[]
+ok [{"platform":"iOS","path":"SwiftUICore.Shape.stroke(_:style:antialiased:)","value":{"lineWidth":{"value":5,"unit":"dp"},"content":{"value":"currentcolor"}},"unit":"$undefined"}]
+
+[{"platform":"iOS","path":"UIKit.UIImage.withHorizontallyFlippedOrientation()","value":{}}]
+[{"platform":"iOS","path":"UIKit.UIImage.imageOrientation"}]
+ok [{"platform":"iOS","path":"UIKit.UIImage.withHorizontallyFlippedOrientation()","value":"$undefined","problem":"The orientation of the image is not a known one"}]
+
+[{"platform":"GTK","path":"OverlayLayoutChild.measure","value":true}]
+[{"platform":"GTK","path":"Widget.natural-size","value":{"width":80,"height":40}}]
+ok [{"platform":"GTK","path":"Gtk.min-width","value":80,"unit":"dp","on":"overlay"},{"platform":"GTK","path":"Gtk.min-height","value":40,"unit":"dp","on":"overlay"}]
+
+[{"platform":"Flutter","path":"material.ButtonBar.buttonTextTheme","value":"accent"}]
+[]
+ok [{"platform":"Flutter","path":"material.ButtonBar.buttonTextTheme","value":"$undefined","problem":"It depends on the secondary color of the theme, and the facts around the element do not include material.ColorScheme.secondary"}]
+
+[{"platform":"macOS","path":"AppKit.NSScrollView.borderType","value":"lineBorder"}]
+[]
+ok [{"platform":"macOS","path":"AppKit.NSScrollView.borderType","value":"$undefined","problem":"It depends on the appearance around the view, and the facts around the element do not include SwiftUICore.EnvironmentValues.colorScheme"}]
+
+["-0",{"platform":"iOS","path":"UIKit.UIImage.resizingMode","value":"stretch"}]
+[{"platform":"iOS","path":"UIKit.UIImage.size","value":{"width":20,"height":20}}]
+ok ["-0",{"platform":"iOS","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"imageSlice","value":{"kind":"keyword","value":"none"}}}]
+
+[{"platform":"Flutter","path":"material.SliverAppBar.forceElevated","value":true}]
+[]
+ok [{"platform":"Flutter","path":"material.SliverAppBar.forceElevated","value":"$undefined","problem":"It depends on the color of a bar over content, and the facts around the element do not include material.ColorScheme.surfaceContainer"}]
+
+[{"platform":"Flutter","path":"material.ThemeData.typography","value":{"type":"Typography.material2018"}}]
+[]
+ok [{"platform":"Flutter","path":"material.ThemeData.typography","value":"$undefined","problem":"It depends on the language of the app, and the facts around the element do not include widgets.Localizations.locale"}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.InputChipDefaults.contentPadding","value":"-0","direction":"ltr"}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.PaddingKt.padding","value":{"start":{"value":4,"unit":"dp"},"end":{"value":4,"unit":"dp"}},"direction":"ltr","unit":"$undefined"}]
+
+[{"platform":"Android","path":"R.attr.measureAllChildren","value":true}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":90,"height":40},"on":"gone-child"}]
+ok [{"platform":"Android","path":"R.attr.minWidth","value":90,"unit":"dp"},{"platform":"Android","path":"R.attr.minHeight","value":40,"unit":"dp"}]
+
+[{"platform":"iOS","path":"SwiftUI.View.gridCellUnsizedAxes(_:)","value":"horizontal"}]
+[{"platform":"iOS","path":"SwiftUICore.GeometryProxy.size","value":{"width":200,"height":120}}]
+ok [{"platform":"iOS","path":"SwiftUICore.View.frame(width:height:alignment:)","value":{"width":{"value":200,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"iOS","path":"UIKit.UIBackgroundConfiguration.strokeColor","value":[51,102,204,255]},{"platform":"iOS","path":"UIKit.UIBackgroundConfiguration.strokeColorTransformer","value":".grayscale"}]
+[]
+ok [{"platform":"iOS","path":"UIKit.UIBackgroundConfiguration.strokeColor","value":[167,167,167,255],"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"material.Scaffold.resizeToAvoidBottomInset","value":true}]
+[]
+ok [{"platform":"Flutter","path":"material.Scaffold.resizeToAvoidBottomInset","value":"$undefined","problem":"It depends on the height of the keyboard, and the facts around the element do not include widgets.MediaQueryData.viewInsets"}]
+
+[{"platform":"Flutter","path":"widgets.Viewport.paintOrder","value":"firstIsTop"}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Viewport.paintOrder","value":"$undefined","problem":"It depends on how many slivers the viewport shows, and the facts around the element do not include rendering.ContainerRenderObjectMixin.childCount"}]
+
+[{"platform":"iOS","path":"SwiftUICore.View.position(_:)","value":{"position":{"value":{"y":{"value":"-0","unit":"dp"}}}},"size":{"width":20,"height":10}}]
+[]
+ok [{"platform":"iOS","path":"SwiftUICore.View.position(_:)","value":"$undefined","size":{"width":20,"height":10},"problem":"SwiftUICore.View.position(_:) names no point"}]
+
+[{"platform":"macOS","path":"SwiftUICore.View.visualEffect(_:)","value":{"result":{"value":[-1,{"name":"opacity(_:)","value":0.5}]}}}]
+[]
+ok [{"platform":"macOS","path":"SwiftUICore.View.undefined","value":"$undefined","unit":"$undefined"},{"platform":"macOS","path":"SwiftUICore.View.opacity(_:)","value":0.5,"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"widgets.Text.strutStyle","value":{"fontFamily":"Lato","fontFamilyFallback":["Roboto"]}}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Text.strutStyle","value":"$undefined","problem":"It depends on the fonts of the app and of the device, and the facts around the element do not include font.families"}]
+
+[{"platform":"GTK","path":"AspectFrame.obey-child","value":true}]
+[{"platform":"GTK","path":"Widget.natural-size","value":{"width":160,"height":90},"on":"child"}]
+ok [{"platform":"GTK","path":"model","value":"$undefined","unit":"$undefined","on":"child","model":{"property":"aspectRatio","value":{"kind":"number","value":1.777778}}}]
+
+[{"platform":"Flutter","path":"widgets.Table.textDirection","value":"rtl","direction":{"width":10,"height":20}}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Table.textDirection","value":"$undefined","direction":{"width":10,"height":20},"problem":"It depends on the text direction around the element, and the facts do not include it"}]
+
+[{"platform":"Flutter","path":"widgets.SlideTransition.textDirection","value":"rtl","direction":"ltr"},{"platform":"Flutter","path":"widgets.SlideTransition.position","value":{"dx":{"value":0.25},"dy":{"value":0}}}]
+[]
+ok [{"platform":"Flutter","path":"widgets.SlideTransition.position","value":{"dx":{"value":-0.25},"dy":{"value":0}}}]
+
+[{"platform":"GTK","path":"TreeExpander.indent-for-depth","value":true}]
+[{"platform":"GTK","path":"TreeListRow.depth","value":2}]
+ok [{"platform":"GTK","path":"TreeExpander.indent-for-depth","value":"$undefined","problem":"It depends on the width of one level, and the facts around the element do not include TreeExpander.indent-width"}]
+
+[{"platform":"iOS","path":"SwiftUI.View.containerRelativeFrame(_:alignment:)","value":{}}]
+[{"platform":"iOS","path":"SwiftUI.ScrollGeometry.containerSize","value":{"width":200,"height":120}}]
+ok [{"platform":"iOS","path":"SwiftUI.View.containerRelativeFrame(_:alignment:)","value":"$undefined","problem":"The axes undefined are not known"}]
+
+[{"platform":"Flutter","path":"widgets.Wrap.textDirection","value":"rtl","direction":"ltr"},{"platform":"Flutter","path":"widgets.Wrap.direction","value":{"value":3}}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Wrap.direction","value":"reversed","direction":"ltr"},{"platform":"Flutter","path":"widgets.Wrap.direction","value":{"value":3}}]
+
+[{"platform":"GTK","path":"FontChooser.level","value":1}]
+[]
+ok [{"platform":"GTK","path":"Widget.visible","value":false,"unit":"$undefined","on":"size"},{"platform":"GTK","path":"Widget.visible","value":false,"unit":"$undefined","on":"variations"},{"platform":"GTK","path":"Widget.visible","value":false,"unit":"$undefined","on":"features"}]
+
+[{"platform":"Android","path":"R.attr.alignmentMode","value":"alignBounds","direction":"ltr"}]
+[]
+ok [{"platform":"Android","path":"R.attr.alignmentMode","value":"$undefined","direction":"ltr","problem":"It depends on the places and margins of the children, and the facts around the element do not include android.widget.GridLayout.children"}]
+
+[{"platform":"GTK","path":"Label.natural-wrap-mode","value":"none"},{"path":"Widget.halign","value":"start","parent":"vertical"}]
+[{"platform":"GTK","path":"Pango.Layout.unwrapped-width","value":420}]
+ok [{"platform":"GTK","path":"TreeViewColumn.max-width","value":420,"unit":"dp"},{"path":"Widget.halign","value":"start","parent":"vertical"}]
+
+[{"platform":"iOS","path":"UIKit.UIImage.resizableImage(withCapInsets:)","value":{"top":false,"left":5,"bottom":5,"right":5}}]
+[{"platform":"iOS","path":"UIKit.UIImage.size","value":{"width":20,"height":20}}]
+ok [{"platform":"iOS","path":"UIKit.UIImage.resizableImage(withCapInsets:)","value":"$undefined","problem":"The top cap is no length"}]
+
+[{"platform":"iOS","path":"UIKit.NSTextLayoutManager.resolvesNaturalAlignmentWithBaseWritingDirection","value":false,"direction":"ltr"}]
+[{"platform":"iOS","path":"UIKit.UIApplication.userInterfaceLayoutDirection","value":0}]
+ok [{"platform":"iOS","path":"UIKit.NSParagraphStyle.alignment","value":"left","direction":"ltr","unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"painting.ResizeImage.width","value":45}]
+[{"platform":"Flutter","path":"dart:ui.Image.height","value":60}]
+ok [{"platform":"Flutter","path":"painting.ResizeImage.width","value":"$undefined","problem":"It depends on the pixel size of the image, and the facts around the element do not include dart:ui.Image.width"}]
+
+[{"platform":"macOS","path":"AppKit.NSView.contentFilters","value":[{"type":"CoreImage.CIFilter","arguments":{"name":"CIGaussianBlur"}}]}]
+[]
+ok [{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"filter","value":{"kind":"filters","operations":[{"kind":"blur","radius":{"value":10,"unit":"dp"}}]}}}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutModifierKt.layout"}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutModifierKt.layout","value":"$undefined","problem":"androidx.compose.ui.layout.LayoutModifierKt.layout is code of the app, and the facts do not include the size and the place that it returns"}]
+
+[{"platform":"Android","path":"R.attr.shrinkColumns","value":"*"}]
+[{"platform":"Android","path":"android.widget.TableLayout.columnWidths","value":[80,60,40]},{"platform":"Android","path":"android.view.View.width"}]
+ok [{"platform":"Android","path":"R.attr.shrinkColumns","value":"$undefined","problem":"android.view.View.width is not one number"}]
+
+[{"platform":"Flutter","path":"widgets.SliverFillRemaining.hasScrollBody"}]
+[{"platform":"Flutter","path":"rendering.SliverConstraints.viewportMainAxisExtent","value":600},{"platform":"Flutter","path":"rendering.SliverConstraints.precedingScrollExtent","value":200}]
+ok [{"platform":"Flutter","path":"widgets.SizedBox.height","unit":"dp","value":400}]
+
+[{"platform":"GTK","path":"Label.natural-wrap-mode","value":"word"}]
+[{"platform":"GTK","path":"Pango.Layout.word-wrapped-width","value":210}]
+ok [{"platform":"GTK","path":"Label.natural-wrap-mode","value":"$undefined","problem":"It depends on the width that the parent gives the widget, and the facts around the element do not include Widget.width"}]
+
+[{"platform":"Flutter","path":"widgets.Placeholder.fallbackWidth","value":300,"unit":"dp"}]
+[{"platform":"Flutter","path":"rendering.BoxConstraints.hasBoundedWidth","value":false},{"platform":"Flutter","path":"rendering.BoxConstraints.hasBoundedHeight","value":false}]
+ok [{"path":"widgets.SizedBox.width","platform":"Flutter","unit":"dp","value":300}]
+
+[{"platform":"Flutter","path":"widgets.InteractiveViewer.constrained","value":false}]
+[]
+ok [{"model":{"property":"width","value":{"kind":"keyword","value":"max-content"}},"on":"child","path":"model","platform":"Flutter"},{"model":{"property":"height","value":{"kind":"keyword","value":"max-content"}},"on":"child","path":"model","platform":"Flutter"}]
+
+[{"platform":"Flutter","path":"material.SliverAppBar.forceElevated","value":true}]
+[{"platform":"Flutter","path":"material.ColorScheme.surfaceContainer","value":[243,237,247,255]}]
+ok [{"path":"material.Material.elevation","platform":"Flutter","unit":"dp","value":3},{"path":"painting.BoxDecoration.color","platform":"Flutter","value":[243,237,247,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.window.PopupProperties.usePlatformDefaultWidth","value":true}]
+[{"platform":"Compose","path":"android.view.Window.preferredWidth","value":320}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.SizeKt.widthIn","value":{"max":{"value":320,"unit":"dp"}},"unit":"$undefined","on":"window"}]
+
+[{"platform":"iOS","path":"SwiftUICore.View.alignmentGuide(_:computeValue:)","value":{"_":{"value":"leading"},"result":{"value":-15}}}]
+[{"platform":"iOS","path":"SwiftUICore.ViewDimensions","value":0}]
+ok [{"platform":"iOS","path":"SwiftUICore.View.padding(_:_:)","value":{"edges":{"value":"leading"},"length":{"value":15,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"widgets.EditableText.backgroundCursorColor","value":[128,128,128,255]}]
+[]
+ok [{"platform":"Flutter","path":"widgets.EditableText.backgroundCursorColor","value":"$undefined","problem":"It depends on whether the finger moves the cursor, and the facts around the element do not include rendering.RenderEditable.floatingCursorOn"}]
+
+[{"platform":"Flutter","path":"widgets.SliverPersistentHeaderDelegate.minExtent","value":56,"unit":"dp"},{"path":"widgets.SliverPersistentHeaderDelegate.maxExtent","value":200,"unit":"dp"}]
+[{"platform":"Flutter","path":"rendering.SliverConstraints.scrollOffset","value":120}]
+ok [{"platform":"Flutter","path":"widgets.SizedBox.height","value":80,"unit":"dp"}]
+
+[{"platform":"Flutter","path":"rendering.RenderTable.rowDecorations","value":[{"color":[1,2,3,255]},{"color":[9,9,9,255]}]}]
+[]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":[1,2,3,255],"unit":"$undefined","on":"row-1"},{"platform":"Flutter","path":"painting.BoxDecoration.color","value":[9,9,9,255],"unit":"$undefined","on":"row-2"}]
+
+[{"platform":"GTK","path":"TreeExpander.indent-for-depth"}]
+[{"platform":"GTK","path":"TreeListRow.depth","value":2},{"platform":"GTK","path":"TreeExpander.indent-width","value":16}]
+ok [{"platform":"GTK","path":"model","unit":"$undefined","on":"child","model":{"property":"paddingStart","value":{"value":32,"unit":"dp","kind":"length"}},"value":"$undefined"}]
+
+[{"platform":"GTK","path":"CenterBox.shrink-center-last","value":true}]
+[{"platform":"GTK","path":"Widget.width","value":280}]
+ok [{"platform":"GTK","path":"CenterBox.shrink-center-last","value":"$undefined","problem":"It depends on the least and natural widths of the three children, and the facts around the element do not include CenterBox.children-widths"}]
+
+[{"platform":"Flutter","path":"painting.ResizeImage.width","value":45}]
+[{"platform":"Flutter","path":"dart:ui.Image.width","value":90},{"platform":"Flutter","path":"dart:ui.Image.height","value":60}]
+ok [{"platform":"Flutter","path":"widgets.SizedBox.width","value":45,"unit":"dp"},{"platform":"Flutter","path":"widgets.SizedBox.height","value":30,"unit":"dp"}]
+
+[{"platform":"GTK","path":"CellRendererText.wrap-width","value":1}]
+[{"platform":"GTK","path":"CellRenderer.allocated-width","value":120}]
+ok [{"platform":"GTK","path":"Label.wrap","value":true,"unit":"$undefined"},{"platform":"GTK","path":"Label.wrap-mode","value":"char","unit":"$undefined"},{"platform":"GTK","path":"CellRenderer.width","value":120,"unit":"dp"}]
+
+[{"path":"material.CarouselController.initialItem","value":2},{"platform":"Flutter","path":"material.CarouselView.flexWeights","value":1.5},{"platform":"Flutter","path":"material.CarouselView.scrollDirection","value":"horizontal"}]
+[{"platform":"Flutter","path":"widgets.ScrollMetrics.viewportDimension","value":400}]
+err TypeError: given(...)?.map is not a function
+
+[{"platform":"Compose","path":"androidx.compose.foundation.pager.PagerKt.VerticalPager"}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.pager.PagerKt.VerticalPager","unit":"$undefined","value":{}},{"platform":"Compose","path":"androidx.compose.foundation.layout.SizeKt.fillMaxHeight","unit":"$undefined","on":"page","value":{"fraction":{"value":1}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleResolver.style","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[1,2,3,255]}]}},"-0"]
+[]
+ok ["-0",{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[1,2,3,255],"unit":"$undefined","rule":"laterFacts"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.window.PopupProperties.usePlatformDefaultWidth","value":true}]
+[{"platform":"Compose","path":"android.view.Window.preferredWidth"}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.window.PopupProperties.usePlatformDefaultWidth","value":"$undefined","problem":"android.view.Window.preferredWidth is not one number"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoNavigationBar.automaticBackgroundVisibility","value":true}]
+[]
+ok [{"platform":"Flutter","path":"cupertino.CupertinoNavigationBar.automaticBackgroundVisibility","value":"$undefined","problem":"It depends on how far the page is scrolled, and the facts around the element do not include widgets.ScrollMetrics.extentBefore"}]
+
+[{"platform":"Flutter","path":"material.TabBar.automaticIndicatorColorAdjustment","value":true},{"platform":"Flutter","path":"material.TabBar.indicatorColor","value":[10,20,30,255]}]
+[{"platform":"Flutter","path":"material.Material.color","value":[10,20,30,255]}]
+ok [{"on":"indicator","path":"painting.BoxDecoration.color","platform":"Flutter","value":[255,255,255,255]}]
+
+[{"platform":"iOS","path":"UIKit.UILabel.textColor","value":[255,0,0,255]},{"platform":"iOS","path":"UIKit.UILabel.isEnabled","value":false}]
+[{"platform":"iOS","value":"light"}]
+ok [{"platform":"iOS","path":"UIKit.UILabel.textColor","value":[255,0,0,255]},{"platform":"iOS","path":"UIKit.UILabel.isEnabled","value":"$undefined","problem":"measurement is not one number"}]
+
+[{"platform":"GTK","path":"OverlayLayoutChild.clip-overlay","value":true}]
+[{"platform":"GTK","path":"Widget.bounds","value":{"x":150,"y":-10,"width":80,"height":40}}]
+ok [{"platform":"GTK","path":"OverlayLayoutChild.clip-overlay","value":"$undefined","problem":"It depends on the size of the overlay, and the facts around the element do not include Widget.size@overlay"}]
+
+[{"platform":"iOS","path":"SwiftUICore.View.alignmentGuide(_:computeValue:)","value":{"result":{"value":-15}}}]
+[{"platform":"iOS","path":"SwiftUICore.ViewDimensions","value":0}]
+ok [{"platform":"iOS","path":"SwiftUICore.View.alignmentGuide(_:computeValue:)","value":"$undefined","problem":"The guide undefined counts from the size of the view, which its content decides"}]
+
+[{"platform":"macOS","path":"AppKit.NSViewController.preferredContentSize","value":{"width":200,"height":100}}]
+[]
+ok [{"platform":"macOS","path":"AppKit.NSViewController.preferredContentSize","value":"$undefined","problem":"It depends on whether a popover shows the view controller, and the facts around the element do not include AppKit.NSPopover.contentViewController"}]
+
+[{"platform":"macOS","path":"SwiftUICore.EnvironmentValues.legibilityWeight","value":{"api":"SwiftUICore.LegibilityWeight.bold"}}]
+[]
+ok [{"platform":"macOS","path":"SwiftUICore.EnvironmentValues.legibilityWeight","value":"$undefined","problem":"It depends on the weight of the text around it, and the facts around the element do not include SwiftUICore.View.fontWeight(_:)"}]
+
+[{"platform":"macOS","path":"AppKit.NSViewController.preferredContentSize","value":{"width":200,"height":100}}]
+[{"platform":"macOS","path":"AppKit.NSPopover.contentViewController","value":true}]
+ok [{"platform":"macOS","path":"SwiftUICore.View.frame(width:height:alignment:)","value":{"width":{"value":200,"unit":"dp"},"height":{"value":100,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"rendering.RenderImage.centerSlice","value":{"left":10,"top":10,"right":20,"bottom":20}}]
+[{"platform":"Flutter","path":"dart:ui.Image.width"},{"platform":"Flutter","path":"dart:ui.Image.height","value":60}]
+ok [{"platform":"Flutter","path":"rendering.RenderImage.centerSlice","value":"$undefined","problem":"dart:ui.Image.width is not one number"}]
+
+[{"platform":"iOS","path":"SwiftUICore.View.aspectRatio(_:contentMode:)","value":{"aspectRatio":true}}]
+[{"platform":"iOS","path":"SwiftUICore.GeometryProxy.size","value":{"width":200,"height":120}}]
+ok [{"platform":"iOS","path":"SwiftUICore.View.frame(width:height:alignment:)","value":{"width":{"value":120,"unit":"dp"},"height":{"value":120,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"iOS","path":"SwiftUICore.View.aspectRatio(_:contentMode:)","value":{"aspectRatio":{"value":4},"contentMode":{"value":"fit"}}}]
+[]
+ok [{"platform":"iOS","path":"SwiftUICore.View.aspectRatio(_:contentMode:)","value":"$undefined","problem":"It depends on the size that the parent offers, and the facts around the element do not include SwiftUICore.GeometryProxy.size"}]
+
+[{"platform":"macOS","path":"AppKit.NSPopover.positioningRect","value":{"x":20,"y":8,"width":40,"height":24}}]
+[{"platform":"macOS","path":"AppKit.NSView.isFlipped","value":false},{"platform":"macOS","path":"AppKit.NSView.bounds","value":-1}]
+ok [{"platform":"macOS","path":"AppKit.NSPopover.positioningRect","value":"$undefined","problem":"AppKit.NSView.bounds is not one number"}]
+
+[{"platform":"Android","path":"R.attr.clipChildren","value":true}]
+[]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"clipShape","value":{"kind":"clipShape","clips":[{"shape":{"inset":{"top":{"value":0,"unit":"dp"},"right":{"value":0,"unit":"dp"},"bottom":{"value":0,"unit":"dp"},"left":{"value":0,"unit":"dp"}}}}]}},"on":"child"}]
+
+[{"platform":"Android","path":"R.attr.layout_alignWithParentIfMissing","value":true},{"path":"R.attr.layout_toStartOf","value":{"id":"title","margins":{"left":0,"right":0,"start":0,"end":0,"top":0,"bottom":0}}}]
+[{"platform":"Android","path":"R.attr.visibility","value":"gone","on":"title"}]
+ok [{"platform":"Android","path":"R.attr.layout_alignParentEnd","value":true,"unit":"$undefined"}]
+
+[{"platform":"macOS","path":"AppKit.NSImage.alignmentRect","value":{"x":2,"y":4,"width":16,"height":10}}]
+[{"platform":"macOS","value":{"width":20,"height":20}}]
+ok [{"platform":"macOS","path":"AppKit.NSView.alignmentRectInsets","value":{"top":{"value":-14,"unit":"dp"},"left":{"value":2,"unit":"dp"},"bottom":{"value":4,"unit":"dp"},"right":{"value":-18,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoSliverNavigationBar.bottomMode","value":"automatic"}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":400,"height":50},"on":"bottom"},{"platform":"Flutter","path":"rendering.SliverConstraints.scrollOffset","value":20}]
+ok [{"platform":"Flutter","path":"widgets.SizedBox.height","value":30,"unit":"dp","on":"bottom"}]
+
+[{"platform":"iOS","value":[51,102,204,255]},{"platform":"iOS","path":"UIKit.UIListContentConfiguration.TextProperties.colorTransformer","value":".grayscale"}]
+[]
+ok [{"platform":"iOS","value":[51,102,204,255]},{"platform":"iOS","path":"UIKit.UIListContentConfiguration.TextProperties.colorTransformer","value":"$undefined","problem":"The color before its transformer is no color of its own"}]
+
+[{"platform":"iOS","path":"SwiftUICore.View.position(x:y:)","value":{"x":0,"y":{"value":40,"unit":"dp"}},"size":{"width":20,"height":10}}]
+[]
+ok [{"platform":"iOS","path":"UIKit.UIView.frame","value":{"x":{"value":-10,"unit":"dp"},"y":{"value":35,"unit":"dp"},"width":{"value":20,"unit":"dp"},"height":{"value":10,"unit":"dp"}},"size":{"width":20,"height":10},"unit":"$undefined","yAxis":"down"}]
+
+[{"platform":{},"path":"UIKit.UILabel.textColor","value":[255,0,0,255]},{"platform":"iOS","path":"UIKit.UILabel.isEnabled","value":false}]
+[{"platform":"iOS","path":"SwiftUICore.EnvironmentValues.colorScheme","value":"dark"}]
+ok [{"platform":{},"path":"UIKit.UILabel.textColor","value":[255,0,0,255]},{"platform":"iOS","path":"UIKit.UILabel.textColor","value":[255,255,255,64],"unit":"$undefined"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.RulerAlignmentKt.fitOutside","value":{"top":{"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutCoordinates.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.RulerAlignmentKt.fitOutside","value":"$undefined","problem":"top is not one number"}]
+
+[{"platform":"macOS","path":"AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection","value":true,"direction":"ltr"}]
+[]
+ok [{"platform":"macOS","path":"AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection","value":"$undefined","direction":"ltr","problem":"It depends on the text of the field, and the facts around the element do not include AppKit.NSControl.stringValue"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoPicker.magnification"},{"platform":"Flutter","path":"cupertino.CupertinoPicker.useMagnifier","value":false}]
+[]
+ok [{"platform":"Flutter","path":"cupertino.CupertinoPicker.magnification","value":"$undefined","problem":"Wheel magnification must be a positive number"},{"platform":"Flutter","path":"cupertino.CupertinoPicker.useMagnifier","value":false}]
+
+[{"platform":"macOS","path":"SwiftUICore.View.containerCornerOffset(_:sizeToFit:)","value":{"_":{"value":"trailing"}}}]
+[]
+ok [{"platform":"macOS","path":"SwiftUICore.View.containerCornerOffset(_:sizeToFit:)","value":"$undefined","problem":"It depends on how far the corners of the window reach into the view, and the facts around the element do not include SwiftUICore.GeometryProxy.containerCornerInsets"}]
+
+[{"platform":"Flutter","path":"widgets.Image.centerSlice","value":{"left":10,"top":10,"right":20,"bottom":20}}]
+[{"platform":"Flutter","path":"dart:ui.Image.width","value":90},{"platform":"Flutter","path":"dart:ui.Image.height","value":60}]
+ok [{"platform":"Flutter","path":"widgets.Image.centerSlice","value":{"x":0.111111,"y":0.166667,"width":0.111111,"height":0.166667},"unit":"$undefined","yAxis":"down"}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.SearchBarWidth.Companion.adaptive","value":{}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.material3.SearchBarWidth.Companion.adaptive","value":"$undefined","problem":"It depends on the room between the buttons of the bar, and the facts around the element do not include androidx.compose.foundation.layout.BoxWithConstraintsScope.maxWidth"}]
+
+[{"platform":"GTK","path":"Paned.resize-end-child","value":false},{"platform":"GTK","value":150,"unit":"dp"}]
+[{"platform":"GTK","path":"Paned.previous-width","value":400},{"platform":"GTK","path":"Widget.width","value":520}]
+ok [{"platform":"GTK","path":"Paned.resize-end-child","value":"$undefined","problem":"The facts do not include the position of the divider"},{"platform":"GTK","value":150,"unit":"dp"}]
+
+[{"platform":"Flutter","path":"widgets.EditableText.selectionControls","value":{"type":{"value":3},"arguments":{}}},{"platform":"Flutter","path":"widgets.EditableText.showSelectionHandles","value":false}]
+[]
+ok [{"path":"widgets.EditableText.selectionControls","platform":"Flutter","value":{"arguments":{},"type":{"value":3}}},{"platform":"Flutter","path":"widgets.EditableText.showSelectionHandles","value":false}]
+
+[{"platform":"macOS","path":"AppKit.NSStringDrawingContext.minimumScaleFactor","value":0.5}]
+[{"platform":"macOS","path":"AppKit.NSStringDrawingContext.actualScaleFactor","value":0.8515625}]
+ok [{"platform":"macOS","path":"AppKit.NSStringDrawingContext.minimumScaleFactor","value":"$undefined","problem":"It depends on the size of the font, and the facts around the element do not include AppKit.NSFont.pointSize"}]
+
+[{"platform":"Flutter","path":"painting.TextStyle.decorationThickness","value":2},{"platform":"Flutter","path":"painting.TextStyle.fontSize","value":20,"unit":"dp"}]
+[{"platform":"Flutter","path":"font.underlineThickness","value":0.05}]
+ok [{"platform":"Flutter","path":"painting.TextStyle.decorationThickness","value":2,"unit":"dp"},{"platform":"Flutter","path":"painting.TextStyle.fontSize","value":20,"unit":"dp"}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.RippleDefaults.ThemeConfiguration","value":true}]
+[{"platform":"Compose","value":true},{"platform":"Compose","path":"androidx.compose.material3.ContentColorKt.LocalContentColor","value":[29,27,32,255]}]
+ok [{"platform":"Compose","path":"androidx.compose.material3.RippleDefaults.ThemeConfiguration","value":"$undefined","problem":"measurement is not one number"}]
+
+[{"platform":"macOS","path":"AppKit.NSScrollView.borderType","value":"bezelBorder"}]
+[{"platform":"macOS","path":"SwiftUICore.EnvironmentValues.colorScheme"}]
+ok [{"platform":"macOS","path":"AppKit.NSBox.boxType","value":"custom","unit":"$undefined"},{"platform":"macOS","path":"AppKit.NSBox.borderWidth","value":1,"unit":"dp"},{"platform":"macOS","path":"AppKit.NSBox.borderColor","value":"$undefined","unit":"$undefined"}]
+
+[{"platform":"macOS","path":"AppKit.NSStringDrawingContext.minimumScaleFactor","value":0.5}]
+[{"platform":"macOS","path":"AppKit.NSStringDrawingContext.actualScaleFactor","value":0.8515625},{"platform":"macOS","path":"AppKit.NSFont.pointSize","value":20}]
+ok [{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"fontSize","value":{"kind":"length","value":17.03125,"unit":"dp"}}}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoSliverNavigationBar.bottomMode","value":"automatic"}]
+[{"platform":"Flutter","path":"rendering.SliverConstraints.scrollOffset","value":20}]
+ok [{"platform":"Flutter","path":"cupertino.CupertinoSliverNavigationBar.bottomMode","value":"$undefined","problem":"It depends on the height of the row, and the facts around the element do not include rendering.RenderBox.size@bottom"}]
+
+[{"platform":"Flutter","path":"material.SnackBar.actionOverflowThreshold","value":0.25}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":368,"height":48}}]
+ok [{"platform":"Flutter","path":"material.SnackBar.actionOverflowThreshold","value":"$undefined","problem":"It depends on the widths of the bar and of its action, and the facts around the element do not include rendering.RenderBox.size@action"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.window.PopupPositionProvider.calculatePosition","value":{"result":{"x":300,"y":60}}},{"platform":"Compose","path":"androidx.compose.ui.window.PopupProperties.clippingEnabled","value":false}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.OffsetKt.absoluteOffset","value":{"x":{"value":300,"unit":"dp"},"y":{"value":60,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"widgets.SliverFillRemaining.hasScrollBody","value":true}]
+[{"platform":"Flutter","path":"rendering.SliverConstraints.precedingScrollExtent","value":200}]
+ok [{"platform":"Flutter","path":"widgets.SliverFillRemaining.hasScrollBody","value":"$undefined","problem":"It depends on the size of the viewport, and the facts around the element do not include rendering.SliverConstraints.viewportMainAxisExtent"}]
+
+[{"platform":"iOS","path":"UIKit.UIBackgroundConfiguration.edgesAddingLayoutMarginsToBackgroundInsets","value":["leading","top"],"direction":"ltr"}]
+[]
+ok [{"platform":"iOS","path":"UIKit.UIBackgroundConfiguration.edgesAddingLayoutMarginsToBackgroundInsets","value":"$undefined","direction":"ltr","problem":"It depends on the margins of the view, and the facts around the element do not include UIKit.UIView.directionalLayoutMargins"}]
+
+[{"platform":"GTK","path":"Settings.gtk-overlay-scrolling","value":true}]
+[{"platform":"GTK","path":"Gdk.Seat.has-pointer"}]
+ok [{"platform":"GTK","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"scrollbarGutter","value":{"kind":"keyword","value":"auto"}}},{"platform":"GTK","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"scrollbarWidth","value":{"kind":"keyword","value":"thin"}}}]
+
+[{},{"platform":"Compose","path":"androidx.compose.foundation.ScrollState.scrollTo","value":150}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2.5}]
+ok [{},{"platform":"Compose","path":"androidx.compose.foundation.ScrollState.scrollTo","value":"$undefined","problem":"androidx.compose.foundation.ScrollState.scrollTo moves the content of a scroll view, and the facts do not include one"}]
+
+[{"platform":"Flutter","path":"widgets.Icon.applyTextScaling","value":true},{"platform":"Flutter","path":"widgets.Icon.size","value":20,"unit":"dp"}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Icon.applyTextScaling","value":"$undefined","problem":"It depends on the text size of the system, and the facts around the element do not include widgets.MediaQueryData.textScaler"},{"platform":"Flutter","path":"widgets.Icon.size","value":20,"unit":"dp"}]
+
+[{"platform":"macOS","path":"AppKit.NSLayoutManager.defaultAttachmentScaling","value":"scaleAxesIndependently"}]
+[{"platform":"macOS","path":"AppKit.NSTextContainer.size","value":{"width":40,"height":90}}]
+ok [{"platform":"macOS","path":"AppKit.NSLayoutManager.defaultAttachmentScaling","value":"$undefined","problem":"It depends on the size of the attachment, and the facts around the element do not include AppKit.NSTextAttachmentCell.cellSize()"}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.TabRowDefaults.tabIndicatorOffset","value":{"currentTabPosition":{"value":{"left":120,"width":120}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.SizeKt.width","value":120,"unit":"dp"},{"platform":"Compose","path":"androidx.compose.foundation.layout.OffsetKt.absoluteOffset","value":{"x":{"value":120,"unit":"dp"},"y":{"value":0,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"material.BottomAppBar.shape","value":{"type":"CircularNotchedRectangle"}}]
+[{"platform":"Flutter","path":"material.ScaffoldGeometry.floatingActionButtonArea","value":{"left":172,"top":-28,"right":228,"bottom":28}}]
+ok [{"platform":"Flutter","path":"material.BottomAppBar.shape","value":"$undefined","problem":"It depends on the size of the bar, and the facts around the element do not include rendering.RenderBox.size"}]
+
+[{"platform":"iOS","path":"UIKit.NSTextLayoutManager.resolvesNaturalAlignmentWithBaseWritingDirection","value":false,"direction":"ltr"}]
+[]
+ok [{"platform":"iOS","path":"UIKit.NSTextLayoutManager.resolvesNaturalAlignmentWithBaseWritingDirection","value":"$undefined","direction":"ltr","problem":"It depends on the direction of the language of the user, and the facts around the element do not include UIKit.UIApplication.userInterfaceLayoutDirection"}]
+
+[{"platform":"Flutter","path":"widgets.TextSelectionToolbarLayoutDelegate.anchorAbove","value":{"dx":60,"dy":300}}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":384,"height":760}}]
+ok [{"platform":"Flutter","path":"widgets.TextSelectionToolbarLayoutDelegate.anchorAbove","value":"$undefined","problem":"It depends on the size of the toolbar, and the facts around the element do not include rendering.RenderBox.size@toolbar"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoTextMagnifier.horizontalScreenEdgePadding","value":{"value":16,"unit":"dp"}}]
+[{"platform":"Flutter","path":"widgets.MagnifierInfo.globalGesturePosition","value":{"dx":20,"dy":300}},{"platform":"Flutter","path":"widgets.MediaQueryData.size","value":{"width":{"value":390,"unit":"dp"},"height":{"value":844,"unit":"dp"}}}]
+ok [{"path":"widgets.Positioned.left","platform":"Flutter","unit":"dp","value":16}]
+
+[{"platform":"Flutter","path":"material.FlexibleSpaceBar.collapseMode","value":"pin"}]
+[{"platform":"Flutter","path":"material.FlexibleSpaceBarSettings.currentExtent","value":130},{"platform":"Flutter","path":"material.FlexibleSpaceBarSettings.minExtent","value":56},{"platform":"Flutter","path":"material.FlexibleSpaceBarSettings.maxExtent","value":200}]
+ok [{"platform":"Flutter","path":"widgets.Positioned.top","value":-70,"unit":"dp","on":"background"}]
+
+[{"platform":"Android","path":"R.attr.measureWithLargestChild","value":true},{"platform":"Android","path":"R.attr.layout_weight","value":1,"on":"child-1"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"height":40},"on":"largest-child"}]
+ok [{"platform":"Android","path":"R.attr.measureWithLargestChild","value":"$undefined","problem":"width is not one number"},{"platform":"Android","path":"R.attr.layout_weight","value":1,"on":"child-1"}]
+
+[{"platform":"Flutter","path":"widgets.SizeTransition.sizeFactor","value":0.5},["a"]]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":200,"height":100},"on":"child"}]
+ok [{"path":"widgets.SizedBox.height","platform":"Flutter","unit":"dp","value":50},{"path":"widgets.ClipRect.clipBehavior","platform":"Flutter","value":"hardEdge"},{"path":"widgets.Align.alignment","platform":"Flutter","value":{"start":{"value":-1},"y":{"value":0}}},["a"]]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.RulerAlignmentKt.fitInside","value":{"left":null,"top":{"value":24,"unit":"dp"},"right":{"value":380,"unit":"dp"},"bottom":[]}}]
+[{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutCoordinates.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.RulerAlignmentKt.fitInside","value":"$undefined","problem":"left is not one number"}]
+
+[{"platform":"Compose","path":"","value":{"result":{"x":300,"y":60}}},{"platform":"Compose","path":"androidx.compose.ui.window.PopupProperties.clippingEnabled","value":false}]
+[]
+ok [{"platform":"Compose","path":"","value":{"result":{"x":300,"y":60}}},{"platform":"Compose","path":"androidx.compose.ui.window.PopupProperties.clippingEnabled","value":"$undefined","problem":"The place of the popup is code of the app, and the facts do not include the point it returns"}]
+
+[{"platform":"GTK","path":"Gtk.-gtk-icon-source","value":{"url":"icons/flag.png"}}]
+[]
+ok [{"platform":"GTK","path":"Gtk.background-image","value":"$undefined","unit":"$undefined","on":"icon","model":{"property":"fillLayers","value":{"kind":"fillLayers","layers":[{"paint":{"kind":"image","reference":{"kind":"project","path":"icons/flag.png"}},"position":{"x":{"alignment":0.5},"y":{"alignment":0.5}},"size":{"kind":"contain"},"repeat":{"x":"noRepeat","y":"noRepeat"}}]}}}]
+
+[{"platform":"Flutter","path":"painting.TextStyle.decorationThickness"},{"platform":"Flutter","path":"painting.TextStyle.fontSize","value":20,"unit":"dp"}]
+[{"platform":"Flutter","path":"font.underlineThickness","value":0.05}]
+ok [{"platform":"Flutter","path":"painting.TextStyle.decorationThickness","value":"$undefined","problem":"painting.TextStyle.decorationThickness is not one number"},{"platform":"Flutter","path":"painting.TextStyle.fontSize","value":20,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.ignoreGravity","value":"badge"},{"platform":"Android","path":"R.attr.gravity","value":"center"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":200}},{"platform":"Android","value":{"width":100,"height":80},"on":"content"}]
+ok [{"platform":"Android","path":"R.attr.ignoreGravity","value":"$undefined","problem":"width is not one number"},{"platform":"Android","path":"R.attr.gravity","value":"center"}]
+
+[{"platform":"Flutter","path":"widgets.TextSelectionToolbarLayoutDelegate.anchorAbove","value":{"dx":60,"dy":300}}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":384,"height":760}},{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":180,"height":44},"on":"toolbar"}]
+ok [{"platform":"Flutter","path":"widgets.Positioned.left","value":0,"unit":"dp"},{"platform":"Flutter","path":"widgets.Positioned.top","value":256,"unit":"dp"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoSliverNavigationBar.alwaysShowMiddle","value":false}]
+[{"platform":"Flutter","path":"widgets.SliverPersistentHeaderDelegate.minExtent","value":44},{"platform":"Flutter","path":"widgets.SliverPersistentHeaderDelegate.maxExtent","value":96},{"platform":"Flutter","path":"rendering.SliverConstraints.scrollOffset","value":10}]
+ok [{"platform":"Flutter","path":"widgets.Opacity.opacity","value":0,"unit":"$undefined","on":"middle"}]
+
+[{"platform":"macOS","path":"AppKit.NSVisualEffectView.maskImage","value":{"path":"round.png"}}]
+[]
+ok [{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"maskLayers","value":{"kind":"fillLayers","layers":[{"paint":{"kind":"image","reference":{"kind":"project","path":"round.png"}},"size":{"kind":"explicit","width":{"value":100,"unit":"percent"},"height":{"value":100,"unit":"percent"}},"repeat":{"x":"noRepeat","y":"noRepeat"}}]}}}]
+
+[{"platform":"Flutter","path":"widgets.SliverPersistentHeaderDelegate.minExtent","value":56,"unit":"dp"},{"platform":{},"path":[],"value":200,"unit":"dp"}]
+[{"platform":"Flutter","path":"rendering.SliverConstraints.scrollOffset","value":120}]
+ok [{"platform":"Flutter","path":"widgets.SliverPersistentHeaderDelegate.minExtent","value":"$undefined","unit":"dp","problem":"The header shrinks from maxExtent, and the facts do not include it"},{"platform":{},"path":[],"value":200,"unit":"dp"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoTextMagnifier.horizontalScreenEdgePadding","value":{"value":16,"unit":"dp"}}]
+[{"platform":"Flutter","path":"widgets.MagnifierInfo.globalGesturePosition","value":{"dx":20,"dy":300}}]
+ok [{"platform":"Flutter","path":"cupertino.CupertinoTextMagnifier.horizontalScreenEdgePadding","value":"$undefined","unit":"dp","problem":"It depends on the width of the screen, and the facts around the element do not include widgets.MediaQueryData.size"}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.TextFieldDefaults.indicatorLine","value":{"enabled":true,"isError":false}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.interaction.FocusInteraction.Focus","value":true},{"platform":"Compose","path":"androidx.compose.material3.ColorScheme.primary","value":[103,80,255]}]
+ok [{"platform":"Compose","path":"androidx.compose.material3.TextFieldDefaults.indicatorLine","value":"$undefined","problem":"primary is not a color"}]
+
+[{"platform":"Flutter","path":"widgets.Viewport.paintOrder","value":"firstIsTop"}]
+[{"platform":"Flutter","path":"rendering.ContainerRenderObjectMixin.childCount","value":3}]
+ok [{"platform":"Flutter","path":"widgets.Viewport.paintOrder","value":3,"unit":"$undefined","on":"sliver-1"},{"platform":"Flutter","path":"widgets.Viewport.paintOrder","value":2,"unit":"$undefined","on":"sliver-2"},{"platform":"Flutter","path":"widgets.Viewport.paintOrder","value":1,"unit":"$undefined","on":"sliver-3"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.ScrollKt.verticalScroll","value":{}},{"platform":"Compose","path":"androidx.compose.foundation.ScrollState.scrollTo","value":150}]
+[{"platform":"Compose","value":2.5}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.ScrollKt.verticalScroll","value":{}},{"platform":"Compose","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"initialScrollOffsetY","value":{"kind":"length","value":150,"unit":"dp"}}}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutModifierKt.layout","value":{"result":{"width":120,"height":40,"x":8,"y":4}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.SizeKt.size","value":{"width":{"value":120,"unit":"dp"},"height":{"value":40,"unit":"dp"}},"unit":"$undefined"},{"platform":"Compose","path":"androidx.compose.foundation.layout.OffsetKt.absoluteOffset","value":{"x":{"value":8,"unit":"dp"},"y":{"value":4,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"material.FlexibleSpaceBar.collapseMode","value":"pin"}]
+[{"platform":"Flutter","path":"material.FlexibleSpaceBarSettings.minExtent","value":56},{"platform":"Flutter","path":"material.FlexibleSpaceBarSettings.maxExtent","value":200}]
+ok [{"platform":"Flutter","path":"material.FlexibleSpaceBar.collapseMode","value":"$undefined","problem":"It depends on the heights of the bar, and the facts around the element do not include material.FlexibleSpaceBarSettings.currentExtent"}]
+
+[{"platform":"Android","path":"R.attr.ignoreGravity","value":"badge"},{"path":"R.attr.gravity","value":"center"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":200}},{"platform":"Android","path":"android.view.View.size","value":{"width":100,"height":80},"on":"content"}]
+ok [{"platform":"Android","path":"R.attr.translationX","value":100,"unit":"dp","on":"otherChildren"},{"platform":"Android","path":"R.attr.translationY","value":60,"unit":"dp","on":"otherChildren"}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.RippleDefaults.ThemeConfiguration","value":{}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.interaction.FocusInteraction.Focus","value":true},{"platform":"Compose","path":"androidx.compose.material3.ContentColorKt.LocalContentColor","value":[29,27,32,255]}]
+ok [{"platform":"Compose","path":"model","value":"$undefined","unit":"$undefined","on":"stateLayer","model":{"property":"background","value":{"kind":"color","value":"#1d1b201a"}}}]
+
+[{"platform":"Flutter","path":"painting.ImageConfiguration.textDirection","value":"rtl","direction":"ltr"},{"path":"widgets.Image.matchTextDirection","value":true}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Transform.transform","value":[-1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],"direction":"ltr","unit":"$undefined"},{"platform":"Flutter","path":"widgets.Transform.alignment","value":{"x":{"value":0},"y":{"value":0}},"direction":"ltr","unit":"$undefined"},{"path":"widgets.Image.matchTextDirection","value":false}]
+
+[{"platform":"Flutter","path":"material.TabBar.automaticIndicatorColorAdjustment","value":true},{"platform":"Flutter","path":"material.TabBar.indicatorColor","value":[10,20,30,255]}]
+[{"platform":"Flutter","path":"material.Material.color","value":[10,20,30,{"a":1}]}]
+ok [{"platform":"Flutter","path":"material.TabBar.automaticIndicatorColorAdjustment","value":"$undefined","problem":"material.Material.color is not a color"},{"platform":"Flutter","path":"material.TabBar.indicatorColor","value":[10,20,30,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.TextFieldDefaults.indicatorLine","value":{"enabled":true}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.interaction.FocusInteraction.Focus","value":true},{"platform":"Compose","path":"androidx.compose.material3.ColorScheme.primary","value":[103,80,164,255]}]
+ok [{"platform":"Compose","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"boxShadow","value":{"kind":"keyword","value":"inset 0px -2px 0px 0px #6750a4ff"}}}]
+
+[{"platform":"GTK","path":"CenterLayout.shrink-center-last","value":true}]
+[{"platform":"GTK","path":"CenterBox.children-widths","value":{"start":{"least":40,"natural":120},"center":{"least":50,"natural":140},"end":{"least":60,"natural":60}}},{"platform":"GTK","value":280}]
+ok [{"platform":"GTK","path":"CellRenderer.width","value":40,"unit":"dp","on":"start"},{"platform":"GTK","path":"CellRenderer.width","value":50,"unit":"dp","on":"center"},{"platform":"GTK","path":"CellRenderer.width","value":60,"unit":"dp","on":"end"}]
+
+[{"platform":"iOS","path":"UIKit.UIBackgroundConfiguration.edgesAddingLayoutMarginsToBackgroundInsets","value":["leading","top"],"direction":"ltr"}]
+[{"platform":"iOS","path":"UIKit.UIView.directionalLayoutMargins","value":{"top":8,"leading":8,"bottom":8,"trailing":8}}]
+ok [{"platform":"iOS","path":"UIKit.UIBackgroundConfiguration.backgroundInsets","value":{"top":{"value":8,"unit":"dp"},"leading":{"value":8,"unit":"dp"},"bottom":{"value":0,"unit":"dp"},"trailing":{"value":0,"unit":"dp"}},"direction":"ltr","unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoMenuItem.leadingMidpointAlignment","value":{"start":0.5,"y":0},"direction":"ltr"}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size@leading","value":{"width":{"value":40,"unit":"dp"},"height":{"value":44,"unit":"dp"}}}]
+ok [{"platform":"Flutter","path":"cupertino.CupertinoMenuItem.leadingMidpointAlignment","value":"$undefined","direction":"ltr","problem":"It depends on the size of the part, and the facts around the element do not include rendering.RenderBox.size@leading/content"}]
+
+[true,{"platform":"Flutter","path":"dart:ui.ViewConstraints.maxWidth","value":1200},{"platform":"Flutter","path":"dart:ui.ViewConstraints.minHeight","value":900},{"platform":"Flutter","path":"dart:ui.ViewConstraints.maxHeight","value":1800}]
+[{"platform":"Flutter","path":"widgets.MediaQueryData.devicePixelRatio","value":3}]
+ok [true,{"platform":"Flutter","path":"widgets.ConstrainedBox.constraints","value":{"maxWidth":{"value":400,"unit":"dp"},"minHeight":{"value":300,"unit":"dp"},"maxHeight":{"value":600,"unit":"dp"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"widgets.TwoDimensionalViewport.mainAxis","value":"horizontal"}]
+[{"platform":"Flutter","path":"widgets.ChildVicinity.xIndex","value":2},{"platform":"Flutter","path":"widgets.ChildVicinity.yIndex","value":1},{"platform":"Flutter","path":"widgets.TwoDimensionalChildBuilderDelegate.maxXIndex","value":4},{"platform":"Flutter","path":"widgets.TwoDimensionalChildBuilderDelegate.maxYIndex","value":9}]
+ok [{"model":{"property":"zIndex","value":{"kind":"number","value":21}},"on":"cell","path":"model","platform":"Flutter"}]
+
+[{"platform":"iOS","path":"SwiftUICore.InsettableShape.strokeBorder(style:antialiased:)","value":{"self":{"value":{"api":"SwiftUICore.RoundedRectangle.init(cornerRadius:style:)","args":{"cornerRadius":{"value":12,"unit":"dp"}}}},"style":{"value":{"lineWidth":[],"dash":{"value":[10,8],"unit":"dp"}}}}}]
+[{"platform":"iOS","path":"SwiftUICore.GeometryProxy.size","value":{"width":80,"height":50}}]
+ok [{"platform":"iOS","path":"SwiftUICore.InsettableShape.strokeBorder(style:antialiased:)","value":"$undefined","problem":"The width of the stroke is not known"}]
+
+[{"platform":"Flutter","path":"widgets.SliverClipRect.clipOverlap","value":"followEdge"}]
+[{"platform":"Flutter","path":"rendering.SliverConstraints.crossAxisExtent","value":400},{"platform":"Flutter","path":"rendering.SliverGeometry.scrollExtent","value":300},{"platform":"Flutter","path":"rendering.SliverConstraints.scrollOffset","value":0},{"platform":"Flutter","path":"rendering.SliverConstraints.overlap","value":56}]
+ok [{"platform":"Flutter","path":"widgets.ClipPath.clipper","value":{"rect":{"left":0,"top":56,"right":400,"bottom":300}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoSliverNavigationBar.alwaysShowMiddle","value":false}]
+[{"platform":"Flutter","path":"widgets.SliverPersistentHeaderDelegate.maxExtent","value":96},{"platform":"Flutter","path":"rendering.SliverConstraints.scrollOffset","value":10}]
+ok [{"platform":"Flutter","path":"cupertino.CupertinoSliverNavigationBar.alwaysShowMiddle","value":"$undefined","problem":"It depends on the heights of the bar and how far it is scrolled, and the facts around the element do not include widgets.SliverPersistentHeaderDelegate.minExtent"}]
+
+[{"platform":"GTK","path":"OverlayLayoutChild.clip-overlay","value":true}]
+[{"platform":"GTK","path":"Widget.size","value":{"width":200,"height":100},"on":"overlay"},{"platform":"GTK","path":"Widget.bounds","value":{"x":150,"y":-10,"width":80,"height":40}}]
+ok [{"platform":"GTK","path":"Widget.overflow","value":"$undefined","unit":"$undefined","model":{"property":"clipShape","value":{"kind":"clipShape","clips":[{"shape":{"inset":{"top":{"value":10,"unit":"dp"},"right":{"value":30,"unit":"dp"},"bottom":{"value":0,"unit":"dp"},"left":{"value":0,"unit":"dp"}}}}]}}}]
+
+[{"platform":"Android","path":"R.attr.layout_alignWithParentIfMissing","value":true},{"platform":"Android","path":"R.attr.layout_toStartOf","value":{"id":"title","margins":{"left":0,"right":0,"start":0,"end":0,"top":0,"bottom":0}}}]
+[{"platform":"Android","value":"gone","on":"title"}]
+ok [{"platform":"Android","path":"R.attr.layout_alignWithParentIfMissing","value":"$undefined","problem":"measurement is not one number"},{"platform":"Android","path":"R.attr.layout_toStartOf","value":{"id":"title","margins":{"left":0,"right":0,"start":0,"end":0,"top":0,"bottom":0}}}]
+
+[{"platform":"Flutter","path":"widgets.SliverClipRect.clipOverlap","value":"followEdge"}]
+[{"platform":"Flutter","path":"rendering.SliverConstraints.crossAxisExtent","value":400},{"platform":"Flutter","path":"rendering.SliverConstraints.scrollOffset","value":0},{"platform":"Flutter","path":"rendering.SliverConstraints.overlap","value":56}]
+ok [{"platform":"Flutter","path":"widgets.SliverClipRect.clipOverlap","value":"$undefined","problem":"It depends on the length of the sliver, and the facts around the element do not include rendering.SliverGeometry.scrollExtent"}]
+
+[{"platform":"Android","path":"R.attr.displayOptions","value":0}]
+[]
+ok [{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"logo"},{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"icon"},{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"homeIndicator"},{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"title"},{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"customView"}]
+
+[{"platform":"Flutter","path":"widgets.TwoDimensionalViewport.mainAxis","value":"horizontal"}]
+[{"platform":"Flutter","path":"widgets.ChildVicinity.yIndex","value":1},{"platform":"Flutter","path":"widgets.TwoDimensionalChildBuilderDelegate.maxXIndex","value":4},{"platform":"Flutter","path":"widgets.TwoDimensionalChildBuilderDelegate.maxYIndex","value":9}]
+ok [{"platform":"Flutter","path":"widgets.TwoDimensionalViewport.mainAxis","value":"$undefined","problem":"It depends on the place of the cell, and the facts around the element do not include widgets.ChildVicinity.xIndex"}]
+
+[{"platform":"Flutter","path":"material.CarouselController.leadingItem","value":3},{"platform":"Flutter","path":"material.CarouselView.itemExtent","value":150,"unit":"dp"},0]
+[{"platform":1,"path":"widgets.ScrollMetrics.viewportDimension","value":400}]
+ok [{"platform":"Flutter","path":"material.CarouselController.leadingItem","value":"$undefined","problem":"It depends on the size of the viewport, and the facts around the element do not include widgets.ScrollMetrics.viewportDimension"},{"platform":"Flutter","path":"material.CarouselView.itemExtent","value":150,"unit":"dp"},0]
+
+[{"platform":"iOS","path":"SwiftUICore.InsettableShape.strokeBorder(lineWidth:antialiased:)","value":{"self":{"value":{"api":"SwiftUICore.RoundedRectangle.init(cornerRadius:style:)","args":{"cornerRadius":{"value":12,"unit":[]}}}},"lineWidth":{"value":5,"unit":"dp"}}}]
+[]
+ok [{"platform":"iOS","path":"SwiftUICore.InsettableShape.strokeBorder(_:lineWidth:antialiased:)","value":{"self":{"value":{"api":"SwiftUICore.RoundedRectangle.init(cornerRadius:style:)","args":{"cornerRadius":{"value":12,"unit":[]}}}},"lineWidth":{"value":5,"unit":"dp"},"content":{"value":"currentcolor"}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"widgets.PageView.padEnds","value":true},{"platform":"Flutter","path":"widgets.PageController.viewportFraction","value":""},{"platform":"Flutter","path":"widgets.ScrollView.scrollDirection","value":"horizontal"}]
+[{"platform":"Flutter","path":"widgets.ScrollMetrics.viewportDimension"}]
+ok [{"platform":"Flutter","path":"widgets.PageView.padEnds","value":"$undefined","problem":"viewportFraction is not one number"},{"platform":"Flutter","path":"widgets.PageController.viewportFraction","value":""},{"platform":"Flutter","path":"widgets.ScrollView.scrollDirection","value":"horizontal"}]
+
+[{"platform":"Flutter","path":"widgets.SizeTransition.sizeFactor","value":0.5},{"platform":"Flutter","path":"widgets.SizeTransition.alignment","value":{"x":{"value":0},"y":{"value":1}}}]
+[]
+ok [{"platform":"Flutter","path":"widgets.SizeTransition.sizeFactor","value":"$undefined","problem":"It depends on the size of the child, and the facts around the element do not include rendering.RenderBox.size@child"},{"platform":"Flutter","path":"widgets.SizeTransition.alignment","value":"$undefined","problem":"It depends on the size of the child, and the facts around the element do not include rendering.RenderBox.size@child"}]
+
+[{"platform":"Flutter","path":"dart:ui.FlutterView.displayCornerRadii","value":{"topLeft":90,"topRight":90,"bottomRight":60,"bottomLeft":60}}]
+[{"platform":"Flutter","path":"dart:ui.FlutterView.devicePixelRatio","value":3}]
+ok [{"on":"page","path":"widgets.ClipRRect.borderRadius","platform":"Flutter","value":{"bottomLeft.x":{"unit":"dp","value":20},"bottomLeft.y":{"unit":"dp","value":20},"bottomRight.x":{"unit":"dp","value":20},"bottomRight.y":{"unit":"dp","value":20},"topLeft.x":{"unit":"dp","value":30},"topLeft.y":{"unit":"dp","value":30},"topRight.x":{"unit":"dp","value":30},"topRight.y":{"unit":"dp","value":30}}}]
+
+[{"platform":"Flutter","path":"material.AppBar.centerTitle","value":true,"direction":"ltr"}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":400,"height":56}},{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":120,"height":28},"on":"middle"},{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":56,"height":56},"on":"leading"},{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":150,"height":48},"on":"trailing"}]
+ok [{"direction":"ltr","on":"title","path":"widgets.PositionedDirectional.start","platform":"Flutter","unit":"dp","value":114}]
+
+[{"platform":"Flutter","path":"material.AppBar.centerTitle","value":true,"direction":"ltr"}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":400,"height":56}},{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":56,"height":56},"on":"leading"},{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":150,"height":48},"on":"trailing"}]
+ok [{"platform":"Flutter","path":"material.AppBar.centerTitle","value":"$undefined","direction":"ltr","problem":"It depends on the width of the title, and the facts around the element do not include rendering.RenderBox.size@middle"}]
+
+[{"platform":"Flutter","path":"rendering.SliverGridDelegateWithMaxCrossAxisExtent.maxCrossAxisExtent","value":150,"unit":"dp"},{"platform":"Flutter","path":true,"value":10,"unit":"dp"},{"platform":"Flutter","path":"widgets.ScrollView.scrollDirection","value":"vertical"}]
+[{"platform":"Flutter","path":"rendering.SliverConstraints.crossAxisExtent","value":400}]
+ok [{"platform":"Flutter","path":"rendering.SliverGridDelegateWithFixedCrossAxisCount.crossAxisCount","value":3,"unit":"$undefined"},{"platform":"Flutter","path":true,"value":10,"unit":"dp"},{"platform":"Flutter","path":"widgets.ScrollView.scrollDirection","value":"vertical"}]
+
+[{"platform":"macOS","path":"SwiftUICore.View.containerCornerOffset(_:sizeToFit:)","value":{"_":{"value":"horizontal"},"sizeToFit":{"value":true}}}]
+[{"platform":"macOS","path":"SwiftUICore.GeometryProxy.containerCornerInsets","value":{"topLeading":{"width":78,"height":32},"topTrailing":{"width":16,"height":1},"bottomLeading":{"width":16,"height":16},"bottomTrailing":{"width":16,"height":16}}}]
+ok [{"platform":"macOS","path":"SwiftUICore.View.padding(_:)","value":{"insets":{"value":{"top":{"value":0,"unit":"dp"},"leading":{"value":78,"unit":"dp"},"bottom":{"value":0,"unit":"dp"},"trailing":{"value":16,"unit":"dp"}}}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"material.MenuStyle.padding","value":{"left":{"value":16,"unit":"dp"},"right":{"value":16,"unit":"dp"},"top":{"value":8,"unit":"dp"},"bottom":{"value":8,"unit":"dp"}}},{"platform":"Flutter","path":"material.MenuStyle.visualDensity","value":{"horizontal":2,"vertical":-2}}]
+[]
+ok [{"path":"widgets.Container.constraints","platform":"Flutter","value":{"minHeight":{"unit":"dp","value":0},"minWidth":{"unit":"dp","value":8}}},{"path":"widgets.Padding.padding","platform":"Flutter","value":{"bottom":{"unit":"dp","value":8},"left":{"unit":"dp","value":24},"right":{"unit":"dp","value":24},"top":{"unit":"dp","value":8}}}]
+
+[{"platform":"macOS","path":"AppKit.NSView.boundsRotation","value":30}]
+[]
+ok [{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","on":"content","model":{"property":"transform","value":{"kind":"transforms","operations":[{"rotate":{"degrees":-30}}]}}},{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","on":"content","model":{"property":"transformOriginX","value":{"kind":"length","value":0,"unit":"percent"}}},{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","on":"content","model":{"property":"transformOriginY","value":{"kind":"length","value":100,"unit":"percent"}}}]
+
+[{"platform":"Flutter","path":"widgets.PageView.padEnds","value":0},{"platform":"Flutter","path":"widgets.PageController.viewportFraction","value":0.8},{"platform":"Flutter","path":"widgets.ScrollView.scrollDirection","value":"horizontal"}]
+[{"platform":"Flutter","path":"widgets.ScrollMetrics.viewportDimension","value":600}]
+ok [{"platform":"Flutter","path":"widgets.Padding.padding","value":{"left":{"value":60,"unit":"dp"},"right":{"value":60,"unit":"dp"}},"unit":"$undefined"},{"platform":"Flutter","path":"widgets.PageController.viewportFraction","value":0.8},{"platform":"Flutter","path":"widgets.ScrollView.scrollDirection","value":"horizontal"}]
+
+[{"platform":"Flutter","path":"material.SnackBar.actionOverflowThreshold","value":0.25}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":368,"height":48}},{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":140,"height":20},"on":"action"}]
+ok [{"path":"widgets.Wrap.direction","platform":"Flutter","value":"horizontal"},{"on":"action","path":"widgets.SizedBox.width","platform":"Flutter","value":"infinity"},{"on":"action","path":"widgets.Flex.mainAxisAlignment","platform":"Flutter","value":"end"},{"on":"action","path":"widgets.Padding.padding","platform":"Flutter","value":{"bottom":{"unit":"dp","value":14}}}]
+
+[{"platform":"Flutter","path":"widgets.TooltipPositionContext.target","value":{"dx":200,"dy":300}},{"platform":"Flutter","path":"widgets.TooltipPositionContext.tooltipSize","value":{"width":{"value":80,"unit":"dp"},"height":{"value":32,"unit":"dp"}}},{"platform":"Flutter","path":"widgets.TooltipPositionContext.overlaySize","value":{"width":{"value":400,"unit":"dp"},"height":{"value":800,"unit":"dp"}}},{"platform":"Flutter","path":"widgets.TooltipPositionContext.preferBelow","value":false}]
+[]
+ok [{"path":"widgets.Positioned.left","platform":"Flutter","unit":"dp","value":160},{"path":"widgets.Positioned.top","platform":"Flutter","unit":"dp","value":268}]
+
+[{"platform":"Flutter","path":"cupertino.CupertinoMenuItem.leadingMidpointAlignment","value":{"start":0.5,"y":0},"direction":"ltr"}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size@leading","value":{"width":{"value":40,"unit":"dp"},"height":{"value":44,"unit":"dp"}}},{"platform":"Flutter","path":"rendering.RenderBox.size@leading/content","value":{"width":{"value":16,"unit":"dp"},"height":{"value":16,"unit":"dp"}}}]
+ok [{"direction":"ltr","on":"leading/content","path":"widgets.Positioned.left","platform":"Flutter","unit":"dp","value":22},{"direction":"ltr","on":"leading/content","path":"widgets.Positioned.top","platform":"Flutter","unit":"dp","value":14}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.RulerAlignmentKt.fitOutside","value":{"top":{"value":24}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutCoordinates.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.SizeKt.fillMaxSize","value":{"fraction":{"value":1}},"unit":"$undefined"},{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"left":{"value":0,"unit":"dp"},"top":{"value":0,"unit":"dp"},"right":{"value":0,"unit":"dp"},"bottom":{"value":776,"unit":"dp"}},"unit":"$undefined","direction":"ltr"}]
+
+[{"platform":"Flutter","path":"material.Material.elevation","value":4,"unit":"dp"},{"platform":"Flutter","path":"material.ThemeData.applyElevationOverlayColor","value":true}]
+[{"platform":"Flutter","path":"material.ThemeData.useMaterial3","value":false},{"platform":"Flutter","path":"material.ColorScheme.brightness","value":"dark"},{"platform":"Flutter","path":"material.ColorScheme.surface","value":[18,18,18,255]},{"platform":"Flutter","path":"material.ColorScheme.onSurface","value":[255,255,255,255]}]
+ok [{"platform":"Flutter","path":"material.Material.elevation","value":4,"unit":"dp"},{"path":"painting.BoxDecoration.color","platform":"Flutter","value":[40,40,40,255]}]
+
+[{"platform":"Flutter","path":"widgets.RelativePositionedTransition.size","value":{"width":{"value":400},"height":{"value":300,"unit":"dp"}}},{"platform":"Flutter","path":"widgets.RelativePositionedTransition.rect","value":{"left":{"value":10,"unit":"dp"},"top":{"value":20,"unit":"dp"},"right":{"value":110,"unit":"dp"},"bottom":{"value":80,"unit":"dp"}}}]
+[]
+ok [{"path":"widgets.Positioned.left","platform":"Flutter","unit":"dp","value":10},{"path":"widgets.Positioned.top","platform":"Flutter","unit":"dp","value":20},{"path":"widgets.Positioned.right","platform":"Flutter","unit":"dp","value":290},{"path":"widgets.Positioned.bottom","platform":"Flutter","unit":"dp","value":220}]
+
+[{"platform":"iOS","path":"UIKit.UIView.preservesSuperviewLayoutMargins","value":true},{"platform":"iOS","path":"UIKit.UIStackView.isLayoutMarginsRelativeArrangement","value":true}]
+[{"platform":"iOS","path":"UIKit.UIView.layoutMargins","value":{"top":20,"left":30,"bottom":20,"right":30}},{"platform":"iOS","path":"UIKit.UIView.bounds","value":{"x":0,"y":0,"width":200,"height":100}}]
+ok [{"platform":"iOS","path":"UIKit.UIView.preservesSuperviewLayoutMargins","value":"$undefined","problem":"It depends on the frame of the view, and the facts around the element do not include UIKit.UIView.frame"},{"platform":"iOS","path":"UIKit.UIStackView.isLayoutMarginsRelativeArrangement","value":true}]
+
+[{"platform":"Flutter","path":"material.Material.elevation","value":4,"unit":"dp"},{"platform":"Flutter","path":"material.ThemeData.applyElevationOverlayColor","value":true}]
+[{"platform":"Flutter","path":"material.ThemeData.useMaterial3","value":false},{"platform":"Flutter","path":"material.ColorScheme.brightness","value":"dark"},{"platform":"Flutter","path":"material.ColorScheme.surface","value":1},{"platform":"Flutter","path":"material.ColorScheme.onSurface","value":[255,255,255,255]}]
+ok [{"platform":"Flutter","path":"material.Material.elevation","value":4,"unit":"dp"},{"platform":"Flutter","path":"material.ThemeData.applyElevationOverlayColor","value":"$undefined","problem":"surface is not a color"}]
+
+[{"platform":"Flutter","path":"material.MaterialButton.colorBrightness","value":"dark"}]
+[]
+ok [{"path":"painting.TextStyle.color","platform":"Flutter","value":[255,255,255,255]},{"path":"widgets.Padding.padding","platform":"Flutter","value":{"left":{"unit":"dp","value":16},"right":{"unit":"dp","value":16}}},{"path":"material.Material.shape","platform":"Flutter","value":{"bottomLeft.x":{"unit":"dp","value":2},"bottomLeft.y":{"unit":"dp","value":2},"bottomRight.x":{"unit":"dp","value":2},"bottomRight.y":{"unit":"dp","value":2},"topLeft.x":{"unit":"dp","value":2},"topLeft.y":{"unit":"dp","value":2},"topRight.x":{"unit":"dp","value":2},"topRight.y":{"unit":"dp","value":2},"type":{"value":"RoundedRectangleBorder"}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.RulerAlignmentKt.fitInside","value":{"left":{"value":20,"unit":"dp"},"top":{"value":24,"unit":"dp"},"bottom":{"value":752,"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutCoordinates.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.SizeKt.fillMaxSize","value":{"fraction":{"value":1}},"unit":"$undefined"},{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"left":{"value":20,"unit":"dp"},"top":{"value":24,"unit":"dp"},"right":{"value":0,"unit":"dp"},"bottom":{"value":48,"unit":"dp"}},"unit":"$undefined","direction":"ltr"}]
+
+[{"platform":"Flutter","path":"widgets.LimitedBox.maxWidth","value":300,"unit":"dp"},{"platform":"Flutter","path":"widgets.LimitedBox.maxHeight","value":200,"unit":"dp"}]
+[{"platform":"Flutter","path":"rendering.BoxConstraints.hasBoundedHeight","value":false}]
+ok [{"platform":"Flutter","path":"widgets.LimitedBox.maxWidth","value":"$undefined","unit":"dp","problem":"It depends on whether the parent limits the width, and the facts around the element do not include rendering.BoxConstraints.hasBoundedWidth"},{"platform":"Flutter","path":"widgets.LimitedBox.maxHeight","value":"$undefined","unit":"dp","problem":"It depends on whether the parent limits the width, and the facts around the element do not include rendering.BoxConstraints.hasBoundedWidth"}]
+
+[{"platform":"Flutter","path":"widgets.Placeholder.fallbackWidth","value":300,"unit":"dp"},{"platform":"Flutter","path":"widgets.Placeholder.fallbackHeight","value":200,"unit":"dp"}]
+[{"platform":"Flutter","path":"rendering.BoxConstraints.hasBoundedHeight","value":false}]
+ok [{"platform":"Flutter","path":"widgets.Placeholder.fallbackWidth","value":"$undefined","unit":"dp","problem":"It depends on whether the parent limits the width, and the facts around the element do not include rendering.BoxConstraints.hasBoundedWidth"},{"platform":"Flutter","path":"widgets.Placeholder.fallbackHeight","value":"$undefined","unit":"dp","problem":"It depends on whether the parent limits the width, and the facts around the element do not include rendering.BoxConstraints.hasBoundedWidth"}]
+
+[{"platform":"GTK","path":"Constraint.target","value":"name","on":"constraint-1"},{"platform":"GTK","path":"Constraint.target-attribute","value":"start","on":"constraint-1"},-1,{"platform":"GTK","path":"Constraint.source","value":"title","on":"constraint-1"},{"platform":"GTK","path":"Constraint.source-attribute","value":"end","on":"constraint-1"},{"platform":"GTK","path":"Constraint.multiplier","value":0.5,"on":"constraint-1"},{"platform":"GTK","path":"Constraint.constant","value":8,"on":"constraint-1"},{"platform":"GTK","path":"Constraint.strength","value":"strong","on":"constraint-1"}]
+[]
+ok [{"platform":"GTK","path":"Constraint.target","value":"name","on":"name","model":{"property":"edgeConstraint","value":{"kind":"keyword","value":"\"start = #title.end * 0.5 + 8 @900\""}}},-1]
+
+[{"platform":"GTK","path":"ConstraintGuide.min-width","value":10,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.nat-width","value":40,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.max-width","value":90,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.min-height","value":4,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.nat-height","on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.max-height","value":30,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.strength","value":"weak","on":"guide-1"}]
+[]
+ok [{"platform":"GTK","path":"ConstraintGuide.min-width","value":10,"on":"guide-1","model":{"property":"edgeConstraint","value":{"kind":"keyword","value":"\"width >= 10, width <= 90, width = 40 @100, height >= 4, height <= 30\""}}}]
+
+[{"platform":"iOS","path":"UIKit.UIView.preservesSuperviewLayoutMargins","value":true},{"platform":"iOS","path":"UIKit.UIStackView.isLayoutMarginsRelativeArrangement","value":true}]
+[{"platform":"iOS","path":"UIKit.UIView.layoutMargins","value":{"top":20,"left":30,"bottom":20,"right":30}},{"platform":"iOS","path":"UIKit.UIView.frame","value":{"x":10,"y":5,"width":180,"height":90}},{"platform":"iOS","path":"UIKit.UIView.bounds","value":{"x":0,"y":0,"width":200,"height":100}}]
+ok [{"platform":"iOS","path":"UIKit.UIView.layoutMargins","value":{"top":{"value":15,"unit":"dp"},"left":{"value":20,"unit":"dp"},"bottom":{"value":15,"unit":"dp"},"right":{"value":20,"unit":"dp"}},"unit":"$undefined"},{"platform":"iOS","path":"UIKit.UIStackView.isLayoutMarginsRelativeArrangement","value":true}]
+
+[{"platform":"Flutter","path":"rendering.SliverGridDelegateWithMaxCrossAxisExtent.maxCrossAxisExtent","value":150,"unit":"dp"},{"platform":"Flutter","path":"rendering.SliverGridDelegateWithMaxCrossAxisExtent.crossAxisSpacing","value":10,"unit":"dp"},{"platform":"Flutter","path":"widgets.ScrollView.scrollDirection","value":"vertical"}]
+[]
+ok [{"platform":"Flutter","path":"rendering.SliverGridDelegateWithMaxCrossAxisExtent.maxCrossAxisExtent","value":"$undefined","unit":"dp","problem":"It depends on the width of the grid, and the facts around the element do not include rendering.SliverConstraints.crossAxisExtent"},{"platform":"Flutter","path":"rendering.SliverGridDelegateWithMaxCrossAxisExtent.crossAxisSpacing","value":10,"unit":"dp"},{"platform":"Flutter","path":"widgets.ScrollView.scrollDirection","value":"vertical"}]
+
+[{"platform":"Flutter","path":"material.BottomAppBar.shape","value":{"type":"CircularNotchedRectangle"}}]
+[{"platform":"Flutter","path":"rendering.RenderBox.size","value":{"width":{"value":400,"unit":"dp"},"height":{"value":80,"unit":"dp"}}},{"platform":"Flutter","path":"material.ScaffoldGeometry.floatingActionButtonArea","value":{"left":172,"top":-28,"right":228,"bottom":28}}]
+ok [{"platform":"Flutter","path":"widgets.PhysicalShape.clipper","value":{"path":{"segments":[{"op":"moveTo","x":0,"y":0},{"op":"lineTo","x":152,"y":0},{"op":"quadTo","x":168.969697,"x1":167,"y":7.817947,"y1":0},{"largeArc":false,"op":"arcTo","rotation":0,"rx":32,"ry":32,"sweep":false,"x":231.030303,"y":7.817947},{"op":"quadTo","x":248,"x1":233,"y":0,"y1":0},{"op":"lineTo","x":400,"y":0},{"op":"lineTo","x":400,"y":80},{"op":"lineTo","x":0,"y":80},{"op":"close"}]}},"unit":"$undefined"}]
+
+[{"platform":"Flutter","path":"widgets.BackdropFilter.filter","value":{"sigmaX":{"value":4,"unit":"dp"},"sigmaY":{"value":4,"unit":"dp"}}},{"platform":"Flutter","path":"widgets.BackdropFilter.blendMode","value":"multiply"}]
+[]
+ok [{"on":"filter","path":"widgets.BackdropFilter.filter","platform":"Flutter","value":{"sigmaX":{"unit":"dp","value":4},"sigmaY":{"unit":"dp","value":4}}},{"model":{"property":"blendMode","value":{"kind":"keyword","value":"multiply"}},"on":"filter","path":"model","platform":"Flutter"},{"on":"filter","path":"widgets.Positioned.left","platform":"Flutter","unit":"dp","value":0},{"on":"filter","path":"widgets.Positioned.top","platform":"Flutter","unit":"dp","value":0},{"on":"filter","path":"widgets.Positioned.right","platform":"Flutter","unit":"dp","value":0},{"on":"filter","path":"widgets.Positioned.bottom","platform":"Flutter","unit":"dp","value":0}]
+
+[{"platform":"GTK","path":"Popover.pointing-to","value":{"x":20,"y":8,"width":40,"height":24}}]
+[]
+ok [{"platform":"GTK","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"position","value":{"kind":"keyword","value":"absolute"}}},{"platform":"GTK","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"left","value":{"value":20,"unit":"dp","kind":"length"}}},{"platform":"GTK","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"top","value":{"value":8,"unit":"dp","kind":"length"}}},{"platform":"GTK","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"width","value":{"value":40,"unit":"dp","kind":"length"}}},{"platform":"GTK","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"height","value":{"value":24,"unit":"dp","kind":"length"}}}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.carousel.CarouselParallaxScrollEffectKt.carouselParallaxScrollEffect","value":{"shape":{"value":{"shape":"RoundedCornerShape","corners":{"topStart":{"value":12,"unit":"dp"},"topEnd":{"value":12,"unit":"dp"},"bottomEnd":{"value":12,"unit":"dp"},"bottomStart":{"value":12,"unit":"dp"}}}}}}]
+[{"platform":"Compose","path":"androidx.compose.material3.carousel.CarouselParallaxScrollEffectState.orientation","value":"Horizontal"},{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutCoordinates.size","value":{"width":200,"height":120}}]
+ok [{"platform":"Compose","path":"androidx.compose.material3.carousel.CarouselParallaxScrollEffectKt.carouselParallaxScrollEffect","value":"$undefined","problem":"It depends on how the carousel cuts and moves the item, and the facts around the element do not include androidx.compose.material3.carousel.CarouselParallaxScrollEffectState.calculateItemInfo"}]
+
+[{"platform":"Qt","path":"Item.layer.sourceRect","value":{"x":10,"y":0,"width":40,"height":50}}]
+[{"platform":"Qt","path":"Item.size","value":{"width":80,"height":50}}]
+ok [{"platform":"Qt","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"transform","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":-10,"unit":"dp"},"y":{"value":0,"unit":"dp"}}},{"scale":{"x":2,"y":1}}]}}},{"platform":"Qt","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"transformOriginX","value":{"value":0,"unit":"dp","kind":"length"}}},{"platform":"Qt","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"transformOriginY","value":{"value":0,"unit":"dp","kind":"length"}}},{"platform":"Qt","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"clipShape","value":{"kind":"clipShape","clips":[{"shape":{"inset":{"top":{"value":0,"unit":"dp"},"right":{"value":30,"unit":"dp"},"bottom":{"value":0,"unit":"dp"},"left":{"value":10,"unit":"dp"}}}}]}}}]
+
+[{"platform":"macOS","path":"AppKit.NSPopover.positioningRect","value":{"x":20,"y":8,"width":0,"height":0}}]
+[{"platform":"macOS","path":"AppKit.NSView.isFlipped","value":true},{"platform":"macOS","path":"AppKit.NSView.bounds","value":{"width":200,"height":100}}]
+ok [{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"position","value":{"kind":"keyword","value":"absolute"}}},{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"left","value":{"kind":"length","value":0,"unit":"dp"}}},{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"top","value":{"kind":"length","value":0,"unit":"dp"}}},{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"width","value":{"kind":"length","value":200,"unit":"dp"}}},{"platform":"macOS","path":"model","value":"$undefined","unit":"$undefined","on":"anchor","model":{"property":"height","value":{"kind":"length","value":100,"unit":"dp"}}}]
+
+[{"platform":"Compose","path":"androidx.compose.material3.carousel.CarouselParallaxScrollEffectKt.carouselParallaxScrollEffect","value":{"shape":{"value":{"shape":"RoundedCornerShape","corners":{"topStart":{"value":12,"unit":"dp"},"topEnd":{"value":12,"unit":"dp"},"bottomEnd":{"value":12,"unit":"dp"},"bottomStart":{"value":12,"unit":"dp"}}}}}}]
+[{"platform":"Compose","path":"androidx.compose.material3.carousel.CarouselParallaxScrollEffectState.orientation","value":"Horizontal"},{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutCoordinates.size","value":{"width":200,"height":120}},{"platform":"Compose","path":"androidx.compose.material3.carousel.CarouselParallaxScrollEffectState.calculateItemInfo","value":{"maskStart":40,"maskEnd":200,"parallax":12}}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.draw.ClipKt.clip","value":{"shape":{"value":{"shape":"Outline","outline":{"roundRect":{"rect":{"left":40,"top":0,"right":200,"bottom":120},"radii":[{"x":12,"y":12},{"x":12,"y":12},{"x":12,"y":12},{"x":12,"y":12}]}}}}},"unit":"$undefined"},{"platform":"Compose","path":"androidx.compose.foundation.layout.OffsetKt.absoluteOffset","value":{"x":{"value":12,"unit":"dp"},"y":{"value":0,"unit":"dp"}},"unit":"$undefined","on":"content"}]
+
+[{"platform":"Flutter","path":"dart:ui.ViewConstraints.minWidth","value":600},{"platform":"Flutter","path":"dart:ui.ViewConstraints.maxWidth","value":1200},{"platform":"Flutter","path":"dart:ui.ViewConstraints.minHeight","value":900},{"platform":"Flutter","path":"dart:ui.ViewConstraints.maxHeight","value":1800}]
+[]
+ok [{"platform":"Flutter","path":"dart:ui.ViewConstraints.minWidth","value":"$undefined","problem":"It depends on the pixels of the screen in one point, and the facts around the element do not include widgets.MediaQueryData.devicePixelRatio"},{"platform":"Flutter","path":"dart:ui.ViewConstraints.maxWidth","value":"$undefined","problem":"It depends on the pixels of the screen in one point, and the facts around the element do not include widgets.MediaQueryData.devicePixelRatio"},{"platform":"Flutter","path":"dart:ui.ViewConstraints.minHeight","value":"$undefined","problem":"It depends on the pixels of the screen in one point, and the facts around the element do not include widgets.MediaQueryData.devicePixelRatio"},{"platform":"Flutter","path":"dart:ui.ViewConstraints.maxHeight","value":"$undefined","problem":"It depends on the pixels of the screen in one point, and the facts around the element do not include widgets.MediaQueryData.devicePixelRatio"}]
+
+[{"platform":"GTK","path":"ConstraintGuide.min-width","value":10,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.nat-width","value":40,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.max-width","value":["a"],"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.min-height","value":4,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.nat-height","value":16,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.max-height","value":30,"on":"guide-1"},{"platform":"GTK","path":"ConstraintGuide.strength","value":"weak","on":"guide-1"}]
+[]
+ok [{"platform":"GTK","path":"ConstraintGuide.min-width","value":"$undefined","on":"guide-1","problem":"width is not one number"},{"platform":"GTK","path":"ConstraintGuide.nat-width","value":"$undefined","on":"guide-1","problem":"width is not one number"},{"platform":"GTK","path":"ConstraintGuide.max-width","value":"$undefined","on":"guide-1","problem":"width is not one number"},{"platform":"GTK","path":"ConstraintGuide.min-height","value":"$undefined","on":"guide-1","problem":"width is not one number"},{"platform":"GTK","path":"ConstraintGuide.nat-height","value":"$undefined","on":"guide-1","problem":"width is not one number"},{"platform":"GTK","path":"ConstraintGuide.max-height","value":"$undefined","on":"guide-1","problem":"width is not one number"},{"platform":"GTK","path":"ConstraintGuide.strength","value":"$undefined","on":"guide-1","problem":"width is not one number"}]
+
+[{"platform":"GTK","path":"Constraint.target","value":"name","on":"constraint-1"},{"path":"Constraint.target-attribute","value":"start","on":"constraint-1"},{"platform":"GTK","path":"Constraint.relation","value":"ge","on":"constraint-1"},{"platform":"GTK","path":"Constraint.source","value":"title","on":"constraint-1"},{"platform":"GTK","path":"Constraint.source-attribute","value":"end","on":"constraint-1"},{"platform":"GTK","path":"Constraint.multiplier","value":0.5,"on":"constraint-1"},{"platform":"GTK","path":"Constraint.constant","value":8,"on":"constraint-1"},{"platform":"GTK","path":"Constraint.strength","value":"strong","on":"constraint-1"}]
+[]
+ok [{"platform":"GTK","path":"Constraint.target","value":"$undefined","on":"constraint-1","problem":"The constraint does not include the edge that it sets"},{"path":"Constraint.target-attribute","value":"start","on":"constraint-1"},{"platform":"GTK","path":"Constraint.relation","value":"$undefined","on":"constraint-1","problem":"The constraint does not include the edge that it sets"},{"platform":"GTK","path":"Constraint.source","value":"$undefined","on":"constraint-1","problem":"The constraint does not include the edge that it sets"},{"platform":"GTK","path":"Constraint.source-attribute","value":"$undefined","on":"constraint-1","problem":"The constraint does not include the edge that it sets"},{"platform":"GTK","path":"Constraint.multiplier","value":"$undefined","on":"constraint-1","problem":"The constraint does not include the edge that it sets"},{"platform":"GTK","path":"Constraint.constant","value":"$undefined","on":"constraint-1","problem":"The constraint does not include the edge that it sets"},{"platform":"GTK","path":"Constraint.strength","value":"$undefined","on":"constraint-1","problem":"The constraint does not include the edge that it sets"}]
+
+[{"platform":"Flutter","path":"material.Card.shape","value":{"type":{"value":"RoundedRectangleBorder"},"topLeft.x":{"value":4,"unit":"dp"},"topLeft.y":{"value":4,"unit":"dp"},"topRight.x":{"value":4,"unit":"dp"},"topRight.y":{"value":4,"unit":"dp"},"bottomRight.x":{"value":4,"unit":"dp"},"bottomRight.y":{"value":4,"unit":"dp"},"bottomLeft.x":{"value":4,"unit":"dp"},"bottomLeft.y":{"value":4,"unit":"dp"},"side.width":{"value":2,"unit":"dp"},"side.color":{"value":[255,0,0,[]]},"side.style":{"value":"solid"},"side.strokeAlign":{"value":-1}}},{"platform":"Flutter","path":"material.Card.borderOnForeground","value":false}]
+[]
+ok [{"path":"material.Card.shape","platform":"Flutter","value":{"bottomLeft.x":{"unit":"dp","value":4},"bottomLeft.y":{"unit":"dp","value":4},"bottomRight.x":{"unit":"dp","value":4},"bottomRight.y":{"unit":"dp","value":4},"topLeft.x":{"unit":"dp","value":4},"topLeft.y":{"unit":"dp","value":4},"topRight.x":{"unit":"dp","value":4},"topRight.y":{"unit":"dp","value":4},"type":{"value":"RoundedRectangleBorder"}}},{"on":"border","path":"material.Material.shape","platform":"Flutter","value":{"bottomLeft.x":{"unit":"dp","value":4},"bottomLeft.y":{"unit":"dp","value":4},"bottomRight.x":{"unit":"dp","value":4},"bottomRight.y":{"unit":"dp","value":4},"side.color":{"value":[255,0,0,[]]},"side.strokeAlign":{"value":-1},"side.style":{"value":"solid"},"side.width":{"unit":"dp","value":2},"topLeft.x":{"unit":"dp","value":4},"topLeft.y":{"unit":"dp","value":4},"topRight.x":{"unit":"dp","value":4},"topRight.y":{"unit":"dp","value":4},"type":{"value":"RoundedRectangleBorder"}}},{"on":"border","path":"widgets.Positioned.left","platform":"Flutter","unit":"dp","value":0},{"on":"border","path":"widgets.Positioned.top","platform":"Flutter","unit":"dp","value":0},{"on":"border","path":"widgets.Positioned.right","platform":"Flutter","unit":"dp","value":0},{"on":"border","path":"widgets.Positioned.bottom","platform":"Flutter","unit":"dp","value":0},{"model":{"property":"zIndex","value":{"kind":"number","value":-1}},"on":"border","path":"model","platform":"Flutter"}]
+
+[{"platform":"Flutter","path":"material.ThemeData.typography","value":{"type":"Typography.material2018"}}]
+[{"platform":"Flutter","path":"widgets.Localizations.locale","value":"ko_KR"}]
+ok [{"on":"displayLarge","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":96},"fontWeight":{"value":100}}},{"on":"displayMedium","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":60},"fontWeight":{"value":100}}},{"on":"displaySmall","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":48},"fontWeight":{"value":400}}},{"on":"headlineLarge","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":40},"fontWeight":{"value":400}}},{"on":"headlineMedium","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":34},"fontWeight":{"value":400}}},{"on":"headlineSmall","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":24},"fontWeight":{"value":400}}},{"on":"titleLarge","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":21},"fontWeight":{"value":500}}},{"on":"titleMedium","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":17},"fontWeight":{"value":400}}},{"on":"titleSmall","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":15},"fontWeight":{"value":500}}},{"on":"labelLarge","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":15},"fontWeight":{"value":500}}},{"on":"labelMedium","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":12},"fontWeight":{"value":400}}},{"on":"labelSmall","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":11},"fontWeight":{"value":400}}},{"on":"bodyLarge","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":17},"fontWeight":{"value":400}}},{"on":"bodyMedium","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":15},"fontWeight":{"value":400}}},{"on":"bodySmall","path":"widgets.Text.style","platform":"Flutter","value":{"fontSize":{"unit":"dp","value":13},"fontWeight":{"value":400}}}]

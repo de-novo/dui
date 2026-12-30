@@ -1,6 +1,7 @@
 //! The installed Vite host starts our scanner between builds. All three
 //! operations belong to the same process tree and share its CPU and wall limits.
 use crate::browserless_execution::{node_program, run_bounded};
+use dui_render_browserless::node;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -40,13 +41,24 @@ pub(super) fn with_registrations(
 ) -> Result<PathBuf, String> {
     let artifact = directory.join("artifact");
     fs::create_dir(&artifact).map_err(|e| e.to_string())?;
-    let mut command = Command::new(node_program());
+    // The build may depend on the working directory, as `vite build` in the project does. What
+    // it writes stays in the temporary directory.
+    let guard = directory.join("guard.cjs");
+    let guard = guard.to_str().ok_or("route probe path is not UTF-8")?;
+    let program = node_program();
+    node::check(Path::new(&program)).map_err(|why| format!("route probe build failed: {why}"))?;
+    let mut command = Command::new(&program);
     command
         .arg(directory.join("build-probe.mjs"))
         .arg(project)
         .arg(serde_json::to_string(source_root).map_err(|e| e.to_string())?)
-        .current_dir(directory)
+        .current_dir(project)
         .env_clear()
+        .env(
+            "NODE_OPTIONS",
+            format!("--require={}", serde_json::json!(guard)),
+        )
+        .env("DUI_PROJECT", project)
         .env("PATH", std::env::var_os("PATH").unwrap_or_default())
         .env("HOME", directory);
     scanner_command(&mut command)?;

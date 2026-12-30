@@ -93,7 +93,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 - 探索按树顺序记录最多 128 个按钮、文本控件、复选框、单选按钮、选择列表及带有[手势监听器](#pointer-replay)的区域，用字面 ID 或[树地址](#target-scope)标识。每次访问都保留遗漏及原因。
 - 依次尝试激活按钮或选择选项、聚焦或编辑文本框、聚焦其他控件。每组按文档顺序进行。自动编辑使用合成文本 `sample`，图中只记录样本引用。每条同级路径都在新工作线程中开始，必须复现此前的全部观测。第二次执行也必须一致。最后一组在有焦点的表单控件上尝试[键盘操作](#keyboard-replay)。
 - `--explore-depth` 默认为追加 4 步，最多 16 步。`--explore-runs` 默认为 12 次尝试，包括初始计划在内最多 64 次。每条路径共限 16 步，所有尝试连同前缀共限 256 个计划步骤，总时限 30 秒，保留的序列化轨迹限 8 MiB。工作线程原有的时间与内存限制仍生效。CLI 摘要分别报告耗时与工作线程测量值。
-- 在不使用变体或跟随模式的单次离线构建探索中，候选路径可以从初始执行已确认的操作目标框开始。宿主会标记自己发起的测量。如果应用也读取几何信息或记录不完整，候选路径将不使用这些框重新执行。当前布局必须确认测量结果，并且独立执行必须复现结果。不同探索或窗口尺寸之间不共享这些框。
+- 在离线构建探索中（包括跟随模式），每条路径的首次执行会在该次访问的文档中测量宿主对控件的每项检查。不会沿用其他路径的框。如果应用也读取几何信息，该路径会重新开始，并由第二次执行测量这些检查，同一探索中的后续路径也是如此。未获得布局的检查（例如地址改变之后）由使用最终框的第二次执行回答。独立执行必须复现结果。使用 `--replay` 恢复路径时采用相同的测量方式。由服务器提供的页面的测量方式与单次重放相同。
 - `gaps` 记录受阻步骤和尚未执行的后续步骤。`unvisited` 列出因策略或限制跳过的选择。`unresolved` 列出待处理的响应和省略的控件。`failed` 列出失败的尝试以及重复执行的不一致。搜索时间耗尽时，中断的尝试归入 `failed`，队列中的选择归入 `unvisited`。两者的原因均为 `time-limit`。报告不包含原始请求 URL 或响应正文。仅在观测到时记录 `httpStatus`。记录索引仅在当次执行中有效。
 - 替换报告前，检查模型、归档快照、所选输入和所有路径读取的文件。源模型改变时重新映射。按 §10 跟踪同一存档和构建的修改。查看器的发布由 [#1931](https://github.com/de-novo/dui/issues/1931) 跟踪。
 
@@ -106,7 +106,7 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
 ```
 
-CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文件、环境及每一步后才替换输出。样本变化或构建脚本中仅有空白变化都会使路径失效。图中包含输入摘要。即使只分享图，也应使用合成数据。
+CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文件、环境及每一步后才替换输出。样本变化或构建脚本中仅有空白变化都会使路径失效。[#2767](https://github.com/de-novo/dui/issues/2767) 之前保存的图可能记录了已移动控件的错误位置，这样的路径也会被拒绝。出现 `replay-mismatch` 时，请使用 `--explore` 重新探索。图中包含输入摘要。即使只分享图，也应使用合成数据。
 
 <a id="cached-replay"></a>
 
@@ -378,9 +378,30 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 }
 ```
 
-`step` 是 `steps` 中从 0 开始的索引，用来指明操作。之后的步骤全部为 `unvisited`，它们属于目标屏幕的运行。源屏幕保留该步骤之前自己页面的模型。dui 会重新执行此前的步骤，如果结果不能重复则拒绝。图轨迹中该步骤没有页面，而是列为原因是 `departure` 的缺口。探索不会从这里继续。包含所有屏幕的归档通过诊断 `browserless-replay-departure` 说明目标。
+`step` 是 `steps` 中从 0 开始的索引，用来指明操作。之后的步骤全部为 `unvisited`，它们属于目标屏幕的运行。源屏幕保留该步骤之前自己页面的模型。dui 会重新执行此前的步骤，如果结果不能重复则拒绝。图轨迹中该步骤没有页面，而是列为原因是 `departure` 的缺口。探索不会从这里继续。包含所有屏幕的归档将该步骤保存在 [`Screen.departures`](#saved-departures) 中，并通过诊断 `browserless-replay-departure` 说明目标。
 
 `inputs` 只包含名称。若要用相同的值运行目标，请从 `initialState` 重放相同的步骤。`route` 和 `via` 是不含查询和片段的路径。外部 `route` 是源加路径，或者像 `mailto:` 那样只有地址的方案。路径本身可能含有私密值，因此在共享模型或图之前请先审查。覆盖率报告[只显示已审查的路径](web-viewer.md)，且不复制 `departure`。
+
+<a id="saved-departures"></a>
+
+**在包含所有屏幕的归档中。** `dui expand --all-screens` 将每个这样的步骤写入其屏幕的可选列表 `departures`：
+
+```json
+{
+  "state": "signed-out", "replay": "open-orders", "step": 1, "action": "click",
+  "element": "src/Login.tsx#Login/4",
+  "route": "/orders",
+  "to": { "kind": "screen", "screen": "route:/orders" },
+  "inputs": { "queryKeys": [], "storage": [], "sessionStorage": [], "cookies": [] }
+}
+```
+
+- `state` 是运行开始执行离开步骤时所处的状态，为 `default` 时也会写出。状态名称只在 `source-inputs.json` 中，不在模型中。因此模型检查只要求有名称，不声称该状态存在。状态改名后，旧名称会保留到下一次 `dui expand`。
+- `element` 是该步骤在此屏幕上操作的元素。没有时由 `elementReason` 说明原因：`treeAddress`（步骤以页面中的位置指明目标）、`history`（后退或前进）、`missing` 或 `several`（没有元素或有多个元素具有该 ID）。
+- `replay` 是你为回放起的名称，按原样写入。请勿在其中放入私密数据。
+- 如果运行无法判断状态，则不写条目，诊断及其原因保留。
+
+查看器只对卡片所显示的状态将链接标为已观测。在其他状态中看到的步骤不改变该链接，详细信息会给出那个状态的名称。如果同一元素通向不同位置，则全部列出。没有回放离开的屏幕没有此列表。旧归档只有诊断，其文字绝不会作为数据读取。
 
 运行 `cargo test --locked -p dui --test browserless_expand_cli replay_navigation::`，在 390×844 和 1440×920 下检查这些案例。
 

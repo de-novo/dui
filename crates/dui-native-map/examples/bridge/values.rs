@@ -522,6 +522,15 @@ impl Js {
     pub(crate) fn field(self, name: &str) -> Self {
         get(self, text(name))
     }
+    /// The member `value`, or the value itself without one.
+    pub(crate) fn unwrapped(self) -> Self {
+        let name = text("value");
+        if own(self, name) {
+            get(self, name)
+        } else {
+            self
+        }
+    }
     pub(crate) fn yes(self, name: &str) -> bool {
         truth(self.field(name))
     }

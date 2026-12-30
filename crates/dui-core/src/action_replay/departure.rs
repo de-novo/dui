@@ -69,6 +69,17 @@ impl Departure {
         if !refused && !moved || is_external && !refused {
             return Err("departure without an observed navigation");
         }
+        self.validate_addresses()
+    }
+
+    /// What can be checked without the steps of the replay.
+    pub(crate) fn validate_addresses(&self) -> Result<(), &'static str> {
+        let is_external = matches!(
+            self.to,
+            Destination::Unresolved {
+                reason: UnresolvedDestination::External
+            }
+        );
         let has_name = match &self.to {
             Destination::Screen { screen } => !screen.trim().is_empty(),
             Destination::Unresolved { .. } => true,

@@ -154,13 +154,16 @@ pub fn extract_directory_with_scope(
     scope: DirectoryScope,
 ) -> Result<Extraction, String> {
     let root = project.canonicalize().map_err(|e| e.to_string())?;
-    let doms = directory::documents(&root, directory, scope)?;
+    let directory::Selection {
+        documents: doms,
+        left_out,
+    } = directory::documents(&root, directory, scope)?;
     let selection = match scope {
         DirectoryScope::Recursive => "by directory",
         DirectoryScope::Direct => "in the selected directory only, excluding subdirectories",
     };
     let paths = doms.keys().cloned().collect::<Vec<_>>();
-    let diagnostics = vec![m::Diagnostic {
+    let mut diagnostics = vec![m::Diagnostic {
         code: "static-html-directory".into(),
         message: format!(
             "{} local HTML documents were selected {selection}. File routes do not establish public URLs, navigation or execution.",
@@ -168,6 +171,12 @@ pub fn extract_directory_with_scope(
         ),
         location: None,
     }];
+    let reasons = directory::describe(&left_out).into_iter();
+    diagnostics.extend(reasons.map(|message| m::Diagnostic {
+        code: "static-html-left-out".into(),
+        message,
+        location: None,
+    }));
     Documents {
         site_root: root,
         site_prefix: String::new(),
@@ -276,6 +285,12 @@ impl Documents {
                 }
                 html_parser::HtmlRecovery::IgnoredFlowEnd => {
                     "an unmatched end tag was ignored before the surrounding block closed"
+                }
+                html_parser::HtmlRecovery::IgnoredTag => {
+                    "a tag that has no effect at its place was ignored"
+                }
+                html_parser::HtmlRecovery::EndedElement => {
+                    "a start tag ended the open elements that cannot hold it"
                 }
                 html_parser::HtmlRecovery::RepeatedStructure => {
                     "a repeated html, head or body start tag was joined with the element that was already there"

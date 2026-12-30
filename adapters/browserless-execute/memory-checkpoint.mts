@@ -91,5 +91,14 @@ export function monitorMemory(
     }
     return entry;
   }
-  return { memoryCheckpoint, memoryEvidence };
+  /**
+   * The bytes in use after one more collection. V8 can count what was discarded one collection
+   * late.
+   */
+  function bytesInUse(): number {
+    collect();
+    const heap = getHeapStatistics();
+    return rules.dui_memory_measured(heap.used_heap_size, heap.external_memory);
+  }
+  return { bytesInUse, memoryCheckpoint, memoryEvidence };
 }

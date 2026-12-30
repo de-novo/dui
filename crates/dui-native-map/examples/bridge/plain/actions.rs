@@ -12,6 +12,8 @@ mod exchange;
 mod flutter;
 #[path = "../surroundings/content/groups.rs"]
 mod groups;
+#[path = "../readers/measures.rs"]
+mod measures;
 #[path = "../actions/records.rs"]
 mod records;
 #[path = "../actions/tables.rs"]
@@ -54,16 +56,44 @@ pub(super) fn class_name(platform: Js, class: Js, rules: Js) -> Outcome {
     catalog::ready()?;
     catalog::name_in(platform, class, rules)
 }
+/// The names that the converter gives inputs, and the inputs that it splits.
+fn names() -> Outcome {
+    let tables = builtins::lasting("input tables", || {
+        let reader = object([("op", text("tables"))]);
+        wire(object([("reader", reader)]))
+    })?;
+    Ok(at(tables, 0))
+}
+/// Read a value that a rule around an element needs.
+fn read(op: &str, [a, b, c, ..]: [Js; 5]) -> Outcome {
+    match op {
+        "androidValue" if !truth(c) => measures::android(a, b),
+        "display" => measures::display(a, b),
+        "measurement" => Ok(measures::measurement(a)),
+        "place" => measures::accept(measures::place(a, b)?),
+        "placed" => measures::placed(a, b, c),
+        "selection" => measures::selection(a, b),
+        op => Err(unknown(&format!("readers.{op}"))),
+    }
+}
 /// Call an operation of another area by its name.
 fn call(name: &str, args: &[Js]) -> Outcome {
     let arg = |place: usize| args.get(place).copied().unwrap_or(NONE);
     let all = std::array::from_fn(arg);
     match name.split_once('.') {
+        Some(("around", op)) => around::run(op, arg(0), list(&all[1..])),
         Some(("catalog", op)) => catalog::apply(op, all),
         Some(("device", op)) => devices::apply(op, arg(0), arg(1), arg(2)),
         Some(("flutter", op)) => flutter::apply(op, all),
+        Some(("readers", op)) => read(op, all),
         Some(("tables", op)) => tables::apply(op, all),
         Some(("values", _)) => values::apply(all),
+        Some(("plans", "bundle")) => Ok(member(names()?.field("bundles"), arg(0))),
+        Some(("plans", "expandBundles")) => transferred(object([("op", text("expand"))]), arg(0)),
+        Some(("plans", "resolve")) => {
+            let request = object([("resolution", arg(0)), ("value", arg(1))]);
+            builtins::answer(request)
+        }
         Some(("plans", "control")) => {
             let resolution = object([("control", arg(0))]);
             builtins::answer(object([("resolution", resolution), ("value", arg(1))]))

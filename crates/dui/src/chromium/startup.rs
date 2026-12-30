@@ -1,22 +1,15 @@
 //! Owns launching the browser and waiting until it can capture.
 
 use super::{
-    Result,
-    api_rules::ApiRules,
-    cdp::{CDP_TIMEOUT, CdpWriter, is_cdp_timeout_for},
-    connection::Browser,
-    network::PageNetwork,
-    request_policy::ApiMode,
+    Result, api_rules::ApiRules, connection::Browser, network::PageNetwork, request_policy::ApiMode,
 };
+use dui_chromium::{BrowserProcess, CDP_TIMEOUT, CdpWriter, is_cdp_timeout_for};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    io::BufReader,
-    os::{fd::OwnedFd, unix::net::UnixStream},
     path::Path,
-    process::{Child, Command, Stdio},
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicU64, Ordering},
     },
     time::Duration,
@@ -95,66 +88,26 @@ pub(crate) fn browser_startup_report() -> Option<Value> {
     })
 }
 
-/// A started browser process and dui's end of its DevTools pipe.
-pub(super) struct BrowserProcess {
-    child: Child,
-    stream: UnixStream,
-    reader: BufReader<UnixStream>,
-}
-
-impl BrowserProcess {
-    /// `name` is what the process list shows for the shell that connects the pipe.
-    pub(super) fn spawn(
-        executable: &Path,
-        name: &str,
-        args: &[&str],
-        profile: &Path,
-        read_timeout: Duration,
-    ) -> std::io::Result<Self> {
-        let (stream, chrome) = UnixStream::pair()?;
-        stream.set_read_timeout(Some(read_timeout))?;
-        stream.set_write_timeout(Some(CDP_TIMEOUT))?;
-        let reader = BufReader::new(stream.try_clone()?);
-        let child = Command::new("/bin/sh")
-            .args(["-c", r#"exec "$@" 3<&0 4>&1 </dev/null >/dev/null"#, name])
-            .arg(executable)
-            .args(args)
-            .arg(format!("--user-data-dir={}", profile.display()))
-            .arg("about:blank")
-            .stdin(Stdio::from(OwnedFd::from(chrome.try_clone()?)))
-            .stdout(Stdio::from(OwnedFd::from(chrome)))
-            .stderr(Stdio::null())
-            .spawn()?;
-        Ok(Self {
-            child,
-            stream,
-            reader,
-        })
-    }
-
-    pub(super) fn into_browser(self, profile: &Path, rules: ApiRules) -> Browser {
-        BROWSER_LAUNCHES.fetch_add(1, Ordering::Relaxed);
-        let interrupt = [
-            crate::interrupt::kill_on_interrupt(self.child.id()),
-            crate::interrupt::remove_on_interrupt(profile),
-        ];
-        let cdp = Arc::new(CdpWriter {
-            stream: Mutex::new(self.stream),
-            next_id: AtomicU64::default(),
-        });
-        Browser {
-            child: self.child,
-            _interrupt: interrupt,
-            network: PageNetwork::new(cdp.clone(), rules),
-            cdp,
-            reader: self.reader,
-            incoming: Vec::new(),
-            render_back_session: None,
-            overlay_probes: BTreeMap::new(),
-            auth_flow_cache: None,
-            #[cfg(test)]
-            open_trace: None,
-        }
+/// Hands a started browser over to dui's captures.
+pub(super) fn into_browser(process: BrowserProcess, profile: &Path, rules: ApiRules) -> Browser {
+    BROWSER_LAUNCHES.fetch_add(1, Ordering::Relaxed);
+    let interrupt = [
+        crate::interrupt::kill_on_interrupt(process.child.id()),
+        crate::interrupt::remove_on_interrupt(profile),
+    ];
+    let cdp = Arc::new(CdpWriter::new(process.stream));
+    Browser {
+        child: process.child,
+        _interrupt: interrupt,
+        network: PageNetwork::new(cdp.clone(), rules),
+        cdp,
+        reader: process.reader,
+        incoming: Vec::new(),
+        render_back_session: None,
+        overlay_probes: BTreeMap::new(),
+        auth_flow_cache: None,
+        #[cfg(test)]
+        open_trace: None,
     }
 }
 
@@ -186,7 +139,7 @@ fn spawn_capture_browser(
             "dui-chromium",
             args,
             profile,
-            CDP_STARTUP_TIMEOUT,
+            Some(CDP_STARTUP_TIMEOUT),
         );
         match spawned {
             Err(error) if attempt < BROWSER_SPAWN_ATTEMPTS && transient_spawn_error(&error) => {
@@ -216,8 +169,9 @@ impl Browser {
 
     fn start_local(executable: &Path, profile: &Path, port: u16, args: &[&str]) -> Result<Self> {
         let origin = format!("http://127.0.0.1:{port}");
-        let mut browser = spawn_capture_browser(executable, profile, args)?
-            .into_browser(profile, ApiRules::new(origin, ApiMode::Mock, false));
+        let process = spawn_capture_browser(executable, profile, args)?;
+        let rules = ApiRules::new(origin, ApiMode::Mock, false);
+        let mut browser = into_browser(process, profile, rules);
         browser.wait_until_ready();
         browser
             .reader

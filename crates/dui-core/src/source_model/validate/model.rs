@@ -2,11 +2,12 @@
 
 use super::check::Check;
 use super::text::{is_relative_path, is_sha256};
+use crate::action_replay::{MAX_STEPS, label};
 use crate::source_model::SCHEMA_VERSION;
 use crate::source_model::edge::normalize_route;
 use crate::source_model::item_schema::ItemSchema;
 use crate::source_model::model::Diagnostic;
-use crate::source_model::screen::Screen;
+use crate::source_model::screen::{Screen, ScreenDeparture};
 use crate::source_model::source::SourceFile;
 use crate::source_model::token::Token;
 use crate::source_model::type_ref::TypeRef;
@@ -167,6 +168,53 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn departures(&mut self, pointer: &str, screen: &Screen) {
+        let replay = (self.model.executed_document.as_ref()).and_then(|page| page.replay.as_ref());
+        if !screen.departures.is_empty() && replay.is_some_and(|one| one.departure.is_some()) {
+            self.error(pointer, "the replay of the executed document says the same");
+        }
+        for (index, pair) in screen.departures.windows(2).enumerate() {
+            if let [left, right] = pair
+                && left.key() >= right.key()
+            {
+                self.error(
+                    format!("{pointer}/{}", index + 1),
+                    "must sort after the one before by state, replay and step",
+                );
+            }
+        }
+        for (index, one) in screen.departures.iter().enumerate() {
+            self.departure(&format!("{pointer}/{index}"), screen, one);
+        }
+    }
+
+    fn departure(&mut self, pointer: &str, screen: &Screen, one: &ScreenDeparture) {
+        self.non_empty(format!("{pointer}/state"), one.state.trim());
+        if !label(&one.replay) {
+            self.error(format!("{pointer}/replay"), "must be the ID of a replay");
+        }
+        if one.departure.step >= MAX_STEPS {
+            self.error(format!("{pointer}/step"), "no replay has so many steps");
+        }
+        if let Err(reason) = one.departure.validate_addresses() {
+            self.error(pointer, reason);
+        }
+        if one.element.is_some() == one.element_reason.is_some() {
+            self.error(pointer, "must have either an element or an elementReason");
+        }
+        if let Some(element) = &one.element
+            && self
+                .nodes
+                .get(element.as_str())
+                .is_none_or(|node| node.component.id != screen.component)
+        {
+            self.error(
+                format!("{pointer}/element"),
+                format!("{element:?} is no node of the screen's component"),
+            );
+        }
+    }
+
     fn screen(&mut self, pointer: &str, screen: &Screen) {
         self.non_empty(format!("{pointer}/id"), &screen.id);
         self.non_empty(format!("{pointer}/name"), &screen.name);
@@ -200,6 +248,7 @@ impl<'a> Check<'a> {
                 "must have a name and a reason",
             );
         }
+        self.departures(&format!("{pointer}/departures"), screen);
         if !self.components.contains_key(screen.component.as_str()) {
             self.error(
                 format!("{pointer}/component"),

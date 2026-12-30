@@ -266,7 +266,7 @@ v1 선택 필드 `builtCssCascade.keyframes[].unconditionalStartTranslation`은 
 
 루트 `index.html` 외에 다른 진입점이 없고 `dui.json`에 `sourceInputs`만 있으면 HTML에서 화면을 찾는다. 객체를 직접 쓰거나 프로젝트 기준 JSON 경로를 지정한다. `dui map PROJECT`는 입력을 검증한 뒤 `source-model.json` 옆에 `source-inputs.json`을 저장한다. `graph.json`과 `report.json`은 모두 저장된 입력을 가리킨다. `RUN`을 매핑 결과 디렉터리로 바꾸고 `dui expand RUN/source-model.json --screen route:/ --width 390 --height 844 --execute --out expanded.json`을 실행하면 저장한 입력을 재생한다. 첫 방문 시에는 빠진 슬롯과 표현식만 채운다. `default`에 선언한 항목을 포함해 프로젝트가 지정한 값과 출처, 환경, 응답, 재생 단계를 보존한다. 호스트나 다른 탐색 설정, URL 또는 빌드 대상을 지정하거나 `--capture` 또는 `--html-dir`을 사용하면 각각의 기존 탐색 규칙이 적용된다.
 
-공통 진입점이나 확인 가능한 링크가 없는 로컬 문서 모음에는 `dui map PROJECT --html-dir DIR`을 사용한다. `DIR`은 프로젝트 기준 상대 폴더 또는 `.`이다. HTML 루트와 제목, 본문 내용이 있는 독립된 UTF-8 `.html` 및 `.htm` 파일을 선택한다. 숨김 경로, 의존성 폴더, 심볼릭 링크와 메타 새로고침 문서는 제외한다. 경로의 각 부분에는 문자, 숫자, 마침표, 밑줄, 하이픈을 쓸 수 있다. 폴더 항목 16,384개, 문서당 1 MiB, 전체 HTML 16 MiB 중 한도 하나라도 초과하면 지도 생성에 실패한다. 경로와 자산의 기준은 `PROJECT`이다. 문서에 명시된 링크는 선택한 문서끼리 연결하지만 선택 범위를 넓히지 않는다. 다시 불러올 수 있도록 아카이브에 `sourceEntries`와 `screenDiscovery.htmlDirectory`를 기록한다. 파일 경로만으로 공개 URL이나 실행 성공을 증명하지 않는다. 원격 스타일시트를 가져오거나 임의 페이지의 글꼴을 전체에 적용하지 않는다. 스타일시트 구성이 다르면 공통 캐스케이드는 미확정으로 둔다. `--capture`에는 실행 가능한 프로젝트를 별도로 사용한다.
+공통 진입점이나 확인 가능한 링크가 없는 로컬 문서 모음에는 `dui map PROJECT --html-dir DIR`을 사용한다. `DIR`은 프로젝트 기준 상대 폴더 또는 `.`이다. doctype이나 `html` 태그와 제목이 있고, 본문 내용이나 브라우저가 실행하는 스크립트가 있는 독립된 UTF-8 `.html` 및 `.htm` 파일을 선택한다. 숨김 경로, 의존성 폴더와 심볼릭 링크는 제외한다. 이런 페이지가 아니거나 메타 새로고침으로 다른 페이지로 이동하는 파일도 제외한다. `static-html-left-out` 진단이 이유마다 처음 다섯 파일의 이름을 알려 주며, 페이지가 하나도 없으면 같은 문구로 지도 생성에 실패한다. 경로의 각 부분에는 문자, 숫자, 마침표, 밑줄, 하이픈을 쓸 수 있다. 폴더 항목 16,384개, 문서당 1 MiB, 전체 HTML 16 MiB 중 한도 하나라도 초과하면 지도 생성에 실패한다. 경로와 자산의 기준은 `PROJECT`이다. 문서에 명시된 링크는 선택한 문서끼리 연결하지만 선택 범위를 넓히지 않는다. 다시 불러올 수 있도록 아카이브에 `sourceEntries`와 `screenDiscovery.htmlDirectory`를 기록한다. 파일 경로만으로 공개 URL이나 실행 성공을 증명하지 않는다. 원격 스타일시트를 가져오거나 임의 페이지의 글꼴을 전체에 적용하지 않는다. 스타일시트 구성이 다르면 공통 캐스케이드는 미확정으로 둔다. `--capture`에는 실행 가능한 프로젝트를 별도로 사용한다.
 
 폴더 바로 아래에 있는 독립 문서만 선택하려면 `dui map PROJECT --html-dir DIR --direct-only`를 사용한다. 문서를 선택할 때 하위 폴더를 건너뛰며 선택한 단계에 같은 한도를 적용한다. 연결된 에셋은 원래 프로젝트를 기준으로 해석한다. 선택된 문서가 없으면 검색 범위를 넓히지 않고 실패한다. 아카이브의 `screenDiscovery.htmlDirectoryScope`에 `direct`를 기록하므로 새로고침하면 같은 폴더에 추가한 문서는 포함하고 하위 폴더의 문서는 제외한다. 범위가 없는 기존 디렉터리 아카이브는 재귀 탐색을 유지한다. 범위를 알 수 없으면 새로고침을 중단한다. 선택 밖 파일은 평가하지 않는다.
 
@@ -343,13 +343,31 @@ HTML에서 `data-*` 속성이 반복되면 첫 값과 `html-parse-recovered` 진
 
 다음 두 경우에도 `html-parse-recovered` 진단과 원본 바이트 위치를 유지한다. 일반 HTML 요소나 HTML 안의 SVG 루트에 `class` 속성이 여러 번 나오면 첫 값이 비어 있어도 그 값만 사용한다. 클래스 목록을 합치지 않는다. 스크립트와 스타일 요소, 문서 루트, MathML, 외부 네임스페이스 내부의 속성에는 이 예외를 적용하지 않는다.
 
-`<html>` 앞에 `<meta>` 같은 태그가 있으면 `html`과 `head`는 이미 암시적으로 만들어진다. 문서에 이미 있는 `html`이나 `body`의 시작 태그가 뒤에 또 나오면 그 요소에 없는 속성만 더하고, 속성의 첫 값은 그대로 둔다. 두 번째 `<head>`는 무시한다. [HTML 표준 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)을 따른다. 다른 파싱 오류나 열린 템플릿이 없으면 문서는 `html-parse-recovered` 진단과 구조 근거를 유지한다. 빌드의 페이지를 실행할 때도 값은 같다. jsdom은 마지막 값을 남기므로, 호스트가 이 파서로 읽은 값을 워커에 전달한다. 실행 중인 서버의 페이지는 워커만 읽으므로 아직 마지막 값이 남는다([#2797](https://github.com/de-novo/dui/issues/2797)).
+`<html>` 앞에 `<meta>` 같은 태그가 있으면 `html`과 `head`는 이미 암시적으로 만들어진다. 문서에 이미 있는 `html`이나 `body`의 시작 태그가 뒤에 또 나오면 그 요소에 없는 속성만 더하고, 속성의 첫 값은 그대로 둔다. 두 번째 `<head>`는 무시한다. [HTML 표준 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)을 따른다. 다른 종류의 파싱 오류가 없으면 문서는 `html-parse-recovered` 진단과 구조 근거를 유지한다. 빌드의 페이지를 실행할 때도 값은 같다. jsdom은 마지막 값을 남기므로, 호스트가 이 파서로 읽은 값을 워커에 전달한다. 실행 중인 서버의 페이지는 워커만 읽으므로 아직 마지막 값이 남는다([#2797](https://github.com/de-novo/dui/issues/2797)).
+
+표준이 무시하는 태그가 있으면 트리는 그 태그가 없을 때와 같다. 이런 페이지는 `html-parse-recovered` 진단과 구조 근거를 유지하고, 태그 양쪽의 텍스트는 하나의 텍스트가 된다. 해당하는 경우는 다음과 같다.
+
+- 닫을 수 있는 열린 요소가 없는 종료 태그. `div` 안의 짝 없는 `</span>`이 그 예다. 그 요소를 찾는 범위는 [§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)을 따른다. 예를 들어 `</span>`은 `div`에서, `</div>`는 표의 셀에서 찾기를 멈춘다. `</p>`와 `</br>`은 요소를 삽입하므로 해당하지 않는다.
+- 열린 표가 없는 곳에 있는 `<tr>`, `<td>` 같은 표의 구성 요소(같은 절).
+- `<template>` 안의 `html`, `head`, `body` 태그(같은 절과 [§13.2.6.4.16](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intemplate)).
+
+종료 태그나 문서 구조 태그가 외부 네임스페이스 안에 있거나, 태그가 `colgroup` 바로 안, 본문이 끝난 뒤에 있거나 페이지에 다른 종류의 파싱 오류가 있으면 문서는 불완전한 상태로 남는다.
+
+일부 시작 태그는 아직 열려 있는 요소를 그 안에 열린 모든 요소와 함께 끝낸다.
+
+- 블록과 `li`, `dd`, `dt`는 버튼 범위에 있는 `p`를 끝낸다. `button`, 표의 셀, `object`가 이 범위를 제한한다. 쿼크 모드 문서에서는 `table`이 `p`를 끝내지 않는다([§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)).
+- `li`는 열린 `li`를, `dd`와 `dt`는 열린 `dd`나 `dt`를 끝낸다. 찾기는 `address`, `div`, `p`를 지나 계속되고 `ul` 같은 다른 특수 요소에서 멈춘다(같은 절).
+- 셀 안에서 시작하는 표의 구성 요소는 그 셀을 끝낸다([§13.2.6.4.15](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intd)).
+
+끝난 요소 안에 종료 태그를 생략할 수 있는 요소만 열려 있었다면 오류가 아니다. 그 밖의 경우 페이지는 `html-parse-recovered` 진단과 구조 근거를 유지하며, 이 요소들의 종료 태그가 나중에 짝 없이 남아도 마찬가지다. 끝난 `p`나 항목 안에 `b` 같은 서식 요소가 열려 있었다면 브라우저는 그 뒤에서 서식 요소를 다시 연다. 이 파서는 다시 열지 않으므로 문서는 불완전한 상태로 남는다. 셀이 끝나면 그 안의 서식 요소는 다시 열리지 않는다.
 
 일반 HTML 흐름에서 비어 있는 인라인 요소 다음에 대응하는 시작 태그가 없는 일반 종료 태그가 나오고, HTML 공백만 사이에 둔 채 바로 위 블록이 닫히면 해당 종료 태그를 무시할 수 있다. 공백은 부모 블록이 닫힐 때까지 인라인 요소에 속한다. 태그 이름을 추측해 바꾸지 않는다. 서식 요소, 표, 템플릿, 외부 네임스페이스, 중간에 다른 내용이 있는 경우, 복구 유형이 섞인 경우에는 문서를 계속 미확정으로 둔다.
 
 블록이 문단을 암시적으로 닫을 수 있다. 같은 본문 범위에서 블록이 끝난 뒤 짝이 없는 `</p>`가 나오면 그 사이에 텍스트나 이미 닫힌 서식 요소가 있어도 파서는 시작 태그 길이가 0인 빈 문단을 삽입하고 `html-parse-recovered` 진단을 유지한다. 암시적 종료 기록이 있고 다른 파싱 오류가 없으며 표·템플릿·외부 네임스페이스·서식·버튼 범위를 넘지 않을 때만 적용한다. 스크립트 실행과 렌더링은 별도로 확인한다.
 
 HTML `table` 바로 아래에 `tr`이나 `col`이 시작되면 파서는 첫 자식 앞에 생략된 `tbody` 또는 `colgroup`을 삽입한다. 연속된 형제 요소는 그 그룹에 속한다. 그룹의 시작 태그 길이는 0이며, 그룹과 첫 자식은 바이트 위치가 같아도 모델 ID가 다르다. CSS 선택자와 실행 경로 모두 그룹을 인식한다. 명시한 그룹은 유지한다. 표의 내용을 다른 위치로 옮겨야 하는 경우 문서는 여전히 미확정이다.
+
+[`fixtures/document-structure`](../../fixtures/document-structure)의 작은 앱에는 문서 구조의 이런 경우마다 페이지가 하나씩 있고, `base`, 스크립트 순서, 본문이 없는 페이지, 중간에 잘린 파일, 반복된 `src`에도 페이지가 하나씩 있다. `cargo run --locked -p dui-check --example document-structure -- --chrome`은 각 페이지를 390×844와 1440×920에서 dui와 Chrome으로 실행한다. 스크립트 실행 전의 요소, 각 스크립트가 보는 문서, 로드가 끝난 문서를 비교한다. `--chrome`이 없으면 dui가 어떤 페이지를 실행하는지와 나머지 페이지의 이유만 확인한다. 알려진 차이는 하나다. dui의 스크립트는 자기 뒤에 있는 요소를 이미 본다([#2812](https://github.com/de-novo/dui/issues/2812)). 이 차이가 없어지면 예제가 실패하므로 그때 해당 항목을 지운다.
 
 ```mermaid
 flowchart LR
@@ -371,7 +389,7 @@ flowchart LR
 | `schemaVersion` | `1` |
 | `extractor` | 모델을 쓴 어댑터의 `name`과 `version` |
 | `files` | 프로젝트 기준 `path`(`/` 구분자), `language`(`typescript`, `vue`, `swift`, `kotlin`, `dart`, `css`), 읽은 바이트의 `sha256`, 이 파일이 `imports`하는 프로젝트 파일. 핫 리로드가 다이제스트와 import 그래프를 쓴다 |
-| `screens` | `id`, `name`, 라우터가 선언하면 `route`, 루트 `component`, `origin`, `location` |
+| `screens` | `id`, `name`, 라우터가 선언하면 `route`, 루트 `component`, 선택적 [`departures`](state-machine.md#saved-departures), `origin`, `location` |
 | `components` | `id`, `name`, `location`, `slots`, 루트 노드 하나 `root` |
 | `itemSchemas` | 컬렉션 아이템의 모양: `id`, `name`, `fields`(`name`, `type`, `optional`), `origin`, `location` |
 | `tokens` | 디자인 토큰: `id`, 쓰인 그대로의 `name`, `group`, `value`, 선택 `modes`, `syntax`, 그리고 `location` 또는 `package` |
