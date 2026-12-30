@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 639
+# Tests that start a page, at least: 642
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -39,7 +39,6 @@ src/lib.rs: tests::scheduling::focus::reattaching_a_shadow_host_keeps_its_observ
 src/lib.rs: tests::scheduling::focus::shadow_mutations_keep_their_time_across_focus_and_timer_checkpoints
 src/lib.rs: tests::scheduling::messages::an_inherited_frame_origin_uses_the_surrounding_document_for_delivery
 src/lib.rs: tests::scheduling::queue::cancellation_checks_the_realm_and_task_kind
-src/lib.rs: tests::scroll::dictionary_members_run_once_and_conversion_failures_reject_promises
 src/lib.rs: tests::timers::classic::text_handlers_of_a_child_frame_declare_names_in_that_frame
 src/lib.rs: tests::windows::decoded_images_and_realm_errors
 src/lib.rs: tests::windows::image_requests_stay_in_the_frame
@@ -136,9 +135,6 @@ tests/dom_node_identity.rs: a_late_clone_has_its_own_path_and_mount_evidence_wit
 tests/dom_node_identity.rs: independent_insertions_and_moves_survive_a_shadow_mutation_and_a_later_timer
 tests/dom_node_identity.rs: internal_geometry_and_effects_never_evaluate_a_pages_node_type
 tests/dom_node_identity.rs: shadow_serialization_preserves_element_paths_and_assigned_node_kinds
-tests/element_scroll.rs: an_unresolved_or_stale_scroll_cannot_restore_an_earlier_position
-tests/element_scroll.rs: element_scroll_uses_local_metrics_and_withholds_unproven_effects
-tests/element_scroll.rs: scroll_evidence_belongs_to_the_selected_document_and_adds_no_layout_reads
 tests/email_input.rs: all_windows_use_live_controls_without_calling_shadow_properties_or_converting_twice
 tests/email_input.rs: native_validation_events_and_submission_follow_eligibility
 tests/email_input.rs: the_end_of_a_long_list_and_unpaired_utf16_units_survive_the_host_boundary
