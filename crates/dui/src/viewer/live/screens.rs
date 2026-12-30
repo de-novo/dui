@@ -188,6 +188,7 @@ impl Screen {
 
     /// Whether that is another picture.
     fn draw(&mut self, model: Arc<[u8]>, times: Value, revision: u64) -> bool {
+        self.early = None;
         match &mut self.picture {
             Some(known) if known.model == model => {
                 // It shows a later save as well.
@@ -205,16 +206,6 @@ impl Screen {
                 true
             }
         }
-        let known = self.picture.as_ref();
-        if known.is_none_or(|picture| picture.model != model) {
-            self.picture = Some(Picture {
-                number: revision,
-                model,
-                times,
-            });
-        }
-        self.early = None;
-        self.condition = Condition::Current;
     }
 
     fn shown(&self) -> Option<&Picture> {
