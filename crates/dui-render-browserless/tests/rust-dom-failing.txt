@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 644
+# Tests that start a page, at least: 647
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -190,7 +190,6 @@ tests/observer_order.rs: slots::removed_slot_keeps_signal
 tests/range_input.rs: entering_range_preserves_successful_native_writes_until_form_reset
 tests/range_input.rs: frame_errors_use_the_local_intrinsics_and_leave_the_control_unchanged
 tests/range_input.rs: infinite_number_is_rejected_before_type_applicability_in_the_inputs_realm
-tests/range_input.rs: parser_order_and_detached_markup_twins_use_the_final_constraints
 tests/range_input.rs: reactions_see_the_selected_value_and_only_authored_attributes_mutate
 tests/range_input.rs: type_changes_keep_other_value_modes_and_validity_flags_live
 tests/served.rs: interfaces::a_text_event_comes_from_create_event_and_is_filled_by_init_text_event
