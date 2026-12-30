@@ -6,7 +6,7 @@ use crate::{
     served_documents,
     served_inputs::{ServedInput, ServedInputs, ask, digest},
     served_texts::{PackedText, ServedTexts, as_before, imported},
-    served_words::{Variation, variation},
+    served_words::{Variation, compare},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -157,7 +157,10 @@ impl ServedChanges {
 
     /// Compares the documents that got two different answers with those that the screens loaded.
     fn varied(&self, recorded: &Recorded, now: &ServedInputs, again: &ServedInputs) -> Varied {
+        let text = |digest: &str| self.texts.lock().text(digest);
         let mut varied = Varied::new();
+        let mut counting = Vec::new();
+        let mut documents = Vec::new();
         for (input, again) in again.iter().filter(|(input, _)| input.is_document()) {
             let (Some(Some(now)), Some(again)) = (now.get(input), again) else {
                 continue;
@@ -165,19 +168,30 @@ impl ServedChanges {
             if now == again {
                 continue;
             }
-            let text = |digest: &str| self.texts.lock().text(digest);
             let answers = text(now).zip(text(again));
             for before in recorded[input].iter().flatten() {
-                let loaded = text(before);
-                let variation = match (&loaded, &answers) {
-                    (Some(loaded), Some((now, again))) => variation(loaded, now, again),
-                    (None, _) | (_, None) => Variation::Unknown,
+                let comparison = match (text(before), &answers) {
+                    (Some(loaded), Some((now, again))) => compare(&loaded, now, again),
+                    (None, _) | (_, None) => Variation::Unknown.into(),
                 };
-                if variation != Variation::Request {
-                    varied.insert((input.clone(), before.clone()), variation);
+                let key = (input.clone(), before.clone());
+                varied.insert(key.clone(), comparison.variation);
+                if !comparison.counts.is_empty() {
+                    counting.push((key, comparison.counts));
                 }
             }
+            documents.extend(answers.map(|(now, _)| now));
         }
+        // One document alone does not tell whose count it is.
+        let is_the_servers = |count: &String| {
+            documents.len() > 1 && documents.iter().all(|text| text.contains(count.as_str()))
+        };
+        for (key, counts) in counting {
+            if !counts.iter().all(is_the_servers) {
+                varied.insert(key, Variation::Source);
+            }
+        }
+        varied.retain(|_, variation| *variation != Variation::Request);
         varied
     }
 

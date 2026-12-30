@@ -7,7 +7,7 @@ use std::{
 };
 
 /// Answers with the text of a path, whatever its query says. `/random` has another one each
-/// time, and what has no text is refused.
+/// time, `{{id}}` stands for one, and what has no text is refused.
 struct Server {
     origin: Url,
     files: Arc<Mutex<BTreeMap<String, String>>>,
@@ -33,7 +33,10 @@ impl Server {
                 let path = target.split('?').next().expect("path");
                 let body = match path {
                     "/random" => Some(number.to_string()),
-                    _ => served.lock().expect("files").get(path).cloned(),
+                    _ => {
+                        let text = served.lock().expect("files").get(path).cloned();
+                        text.map(|text| text.replace("{{id}}", &number.to_string()))
+                    }
                 };
                 let (status, body) = body.map_or((500, String::new()), |body| (200, body));
                 let length = body.len();
@@ -420,4 +423,45 @@ fn a_document_whose_script_has_only_another_address_is_the_same() {
     ] {
         assert!(!same_document(page, &after, &other), "{after}");
     }
+}
+
+#[test]
+fn a_count_of_the_server_is_the_same_in_all_its_documents() {
+    let page = |saves: &str, title: &str| {
+        format!("<h1>{title}</h1><script>id=\"{{{{id}}}}\";saves=\"{saves}\"</script>")
+    };
+    let server = Server::new(&[]);
+    let mut changes = ServedChanges::default();
+    let document = |path: &str| ServedInput {
+        destination: "document".to_owned(),
+        ..server.script(path)
+    };
+    let mut recorded = Recorded::new();
+    for path in ["/a", "/b"] {
+        let loaded = page("1", "Notes").replace("{{id}}", "0");
+        let text = PackedText::new(loaded.as_bytes()).expect("packed");
+        let digest = digest(loaded.as_bytes());
+        changes.texts.keep_loaded((digest.clone(), text));
+        recorded.insert(document(path), BTreeSet::from([Some(digest)]));
+    }
+    let mut varied = |a: &str, b: &str| {
+        server.save(&[("/a", a), ("/b", b)]);
+        let answers = changes.look(&server.origin, &recorded, &[], |_| ());
+        let varied = answers.expect("the server answers").varied;
+        let varied = varied.into_iter();
+        varied
+            .map(|((input, _), variation)| (input, variation))
+            .collect::<Vec<_>>()
+    };
+    let (a, b) = (document("/a"), document("/b"));
+    let source = |input: &ServedInput| (input.clone(), Variation::Source);
+    assert_eq!(varied(&page("2", "Notes"), &page("2", "Notes")), []);
+    assert_eq!(
+        varied(&page("2", "Notes"), &page("2", "Papers")),
+        [source(&b)]
+    );
+    assert_eq!(
+        varied(&page("2", "Notes"), &page("3", "Notes")),
+        [source(&a), source(&b)]
+    );
 }
