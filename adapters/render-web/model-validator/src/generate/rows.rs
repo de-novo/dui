@@ -1,4 +1,4 @@
-//! Row inputs from src/cell-rows/{boxes,motion,depth,vector}.ts. Each named scene holds the children
+//! Row inputs from src/cell-rows/{boxes,motion,depth,vector,edges}.ts. Each named scene holds the children
 //! of the common stage, before adding the parent, contrast or tested declaration.
 use super::fixture::{
     color, keyword, location, model, px, region_equal, source, stage, standard_spec, text,
@@ -22,8 +22,12 @@ static DEPTH: LazyLock<Value> =
 mod vector;
 static VECTOR: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("vector.json")).expect("vector row inputs"));
+#[path = "edges.rs"]
+mod edges;
+static EDGES: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("edges.json")).expect("edge row inputs"));
 fn table(p: &str) -> Option<&'static Value> {
-    [&*BOXES, &*MOTION, &*DEPTH, &*VECTOR]
+    [&*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES]
         .into_iter()
         .find(|table| table["rows"].get(p).is_some())
 }
@@ -37,6 +41,17 @@ fn word(v: &Value) -> &str {
 }
 
 fn amount(p: &str, row: &Value, u: &str) -> f64 {
+    if EDGES["rows"].get(p).is_some() {
+        let target = row["sample"]["value"].as_f64().expect("cutout length");
+        if p == "edgeCutoutCenter" && (u.contains('v') || u.starts_with("cq")) {
+            return 6.5;
+        }
+        return if u == "percent" {
+            target / 120. * 100.
+        } else {
+            small_length(u) * target / 6.
+        };
+    }
     if p == "elevation"
         && let Some(factor) = box_css::factor(u)
     {
@@ -71,7 +86,10 @@ fn pair(p: &str, row: &Value, input: &Value) -> Result<(Value, Value)> {
             let length = |value| json!(StyleValue::Length { unit, value });
             (
                 length(n),
-                length(if p.starts_with("perspectiveOrigin") {
+                length(if EDGES["rows"].get(p).is_some() {
+                    n * (contrast["value"].as_f64().ok_or("cutout contrast")?
+                        / sample["value"].as_f64().ok_or("cutout length")?)
+                } else if p.starts_with("perspectiveOrigin") {
                     n / 3.
                 } else if row["small"] == true {
                     n * 2.
@@ -196,7 +214,11 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if VECTOR["rows"].get(p).is_some()
+            if EDGES["rows"].get(p).is_some() {
+                if p == "edgeCutoutEdge" {
+                    edges::write(&values, &mut declarations)?;
+                }
+            } else if VECTOR["rows"].get(p).is_some()
                 || matches!(
                     p,
                     "fillPaint" | "strokePaint" | "transformOriginX" | "transformOriginY"
