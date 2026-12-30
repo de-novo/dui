@@ -55,6 +55,15 @@ fn ancestor(this: u32, _: &[Value]) -> Answer {
     })
 }
 
+fn set_axis(id: u32, axis: usize, value: f64) -> Answer {
+    dom(|d| {
+        let Some(Object::Rect(v)) = d.objects.get_mut(id as usize) else {
+            return Err("TypeError: Expected a DOMRect".into());
+        };
+        v[axis] = value;
+        Ok(Value::Undefined)
+    })
+}
 fn rect(id: u32, read: fn([f64; 4]) -> f64) -> Answer {
     dom(|d| match d.object(id) {
         Some(Object::Rect(values)) => Ok(read(*values).into()),
@@ -66,9 +75,13 @@ const OWN: &str = "Selection";
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
     Member("DOMRect", "", "EEEE", New, |_, a| Ok(dom(|d| Value::Object(d.add(Object::Rect(std::array::from_fn(|i| a[i].number()))))))),
+    Member("DOMRect", "x", "e", Set, |id,a|set_axis(id,0,a[0].number())),
     Member("DOMRect", "x", "", Get, |id,_|rect(id, |v|v[0])),
+    Member("DOMRect", "y", "e", Set, |id,a|set_axis(id,1,a[0].number())),
     Member("DOMRect", "y", "", Get, |id,_|rect(id, |v|v[1])),
+    Member("DOMRect", "width", "e", Set, |id,a|set_axis(id,2,a[0].number())),
     Member("DOMRect", "width", "", Get, |id,_|rect(id, |v|v[2])),
+    Member("DOMRect", "height", "e", Set, |id,a|set_axis(id,3,a[0].number())),
     Member("DOMRect", "height", "", Get, |id,_|rect(id, |v|v[3])),
     Member("DOMRectReadOnly", "left", "", Get, |id,_|rect(id, |[x,_,w,_]|if w<0.0{x+w}else{x})),
     Member("DOMRectReadOnly", "right", "", Get, |id,_|rect(id, |[x,_,w,_]|if w<0.0{x}else{x+w})),

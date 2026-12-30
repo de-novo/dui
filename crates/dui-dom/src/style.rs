@@ -51,13 +51,18 @@ fn written(name: &str, value: &str) -> String {
         "font-family" => dui_css::value::font_family_parts(value)
             .map_or_else(|| value.into(), |families| families.join(", ")),
         "aspect-ratio" => ratio(value).unwrap_or_else(|| value.into()),
-        "color" | "background" | "background-color" if value.starts_with('#') => {
+        "color" | "background" | "background-color"
+            if value.starts_with('#') || value.starts_with("hsl(") =>
+        {
             if let Some(StyleValue::Color { value: hex, .. }) = dui_css::value::color(value)
                 && let Some(text) = computed::rgb(&hex)
             {
                 return text;
             }
             value.into()
+        }
+        "background" if value.starts_with("linear-gradient(") => {
+            gradient(value).unwrap_or_else(|| value.into())
         }
         "background-color" => computed::perceptual(value).unwrap_or_else(|| value.into()),
         "grid-template-columns" | "grid-template-rows" if value.contains("minmax(") => {
@@ -124,6 +129,23 @@ fn url_text(value: &str) -> Option<String> {
 }
 
 /// The units of zero depend on the transform function, not just the property.
+fn gradient(value: &str) -> Option<String> {
+    let inner = value.strip_prefix("linear-gradient(")?.strip_suffix(')')?;
+    let mut stops = Vec::new();
+    for part in dui_css::css_text::split_top_level_commas(inner)? {
+        if part.starts_with("rgb(") {
+            let end = part.find(')')? + 1;
+            let StyleValue::Color { value, .. } = dui_css::value::color(&part[..end])? else {
+                return None;
+            };
+            stops.push(format!("{}{}", computed::rgb(&value)?, &part[end..]));
+        } else {
+            stops.push(part.to_owned())
+        }
+    }
+    Some(format!("linear-gradient({})", stops.join(", ")))
+}
+
 fn transform_text(value: &str) -> Option<String> {
     let (function, inner) = value.strip_suffix(')')?.split_once('(')?;
     let zero = match function {
@@ -659,6 +681,16 @@ fn value(all: &[Declaration], name: &str) -> Answer<String> {
         return Ok(String::new());
     }
     if matches!(name, "flex" | "flex-flow") {
+        if let Some(word) = values.iter().find_map(|v| computed::wide(v)) {
+            return Ok(if values.iter().all(|v| v.eq_ignore_ascii_case(word)) {
+                word.into()
+            } else {
+                String::new()
+            });
+        }
+        if name == "flex-flow" && values[0] == "row" && values[1] != "nowrap" {
+            return Ok(values[1].clone());
+        }
         if name == "flex-flow" && values[1] == "nowrap" {
             values.pop();
         }
@@ -1003,6 +1035,27 @@ fn calendar_ratios_keep_both_terms() {
 
 #[test]
 fn mail_groups_flex_parts_with_the_same_priority() {
+    for (direction, wrap, result) in [
+        ("row", "wrap", "wrap"),
+        ("column", "wrap", "column wrap"),
+        ("inherit", "inherit", "inherit"),
+        ("inherit", "wrap", ""),
+    ] {
+        let all = parse(&format!("flex-direction:{direction};flex-wrap:{wrap}"));
+        assert_eq!(value(&all, "flex-flow"), Ok(result.into()));
+    }
+    for (grow, shrink, basis, result) in [
+        ("1", "1", "0%", "1 1 0%"),
+        ("1", "1", "auto", "1 1 auto"),
+        ("0", "0", "0px", "0 0 0px"),
+        ("initial", "initial", "initial", "initial"),
+        ("1", "1", "inherit", ""),
+    ] {
+        let all = parse(&format!(
+            "flex-grow:{grow};flex-shrink:{shrink};flex-basis:{basis}"
+        ));
+        assert_eq!(value(&all, "flex"), Ok(result.into()));
+    }
     assert_eq!(
         text(&parse(
             "flex-basis:auto;flex-grow:0;flex-shrink:0;flex-direction:row;flex-wrap:nowrap"
@@ -1016,5 +1069,20 @@ fn mail_groups_flex_parts_with_the_same_priority() {
     assert_eq!(
         written("font-family", r#"system-ui,"A,B",Roboto"#),
         r#"system-ui, "A,B", Roboto"#
+    );
+}
+
+#[test]
+fn editor_backgrounds_use_rgb_channels() {
+    assert_eq!(
+        written("background", "hsl(207, 65%, 59%)"),
+        "rgb(82, 157, 218)"
+    );
+    assert_eq!(
+        written(
+            "background",
+            "linear-gradient(152deg, rgb(87% 61% 43%) 0%, rgb(49% 14% 95%) 100%)"
+        ),
+        "linear-gradient(152deg, rgb(222, 156, 110) 0%, rgb(125, 36, 242) 100%)"
     );
 }

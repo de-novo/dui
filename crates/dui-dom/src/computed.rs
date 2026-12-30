@@ -27,7 +27,7 @@ pub enum Part {
 }
 
 const WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer"];
-fn wide(value: &str) -> Option<&'static str> {
+pub(super) fn wide(value: &str) -> Option<&'static str> {
     WIDE.iter()
         .find(|own| own.eq_ignore_ascii_case(value))
         .copied()

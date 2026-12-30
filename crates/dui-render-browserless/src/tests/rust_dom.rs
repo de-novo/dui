@@ -1198,6 +1198,10 @@ fn the_editor_measures_a_single_character() {
 fn editor_rectangles_keep_signed_dimensions() {
     let result = page(
         r#"
+        const empty = new DOMRect();
+        if ([empty.x,empty.y,empty.width,empty.height,empty.left,new DOMRect(1).width].some(v=>v!==0)) throw Error("defaults");
+        empty.x=5;
+        if (empty.left!==5) throw Error("setter");
         const r = new DOMRect(10, 20, -8, -6);
         document.getElementById("root").textContent =
             [r.x,r.y,r.width,r.height,r.left,r.top,r.right,r.bottom].join();
