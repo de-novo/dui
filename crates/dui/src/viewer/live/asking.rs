@@ -9,6 +9,22 @@ use std::{
 /// How long after a question the server can still speak of it.
 pub(super) const TRAIL: Duration = Duration::from_secs(1);
 
+pub(super) fn diag(text: &str) {
+    use std::io::Write;
+    if let Ok(path) = std::env::var("XDIAG") {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default();
+        if let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(format!("{path}.{}", std::process::id()))
+        {
+            let _ = writeln!(file, "{} {text}", now.as_millis());
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Asking(Mutex<Questions>);
 
@@ -30,6 +46,7 @@ impl Asking {
 
     pub(super) fn begin(&self) -> Running<'_> {
         self.lock().running += 1;
+        diag("asks");
         Running(self)
     }
 
@@ -46,6 +63,7 @@ impl Drop for Running<'_> {
         let mut questions = self.0.lock();
         questions.running -= 1;
         questions.ended = Some(Instant::now());
+        diag("asked");
     }
 }
 

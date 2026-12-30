@@ -172,6 +172,20 @@ fn stopped_beside_a_window() -> (Server, Viewer) {
 /// Says one new word, once, as a server does.
 fn say_a_new_word(server: &Server) {
     server.give("/word.js", Some("document.title = 'New';".to_owned()));
+    if let Ok(path) = std::env::var("XDIAG") {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time");
+        let test = thread::current()
+            .name()
+            .unwrap_or_default()
+            .replace("::", "-");
+        std::fs::write(
+            format!("{path}.{test}"),
+            format!("{} the word\n", now.as_millis()),
+        )
+        .expect("times");
+    }
     server.tell("/word.js");
 }
 

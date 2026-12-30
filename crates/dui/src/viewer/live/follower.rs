@@ -281,6 +281,14 @@ impl<'a> Follower<'a> {
                 self.inner.quiet.hear(said);
                 let is_kept = self.inner.quiet.applies();
                 let dui_asks = self.inner.common.asking.is_recent(said);
+                super::asking::diag(&format!(
+                    "word {} dui_asks {dui_asks}",
+                    if words == Words::New {
+                        "new"
+                    } else {
+                        "repeated"
+                    }
+                ));
                 let common = &self.inner.common;
                 let heard = match (words == Words::New, dui_asks) {
                     (true, false) => &common.news,

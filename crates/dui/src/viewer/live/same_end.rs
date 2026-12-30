@@ -185,6 +185,7 @@ fn wait(
     heard: Heard,
     cancel: &AtomicBool,
 ) {
+    super::asking::diag(&format!("stopped at {heard:?}"));
     let looks = Mutex::new(Looks::after(heard));
     let is_undisturbed = || !ended(cancel) && Heard::by_now(inner).news == heard.news;
     let everything = loaded.clone();
@@ -205,6 +206,7 @@ fn wait(
                 while is_undisturbed() && answered.elapsed() < TRAIL {
                     thread::sleep(CHECK);
                 }
+                super::asking::diag("a look found no change");
                 looks.end(began, Heard::by_now(inner), answered);
             }
         }
@@ -251,6 +253,7 @@ mod tests {
             if is_due {
                 let began = heard;
                 during(&mut heard);
+                super::asking::diag("a look found no change");
                 looks.end(began, heard, now);
             }
             is_due
