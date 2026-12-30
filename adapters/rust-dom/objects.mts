@@ -524,6 +524,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         return Number(value) | 0;
       case "u":
         return Number(value) >>> 0;
+      case "e":
+        return Number(value);
       case "d": {
         const number = Number(value);
         if (!Number.isFinite(number)) {

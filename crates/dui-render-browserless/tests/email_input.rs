@@ -404,3 +404,28 @@ return [first, x.value, validity.typeMismatch, x.getAttribute("value"),
         ])
     );
 }
+
+#[test]
+fn invalid_email_blocks_submit_and_the_handler_can_fix_the_next_attempt() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = "<input type=email required><button>Sign in</button>";
+document.body.append(form);
+const input = form.querySelector("input");
+const events = [];
+input.addEventListener("invalid", event => {
+  events.push([event.type, event.bubbles, event.cancelable]);
+  input.value = "user@example.test";
+});
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  events.push(event.type);
+});
+form.requestSubmit();
+form.requestSubmit();
+return events;
+"#,
+    );
+    assert_eq!(observed, json!([["invalid", false, true], "submit"]));
+}
