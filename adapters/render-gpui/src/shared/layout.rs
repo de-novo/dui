@@ -38,6 +38,8 @@ pub struct SharedLayout {
     /// Whether the model has roles, state conditions or references that must be settled before
     /// anything reads it. To find that out takes a parse of the whole model.
     pub(crate) settles: bool,
+    /// The elements whose content is missing in the picture, a line for each kind.
+    pub(crate) undrawn: Vec<String>,
 }
 
 impl SharedLayout {
@@ -200,6 +202,7 @@ pub(crate) async fn layout_page(
         fonts,
         web,
         settles: dui_core::source_model::settles(&source),
+        undrawn: source.undrawn_content(),
     })
 }
 
