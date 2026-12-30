@@ -195,9 +195,10 @@ impl ServedChanges {
         self.answers(origin, loaded.keys().cloned().collect())
     }
 
-    /// Whether a page can only have `loaded` files as they were at one time between `start` and
-    /// `now`. When it has the new version of one file and the old one of another, it can be a page
-    /// that never was. Nothing when the server does not answer.
+    /// Whether a page can only have `loaded` files as they were at one time since `start`, which is
+    /// what each file was at some time before the page began. When it has the new version of one
+    /// file and the old one of another, it can be a page that never was. Nothing when the server
+    /// does not answer.
     pub(crate) fn is_of_one_save(
         &mut self,
         origin: &Url,
@@ -212,7 +213,20 @@ impl ServedChanges {
             let answer = |input| Some((ServedInput::clone(input), now.get(input)?.clone()));
             known.filter_map(|(input, _)| answer(input)).collect()
         };
-        let newer = self.new_programs(origin, start, others(start, loaded))?;
+        // A new version can have an address of its own.
+        let mut start = start.clone();
+        for (input, answer) in loaded {
+            if !start.contains_key(input) {
+                let versions = start.iter().filter(|(file, _)| input.is_version_of(file));
+                let before = versions
+                    .map(|(_, before)| before)
+                    .max_by_key(|it| *it == answer);
+                if let Some(before) = before.cloned() {
+                    start.insert(input.clone(), before);
+                }
+            }
+        }
+        let newer = self.new_programs(origin, &start, others(&start, loaded))?;
         let older = self.new_programs(origin, loaded, others(loaded, now))?;
         Some(
             newer

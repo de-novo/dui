@@ -288,6 +288,41 @@ fn a_document_that_only_names_another_version_is_known_by_what_the_page_loaded()
     assert!(is_new(&document("?t=1", "")), "the page did not load that");
 }
 
+/// One save changed both files, and a server gives a new version a new address.
+#[test]
+fn a_page_with_files_of_two_saves_is_known_also_by_new_addresses() {
+    let server = Server::new(&[
+        ("/main.js", "import \"/a.js?t=2\"; import \"/b.js?t=2\""),
+        ("/a.js", "a(2)"),
+        ("/b.js", "b(2)"),
+    ]);
+    let of = |files: &[(&str, &str)]| -> ServedInputs {
+        let files = files.iter();
+        files
+            .map(|(path, text)| (server.script(path), Some(digest(text.as_bytes()))))
+            .collect()
+    };
+    let start = of(&[
+        ("/main.js", "import \"/a.js\"; import \"/b.js\""),
+        ("/a.js", "a(1)"),
+        ("/b.js", "b(1)"),
+    ]);
+    let is_of_one_save = |loaded: ServedInputs| {
+        let mut changes = ServedChanges::default();
+        let now = changes.now(&server.origin, &loaded).expect("answers");
+        changes
+            .is_of_one_save(&server.origin, &start, &loaded, &now)
+            .expect("answers")
+    };
+    assert!(is_of_one_save(start.clone()));
+    let new = [("/a.js?t=2", "a(2)"), ("/b.js?t=2", "b(2)")];
+    assert!(is_of_one_save(of(&new)));
+    assert!(!is_of_one_save(of(&[("/a.js", "a(1)"), new[1]])));
+    assert!(!is_of_one_save(of(&[new[0], ("/b.js", "b(1)")])));
+    // The page came to a save of this file that is not the last one.
+    assert!(is_of_one_save(of(&[("/a.js?t=1", "a(1.5)")])));
+}
+
 #[test]
 fn an_import_of_something_else_is_a_change() {
     let server = Server::new(&[

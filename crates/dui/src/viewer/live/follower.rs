@@ -170,8 +170,8 @@ pub(super) struct Follower<'a> {
     refused: &'a Refused,
     /// The page hears each save, so what it shows is of one.
     listens: bool,
-    /// What the server had when this began. Then it goes on beside newer saves: the page before it
-    /// ended for one.
+    /// What was known of the server's files when this began. Then it goes on beside newer saves:
+    /// the page before it ended for one.
     start: Option<ServedInputs>,
     /// The server had another version of something when the page came to its last picture, so that
     /// was not accepted.
@@ -220,11 +220,9 @@ impl<'a> Follower<'a> {
         let loaded = self
             .current()
             .map(|state| state.screens.loaded(self.screen));
-        let mut changes = ServedChanges::with(&self.inner.texts);
-        let mut loaded = loaded.unwrap_or_default();
-        loaded.extend(before.clone());
-        let start = changes.now(&self.inner.common.origin, &loaded);
-        self.start = Some(start.unwrap_or_default());
+        let mut start = loaded.unwrap_or_default();
+        start.extend(before.clone());
+        self.start = Some(start);
     }
 
     /// The kept page of the screen, which can be opened again as it is, and whether the picture
