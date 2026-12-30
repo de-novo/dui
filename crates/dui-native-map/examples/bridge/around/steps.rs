@@ -103,6 +103,10 @@ pub(super) fn channels(color: Js) -> Outcome {
     let parts = builtins::items(color, refusal, Some(3))?;
     Ok(list(&[at(parts, 0), at(parts, 1), at(parts, 2)]))
 }
+pub(super) fn is_negative_zero(v: Js) -> bool {
+    let number = as_number(v);
+    is_number(v) && number == 0. && number.is_sign_negative()
+}
 /// The number of a value or of its `value` member. `name` is what the reason calls it.
 pub(super) fn number(v: Js, name: Js) -> Outcome {
     let scalar = if is_object(v) { v.field("value") } else { v };
@@ -111,4 +115,66 @@ pub(super) fn number(v: Js, name: Js) -> Outcome {
     }
     let name = string_value(js_string(name));
     Err(missing(text(&format!("{name} is not one number"))))
+}
+/// Ask the shipped crate for one kind of plan.
+pub(super) fn asked(kind: &str, action: Js, value: Js) -> Outcome {
+    native(object([(kind, action), ("value", value)]))
+}
+pub(super) fn appearance(family: Js, value: Js) -> Outcome {
+    let action = object([("family", family)]);
+    Ok(or(asked("resolution", action, value)?, NONE))
+}
+pub(super) fn placement(kind: &str, name: Js, value: Js) -> Outcome {
+    let result = asked("placement", object([(kind, name)]), value)?;
+    if result.yes("error") {
+        return Err(missing(result.field("error")));
+    }
+    Ok(result)
+}
+pub(super) fn selection(kind: &str, name: Js, value: Js) -> Outcome {
+    let select = object([("select", object([(kind, name)]))]);
+    let plan = asked("android", select, value)?.field("output");
+    if plan.yes("error") {
+        return Err(missing(plan.field("error")));
+    }
+    Ok(plan)
+}
+/// What a rule gets: itself, the facts that it reads, and readers of the others.
+#[derive(Clone, Copy)]
+pub(super) struct Context(pub(super) Js);
+impl Context {
+    pub(super) fn field(self, name: &str) -> Js {
+        self.0.field(name)
+    }
+    pub(super) fn rule(self, name: &str) -> Js {
+        self.field("rule").field(name)
+    }
+    /// The first fact that the rule reads.
+    pub(super) fn first(self) -> Js {
+        at(self.field("read"), 0)
+    }
+    /// The last fact that the rule reads.
+    pub(super) fn last(self) -> Js {
+        entries(self.field("read")).next_back().unwrap_or(NONE)
+    }
+    pub(super) fn given(self, name: &str) -> Outcome {
+        single(self.field("given"), text(name))
+    }
+    pub(super) fn near(self, name: &str) -> Outcome {
+        single(self.field("near"), text(name))
+    }
+    /// A fact around the element. `what` is how a missing one is named in the reason.
+    pub(super) fn read(self, name: Js, what: &str) -> Outcome {
+        pair(self.field("around"), name, text(what))
+    }
+    pub(super) fn around(self, name: &str, what: &str) -> Outcome {
+        self.read(self.rule(name), what)
+    }
+    /// A fact of the element that the rule writes.
+    pub(super) fn like(self, name: Js, value: Js) -> Outcome {
+        pair(self.field("like"), name, value)
+    }
+    pub(super) fn write(self, name: Js, value: Js, more: Js) -> Outcome {
+        triple(self.field("like"), name, value, more)
+    }
 }

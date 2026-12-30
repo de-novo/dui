@@ -1,13 +1,11 @@
 //! Explicit list-marker reference regeneration. No browser on the product path.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
-#[path = "../../../../adapters/render-gpui/tools/real-apps/src/chrome.rs"]
-pub mod chrome;
 mod geometry;
 
-use chrome::Chrome;
+use dui_chromium::Chrome;
 use geometry::rounded;
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, env, error::Error, fs, path::Path, process::Command};
+use std::{collections::BTreeSet, env, error::Error, fs, process::Command};
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
 fn number(v: &Value) -> Result<f64> {
@@ -119,20 +117,7 @@ fn main() -> Result {
     let input: Value = serde_json::from_slice(&fs::read(dir.join("cases.json"))?)?;
     let html = fs::read_to_string(dir.join("list-markers.html"))?;
     let out = dir.join("chrome-reference.json");
-    let binary = env::var("DUI_CHROMIUM")
-        .into_iter()
-        .chain(
-            [
-                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-                "/usr/bin/google-chrome",
-                "/usr/bin/chromium",
-                "/usr/bin/chromium-browser",
-            ]
-            .into_iter()
-            .map(String::from),
-        )
-        .find(|s| Path::new(s).is_file())
-        .ok_or("Chrome/Chromium binary not found; set DUI_CHROMIUM")?;
+    let binary = dui_chromium::installed()?;
     let version = Command::new(&binary).arg("--version").output()?;
     if !version.status.success() {
         return Err("could not read Chrome version".into());
@@ -151,18 +136,15 @@ fn main() -> Result {
     let browser = json!({"executableVersion":version.trim(),"platform":format!("{os} {arch}"),"deviceScaleFactor":1});
     let mut chrome = Chrome::start(
         &binary,
-        &["--disable-gpu", "--disable-dev-shm-usage", "--no-sandbox"],
+        &[
+            "--disable-gpu",
+            "--disable-dev-shm-usage",
+            "--no-sandbox",
+            "--hide-scrollbars",
+        ],
     )?;
-    let target = chrome.call(None, "Target.createTarget", json!({"url":"about:blank"}))?;
-    let attached = chrome.call(
-        None,
-        "Target.attachToTarget",
-        json!({"targetId":target["targetId"],"flatten":true}),
-    )?;
-    let tab = attached["sessionId"]
-        .as_str()
-        .ok_or("missing tab session")?;
-    let reference = measure(&mut chrome, tab, &input, &html, browser)?;
+    let tab = chrome.open_tab()?;
+    let reference = measure(&mut chrome, &tab, &input, &html, browser)?;
     fs::write(
         &out,
         format!("{}\n", serde_json::to_string_pretty(&reference)?),

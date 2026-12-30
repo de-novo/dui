@@ -34,9 +34,15 @@ pub(super) fn validate_static_document_execution(
         .get("mount")
         .and_then(Value::as_object)
         .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
-    if json_u64(mount.get("initialMeaningfulBodyElementCount")) == 0 {
+    // A script can write the whole page. Without markup and without a script nothing ran.
+    let ran = |kind| json_u64(execution["documentScripts"].get(kind)) > 0;
+    if json_u64(mount.get("initialMeaningfulBodyElementCount")) == 0
+        && !ran("executedInlineScriptCount")
+        && !ran("executedExternalScriptCount")
+    {
         return Err(
-            "execution-input-missing: the static document has no shipped body markup".to_owned(),
+            "execution-input-missing: the static document has neither body markup nor a script"
+                .to_owned(),
         );
     }
     if !allow_module_scripts && json_u64(mount.get("moduleScriptCount")) != 0 {

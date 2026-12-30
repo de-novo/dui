@@ -49,6 +49,8 @@
     "check:electron": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- electron",
     "check:radix-nextjs": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- radix-nextjs",
     "check:box-model": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- box-model",
+    "check:component-preview": "cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- component-preview",
+    "capture:component": "cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- component-capture",
     "check:compiler-oracles": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example compiler-oracles",
     "check:reliability": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- reliability",
     "check:settle": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- settle",
