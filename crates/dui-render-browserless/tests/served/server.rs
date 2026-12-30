@@ -75,6 +75,7 @@ impl Server {
                         .expect("empty response");
                         continue;
                     }
+                    Some((mime, body)) if mime == "missing-page" => (404, "text/html".into(), body),
                     Some((mime, body)) => (200, mime, body),
                     None => (404, "text/plain".into(), "missing".into()),
                 };

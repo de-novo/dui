@@ -159,7 +159,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 当矩形读取没有稳定后的布局框时，现有的 4 轮循环可以请求一份较早的文档。默认选择第一次记录的非有限写入。若多次写入仍然存在，同一元素上未解析的几何值直接引用的写入可以优先。这只决定测量顺序。执行器最多采集 16,384 个元素和 1 MiB 的序列化证据。回放检查查找前缀、读取序号、API、XPath、先前的非有限写入以及树、样式表和 URL 的摘要。未知回答的诊断记录不参与文档摘要。没有独立的读取时证据时，所选前缀中较早的未知矩形保持未知，以免后续结果改变自身输入。不同路径上连续两次 `getBoundingClientRect` 需要分别证明布局框并匹配相同的文档摘要。紧接的 `getClientRects` 只有在元素相同、证据匹配时才可共用前一个矩形。报告以 `readTime` 标记这些回答。客户端重新计算样式，保留字面无效的 CSS。
 
-执行后的元素可以带有 `data-dui-scroll-left`、`data-dui-scroll-top`、`data-dui-scroll-max-left` 和 `data-dui-scroll-max-top` 字面量属性。转换器会丢弃应用自行设置的同名保留属性。仅当选定状态下两个轴的范围均已测得且位置非零时，才记录局部滚动位置。恢复后会核对两个轴的实际位置。屏幕仍标记为 `layout-read-unknown`，并排除在比较之外。
+执行后的元素可以带有 `data-dui-scroll-left`、`data-dui-scroll-top`、`data-dui-scroll-max-left` 和 `data-dui-scroll-max-top` 字面量属性。转换器会丢弃应用自行设置的同名保留属性。仅当选定状态下两个轴的范围均已测得且位置非零时，才记录局部滚动位置。展开后的模型把该位置写成 `initialScrollOffsetX` 和 `initialScrollOffsetY`，因此布局和渲染器不需要另外的规则。只有当 dui 布局中该元素的可滚动范围与执行时一致，并且位置是整数像素时才会写入。否则两个轴的位置都保留为未解析并注明原因，元素从起始位置绘制。脚本直接设置 `scrollTop` 或 `scrollLeft` 的情况目前还不会记录（[#3233](https://github.com/de-novo/dui/issues/3233)）。屏幕仍标记为 `layout-read-unknown`，并排除在比较之外。
 
 对于 `height: calc(100% - 1px)` 等常规流中的高度，共享布局使用父元素确定的[内容盒高度](https://www.w3.org/TR/css-sizing-3/#box-sizing)。布局先应用固定的最小和最大高度，再为 `border-box` 减去上下内边距和边框。模型保留层叠胜出的声明。如果父元素高度为自动、所需的边距或约束不确定，或子树被隐藏，计算结果保持未解析。如果布局改变了计算基准，组件会禁用这些计算并重新布局一次。
 
@@ -680,9 +680,13 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 版本 1 只通过新增来变化。旧读取器可以忽略的新可选字段、新样式属性、新枚举值或新节点种类仍属于版本 1。删除或重命名字段、枚举值或种类，把可选字段改为必填，或改变已有值的含义，都会产生带有新 schema 文件的 `schemaVersion` 2，此后版本 1 的文件和读取器不再改变。`npm run check:source-model-additive` 将版本 1 schema 与拉取请求的基准分支比较，出现删除或重命名即失败。读取器拒绝它不认识的版本。
 
+**已停用的样式。** 没有任何具名画面显示、也没有应用使用的样式可以停用。`dui-core` 的 `RETIRED_STYLES` 列出这些样式，转换器、布局、渲染器、单元格和支持矩阵都不再包含它们。名称保留在版本 1 schema 中，因此以前保存的地图仍能打开，非初始值会报告为未应用。在新页面上，对应的 CSS 属性按模型之外的属性处理。实际取值记录在 `unmodeledStyle` 中并在其元素上报告，该元素的其他样式照常绘制。初始值、`initial`，以及结果为初始值的 `unset`、`revert` 或 `inherit` 不留下记录。`revert-layer` 和含 `var()` 的值会报告，因为该属性已没有取值规则。
+
 ## 10. 绘制模型
 
 渲染器读取 `dui-core` 中的 `SourceModel`。`dui-core` 没有 I/O，并且可以构建为 `wasm32-unknown-unknown`，因此桌面查看器和网页画布共用同一个读取器。所有属性都映射到 flexbox 引擎。参考目标 [GPUI](roadmap.md#default-pipeline) 的映射如下。以这种方式绘制的卡片标注为近似。
+
+[Rust 读取器](../../crates/dui-native-map/examples/platforms/swift/mod.rs) 对每棵已记录的 Swift 树逐一与 Mac 验证所用的 JavaScript 读取器比较结果。运行 `npm run build:native-map` 后执行 `cargo test --locked -p dui-native-map --example native-map-tools recorded_calls_match_with_and_without_app_state`，检查着色器和 Core Image 的程序、参数、位置和未确定项。只有通过编译器刷新语法树时才需要 Xcode。
 
 | 模型 | GPUI |
 | --- | --- |
@@ -709,3 +713,5 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 源码可证明的惰性属性只从模型 props 绘制。预览交付受支持的视觉属性，包括 `aria-busy`，以及名称为小写标记的 `data-*` 状态属性。保留给查看器的名称 `data-model-*` 和 `data-dui-*` 仍由查看器控制。布尔值 `aria-busy` 写成字符串 `true` 或 `false`。数据属性上的布尔值 `true` 写成字符串 `true`；布尔值 `false`、null 和未知值保持缺席。字符串和数字通过 DOM 属性 API 写入，因此序列化后的标记会转义它们。事件处理函数和不受支持的属性留在元素之外。shadow host 保持 inert。
 
 对于在 Lingo i18n.json 中声明单个 JSON 目录路径模板的项目，TypeScript 适配器可预览 i18next 字面量键。推断的 $previewLocale 上下文插槽将 locale.source 用作静态预览的默认语言。可通过 sourceInputs 提供已知的请求语言。缺失键、插值和动态键会显示在卡片诊断中。
+
+运行 `cargo run --locked -p dui-check --example compare-chrome-motion`，将 `adapters/render-gpui/fixtures/motion-cases.json` 中的页面与 Chrome 比较。可用 `--filter` 筛选，或用 `--cases` 指定 包含测试用例数组的 JSON 文件。

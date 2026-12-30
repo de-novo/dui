@@ -9,6 +9,7 @@
 mod assets;
 mod cascade;
 mod class_expr;
+mod container_places;
 mod controls;
 mod document_ancestry;
 mod document_defaults;
@@ -45,6 +46,7 @@ mod viewport_reads;
 pub use cascade::{
     BuiltCssCascadeReport, BuiltCssUndecidedContainerRule, is_misspelled_svg_presentation_attribute,
 };
+pub use container_places::{sizes_by_place, sizes_of_places_in};
 pub use environment::safe_area_input;
 pub use environment_layer::{chromium_font_size_minimums, valid_bcp47_language_tag};
 pub use inputs::{evaluate_static_expression, input_values};

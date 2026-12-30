@@ -1,6 +1,6 @@
 // How the pages of Material page routes move on Android every 25 ms while a route is pushed and
 // popped: where the page that comes and the page below it are, and how opaque each one is through
-// the fades around it. Run by scripts/platforms/flutter-routes.mjs, which writes
+// the fades around it. Run by the flutter-records routes command, which writes
 // fixtures/native-motion/flutter-routes.json.
 import 'dart:convert';
 import 'dart:io';

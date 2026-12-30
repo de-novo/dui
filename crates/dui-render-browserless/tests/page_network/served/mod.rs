@@ -41,6 +41,52 @@ fn text(page: &Page, fact: &Value) -> String {
         .to_owned()
 }
 
+/// The client of `next dev` draws a missing page only after its server has sent the rest.
+#[test]
+fn only_an_empty_page_that_is_loaded_once_waits_for_its_server() {
+    let load = |html: &str, name| {
+        let server = Server::new(LOCAL, html, name);
+        let mut page = Page::start(&server.origin(LOCAL), None, false, json!({}), 20);
+        page.ended();
+        page.result(&Value::Null)["html"]
+            .as_str()
+            .map(str::to_owned)
+    };
+    let html = load(pages::EMPTY, "Page not found").expect("page HTML");
+    assert!(html.contains("<p>Page not found</p>"), "{html}");
+    // A server that says nothing leaves the page as it is.
+    let html = load(pages::EMPTY, "").expect("page HTML");
+    assert!(!html.contains("<p>"), "{html}");
+    // What the server says at once belongs to every page. This one does not wait for more.
+    let full = pages::EMPTY.replace("<body>", "<body>first");
+    let html = load(&full, "greeting").expect("page HTML");
+    assert!(
+        html.contains("first") && html.contains("<p>greeting</p>"),
+        "{html}"
+    );
+}
+
+/// Some servers drop an update for good when they are asked for a document at the wrong time.
+#[test]
+fn an_empty_page_that_is_loaded_once_asks_for_no_document_again() {
+    let html = pages::EMPTY.replace(
+        "document.body.append(shown);",
+        "fetch(location.href); location.reload();",
+    );
+    let server = Server::new(LOCAL, &html, "saved");
+    let mut page = Page::start(&server.origin(LOCAL), None, false, json!({}), 20);
+    page.ended();
+    let result = page.result(&Value::Null);
+    let asked: Vec<_> = server
+        .requests()
+        .into_iter()
+        .map(|(path, _)| path)
+        .collect();
+    assert_eq!(asked, ["/", "/events"]);
+    let pending = &result["network"]["pending"][0];
+    assert_eq!(pending["type"], "fetch", "{}", result["network"]);
+}
+
 #[test]
 fn public_asset_does_not_answer_script_requests() {
     let url = "https://cdn.example/image";

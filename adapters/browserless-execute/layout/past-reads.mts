@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { isElement } from "../host/node-type.mts";
 import { hostObserver } from "../host/observers.mts";
+import type { HostObserver } from "../host/observers.mts";
 import { askForLayouts, liveResizeEnabled, measurementsPath } from "../host/options.mts";
 import { xpath } from "../host/paths.mts";
 import { window } from "../host/sandbox.mjs";
@@ -41,6 +42,8 @@ function feedback(): Feedback {
       // A missing or unreadable feedback file supplies no prior observations.
     }
   }
+  // The execution that this page repeats could ask too, and the caller knows its answers.
+  if (input?.asksForLayouts === true) askForLayouts();
   return {
     round: rules.dui_lookup_round(numeric(input?.round)),
     boxes: input?.boxes && typeof input.boxes === "object" ? input.boxes : {},
@@ -178,7 +181,7 @@ export function rectMeasurementAnswer(rect?: object) {
 type Repeat = { key: string; box: Box; api: string; read: number; revision: number; url: string };
 let repeatedRects = new WeakMap<Element, Repeat>();
 let pendingRepeat: Repeat | undefined;
-let rectObserver: MutationObserver | undefined;
+let rectObserver: HostObserver | undefined;
 let live: LiveGeometry;
 export function bindReadbackGeometry(handles: LiveGeometry) {
   live = handles;

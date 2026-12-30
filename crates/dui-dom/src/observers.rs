@@ -3,6 +3,7 @@ use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
 use super::{Dom, Object, dom, free::Names, host, illegal};
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 // The rest of the worker's file is its protocol with a DOM in JavaScript.
 #[path = "../../../adapters/browserless-execute/rules/observers/registrations.rs"]
@@ -39,10 +40,11 @@ enum Effect {
 pub struct Observer {
     callback: u32,
     records: Vec<u32>,
-    /// It belongs to the worker. The page cannot see when it hears of a mutation.
-    is_own: bool,
+    /// What it heard, if it belongs to the worker. No page can hold these records, so they are no
+    /// objects. The page cannot see either when such an observer hears of a mutation.
+    own: Option<Vec<Rc<Record>>>,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Record {
     kind: &'static str,
     target: Id,
@@ -60,10 +62,13 @@ impl Observer {
         let Self {
             callback,
             records,
-            is_own: _,
+            own,
         } = self;
         names.held.push(*callback);
         names.objects.extend(records);
+        for record in own.iter().flatten() {
+            record.names(names);
+        }
     }
 }
 impl Record {
@@ -171,6 +176,7 @@ impl Dom {
     }
     pub fn record(&mut self, change: Change) -> Answer<()> {
         let Change(record) = change;
+        self.focus_changed(record.target, &record.added, &record.removed);
         if self.observers.silent || self.observers.active.is_empty() {
             return Ok(());
         }
@@ -198,38 +204,32 @@ impl Dom {
         if recipients.is_empty() {
             return Ok(());
         }
-        // The observers of the worker share a record. No page can see that.
-        let mut shared = [None; 2];
-        for (&observer, effect) in &recipients {
-            let is_own = self.observer(observer)?.is_own;
+        // The observers of the worker share a record.
+        let mut shared: [Option<Rc<Record>>; 2] = [None, None];
+        for (&id, effect) in &recipients {
+            let is_own = self.observer(id)?.own.is_some();
             let pending = &mut self.observers.pending[usize::from(is_own)];
             if pending.is_empty() {
                 host()?.microtask(is_own);
             }
-            pending.insert(observer);
+            pending.insert(id);
             if *effect == Effect::Cleanup {
                 continue;
             }
             let has_old = *effect == Effect::IncludeOld;
-            let known = shared[usize::from(has_old)].filter(|_| is_own);
-            let record = known.unwrap_or_else(|| {
-                self.add(Object::Record(Record {
-                    kind: record.kind,
-                    target: record.target,
-                    added: record.added.clone(),
-                    removed: record.removed.clone(),
-                    previous: record.previous,
-                    next: record.next,
-                    name: record.name.clone(),
-                    namespace: record.namespace.clone(),
+            let heard = shared[usize::from(has_old)].get_or_insert_with(|| {
+                Rc::new(Record {
                     old: record.old.clone().filter(|_| has_old),
-                    lists: None,
-                }))
+                    ..record.clone()
+                })
             });
-            if is_own {
-                shared[usize::from(has_old)] = Some(record);
+            let heard = Rc::clone(heard);
+            if let Some(own) = &mut self.observer(id)?.own {
+                own.push(heard);
+            } else {
+                let record = self.add(Object::Record(Record::clone(&heard)));
+                self.observer(id)?.records.push(record);
             }
-            self.observer(observer)?.records.push(record);
         }
         Ok(())
     }
@@ -245,17 +245,21 @@ impl Dom {
 pub fn notify(own: bool) -> Answer<()> {
     let mut waiting = dom(|dom| std::mem::take(&mut dom.observers.pending[usize::from(own)]));
     while let Some(id) = waiting.pop_first() {
-        let (records, callback) = dom(|dom| {
+        let (records, callback, hears) = dom(|dom| {
             dom.observers.registrations.clear_transients(id, None);
             let observer = dom.observer(id)?;
-            Ok::<_, String>((std::mem::take(&mut observer.records), observer.callback))
+            let hears = observer.own.as_ref().is_some_and(|own| !own.is_empty());
+            let records = std::mem::take(&mut observer.records);
+            Ok::<_, String>((records, observer.callback, hears))
         })?;
-        if records.is_empty() {
+        if records.is_empty() && !hears {
             continue;
         }
         let this = Value::Object(id);
         let arguments = [Value::Objects(records), this.clone()];
-        if host()?.call(callback, this, &arguments).is_err() {
+        // The worker asks `heard` for what its observer heard.
+        let arguments = if hears { &[] } else { &arguments[..] };
+        if host()?.call(callback, this, arguments).is_err() {
             host()?.report();
         }
     }
@@ -272,17 +276,22 @@ fn observe(this: Id, arguments: &[Value]) -> Answer {
             options.filter = names.iter().map(|n| n.encode_utf16().collect()).collect();
             present |= ATTRIBUTE_FILTER;
         }
-        for (name, flag) in FLAGS {
-            let value = host()?.property(given, name, 'B')?;
-            if value != Value::Undefined {
+        let values = host()?.flags(given, &FLAGS.map(|(name, _)| name))?;
+        for ((_, flag), value) in FLAGS.iter().zip(values) {
+            if value.is_some() {
                 present |= flag;
             }
-            if value.is_true() {
+            if value == Some(true) {
                 flags |= flag;
             }
         }
     }
-    if !options.configure(present, flags | (present & ATTRIBUTE_FILTER)) {
+    flags |= present & ATTRIBUTE_FILTER;
+    register(this, target, options, [present, flags])
+}
+/// `given` has the options that are there, and those of them that say yes.
+fn register(this: Id, target: Id, mut options: Options, given: [u32; 2]) -> Answer {
+    if !options.configure(given[0], given[1]) {
         return Err("TypeError: The options of the observer say nothing to observe.".into());
     }
     dom(|dom| {
@@ -297,7 +306,9 @@ fn disconnect(this: Id, _: &[Value]) -> Answer {
         dom.observers.registrations.disconnect(this);
         dom.observers.active.remove(&this);
         dom.observers.targets.retain(|(_, own)| *own != this);
-        dom.observer(this)?.records.clear();
+        let observer = dom.observer(this)?;
+        observer.records.clear();
+        observer.own.iter_mut().for_each(Vec::clear);
         Ok(Value::Undefined)
     })
 }
@@ -317,16 +328,42 @@ fn new(_: Id, arguments: &[Value]) -> Answer {
         dom.add(Object::Observer(Observer {
             callback,
             records,
-            is_own: false,
+            own: None,
         }))
     })))
 }
 /// Makes an observer one of the worker.
 pub fn own(this: Id) -> Answer {
     dom(|dom| {
-        dom.observer(this)?.is_own = true;
+        dom.observer(this)?.own = Some(Vec::new());
         Ok(Value::Undefined)
     })
+}
+/// `observe` for an observer of the worker, which starts at each timer. It gives its options as
+/// `flags` and no object that must be read. `names` has the attributes if it wants only some.
+pub fn watch(this: Id, target: Id, flags: u32, names: &Value) -> Answer {
+    let mut options = Options::default();
+    if let Value::Texts(names) = names {
+        options.filter = names.iter().map(|n| n.encode_utf16().collect()).collect();
+    }
+    register(this, target, options, [flags; 2])
+}
+/// Takes all that an observer of the worker heard, and gives each record as its kind, its target,
+/// the nodes that came and went, the name and the namespace of the attribute and the old text.
+pub fn heard(this: Id) -> Answer<Vec<[Value; 7]>> {
+    let own = dom(|dom| Ok::<_, String>(dom.observer(this)?.own.as_mut().map(std::mem::take)))?;
+    let values = |record: Rc<Record>| {
+        [
+            record.kind.into(),
+            Value::Object(record.target),
+            Value::Objects(record.added.clone()),
+            Value::Objects(record.removed.clone()),
+            record.name.clone().into(),
+            record.namespace.clone().into(),
+            record.old.clone().into(),
+        ]
+    };
+    Ok(own.into_iter().flatten().map(values).collect())
 }
 fn read(this: Id, read: fn(&Record) -> Value) -> Answer {
     dom(|dom| match dom.object(this) {

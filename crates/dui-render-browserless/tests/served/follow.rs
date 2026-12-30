@@ -118,7 +118,7 @@ fn a_silence_of_the_page_is_told_once_each_time() {
         let is_quiet = matches!(step, FollowStep::Quiet);
         assert!(!(is_quiet && was_quiet), "the same silence is told twice");
         was_quiet = is_quiet;
-        listens |= matches!(step, FollowStep::Listens);
+        listens |= matches!(step, FollowStep::Listens(_));
         if is_quiet && listens {
             if sent {
                 return false;

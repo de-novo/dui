@@ -9,3 +9,10 @@
 이 표와 수치는 코드와 버전 관리되는 규칙 데이터에서 생성된다. 생성 결과가 한 언어로만 유지되므로 최신 표는 [영어 스타일 지원 행렬](../en/support-matrix.md)을 본다.
 
 [프로젝트 비교](state-machine.md#project-replay)는 `projectReplayCases`에 고정한 입력과 예상 경로를 기록한다. 선택 실행한 명령은 관찰 결과를 별도의 비공개 디렉터리에 보관한다.
+
+## 현재 수치
+
+`gpui-pictures cells`가 웹 열의 판정을 쓴다. 이 비교에서는 dui의 그림을 Chrome이 그린 참조 페이지와 직접 비교한다.
+
+- 지원: 웹 열 8,942개 셀 중 5,719개. 모두 값의 효과가 그림에 나타난다. 예외는 정의상 어떤 픽셀도 바꾸지 않는 `role.list`와 `role.routeOutlet`이며, 이유와 테스트는 [영어 표](../en/support-matrix.md#non-style-renderer-cells) 아래에 있다.
+- 지원하지 않음: 새 비교에서 실패한 214개. 이유와 이슈는 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json)에 있다. 그중 86개는 제거하기로 한 속성이다([#2931](https://github.com/de-novo/dui/issues/2931)). 118개는 [#3041](https://github.com/de-novo/dui/issues/3041)에, 나머지 10개는 [#3169](https://github.com/de-novo/dui/issues/3169), [#3170](https://github.com/de-novo/dui/issues/3170), [#3171](https://github.com/de-novo/dui/issues/3171)에 있다.

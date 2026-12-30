@@ -27,6 +27,8 @@ pub const PATIENCE: Duration = Duration::from_secs(60);
 #[derive(Clone, Default)]
 pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
+    /// What it answers for an address without a file.
+    missing_page: Arc<Mutex<Option<String>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
     /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
     pub is_loud: Arc<AtomicBool>,
@@ -44,6 +46,16 @@ pub struct Server {
     gate: Arc<(Mutex<Gate>, Condvar)>,
     /// What it says to each page as soon as that listens.
     pub greeting: Arc<Mutex<Vec<String>>>,
+    /// The updates that it keeps for the open pages. It drops them when anybody asks for a
+    /// document, which has all of them already, and answers for a dropped one with an empty text.
+    kept: Arc<Mutex<Kept>>,
+}
+
+#[derive(Default)]
+struct Kept {
+    updates: BTreeSet<String>,
+    announced: Option<Instant>,
+    soonest: Option<Duration>,
 }
 
 /// Where pages wait until one after another is let through. What dui itself asks for passes.
@@ -53,6 +65,8 @@ struct Gate {
     arrived: usize,
     let_through: usize,
     answered: usize,
+    /// What pages asked for since the gate is there, and when: for the message of a test.
+    asked: Vec<(Instant, String)>,
 }
 
 impl Server {
@@ -128,7 +142,9 @@ impl Server {
             *loads.entry(path.clone()).or_default() += 1;
         }
         let mut asked = self.asked.lock().expect("asked");
-        *asked.entry(path.clone()).or_default() += 1;
+        let number = asked.entry(path.clone()).or_default();
+        *number += 1;
+        let number = *number;
         drop(asked);
         self.wait_for_release(&path);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
@@ -154,15 +170,32 @@ impl Server {
             return;
         }
         let file = self.files.lock().expect("files").get(&path).cloned();
+        if matches!(&file, Some(Some(text)) if text.starts_with("<!doctype html>")) {
+            let mut kept = self.kept.lock().expect("kept updates");
+            let since = kept.announced.map(|announced| announced.elapsed());
+            kept.soonest = kept.soonest.into_iter().chain(since).min();
+            let dropped = std::mem::take(&mut kept.updates);
+            drop(kept);
+            for update in dropped {
+                self.give(&update, Some(String::new()));
+            }
+        }
         let (status, text) = match file {
-            Some(Some(text)) => ("200 OK", text),
+            // What a server writes anew for each request: a word, or as many as nobody can foresee.
+            Some(Some(text)) => {
+                let text = text.replace("{{number}}", &number.to_string());
+                ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
+            }
             Some(None) => {
                 if self.is_loud.load(Ordering::SeqCst) {
                     self.tell(&path);
                 }
                 ("500 Broken", "it does not compile".to_owned())
             }
-            None => ("404 Not Found", String::new()),
+            None => {
+                let page = self.missing_page.lock().expect("missing page");
+                ("404 Not Found", page.clone().unwrap_or_default())
+            }
         };
         let kind = if text.starts_with("<!doctype html>") {
             "text/html"
@@ -194,6 +227,24 @@ impl Server {
         self.gate.0.lock().expect("gate").arrived
     }
 
+    /// Which pages wait at the gate, and all that pages asked for since it is there.
+    pub fn gate_report(&self) -> String {
+        let gate = self.gate.0.lock().expect("gate");
+        let first = gate.asked.first().map(|(at, _)| *at);
+        let asked = gate.asked.iter().map(|(at, path)| {
+            let since = first.map_or(Duration::ZERO, |first| at.duration_since(first));
+            format!("{:.2} s {path}", since.as_secs_f32())
+        });
+        format!(
+            "{} came to {:?}, {} were let through, {} have the answer; asked: {}",
+            gate.arrived,
+            gate.path,
+            gate.let_through,
+            gate.answered,
+            asked.collect::<Vec<_>>().join(", ")
+        )
+    }
+
     /// Lets the page that came next to the gate through, and waits until it has its answer.
     pub fn let_one_through(&self) {
         let mut gate = self.gate.0.lock().expect("gate");
@@ -203,7 +254,8 @@ impl Server {
         self.gate.1.notify_all();
         let started = Instant::now();
         while self.gate.0.lock().expect("gate").answered < page {
-            assert!(started.elapsed() < PATIENCE, "page {page} gets no answer");
+            let waits = started.elapsed() < PATIENCE;
+            assert!(waits, "page {page} gets no answer: {}", self.gate_report());
             thread::sleep(Duration::from_millis(5));
         }
     }
@@ -211,6 +263,9 @@ impl Server {
     /// Whether it had to wait.
     fn wait_at_the_gate(&self, path: &str) -> bool {
         let mut gate = self.gate.0.lock().expect("gate");
+        if gate.path.is_some() {
+            gate.asked.push((Instant::now(), path.to_owned()));
+        }
         if gate.path.as_deref() != Some(path) {
             return false;
         }
@@ -245,9 +300,30 @@ impl Server {
         }
     }
 
+    /// Keeps `text` for the open pages until somebody asks for a document, and tells them of it
+    /// with `word`.
+    pub fn announce_update(&self, path: &str, text: String, word: &str) {
+        self.give(path, Some(text));
+        let mut kept = self.kept.lock().expect("kept updates");
+        kept.updates.insert(path.to_owned());
+        kept.announced = Some(Instant::now());
+        drop(kept);
+        self.tell(word);
+    }
+
+    /// The shortest time from the word of an update to the next question for a document.
+    pub fn soonest_document(&self) -> Option<Duration> {
+        self.kept.lock().expect("kept updates").soonest
+    }
+
     pub fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
+    }
+
+    /// Answers with `page` for every address without a file.
+    pub fn give_missing_page(&self, page: &str) {
+        *self.missing_page.lock().expect("missing page") = Some(page.to_owned());
     }
 
     /// Lets everyone who asks for one of `paths` wait for the answer.
@@ -381,6 +457,16 @@ impl Viewer {
         server.save(Some(script.to_owned()));
         let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
         Self::serve(Self::project(&files), Some(server), &[], false, executable)
+    }
+
+    /// The same for a project whose build tool is the one of this repository.
+    pub fn over_with_packages(server: &Server, files: &[(&str, &str)]) -> Self {
+        let directory = Self::project(files);
+        let packages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../node_modules");
+        let packages = packages.canonicalize().expect("npm ci");
+        std::os::unix::fs::symlink(packages, directory.path().join("project/node_modules"))
+            .expect("packages");
+        Self::from_project(directory, Some(server), &[], false)
     }
 
     /// Follows `server` over a run of a project with these `files`.
@@ -631,13 +717,20 @@ impl Viewer {
         self.live_at(400)
     }
 
+    /// Asks for another try of the shown card.
+    pub(super) fn try_again(&self) -> Value {
+        self.get(&(self.address_at(400) + "&tries=1"))
+    }
+
     pub(super) fn live_at(&self, width: u32) -> Value {
+        self.get(&self.address_at(width))
+    }
+
+    fn address_at(&self, width: u32) -> String {
         let run = &self.run;
         let screen = self.screen.borrow();
         let name = self.name;
-        let query =
-            format!("/api/live?run={run}&screen={screen}&width={width}&height=300&viewer={name}");
-        self.get(&query)
+        format!("/api/live?run={run}&screen={screen}&width={width}&height=300&viewer={name}")
     }
 
     /// All cards, with the selected one shown.
@@ -713,6 +806,8 @@ fn dui_from(root: &Path, executable: &Path) -> Command {
     command
         .env("HOME", root.join("home"))
         .env("TMPDIR", temporary)
+        // The page of a server has the zone of the computer.
+        .env("TZ", "UTC")
         .stderr(Stdio::null());
     command
 }

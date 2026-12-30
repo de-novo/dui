@@ -261,6 +261,96 @@ fn a_save_during_a_request_cannot_publish_the_old_revision() {
     check(&app, &server.origin, size, "Details");
 }
 
+#[test]
+fn a_path_that_always_fails_does_not_hold_back_the_others() {
+    follow_a_failing_path(false);
+}
+
+#[test]
+fn a_path_that_always_fails_on_a_server_does_not_hold_back_the_others() {
+    follow_a_failing_path(true);
+}
+
+fn follow_a_failing_path(is_served: bool) {
+    let app = App::entry("refresh.html", "refresh.ts");
+    let root = app.root.path();
+    fs::write(root.join("case.json"), r#"{"states":{"default":{}}}"#).expect("case");
+    let [details, script] = ["dist/details.js", "dist/refresh.js"].map(|name| root.join(name));
+    let [first_text, whole] =
+        [&details, &script].map(|file| fs::read_to_string(file).expect("build"));
+    let broken = whole.replace(
+        r#"result.textContent = "Summary";"#,
+        r#"void import("./history.js").then(() => document.documentElement.remove());"#,
+    );
+    assert_ne!(broken, whole);
+    // Only the path that fails loads this file. The server gives another one each time.
+    let changing = root.join("dist/history.js");
+    fs::write(&changing, "export const visit = 0;").expect("changing answer");
+    let mut visit = 0;
+    let answer_differently = move |name: &str| {
+        if name == "history.js" {
+            visit += 1;
+            fs::write(&changing, format!("export const visit = {visit};")).expect("next answer");
+        }
+    };
+    fs::write(&script, broken).expect("break a path");
+    let size = (390, 844);
+    let server = is_served.then(|| Server::serve(&app, None, answer_differently));
+    let origin = server.as_ref().map_or("", |server| &server.origin);
+    let session = Follower::start(&app, origin, size);
+    let published = |number: u64, failed: u64, label: &str| {
+        let event = loop {
+            let event = session.event();
+            if event["status"] != "waiting" {
+                break event;
+            }
+            // The save came in the middle of a search.
+            let reason = event["reason"].as_str().expect("reason");
+            let stale = ["exploration-stale", "execution-input-missing"];
+            assert!(stale.iter().any(|kind| reason.starts_with(kind)), "{event}");
+        };
+        assert_eq!(event["status"], "ok", "{event}");
+        assert_eq!(event["number"], number, "{event}");
+        assert_eq!(event["exploration"]["failed"], failed, "{event}");
+        check(&app, origin, size, label);
+        let graph = report_json(&root.join("following.json"));
+        assert_eq!(
+            graph["failed"].as_array().map(Vec::len),
+            Some(failed as usize)
+        );
+        graph
+    };
+    let save = |file: &std::path::Path, text: &str| {
+        // In one step, so that no search can begin with a part of the file.
+        let edited = root.join("edited.js");
+        fs::write(&edited, text).expect("edit");
+        fs::rename(&edited, file).expect("save");
+    };
+    let graph = published(1, 1, "Details");
+    assert_eq!(graph["failed"][0]["action"]["targetId"], "retry", "{graph}");
+    // The same result is not published again, so this save has the next number.
+    save(&details, &first_text.replace("Details", "Teal"));
+    published(2, 1, "Teal");
+    let mut number = 3;
+    if is_served {
+        let graph = root.join("following.json");
+        let before = fs::read(&graph).expect("graph");
+        fs::remove_file(&details).expect("a build in progress");
+        let first = session.event();
+        assert_eq!(first["status"], "waiting", "{first}");
+        // The next passes find it missing too.
+        while let Ok(line) = session.updates.recv_timeout(Duration::from_secs(4)) {
+            assert!(line.contains(r#""status":"waiting""#), "{line}");
+        }
+        assert_eq!(fs::read(&graph).expect("kept"), before);
+        save(&details, &first_text.replace("Details", "Blue"));
+        published(number, 1, "Blue");
+        number += 1;
+    }
+    save(&script, &whole);
+    published(number, 0, if is_served { "Blue" } else { "Teal" });
+}
+
 /// The click shrinks the container of the button, so its box is another one at each visit.
 #[test]
 fn follow_a_local_build_whose_controls_move_like_a_clean_search() {

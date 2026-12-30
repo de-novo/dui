@@ -1,7 +1,7 @@
 //! The lists of a document: live ones, fixed ones, token lists and the `data-` attributes.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, free::Names, host, illegal, tree::HTML};
+use super::{Dom, Object, dom, free::Names, host, illegal, style, tree::HTML};
 
 /// What a list holds.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -20,6 +20,8 @@ pub enum What {
     Options,
     Selected,
     Controls,
+    /// The controls of a form or a field set that have this name.
+    Group(String),
     Rows,
     Cells,
     Bodies,
@@ -62,6 +64,7 @@ impl List {
             What::Rules => "CSSRuleList",
             What::Options => "HTMLOptionsCollection",
             What::Controls => "HTMLFormControlsCollection",
+            What::Group(_) => "RadioNodeList",
             What::Children
             | What::Tag(_)
             | What::Named(..)
@@ -139,6 +142,17 @@ impl Dom {
         self.lists.insert(key, list);
         list
     }
+    /// The list whose indexes and names an object of the page has: its own, the controls of a form
+    /// or the options of a select.
+    fn listed(&mut self, id: u32) -> u32 {
+        if self.is(id, "form") {
+            self.live(id, What::Controls)
+        } else if self.is(id, "select") {
+            self.live(id, What::Options)
+        } else {
+            id
+        }
+    }
     fn list(&self, id: u32) -> Answer<&List> {
         match self.object(id) {
             Some(Object::List(list)) => Ok(list),
@@ -215,6 +229,11 @@ impl Dom {
                 all.into_iter().filter(|id| self.is_selected(*id)).collect()
             }
             What::Controls => self.controls(node),
+            What::Group(name) => {
+                let mut all = self.controls(node);
+                all.retain(|id| self.has_name(*id, name));
+                all
+            }
             What::Rows => {
                 let of = |section: &str| {
                     let sections = self.elements(node).filter(|id| self.is(*id, section));
@@ -277,6 +296,7 @@ impl Dom {
         if let Some(Object::Storage(entries)) = self.object(id) {
             return Ok(entries.iter().map(|(key, _)| key.clone()).collect());
         }
+        let id = self.listed(id);
         let list = self.list(id)?;
         let node = list.node;
         Ok(match list.what {
@@ -291,6 +311,7 @@ impl Dom {
             What::Fixed
             | What::ChildNodes
             | What::Name(_)
+            | What::Group(_)
             | What::Tokens(_)
             | What::Sheets
             | What::Rules => Vec::new(),
@@ -320,16 +341,20 @@ pub fn length(id: u32) -> Answer<usize> {
         }
         if let Some(Object::Style(element)) = dom.object(id) {
             let element = *element;
-            return Ok(dom.declarations(element)?.len());
+            return Ok(style::names(&dom.declarations(element)?).len());
         }
         if let Some(queries) = dom.queries(id) {
             return Ok(queries?.len());
         }
+        let id = dom.listed(id);
         match dom.list(id)?.what {
             What::Tokens(_) => Ok(dom.tokens(id)?.2.len()),
             _ => Ok(dom.items(id)?.len()),
         }
     })
+}
+pub fn items(id: u32) -> Answer {
+    dom(|dom| Ok(Value::Objects(dom.items(id)?.to_vec())))
 }
 pub fn at(id: u32, index: usize) -> Answer {
     dom(|dom| {
@@ -340,9 +365,7 @@ pub fn at(id: u32, index: usize) -> Answer {
         }
         if let Some(Object::Style(element)) = dom.object(id) {
             let element = *element;
-            return Ok(text(
-                dom.declarations(element)?.get(index).map(|(name, _)| name),
-            ));
+            return Ok(text(style::names(&dom.declarations(element)?).get(index)));
         }
         if matches!(dom.object(id), Some(Object::Storage(_))) {
             return Ok(Value::Undefined);
@@ -350,6 +373,7 @@ pub fn at(id: u32, index: usize) -> Answer {
         if let Some(queries) = dom.queries(id) {
             return Ok(text(queries?.get(index)));
         }
+        let id = dom.listed(id);
         match dom.list(id)?.what {
             What::Tokens(_) => Ok(text(dom.tokens(id)?.2.get(index))),
             _ => Ok(dom
@@ -369,6 +393,7 @@ pub fn named(id: u32, name: &str) -> Answer {
             let own = entries.iter().find(|(key, _)| key == name);
             return Ok(own.map_or(Value::Undefined, |(_, value)| value.as_str().into()));
         }
+        let id = dom.listed(id);
         let Ok(list) = dom.list(id) else {
             return Ok(Value::Undefined);
         };
@@ -390,12 +415,14 @@ pub fn named(id: u32, name: &str) -> Answer {
             What::Fixed
             | What::ChildNodes
             | What::Name(_)
+            | What::Group(_)
             | What::Tokens(_)
             | What::Sheets
             | What::Rules => Ok(Value::Undefined),
-            _ => Ok(dom
-                .item_named(id, name)?
-                .map_or(Value::Undefined, Value::Object)),
+            _ => Ok(match dom.item_named(id, name)? {
+                Value::Null => Value::Undefined,
+                found => found,
+            }),
         }
     })
 }
@@ -407,6 +434,10 @@ impl Dom {
             .is_ok_and(|at| self.frames().nth(at).is_some())
         {
             return super::missing("window of a frame");
+        }
+        // Most names are those of values that the page looks for in vain.
+        if !self.called.contains(name) {
+            return Ok(Value::Undefined);
         }
         let own = |id: u32, attribute| {
             self.attribute(id, attribute)
@@ -425,18 +456,50 @@ impl Dom {
         }
         Ok(first.map_or(Value::Undefined, Value::Object))
     }
-    pub fn item_named(&mut self, id: u32, name: &str) -> Answer<Option<u32>> {
-        let items = self.items(id)?.to_vec();
-        let own = |id: &u32, attribute| {
-            self.attribute(*id, attribute)
-                .is_ok_and(|v| v == Some(name))
-        };
-        let html = |id: &u32| self.element(*id).is_ok_and(|e| e.namespace == HTML);
-        let found = items
-            .iter()
-            .find(|id| own(id, "id") || (html(id) && own(id, "name")));
-        Ok(found.copied().filter(|_| !name.is_empty()))
+    /// Whether an element goes by this name in a collection.
+    fn has_name(&self, id: u32, name: &str) -> bool {
+        let own = |attribute| self.attribute(id, attribute) == Ok(Some(name));
+        own("id") || own("name") && self.element(id).is_ok_and(|e| e.namespace == HTML)
     }
+    /// The element of a collection with this name, or the list of all controls that have it.
+    pub fn item_named(&mut self, id: u32, name: &str) -> Answer {
+        if name.is_empty() {
+            return Ok(Value::Null);
+        }
+        let items = self.items(id)?.to_vec();
+        let mut found = items.into_iter().filter(|id| self.has_name(*id, name));
+        let (first, more) = (found.next(), found.next().is_some());
+        let list = self.list(id)?;
+        if more && list.what == What::Controls {
+            let group = self.live(list.node, What::Group(name.to_owned()));
+            return Ok(Value::Object(group));
+        }
+        Ok(first.into())
+    }
+    /// The radio buttons of a group.
+    fn radios(&mut self, group: u32) -> Answer<Vec<u32>> {
+        let mut all = self.items(group)?.to_vec();
+        all.retain(|id| self.is(*id, "input") && self.input_type(*id) == "radio");
+        Ok(all)
+    }
+}
+/// `RadioNodeList.value`: the value of the radio button that is checked.
+fn group_value(this: u32, _: &[Value]) -> Answer {
+    dom(|dom| {
+        let checked = dom.radios(this)?.into_iter().find(|id| dom.is_checked(*id));
+        Ok(checked
+            .map_or(Ok(String::new()), |id| dom.value_of(id))?
+            .into())
+    })
+}
+fn set_group_value(this: u32, a: &[Value]) -> Answer {
+    dom(|dom| {
+        let mut all = dom.radios(this)?.into_iter();
+        if let Some(id) = all.find(|id| dom.value_of(*id).is_ok_and(|own| own == a[0].text())) {
+            dom.check(id, true)?;
+        }
+        Ok(Value::Undefined)
+    })
 }
 pub fn names(id: u32) -> Answer {
     dom(|dom| dom.names(id).map(Value::Texts))
@@ -574,7 +637,9 @@ fn count(this: u32, _: &[Value]) -> Answer {
 pub const MEMBERS: &[Member] = &[
     Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList|Storage|CSSStyleDeclaration", "length", "", Get, count),
     Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList", "item", "u", Call, item),
-    Member("HTMLCollection", "namedItem", "s", Call, |this, a| dom(|dom| Ok(dom.item_named(this, a[0].text())?.into()))),
+    Member("HTMLCollection|HTMLFormControlsCollection", "namedItem", "s", Call, |this, a| dom(|dom| dom.item_named(this, a[0].text()))),
+    Member("RadioNodeList", "value", "", Get, group_value),
+    Member("RadioNodeList", "value", "s", Set, set_group_value),
     Member("DOMTokenList", "add", "+s", Call, |this, a| change(this, a, true)),
     Member("DOMTokenList", "remove", "+s", Call, |this, a| change(this, a, false)),
     Member("DOMTokenList", "contains", "s", Call, |this, a| dom(|dom| Ok(dom.tokens(this)?.2.iter().any(|own| own == a[0].text()).into()))),

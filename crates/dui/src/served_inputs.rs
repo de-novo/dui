@@ -7,6 +7,7 @@ use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    fs,
     sync::{Arc, Mutex},
     thread,
     time::Duration,
@@ -84,6 +85,14 @@ impl ServedInput {
         })
     }
 
+    /// What a file of the project holds now that the page read without its server; nothing for
+    /// what the server answers. A file that is gone reads as an empty one: nobody refused it.
+    pub(crate) fn in_project(&self) -> Option<Vec<u8>> {
+        let url = Url::parse(&self.url).ok()?;
+        let path = (url.scheme() == "file").then(|| url.to_file_path().ok())??;
+        Some(fs::read(path).unwrap_or_default())
+    }
+
     /// What this document loads for `link`.
     pub(crate) fn linked(&self, link: &Link) -> Option<Self> {
         let url = Url::parse(&self.url).ok()?.join(&link.written).ok()?;
@@ -103,6 +112,8 @@ pub struct ServedFacts {
     /// What the server's own client shows over the page: the picture is not the application's.
     pub(crate) message: Option<String>,
     pub(crate) inputs: ServedInputs,
+    /// What the server answered differently while one path was explored.
+    pub(crate) changed: Vec<ServedInput>,
     /// The scripts that the server refused when they were asked for last.
     pub(crate) refused: Vec<ServedInput>,
     /// The scripts that the errors of the page came from.
@@ -139,6 +150,7 @@ impl ServedFacts {
         let refused = latest.into_values().filter(|it| it.sha256.is_none());
         let refused = refused.map(|answer| answer.input.clone()).collect();
         Self {
+            changed: Vec::new(),
             refused,
             failed,
             message: output["served"]["message"].as_str().map(str::to_owned),
@@ -277,15 +289,34 @@ pub(crate) fn digest(body: &[u8]) -> String {
     format!("{:x}", Sha256::digest(body))
 }
 
+/// Where a server answers that keeps updates only until somebody asks for a document.
+const UPDATES: &str = "/@ng/component";
+
+/// Whether a page that `loaded` this is from a server that keeps updates.
+pub(crate) fn keeps_updates(loaded: &ServedInputs) -> bool {
+    let keeps = |url: &str| Url::parse(url).is_ok_and(|url| url.path() == UPDATES);
+    loaded.keys().any(|input| keeps(&input.url))
+}
+
+/// Asked right before each document. It can wait until the server may be asked, and says no when
+/// the answer is not wanted any more.
+pub(crate) type MayAsk<'a> = &'a (dyn Fn() -> bool + Sync);
+
+/// For questions that need not wait.
+pub(crate) fn at_once() -> bool {
+    true
+}
+
 /// What `read` makes of each answer that the server gives now; nothing when it does not answer
 /// for one of them.
 pub(crate) fn ask<T: Send>(
     origin: &Url,
     wanted: BTreeSet<ServedInput>,
+    may_ask: MayAsk<'_>,
     read: impl Fn(&ServedInput, Vec<u8>) -> T + Sync,
 ) -> Option<BTreeMap<ServedInput, Option<T>>> {
     let asked = wanted.len();
-    let answers = ask_some(origin, wanted, read);
+    let answers = ask_some(origin, wanted, may_ask, read);
     (answers.len() == asked).then_some(answers)
 }
 
@@ -293,6 +324,7 @@ pub(crate) fn ask<T: Send>(
 pub(crate) fn ask_some<T: Send>(
     origin: &Url,
     wanted: BTreeSet<ServedInput>,
+    may_ask: MayAsk<'_>,
     read: impl Fn(&ServedInput, Vec<u8>) -> T + Sync,
 ) -> BTreeMap<ServedInput, Option<T>> {
     let queue = Mutex::new(wanted.into_iter());
@@ -303,6 +335,9 @@ pub(crate) fn ask_some<T: Send>(
                 scope.spawn(|| {
                     let mut answers = Vec::new();
                     while let Some(input) = next() {
+                        if input.is_document() && !may_ask() {
+                            break;
+                        }
                         // A server that is gone ends every worker with its first question.
                         let Some(body) = answer(origin, &input) else {
                             break;
@@ -325,6 +360,9 @@ pub(crate) fn ask_some<T: Send>(
 /// The answer, `Some(None)` for a refusal, nothing when the server is not there. A busy server can
 /// lose a connection.
 fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
+    if let Some(body) = input.in_project() {
+        return Some(Some(body));
+    }
     let url = Url::parse(&input.url).ok()?;
     if url.origin() != origin.origin() {
         return Some(None);
@@ -333,7 +371,12 @@ fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
     let server = server_at(&url)?;
     for pause in PAUSES {
         thread::sleep(pause);
-        match loopback::get(server, target, &input.destination) {
+        let answer = if input.is_document() {
+            loopback::get_page(server, target, None)
+        } else {
+            loopback::get(server, target, &input.destination)
+        };
+        match answer {
             Ok(answer) if is_page_in_place(input, &answer) => return Some(None),
             Ok(answer) => return Some(Some(answer.body)),
             Err(loopback::Failure::Refused(_)) => return Some(None),
@@ -358,6 +401,7 @@ pub(crate) mod dropping_server;
 mod tests {
     use super::{dropping_server::*, *};
     use serde_json::json;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
         answers
@@ -376,9 +420,30 @@ mod tests {
     fn one_lost_connection_is_not_the_end_of_the_server() {
         let origin = dropping(&[("/b", 1)]);
         let wanted: BTreeSet<_> = ["/a", "/b"].map(|path| script(&origin, path)).into();
-        let answers = ask(&origin, wanted.clone(), |_, body| body).expect("the server is there");
+        let answers =
+            ask(&origin, wanted.clone(), &at_once, |_, body| body).expect("the server is there");
         assert_eq!(answers.len(), wanted.len());
         assert_eq!(answers[&script(&origin, "/b")], Some(b"/b".to_vec()));
+    }
+
+    #[test]
+    fn it_is_checked_before_each_document_whether_it_may_be_asked_for() {
+        let origin = dropping(&[]);
+        let document = |path: &str| ServedInput {
+            destination: "document".to_owned(),
+            ..script(&origin, path)
+        };
+        let [first, second] = ["/", "/login"].map(document);
+        let wanted = BTreeSet::from([script(&origin, "/a"), first, second]);
+        let checks = AtomicUsize::new(0);
+        let may_ask = || {
+            checks.fetch_add(1, Ordering::SeqCst);
+            true
+        };
+        assert!(ask(&origin, wanted.clone(), &may_ask, |_, _| ()).is_some());
+        assert_eq!(checks.into_inner(), 2);
+        let answers = ask_some(&origin, wanted, &|| false, |_, _| ());
+        assert!(!answers.keys().any(ServedInput::is_document), "{answers:?}");
     }
 
     #[test]

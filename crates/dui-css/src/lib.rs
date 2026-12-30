@@ -22,6 +22,7 @@ pub mod easing;
 pub mod evaluation;
 pub mod fill;
 pub mod filter;
+pub mod font_src;
 #[cfg(feature = "sheets")]
 pub mod fonts;
 mod gradient;
@@ -42,6 +43,7 @@ pub mod properties;
 pub mod property_effects;
 pub mod property_values;
 pub mod reflection;
+pub mod retired;
 pub mod simple;
 pub mod simple_shorthand;
 #[cfg(feature = "sheets")]
@@ -67,7 +69,7 @@ pub use cascade::{
     invalid_css_declaration_diagnostic, parse_file, parse_independent_files,
 };
 pub use cascade::{
-    container_name_idents, container_shorthand_parts, css_property, expand_declaration,
+    container_name_idents, container_shorthand_parts, css_property, expand_declaration, parse_font,
     parse_selector, rule_targets_pseudo_element, selector_subject_is_pseudo_element,
     split_declarations, split_selector_list, typed_value,
 };

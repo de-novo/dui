@@ -18,7 +18,7 @@ pub mod manifest;
 mod next_frame;
 mod page_font_files;
 mod paint;
-mod rest;
+pub mod rest;
 mod status;
 mod travel;
 mod ui;
@@ -231,6 +231,7 @@ enum Action {
     ClickMode,
     CopyLocation(String),
     ReplaySource,
+    TryAgain,
 }
 
 #[derive(Default)]
@@ -251,6 +252,8 @@ pub struct Viewer {
     generation: u64,
     /// Invalidates a local execution even when the selection changes away and back.
     built_selection: u64,
+    /// How often somebody wanted another try of a screen that used up its processor time.
+    tries: u64,
     pending_size: Option<(u32, u32)>,
     pending_state: Option<PendingState>,
     project_loader: Option<ProjectLoader>,
@@ -389,6 +392,7 @@ impl Viewer {
             loading_project: None,
             generation: 0,
             built_selection: 0,
+            tries: 0,
             pending_size: None,
             pending_state: None,
             project_loader: None,

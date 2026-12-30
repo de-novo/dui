@@ -256,6 +256,50 @@ fn a_scrolling_page_has_one_gutter() {
     }
 }
 
+/// `visible` is `auto` on the viewport (CSS Overflow 3 §3.3), so a page that hides its overflow on
+/// one axis has the other one as a page without any rule does.
+#[test]
+fn an_axis_that_is_auto_on_the_viewport_leaves_the_page_proven() {
+    let axes = |x: &str, y: &str| vec![(P::OverflowX, keyword(x)), (P::OverflowY, keyword(y))];
+    for environment in [Some(CLASSIC), None] {
+        for overflow in [
+            axes("hidden", "visible"),
+            axes("visible", "hidden"),
+            axes("auto", "auto"),
+        ] {
+            let on_root = page(390.0, overflow.clone(), Vec::new());
+            let on_body = page(390.0, Vec::new(), overflow.clone());
+            for root in [on_root, on_body] {
+                let (tree, facts) = lay_out(root, environment, SIZES[0]);
+                assert_page(&tree, 390.0, 0.0, 0.0);
+                for id in ["html", "body"] {
+                    let fact = &facts[id];
+                    assert!(
+                        fact.scrollbar_inline_unknowns.is_empty(),
+                        "{overflow:?} {id}"
+                    );
+                    assert!(
+                        fact.scrollbar_block_unknowns.is_empty(),
+                        "{overflow:?} {id}"
+                    );
+                }
+            }
+        }
+        // The body scrolls by itself when the root has an overflow of its own.
+        // It is as high as its contents then and has no bar: Chrome 159, with contents of 390px
+        // and of 3900px in a window of 600px. With a height of its own the question is open.
+        for (height, proven) in [(None, true), (Some(20.0), false)] {
+            let mut body = axes("hidden", "auto");
+            body.extend(height.map(|height| (P::Height, px(height))));
+            let own = page(390.0, axes("hidden", "auto"), body);
+            let (_, facts) = lay_out(own, environment, SIZES[0]);
+            assert!(facts["html"].scrollbar_inline_unknowns.is_empty());
+            let unknowns = &facts["body"].scrollbar_inline_unknowns;
+            assert_eq!(unknowns.is_empty(), proven, "{height:?}");
+        }
+    }
+}
+
 /// `scrollbarGutter` of the body does not reach the viewport, unlike its overflow.
 #[test]
 fn a_gutter_of_the_body_is_not_that_of_the_viewport() {

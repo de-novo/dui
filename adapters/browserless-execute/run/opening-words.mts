@@ -2,7 +2,12 @@
 // page can wait for it before its framework takes over. The page takes it in before its first result.
 import { followMode } from "../host/options.mts";
 import { wallClockNow } from "../host/wall-clock.mts";
-import { connections, serverGreets, takeServerEvents } from "../network/live-connections.mts";
+import {
+  connections,
+  hasOnlyRefusals,
+  serverGreets,
+  takeServerEvents,
+} from "../network/live-connections.mts";
 import { servedInputs, type ServedInput } from "../network/served-inputs.mts";
 import { noteStyleInputChange } from "../time/instant-host.mts";
 import { allowAnimationsAgain } from "../time/opacity.mts";
@@ -10,15 +15,20 @@ import { settleAgain } from "../time/time-states.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { settleDocument, type Progress } from "./replay-observations.mts";
 
-/** Gives the page a batch of what the server sent. The page is settled again after this. */
+/**
+ * Gives the page a batch of what the server sent. The page is settled again after this. Only the page
+ * that stays open can ask the server for what a message announces: some servers drop an update for good
+ * when they are asked for a document at the wrong time.
+ */
 export async function takeWords(): Promise<number> {
   // The caller makes room before the page takes the change in. From here to the next result the
   // page computes, and whoever reads this limits that.
-  if (followMode) process.stdout.write('{"follow":"heard"}\n');
+  const heard = { follow: "heard", ...(hasOnlyRefusals() && { refused: true }) };
+  if (followMode) process.stdout.write(`${JSON.stringify(heard)}\n`);
   settleAgain();
   allowAnimationsAgain();
   noteStyleInputChange();
-  return takeServerEvents();
+  return takeServerEvents(followMode);
 }
 
 /** Whether the server, not the page's own start, asked for the page again. */

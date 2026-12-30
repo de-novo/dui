@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod animation_reads;
 mod inline_blocks;
 mod moved_wrappers;
+mod page_overflow;
 mod partial_pages;
 mod scrollbar_reads;
 mod zoom_reads;
@@ -243,6 +244,7 @@ pub(super) fn test_box(
         pixel_snapping: dui_layout::PixelSnapping::Auto,
         scroll_indicators: None,
         scroll_edge_lines: Vec::new(),
+        scroll_range: None,
         placed_transform: None,
         particle_view: None,
         copy_tint: None,
@@ -338,6 +340,7 @@ pub(super) fn measured_line_box() -> BoxNode {
         pixel_snapping: dui_layout::PixelSnapping::Auto,
         scroll_indicators: None,
         scroll_edge_lines: Vec::new(),
+        scroll_range: None,
         placed_transform: None,
         particle_view: None,
         copy_tint: None,

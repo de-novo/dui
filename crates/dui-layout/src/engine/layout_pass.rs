@@ -2,9 +2,12 @@
 
 use super::{
     after_layout, anchor, atomic_baseline,
-    atomic_inline::replay::{
-        replay_inline_atomic_contexts, replay_inside_tables,
-        resolve_inline_atomic_percentage_heights,
+    atomic_inline::{
+        known::KnownLayouts,
+        replay::{
+            replay_inline_atomic_contexts, replay_inside_tables,
+            resolve_inline_atomic_percentage_heights,
+        },
     },
     baseline_group,
     box_tree::absolute_root_box,
@@ -21,8 +24,8 @@ use super::{
     float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
-    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, margin_trim, math, max_items_per_line,
-    multicol, optical_insets, orthogonal,
+    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, math, max_items_per_line, multicol,
+    optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
     percentage_tracks, percentage_widths,
@@ -51,6 +54,7 @@ use taffy::{
 };
 
 /// Laid-out boxes before their transforms are applied.
+#[derive(Clone)]
 pub(super) struct Layout {
     pub(super) tree: BoxTree,
     pub(super) facts: LayoutFacts,
@@ -97,6 +101,7 @@ struct PassInput<'a> {
     input: &'a LayoutInput,
     ids: &'a BTreeSet<String>,
     root_sizing: RootSizing<'a>,
+    known: &'a KnownLayouts,
 }
 
 impl PassInput<'_> {
@@ -137,11 +142,13 @@ pub(super) async fn layout_impl(
     resolve_flow: bool,
     root_sizing: RootSizing<'_>,
 ) -> Result<Layout, LayoutError> {
+    let own = KnownLayouts::default();
     let pass = PassInput {
         model,
         input,
         ids,
         root_sizing,
+        known: root_sizing.known.unwrap_or(&own),
     };
     let wanted = units::wants_containers(model, &input.component);
     let mut containers = units::Containers::new();
@@ -222,7 +229,13 @@ async fn layout_pass(
         .and_then(|environment| environment.scrollbar);
     let writing_modes = WritingModes::of(component_root);
     turn().await;
-    let mut builder = Builder::new(&scope, containers, writing_modes, scrollbars, measurer);
+    let mut builder = Builder::new(
+        &scope,
+        containers,
+        writing_modes,
+        scrollbars,
+        (measurer, pass.known),
+    );
     if pass.outermost() {
         builder.note_viewport_gutter(component_root, &scope.inherited);
     }
@@ -282,6 +295,9 @@ async fn layout_pass(
         translate_tree(&mut root_box, gutter.left, 0.0);
     }
     turn().await;
+    if pass.outermost() {
+        scroll::growing_boxes::settle_absent_bars(&mut builder, &root_box);
+    }
     let mut facts = layout_facts(&builder);
     if broken.is_some() {
         split_inline::join(&mut root_box, whole_root);
@@ -352,10 +368,6 @@ async fn solve_sizes(
     turn().await;
     builder.compute_layout(root, available)?;
     turn().await;
-    if margin_trim::apply(builder)? {
-        builder.compute_layout(root, available)?;
-        turn().await;
-    }
     if pass.outermost() && placement::join_root_margins(builder, root)? {
         builder.compute_layout(root, available)?;
         turn().await;
@@ -548,7 +560,8 @@ fn apply_to_boxes(
     root_box: &mut BoxNode,
     pass: PassInput<'_>,
 ) -> Result<(), LayoutError> {
-    scroll::apply(builder, root_box, pass.viewport(), !pass.outermost())?;
+    let page = pass.outermost().then_some(pass.root_sizing.page_scroll);
+    scroll::apply(builder, root_box, pass.viewport(), page)?;
     after_layout::apply(
         builder,
         root_box,

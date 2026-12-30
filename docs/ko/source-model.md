@@ -159,7 +159,7 @@ CLI는 해당 문서에 빌드된 스타일과 공통 레이아웃 엔진을 적
 
 사각형을 읽을 때 최종 레이아웃 상자가 없으면 기존 4회 반복 안에서 이전 문서 하나를 요청할 수 있습니다. 기본값은 처음 기록한 비유한 값 쓰기입니다. 여러 쓰기가 남아 있으면 같은 요소의 미확정 기하 속성이 직접 참조한 쓰기를 우선할 수 있습니다. 이 선택은 측정 순서만 결정합니다. 실행기는 요소 16,384개와 직렬화한 근거 1 MiB까지만 수집합니다. 재생 시 앞선 조회 순서, 읽기 번호, API, XPath, 이전 비유한 값 쓰기와 트리·스타일시트·URL의 해시를 확인합니다. 미확정 응답 진단은 문서 해시에서 제외합니다. 뒤의 결과가 자신의 입력을 바꾸지 않도록 읽기 시점의 독립적인 근거가 없는 경우 선택한 구간 앞쪽의 미확정 사각형은 미확정으로 유지합니다. 서로 다른 경로에 대해 연이어 호출한 `getBoundingClientRect`는 각 상자가 독립적으로 증명되고 문서 해시도 같아야 합니다. 직후의 `getClientRects`는 같은 요소와 동일한 근거에서만 앞선 사각형을 공유합니다. 보고서는 이 응답에 `readTime`을 표시합니다. 클라이언트가 스타일을 다시 계산하며, 원래부터 잘못된 CSS는 그대로 둡니다.
 
-실행한 요소에는 `data-dui-scroll-left`, `data-dui-scroll-top`, `data-dui-scroll-max-left`, `data-dui-scroll-max-top` 리터럴 속성이 있을 수 있습니다. 변환기는 앱이 직접 넣은 이 예약 속성들을 제거합니다. 선택한 상태에서 양축의 범위를 측정했고 실제로 이동한 경우에만 내부 위치를 기록합니다. 복원 후 두 축의 실제 위치를 확인합니다. 화면에는 `layout-read-unknown`이 유지되며 비교에서 제외됩니다.
+실행한 요소에는 `data-dui-scroll-left`, `data-dui-scroll-top`, `data-dui-scroll-max-left`, `data-dui-scroll-max-top` 리터럴 속성이 있을 수 있습니다. 변환기는 앱이 직접 넣은 이 예약 속성들을 제거합니다. 선택한 상태에서 양축의 범위를 측정했고 실제로 이동한 경우에만 내부 위치를 기록합니다. 확장한 모델은 이 위치를 `initialScrollOffsetX`와 `initialScrollOffsetY`로 넘겨받으므로 레이아웃과 렌더러에 별도 규칙이 필요 없습니다. dui 레이아웃에서 스크롤할 수 있는 범위가 실행 때와 같고 위치가 정수 픽셀일 때만 넘겨받습니다. 그렇지 않으면 두 축의 위치를 이유와 함께 미해결로 남기고 요소를 시작 위치에 그립니다. 스크립트가 `scrollTop`이나 `scrollLeft`를 직접 설정한 경우는 아직 기록하지 않습니다([#3233](https://github.com/de-novo/dui/issues/3233)). 화면에는 `layout-read-unknown`이 유지되며 비교에서 제외됩니다.
 
 일반 흐름에 있는 요소의 `height: calc(100% - 1px)` 같은 높이를 계산할 때 공통 레이아웃은 부모의 확정된 [콘텐츠 박스 높이](https://www.w3.org/TR/css-sizing-3/#box-sizing)를 사용합니다. 고정된 최소·최대 높이를 적용한 뒤 `border-box`이면 위아래 패딩과 테두리를 뺍니다. 모델에는 캐스케이드에서 선택된 선언이 남습니다. 부모 높이가 자동이거나 필요한 가장자리 크기나 제약을 알 수 없거나 하위 트리가 숨겨져 있으면 계산을 미확정으로 둡니다. 배치 과정에서 기준 높이가 바뀌면 이 계산을 끄고 해당 컴포넌트를 한 번 더 배치합니다.
 
@@ -724,9 +724,13 @@ JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(
 
 버전 1은 추가로만 바뀐다. 이전 리더가 무시할 수 있는 새 선택 필드, 새 스타일 속성, 새 enum 값, 새 노드 종류는 버전 1에 남는다. 필드·enum 값·종류를 지우거나 이름을 바꾸거나, 선택 필드를 필수로 바꾸거나, 기존 값의 의미를 바꾸면 새 스키마 파일과 함께 `schemaVersion` 2가 되고, 그때부터 버전 1 파일과 리더는 바뀌지 않는다. `npm run check:source-model-additive`가 버전 1 스키마를 PR의 기준 브랜치와 비교해 삭제나 이름 변경이 있으면 실패한다. 리더는 모르는 버전을 거부한다.
 
+**은퇴한 스타일.** 이름 있는 화면에 나타나지 않고 앱도 쓰지 않는 스타일은 은퇴시킬 수 있다. `dui-core`의 `RETIRED_STYLES`가 이를 나열하며 변환기, 레이아웃, 렌더러, 셀, 지원 표에서 제외한다. 이름은 버전 1 스키마에 남으므로 이전에 저장한 맵이 계속 열리고, 초기값이 아닌 값은 적용되지 않는다고 보고한다. 새 페이지에서 해당 CSS 속성은 모델에 없는 속성으로 다룬다. 실제 값은 `unmodeledStyle`에 기록하고 그 요소에 보고하며, 요소는 나머지 스타일을 모두 적용해 그린다. 초기값, `initial`, 그리고 결과가 초기값인 `unset`·`revert`·`inherit`은 기록을 남기지 않는다. `revert-layer`와 `var()`가 든 값은 보고한다. 이 속성의 값 규칙이 더 이상 없기 때문이다.
+
 ## 11. 모델 그리기
 
 렌더러는 `dui-core`의 `SourceModel`을 읽는다. `dui-core`는 I/O가 없고 `wasm32-unknown-unknown`으로 빌드되므로 데스크톱 뷰어와 웹 캔버스가 리더 하나를 함께 쓴다. 모든 속성은 flexbox 엔진에 매핑된다. 참조 대상인 [GPUI](roadmap.md#default-pipeline)는 아래와 같이 매핑한다. 이렇게 그린 카드에는 근사 표시가 붙는다.
+
+[Rust 판독기](../../crates/dui-native-map/examples/platforms/swift/mod.rs)는 기록된 Swift 트리마다 Mac 검증에 쓰는 JavaScript 판독기와 결과를 비교한다. `npm run build:native-map` 후 `cargo test --locked -p dui-native-map --example native-map-tools recorded_calls_match_with_and_without_app_state`를 실행한다. 셰이더와 Core Image의 프로그램, 인수, 위치와 미확정 항목을 확인한다. 컴파일러로 트리를 갱신할 때만 Xcode가 필요하다.
 
 | 모델 | GPUI |
 | --- | --- |
@@ -753,3 +757,5 @@ JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(
 소스에서 증명된 비활성 속성은 모델 props에서만 그린다. 미리보기는 지원하는 시각 속성과 `aria-busy`, 그리고 이름이 소문자 토큰인 `data-*` 상태 속성을 전달한다. 뷰어가 예약한 `data-model-*`와 `data-dui-*`는 뷰어가 유지한다. 불리언 `aria-busy`는 문자열 `true` 또는 `false`다. 데이터 속성의 불리언 `true`는 문자열 `true`이고, 불리언 `false`, null, 미확정 값은 빠진다. 문자열과 숫자는 DOM 속성 API로 기록하므로 직렬화된 마크업에서 이스케이프된다. 이벤트 핸들러와 지원하지 않는 속성은 요소 밖에 남긴다. shadow host는 inert로 남는다.
 
 Lingo i18n.json에 JSON 카탈로그 경로 패턴 하나가 선언된 프로젝트에서는 리터럴 i18next 키를 미리 볼 수 있습니다. 추론된 $previewLocale 컨텍스트 슬롯은 locale.source를 정적 미리보기 기본값으로 사용합니다. 확인한 요청 언어는 sourceInputs 슬롯에 지정할 수 있습니다. 누락된 키, 보간 및 동적 키는 카드 진단에 표시됩니다.
+
+`cargo run --locked -p dui-check --example compare-chrome-motion` 명령으로 `adapters/render-gpui/fixtures/motion-cases.json`의 페이지를 Chrome과 비교한다. `--filter`로 일부를 선택하고 `--cases`로 테스트 사례가 담긴 JSON 배열 파일을 지정할 수 있다.

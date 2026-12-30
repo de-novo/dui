@@ -139,7 +139,15 @@ pub(super) fn paint_image_node(
     } else {
         let scale = window.scale_factor();
         let device = |draw| scale * crate::transform::raster_stretch(draw);
-        let sample = |image, covered| crate::nearest::sampled(values, image, covered, window);
+        let sample = |image, covered| {
+            let image = painter.context.images.borrow_mut().levels.sample(
+                painter.context.web,
+                values,
+                image,
+                covered,
+            );
+            crate::nearest::sampled(values, image, covered, window)
+        };
         let place = (area, opacity);
         fitted_picture(painter, (node, model_node), values, place, device, sample)
     };

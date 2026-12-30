@@ -1,8 +1,9 @@
 //! Every API that a page finds, and what of it is built. The host defines them from `describe`.
 use super::value::{Answer, Value};
 use super::{
-    abort, attributes, controls, cookies, css, document, dom, events, focus, illegal, lists,
-    markup, missing, nodes, observers, reflect, rules, storage, style, walker, window,
+    abort, attributes, controls, cookies, css, custom, document, dom, events, focus, illegal,
+    lists, markup, missing, nodes, observers, popover, reflect, rules, selection, shadow, storage,
+    style, walker, window,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -21,11 +22,13 @@ type Run = fn(u32, &[Value]) -> Answer;
 /// its letter says and then calls the function:
 ///
 /// `s` a text, `z` a text or an empty one for null, `n` a text or null, `b` a boolean, `i` a
-/// signed and `u` an unsigned integer, `d` a finite number, `o` an object of this DOM, `f` a
+/// signed and `u` an unsigned integer, `d` a finite number, `e` a number that can also be NaN or infinite,
+/// `x` a Blob or otherwise a text, `o` an object of this DOM, `f` a
 /// function or an object that listens, `D` an optional dictionary, `m` an object of this DOM or
 /// else a text, `v` an object of this DOM, a number or null, `l` a list of objects of
 /// this DOM, `*` any value. A capital letter allows `undefined`. After `+` the last letter
-/// goes for all other arguments.
+/// goes for all other arguments. A constructor
+/// with `T` gets the class that `new` was called on.
 pub struct Member(
     pub &'static str,
     pub &'static str,
@@ -44,6 +47,8 @@ enum Action {
     /// A field that the constructor of an event takes.
     Field(usize),
     Style(&'static str, bool),
+    /// A role or an ARIA property that only the class of an element knows.
+    Word(&'static str, bool),
     /// The constructor of an event with this interface.
     Event(&'static str),
 }
@@ -52,17 +57,22 @@ const TABLES: &[&[Member]] = &[
     abort::MEMBERS,
     attributes::MEMBERS,
     controls::MEMBERS,
+    custom::MEMBERS,
     document::MEMBERS,
     events::MEMBERS,
     focus::MEMBERS,
+    super::forms::MEMBERS,
     lists::MEMBERS,
     markup::MEMBERS,
     nodes::MEMBERS,
     observers::MEMBERS,
+    popover::MEMBERS,
     storage::MEMBERS,
     cookies::MEMBERS,
     css::MEMBERS,
     rules::MEMBERS,
+    selection::MEMBERS,
+    shadow::MEMBERS,
     style::MEMBERS,
     walker::MEMBERS,
     window::MEMBERS,
@@ -73,12 +83,18 @@ const TABLES: &[&[Member]] = &[
 const NAMES: &str = include_str!("names.txt");
 /// What a browser has beside the names of jsdom. jsdom defines the first on each event.
 const MORE: &[(&str, &str)] = &[
+    ("CSSStyleProperties", "WebkitClipPath= webkitClipPath="),
     ("Event", "isTrusted"),
     ("History", "scrollRestoration="),
+    (
+        "ElementInternals",
+        "checkValidity/0 form reportValidity/0 setFormValue/1 setValidity/0 states validationMessage validity willValidate",
+    ),
     (
         "HTMLElement",
         "popover= hidePopover/0 showPopover/0 togglePopover/0",
     ),
+    ("HTMLMediaElement", "error"),
     (
         "HTMLButtonElement",
         "popoverTargetAction= popoverTargetElement=",
@@ -87,6 +103,13 @@ const MORE: &[(&str, &str)] = &[
         "HTMLInputElement",
         "popoverTargetAction= popoverTargetElement=",
     ),
+];
+
+/// The interfaces that jsdom does not have, in the form of the names.
+const NEW: &[&str] = &[
+    "FormDataEvent:Event formData",
+    "ToggleEvent:Event newState oldState source",
+    "MediaError: MEDIA_ERR_ABORTED:1 MEDIA_ERR_NETWORK:2 MEDIA_ERR_DECODE:3 MEDIA_ERR_SRC_NOT_SUPPORTED:4",
 ];
 
 /// The page gets these from the host's own platform.
@@ -101,7 +124,8 @@ pub const GIVEN: &[&str] = &[
 ];
 
 struct Table {
-    interfaces: Vec<(&'static str, &'static str)>,
+    /// The place of each interface, and its parents up to the first.
+    interfaces: BTreeMap<&'static str, (u32, Vec<&'static str>)>,
     actions: Vec<(&'static str, &'static str, Action)>,
     lines: String,
 }
@@ -119,11 +143,11 @@ impl Table {
             }
         }
         let mut table = Self {
-            interfaces: Vec::new(),
+            interfaces: BTreeMap::new(),
             actions: Vec::new(),
             lines: String::new(),
         };
-        for line in NAMES.lines() {
+        for line in NAMES.lines().chain(NEW.iter().copied()) {
             let Some((head, members)) = line.split_once(' ') else {
                 if let Some((name, interface)) = line.split_once('=') {
                     let new = table.add(interface, name, rows.get(&(name, "", Kind::New)));
@@ -135,7 +159,8 @@ impl Table {
             if GIVEN.contains(&interface) {
                 continue;
             }
-            table.interfaces.push((interface, parent));
+            let place = table.interfaces.len() as u32;
+            table.interfaces.insert(interface, (place, vec![parent]));
             let row = rows.get(&(interface, "", Kind::New));
             let (new, arguments) = if events::is_event(interface) {
                 (table.action(interface, "", Action::Event(interface)), "sD")
@@ -151,6 +176,7 @@ impl Table {
                 table.member(interface, member, &rows);
             }
         }
+        table.follow();
         table
     }
     /// The number of an action and its arguments. -1 if it is not built.
@@ -216,6 +242,12 @@ impl Table {
         } else if interface == "CSSStyleProperties" {
             let set = Action::Style(name, true);
             (Some(Action::Style(name, false)), Some(set), "z")
+        } else if interface == "ElementInternals"
+            && writable
+            && reflect::rule("Element", name).is_some()
+        {
+            let set = Action::Word(name, true);
+            (Some(Action::Word(name, false)), Some(set), "n")
         } else {
             (field.map(Action::Field), None, "")
         };
@@ -231,10 +263,18 @@ impl Table {
             "G\t{interface}\t{name}\t{get}\t{set}\t{arguments}\t{writable}"
         );
     }
-    fn parents(&self, interface: &str) -> impl Iterator<Item = &'static str> {
-        let find = |name: &str| self.interfaces.iter().find(|(own, _)| *own == name);
-        std::iter::successors(find(interface), move |(_, parent)| find(parent))
-            .map(|(name, _)| *name)
+    /// Follows the parents of each interface.
+    fn follow(&mut self) {
+        let parent = |name: &str| self.interfaces.get(name)?.1.first().copied();
+        let follow = |name: &&'static str| std::iter::successors(parent(name), |one| parent(one));
+        let all: Vec<Vec<_>> = self
+            .interfaces
+            .keys()
+            .map(|n| follow(n).collect())
+            .collect();
+        for ((_, parents), all) in self.interfaces.values_mut().zip(all) {
+            *parents = all;
+        }
     }
 }
 
@@ -244,17 +284,26 @@ pub fn describe() -> String {
     TABLE.with(|table| table.lines.clone())
 }
 pub fn position(interface: &str) -> u32 {
-    let find = |(own, _): &(&str, &str)| *own == interface;
-    TABLE.with(|table| table.interfaces.iter().position(find).unwrap_or_default() as u32)
+    TABLE.with(|table| {
+        table
+            .interfaces
+            .get(interface)
+            .map_or(0, |(place, _)| *place)
+    })
 }
 /// The interface with this name, if there is one.
 pub fn known(interface: &str) -> Option<&'static str> {
-    let find = |(own, _): &&(&'static str, &str)| *own == interface;
-    TABLE.with(|table| table.interfaces.iter().find(find).map(|(own, _)| *own))
+    TABLE.with(|table| {
+        table
+            .interfaces
+            .get_key_value(interface)
+            .map(|(own, _)| *own)
+    })
 }
 /// Whether an object of `interface` also has the members of `parent`.
 pub fn inherits(interface: &str, parent: &str) -> bool {
-    TABLE.with(|table| table.parents(interface).any(|name| name == parent))
+    let parents = |table: &Table| Some(table.interfaces.get(interface)?.1.contains(&parent));
+    interface == parent || TABLE.with(parents).unwrap_or_default()
 }
 
 /// Calls the API with this number.
@@ -267,7 +316,7 @@ pub fn invoke(number: usize, this: u32, arguments: &[Value]) -> Answer {
     if !name.is_empty() && this != u32::MAX && !inherits(own, interface) {
         return illegal();
     }
-    let answer = act(action, this, arguments);
+    let answer = custom::reacting(|| act(action, this, arguments));
     focus::check()?;
     answer
 }
@@ -282,6 +331,8 @@ fn act(action: Action, this: u32, arguments: &[Value]) -> Answer {
         Action::Field(field) => events::field(this, field),
         Action::Style(name, false) => style::read(this, name),
         Action::Style(name, true) => style::write(this, name, arguments[0].text()),
+        Action::Word(name, false) => custom::word(this, name),
+        Action::Word(name, true) => custom::set_word(this, name, &arguments[0]),
     }
 }
 

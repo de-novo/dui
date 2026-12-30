@@ -5,10 +5,15 @@ mod following;
 mod mistakes;
 mod order;
 mod places;
+mod saved;
 mod source;
 
 pub(in crate::viewer) use self::source::ScreenSource;
-use self::{mistakes::Mistakes, places::Places};
+use self::{
+    mistakes::Mistakes,
+    places::Places,
+    saved::{Doubts, UNSURE},
+};
 use super::{
     Condition, Outcome,
     kept::{Job, Restylable},
@@ -18,8 +23,9 @@ use crate::{
     served_changes::{Harmless, Recorded, ServedAnswers},
     served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal, replaced},
 };
+use dui_render_browserless::budget::used_up_budget_of;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, sync::Arc};
+use std::{collections::BTreeMap, sync::Arc, time::Instant};
 
 pub(super) struct Picture {
     pub(super) number: u64,
@@ -40,6 +46,10 @@ struct Screen {
     /// When the viewer has to hear about it again.
     revision: u64,
     condition: Condition,
+    /// It is loading because nobody can tell whether the picture is old.
+    is_unsure: bool,
+    /// The last execution asked the server for everything after this.
+    began: Option<Instant>,
     /// What to say about a file that was saved after the picture, without a word of the server.
     silence: Option<Note>,
     /// Its page took something in and is not at rest for long already.
@@ -47,12 +57,17 @@ struct Screen {
     picture: Option<Picture>,
     /// The picture is of a save before the last one, and `inputs` are of an earlier picture.
     is_late: bool,
+    /// What stands there until the first picture: the same page before its scripts knew all sizes
+    /// that they ask for. It is never current, and nothing is compared with it.
+    early: Option<Picture>,
     /// What the picture was made of, or the same program at other addresses.
     inputs: ServedInputs,
     /// Earlier addresses still named by this page's worker after a confirmed replacement.
     replaced: ServedInputs,
     /// What the last execution loaded, when it gave no picture.
     failed: Option<ServedInputs>,
+    /// The news that were there when it was loaded last.
+    tried: u64,
     /// The page that `inputs` were loaded for, and what happened to its stylesheets since.
     kept: Option<Arc<dyn Restylable>>,
     swaps: SheetSwaps,
@@ -73,17 +88,31 @@ fn discard_replaced(confirmed: &mut ServedInputs, inputs: &mut ServedInputs, now
 }
 
 impl Screen {
+    /// Something can be newer than the picture. False when it was not called current anyway.
+    fn doubt(&mut self, revision: u64) -> bool {
+        let is_current = self.condition == Condition::Current;
+        if is_current {
+            self.condition = Condition::Loading;
+            self.revision = revision;
+        }
+        is_current
+    }
+
     fn new(revision: u64) -> Self {
         Self {
             revision,
             condition: Condition::Loading,
+            is_unsure: false,
+            began: None,
             silence: None,
             computes: false,
             picture: None,
             is_late: false,
+            early: None,
             inputs: ServedInputs::default(),
             replaced: ServedInputs::new(),
             failed: None,
+            tried: 0,
             kept: None,
             swaps: SheetSwaps::default(),
             waiting: Vec::new(),
@@ -134,8 +163,8 @@ impl Screen {
             });
         }
         if let Some(failed) = &self.failed {
-            // An end that names nothing it loaded cannot be compared, so it is tried again.
-            if !failed.is_empty() && reach(failed, now) == Reach::Same {
+            // An end that names nothing it loaded cannot be compared: see `try_again`.
+            if failed.is_empty() || reach(failed, now) == Reach::Same {
                 return None;
             }
             if pictured.is_none() {
@@ -184,6 +213,7 @@ impl Screen {
 
     /// Whether that is another picture.
     fn draw(&mut self, model: Arc<[u8]>, times: Value, revision: u64) -> bool {
+        self.early = None;
         match &mut self.picture {
             Some(known) if known.model == model => {
                 // It shows a later save as well.
@@ -201,6 +231,10 @@ impl Screen {
                 true
             }
         }
+    }
+
+    fn shown(&self) -> Option<&Picture> {
+        self.picture.as_ref().or(self.early.as_ref())
     }
 }
 
@@ -236,6 +270,7 @@ pub(super) struct Screens {
     /// What the server refuses, and what it said about that.
     mistakes: Mistakes,
     places: Places,
+    doubts: Doubts,
     /// A screen began to have nothing but what the sources say.
     sources_needed: bool,
 }
@@ -251,6 +286,7 @@ impl Screens {
             known,
             mistakes: Mistakes::default(),
             places: Places::default(),
+            doubts: Doubts::default(),
             sources_needed: false,
         }
     }
@@ -263,19 +299,25 @@ impl Screens {
             .map(|(name, screen)| {
                 let (condition, reason) = match (&screen.condition, &screen.silence) {
                     // Both say already that the picture is old.
+                    (Condition::Loading, _) if screen.is_unsure => ("unbuilt", Some(UNSURE)),
                     (Condition::Loading, _) => ("loading", None),
-                    (Condition::Failed(reason), _) => ("failed", Some(reason)),
+                    (Condition::Failed(reason), _) => ("failed", Some(reason.as_str())),
                     (Condition::Current, _) if screen.computes => ("computing", None),
-                    (Condition::Current, Some(Note::Opening(note))) => ("opening", Some(note)),
-                    (Condition::Current, Some(Note::Silent(note))) => ("silent", Some(note)),
+                    (Condition::Current, Some(Note::Opening(note))) => {
+                        ("opening", Some(note.as_str()))
+                    }
+                    (Condition::Current, Some(Note::Silent(note))) => {
+                        ("silent", Some(note.as_str()))
+                    }
                     (Condition::Current, None) => ("current", None),
                 };
                 json!({
                     "screen": name,
                     "condition": condition,
                     "reason": reason,
+                    "timeLimitMs": reason.and_then(used_up_budget_of),
                     "place": self.places.of(name),
-                    "picture": screen.picture.as_ref().map(|picture| json!({
+                    "picture": screen.shown().map(|picture| json!({
                         "number": picture.number,
                         "times": picture.times,
                     })),
@@ -285,10 +327,7 @@ impl Screens {
     }
 
     pub(super) fn model(&self, number: u64) -> Option<Arc<[u8]>> {
-        let mut pictures = self
-            .known
-            .values()
-            .filter_map(|screen| screen.picture.as_ref());
+        let mut pictures = self.known.values().filter_map(Screen::shown);
         pictures
             .find(|picture| picture.number == number)
             .map(|picture| Arc::clone(&picture.model))
@@ -358,9 +397,36 @@ impl Screens {
         if let Some(screen) = self.known.get_mut(name)
             && screen.condition != condition
         {
+            screen.is_unsure = false;
             screen.condition = condition;
             screen.revision = revision;
         }
+    }
+
+    /// The server announced a save, and only a look at all screens tells which ones it changes. Until
+    /// then none but the `shown` one, which hears of it itself, is called current.
+    pub(super) fn wait_for_look(&mut self, shown: &str, revision: u64) {
+        for (name, screen) in &mut self.known {
+            if name != shown {
+                screen.doubt(revision);
+            }
+        }
+    }
+
+    /// No longer calls `name` current. False when it was not.
+    pub(super) fn doubt(&mut self, name: &str, revision: u64) -> bool {
+        let screen = self.known.get_mut(name);
+        screen.is_some_and(|screen| screen.doubt(revision))
+    }
+
+    /// Whether the page of `name` used up its processor time. When its scripts do end, the same page
+    /// can do better while the computer has less to do.
+    pub(super) fn ran_out_of_time(&self, name: &str) -> bool {
+        let screen = self.known.get(name);
+        screen.is_some_and(|screen| match &screen.condition {
+            Condition::Failed(reason) => used_up_budget_of(reason).is_some(),
+            Condition::Loading | Condition::Current => false,
+        })
     }
 
     /// Takes back what is said to be wrong with `name`: a later version of it is being opened.
@@ -391,6 +457,21 @@ impl Screens {
         }
     }
 
+    /// Shows what the page of `name` is before it knows all its sizes, unless it had a picture
+    /// before: one that is complete is worth more than this one.
+    pub(super) fn show_early(&mut self, name: &str, model: Arc<[u8]>, times: Value, revision: u64) {
+        if let Some(screen) = self.known.get_mut(name)
+            && screen.picture.is_none()
+        {
+            screen.early = Some(Picture {
+                number: revision,
+                model,
+                times,
+            });
+            screen.revision = revision;
+        }
+    }
+
     /// Takes the end of an execution. A failure keeps the last good picture. So does a page
     /// that opened without a script of that picture, which this gives.
     pub(super) fn finish(
@@ -401,6 +482,8 @@ impl Screens {
     ) -> Option<ServedInput> {
         let screen = self.known.get_mut(name)?;
         screen.loaded = true;
+        screen.is_unsure = false;
+        screen.began = Some(outcome.began);
         let lost = lost(&outcome.refused, &screen.inputs).cloned();
         if let Err(reason) = &outcome.picture {
             let known = self.mistakes.hear(reason);
@@ -455,6 +538,7 @@ impl Screens {
         };
         if screen.draw(model, times, revision) {
             screen.is_late = true;
+            screen.is_unsure = false;
             screen.condition = Condition::Loading;
             screen.revision = revision;
             // That page belongs to the picture before.
@@ -524,8 +608,9 @@ impl Screens {
     /// changed, but not whether an error that the server told it concerns it.
     pub(super) fn compare(&mut self, shown: &str, answers: &ServedAnswers, revision: u64) {
         let over = self.mistakes.compare(&answers.now);
+        self.doubts.learn(&answers.varied);
         for (name, screen) in &mut self.known {
-            let before = screen.condition.clone();
+            let before = (screen.condition.clone(), screen.is_unsure);
             let condition = if name == shown {
                 discard_replaced(&mut screen.replaced, &mut screen.inputs, &answers.now);
                 self.mistakes.after(screen, &answers.now)
@@ -537,10 +622,36 @@ impl Screens {
             };
             if let Some(condition) = condition {
                 screen.condition = condition;
+                // What is known to be old needs no doubt.
+                screen.is_unsure &= screen.condition == Condition::Loading
+                    && reach(&screen.inputs, &answers.now) == Reach::Same;
             }
-            if screen.condition != before {
+            if name != shown {
+                screen.suspect(&self.doubts);
+            }
+            if (screen.condition.clone(), screen.is_unsure) != before {
                 screen.revision = revision;
             }
+        }
+    }
+
+    /// Lets those load again that failed and name nothing they loaded, when there are other `news`
+    /// than at their last load. Without any they would only fail again, and the end of each load
+    /// asks for another look at all screens.
+    pub(super) fn try_again(&mut self, shown: &str, news: u64, revision: u64) {
+        for (name, screen) in &mut self.known {
+            let is_nameless = screen.failed.as_ref().is_some_and(ServedInputs::is_empty);
+            if name != shown && is_nameless && screen.tried != news {
+                screen.condition = Condition::Loading;
+                screen.revision = revision;
+            }
+        }
+    }
+
+    /// The screen `name` is loaded now, after so many `news`.
+    pub(super) fn tries(&mut self, name: &str, news: u64) {
+        if let Some(screen) = self.known.get_mut(name) {
+            screen.tried = news;
         }
     }
 

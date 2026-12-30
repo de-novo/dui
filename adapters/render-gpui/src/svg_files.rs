@@ -201,6 +201,14 @@ pub(crate) fn serialize_svg_node(
     if depth > 0 && inline_svg::hidden_resource(tag, &declarations) {
         return Ok(());
     }
+    // A broken filter can hide its source or leave dangling primitive inputs.
+    // Skip it as a unit, including references that precede the definition.
+    if tag == "filter" && unresolved_filter(node, env, walk) {
+        if let Some(id) = svg_dom_id(node) {
+            walk.omitted_filters.insert(id);
+        }
+        return Ok(());
+    }
     let mut attrs = literal_attributes(node)?;
     style_references(node, &mut attrs)?;
     let dom_id = svg_dom_id(node);
@@ -222,6 +230,15 @@ pub(crate) fn serialize_svg_node(
         env,
         &mut attrs,
     );
+    if let Some(id) = attrs
+        .get("filter")
+        .and_then(|text| text.trim().strip_prefix("url("))
+        .and_then(|text| text.strip_suffix(')'))
+        .and_then(|text| text.trim().trim_matches(['\'', '"']).strip_prefix('#'))
+        && walk.omitted_filters.contains(id)
+    {
+        attrs.remove("filter");
+    }
     outermost_attributes(depth, &declarations, (tag, color), walk, &mut attrs);
     let anchor = inline_svg::text_anchor::resolve(tag, &mut attrs, scope.anchor);
     let aligned = inline_svg::text_anchor::align(tag, &mut attrs, scope.aligned);
@@ -274,6 +291,30 @@ pub(crate) fn serialize_svg_node(
         out.push_str("</g>");
     }
     Ok(())
+}
+
+fn unresolved_filter(node: &Value, env: &RenderEnv, walk: &mut inline_svg::SvgWalk) -> bool {
+    let mut unresolved = false;
+    for step in child_nodes(node) {
+        let tag = step["tag"].as_str().unwrap_or_default();
+        let property = match tag {
+            "feFlood" | "feDropShadow" => "filterFloodColor",
+            "feDiffuseLighting" | "feSpecularLighting" => "filterLightingColor",
+            _ => continue,
+        };
+        let (declarations, size) = svg_declarations(step, env);
+        if let Some(winner) = declarations
+            .iter()
+            .rev()
+            .find(|d| d["property"] == property)
+            && let Some(dui_layout::SvgStyle::Unsupported(reason)) =
+                svg_declaration(tag, winner, size, env)
+        {
+            walk.issues.push((property.into(), reason.into()));
+            unresolved = true;
+        }
+    }
+    unresolved
 }
 
 fn child_nodes(node: &Value) -> &[Value] {
@@ -691,7 +732,7 @@ pub(crate) fn serialize_svg_with(
     };
     serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
     // A `use` came before the element it instantiates moved its transform.
-    if walk.instances.needs_second_pass() {
+    if walk.instances.needs_second_pass() || !walk.omitted_filters.is_empty() {
         out.clear();
         walk.issues.clear();
         walk.dropped.clear();

@@ -169,7 +169,9 @@ fn no_web_or_gpui_credit_for_host_comparisons() -> Result {
         assert_eq!(source["reason"], "assertion-failed");
         assert_eq!(
             source["check"],
-            format!("npm --prefix adapters/render-web run check -- --cell {c}")
+            format!(
+                "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell {c}"
+            )
         );
         let row = single(
             arr(&gpui["cells"])?.iter().filter(|r| r["cell"] == c),

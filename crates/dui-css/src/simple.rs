@@ -17,9 +17,8 @@ use corner_shape::corner_shape;
 use dui_core::source_model::{SimpleValue, StyleProperty as P, StyleValue as V};
 use grammars::{
     baseline_metric, combine_upright, contained_size, containment, emphasis_mark,
-    emphasis_position, image_orientation, line_width, margin_trim, marker_reference, paint_order,
-    size_adjust, snap_align, snap_type, text_box_edge, text_justify, user_length, user_radius,
-    will_change,
+    emphasis_position, image_orientation, line_width, marker_reference, paint_order, size_adjust,
+    snap_align, snap_type, text_box_edge, text_justify, user_length, user_radius, will_change,
 };
 use placement::{placement_area, placement_fallbacks};
 use words::{math_depth, names, number, quoted_text, word_set};
@@ -309,7 +308,6 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     row("break-after", P::BreakAfter, CssInput::Same),
     row("column-height", P::ColumnHeight, CssInput::Same),
     row("column-wrap", P::ColumnWrap, CssInput::Same),
-    row("flex-line-count", P::BalancedLineCount, CssInput::Same),
     row("contain", P::Containment, CssInput::With(containment)),
     row(
         "contain-intrinsic-width",
@@ -322,8 +320,6 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         CssInput::With(contained_size),
     ),
     row("content-visibility", P::ContentVisibility, CssInput::Same),
-    row("frame-sizing", P::EmbeddedContentSizing, CssInput::Same),
-    row("margin-trim", P::MarginTrim, CssInput::With(margin_trim)),
     row("shape-margin", P::WrapShapeMargin, CssInput::Same),
     row(
         "shape-image-threshold",
@@ -532,7 +528,6 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
             &["trim-end", "space-end", "allow-end"],
         ]),
     ),
-    row("baseline-source", P::BaselineSource, CssInput::Same),
     row("orphans", P::MinimumLinesBeforeBreak, CssInput::Same),
     row("widows", P::MinimumLinesAfterBreak, CssInput::Same),
     row("math-depth", P::MathDepth, CssInput::With(math_depth)),

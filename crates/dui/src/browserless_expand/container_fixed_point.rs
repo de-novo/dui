@@ -79,6 +79,8 @@ pub(crate) struct ContainerFixedPointExpansion {
     pub(crate) converged: bool,
     pub(crate) rounds: usize,
     pub(crate) proven_container_inline_sizes: BTreeMap<String, f64>,
+    /// The same sizes by the place of the container, for a later state of the document.
+    pub(crate) sizes_by_place: BTreeMap<String, f64>,
     pub(crate) layout_error: Option<String>,
     /// The layout of `expanded`, where the containers asked for one.
     pub(crate) layout: Option<PageLayout>,
@@ -110,7 +112,8 @@ pub(crate) fn expand_container_query_fixed_point(
 type Expand =
     fn(&sm::SourceModel, &dui_expand::ExpandOptions) -> Result<ExpandedModel, ExpandError>;
 
-/// `known` are the sizes in an earlier state of the document. If its layout proves them again,
+/// `known` are the sizes in an earlier state of the document, by the place of the container: the
+/// page may have got other elements since. If its layout proves them again,
 /// they are the end that the rounds without them come to: no size in the proof depends on what
 /// its container holds, so from the outermost one on there is only one.
 pub(super) fn expand_container_query_fixed_point_with(
@@ -130,6 +133,7 @@ pub(super) fn expand_container_query_fixed_point_with(
             converged: true,
             rounds: 1,
             proven_container_inline_sizes: BTreeMap::new(),
+            sizes_by_place: BTreeMap::new(),
             layout_error: None,
             layout: None,
             times,
@@ -144,8 +148,8 @@ pub(super) fn expand_container_query_fixed_point_with(
     let mut times = StepTimes::default();
     if !known.is_empty() {
         let round = pages.round(&mut times, fonts, known)?;
-        if round.proven == *known {
-            return Ok(round.settled(1, None, times));
+        if pages.by_place(&round) == *known {
+            return Ok(pages.settled(round, 1, None, times));
         }
     }
     let mut proven = BTreeMap::new();
@@ -156,7 +160,7 @@ pub(super) fn expand_container_query_fixed_point_with(
             layout_error.get_or_insert(error);
         }
         if round.proven == proven {
-            return Ok(round.settled(number, layout_error, times));
+            return Ok(pages.settled(round, number, layout_error, times));
         }
         // A proven container width must be a stable consequence of the structural
         // input proof: inline-size containment keeps the layout of contents from
@@ -179,10 +183,47 @@ pub(super) fn expand_container_query_fixed_point_with(
         converged: false,
         rounds: CONTAINER_QUERY_FIXED_POINT_MAX_ROUNDS,
         proven_container_inline_sizes: BTreeMap::new(),
+        sizes_by_place: BTreeMap::new(),
         layout_error,
         layout: None,
         times,
     })
+}
+
+/// The sizes of the query containers in one state of a document after another. Each expansion
+/// starts with those that the states before left, under the same rule as any known size: they
+/// count only when its own layout proves all of them again.
+#[derive(Default)]
+pub(super) struct SeenContainers(BTreeMap<String, f64>);
+
+impl SeenContainers {
+    /// Adds `sizes` by place, from a layout elsewhere.
+    pub(super) fn note(&mut self, sizes: &BTreeMap<String, f64>) {
+        self.0
+            .extend(sizes.iter().map(|(place, size)| (place.clone(), *size)));
+    }
+
+    /// Expands `model`, the next state.
+    pub(super) fn expand(
+        &mut self,
+        fonts: &mut crate::archive_text::FontSession<'_>,
+        model: &sm::SourceModel,
+        options: &dui_expand::ExpandOptions,
+    ) -> Result<ContainerFixedPointExpansion, ExpandError> {
+        // A document that is still being built has some of the containers only.
+        let mut components = model.components.iter();
+        let known = components
+            .find(|component| component.id == options.component)
+            .map(|component| dui_expand::sizes_of_places_in(&component.root, &self.0))
+            .unwrap_or_default();
+        let expand = dui_expand::expand_model;
+        let expansion =
+            expand_container_query_fixed_point_with(fonts, model, options, expand, &known)?;
+        // What this state does not prove any more is not offered to the next one.
+        self.0.retain(|place, _| !known.contains_key(place));
+        self.note(&expansion.sizes_by_place);
+        Ok(expansion)
+    }
 }
 
 struct ContainerRounds<'a> {
@@ -233,23 +274,31 @@ impl ContainerRounds<'_> {
             layout_error,
         })
     }
-}
 
-impl ContainerRound {
-    /// The end of the rounds, when this one proved the sizes that it was given.
+    fn by_place(&self, round: &ContainerRound) -> BTreeMap<String, f64> {
+        let mut components = round.expanded.model.components.iter();
+        components
+            .find(|component| component.id == self.options.component)
+            .map(|component| dui_expand::sizes_by_place(&component.root, &round.proven))
+            .unwrap_or_default()
+    }
+
+    /// The end of the rounds, when `round` proved the sizes that it was given.
     fn settled(
-        self,
+        &self,
+        round: ContainerRound,
         rounds: usize,
         layout_error: Option<String>,
         times: StepTimes,
     ) -> ContainerFixedPointExpansion {
         ContainerFixedPointExpansion {
-            expanded: self.expanded,
+            sizes_by_place: self.by_place(&round),
+            expanded: round.expanded,
             converged: true,
             rounds,
-            proven_container_inline_sizes: self.proven,
+            proven_container_inline_sizes: round.proven,
             layout_error,
-            layout: self.layout,
+            layout: round.layout,
             times,
         }
     }
@@ -259,33 +308,34 @@ impl ContainerRound {
 mod tests {
     use super::{super::runtime_stylesheets::runtime_stylesheet_cascade, *};
     use crate::archive_text::FontSession;
-    use serde_json::{Map, json};
+    use serde_json::{Map, Value, json};
 
-    /// A container of 300 pixels in a page of 400, and an element inside whose color a query of
-    /// its size decides.
-    fn page() -> sm::SourceModel {
-        let location = json!({"file":"a.html","line":1,"column":1,"start":0,"end":1});
+    fn location() -> Value {
+        json!({"file":"a.html","line":1,"column":1,"start":0,"end":1})
+    }
+
+    /// An element, with its place in the document where `place` is not empty.
+    fn element(id: &str, tag: &str, class: &str, place: &str, children: Value) -> Value {
+        let mut element = json!({"kind":"element","id":id,"tag":tag,"location":location(),
+            "props":{"className":{"kind":"literal","value":class}},"children":children});
+        if !place.is_empty() {
+            element["props"]["data-dui-execution-xpath"] = json!({"kind":"literal","value":place});
+        }
+        element
+    }
+
+    fn document(root: &Value, css: &str) -> sm::SourceModel {
         let file = |path: &str, language: &str| json!({"path":path,"language":language,"sha256":"0".repeat(64)});
-        let element = |id: &str, class: &str, children: serde_json::Value| {
-            json!({"kind":"element","id":id,"tag":"div","location":location,
-                "props":{"className":{"kind":"literal","value":class}},"children":children})
-        };
         // Nothing around the page can turn its lines, or the query would stay undecided.
-        let around = |tag: &str| json!({"tag":tag,"closed":true,"classes":[],"attributes":{},"location":location});
-        let inner = element("inner@0", "inner", json!([]));
-        let root = element("root@0", "outer", json!([inner]));
+        let around = |tag: &str| json!({"tag":tag,"closed":true,"classes":[],"attributes":{},"location":location()});
         let mut model: sm::SourceModel = serde_json::from_value(json!({
             "schemaVersion":1,
             "extractor":{"name":"test","version":"0"},
             "files":[file("a.html", "html"), file("browserless-runtime-stylesheet/0000-style.css", "css")],
-            "components":[{"id":"page","name":"page","location":location,"root":root}],
+            "components":[{"id":"page","name":"page","location":location(),"root":root}],
             "documentStyle":{"mountAncestors":[around("html"), around("body")]}
         }))
         .expect("model");
-        let css = "*{box-sizing:border-box}
-            .outer{container-type:inline-size;width:300px}
-            .inner{color:#010203}
-            @container (min-width:250px){.inner{color:#ff0000}}";
         let execution = json!({"stylesheets": [
             {"kind": "style", "status": "readable", "media": "", "cssText": css},
         ]});
@@ -294,10 +344,42 @@ mod tests {
         model
     }
 
-    #[test]
-    fn known_container_sizes_come_to_the_same_page() {
-        let model = page();
-        let options = dui_expand::ExpandOptions {
+    const STYLES: &str = "*{box-sizing:border-box}
+        .outer{container-type:inline-size;width:300px}
+        .small{width:200px}
+        .inner{color:#010203}
+        @container (min-width:250px){.inner{color:#ff0000}}";
+
+    /// A container of 300 pixels in a page of 400, and an element inside whose color a query of
+    /// its size decides.
+    fn page() -> sm::SourceModel {
+        let inner = element("inner@0", "div", "inner", "", json!([]));
+        document(
+            &element("root@0", "div", "outer", "", json!([inner])),
+            STYLES,
+        )
+    }
+
+    /// One container after another, each with its class and place, behind `added` elements.
+    fn row(added: usize, containers: &[(&str, &str)]) -> sm::SourceModel {
+        let added = (0..added).map(|at| element(&format!("added@{at}"), "p", "", "", json!([])));
+        let containers = containers.iter().enumerate().map(|(at, (class, place))| {
+            let inner = element(&format!("inner@{at}"), "div", "inner", "", json!([]));
+            element(&format!("outer@{at}"), "div", class, place, json!([inner]))
+        });
+        let children: Vec<Value> = added.chain(containers).collect();
+        let root = element(
+            "root@0",
+            "main",
+            "",
+            "/html[1]/body[1]/main[1]",
+            json!(children),
+        );
+        document(&root, STYLES)
+    }
+
+    fn options() -> dui_expand::ExpandOptions {
+        dui_expand::ExpandOptions {
             component: "page".to_owned(),
             values: Default::default(),
             viewport: Some(dui_expand::Viewport {
@@ -310,13 +392,122 @@ mod tests {
             root_font_size: Some(16.0),
             settled_execution: true,
             proven_container_inline_sizes: BTreeMap::new(),
-        };
-        let expand = |known: &BTreeMap<String, f64>| {
-            let mut fonts = FontSession::new(std::path::Path::new("model.json"));
-            let expand = dui_expand::expand_model;
-            expand_container_query_fixed_point_with(&mut fonts, &model, &options, expand, known)
-                .expect("expansion")
-        };
+        }
+    }
+
+    fn expand_with(
+        model: &sm::SourceModel,
+        known: &BTreeMap<String, f64>,
+    ) -> ContainerFixedPointExpansion {
+        let mut fonts = FontSession::new(std::path::Path::new("model.json"));
+        let expand = dui_expand::expand_model;
+        expand_container_query_fixed_point_with(&mut fonts, model, &options(), expand, known)
+            .expect("expansion")
+    }
+
+    /// How often the styles of the page were worked out.
+    fn style_passes(expansion: &ContainerFixedPointExpansion) -> u64 {
+        let times = serde_json::to_value(&expansion.times).expect("times");
+        times["style"]["count"].as_u64().expect("a count")
+    }
+
+    const FIRST: &str = "/html[1]/body[1]/main[1]/div[1]";
+    const SECOND: &str = "/html[1]/body[1]/main[1]/div[2]";
+    const THIRD: &str = "/html[1]/body[1]/main[1]/div[3]";
+
+    #[test]
+    fn elements_added_before_a_container_leave_its_size_known() {
+        let containers = [("outer", FIRST), ("outer small", SECOND)];
+        let before = expand_with(&row(0, &containers), &BTreeMap::new());
+        let sizes = BTreeMap::from([(FIRST.to_owned(), 300.0), (SECOND.to_owned(), 200.0)]);
+        assert_eq!(before.sizes_by_place, sizes);
+        let more = row(3, &containers);
+        let afresh = expand_with(&more, &BTreeMap::new());
+        assert_ne!(
+            afresh.proven_container_inline_sizes, before.proven_container_inline_sizes,
+            "the added elements change the ids"
+        );
+        assert!(style_passes(&afresh) > 1);
+        let again = expand_with(&more, &before.sizes_by_place);
+        assert_eq!(style_passes(&again), 1);
+        assert_eq!(again.sizes_by_place, sizes);
+        assert_eq!(again.expanded.model, afresh.expanded.model);
+    }
+
+    #[test]
+    fn a_container_of_another_size_starts_the_styles_over() {
+        let known = expand_with(
+            &row(0, &[("outer", FIRST), ("outer", SECOND)]),
+            &BTreeMap::new(),
+        );
+        for containers in [
+            // The second one got smaller.
+            &[("outer", FIRST), ("outer small", SECOND)][..],
+            // A smaller one came in before both, so that each place has another container.
+            &[("outer small", FIRST), ("outer", SECOND), ("outer", THIRD)],
+            // The second one is gone.
+            &[("outer", FIRST)],
+        ] {
+            let page = row(1, containers);
+            let afresh = expand_with(&page, &BTreeMap::new());
+            let again = expand_with(&page, &known.sizes_by_place);
+            assert_eq!(
+                style_passes(&again),
+                style_passes(&afresh) + 1,
+                "{containers:?}"
+            );
+            assert_eq!(again.sizes_by_place, afresh.sizes_by_place);
+            assert_eq!(again.expanded.model, afresh.expanded.model);
+        }
+    }
+
+    #[test]
+    fn each_state_of_a_document_starts_with_the_sizes_of_the_states_before() {
+        let mut seen = SeenContainers::default();
+        let mut fonts = FontSession::new(std::path::Path::new("model.json"));
+        for (containers, one_pass) in [
+            (&[("outer", FIRST), ("outer small", SECOND)][..], false),
+            (&[("outer", FIRST), ("outer small", SECOND)], true),
+            // The document is built again, and has one of them only.
+            (&[("outer", FIRST)], true),
+            (&[("outer", FIRST), ("outer small", SECOND)], true),
+            // The first one got smaller.
+            (&[("outer small", FIRST), ("outer small", SECOND)], false),
+            (&[("outer small", FIRST), ("outer small", SECOND)], true),
+            // The second one is no container any more.
+            (&[("outer small", FIRST), ("", SECOND)], false),
+            (&[("outer small", FIRST), ("", SECOND)], true),
+        ] {
+            let page = row(0, containers);
+            let afresh = expand_with(&page, &BTreeMap::new());
+            let next = seen
+                .expand(&mut fonts, &page, &options())
+                .expect("expansion");
+            assert_eq!(style_passes(&next) == 1, one_pass, "{containers:?}");
+            assert_eq!(next.sizes_by_place, afresh.sizes_by_place);
+            assert_eq!(next.expanded.model, afresh.expanded.model);
+        }
+    }
+
+    #[test]
+    fn two_containers_at_one_path_keep_sizes_of_their_own() {
+        // The paths of two documents, or of two shadow trees, can be the same.
+        let page = row(0, &[("outer", FIRST), ("outer small", FIRST)]);
+        let afresh = expand_with(&page, &BTreeMap::new());
+        let sizes = &afresh.sizes_by_place;
+        assert_eq!(sizes, &afresh.proven_container_inline_sizes);
+        assert_eq!(sizes.values().copied().collect::<Vec<_>>(), [300.0, 200.0]);
+        // A size that was known while one container had the path goes to neither of them.
+        let one = expand_with(&row(0, &[("outer", FIRST)]), &BTreeMap::new());
+        let again = expand_with(&page, &one.sizes_by_place);
+        assert_eq!(style_passes(&again), style_passes(&afresh) + 1);
+        assert_eq!(again.expanded.model, afresh.expanded.model);
+    }
+
+    #[test]
+    fn known_container_sizes_come_to_the_same_page() {
+        let model = page();
+        let expand = |known: &BTreeMap<String, f64>| expand_with(&model, known);
         let new = expand(&BTreeMap::new());
         let sizes = &new.proven_container_inline_sizes;
         assert_eq!(sizes.values().copied().collect::<Vec<_>>(), [300.0]);

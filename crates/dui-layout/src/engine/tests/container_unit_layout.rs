@@ -500,6 +500,133 @@ fn column_stretch_requires_a_definite_single_line_cross_size() {
     }
 }
 
+/// The settings page of shadcn-store: a query container in a column, with a label for screen
+/// readers in it. The label is out of the flow, as wide as its text and counts from outside the
+/// container, so the contents are not laid out apart from it. A stretched item is as wide as
+/// the column all the same: 358 px at 390x844 and 896 px at 1440x920 in Chrome 159.
+#[test]
+fn a_label_that_leaves_a_container_does_not_hide_the_stretched_width() {
+    use sm::StyleProperty as P;
+    let case = |width: f64, item_rules: Vec<_>| {
+        let mut label = element("label", "label", vec![text("t", "Bio")]);
+        label.style.extend([
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Height, px(1.)),
+        ]);
+        let mut item = element("item", "div", vec![sm::Node::Element(label)]);
+        item.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::ContainerType, keyword("inline-size")),
+        ]);
+        item.style.extend(item_rules);
+        let mut column = element("column", "div", vec![sm::Node::Element(item)]);
+        column.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::Width, px(width)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(column)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        let item = box_by_id(&tree, "item");
+        assert!(
+            item.unresolved
+                .iter()
+                .any(|entry| entry == crate::engine::containment::INLINE_SIZE_UNSUPPORTED[1]),
+            "{:?}",
+            item.unresolved
+        );
+        (facts["item"].inline_size_input_proven, item.width)
+    };
+    for width in [358., 896.] {
+        assert_eq!(case(width, vec![]), (true, width));
+    }
+    for (property, value) in [
+        (P::AlignSelf, "start"),
+        (P::MarginStart, "auto"),
+        (P::MarginEnd, "auto"),
+    ] {
+        let rules = vec![declaration(property, keyword(value))];
+        assert!(!case(358., rules).0, "{property:?}");
+    }
+}
+
+/// The theme list of the same page and `/dashboard/default-v1` of next-shadcn-admin: the label
+/// leaves the outer container, and the boxes in question are in it. In Chrome 159 the theme
+/// list is 856 px wide at 1440x920, 896 px less a padding of 20 px on both sides.
+#[test]
+fn a_label_that_leaves_a_container_does_not_hide_the_widths_in_it() {
+    use sm::StyleProperty as P;
+    let column = || {
+        [
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+        ]
+    };
+    let contained = || declaration(P::ContainerType, keyword("inline-size"));
+    let case = |outer_width: Option<sm::StyleValue>, outer_rules: Vec<_>, in_grid: bool| {
+        let mut label = element("label", "label", vec![text("t", "Theme")]);
+        label.style.extend([
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Height, px(1.)),
+        ]);
+        let mut list = element("list", "div", vec![]);
+        list.style.extend(column());
+        list.style.push(contained());
+        let list = if in_grid {
+            let mut grid = displayed(
+                element("grid", "div", vec![sm::Node::Element(list)]),
+                "grid",
+            );
+            grid.style.push(declaration(
+                P::GridTemplateColumns,
+                fixed_grid_tracks(&[856.]),
+            ));
+            grid
+        } else {
+            list
+        };
+        let children = vec![sm::Node::Element(label), sm::Node::Element(list)];
+        let mut outer = element("outer", "div", children);
+        outer.style.extend(column());
+        outer.style.push(contained());
+        outer
+            .style
+            .extend(outer_width.map(|width| declaration(P::Width, width)));
+        outer.style.extend(outer_rules);
+        let mut page = element("page", "div", vec![sm::Node::Element(outer)]);
+        page.style.extend(column());
+        page.style.push(declaration(P::Width, px(900.)));
+        let root = element("root", "div", vec![sm::Node::Element(page)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        let note = crate::engine::containment::INLINE_SIZE_UNSUPPORTED[1];
+        let outer = box_by_id(&tree, "outer");
+        assert!(outer.unresolved.iter().any(|entry| entry == note));
+        (
+            facts["list"].inline_size_input_proven,
+            box_by_id(&tree, "list").width,
+        )
+    };
+    for in_grid in [false, true] {
+        assert_eq!(case(Some(px(856.)), vec![], in_grid), (true, 856.));
+        let unknown = || unproven_test_length("unknown");
+        assert!(!case(Some(unknown()), vec![], in_grid).0);
+        let direction = vec![declaration(P::Direction, unknown())];
+        assert!(!case(Some(px(856.)), direction, in_grid).0);
+        // Without a stretched width the outer container is as wide as what is in it. The note
+        // on it is a real doubt then, and the width in it stays open.
+        for (property, value) in [
+            (P::AlignSelf, keyword("start")),
+            (P::MarginStart, keyword("auto")),
+            (P::Position, keyword("absolute")),
+        ] {
+            let rules = vec![declaration(property, value)];
+            assert!(!case(None, rules, in_grid).0, "{property:?}");
+        }
+        assert!(case(None, vec![], in_grid).0);
+    }
+}
+
 /// Flexbox §4.5: only along the line does the automatic minimum of an item count its contents.
 #[test]
 fn a_width_across_the_line_does_not_count_the_contents() {

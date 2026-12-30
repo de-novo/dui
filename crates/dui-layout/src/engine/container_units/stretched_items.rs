@@ -1,7 +1,7 @@
 //! The items that a flex container makes as wide as the room it has for them, whatever is in them.
 
 use super::sizing_proof::atomic_parent_context_unproven;
-use crate::engine::tree_build::record::{Record, record_geometry_unproven};
+use crate::engine::{containment::INLINE_SIZE_UNSUPPORTED, tree_build::record::Record};
 use dui_core::source_model as sm;
 use taffy::prelude::{FlexDirection, FlexWrap, Style};
 
@@ -33,15 +33,26 @@ pub(super) fn column_item_stretches_inline(
         // With no ratio or inline gutter feedback, the item's block limits
         // cannot change the single line's definite cross size (Flexbox §9.4).
         // The caller has already rejected inline scrollbar risk.
-        && !record.unresolved.iter().any(|entry| {
-            use sm::StyleProperty as P;
-            match crate::unresolved_entry_property(entry) {
-                Some(P::Height | P::MinHeight | P::MaxHeight) if style.aspect_ratio.is_none() => false,
-                property => property.is_none_or(crate::property_affects_geometry),
-            }
+        && !open_beside_containment(record, |property| match property {
+            sm::StyleProperty::Height
+            | sm::StyleProperty::MinHeight
+            | sm::StyleProperty::MaxHeight => style.aspect_ratio.is_some(),
+            property => crate::property_affects_geometry(property),
         })
-        && !record_geometry_unproven(parent)
+        // The caller proves the width of the parent on its own.
+        && !open_beside_containment(parent, crate::property_affects_geometry)
         && !atomic_parent_context_unproven(parent)
         && parent.display.as_deref() == Some("flex")
         && flex.aspect_ratio.is_none()
+}
+
+/// Whether something besides containment leaves the geometry of a box open. Containment that is
+/// not laid out leaves the contents in the width that the box asks for. A stretched item does
+/// not get that width, and neither does its column where the width of the column is proven.
+fn open_beside_containment(record: &Record, counts: impl Fn(sm::StyleProperty) -> bool) -> bool {
+    record
+        .unresolved
+        .iter()
+        .filter(|entry| !INLINE_SIZE_UNSUPPORTED.contains(&entry.as_str()))
+        .any(|entry| crate::unresolved_entry_property(entry).is_none_or(&counts))
 }

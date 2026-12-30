@@ -37,6 +37,7 @@ mod corner_shape;
 mod covered_background;
 mod dash_lengths;
 mod decorated_box;
+pub(crate) mod downsample;
 mod draw_composite;
 mod draw_filter;
 mod draw_shadow;
@@ -66,6 +67,7 @@ mod glyph_baseline;
 mod glyph_ink;
 mod group;
 mod hidden_boxes;
+mod hit;
 mod image_content;
 mod image_loads;
 mod image_paint;
@@ -153,6 +155,7 @@ pub(crate) use images::Images;
 pub(crate) use layout::layout_page;
 pub use layout::{
     LayoutEvidenceBox, SharedLayout, flatten_boxes, flatten_layout_evidence, layout_shared,
+    unseen_boxes,
 };
 pub use node_styles::{shared_component_paint_context, shared_paint_context};
 pub use paint_tree::render_shared_tree;

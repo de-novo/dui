@@ -24,16 +24,24 @@ class Inner {
   }
 }
 class InnerNode extends Inner {
-  // A page has no shadow tree here: `attachShadow` fails.
-  readonly _shadowRoot = null;
+  /** Also the closed one, which the page does not get. */
+  get _shadowRoot(): object | null {
+    return implForWrapper(current().call("shadow", [this.handle])) ?? null;
+  }
+  get _isShown(): boolean {
+    return read("Element", "matches", this.handle, ":popover-open");
+  }
+  // The kind of a node and the name of an element never change.
+  #type?: number;
+  #name?: string;
   get nodeType(): number {
-    return read("Node", "nodeType", this.handle);
+    return (this.#type ??= read("Node", "nodeType", this.handle) as number);
   }
   get nodeValue(): string | null {
     return read("Node", "nodeValue", this.handle);
   }
   get localName(): string {
-    return read("Element", "localName", this.handle);
+    return (this.#name ??= read("Element", "localName", this.handle) as string);
   }
   get _mode() {
     return read("Document", "compatMode", this.handle) === "BackCompat" ? "quirks" : "no-quirks";

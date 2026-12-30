@@ -162,6 +162,10 @@ impl OtherState {
         state: &ShownState,
         take: Take<'_>,
     ) -> bool {
+        // It would have no label, and what follows decides whether this page is shown at all.
+        if matches!(step, ServedStep::Early(..)) {
+            return true;
+        }
         let mut has_picture = false;
         if let ServedStep::Settled(page, ..) = &mut step {
             has_picture = page.failure.is_none();

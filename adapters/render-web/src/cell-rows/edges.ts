@@ -188,7 +188,7 @@ export function edgeRows(): Record<string, CellRow> {
     ),
     edgeCutoutRadius: row(length(12, 2, notched({})), MAPPING),
     edgeCutoutMargin: row(length(6, 3, notched({})), MAPPING),
-    edgeCutoutFilletRadius: row(length(6, 2.5, notched({ edgeCutoutCenter: "30px" })), MAPPING),
+    edgeCutoutFilletRadius: row(length(8, 4, notched({ edgeCutoutCenter: "60px" })), MAPPING),
     // A cut circle of 30px, so that the shared clamp cell's 24px still cuts the edge.
     edgeCutoutOffset: row(length(6, 2, notched({ edgeCutoutRadius: "26px" })), MAPPING),
   };

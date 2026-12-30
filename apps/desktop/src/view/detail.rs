@@ -92,8 +92,8 @@ impl DuiDesktopView {
         let height = crate::layout::viewport_height(width);
         let aspect = height as f32 / width as f32;
         let painted = match self.model_card(run, screen, width, height) {
-            CardModel::Painted(painted) if !self.show_capture_evidence => painted,
-            CardModel::Painted(_) | CardModel::Unrenderable(_) => {
+            Ok(CardModel::Painted(painted)) if !self.show_capture_evidence => painted,
+            Ok(CardModel::Painted(_) | CardModel::Unrenderable(_)) | Err(_) => {
                 let width = self.stage_width().min(640.0).min(400.0 / aspect);
                 let visual = self.card_visual(run, screen, width, width * aspect, aspect, false);
                 return div()
@@ -106,7 +106,7 @@ impl DuiDesktopView {
         let card = &painted.card;
         let shown_width = card.env.width.min(1280.0).min(self.stage_width());
         let scale = shown_width / card.env.width.max(1.0);
-        let badge = if painted.unverified.is_empty() {
+        let badge = if painted.badge(i18n::strings(self.lang)).is_none() {
             0.0
         } else {
             BADGE_ROOM

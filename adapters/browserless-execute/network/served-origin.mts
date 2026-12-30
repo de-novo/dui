@@ -1,7 +1,7 @@
 // The page of a running local server: every resource of its one origin is read over HTTP, by
 // the web's own rules, whatever tool made it. The bytes land as files below the artifact root, so
 // every reader of the runtime (modules, styles, fonts, images) and the evidence stay the same.
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_threads";
 import { CALLER_WATCH, ownedByDui } from "../host/caller.mts";
@@ -10,6 +10,7 @@ import {
   baseUrl,
   callerProcess,
   followMode,
+  htmlPath,
   readsCaller,
   root,
   servedAddress,
@@ -111,7 +112,14 @@ const urls = new Map<string, ServedFile>();
 const newestScripts = new Map<string, string>();
 /** Where the scripts of the document came from. */
 export const scriptAddresses = new Set<string>();
-export const servedStatistics = { requests: 0, scripts: 0, bytes: 0, waitedMs: 0 };
+export const servedStatistics = {
+  requests: 0,
+  scripts: 0,
+  bytes: 0,
+  waitedMs: 0,
+  /** The document is the server's page for an address that it does not have. */
+  missingPage: false,
+};
 
 if (servedMode) {
   // A thread starts with a look at the folder that it works in, and a caller that is gone can have
@@ -147,6 +155,12 @@ function isPageInPlace(destination: string, { type, body }: Reply) {
   if (!rules.dui_served_check_html(destination.length)) return false;
   putUnits(Buffer.from(body ?? []).toString("latin1"));
   return Boolean(rules.dui_served_html_body());
+}
+/** The page that a browser shows for a document that the server does not have. `get_page` of
+ * dui-loopback has the same rule. */
+function isMissingPage({ status, type, body }: Reply) {
+  const kind = (type ?? "").split(";")[0].trim().toLowerCase();
+  return status === 404 && kind === "text/html" && /\S/.test(Buffer.from(body ?? []).toString());
 }
 /** Asks for a resource that will be needed soon; a later read finds it on its way. */
 export function requestServed(url: string, destination = "script") {
@@ -188,12 +202,22 @@ function freshUntil(cacheControl: string | null | undefined): number {
   const age = rules.dui_served_age();
   return age < 0 ? 0 : wallClockNow() + age * 1000;
 }
+// The document that dui read right before this page began. A server can drop its last update when it
+// is asked for a document, so such a server is asked by dui alone.
+function givenDocument(): Reply | null {
+  const answer = `${htmlPath}.answer`;
+  if (!existsSync(answer)) return null;
+  const { status, final, type } = JSON.parse(readFileSync(answer, "utf8"));
+  const body = readFileSync(htmlPath!);
+  return { id: 0, status, final, type, body, startedMs: 0, endedMs: 0 };
+}
 function answerOf(url: string, destination: string): Answer {
   const key = keyOf(url, destination);
   const known = answers.get(key);
   if (known) return known;
-  requestServed(url, destination);
-  const reply = waitFor(asked.get(key)!);
+  const given = destination === "document" ? givenDocument() : null;
+  if (!given) requestServed(url, destination);
+  const reply = given ?? waitFor(asked.get(key)!);
   asked.delete(key);
   if (reply.error) {
     network.failed.push({ url, type: destination, source: "local-server", reason: reply.error });
@@ -201,7 +225,9 @@ function answerOf(url: string, destination: string): Answer {
     if (destination === "document")
       throw new Error(`the local server does not answer ${url}: ${reply.error}`);
   }
-  const served = savedFile(key, url, reply);
+  const isMissing = destination === "document" && isMissingPage(reply);
+  if (isMissing) servedStatistics.missingPage = true;
+  const served = savedFile(key, url, isMissing ? { ...reply, status: 200 } : reply);
   if (served && destination === "script") {
     newestScripts.set(new URL(url).pathname, served.file);
     servedStatistics.scripts += 1;
@@ -220,7 +246,11 @@ function answerOf(url: string, destination: string): Answer {
   return answer;
 }
 // Another answer for the same address is another file: what was read before stays as it was.
-function savedFile(key: string, url: string, reply: Reply): ServedFile | null {
+function savedFile(
+  key: string,
+  url: string,
+  reply: Pick<Reply, "status" | "body" | "final" | "type">,
+): ServedFile | null {
   if (reply.status < 200 || reply.status >= 300 || !reply.body) return null;
   const body = Buffer.from(reply.body);
   servedStatistics.bytes += body.length;
@@ -233,6 +263,11 @@ function savedFile(key: string, url: string, reply: Reply): ServedFile | null {
   const served = { url: reply.final, file, type: reply.type };
   urls.set(file, served);
   return served;
+}
+/** Keeps `body`, which the page read from the project's file at the address `url`. */
+export function keepFile(url: string, body: Uint8Array, type: string | null): string | null {
+  noteServedInput(url, "empty", body);
+  return savedFile(url, url, { status: 200, body, final: url, type })?.file ?? null;
 }
 /** The file with the latest answer for `url`, or null for anything but a success. */
 export function servedFile(url: string, destination = "script"): ServedFile | null {

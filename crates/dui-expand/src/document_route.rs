@@ -85,6 +85,24 @@ pub fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
     screen_fit(screen, route).is_some()
 }
 
+/// An address of a screen that has a pattern, and whether a value in it is made up. A part that can
+/// be left out is, unless the address without it belongs to another one of `screens`.
+pub fn address_of_template(screen: &sm::Screen, screens: &[sm::Screen]) -> Option<(String, bool)> {
+    let pattern = pattern(screen)?;
+    let (short, is_made_up) = route_pattern::address_of(pattern, false)?;
+    let own = Fit::of(&short, pattern)?;
+    let mut others = screens.iter().filter(|other| other.id != screen.id);
+    let is_taken = others.any(|other| {
+        has_route(other, &short)
+            || screen_fit(other, &short).is_some_and(|fit| fit.is_closer_than(&own))
+    });
+    if is_taken {
+        route_pattern::address_of(pattern, true)
+    } else {
+        Some((short, is_made_up))
+    }
+}
+
 /// The screens that a route can belong to.
 pub(crate) struct RouteScreens<'a> {
     /// More than one when the map does not say which screen the route has.
@@ -130,4 +148,51 @@ pub fn unique_document_screen<'a>(
         .iter()
         .filter(|screen| screen.component == component && screen_matches_route(screen, &route));
     targets.next().filter(|_| targets.next().is_none())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{address_of_template, sm};
+    use serde_json::json;
+
+    #[test]
+    fn an_address_has_only_the_segments_that_its_screen_needs() {
+        let screen = |route: Option<&str>, template: Option<&str>| -> sm::Screen {
+            let location = json!({"file": "a.ts", "line": 1, "column": 1, "start": 0, "end": 1});
+            let mut screen = json!({
+                "id": format!("{route:?}{template:?}"), "name": "a", "component": "a.ts#A",
+                "origin": "syntax", "location": location,
+            });
+            for (name, value) in [("route", route), ("routeTemplate", template)] {
+                if let Some(value) = value {
+                    screen[name] = json!(value);
+                }
+            }
+            serde_json::from_value(screen).expect("a screen")
+        };
+        let home = screen(Some("/"), None);
+        let guide = screen(Some("/guide"), None);
+        let all = screen(None, Some("/*"));
+        let screens = [home, guide, all];
+        for (template, address) in [
+            ("/dashboard/*not-found", Some(("/dashboard/mock", true))),
+            ("/docs/*slug?", Some(("/docs", false))),
+            ("/docs/*", Some(("/docs", false))),
+            ("/files/$", Some(("/files", false))),
+            ("/blog/[...path]", Some(("/blog", false))),
+            ("/tag/:tag/*", Some(("/tag/mock", true))),
+            ("/:lang?/about", Some(("/about", false))),
+            ("/post/$id", Some(("/post/mock", true))),
+            // Another screen has the address without the segment.
+            ("/guide/*", Some(("/guide/mock", true))),
+            ("/*", Some(("/mock", true))),
+            ("/docs/v[number]", None),
+        ] {
+            let found = address_of_template(&screen(None, Some(template)), &screens);
+            let found = found
+                .as_ref()
+                .map(|(at, is_made_up)| (at.as_str(), *is_made_up));
+            assert_eq!(found, address, "{template}");
+        }
+    }
 }
