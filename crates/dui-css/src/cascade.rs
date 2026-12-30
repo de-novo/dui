@@ -54,6 +54,7 @@ pub use shorthand::background::{
     background_input_property, compose_background,
 };
 pub use shorthand::expand::expand_declaration;
+pub use shorthand::font::parse_font;
 pub use shorthand::list_style::parse_list_style;
 #[cfg(feature = "sheets")]
 pub use stylesheet::{IndependentStylesheet, parse_file, parse_independent_files};
