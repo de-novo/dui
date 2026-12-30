@@ -326,14 +326,15 @@ fn a_page_that_draws_again_and_again_does_not_grow() {
 /// load and the cap move, but an element only goes when the document lets go of it.
 #[test]
 fn a_page_sees_its_elements_go_at_the_same_moments_in_each_run() {
-    let script = "
-        const registry = new FinalizationRegistry((held) => document.body.append('gone ' + held + ' '));
+    // The worker itself keeps elements of the markup, and until the report those of later scripts.
+    let page = "<!doctype html><body><div id=own></div><div id=root></div><script>
+        const registry = new FinalizationRegistry((held) => root.append('gone ' + held + ' '));
         const seen = [];
         for (let i = 0; i < 24; i++) {
-            const own = document.createElement('b');
-            document.body.append(own);
-            seen.push(new WeakRef(own));
-            registry.register(own, i);
+            const element = document.createElement('b');
+            own.append(element);
+            seen.push(new WeakRef(element));
+            registry.register(element, i);
         }
         let round = 0;
         const draw = () => {
@@ -346,33 +347,44 @@ fn a_page_sees_its_elements_go_at_the_same_moments_in_each_run() {
             }
             Array.from({ length: 60_000 }, (_, i) => ({ i }));
             root.replaceChildren(list);
-            document.querySelector('b')?.remove();
+            own.firstChild?.remove();
             // To ask keeps it for the task, so each is asked once.
-            if (round >= 4) root.title += seen[round - 4].deref() ? 'o' : 'x';
+            if (round >= 4) own.title += seen[round - 4].deref() ? 'o' : 'x';
             if (++round < 28) setTimeout(draw, round % 3 ? 0 : 5);
             else root.replaceChildren();
         };
-        setTimeout(draw, 0);";
+        setTimeout(draw, 0);
+    </script></body>";
+    let root = tempfile::tempdir().expect("built page");
+    let html = root.path().join("index.html");
+    fs::write(&html, page).expect("document");
     let run = |cap: u64| {
-        let mut report = capped(PAGE, script, json!({}), cap << 20).expect("a report");
+        let job = BrowserlessExecutionJob {
+            artifact_root: root.path().to_owned(),
+            html: html.clone(),
+            document_scripts: true,
+            state: json!({}),
+            memory_cap_bytes: cap << 20,
+            ..BrowserlessExecutionJob::default()
+        };
+        let ran = BrowserlessRenderer::new().execute_browserless(&job);
+        let mut report = ran.expect("a report").output;
         assert_eq!(report["failure"], Value::Null, "{report}");
         for own in ["metrics", "memory"] {
             report.as_object_mut().expect("a report").remove(own);
         }
         report
     };
-    let reports: Vec<Value> = std::thread::scope(|scope| {
+    let reports = std::thread::scope(|scope| {
+        let run = &run;
         let runs = [256, 384, 256, 384, 256, 384].map(|cap| scope.spawn(move || run(cap)));
-        runs.map(|run| run.join().expect("a run")).into()
+        runs.map(|run| run.join().expect("a run"))
     });
     let html = reports[0]["html"].as_str().expect("HTML");
-    let title = html
-        .split("title=\"")
-        .nth(1)
-        .and_then(|rest| rest.split('"').next());
-    let title = title.expect("what the page saw");
+    let (_, title) = html.split_once(r#"title=""#).expect("a title");
+    let (title, _) = title.split_once('"').expect("a title");
     assert!(title.contains('x') && title.contains('o'), "{title}");
-    assert!(html.contains("gone "), "{html}");
+    assert!(html.contains("gone 0 "), "{html}");
     for report in &reports {
         assert!(*report == reports[0], "{title}: {}", report["html"]);
     }
