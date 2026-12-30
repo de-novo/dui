@@ -17,13 +17,14 @@ const PICTURE: &str = "/shelf.svg";
 const FONT: &str = "/shelf.ttf";
 const SHEET: &str = "/site.css";
 const PAGE: &str = "<!doctype html><html><head><title>Shelf</title>\
-                    <style>@font-face { font-family: Shelf; src: url(/shelf.ttf) } b { font: 40px Shelf }</style>\
+                    <style>b { font: 40px Shelf }</style>\
                     <link rel=\"stylesheet\" href=\"/site.css\"></head><body><main></main>\
                     <div class=\"box\"></div><p><img alt=\"\" src=\"/shelf.svg\"></p><p><b>Shelf</b></p>\
                     <script type=\"module\" src=\"/main.js\"></script></body></html>";
 /// Every word is taken in before the page goes on, which `/heard.js` tells the test. It asks for
 /// the sizes only then, all in one document. One that it does not know stands there as NaN.
 const SCRIPT: &str = "const all = (what) => document.querySelector(what);
+const load = async () => document.fonts.add(await new FontFace('Shelf', 'url(/shelf.ttf)').load());
 const words = {
   // More layouts than one message may have.
   many() {
@@ -49,15 +50,15 @@ const words = {
     all('img').replaceWith(img);
   }),
   async font() {
-    const face = new FontFace('Shelf', 'url(/shelf.ttf)');
-    document.fonts.add(await face.load());
+    document.fonts.clear();
+    await load();
   },
 };
 new EventSource('/events').onmessage = async ({ data }) => {
   await words[data]();
   await import('/heard.js');
 };
-await document.fonts.load('40px Shelf');
+await load();
 await import('/gate.js');
 const wide = (what) => Math.round(all(what).getBoundingClientRect().width);
 all('main').textContent = `Box ${wide('.box')} picture ${wide('img')} font ${wide('b')};`;";
@@ -73,9 +74,8 @@ fn sheet(width: u32) -> String {
 }
 
 fn font(name: &str) -> Vec<u8> {
-    let fonts = "../../adapters/render-gpui/fixtures/page-fonts/fonts";
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(fonts).join(name);
-    fs::read(file).expect("a font")
+    let viewer = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/render-gpui");
+    fs::read(viewer.join(name)).expect("a font")
 }
 
 /// The widths of the box, the picture and the text.
@@ -101,7 +101,10 @@ fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> ([u32; 3], [u
     server.give(GATE, Some(String::new()));
     server.give(PICTURE, Some(drawing.clone()));
     server.give(SHEET, Some(sheet.clone()));
-    server.give_bytes(FONT, font("DuiTestSans-Regular.ttf"));
+    server.give_bytes(
+        FONT,
+        font("fixtures/page-fonts/fonts/DuiTestSans-Regular.ttf"),
+    );
     server.set_gate(Some(GATE));
     let files = [
         ("index.html", PAGE),
@@ -148,7 +151,8 @@ fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> ([u32; 3], [u
 #[test]
 fn a_word_that_changes_nothing_leaves_the_page_its_sizes() {
     let (first, last) = spoken_to("many", |_, _| {});
-    assert_eq!(first[..2], [200, 60]);
+    // The last one is 114 only in the font of the page.
+    assert_eq!(first, [200, 60, 114]);
     assert_eq!(last, first);
 }
 
@@ -173,8 +177,9 @@ fn a_saved_picture_gives_the_new_sizes() {
 #[test]
 fn a_saved_font_gives_the_new_sizes() {
     let (first, last) = spoken_to("font", |server, _| {
-        server.give_bytes(FONT, font("DuiTestSans-Bold.ttf"));
+        server.give_bytes(FONT, font("fonts/RobotoMono.ttf"));
     });
     assert_eq!(last[..2], first[..2]);
-    assert_ne!(last[2], first[2]);
+    // Every letter of that font is 24 wide.
+    assert_eq!(last[2], 120);
 }
