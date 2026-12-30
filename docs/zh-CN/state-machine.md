@@ -106,7 +106,7 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
 ```
 
-CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文件、环境及每一步后才替换输出。样本变化或构建脚本中仅有空白变化都会使路径失效。图中包含输入摘要。即使只分享图，也应使用合成数据。
+CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文件、环境及每一步后才替换输出。样本变化或构建脚本中仅有空白变化都会使路径失效。[#2767](https://github.com/de-novo/dui/issues/2767) 之前保存的图可能记录了已移动控件的错误位置，这样的路径也会被拒绝。出现 `replay-mismatch` 时，请使用 `--explore` 重新探索。图中包含输入摘要。即使只分享图，也应使用合成数据。
 
 <a id="cached-replay"></a>
 

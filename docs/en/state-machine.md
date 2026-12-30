@@ -106,7 +106,7 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
 ```
 
-The CLI reruns the build and checks the model and input digests, the files consumed by the selected path, the environment and every step before replacing the output. A changed sample or even a whitespace-only change to the built script invalidates the path. The graph contains digests of the inputs. Use synthetic data even when sharing only the graph.
+The CLI reruns the build and checks the model and input digests, the files consumed by the selected path, the environment and every step before replacing the output. A changed sample or even a whitespace-only change to the built script invalidates the path. A graph saved before [#2767](https://github.com/de-novo/dui/issues/2767) can hold wrong positions of controls that moved. Such a path is refused too. After a `replay-mismatch`, search again with `--explore`. The graph contains digests of the inputs. Use synthetic data even when sharing only the graph.
 
 <a id="cached-replay"></a>
 
