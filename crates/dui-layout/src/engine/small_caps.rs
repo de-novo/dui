@@ -82,15 +82,8 @@ impl Caps {
     ) -> Self {
         // Only `font-variant-caps` asks for small capitals; the same features in
         // `font-feature-settings` never make them up (CSS Fonts 4 §6.6).
-        let synthetic =
-            keyword(&inherited.values, sm::StyleProperty::FontSynthesisSmallCaps) != Some("none");
         let (which, asked, instead): (_, Needed, Needed) =
             match keyword(&inherited.values, sm::StyleProperty::FontVariantCaps) {
-                // Without synthesis Chrome falls back to the font's small
-                // capitals for lowercase text when it has no unicase glyphs.
-                Some("unicase") if !synthetic => {
-                    (Which::NotLowercase, &[("unic", 'A')], &[("smcp", 'a')])
-                }
                 Some("unicase") => (Which::NotLowercase, &[("unic", 'A')], &[("c2sc", 'A')]),
                 Some("all-small-caps") => (Which::Everything, &[("smcp", 'a'), ("c2sc", 'A')], &[]),
                 Some("all-petite-caps") => (
@@ -117,11 +110,6 @@ impl Caps {
         }
         if !instead.is_empty() && has(instead) {
             return Self::with_features(style, instead);
-        }
-        // Suppression rules out synthesized outlines only. It must not
-        // suppress a genuine alternate that the selected face can supply.
-        if !synthetic {
-            return Self::default();
         }
         plain.font.glyphs = Some(crate::measure::GlyphShape {
             size: scale(style.font.size),
@@ -171,32 +159,25 @@ mod tests {
         }
     }
 
-    fn request(caps: &str, synthesis: &str) -> ComputedStyle {
+    fn request(caps: &str) -> ComputedStyle {
         let mut input = ComputedStyle::default();
-        for (property, value) in [
-            (sm::StyleProperty::FontVariantCaps, caps),
-            (sm::StyleProperty::FontSynthesisSmallCaps, synthesis),
-        ] {
-            input.values.insert(
-                property,
-                sm::StyleValue::Keyword {
-                    value: value.into(),
-                },
-            );
-        }
+        input.values.insert(
+            sm::StyleProperty::FontVariantCaps,
+            sm::StyleValue::Keyword { value: caps.into() },
+        );
         input
     }
 
     #[test]
-    fn small_caps_keywords_use_real_alternates_even_when_synthesis_is_off() {
+    fn small_caps_keywords_use_real_alternates() {
         for (word, expected) in [
             ("small-caps", &["smcp"][..]),
             ("all-small-caps", &["smcp", "c2sc"]),
             ("petite-caps", &["smcp"]),
             ("all-petite-caps", &["smcp", "c2sc"]),
-            ("unicase", &["smcp"]),
+            ("unicase", &["c2sc"]),
         ] {
-            let input = request(word, "none");
+            let input = request(word);
             let style = TextStyle::default();
             let result = Caps::of(&style, &input, &mut Face(&["smcp", "c2sc"]));
             assert!(result.faked.is_none());
@@ -209,8 +190,6 @@ mod tests {
                     .collect::<Vec<_>>(),
                 expected
             );
-            let missing = Caps::of(&style, &input, &mut Face(&[]));
-            assert!(missing.faked.is_none() && missing.style.is_none());
         }
     }
 
@@ -221,10 +200,10 @@ mod tests {
             tag: "smcp".into(),
             value: 0,
         });
-        let input = request("small-caps", "auto");
+        let input = request("small-caps");
         let off = Caps::of(&style, &input, &mut Face(&["smcp"]));
         assert!(off.faked.is_none() && off.style.is_none());
-        let petite = request("petite-caps", "auto");
+        let petite = request("petite-caps");
         let chosen = Caps::of(&TextStyle::default(), &petite, &mut Face(&["pcap", "smcp"]));
         assert_eq!(
             chosen.style.expect("petite face").font.features[0].tag,
