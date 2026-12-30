@@ -10,10 +10,6 @@ env:
 jobs:
   workspace:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [libraries-only, all-targets]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -29,26 +25,14 @@ jobs:
           cargo clippy --version
       - name: Fetch
         run: cargo fetch --locked
-      - name: No stored dependencies, libraries and programs only
-        if: matrix.part == 'libraries-only'
+      - name: Count what the documented lints would find
+        env:
+          LINTS: -W clippy::unwrap_used -W clippy::wildcard_enum_match_arm -W clippy::iter_over_hash_type
         run: |
-          # A finding is a result here, not a reason to stop.
-          time cargo clippy --locked --workspace --keep-going || echo "FINDS ERRORS"
-      - name: The same with test code
-        if: matrix.part == 'all-targets'
-        env: { RUSTFLAGS: "--cap-lints=warn" }
-        run: |
-          time cargo clippy --locked --workspace --all-targets --keep-going --message-format=json > "$RUNNER_TEMP/all.json"
-      - name: The same with stored dependencies
-        if: matrix.part == 'all-targets'
-        env: { RUSTFLAGS: "--cap-lints=warn" }
-        run: |
-          cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[].name' | sed 's/^/-p /' | xargs cargo clean
-          du -sh target
-          time cargo clippy --locked --workspace --all-targets --keep-going --message-format=json > "$RUNNER_TEMP/warm.json"
-      - name: Findings
-        if: matrix.part == 'all-targets'
-        run: |
-          jq -r 'select(.reason=="compiler-message" and .message.code!=null) | [(.manifest_path|sub(".*/dui/dui/";"")), .target.kind[0], .target.name, .message.code.code, (.message.spans|map(select(.is_primary))[0]|"\(.file_name):\(.line_start)")] | @tsv' "$RUNNER_TEMP/all.json" | sort -u > "$RUNNER_TEMP/f"
-          sed 's/^/FIND\t/' "$RUNNER_TEMP/f"
-          jq -r 'select(.reason=="compiler-artifact")|.manifest_path' "$RUNNER_TEMP/all.json" | grep /dui/dui/ | sort | uniq -c
+          find_them() { # NAME CARGO-ARGS: list each place once
+            name="$1"; shift
+            cargo clippy --locked --workspace --keep-going --message-format=json "$@" -- $LINTS > "$RUNNER_TEMP/$name.json"
+            jq -r --arg n "$name" 'select(.reason=="compiler-message" and .message.code!=null) | . as $m | (.message.spans|map(select(.is_primary))[0]) as $s | ["FIND", $n, ($m.manifest_path|sub(".*/dui/dui/";"")), $m.message.code.code, "\($s.file_name):\($s.line_start):\($s.column_start)"] | @tsv' "$RUNNER_TEMP/$name.json" | sort -u
+          }
+          find_them product
+          find_them all --all-targets
