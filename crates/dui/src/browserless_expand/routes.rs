@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 
 pub(crate) use dui_expand::document_route::normalize_route_path;
 pub(super) use dui_expand::document_route::{route_from_url, screen_matches_route};
+use dui_expand::linked_route::{LinkedRoute, linked_route};
 
 pub(super) fn settled_route_from_execution(execution: &Value) -> Option<String> {
     let location = execution.get("location")?.as_object()?;
@@ -175,16 +176,16 @@ fn concrete_route_for_component(model: &SourceModel, component: &str) -> Option<
         .and_then(|screen| screen.route.clone())
 }
 
-fn route_template_for_component(model: &SourceModel, component: &str) -> Option<String> {
-    model
-        .screens
-        .iter()
-        .find(|screen| {
-            screen.component == component
-                && screen.route.is_none()
-                && screen.route_template.is_some()
-        })
-        .and_then(|screen| screen.route_template.clone())
+/// The first screen of the component that has only a pattern, and the pattern.
+fn template_screen<'a>(
+    model: &'a SourceModel,
+    component: &str,
+) -> Option<(&'a sm::Screen, &'a str)> {
+    let mut screens = (model.screens.iter()).filter(|screen| screen.component == component);
+    screens.find_map(|screen| match (&screen.route, &screen.route_template) {
+        (None, Some(template)) => Some((screen, template.as_str())),
+        (None, None) | (Some(_), _) => None,
+    })
 }
 
 pub(super) fn hash_route_url(base_url: &str) -> Option<String> {
@@ -288,14 +289,27 @@ fn deterministic_template_route_input(template: &str) -> Option<String> {
     changed.then(|| format!("/{}", parts.join("/")))
 }
 
+/// Where the address of an execution comes from.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) enum RouteInput {
+    /// The options, the selected state or the route of the screen itself.
+    Given,
+    /// A link of the application that leads to the screen.
+    Link(LinkedRoute),
+    /// The word `mock` stands for each parameter.
+    Mock,
+}
+
+/// The document to execute. A screen with parameters takes the address of the state, then one that
+/// the application links to, then `mock`.
 pub(super) fn execution_base_url(
     options: &ExecuteOptions,
     execution: &Map<String, Value>,
     model: &SourceModel,
     component: &str,
-) -> Result<(String, bool), String> {
+) -> Result<(String, RouteInput), String> {
     if let Some(url) = &options.base_url {
-        return Ok((absolute_base_url(url), false));
+        return Ok((absolute_base_url(url), RouteInput::Given));
     }
     let explicit_hash = execution.get("routingMode").and_then(Value::as_str) == Some("hash");
     if let Some(url) = execution.get("url").and_then(Value::as_str) {
@@ -304,9 +318,9 @@ pub(super) fn execution_base_url(
             && !url.starts_with("http://")
             && !url.starts_with("https://")
         {
-            return Ok((absolute_route_url(url, true), false));
+            return Ok((absolute_route_url(url, true), RouteInput::Given));
         }
-        return Ok((absolute_base_url(url), false));
+        return Ok((absolute_base_url(url), RouteInput::Given));
     }
     if let Some(route) = options
         .route
@@ -334,17 +348,21 @@ pub(super) fn execution_base_url(
                 url.push('/');
             }
         }
-        return Ok((url, false));
+        return Ok((url, RouteInput::Given));
     }
-    if let Some(template) = route_template_for_component(model, component) {
-        if let Some(route) = deterministic_template_route_input(&template) {
-            return Ok((absolute_route_url(&route, explicit_hash), true));
+    if let Some((screen, template)) = template_screen(model, component) {
+        if let Some(link) = linked_route(model, screen) {
+            let url = absolute_route_url(&link.route, explicit_hash);
+            return Ok((url, RouteInput::Link(link)));
+        }
+        if let Some(route) = deterministic_template_route_input(template) {
+            return Ok((absolute_route_url(&route, explicit_hash), RouteInput::Mock));
         }
         return Err(format!(
             "execution-input-missing: route template {template} requires concrete route inputs in the selected state"
         ));
     }
-    Ok(("https://dui.local/".to_owned(), false))
+    Ok(("https://dui.local/".to_owned(), RouteInput::Given))
 }
 
 pub(super) fn observed_routing_mode_from_output(output: &Value) -> Option<&str> {
@@ -355,7 +373,7 @@ pub(super) fn observed_routing_mode_from_output(output: &Value) -> Option<&str> 
 
 #[cfg(test)]
 mod tests {
-    use super::{execution_base_url, selected_route_for_component};
+    use super::{RouteInput, execution_base_url, selected_route_for_component};
     use crate::browserless_expand::{request::ExecuteOptions, test_support::screens_model};
     use serde_json::{Map, json};
 
@@ -404,6 +422,40 @@ mod tests {
                 .expect("explicit")
                 .0,
             "https://site.example/custom"
+        );
+    }
+
+    #[test]
+    fn a_screen_with_parameters_takes_the_state_then_a_link_then_mock() {
+        let component = "a.ts#Order";
+        let mut model = screens_model(&[("/orders", component)]);
+        model.screens[0].route = None;
+        model.screens[0].route_template = Some("/orders/:id".into());
+        let options = ExecuteOptions::default();
+        let mut execution = Map::new();
+        let taken = |model: &_, execution: &_| {
+            execution_base_url(&options, execution, model, component).expect("url")
+        };
+        assert_eq!(
+            taken(&model, &execution),
+            ("https://dui.local/orders/mock".to_owned(), RouteInput::Mock)
+        );
+        let edges = json!([{"id":"list:link","from":"list","kind":"link",
+            "to":{"kind":"screen","screen":"s0"},"address":"/orders/7?tab=a","origin":"syntax",
+            "location":model.screens[0].location}]);
+        model.edges = serde_json::from_value(edges).expect("edges");
+        let (url, input) = taken(&model, &execution);
+        assert_eq!(url, "https://dui.local/orders/7");
+        assert!(matches!(input, RouteInput::Link(link) if link.edge == "list:link"));
+        execution.insert("routingMode".into(), json!("hash"));
+        assert_eq!(taken(&model, &execution).0, "https://dui.local/#/orders/7");
+        execution.insert("url".into(), json!("/orders/42"));
+        assert_eq!(
+            taken(&model, &execution),
+            (
+                "https://dui.local/#/orders/42".to_owned(),
+                RouteInput::Given
+            )
         );
     }
 

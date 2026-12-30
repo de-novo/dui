@@ -11,6 +11,7 @@ use super::{
     selected_state::merge_objects,
 };
 use dui_core::source_model::{self as sm};
+use dui_expand::linked_route::LinkedRoute;
 use serde_json::{Map, Value, json};
 use std::{
     net::IpAddr,
@@ -63,6 +64,8 @@ pub(super) struct ProbeContext {
     pub(super) server_output: Option<Arc<Value>>,
     /// Set when the requested route is a declared redirect source (#915).
     pub(super) redirect: Option<RedirectExpectation>,
+    /// Set when a link of the application gave the address.
+    pub(super) linked_route: Option<LinkedRoute>,
     /// The layout answers that its first execution starts with.
     pub(super) starting_answers: Option<Arc<StartingAnswers>>,
     /// Set for a document that stays open.

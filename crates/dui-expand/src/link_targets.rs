@@ -244,7 +244,7 @@ fn is_view(screen: &sm::Screen) -> bool {
 
 /// The route of an address from the root of the application, without its query. Another site has
 /// none.
-fn internal_route(address: &str) -> Option<String> {
+pub(crate) fn internal_route(address: &str) -> Option<String> {
     let base = Url::parse("https://dui.invalid/").ok()?;
     let url = base.join(address).ok()?;
     let is_here = url.origin() == base.origin() && url.username().is_empty();
@@ -253,15 +253,15 @@ fn internal_route(address: &str) -> Option<String> {
 
 /// Whether an edge can hold this address of a Web link: a path in the application, or a route
 /// behind `#`.
-fn is_web_address(text: &str) -> bool {
+pub(crate) fn is_web_address(text: &str) -> bool {
     text.starts_with("#/") || text.starts_with('/') && !text.starts_with("//")
 }
 
 /// The literal texts in the properties of the elements that links start from.
-struct Texts<'a>(BTreeMap<&'a str, Value>);
+pub(crate) struct Texts<'a>(BTreeMap<&'a str, Value>);
 
 impl<'a> Texts<'a> {
-    fn new(model: &'a SourceModel) -> Self {
+    pub(crate) fn new(model: &'a SourceModel) -> Self {
         let sources: BTreeSet<_> = model.edges.iter().map(|edge| edge.from.as_str()).collect();
         let mut texts = BTreeMap::new();
         let mut nodes: Vec<_> = model.components.iter().map(|one| &one.root).collect();
@@ -277,6 +277,21 @@ impl<'a> Texts<'a> {
             }
         }
         Self(texts)
+    }
+
+    /// The texts of the element that a link starts from.
+    pub(crate) fn of(&self, from: &str) -> Vec<&str> {
+        let mut texts = Vec::new();
+        let mut values: Vec<_> = self.0.get(from).into_iter().collect();
+        while let Some(value) = values.pop() {
+            match value {
+                Value::String(text) => texts.push(text.as_str()),
+                Value::Array(items) => values.extend(items),
+                Value::Object(fields) => values.extend(fields.values()),
+                Value::Null | Value::Bool(_) | Value::Number(_) => {}
+            }
+        }
+        texts
     }
 
     /// Whether the address is still known when the edge names the screen: from the element, or

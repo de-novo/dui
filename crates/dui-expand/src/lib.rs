@@ -27,6 +27,7 @@ mod html_content;
 mod html_motion;
 mod inputs;
 pub mod link_targets;
+pub mod linked_route;
 mod media_query;
 pub mod motion;
 mod options;

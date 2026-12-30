@@ -276,6 +276,9 @@ fn prove_opened_page(
     }
     if let Some(mut provenance) = route_provenance {
         provenance["inputProvenance"] = json!(input_provenance);
+        if let Some(link) = &context.linked_route {
+            provenance["linkEdge"] = json!(link.edge);
+        }
         if let Some(redirect) = output.get("routeRedirect") {
             provenance["redirect"] = redirect.clone();
         }

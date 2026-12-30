@@ -7,7 +7,7 @@ use super::{
         mapped_page::static_document_component,
         probe_context::ProbeContext,
         request::{ExecuteOptions, PrepareModelRequest},
-        routes::{RedirectExpectation, execution_base_url, route_from_url},
+        routes::{RedirectExpectation, RouteInput, execution_base_url, route_from_url},
         selected_state::{
             execution_overlay, selected_state_name, state_input_provenance, worker_state,
         },
@@ -177,7 +177,7 @@ struct RoutedRequest<'r> {
     redirect: Option<RedirectExpectation>,
     shell: RouteShell,
     base_url: String,
-    mock_route_input: bool,
+    route_input: RouteInput,
     timeout: Duration,
     memory_cap_bytes: u64,
 }
@@ -234,7 +234,7 @@ impl<'r> RoutedRequest<'r> {
             ..request.options.clone()
         };
         let shell = apply_route_shell(&mut execution, route, archive_of(request), &options)?;
-        let (base_url, mock_route_input) =
+        let (base_url, route_input) =
             execution_base_url(&options, &execution, model, request.component)
                 .map_err(Stop::fallback)?;
         Ok(Self {
@@ -251,7 +251,7 @@ impl<'r> RoutedRequest<'r> {
             redirect,
             shell,
             base_url,
-            mock_route_input,
+            route_input,
             timeout: Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1)),
             memory_cap_bytes: options
                 .memory_mebibytes
@@ -410,7 +410,7 @@ impl<'r> RoutedRequest<'r> {
             color_scheme,
         );
         let provenance = state_input_provenance(
-            self.mock_route_input,
+            self.route_input == RouteInput::Mock,
             inputs,
             selected,
             &self.execution,
@@ -519,6 +519,10 @@ impl<'r> RoutedRequest<'r> {
             font_inputs: remote.font_inputs.into(),
             remote_unavailable: remote.unavailable.into(),
             redirect: self.redirect.clone(),
+            linked_route: match &self.route_input {
+                RouteInput::Link(link) => Some(link.clone()),
+                RouteInput::Given | RouteInput::Mock => None,
+            },
             starting_answers: None,
             known_stylesheets: None,
             forwarded: None,

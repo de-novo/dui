@@ -225,6 +225,84 @@ fetch('/api/item/42').then((r) => r.json()).then((data) => {
 }
 
 #[test]
+fn parameterized_route_takes_the_address_of_a_link() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_route_inventory_shell_fixture(
+        dir.path(),
+        ANGULAR_WORKSPACE,
+        Some("dist/app/client/index.html"),
+        r#"
+const host = document.querySelector('app-root');
+const view = document.createElement('section');
+view.id = 'detail-view';
+view.textContent = `item:${location.pathname}`;
+host.replaceChildren(document.createElement('router-outlet'), view);
+"#,
+        &[
+            ("/items", "src/app/list.component.ts", "ListComponent"),
+            (
+                "/items/:id",
+                "src/app/detail.component.ts",
+                "DetailComponent",
+            ),
+        ],
+        "/",
+    );
+    let detail = "src/app/detail.component.ts#DetailComponent";
+    let model_path = dir.path().join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("model")).expect("model json");
+    let location = model["screens"][0]["location"].clone();
+    // Two links in the wrong order. The first edge id decides.
+    model["edges"] = ["2", "1"]
+        .map(|item| {
+            serde_json::json!({
+                "id": format!("list:{item}"),
+                "from": "src/app/list.component.ts#ListComponent@0",
+                "kind": "link",
+                "to": {"kind": "screen", "screen": "route:/items/:id"},
+                "address": format!("/items/item-{item}?note=private"),
+                "origin": "syntax",
+                "location": location,
+            })
+        })
+        .into();
+    fs::write(&model_path, model.to_string()).expect("model with links");
+    let out = dir.path().join("expanded.json");
+    let report_path = dir.path().join("report.json");
+    let (result, stderr) = run_expand_component(
+        &model_path,
+        detail,
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(
+        result["execution"]["status"], "executed",
+        "{stderr} {result}"
+    );
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let route = &report["routeProvenance"];
+    assert_eq!(route["expectedRoute"], "/items/item-1");
+    assert_eq!(route["linkEdge"], "list:1");
+    assert_ne!(route["inputProvenance"], "mock");
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert_eq!(
+        expanded_text_by_id(&expanded, detail, "detail-view").as_deref(),
+        Some("item:/items/item-1")
+    );
+    assert!(
+        expanded.contains("address from link list:1"),
+        "the diagnostic names the edge"
+    );
+    assert!(!report.to_string().contains("note=private"), "{report}");
+}
+
+#[test]
 fn hash_routed_entry_mount_redirecting_to_login_is_rejected() {
     let dir = tempfile::tempdir().expect("tempdir");
     let project = dir.path().join("project");

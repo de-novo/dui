@@ -218,10 +218,13 @@ fn route_diagnostic(evidence: &Value) -> Option<Value> {
         .get("inputProvenance")
         .and_then(Value::as_str)
         .unwrap_or("default");
+    let link = (route.get("linkEdge").and_then(Value::as_str))
+        .map(|edge| format!(", address from link {edge}"))
+        .unwrap_or_default();
     Some(json!({
         "code":"browserless-route-provenance",
         "message":format!(
-            "executed route {expected} settled at {settled} ({mode} routing, input provenance: {input_prov})"
+            "executed route {expected} settled at {settled} ({mode} routing, input provenance: {input_prov}{link})"
         ),
     }))
 }
