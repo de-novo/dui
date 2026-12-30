@@ -164,7 +164,8 @@ fn what_a_page_draws_without_an_answer_takes_no_place_of_a_complete_picture() {
     let shown = viewer.until("a fresh page is opened", |card| card.condition == "loading");
     assert_eq!(shown.picture, card.picture);
     server.set_gate(None);
-    let shown = viewer.picture(&next(&viewer, "the fresh page shows", &card));
+    // It comes to the same picture, which can keep its number.
+    let shown = viewer.picture(&viewer.until("the fresh page shows", is_current));
     assert!(shown.contains("Measured 160x24 after 0 updates"), "{shown}");
     assert!(!shown.contains("Late"), "{shown}");
 }
