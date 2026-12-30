@@ -57,6 +57,7 @@ mod list_marker_layout;
 mod max_items_layout;
 mod multicol_layout;
 mod native_layout;
+mod nested_atomic_layout;
 mod optical_insets_layout;
 mod overlong_lines_layout;
 mod particle_view_layout;

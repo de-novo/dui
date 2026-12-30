@@ -6,6 +6,7 @@ import ExceptionIDL from "jsdom/lib/generated/idl/DOMException.js";
 import { sha256Hex } from "../host/digest.mjs";
 import { recordThrown } from "../host/error-handles.mts";
 import { hostObserver } from "../host/observers.mts";
+import type { HostObserver } from "../host/observers.mts";
 import { height, liveResizeEnabled, width } from "../host/options.mts";
 import { xpath } from "../host/paths.mts";
 import { define, recordMissingBrowserApi, window } from "../host/sandbox.mjs";
@@ -686,7 +687,7 @@ type Saved = Exchange & {
   cancelled: WeakSet<Element>;
 };
 type Batch = Exchange & {
-  observer: MutationObserver;
+  observer: HostObserver;
   revision: number;
   url: string;
   elements: WeakSet<Element>;

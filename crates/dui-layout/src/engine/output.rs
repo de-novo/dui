@@ -385,6 +385,9 @@ pub struct NodeLayoutFacts {
     /// Layout containment hides the baselines of the box from the box around it.
     #[serde(skip)]
     pub layout_contained: bool,
+    /// Set for a table cell.
+    #[serde(skip)]
+    pub cell_end: Option<CellEnd>,
     /// A full-height flex item reached its definite automatic minimum.
     #[serde(skip)]
     pub capped_column_minimum: bool,
@@ -421,6 +424,15 @@ pub struct NodeLayoutFacts {
     /// What the engine keeps for turning a vertical subtree; it says nothing to callers.
     #[serde(skip)]
     pub turning: TurningFacts,
+}
+
+/// What a table cell gives the baseline of its row (CSS 2.2 §17.5.3).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CellEnd {
+    /// The cell takes part in the baseline alignment of its row.
+    pub(crate) on_baseline: bool,
+    /// From the bottom of its content box to the bottom of the cell.
+    pub(crate) below: f64,
 }
 
 /// What the engine notes on a node of a vertical subtree until the subtree is turned.

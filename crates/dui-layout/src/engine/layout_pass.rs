@@ -2,9 +2,12 @@
 
 use super::{
     after_layout, anchor, atomic_baseline,
-    atomic_inline::replay::{
-        replay_inline_atomic_contexts, replay_inside_tables,
-        resolve_inline_atomic_percentage_heights,
+    atomic_inline::{
+        known::KnownLayouts,
+        replay::{
+            replay_inline_atomic_contexts, replay_inside_tables,
+            resolve_inline_atomic_percentage_heights,
+        },
     },
     baseline_group,
     box_tree::absolute_root_box,
@@ -50,6 +53,7 @@ use taffy::{
 };
 
 /// Laid-out boxes before their transforms are applied.
+#[derive(Clone)]
 pub(super) struct Layout {
     pub(super) tree: BoxTree,
     pub(super) facts: LayoutFacts,
@@ -96,6 +100,7 @@ struct PassInput<'a> {
     input: &'a LayoutInput,
     ids: &'a BTreeSet<String>,
     root_sizing: RootSizing<'a>,
+    known: &'a KnownLayouts,
 }
 
 impl PassInput<'_> {
@@ -136,11 +141,13 @@ pub(super) async fn layout_impl(
     resolve_flow: bool,
     root_sizing: RootSizing<'_>,
 ) -> Result<Layout, LayoutError> {
+    let own = KnownLayouts::default();
     let pass = PassInput {
         model,
         input,
         ids,
         root_sizing,
+        known: root_sizing.known.unwrap_or(&own),
     };
     let wanted = units::wants_containers(model, &input.component);
     let mut containers = units::Containers::new();
@@ -213,7 +220,13 @@ async fn layout_pass(
         .and_then(|environment| environment.scrollbar);
     let writing_modes = WritingModes::of(component_root);
     turn().await;
-    let mut builder = Builder::new(&scope, containers, writing_modes, scrollbars, measurer);
+    let mut builder = Builder::new(
+        &scope,
+        containers,
+        writing_modes,
+        scrollbars,
+        (measurer, pass.known),
+    );
     if pass.outermost() {
         builder.note_viewport_gutter(component_root, &scope.inherited);
     }
