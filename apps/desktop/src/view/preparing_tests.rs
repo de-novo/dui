@@ -70,6 +70,11 @@ struct Desk {
 
 impl Desk {
     fn open() -> Self {
+        Self::open_with(|_| {})
+    }
+
+    /// `prepare` runs before the window knows of any run.
+    fn open_with(prepare: impl FnOnce(&mut DuiDesktopView)) -> Self {
         let home = tempfile::tempdir().expect("home");
         let mut cx = snapshot::undrawn_app();
         let opts = LaunchOptions {
@@ -88,6 +93,7 @@ impl Desk {
         desk.save("first");
         let run = run(desk.home.path());
         desk.change(|view| {
+            prepare(view);
             view.workspace.runs = vec![run];
             view.selected_screen = 1;
             view.fit_map();
@@ -256,9 +262,8 @@ fn a_card_drawn_in_steps_is_the_one_drawn_at_once() {
 
 #[test]
 fn a_card_that_never_comes_ends_with_its_name() {
-    let mut desk = Desk::open();
     // Somebody is at work and never done.
-    desk.change(|view| view.preparing.occupy());
+    let mut desk = Desk::open_with(|view| view.preparing.occupy());
     let limit = Duration::from_millis(60);
     let end = snapshot::settle_within(&mut desk.cx, desk.handle, &desk.view, limit);
     assert_eq!(
