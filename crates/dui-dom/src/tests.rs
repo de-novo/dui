@@ -607,6 +607,121 @@ fn computed_values_follow_the_other_properties() {
 }
 
 #[test]
+fn a_style_takes_no_value_that_its_property_does_not_have() {
+    start("<p style='color: red; height: NaNpx; no-such: 1; --own: NaNpx'></p>");
+    let paragraph = query("p");
+    let Value::Object(style) = get(paragraph, "style") else {
+        panic!("no style")
+    };
+    assert_eq!(get(style, "cssText"), "color: red; --own: NaNpx;".into());
+    for (name, value) in [
+        ("translate", "0 NaNpx"),
+        ("height", "NaNpx"),
+        ("color", "nocolor"),
+        ("width", "-5px"),
+        ("display", "blok"),
+        ("opacity", "x"),
+    ] {
+        set(style, name, value.into());
+        let text = get(style, "cssText");
+        assert_eq!(text, "color: red; --own: NaNpx;".into(), "{name}: {value}");
+    }
+    set(style, "color", "blue".into());
+    set(style, "width", "var(--own)".into());
+    let text = "color: blue; --own: NaNpx; width: var(--own);";
+    assert_eq!(get(style, "cssText"), text.into());
+}
+#[test]
+fn a_length_of_zero_gets_its_unit() {
+    start("<p></p>");
+    let Value::Object(style) = get(query("p"), "style") else {
+        panic!("no style")
+    };
+    for (name, given, written) in [
+        ("margin", "0 auto", "0px auto"),
+        ("border", "0", "0px"),
+        ("borderTop", "0 solid rgb(0 0 0)", "0px solid rgb(0 0 0)"),
+        ("borderRadius", "0 / 0 1px", "0px / 0px 1px"),
+        ("clip", "rect(0 0 0 0)", "rect(0px, 0px, 0px, 0px)"),
+        ("clip", "rect(0,1px,auto,0)", "rect(0px, 1px, auto, 0px)"),
+        (
+            "clip",
+            "rect(calc(1px + 2px) 0 0 0)",
+            "rect(calc(1px + 2px) 0 0 0)",
+        ),
+        ("width", "calc(0 * 1px)", "calc(0 * 1px)"),
+        ("lineHeight", "0", "0"),
+    ] {
+        set(style, name, given.into());
+        assert_eq!(get(style, name), written.into(), "{name}");
+    }
+}
+#[test]
+fn a_style_knows_the_parts_of_a_shorthand() {
+    start("<p style='overflow: hidden; margin: -1px; border: 0; padding: 0 4px'></p>");
+    let paragraph = query("p");
+    let Value::Object(style) = get(paragraph, "style") else {
+        panic!("no style")
+    };
+    for (name, value) in [
+        ("overflowX", "hidden"),
+        ("marginLeft", "-1px"),
+        ("paddingTop", "0px"),
+        ("paddingRight", "4px"),
+        ("borderTopWidth", "0px"),
+        ("borderTopStyle", "none"),
+        ("borderImageSource", "none"),
+        ("top", ""),
+    ] {
+        assert_eq!(get(style, name), value.into(), "{name}");
+    }
+    assert_eq!(get(style, "length"), Value::Number(27.0));
+    assert_eq!(call(style, "item", &[1.0.into()]), Ok("overflow-y".into()));
+
+    let text = |new: &[(&str, &str)]| {
+        set(style, "cssText", "margin: 1px 2px".into());
+        for (name, value) in new {
+            set(style, name, (*value).into());
+        }
+        (get(style, "cssText"), get(style, "margin"))
+    };
+    let both = |text: &str, margin: &str| (text.into(), margin.into());
+    let longer = both("margin: 1px 2px; margin-top: 4px;", "4px 2px 1px");
+    assert_eq!(text(&[("marginTop", "4px")]), longer);
+    assert_eq!(get(style, "length"), Value::Number(4.0));
+    // An important one is stronger than a later one.
+    set(
+        style,
+        "cssText",
+        "margin: 1px !important; margin-top: 2px".into(),
+    );
+    assert_eq!(get(style, "marginTop"), "1px".into());
+    set(
+        style,
+        "cssText",
+        "margin-top: 1px !important; margin: 2px".into(),
+    );
+    assert_eq!(get(style, "marginTop"), "1px".into());
+    assert_eq!(get(style, "margin"), "".into());
+    // A script changes it.
+    set(style, "cssText", "margin: 1px !important".into());
+    set(style, "marginTop", "2px".into());
+    assert_eq!(get(style, "marginTop"), "2px".into());
+    assert_eq!(
+        call(style, "getPropertyPriority", &["margin-left".into()]),
+        Ok("important".into())
+    );
+    // The last one wins.
+    let last = both("margin: 3px;", "3px");
+    assert_eq!(text(&[("marginTop", "4px"), ("margin", "3px")]), last);
+    let less = "margin-right: 2px; margin-bottom: 1px; margin-left: 2px;";
+    assert_eq!(text(&[("marginTop", "")]), both(less, ""));
+    assert_eq!(text(&[("marginTop", "4px"), ("margin", "")]), both("", ""));
+    // Known once `var()` is replaced.
+    let _ = text(&[("margin", "var(--a)")]);
+    assert_eq!(get(style, "marginTop"), "".into());
+}
+#[test]
 fn a_link_has_a_sheet_once_it_came() {
     start("<link rel=stylesheet href=a.css><p>x");
     let link = query("link");
