@@ -279,6 +279,14 @@ fn texts_that_come_up_in_a_later_run_are_measured_in_that_run() {
 }
 
 #[test]
+fn a_text_has_the_same_size_as_the_first_one_of_its_page_and_as_a_further_one() {
+    let first = rectangle_widths(&after_the_box("read('ab'); read('abcd'); read('a');"));
+    let further = rectangle_widths(&after_the_box("read('a'); read('abcd'); read('ab');"));
+    assert_eq!(first, [240.0, 11.055, 21.929, 5.439]);
+    assert_eq!(further, [240.0, 5.439, 21.929, 11.055]);
+}
+
+#[test]
 fn a_text_in_a_page_that_changed_after_the_first_one_gets_a_size_of_its_own() {
     let report = after_the_box(
         "read('ab'); read('abc');

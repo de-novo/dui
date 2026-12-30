@@ -334,7 +334,23 @@ impl TextPage {
         Some((probes(answers)?, page))
     }
 
-    /// The rectangles of the further texts that `question` asks for.
+    /// A page in which no text has a size.
+    #[cfg(test)]
+    pub(super) fn without_sizes(model: SourceModel) -> Self {
+        Self {
+            model,
+            component: String::new(),
+            viewport: MeasurementViewport {
+                width: 1440.0,
+                height: 920.0,
+                root_font_size: None,
+                empty_cascade_complete: true,
+            },
+        }
+    }
+
+    /// The rectangles of the further texts that `question` asks for. They come from the text
+    /// alone and its resolved style, as for the first text: neither uses the cascade report.
     pub(super) fn answer(&self, question: &Value, fonts: &mut FontSession<'_>) -> Option<Value> {
         let measured = measurement_feedback(
             fonts,

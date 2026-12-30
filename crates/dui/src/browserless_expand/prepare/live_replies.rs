@@ -9,7 +9,7 @@ use super::super::{
 };
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -82,7 +82,7 @@ pub(super) struct LiveReplies {
     deliveries: BTreeMap<[u8; 32], Value>,
     /// The last page that a script measured texts in, and what it asked for after the first one.
     text_page: Option<(String, TextPage)>,
-    texts: BTreeMap<[u8; 32], Option<Value>>,
+    texts: BTreeMap<[u8; 32], Value>,
     pub(super) compact_documents: bool,
 }
 
@@ -98,7 +98,8 @@ impl LiveReplies {
     }
 
     /// The rectangle of one more text in the page with `name`. The same text in the same page
-    /// always has the same one.
+    /// always has the same one. `None` says only that this page is not held, so that the
+    /// worker sends it again. A text without a size gets an answer without rectangles.
     fn further_text(
         &mut self,
         name: &str,
@@ -107,13 +108,17 @@ impl LiveReplies {
     ) -> Option<Value> {
         let (key, _) = document_key(question)?;
         if let Some(answer) = self.texts.get(&key) {
-            return answer.clone();
+            return Some(answer.clone());
         }
-        let page = self.text_page.as_ref().filter(|(held, _)| held == name);
-        let (_, page) = page.filter(|_| self.texts.len() < FURTHER_TEXTS)?;
-        let answer = page.answer(question, fonts);
+        let (_, page) = self.text_page.as_ref().filter(|(held, _)| held == name)?;
+        let measured = if self.texts.len() < FURTHER_TEXTS {
+            page.answer(question, fonts)
+        } else {
+            None
+        };
+        let answer = measured.unwrap_or_else(|| json!({}));
         self.texts.insert(key, answer.clone());
-        answer
+        Some(answer)
     }
 
     /// The boxes for `snapshot`, taken from `measure` when no identical document was answered.
@@ -154,7 +159,7 @@ impl LiveReplies {
     pub(super) fn known(&self, snapshot: &Value) -> Option<Value> {
         let (key, _) = document_key(snapshot)?;
         if snapshot["sameTextPage"].is_string() {
-            return self.texts.get(&key)?.clone();
+            return self.texts.get(&key).cloned();
         }
         if snapshot["rectangle"] == true {
             return self.rectangles.get(&key)?.clone();
@@ -172,7 +177,7 @@ fn document_key(snapshot: &Value) -> Option<([u8; 32], usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::{archive_text::FontSession, browserless_expand::test_support::screens_model};
 
     #[test]
     fn only_an_identical_document_gets_the_answer_of_an_earlier_one() {
@@ -193,5 +198,40 @@ mod tests {
             );
             assert_eq!(replies.known(&page("a")), given);
         }
+    }
+
+    #[test]
+    fn only_a_page_that_is_not_held_is_asked_for_again() {
+        let mut fonts = FontSession::executing(std::path::Path::new("unused"));
+        let mut replies = LiveReplies::new();
+        let question = |text: &str| {
+            json!({"targets": ["/html[1]/body[1]/span[1]"], "probeTexts": [text],
+                "sameTextPage": "page"})
+        };
+        assert_eq!(
+            replies.further_text("page", &question("a"), &mut fonts),
+            None
+        );
+        // No text of this page has a size, since it has no such element.
+        let page = TextPage::without_sizes(screens_model(&[]));
+        replies.text_page = Some(("page".to_owned(), page));
+        let without_size = Some(json!({}));
+        for text in ["a", "b", "a"] {
+            let answer = replies.further_text("page", &question(text), &mut fonts);
+            assert_eq!(answer, without_size);
+            // A page that repeats the run is told the same.
+            assert_eq!(replies.known(&question(text)), without_size);
+        }
+        assert_eq!(replies.texts.len(), 2);
+        assert_eq!(
+            replies.further_text("other", &question("c"), &mut fonts),
+            None
+        );
+        // The page is still held when no more texts are measured in it.
+        for index in 0..FURTHER_TEXTS {
+            let answer = replies.further_text("page", &question(&index.to_string()), &mut fonts);
+            assert_eq!(answer, without_size);
+        }
+        assert!(replies.texts.len() > FURTHER_TEXTS);
     }
 }
