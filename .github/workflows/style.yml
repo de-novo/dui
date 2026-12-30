@@ -266,7 +266,8 @@ jobs:
       - run: npm test --prefix packages/db
   style:
     needs: [style-source, style-native, style-tools, style-models]
-    if: always()
+    # Not `always()`: a superseded run would wait for a free runner just for this job.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -455,7 +456,8 @@ jobs:
   # filter said that this pull request needs none of them.
   render-web:
     needs: [render-web-filter, render-web-cells]
-    if: always()
+    # Not `always()`: a superseded run would wait for a free runner just for this job.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

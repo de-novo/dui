@@ -144,7 +144,8 @@ jobs:
   test:
     name: cargo test --locked --workspace
     needs: parts
-    if: always()
+    # Not `always()`: a superseded run would wait for a free runner just for this job.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
