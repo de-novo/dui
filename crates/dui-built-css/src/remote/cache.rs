@@ -69,9 +69,8 @@ pub fn cached(root: &Path, url: &str, mode: RequestMode) -> Option<RemoteResourc
     if !valid_digest(&sha256) {
         return None;
     }
-    let blob = root.join("blobs").join(&sha256);
-    mark_used(&blob);
-    let bytes = fs::read(blob).ok()?;
+    use_blob(root, &sha256);
+    let bytes = fs::read(root.join("blobs").join(&sha256)).ok()?;
     if sha256_hex(&bytes) != sha256 {
         return None;
     }
@@ -107,9 +106,8 @@ pub fn cached_blob(sha256: &str) -> Result<Option<Vec<u8>>, String> {
     let Some(root) = cache_root() else {
         return Ok(None);
     };
-    let blob = root.join("blobs").join(sha256);
-    mark_used(&blob);
-    match fs::read(blob) {
+    use_blob(&root, sha256);
+    match fs::read(root.join("blobs").join(sha256)) {
         Ok(bytes) if sha256_hex(&bytes) == sha256 => Ok(Some(bytes)),
         Ok(_) => Err("cached bytes do not match their content address".into()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -119,11 +117,32 @@ pub fn cached_blob(sha256: &str) -> Result<Option<Vec<u8>>, String> {
 
 /// Whether the cache has a blob with this content address. It then counts as used.
 pub fn holds_blob(sha256: &str) -> bool {
-    valid_digest(sha256)
-        && cache_root().is_some_and(|root| mark_used(&root.join("blobs").join(sha256)))
+    valid_digest(sha256) && cache_root().is_some_and(|root| use_blob(&root, sha256))
+}
+
+/// One process at a time changes the cache, and none marks a blob as used while another decides
+/// what to remove. Ends with the returned file. Without it, on a disk that has no locks, a removed
+/// blob is a miss.
+fn turn(root: &Path, changes: bool) -> Option<fs::File> {
+    let file = fs::File::options()
+        .create(changes)
+        .append(true)
+        .open(root.join("lock"))
+        .ok()?;
+    let locked = if changes {
+        file.lock()
+    } else {
+        file.lock_shared()
+    };
+    locked.is_ok().then_some(file)
 }
 
 /// Says that a blob is in use, before its bytes are read. `false` when there is no such blob.
+fn use_blob(root: &Path, sha256: &str) -> bool {
+    let _turn = turn(root, false);
+    mark_used(&root.join("blobs").join(sha256))
+}
+
 fn mark_used(blob: &Path) -> bool {
     match fs::File::options().append(true).open(blob) {
         Ok(file) => {
@@ -151,6 +170,7 @@ static STORING: Mutex<()> = Mutex::new(());
 
 fn write_blob(root: &Path, sha256: &str, bytes: &[u8]) -> Result<(), String> {
     fs::create_dir_all(root.join("blobs")).map_err(|error| error.to_string())?;
+    let _turn = turn(root, true);
     let blob = root.join("blobs").join(sha256);
     if mark_used(&blob) {
         return Ok(());
@@ -189,20 +209,12 @@ fn make_room(root: &Path, bytes: u64) -> Result<(), String> {
         if excess == 0 {
             break;
         }
-        // Another process can have used or removed it since.
-        let used = fs::metadata(&path).and_then(|meta| meta.modified());
-        if used.is_ok_and(|used| !unused(used)) {
-            continue;
+        if fs::remove_file(&path).is_ok() {
+            excess = excess.saturating_sub(size);
         }
-        match fs::remove_file(&path) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(_) => continue,
-        }
-        excess = excess.saturating_sub(size);
     }
     if excess > 0 {
-        return Err("the remote resource cache is full of files in use".into());
+        return Err("files of the remote resource cache cannot be removed".into());
     }
     Ok(())
 }

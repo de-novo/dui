@@ -386,3 +386,59 @@ fn the_entry_of_a_removed_blob_is_a_miss_and_can_be_stored_again() {
     store(cache.path(), &sheet).expect("stored again");
     assert!(cached(cache.path(), url, RequestMode::NoCors).is_some());
 }
+
+/// What each of the two processes of the next test does: it stores and reads its own pictures.
+#[test]
+#[ignore = "run by two_processes_share_a_full_cache"]
+fn a_process_that_stores_pictures() {
+    let name = std::env::var("DUI_TEST_PROCESS").expect("run by the other test");
+    for number in 0..200 {
+        let body = format!("{name} {number}").into_bytes();
+        let sha256 = sha256_hex(&body);
+        store_blob(&sha256, &body).expect("room");
+        assert_eq!(cached_blob(&sha256), Ok(Some(body)));
+    }
+    // Nothing that this process used is gone, whatever the other one removed.
+    for number in 0..200 {
+        assert!(holds_blob(&sha256_hex(
+            format!("{name} {number}").as_bytes()
+        )));
+    }
+}
+
+#[test]
+fn two_processes_share_a_full_cache() {
+    let cache = tempfile::tempdir().expect("tempdir");
+    // Full with old files, some of them small, so that both processes have to remove some.
+    for number in 0..100 {
+        blob_used(cache.path(), &format!("small {number}"), 20, 500 - number);
+    }
+    let rest = MAX_CACHE_BYTES - 100 * 20;
+    blob_used(cache.path(), "shown", rest - 1000, 5);
+    blob_used(cache.path(), "large", 1000, 120);
+    blob_used(cache.path(), "larger", 100_000, 110);
+    let process = |name: &str| {
+        std::process::Command::new(std::env::current_exe().expect("tests"))
+            .args(["--ignored", "--exact"])
+            .arg("remote::tests::a_process_that_stores_pictures")
+            .env("DUI_REMOTE_CACHE", cache.path())
+            .env("DUI_TEST_PROCESS", name)
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .expect("process")
+    };
+    let both = [process("one"), process("two")];
+    for process in both {
+        let ended = process.wait_with_output().expect("end");
+        let said = String::from_utf8_lossy(&ended.stdout);
+        assert!(
+            ended.status.success() && said.contains("1 passed"),
+            "{said}"
+        );
+    }
+    let blobs = fs::read_dir(cache.path().join("blobs")).expect("blobs");
+    let held: u64 = blobs
+        .map(|blob| blob.expect("blob").metadata().expect("size").len())
+        .sum();
+    assert!(held <= MAX_CACHE_BYTES, "{held}");
+}
