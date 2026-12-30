@@ -460,7 +460,10 @@ fn a_picture_without_the_content_of_an_element_is_not_called_current() {
 
     let mut screens = screens();
     let mut drawn = outcome(Ok(()), &[("/b", Some("2"))]);
-    drawn.picture = Ok((model.to_string().into_bytes().into(), Value::Null));
+    // The viewers get the styles of a model in tables.
+    let sent = super::super::sent_model(model).expect("sent model");
+    assert!(String::from_utf8_lossy(&sent).contains("sharedStyles"));
+    drawn.picture = Ok((sent.into(), Value::Null));
     screens.finish("b", drawn, 5);
     let said = |screens: &Screens, since| screens.report(Some(since)).swap_remove(0);
     assert_eq!(said(&screens, 4)["condition"], "incomplete");
