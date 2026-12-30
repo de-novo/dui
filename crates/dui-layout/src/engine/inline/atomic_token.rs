@@ -13,6 +13,7 @@ use crate::{
         atomic_inline::{
             contribution::Contribution,
             height_basis::AtomicOuterHeightBasis,
+            known::KnownLayouts,
             probe::{
                 AtomicInlineProbeInput, AtomicLayout, apply_resolved_atomic_child_heights,
                 inline_atomic_subtree_probe,
@@ -135,6 +136,7 @@ fn lay_out_contents(
     index: usize,
     fallback_width: f64,
     measurer: &mut dyn TextMeasurer,
+    known: &KnownLayouts,
 ) -> Option<Contribution> {
     let display = items[index].display.clone();
     if !atomic_inline_display(&display)
@@ -159,6 +161,7 @@ fn lay_out_contents(
         Some(fallback_width),
         AtomicOuterHeightBasis::Unproven,
         measurer,
+        known,
     );
     let item = &mut items[index];
     match laid_out {
@@ -251,12 +254,13 @@ pub(super) fn atomic_token(
     index: usize,
     chars: &[InlineChar],
     measurer: &mut dyn TextMeasurer,
+    known: &KnownLayouts,
 ) -> InlineToken {
     let mut token = measured_contents(items, index, chars, measurer);
     if items[index].replaced.is_none() {
         record_content_heights(items, index, &token);
         let width = token.width.max(0.0);
-        token.contribution = lay_out_contents(items, index, width, measurer);
+        token.contribution = lay_out_contents(items, index, width, measurer, known);
     }
     atomic_baseline::apply(&mut items[index]);
     let item = &items[index];

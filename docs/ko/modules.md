@@ -169,7 +169,7 @@ cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-rou
 
 이미 관찰한 시각에 포커스가 바뀌면 마지막 포커스 확인에서 리스너의 Promise 작업을 마친 뒤 같은 시각의 화면을 완성한다. 기록한 시각을 다시 열어도 같은 변경이 보여야 한다. 포커스 확인과 타이머가 끝나도 별도의 관찰자가 섀도 루트를 계속 관찰한다. 문서에서 분리된 섀도 트리의 변경 기록은 화면의 안정 시각을 늦추지 않는다. 호스트를 다시 연결하면 관찰자가 변경을 반영한다. 기록된 응답을 처리하는 동안이나 그 직후 포커스를 확인할 때 blur 리스너가 대기 중인 요청을 직접 취소할 수 있다. 두 경로 모두 지정한 사유로 요청이 거절된다. 늦은 타이머가 응답 없는 요청의 제한 시간에 도달하면 해당 요청은 대기 상태로 남는다. [포커스 사례](../../crates/dui-render-browserless/src/tests/scheduling/focus.rs)를 참고한다.
 
-**동작 사이의 재생.** 지연 작업을 등록하고 우선순위를 바꾼 다음, 대기 중인 이벤트가 실행되기 전에 메시지 포트를 닫는다. 다음 화면에서 가능한 동작을 새 실행과 비교한다. [스케줄러](../../adapters/browserless-execute/rules/scheduler.rs)는 작업을 실행할 수 있게 된 시점의 우선순위를 사용한다. [메시지 규칙](../../adapters/browserless-execute/rules/posting.rs)은 전달 시점에 수신 포트를 다시 확인한다. [안정화 규칙](../../adapters/browserless-execute/rules/settling.rs)은 단계 사이에 호스트 콜백과 타이머를 처리하고, 한 단계가 실패하면 마지막으로 완료한 관측을 유지한다. 한 번의 탐색에서 최대 128개 동작을 실행한다.
+**동작 사이의 재생.** 타이머를 시작한 다음, 대기 중인 이벤트가 실행되기 전에 메시지 포트를 닫는다. 다음 화면에서 가능한 동작을 새 실행과 비교한다. [메시지 규칙](../../adapters/browserless-execute/rules/posting.rs)은 전달 시점에 수신 포트를 다시 확인한다. [안정화 규칙](../../adapters/browserless-execute/rules/settling.rs)은 단계 사이에 호스트 콜백과 타이머를 처리하고, 한 단계가 실패하면 마지막으로 완료한 관측을 유지한다. 한 번의 탐색에서 최대 128개 동작을 실행한다.
 
 **재생 대상.** [탐색 규칙](../../adapters/browserless-execute/rules/document/survey.rs)은 실제 트리를 한 번 순회하는 범위를 제한하고, 어떤 id가 대상을 가리킬 수 있는지 정하며, 제외한 요소를 이유별로 센다. [스타일 규칙](../../adapters/browserless-execute/rules/document/painted.rs)은 계산된 값에서 표시 여부, 잘림과 가림을 판단하고, [제스처 규칙](../../adapters/browserless-execute/rules/document/gesture.rs)은 각 이벤트와 그 특성을 고른다. 호스트는 트리를 순회하고 상자를 측정하며 이벤트를 보낸다. 페이지에 같은 id를 가진 요소를 하나 더 추가하고, 대상이 그 id에서 트리 안의 위치로 바뀌는지 확인한다.
 

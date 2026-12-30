@@ -4,7 +4,7 @@
 use super::{
     inline::items::InlineItem,
     inline_align,
-    output::{BoxNode, LayoutFacts, NodeLayoutFacts, TextLineFragment},
+    output::{BoxNode, CellEnd, LayoutFacts, NodeLayoutFacts, TextLineFragment},
     style_values::keyword,
 };
 use crate::{
@@ -175,11 +175,40 @@ fn line_baseline(node: &BoxNode, facts: &LayoutFacts, last: bool) -> Option<f64>
     }
 }
 
+fn cell_end(child: &BoxNode, facts: &LayoutFacts) -> Option<CellEnd> {
+    in_flow(child, facts)?.cell_end
+}
+
+fn holds_cells(node: &BoxNode, facts: &LayoutFacts) -> bool {
+    (node.children.iter()).any(|child| cell_end(child, facts).is_some())
+}
+
+/// CSS 2.2 §17.5.3: the first line of the cells aligned on the baseline of the row or, without
+/// one, the bottom of the lowest content box. Without a cell aligned there, the text of the
+/// other cells does not count.
+fn row_baseline(row: &BoxNode, facts: &LayoutFacts) -> Option<f64> {
+    let cells = || (row.children.iter()).filter_map(|cell| Some((cell, cell_end(cell, facts)?)));
+    let line = cells()
+        .filter(|(_, end)| end.on_baseline)
+        .find_map(|(cell, _)| line_baseline(cell, facts, false));
+    let aligned = cells().any(|(_, end)| end.on_baseline);
+    line.or_else(|| {
+        cells()
+            .filter(|(_, end)| end.on_baseline == aligned)
+            .map(|(cell, end)| cell.y + cell.height - end.below)
+            .reduce(f64::max)
+    })
+}
+
 /// CSS Flexbox 1 §8.5 and CSS Grid 2 §10.6: the baseline of the first or last item, or the
 /// bottom of that item when it has none.
 fn item_baseline(node: &BoxNode, facts: &LayoutFacts, last: bool) -> Option<f64> {
     if node.text_lines.iter().any(is_line_mark) {
         return line_baseline(node, facts, last);
+    }
+    // The row of these cells has no box of its own.
+    if holds_cells(node, facts) {
+        return row_baseline(node, facts);
     }
     let of_child = |child: &BoxNode| {
         let fact = in_flow(child, facts)?;
@@ -187,10 +216,16 @@ fn item_baseline(node: &BoxNode, facts: &LayoutFacts, last: bool) -> Option<f64>
             None
         } else if has_items(fact) {
             item_baseline(child, facts, last)
-        } else {
+        } else if holds_cells(child, facts) {
             // The last baseline of a table is the first one of its last row.
-            let row = fact.display.as_deref() == Some("table-row");
-            line_baseline(child, facts, last && !row)
+            row_baseline(child, facts)
+        } else if matches!(
+            fact.display.as_deref(),
+            Some("table-row-group" | "table-header-group" | "table-footer-group")
+        ) {
+            item_baseline(child, facts, last)
+        } else {
+            line_baseline(child, facts, last)
         };
         Some(baseline.unwrap_or(child.y + child.height))
     };
