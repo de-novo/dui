@@ -68,6 +68,8 @@ pub enum LiveCondition {
     Computing,
     /// The picture is what the server has, but the server is silent about a saved file.
     Silent(String),
+    /// The picture is what the server sent, but the scripts of the page did not take it over.
+    Unstarted(String),
     /// The shown picture is not what the source says, and why.
     Failed(String),
     /// Nothing runs the app, and its sources or its build are newer than the picture.
@@ -83,6 +85,7 @@ impl LiveCondition {
             "opening" => Some(Self::Opening(reason())),
             "computing" => Some(Self::Computing),
             "silent" => Some(Self::Silent(reason())),
+            "unstarted" => Some(Self::Unstarted(reason())),
             "failed" => Some(Self::Failed(reason())),
             "unbuilt" => Some(Self::Unbuilt(reason())),
             _ => None,
@@ -96,6 +99,7 @@ impl LiveCondition {
             Self::Opening(_) => "opening",
             Self::Computing => "computing",
             Self::Silent(_) => "silent",
+            Self::Unstarted(_) => "unstarted",
             Self::Failed(_) => "failed",
             Self::Unbuilt(_) => "unbuilt",
         }

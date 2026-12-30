@@ -21,6 +21,7 @@ import { repairOfOpening } from "./opened-broken.mts";
 import { serverReloads, takeWords } from "./opening-words.mts";
 import { needsRenewal } from "./renewal.mts";
 import { settleDocument, type Progress } from "./replay-observations.mts";
+import { awaitedStart } from "./unstarted.mts";
 import { serverMessage } from "./update-client.mts";
 
 type Write = (file: string) => Promise<void>;
@@ -76,6 +77,7 @@ export async function followServer(progress: Progress, write: Write) {
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();
     changed = false;
+    const waited = awaitedStart() !== null;
     const style = scrollStyleRevision;
     const controls = controlStateRevision;
     const open = connections.open;
@@ -93,7 +95,10 @@ export async function followServer(progress: Progress, write: Write) {
     };
     const next = nextDocument();
     const fails = failures();
-    const isRedrawn = changed || style !== scrollStyleRevision || controls !== controlStateRevision;
+    // A page can start without another look, and its card says that it did not.
+    const begins = waited && awaitedStart() === null;
+    const isRedrawn =
+      begins || changed || style !== scrollStyleRevision || controls !== controlStateRevision;
     const outcome = rules.dui_follow_outcome(
       !!next,
       isRedrawn,

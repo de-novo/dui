@@ -39,6 +39,7 @@ fn outcome(picture: Result<(), &str>, answers: &[(&str, Option<&str>)]) -> Outco
         inputs: inputs(answers),
         refused: Vec::new(),
         failed: Vec::new(),
+        unstarted: None,
         kept: None,
     }
 }

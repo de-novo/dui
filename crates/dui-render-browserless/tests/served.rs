@@ -51,6 +51,8 @@ mod navigation;
 mod page;
 #[path = "served/renewal.rs"]
 mod renewal;
+#[path = "served/unstarted.rs"]
+mod unstarted;
 #[path = "served/update_client.rs"]
 mod update_client;
 

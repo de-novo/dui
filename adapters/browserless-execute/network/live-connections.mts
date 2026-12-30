@@ -23,16 +23,21 @@ type Delivery = () => void;
 const waiting: { delivery: Delivery; message: boolean }[] = [];
 let wake: (() => void) | null = null;
 /** Connections that the server has not answered yet, and when it was heard last. */
-let unanswered = 0;
+const unanswered = new Set<string>();
+let latest = "";
 let lastWord = 0;
 /** Counts one connection until its first answer, whatever that is. */
-function awaitAnswer(): () => void {
-  let isWaiting = true;
-  unanswered += 1;
-  return () => {
-    if (isWaiting) unanswered -= 1;
-    isWaiting = false;
-  };
+function awaitAnswer(url: string): () => void {
+  const connection = `${connections.opened} ${url}`;
+  unanswered.add(connection);
+  latest = connection;
+  return () => unanswered.delete(connection);
+}
+/** The address of a connection that has no answer yet, or whose messages the page has not got. */
+export function awaitedConnection(): string | null {
+  const [connection] = unanswered;
+  const found = connection ?? (hasQueuedMessage() ? latest : null);
+  return found && found.slice(found.indexOf(" ") + 1);
 }
 /** How many connections to the server the page has opened. */
 export const connections = { opened: 0, open: 0, messages: 0 };
@@ -79,7 +84,7 @@ export function serverSpoke(): Promise<void> {
 export async function serverGreets(waited: number, batches: number): Promise<boolean> {
   const silent = wallClockNow() - lastWord;
   const listens = connections.open > 0;
-  const patience = rules.dui_follow_patience(unanswered > 0, listens, silent, waited, batches);
+  const patience = rules.dui_follow_patience(unanswered.size > 0, listens, silent, waited, batches);
   if (patience < 0) return false;
   // What has arrived gets its turn before the time is up.
   if (patience > 0) {
@@ -158,7 +163,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         headers: { origin: servedOrigin },
       });
       this.#socket.binaryType = "arraybuffer";
-      const answered = awaitAnswer();
+      const answered = awaitAnswer(target.href);
       for (const name of ["open", "error", "close"]) this.#socket.addEventListener(name, answered);
       this.#socket.addEventListener("open", () =>
         deliver(() => {
@@ -250,7 +255,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       connections.opened += 1;
       noteUpdateClient();
       network.answered.push({ url: target.href, type: "EventSource", source: "local-server" });
-      this.#connect(target, awaitAnswer());
+      this.#connect(target, awaitAnswer(target.href));
     }
     #connect(target: URL, answered?: () => void) {
       const id = this.#parser.lastEventId;

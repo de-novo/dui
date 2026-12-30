@@ -94,6 +94,7 @@ impl Server {
             inputs: self.loaded(loaded),
             refused: Vec::new(),
             failed: Vec::new(),
+            unstarted: None,
             kept: None,
         };
         PageStep::Settled(outcome, Vec::new(), Some(queue.batch()))

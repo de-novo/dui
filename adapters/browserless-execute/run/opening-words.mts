@@ -2,12 +2,18 @@
 // page can wait for it before its framework takes over. The page takes it in before its first result.
 import { followMode } from "../host/options.mts";
 import { wallClockNow } from "../host/wall-clock.mts";
-import { connections, serverGreets, takeServerEvents } from "../network/live-connections.mts";
+import {
+  awaitedConnection,
+  connections,
+  serverGreets,
+  takeServerEvents,
+} from "../network/live-connections.mts";
 import { noteStyleInputChange } from "../time/instant-host.mts";
 import { allowAnimationsAgain } from "../time/opacity.mts";
 import { settleAgain } from "../time/time-states.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { settleDocument, type Progress } from "./replay-observations.mts";
+import { noteAwaited } from "./unstarted.mts";
 
 /** Gives the page a batch of what the server sent. The page is settled again after this. */
 export async function takeWords(): Promise<number> {
@@ -17,6 +23,7 @@ export async function takeWords(): Promise<number> {
   settleAgain();
   allowAnimationsAgain();
   noteStyleInputChange();
+  noteAwaited(null);
   return takeServerEvents();
 }
 
@@ -32,7 +39,7 @@ export async function takeOpeningWords(progress: Progress) {
   let waited = 0;
   for (let batches = 0; !nextDocument(); batches += 1) {
     const started = wallClockNow();
-    if (!(await serverGreets(waited, batches))) return;
+    if (!(await serverGreets(waited, batches))) return noteAwaited(awaitedConnection());
     waited += wallClockNow() - started;
     await takeWords();
     await settleDocument(progress);

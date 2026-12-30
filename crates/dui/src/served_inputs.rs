@@ -111,6 +111,27 @@ pub struct ServedFacts {
     pub(crate) sheets: Vec<Arc<str>>,
     /// Requests of the page itself that the server answered while it applied an update.
     pub(crate) asked: Vec<String>,
+    /// Why the page did not start: no script took over what the server sent, and this never came.
+    pub(crate) unstarted: Option<String>,
+}
+
+/// What the page waits for, in the words of its card.
+fn unstarted(awaited: &Value) -> Option<String> {
+    let url = |name: &str| awaited[name].as_str().map(without_origin);
+    let connection = |url| format!("The connection {url} gave it no answer in time.");
+    let script = |url| format!("The script {url} failed.");
+    let missing = url("connection")
+        .map(connection)
+        .or_else(|| url("script").map(script))?;
+    Some(format!("No script took over the server's HTML.\n{missing}"))
+}
+
+/// The page's own server needs no name on its card. A query can be long and says nothing here.
+fn without_origin(address: &str) -> String {
+    match url::Url::parse(address) {
+        Ok(url) => url.path().to_owned(),
+        Err(_) => address.to_owned(),
+    }
 }
 
 impl ServedFacts {
@@ -142,6 +163,7 @@ impl ServedFacts {
             refused,
             failed,
             message: output["served"]["message"].as_str().map(str::to_owned),
+            unstarted: unstarted(&output["served"]["awaited"]),
             inputs: answers
                 .into_iter()
                 .map(|answer| (answer.input, answer.sha256))
