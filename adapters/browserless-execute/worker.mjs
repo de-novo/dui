@@ -136,7 +136,25 @@ installPlatformNames();
 installFrames();
 if (servedMode) installNavigation();
 
-await runDocument(mappedDialog);
+/** Runs the document, or ends the process with the reason. */
+async function runOrEnd() {
+  // Node also ends, and as if all went well, when the page waits for something that never comes.
+  const endless = () => {
+    console.error(new Error('the page waits for something that never comes'));
+    process.exit(1);
+  };
+  process.once('beforeExit', endless);
+  try {
+    await runDocument(mappedDialog);
+    process.off('beforeExit', endless);
+  } catch (error) {
+    // The listeners for errors of the page would keep this one, and the process would end as if
+    // all went well.
+    console.error(error);
+    process.exit(1);
+  }
+}
+await runOrEnd();
 disposeBlobURLs(window);
 // An open connection to the server keeps the process alive.
 if (servedMode) process.exit(0);

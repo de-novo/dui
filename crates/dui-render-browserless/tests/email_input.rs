@@ -404,3 +404,57 @@ return [first, x.value, validity.typeMismatch, x.getAttribute("value"),
         ])
     );
 }
+
+#[test]
+fn invalid_email_blocks_submit_and_the_handler_can_fix_the_next_attempt() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = "<input type=email required><button>Sign in</button>";
+document.body.append(form);
+const input = form.querySelector("input");
+const events = [];
+input.addEventListener("invalid", event => {
+  events.push([event.type, event.bubbles, event.cancelable]);
+  input.value = "user@example.test";
+});
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  events.push(event.type);
+});
+form.requestSubmit();
+form.requestSubmit();
+return events;
+"#,
+    );
+    assert_eq!(observed, json!([["invalid", false, true], "submit"]));
+}
+
+#[test]
+fn patterns_use_the_worker_intrinsics_and_each_address() {
+    let observed = observe(
+        r#"
+const input = document.createElement("input");
+const read = (pattern, value) => {
+  input.pattern = pattern;
+  input.value = value;
+  return input.validity.patternMismatch;
+};
+const rows = [read("[0-9]{6}", "12345"), read("[0-9]{6}", "123456"),
+  read("[", "x"), read("a)|(?:b", "x")];
+input.type = "email";
+input.multiple = true;
+rows.push(read(".+@b", "a@b,c@d"), read(".+@b", "a@b,c@b"));
+const exec = RegExp.prototype.exec;
+try {
+  RegExp.prototype.exec = () => null;
+  rows.push(input.validity.patternMismatch);
+} finally { RegExp.prototype.exec = exec; }
+return rows;
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([true, false, false, false, true, false, false])
+    );
+}

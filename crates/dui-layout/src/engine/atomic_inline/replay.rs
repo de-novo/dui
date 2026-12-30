@@ -5,6 +5,7 @@ use super::{
         AtomicOuterHeightBasis, atomic_containing_block_height_basis,
         atomic_root_has_percentage_height_input,
     },
+    known::KnownLayouts,
     probe::{
         AtomicInlineProbeInput, AtomicLayout, apply_resolved_atomic_child_heights,
         inline_atomic_subtree_probe, refresh_atomic_container_token,
@@ -85,6 +86,7 @@ impl Job {
         &self,
         height_basis: AtomicOuterHeightBasis,
         measurer: &mut dyn TextMeasurer,
+        known: &KnownLayouts,
     ) -> Outcome {
         inline_atomic_subtree_probe(
             AtomicInlineProbeInput {
@@ -98,6 +100,7 @@ impl Job {
             self.fallback_width,
             height_basis,
             measurer,
+            known,
         )
     }
 }
@@ -220,7 +223,11 @@ fn replay(
         }
         let mut results = Vec::new();
         for job in jobs {
-            let outcome = job.layout(AtomicOuterHeightBasis::Unproven, &mut *builder.measurer);
+            let outcome = job.layout(
+                AtomicOuterHeightBasis::Unproven,
+                &mut *builder.measurer,
+                builder.known,
+            );
             results.push((job, outcome));
         }
         for (job, outcome) in results {
@@ -321,7 +328,7 @@ pub(in crate::engine) fn resolve_inline_atomic_percentage_heights(
         }
     }
     for (job, height_basis) in jobs {
-        let Ok(outcome) = job.layout(height_basis, &mut *builder.measurer) else {
+        let Ok(outcome) = job.layout(height_basis, &mut *builder.measurer, builder.known) else {
             continue;
         };
         let record = &mut builder.records[job.record_index];
