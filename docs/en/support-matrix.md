@@ -31,14 +31,14 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7318/8747 |
+| `gpui` | 7320/8747 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 5560/8747 |
 
-Of the supported GPUI style cells, 5549 use Chrome as the primary reference, 1769 use a native host and 0 have no classified reference. Of 548 placeholders, 538 mark `=unresolved` and 10 stand in for concrete values. Another 685 cells have no official renderer proof and 196 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5551 use Chrome as the primary reference, 1769 use a native host and 0 have no classified reference. Of 548 placeholders, 538 mark `=unresolved` and 10 stand in for concrete values. Another 683 cells have no official renderer proof and 196 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 48 host variants, the raw verdicts record 367 direct matches, 2150 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 230 direct matches, 1553 equivalent pictures, 43 with no visible effect and 5 unequal.
 
@@ -421,7 +421,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `mathStyle` | `all`, `math-style` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `mathShift` | `all`, `math-shift` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `mathDepth` | `all`, `math-depth` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `elevation` | — | — | no | no | 4 | 38 | 104 | — | — | — | 1 | — | 2 | — | — | 0/0 | 6/36 | 0/0 | 0/0 | 0/0 | 0/0 | 8/36 | 6/36 |
+| `elevation` | — | — | no | no | 4 | 38 | 104 | — | — | — | 1 | — | 2 | — | — | 0/0 | 8/36 | 0/0 | 0/0 | 0/0 | 0/0 | 8/36 | 8/36 |
 | `elevationAmbientColor` | — | — | no | no | 2 | 4 | 54 | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationSpotColor` | — | — | no | no | 2 | 4 | 54 | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationLight` | — | — | no | yes | 4 | 38 | 101 | — | — | — | 1 | — | — | — | — | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 | 3/6 |

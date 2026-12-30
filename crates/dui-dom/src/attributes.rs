@@ -18,6 +18,12 @@ pub struct Node {
     own: Attribute,
 }
 
+impl Attribute {
+    /// Whether a page can find the element by this value.
+    pub fn names_element(&self) -> bool {
+        matches!(self.name.as_str(), "id" | "name")
+    }
+}
 impl Node {
     pub fn names(&self, names: &mut Names) {
         let Self { element, own } = self;
@@ -126,7 +132,10 @@ impl Dom {
                 (None, all.len() - 1)
             }
         };
-        let (name, namespace) = (all[at].local().to_owned(), all[at].namespace.clone());
+        let own = &all[at];
+        let (name, namespace) = (own.local().to_owned(), own.namespace.clone());
+        let called = own.names_element().then(|| own.value.clone());
+        self.called.extend(called);
         self.changed(id, name, namespace, old)
     }
     fn changed(

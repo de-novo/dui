@@ -3,7 +3,7 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 <!-- gpui-column:status:start -->
-> Status: Experimental implementation for the cell-proof column (7347 of 8776 cells are proven: dui paints 5578 of their models as Chrome does and 1769 as a platform host's toolkit does; 0 differ from Chrome's pictures of their models and 196 from its pictures of their reference pages; 685 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 548 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: Experimental implementation for the cell-proof column (7349 of 8776 cells are proven: dui paints 5580 of their models as Chrome paints their reference pages and 1769 as a platform host's toolkit does; 196 fail the comparison with Chrome; 683 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 548 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 
 The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. Its single-threaded WebAssembly build is the shipped browser viewer for `dui.sh/demo/` and `dui open`. Pictures that prove a cell come from [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs), which draws models without a window and is not part of the default `dui` render path.
@@ -153,31 +153,53 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 ## Current cell result
 
 <!-- gpui-column:results:start -->
-The inventory is the one of the web column: **8776 cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) (Google Chrome for Testing 161.0.8219.4, `--line-height 24`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
+The inventory is the one of the web column: **8776 cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the verdict of its web cell and the results of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
 
 | Result | Cells |
 |---|---:|
-| Proven: dui paints the model as Chrome does | 5578 |
+| Proven: dui paints the model as Chrome paints the reference page | 5580 |
 | Proven: dui paints the value as a platform host does | 1769 |
-| Different from Chrome's picture (`assertion-failed`) | 0 |
 | Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | 196 |
-| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 638 |
+| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 636 |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 0 |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 47 |
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | 548 |
 | **Total** | **8776** |
 
-A cell is proven when dui paints its model as Chrome paints its reference page, the picture changes without the value, and dui also paints the model as Chrome paints it through the web renderer. `gpui-pictures cells` makes the first comparison and decides the web column. [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) lists the cells it does not prove. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`gpui-pictures platform --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
+A cell is proven when dui paints its model as Chrome paints its reference page and the picture changes without the value. `gpui-pictures cells` makes this comparison and decides the web column. [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) lists the cells it does not prove. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`gpui-pictures platform --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
 
-The ordinary Chrome comparison passes when at most 8 pixels differ by more than 24 in a colour channel beyond the range of neighbouring pixels in the other picture. A pass allows differences in antialiasing and colour. Full pixel agreement requires identical dimensions and identical channel values at every coordinate. The [typography measurements](../../.github/pr-evidence/web-type-controls/rgb.tsv) also report the number and percentage of pixels where any RGB channel differs by more than 2 at the same coordinate. A zero count at that tolerance still allows smaller differences. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `npm run check:column` checks every row against the verdicts without drawing.
+The ordinary Chrome comparison passes when at most 8 pixels differ by more than 24 in a colour channel beyond the range of neighbouring pixels in the other picture. A pass allows differences in antialiasing and colour. Full pixel agreement requires identical dimensions and identical channel values at every coordinate. The [typography measurements](../../.github/pr-evidence/web-type-controls/rgb.tsv) also report the number and percentage of pixels where any RGB channel differs by more than 2 at the same coordinate. A zero count at that tolerance still allows smaller differences. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `npm run check:column` checks every row against the web column and the host proofs without drawing.
 
-When both comparisons pass, the column counts the cell once under the platform host. The Chrome comparison remains required.
+When the comparisons with Chrome and with a host both pass, the column counts the cell once under the platform host. The Chrome comparison remains required.
 
 The paired [Android](../../.github/pr-evidence/android-shapes/README.md) and [SwiftUI](../../.github/pr-evidence/apple-treatments/README.md) programs test which descendant tiles a rounded clip includes. The matrix keeps each host observation and counts shared cells once. Android also tests explicit dash lengths and gaps. [AppKit](../../.github/pr-evidence/apple-lines/README.md) tests explicit interline gaps with zero intrinsic leading. These controls establish no source extraction, filled-edge smoothing, default dash pattern, bullet, stripe, glass or automatic leading support.
 
 The archive dates from 2026-12-27 KST. The opt-in replay uses macOS 26.5 and Android layoutlib 17.1.1 with JDK 21. Both values and the omission must agree at every pixel at 390×844 and 1440×920, each at 1× and 2×. The alternative and removal must each visibly change more than eight pixels. The checker prints the UTC replay time and keeps the models and images in the reported temporary directory.
 
-No cell's picture differs from Chrome's.
+The properties with the most cells that fail the comparison with Chrome:
+
+| Property | Cells |
+|---|---:|
+| `style.textStrokeWidth` | 35 |
+| `style.wrapShapeMargin` | 32 |
+| `style.textFitMinimumSize` | 25 |
+| `style.wrapShape` | 13 |
+| `style.fontSize` | 10 |
+| `style.containerType` | 5 |
+| `style.tabSize` | 5 |
+| `style.bidiMode` | 4 |
+| `style.initialLetterSize` | 4 |
+| `style.lineStrutMode` | 4 |
+| `style.mathDepth` | 4 |
+| `style.mathShift` | 4 |
+| `style.mathStyle` | 4 |
+| `style.scrollbarColor` | 4 |
+| `style.scrollbarGutter` | 4 |
+| `style.scrollbarWidth` | 4 |
+| `style.textAutospace` | 4 |
+| `style.glyphScaleX` | 3 |
+| `style.initialLetterSink` | 3 |
+| `style.textStrokeColor` | 3 |
 <!-- gpui-column:results:end -->
 
 The [detached Mac Catalyst control](../../.github/pr-evidence/apple-arrows/README.md) sets a signed `arrowOffset` directly on a custom UIKit `Background`. The application draws the white 24×12 pt triangle on black. Both +14 and −18 pt and omission match on all four edges at 390×844 and 1440×920, each at 1× and 2×. The 35 `popoverArrowOffset` forms cover this input alone. The 56 differing direct controls remain in the archive, including color and slope differences and omitted width, height and edge. Margins lack a presentation container. This gives no evidence for automatic placement, stock popovers, iPhone or AppKit.
@@ -275,11 +297,11 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + native interactive map viewer verification, showcase evidence, and measurements (WebGPU & WebGL2 at 1440×920 and 390×844). |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture. |
 | [`npm run check:column -- --list`](../../tools/check/src/column/mod.rs) | The render-cell inventory of the GPUI column: the ids of the web column in `rules/render/web.json`. |
-| [`npm run generate:column`](../../tools/check/src/column/mod.rs) | Regenerates `rules/render/gpui.json` from the web column, the picture verdicts and the platform hosts' proofs. |
-| [`npm run check:column`](../../tools/check/src/column/mod.rs) | Validates the column against `rules/render/schema.json`, checks for missing, duplicate, or extra cells, and recomputes every row from the verdicts without drawing. |
+| [`npm run generate:column`](../../tools/check/src/column/mod.rs) | Regenerates `rules/render/gpui.json` from the web column and the platform hosts' proofs. |
+| [`npm run check:column`](../../tools/check/src/column/mod.rs) | Validates the column against `rules/render/schema.json`, checks for missing, duplicate, or extra cells, and recomputes every row from the web column and the hosts' proofs without drawing. |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | The row of each cell, with its reason in plain words. |
-| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | Draws the cell models with `tools/draw-models` and with Chrome through the web renderer and compares the pictures; `--verdicts` records them. |
-| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | The committed verdict of each cell picture, with the Chrome and the options of the comparison. |
+| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | Draws the cell models with `tools/draw-models` and with Chrome through the web renderer and compares the pictures; `--verdicts` records them. `gpui-pictures cells` compares with the reference pages and decides the columns. |
+| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | The recorded verdicts of the comparison through the web renderer. The columns do not read them. |
 | [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | What the platform hosts' pictures prove of the values Chrome cannot draw (`--proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | The committed proofs of the platform hosts, with each host's version and options. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | Writes the generated parts of these documents between their `gpui-column` markers; `--check` fails when they are stale. |
@@ -299,11 +321,13 @@ Choose a fresh `--out` directory for the first run. Subsequent runs verify `.dui
 cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
   --target-dir adapters/render-gpui/target
 
-# Compare every cell model with Chrome and record the verdicts.
-cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts
+# Compare what dui draws for every cell with its reference page in Chrome. The run fails when
+# a result differs from picture-check.json. After a change of that file, regenerate the web
+# column (docs/en/render-web.md) and then this one.
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells
 
-# Compare selected models again and keep the other verdicts.
-cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts --filter style.wrapShape
+# Compare one cell.
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see gpui-pictures platform for each host).

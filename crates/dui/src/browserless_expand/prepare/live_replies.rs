@@ -1,10 +1,11 @@
 //! Owns answering the documents that a running execution sends, each identical one once.
 
 use super::super::{
-    live_snapshots::{SnapshotRoutes, rectangle_frame_limit, rectangle_reply, snapshot_boxes},
+    live_snapshots::{
+        AnswerTools, SnapshotRoutes, rectangle_frame_limit, rectangle_reply, snapshot_boxes,
+    },
     probe_context::ProbeContext,
 };
-use crate::archive_text::FontSession;
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
 use serde_json::Value;
@@ -20,7 +21,7 @@ pub(super) struct LiveLayout<'l, 'm> {
     pub(super) source: &'l SourceModel,
     pub(super) routes: &'l SnapshotRoutes<'l>,
     pub(super) options: &'l ExpandOptions,
-    pub(super) fonts: &'l mut FontSession<'m>,
+    pub(super) tools: AnswerTools<'l, 'm>,
     pub(super) replies: &'l mut LiveReplies,
     pub(super) compact_retry: bool,
     /// The paths that a rectangle reply may answer.
@@ -37,7 +38,7 @@ impl LiveLayout<'_, '_> {
                 self.context,
                 self.source,
                 self.routes,
-                self.fonts,
+                &mut self.tools,
                 self.options,
                 None,
             )?;

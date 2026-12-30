@@ -130,6 +130,7 @@ impl Server {
                 revision: AtomicU64::new(0),
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
+                asking: Default::default(),
             }),
             frame: Frame {
                 run: String::new(),
@@ -144,6 +145,7 @@ impl Server {
             state: Mutex::new(state),
             changed: Condvar::new(),
             texts: SharedTexts::default(),
+            quiet: Default::default(),
         }
     }
 }
@@ -164,7 +166,10 @@ fn after_a_missed_save(
     assert!(takes(&mut page, PageStep::Opened(None, queue.batch())));
     assert_eq!(condition(&page), "current");
     save(&server);
-    assert!(takes(&mut page, PageStep::Listens), "the page is ended");
+    assert!(
+        takes(&mut page, PageStep::Listens(queue.batch())),
+        "the page is ended"
+    );
     assert_eq!(condition(&page), "loading");
     check(&server, &queue, &mut page);
 }
@@ -287,7 +292,10 @@ fn a_page_that_took_in_the_last_save_before_it_listens_stays_open() {
         assert!(takes(page, PageStep::Heard(Words::New)));
         assert!(takes(page, server.settled(queue, &new)));
         assert_eq!(condition(page), "current");
-        assert!(takes(page, PageStep::Listens), "it is opened once more");
+        assert!(
+            takes(page, PageStep::Listens(queue.batch())),
+            "it is opened once more"
+        );
         assert_eq!(condition(page), "current");
         assert!(page.found.missed.is_none() && page.found.is_whole);
     });
@@ -303,7 +311,7 @@ fn a_page_that_took_in_only_one_of_two_saves_before_it_listens_is_not_current() 
         assert!(takes(page, PageStep::Heard(Words::New)));
         assert!(takes(page, server.settled(queue, &new)));
         assert_eq!(condition(page), "loading", "it mixes two saves");
-        assert!(takes(page, PageStep::Listens));
+        assert!(takes(page, PageStep::Listens(queue.batch())));
         assert_eq!(condition(page), "loading");
         assert!(
             !takes(page, PageStep::Quiet),
@@ -315,8 +323,8 @@ fn a_page_that_took_in_only_one_of_two_saves_before_it_listens_is_not_current() 
 
 #[test]
 fn a_page_that_took_nothing_in_before_it_listens_is_opened_again() {
-    opened_behind(|_, _, page| {
-        assert!(!takes(page, PageStep::Listens));
+    opened_behind(|_, queue, page| {
+        assert!(!takes(page, PageStep::Listens(queue.batch())));
         assert!(page.found.missed.is_some());
     });
 }

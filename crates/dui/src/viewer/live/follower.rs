@@ -185,6 +185,8 @@ pub(super) struct Follower<'a> {
     behind: Option<Behind>,
     /// It takes in something that the server said.
     hears: bool,
+    /// Where the words of the server arrive while this is busy.
+    words: Option<FollowRevision>,
     has_opened: bool,
     pub(super) found: Found,
 }
@@ -214,6 +216,7 @@ impl<'a> Follower<'a> {
             is_behind: false,
             behind: None,
             hears: false,
+            words: None,
             has_opened: false,
             found: Found::default(),
         }
@@ -239,8 +242,18 @@ impl<'a> Follower<'a> {
     /// False when the page has to end. A page for which `known` answers were missed before ends
     /// only for others: the server can answer it and dui differently.
     pub(super) fn take(&mut self, step: PageStep, known: &ServedInputs) -> bool {
+        let mut heard_news = false;
         if matches!(step, PageStep::Settled(..) | PageStep::Unchanged(_)) {
-            self.hears = false;
+            heard_news = std::mem::take(&mut self.hears);
+        }
+        if let PageStep::Settled(outcome, ..) = &step {
+            self.inner.learn(&outcome.inputs);
+        }
+        if let PageStep::Settled(_, _, Some(revision))
+        | PageStep::Opened(_, revision)
+        | PageStep::Listens(revision) = &step
+        {
+            self.words = Some(revision.clone());
         }
         match step {
             PageStep::Refused(reason) => {
@@ -248,11 +261,36 @@ impl<'a> Follower<'a> {
                 true
             }
             PageStep::Heard(words) => {
+                if words == Words::Nothing {
+                    return self.change(|state| state.server_heard(words, false));
+                }
                 self.hears |= words == Words::New;
-                self.change(|state| state.server_heard(words))
+                let said = self.words.as_ref().and_then(FollowRevision::last_word);
+                let said = said.unwrap_or_else(Instant::now);
+                self.inner.quiet.hear(said);
+                let is_kept = self.inner.quiet.applies();
+                let dui_asks = self.inner.common.asking.is_recent(said);
+                self.change(|state| {
+                    state.server_heard(words, dui_asks);
+                    if is_kept && state.turns.asked().is_some() {
+                        // The look that tells which of them changed has to wait.
+                        state.screens.wait_for_look(&state.shown, state.revision);
+                    }
+                })
             }
             PageStep::Quiet => self.behind.is_none() || self.hears || self.gives_up(),
             PageStep::Unchanged(_) if self.behind.is_some() => self.stays_behind(),
+            PageStep::Unchanged(_) if heard_news && self.may_have_lost_an_update() => {
+                let screen = self.screen;
+                self.change(|state| {
+                    let revision = state.revision;
+                    let loading = Condition::Loading;
+                    state.screens.set_condition(screen, loading, revision);
+                });
+                // Only a fresh page proves what the server has.
+                self.found.missed = Some(ServedInputs::new());
+                false
+            }
             PageStep::Unchanged(revision) => self.publish(Some(revision), Update::Unchanged),
             PageStep::Settled(outcome, sheets, revision) => {
                 if let Some(behind) = &mut self.behind {
@@ -311,7 +349,8 @@ impl<'a> Follower<'a> {
                 }
                 self.publish(Some(revision), Update::Confirm(facts))
             }
-            PageStep::Listens => {
+            PageStep::Listens(_) => {
+                let is_doubted = self.doubts_until_quiet();
                 let missed = self.missed_programs(known);
                 if missed.is_none() && self.is_behind {
                     // The picture was not accepted, so another page has to come to it.
@@ -330,15 +369,48 @@ impl<'a> Follower<'a> {
                     self.hears_all();
                 }
                 self.change(|state| {
+                    let revision = state.revision;
                     if is_behind {
-                        let revision = state.revision;
                         let loading = Condition::Loading;
                         state.screens.set_condition(self.screen, loading, revision);
+                    } else if is_doubted && self.pending.is_none() {
+                        state.screens.confirm(self.screen, revision);
                     }
                     state.page = Openness::Listening;
                     state.listen_afresh();
                 })
             }
+        }
+    }
+
+    /// Whether the page can have stayed the same because the update was gone when it asked for it:
+    /// the server answers such a question with nothing, and somebody else can have asked for a
+    /// document in between.
+    fn may_have_lost_an_update(&self) -> bool {
+        self.listens && self.inner.quiet.told_of_save_since(self.started)
+    }
+
+    /// Says when a question to the server has to wait for a save. Until the answer is there, the
+    /// picture can be old.
+    fn doubts_until_quiet(&self) -> bool {
+        let mut is_doubted = false;
+        if !self.inner.quiet.may_ask() {
+            self.change(|state| is_doubted = state.screens.doubt(self.screen, state.revision));
+        }
+        is_doubted
+    }
+
+    /// Waits before each document until the server may be asked. This holds up what the page says,
+    /// so the words of the server are heard here.
+    fn until_quiet(&self) -> impl Fn() -> bool + Sync + use<'a> {
+        let (inner, cancel, words) = (self.inner, self.cancel, self.words.clone());
+        move || {
+            inner.wait_for_quiet(&|| {
+                if let Some(said) = words.as_ref().and_then(FollowRevision::last_word) {
+                    inner.quiet.hear(said);
+                }
+                !ended(cancel)
+            })
         }
     }
 
@@ -381,7 +453,8 @@ impl<'a> Follower<'a> {
         self.found.last = Some(Ended::of(&outcome));
         let start = self.start.take().unwrap_or_default();
         let origin = &self.inner.common.origin;
-        let mut changes = ServedChanges::with(&self.inner.texts);
+        let may_ask = self.until_quiet();
+        let mut changes = ServedChanges::with(&self.inner.texts, &may_ask);
         let now = changes.now(origin, &outcome.inputs);
         let is_whole = outcome.refused.is_empty()
             && now.as_ref().is_some_and(|now| {
@@ -424,8 +497,9 @@ impl<'a> Follower<'a> {
     /// A file that only names others by newer addresses is what the page loaded.
     fn missed_of(&self, loaded: &ServedInputs, known: &ServedInputs) -> Option<ServedInputs> {
         let origin = &self.inner.common.origin;
-        let missed = missed_answers(origin, loaded, known)?;
-        let mut changes = ServedChanges::with(&self.inner.texts);
+        let may_ask = self.until_quiet();
+        let missed = missed_answers(origin, loaded, known, &may_ask)?;
+        let mut changes = ServedChanges::with(&self.inner.texts, &may_ask);
         // Without an answer nothing is proven, and the page is loaded again.
         let programs = changes.new_programs(origin, loaded, missed.clone());
         let missed = programs.unwrap_or(missed);
@@ -485,6 +559,7 @@ impl<'a> Follower<'a> {
             Update::Unchanged => {}
             Update::Confirm(facts) => {
                 if let Some(facts) = facts {
+                    self.inner.learn(&facts.inputs);
                     self.found
                         .last
                         .get_or_insert_with(|| Ended::drawn(facts.inputs.clone()));
