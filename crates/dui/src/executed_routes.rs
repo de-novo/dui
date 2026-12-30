@@ -417,6 +417,89 @@ export default { plugins: [{
         }
     }
 
+    /// The routes of the fixture in `root`, which has to execute.
+    fn executed_routes(root: &Path) -> Vec<String> {
+        let entry = Path::new("src/main.tsx");
+        let mut model = dui_lang_typescript::extract(root, entry).expect("static extraction");
+        let report = apply(root, root, entry, &mut model);
+        assert!(report.executed, "execution failed: {:?}", report.reason);
+        let screens = model.screens.into_iter();
+        let mut routes: Vec<_> = screens.filter_map(|screen| screen.route).collect();
+        routes.sort_unstable();
+        routes
+    }
+
+    /// With pnpm a project can import only what it lists.
+    #[test]
+    fn a_router_behind_the_package_that_the_project_lists_is_found() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        if !write_router_fixture(root, true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        let expected = executed_routes(root);
+        let listed = root.join("node_modules/react-router-dom");
+        std::fs::create_dir_all(listed.join("node_modules")).expect("package");
+        std::fs::rename(
+            root.join("node_modules/react-router"),
+            listed.join("node_modules/react-router"),
+        )
+        .expect("hidden router");
+        let package = r#"{"name":"react-router-dom","type":"module","exports":"./index.mjs"}"#;
+        std::fs::write(listed.join("package.json"), package).expect("manifest");
+        std::fs::write(listed.join("index.mjs"), "export * from 'react-router';").expect("entry");
+        for file in ["src/main.tsx", "src/router.tsx"] {
+            let source = std::fs::read_to_string(root.join(file)).expect("source");
+            let source = source.replace("\"react-router\"", "\"react-router-dom\"");
+            std::fs::write(root.join(file), source).expect("source");
+        }
+        assert_eq!(executed_routes(root), expected);
+    }
+
+    /// The build for the routes has no page and no other output of the application.
+    #[test]
+    fn output_steps_of_the_projects_plugins_do_not_run_and_their_modules_stay() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        if !write_router_fixture(root, true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        let expected = executed_routes(root);
+        let router = root.join("src/router.tsx");
+        let source = std::fs::read_to_string(&router).expect("router");
+        let source = source.replace("\"./helpers\"", "\"virtual:helpers\"");
+        std::fs::write(router, source).expect("router");
+        std::fs::remove_file(root.join("src/helpers.tsx")).expect("helpers");
+        std::fs::write(
+            root.join("vite.config.mjs"),
+            r#"const missing = (name) => () => { throw Error(`${name} requires the built index.html`); };
+class OnItsClass {
+  name = "on-its-class";
+  closeBundle() { missing("closeBundle of a class")(); }
+}
+export default {
+  plugins: [
+    { name: "service-worker", generateBundle: { order: "post", handler: missing("generateBundle") } },
+    [Promise.resolve([{ name: "report", writeBundle: missing("writeBundle") }]), false],
+    { name: "closes", closeBundle: missing("closeBundle") },
+    new OnItsClass(),
+    {
+      name: "own-module",
+      resolveId: (id) => id === "virtual:helpers" ? "\0virtual:helpers" : null,
+      load: (id) => id === "\0virtual:helpers"
+        ? "export const routeElement = (element) => element;" : null,
+    },
+  ],
+  build: { rollupOptions: { plugins: [{ name: "late", closeBundle: missing("a late closeBundle") }] } },
+};
+"#,
+        )
+        .expect("config");
+        assert_eq!(executed_routes(root), expected);
+    }
+
     #[test]
     fn a_map_without_routes_names_the_source_that_only_the_build_writes() {
         let dir = tempfile::tempdir().expect("fixture");

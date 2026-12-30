@@ -67,13 +67,35 @@ impl Host {
                 call(&require, "resolve", &[name]).unwrap_or(JsValue::NULL)
             })
         };
+        let mut installed = resolve("primaryPackage")?;
+        if installed.is_null() {
+            installed = self.behind_a_package(&require, &router)?;
+        }
         let paths = object(&[
-            ("router", resolve("primaryPackage")?),
+            ("router", installed),
             ("react", resolve("runtimePackage")?),
             ("client", resolve("domClientPackage")?),
         ])?;
         self.scan("bindings", paths)?;
         self.read("bindings.json")
+    }
+
+    /// The router where a package of the project finds it. pnpm lets a project import only what
+    /// it lists, and it can list a package that hands the router on.
+    fn behind_a_package(&self, require: &JsValue, router: &JsValue) -> Output {
+        let primary = get(router, "primaryPackage")?;
+        if primary.is_falsy() {
+            return Ok(JsValue::NULL);
+        }
+        for package in get(router, "packages")?.dyn_into::<Array>()?.iter() {
+            let behind = call(require, "resolve", &[package])
+                .and_then(|file| call(&self.modules, "createRequire", &[file]))
+                .and_then(|require| call(&require, "resolve", std::slice::from_ref(&primary)));
+            if behind.is_ok() {
+                return behind;
+            }
+        }
+        Ok(JsValue::NULL)
     }
 
     async fn vite(&self, project: &JsValue) -> Output {

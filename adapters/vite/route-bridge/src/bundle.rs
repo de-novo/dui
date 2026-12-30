@@ -1,12 +1,63 @@
-use crate::{call, get, host::writes, set};
+use crate::{call, get, host::writes, optional, set};
 use js_sys::{Array, JSON, Object, Promise, Reflect, RegExp};
 use wasm_bindgen::prelude::*;
-use wasm_bindgen_futures::JsFuture;
+use wasm_bindgen_futures::{JsFuture, future_to_promise};
+
+/// The steps after the module graph is complete. What they write belongs to the application's own
+/// output, which the probe has no use for, and they can expect files that only that output has.
+const OUTPUT_HOOKS: [&str; 3] = ["generateBundle", "writeBundle", "closeBundle"];
+
+/// The plugins in a list of the project, which can hold promises and more lists.
+async fn flattened(plugins: JsValue) -> Result<Vec<JsValue>, JsValue> {
+    let mut waiting = vec![plugins];
+    let mut found = Vec::new();
+    while let Some(next) = waiting.pop() {
+        let next = JsFuture::from(Promise::resolve(&next)).await?;
+        if let Some(list) = next.dyn_ref::<Array>() {
+            waiting.extend(list.iter());
+        } else if next.is_object() {
+            found.push(next);
+        }
+    }
+    Ok(found)
+}
+
+/// Leaves out the output steps of the project's own plugins. The build tool adds its own only
+/// after this hook.
+async fn leave_out_output_steps(config: JsValue) -> Result<(), JsValue> {
+    let mut lists = vec![get(&config, "plugins")?];
+    let build = optional(&config, "build")?;
+    for name in ["rollupOptions", "rolldownOptions"] {
+        let options = optional(&build, name)?;
+        lists.push(optional(&options, "plugins")?);
+        lists.push(optional(&optional(&options, "output")?, "plugins")?);
+    }
+    for list in lists {
+        for plugin in flattened(list).await? {
+            for hook in OUTPUT_HOOKS {
+                // A class can hold the hook on its prototype.
+                if get(&plugin, hook)?.is_truthy() {
+                    set(&plugin, hook, &JsValue::UNDEFINED)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
 
 fn facade_plugin(files: Object) -> Result<Object, JsValue> {
     let plugin = Object::new();
     set(&plugin, "name", &"dui-route-probe-facades".into())?;
     set(&plugin, "enforce", &"pre".into())?;
+
+    let config = Closure::<dyn Fn(JsValue) -> Promise>::own(|config: JsValue| {
+        future_to_promise(async move {
+            leave_out_output_steps(config).await?;
+            Ok(JsValue::UNDEFINED)
+        })
+    })
+    .into_js_value();
+    set(&plugin, "config", &config)?;
 
     // Vite may retain its hooks after the build settles. Let JS own their lifetimes.
     let resolve_id = Closure::<dyn Fn(JsValue, JsValue) -> Result<JsValue, JsValue>>::own(
