@@ -21,13 +21,20 @@ Node 플랫폼 도구는 `dui-native-map`의 WebAssembly 빌드를 사용한다.
 ```sh
 rustup target add wasm32-unknown-unknown
 npm run build:native-map
-node scripts/platforms/native-samples.mjs --write
+cargo run --locked -p dui-native-map --example native-input-coverage -- --write
 npm run support:matrix -- --check
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
 cargo test -p dui-native-map --example native-map-tools
 cargo test -p dui-core --test native_style_fixtures
+```
+
+첫 명령은 측정한 Cupertino 색상을 확인한다. 표를 갱신하려면 `--write`를 덧붙인다. 두 번째 명령은 Flutter 호스트의 기록으로 경로 표본을 다시 만든다. `TAKEN.json`을 생략하면 `DUI_FLUTTER`로 기록한다.
+
+```sh
+cargo run --locked -p dui-native-map --example flutter-records -- cupertino
+cargo run --locked -p dui-native-map --example flutter-records -- routes TAKEN.json
 ```
 
 Rust가 규칙 파일을 선택하고 주변 정보를 검증한다. `context-proof.mts`는 실행 중인 변환기와 Node 파일 API를 연결한다. Wasm 빌드에는 파일 시스템과 모듈 로더가 없다. 인수가 `--write`와 정확히 일치할 때만 주변 정보 픽스처를 갱신한다.

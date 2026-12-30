@@ -1,9 +1,7 @@
 {
   "undecided": {
     "style.initialLetterSize=normal": "84 pixels of the letters differ from Chrome's.",
-    "style.lineSpacing=length:dvh": "The stage gives every line 24px, which the two sides may add up differently.",
-    "style.mathShift=inherit": "The stage gives every line 24px, which the two sides may add up differently.",
-    "style.wrapShapeMargin=length:svh": "18 and 12 pixels of the wrapped text differ from Chrome's."
+    "style.mathShift=inherit": "The stage gives every line 24px, which the two sides may add up differently."
   },
   "normalLineHeight": [
     "role.listItem",
@@ -23,6 +21,7 @@
   ],
   "equalityOnly": [
     "role.list",
+    "role.listItem",
     "role.routeOutlet",
     "style.alignContent=baseline",
     "style.alignContent=center",
@@ -196,8 +195,6 @@
     "style.float=inline-start",
     "style.float=left",
     "style.float=none",
-    "style.fontFamily=inherit",
-    "style.fontFamily=text",
     "style.fontFeatures=fontFeatures",
     "style.fontFeatures=inherit",
     "style.fontFeatures=token",
@@ -270,6 +267,7 @@
     "style.lineBreakStrategy=token",
     "style.lineHeight=length:rcap",
     "style.lineHeight=length:ric",
+    "style.listStylePosition=inherit",
     "style.marginBottom=auto",
     "style.marginBottom=clamp",
     "style.marginBottom=inherit",
@@ -815,11 +813,6 @@
     "style.fieldSizing": {
       "file": "crates/dui-layout/src/engine/tests/text_control_layout.rs",
       "test": "field_sizing_content_sizes_input_to_its_value_text"
-    },
-    "style.fontFamily": {
-      "file": "adapters/render-gpui/src/svg_fonts/tests.rs",
-      "test": "text_of_a_drawing_takes_the_family_weight_slope_and_spacing_of_the_page",
-      "limit": "Only for text in an SVG drawing."
     },
     "style.fontWeight": {
       "file": "adapters/render-gpui/src/page_fonts/resolve/tests.rs",

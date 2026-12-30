@@ -3,7 +3,7 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 <!-- gpui-column:status:start -->
-> Status: Experimental implementation for the cell-proof column (7670 of 8917 cells are proven: dui paints 5901 of their models as Chrome does and 1769 as a platform host's toolkit does; 0 differ from Chrome's pictures; 688 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 559 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: Experimental implementation for the cell-proof column (7616 of 8860 cells are proven: dui paints 5847 of their models as Chrome does and 1769 as a platform host's toolkit does; 0 differ from Chrome's pictures; 688 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 556 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 
 The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. Its single-threaded WebAssembly build is the shipped browser viewer for `dui.sh/demo/` and `dui open`. Pictures that prove a cell come from [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs), which draws models without a window and is not part of the default `dui` render path.
@@ -153,18 +153,18 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 ## Current cell result
 
 <!-- gpui-column:results:start -->
-The inventory is the one of the web column: **8917 cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) (Google Chrome for Testing 161.0.8219.4, `--line-height 24`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
+The inventory is the one of the web column: **8860 cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) (Google Chrome for Testing 161.0.8219.4, `--line-height 24`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
 
 | Result | Cells |
 |---|---:|
-| Proven: dui paints the model as Chrome does | 5901 |
+| Proven: dui paints the model as Chrome does | 5847 |
 | Proven: dui paints the value as a platform host does | 1769 |
 | Different from Chrome's picture (`assertion-failed`) | 0 |
 | Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 641 |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 0 |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 47 |
-| Unresolved value, drawn as a placeholder (`placeholder-only`) | 559 |
-| **Total** | **8917** |
+| Unresolved value, drawn as a placeholder (`placeholder-only`) | 556 |
+| **Total** | **8860** |
 
 A cell is proven when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`gpui-pictures platform --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
 
@@ -232,7 +232,7 @@ The painter draws the fonts a page declares with `@font-face` (`documentStyle.fo
 - **Tables.** A downloaded face keeps only the tables Chrome's font sanitizer keeps: Apple Advanced Typography tables such as `morx` and `trak` are removed, so CoreText does not shape or space the face with them. A `local()` face keeps them. dui does not run the sanitizer's other structural checks: a file Chrome refuses for one of them (for example a table directory with a wrong `rangeShift`, or a `cmap` without a Unicode subtable) is still drawn in dui.
 - **Names.** Each family of a page is drawn under a name of its own, so it wins over an installed font of the same name in that page and never reaches another page or the viewer's own interface. A family none of whose faces loaded falls back to an installed font of the same name, as Chrome does, and then to the next family.
 - **Matching.** CSS Fonts 4 §5.2 over the `font-weight`, `font-style` and `font-stretch` ranges, later rules first, then `unicode-range` and the face's own characters for each character. A variable face takes `wght`, `wdth` and `opsz` from the style, clamped to the descriptor, and then `font-variation-settings`. `font-feature-settings` of the rule are applied under those of the element.
-- **Synthesis.** A bold the family lacks is made up by widening the outlines by the width Chrome adds (1/24 of the size up to 9px, 1/32 from 36px), an italic by slanting them by 0.25, as `font-synthesis` allows. Advances do not change.
+- **Synthesis.** A bold the family lacks is made up by widening the outlines by the width Chrome adds (1/24 of the size up to 9px, 1/32 from 36px), an italic by slanting them by 0.25, as `font-synthesis` allows. A face whose rule says `font-style: italic`, or an `oblique` range that reaches 14 degrees, is not slanted again, even if its file is marked upright, as in Chrome 159. Advances do not change.
 - **Metrics.** `size-adjust` scales the face through its units per em, which is a whole number, so glyphs can drift from Chrome's by up to half a unit per em (0.05% for a 1000-unit face, about 0.1px across a 300px line); `ascent-override`, `descent-override` and `line-gap-override` are fractions of the adjusted size, as Chrome 161 applies them.
 - **Loading state.** The page is drawn as it settles: every face whose bytes the archive holds has loaded, whatever its `font-display`.
 - **Palettes.** `font-palette` with `normal`, `light`, `dark` or the name of an `@font-palette-values` rule for the family selects the font's `CPAL` palette and its `override-colors`. GPUI draws `COLR` version 0 glyphs in colour. It draws version 1 glyphs as plain outlines in the text colour, and the report names such a face.

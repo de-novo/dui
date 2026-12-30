@@ -22,23 +22,23 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 549
+- Model properties: 546
 - Measured Chrome CSS properties: 733
-- Measured Chrome CSS properties with no model mapping: 120
+- Measured Chrome CSS properties with no model mapping: 126
 - Model properties with zero supported renderer cells anywhere: 50
 - Top-level input registry files: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7641/8888 |
+| `gpui` | 7587/8831 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5883/8888 |
+| `web` | 5829/8831 |
 
-Of the supported GPUI style cells, 5872 use Chrome as the primary reference, 1769 use a native host and 0 have no classified reference. Of 559 placeholders, 549 mark `=unresolved` and 10 stand in for concrete values. Another 688 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5818 use Chrome as the primary reference, 1769 use a native host and 0 have no classified reference. Of 556 placeholders, 546 mark `=unresolved` and 10 stand in for concrete values. Another 688 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 48 host variants, the raw verdicts record 367 direct matches, 2150 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 230 direct matches, 1553 equivalent pictures, 43 with no visible effect and 5 unequal.
 
@@ -46,7 +46,7 @@ Concrete values drawn as placeholders appear in `summary.concretePlaceholderCell
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 304
+- Consumed by dui-layout: 301
 - Paint only: 217
 - Unsupported gpui style cells and no geometry consumption: 28
 - Recorded by neither source: 0
@@ -62,7 +62,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `GTK` | 443 | 443 | 217 | 24 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
 | `Qt` | 38 | 38 | 0 | 0 | 0 | 24 | 53 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `ReactNative` | 163 | 163 | 4 | 0 | 0 | 0 | 96 | 0 | 0 | 1 | 9 | — | — | — | — |
-| `Web` | 733 | 613 | 0 | 0 | 0 | 120 | 330 | 4 | 0 | 11 | 29 | — | — | — | — |
+| `Web` | 733 | 607 | 0 | 0 | 0 | 126 | 327 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 36 | 36 | 10 | 0 | 0 | 24 | 52 | 0 | 0 | 1 | 7 | — | — | — | — |
 | `iOS` | 1068 | 965 | 436 | 102 | 1 | 1462 | 240 | 0 | 0 | 15 | 52 | 97 | 465 | 19 | 2 |
 | `macOS` | 493 | 485 | 303 | 6 | 2 | 1152 | 160 | 0 | 0 | 8 | 22 | 39 | 178 | 3 | 2 |
@@ -357,9 +357,6 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `containedIntrinsicWidth` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | — | — | — | — | — | — | — | 6 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `containedIntrinsicHeight` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | — | — | — | — | — | — | — | 6 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `contentVisibility` | `all`, `content-visibility` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
-| `wrapShapeMargin` | `-webkit-shape-margin`, `all`, `shape-margin` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
-| `wrapShapeImageThreshold` | `-webkit-shape-image-threshold`, `all`, `shape-image-threshold` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
-| `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 15/16 | 0/0 | 0/0 | 0/0 | 0/0 | 15/16 | layout 15/16 |
 | `imageCrop` | `all`, `object-view-box` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | 1 | 1 | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `imageSlice` | — | — | no | no | — | — | 1 | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `foregroundLayers` | — | — | no | no | 4 | 1 | 2 | 1 | — | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | 5/6 |
@@ -686,6 +683,9 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `-webkit-perspective-origin-y` | conservative |
 | `-webkit-print-color-adjust` | print |
 | `-webkit-rtl-ordering` | conservative |
+| `-webkit-shape-image-threshold` | conservative |
+| `-webkit-shape-margin` | conservative |
+| `-webkit-shape-outside` | conservative |
 | `-webkit-tap-highlight-color` | interaction |
 | `-webkit-text-decorations-in-effect` | engine-readout |
 | `-webkit-transition` | transition |
@@ -753,6 +753,9 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `scroll-timeline` | animation-timing |
 | `scroll-timeline-axis` | animation-timing |
 | `scroll-timeline-name` | animation-timing |
+| `shape-image-threshold` | retired |
+| `shape-margin` | retired |
+| `shape-outside` | retired |
 | `size` | print |
 | `speak` | aural |
 | `text-rendering` | conservative |

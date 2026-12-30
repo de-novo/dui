@@ -46,10 +46,17 @@ function textFitCss(values: Record<string, Json>, view: View): string[] {
  * 1440 px wide). A shrinking limit holds the text back between the size that fits the line
  * (about 6 px) and the font size (20 px): 2 such units hold it in the narrow view and their
  * contrast in the wide one. A growing limit lies above the font size and below the size
- * that fills the line; units of the screen not named keep their example.
+ * that fills the line, and in the wide view, where a share of the width reaches past that size,
+ * its contrast lies below it. Units of the screen not named keep their example.
  */
 const SCREEN_SHRINK = 2;
-const SCREEN_GROW: Record<string, number> = { vmax: 2.5, cqmax: 2.5, vmin: 6, cqmin: 6 };
+const SCREEN_GROW: Record<string, number> = {
+  ...Object.fromEntries(["vw", "svw", "lvw", "dvw", "cqw", "cqi"].map((unit) => [unit, 5.5])),
+  vmax: 2.5,
+  cqmax: 2.5,
+  vmin: 6,
+  cqmin: 6,
+};
 
 /**
  * A text-fit limit of `share` times the font size in `unit`, about: a glyph is about half

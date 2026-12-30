@@ -2,6 +2,7 @@
 //! addresses, as a server does to make a browser load a changed file again.
 
 use dui_core::html_parser::{HtmlAttribute, HtmlNode, HtmlNodeKind, parse};
+use std::ops::Range;
 
 /// The address of a script or stylesheet as an element of the document writes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,6 +29,17 @@ pub(crate) fn readdressed(before: &str, after: &str) -> Option<Vec<(Link, Link)>
         }
     }
     Some(pairs)
+}
+
+/// The links of the document `text` and where their addresses stand, but for one that is written
+/// with character references.
+pub(crate) fn addresses(text: &str) -> Option<Vec<(Range<usize>, Link)>> {
+    let place = |tag: Tag| {
+        let (start, end) = tag.range;
+        let at = start + text.get(start..end)?.find(&tag.link.written)?;
+        Some((at..at + tag.link.written.len(), tag.link))
+    };
+    Some(tags(text)?.into_iter().filter_map(place).collect())
 }
 
 /// The start tag of an element that loads a script or a stylesheet.
