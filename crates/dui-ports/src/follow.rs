@@ -24,10 +24,16 @@ pub struct FollowQueue {
     said: Mutex<Said>,
 }
 
+/// How many bytes of facts are kept of one open document. A server that says more is taken to say
+/// all of it for the first time once more, which only costs another look.
+const MOST_SAID: usize = 4 << 20;
+
 #[derive(Debug, Default)]
 struct Said {
-    /// All single facts of what the server said so far.
+    /// The single facts of what the server said so far.
     facts: BTreeSet<String>,
+    /// How many bytes they have.
+    size: usize,
     /// What came since the last batch.
     arrived: Option<Words>,
 }
@@ -51,9 +57,16 @@ impl FollowQueue {
     pub fn said(&self, word: &str) {
         let mut said = lock(&self.said);
         for fact in facts(word) {
-            if said.facts.insert(fact) {
-                said.arrived = Some(Words::New);
+            if said.facts.contains(&fact) {
+                continue;
             }
+            said.arrived = Some(Words::New);
+            said.size += fact.len();
+            if said.size > MOST_SAID {
+                said.facts.clear();
+                said.size = fact.len();
+            }
+            said.facts.insert(fact);
         }
         said.arrived.get_or_insert(Words::Repeated);
     }
@@ -153,6 +166,22 @@ mod tests {
         assert_eq!(first.publish(9, |_| panic!("old revision")), Err(9));
         assert!(queue.batch().covers(&first));
         assert!(!FollowQueue::default().batch().covers(&opening));
+    }
+
+    #[test]
+    fn what_the_server_said_is_kept_up_to_a_limit() {
+        let queue = FollowQueue::default();
+        let hear = |word: &str| {
+            queue.said(word);
+            queue.arrived()
+        };
+        assert_eq!(hear("built"), Words::New);
+        for save in 0..100 {
+            assert_eq!(hear(&format!("{save}{}", "x".repeat(1 << 16))), Words::New);
+            assert!(lock(&queue.said).size <= MOST_SAID);
+        }
+        assert_eq!(hear("built"), Words::New, "it was left out");
+        assert_eq!(hear("built"), Words::Repeated);
     }
 
     #[test]
