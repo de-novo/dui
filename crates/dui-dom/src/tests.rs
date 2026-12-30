@@ -961,3 +961,24 @@ fn a_script_changes_the_media_of_a_rule() {
     let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
     assert!(error.contains("MediaList of a whole sheet"), "{error}");
 }
+#[test]
+fn nothing_is_selected_until_the_page_selects_it() {
+    start("<p>text</p>");
+    let selection = id(call(DOCUMENT, "getSelection", &[]));
+    assert_eq!(
+        call(WINDOW, "getSelection", &[]),
+        Ok(Value::Object(selection))
+    );
+    assert_eq!(get(selection, "rangeCount"), Value::Number(0.0));
+    assert_eq!(get(selection, "anchorNode"), Value::Null);
+    assert_eq!(get(selection, "type"), "None".into());
+    let error = call(selection, "getRangeAt", &[0.0.into()]).expect_err("no range");
+    assert!(error.starts_with("IndexSizeError: "), "{error}");
+    assert_eq!(
+        call(selection, "removeAllRanges", &[]),
+        Ok(Value::Undefined)
+    );
+    let node = Value::Object(query("p"));
+    let error = call(selection, "collapse", &[node]).expect_err("not built");
+    assert_eq!(error, "the Rust DOM has no Selection.collapse to a node");
+}
