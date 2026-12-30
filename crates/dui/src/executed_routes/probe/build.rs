@@ -43,7 +43,7 @@ pub(super) fn with_registrations(
     fs::create_dir(&artifact).map_err(|e| e.to_string())?;
     // The build may depend on the working directory, as `vite build` in the project does. What
     // it writes stays in the temporary directory.
-    let guard = directory.join("guard.mjs");
+    let guard = directory.join("guard.cjs");
     let guard = guard.to_str().ok_or("route probe path is not UTF-8")?;
     let program = node_program();
     node::check(Path::new(&program)).map_err(|why| format!("route probe build failed: {why}"))?;
