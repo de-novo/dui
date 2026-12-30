@@ -3,6 +3,8 @@
 //! dui's opt-in captures and the development checks share it. Nothing here decides to start a
 //! browser: the default path never calls this crate.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 mod cdp;
 mod chrome;
 mod install;

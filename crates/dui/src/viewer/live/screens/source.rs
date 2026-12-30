@@ -41,6 +41,7 @@ impl ScreenSource {
             background: false,
             asset_root: self.asset_root.clone(),
             component: known.component.clone(),
+            screen: Some(known.id.clone()),
             route: known.route.clone(),
             state: None,
             time: Default::default(),

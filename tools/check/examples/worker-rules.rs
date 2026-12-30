@@ -78,8 +78,6 @@ pub mod rectangles;
 pub mod reflection;
 #[path = "../../../adapters/browserless-execute/rules/resize.rs"]
 pub mod resize;
-#[path = "../../../adapters/browserless-execute/rules/scheduler.rs"]
-pub mod scheduler;
 #[path = "../../../adapters/browserless-execute/rules/script.rs"]
 pub mod script;
 #[path = "../../../adapters/browserless-execute/rules/scroll.rs"]
@@ -207,7 +205,6 @@ fn generate(
 }
 
 fn client_rules(bytes: &[u8]) -> serde_json::Value {
-    use scheduler::{Change, Stage};
     let mut worker = serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
         "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS,"bodies":exchange::STATUS,"headers":codes(exchange::HEADERS),"recorded":codes(exchange::RECORDED)},
@@ -281,18 +278,6 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "labels": readback::LABELS, "rect": readback::RECT,
         "separators": readback::SEPARATORS, "limit": readback::TEXT_LIMIT,
         "bounding": readback::BOUNDING, "rects": readback::RECTS,
-    });
-    worker["scheduler"] = serde_json::json!({
-        "priorities": scheduler::PRIORITIES,
-        "maxLabel": scheduler::PRIORITIES.iter().map(|name| name.len()).max(),
-        "background": scheduler::BACKGROUND,
-        "visible": scheduler::VISIBLE,
-        "same": Change::Same as u32, "busy": Change::InProgress as u32,
-        "sourceFirst": Change::SourceFirst as u32,
-        "dependentsFirst": Change::DependentsFirst as u32,
-        "newTask": Stage::New as u32, "delay": Stage::Delay as u32,
-        "ready": Stage::Ready as u32, "started": Stage::Started as u32,
-        "aborted": Stage::Aborted as u32,
     });
     worker["popoverSubjects"] = serde_json::json!(popover::selectors::SUBJECTS);
     worker["page"] = serde_json::json!({

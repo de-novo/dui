@@ -74,6 +74,7 @@ fn run_of(text: &str, folder: &Path) -> Result<(RunModel, String, String), Strin
                 index,
                 ScreenRef {
                     id: id.clone(),
+                    name: component.clone(),
                     route: Some("/".to_owned()),
                     route_template: None,
                     component,
