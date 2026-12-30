@@ -368,328 +368,166 @@ declare var __duiProbe: {
     return { outlineStyle, outlineWidth, boxShadow };
   }
 
-  function collectRenderTree(
-    scopeRoot?: Element | null,
-    measureText = false,
-    onNode?: (el: Element, id: string) => void,
-  ) {
-    const interesting = new Set([
-      "h1",
-      "h2",
-      "h3",
-      "h4",
-      "h5",
-      "h6",
-      "a",
-      "button",
-      "input",
-      "select",
-      "textarea",
-      "img",
-      "canvas",
-      "svg",
-      "section",
-      "article",
-      "aside",
-      "main",
-      "nav",
-      "header",
-      "footer",
-      "form",
-      "dialog",
-      "output",
-      "p",
-      "li",
-      "strong",
-      "label",
-    ]);
-    const interactiveTags = new Set(["a", "button", "input", "select", "textarea", "summary"]);
-    const interactiveRoles = new Set([
-      "button",
-      "link",
-      "textbox",
-      "checkbox",
-      "switch",
-      "radio",
-      "tab",
-      "menuitem",
-      "combobox",
-    ]);
-    const pxInt = (raw: string) => {
-      const n = Number.parseFloat(raw);
-      return Number.isFinite(n) ? Math.round(n) : 0;
+  const listed =
+    "h1, h2, h3, h4, h5, h6, a, button, input, select, textarea, img, canvas, svg, section, article, aside, main, nav, header, footer, form, dialog, output, p, li, strong, label";
+  const interactive =
+    'a, button, input, select, textarea, summary, [role="button"], [role="link"], [role="textbox"], [role="checkbox"], [role="switch"], [role="radio"], [role="tab"], [role="menuitem"], [role="combobox"]';
+  const attributeNames = [
+    "id",
+    "type",
+    "name",
+    "href",
+    "aria-label",
+    "aria-labelledby",
+    "aria-hidden",
+    "aria-disabled",
+    "placeholder",
+    "data-testid",
+    "alt",
+    "title",
+    "disabled",
+    "class",
+  ];
+  const styleNames = [
+    "color",
+    "backgroundColor",
+    "fontSize",
+    "fontWeight",
+    "display",
+    "lineHeight",
+    "fontFamily",
+    "position",
+    "flexDirection",
+    "justifyContent",
+    "alignItems",
+    "marginTop",
+    "marginRight",
+    "marginBottom",
+    "marginLeft",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "borderTopWidth",
+    "borderRightWidth",
+    "borderBottomWidth",
+    "borderLeftWidth",
+    "borderRadius",
+    "gap",
+  ] as const;
+  function shownText(el: HTMLElement) {
+    return el.innerText || el.textContent;
+  }
+  function labelledBy(el: Element) {
+    const references = el.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
+    return references.map((id) => document.getElementById(id)?.textContent);
+  }
+  /** What can name a control that shows no text. */
+  function readNames(el: Element) {
+    const wrapping = el.closest("label");
+    const description = el.querySelector("[aria-label], img[alt], svg title");
+    const isButton =
+      el instanceof HTMLInputElement && ["submit", "button", "reset"].includes(el.type);
+    return {
+      labelledBy: labelledBy(el),
+      labels: Array.from((el as HTMLInputElement).labels ?? [], shownText),
+      linkedLabels: el.id
+        ? Array.from(
+            document.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`),
+            (label) => label.textContent,
+          )
+        : [],
+      wrappingLabel: wrapping && shownText(wrapping),
+      buttonValue: isButton ? el.value : null,
+      description: description && {
+        ariaLabel: description.getAttribute("aria-label"),
+        alt: description.getAttribute("alt"),
+        text: description.textContent,
+      },
     };
-    const isVisuallyHidden = (w: number, h: number, cs: CSSStyleDeclaration) => {
-      if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return true;
-      if (
-        w <= 1 &&
-        h <= 1 &&
-        (cs.overflow === "hidden" ||
-          cs.overflow === "clip" ||
-          cs.clip === "rect(0px, 0px, 0px, 0px)" ||
-          cs.clipPath === "inset(50%)")
-      ) {
-        return true;
-      }
-      return false;
-    };
-    const resolveAccessibleLabel = (el: Element): string => {
-      const labelledBy = el.getAttribute("aria-labelledby");
-      if (labelledBy) {
-        const parts = labelledBy
-          .split(/\s+/)
-          .map((refId) => document.getElementById(refId)?.textContent?.trim() ?? "")
-          .filter(Boolean);
-        if (parts.length > 0) return parts.join(" ").slice(0, 120);
-      }
-      if ("labels" in el) {
-        const lbls = (el as HTMLInputElement).labels;
-        if (lbls && lbls.length > 0) {
-          const labelText = Array.from(lbls)
-            .map((lbl) => (lbl.innerText || lbl.textContent || "").replace(/\s+/g, " ").trim())
-            .filter(Boolean)
-            .join(" ");
-          if (labelText) return labelText.slice(0, 120);
-        }
-      }
-      if (el.id) {
-        try {
-          const linkedLabels = document.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`);
-          if (linkedLabels.length > 0) {
-            const labelText = Array.from(linkedLabels)
-              .map((lbl) => (lbl.textContent || "").replace(/\s+/g, " ").trim())
-              .filter(Boolean)
-              .join(" ");
-            if (labelText) return labelText.slice(0, 120);
-          }
-        } catch {
-          // Ignore invalid selector edge cases.
-        }
-      }
-      const wrappingLabel = el.closest("label");
-      if (wrappingLabel) {
-        const labelText = (wrappingLabel.innerText || wrappingLabel.textContent || "")
-          .replace(/\s+/g, " ")
-          .trim();
-        if (labelText) return labelText.slice(0, 120);
-      }
-      if (
-        el instanceof HTMLInputElement &&
-        ["submit", "button", "reset"].includes((el.type || "").toLowerCase()) &&
-        el.value.trim()
-      ) {
-        return el.value.trim().slice(0, 120);
-      }
-      const desc = el.querySelector("[aria-label], img[alt], svg title");
-      if (desc) {
-        const fromDesc =
-          desc.getAttribute("aria-label") || desc.getAttribute("alt") || desc.textContent || "";
-        const cleaned = fromDesc.replace(/\s+/g, " ").trim();
-        if (cleaned) return cleaned.slice(0, 120);
-      }
-      return "";
-    };
-    const tagCounts = new Map<string, number>();
-    const elToId = new WeakMap<Element, string>();
-    const domParentIds = new WeakMap<Element, string>();
-    let nextDomParentId = 0;
-    const nodes: {
-      id: string;
-      tag: string;
-      role?: string;
-      text: string;
-      rect: { x: number; y: number; width: number; height: number };
-      style: Record<string, string>;
-      parentId?: string;
-      boxModel?: {
-        margin?: { top: number; right: number; bottom: number; left: number };
-        padding?: { top: number; right: number; bottom: number; left: number };
-        border?: { top: number; right: number; bottom: number; left: number };
-        borderRadius?: string;
-        gap?: string;
-      };
-      attributes?: Record<string, string>;
-    }[] = [];
-    const root = scopeRoot ?? document.body;
-    if (!root) return nodes;
-    const all: Element[] = scopeRoot
-      ? [scopeRoot, ...Array.from(root.querySelectorAll("*"))]
-      : Array.from(root.querySelectorAll("*"));
-    for (const el of all) {
-      if (nodes.length >= 200) break;
+  }
+  function isVisuallyHidden(width: number, height: number, style: CSSStyleDeclaration) {
+    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0")
+      return true;
+    return (
+      width <= 1 &&
+      height <= 1 &&
+      (style.overflow === "hidden" ||
+        style.overflow === "clip" ||
+        style.clip === "rect(0px, 0px, 0px, 0px)" ||
+        style.clipPath === "inset(50%)")
+    );
+  }
+  /**
+   * The first 200 visible elements that a render tree lists. Rust builds the nodes; only this
+   * limit is applied here, because it bounds how much of a long page every sample has to read.
+   */
+  function readElements(scope?: Element, busy: Element[] = [], measureText = false) {
+    const places = new WeakMap<Element, number>();
+    const domParents = new WeakMap<Element, number>();
+    let nextDomParent = 0;
+    const elements: unknown[] = [];
+    const root = scope ?? document.body;
+    if (!root) return elements;
+    for (const el of [...(scope ? [scope] : []), ...root.querySelectorAll("*")]) {
+      if (elements.length >= 200) break;
       if (!(el instanceof HTMLElement || el instanceof SVGElement)) continue;
-      const tag = el.tagName.toLowerCase();
-      const testId = el.getAttribute("data-testid");
-      const role = el.getAttribute("role") ?? undefined;
-      const ownText = Array.from(el.childNodes)
-        .filter((n) => n.nodeType === Node.TEXT_NODE)
-        .map((n) => n.textContent?.trim() ?? "")
-        .filter(Boolean)
-        .join(" ")
-        .slice(0, 120);
-      if (!testId && !role && !interesting.has(tag) && !ownText) continue;
+      const role = el.getAttribute("role");
+      const textNodes = Array.from(el.childNodes).filter(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+      );
+      if (!el.getAttribute("data-testid") && !role && !el.matches(listed) && !textNodes.length)
+        continue;
       const rect = el.getBoundingClientRect();
-      const w = Math.round(rect.width);
-      const h = Math.round(rect.height);
-      if (w <= 0 || h <= 0) continue;
-      const cs = getComputedStyle(el);
-      if (isVisuallyHidden(w, h, cs)) continue;
-      const idx = tagCounts.get(tag) ?? 0;
-      tagCounts.set(tag, idx + 1);
-      const domId = el.getAttribute("id");
-      const id = testId
-        ? `[data-testid=${testId}]`
-        : domId
-          ? `#${domId}`
-          : role
-            ? `${tag}[role=${role}]#${idx}`
-            : `${tag}#${idx}`;
-      elToId.set(el, id);
-      onNode?.(el, id);
-      let parentId: string | undefined;
-      let curParent = el.parentElement;
-      while (curParent) {
-        const mapped = elToId.get(curParent);
-        if (mapped) {
-          parentId = mapped;
-          break;
-        }
-        curParent = curParent.parentElement;
+      const width = Math.round(rect.width);
+      const height = Math.round(rect.height);
+      if (width <= 0 || height <= 0) continue;
+      const style = getComputedStyle(el);
+      if (isVisuallyHidden(width, height, style)) continue;
+
+      let ancestor = el.parentElement;
+      while (ancestor && !places.has(ancestor)) ancestor = ancestor.parentElement;
+      places.set(el, elements.length);
+      const domParent = el.parentElement;
+      if (domParent && !domParents.has(domParent)) domParents.set(domParent, nextDomParent++);
+
+      const isInteractive = el.matches(interactive);
+      let shown: string | null | undefined;
+      if (!textNodes.length) {
+        if (el instanceof HTMLSelectElement) shown = el.selectedOptions[0]?.textContent;
+        else if (el instanceof HTMLElement && (isInteractive || !el.children.length))
+          shown = shownText(el);
       }
-      const isInteractiveEl =
-        interactiveTags.has(tag) || (role !== undefined && interactiveRoles.has(role));
-      let text = ownText;
-      if (!text && el instanceof HTMLSelectElement) {
-        text = (el.selectedOptions?.[0]?.textContent ?? "")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 120);
-      } else if (
-        !text &&
-        el instanceof HTMLElement &&
-        (el.children.length === 0 || isInteractiveEl)
-      ) {
-        text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 120);
-      }
-      const margin = {
-        top: pxInt(cs.marginTop),
-        right: pxInt(cs.marginRight),
-        bottom: pxInt(cs.marginBottom),
-        left: pxInt(cs.marginLeft),
-      };
-      const padding = {
-        top: pxInt(cs.paddingTop),
-        right: pxInt(cs.paddingRight),
-        bottom: pxInt(cs.paddingBottom),
-        left: pxInt(cs.paddingLeft),
-      };
-      const border = {
-        top: pxInt(cs.borderTopWidth),
-        right: pxInt(cs.borderRightWidth),
-        bottom: pxInt(cs.borderBottomWidth),
-        left: pxInt(cs.borderLeftWidth),
-      };
-      const borderRadius =
-        cs.borderRadius && cs.borderRadius !== "0px" ? cs.borderRadius : undefined;
-      const gap = cs.gap && cs.gap !== "normal" && cs.gap !== "0px" ? cs.gap : undefined;
-      const attributes: Record<string, string> = {};
-      for (const attrName of [
-        "id",
-        "type",
-        "name",
-        "href",
-        "aria-label",
-        "aria-labelledby",
-        "aria-hidden",
-        "aria-disabled",
-        "placeholder",
-        "data-testid",
-        "alt",
-        "title",
-        "disabled",
-      ]) {
-        const val = el.getAttribute(attrName);
-        if (val !== null && val !== "") {
-          attributes[attrName] = val.slice(0, 120);
-        }
-      }
-      if (el.hasAttribute("disabled") && !attributes.disabled) {
-        attributes.disabled = "true";
-      }
-      if (
-        isInteractiveEl &&
-        !text &&
-        !attributes["aria-label"] &&
-        !attributes.title &&
-        !attributes.placeholder
-      ) {
-        const resolved = resolveAccessibleLabel(el);
-        if (resolved) {
-          attributes["aria-label"] = resolved;
-        }
-      }
-      const rx = Math.round(rect.x);
-      if (el.parentElement) {
-        let dp = domParentIds.get(el.parentElement);
-        if (!dp) {
-          dp = `p${nextDomParentId++}`;
-          domParentIds.set(el.parentElement, dp);
-        }
-        attributes["data-dui-dom-parent"] = dp;
-      }
-      const cls = el.getAttribute("class");
-      if (cls && cls.trim()) {
-        attributes.class = cls.trim().slice(0, 160);
-      }
-      const style: Record<string, string> = {
-        color: cs.color,
-        backgroundColor: cs.backgroundColor,
-        fontSize: cs.fontSize,
-        fontWeight: cs.fontWeight,
-        display: cs.display,
-      };
-      if (cs.lineHeight && cs.lineHeight !== "normal") style.lineHeight = cs.lineHeight;
-      if (cs.fontFamily) style.fontFamily = cs.fontFamily.slice(0, 80);
-      if (cs.position && cs.position !== "static") style.position = cs.position;
-      if (cs.display.includes("flex")) {
-        style.flexDirection = cs.flexDirection;
-        if (cs.justifyContent && cs.justifyContent !== "normal") {
-          style.justifyContent = cs.justifyContent;
-        }
-        if (cs.alignItems && cs.alignItems !== "normal") {
-          style.alignItems = cs.alignItems;
-        }
-      }
-      const textLines = new Set<number>();
+      const lines = new Set<number>();
       if (measureText) {
         const range = document.createRange();
-        for (const child of el.childNodes) {
-          if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
-          range.selectNodeContents(child);
-          for (const rect of range.getClientRects()) textLines.add(rect.top);
+        for (const node of textNodes) {
+          range.selectNodeContents(node);
+          for (const line of range.getClientRects()) lines.add(line.top);
         }
       }
-      nodes.push({
-        ...(measureText ? { textLines: textLines.size } : {}),
-        id,
-        tag,
-        ...(role ? { role } : {}),
-        text,
-        rect: { x: rx, y: Math.round(rect.y), width: w, height: h },
-        style,
-        ...(parentId ? { parentId } : {}),
-        boxModel: {
-          margin,
-          padding,
-          border,
-          ...(borderRadius ? { borderRadius } : {}),
-          ...(gap ? { gap } : {}),
-        },
-        ...(Object.keys(attributes).length > 0 ? { attributes } : {}),
+      elements.push({
+        ...(measureText ? { textLines: lines.size } : {}),
+        tag: el.tagName.toLowerCase(),
+        role,
+        parent: ancestor && places.get(ancestor),
+        domParent: domParent && domParents.get(domParent),
+        busy: busy.some((region) => region.contains(el)),
+        ownTexts: textNodes.map((node) => node.textContent),
+        shown,
+        names: isInteractive && !textNodes.length && !shown?.trim() ? readNames(el) : null,
+        rect: rect.toJSON(),
+        style: Object.fromEntries(styleNames.map((name) => [name, style[name]])),
+        attributes: Object.fromEntries(
+          attributeNames
+            .filter((name) => el.hasAttribute(name))
+            .map((name) => [name, el.getAttribute(name)]),
+        ),
       });
     }
-    return nodes;
+    return elements;
   }
+
   function readSizes() {
     return {
       innerWidth,
@@ -745,10 +583,9 @@ declare var __duiProbe: {
 
   /** What can name an open dialog. */
   function readName(dialog: HTMLElement) {
-    const references = dialog.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
     return {
       ariaLabel: dialog.getAttribute("aria-label"),
-      labelledBy: references.map((id) => document.getElementById(id)?.textContent),
+      labelledBy: labelledBy(dialog),
       heading: dialog.querySelector('h1, h2, h3, h4, [role="heading"]')?.textContent,
     };
   }
@@ -1054,125 +891,93 @@ declare var __duiProbe: {
       Array.from(el.getClientRects()).some((rect) => rect.width > 0 && rect.height > 0)
     );
   }
-  function screenAssertionEvidence(assertion: unknown) {
-    if (!assertion || typeof assertion !== "object") return undefined;
-    const fact = (assertion as { fact?: unknown }).fact;
-    if (!fact || typeof fact !== "object") return undefined;
-    const kind = (fact as { kind?: unknown }).kind;
-    let matched = false;
-    let visible = false;
-    if (kind === "text") {
-      const wanted = normalizedAssertionText(String((fact as { text?: unknown }).text ?? ""));
-      if (wanted) {
-        const walker = document.createTreeWalker(
-          document.body ?? document.documentElement,
-          NodeFilter.SHOW_TEXT,
-        );
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (normalizedAssertionText(node.textContent ?? "") !== wanted) continue;
-          matched = true;
-          const el = node.parentElement;
-          if (el && visiblyRendered(el)) visible = true;
-        }
-      }
-    } else if (kind === "attribute") {
-      const name = String((fact as { name?: unknown }).name ?? "");
-      const value = String((fact as { value?: unknown }).value ?? "");
-      if (name && value) {
-        for (const el of Array.from(document.body?.querySelectorAll(`[${name}]`) ?? [])) {
-          if (el.getAttribute(name) === value) {
-            matched = true;
-            if (visiblyRendered(el)) visible = true;
-          }
-        }
-      }
+  /** Whether the page contains a fact from the source, and whether it is visible. */
+  function findFact(fact?: { kind: string; text?: string; name?: string; value?: string } | null) {
+    if (!fact || typeof fact !== "object") return null;
+    let found: (Element | null)[] = [];
+    if (fact.kind === "text") {
+      const wanted = normalizedAssertionText(String(fact.text ?? ""));
+      const walker = document.createTreeWalker(
+        document.body ?? document.documentElement,
+        NodeFilter.SHOW_TEXT,
+      );
+      for (let node = wanted ? walker.nextNode() : null; node; node = walker.nextNode())
+        if (normalizedAssertionText(node.textContent ?? "") === wanted)
+          found.push(node.parentElement);
+    } else if (fact.kind === "attribute" && fact.name && fact.value) {
+      const { name, value } = fact;
+      found = Array.from(document.body?.querySelectorAll(`[${name}]`) ?? []).filter(
+        (el) => el.getAttribute(name) === String(value),
+      );
     }
-    return { ...(assertion as Record<string, unknown>), matched, visible };
+    return { matched: found.length > 0, visible: found.some((el) => el && visiblyRendered(el)) };
   }
-  async function observe(selector: string, delayed: boolean, assertion?: unknown) {
-    const p = globalThis.__duiProbe;
-    if (delayed) await (p?.waitForSample() ?? new Promise((resolve) => setTimeout(resolve, 40)));
-    if (!p) return null;
-    const selectOptions = Array.from(document.querySelectorAll("select"))
-      .map((sel) => ({
-        current: sel.value,
-        values: Array.from(sel.options)
-          .map((o) => o.value)
-          .filter((v, idx, arr) => arr.indexOf(v) === idx)
-          .slice(0, 6),
-      }))
-      .filter((entry) => entry.values.length > 1);
-    // Regions that change on their own (busy or progress indicators, timers, endlessly
-    // animated spinners) are reported so the settle loop does not wait for them.
-    const busyRoots: Element[] = Array.from(
+  /** The regions that change on their own: progress, timers and endless animations. */
+  function busyRegions() {
+    const regions = Array.from(
       document.querySelectorAll(
         '[aria-busy="true"], [role="progressbar"], [role="timer"], progress, marquee',
       ),
     );
-    for (const animation of document.getAnimations()) {
-      const target = (animation.effect as KeyframeEffect | null)?.target;
+    for (const { playState, effect } of document.getAnimations()) {
+      const target = (effect as KeyframeEffect | null)?.target;
       if (
-        animation.playState === "running" &&
-        animation.effect?.getComputedTiming().iterations === Infinity &&
+        playState === "running" &&
+        effect?.getComputedTiming().iterations === Infinity &&
         target instanceof Element
       )
-        busyRoots.push(target);
+        regions.push(target);
     }
-    const volatile: string[] = [];
-    const renderTree = collectRenderTree(null, false, (el, id) => {
-      if (busyRoots.some((busy) => busy === el || busy.contains(el))) volatile.push(id);
-    });
-    const root = document.querySelector("#root, #app, #__next");
+    return regions;
+  }
+  /** One sample of the screen. */
+  async function observe(
+    selector: string,
+    delayed: boolean,
+    fact?: Parameters<typeof findFact>[0],
+  ) {
+    const p = globalThis.__duiProbe;
+    if (delayed) await (p?.waitForSample() ?? new Promise((resolve) => setTimeout(resolve, 40)));
+    if (!p) return null;
     const navigation = performance.getEntriesByType("navigation")[0] as
       | PerformanceNavigationTiming
       | undefined;
-    const path = location.pathname + location.search + location.hash;
-    const entryRedirect =
-      navigation?.name === location.origin + "/" &&
-      navigation.responseStatus === 200 &&
-      location.pathname !== "/";
-    const canonicalLinks = document.head?.querySelectorAll<HTMLLinkElement>(
-      'link[rel~="canonical" i]',
-    );
-    const declared =
-      canonicalLinks?.length === 1 ? canonicalLinks[0].getAttribute("href")?.trim() : undefined;
-    const canonical = declared ? URL.parse(declared, document.baseURI) : null;
-    const canonicalPath =
-      canonical?.origin === location.origin
-        ? canonical.pathname + canonical.search + canonical.hash
-        : null;
-    const matches = document.querySelectorAll(selector);
-    const screenAssertion = screenAssertionEvidence(assertion);
+    const mount = document.querySelector("#root, #app, #__next");
+    const matches = Array.from(document.querySelectorAll(selector));
     return {
-      // A source-model assertion is exact screen proof: when present, its visibility is the
-      // readiness signal and the generic heuristic selector no longer gates readiness.
-      ready: screenAssertion ? screenAssertion.visible === true : matches.length > 0,
-      selectorVisible: Array.from(matches).some(
+      selectorMatches: matches.length,
+      selectorVisible: matches.some(
         (node) =>
           node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
           Array.from(node.getClientRects()).some((rect) => rect.width > 0 && rect.height > 0),
       ),
-      documentStatus: navigation?.responseStatus || null,
-      canonicalPath,
-      ...(screenAssertion ? { screenAssertion } : {}),
-      ...(root &&
-      !root.firstElementChild &&
-      !root.textContent?.trim() &&
-      !document.body?.innerText.trim()
-        ? { emptyMount: true }
-        : {}),
-      ...(entryRedirect ? { redirectedTo: path, documentOrigin: location.origin } : {}),
+      fact: findFact(fact),
+      navigation: navigation && { name: navigation.name, status: navigation.responseStatus },
+      canonicals: Array.from(
+        document.head?.querySelectorAll('link[rel~="canonical" i]') ?? [],
+        (link) => link.getAttribute("href"),
+      ),
+      baseURI: document.baseURI,
+      origin: location.origin,
+      pathname: location.pathname,
+      path: location.pathname + location.search + location.hash,
+      width: innerWidth,
+      text: document.body?.innerText?.slice(0, 4000),
+      emptyMount:
+        mount !== null &&
+        !mount.firstElementChild &&
+        !mount.textContent?.trim() &&
+        !document.body?.innerText.trim(),
+      selects: Array.from(document.querySelectorAll("select"), (select) => ({
+        current: select.value,
+        values: Array.from(select.options, (option) => option.value),
+      })),
+      elements: readElements(undefined, busyRegions()),
       slots: p.slots,
       instances: p.instances,
-      hits: [...p.hits].sort(),
-      text: document.body?.innerText?.slice(0, 4000),
-      path,
-      width: innerWidth,
-      ...(selectOptions.length > 0 ? { selectOptions } : {}),
-      ...(renderTree.length > 0 ? { renderTree } : {}),
-      ...(volatile.length > 0 ? { volatile } : {}),
-      ...(p.pendingTimers?.() ? { pendingTimers: p.pendingTimers() } : {}),
-      ...(p.overlays?.size ? { overlaySlots: [...p.overlays].sort() } : {}),
+      hits: [...p.hits],
+      overlaySlots: [...(p.overlays ?? [])],
+      pendingTimers: p.pendingTimers?.(),
     };
   }
   function visibleText(selector: string) {
@@ -1308,7 +1113,7 @@ declare var __duiProbe: {
         width: parseFloat(getComputedStyle(el).width),
         height: parseFloat(getComputedStyle(el).height),
       })),
-      renderTree: collectRenderTree(null, true),
+      elements: readElements(undefined, [], true),
     };
   }
   Object.assign(globalThis, {
@@ -1533,9 +1338,9 @@ declare var __duiProbe: {
           return unchanged >= 2;
         }, 300);
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        // Scope renderTree to the active dialog/overlay subtree so obscured background page
+        // Read only the active dialog/overlay subtree so obscured background page
         // elements behind the modal backdrop do not generate false overlap findings.
-        return { name: readName(dialog), renderTree: collectRenderTree(dialog) };
+        return { name: readName(dialog), elements: readElements(dialog) };
       },
       /** After a trusted Escape: did the overlay close, and did focus go back to its trigger? */
       async overlayDismissal() {
@@ -1581,7 +1386,7 @@ declare var __duiProbe: {
       openDialog() {
         const dialog = visibleDialogs().at(-1);
         if (!dialog) return null;
-        return { name: readName(dialog), renderTree: collectRenderTree(dialog) };
+        return { name: readName(dialog), elements: readElements(dialog) };
       },
       async closeOverlay() {
         const open = overlay?.dialog;

@@ -4,6 +4,7 @@ use super::{
     Result,
     connection::Browser,
     reveal::{Plan, Sweep},
+    settling::ScreenReader,
 };
 use serde_json::{Value, json};
 
@@ -38,13 +39,13 @@ impl Browser {
     }
 
     /// Reveals content below the fold and notes in the observation what limited it. When that
-    /// changes the layout, the render tree is read again with `read_screen`, so it and the image
+    /// changes the layout, the render tree is read again with `reader`, so it and the image
     /// see the same document.
     pub(super) fn open_full_page(
         &mut self,
         session: &str,
         width: u32,
-        read_screen: &str,
+        reader: &ScreenReader,
         observation: &mut Value,
     ) -> Result<FullPage> {
         // A page that cannot be read is captured as its window shows it.
@@ -72,7 +73,7 @@ impl Browser {
             self.set_capture_gutter(session, true)?;
         }
         if (page.expanded_shell || page.is_tall)
-            && let Ok(mut refreshed) = self.evaluate_async(session, read_screen)
+            && let Ok(mut refreshed) = reader.read(self, session, false)
             && let Some(tree) = refreshed
                 .get_mut("renderTree")
                 .filter(|tree| tree.is_array())

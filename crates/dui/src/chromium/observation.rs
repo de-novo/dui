@@ -71,10 +71,10 @@ impl Browser {
         let shot_started = Instant::now();
         // A state that set a compiler-found dialog open: record the dialog it shows.
         if spec["forcedOverlay"] == true
-            && let Ok(mut open) = self.evaluate(session, "globalThis.__duiRuntime.openDialog()")
+            && let Ok(open) = self.evaluate(session, "globalThis.__duiRuntime.openDialog()")
             && screen.observation.is_object()
         {
-            screen.observation["forcedOverlay"] = overlay_reads::forced_dialog(&mut open);
+            screen.observation["forcedOverlay"] = overlay_reads::forced_dialog(&open);
         }
         screen.describe_changes();
         let settled = screen.settled;
@@ -149,7 +149,7 @@ impl Browser {
         } = shot;
         // Hidden before geometry is measured, so the render tree and the image agree.
         let _ = self.hide_caret(session, true);
-        let page = self.open_full_page(session, width, &reader.now, observation)?;
+        let page = self.open_full_page(session, width, reader, observation)?;
         let screenshot = self.full_page_screenshot(session, width, &page);
         // The same moment as the PNG, as HTML (docs/en/web-viewer.md#html-cards): taken before
         // the scrollbar gutter, caret and viewport set for the screenshot are restored, so the
