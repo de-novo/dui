@@ -983,7 +983,7 @@ mod tests {
     fn a_card_keeps_why_its_page_may_be_incomplete(cx: &mut gpui_kit::TestAppContext) {
         let window = cx.add_empty_window();
         let text = window.update(|window, _| window.text_system().clone());
-        let mut reasons = |notes: Value| {
+        let reasons = |notes: Value| {
             let dir = tempfile::tempdir().expect("test fixture");
             let mut model = sample_model(vec![button()]);
             model["diagnostics"] = notes;

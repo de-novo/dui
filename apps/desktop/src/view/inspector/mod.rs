@@ -64,6 +64,7 @@ impl DuiDesktopView {
     ) -> Stateful<Div> {
         let p = self.pal();
         let tr = i18n::strings(self.lang);
+        let incomplete = self.incomplete_box(run, screen);
         let comments = self.screen_comments(run, screen);
         let comments_title = format!("{} ({})", tr.review_comments, comments.len());
         let error = self.error_message.clone();
@@ -81,7 +82,7 @@ impl DuiDesktopView {
                 self.inspector_widths(panel, screen, cx)
             })
             .children(self.notice_box(run, screen))
-            .children(self.incomplete_box(run, screen))
+            .children(incomplete)
             .children(self.change_box(screen))
             .children(self.evidence_box(screen))
             .children(self.element_box(screen, cx))
