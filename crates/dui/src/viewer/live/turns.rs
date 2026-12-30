@@ -11,6 +11,9 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// not compile makes a server speak to every open page, and a look at all screens is such a question.
 /// A word about something else can hide behind it.
 const ECHO_WAIT: Duration = Duration::from_secs(5);
+/// How long the look for answers to dui waits for other screens to load. A map can take minutes to
+/// fill, and a change that no saved file tells of can hide behind an answer all that time.
+const FILL_WAIT: Duration = Duration::from_secs(30);
 /// How long after a saved file new words can be about it, also while dui asks. A build can take long.
 const SAVE_WAIT: Duration = Duration::from_secs(10);
 
@@ -236,13 +239,17 @@ impl Turns {
     }
 
     /// The same, or all words when an echo is old enough. While `others_load`, the server answers
-    /// each load, and one look after the last one is enough for these answers.
+    /// each load, and few looks are enough for these answers.
     pub(super) fn due(&self, now: Instant, others_load: bool) -> Option<u64> {
         let is_due = |echoed: &[Instant; 2]| {
             let [first, _] = *echoed;
             let waited = now.duration_since(first);
             if self.are_answers(first) {
-                !others_load && waited >= ECHO_WAIT * confirmed_waits(self.rounds)
+                let wait = match others_load {
+                    true => FILL_WAIT,
+                    false => ECHO_WAIT * confirmed_waits(self.rounds),
+                };
+                waited >= wait
             } else {
                 waited >= ECHO_WAIT
             }
@@ -426,7 +433,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_word_while_dui_asks_waits_until_no_screen_loads() {
+    fn a_new_word_while_dui_asks_waits_for_the_other_screens_and_not_for_ever() {
         let start = Instant::now();
         let hears_new = || {
             let mut turns = Turns::default();
@@ -442,6 +449,8 @@ mod tests {
         assert!(turns.are_free(start), "the others go on");
         assert_eq!(turns.due(later, true), None);
         assert!(turns.due(later, false).is_some());
+        // However long the map takes to fill.
+        assert!(turns.due(start + FILL_WAIT, true).is_some());
         // A save that was seen after the word about it asks for a look at once.
         let saved = |after| Saved {
             after,

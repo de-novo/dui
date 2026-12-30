@@ -242,6 +242,45 @@ fn a_save_while_the_map_fills_reaches_the_screens_that_are_open_already() {
     });
 }
 
+/// Nobody sees a save of a file that git ignores, such as a generated one. Its message looks like one
+/// more answer to dui.
+#[test]
+fn a_generated_file_that_changes_while_the_map_fills_shows_by_itself() {
+    let server = Server::default();
+    server.give("/part.js", Some(part("three notes")));
+    server.name_rendered_ones();
+    server.hold(&OTHERS);
+    let listens = "new EventSource('/events').onmessage = () => {};\nimport('/part.js');";
+    let viewer = open_with(&server, listens);
+    viewer.until("the selected screen opens", is_current);
+    server.wait_for_the_open_page();
+    let is_asked = |path: &&&str| server.questions(path) > 0;
+    wait_until("one loads", || OTHERS.iter().any(|path| is_asked(&path)));
+    let open = *OTHERS.iter().find(is_asked).expect("one that loads");
+    server.release(open);
+    let shows = |text: &str| {
+        let cards = viewer.cards();
+        let card = cards.get(&format!("route:{open}"));
+        card.is_some_and(|card| is_current(card) && viewer.picture(card).contains(text))
+    };
+    wait_until("it is there", || shows("three notes"));
+
+    let own = part("few notes").replace("few", "${name === 'Home' ? 'three' : 'four'}");
+    server.give("/part.js", Some(own));
+    server.name_rendered(|rendered| rendered.push("four".to_owned()));
+    let changed = Instant::now();
+    // The others are held, so the map does not become full in that time.
+    wait_until("dui sees that it is old", || !shows("three notes"));
+    println!("it is no longer current after {:?}", changed.elapsed());
+    for path in OTHERS {
+        server.release(path);
+    }
+    let shown = |card: &&Card| is_current(card) && viewer.picture(card).contains("four notes");
+    wait_until("all others have the change", || {
+        viewer.cards().values().filter(shown).count() == OTHERS.len()
+    });
+}
+
 /// A card of a refused page names no file that could be compared. It gets another turn when
 /// something was saved, and not because dui looked at all screens.
 #[test]
