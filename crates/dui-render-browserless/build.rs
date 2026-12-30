@@ -111,6 +111,7 @@ const REPLACED: &[&str] = &[
     "dedicated/rejections.mts",
     "dedicated/worker.mts",
     "fonts/font-descriptors.mts",
+    "host/attributes.mts",
     "host/email-input.mts",
     "host/form-data.mts",
     "host/frame-lifetime.mts",
