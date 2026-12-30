@@ -1,6 +1,7 @@
 //! What the server said last about each screen, and what a viewer says over its picture.
 
 use super::{LiveCondition, LiveNews, LivePicture};
+use crate::Card;
 use serde_json::{Value, json};
 use std::{cell::Cell, collections::BTreeMap};
 
@@ -83,6 +84,12 @@ impl LiveNotice {
     /// For a run that no server is followed for, whose screens show the archive.
     pub fn cannot_follow(reason: &str) -> Self {
         Self::NotShown(lines(reason))
+    }
+
+    /// For a screen without a component. Its picture shows nothing.
+    pub fn no_component(card: &Card) -> Option<Self> {
+        let reason = card.no_component.as_deref()?;
+        Some(Self::NotShown(lines(reason)))
     }
 
     /// A few words, the ones that matter first: a small card has room for about 28 letters.
