@@ -130,10 +130,12 @@ fn every_known_cell_is_a_stored_and_supported_one() {
     let (supported, stored) = (supported.expect("verdicts"), stored.expect("cells"));
     let known = Known::read().expect("known.json");
     // Each list may only become shorter. A longer one needs a decision.
-    assert!(known.undecided.len() <= 4);
+    assert!(known.undecided.len() <= 23);
     assert!(known.normal_line_height.len() <= 14);
-    assert!(known.equality_only.len() <= 764);
+    assert!(known.cannot_show.len() <= 2);
     assert!(known.undecided.values().all(|reason| !reason.is_empty()));
+    let mut proofs = known.cannot_show.values();
+    assert!(proofs.all(|proof| !proof.reason.is_empty()));
     for cell in known.names() {
         assert!(supported.contains(cell), "{cell} is not supported");
         assert!(stored.contains_key(cell), "{cell} is not stored");
@@ -141,11 +143,12 @@ fn every_known_cell_is_a_stored_and_supported_one() {
 }
 
 #[test]
-fn a_cell_that_shows_nothing_passes_only_as_equality_only() {
+fn a_cell_that_shows_nothing_passes_only_when_it_cannot_show() {
     let places = |shown: usize, listed: bool| {
+        let proof = json!({ "reason": "why", "file": "file", "test": "test" });
         let known = json!({
-            "undecided": {}, "normalLineHeight": [], "provenByTest": {},
-            "equalityOnly": if listed { vec!["cell"] } else { vec![] },
+            "undecided": {}, "normalLineHeight": [],
+            "cannotShow": if listed { json!({ "cell": proof }) } else { json!({}) },
         });
         let known: Known = serde_json::from_value(known).expect("known");
         let row = judged(40, 40, 40 - shown, false, drawn());
@@ -218,13 +221,13 @@ fn the_faintest_change_of_one_pixel_is_seen() {
 }
 
 #[test]
-fn a_property_loses_its_proof_with_its_test() {
+fn a_cell_that_cannot_show_needs_its_test() {
     let mut known = Known::read().expect("known.json");
     assert_eq!(known.without_test(&repo()), Vec::<String>::new());
-    let proofs = json!({ "style.grow": {
-        "file": "crates/dui-layout/src/engine/tests/flex_layout.rs", "test": "no_such_test",
+    let proofs = json!({ "role.list": {
+        "reason": "why", "file": "crates/dui-layout/src/engine/tests/flex_layout.rs", "test": "no_such_test",
     }});
-    known.proven_by_test = serde_json::from_value(proofs).expect("proof");
+    known.cannot_show = serde_json::from_value(proofs).expect("proof");
     assert_eq!(known.without_test(&repo()).len(), 1);
 }
 

@@ -118,7 +118,7 @@ fn amount(unit: &str) -> f64 {
 fn tested(cell: &Cell, scene: &Scene) -> Option<Val> {
     let word_of = |key: &str| cell.value[key].as_str();
     if let Some(own) = &scene.value
-        && own.model["kind"] == cell.kind()
+        && (own.model["kind"] == cell.kind() || cell.kind() == "filter")
     {
         return Some(own.clone());
     }

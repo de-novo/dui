@@ -29,7 +29,9 @@ fn value<'a>(property: &str, value: &'a str) -> &'a str {
 fn written(decl: &Decl) -> String {
     let value = value(decl.property, &decl.value.css);
     match decl.property {
-        "backdropBlur" if value != "inherit" => format!("blur({value})"),
+        "backdropBlur" if value != "inherit" && decl.value.model["kind"] != "filters" => {
+            format!("blur({value})")
+        }
         _ => value.to_owned(),
     }
 }
@@ -162,6 +164,22 @@ fn write(node: &Node, parent: &[Decl], out: &mut String) {
         write(child, &node.style, out);
     }
     let _ = write!(out, "</{}>", node.tag);
+}
+
+/// A blur, and the opacity of what it gives.
+pub fn blurred(opacity: Option<f64>) -> Val {
+    let radius = serde_json::json!({ "value": 8, "unit": "px" });
+    let mut operations = vec![serde_json::json!({ "kind": "blur", "radius": radius })];
+    let mut css = "blur(8px)".to_owned();
+    if let Some(amount) = opacity {
+        operations.push(serde_json::json!({ "kind": "opacity", "amount": amount }));
+        let _ = write!(css, " opacity({amount})");
+    }
+    own(
+        "filters",
+        serde_json::json!({ "operations": operations }),
+        &css,
+    )
 }
 
 /// A dash pattern in px.

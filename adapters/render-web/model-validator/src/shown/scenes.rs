@@ -276,6 +276,15 @@ fn paint() -> Vec<Scene> {
         scene("color", color(RED), color(BLUE), trees::colored).only(INHERIT),
         scene("opacity", number(0.2), number(0.7), trees::plain).only(INHERIT),
         sized("backdropBlur", 1.0, 12.0, trees::behind).only(BLURS),
+        // Half of the sharp backdrop shows through. An opacity alone looks like no filter.
+        scene(
+            "backdropBlur",
+            css::blurred(None),
+            css::blurred(None),
+            trees::behind,
+        )
+        .valued(css::blurred(Some(0.5)))
+        .only(&["filters:opacity"]),
         scene(
             "clipShape",
             css::rect(10.0, 40.0, 40.0, 10.0),

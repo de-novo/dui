@@ -441,7 +441,7 @@ fn finish(rows: &[Row], table: &BTreeMap<&'static str, Vec<Value>>) -> Result<()
         ("decided", "passes and must leave `undecided` in known.json"),
         (
             "visible",
-            "shows its effect and must leave `equalityOnly` in known.json",
+            "shows its effect and must leave `cannotShow` in known.json",
         ),
     ] {
         for cell in table.get(name).into_iter().flatten() {

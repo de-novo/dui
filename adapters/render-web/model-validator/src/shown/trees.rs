@@ -462,6 +462,8 @@ pub fn field() -> Node {
             ("paddingStart", px(0.0)),
             ("paddingEnd", px(0.0)),
             ("fontSize", px(20.0)),
+            // The browser resets the line height of a field, which the model of a cell lacks.
+            ("lineHeight", px(24.0)),
             ("background", color(GREY)),
         ],
     );
