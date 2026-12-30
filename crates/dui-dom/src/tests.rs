@@ -583,6 +583,48 @@ fn a_style_takes_no_value_that_its_property_does_not_have() {
     assert_eq!(get(style, "cssText"), text.into());
 }
 #[test]
+fn a_style_knows_the_parts_of_a_shorthand() {
+    start("<p style='overflow: hidden; margin: -1px; border: 0; padding: 0 4px'></p>");
+    let paragraph = query("p");
+    let Value::Object(style) = get(paragraph, "style") else {
+        panic!("no style")
+    };
+    for (name, value) in [
+        ("overflowX", "hidden"),
+        ("marginLeft", "-1px"),
+        ("paddingTop", "0px"),
+        ("paddingRight", "4px"),
+        ("borderTopWidth", "0px"),
+        ("borderTopStyle", "none"),
+        ("borderImageSource", "none"),
+        ("top", ""),
+    ] {
+        assert_eq!(get(style, name), value.into(), "{name}");
+    }
+    assert_eq!(get(style, "length"), Value::Number(31.0));
+    assert_eq!(call(style, "item", &[1.0.into()]), Ok("overflow-y".into()));
+
+    let text = |new: &[(&str, &str)]| {
+        set(style, "cssText", "margin: 1px 2px".into());
+        for (name, value) in new {
+            set(style, name, (*value).into());
+        }
+        (get(style, "cssText"), get(style, "margin"))
+    };
+    let both = |text: &str, margin: &str| (text.into(), margin.into());
+    let longer = both("margin: 1px 2px; margin-top: 4px;", "4px 2px 1px");
+    assert_eq!(text(&[("marginTop", "4px")]), longer);
+    // The last one wins.
+    let last = both("margin: 3px;", "3px");
+    assert_eq!(text(&[("marginTop", "4px"), ("margin", "3px")]), last);
+    let less = "margin-right: 2px; margin-bottom: 1px; margin-left: 2px;";
+    assert_eq!(text(&[("marginTop", "")]), both(less, ""));
+    assert_eq!(text(&[("marginTop", "4px"), ("margin", "")]), both("", ""));
+    // Known once `var()` is replaced.
+    let _ = text(&[("margin", "var(--a)")]);
+    assert_eq!(get(style, "marginTop"), "".into());
+}
+#[test]
 fn a_link_has_a_sheet_once_it_came() {
     start("<link rel=stylesheet href=a.css><p>x");
     let link = query("link");

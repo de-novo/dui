@@ -1,7 +1,7 @@
 //! The lists of a document: live ones, fixed ones, token lists and the `data-` attributes.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, free::Names, host, illegal, tree::HTML};
+use super::{Dom, Object, dom, free::Names, host, illegal, style, tree::HTML};
 
 /// What a list holds.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -320,7 +320,7 @@ pub fn length(id: u32) -> Answer<usize> {
         }
         if let Some(Object::Style(element)) = dom.object(id) {
             let element = *element;
-            return Ok(dom.declarations(element)?.len());
+            return Ok(style::names(&dom.declarations(element)?).len());
         }
         if let Some(queries) = dom.queries(id) {
             return Ok(queries?.len());
@@ -340,9 +340,7 @@ pub fn at(id: u32, index: usize) -> Answer {
         }
         if let Some(Object::Style(element)) = dom.object(id) {
             let element = *element;
-            return Ok(text(
-                dom.declarations(element)?.get(index).map(|(name, _)| name),
-            ));
+            return Ok(text(style::names(&dom.declarations(element)?).get(index)));
         }
         if matches!(dom.object(id), Some(Object::Storage(_))) {
             return Ok(Value::Undefined);
