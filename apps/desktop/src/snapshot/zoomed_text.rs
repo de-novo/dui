@@ -7,8 +7,7 @@ use dui_render_gpui::{
 };
 use gpui_kit::{
     AppContext as _, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
-    px, size,
-    test::TestWindowExt as _,
+    px, size, test::TestWindowExt as _,
 };
 use serde_json::{Value, json};
 use std::{path::PathBuf, rc::Rc};
@@ -198,12 +197,20 @@ fn draw_the_viewer_with_a_zoomed_header() {
             cx.new(|cx| Viewer::new(input, |_| {}, window, cx))
         })
         .expect("a viewer");
-        for _ in 0..400 {
-            cx.run_until_parked();
-            render_frame(&mut cx, window).expect("a frame");
-            let asked = cx.update_window(window, |_, window, cx| window.simulate_next_frame(cx));
-            if asked.expect("a window") == 0 {
-                break;
+        // Fitted, then twice smaller by a fifth.
+        for key in ["", "-", "-"] {
+            if !key.is_empty() {
+                cx.update_window(window, |_, window, cx| window.press(key, cx))
+                    .expect("a window");
+            }
+            for _ in 0..400 {
+                cx.run_until_parked();
+                render_frame(&mut cx, window).expect("a frame");
+                let asked =
+                    cx.update_window(window, |_, window, cx| window.simulate_next_frame(cx));
+                if asked.expect("a window") == 0 {
+                    break;
+                }
             }
         }
         let file = folder.join(format!("native-{}x{}.png", extent.0, extent.1));
