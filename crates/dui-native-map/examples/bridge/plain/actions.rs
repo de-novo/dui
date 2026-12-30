@@ -56,6 +56,14 @@ pub(super) fn class_name(platform: Js, class: Js, rules: Js) -> Outcome {
     catalog::ready()?;
     catalog::name_in(platform, class, rules)
 }
+/// The names that the converter gives inputs, and the inputs that it splits.
+fn names() -> Outcome {
+    let tables = builtins::lasting("input tables", || {
+        let reader = object([("op", text("tables"))]);
+        wire(object([("reader", reader)]))
+    })?;
+    Ok(at(tables, 0))
+}
 /// Read a value that a rule around an element needs.
 fn read(op: &str, [a, b, c, ..]: [Js; 5]) -> Outcome {
     match op {
@@ -80,6 +88,8 @@ fn call(name: &str, args: &[Js]) -> Outcome {
         Some(("readers", op)) => read(op, all),
         Some(("tables", op)) => tables::apply(op, all),
         Some(("values", _)) => values::apply(all),
+        Some(("plans", "bundle")) => Ok(member(names()?.field("bundles"), arg(0))),
+        Some(("plans", "expandBundles")) => transferred(object([("op", text("expand"))]), arg(0)),
         Some(("plans", "resolve")) => {
             let request = object([("resolution", arg(0)), ("value", arg(1))]);
             builtins::answer(request)

@@ -2,16 +2,10 @@
 //! Dispatch is synchronous so unresolved measurements keep their original error.
 use super::*;
 
-#[link(wasm_import_module = "objects")]
-unsafe extern "C" {
-    safe fn is_number(value: Js) -> bool;
-}
-
 struct Context {
     context: Js,
     rule: Js,
     read: Js,
-    host: Js,
 }
 impl Context {
     fn first(&self) -> Js {
@@ -23,9 +17,6 @@ impl Context {
     fn path(&self) -> Js {
         self.rule.field("gives")
     }
-    fn host(&self, key: &str, args: &[Js]) -> Outcome {
-        call(self.host.field(key), args)
-    }
     fn around(&self, key: &str, reason: &str) -> Outcome {
         self.lookup(self.rule.field(key), reason)
     }
@@ -33,10 +24,7 @@ impl Context {
         call(self.context.field("around"), &[key, text(reason)])
     }
     fn optional(&self, key: &str) -> Outcome {
-        self.host(
-            "optional",
-            &[self.context.field("around"), self.rule.field(key)],
-        )
+        optional(self.context.field("around"), self.rule.field(key))
     }
     fn measure(&self, key: &str, reason: &str) -> Result<f64, Js> {
         scalar(self.around(key, reason)?, self.rule.field(key))
@@ -57,10 +45,10 @@ impl Context {
         last_word(self.first().field("path"))
     }
     fn place(&self, name: &str, value: Js) -> Outcome {
-        self.host("resolve", &[text(name), value])
+        placement("viewport", text(name), value)
     }
     fn defaults(&self, name: &str, value: Js) -> Outcome {
-        self.host("defaults", &[text(name), value])
+        selection("default", text(name), value)
     }
 }
 fn last_word(v: Js) -> String {
@@ -92,24 +80,21 @@ fn rows(values: Js) -> Js {
     object([("gives", values)])
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn measured_view() -> u32 {
+pub(super) fn run(name: &str, context: Js) -> Outcome {
     let c = Context {
-        context: Js(2),
-        rule: Js(2).field("rule"),
-        read: Js(2).field("read"),
-        host: Js(3),
+        context,
+        rule: context.field("rule"),
+        read: context.field("read"),
     };
-    let name = string_value(Js(1));
-    result(match name.as_str() {
-        "safeArea" | "viewLimits" | "keyboard" => insets(&c, &name),
+    match name {
+        "safeArea" | "viewLimits" | "keyboard" => insets(&c, name),
         "selectionToolbar" => toolbar(&c),
-        "pointedRect" | "shrunkText" | "cornerOffset" | "scaledCell" => apple(&c, &name),
+        "pointedRect" | "shrunkText" | "cornerOffset" | "scaledCell" => apple(&c, name),
         "chipPadding" | "searchBarWidth" | "touchSize" | "indicatorLine" | "focusLayer" => {
-            defaults(&c, &name)
+            defaults(&c, name)
         }
-        _ => paired(&c, &name),
-    })
+        _ => paired(&c, name),
+    }
 }
 const EDGES: [&str; 4] = ["left", "top", "right", "bottom"];
 fn length_of(v: Js) -> Js {
@@ -194,8 +179,8 @@ fn insets(c: &Context, name: &str) -> Outcome {
         )?;
         return c.emit(&[c.path(), c.place(name, observed)?]);
     }
-    let ratio = c.host(
-        "measurement",
+    let ratio = operation(
+        "readers.measurement",
         &[c.around("ratio", "the pixels of the screen in one point")?],
     )?;
     let limits = array();
@@ -204,7 +189,7 @@ fn insets(c: &Context, name: &str) -> Outcome {
         let value = if equal(v, text("infinity")) {
             v
         } else {
-            c.host("measurement", &[length_of(v)])?
+            operation("readers.measurement", &[length_of(v)])?
         };
         append(
             limits,
@@ -289,17 +274,13 @@ fn toolbar(c: &Context) -> Outcome {
         ("own", own),
         ("first", point(first)),
     ]);
-    let display = || c.host("display", &[text("selectionToolbar"), input]);
+    let display = || operation("readers.display", &[text("selectionToolbar"), input]);
     let mut plan = display()?;
     if plan.yes("needSecond") {
-        set(
-            input,
-            text("second"),
-            or(point(second), c.host.field("absent")),
-        );
+        set(input, text("second"), or(point(second), builtins::nil()));
         plan = display()?
     }
-    c.host("placed", &[plan, c.context.field("like")])
+    operation("readers.placed", &[plan, c.context.field("like"), NONE])
 }
 
 fn paired(c: &Context, name: &str) -> Outcome {
@@ -326,10 +307,7 @@ fn paired(c: &Context, name: &str) -> Outcome {
                 )));
             }
             if mode == "none" {
-                return Ok(object([(
-                    "change",
-                    c.host("drop", &[clips, boolean(true)])?,
-                )]));
+                return Ok(object([("change", drop_of(clips, true))]));
             }
             if length(clips) > 0 {
                 return Ok(rows(array()));
@@ -361,10 +339,7 @@ fn paired(c: &Context, name: &str) -> Outcome {
             ])?;
             Ok(object([
                 ("gives", list(&[row])),
-                (
-                    "change",
-                    c.host("drop", &[list(&[sized.unwrap_or(NONE)]), boolean(false)])?,
-                ),
+                ("change", drop_of(list(&[sized.unwrap_or(NONE)]), false)),
             ]))
         }
         "imageCenter" => {
@@ -467,47 +442,47 @@ fn paired(c: &Context, name: &str) -> Outcome {
                 unit(),
             ])
         }
-        "eachRow" => Ok(rows(c.host(
-            "eachRow",
-            &[c.first().field("value"), rule, c.context.field("like")],
+        "eachRow" => Ok(rows(each_row(
+            c.first().field("value"),
+            rule,
+            c.context.field("like"),
         )?)),
         _ => Err(missing("Unknown paired observation")),
     }
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn measured_row() -> u32 {
-    let (row, index, rule, like) = (Js(1), Js(2), Js(3), Js(4));
-    let output = array();
-    if equal(row, NONE) || null(row) {
-        return output.0;
-    }
-    let entries: Vec<_> = row.fields().map(|key| (key, get(row, key))).collect();
-    for (key, item) in entries {
-        let path = text(&format!(
-            "{}.{}",
-            string_value(rule.field("gives")),
-            string_value(key)
-        ));
-        let on = text(&format!("row-{}", as_number(index) as u64 + 1));
-        match call(like, &[path, inner(item), object([("on", on)])]) {
-            Ok(v) => append(output, v),
-            Err(e) => return e.0,
+/// A fact for each member of each row.
+fn each_row(value: Js, rule: Js, like: Js) -> Outcome {
+    let out = array();
+    let value = or(value, array());
+    mapped(value, "(value ?? [])", "flatMap", |place, row| {
+        if absent(row) {
+            return Ok(NONE);
         }
-    }
-    output.0
+        let on = text(&format!("row-{}", place + 1));
+        let entries: Vec<_> = row.fields().map(|key| (key, get(row, key))).collect();
+        for (key, item) in entries {
+            let path = field_name(rule.field("gives"), ".", key);
+            append(out, call(like, &[path, inner(item), object([("on", on)])])?)
+        }
+        Ok(NONE)
+    })?;
+    Ok(out)
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn measured_drop() -> u32 {
-    let (facts, clear, fact) = (Js(1), Js(2), Js(3));
+/// The change that drops these facts, or that also takes their values.
+fn drop_of(facts: Js, clear: bool) -> Js {
+    bind("scroll.dropped", list(&[facts, boolean(clear)]))
+}
+/// What such a change makes of one fact.
+pub(super) fn dropped(facts: Js, clear: Js, fact: Js) -> Js {
     if !each(facts).any(|v| equal(v, fact)) {
-        return fact.0;
+        return fact;
     }
     let out = copy(fact);
     if truth(clear) {
         set(out, text("value"), NONE)
     }
     set(out, text("dropped"), boolean(true));
-    out.0
+    out
 }
 
 fn apple(c: &Context, name: &str) -> Outcome {
@@ -526,13 +501,13 @@ fn apple(c: &Context, name: &str) -> Outcome {
             ) {
                 y
             } else {
-                scalar(strict_get(bounds, text("height")), rule.field("bounds"))? - y - h
+                scalar(member(bounds, "height")?, rule.field("bounds"))? - y - h
             };
             let coords = if w == 0. || h == 0. {
                 [
                     numeric(0.),
                     numeric(0.),
-                    strict_get(bounds, text("width")),
+                    member(bounds, "width")?,
                     bounds.field("height"),
                 ]
             } else {
@@ -577,7 +552,7 @@ fn apple(c: &Context, name: &str) -> Outcome {
                 "corners",
                 "how far the corners of the window reach into the view",
             )?;
-            let room = c.host("clear", &[corners, edges])?;
+            let room = clear(corners, edges)?;
             if !truth(room) {
                 return Err(missing(
                     "The corners of the window or the edges are not known",
@@ -622,8 +597,8 @@ fn apple(c: &Context, name: &str) -> Outcome {
                     .field("width"),
                 rule.field("room"),
             )?;
-            let fraction = (width - 2. * as_number(pad))
-                / scalar(strict_get(cell, text("width")), rule.field("cell"))?;
+            let fraction =
+                (width - 2. * as_number(pad)) / scalar(member(cell, "width")?, rule.field("cell"))?;
             let share = if fraction > 1. { 1. } else { fraction };
             let width = numeric(as_number(cell.field("width")) * share);
             let height = numeric(
@@ -645,7 +620,6 @@ fn apple(c: &Context, name: &str) -> Outcome {
 
 fn defaults(c: &Context, name: &str) -> Outcome {
     let rule = c.rule;
-    let channels = |v| c.host("channels", &[v]);
     let dp = || object([("unit", text("dp"))]);
     match name {
         "chipPadding" => {
@@ -680,9 +654,7 @@ fn defaults(c: &Context, name: &str) -> Outcome {
             }
             let size = match c.measure("gives", "the least size to touch") {
                 Ok(v) => numeric(v),
-                Err(e) if e.yes("missing") || truth(c.host("isMissing", &[e.field("error")])?) => {
-                    NONE
-                }
+                Err(e) if is_missing(e) => NONE,
                 Err(e) => return Err(e),
             };
             let width = c.defaults("touch", object([("size", size)]))?;

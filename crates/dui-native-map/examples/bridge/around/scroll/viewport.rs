@@ -1,45 +1,6 @@
-//! Run viewport observation requests in the order in which they become
-//! necessary. Live references stay in the caller's invocation table.
-use super::collection::{as_number, is_string, string_value};
+//! Run viewport observation requests in the order in which they become necessary.
 use super::*;
-type Outcome = Result<Js, Js>;
-
-#[link(wasm_import_module = "objects")]
-unsafe extern "C" {
-    safe fn invoke(function: Js, arguments: Js) -> Js;
-    safe fn is_object(value: Js) -> bool;
-    safe fn integer(value: Js) -> bool;
-    safe fn negative_zero(value: Js) -> bool;
-}
-fn call(f: Js, args: &[Js]) -> Outcome {
-    let answer = invoke(f, list(args));
-    if answer.yes("failed") {
-        Err(answer)
-    } else {
-        Ok(answer.field("value"))
-    }
-}
-fn missing(message: &str) -> Js {
-    object([("missing", text(message))])
-}
-fn number(v: Js, name: Js) -> Outcome {
-    let scalar = if is_object(v) { v.field("value") } else { v };
-    if finite(scalar) {
-        Ok(scalar)
-    } else {
-        Err(missing(&format!(
-            "{} is not one number",
-            string_value(name)
-        )))
-    }
-}
-fn dp(on: Js) -> Js {
-    object([("unit", text("dp")), ("on", on)])
-}
-fn gives(row: Js) -> Js {
-    object([("gives", list(&[row]))])
-}
-fn run(name: &str, c: Js) -> Outcome {
+pub(super) fn run(name: &str, c: Js) -> Outcome {
     let rule = c.field("rule");
     let facts = c.field("read");
     let near = |name: &str| call(c.field("near"), &[text(name)]);
@@ -59,7 +20,7 @@ fn run(name: &str, c: Js) -> Outcome {
             .unwrap_or_default()
             .to_owned()
     };
-    let resolve = |kind: &str, value: Js| call(Js(3), &[text(kind), value]);
+    let resolve = |kind: &str, value: Js| placement("viewport", text(kind), value);
     let plan = |value: Js| resolve(name, value);
     let axis = || -> Outcome {
         let value = near("scrollDirection")?;
@@ -100,7 +61,7 @@ fn run(name: &str, c: Js) -> Outcome {
                 NONE
             } else {
                 let d = measure("density", "the pixels of the screen in one dp")?;
-                if negative_zero(d) { text("-0") } else { d }
+                if is_negative_zero(d) { text("-0") } else { d }
             };
             let model = plan(object([
                 ("property", selected.field("property")),
@@ -168,7 +129,7 @@ fn run(name: &str, c: Js) -> Outcome {
             if out.yes("least") {
                 emit(&[rule.field("least"), out.field("least")])
             } else {
-                emit(&[rule.field("fixed"), out.field("fixed"), Js(5)])
+                emit(&[rule.field("fixed"), out.field("fixed"), unit_dp()])
             }
         }
         "shrinkingHeader" => {
@@ -187,7 +148,7 @@ fn run(name: &str, c: Js) -> Outcome {
                 ("most", most),
                 ("offset", offset),
             ]))?;
-            emit(&[path(), numeric(as_number(value)), Js(5)])
+            emit(&[path(), numeric(as_number(value)), unit_dp()])
         }
         "clippedOverlap" => {
             let mode = given("clipOverlap")?;
@@ -311,8 +272,7 @@ fn run(name: &str, c: Js) -> Outcome {
         "crossOrder" => emit(&[path(), plan(text(&string_value(given(&current())?)))?]),
         "carouselItems" => {
             let viewport = viewport()?;
-            // Array.map on the host preserves holes and native TypeErrors.
-            let weights = call(Js(6), &[c.field("given")])?;
+            let weights = weights(c.field("given"))?;
             let consume = given("consumeMaxWeight")?;
             let initial = given("initialItem")?;
             let leading = given("leadingItem")?;
@@ -338,22 +298,19 @@ fn run(name: &str, c: Js) -> Outcome {
                 Err(_) if initial != NONE || leading != NONE => NONE,
                 Err(e) => return Err(e),
             };
-            let page = call(
-                Js(4),
-                &[
-                    text(name),
-                    object([
-                        ("viewport", viewport),
-                        ("weights", weights),
-                        ("consumeMaxWeight", consume),
-                        ("initialItem", initial),
-                        ("leadingItem", leading),
-                        ("least", least),
-                        ("most", most),
-                        ("offset", offset),
-                        ("axis", near("scrollDirection")?),
-                    ]),
-                ],
+            let page = pages(
+                text(name),
+                object([
+                    ("viewport", viewport),
+                    ("weights", weights),
+                    ("consumeMaxWeight", consume),
+                    ("initialItem", initial),
+                    ("leadingItem", leading),
+                    ("least", least),
+                    ("most", most),
+                    ("offset", offset),
+                    ("axis", near("scrollDirection")?),
+                ]),
             )?;
             let rows = array();
             if page.yes("before") {
@@ -378,16 +335,13 @@ fn run(name: &str, c: Js) -> Outcome {
                 return Ok(object([("gives", facts)]));
             }
             let count = measure("count", "how many slivers the viewport shows")?;
-            let page = call(
-                Js(4),
-                &[
-                    text(name),
-                    object([
-                        ("count", count),
-                        ("order", given("paintOrder")?),
-                        ("each", rule.field("each")),
-                    ]),
-                ],
+            let page = pages(
+                text(name),
+                object([
+                    ("count", count),
+                    ("order", given("paintOrder")?),
+                    ("each", rule.field("each")),
+                ]),
             )?;
             let items = page.field("items");
             let rows = array();
@@ -407,58 +361,12 @@ fn run(name: &str, c: Js) -> Outcome {
         _ => Err(missing("Unknown viewport rule")),
     }
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn viewport_action() -> u32 {
-    match run(&string_value(Js(1)), Js(2)) {
-        Ok(value) => value.0,
-        Err(error) => error.0,
-    }
-}
-
-#[path = "compose_views.rs"]
-mod compose_views;
-#[path = "parent_views.rs"]
-mod parent_views;
-
-fn result(value: Outcome) -> u32 {
-    match value {
-        Ok(v) | Err(v) => v.0,
-    }
-}
-fn or(value: Js, fallback: Js) -> Js {
-    if value == NONE || null(value) {
-        fallback
-    } else {
-        value
-    }
-}
-fn each(list: Js) -> impl DoubleEndedIterator<Item = Js> {
-    (0..length(list)).map(move |i| at(list, i))
-}
-fn model(property: &str, kind: &str, value: Js, unit: Js, on: Js) -> Js {
-    let n = dui_native_map::foundation::number::six_decimals(as_number(value));
-    let part = object([("kind", text(kind)), ("value", numeric(n))]);
-    if kind == "length" {
-        set(part, text("unit"), unit)
-    }
-    let extra = fresh();
-    if truth(on) {
-        set(extra, text("on"), on)
-    }
-    set(
-        extra,
-        text("model"),
-        object([("property", text(property)), ("value", part)]),
-    );
-    extra
-}
-
 // Only the first response owns the accumulated item list. Later responses
 // carry the continuation and the final dimension or leading gap.
-fn pages(kind: Js, input: Js, resolve: Js) -> Outcome {
-    let mut page = call(resolve, &[kind, input])?;
+fn pages(kind: Js, input: Js) -> Outcome {
+    let mut page = placement("viewport", kind, input)?;
     if page.yes("invalidLength") {
-        return Ok(page);
+        return Err(no_length());
     }
     let items = page.field("items");
     loop {
@@ -467,15 +375,7 @@ fn pages(kind: Js, input: Js, resolve: Js) -> Outcome {
             return Ok(spread(page, object([("items", items)])));
         }
         let continuation = object([("start", start), ("empty", page.field("empty"))]);
-        page = call(resolve, &[kind, spread(input, continuation)])?;
-        super::collection::extend(items, page.field("items"));
+        page = placement("viewport", kind, spread(input, continuation))?;
+        extend_list(items, page.field("items"));
     }
 }
-
-#[unsafe(no_mangle)]
-pub extern "C" fn viewport_pages() -> u32 {
-    result(pages(Js(1), Js(2), Js(3)))
-}
-
-#[path = "measured.rs"]
-mod measured;

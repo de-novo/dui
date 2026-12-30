@@ -1,7 +1,7 @@
 //! Owns forwarding one page request to the live API.
 
-use super::cdp::CdpWriter;
 use base64::{Engine, engine::general_purpose::STANDARD};
+use dui_chromium::CdpWriter;
 use serde_json::{Value, json};
 use std::{io::Write, time::Duration};
 

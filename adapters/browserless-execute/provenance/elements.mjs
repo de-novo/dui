@@ -5,6 +5,7 @@ import { isElement } from '../host/node-type.mts';
 import { documentScriptsMode, htmlPath, servedMode } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { servedAt } from '../network/served-origin.mts';
+import { readUnits, rules } from '../worker-rules.mts';
 import { artifactFile, artifactFrames } from './frames.mts';
 import { lookupOriginal } from './source-maps.mjs';
 import { writtenPlace } from './written-places.mts';
@@ -93,21 +94,10 @@ export function installCreationProvenance() {
 }
 
 function markerEvidence(element) {
-  for (const name of ['data-dui-component', 'data-component', 'data-source']) {
-    if (element.hasAttribute?.(name)) {
-      return { attribute: name, value: element.getAttribute(name), distance: 0 };
-    }
-  }
-  let depth = 0;
-  let current = element.parentElement;
-  while (current && depth < 8) {
-    depth += 1;
+  for (let current = element, distance = 0; current && distance <= 8; current = current.parentElement, distance += 1) {
     for (const name of ['data-dui-component', 'data-component', 'data-source']) {
-      if (current.hasAttribute?.(name)) {
-        return { attribute: name, value: current.getAttribute(name), distance: depth };
-      }
+      if (current.hasAttribute?.(name)) return { attribute: name, value: current.getAttribute(name), distance };
     }
-    current = current.parentElement;
   }
   return null;
 }
@@ -123,48 +113,20 @@ export function provenanceFor(element) {
   const marker = markerEvidence(element);
   const created = elementProvenance.get(element);
   const place = created?.generated ?? null;
-  const original = place ? lookupOriginal(place.file, place.line, place.column) : null;
-  const generated = placeOnServer(place);
-  if (shellElements.has(element)) {
-    if (marker) {
-      return {
-        label: 'component-marker',
-        confidence: marker.distance === 0 ? 'high' : 'medium',
-        marker,
-        detail: path.resolve(htmlPath),
-      };
-    }
-    return {
-      label: documentScriptsMode ? 'static-html-document' : 'html-shell',
-      confidence: 'high',
-      detail: path.resolve(htmlPath),
-    };
-  }
-  const written = servedMode ? writtenPlace(element) : null;
-  if (written) return { label: 'development-build', confidence: 'high', generated, original: written };
-  if (original && marker) {
-    return {
-      label: 'source-map+component-marker',
-      confidence: 'high',
-      generated,
-      original,
-      marker,
-    };
-  }
-  if (original) {
-    return { label: 'source-map', confidence: 'high', generated, original };
-  }
-  if (marker) {
-    return {
-      label: 'component-marker',
-      confidence: marker.distance === 0 ? 'high' : 'medium',
-      marker,
-      ...(generated ? { generated } : {}),
-    };
-  }
-  if (generated) {
-    return { label: 'generated-module', confidence: 'medium', generated };
-  }
-  if (created) return { label: 'runtime-created', confidence: 'low', mechanism: created.mechanism };
-  return { label: 'unmapped-runtime', confidence: 'none' };
+  const mapped = place ? lookupOriginal(place.file, place.line, place.column) : null;
+  const shipped = shellElements.has(element);
+  const written = servedMode && !shipped ? writtenPlace(element) : null;
+  const length = rules.dui_source_provenance(marker ? Math.min(marker.distance, 1) + 1 : 0, shipped,
+    documentScriptsMode, !!written, !!mapped, !!place, !!created);
+  const [label, confidence, fields] = readUnits(rules.dui_source_answer(), length).split('\0');
+  const evidence = {
+    marker,
+    generated: placeOnServer(place),
+    original: written ?? mapped,
+    detail: path.resolve(htmlPath),
+    mechanism: created?.mechanism,
+  };
+  const result = { label, confidence };
+  for (const name of fields ? fields.split(' ') : []) result[name] = evidence[name];
+  return result;
 }

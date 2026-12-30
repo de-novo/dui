@@ -14,8 +14,9 @@ fn lookup(table: Js, key: Js) -> Js {
         NONE
     }
 }
-fn scheme(table: Js) -> Js {
-    lookup(table, around("scheme", "the appearance around the view"))
+fn scheme(c: Context, table: Js) -> Outcome {
+    let scheme = c.around("scheme", "the appearance around the view")?;
+    Ok(lookup(table, scheme))
 }
 fn dp(v: Js) -> Js {
     object([("value", v), ("unit", text("dp"))])
@@ -25,7 +26,7 @@ fn color(v: Js) -> bool {
         && length(v) == 4
         && (0..4).all(|i| !has(v, numeric(f64::from(i))) || finite(at(v, i)))
 }
-fn gray(v: Js) -> Js {
+pub(super) fn gray(v: Js) -> Js {
     let light = [0.2126, 0.7152, 0.0722]
         .into_iter()
         .enumerate()
@@ -45,16 +46,12 @@ fn gray(v: Js) -> Js {
     });
     list(&[gray, gray, gray, at(v, 3)])
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn visual_gray() -> u32 {
-    gray(Js(1)).0
-}
-fn transformed() -> Js {
-    let value = last().field("value");
+fn transformed(c: Context) -> Outcome {
+    let value = c.last().field("value");
     if null(value) {
-        return fresh();
+        return Ok(fresh());
     }
-    let changed = |v| after(like(rule("gives"), v));
+    let changed = |v| after(c.like(c.rule("gives"), v)?);
     if color(value) {
         return changed(value);
     }
@@ -64,14 +61,14 @@ fn transformed() -> Js {
         String::new()
     };
     match name.as_str() {
-        "preferredTint" => fresh(),
-        "monochromeTint" => changed(scheme(rule("colors"))),
+        "preferredTint" => Ok(fresh()),
+        "monochromeTint" => changed(scheme(c, c.rule("colors"))?),
         "grayscale" => {
-            let v = near("color");
+            let v = beside(c, "color")?;
             if !color(v) {
                 return issue("The color before its transformer is no color of its own");
             }
-            apply_one(field("take"), rule("color"));
+            single(c.field("take"), c.rule("color"))?;
             changed(gray(v))
         }
         _ => issue(&format!(
@@ -79,9 +76,9 @@ fn transformed() -> Js {
         )),
     }
 }
-fn scene(v: Js) -> Js {
+fn scene(c: Context, v: Js) -> Outcome {
     let edges = if node(v) {
-        let kind = word(fallback(v.field("_"), text("automatic")));
+        let kind = word(or(v.field("_"), text("automatic")));
         if !equal(kind, text("automatic")) {
             return issue(&format!(
                 "The {} padding of a scene is not measured",
@@ -92,59 +89,65 @@ fn scene(v: Js) -> Js {
     } else {
         v
     };
-    emit(object([
-        ("edges", wrap(fallback(word(edges), text("all")))),
-        ("length", dp(rule("length"))),
-    ]))
+    emit(
+        c,
+        object([
+            ("edges", wrap(or(word(edges), text("all")))),
+            ("length", dp(c.rule("length"))),
+        ]),
+    )
 }
-fn border(v: Js) -> Js {
-    let palette = lookup(rule("types"), word(v));
+fn border(c: Context, v: Js) -> Outcome {
+    let palette = lookup(c.rule("types"), word(v));
     if palette == NONE {
         return issue(&format!("The border {} is not known", string_value(v)));
     }
     if null(palette) {
-        return fresh();
+        return Ok(fresh());
     }
-    let paint = scheme(palette);
-    let gives = rule("gives");
+    let paint = scheme(c, palette)?;
+    let gives = c.rule("gives");
     let props = gives.field("box");
     let rows = array();
     for key in props.fields() {
-        append(rows, like(key, get(props, key)))
+        append(rows, c.like(key, get(props, key))?)
     }
     append(
         rows,
-        apply_three(
-            field("like"),
+        triple(
+            c.field("like"),
             gives.field("width"),
-            rule("width"),
+            c.rule("width"),
             object([("unit", text("dp"))]),
-        ),
+        )?,
     );
-    append(rows, like(gives.field("color"), paint));
-    object([("gives", rows)])
+    append(rows, c.like(gives.field("color"), paint)?);
+    Ok(object([("gives", rows)]))
 }
-fn shadow(value: Js) -> Js {
+fn shadow(c: Context, value: Js) -> Outcome {
     if null(value) {
-        return fresh();
+        return Ok(fresh());
     }
-    let input = fallback(strict_get(value, text("arguments")), value);
+    let input = or(member(value, "arguments")?, value);
     let offset = defaulted(input.field("shadowOffset"), fresh());
     let zero = numeric(0.);
-    let width = defaulted(strict_get(offset, text("width")), zero);
+    let width = defaulted(member(offset, "width")?, zero);
     let height = defaulted(offset.field("height"), zero);
-    emit(object([
-        (
-            "color",
-            wrap(defaulted(input.field("shadowColor"), rule("usual"))),
-        ),
-        (
-            "radius",
-            dp(defaulted(input.field("shadowBlurRadius"), zero)),
-        ),
-        ("x", dp(width)),
-        ("y", dp(numeric(-as_number(height)))),
-    ]))
+    emit(
+        c,
+        object([
+            (
+                "color",
+                wrap(defaulted(input.field("shadowColor"), c.rule("usual"))),
+            ),
+            (
+                "radius",
+                dp(defaulted(input.field("shadowBlurRadius"), zero)),
+            ),
+            ("x", dp(width)),
+            ("y", dp(numeric(-as_number(height)))),
+        ]),
+    )
 }
 /// Whether a text begins in a script that runs from right to left. Its first
 /// letter decides, and so does a mark of such a script before that letter.
@@ -165,105 +168,102 @@ fn right_to_left(written: &str) -> bool {
         .chain(written.chars().find(letter))
         .any(|c| SCRIPTS.contains(&c.script()))
 }
-fn side(natural: bool) -> Js {
-    let value = if natural { first() } else { last() }.field("value");
+fn side(c: Context, natural: bool) -> Outcome {
+    let value = if natural { c.first() } else { c.last() }.field("value");
     if !equal(value, boolean(natural)) {
-        return fresh();
+        return Ok(fresh());
     }
-    let align = word(near("alignment"));
+    let align = word(beside(c, "alignment")?);
     if align != NONE && !equal(align, text("natural")) {
-        return fresh();
+        return Ok(fresh());
     }
     let right = if natural {
-        let dir = word(near("direction"));
+        let dir = word(beside(c, "direction")?);
         if equal(dir, text("leftToRight")) || equal(dir, text("rightToLeft")) {
-            return emit(text("natural"));
+            return emit(c, text("natural"));
         }
-        let written = js_string(around("text", "the text of the field"));
+        let written = js_string(c.around("text", "the text of the field")?);
         right_to_left(&string_value(written))
     } else {
         equal(
-            around("direction", "the direction of the language of the user"),
+            c.around("direction", "the direction of the language of the user")?,
             text("rightToLeft"),
         )
     };
-    emit(text(if right { "right" } else { "left" }))
+    emit(c, text(if right { "right" } else { "left" }))
 }
-fn rendering() -> Js {
-    let input = last().field("value");
+fn rendering(c: Context) -> Outcome {
+    let input = c.last().field("value");
     let first = defaulted(input.field("_"), input.field("renderingAttribute"));
-    let name = fallback(first.field("value"), first);
+    let name = or(first.field("value"), first);
     let value = input.field("value");
-    if !includes(rule("names"), name) || value == NONE {
+    if !includes(c.rule("names"), name) || value == NONE {
         return issue(&format!(
             "{} is no attribute that only paints the text",
             string_value(name)
         ));
     }
-    before(like(
-        field_name(rule("gives"), ".", name),
-        value.unwrapped(),
-    ))
+    before(c.like(field_name(c.rule("gives"), ".", name), value.unwrapped())?)
 }
-pub(super) fn apply(k: &str) -> Js {
-    let v = first().field("value");
+pub(super) fn apply(k: &str, c: Context) -> Outcome {
+    let v = c.first().field("value");
     match k {
-        "scenePadding" => scene(v),
+        "scenePadding" => scene(c, v),
         "unclipped" => {
-            if truth(fallback(
-                if node(v) { v.field("_") } else { v },
-                boolean(true),
-            )) {
-                emit(boolean(false))
+            if truth(or(if node(v) { v.field("_") } else { v }, boolean(true))) {
+                emit(c, boolean(false))
             } else {
-                object([("gives", array())])
+                Ok(object([("gives", array())]))
             }
         }
-        "borderType" => border(v),
+        "borderType" => border(c, v),
         "disabledText" => {
             if equal(v, boolean(false)) {
-                after(like(rule("gives"), scheme(rule("colors"))))
+                after(c.like(c.rule("gives"), scheme(c, c.rule("colors"))?)?)
             } else {
-                fresh()
+                Ok(fresh())
             }
         }
         "highlightedText" => {
-            let c = near("color");
-            if equal(v, boolean(true)) && truth(c) {
-                after(like(rule("gives"), c))
+            let color = beside(c, "color")?;
+            if equal(v, boolean(true)) && truth(color) {
+                after(c.like(c.rule("gives"), color)?)
             } else {
-                fresh()
+                Ok(fresh())
             }
         }
         "barButtonFont" => {
-            let weight = lookup(rule("weights"), word(v));
+            let weight = lookup(c.rule("weights"), word(v));
             if !truth(weight) {
                 return issue(&format!(
                     "The style {} of a bar button is not known",
                     string_value(v)
                 ));
             }
-            emit(object([(
-                "font",
-                wrap(object([
-                    ("pointSize", dp(rule("size"))),
-                    ("weight", wrap(weight)),
-                ])),
-            )]))
+            emit(
+                c,
+                object([(
+                    "font",
+                    wrap(object([
+                        ("pointSize", dp(c.rule("size"))),
+                        ("weight", wrap(weight)),
+                    ])),
+                )]),
+            )
         }
-        "viewShadow" => shadow(v),
+        "viewShadow" => shadow(c, v),
         "strokeOutset" => {
-            let width = fallback(near("width"), numeric(0.));
-            after(apply_three(
-                field("like"),
-                first().field("path"),
+            let width = or(beside(c, "width")?, numeric(0.));
+            after(triple(
+                c.field("like"),
+                c.first().field("path"),
                 numeric(as_number(v) - as_number(width)),
                 object([("unit", text("dp"))]),
-            ))
+            )?)
         }
-        "naturalSide" | "languageSide" => side(k == "naturalSide"),
-        "renderingAttribute" => rendering(),
-        "transformedColor" => transformed(),
-        _ => NONE,
+        "naturalSide" | "languageSide" => side(c, k == "naturalSide"),
+        "renderingAttribute" => rendering(c),
+        "transformedColor" => transformed(c),
+        _ => Ok(NONE),
     }
 }

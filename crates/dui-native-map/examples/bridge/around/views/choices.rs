@@ -21,7 +21,12 @@ fn shape_style(input: Js) -> Outcome {
     let rule = input.field("rule");
     let around = input.field("around");
     let handles = array();
-    let receiver = enter("receiver", &[member(input.field("args"), "self")?])?;
+    let receiver = member(input.field("args"), "self")?;
+    let receiver = if is_array(receiver) {
+        receiver
+    } else {
+        receiver.unwrapped()
+    };
     let request = object([
         ("rule", rule),
         ("name", input.field("name")),
@@ -43,9 +48,9 @@ fn shape_style(input: Js) -> Outcome {
         let reason = out.field("reason");
         if out.is("ask", "foreground") {
             let source = pair(around, rule.field("foreground"), reason)?;
-            let styles = enter("foreground", &[source])?;
+            let styles = written::foreground(source);
             let styles = if absent(styles) {
-                nil()
+                builtins::nil()
             } else {
                 mapped(styles, "styles", "map", |_, v| Ok(describe(handles, v)))?
             };
@@ -66,10 +71,10 @@ fn shape_style(input: Js) -> Outcome {
             } else {
                 pair(around, key, reason)?
             };
-            let role = views::ask("role", [("api", api_of(value))])?;
+            let role = ask("role", [("api", api_of(value))])?;
             set(request, text("prominence"), role)
         } else {
-            return Ok(live::style(out, handles));
+            return Ok(written::style(out, handles));
         }
     }
 }
@@ -78,23 +83,20 @@ fn label_on_ground(input: Js) -> Outcome {
     let rule = input.field("rule");
     let given = input.field("around").field("ifGiven");
     let api = api_of(single(given, rule.field("prominence"))?);
-    enter(
-        "project_label",
-        &[rule, views::ask("label", [("api", api)])?],
-    )
+    Ok(written::label(rule, ask("label", [("api", api)])?))
 }
 /// The same names in another type or framework.
 fn same_style(input: Js) -> Outcome {
     let owner = js_string(input.field("rule").field("of"));
     let name = js_string(input.field("name"));
-    let api = views::ask("style", [("owner", owner), ("name", name)])?;
+    let api = ask("style", [("owner", owner), ("name", name)])?;
     Ok(object([("api", api), ("args", input.field("args"))]))
 }
 pub(super) fn apple() -> Js {
     object([
-        ("shapeStyle", bind("choices.shapeStyle", NONE)),
-        ("labelOnGround", bind("choices.labelOnGround", NONE)),
-        ("sameStyle", bind("choices.sameStyle", NONE)),
+        ("shapeStyle", bind("views.choose.shapeStyle", NONE)),
+        ("labelOnGround", bind("views.choose.labelOnGround", NONE)),
+        ("sameStyle", bind("views.choose.sameStyle", NONE)),
     ])
 }
 pub(super) fn apply(name: &str, input: Js) -> Outcome {
@@ -102,6 +104,6 @@ pub(super) fn apply(name: &str, input: Js) -> Outcome {
         "shapeStyle" => shape_style(input),
         "labelOnGround" => label_on_ground(input),
         "sameStyle" => same_style(input),
-        _ => Err(failure("Error", text("Unknown choice"))),
+        _ => Err(builtins::failure("Error", "Unknown choice")),
     }
 }

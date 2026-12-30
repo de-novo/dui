@@ -1,10 +1,6 @@
 //! Request the exact live dimensions required by the existing Compose placement reader.
 use super::*;
 
-#[unsafe(no_mangle)]
-pub extern "C" fn compose_view() -> u32 {
-    result(run_compose(&string_value(Js(1)), Js(2)))
-}
 fn size(value: Js, what: &str) -> Outcome {
     let extent = |key: &str| number(value.field(key), text(&format!("the {key} of {what}")));
     Ok(object([
@@ -12,16 +8,17 @@ fn size(value: Js, what: &str) -> Outcome {
         ("height", extent("height")?),
     ]))
 }
-fn run_compose(name: &str, c: Js) -> Outcome {
+pub(super) fn run(name: &str, c: Js) -> Outcome {
     let rule = c.field("rule");
     let read = c.field("read");
     let last = || at(read, length(read) - 1);
     let like = |args: &[Js]| call(c.field("like"), args);
     let given = |key: Js| call(c.field("given"), &[key]);
     let around = |key: &str, why: &str| call(c.field("around"), &[rule.field(key), text(why)]);
-    let display = |value: Js| call(Js(3), &[text(name), value]);
-    let placed = |rows: Js, original: Js| call(Js(4), &[rows, c.field("like"), original]);
-    let select = |kind: &str, value: Js| call(Js(5), &[text(kind), value]);
+    let display = |value: Js| operation("readers.display", &[text(name), value]);
+    let placed =
+        |rows: Js, original: Js| operation("readers.placed", &[rows, c.field("like"), original]);
+    let select = |kind: &str, value: Js| placement("compose", text(kind), value);
     let gives_key = || rule.field("gives");
     match name {
         "fitInside" | "fitOutside" => {
@@ -71,7 +68,7 @@ fn run_compose(name: &str, c: Js) -> Outcome {
         "pages" => {
             let fact = last();
             let v = fact.field("value");
-            let rest = call(Js(6), &[v])?;
+            let rest = page(v);
             placed(
                 display(object([
                     ("page", rest.field("pageSize")),
@@ -199,7 +196,7 @@ fn run_compose(name: &str, c: Js) -> Outcome {
                 c.field("around"),
                 &[out.field("measure"), text("the place of the selected tab")],
             )?;
-            set(input, text("tab"), or(tab, Js(7)));
+            set(input, text("tab"), or(tab, builtins::nil()));
             placed(display(input)?, NONE)
         }
         "parallax" => {
