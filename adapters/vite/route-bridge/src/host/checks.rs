@@ -15,7 +15,7 @@ pub(crate) fn changed_directory() -> Result<(), JsValue> {
     let child = builtin(&process, "child_process")?;
     let modules = object(&[
         ("join", get(&path, "join")?),
-        ("resolve", get(&path, "resolve")?),
+        ("scratch", call(&process, "cwd", &[])?),
         ("readFileSync", get(&fs, "readFileSync")?),
         ("execFileSync", get(&child, "execFileSync")?),
     ])?;

@@ -18,33 +18,17 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/rust-tests.yml"
-  push:
-    branches: [main]
-    paths:
-      # Same inputs as pull_request.
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "crates/**"
-      - "adapters/**"
-      - "fixtures/**"
-      - "packages/**"
-      - "rules/**"
-      - "schemas/**"
-      - "stacks.toml"
-      - "tools/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/rust-tests.yml"
+  # main.yml runs this for main.
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # A new commit on the same pull request cancels the superseded run. On main the running commit
-  # finishes and only the newest waiting push is kept, so main always reaches a result.
-  # Each manual run has its own group.
-  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  # A new commit on the same pull request cancels the superseded run. Each manual run has its own
+  # group. The name is written out because in a called workflow `github.workflow` is the caller.
+  group: Rust workspace tests-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
