@@ -94,18 +94,19 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | 停止 | 0 |
 | 两个文档上都没有自己的内容：没有服务器的 memos | 4 |
 | 两边都运行了脚本，且页面显示自己的内容 | 85 |
-| 其中相同 | 50 |
-| 其中不同，全部列在下面 | 35 |
+| 其中相同 | 51 |
+| 其中不同，全部列在下面 | 34 |
 
-**这 35 处差异是什么。** 每一处都在文本或 `<noscript>` 的内容中。没有缺少元素。其中 32 处 Rust 文档正确，3 处有误。
+**这 34 处差异是什么。** 除一处外都在文本或 `<noscript>` 的内容中，另一处是计时器的数量。没有缺少元素。这些界面中有 31 个 Rust 文档正确，3 个有误。
 
 | 差异：先是 jsdom，后是 Rust 文档 | 界面 | 谁正确 |
 |---|---:|---|
-| Next.js 的实时区域中，先是 `clip: rect(0px 0px 0px 0px)`，后是带逗号的写法。其中四个界面还有 jsdom 编造的 `min-size` | 24 | 我们正确。Chrome 159 写逗号 |
+| Next.js 的实时区域中，先是 `clip: rect(0px 0px 0px 0px)`，后是带逗号的写法。shadcn-store 的聊天界面还有 jsdom 编造的 `min-size`，以及被 jsdom 合并为 `border: 0px` 的 `border: none; border-width: 0px`；最后这种写法尚未在 Chrome 中测量 | 22 | 我们正确。Chrome 159 写逗号 |
+| 同样的 `clip` 和字体名引号，以及先是 `margin: 0px 0px 20px`，后是多出第四个值 `0px`，出现在两个应用的 `/_global-error` | 2 | **`margin` 是 jsdom 正确。** 最短的写法才对。在 B 线修复 |
 | `<noscript>` 先读作元素，后读作文本 | 5 | 按 [HTML 标准](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)，我们正确：在运行脚本的地方它是文本 |
-| 先是 `overflow: hidden scroll`，后是分开的 `overflow-x` 和 `overflow-y` | 3 | **jsdom 正确。我们的有误**，在 B 线修复 |
+| frigate `/login` 上 `pendingTimers` 先是 0，后是 1。画面相同 | 1 | **jsdom 正确。** 检查焦点的帧多了一个。在 B 线修复 |
 | 字体名先无引号，后为带引号的 `"Segoe UI"`。两个界面也有下一行的差异 | 2 | 我们正确。Chrome 159 保留含空格名称的引号 |
-| 仅先是 `outline: medium`，后是 `outline: none` | 1 | 我们正确。Chrome 159 保留脚本写入的 `none` |
+| 仅先是 `outline: medium`，后是 `outline: none` | 2 | 我们正确。Chrome 159 保留脚本写入的 `none` |
 
 仅在 main 上，有 29 个界面运行了脚本，59 个停止。之所以统计“自己的内容”，是因为根元素为空的页面在任何文档上都相同，什么也证明不了。memos `/explore` 又与能应答的服务器一起运行了一次：397 个元素，其中两个是带影子树的 `<relative-time>`，没有差异。
 
@@ -120,11 +121,11 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | frigate | “Add Camera Group”按钮，打开对话框 | 相同，21 个 | `outline: medium` |
 | shadcn-admin | 侧栏中的按钮 | 相同 | `outline: medium` |
 | next-shadcn-admin | 第一个界面上的按钮 | 相同 | 带逗号的 `clip` |
-| shadcn-vue-admin | 菜单按钮 | 停在选择器 `:modal` | |
-| shadcn-store | 菜单按钮 | 停在选择器 `:modal` | |
+| shadcn-vue-admin | 菜单按钮，打开菜单 | 相同 | `outline: medium`，字体名的引号 |
+| shadcn-store | 菜单按钮，打开菜单 | 相同 | 带逗号的 `clip` |
 | memos | 尚未选定。它需要服务器 | | |
 
-**Next.js 算作已覆盖的条件** 是脚本在两个文档上都运行，且一次点击改变了页面。前一半对全部 24 个界面成立，后一半对两个应用中的一个成立。本文的较早版本在脚本没有运行的情况下把它们算作相同：从文件运行时，worker 拒绝带 `async` 脚本的页面。
+**Next.js 算作已覆盖的条件** 是脚本在两个文档上都运行，且一次点击改变了页面。前一半对全部 24 个界面成立，后一半对两个应用都成立。本文的较早版本在脚本没有运行的情况下把它们算作相同：从文件运行时，worker 拒绝带 `async` 脚本的页面。
 
 | # | 部分 | 谁需要 | 验收 | 大小，约 | 需要 |
 |---|---|---|---|---:|---|
@@ -172,10 +173,10 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | 线 | 剩余 | 工作 | 轮次 |
 |---|---|---|---:|
 | A | 1、3 和 6 已作为 [#3054](https://github.com/de-novo/dui/pull/3054)、[#3060](https://github.com/de-novo/dui/pull/3060) 和 [#3072](https://github.com/de-novo/dui/pull/3072) 打开。然后是 7 | 1 到 3 小时 | 4 |
-| B | 2、4、5 和 9 已作为 [#3053](https://github.com/de-novo/dui/pull/3053)、[#3055](https://github.com/de-novo/dui/pull/3055)、[#3056](https://github.com/de-novo/dui/pull/3056)、[#3071](https://github.com/de-novo/dui/pull/3071) 和 [#3079](https://github.com/de-novo/dui/pull/3079) 打开。然后是 `:modal`、`overflow` 以及比较接下来显示的内容 | 2 到 4 小时 | 4 |
+| B | 2、4、5 和 9 已作为 [#3053](https://github.com/de-novo/dui/pull/3053)、[#3055](https://github.com/de-novo/dui/pull/3055)、[#3056](https://github.com/de-novo/dui/pull/3056)、[#3071](https://github.com/de-novo/dui/pull/3071)、[#3079](https://github.com/de-novo/dui/pull/3079)、[#3087](https://github.com/de-novo/dui/pull/3087) 和 [#3098](https://github.com/de-novo/dui/pull/3098) 打开。然后是比较接下来显示的内容 | 2 到 4 小时 | 4 |
 | C | 省略项、更改的成本、保持打开的页面的内存、点击、第 8 部分、单模块 | 8 到 14 小时 | 9 |
 
-**最早可在 2027-01-02 提议切换。** C 线最长，由它决定日期。有三件事可能使日期推移数天，目前都无法估计：第 8 节的框架和 web 语料库还会显示什么，两个菜单中 `:modal` 之后还有什么，以及对第 6 节的决定。
+**最早可在 2027-01-02 提议切换。** C 线最长，由它决定日期。有两件事可能使日期推移数天，目前都无法估计：第 8 节的框架和 web 语料库还会显示什么，以及对第 6 节的决定。
 
 ## 6. 已决定的省略
 

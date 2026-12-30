@@ -94,18 +94,19 @@ The comparison runs built pages of ten pinned apps on both documents, 89 screens
 | Stopped | 0 |
 | No content of their own on either document: memos without its server | 4 |
 | Scripts ran on both and the page shows content of its own | 85 |
-| of these equal | 50 |
-| of these different, all listed below | 35 |
+| of these equal | 51 |
+| of these different, all listed below | 34 |
 
-**What the 35 differences are.** Every one is in a text or in the content of `<noscript>`. No element is missing. The document in Rust is right in 32 of them and wrong in 3.
+**What the 34 differences are.** All but one are in a text or in the content of `<noscript>`; one is a count of timers. No element is missing. The document in Rust is right on 31 of these screens and wrong on 3.
 
 | Difference: jsdom, then the document in Rust | Screens | Who is right |
 |---|---:|---|
-| `clip: rect(0px 0px 0px 0px)`, then with commas, in the live region of Next.js. Four of these screens also have a `min-size` that jsdom makes up | 24 | We are. Chrome 159 writes commas |
+| `clip: rect(0px 0px 0px 0px)`, then with commas, in the live region of Next.js. The chat of shadcn-store also has a `min-size` that jsdom makes up, and `border: none; border-width: 0px`, which jsdom joins to `border: 0px`; that last form is not measured in Chrome yet | 22 | We are. Chrome 159 writes commas |
+| The same `clip` and quotes of font names, and `margin: 0px 0px 20px`, then with a fourth value `0px`, on `/_global-error` of both apps | 2 | **For `margin` jsdom is.** The shortest form is the right one. Fixed in lane B |
 | `<noscript>` read as elements, then as text | 5 | We are, by the [HTML standard](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element): where scripts run it is text |
-| `overflow: hidden scroll`, then `overflow-x` and `overflow-y` apart | 3 | **jsdom is. Ours is wrong** and is fixed in lane B |
+| `pendingTimers` 0, then 1, on frigate `/login`. The picture is the same | 1 | **jsdom is.** One frame too many to look at the focus. Fixed in lane B |
 | Font names without quotes, then `"Segoe UI"` with them. Both screens also have the next row | 2 | We are. Chrome 159 keeps the quotes of a name with a space |
-| Only `outline: medium`, then `outline: none` | 1 | We are. Chrome 159 keeps `none` as the script wrote it |
+| Only `outline: medium`, then `outline: none` | 2 | We are. Chrome 159 keeps `none` as the script wrote it |
 
 On main alone it was 29 with scripts and 59 stopped. "Own content" is counted because a page with an empty root is the same on every document and proves nothing. memos `/explore` was run again with a server that answers: 397 elements, two of them `<relative-time>` with a shadow tree, no difference.
 
@@ -120,11 +121,11 @@ On main alone it was 29 with scripts and 59 stopped. "Own content" is counted be
 | frigate | Button "Add Camera Group", opens a dialog | equal, 21 | `outline: medium` |
 | shadcn-admin | Button in the side bar | equal | `outline: medium` |
 | next-shadcn-admin | Button on the first screen | equal | `clip` with commas |
-| shadcn-vue-admin | Menu button | stops at the selector `:modal` | |
-| shadcn-store | Menu button | stops at the selector `:modal` | |
+| shadcn-vue-admin | Menu button, opens a menu | equal | `outline: medium`, quotes of font names |
+| shadcn-store | Menu button, opens a menu | equal | `clip` with commas |
 | memos | Not chosen yet. It needs its server | | |
 
-**Next.js counts as covered** when its scripts ran on both documents and a click changed the page. The first half holds for all 24 screens, the second for one of its two apps. An earlier version of this text counted them as equal although their scripts had not run: from files, the worker refuses a page with `async` scripts.
+**Next.js counts as covered** when its scripts ran on both documents and a click changed the page. The first half holds for all 24 screens, the second for both of its apps. An earlier version of this text counted them as equal although their scripts had not run: from files, the worker refuses a page with `async` scripts.
 
 | # | Part | Who needs it | Acceptance | Size, about | Needs |
 |---|---|---|---|---:|---|
@@ -172,10 +173,10 @@ An estimate of 2026-12-30, 18:00 KST. "Work" is the working time of an agent, "r
 | Lane | What is left | Work | Rounds |
 |---|---|---|---:|
 | A | 1, 3 and 6 are open as [#3054](https://github.com/de-novo/dui/pull/3054), [#3060](https://github.com/de-novo/dui/pull/3060) and [#3072](https://github.com/de-novo/dui/pull/3072). Then 7 | 1 to 3 h | 4 |
-| B | 2, 4, 5 and 9 are open as [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055), [#3056](https://github.com/de-novo/dui/pull/3056), [#3071](https://github.com/de-novo/dui/pull/3071) and [#3079](https://github.com/de-novo/dui/pull/3079). Then `:modal`, `overflow` and what the comparison shows next | 2 to 4 h | 4 |
+| B | 2, 4, 5 and 9 are open as [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055), [#3056](https://github.com/de-novo/dui/pull/3056), [#3071](https://github.com/de-novo/dui/pull/3071), [#3079](https://github.com/de-novo/dui/pull/3079), [#3087](https://github.com/de-novo/dui/pull/3087) and [#3098](https://github.com/de-novo/dui/pull/3098). Then what the comparison shows next | 2 to 4 h | 4 |
 | C | The omissions, the cost of a change, the memory of a page that stays open, clicks, part 8, one module | 8 to 14 h | 9 |
 
-**The switch can be proposed on 2027-01-02 at the earliest.** Lane C is the longest and decides it. Three things can move the date by days, and none of them can be estimated yet: what the frameworks of section 8 and the web corpus still show, what comes after `:modal` in the two menus, and the decision on section 6.
+**The switch can be proposed on 2027-01-02 at the earliest.** Lane C is the longest and decides it. Two things can move the date by days, and neither can be estimated yet: what the frameworks of section 8 and the web corpus still show, and the decision on section 6.
 
 ## 6. Decided omissions
 

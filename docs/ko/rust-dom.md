@@ -94,18 +94,19 @@
 | 멈춤 | 0 |
 | 두 문서 모두 자체 내용이 없음: 서버가 없는 memos | 4 |
 | 양쪽에서 스크립트가 실행되고 페이지가 자체 내용을 보임 | 85 |
-| 그중 같음 | 50 |
-| 그중 다름, 아래에 모두 나열 | 35 |
+| 그중 같음 | 51 |
+| 그중 다름, 아래에 모두 나열 | 34 |
 
-**35개의 차이는 무엇인가.** 모두 텍스트나 `<noscript>`의 내용에 있다. 빠진 요소는 없다. 그중 32개는 Rust 문서가 맞고 3개는 틀렸다.
+**34개의 차이는 무엇인가.** 하나를 빼면 모두 텍스트나 `<noscript>`의 내용에 있고, 하나는 타이머 수다. 빠진 요소는 없다. 이 화면 중 31개는 Rust 문서가 맞고 3개는 틀렸다.
 
 | 차이: jsdom, 그다음 Rust 문서 | 화면 | 누가 맞는가 |
 |---|---:|---|
-| Next.js의 라이브 영역에서 `clip: rect(0px 0px 0px 0px)`, 그다음 쉼표가 있는 값. 이 중 네 화면에는 jsdom이 지어낸 `min-size`도 있다 | 24 | 우리가 맞다. Chrome 159는 쉼표를 쓴다 |
+| Next.js의 라이브 영역에서 `clip: rect(0px 0px 0px 0px)`, 그다음 쉼표가 있는 값. shadcn-store의 채팅에는 jsdom이 지어낸 `min-size`도 있고, jsdom이 `border: 0px`로 합치는 `border: none; border-width: 0px`도 있다. 이 마지막 형식은 아직 Chrome에서 재지 않았다 | 22 | 우리가 맞다. Chrome 159는 쉼표를 쓴다 |
+| 같은 `clip`과 글꼴 이름의 따옴표, 그리고 `margin: 0px 0px 20px`, 그다음 네 번째 값 `0px`가 붙은 값. 두 앱의 `/_global-error` | 2 | **`margin`은 jsdom이 맞다.** 가장 짧은 형식이 옳다. 갈래 B에서 고친다 |
 | `<noscript>`를 요소로 읽음, 그다음 텍스트로 읽음 | 5 | [HTML 표준](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)에 따라 우리가 맞다. 스크립트가 실행되는 곳에서는 텍스트다 |
-| `overflow: hidden scroll`, 그다음 `overflow-x`와 `overflow-y`로 나뉨 | 3 | **jsdom이 맞다. 우리가 틀렸고** 갈래 B에서 고친다 |
+| frigate `/login`에서 `pendingTimers` 0, 그다음 1. 그림은 같다 | 1 | **jsdom이 맞다.** 포커스를 살피는 프레임이 하나 많다. 갈래 B에서 고친다 |
 | 따옴표 없는 글꼴 이름, 그다음 따옴표가 있는 `"Segoe UI"`. 두 화면에는 다음 행의 차이도 있다 | 2 | 우리가 맞다. Chrome 159는 공백이 있는 이름의 따옴표를 유지한다 |
-| `outline: medium`만, 그다음 `outline: none` | 1 | 우리가 맞다. Chrome 159는 스크립트가 쓴 `none`을 그대로 둔다 |
+| `outline: medium`만, 그다음 `outline: none` | 2 | 우리가 맞다. Chrome 159는 스크립트가 쓴 `none`을 그대로 둔다 |
 
 main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59개였다. 루트가 빈 페이지는 어느 문서에서나 같고 아무것도 증명하지 못하므로 "자체 내용"을 센다. memos `/explore`는 응답하는 서버와 함께 다시 실행했다. 요소 397개, 그중 둘은 섀도 트리가 있는 `<relative-time>`이고, 차이는 없다.
 
@@ -120,11 +121,11 @@ main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59�
 | frigate | "Add Camera Group" 버튼, 대화 상자를 연다 | 같음, 21개 | `outline: medium` |
 | shadcn-admin | 사이드바의 버튼 | 같음 | `outline: medium` |
 | next-shadcn-admin | 첫 화면의 버튼 | 같음 | 쉼표가 있는 `clip` |
-| shadcn-vue-admin | 메뉴 버튼 | 선택자 `:modal`에서 멈춤 | |
-| shadcn-store | 메뉴 버튼 | 선택자 `:modal`에서 멈춤 | |
+| shadcn-vue-admin | 메뉴 버튼, 메뉴를 연다 | 같음 | `outline: medium`, 글꼴 이름의 따옴표 |
+| shadcn-store | 메뉴 버튼, 메뉴를 연다 | 같음 | 쉼표가 있는 `clip` |
 | memos | 아직 고르지 않음. 서버가 필요하다 | | |
 
-**Next.js를 다룬 것으로 세는 조건**은 스크립트가 두 문서에서 모두 실행되고 클릭이 페이지를 바꾼 것이다. 앞 조건은 화면 24개 모두에서, 뒤 조건은 앱 둘 중 하나에서 성립한다. 이 글의 이전 판은 스크립트가 실행되지 않았는데도 같다고 셌다. 파일에서 실행할 때 워커는 `async` 스크립트가 있는 페이지를 거부한다.
+**Next.js를 다룬 것으로 세는 조건**은 스크립트가 두 문서에서 모두 실행되고 클릭이 페이지를 바꾼 것이다. 앞 조건은 화면 24개 모두에서, 뒤 조건은 두 앱 모두에서 성립한다. 이 글의 이전 판은 스크립트가 실행되지 않았는데도 같다고 셌다. 파일에서 실행할 때 워커는 `async` 스크립트가 있는 페이지를 거부한다.
 
 | # | 부분 | 누가 필요로 하는가 | 인수 조건 | 크기, 약 | 필요한 것 |
 |---|---|---|---|---:|---|
@@ -172,10 +173,10 @@ main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59�
 | 갈래 | 남은 것 | 작업 | 회차 |
 |---|---|---|---:|
 | A | 1, 3, 6은 [#3054](https://github.com/de-novo/dui/pull/3054), [#3060](https://github.com/de-novo/dui/pull/3060), [#3072](https://github.com/de-novo/dui/pull/3072)로 열려 있다. 그다음 7 | 1~3시간 | 4 |
-| B | 2, 4, 5, 9는 [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055), [#3056](https://github.com/de-novo/dui/pull/3056), [#3071](https://github.com/de-novo/dui/pull/3071), [#3079](https://github.com/de-novo/dui/pull/3079)로 열려 있다. 그다음 `:modal`, `overflow`와 비교에서 다음으로 드러나는 것 | 2~4시간 | 4 |
+| B | 2, 4, 5, 9는 [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055), [#3056](https://github.com/de-novo/dui/pull/3056), [#3071](https://github.com/de-novo/dui/pull/3071), [#3079](https://github.com/de-novo/dui/pull/3079), [#3087](https://github.com/de-novo/dui/pull/3087), [#3098](https://github.com/de-novo/dui/pull/3098)로 열려 있다. 그다음 비교에서 다음으로 드러나는 것 | 2~4시간 | 4 |
 | C | 빼기로 한 멤버, 변경 비용, 열린 채로 있는 페이지의 메모리, 클릭, 부분 8, 한 모듈 | 8~14시간 | 9 |
 
-**전환은 빨라야 2027-01-02에 제안할 수 있다.** 갈래 C가 가장 길고 날짜를 정한다. 날짜를 며칠씩 옮길 수 있는 것이 셋 있고 아직 어느 것도 추정할 수 없다. 8절의 프레임워크와 웹 코퍼스에서 더 드러날 것, 두 메뉴에서 `:modal` 다음에 나올 것, 6절에 대한 결정이다.
+**전환은 빨라야 2027-01-02에 제안할 수 있다.** 갈래 C가 가장 길고 날짜를 정한다. 날짜를 며칠씩 옮길 수 있는 것이 둘 있고 아직 어느 것도 추정할 수 없다. 8절의 프레임워크와 웹 코퍼스에서 더 드러날 것과 6절에 대한 결정이다.
 
 ## 6. 빼기로 결정한 것
 
