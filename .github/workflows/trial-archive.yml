@@ -1,0 +1,19 @@
+name: Trial archive
+on: { push: { branches: ["chore/trial-archive-*"] } }
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown
+      - name: Replay the saved tables
+        run: |
+          archive=.github/pr-evidence/android-shapes; out=$(mktemp -d)
+          cp "$archive/results.json" "$archive/variants.json" "$archive/resets.json" "$out/"
+          cargo run --locked -q -p dui-check --example android-controls -- shapes-findings "$out"
+          for f in findings.json host.tsv candidates.tsv reset-controls.tsv; do cmp "$out/$f" "$archive/$f" && echo "same $f"; done
+      - run: |
+          cargo test --locked -p dui-check column::
+        if: always()
+      - run: npm ci && npm run build:native-map && cargo test --locked -p dui-check --example android-controls
+        if: always()
