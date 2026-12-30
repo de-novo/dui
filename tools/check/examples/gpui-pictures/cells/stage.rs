@@ -48,6 +48,8 @@ pub fn without(cell: &str, model: &Value) -> Option<Value> {
     let mut plain = model.clone();
     let (group, name) = cell.split_once('.')?;
     match group {
+        // dui draws the marker that the model has beside the declaration.
+        "style" if name.starts_with("listStyle") => drop_markers(&mut plain),
         "style" => match name.split_once('=')? {
             (property, "inherit") => drop_where(&mut plain, &|entry| {
                 entry["property"] == property && entry["value"]["value"] == "inherit"
@@ -90,6 +92,13 @@ fn drop_where(value: &mut Value, gone: &dyn Fn(&Value) -> bool) {
         style.retain(|entry| !gone(entry));
     }
     each(value, |inner| drop_where(inner, gone));
+}
+
+fn drop_markers(value: &mut Value) {
+    if let Some(item) = value.as_object_mut() {
+        item.remove("marker");
+    }
+    each(value, drop_markers);
 }
 
 /// Only the role of the target goes: its parent may have one that the scene needs.

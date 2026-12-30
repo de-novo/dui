@@ -26,6 +26,14 @@ fn value<'a>(property: &str, value: &'a str) -> &'a str {
     }
 }
 
+fn written(decl: &Decl) -> String {
+    let value = value(decl.property, &decl.value.css);
+    match decl.property {
+        "backdropBlur" if value != "inherit" => format!("blur({value})"),
+        _ => value.to_owned(),
+    }
+}
+
 /// The CSS name of a property that is one CSS property.
 fn name(property: &str) -> String {
     match property {
@@ -94,13 +102,7 @@ fn winner<'a>(style: &'a [Decl], parent: &'a [Decl], property: &str) -> Option<&
 fn css(style: &[Decl], parent: &[Decl]) -> String {
     let plain = style.iter().filter(|decl| !JOINED.contains(&decl.property));
     let mut lines: Vec<String> = plain
-        .map(|decl| {
-            format!(
-                "{}: {}",
-                name(decl.property),
-                value(decl.property, &decl.value.css)
-            )
-        })
+        .map(|decl| format!("{}: {}", name(decl.property), written(decl)))
         .collect();
     let of = |property: &str| winner(style, parent, property).map(|value| value.css.as_str());
     if let (Some(color), Some(radius)) = (of("dotColor"), of("dotRadius")) {
@@ -204,14 +206,6 @@ pub fn span(count: f64) -> Val {
     }
 }
 
-pub fn blur(radius: f64) -> Val {
-    let radius = px(radius);
-    Val {
-        css: format!("blur({})", radius.css),
-        ..radius
-    }
-}
-
 pub fn spacing(by: f64) -> Val {
     let side = serde_json::json!({ "kind": "dimension", "value": by, "unit": "px" });
     let sides = serde_json::json!({ "horizontal": side, "vertical": side });
@@ -289,5 +283,13 @@ pub fn by_hand(model: &str, css: &str) -> Val {
     Val {
         css: css.to_owned(),
         ..word(model)
+    }
+}
+
+/// The same size in points, which are 4/3 of a px.
+pub fn optical_points(size: f64) -> Val {
+    Val {
+        css: optical(size * 4.0 / 3.0).css,
+        ..super::length(size, "pt")
     }
 }

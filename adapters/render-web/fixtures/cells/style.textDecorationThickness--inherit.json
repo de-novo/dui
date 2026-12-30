@@ -131,7 +131,7 @@
             "property": "textDecorationThickness",
             "value": {
               "kind": "length",
-              "value": 8.0,
+              "value": 2.0,
               "unit": "px"
             },
             "from": {
@@ -238,7 +238,7 @@
                 "property": "textDecorationThickness",
                 "value": {
                   "kind": "length",
-                  "value": 2.0,
+                  "value": 8.0,
                   "unit": "px"
                 },
                 "from": {
