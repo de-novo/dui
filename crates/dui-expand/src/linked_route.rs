@@ -136,7 +136,7 @@ mod tests {
     #[test]
     fn what_is_no_whole_address_of_this_screen_gives_nothing() {
         let orders = "/orders/:id";
-        let opaque = json!({"to": {"kind": "opaque", "source": "`/orders/${id}`"}});
+        let opaque = json!({"to": {"kind": "opaque", "text": "`/orders/${id}`"}});
         let two = json!({"to": {"kind": "literal", "value": "/orders/1"},
             "from": {"kind": "literal", "value": "/orders/2"}});
         for (props, why) in [
