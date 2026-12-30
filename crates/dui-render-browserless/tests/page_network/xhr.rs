@@ -366,7 +366,8 @@ fn stacks_begin_where_the_page_called() {
     return [sends, opens].map((action) => {
       try { action(); } catch (error) {
         const [message, first] = error.stack.split("\n");
-        return [message, first.trim().split(" ")[1], error.stack.includes("wasm")];
+        // The page's own letter comes back, and only then becomes one that a report can hold.
+        return [message.replace("\ud800", "lone"), first.trim().split(" ")[1], error.stack.includes("wasm")];
       }
     });"#,
         json!({"resources":{}}),
@@ -380,7 +381,7 @@ fn stacks_begin_where_the_page_called() {
                 "sends",
                 false
             ],
-            ["SyntaxError: \"\u{fffd}\" is no method", "opens", false],
+            ["SyntaxError: \"lone\" is no method", "opens", false],
         ])
     );
 }

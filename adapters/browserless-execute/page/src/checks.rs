@@ -3,6 +3,9 @@ use crate::{Output, call, host, interface::method};
 use std::{cell::RefCell, hint::black_box};
 use wasm_bindgen::prelude::*;
 
+/// A name and what a page call of that name does.
+type Failure = (&'static str, fn(&JsValue) -> Output);
+
 thread_local!(static HELD: RefCell<Vec<JsValue>> = const { RefCell::new(Vec::new()) });
 
 fn deeper(depth: u64) -> u64 {
@@ -15,7 +18,7 @@ fn deeper(depth: u64) -> u64 {
 }
 
 pub fn install() -> Output<()> {
-    let failures: [(&str, fn(&JsValue) -> Output); 6] = [
+    let failures: [Failure; 6] = [
         ("panics", |_| panic!("a rule of ours failed")),
         ("borrowsTwice", |page| {
             let cell = RefCell::new(0);
