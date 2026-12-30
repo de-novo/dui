@@ -161,6 +161,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 **dui 无法跟随的服务器。**dui 需要知道项目中的哪些文件通向各个屏幕。如果在项目中找不到入口文件，或项目文件夹已不存在，两个查看器都会保留已保存的预览，在每张卡片上显示原因，并且不请求当前页面。与其他提示一样，太小而放不下文字的卡片在放大后才显示原因。在 `dui serve` 的运行列表中，这样的运行用 `cannotFollow` 给出原因，`liveAvailable` 为 `false`，且没有 `followsServer`。Angular 项目的地图包含路由，但没有入口文件。此时 dui 会在每次保存后重新读取路由，并在服务器上打开每个路由，因此新路由也会得到卡片。
 
+**没有构建的 Next.js。** 使用 `--server` 时，每个页面都只来自正在运行的服务器，因此应用不需要生产构建。只运行 `next dev` 的 Next.js 应用会显示其屏幕，带有旧构建的应用则显示服务器当前的内容。不使用 `--server` 时，dui 绘制 `next build` 的产物。
+
 两个查看器都为每个跟踪的屏幕记录 `paintSequence`。首次完整绘制的画面计为 1。此后每完整绘制一个不同编号的画面，计数就加 1，包括切回旧编号的情况。同一编号的画面移出窗口后重新绘制，计数不变。清除屏幕的实时记录时，计数归零。将计数与 `painted` 及对应编号的模型对照，即可发现两次采样之间显示过的其他画面。
 
 跟踪运行时，`dui desktop --snapshot-out` 会在 `pictures` 的每一项中记录 `liveCard`，描述这一帧实际绘制的选中卡片。将其 `screen`、`number`、`condition` 和 `paintSequence` 与 `live` 中对应的行对照，并确认 `painted` 等于 `number`。更新失败时，旧卡片可能仍然可见。通过该卡片的 `viewport`、`model`、`report` 和 `unverified` 查看绘制结果。预览、卡片被隐藏或替换、缺少报告时，结果为 `liveCard: null`。这不能证明绘制没有问题。`summary.modelCards` 仍然统计已保存的模型。
