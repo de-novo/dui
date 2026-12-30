@@ -260,3 +260,54 @@ fn a_save_during_a_request_cannot_publish_the_old_revision() {
     session.published(1, 0);
     check(&app, &server.origin, size, "Details");
 }
+
+/// The click shrinks the container of the button, so its box is another one at each visit.
+#[test]
+fn follow_a_local_build_whose_controls_move_like_a_clean_search() {
+    let app = App::styled("shrinking.html", "shrinking.ts", "shrinking.built.css");
+    let root = app.root.path();
+    // With variants every pass searches again, and the save could come in the middle of one.
+    let mut inputs: Value = serde_json::from_str(include_str!(
+        "../../../../../../fixtures/state-replay/shrinking.json"
+    ))
+    .expect("inputs");
+    let execution = inputs["states"]["default"]["execution"].as_object_mut();
+    execution.expect("execution").remove("variants");
+    fs::write(root.join("case.json"), inputs.to_string()).expect("case");
+    let size = (390, 844);
+    let session = Follower::start(&app, "", size);
+    session.published(1, 0);
+    check(&app, "", size, "Ready");
+    let script = root.join("dist/shrinking.js");
+    let first = fs::read_to_string(&script).expect("script");
+    // In one step, so that no search can begin with a part of the file.
+    let edited = root.join("edited.js");
+    fs::write(&edited, first.replace("Ready", "Open")).expect("edit");
+    fs::rename(&edited, &script).expect("save");
+    session.published(2, 0);
+    check(&app, "", size, "Open");
+    drop(session);
+
+    let refused = |graph: &str| {
+        let restore = ["--replay", graph, "--replay-id", "r1", "--out", "no.json"];
+        let output = expand(&app, "", size, &restore);
+        let reply: Value = serde_json::from_slice(&output.stdout).expect("reply");
+        assert!(!output.status.success(), "{reply}");
+        let reason = reply["reason"].as_str().expect("reason");
+        assert!(reason.starts_with("replay-mismatch"), "{reason}");
+        assert!(reason.contains("search again"), "{reason}");
+        assert!(!root.join("no.json").exists());
+    };
+    // Half of the button is visible after the click. A graph with its first box is of another build.
+    let mut other = report_json(&root.join("following.json"));
+    let pages = &mut other["replays"][1]["trace"]["pages"];
+    let first_point = pages[0]["controls"][0]["access"]["point"].clone();
+    assert_eq!(first_point, json!([60, 20]), "{pages}");
+    let access = &mut pages[1]["controls"][0]["access"];
+    assert_eq!(access["point"], json!([60, 10]), "{access}");
+    access["point"] = first_point;
+    fs::write(root.join("other.json"), other.to_string()).expect("other graph");
+    refused("other.json");
+    fs::write(&script, first).expect("another build");
+    refused("following.json");
+}
