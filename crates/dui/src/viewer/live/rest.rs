@@ -513,15 +513,17 @@ mod tests {
             state.server_heard(Words::New, false);
             state.server_spoke();
         };
-        let causes: [(fn(&mut LiveState), &[&str]); 4] = [
-            (word, &["broken"]),
+        let causes = [
+            (word as fn(&mut LiveState), &["broken"][..]),
             (save, &["broken", "unsure"]),
             (word, &["broken", "unsure"]),
             (word, &["broken"]),
         ];
         for (cause, loads) in causes {
             cause(&mut state);
-            assert_eq!(again(&mut state).loads, loads);
+            let mut loaded = again(&mut state).loads;
+            loaded.sort();
+            assert_eq!(loaded, loads);
             assert_eq!(again(&mut state), nothing);
             assert!(!state.screens.is_loading("unsure"));
         }

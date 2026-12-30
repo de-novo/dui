@@ -13,7 +13,7 @@ use std::{
 
 fn picture(text: &str) -> Update {
     Update::Picture(
-        Outcome {
+        Box::new(Outcome {
             picture: Ok((Arc::from(text.as_bytes()), json!({ "clock": 37 }))),
             inputs: ServedInputs::new(),
             refused: vec![],
@@ -21,7 +21,7 @@ fn picture(text: &str) -> Update {
             document: None,
             began: Instant::now(),
             kept: None,
-        },
+        }),
         vec![Arc::from("p {color: red}")],
     )
 }
