@@ -563,11 +563,16 @@ const [list,thread]=host.firstChild.firstChild.children;
 const scroller='<div style="max-height:100%;max-width:100%;flex-grow:1;overflow:auto">';
 list.innerHTML=scroller+'conversation'.repeat(8)+'</div>';
 thread.innerHTML=scroller+'<p style="width:fit-content;max-width:300px;text-wrap:pretty;overflow-wrap:break-word">MESSAGE</p></div>';
-const panels=[[list,30],[thread,70]];
-for(const [panel] of panels) Object.assign(panel.style,{display:'flex',minWidth:0,minHeight:0,maxWidth:'100%',maxHeight:'100%'},PANEL);
-const whole=list.offsetWidth+thread.offsetWidth;
-if(thread.style.flexGrow) for(const [panel,share] of panels) panel.style.flexGrow=whole>0?share:'';
-host.dataset.widths=[list.offsetWidth,thread.offsetWidth].join();
+const set=PANEL, panels=[[list,30],[thread,70]];
+for(const [panel] of panels) Object.assign(panel.style,{display:'flex',minWidth:0,minHeight:0,maxWidth:'100%',maxHeight:'100%'},set);
+const divide=()=>{
+  const whole=list.offsetWidth+thread.offsetWidth;
+  // Without a width it waits for one with equal parts, and gives no part when it learns nothing.
+  if('flexGrow' in set) for(const [panel,share] of panels) panel.style.flexGrow=whole>0?share:whole===0?1:'';
+  host.dataset.widths=[list.offsetWidth,thread.offsetWidth].join();
+};
+divide();
+new ResizeObserver(divide).observe(list.parentElement);
 "#;
     let script = script.replace("MESSAGE", message).replace("PANEL", panel);
     write_fixture(root, &script);
