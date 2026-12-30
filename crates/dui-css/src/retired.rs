@@ -17,6 +17,8 @@ pub const RETIRED_CSS: &[(&str, P)] = &[
     ("frame-sizing", P::EmbeddedContentSizing),
     ("margin-trim", P::MarginTrim),
     ("baseline-source", P::BaselineSource),
+    ("text-decoration-inset", P::TextDecorationInsetStart),
+    ("text-decoration-inset", P::TextDecorationInsetEnd),
 ];
 
 /// What one declaration of a retired property asks for.

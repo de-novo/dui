@@ -682,6 +682,8 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 **已停用的样式。** 没有任何具名画面显示、也没有应用使用的样式可以停用。`dui-core` 的 `RETIRED_STYLES` 列出这些样式，转换器、布局、渲染器、单元格和支持矩阵都不再包含它们。名称保留在版本 1 schema 中，因此以前保存的地图仍能打开，非初始值会报告为未应用。在新页面上，对应的 CSS 属性按模型之外的属性处理。实际取值记录在 `unmodeledStyle` 中并在其元素上报告，该元素的其他样式照常绘制。初始值、`initial`，以及结果为初始值的 `unset`、`revert` 或 `inherit` 不留下记录。`revert-layer` 和含 `var()` 的值会报告，因为该属性已没有取值规则。
 
+装饰线保留完整长度。非默认的 `text-decoration-inset` 会报告为不支持。
+
 ## 10. 绘制模型
 
 渲染器读取 `dui-core` 中的 `SourceModel`。`dui-core` 没有 I/O，并且可以构建为 `wasm32-unknown-unknown`，因此桌面查看器和网页画布共用同一个读取器。所有属性都映射到 flexbox 引擎。参考目标 [GPUI](roadmap.md#default-pipeline) 的映射如下。以这种方式绘制的卡片标注为近似。

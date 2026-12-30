@@ -282,10 +282,6 @@ export function simpleCss(
   };
   pair("perspective-origin", "perspectiveOriginX", "perspectiveOriginY", ["50%", "50%"]);
   pair("overflow-clip-margin", "overflowClipBox", "overflowClipMargin", ["padding-box", "0px"]);
-  pair("text-decoration-inset", "textDecorationInsetStart", "textDecorationInsetEnd", [
-    "0px",
-    "0px",
-  ]);
 
   // The second part only means something next to a number.
   for (const [css, property, before, after] of [

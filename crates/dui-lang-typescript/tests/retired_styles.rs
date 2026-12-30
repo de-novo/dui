@@ -100,6 +100,7 @@ fn camel(property: &str) -> String {
 fn every_retired_property_has_a_sample() {
     let mut listed: Vec<&str> = RETIRED_CSS.iter().map(|(name, _)| *name).collect();
     listed.sort_unstable();
+    listed.dedup();
     let samples = samples();
     let named: Vec<&str> = samples.iter().map(|s| s.property.as_str()).collect();
     assert_eq!(named, listed);

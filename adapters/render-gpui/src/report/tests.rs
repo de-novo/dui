@@ -908,6 +908,10 @@ fn a_retired_style_of_a_saved_map_is_reported_unless_it_is_initial() {
                     json!({"kind":"keyword","value":other}),
                 )
             }
+            SimpleInitial::Px(initial) => (
+                json!({"kind":"length","value":initial,"unit":"px"}),
+                json!({"kind":"length","value":initial + 1.0,"unit":"px"}),
+            ),
             SimpleInitial::Number(initial) => (
                 json!({"kind":"number","value":initial}),
                 json!({"kind":"number","value":initial + 1.0}),

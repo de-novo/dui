@@ -1,6 +1,6 @@
 //! CSS longhands whose one value gives two or three simple styles.
 
-use super::words::{auto, number, px, word_set};
+use super::words::{number, px, word_set};
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 
 /// CSS longhands that set more than one simple style. No single winner value covers one of
@@ -10,8 +10,6 @@ pub const SPLIT_CSS: &[(&str, P)] = &[
     ("overflow-clip-margin", P::OverflowClipMargin),
     ("perspective-origin", P::PerspectiveOriginX),
     ("perspective-origin", P::PerspectiveOriginY),
-    ("text-decoration-inset", P::TextDecorationInsetStart),
-    ("text-decoration-inset", P::TextDecorationInsetEnd),
     ("initial-letter", P::InitialLetterSize),
     ("initial-letter", P::InitialLetterSink),
     ("font-size-adjust", P::FontSizeAdjust),
@@ -57,7 +55,6 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
             vec![(P::PerspectiveOriginX, x), (P::PerspectiveOriginY, y)]
         }
         "overflow-clip-margin" => overflow_clip_margin(raw)?,
-        "text-decoration-inset" => text_decoration_inset(raw)?,
         "font-size-adjust" => font_size_adjust(raw)?,
         "text-fit" => text_fit(raw)?,
         "initial-letter" => initial_letter(raw)?,
@@ -94,20 +91,6 @@ fn overflow_clip_margin(raw: &str) -> Option<Vec<(P, V)>> {
             edge.unwrap_or_else(|| keyword("padding-box")),
         ),
         (P::OverflowClipMargin, margin.unwrap_or_else(|| px(0.0))),
-    ])
-}
-
-fn text_decoration_inset(raw: &str) -> Option<Vec<(P, V)>> {
-    let words = crate::value::css_components(raw)?;
-    let (start, end) = match words.as_slice() {
-        [word] if word.eq_ignore_ascii_case("auto") => (auto(), auto()),
-        [both] => (crate::value::length(both)?, crate::value::length(both)?),
-        [start, end] => (crate::value::length(start)?, crate::value::length(end)?),
-        _ => return None,
-    };
-    Some(vec![
-        (P::TextDecorationInsetStart, start),
-        (P::TextDecorationInsetEnd, end),
     ])
 }
 

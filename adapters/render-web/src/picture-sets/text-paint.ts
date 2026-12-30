@@ -41,34 +41,6 @@ export function textPaintPictures(): void {
       div({ background: "#eeeeee", ...style }, "Ag Moon"),
       div({ fontFamily: "Times New Roman", background: "#ddddff", ...style }, "Ag Moon"),
     ]);
-    const underlined = (style: Style) => [
-      div(
-        {
-          marginStart: "20px",
-          fontSize: "30px",
-          textDecorationLine: "underline",
-          textDecorationThickness: "3px",
-          ...style,
-        },
-        [run("Ag Moon")],
-      ),
-    ];
-    for (const side of ["Start", "End"])
-      pictures(
-        `textDecorationInset${side}`,
-        ["0px", "10px", "-10px", "auto"],
-        (style) =>
-          // The keyword is the value of the whole property, so both ends carry it.
-          underlined(
-            style[`textDecorationInset${side}`] === "auto"
-              ? {
-                  textDecorationInsetStart: "auto",
-                  textDecorationInsetEnd: "auto",
-                }
-              : style,
-          ),
-        false,
-      );
 
     const clipped = (style: Style) => [
       div(
