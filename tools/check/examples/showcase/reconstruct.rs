@@ -736,6 +736,7 @@ pub(crate) fn run(args: &[String]) -> Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dui_core::source_model::Node;
 
     fn element(id: &str, place: [f64; 4]) -> DrawnBox {
         let [x, y, width, height] = place;
@@ -806,7 +807,8 @@ mod tests {
 
     #[test]
     fn an_unverified_screen_says_so_in_its_picture() {
-        let mut root = json!({ "location": { "file": "a.html" }, "children": [{ "id": "app" }] });
+        let location = json!({ "file": "a.html", "line": 1, "column": 1, "start": 0, "end": 1 });
+        let mut root = json!({ "location": location, "children": [{ "id": "app" }] });
         mark_unverified(&mut root, "layout-read-unknown").expect("a note");
         assert_eq!(root["children"][0], json!({ "id": "app" }));
         let frame = &root["children"][1];
@@ -817,17 +819,9 @@ mod tests {
         );
         assert!(mark_unverified(&mut json!({}), "any").is_err());
 
-        // The model refuses a property it does not know, and then nothing is drawn.
-        let known = include_str!("../../../../crates/dui-core/src/source_model/property.rs");
-        let label = &frame["children"][0];
-        for style in [frame, label].iter().flat_map(|node| {
-            let styles = node["style"].as_array();
-            styles.expect("styles")
-        }) {
-            let name = style["property"].as_str().expect("a name");
-            let variant = format!("\n    {}{},", name[..1].to_uppercase(), &name[1..]);
-            assert!(known.contains(&variant), "{name}");
-        }
+        // `draw-models` reads these types. A name or value they refuse leaves no picture at all.
+        let read: Node = serde_json::from_value(frame.clone()).expect("a node of the model");
+        assert!(matches!(read, Node::Element(frame) if frame.id == format!("{NOTE}-frame")));
     }
 
     #[test]
