@@ -9,10 +9,11 @@ const PAGE: &str = "<!doctype html><html><head><title>Sizes</title></head><body>
 const FEW: usize = 3;
 const TOO_MANY: usize = 200;
 
-/// Asks for the size of a box with `count` widths, one after the other, and then makes another box
-/// wider than it was told. After too many questions the answer is that of the run before, so that
-/// box never has the size that the page was told.
+/// Asks for the size of a box with `count` widths, one after the other. After too many of them it
+/// also makes another box wider than it was told: the answer is that of the run before then, so
+/// that box never has the size that the page was told.
 fn script(words: &str, count: usize) -> String {
+    let more = if count == TOO_MANY { 10 } else { 0 };
     format!(
         "new EventSource('/events').onmessage = () => location.reload();
 const box = document.createElement('div');
@@ -27,7 +28,7 @@ box.title = `${{sum}}`;
 const late = document.createElement('div');
 late.style.cssText = 'width:50px;height:30px';
 document.querySelector('main').append(late);
-late.style.width = `${{(late.getBoundingClientRect().width || 50) + 10}}px`;"
+late.style.width = `${{(late.getBoundingClientRect().width || 50) + {more}}}px`;"
     )
 }
 
