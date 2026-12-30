@@ -631,7 +631,7 @@ cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --out report.json --fail-on-wrong
 ```
 
-Compare saved boxes with the same reference using the following command. Omit `--boxes` to build render-web if needed and export boxes in Chrome.
+Compare boxes with the same reference using the following command. `--boxes` is required.
 
 ```sh
 cargo run --locked -p dui-check --example chrome-oracle -- geometry \
@@ -656,7 +656,7 @@ The comparison reads what these boxes leave open from the model: uncertain posit
 - A box with an unresolved transform has no place. The report keeps it as unverified.
 
 1. Freeze the complete production output used for expansion and the output served during reference capture. Record each immutable archive’s SHA-256 at collection time and pass the two digests as `--model-build-sha256 HEX --chrome-build-sha256 HEX`. The tools trust these records. Leave unknown digests out. A source revision, a stylesheet hash or a shared directory name cannot identify both builds.
-2. Pass the recorded expansion size as `--model-width PX --model-height PX`. For `--boxes`, confirm the saved boxes came from that same expansion and viewport. The Chrome dump supplies `viewport` and final `url`. Check the final route against `executedDocument.url` or the component’s unique screen route. Query and fragment differences count.
+2. Pass the recorded expansion size as `--model-width PX --model-height PX`. Confirm that the boxes came from that same expansion and viewport. The Chrome dump supplies `viewport` and final `url`. Check the final route against `executedDocument.url` or the component’s unique screen route. Query and fragment differences count.
 3. Compare the same phase. For a reference with `settle.settled: true`, select the settled state with `dui expand --execute --execute-time-ms settle` and check `executedDocument.time.selection`. An initial HTML document precedes script effects. Combined execution does not prove an exact phase.
 
 Only `matched` establishes agreement on these fields. Check reference validity and existing verification exclusions before attributing a changed row to a regression. For `inconsistent` or `insufficient`, use the raw rows for exploration only. Review `conflicts` and `missing`, then recollect compatible evidence. Treat older reports without `provenance` as exploratory too.

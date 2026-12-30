@@ -589,7 +589,7 @@ cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --out report.json --fail-on-wrong
 ```
 
-使用以下命令将已保存的盒子与同一参考数据进行比较。省略 `--boxes` 时，工具会在需要时构建 render-web，并在 Chrome 中导出盒子。
+使用以下命令将盒子与同一参考数据进行比较。`--boxes` 为必填项。
 
 ```sh
 cargo run --locked -p dui-check --example chrome-oracle -- geometry \
@@ -624,7 +624,7 @@ cargo run --locked -p dui-check --example capture-chrome-reference -- --capture 
 ```
 
 1. 冻结展开所用的完整生产构建产物和采集参考时服务器提供的完整产物。采集时记录各自不可变归档的 SHA-256，通过 `--model-build-sha256 HEX --chrome-build-sha256 HEX` 传入两个摘要。工具信任这些记录。未知的摘要请省略。源码修订号、样式表哈希或相同的目录名都无法确定两个构建的身份。
-2. 通过 `--model-width PX --model-height PX` 传入已记录的展开尺寸。使用 `--boxes` 时，确认保存的框来自同一次展开和同一视口。Chrome 转储提供 `viewport` 和最终 `url`。对照 `executedDocument.url` 或组件唯一的屏幕路由检查最终路由。查询参数和片段的差异也计入比较。
+2. 通过 `--model-width PX --model-height PX` 传入已记录的展开尺寸。确认 `--boxes` 中的框来自同一次展开和同一视口。Chrome 转储提供 `viewport` 和最终 `url`。对照 `executedDocument.url` 或组件唯一的屏幕路由检查最终路由。查询参数和片段的差异也计入比较。
 3. 比较相同阶段。对于 `settle.settled: true` 的参考，通过 `dui expand --execute --execute-time-ms settle` 选择已稳定的状态，并检查 `executedDocument.time.selection`。初始 HTML 文档尚未反映脚本效果。合并执行结果无法证明确切阶段。
 
 只有 `matched` 表示上述字段一致。将行变化归因于回归前，先检查参考的有效性及现有验证排除项。对于 `inconsistent` 或 `insufficient`，原始行仅供探索。查看 `conflicts` 和 `missing`，再重新采集兼容的证据。缺少 `provenance` 的旧报告也仅供探索。

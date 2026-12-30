@@ -523,6 +523,10 @@ fn command_preserves_scores_across_provenance_changes() -> Result {
         "component not found: missing"
     );
     assert_eq!(run(&[], &mut Vec::new())?, 2);
+    // The boxes always come from a file: nothing draws the page to get them.
+    let at = args.iter().position(|arg| arg == "--boxes").expect("boxes");
+    args.drain(at..at + 2);
+    assert_eq!(run(&args, &mut Vec::new())?, 2);
     Ok(())
 }
 
