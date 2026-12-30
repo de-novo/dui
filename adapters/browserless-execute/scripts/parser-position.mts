@@ -5,64 +5,18 @@
 // The document is parsed whole before the first script. This takes the nodes behind a script out
 // and appends the same nodes again, each to the element that the parser put it in. Handles, sheets
 // and frames of the shipped document stay what they are.
-// @ts-expect-error jsdom ships no types for the objects behind its wrappers.
-import idlUtils from "jsdom/lib/generated/idl/utils.js";
-// @ts-expect-error As above.
-import styleSheets from "jsdom/lib/jsdom/living/css/helpers/stylesheets.js";
-import { withoutParserRecords } from "../host/observers.mts";
-import { isElement } from "../host/node-type.mts";
+import { quietly } from "../host/quiet-moves.mts";
+import { withoutParserRecords } from "../host/script-observers.mts";
 import { window } from "../host/sandbox.mjs";
 
 // The page can replace these later.
 const { appendChild, removeChild, contains } = window.Node.prototype;
-const { querySelectorAll } = window.Element.prototype;
-const LOADED = "link, style, iframe, frame";
 
-type Impl = Record<string, unknown> & { isConnected: boolean };
-type Sheet = { ownerNode: unknown };
 type Held = { parent: Node; nodes: Node[] };
 
 /** The nodes that the parser has not reached, the innermost element first. */
 let held: Held[] = [];
 let hasStarted = false;
-const sheets = new WeakMap<Impl, Sheet>();
-
-function loadedIn(node: Node): Impl[] {
-  if (!isElement(node)) return [];
-  const below = Reflect.apply(querySelectorAll, node, [LOADED]) as NodeListOf<Element>;
-  const elements = node.matches(LOADED) ? [node, ...below] : [...below];
-  return elements.map((element) => idlUtils.implForWrapper(element));
-}
-
-/** Runs `change` while nothing in `node` loads again or ends. */
-function quietly(node: Node, change: () => void) {
-  const loaded = loadedIn(node);
-  const idle = () => {};
-  for (const impl of loaded) {
-    if ("sheet" in impl) {
-      impl._insertionSteps = idle;
-      const sheet = impl.sheet as Sheet | null;
-      if (sheet) sheets.set(impl, sheet);
-    } else {
-      impl._removingSteps = idle;
-      impl._postConnectionSteps = idle;
-    }
-  }
-  try {
-    change();
-  } finally {
-    for (const impl of loaded) {
-      delete impl._insertionSteps;
-      delete impl._removingSteps;
-      delete impl._postConnectionSteps;
-      const sheet = sheets.get(impl);
-      if (sheet && !impl.sheet && impl.isConnected) {
-        sheet.ownerNode = impl;
-        styleSheets.addStyleSheet(sheet, impl);
-      }
-    }
-  }
-}
 
 function append({ parent }: Held, node: Node) {
   quietly(node, () => Reflect.apply(appendChild, parent, [node]));

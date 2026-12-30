@@ -1,5 +1,5 @@
 // The load state of img elements, from the request to the load event.
-import { scriptObserver } from '../host/observers.mts';
+import { scriptObserver } from '../host/script-observers.mts';
 import path from 'node:path';
 import { imageResponseDecision } from '../remote-rules.mjs';
 import { assetPrefix, readArtifact, rootReal, servedContentType } from '../host/artifacts.mjs';

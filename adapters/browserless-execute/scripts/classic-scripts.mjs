@@ -1,5 +1,5 @@
 // Classic scripts of the document, inline and external.
-import { scriptObserver } from '../host/observers.mts';
+import { scriptObserver } from '../host/script-observers.mts';
 import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';

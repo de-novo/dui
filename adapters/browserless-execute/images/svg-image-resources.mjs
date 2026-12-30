@@ -1,5 +1,5 @@
 // Resources of SVG image and use elements.
-import { scriptObserver } from '../host/observers.mts';
+import { scriptObserver } from '../host/script-observers.mts';
 import { imageResponseDecision } from '../remote-rules.mjs';
 import { readArtifact, servedContentType } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';

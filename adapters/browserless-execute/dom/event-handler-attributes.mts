@@ -1,7 +1,7 @@
 // Compile the application's inline JavaScript in its own document context.
 // Rust selects the owner of each slot. Native slots also own removals.
 import path from "node:path";
-import { scriptObserver } from "../host/observers.mts";
+import { scriptObserver } from "../host/script-observers.mts";
 import vm from "node:vm";
 import { recordThrown } from "../host/error-handles.mts";
 import { isElement } from "../host/node-type.mts";

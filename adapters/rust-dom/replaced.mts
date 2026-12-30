@@ -22,8 +22,8 @@ const refuse = (what: string) => (): never => {
 /** What the DOM in Rust already does, or refuses by its name when a page asks for it. */
 function nothing() {}
 
-// host/{email-input,range-input,form-data,frame-lifetime,media-ranges,frames,observers} and
-// time/focus-host.
+// host/{email-input,range-input,form-data,frame-lifetime,media-ranges,frames,observers,quiet-moves}
+// and time/focus-host.
 export {
   nothing as bindFormDataAttributes,
   nothing as bindObserverRealm,
@@ -63,6 +63,9 @@ export function hostObserver(_page: object, callback: MutationCallback): Mutatio
     takeRecords: own("takeRecords"),
   });
 }
+
+/** A sheet stays with its element here, and a link loads again only for another address. */
+export const quietly = (_node: Node, change: () => void) => change();
 
 // dedicated/{worker,rejections}. `Worker` fails.
 export { nothing as discardFrameWorkers, nothing as workerRejectionHandled };

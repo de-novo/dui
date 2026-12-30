@@ -1,7 +1,7 @@
 // MutationObserver delivers live handles. Preserve them until a caller
 // selects a snapshot, including when a framework detaches a mount.
 import { xpath } from "../host/paths.mts";
-import { scriptObserver } from "../host/observers.mts";
+import { scriptObserver } from "../host/script-observers.mts";
 import { content, isElement, nodeKind } from "../host/node-type.mts";
 import { window } from "../host/sandbox.mjs";
 import { provenanceFor, shellElements } from "../provenance/elements.mjs";

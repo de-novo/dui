@@ -1,6 +1,6 @@
 import { rules, putUnits, resourceResult, networkRules } from "../worker-rules.mts";
 // Link relations: the supported tokens, and preload and prefetch links answered from the build.
-import { scriptObserver } from "../host/observers.mts";
+import { scriptObserver } from "../host/script-observers.mts";
 import { statSync } from "node:fs";
 // @ts-expect-error jsdom does not declare its Web IDL registry.
 import idlUtils from "jsdom/lib/generated/idl/utils.js";

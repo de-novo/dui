@@ -118,6 +118,7 @@ const REPLACED: &[&str] = &[
     "host/media-ranges.mts",
     "host/observer-events.mts",
     "host/observers.mts",
+    "host/quiet-moves.mts",
     "host/range-input.mts",
     "popover.mts",
     "style/window-facts/color-schemes.mts",

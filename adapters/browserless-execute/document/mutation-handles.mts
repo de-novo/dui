@@ -2,7 +2,8 @@
 // use this Window's handles. Only identity and connectivity cross into Rust.
 // @ts-expect-error jsdom ships no types for the objects behind its wrappers.
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
-import { hostObserver, scriptObserver } from "../host/observers.mts";
+import { hostObserver } from "../host/observers.mts";
+import { scriptObserver } from "../host/script-observers.mts";
 import { isElement, nodeKind } from "../host/node-type.mts";
 import { documentScriptsMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
