@@ -36,7 +36,7 @@ fn device_literal(raw: &str) -> bool {
 
 // A dimension in the app's resources retains its source unit. Resolution
 // of the resource name and extraction of its XML text belong to the host.
-pub(super) fn resource_dimension(raw: &str) -> Option<F> {
+pub fn resource_dimension(raw: &str) -> Option<F> {
     let (number, unit) = raw.split_at_checked(raw.len().checked_sub(2)?)?;
     let magnitude = number.strip_prefix('-').unwrap_or(number);
     if !super::UNITS.contains(&unit) || !magnitude.bytes().all(|b| b.is_ascii_digit() || b == b'.')

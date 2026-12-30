@@ -19,6 +19,7 @@ use std::{
 pub mod budget;
 mod client;
 mod follow;
+mod last_words;
 pub mod node;
 #[cfg(unix)]
 mod owner;
