@@ -322,6 +322,62 @@ fn a_page_that_draws_again_and_again_does_not_grow() {
     assert!(dropped < 24 && kept > 40, "{dropped} and {kept} MiB");
 }
 
+/// A page can draw which of its elements are collected. V8 collects at moments of its own, which the
+/// load and the cap move, but an element only goes when the document lets go of it.
+#[test]
+fn a_page_sees_its_elements_go_at_the_same_moments_in_each_run() {
+    let script = "
+        const registry = new FinalizationRegistry((held) => document.body.append('gone ' + held + ' '));
+        const seen = [];
+        for (let i = 0; i < 24; i++) {
+            const own = document.createElement('b');
+            document.body.append(own);
+            seen.push(new WeakRef(own));
+            registry.register(own, i);
+        }
+        let round = 0;
+        const draw = () => {
+            const list = document.createElement('ul');
+            for (let i = 0; i < 1000; i++) {
+                const item = document.createElement('li');
+                item.append('text ' + i);
+                item.addEventListener('click', () => list);
+                list.append(item);
+            }
+            Array.from({ length: 60_000 }, (_, i) => ({ i }));
+            root.replaceChildren(list);
+            document.querySelector('b')?.remove();
+            // To ask keeps it for the task, so each is asked once.
+            if (round >= 4) root.title += seen[round - 4].deref() ? 'o' : 'x';
+            if (++round < 28) setTimeout(draw, round % 3 ? 0 : 5);
+            else root.replaceChildren();
+        };
+        setTimeout(draw, 0);";
+    let run = |cap: u64| {
+        let mut report = capped(PAGE, script, json!({}), cap << 20).expect("a report");
+        assert_eq!(report["failure"], Value::Null, "{report}");
+        for own in ["metrics", "memory"] {
+            report.as_object_mut().expect("a report").remove(own);
+        }
+        report
+    };
+    let reports: Vec<Value> = std::thread::scope(|scope| {
+        let runs = [256, 384, 256, 384, 256, 384].map(|cap| scope.spawn(move || run(cap)));
+        runs.map(|run| run.join().expect("a run")).into()
+    });
+    let html = reports[0]["html"].as_str().expect("HTML");
+    let title = html
+        .split("title=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next());
+    let title = title.expect("what the page saw");
+    assert!(title.contains('x') && title.contains('o'), "{title}");
+    assert!(html.contains("gone "), "{html}");
+    for report in &reports {
+        assert!(*report == reports[0], "{title}: {}", report["html"]);
+    }
+}
+
 /// Each part of the worker is the only one that keeps an element while the document frees others.
 #[test]
 fn what_only_the_worker_keeps_is_there_after_a_collection() {
