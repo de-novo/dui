@@ -40,7 +40,7 @@ fn css_name(name: &str) -> String {
 /// values stay as given.
 fn written(name: &str, value: &str) -> String {
     const LENGTHS: &str = " top right bottom left width height min-width min-height max-width \
-        max-height margin padding inset gap clip flex-basis outline outline-width ";
+        max-height margin padding inset gap flex-basis outline outline-width ";
     const BORDERS: &str = " border border-top border-right border-bottom border-left ";
     let is_length = [LENGTHS, BORDERS]
         .iter()
@@ -50,7 +50,13 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
-        _ if is_length => lengths(value, u32::from(name == "clip")),
+        // The four lengths of a rectangle can come without commas.
+        "clip" => lengths(value, 1)
+            .split([' ', ','])
+            .filter(|length| !length.is_empty())
+            .collect::<Vec<_>>()
+            .join(", "),
+        _ if is_length => lengths(value, 0),
         // An integer has 32 bits.
         "z-index" if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
             i32::MAX.to_string()
