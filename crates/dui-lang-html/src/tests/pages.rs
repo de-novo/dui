@@ -348,6 +348,48 @@ fn parses_bare_gt_ampersand_and_inline_svg_sprites_completely() {
     );
 }
 
+/// Whether the styles of a page with `head` and `body` can be decided, and what it reports.
+fn recovered(head: &str, body: &str) -> (bool, Vec<String>) {
+    let dir = tempfile::tempdir().expect("temp");
+    let html = format!(
+        "<!doctype html><html lang=en><head><title>Orders</title><style>.card {{ padding: 24px }}</style>{head}</head><body>{body}</body></html>"
+    );
+    fs::write(dir.path().join("index.html"), html).expect("html");
+    let extraction = extract_with_assets(dir.path(), Path::new("index.html")).expect("extract");
+    let style = extraction.model.document_style.as_ref();
+    let evidence = &style.expect("document style").style_evidence;
+    let incomplete = m::StyleEvidenceKind::IncompleteDocument;
+    let messages = extraction.model.diagnostics.iter();
+    let messages = messages.filter(|one| one.code == "html-parse-recovered");
+    (
+        !evidence
+            .iter()
+            .any(|one| one.observed.contains(&incomplete)),
+        messages.map(|one| one.message.clone()).collect(),
+    )
+}
+
+#[test]
+fn a_page_keeps_its_styles_when_the_tag_in_error_has_no_effect() {
+    let ignored = "index.html: a tag that has no effect at its place was ignored";
+    let card = "<div class=card>Orders</div>";
+    for (head, body) in [
+        ("", "<div class=card>Orders</span></div>"),
+        (
+            "<template><html><head></head><body><p>x</p></body></html></template>",
+            card,
+        ),
+    ] {
+        let expected = (true, vec![ignored.to_owned()]);
+        assert_eq!(recovered(head, body), expected, "{head} {body}");
+    }
+    assert_eq!(recovered("", card), (true, Vec::new()));
+    // The standard moves the text out of the table.
+    let (is_complete, messages) = recovered("", "<table class=card>Orders</table>");
+    assert!(!is_complete, "{messages:?}");
+    assert_eq!(messages.len(), 1, "{messages:?}");
+}
+
 #[test]
 fn static_model_preserves_svg_foreign_attribute_case() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))

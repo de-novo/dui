@@ -156,6 +156,31 @@ fn keyframe_var_longhand_targets_keep_unanimated_properties_proven() {
 }
 
 #[test]
+fn a_waiting_transform_names_the_one_declaration_that_gives_it() {
+    let text = |rest: &str| {
+        let css = format!(
+            "@keyframes in {{ from {{ transform: translateY(9px) }} }} \
+             .panel {{ animation: in 1s paused; {rest} }}"
+        );
+        let panel = keyframe_var_panel(&keyframe_var_source(&css));
+        match style_value(&panel, sm::StyleProperty::Transform).cloned() {
+            Some(sm::StyleValue::Unresolved { text, .. }) => text,
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(
+        text("transform: translateY(4px)"),
+        "transform: translateY(4px)"
+    );
+    for rest in [
+        "transform: translateY(4px); rotate: 9deg",
+        "--y: 4px; transform: translateY(var(--y))",
+    ] {
+        assert_eq!(text(rest), "transform: unproven cascade winner", "{rest}");
+    }
+}
+
+#[test]
 fn keyframe_unexpanded_shorthand_var_keeps_every_property_unknown() {
     // `all` writes nearly every property (CSS Cascade 5 §3.2) and has no list of longhands, so
     // a pending substitution in its value cannot be attributed to a proven property set.

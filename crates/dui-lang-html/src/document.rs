@@ -193,6 +193,7 @@ fn dialog_overlay(
         layout_chain: Vec::new(),
         ends_at: None,
         shown_state: None,
+        departures: Vec::new(),
         origin: m::Origin::Syntax,
         location: location.clone(),
     };
@@ -261,6 +262,7 @@ pub(super) fn extract_document(
         layout_chain: Vec::new(),
         ends_at: None,
         shown_state: None,
+        departures: Vec::new(),
         origin: m::Origin::Syntax,
         location: dom.nodes[root_index].location.clone(),
     }];

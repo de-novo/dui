@@ -11,6 +11,7 @@
 use super::style_values::{Rect, frame};
 use dui_layout::{BoxNode, InlineBoxFragment};
 use gpui::{Bounds, point};
+use std::borrow::Cow;
 
 /// The axis a box breaks along.
 #[derive(Clone, Copy)]
@@ -37,6 +38,32 @@ fn fragments(node: &BoxNode, axis: Axis) -> Vec<[f64; 4]> {
             .map(|f| [f.x, f.y, f.width, f.height])
             .collect(),
     }
+}
+
+/// The box an outline goes around. Chrome 159 draws none around the parts of an inline box
+/// that have no size, which stand on lines without content.
+pub(super) fn outlined(node: &BoxNode) -> Option<Cow<'_, BoxNode>> {
+    let empty = |part: &&InlineBoxFragment| part.width <= 0.0 && part.height <= 0.0;
+    if !node.inline_fragments.iter().any(|part| empty(&part)) {
+        return Some(Cow::Borrowed(node));
+    }
+    let [left, top, right, bottom] = node
+        .inline_fragments
+        .iter()
+        .filter(|part| !empty(part))
+        .map(|part| [part.x, part.y, part.x + part.width, part.y + part.height])
+        .reduce(|a, b| {
+            [
+                a[0].min(b[0]),
+                a[1].min(b[1]),
+                a[2].max(b[2]),
+                a[3].max(b[3]),
+            ]
+        })?;
+    let mut around = node.clone();
+    (around.x, around.y) = (node.x + left, node.y + top);
+    (around.width, around.height) = (right - left, bottom - top);
+    Some(Cow::Owned(around))
 }
 
 /// Whether the fragment `other` is laid before the fragment `index`. The lines of an inline
@@ -161,6 +188,33 @@ mod tests {
 
     fn boxed(json: serde_json::Value) -> BoxNode {
         serde_json::from_value(json).expect("box")
+    }
+
+    /// Chrome 159: `<span style="outline: 4px solid">` around a block has no outline, and with
+    /// text before the block one around the text alone.
+    #[test]
+    fn an_outline_leaves_out_parts_without_a_size() {
+        let around = |parts: serde_json::Value| {
+            let node = boxed(serde_json::json!({
+                "id": "s", "kind": "element", "x": 20.0, "y": 10.0, "width": 60.0,
+                "height": 40.0, "children": [], "inlineFragments": parts
+            }));
+            super::outlined(&node).map(|node| (node.x, node.y, node.width, node.height))
+        };
+        let part = |line: usize, y: f64, width: f64, height: f64| serde_json::json!({"line": line, "x": 0.0, "y": y, "width": width, "height": height});
+        let empty = part(1, 40.0, 0.0, 0.0);
+        assert_eq!(around(serde_json::json!([empty])), None);
+        assert_eq!(
+            around(serde_json::json!([part(0, 0.0, 9.0, 20.0), empty])),
+            Some((20.0, 10.0, 9.0, 20.0))
+        );
+        assert_eq!(
+            around(serde_json::json!([
+                part(0, 0.0, 9.0, 20.0),
+                part(1, 20.0, 60.0, 20.0)
+            ])),
+            Some((20.0, 10.0, 60.0, 40.0))
+        );
     }
 
     #[test]

@@ -6,7 +6,7 @@ use super::{
 use serde_json::{Value, json};
 use std::{fs, path::Path, process::Command};
 
-fn map(root: &Path, home: &Path, args: &[&str], expected: i32) -> Value {
+pub(super) fn map(root: &Path, home: &Path, args: &[&str], expected: i32) -> Value {
     let output = Command::new(env!("CARGO_BIN_EXE_dui"))
         .current_dir(root)
         .env("HOME", home)

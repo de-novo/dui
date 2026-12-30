@@ -168,6 +168,11 @@ impl Parser {
         token_start: usize,
         token_end: usize,
     ) {
+        if self.ignores_structure_tag(&token_name, token_start)
+            || self.ignores_table_part(&token_name, token_start)
+        {
+            return;
+        }
         self.flush_text();
         if self.joins_open_structure(&token_name, &token_attrs, token_start) {
             return;
@@ -237,13 +242,6 @@ impl Parser {
     ) -> bool {
         if self.current_namespace() != Namespace::Html {
             return false;
-        }
-        // The same sections ignore all three tags inside a template.
-        if matches!(tag, "html" | "head" | "body")
-            && self.stack.iter().any(|entry| entry.tag == "template")
-        {
-            self.note_error(at);
-            return true;
         }
         let existing = match tag {
             "html" => self.html_index,

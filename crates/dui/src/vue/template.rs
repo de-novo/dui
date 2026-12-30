@@ -10,13 +10,13 @@ use regex::Regex;
 use serde_json::{Value, json};
 use std::{path::Path, sync::LazyLock};
 type Nodes = Result<Vec<Value>, String>;
-pub(super) struct Template<'a> {
+pub(super) struct Template<'a, 'h> {
     pub lists: &'a Value,
     pub app: &'a Path,
     pub file: &'a str,
     pub text: &'a str,
     pub offset: usize,
-    pub host: &'a mut Host,
+    pub host: &'a mut Host<'h>,
     pub ctx: &'a mut Context,
     pub bindings: &'a Bindings,
     pub count: usize,
@@ -39,7 +39,7 @@ static EACH: LazyLock<Regex> = LazyLock::new(|| {
     .expect("loop binding")
 });
 
-impl Template<'_> {
+impl Template<'_, '_> {
     fn id(&mut self) -> String {
         self.count += 1;
         format!("{}@{}", self.ctx.id, self.count)
