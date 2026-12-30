@@ -4,7 +4,8 @@ use super::navigation::normalize;
 use super::probe::{Build, Observation, Output, bundle, execution_failed, failed};
 use super::writer::{Screen, Writer, route_name};
 use crate::declared_shell::{
-    BuildConfigSpec, effective_build_options, json_at_path, normalize_lexical, stack_build_configs,
+    BuildConfigSpec, effective_build_options, find_package_dir, json_at_path, normalize_lexical,
+    stack_build_configs,
 };
 use crate::stacks::{RouteInventorySpec, RouteRecordSpec};
 use regex::Regex;
@@ -184,6 +185,8 @@ pub(super) struct Router {
     outputs: BTreeMap<String, Option<String>>,
     setup_failures: Vec<(String, String)>,
     records: Option<&'static RouteRecordSpec>,
+    /// Compiler packages of the stack that the project does not have.
+    missing_compilers: Vec<String>,
 }
 
 pub(super) fn prepare(
@@ -196,7 +199,15 @@ pub(super) fn prepare(
     let entry = routes_entry(app, spec).ok_or_else(|| {
         failed("router package is installed, but no route configuration entry was found")
     })?;
-    let setup = declared_setup(app);
+    // A polyfill can import a package that needs the compiler, so the compiler comes first.
+    let compilers = spec.compiler_packages.iter().cloned();
+    let (mut setup, missing_compilers): (Vec<_>, Vec<_>) =
+        compilers.partition(|name| find_package_dir(app, name).is_some());
+    for name in declared_setup(app) {
+        if !setup.contains(&name) {
+            setup.push(name);
+        }
+    }
     let module_of = |index: usize| format!("setup-{index}.js");
     let mut builds: Vec<_> = (setup.iter().enumerate())
         .map(|(index, name)| setup_build(app, artifact, name, &module_of(index)))
@@ -268,6 +279,7 @@ pub(super) fn prepare(
         outputs: outputs.collect(),
         setup_failures,
         records,
+        missing_compilers,
     };
     Ok((input, router))
 }
@@ -484,6 +496,7 @@ impl Walk<'_, '_> {
             } else if route.lazy.is_some() {
                 let error = route.error.as_deref();
                 let error = error.unwrap_or("module did not export a route array");
+                let error = self.router.explain(error);
                 let reason = format!("lazy route module could not be executed: {error}");
                 self.note("unresolved-route", format!("{base}: {reason}"), module);
                 self.screen(&base, module, None, &[], &reason);
@@ -501,8 +514,17 @@ impl Walk<'_, '_> {
 }
 
 impl Router {
+    /// The error of a module. If it asks for a compiler that is missing, the package comes first.
+    fn explain(&self, error: &str) -> String {
+        if self.missing_compilers.is_empty() || !error.to_lowercase().contains("compiler") {
+            return error.to_owned();
+        }
+        let names = self.missing_compilers.join(", ");
+        format!("{names} is not installed in the project: {error}")
+    }
+
     pub fn finish(&self, app: &Path, seen: &Observation) -> Result<Value, String> {
-        let observed: Observed = seen.result()?;
+        let observed: Observed = seen.result().map_err(|error| self.explain(&error))?;
         let routes = observed.routes.ok_or_else(|| {
             let entry = &self.entry;
             execution_failed(format!("{entry} did not export an executable route array"))
@@ -515,7 +537,7 @@ impl Router {
         let thrown = seen.setup_errors();
         let thrown = thrown.map(|(name, error)| (name, "failed during evaluation", error));
         for (name, what, error) in failures.chain(thrown) {
-            let message = format!("{name}: declared global setup module {what}: {error}");
+            let message = format!("{name}: module that loads before the routes {what}: {error}");
             writer.diagnostic("setup-module-unavailable", message, Value::Null);
         }
         let mut walk = Walk {

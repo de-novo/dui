@@ -90,6 +90,10 @@ pub(super) fn written(value: Js) -> Outcome {
 pub(super) fn map(pairs: Js) -> Outcome {
     construct(global("Map"), &[pairs])
 }
+/// What such a map holds for a value.
+pub(super) fn found_in(map: Js, key: Js) -> Outcome {
+    method(map, "get", &[key])
+}
 /// Add a value to a set.
 pub(super) fn add_once(set: Js, value: Js) -> Outcome {
     method(set, "add", &[value])
@@ -140,6 +144,15 @@ pub(super) fn missing(message: Js) -> Js {
 }
 pub(super) fn is_missing(error: Js) -> bool {
     is_noted("missing", error)
+}
+/// The message of such an error. Any other failure stays one.
+pub(super) fn reason_of(failed: Js) -> Outcome {
+    let error = failed.field("error");
+    if is_missing(error) {
+        Ok(error.field("message"))
+    } else {
+        Err(failed)
+    }
 }
 /// An error that a later reader must know again.
 pub(super) fn noted(list: &str, message: Js) -> Js {
