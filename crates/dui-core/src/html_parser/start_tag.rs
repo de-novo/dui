@@ -6,8 +6,9 @@ use super::elements::{
     is_rcdata_element, is_void_element,
 };
 use super::foreign::{Namespace, adjust_foreign_attributes, adjust_svg_tag_name};
+use super::ignored::is_table_part;
 use super::tree::{Parser, RawCapture, RawCaptureKind, StackEntry};
-use super::{HtmlAttribute, HtmlNode, HtmlNodeKind, HtmlRecovery};
+use super::{HtmlAttribute, HtmlDocumentMode, HtmlNode, HtmlNodeKind, HtmlRecovery};
 use crate::html_tokenizer::{HtmlTokenizerAttribute, HtmlTokenizerState};
 
 impl Parser {
@@ -36,18 +37,20 @@ impl Parser {
         {
             self.close_top(tag_start);
         }
-        if is_p_closing_tag(incoming)
-            && let Some(entry) = self.stack.last()
-            && entry.tag == "p"
-        {
-            self.implicit_paragraph_ends.push(tag_start);
-            self.close_top(tag_start);
+        if is_table_part(incoming) {
+            self.end_cell(tag_start);
         }
         match incoming {
-            "li" => self.close_same_scope(&["li"], &["ul", "ol", "menu", "template"], tag_start),
-            "dt" | "dd" => {
-                self.close_same_scope(&["dt", "dd"], &["dl", "template"], tag_start);
-            }
+            "li" => self.end_item(&["li"], tag_start),
+            "dt" | "dd" => self.end_item(&["dt", "dd"], tag_start),
+            _ => {}
+        }
+        // A table stays in the paragraph in quirks mode, also by §13.2.6.4.7.
+        let stays = incoming == "table" && self.document_mode == Some(HtmlDocumentMode::Quirks);
+        if is_p_closing_tag(incoming) && !stays {
+            self.end_paragraph(tag_start);
+        }
+        match incoming {
             "option" => self.close_same_scope(&["option"], &["select", "template"], tag_start),
             "optgroup" => {
                 self.close_same_scope(&["option", "optgroup"], &["select", "template"], tag_start);

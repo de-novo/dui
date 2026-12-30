@@ -46,30 +46,19 @@ struct Converted {
 }
 fn convert_all(res: &Path, cases: &[Case]) -> Result<Converted> {
     let mut resources = resources(cases)?;
-    let mut calls = vec![json!([
-        "scripts/platforms/android-app.mjs#appResources",
-        [res.canonicalize()?]
-    ])];
     for (id, xml) in &resources.drawables {
         ensure!(
             fs::read_to_string(res.join(format!("drawable/{id}.xml")))? == *xml,
             "changed bitmap {id}"
         );
-        calls.push(json!(["invoke",[{"$reply":[0]},format!("@drawable/{id}")]]));
     }
-    let replies = batch(&calls)?;
-    let mut missing = BTreeSet::new();
-    for ((id, _), reply) in resources.drawables.iter().zip(&replies[1..]) {
-        let resolved: V = serde_json::from_str(reply.get())?;
-        if resolved.is_null()
-            || resolved["$undefined"] == true
-            || resolved == false
-            || resolved == ""
-            || resolved == 0
-        {
-            missing.insert(id.clone());
-        }
-    }
+    let replies = batch(&[json!(["androidResources", [res.canonicalize()?]])])?;
+    let found: V = serde_json::from_str(replies[0].get())?;
+    let drawables = resources.drawables.iter().map(|(id, _)| id);
+    let missing: BTreeSet<_> = drawables
+        .filter(|id| found.get(format!("@drawable/{id}")).is_none())
+        .cloned()
+        .collect();
     for (name, xml) in &resources.layouts {
         if missing.contains(name) {
             ensure!(

@@ -867,8 +867,8 @@ fn a_document_that_proves_too_little_says_why_and_stays_static() {
     let content = "<main><button id=tab>Static</button></main><script src=site.js></script>";
     for (html, reason) in [
         (
-            format!("{start}<script>document.title = 'ran';</script>"),
-            "the static document has no shipped body markup",
+            start.to_owned(),
+            "the static document has neither body markup nor a script",
         ),
         (
             format!("{start}</head><body>{content}<div class='"),

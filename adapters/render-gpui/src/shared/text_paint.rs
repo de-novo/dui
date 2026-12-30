@@ -249,7 +249,7 @@ impl SharedPainter<'_> {
         let (runs, line, _) = super::system_ui::shape(
             window.text_system(),
             &text,
-            &fragment.style,
+            (&fragment.style, self.scale),
             context.web,
             Some(paint(fill)),
         );

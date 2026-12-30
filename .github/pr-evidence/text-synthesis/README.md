@@ -6,7 +6,7 @@ The question is whether a request for a missing face can change the ink while le
 
 Only **`style.fontSynthesisStyle=auto` on Web for italic** has a clean removal proof. A child re-enables just style under a parent that disables synthesis. Both one-face families regain the browser's slant. With a real italic face the removal changes no pixels. The declared style and layout permissions agree with the browser on these rows. The Arial advance is 193.890625px in both engines. Coming Soon measures 83.25px in Chrome and 83.2421875px in GPUI.
 
-Treat this as a candidate for the recorded fonts and browser. The [cross-machine font restriction](../../../adapters/render-web/src/cell-rows/without-proof.ts) still applies. These measurements change no production code, host registrations or support counts.
+Treat this as a candidate for the recorded fonts and browser. The [cross-machine font restriction](../../../adapters/render-web/model-validator/unproven-cells.json) still applies. These measurements change no production code, host registrations or support counts.
 
 [Direct comparisons](contrast.tsv) give the same results at 390×844 and 1440×920. Each pair below counts pixels in the relevant 64px band whose RGB differs from Chrome by more than 24 in any channel, first with the field removed and then with it declared.
 

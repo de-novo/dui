@@ -37,6 +37,7 @@ impl DomNode {
 pub(super) struct Dom {
     pub(crate) recovery: html_parser::HtmlRecovery,
     pub(crate) document_mode: dui_core::html_parser::HtmlDocumentMode,
+    pub(crate) has_doctype: bool,
     pub(crate) path: String,
     pub(crate) site_path: String,
     pub(crate) src: String,
@@ -110,6 +111,7 @@ pub(super) fn parse_html(path: &str, src: String) -> Result<Dom, String> {
 pub(super) fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, String> {
     let (parsed, recovery) = html_parser::parse_with_recovery(&src);
     let document_mode = parsed.document_mode;
+    let has_doctype = parsed.doctype.is_some();
     let lines = LineIndex::new(&src);
     let mut nodes = Vec::with_capacity(parsed.nodes.len());
     for node in parsed.nodes {
@@ -188,6 +190,7 @@ pub(super) fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Re
     Ok(Dom {
         recovery,
         document_mode,
+        has_doctype,
         path: path.into(),
         site_path: site_path.into(),
         src,

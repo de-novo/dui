@@ -36,10 +36,7 @@ pub fn convert_with_hashes(
     density: Option<u32>,
 ) -> Result<(Inputs, BTreeMap<String, String>)> {
     let mut hashes = BTreeMap::new();
-    let mut calls = vec![json!([
-        "scripts/platforms/android-app.mjs#appResources",
-        [res.canonicalize()?]
-    ])];
+    let mut calls = vec![json!(["androidResources", [res.canonicalize()?]])];
     for (name, xml) in &resources.layouts {
         ensure!(
             fs::read_to_string(res.join(format!("layout/{name}.xml")))? == *xml,

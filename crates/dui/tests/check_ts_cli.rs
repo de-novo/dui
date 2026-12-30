@@ -289,7 +289,7 @@ fn check_ts_reports_missing_install_without_node() {
     assert_eq!(body["status"], "unsupported", "{body}");
     let reason = body["reason"].as_str().expect("reason");
     assert!(
-        reason.contains("no installed package directory") && !reason.contains("Node 22+ required"),
+        reason.contains("no installed package directory") && !reason.contains("is required, and"),
         "{body}"
     );
 }

@@ -2,8 +2,9 @@
 //! links while selecting documents or infer a common stylesheet from a first file.
 use super::{
     declared,
-    dom::{Dom, parse_html_in_site},
+    dom::{Dom, DomNode, parse_html_in_site},
     paths::route_for_file,
+    scripts::script_type,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -54,46 +55,78 @@ fn select_folder(root: &Path, directory: &Path) -> Result<String, String> {
     Ok(prefix)
 }
 
-fn standalone(dom: &Dom) -> bool {
+/// Why a file of the folder is not a page of the map.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum LeftOut {
+    Fragment,
+    Untitled,
+    Redirect,
+    Empty,
+}
+
+impl LeftOut {
+    fn reason(self) -> &'static str {
+        match self {
+            Self::Fragment => "it has neither a doctype nor an html tag",
+            Self::Untitled => "it has no title",
+            Self::Redirect => "it leads to another page at once",
+            Self::Empty => "it has neither content nor a script",
+        }
+    }
+}
+
+/// The pages of a folder, and the files that are none.
+pub(super) struct Selection {
+    pub(super) documents: BTreeMap<String, Dom>,
+    pub(super) left_out: BTreeMap<LeftOut, Vec<String>>,
+}
+
+const NAMED_FILES: usize = 5;
+
+/// One sentence for each reason. It names the first files.
+pub(super) fn describe(left_out: &BTreeMap<LeftOut, Vec<String>>) -> Vec<String> {
+    let sentences = left_out.iter().map(|(why, paths)| {
+        let named = &paths[..paths.len().min(NAMED_FILES)];
+        let more = match paths.len() - named.len() {
+            0 => String::new(),
+            count => format!(" and {count} more"),
+        };
+        let names = named.join(", ");
+        format!("left out of the map: {names}{more} ({})", why.reason())
+    });
+    sentences.collect()
+}
+
+fn left_out(dom: &Dom) -> Option<LeftOut> {
     // The parser inserts missing html/body wrappers. Require a real document
-    // root in the source, so a fragment cannot promote itself via that recovery.
-    let Some(html) = dom
+    // in the source, so a fragment cannot promote itself via that recovery.
+    let html = dom
         .nodes
         .iter()
-        .find(|node| node.tag.as_deref() == Some("html"))
-    else {
-        return false;
+        .find(|node| node.tag.as_deref() == Some("html"));
+    let Some(html) = html else {
+        return Some(LeftOut::Fragment);
     };
-    let Some(start) = dom.src.get(html.location.start as usize..) else {
-        return false;
-    };
-    if !start
+    let start = dom.src.get(html.location.start as usize..);
+    let start = start.unwrap_or_default().as_bytes();
+    let has_html_tag = start
         .get(..5)
-        .is_some_and(|s| s.eq_ignore_ascii_case("<html"))
-        || !start
-            .as_bytes()
+        .is_some_and(|tag| tag.eq_ignore_ascii_case(b"<html"))
+        && start
             .get(5)
-            .is_some_and(|b| b.is_ascii_whitespace() || *b == b'>')
-    {
-        return false;
+            .is_some_and(|b| b.is_ascii_whitespace() || *b == b'>');
+    if !has_html_tag && !dom.has_doctype {
+        return Some(LeftOut::Fragment);
     }
-    let Some(head) = dom
-        .nodes_at(html)
-        .find(|n| n.tag.as_deref() == Some("head"))
-    else {
-        return false;
+    let child = |parent, tag| dom.nodes_at(parent).find(|n| n.tag.as_deref() == Some(tag));
+    let is_text = |node: &DomNode| {
+        node.text
+            .as_deref()
+            .is_some_and(|text| !text.trim().is_empty())
     };
-    let Some(title) = dom
-        .nodes_at(head)
-        .find(|n| n.tag.as_deref() == Some("title"))
-    else {
-        return false;
-    };
-    if !dom
-        .nodes_at(title)
-        .any(|n| n.text.as_deref().is_some_and(|s| !s.trim().is_empty()))
-    {
-        return false;
+    let title = child(html, "head").and_then(|head| child(head, "title"));
+    if !title.is_some_and(|title| dom.nodes_at(title).any(is_text)) {
+        return Some(LeftOut::Untitled);
     }
     if dom.nodes.iter().any(|n| {
         n.tag.as_deref() == Some("meta")
@@ -102,23 +135,43 @@ fn standalone(dom: &Dom) -> bool {
                 .and_then(|v| v.as_str())
                 .is_some_and(|s| s.trim().eq_ignore_ascii_case("refresh"))
     }) {
-        return false;
+        return Some(LeftOut::Redirect);
     }
-    dom.nodes_at(html).any(|n| {
-        n.tag.as_deref() == Some("body")
-            && dom.nodes_at(n).any(|x| {
-                x.tag.as_deref().is_some_and(|t| {
-                    !matches!(t, "script" | "style" | "template" | "link" | "meta")
-                }) || x.text.as_deref().is_some_and(|s| !s.trim().is_empty())
-            })
-    })
+    let has_content = child(html, "body").is_some_and(|body| {
+        dom.nodes_at(body).any(|x| {
+            x.tag
+                .as_deref()
+                .is_some_and(|t| !matches!(t, "script" | "style" | "template" | "link" | "meta"))
+                || is_text(x)
+        })
+    });
+    (!has_content && !has_script(dom, html)).then_some(LeftOut::Empty)
+}
+
+/// Whether the page has a script that a browser runs. It can write the whole page.
+fn has_script(dom: &Dom, html: &DomNode) -> bool {
+    let mut open = vec![html];
+    while let Some(node) = open.pop() {
+        match node.tag.as_deref() {
+            Some("script") if script_type(&node.attrs) => {
+                let code = node.raw_text_range.map(|(start, end)| &dom.src[start..end]);
+                if node.attrs.contains_key("src") || code.is_some_and(|c| !c.trim().is_empty()) {
+                    return true;
+                }
+            }
+            // The content of these does not run.
+            Some("template" | "noscript") => {}
+            _ => open.extend(dom.nodes_at(node)),
+        }
+    }
+    false
 }
 
 pub(super) fn documents(
     root: &Path,
     directory: &Path,
     scope: DirectoryScope,
-) -> Result<BTreeMap<String, Dom>, String> {
+) -> Result<Selection, String> {
     let mut folders = vec![select_folder(root, directory)?];
     let mut remaining = declared::TOTAL_LIMIT;
     let mut entries = declared::ENTRY_LIMIT;
@@ -144,6 +197,7 @@ pub(super) fn documents(
         }
     }
     let mut docs = BTreeMap::new();
+    let mut skipped = BTreeMap::<LeftOut, Vec<String>>::new();
     let mut routes = BTreeSet::new();
     for path in paths {
         let mut bytes = Vec::new();
@@ -160,7 +214,8 @@ pub(super) fn documents(
             .ok_or("static site document byte limit exceeded")?;
         let src = String::from_utf8(bytes).map_err(|_| format!("expected UTF-8 HTML in {path}"))?;
         let dom = parse_html_in_site(&path, &path, src)?;
-        if !standalone(&dom) {
+        if let Some(reason) = left_out(&dom) {
+            skipped.entry(reason).or_default().push(path);
             continue;
         }
         if !routes.insert(route_for_file(&path)) {
@@ -169,9 +224,14 @@ pub(super) fn documents(
         docs.insert(path, dom);
     }
     if docs.is_empty() {
-        return Err("no standalone HTML documents in the selected directory".into());
+        let mut reasons = vec!["no standalone HTML documents in the selected directory".to_owned()];
+        reasons.extend(describe(&skipped));
+        return Err(reasons.join("; "));
     }
-    Ok(docs)
+    Ok(Selection {
+        documents: docs,
+        left_out: skipped,
+    })
 }
 
 #[cfg(test)]

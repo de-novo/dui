@@ -5,7 +5,8 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 type Any = any;
-type Build = { options: Any; followed?: { suffixes: string[]; pattern: string } };
+type Followed = { suffixes: string[]; importer: string; pattern: string; except: string };
+type Build = { options: Any; followed?: Followed };
 const [jobFile] = process.argv.slice(2);
 if (!jobFile) throw new Error("expected a job file");
 const job: { app: string; packages: string[]; builds: Build[] } = JSON.parse(
@@ -33,8 +34,10 @@ function find(): Any {
   }
 }
 /** Leave a dynamic import as it is written, unless it opens a module that Rust wants to follow. */
-function onlyFollowed({ suffixes, pattern }: NonNullable<Build["followed"]>) {
-  const followed = new RegExp(pattern);
+function onlyFollowed({ suffixes, importer, pattern, except }: Followed) {
+  const [followed, left] = [new RegExp(pattern), new RegExp(except)];
+  const isNamed = (file: string, path: string) =>
+    [...readFileSync(file, "utf8").matchAll(new RegExp(importer, "g"))].some((m) => m[1] === path);
   return {
     name: "dui-dynamic-imports",
     setup(build: Any) {
@@ -44,7 +47,9 @@ function onlyFollowed({ suffixes, pattern }: NonNullable<Build["followed"]>) {
         const file = suffixes
           .map((suffix) => base + suffix)
           .find((path) => existsSync(path) && statSync(path).isFile());
-        if (file && followed.test(readFileSync(file, "utf8"))) return undefined;
+        const text = file ? readFileSync(file, "utf8") : "";
+        const isRoutes = followed.test(text) || (file && isNamed(args.importer, args.path));
+        if (isRoutes && !left.test(text)) return undefined;
         return { path: args.path, external: true };
       });
     },

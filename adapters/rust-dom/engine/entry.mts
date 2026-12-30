@@ -7,6 +7,7 @@ import { createDocument } from "../objects.mts";
 import { current, open } from "./current.mts";
 import environment from "./environment.mts";
 import { hooks } from "./hooks.mts";
+import { collect } from "./v8.mts";
 import { hearUnhandled, reportException } from "./events.mts";
 import { implementation } from "./implementation.mts";
 import { implForWrapper, InnerTokens } from "./utils.mts";
@@ -46,6 +47,7 @@ export class JSDOM {
     const page = createDocument(wasm, this.#realm, {
       report: (error) => reportException(this.window, error),
       refused: end,
+      collect,
       activate(element, event) {
         const inner = implForWrapper(element);
         if (inner._activationBehavior) inner._activationBehavior(event);
@@ -140,18 +142,18 @@ const SHEETS = `link[rel~="stylesheet" i][href]:is(:not([type]), [type=""], [typ
 /** Tells each style sheet link of the document whether its sheet came. */
 function loadStyleSheets(load: Load) {
   const page = current();
-  const asked = new Map<number, string>();
+  const asked = new WeakMap<Element, string>();
   const read = (name: string, link: number) => page.member("HTMLLinkElement", name, link) as string;
   const look = () => {
     const links = page.member("Document", "querySelectorAll", DOCUMENT, SHEETS) as Element[];
     for (let i = 0; i < links.length; i++) {
       const link = page.handle(links[i])!;
       const href = read("href", link);
-      if (!href || asked.get(link) === href) continue;
-      asked.set(link, href);
+      if (!href || asked.get(links[i]) === href) continue;
+      asked.set(links[i], href);
       const tell = (event: string, text?: string) => {
         page.call("sheet_came", [link], text);
-        page.call("tell", [link], event);
+        page.call("tell", [page.handle(links[i])!], event);
       };
       load(href, links[i])
         .then(async (answer) => (answer.ok ? { text: await answer.text() } : undefined))
