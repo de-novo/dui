@@ -29,12 +29,12 @@ fn calls() -> String {
 
 impl Host for Page {
     fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer {
-        let event = arguments.first().and_then(Value::object);
-        let kind = event.map(|event| get(event, "type"));
         if let Some(told) = custom::told(function, &this, arguments) {
             note(told);
             return Ok(Value::Undefined);
         }
+        let event = arguments.first().and_then(Value::object);
+        let kind = event.map(|event| get(event, "type"));
         note(format!(
             "{function}:{}",
             kind.as_ref().map_or("", Value::text)
