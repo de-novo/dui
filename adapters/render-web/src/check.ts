@@ -9,14 +9,14 @@ import { pathToFileURL } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import {
   adapterRoot,
+  askModel,
   cellFileName,
-  deriveCells,
   repoRoot,
   validatorBinary,
   type Json,
 } from "./cells.js";
 import { ChromeCdp, chromeExecutable, type ChromePage } from "./chrome.js";
-import { parsedExpression, unparsedDeclaration } from "./cell-rows/unparsed.js";
+import { parsedExpression, type UnparsedDeclarations } from "./unparsed.js";
 import {
   CELLS_DIR,
   cellSetEntries,
@@ -463,11 +463,11 @@ function checkStoredForms(rows: Json[], sets: ReturnType<typeof cellSetEntries>)
   );
   const errors: string[] = [];
   for (const [cell, row] of named) {
-    const inSet = sets.has(cell);
-    if (inSet && hasOwnFiles(cell)) errors.push(`${cell}: stored both in its own files and a set`);
-    if (row.fixture !== fixtureReference(cell, inSet))
+    const set = sets.get(cell)?.file;
+    if (set && hasOwnFiles(cell)) errors.push(`${cell}: stored both in its own files and a set`);
+    if (row.fixture !== fixtureReference(cell, set))
       errors.push(
-        `${cell}: the column names ${String(row.fixture)}, stored as ${fixtureReference(cell, inSet)}`,
+        `${cell}: the column names ${String(row.fixture)}, stored as ${fixtureReference(cell, set)}`,
       );
   }
   for (const cell of sets.keys())
@@ -522,17 +522,18 @@ function loadValidFixtures(
 
 /**
  * The cells among `cells` whose value Chrome was found not to parse but parses now: each is
- * a failure, since a Chrome picture can prove it again (`src/cell-rows/unparsed.ts`).
+ * a failure, since a Chrome picture can prove it again (`unproven-cells.json`).
  */
 async function parsedNow(
   cells: string[],
+  unparsed: UnparsedDeclarations,
   browserFor: (kind: "hidden") => Promise<ChromeCdp>,
 ): Promise<string[]> {
-  if (!cells.some((cell) => unparsedDeclaration(cell))) return [];
+  if (!cells.some((cell) => unparsed[cell])) return [];
   const cdp = await browserFor("hidden");
   const page = await cdp.page(100, 100);
   try {
-    const parsed = (await cdp.evaluate(page, parsedExpression(cells))) as string[];
+    const parsed = (await cdp.evaluate(page, parsedExpression(cells, unparsed))) as string[];
     for (const message of parsed) console.error(message);
     return parsed;
   } finally {
@@ -552,7 +553,10 @@ async function main(): Promise<void> {
   const limit = limitIndex >= 0 ? Number(args[limitIndex + 1]) : undefined;
   const offsetIndex = args.indexOf("--offset");
   const offset = offsetIndex >= 0 ? Number(args[offsetIndex + 1]) : 0;
-  const derived = deriveCells().cells.map((cell) => cell.id);
+  const { cells: derived, unparsedByChrome } = askModel("cells") as {
+    cells: string[];
+    unparsedByChrome: UnparsedDeclarations;
+  };
   validateColumn(derived);
   const column = readJson(resolve(repoRoot, "rules/render/web.json"));
   const rows = column.cells as Json[];
@@ -627,7 +631,7 @@ async function main(): Promise<void> {
     message.includes("capture never showed the rendered frame") ||
     message.includes("capture token is missing");
   try {
-    failures.push(...(await parsedNow(cells, browserFor)));
+    failures.push(...(await parsedNow(cells, unparsedByChrome, browserFor)));
     let next = 0;
     const worker = async (pair: number) => {
       while (next < cells.length) {

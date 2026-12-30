@@ -1,7 +1,7 @@
 //! The picture and the facts of a page that is at rest in Chrome.
 
-use crate::chrome::Chrome;
 use base64::Engine;
+use dui_chromium::Chrome;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,

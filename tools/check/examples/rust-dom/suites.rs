@@ -78,15 +78,19 @@ pub fn ignored(log: &str) -> BTreeSet<(String, String)> {
     for line in log.lines() {
         if let Some(name) = suite(line) {
             now = name;
-        } else if let Some((name, "ignored")) = line
-            .strip_prefix("test ")
-            .and_then(|rest| rest.rsplit_once(" ... "))
-            .map(|(name, result)| (name, result.split(',').next().unwrap_or_default()))
+        } else if let Some((name, "ignored")) =
+            result(line).map(|(name, result)| (name, result.split(',').next().unwrap_or_default()))
         {
             all.insert((now.clone(), name.to_owned()));
         }
     }
     all
+}
+
+/// The name of a test and how it ended.
+fn result(line: &str) -> Option<(&str, &str)> {
+    let (name, result) = line.strip_prefix("test ")?.rsplit_once(" ... ")?;
+    Some((name.strip_suffix(" - should panic").unwrap_or(name), result))
 }
 
 /// The tests of a log by suite and name. An ignored test is not among them.
@@ -97,10 +101,7 @@ pub fn tests(log: &str) -> BTreeMap<(String, String), Test> {
         if let Some(name) = self::suite(line) {
             suite = name;
             open = None;
-        } else if let Some((name, result)) = line
-            .strip_prefix("test ")
-            .and_then(|rest| rest.rsplit_once(" ... "))
-        {
+        } else if let Some((name, result)) = result(line) {
             let passed = result == "ok";
             if passed || result == "FAILED" {
                 let key = (suite.clone(), name.to_owned());
@@ -183,6 +184,15 @@ fn an_ignored_test_is_found_with_and_without_a_reason() {
         test one ... ignored\ntest two ... ignored, too slow\ntest three ... ok\n";
     let served = |name: &str| ("tests/served.rs".to_owned(), name.to_owned());
     assert_eq!(ignored(log), [served("one"), served("two")].into());
+}
+
+#[test]
+fn a_test_that_should_panic_has_its_own_name() {
+    let log = "     Running tests/served.rs (target/b)\n\
+        test one - should panic ... ok\ntest two - should panic ... ignored\n";
+    let served = |name: &str| ("tests/served.rs".to_owned(), name.to_owned());
+    assert!(tests(log)[&served("one")].passed);
+    assert_eq!(ignored(log), [served("two")].into());
 }
 
 #[test]
