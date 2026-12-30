@@ -38,7 +38,7 @@
             "property": "width",
             "value": {
               "kind": "length",
-              "value": 160,
+              "value": 160.0,
               "unit": "px"
             },
             "from": {
@@ -57,7 +57,7 @@
             "property": "height",
             "value": {
               "kind": "length",
-              "value": 100,
+              "value": 100.0,
               "unit": "px"
             },
             "from": {
@@ -94,7 +94,7 @@
             "property": "fontSize",
             "value": {
               "kind": "length",
-              "value": 20,
+              "value": 20.0,
               "unit": "px"
             },
             "from": {
@@ -128,14 +128,15 @@
             }
           },
           {
-            "property": "position",
+            "property": "strokeDashOffset",
             "value": {
-              "kind": "keyword",
-              "value": "relative"
+              "kind": "length",
+              "value": 15.0,
+              "unit": "px"
             },
             "from": {
               "syntax": "inline",
-              "text": "position: fixture",
+              "text": "strokeDashOffset: fixture",
               "location": {
                 "file": "src/Fixture.tsx",
                 "line": 1,
@@ -158,18 +159,12 @@
               "start": 0,
               "end": 1
             },
-            "props": {
-              "viewBox": {
-                "kind": "literal",
-                "value": "0 0 120 100"
-              }
-            },
             "style": [
               {
                 "property": "width",
                 "value": {
                   "kind": "length",
-                  "value": 120,
+                  "value": 120.0,
                   "unit": "px"
                 },
                 "from": {
@@ -188,7 +183,7 @@
                 "property": "height",
                 "value": {
                   "kind": "length",
-                  "value": 100,
+                  "value": 100.0,
                   "unit": "px"
                 },
                 "from": {
@@ -202,27 +197,14 @@
                     "end": 1
                   }
                 }
-              },
-              {
-                "property": "strokeDashOffset",
-                "value": {
-                  "kind": "length",
-                  "value": 3,
-                  "unit": "px"
-                },
-                "from": {
-                  "syntax": "inline",
-                  "text": "strokeDashOffset: fixture",
-                  "location": {
-                    "file": "src/Fixture.tsx",
-                    "line": 1,
-                    "column": 1,
-                    "start": 0,
-                    "end": 1
-                  }
-                }
               }
             ],
+            "props": {
+              "viewBox": {
+                "kind": "literal",
+                "value": "0 0 120 100"
+              }
+            },
             "children": [
               {
                 "kind": "element",
@@ -235,42 +217,39 @@
                   "start": 0,
                   "end": 1
                 },
-                "props": {
-                  "x": {
-                    "kind": "literal",
-                    "value": "20"
-                  },
-                  "y": {
-                    "kind": "literal",
-                    "value": "20"
-                  },
-                  "width": {
-                    "kind": "literal",
-                    "value": "80"
-                  },
-                  "height": {
-                    "kind": "literal",
-                    "value": "60"
-                  },
-                  "fill": {
-                    "kind": "literal",
-                    "value": "#ff0000"
-                  },
-                  "stroke": {
-                    "kind": "literal",
-                    "value": "#0000ff"
-                  },
-                  "stroke-width": {
-                    "kind": "literal",
-                    "value": "8"
-                  }
-                },
                 "style": [
+                  {
+                    "property": "strokeDashArray",
+                    "value": {
+                      "kind": "dashPattern",
+                      "dashes": [
+                        {
+                          "value": 60.0,
+                          "unit": "px"
+                        },
+                        {
+                          "value": 60.0,
+                          "unit": "px"
+                        }
+                      ]
+                    },
+                    "from": {
+                      "syntax": "inline",
+                      "text": "strokeDashArray: fixture",
+                      "location": {
+                        "file": "src/Fixture.tsx",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  },
                   {
                     "property": "strokeDashOffset",
                     "value": {
                       "kind": "length",
-                      "value": 3,
+                      "value": 5.0,
                       "unit": "px"
                     },
                     "from": {
@@ -303,7 +282,37 @@
                       }
                     }
                   }
-                ]
+                ],
+                "props": {
+                  "x": {
+                    "kind": "literal",
+                    "value": "20"
+                  },
+                  "y": {
+                    "kind": "literal",
+                    "value": "20"
+                  },
+                  "width": {
+                    "kind": "literal",
+                    "value": "80"
+                  },
+                  "height": {
+                    "kind": "literal",
+                    "value": "60"
+                  },
+                  "fill": {
+                    "kind": "literal",
+                    "value": "#ff0000"
+                  },
+                  "stroke": {
+                    "kind": "literal",
+                    "value": "#0000ff"
+                  },
+                  "stroke-width": {
+                    "kind": "literal",
+                    "value": "8"
+                  }
+                }
               }
             ]
           }

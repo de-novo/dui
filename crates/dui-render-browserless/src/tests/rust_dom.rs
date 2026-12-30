@@ -134,21 +134,21 @@ fn dropdown_positioning_can_probe_the_top_layer() {
 
 #[test]
 fn an_api_that_is_not_built_fails_with_its_name() {
-    fails("document.createRange();", "Document.createRange");
+    fails("document.createExpression();", "Document.createExpression");
     fails(
         "document.body.style.marginLeft='auto'; getComputedStyle(document.body).marginLeft;",
         "computed margin-left (it depends on the layout)",
     );
     fails(
-        "document.body.innerText; document.body.scrollLeft; document.createRange();",
-        "Document.createRange",
+        "document.body.innerText; document.body.scrollLeft; document.createExpression();",
+        "Document.createExpression",
     );
     fails("new Worker('/b.js');", "Worker constructor");
     fails("document.dir = 'rtl';", "Document.dir to write");
     // The page goes on, but its result would be wrong.
     fails(
-        "try { document.createRange(); } catch {}",
-        "Document.createRange",
+        "try { document.createExpression(); } catch {}",
+        "Document.createExpression",
     );
 }
 
@@ -156,10 +156,10 @@ fn an_api_that_is_not_built_fails_with_its_name() {
 fn a_page_finds_the_names_that_are_not_built() {
     let script = r#"
         const names = [Object.keys(Document.prototype), Reflect.ownKeys(Document.prototype)];
-        const own = Object.getOwnPropertyDescriptor(Document.prototype, "createRange");
+        const own = Object.getOwnPropertyDescriptor(Document.prototype, "createExpression");
         document.body.textContent = [
-            ...names.map((all) => all.includes("createRange")),
-            typeof own.value, "createRange" in document, typeof document.createRange,
+            ...names.map((all) => all.includes("createExpression")),
+            typeof own.value, "createExpression" in document, typeof document.createExpression,
         ].join();
     "#;
     let result = page(script, json!({})).expect("a result");
@@ -1025,5 +1025,192 @@ fn task_list_offsets_are_local_to_the_item_after_registration() {
     assert_eq!(
         root["children"][0]["value"],
         "12px,0px,5.5px,0px,0px,InvalidModificationError"
+    );
+}
+
+#[test]
+fn a_missing_font_sheet_does_not_hide_the_rules_after_the_import() {
+    let script = r#"
+        const root = document.getElementById("root");
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/outer.css";
+        const report = e => root.textContent = e.type + "/" + getComputedStyle(root).color;
+        link.addEventListener("load", report);
+        link.addEventListener("error", report);
+        document.head.appendChild(link);
+    "#;
+    let state = json!({"virtualClock": true, "environment":{"resources":{
+        "/outer.css":{"body":"@import \"https://static.test/a.css\"; #root{color:red}"}
+    }}});
+    let result = page(script, state).expect("denied import");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "error/rgb(255, 0, 0)"
+    );
+}
+
+#[test]
+fn a_script_reads_the_gap_before_and_after_its_sheet_loads() {
+    let result = page(
+        r##"
+        const root = document.getElementById("root");
+        const style = document.createElement("style");
+        style.textContent = "#root{row-gap:3px}";
+        document.head.append(style);
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/late.css";
+        const read = () => getComputedStyle(root).rowGap;
+        link.addEventListener("load", () => root.textContent += "/" + read());
+        document.head.append(link);
+        root.textContent = read();
+    "##,
+        json!({"virtualClock":true, "environment":{"resources":{"/late.css":{"body":"#root{row-gap:17px}"}}}}),
+    )
+    .expect("linked sheet");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "3px/17px"
+    );
+}
+
+#[test]
+fn an_autofill_animation_preserves_the_display_of_the_login_field() {
+    let result = page(r#"
+        const sheet = document.createElement("style");
+        sheet.textContent = "@keyframes reset { from { display: block } } input { display:block; animation: reset 10ms }";
+        document.head.append(sheet);
+        const field = document.body.appendChild(document.createElement("input"));
+        document.getElementById("root").textContent = getComputedStyle(field).display;
+    "#, json!({})).expect("login field");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "block"
+    );
+}
+
+#[test]
+fn a_collapsing_card_reads_the_transition_times() {
+    let result = page(
+        r#"
+        const card = document.getElementById("root");
+        card.style.transition = "height .35s ease";
+        const style = getComputedStyle(card);
+        card.textContent = [style.transitionDuration, style.transitionDelay].join();
+    "#,
+        json!({}),
+    )
+    .expect("card");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "0.35s,0s"
+    );
+}
+
+#[test]
+fn a_tooltip_arrow_uses_the_visible_tooltip_box() {
+    let result = page(
+        r#"
+        const tooltip = document.createElement("aside");
+        tooltip.style.cssText = "position:absolute; display:none";
+        const arrow = tooltip.appendChild(document.createElement("div"));
+        arrow.style.position = "absolute";
+        document.body.append(tooltip);
+        const hidden = arrow.offsetParent === null;
+        tooltip.style.display = "block";
+        document.getElementById("root").textContent = [hidden, arrow.offsetParent === tooltip,
+            tooltip.offsetParent === document.body].join();
+    "#,
+        json!({}),
+    )
+    .expect("tooltip");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "true,true,true"
+    );
+}
+
+#[test]
+fn mail_and_the_error_page_serialize_flex_and_font_names() {
+    let result = page(
+        r#"
+        const root = document.getElementById("root");
+        const s = root.style;
+        s.flexBasis = "auto";
+        s.flexGrow = "0";
+        s.flexShrink = "0";
+        s.flexDirection = "row";
+        s.flexWrap = "nowrap";
+        const mail = root.getAttribute("style");
+        s.cssText = 'font-family:system-ui,"Segoe UI",Roboto';
+        root.textContent = mail + "/" + s.cssText;
+    "#,
+        json!({}),
+    )
+    .expect("inline style");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        r#"flex: 0 0 auto; flex-flow: row;/font-family: system-ui, "Segoe UI", Roboto;"#
+    );
+}
+
+#[test]
+fn computed_editor_transform_keeps_an_identity_matrix() {
+    let result = page(
+        r#"
+        const root = document.getElementById("root");
+        root.style.transform = "translate(0)";
+        root.textContent = getComputedStyle(root).transform;
+    "#,
+        json!({}),
+    )
+    .expect("editor transform");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "matrix(1, 0, 0, 1, 0, 0)"
+    );
+}
+
+#[test]
+fn the_editor_measures_a_single_character() {
+    let result = page(
+        r#"
+        const text=document.getElementById("root").appendChild(document.createTextNode("x"));
+        const range=document.createRange();
+        range.setEnd(text,1);
+        range.setStart(text,0);
+        range.getClientRects();
+    "#,
+        json!({}),
+    )
+    .expect("cursor");
+    assert!(
+        result["measurementReads"]["reads"]
+            .as_array()
+            .expect("reads")
+            .iter()
+            .any(|r| r["api"] == "Range.getClientRects")
+    );
+}
+
+#[test]
+fn editor_rectangles_keep_signed_dimensions() {
+    let result = page(
+        r#"
+        const empty = new DOMRect();
+        if ([empty.x,empty.y,empty.width,empty.height,empty.left,new DOMRect(1).width].some(v=>v!==0)) throw Error("defaults");
+        empty.x=5;
+        if (empty.left!==5) throw Error("setter");
+        const r = new DOMRect(10, 20, -8, -6);
+        document.getElementById("root").textContent =
+            [r.x,r.y,r.width,r.height,r.left,r.top,r.right,r.bottom].join();
+    "#,
+        json!({}),
+    )
+    .expect("editor rectangle");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "10,20,-8,-6,2,14,10,20"
     );
 }

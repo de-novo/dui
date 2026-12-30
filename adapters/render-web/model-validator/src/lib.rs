@@ -4,6 +4,7 @@ pub mod cells;
 pub mod column;
 pub mod generate;
 pub mod model;
+mod shown;
 pub mod store;
 pub mod unproven;
 pub mod values;

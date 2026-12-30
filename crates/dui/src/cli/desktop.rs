@@ -193,6 +193,10 @@ pub(super) fn launch_desktop(tail: &[OsString]) -> Reply {
             .arg("--");
         c
     };
+    if dui_built_css::remote::offline() {
+        // The window is a process of its own and does not see `--offline`.
+        cmd.env("DUI_OFFLINE", "1");
+    }
     let output = cmd
         .args(arguments)
         // The window drops nothing when it closes. Its temporary files go with those of dui.

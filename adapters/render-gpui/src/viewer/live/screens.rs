@@ -55,6 +55,16 @@ struct Coming {
     since: f64,
 }
 
+/// What stands on the card of a page that used up its processor time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StandIn {
+    SavedPreview,
+    /// An earlier picture of the server.
+    Old,
+    /// The page as it was before its scripts knew all sizes.
+    Unfinished,
+}
+
 /// Why the picture over which it stands is not what the source says, with the server's reason.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LiveNotice {
@@ -74,6 +84,12 @@ pub enum LiveNotice {
     Silent(Vec<String>),
     /// The last change does not show.
     Old(Vec<String>),
+    /// The page used up its processor time. It can be opened again.
+    TimeLimit {
+        seconds: u64,
+        picture: StandIn,
+        reason: Vec<String>,
+    },
     /// The saved preview stands in for a local execution that is unavailable.
     Preview(Vec<String>),
     /// There is no picture of what the server has for this screen.
@@ -86,6 +102,24 @@ impl LiveNotice {
     /// For a run that no server is followed for, whose screens show the archive.
     pub fn cannot_follow(reason: &str) -> Self {
         Self::NotShown(lines(reason))
+    }
+
+    /// What stands on the card comes first, because a small one has no room for all of it. dui
+    /// cannot tell a slow computer from a script without an end.
+    fn time_limit(seconds: u64, picture: StandIn) -> Self {
+        let stands_there = match picture {
+            StandIn::SavedPreview => "Saved preview, not the running page.",
+            StandIn::Old => "Old picture, from an earlier run.",
+            StandIn::Unfinished => "Not final: a part is missing.",
+        };
+        let used = format!("The page used the full {seconds} s of processor time.");
+        let slow = "This computer may be too slow right now,".to_owned();
+        let endless = "or a script of the page does not end.".to_owned();
+        Self::TimeLimit {
+            seconds,
+            picture,
+            reason: vec![stands_there.to_owned(), used, slow, endless],
+        }
     }
 
     /// For a screen without a component. Its picture shows nothing.
@@ -133,6 +167,7 @@ impl LiveNotice {
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",
             Self::Old(_) => "Old: last change not shown",
+            Self::TimeLimit { .. } => "Over time limit: try again",
             Self::Preview(_) => "Saved preview",
             Self::NotShown(_) => "Current page not drawn",
             Self::Unbuilt(_) => "Maybe old: source is newer",
@@ -142,6 +177,7 @@ impl LiveNotice {
     /// What a card says that is too narrow for the title. A picture that is not final or not
     /// complete never stands there without a word.
     pub fn short_title(&self) -> Option<&'static str> {
+<<<<<<< HEAD
         match self {
             Self::Measuring | Self::Partial(_) => Some("Not final"),
             Self::Incomplete(_) => Some("Incomplete"),
@@ -154,6 +190,18 @@ impl LiveNotice {
             | Self::NotShown(_)
             | Self::Unbuilt(_) => None,
         }
+=======
+        let is_unfinished = matches!(
+            self,
+            Self::Measuring
+                | Self::Partial(_)
+                | Self::TimeLimit {
+                    picture: StandIn::Unfinished,
+                    ..
+                }
+        );
+        is_unfinished.then_some("Not final")
+>>>>>>> origin/main
     }
 
     /// The part of the reason that a card has room for.
@@ -171,6 +219,7 @@ impl LiveNotice {
             | Self::Opening(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
+            | Self::TimeLimit { reason, .. }
             | Self::Preview(reason)
             | Self::NotShown(reason)
             | Self::Unbuilt(reason) => reason,
@@ -308,10 +357,17 @@ impl LiveScreens {
             LiveCondition::Loading | LiveCondition::Opening(_) | LiveCondition::Computing => {
                 return None;
             }
+<<<<<<< HEAD
             LiveCondition::Current | LiveCondition::Incomplete(_) | LiveCondition::Silent(_) => {
                 true
             }
             LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
+=======
+            LiveCondition::Current | LiveCondition::Silent(_) => true,
+            LiveCondition::Failed(_)
+            | LiveCondition::TimeLimit { .. }
+            | LiveCondition::Unbuilt(_) => false,
+>>>>>>> origin/main
         };
         live.number.map(|number| (number, current))
     }
@@ -361,9 +417,10 @@ impl LiveScreen {
                 let refused = self.refused.clone().map(LiveCondition::Failed);
                 refused.unwrap_or_else(|| self.said.clone())
             }
-            LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => {
-                self.said.clone()
-            }
+            LiveCondition::Loading
+            | LiveCondition::Failed(_)
+            | LiveCondition::TimeLimit { .. }
+            | LiveCondition::Unbuilt(_) => self.said.clone(),
         }
     }
 
@@ -408,7 +465,11 @@ impl LiveScreen {
         let condition = self.condition();
         let reason = match &condition {
             LiveCondition::Failed(reason)
+<<<<<<< HEAD
             | LiveCondition::Incomplete(reason)
+=======
+            | LiveCondition::TimeLimit { reason, .. }
+>>>>>>> origin/main
             | LiveCondition::Opening(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
@@ -450,6 +511,13 @@ impl LiveScreen {
             {
                 Some(LiveNotice::Preview(lines(&reason)))
             }
+            LiveCondition::TimeLimit { seconds, .. } => {
+                let picture = match self.number {
+                    Some(_) => StandIn::Old,
+                    None => StandIn::SavedPreview,
+                };
+                Some(LiveNotice::time_limit(seconds, picture))
+            }
             LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
@@ -461,10 +529,19 @@ impl LiveScreen {
 /// none of them current, but one can stand there until the final picture is painted.
 fn not_final(condition: LiveCondition) -> LiveNotice {
     match condition {
+<<<<<<< HEAD
         LiveCondition::Loading
         | LiveCondition::Current
         | LiveCondition::Incomplete(_)
         | LiveCondition::Computing => LiveNotice::Measuring,
+=======
+        LiveCondition::Loading | LiveCondition::Current | LiveCondition::Computing => {
+            LiveNotice::Measuring
+        }
+        LiveCondition::TimeLimit { seconds, .. } => {
+            LiveNotice::time_limit(seconds, StandIn::Unfinished)
+        }
+>>>>>>> origin/main
         LiveCondition::Opening(reason)
         | LiveCondition::Silent(reason)
         | LiveCondition::Failed(reason)
@@ -494,6 +571,7 @@ mod tests {
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
+            LiveNotice::time_limit(10, StandIn::Old),
             LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
@@ -524,6 +602,22 @@ mod tests {
             picture(LiveCondition::Loading, Some(4)).notice(),
             Some(LiveNotice::Loading)
         );
+        let slow = json!({"condition": "failed", "timeLimitMs": 10000,
+            "reason": "cpu time 10020 ms exceeds the 10000 ms work budget"});
+        let slow = LiveCondition::parse(&slow).expect("a condition");
+        for (number, stands_there) in [
+            (None, "Saved preview, not the running page."),
+            (Some(4), "Old picture, from an earlier run."),
+        ] {
+            let notice = picture(slow.clone(), number).notice().expect("a notice");
+            assert_eq!(notice.title(), "Over time limit: try again");
+            assert_eq!(notice.reason_on_card()[0], stands_there);
+            assert_eq!(
+                notice.reason()[1..].join(" "),
+                "The page used the full 10 s of processor time. This computer may be too slow \
+                 right now, or a script of the page does not end."
+            );
+        }
         let saved = || "a.css was saved".to_owned();
         let opening = picture(LiveCondition::Opening(saved()), Some(4)).notice();
         assert_eq!(opening, Some(LiveNotice::Opening(vec![saved()])));
@@ -605,6 +699,14 @@ mod tests {
         let reason = vec!["a.js: not found".to_owned()];
         assert_eq!(screens.notice("home"), Some(LiveNotice::Partial(reason)));
         assert_eq!(screens.settled("home"), Some((1, false)));
+
+        let slow = json!({"condition": "failed", "timeLimitMs": 10000, "reason": "cpu time"});
+        let slow = LiveCondition::parse(&slow).expect("a condition");
+        hear(&mut screens, slow, false);
+        let said = screens.notice("home").expect("a notice");
+        assert_eq!(said.title(), "Over time limit: try again");
+        assert_eq!(said.reason()[0], "Not final: a part is missing.");
+        assert_eq!(said.short_title(), Some("Not final"));
 
         // Nothing else that the server says about the page hides that, on a card of any width.
         let saved = || "a.css was saved".to_owned();

@@ -18,7 +18,7 @@ mod unproven;
 use crate::property_values;
 use amendments::overlaid_property_grammar;
 use definition::parsed_grammar;
-use matcher::{BUDGET, Matcher};
+use matcher::{BUDGET, Matcher, text_verdict};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -180,6 +180,16 @@ pub fn validate_value(css_property: &str, value_text: &str) -> GrammarVerdict {
     }
 }
 
+/// Match a value against a grammar that is not one of a property, such as one of a descriptor.
+pub fn validate_text(grammar: &str, value_text: &str) -> GrammarVerdict {
+    match tokenize_value(value_text) {
+        Some(tokens) if tokens.is_empty() => GrammarVerdict::Invalid,
+        Some(tokens) if contains_var_like(&tokens) => GrammarVerdict::Unknown,
+        Some(tokens) => text_verdict(grammar, &tokens),
+        None => GrammarVerdict::Unknown,
+    }
+}
+
 /// Whether a browser would drop this declaration at parse time because its value does
 /// not match the property grammar. Only a definite mismatch counts; anything the
 /// grammar data or the matcher cannot prove invalid stays in the cascade.
@@ -231,6 +241,23 @@ mod tests {
             "inherit",
         ] {
             assert_ne!(verdict(property, valid), GrammarVerdict::Invalid, "{valid}");
+        }
+    }
+
+    #[test]
+    fn angles_stay_in_the_range_of_their_grammar() {
+        // Chrome 159.
+        for (value, wanted) in [
+            ("oblique 80deg", GrammarVerdict::Valid),
+            ("oblique 100deg", GrammarVerdict::Invalid),
+            ("oblique -91deg", GrammarVerdict::Invalid),
+            ("oblique 90grad", GrammarVerdict::Valid),
+            ("oblique 0.25turn", GrammarVerdict::Valid),
+            // Chrome keeps the first and drops the second. The standard has it the other way.
+            ("oblique 1turn", GrammarVerdict::Unknown),
+            ("oblique 100grad", GrammarVerdict::Unknown),
+        ] {
+            assert_eq!(verdict("font-style", value), wanted, "{value}");
         }
     }
 
