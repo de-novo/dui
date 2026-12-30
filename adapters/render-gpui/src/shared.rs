@@ -66,6 +66,7 @@ mod glyph_baseline;
 mod glyph_ink;
 mod group;
 mod hidden_boxes;
+mod hit;
 mod image_content;
 mod image_loads;
 mod image_paint;

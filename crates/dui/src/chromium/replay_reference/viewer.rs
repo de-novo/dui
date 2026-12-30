@@ -56,6 +56,8 @@ impl Serving {
     ) -> Result<(Self, Url)> {
         command
             .env("HOME", home)
+            // The browser that it is compared with is in this zone too.
+            .env("TZ", "UTC")
             .arg(run)
             .args(["--port", "0", "--viewer", "gpui"]);
         if let Some(port) = server {

@@ -26,7 +26,7 @@
 
 `--execute-site-prefix`로 문서를 실행할 때는 원본 요소의 `hidden`, `inert`, `aria-hidden` 상태를 실행 전후에 각각 비교한다. `hidden`을 지우고 `inert`로 바꾸면 다른 상태가 그대로여도 [문서 연결 검사](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)를 통과하지 못한다.
 
-소스나 미디어 제공자가 없고 초기 상태가 확인된 오디오 또는 비디오에서 `buffered`, `played`, `seekable`을 읽을 때마다 새로 비어 있는 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 스냅샷을 만든다. 예를 들어 `video.buffered.start(0)`은 `IndexSizeError`를 던진다. [Rust 규칙](../../adapters/browserless-execute/rules/media.rs)은 미디어 상태를 확인하고 숫자 인덱스를 unsigned long으로 변환한 뒤 각 구간의 범위를 검사한다. [Window 테스트](../../crates/dui-render-browserless/tests/media_ranges.rs)에서 인자 변환과 다른 창의 메서드 호출을 확인한다.
+소스나 미디어 제공자가 없고 초기 상태가 확인된 오디오 또는 비디오에서 `buffered`, `played`, `seekable`을 읽을 때마다 새로 비어 있는 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 스냅샷을 만든다. 예를 들어 `video.buffered.start(0)`은 `IndexSizeError`를 던진다. [Rust 규칙](../../adapters/browserless-execute/rules/media.rs)은 미디어 상태를 확인하고 숫자 인덱스를 unsigned long으로 변환한 뒤 각 구간의 범위를 검사한다. [Window 테스트](../../crates/dui-render-browserless/tests/media_ranges.rs)에서 인자 변환과 다른 창의 메서드 호출을 확인한다. 페이지에는 코드 네 개가 있는 `MediaError`도 있다. 플레이어가 모듈을 불러올 때 이 코드를 읽을 수 있기 때문이다. dui는 미디어를 재생하지 않으므로 이 오류를 가진 요소는 없다.
 
 시간 범위를 알 수 없다면 `missingBrowserApis`에서 해당 `HTMLMediaElement` 접근자를 확인한다. 이 스냅샷의 길이나 양 끝점을 읽으면 `NotSupportedError`가 발생한다. 이전에 얻은 빈 스냅샷은 그대로 비어 있다. [`media.empty-buffered-start`](../../fixtures/web-api/cases.json)와 [CLI 예제](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs)를 비교한다. 디코딩, 재생, 비어 있지 않은 구간을 검증하려면 실행 증거가 더 필요하다.
 
@@ -159,11 +159,15 @@ cargo test --locked -p dui-render-browserless
 
 **같은 말을 되풀이하는 서버.** 서버 메시지 하나가 다른 화면도 바꾸는지 알기 위해 dui는 그 화면들이 불러온 파일을 서버에 요청한다. 많은 서버는 이런 요청이 있을 때마다 열려 있는 모든 페이지에 메시지를 보낸다. `next dev`는 방금 렌더링한 문서를 알리고, Vite는 컴파일되지 않는 파일의 오류를 다시 보낸다. 같은 열린 페이지가 이미 받은 값만 담고(묶음과 순서는 달라도 된다) 페이지도 바꾸지 않는 메시지는 바로 새 확인을 시작하지 않으며 다른 화면을 기다리게 하지도 않는다. 서버가 저장을 같은 말로 알릴 수도 있으므로 dui는 약 5초 안에 모든 화면을 한 번 더 확인한다. 페이지가 처음 받는 값이 든 메시지는 바로 확인을 시작한다.
 
+**시간 제한을 넘은 화면.** 따라가는 화면의 페이지는 프로세서 시간을 10초까지 쓸 수 있다. 느리거나 바쁜 컴퓨터에서는 시간이 더 필요할 수 있고, 끝나지 않는 스크립트는 항상 제한을 넘는다. dui는 둘을 구별할 수 없다. 이때 카드에 `Over time limit: try again`과 두 가지 원인이 함께 나온다. 마지막 그림이나 저장된 미리보기가 남으며, 이유의 첫 줄이 둘 중 무엇인지 알린다. `Old picture, from an earlier run.` 또는 `Saved preview, not the running page.`이다. 모든 크기가 반영되지 않은 그림만 있었다면 그 줄은 `Not final: a part is missing.`이다. 화면의 상세 정보에 있는 `Try again` 버튼은 같은 제한으로 페이지를 한 번 더 연다. 제한에 도달한 다른 화면을 선택해도 그 화면을 다시 연다. `/api/live`는 실패한 화면이 도달한 제한을 `timeLimitMs`로 알려 준다. 쿼리의 `tries=N`을 전보다 하나 늘리면 다시 시도한다.
+
 **주소에 매개변수가 있는 화면.** `--server`를 쓰면 dui는 선택한 상태가 정한 주소로 이런 화면을 연다. 정한 주소가 없으면 각 매개변수를 `mock`으로 채운다. `/tag/:tag`는 `/tag/mock`으로 열린다. 이때 브라우저 뷰어의 캡션에 `mock data`가 표시되고 Inspect 탭에 그 주소가 나온다. `dui desktop`에서는 카드의 배지에 `목 데이터`가 표시된다. 앱 자체의 "찾을 수 없음" 화면이 나올 수도 있다. `/docs/*`처럼 뒤에 오는 세그먼트 수가 정해지지 않은 주소에는 이런 값이 없으므로, 카드가 값이 필요하다고 알린다.
 
 **dui가 따라갈 수 없는 서버.** dui는 프로젝트의 어떤 파일이 화면으로 이어지는지 알아야 한다. 프로젝트에서 진입 파일을 찾지 못하거나 프로젝트 폴더가 없으면 두 뷰어 모두 저장된 미리보기를 유지하고, 모든 카드 위에 이유를 표시하며, 현재 페이지를 요청하지 않는다. 다른 알림처럼, 글자를 넣기에 너무 작은 카드는 확대하면 이유를 보여 준다. `dui serve`의 실행 목록에서 이런 실행은 `cannotFollow`에 이유가 있고 `liveAvailable`은 `false`이며 `followsServer`는 없다. Angular 프로젝트의 지도에는 라우트가 있고 진입 파일은 없다. 이때 dui는 저장할 때마다 라우트를 다시 읽고 각 라우트를 서버에서 연다. 그래서 새 라우트에도 카드가 생긴다.
 
 **추적 중인 페이지가 직접 보내는 요청.** 애플리케이션이 `fetch`나 `XMLHttpRequest`로 보내는 요청은 실행 중인 서버로 가지 않는다. 그 서버가 요청을 실제 백엔드로 넘길 수 있기 때문이다. 서버의 변경 알림을 적용하는 동안 페이지가 요청하는 것만 서버로 간다. 번역 파일처럼 애플리케이션의 `public` 폴더에 있는 파일을 `GET`으로 요청하면 디스크의 그 파일로 답한다. 그 밖의 요청은 모두 대기하므로 화면에는 백엔드를 기다리는 동안 그리는 모습이 나온다. 이름이 다른 공개 폴더와 기본 경로 아래에 있는 애플리케이션은 아직 인식하지 못하며, 그 요청도 대기한다.
+
+**시간대.** `--server`를 쓰면 페이지는 서버와 브라우저처럼 컴퓨터의 시간대를 쓰며, 결과에 그 시간대를 기록한다. 열린 페이지는 시작할 때의 시간대를 유지한다. 컴퓨터의 시간대를 바꾼 뒤에는 `dui`를 다시 시작한다. `--server`가 없으면 페이지는 UTC로 실행된다.
 
 **빌드가 없는 Next.js.** `--server`를 쓰면 모든 페이지를 실행 중인 서버에서만 받으므로 프로덕션 빌드가 필요 없다. `next dev`만 실행한 Next.js 앱도 화면을 표시하고, 오래된 빌드가 있는 앱은 서버가 현재 보내는 화면을 표시한다. `--server`가 없으면 `next build`가 만든 결과를 그린다.
 
@@ -269,7 +273,7 @@ iOS 증거를 수집할 때는 iPhone 시뮬레이터에 앱의 시뮬레이터 
 | `Backspace`, **Back** | 이전 화면으로 돌아가 상태, 고른 요소와 지도 위치를 복원합니다 |
 | `Shift+Backspace`, **Forward** | Back으로 취소한 이동을 다시 합니다. 새로 이동하면 이 기록은 지워집니다 |
 
-텍스트 입력란에 포커스가 있으면 이 키들은 특별한 동작을 하지 않습니다. 드래그하면 그대로 지도가 움직입니다. 기록은 100단계까지 유지하고 사라진 화면은 건너뜁니다.
+텍스트 입력란에 포커스가 있으면 이 키들은 특별한 동작을 하지 않습니다. 드래그하면 그대로 지도가 움직입니다. 기록은 100단계까지 유지하고 사라진 화면은 건너뜁니다. 클릭은 페이지를 그리는 순서에서 가장 앞에 있는 상자가 받습니다. 모델에는 아직 `pointer-events`가 없으므로, 실제 페이지에서 클릭을 통과시키는 상자도 여기서는 클릭을 받습니다.
 
 선택한 카드 아래의 막대는 포인터가 가리키는 링크(가는 윤곽선)나 고른 링크(굵은 윤곽선)를 설명합니다.
 
@@ -595,7 +599,7 @@ cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --out report.json --fail-on-wrong
 ```
 
-다음 명령으로 저장한 상자를 같은 참조 데이터와 비교한다. `--boxes`를 생략하면 필요한 경우 render-web을 빌드하고 Chrome에서 상자를 내보낸다.
+다음 명령으로 상자를 같은 참조 데이터와 비교한다. `--boxes`는 필수다.
 
 ```sh
 cargo run --locked -p dui-check --example chrome-oracle -- geometry \
@@ -618,6 +622,7 @@ dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
 - 따로 배치되는 인라인 수준 상자 안의 고정 상자나 sticky 상자는 그 상자와 함께 움직인다.
 - 뷰포트의 스크롤바는 공간을 차지하지 않으며, 오른쪽에서 왼쪽으로 쓰는 페이지는 음수 위치로 스크롤하지 않는다.
 - 변형이 미해결인 상자는 자리가 없다. 보고서는 이 상자를 미검증으로 남긴다.
+- `system-ui`처럼 페이지가 직접 제공하지 않는 글꼴의 글은 dui 뷰어가 그리는 대로 뷰어의 글꼴로 측정한다. Chrome은 컴퓨터에 설치된 글꼴을 쓴다. 해당 행도 비교에 포함되며, 이런 차이는 레이아웃이 아니라 글꼴에서 올 수 있으므로 보고서의 `machineFonts`에 글꼴 이름을 적는다.
 
 참조 캡처를 명시적으로 실행하려면 다음 명령을 사용한다. 로컬 빌드에서는 `--url URL`을 `--html dist/index.html --root dist`로 바꾼다. 진입 파일과 리소스는 제공 루트 안에 둔다. 도구는 실행 중인 브라우저 버전과 UA 기준 자료 버전을 표준 오류에 구분해 출력한다. 글꼴 최솟값 두 개를 직접 지정하지 않으면 기준 자료를 사용한다. `npm run test:oracle-alignment`로 `en-US`와 `ko-KR`에서 워커와 Chrome을 비교한다. 브라우저 검사를 건너뛰면 동등성은 미검증 상태다.
 
@@ -630,7 +635,7 @@ cargo run --locked -p dui-check --example capture-chrome-reference -- --capture 
 ```
 
 1. 확장에 쓴 프로덕션 빌드 산출물 전체와 참조를 캡처할 때 제공한 산출물 전체를 보존한다. 수집 시점에 각 불변 아카이브의 SHA-256을 기록하고 `--model-build-sha256 HEX --chrome-build-sha256 HEX`로 두 해시를 전달한다. 도구는 이 기록을 신뢰한다. 모르는 해시는 생략한다. 소스 리비전이나 스타일시트 해시, 같은 디렉터리 이름만으로 두 빌드를 식별할 수 없다.
-2. 기록한 확장 크기를 `--model-width PX --model-height PX`로 전달한다. `--boxes`를 쓰면 저장된 박스가 같은 확장과 뷰포트에서 나왔는지 확인한다. Chrome 덤프는 `viewport`와 최종 `url`을 제공한다. 최종 경로를 `executedDocument.url` 또는 컴포넌트의 유일한 화면 경로와 대조한다. 쿼리와 프래그먼트 차이도 반영한다.
+2. 기록한 확장 크기를 `--model-width PX --model-height PX`로 전달한다. `--boxes`의 박스가 같은 확장과 뷰포트에서 나왔는지 확인한다. Chrome 덤프는 `viewport`와 최종 `url`을 제공한다. 최종 경로를 `executedDocument.url` 또는 컴포넌트의 유일한 화면 경로와 대조한다. 쿼리와 프래그먼트 차이도 반영한다.
 3. 같은 단계를 비교한다. 참조가 `settle.settled: true`이면 `dui expand --execute --execute-time-ms settle`로 안정된 상태를 선택하고 `executedDocument.time.selection`을 확인한다. 초기 HTML 문서에는 스크립트 효과가 아직 반영되지 않았다. 통합 실행 결과로는 정확한 단계를 입증할 수 없다.
 
 `matched`일 때만 이 필드들의 일치가 확인된다. 행의 변화를 회귀로 판단하기 전에 참조 유효성과 기존 검증 제외 항목을 확인한다. `inconsistent` 또는 `insufficient`이면 원본 행은 탐색에만 쓴다. `conflicts`와 `missing`을 확인하고 조건이 맞는 근거를 다시 수집한다. `provenance`가 없는 이전 보고서도 탐색에만 쓴다.

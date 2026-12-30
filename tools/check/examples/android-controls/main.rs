@@ -31,7 +31,6 @@ mod ledger;
 mod lengths;
 mod model;
 mod placement;
-mod registration;
 mod render;
 mod resources;
 mod shapes;
@@ -167,7 +166,7 @@ fn capture(out: &Path, mode: &str) -> Result<()> {
 
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
-    let usage = "expected check [options], registration, lengths-host|sizing-host OUT, \
+    let usage = "expected check [options], lengths-host|sizing-host OUT, \
         direct SOURCE OUT [ORIGINALS], replay SOURCE OUT, compare|steps|dashes|positions DIR, \
         tables DIR OUT or reuse SAVED FRESH";
     if args.first().is_some_and(|mode| mode == "check") {
@@ -182,7 +181,6 @@ fn main() -> Result<()> {
         args => args,
     };
     match args {
-        [mode] if mode == "registration" => registration::audit(),
         [mode, out] if mode.ends_with("-host") => capture(&std::path::absolute(out)?, mode),
         [mode, dir] if mode.starts_with("shapes-") => shapes::run(mode, Path::new(dir), &renderer),
         [mode, dir] if mode.starts_with("placement-") => {
