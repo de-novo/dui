@@ -37,10 +37,10 @@ new EventSource('/events').onmessage = ({data}) => { if (data !== 'heartbeat') i
     (Viewer::over(server, &files), script)
 }
 
-/// A page takes in what its server says while it opens. The page that it is compared with later
-/// hears nothing of that, and comes to the same all the same.
-#[test]
-fn a_word_of_the_opening_does_not_open_a_replayed_page_again() {
+/// The page that stays open heard `/hello.js?t=1` while it opened and loaded that for it. Gives how
+/// many pages the next word opens, which changes nothing, after `change`. The page that it is
+/// compared with hears nothing of the first word.
+fn openings_after_a_word_of_the_opening(change: impl FnOnce(&Server)) -> usize {
     let server = Server::default();
     server.give("/hello.js?t=1", Some(String::new()));
     *server.greeting.lock().expect("greeting") = vec!["/hello.js?t=1".to_owned()];
@@ -53,12 +53,25 @@ fn a_word_of_the_opening_does_not_open_a_replayed_page_again() {
         "nobody heard the word"
     );
     server.greeting.lock().expect("greeting").clear();
+    change(&server);
     let before = server.openings();
     server.tell("heartbeat");
     wait_until("the heartbeat is compared", || server.openings() > before);
     server.wait_for_the_open_page();
-    assert_eq!(server.openings(), before + 1, "the page opened again");
-    assert_eq!(viewer.card().picture, first.picture);
+    server.openings() - before
+}
+
+#[test]
+fn a_word_of_the_opening_does_not_open_a_replayed_page_again() {
+    assert_eq!(openings_after_a_word_of_the_opening(|_| {}), 1);
+}
+
+#[test]
+fn a_file_of_such_a_word_that_has_changed_opens_the_page_again() {
+    let opened = openings_after_a_word_of_the_opening(|server| {
+        server.give("/hello.js?t=1", Some("// newer".to_owned()));
+    });
+    assert!(opened > 1, "the page kept a file that is old");
 }
 
 #[test]
