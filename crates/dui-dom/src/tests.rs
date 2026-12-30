@@ -1272,6 +1272,20 @@ fn a_form_cloned_during_formdata_has_its_own_guard() {
 }
 
 #[test]
+fn scroll_offsets_belong_to_one_element_and_are_not_cloned() {
+    start("<section></section>");
+    let el = query("section");
+    assert_eq!(get(el, "scrollTop"), Value::Number(0.0));
+    set(el, "scrollTop", Value::Number(33.5));
+    set(el, "scrollLeft", Value::Number(-2.5));
+    let copy = id(call(el, "cloneNode", &[false.into()]));
+    assert_eq!(get(copy, "scrollTop"), Value::Number(0.0));
+    assert_eq!(get(el, "scrollTop"), Value::Number(33.5));
+    assert_eq!(get(el, "scrollLeft"), Value::Number(-2.5));
+    assert_eq!(get(query("html"), "scrollLeft"), Value::Number(0.0));
+}
+
+#[test]
 fn a_script_changes_the_media_of_a_rule() {
     start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
     let object = |id: u32, name: &str| get(id, name).object().expect("an object");

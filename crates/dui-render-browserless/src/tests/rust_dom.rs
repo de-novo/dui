@@ -124,8 +124,8 @@ fn an_api_that_is_not_built_fails_with_its_name() {
         "computed width (it depends on the layout)",
     );
     fails(
-        "document.body.innerText; document.body.scrollLeft;",
-        "Element.scrollLeft",
+        "document.body.innerText; document.body.scrollLeft; document.createRange();",
+        "Document.createRange",
     );
     fails("new Worker('/b.js');", "Worker constructor");
     fails("document.dir = 'rtl';", "Document.dir to write");

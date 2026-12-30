@@ -31,7 +31,6 @@ src/lib.rs: tests::popover::validity_force_cancel_and_reflection
 src/lib.rs: tests::rendered_text::fragment_offsets_preserve_surrogates
 src/lib.rs: tests::scheduling::messages::an_inherited_frame_origin_uses_the_surrounding_document_for_delivery
 src/lib.rs: tests::scheduling::queue::cancellation_checks_the_realm_and_task_kind
-src/lib.rs: tests::scroll::dictionary_members_run_once_and_conversion_failures_reject_promises
 src/lib.rs: tests::timers::classic::text_handlers_of_a_child_frame_declare_names_in_that_frame
 src/lib.rs: tests::windows::decoded_images_and_realm_errors
 src/lib.rs: tests::windows::image_requests_stay_in_the_frame
@@ -125,9 +124,6 @@ tests/document_worker/main.rs: style_blocks::a_listener_hears_of_every_version_a
 tests/document_worker/main.rs: window_facts::a_frame_has_the_size_of_its_element_and_the_document_around_it_keeps_its_own
 tests/document_worker/main.rs: window_facts::a_rule_and_match_media_give_one_answer_to_a_query
 tests/dom_node_identity.rs: internal_geometry_and_effects_never_evaluate_a_pages_node_type
-tests/element_scroll.rs: an_unresolved_or_stale_scroll_cannot_restore_an_earlier_position
-tests/element_scroll.rs: element_scroll_uses_local_metrics_and_withholds_unproven_effects
-tests/element_scroll.rs: scroll_evidence_belongs_to_the_selected_document_and_adds_no_layout_reads
 tests/email_input.rs: all_windows_use_live_controls_without_calling_shadow_properties_or_converting_twice
 tests/email_input.rs: the_end_of_a_long_list_and_unpaired_utf16_units_survive_the_host_boundary
 tests/form_data.rs: attribute_scans_leave_the_current_formdata_slot_alone
