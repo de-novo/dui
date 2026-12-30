@@ -56,8 +56,8 @@ fn written(name: &str, value: &str) -> String {
         }
         "transform" => transform_text(value).unwrap_or_else(|| value.into()),
         "translate" => lengths(value, 0),
-        // The four lengths of a rectangle can come without commas.
-        "clip" => lengths(value, 1)
+        // The four lengths of a rectangle can come without commas. A calculation in it stays as given.
+        "clip" if value.matches('(').count() == 1 => lengths(value, 1)
             .split([' ', ','])
             .filter(|length| !length.is_empty())
             .collect::<Vec<_>>()
@@ -766,3 +766,8 @@ pub const MEMBERS: &[Member] = &[
         Ok(super::address::resolve(&href, &base)?.into())
     }),
 ];
+
+#[test]
+fn transparent_background_serializes_as_the_initial_shorthand() {
+    assert_eq!(text(&parse("background: transparent")), "background: none;");
+}

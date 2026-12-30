@@ -222,6 +222,12 @@ fn markup_goes_in_and_comes_out() {
             .map(lists::length),
         Some(Ok(0))
     );
+    set(body, "innerHTML", "<style></style>".into());
+    for sheet in ["a > b {}", "", "i {}"] {
+        set(query("style"), "innerHTML", sheet.into());
+        assert_eq!(html(query("style")), sheet);
+    }
+    set(body, "innerHTML", text.into());
     let made = id(call(
         DOCUMENT,
         "createElement",
@@ -672,6 +678,11 @@ fn a_length_of_zero_gets_its_unit() {
         ("borderRadius", "0 / 0 1px", "0px / 0px 1px"),
         ("clip", "rect(0 0 0 0)", "rect(0px, 0px, 0px, 0px)"),
         ("clip", "rect(0,1px,auto,0)", "rect(0px, 1px, auto, 0px)"),
+        (
+            "clip",
+            "rect(calc(1px + 2px) 0 0 0)",
+            "rect(calc(1px + 2px) 0 0 0)",
+        ),
         ("width", "calc(0 * 1px)", "calc(0 * 1px)"),
         ("lineHeight", "0", "0"),
     ] {
@@ -1264,4 +1275,15 @@ fn a_script_changes_the_media_of_a_rule() {
     assert_eq!(get(whole, "mediaText"), "print".into());
     let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
     assert!(error.contains("MediaList of a whole sheet"), "{error}");
+}
+
+#[test]
+fn resting_pages_have_no_transition_animation_or_mask() {
+    has_style(
+        "::view-transition-old(root), ::view-transition-new(*) {animation-name: fade}",
+        "<div id=a>",
+        "animation-name mask",
+        &["none", "none"],
+    );
+    assert!(styles("#a {mask-image:url(a.svg)}", "<div id=a>", "#a", "mask")[0].is_err());
 }
