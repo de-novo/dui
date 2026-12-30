@@ -600,6 +600,31 @@ fn spaces_set_a_custom_property_but_the_empty_string_removes_it() {
 }
 
 #[test]
+fn the_chat_border_keeps_the_zero_width_and_reset_parts() {
+    start("<div></div>");
+    let style = get(query("div"), "style").object().expect("style");
+    for css in [
+        "border: none; border-width: 0px",
+        "border: 0",
+        "border: 0px",
+    ] {
+        set(style, "cssText", css.into());
+        assert_eq!(get(style, "cssText"), "border: 0px;".into());
+        assert_eq!(get(style, "border"), "0px".into());
+    }
+    set(style, "border", "none".into());
+    set(style, "borderWidth", "0px".into());
+    assert_eq!(get(style, "cssText"), "border: 0px;".into());
+    assert_eq!(get(style, "border"), "0px".into());
+    set(
+        style,
+        "cssText",
+        "border: none; border-color: red; border-width: 0".into(),
+    );
+    assert_eq!(get(style, "borderColor"), "red".into());
+}
+
+#[test]
 fn a_chart_and_a_menu_serialize_their_style_values() {
     start("<div></div>");
     let style = get(query("div"), "style").object().expect("style");

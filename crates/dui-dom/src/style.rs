@@ -226,7 +226,33 @@ pub fn parse(text: &str) -> Vec<Declaration> {
             all.push((name, (value, important)));
         }
     }
+    combine_zero_border(&mut all);
     all
+}
+
+/// A zero width with the other parts still reset serializes as just "border: 0px".
+/// Preserve other border overrides, including logical sides, and mixed priorities.
+fn combine_zero_border(all: &mut Vec<Declaration>) {
+    let Some(width) = all
+        .iter()
+        .position(|(name, (v, _))| name == "border-width" && v == "0px")
+    else {
+        return;
+    };
+    let Some(border) = all[..width].iter().rposition(|(name, _)| name == "border") else {
+        return;
+    };
+    let (_, (value, priority)) = &all[border];
+    if !(value.eq_ignore_ascii_case("none") || value == "0px")
+        || *priority != all[width].1.1
+        || all[border + 1..]
+            .iter()
+            .any(|(name, _)| name == "all" || name.starts_with("border-") && name != "border-width")
+    {
+        return;
+    }
+    all.remove(width);
+    all[border].1.0 = "0px".into();
 }
 fn important(value: &str) -> (&str, bool) {
     let found = value.rsplit_once('!');
@@ -360,6 +386,9 @@ impl Dom {
                 Some(at) => all[at].1 = new,
                 None => all.push((name.to_owned(), new)),
             }
+        }
+        if name == "border-width" {
+            combine_zero_border(&mut all);
         }
         let serialized = text(&all);
         // Repeating an axis already supplied by a shorthand also leaves the block alone.
