@@ -280,10 +280,10 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
         "(globalThis.all ??= []).push(own); own.append(",
     ));
     assert_eq!(holds["failure"]["code"], "memory-cap-exceeded");
-    // A page that can see its garbage go would see this too, so nothing is freed for it.
+    // For a page that can see its garbage go, only what the document uses decides.
     for watch in ["new WeakRef({});", "new FinalizationRegistry(() => {});"] {
         let watches = page(&format!("{watch} {ends}"));
-        assert_eq!(watches["failure"]["code"], "memory-cap-exceeded", "{watch}");
+        assert_eq!(watches["failure"], Value::Null, "{watch}: {watches}");
     }
 
     // What the page has left finds everything as it was.
@@ -322,7 +322,7 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
     );
 }
 
-/// Far below the cap, the document frees what a page has dropped once that is more than 32 MiB.
+/// Far below the cap, the document frees what a page has dropped once that is more than 8 MiB.
 /// So many objects are named in more than the usual room for texts.
 #[test]
 fn a_page_that_draws_again_and_again_does_not_grow() {
@@ -341,6 +341,74 @@ fn a_page_that_draws_again_and_again_does_not_grow() {
     let dropped = draws("");
     let kept = draws("(globalThis.all ??= []).push(root.firstChild);");
     assert!(dropped < 24 && kept > 40, "{dropped} and {kept} MiB");
+}
+
+/// A page can draw which of its elements are collected. V8 collects at moments of its own, which the
+/// load and the cap move, but an element only goes when the document lets go of it.
+#[test]
+fn a_page_sees_its_elements_go_at_the_same_moments_in_each_run() {
+    // The worker itself keeps elements of the markup, and until the report those of later scripts.
+    let page = "<!doctype html><body><div id=own></div><div id=root></div><script>
+        const registry = new FinalizationRegistry((held) => root.append('gone ' + held + ' '));
+        const seen = [];
+        for (let i = 0; i < 24; i++) {
+            const element = document.createElement('b');
+            own.append(element);
+            seen.push(new WeakRef(element));
+            registry.register(element, i);
+        }
+        let round = 0;
+        const draw = () => {
+            const list = document.createElement('ul');
+            for (let i = 0; i < 1000; i++) {
+                const item = document.createElement('li');
+                item.append('text ' + i);
+                item.addEventListener('click', () => list);
+                list.append(item);
+            }
+            Array.from({ length: 60_000 }, (_, i) => ({ i }));
+            root.replaceChildren(list);
+            own.firstChild?.remove();
+            // To ask keeps it for the task, so each is asked once.
+            if (round >= 4) own.title += seen[round - 4].deref() ? 'o' : 'x';
+            if (++round < 28) setTimeout(draw, round % 3 ? 0 : 5);
+            else root.replaceChildren();
+        };
+        setTimeout(draw, 0);
+    </script></body>";
+    let root = tempfile::tempdir().expect("built page");
+    let html = root.path().join("index.html");
+    fs::write(&html, page).expect("document");
+    let run = |cap: u64| {
+        let job = BrowserlessExecutionJob {
+            artifact_root: root.path().to_owned(),
+            html: html.clone(),
+            document_scripts: true,
+            state: json!({}),
+            memory_cap_bytes: cap << 20,
+            ..BrowserlessExecutionJob::default()
+        };
+        let ran = BrowserlessRenderer::new().execute_browserless(&job);
+        let mut report = ran.expect("a report").output;
+        assert_eq!(report["failure"], Value::Null, "{report}");
+        for own in ["metrics", "memory"] {
+            report.as_object_mut().expect("a report").remove(own);
+        }
+        report
+    };
+    let reports = std::thread::scope(|scope| {
+        let run = &run;
+        let runs = [256, 384, 256, 384, 256, 384].map(|cap| scope.spawn(move || run(cap)));
+        runs.map(|run| run.join().expect("a run"))
+    });
+    let html = reports[0]["html"].as_str().expect("HTML");
+    let (_, title) = html.split_once(r#"title=""#).expect("a title");
+    let (title, _) = title.split_once('"').expect("a title");
+    assert!(title.contains('x') && title.contains('o'), "{title}");
+    assert!(html.contains("gone 0 "), "{html}");
+    for report in &reports {
+        assert!(*report == reports[0], "{title}: {}", report["html"]);
+    }
 }
 
 /// Each part of the worker is the only one that keeps an element while the document frees others.
