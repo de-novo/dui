@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn the_browser_sheets_set_no_retired_property_to_a_value() {
-        for rule in &crate::ua::html_user_agent_cascade().rules {
+        for rule in &crate::ua::html_user_agent_cascade().model.rules {
             for declaration in &rule.declarations {
                 for part in declaration
                     .longhands
