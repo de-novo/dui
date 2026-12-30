@@ -1,6 +1,6 @@
 //! What becomes of a save whose writer is held up between emptying the file and writing it.
 
-use super::{HotSession, test_support::model};
+use super::{ArchivedMap, HotSession, test_support::model};
 use serde_json::{Value, json};
 use std::{
     fs::{self, File},
@@ -42,10 +42,13 @@ fn a_save_whose_writer_is_held_up_makes_one_revision() {
         folder.path().to_owned(),
         vec![PathBuf::from("Page.tsx")],
         model(vec![], vec![]),
-        Vec::new(),
-        Vec::new(),
-        Value::Null,
+        ArchivedMap {
+            nodes: Vec::new(),
+            edges: Vec::new(),
+            discovery: Value::Null,
+        },
         None,
+        false,
     );
     let long = Duration::from_secs(10);
     let first = after(&session, &json!(0), long).expect("the first model");
