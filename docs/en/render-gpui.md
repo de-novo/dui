@@ -161,8 +161,7 @@ The inventory is the one of the web column: **8719 cells**, which [`adapters/ren
 | Proven: dui paints the value as a platform host does | 1769 |
 | Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | 148 |
 | Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 636 |
-| Not proven: no reference page draws the value yet (`no-official-renderer-proof`) | 0 |
-| Not proven: CSS cannot draw the value, so its reference page shows something else (`no-official-renderer-proof`) | 47 |
+| Not proven: the reference page cannot draw the value (`no-official-renderer-proof`) | 47 |
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | 545 |
 | **Total** | **8719** |
 

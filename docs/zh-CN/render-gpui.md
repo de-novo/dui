@@ -158,8 +158,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | 已证明：dui 的绘制结果与平台宿主相同 | 1769 |
 | 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 148 |
 | 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 636 |
-| 未证明：尚无参考页面绘制该值（`no-official-renderer-proof`） | 0 |
-| 未证明：CSS 无法绘制该值，因此参考页面显示的是其他内容（`no-official-renderer-proof`） | 47 |
+| 未证明：参考页面无法绘制该值（`no-official-renderer-proof`） | 47 |
 | 未解析的值，绘制为占位符（`placeholder-only`） | 545 |
 | **合计** | **8719** |
 
