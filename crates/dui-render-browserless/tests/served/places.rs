@@ -64,3 +64,15 @@ fn script_places_never_name_the_temporary_directory() {
         );
     }
 }
+#[test]
+fn a_form_with_a_group_of_radio_buttons_is_listed() {
+    // The search for the place of an element lists the keys of each.
+    let (report, _) = open(
+        "<!doctype html><form id=form><input type=radio name=size value=s><input type=radio name=size value=m checked></form>
+<script>form.dataset.keys = Object.keys(form); form.dataset.size = form.elements.size.value;</script>",
+        &[],
+        None,
+    );
+    let html = report["html"].as_str().expect("HTML");
+    assert!(html.contains(r#"data-keys="0,1" data-size="m""#), "{html}");
+}

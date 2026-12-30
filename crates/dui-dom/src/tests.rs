@@ -295,8 +295,31 @@ fn a_form_and_a_select_have_the_indexes_and_names_of_their_controls() {
     );
     assert_eq!(lists::length(select), Ok(2));
     assert_eq!(lists::at(select, 0), Ok(Value::Object(query("option"))));
-    let several = lists::named(query("#f"), "a");
-    assert!(several.is_err_and(|error| error.contains("RadioNodeList")));
+}
+#[test]
+fn controls_with_one_name_are_a_live_group() {
+    start(
+        "<form><input type=radio name=a value=1 checked><input type=radio name=a value=2><input type=radio name=a></form>",
+    );
+    let form = query("form");
+    let Ok(Value::Object(group)) = lists::named(form, "a") else {
+        panic!("no group")
+    };
+    assert_eq!(lists::named(form, "a"), Ok(Value::Object(group)));
+    assert_eq!(lists::names(form), Ok(Value::Texts(vec!["a".into()])));
+    assert_eq!(
+        (get(group, "value"), get(group, "length")),
+        ("1".into(), Value::Number(3.0))
+    );
+    set(group, "value", "2".into());
+    assert_eq!(get(query("[value='2']"), "checked"), true.into());
+    set(group, "value", "none".into());
+    assert_eq!(get(group, "value"), "2".into());
+    call(query("[value='2']"), "remove", &[]).expect("remove");
+    assert_eq!(
+        (get(group, "value"), get(group, "length")),
+        ("".into(), Value::Number(2.0))
+    );
 }
 #[test]
 fn the_history_keeps_its_states() {

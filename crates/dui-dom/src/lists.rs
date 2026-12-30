@@ -20,6 +20,8 @@ pub enum What {
     Options,
     Selected,
     Controls,
+    /// The controls of a form or a field set that have this name.
+    Group(String),
     Rows,
     Cells,
     Bodies,
@@ -62,6 +64,7 @@ impl List {
             What::Rules => "CSSRuleList",
             What::Options => "HTMLOptionsCollection",
             What::Controls => "HTMLFormControlsCollection",
+            What::Group(_) => "RadioNodeList",
             What::Children
             | What::Tag(_)
             | What::Named(..)
@@ -226,6 +229,11 @@ impl Dom {
                 all.into_iter().filter(|id| self.is_selected(*id)).collect()
             }
             What::Controls => self.controls(node),
+            What::Group(name) => {
+                let mut all = self.controls(node);
+                all.retain(|id| self.has_name(*id, name));
+                all
+            }
             What::Rows => {
                 let of = |section: &str| {
                     let sections = self.elements(node).filter(|id| self.is(*id, section));
@@ -303,6 +311,7 @@ impl Dom {
             What::Fixed
             | What::ChildNodes
             | What::Name(_)
+            | What::Group(_)
             | What::Tokens(_)
             | What::Sheets
             | What::Rules => Vec::new(),
@@ -405,12 +414,14 @@ pub fn named(id: u32, name: &str) -> Answer {
             What::Fixed
             | What::ChildNodes
             | What::Name(_)
+            | What::Group(_)
             | What::Tokens(_)
             | What::Sheets
             | What::Rules => Ok(Value::Undefined),
-            _ => Ok(dom
-                .item_named(id, name)?
-                .map_or(Value::Undefined, Value::Object)),
+            _ => Ok(match dom.item_named(id, name)? {
+                Value::Null => Value::Undefined,
+                found => found,
+            }),
         }
     })
 }
@@ -440,24 +451,50 @@ impl Dom {
         }
         Ok(first.map_or(Value::Undefined, Value::Object))
     }
-    pub fn item_named(&mut self, id: u32, name: &str) -> Answer<Option<u32>> {
-        let items = self.items(id)?.to_vec();
-        let own = |id: &u32, attribute| {
-            self.attribute(*id, attribute)
-                .is_ok_and(|v| v == Some(name))
-        };
-        let html = |id: &u32| self.element(*id).is_ok_and(|e| e.namespace == HTML);
-        if name.is_empty() {
-            return Ok(None);
-        }
-        let found = |id: &&u32| own(id, "id") || (html(id) && own(id, "name"));
-        let mut found = items.iter().filter(found);
-        let first = found.next();
-        if self.list(id)?.what == What::Controls && found.next().is_some() {
-            return super::missing("RadioNodeList of the controls with one name");
-        }
-        Ok(first.copied())
+    /// Whether an element goes by this name in a collection.
+    fn has_name(&self, id: u32, name: &str) -> bool {
+        let own = |attribute| self.attribute(id, attribute) == Ok(Some(name));
+        own("id") || own("name") && self.element(id).is_ok_and(|e| e.namespace == HTML)
     }
+    /// The element of a collection with this name, or the list of all controls that have it.
+    pub fn item_named(&mut self, id: u32, name: &str) -> Answer {
+        if name.is_empty() {
+            return Ok(Value::Null);
+        }
+        let items = self.items(id)?.to_vec();
+        let mut found = items.into_iter().filter(|id| self.has_name(*id, name));
+        let (first, more) = (found.next(), found.next().is_some());
+        let list = self.list(id)?;
+        if more && list.what == What::Controls {
+            let group = self.live(list.node, What::Group(name.to_owned()));
+            return Ok(Value::Object(group));
+        }
+        Ok(first.into())
+    }
+    /// The radio buttons of a group.
+    fn radios(&mut self, group: u32) -> Answer<Vec<u32>> {
+        let mut all = self.items(group)?.to_vec();
+        all.retain(|id| self.is(*id, "input") && self.input_type(*id) == "radio");
+        Ok(all)
+    }
+}
+/// `RadioNodeList.value`: the value of the radio button that is checked.
+fn group_value(this: u32, _: &[Value]) -> Answer {
+    dom(|dom| {
+        let checked = dom.radios(this)?.into_iter().find(|id| dom.is_checked(*id));
+        Ok(checked
+            .map_or(Ok(String::new()), |id| dom.value_of(id))?
+            .into())
+    })
+}
+fn set_group_value(this: u32, a: &[Value]) -> Answer {
+    dom(|dom| {
+        let mut all = dom.radios(this)?.into_iter();
+        if let Some(id) = all.find(|id| dom.value_of(*id).is_ok_and(|own| own == a[0].text())) {
+            dom.check(id, true)?;
+        }
+        Ok(Value::Undefined)
+    })
 }
 pub fn names(id: u32) -> Answer {
     dom(|dom| dom.names(id).map(Value::Texts))
@@ -595,7 +632,9 @@ fn count(this: u32, _: &[Value]) -> Answer {
 pub const MEMBERS: &[Member] = &[
     Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList|Storage|CSSStyleDeclaration", "length", "", Get, count),
     Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList", "item", "u", Call, item),
-    Member("HTMLCollection", "namedItem", "s", Call, |this, a| dom(|dom| Ok(dom.item_named(this, a[0].text())?.into()))),
+    Member("HTMLCollection|HTMLFormControlsCollection", "namedItem", "s", Call, |this, a| dom(|dom| dom.item_named(this, a[0].text()))),
+    Member("RadioNodeList", "value", "", Get, group_value),
+    Member("RadioNodeList", "value", "s", Set, set_group_value),
     Member("DOMTokenList", "add", "+s", Call, |this, a| change(this, a, true)),
     Member("DOMTokenList", "remove", "+s", Call, |this, a| change(this, a, false)),
     Member("DOMTokenList", "contains", "s", Call, |this, a| dom(|dom| Ok(dom.tokens(this)?.2.iter().any(|own| own == a[0].text()).into()))),
