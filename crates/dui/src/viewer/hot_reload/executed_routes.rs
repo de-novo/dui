@@ -4,7 +4,7 @@
 //! again in the background, and only a success replaces what is known. After that a save that
 //! changes only display text or style values starts no run.
 
-use super::source_scan::generated_output;
+use super::source_scan::{compiled_source, generated_output, scan_sources};
 use crate::executed_routes::{
     ExecutedRouteReport, Shapes, apply, can_help_a_slow_router, shape, shapes,
 };
@@ -367,8 +367,10 @@ impl ExecutedRoutes {
         let (source_root, entry) = (self.source_root.clone(), self.entry.clone());
         thread::spawn(move || {
             stand_back();
-            // Read first: what is saved from now on differs from it.
-            let seen = shapes(&source_root, &model);
+            // Read first: what is saved from now on differs from it. The model does not list
+            // the style sheets of the sources.
+            let files = scan_sources(&source_root).into_keys();
+            let seen = shapes(&source_root, files.filter(|file| compiled_source(file)));
             let report = run(&project, &source_root, &entry, &mut model);
             // Nobody waits for it when the session has ended.
             send.send((model, report, seen)).ok();
@@ -640,6 +642,7 @@ mod tests {
         let page = "export const Orders = () => <p className=\"p-2\">Orders</p>;";
         fs::write(folder.path().join("pages.tsx"), page).expect("written");
         fs::write(folder.path().join("app.css"), "p { color: red }").expect("written");
+        model.files.retain(|file| file.path != "app.css");
         let (mut routes, _) = session(moved, true);
         routes.source_root = folder.path().to_owned();
         routes.complete(&mut model);

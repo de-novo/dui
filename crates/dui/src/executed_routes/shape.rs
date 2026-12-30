@@ -6,7 +6,6 @@
 //! style sheet. Anything unknown stays in.
 
 use super::candidates::names_a_router;
-use dui_core::source_model as sm;
 use std::{
     collections::BTreeMap,
     fs,
@@ -18,10 +17,12 @@ use std::{
 /// The shape of each source file, as a hash.
 pub(crate) type Shapes = BTreeMap<String, u64>;
 
-/// The shapes of the sources. A file without one can always change the routes.
-pub(crate) fn shapes(source_root: &Path, model: &sm::SourceModel) -> Shapes {
-    let files = model.files.iter().map(|file| file.path.as_str());
-    let shapes = files.filter_map(|file| Some((file.to_owned(), shape(source_root, file)?)));
+/// The shapes of `files`. A file without one can always change the routes.
+pub(crate) fn shapes(source_root: &Path, files: impl Iterator<Item = String>) -> Shapes {
+    let shapes = files.filter_map(|file| {
+        let shape = shape(source_root, &file)?;
+        Some((file, shape))
+    });
     shapes.collect()
 }
 
