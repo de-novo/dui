@@ -40,6 +40,9 @@ struct Times {
     looked: Instant,
     /// The newest save: the file was still the old one at the first time, and new at the second.
     save: Option<[Instant; 2]>,
+    /// Since when the word about a save is waited for. More saves do not begin that again: while no
+    /// page is open, nobody hears their words, and no page could ever open.
+    waits: Option<Instant>,
     word: Option<Instant>,
     /// The save that the last word can be about.
     told: Option<Instant>,
@@ -50,6 +53,7 @@ impl Times {
         Self {
             looked: now,
             save: None,
+            waits: None,
             word: None,
             told: None,
         }
@@ -57,9 +61,22 @@ impl Times {
 
     fn look(&mut self, now: Instant, is_saved: bool) {
         if is_saved {
+            if self.is_built(now) {
+                self.waits = Some(now);
+            }
             self.save = Some([self.looked, now]);
         }
         self.looked = now;
+    }
+
+    /// Whether the server spoke after the newest save, or was waited for long enough.
+    fn is_built(&self, now: Instant) -> bool {
+        self.save.is_none_or(|[before, _]| {
+            self.word.is_some_and(|word| word > before)
+                || self
+                    .waits
+                    .is_none_or(|since| now.duration_since(since) >= BUILD)
+        })
     }
 
     /// The server said something at `now`. The first word after a save is about it, and so can be
@@ -79,10 +96,7 @@ impl Times {
         let is_silent = self
             .word
             .is_none_or(|word| now.duration_since(word) >= QUIET);
-        let is_built = self.save.is_none_or(|[before, seen]| {
-            self.word.is_some_and(|word| word > before) || now.duration_since(seen) >= BUILD
-        });
-        is_silent && is_built
+        is_silent && self.is_built(now)
     }
 }
 
@@ -273,5 +287,29 @@ mod tests {
         assert!(times.is_quiet(start + BUILD));
         times.look(start + BUILD + MOMENT, false);
         assert!(times.is_quiet(start + BUILD + MOMENT));
+    }
+
+    #[test]
+    fn saves_that_nobody_hears_of_hold_nobody_back_for_ever() {
+        let start = Instant::now();
+        let often = BUILD / 2 + MOMENT;
+        let mut times = Times::since(start);
+        times.look(start, true);
+        times.look(start + often, true);
+        assert!(!times.is_quiet(start + BUILD - MOMENT));
+        assert!(times.is_quiet(start + BUILD), "a page can open");
+        // The one after that is waited for as long.
+        let next = start + often * 2;
+        times.look(next, true);
+        assert!(!times.is_quiet(next + BUILD - MOMENT));
+        assert!(times.is_quiet(next + BUILD));
+        // So is one after a word.
+        times.look(next + often, true);
+        times.look(next + often + MOMENT, false);
+        times.hear(next + often + MOMENT);
+        let later = next + often * 2;
+        times.look(later, true);
+        assert!(!times.is_quiet(later + BUILD - MOMENT));
+        assert!(times.is_quiet(later + BUILD));
     }
 }
