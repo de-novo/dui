@@ -76,7 +76,10 @@ fn source_entries(
     if !declared.is_empty() {
         return declared;
     }
-    if crate::vue::is_vue_project(project) {
+    // These maps come from the whole project, and so does each later one.
+    if crate::vue::is_vue_project(project)
+        || graph["screenDiscovery"]["kind"] == crate::route_inventory::DISCOVERY
+    {
         return vec![PathBuf::new()];
     }
     let entry = graph["sourceEntry"]

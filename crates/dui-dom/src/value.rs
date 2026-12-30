@@ -48,10 +48,14 @@ pub trait Host {
     fn lose_focus(&self);
     /// Milliseconds since the page started.
     fn now(&self) -> f64;
+    /// How far the page is scrolled, to the right for 0 and down for 1.
+    fn scroll(&self, axis: u32) -> f64;
     /// The date of the page in milliseconds since 1970.
     fn date(&self) -> f64;
     /// Does what a click on this element does. It can come back to `events::activate`.
     fn activate(&self, element: u32, event: u32) -> Answer<()>;
+    /// Test one nonempty value against the HTML pattern in the host engine.
+    fn matches_pattern(&self, pattern: &str, text: &str) -> bool;
     /// Whether the list of keywords in this attribute knows this one.
     fn supports(&self, element: u32, attribute: &str, keyword: &str) -> Answer;
     /// The parts of an address, in the order of `address::PARTS`. None if it is no address.

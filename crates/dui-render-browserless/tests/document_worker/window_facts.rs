@@ -235,3 +235,22 @@ fn missing_or_incomplete_answers_leave_the_engines_own_conditions_intact() {
         measure(script, json!({"_duiMediaAnswers": {}}))
     );
 }
+
+#[test]
+fn a_walk_asks_a_filter_that_is_a_function_or_an_object() {
+    let found = evaluate(
+        "const root = document.createElement('p');
+  root.innerHTML = '<i>a</i><b>b</b>';
+  const choose = (node) => (node.localName === 'b' ? 1 : 3);
+  const filter = { acceptNode(node) { return this === filter ? choose(node) : 2; } };
+  function strict(node) { 'use strict'; return this === undefined ? choose(node) : 2; }
+  return [filter, strict].map((by) => {
+    const walk = document.createTreeWalker(root, 1, by);
+    const nodes = document.createNodeIterator(root, 1, by);
+    return [walk.nextNode()?.localName, nodes.nextNode()?.localName];
+  });",
+        json!({}),
+        None,
+    );
+    assert_eq!(found, json!([["b", "b"], ["b", "b"]]));
+}

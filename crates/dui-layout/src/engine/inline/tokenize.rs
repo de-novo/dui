@@ -7,7 +7,7 @@ use super::{
     white_space::wrapping_space,
 };
 use crate::{
-    engine::{static_position, text_rules},
+    engine::{atomic_inline::known::KnownLayouts, static_position, text_rules},
     measure::TextMeasurer,
 };
 
@@ -22,6 +22,7 @@ struct Tokenizer<'a> {
     items: &'a mut [InlineItem],
     chars: &'a [InlineChar],
     measurer: &'a mut dyn TextMeasurer,
+    known: &'a KnownLayouts,
     out: Tokens,
     word: Vec<InlineChar>,
     index: usize,
@@ -53,7 +54,7 @@ impl Tokenizer<'_> {
             end += 1;
         }
         let chars = &self.chars[self.index..end];
-        let token = atomic_token(self.items, item, chars, self.measurer);
+        let token = atomic_token(self.items, item, chars, self.measurer, self.known);
         self.out.tokens.push(token);
         self.out.spans.push((self.index, end));
         self.index = end;
@@ -123,11 +124,13 @@ pub(super) fn tokenize(
     chars: &[InlineChar],
     breaks: &text_rules::Breaks,
     measurer: &mut dyn TextMeasurer,
+    known: &KnownLayouts,
 ) -> Tokens {
     let mut tokenizer = Tokenizer {
         items,
         chars,
         measurer,
+        known,
         out: Tokens::default(),
         word: Vec::new(),
         index: 0,

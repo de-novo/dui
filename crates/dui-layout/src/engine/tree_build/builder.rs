@@ -3,6 +3,7 @@
 use super::{item_context::ItemContext, record::Record, table_role::TableRole};
 use crate::{
     engine::{
+        atomic_inline::known::KnownLayouts,
         box_rules::BoxRules,
         constraint_layout,
         container_units::axis::ScrollbarGutterRisk,
@@ -12,7 +13,7 @@ use crate::{
         leaf_context::LeafContext,
         optical_insets::OpticalInsets,
         orthogonal,
-        output::LayoutFacts,
+        output::{CellEnd, LayoutFacts},
         safe_area, slot_placement, static_position, table, units, vertical_reach,
         writing_mode::{WritingModeOrientation, collect_writing_mode_evidence},
     },
@@ -32,10 +33,14 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) tree: TaffyTree<LeafContext>,
     pub(in crate::engine) records: Vec<Record>,
     pub(in crate::engine) measurer: &'a mut dyn TextMeasurer,
+    /// The layouts of atomic inline boxes made so far.
+    pub(in crate::engine) known: &'a KnownLayouts,
     /// The tables, inner ones first.
     pub(in crate::engine) tables: Vec<NodeId>,
     pub(in crate::engine) table_parts: BTreeMap<u64, table::Part>,
     pub(in crate::engine) table_grids: Vec<table::Table>,
+    /// Where the content of the cells ends, by layout node.
+    pub(in crate::engine) cell_ends: BTreeMap<u64, CellEnd>,
     pub(in crate::engine) table_roles: BTreeMap<u64, TableRole>,
     pub(in crate::engine) table_caption_bottom: BTreeSet<u64>,
     pub(in crate::engine) child_item_context: ItemContext,
@@ -134,16 +139,18 @@ impl<'a> Builder<'a> {
         containers: &'a units::Containers,
         writing_modes: WritingModes,
         scrollbar_environment: Option<sm::ScrollbarEnvironment>,
-        measurer: &'a mut dyn TextMeasurer,
+        (measurer, known): (&'a mut dyn TextMeasurer, &'a KnownLayouts),
     ) -> Self {
         let mut builder = Self {
             env: scope.env,
             tree: TaffyTree::new(),
             records: Vec::new(),
             measurer,
+            known,
             tables: Vec::new(),
             table_parts: BTreeMap::new(),
             table_grids: Vec::new(),
+            cell_ends: BTreeMap::new(),
             table_roles: BTreeMap::new(),
             table_caption_bottom: BTreeSet::new(),
             child_item_context: ItemContext::Flow,
