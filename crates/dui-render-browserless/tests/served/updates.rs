@@ -155,8 +155,7 @@ fn opening_a_stream_does_not_authorize_requests() {
         json!({}),
         None,
     );
-    page.expect("opened");
-    page.next();
+    page.opened();
     assert!(!page.server.asked().iter().any(|path| path == "/?opening"));
 }
 #[test]
@@ -195,8 +194,7 @@ fn each_redirect_checks_the_path_and_declared_answers() {
         json!({"environment":{"resources":{"/?end":{"body":"mock"}}}}),
         None,
     );
-    page.expect("opened");
-    page.next();
+    page.opened();
     let result = show(&page, "save", "mock");
     let mut asked = page.server.asked();
     asked.retain(|p| p.starts_with("/?") || p.starts_with("/api/"));
