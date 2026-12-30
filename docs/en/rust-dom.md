@@ -23,7 +23,7 @@ Two things are not in it:
 - **Layout answers.** Geometry comes from `dui-layout` outside of the worker. The document asks for it by the number of a node and keeps the read. It never computes a size.
 - **Resources.** Which bytes answer an address, and the evidence for it, are rules of [#2930](https://github.com/de-novo/dui/issues/2930). The document gets the result: a sheet with its text, an image with its size, or an error.
 
-**What crosses to Node.** Only these forms: a number, a text in UTF-16, the number of an object of the document, the place of a page value that the host keeps, and lists of texts or objects. No JSON and no copy of the tree. `wasm.rs` and `objects.mts` are the two sides. A member that is not built ends the run with its name.
+**What crosses to Node.** Only these forms: a number, a text in UTF-16, the number of an object of the document, the place of a page value that the host keeps, and lists of texts or objects. No JSON and no copy of the tree. `wasm.rs` and `objects.mts` are the two sides. A member that is not built ends the run with its name, unless section 6 decided to leave it out.
 
 ## 2. Exchange and deletion
 
@@ -69,9 +69,10 @@ Agreed with the owner of #2930:
 
 1. **One WebAssembly module, one instance and one memory per worker.** Today there are three: the rules, `XMLHttpRequest` with `fetch`, and this document. Rust calls Rust inside of it, without JavaScript between.
 2. **Two ways to bind, each for its case.** A member of the document is a plain function that finds the number of its object and calls a raw export: many calls, small values. wasm-bindgen serves few calls with values of the page: promises, callbacks, requests. An attribute through wasm-bindgen costs about 3,500 instructions, and an empty raw export with its lookup 155.
-3. A small crate has proven that both forms share one memory and one state. **Not proven:** size, start and real pages with `dui-dom` in the same module.
-4. The jsdom build links the module without `dui-dom`, by a Cargo feature.
-5. Everyone in the module keeps three rules: no borrow of our state while code of the page runs, a panic or trap ends the run, and a stack of 128 KiB. For the third, the depth of selectors, markup and tree walks in `dui-dom` still has to be proven.
+3. **Tried on 2026-12-30 with `dui-dom` and the page objects in one module.** Seven built pages gave the same report as with two modules, apart from the metrics and memory fields, and two of them made their requests through it. The module has 2.90 MB instead of 3.42. An empty page takes 2.7% fewer instructions, and the seven pages 2.3% fewer in the median, the worst 4.1% more. Its profile is `opt-level = 3` without LTO: with the size profile of today two apps cost 9.8% more. **Not proven:** the page tests on one module, a trap that now ends both parts, and how much of the gain comes from `panic = "abort"`.
+4. **The document starts the module,** because it makes the window. The page objects need the window, so their imports are attached after it. There is one document instance for each worker: documents that a page makes live in it, and a frame has none.
+5. The jsdom build links the module without `dui-dom`, by a Cargo feature.
+6. Everyone in the module keeps three rules: no borrow of our state while code of the page runs, a panic or trap ends the run, and one stack of 1 MiB for all.
 
 **Observers.** The rules for order, thresholds and queues are in Rust already (`rules/observers*`, `rules/resize*`, `rules/intersection*`). They become functions over state that is handed to them. State, numbers and classes are in `dui-dom`. #2930 ports nothing of them.
 
@@ -83,20 +84,33 @@ Agreed with the owner of #2930:
 
 A part is built when a screen or a named pattern reaches it. Its first pull request names that screen. The sizes are Rust lines without tests.
 
-The comparison runs built pages of ten pinned apps on both documents, without network answers. Two runs together: 89 screens. **54 were compared.** 46 are equal apart from wrong labels on form fields ([#3045](https://github.com/de-novo/dui/pull/3045)) and `background: transparent`, which jsdom writes as `none`. The five of angular-realworld differ only in the content of `<noscript>`: jsdom reads it as elements, but where scripts run it is text ([HTML standard](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)). In three the text that a script writes into `<style>` was lost ([#3050](https://github.com/de-novo/dui/pull/3050)). **35 were not compared.** They stop at three things: custom elements 18, a selector of view transitions 15, the computed `mask` 2.
+The comparison runs built pages of ten pinned apps on both documents, 89 screens. A page that has a server runs from a local one, the others from their files. "With scripts" means that the scripts of the page ran on both.
+
+| 2026-12-30, `e61158934` | Screens |
+|---|---:|
+| Compared with scripts | 29 |
+| of these equal | 21 |
+| differ only in the content of `<noscript>`. jsdom reads it as elements, but where scripts run it is text ([HTML standard](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)) | 5 |
+| lost the text that a script writes into `<style>` ([#3050](https://github.com/de-novo/dui/pull/3050)) | 3 |
+| Compared without scripts, because the only script is on another host | 1 |
+| Stopped | 59 |
+
+"Equal" leaves out two things: labels on form fields ([#3045](https://github.com/de-novo/dui/pull/3045)), and `background: transparent`, which jsdom writes as `none`.
+
+The 59 stop first at: custom elements 18, a selector of view transitions 19, `attachShadow` 18, computed `mask` 2, `scrollTop` 2. Behind these, in the two Next.js apps, three more came up: the indexes of a form ([#3064](https://github.com/de-novo/dui/pull/3064)), invalid values in inline styles ([#3067](https://github.com/de-novo/dui/pull/3067)) and `@supports (animation-timeline: scroll())`.
+
+**Next.js counts as covered** when its scripts ran on both documents and a click changed the page. An earlier version of this text counted its 24 screens as equal. Their scripts had not run: from files, the worker refuses a page with `async` scripts.
 
 | # | Part | Who needs it | Acceptance | Size, about | Needs |
 |---|---|---|---|---:|---|
 | 1 | Custom elements: `define`, `get`, upgrade of parsed and made elements, `connectedCallback`, `disconnectedCallback`, `attributeChangedCallback` with `observedAttributes` | astrowind: header, theme switch and statistics are such elements, 14 of 15 screens stop. memos: `<relative-time>`, all 4 stop. astro-paper has the last callback too | those screens equal; the custom element cases of `html_reflection.rs` and `dom_node_identity.rs` | 450 | none |
-| 2 | Selectors with `::view-transition-*`: they match no element of a page at rest. Computed `mask` and other shorthands that a library reads | astro-paper, all 15 screens. shadcn-vue-admin, the chart on its dashboard | those screens equal | 150 | none |
-| 3 | Shadow trees: `attachShadow`, slots, styles inside, events across the border | The Next.js route announcer. memos `<relative-time>` | those screens equal; 10 tests | 600 | 1 for elements with their own class |
-| 4 | Values and validity of `email` and `range`, native validation before a submit | `email`: astrowind, memos, angular-realworld and four others. `range`: memos audio, frigate | sign-in forms after typing equal; the main-window cases of `email_input.rs` and `range_input.rs` | 350 | none |
-| 5 | `new FormData(form, submitter)` and its list | Form actions of React and Next.js, whose pending state is visible | one page of that pattern | 200 | 4 |
+| 2 | Selectors with `::view-transition-*`: they match no element of a page at rest. Computed `mask` and other shorthands that a library reads. `scrollTop` and `scrollLeft` of an element | astro-paper, all 15 screens. shadcn-store, 4. shadcn-vue-admin, the chart on its dashboard. The chats of both Next.js apps | those screens equal | 150 | none |
+| 3 | Shadow trees: `attachShadow`, slots, styles inside, events across the border | The Next.js route announcer: 18 of 24 screens, every page with its scripts. memos `<relative-time>` | those screens equal; 10 tests | 600 | 1 for elements with their own class |
+| 4 | Values and validity of `email`, `range` and `month` with `valueAsNumber`, native validation before a submit | `email`: astrowind, memos, angular-realworld and four others. `range`: memos audio, frigate | sign-in forms after typing equal; the main-window cases of `email_input.rs` and `range_input.rs` | 350 | none |
+| 5 | `new FormData(form, submitter)`, its list and the `formdata` event | Form actions of React and Next.js, whose pending state is visible. Shoelace adds the values of its fields in the event | one page of that pattern | 200 | 4 |
 | 6 | Popovers: `popovertarget`, show and hide, `:popover-open`, `toggle` | astro-paper, the table of contents of a post | the click on it equal; the cases of `popover.rs` that it reaches | 300 | none |
 | 7 | `<iframe>` as an element with a box and no document. Its window is refused by name | astrowind and memos, a video after its click. dui has no answer for the foreign page | the click equal | 60 | none |
 | 8 | State of the observers in `dui-dom` | frigate's live page (`ResizeObserver`), astrowind (`IntersectionObserver`), frigate settings (`MutationObserver`) | those screens equal on the moved code | 500 | section 4 |
-
-Not built unless a screen reaches them: `createRange`, `FontFace` and `document.fonts`, `indexedDB`, `buffered` of a video, month fields. Monaco in frigate's configuration editor starts a `Worker`; its screen needs answers that no selected state gives today.
 
 ### Tests that leave the count
 
@@ -107,75 +121,92 @@ Not built unless a screen reaches them: `createRange`, `FontFace` and `document.
 | Workers | 78 | None starts one at rest | Not built. All leave the count |
 | Windows of frames | 54 | None reads the window of a frame | Not built. 26 test only frames and leave. The other 28 test something else in every window: they keep the main window and lose the frame |
 | Blob, `File` and object URLs | 25 | Used for downloads and for files that a user picks. No selected state has one | Not built. All leave |
-| `FormData` | 14 | Part 5 needs the constructor. The `formdata` event and its order: no | About 3 stay, 11 leave |
-| Email, range, month | 15 | Part 4. Month: no | 7 for month leave |
+| `FormData` | 14 | Part 5 | Stay, unless a test reads only a frame or a worker |
+| Email, range, month | 15 | Part 4 | Stay |
 | Popovers | 12 | Part 6 | Stay. The order of nested ones is built last |
 | Shadow trees and slots | 15 | Part 3 | Stay |
-| Fonts | 5 | No page at rest calls `FontFace` | Leave |
+| Fonts | 5 | No page at rest calls `FontFace` | Decided with its row in section 6 |
 | Others | 26 | Each is read one by one: update clients, sign-in, scrolling, text | Stay |
 
-**What a user loses.** One small page per row ran on both documents. On the document in Rust such a page does not draw something else: its run ends with the name of what is missing, and the card keeps the labelled static result.
+**What a user loses** is in section 6.
 
-| Group | What dui draws today with jsdom | After it | |
+### Time
+
+An estimate of 2026-12-30, 17:00 KST. "Work" is the working time of an agent, "rounds" are rounds of checks of 10 to 20 minutes.
+
+| Lane | What is left | Work | Rounds |
+|---|---|---|---:|
+| A | 1 and 3 are open as [#3054](https://github.com/de-novo/dui/pull/3054) and [#3060](https://github.com/de-novo/dui/pull/3060). Then 6 and 7 | 2 to 4 h | 5 |
+| B | 2, 4 and 5 are open as [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055) and [#3056](https://github.com/de-novo/dui/pull/3056). Then what the comparison of all branches shows | 2 to 4 h | 4 |
+| C | The omissions, the cost of a change, pages without freeing, clicks, part 8, one module | 8 to 14 h | 9 |
+
+**The switch can be proposed on 2027-01-02 at the earliest.** Lane C is the longest and decides it. Three things can move the date by days, and none of them can be estimated yet: what the frameworks of section 8 and the web corpus still show, what stands behind the first stop of the 59 screens, and the decision on section 6.
+
+## 6. Decided omissions
+
+**A member that we decide not to build does not end the run.** The page goes on, the member behaves in one of two ways, and the report of the card names it.
+
+- **Absent**, as in a browser without it. `"name" in object` is false, so a page that tests for it takes its other way.
+- **The error that the standard gives**, where a page without the member would break although it is ready for a failure. Example: a `Worker` whose script does not load fires `error`.
+
+Only an unknown gap stops the run. A decided omission is a line in one list in `crates/dui-dom`. The names of the list go into the field for missing browser APIs that the report already has.
+
+**No screen that jsdom shows is lost through a decided omission.** A row that meets a real page becomes a part of section 5 and leaves this table.
+
+**How often a page meets a row.** Three searches on 2026-12-30:
+
+- *Calls.* The scripts of 65 screens in eight of the ten apps ran with a counter on each of these members, on jsdom. **None called any of them.** This is a page at rest: a click can start one. The clicks of section 8 answer that.
+- *Builds.* The scripts that the ten apps ship.
+- *Packages.* The newest versions of 75 packages that ship scripts, from the list of [#2931](https://github.com/de-novo/dui/issues/2931): component libraries for React, Vue, Svelte and Angular, documentation themes, charts, formulas and animation. Chosen there for styles, so libraries for maps, editors and video are few. The ten apps' own packages fill part of that: maplibre-gl, monaco-editor and hls.js are in them.
+
+| Member | What jsdom draws today and would be gone | Who has it | In place of it |
 |---|---|---|---|
-| Worker | A page whose first content comes from a worker shows it. Also from a worker made of a `Blob` | The page has no executed result | **Changes a supported screen** ([docs](web-viewer.md)) |
-| `<iframe srcdoc>`, or a frame from the same server | An empty box. The content of a frame is not drawn | The same box | No change |
-| A script that writes into a frame and reads it back | The page around it shows what it read | No executed result | **Changes a screen that works today** |
-| Picture from a `blob:` address | Nothing. The report says `blob URL unavailable for images` | No executed result, so the rest of the page is missing too | **Changes the rest of such a page** |
-| Data read from a `blob:` address | The page shows it | No executed result | **Changes a supported screen** ([docs](web-viewer.md)) |
-| `formdata` event | A listener's entries are in the list | Part 5 has to refuse a page that listens, by name | **Changes a supported case** ([docs](web-viewer.md)) |
-| Month field as a number | `valueAsNumber` and stepping work | A script that reads it ends the run. The field itself is drawn | **Changes a supported case** ([docs](web-viewer.md)) |
-| `FontFace` in a script | The page goes on after `load()`. `document.fonts.ready` works on both | No executed result | **Changes a supported case** ([docs](web-viewer.md)) |
+| `<iframe srcdoc>`, or a frame from the same server | Nothing. dui draws an empty box for a frame, today as well | No app writes `srcdoc`. In the packages it is only a name in lists of attributes | The box, part 7 |
+| A script that reads the document of a frame | A text that it copied out of the frame into the page. The page around it stays | Video and slide libraries, saving a chart as a picture. React and focus helpers ask only when the focus is in a frame | `contentDocument` is null and `contentWindow` too, as for a frame that is not in a document |
+| `new Worker` | **Content that only the worker computes.** The page around it stays | frigate (configuration editor, 7 files), memos (2), astro-paper (search, 1). Of the packages mathjax (speech) and quasar | `error` event. Whether each of them then takes another way is not checked |
+| A worker made of a `Blob` | The same | maplibre-gl and hls.js, both after a click or with a network answer. A map also needs WebGL, which dui does not have, so no map is drawn today | The same |
+| Picture from a `blob:` address | Nothing. The report says `blob URL unavailable for images` | 8 of 15 packages with `createObjectURL`: a preview of a file that the user picked. 5 use it for downloads, one for a worker and one for subtitles | `error` event of the picture |
+| Data read from a `blob:` address | **A text that the page made itself and reads back.** The page around it stays | plyr, the subtitles of a video, after a network answer. No app | `fetch` rejects with `TypeError`, as for a network error |
+| `FontFace` in a script | **Text in that font** | maplibre-gl, memos (its editor) | Absent. `document.fonts.ready` works |
+| `createRange`, `indexedDB`, `buffered` of a video | Not counted yet | No screen at rest calls `createRange` | Not decided. They end the run by name |
 
-**These rows need the maintainer's own decision.** "None of the ten apps needs it" does not answer them. The web corpus has to say how many of its pages each row meets, before the decision. A cheaper middle way exists for two of them: `new Worker` can fire the `error` event of a script that did not load, and an object URL can stay unanswered for a picture. Then the page goes on, and the report names the gap.
+**These rows are for the maintainer.** Until the decision, no lane builds or removes one. The worker row and data from a `blob:` address are the only two that lose content which jsdom draws: that content is then missing, and only the report says so. The web corpus is not counted yet. It has more pages with a worker for their first content than these searches can show.
 
-### Time per part
+Two rows left the table on 2026-12-30. Shoelace meets the `formdata` event, so it is in part 5. `NaN` for a month would be a made-up value, and the right one takes about ten lines, so it is in part 4.
 
-My own working time, from what comparable parts took, and rounds of checks of 10 to 20 minutes each. Rough, not a promise.
-
-| Part | Work | Rounds | Beside |
-|---|---|---:|---|
-| 1 custom elements | 1 to 2 h | 2 | 2, 4 |
-| 2 selectors and shorthands | 0.5 to 1 h | 1 to 2 | all |
-| 3 shadow trees | 2 to 4 h | 3 | 4, 5 |
-| 4 email, range, validity | 1 to 2 h | 2 | 1, 3 |
-| 5 `FormData` | 0.5 to 1 h | 1 to 2 | 1, 3, 6 |
-| 6 popovers | 1 to 2 h | 2 | 4, 5 |
-| 7 `<iframe>` | under 0.5 h | 1 | all |
-| 8 observers | 2 to 4 h | 3 | 1 to 7 |
-| One module with #2930 | 2 to 4 h, with its owner | 3 | 1 to 7 |
-| Cost of a change and of a new element | 1 to 3 h | 2 | 2, 4, 5 |
-
-1, 3, 6 and 7 follow each other in one lane. Not in the table: what the frameworks of section 7 and the web corpus still show. That is the largest unknown.
-
-## 6. Limits
+## 7. Limits
 
 Measured on one quiet machine, first screen alone, both documents in turn, at least 9 rounds for the decision. Each app has to hold them, not the average.
 
 | | Limit | First numbers, 3 rounds |
 |---|---|---|
-| Wall time and processor time of a screen | not above jsdom | 0.45 to 0.91 s against 0.88 to 1.29 s, 29 to 62% less, in the six apps whose first screen ran on both |
-| Peak memory of the process | not above jsdom | 151 to 202 MB against 155 to 219 MB |
+| Wall time and processor time of a screen | not above jsdom | 0.47 to 0.74 s against 0.76 to 1.11 s, 33 to 38% less, processor time 27 to 32% less, in the four apps whose scripts ran on both |
+| Peak memory of the process | not above jsdom | 148 to 203 MB against 154 to 204 MB in the same four |
 | An empty page | not above jsdom | not measured on this machine |
 | 60,000 changes of one text ([#2911](https://github.com/de-novo/dui/pull/2911)) | under the cap, peak not above jsdom | 453 against 516 MB |
 | Reading a member | 1 µs | 0.4 to 0.8 µs, `querySelector` 1.0. jsdom: 0.1 and 0.7 |
 | Changing an attribute or making an element | not above jsdom | **Not met:** 21 and 18 µs against 5 and 10, in a loop of 200,000. It is work for lane C |
 
-## 7. When the switch is proposed
+**Profile of 2026-12-30.** The number, text and object forms of section 1 stay as they are: most of the time of a change went into records for the observers of the worker itself, which no page can see. Kept in Rust, they take a changed attribute to about 9 µs. Making an element then costs most in reading the stack for the place in the source, on both documents. [#3057](https://github.com/de-novo/dui/pull/3057) makes that cheaper on both, so the limit is measured against the faster jsdom.
+
+**A page that is never freed.** A page test saves 500 times on one open page that uses `WeakRef` and gives its memory at the end, on both documents. When such a page reaches the cap, it is opened again and the report says so. It does not fail. Not built yet.
+
+## 8. When the switch is proposed
 
 All of these, with links, in #2749:
 
 1. Every screen of the ten apps, and one click on each that changes the page, is equal on both documents, or the difference is a proven fault of jsdom. The report names compared and all screens.
-2. A page of each supported framework does the same: React, Next.js, Vue, Svelte, Angular, Astro. So does the web corpus. Each stop is listed by the name of what is missing.
+2. A page of each supported framework does the same: React, Next.js, Vue, Svelte, Angular, Astro. So does the web corpus. Each stop is listed by the name of what is missing. The report counts three groups: compared with scripts, compared without, stopped.
 3. All page tests pass, except those the maintainer took out of the count.
-4. The limits of section 6 hold.
-5. The pages without freeing are counted, and each stays under its cap.
-6. The memory, processor and time limits of the worker have passing tests on it.
-7. The live view, saving and replay run on it in the real viewer.
+4. The limits of section 7 hold.
+5. The pages without freeing are counted. Each stays under its cap or is opened again, as section 7 says.
+6. No screen that jsdom shows is lost through a decided omission.
+7. The memory, processor and time limits of the worker have passing tests on it.
+8. The live view, saving and replay run on it in the real viewer.
 
 The maintainer then decides on the switch, and later on the removal of jsdom.
 
-## 8. Lanes
+## 9. Lanes
 
 Three lanes with files of their own. The tables `members.rs` and `names.txt` are shared: a lane adds lines only for its parts and merges main before it pushes.
 
