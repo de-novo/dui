@@ -377,14 +377,11 @@ impl LiveScreen {
     fn notice(&self) -> Option<LiveNotice> {
         // While the first picture of the server is on its way, the archived one stands there.
         let any = self.number.is_some() || self.awaited;
-        match self.condition() {
-            LiveCondition::Loading if self.shows_partial() => Some(LiveNotice::Measuring),
-            LiveCondition::Current if self.shows_older() && self.shows_partial() => {
-                Some(LiveNotice::Measuring)
-            }
-            LiveCondition::Failed(reason) if self.shows_partial() => {
-                Some(LiveNotice::Partial(lines(&reason)))
-            }
+        let condition = self.condition();
+        if self.shows_partial() {
+            return Some(not_final(condition));
+        }
+        match condition {
             LiveCondition::Current => self.shows_older().then_some(LiveNotice::Loading),
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
@@ -399,6 +396,20 @@ impl LiveScreen {
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
         }
+    }
+}
+
+/// What to say over a picture that is not final, whatever else is said about it. The server calls
+/// none of them current, but one can stand there until the final picture is painted.
+fn not_final(condition: LiveCondition) -> LiveNotice {
+    match condition {
+        LiveCondition::Loading | LiveCondition::Current | LiveCondition::Computing => {
+            LiveNotice::Measuring
+        }
+        LiveCondition::Opening(reason)
+        | LiveCondition::Silent(reason)
+        | LiveCondition::Failed(reason)
+        | LiveCondition::Unbuilt(reason) => LiveNotice::Partial(lines(&reason)),
     }
 }
 
@@ -511,6 +522,25 @@ mod tests {
         let reason = vec!["a.js: not found".to_owned()];
         assert_eq!(screens.notice("home"), Some(LiveNotice::Partial(reason)));
         assert_eq!(screens.settled("home"), Some((1, false)));
+
+        // Nothing else that the server says about the page hides that, on a card of any width.
+        let saved = || "a.css was saved".to_owned();
+        let with_reason = || Some(LiveNotice::Partial(vec![saved()]));
+        for (condition, notice) in [
+            (LiveCondition::Loading, measuring.clone()),
+            (LiveCondition::Current, measuring.clone()),
+            (LiveCondition::Computing, measuring.clone()),
+            (LiveCondition::Opening(saved()), with_reason()),
+            (LiveCondition::Silent(saved()), with_reason()),
+            (LiveCondition::Unbuilt(saved()), with_reason()),
+        ] {
+            hear(&mut screens, condition.clone(), false);
+            let said = screens.notice("home");
+            assert_eq!(said, notice, "{condition:?}");
+            let said = said.expect("a notice");
+            assert!(said.title().starts_with("Not final"), "{condition:?}");
+            assert_eq!(said.short_title(), Some("Not final"), "{condition:?}");
+        }
 
         // The final picture is on its way, there, and on the window.
         hear(&mut screens, LiveCondition::Current, true);
