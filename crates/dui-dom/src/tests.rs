@@ -1751,3 +1751,18 @@ fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
     has_style("div{height:23px}", "<div id=a>", "height", &["23px"]);
     assert_eq!(calls(), "");
 }
+
+#[test]
+fn a_style_after_the_head_is_no_child_of_the_body() {
+    start("");
+    let text = "<!doctype html><head></head><style>p{}</style><body><p id=first>x</p></body>";
+    let parser = new("DOMParser", &[]);
+    let page = id(call(
+        parser,
+        "parseFromString",
+        &[text.into(), "text/html".into()],
+    ));
+    let find = |selector: &str| id(call(page, "querySelector", &[selector.into()]));
+    assert_eq!(get(find("body > :first-child"), "id"), "first".into());
+    assert_eq!(get(find("head > style"), "textContent"), "p{}".into());
+}
