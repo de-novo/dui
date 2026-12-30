@@ -8,18 +8,13 @@ pub const KINDS: &[(&str, &str)] = &[
     ("IDLE", "idle"),
     ("IDLE_TIMEOUT", "idle-timeout"),
     ("MESSAGE", "message"),
-    ("SCHEDULER", "scheduler"),
-    ("SCHEDULER_DELAY", "scheduler-delay"),
     ("ANIMATION", "script-animation"),
     ("DELIVERY", "delivery"),
 ];
 
 pub const DEFAULT_PRIORITY: i32 = 2;
-pub const PRIORITIES: &[(&str, u32)] = &[
-    ("BACKGROUND", 0),
-    ("USER_VISIBLE", DEFAULT_PRIORITY as u32),
-    ("USER_BLOCKING", 4),
-];
+pub const PRIORITIES: &[(&str, u32)] =
+    &[("BACKGROUND", 0), ("USER_VISIBLE", DEFAULT_PRIORITY as u32)];
 pub const FRAME_MS: u32 = 16;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]

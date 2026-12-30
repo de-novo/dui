@@ -99,6 +99,8 @@ pub(crate) struct ExecutionWork {
     pub host_scrollbar: Option<ScrollbarEnvironment>,
     pub inputs_hash: Option<[u8; 32]>,
     pub component: String,
+    /// The screen in the model. The component can be that of several.
+    pub screen: Option<String>,
     pub route: Option<String>,
     pub state: Option<String>,
     pub time: browserless_expand::ExecuteTimeSelection,
@@ -620,6 +622,7 @@ mod tests {
             host_scrollbar: None,
             inputs_hash: None,
             component: component.to_owned(),
+            screen: None,
             route: None,
             state: None,
             time: browserless_expand::ExecuteTimeSelection::default(),

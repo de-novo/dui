@@ -13,7 +13,6 @@ export type DeclaredResource = {
 };
 import type { RemoteEntry } from "../remote-rules.mjs";
 // Response objects for declared, local and recorded answers.
-import { pathToFileURL } from "node:url";
 import { remoteBodyBytes } from "../remote-rules.mjs";
 import { readArtifact, servedContentType } from "../host/artifacts.mjs";
 import { answerParts, isWrittenAnswer } from "./declared-answer.mts";
@@ -77,14 +76,16 @@ export function withResponseUrl(response: Response, url: string, type?: string):
   });
   return response;
 }
-export function responseFor(file: string) {
+/** What `file` answers at the address `url`. The page never learns where dui keeps the file. */
+export function responseFor(file: string, url: string) {
   const bytes = readArtifact(file);
   return withResponseUrl(
     new globalThis.Response(bytes as BodyInit, {
       status: 200,
       headers: servedContentType(file) ? { "content-type": servedContentType(file)! } : {},
     }),
-    pathToFileURL(file).href,
+    url,
+    "basic",
   );
 }
 
