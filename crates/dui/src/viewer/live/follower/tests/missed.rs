@@ -1,5 +1,7 @@
 //! A save that comes after the page loaded the file and before the page listens.
 
+mod beside;
+
 use super::super::{
     super::{Common, Frame, Inner, LiveState, page::PageStep, screens::ScreenSource},
     Follower, Outcome, Refused,
@@ -33,6 +35,8 @@ const PART: &str = "part.js";
 struct Server {
     origin: Url,
     files: Arc<Mutex<BTreeMap<String, String>>>,
+    /// What happens once, when the next answer is fixed and not given yet.
+    meanwhile: Arc<Mutex<Option<Box<dyn FnOnce() + Send>>>>,
 }
 
 impl Server {
@@ -42,8 +46,10 @@ impl Server {
         let server = Self {
             origin: Url::parse(&origin).expect("origin"),
             files: Arc::default(),
+            meanwhile: Arc::default(),
         };
         let files = Arc::clone(&server.files);
+        let meanwhile = Arc::clone(&server.meanwhile);
         thread::spawn(move || {
             for stream in listener.incoming() {
                 let mut stream = stream.expect("connection");
@@ -56,6 +62,10 @@ impl Server {
                     .expect("path")
                     .trim_start_matches('/');
                 let text = files.lock().expect("files").get(path).cloned();
+                let happens = meanwhile.lock().expect("what happens").take();
+                if let Some(happens) = happens {
+                    happens();
+                }
                 let status = if text.is_some() { "200 OK" } else { "404 Gone" };
                 let text = text.unwrap_or_default();
                 let length = text.len();
@@ -206,7 +216,11 @@ fn takes(page: &mut Follower<'_>, step: PageStep) -> bool {
 }
 
 fn condition(page: &Follower<'_>) -> String {
-    let screens = page.inner.wait(None).expect("the viewer")["screens"].take();
+    condition_in(page.inner)
+}
+
+fn condition_in(inner: &Inner) -> String {
+    let screens = inner.wait(None).expect("the viewer")["screens"].take();
     screens[0]["condition"]
         .as_str()
         .expect("condition")

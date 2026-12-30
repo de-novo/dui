@@ -93,11 +93,11 @@ fn a_worker_cannot_confirm_a_picture_from_the_page_it_replaced() {
     let other = FollowQueue::default();
     other.queued();
     let mut received = None;
-    let pending = Update::Confirm(None).publish(Some(other.batch()), pending, |value| {
+    let pending = Update::Confirm(None, false).publish(Some(other.batch()), pending, |value| {
         received = Some(value);
     });
     assert!(pending.is_none());
-    assert!(matches!(received, Some(Update::Confirm(None))));
+    assert!(matches!(received, Some(Update::Confirm(None, false))));
 }
 
 #[test]

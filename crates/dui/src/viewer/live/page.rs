@@ -64,6 +64,8 @@ pub(super) enum PageStep {
     },
     /// It has said nothing for a while.
     Quiet,
+    /// Nothing keeps it open, so it says nothing more.
+    Closed,
 }
 
 pub(super) type TakeStep<'t> = &'t mut dyn FnMut(PageStep) -> bool;
@@ -118,6 +120,13 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
         let end = unless_repaired(inner, screen, before.as_ref(), cancel, run);
         is_kept_right = false;
         if is_beside && let Some((found, end)) = &end {
+            if !found.was_open
+                && let Some(newly_missed) = &found.missed
+            {
+                // The card waits for the next fresh page, which reads that save.
+                missed.extend(newly_missed.clone());
+                continue;
+            }
             if !found.was_open {
                 let reason = found
                     .refused
@@ -608,7 +617,7 @@ impl Page {
 
     fn run(&self, take: TakeStep<'_>) -> Result<FollowEnd, String> {
         let mut not_given = None;
-        let mut take = |step: ServedStep<'_>| {
+        let mut give = |step: ServedStep<'_>| {
             let step = self.step(step);
             // The first page of all began before that was known. It runs again to stay open, and
             // its process is not to ask the server for the document.
@@ -621,7 +630,10 @@ impl Page {
             }
             take(step)
         };
-        let end = browserless_expand::served_model(self.model(), &self.request(), &mut take);
+        let end = browserless_expand::served_model(self.model(), &self.request(), &mut give);
+        if matches!(end, Ok(FollowEnd::Closed)) && not_given.is_none() && !take(PageStep::Closed) {
+            return Ok(FollowEnd::Stopped);
+        }
         not_given.map_or(end, Err)
     }
 
