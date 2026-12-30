@@ -20,7 +20,7 @@ fn css_name(name: &str) -> String {
         return "float".into();
     }
     if name.contains('-') {
-        return name.to_owned();
+        return property(name);
     }
     let mut out = String::new();
     for c in name.chars() {
@@ -30,10 +30,9 @@ fn css_name(name: &str) -> String {
         out.push(c.to_ascii_lowercase());
     }
     if out.starts_with("webkit-") {
-        format!("-{out}")
-    } else {
-        out
+        out.insert(0, '-');
     }
+    canonical(out)
 }
 
 /// Lengths of zero get their unit and integers their limit, as a browser writes them. Other
@@ -50,6 +49,14 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
+        // CSSOM serializes a URL as a string. A chart references its SVG clip by fragment.
+        "clip-path"
+            if value.starts_with("url(#")
+                && value.ends_with(')')
+                && !value[4..value.len() - 1].contains(['"', '\\', ')']) =>
+        {
+            format!("url(\"{}\")", &value[4..value.len() - 1])
+        }
         // The four lengths of a rectangle can come without commas.
         "clip" => lengths(value, 1)
             .split([' ', ','])
@@ -141,12 +148,7 @@ pub fn parse(text: &str) -> Vec<Declaration> {
         let Some((name, value)) = part.split_once(':') else {
             continue;
         };
-        let name = name.trim_ascii();
-        let name = if name.starts_with("--") {
-            name.to_owned()
-        } else {
-            name.to_ascii_lowercase()
-        };
+        let name = property(name.trim_ascii());
         let value = value.trim_ascii();
         let (value, important) = important(value);
         let good = !name.is_empty() && !name.contains(|c: char| c.is_ascii_whitespace());
@@ -229,7 +231,10 @@ impl Dom {
             if all.iter().any(is_stronger) {
                 all = without(&all, name)?;
             }
-            all.retain(|(own, _)| !is_part(&parts, own));
+            // Keep the shorthand itself for the comparison below. Removing an override
+            // still changes the block even when the shorthand text stays the same.
+            let before = all.len();
+            all.retain(|(own, _)| own == name || !is_part(&parts, own));
             let mut at = all.iter().position(|(own, _)| own == name);
             // It has to come after each declaration that also sets a part of it.
             let shares = |(own, _): &Declaration| {
@@ -241,7 +246,7 @@ impl Dom {
                 at = None;
             }
             match at {
-                Some(at) if all[at].1 == new => return Ok(()),
+                Some(at) if all.len() == before && all[at].1 == new => return Ok(()),
                 Some(at) => all[at].1 = new,
                 None => all.push((name.to_owned(), new)),
             }
@@ -454,11 +459,18 @@ pub fn names(all: &[Declaration]) -> Vec<String> {
     }
     names
 }
+fn canonical(name: String) -> String {
+    match name.as_str() {
+        "-webkit-clip-path" => "clip-path".into(),
+        _ => name,
+    }
+}
+
 fn property(name: &str) -> String {
     if name.starts_with("--") {
         name.to_owned()
     } else {
-        name.to_ascii_lowercase()
+        canonical(name.to_ascii_lowercase())
     }
 }
 fn inline(this: u32) -> Answer {

@@ -603,6 +603,36 @@ fn a_length_of_zero_gets_its_unit() {
     }
 }
 #[test]
+fn repeating_a_shorthand_preserves_its_place_but_removes_an_override() {
+    start("<p style='outline:none;opacity:1'></p>");
+    let style = get(query("p"), "style").object().expect("style");
+    let before = dom(|dom| dom.version);
+    set(style, "outline", "none".into());
+    assert_eq!(dom(|dom| dom.version), before);
+    set(style, "outline", "solid".into());
+    assert_eq!(get(style, "cssText"), "outline: solid; opacity: 1;".into());
+    set(style, "margin", "1px".into());
+    set(style, "marginTop", "3px".into());
+    set(style, "margin", "1px".into());
+    assert_eq!(get(style, "marginTop"), "1px".into());
+}
+
+#[test]
+fn the_two_clip_path_names_share_one_declaration() {
+    start("<svg><g></g></svg>");
+    let style = get(query("g"), "style").object().expect("style");
+    set(style, "clipPath", "url(#a)".into());
+    let before = dom(|dom| dom.version);
+    set(style, "webkitClipPath", "url(#a)".into());
+    assert_eq!(dom(|dom| dom.version), before);
+    set(style, "WebkitClipPath", "url(#b)".into());
+    assert_eq!(get(style, "length"), 1.0.into());
+    assert_eq!(call(style, "item", &[0.0.into()]), Ok("clip-path".into()));
+    assert_eq!(get(style, "clipPath"), "url(\"#b\")".into());
+    assert_eq!(get(style, "webkitClipPath"), get(style, "clipPath"));
+}
+
+#[test]
 fn a_style_knows_the_parts_of_a_shorthand() {
     start("<p style='overflow: hidden; margin: -1px; border: 0; padding: 0 4px'></p>");
     let paragraph = query("p");

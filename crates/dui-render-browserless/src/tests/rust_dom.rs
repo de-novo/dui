@@ -154,6 +154,31 @@ fn a_page_asks_what_css_the_browser_has() {
 }
 
 #[test]
+fn progress_and_chart_writes_report_only_changed_properties() {
+    let result = page(r#"
+const bar = document.getElementById("root");
+const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+const mutations = new MutationObserver(() => {});
+const counts = [];
+for (const target of [bar, group]) mutations.observe(target, {attributes:true});
+const count = () => counts.push(mutations.takeRecords().length);
+for (const key of ["transition", "outline"]) {
+  const value = key === "transition" ? "all 500ms ease" : "none";
+  bar.style[key] = value; count();
+  bar.style[key] = value; count();
+  bar.style[key] = key === "transition" ? "none" : "solid"; count();
+}
+bar.style.cssText = bar.style.cssText; count();
+for (const [name, id] of [["clip-path","a"],["-webkit-clip-path","a"],["-webkit-clip-path","b"],["-webkit-clip-path","b"],["clip-path","b"]]) {
+  group.style.setProperty(name, "url(#" + id + ")"); count();
+}
+bar.textContent = counts.join(",");
+"#, json!({})).expect("chart");
+    let html = result["html"].as_str().expect("document");
+    assert!(html.contains("1,0,1,1,0,1,1,1,0,1,0,0"), "{html}");
+}
+
+#[test]
 fn a_page_reads_computed_styles_of_its_sheets() {
     let script = r#"
         const style = document.head.appendChild(document.createElement("style"));
