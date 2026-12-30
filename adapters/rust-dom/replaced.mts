@@ -3,7 +3,9 @@
 import { bindParameters } from "../browserless-execute/host/parameters.mts";
 import type { HostObserver, HostRecord } from "../browserless-execute/host/observers.mts";
 import { define, window } from "../browserless-execute/host/sandbox.mjs";
-import { rules } from "../browserless-execute/worker-rules.mts";
+import { readRange } from "../browserless-execute/fonts/font-handles.mts";
+import type { Source } from "../browserless-execute/fonts/font-descriptors.mts";
+import { fontGrammars, rules } from "../browserless-execute/worker-rules.mts";
 import { enqueueVirtualTask } from "../browserless-execute/time/timer-arguments.mts";
 import type { SelectedMedia } from "../browserless-execute/style/window-facts/media-answers.mts";
 import {
@@ -63,10 +65,7 @@ hooks.usedSize = (element, name, borderBox) => {
 const NOTHING = 0xffffffff;
 // The clock of the host would mix them with the timers of the page in another order each time.
 hooks.later = (run) => void enqueueVirtualTask(run, { kind: "document" });
-const refuse = (what: string) => (): never => {
-  throw current().refuse(what);
-};
-/** What the DOM in Rust already does, or refuses by its name when a page asks for it. */
+/** What the DOM in Rust already does. */
 function nothing() {}
 
 // host/{email-input,range-input,form-data,frame-lifetime,media-ranges,frames,observers} and
@@ -184,8 +183,36 @@ export function fontDomException(message: string, name: string) {
   return new (current().global.DOMException)(message, name);
 }
 export const fontSyntaxError = (message: string) => fontDomException(message, "SyntaxError");
-export const cssParseFamilyName = refuse("name of a font family");
-export const cssParseUnicodeRanges = refuse("unicode range of a font");
-export const parseFontDescriptorValue = refuse("descriptor of a font");
-export const parseFontSrcList = refuse("source of a font");
-export const parseFontShorthand = refuse("shorthand of a font");
+/** Any text is a name, as in Chrome. */
+export const cssParseFamilyName = (input: unknown) => String(input);
+export function cssParseUnicodeRanges(input: unknown) {
+  const parsed = readRange(String(input));
+  if (!parsed) throw fontSyntaxError(`${input} is not a range of characters`);
+  return parsed;
+}
+export function parseFontDescriptorValue(name: keyof typeof fontGrammars, input: unknown) {
+  const read = current().call("font_descriptor", [], fontGrammars[name], String(input));
+  if (read === null) throw fontSyntaxError(`${input} is not a value of ${name}`);
+  return read as string;
+}
+export function parseFontSrcList(input: unknown) {
+  const texts = current().call("font_sources", [], String(input)) as string[];
+  const sources: Source[] = [];
+  while (texts.length && sources.length < FONT_FACE_MAX_SOURCES) {
+    const [family, url, format, count] = texts.splice(0, 4);
+    const tech = texts.splice(0, Number(count));
+    sources.push(
+      family
+        ? { kind: "local", family }
+        : { kind: "url", url, ...(format && { format }), ...(tech.length && { tech }) },
+    );
+  }
+  if (!sources.length) throw fontSyntaxError("a font needs one local() or url()");
+  return sources;
+}
+export function parseFontShorthand(input: unknown) {
+  const font = current().call("wanted_font", [], String(input)) as string[] | null;
+  if (!font) throw fontSyntaxError(`${input} is not a font`);
+  const [style = "normal", weight = "normal", width = "normal", ...families] = font;
+  return { system: !font.length, families, style, weight, width };
+}
