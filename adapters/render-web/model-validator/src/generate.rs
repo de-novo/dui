@@ -131,17 +131,7 @@ fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
     json!({ "cells": drawn, "acceptance": acceptance })
 }
 
-/// Send only the remaining scenes to TypeScript and interleave replies in plan order.
-fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> {
-    let cells = plan["cells"].as_array().ok_or("missing cells")?;
-    let native = |cell: &Value| {
-        matches!(
-            cell["group"].as_str(),
-            Some("node" | "motion.trigger" | "motion.easing")
-        )
-    };
-    let pending: Vec<_> = cells.iter().filter(|cell| !native(cell)).collect();
-    let request = json!({"cells":pending,"acceptance":plan["acceptance"]});
+fn typescript(request: &Value) -> Result<std::process::Child> {
     let mut child = Command::new("node")
         .arg(adapter_root().join("dist/generate.js"))
         .stdin(Stdio::piped())
@@ -154,6 +144,21 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
         .take()
         .ok_or("the scenes have no input")?
         .write_all(request.to_string().as_bytes())?;
+    Ok(child)
+}
+
+/// Send only the remaining scenes to TypeScript and interleave replies in plan order.
+fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> {
+    let cells = plan["cells"].as_array().ok_or("missing cells")?;
+    let native = |cell: &Value| {
+        matches!(
+            cell["group"].as_str(),
+            Some("node" | "motion.trigger" | "motion.easing")
+        )
+    };
+    let pending: Vec<_> = cells.iter().filter(|cell| !native(cell)).collect();
+    let request = json!({"cells":pending,"acceptance":plan["acceptance"]});
+    let mut child = typescript(&request)?;
     let lines = BufReader::new(child.stdout.take().ok_or("the scenes have no output")?);
     let mut lines = lines.lines();
     for cell in cells {
@@ -303,4 +308,40 @@ pub fn derived_cells() -> Result<Value> {
         })
         .collect();
     Ok(json!({ "ok": true, "cells": ids, "unparsedByChrome": unparsed }))
+}
+
+// During the handoff, run the original generator independently on the complete plan.
+// The render-web job also checks every generated file against git after generation.
+#[test]
+fn mixed_rows_match_the_original_generator() -> Result<()> {
+    let column = read_json(&repo_root().join("rules/render/web.json"))?;
+    let rows = column["cells"].as_array().ok_or("missing column")?;
+    let order: Vec<_> = rows
+        .iter()
+        .map(|row| row["cell"].as_str().expect("cell id").to_owned())
+        .collect();
+    let mut derived = cells::derive()?;
+    let cells = column_cells(std::mem::take(&mut derived.cells), &order, &[])?;
+    let drawn: Vec<_> = cells
+        .iter()
+        .zip(rows)
+        .filter(|(_, row)| row.get("fixture").is_some())
+        .map(|(cell, _)| cell)
+        .collect();
+    assert_eq!(cells.len(), rows.len());
+    let request = plan(&mut derived, &cells, &drawn);
+    let mut old = typescript(&request)?;
+    let mut lines = BufReader::new(old.stdout.take().ok_or("missing generator output")?).lines();
+    let mut count = 0;
+    draw(&request, |actual| {
+        let expected: Value = serde_json::from_str(&lines.next().ok_or("missing original row")??)?;
+        assert_eq!(actual, expected, "{}", actual["cell"]);
+        count += 1;
+        Ok(())
+    })?;
+    assert!(lines.next().is_none());
+    assert!(old.wait()?.success());
+    assert_eq!(count, drawn.len());
+    eprintln!("{count} identical generator rows");
+    Ok(())
 }
