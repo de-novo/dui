@@ -1,6 +1,6 @@
 # Decoration thickness in built CSS
 
-The [source pages](../../../adapters/render-gpui/fixtures/decoration-thickness/pages.tsv) change one rule on the same five lines of text. Chrome for Testing 161.0.8219.4 reads those pages directly. The [opt-in comparison](../../../adapters/render-gpui/scripts/compare-html-defaults.mjs) also maps the built HTML and its stylesheet, expands the cascade at each viewport, and sends the resulting v1 model to the ordinary GPUI 0.3.0 drawing tool on macOS. Chrome never receives a screenshot or a model from dui as the reference for this test.
+The [source pages](../../../adapters/render-gpui/fixtures/decoration-thickness/pages.tsv) change one rule on the same five lines of text. Chrome for Testing 161.0.8219.4 reads those pages directly. The [opt-in comparison](../../../tools/check/examples/compare-html-defaults/main.rs) also maps the built HTML and its stylesheet, expands the cascade at each viewport, and sends the resulting v1 model to the ordinary GPUI 0.3.0 drawing tool on macOS. Chrome never receives a screenshot or a model from dui as the reference for this test.
 
 The [Rust check](../../../adapters/render-gpui/examples/decoration-thickness.rs) reads the expanded declarations, GPUI reports and both sets of PNGs. It checks five box rectangles across the cases, requires the same red decoration pixels in both pictures and measures each contiguous band of red rows. A pixel counts as red when its red channel exceeds green by more than 100. The glyphs are black on white. The separate RGB and alpha columns in the measurements count all exact differences across the page, including glyph antialiasing, without a tolerance. The normal comparison scores use the repository's neighborhood test.
 
@@ -52,7 +52,7 @@ out=target/thickness
 for w in 390 1440; do
   h=844
   if [ "$w" = 1440 ]; then h=920; fi
-  node adapters/render-gpui/scripts/compare-html-defaults.mjs \
+  cargo run --locked -p dui-check --example compare-html-defaults -- \
     --pages adapters/render-gpui/fixtures/decoration-thickness/pages.tsv \
     --width "$w" --height "$h" --out "$out/$w" --json "$out/$w/scores.json"
   cargo run --locked -q -p dui-check --example gpui-pictures -- \

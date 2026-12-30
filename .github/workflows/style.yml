@@ -2,6 +2,9 @@ name: Source style
 
 on:
   pull_request:
+    # `ready_for_review`: a draft runs only a part of the checks, see `style-source`. Leaving draft
+    # runs all of them on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review]
   # main.yml runs this for main.
   workflow_call:
 
@@ -25,6 +28,7 @@ env:
 
 jobs:
   # Four jobs side by side, each with its own Rust cache. `style` below is green only when all are.
+  # Of this file, a draft runs only `style-source`.
   style-source:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -91,6 +95,7 @@ jobs:
           cargo check --locked -p dui-dom --target wasm32-unknown-unknown
       - run: cargo test --locked -p dui-check --example platform-bounds
   style-native:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -123,6 +128,7 @@ jobs:
       - name: Verify controls borrowed from parent looks
         run: cargo test --locked -p dui-check borrowed_controls
   style-tools:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -186,8 +192,10 @@ jobs:
           cargo test --locked -p dui-check --example capture-chrome-reference -- --skip inputs::
           cargo test --locked -p dui-check --example check-inspect
           cargo test --locked -p dui-check --example chrome-measure
+          cargo test --locked -p dui-check --example compare-chrome-motion
           cargo test --locked -p dui-check --example compiler-oracles
           cargo test --locked -p dui-check --example document-structure
+          cargo test --locked -p dui-check --example compare-html-defaults
           cargo test --locked -p dui-check --example flutter_theme
           cargo test --locked -p dui-check --example ios-panels
           cargo test --locked -p dui-check --example marker-oracle
@@ -219,6 +227,7 @@ jobs:
       - name: Test the Chrome comparison audit with recorded references
         run: cargo test --locked -p dui-check --example chrome-oracle
   style-models:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -263,10 +272,13 @@ jobs:
       - run: npm --prefix packages/db run check
       - run: npm test --prefix packages/db
   style:
+    # A draft has no check of this name, and a missing name is not a pass. GitHub shows the
+    # expression itself as the name of a job that is skipped.
+    name: ${{ github.event.pull_request.draft && 'style (not run on a draft)' || 'style' }}
     needs: [style-source, style-native, style-tools, style-models]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
     # On main the round itself says it: a failed part makes it red.
-    if: ${{ !cancelled() && github.event_name != 'push' }}
+    if: ${{ !cancelled() && github.event_name != 'push' && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -274,6 +286,7 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: test "$RESULTS" = "success success success success"
   licenses:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -290,6 +303,7 @@ jobs:
       - name: Check Rust and npm dependency licenses in every shipped workspace
         run: npm run check:licenses
   inspect:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -379,6 +393,7 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- vite7
   # Says whether this pull request changes a file the cells may read. Every push to main runs them.
   render-web-filter:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -454,10 +469,13 @@ jobs:
   # One check of the name required before the split, green only when every part is, or when the
   # filter said that this pull request needs none of them.
   render-web:
+    # A draft has no check of this name, and a missing name is not a pass. GitHub shows the
+    # expression itself as the name of a job that is skipped.
+    name: ${{ github.event.pull_request.draft && 'render-web (not run on a draft)' || 'render-web' }}
     needs: [render-web-filter, render-web-cells]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
     # On main the round itself says it: a failed part makes it red.
-    if: ${{ !cancelled() && github.event_name != 'push' }}
+    if: ${{ !cancelled() && github.event_name != 'push' && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
