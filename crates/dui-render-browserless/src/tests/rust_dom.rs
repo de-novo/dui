@@ -899,7 +899,11 @@ fn task_list_offsets_are_local_to_the_item_after_registration() {
         const definition = {name: "--offset", inherits: false, initialValue: "0px", syntax: "<length>"};
         CSS.registerProperty(definition);
         values.push(read());
-        root.style.setProperty("--offset", "5px");
+        root.style.setProperty("--offset", "5.5px");
+        values.push(read());
+        root.style.setProperty("--offset", "20%");
+        values.push(read());
+        root.style.setProperty("--offset", "0");
         values.push(read());
         try { CSS.registerProperty(definition); } catch (e) { values.push(e.name); }
         root.textContent = values.join();
@@ -907,6 +911,6 @@ fn task_list_offsets_are_local_to_the_item_after_registration() {
     let root = &result["tree"]["children"][1]["children"][0];
     assert_eq!(
         root["children"][0]["value"],
-        "12px,0px,5px,InvalidModificationError"
+        "12px,0px,5.5px,0px,0px,InvalidModificationError"
     );
 }
