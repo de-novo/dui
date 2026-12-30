@@ -108,6 +108,36 @@ pub fn cached_blob(sha256: &str) -> Result<Option<Vec<u8>>, String> {
     }
 }
 
+/// Keeps a body that no other origin answered, under its content address and without an address of
+/// its own. It counts towards the same bound as the answers of other origins.
+pub fn store_blob(sha256: &str, bytes: &[u8]) -> Result<(), String> {
+    if sha256_hex(bytes) != sha256 {
+        return Err("the bytes do not match their sha256".into());
+    }
+    let root = cache_root().ok_or("there is no cache directory")?;
+    let _turn = STORING.lock().unwrap_or_else(PoisonError::into_inner);
+    write_blob(&root, sha256, bytes)
+}
+
+// The temporary files are named by the process, so its threads take turns.
+static STORING: Mutex<()> = Mutex::new(());
+
+fn write_blob(root: &Path, sha256: &str, bytes: &[u8]) -> Result<(), String> {
+    fs::create_dir_all(root.join("blobs")).map_err(|error| error.to_string())?;
+    let blob = root.join("blobs").join(sha256);
+    if blob.exists() {
+        return Ok(());
+    }
+    if blobs_size(root).saturating_add(bytes.len() as u64) > MAX_CACHE_BYTES {
+        return Err("the remote resource cache is full".into());
+    }
+    let temporary = root
+        .join("blobs")
+        .join(format!(".{sha256}-{}.tmp", std::process::id()));
+    fs::write(&temporary, bytes).map_err(|error| error.to_string())?;
+    fs::rename(&temporary, &blob).map_err(|error| error.to_string())
+}
+
 fn blobs_size(root: &Path) -> u64 {
     fs::read_dir(root.join("blobs"))
         .map(|entries| {
@@ -142,23 +172,9 @@ pub fn store(root: &Path, resource: &RemoteResource) -> Result<RemoteResource, S
     if sha256_hex(&resource.bytes) != resource.sha256 {
         return Err("resource bytes do not match their sha256".into());
     }
-    // The temporary files are named by the process, so its threads take turns.
-    static STORING: Mutex<()> = Mutex::new(());
     let _turn = STORING.lock().unwrap_or_else(PoisonError::into_inner);
-    fs::create_dir_all(root.join("blobs"))
-        .and_then(|_| fs::create_dir_all(root.join("entries")))
-        .map_err(|error| error.to_string())?;
-    let blob = root.join("blobs").join(&resource.sha256);
-    if !blob.exists() {
-        if blobs_size(root).saturating_add(resource.bytes.len() as u64) > MAX_CACHE_BYTES {
-            return Err("the remote resource cache is full".into());
-        }
-        let temporary =
-            root.join("blobs")
-                .join(format!(".{}-{}.tmp", resource.sha256, std::process::id()));
-        fs::write(&temporary, &resource.bytes).map_err(|error| error.to_string())?;
-        fs::rename(&temporary, &blob).map_err(|error| error.to_string())?;
-    }
+    fs::create_dir_all(root.join("entries")).map_err(|error| error.to_string())?;
+    write_blob(root, &resource.sha256, &resource.bytes)?;
     let mode = resource_mode(resource);
     let entry = serde_json::json!({
         "version": ENTRY_VERSION,

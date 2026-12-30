@@ -159,15 +159,17 @@ impl Server {
             None => ("404 Not Found", String::new()),
         };
         let kind = if text.starts_with("<!doctype html>") {
-            "html"
+            "text/html"
+        } else if text.starts_with("<svg") {
+            "image/svg+xml"
         } else if path.ends_with(".css") {
-            "css"
+            "text/css"
         } else {
-            "javascript"
+            "text/javascript"
         };
         let length = text.len();
         let answer = format!(
-            "HTTP/1.1 {status}\r\ncontent-type: text/{kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
+            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
         stream.write_all(answer.as_bytes()).unwrap_or_default();
         if is_gated {
@@ -513,6 +515,12 @@ impl Viewer {
     }
 
     fn get(&self, path: &str) -> Value {
+        let body = self.file_at(path);
+        serde_json::from_str(&body).unwrap_or_else(|error| panic!("{path}: {error}: {body}"))
+    }
+
+    /// The text that the viewer answers at `path`.
+    fn file_at(&self, path: &str) -> String {
         let mut stream = TcpStream::connect(&self.address).expect("viewer");
         let host = &self.address;
         let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
@@ -520,7 +528,12 @@ impl Viewer {
         let mut answer = String::new();
         stream.read_to_string(&mut answer).expect("answer");
         let (_, body) = answer.split_once("\r\n\r\n").expect("body");
-        serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
+        body.to_owned()
+    }
+
+    /// A file that the viewer keeps for the pictures of the run.
+    pub fn asset(&self, name: &str) -> String {
+        self.file_at(&format!("/archive/{}/{name}", self.run))
     }
 
     /// Where dui puts its temporary files.
