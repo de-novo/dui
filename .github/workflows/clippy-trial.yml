@@ -1,0 +1,46 @@
+# Trial for #2742. Never merged: measures clippy with test code and lists what it finds.
+name: Clippy trial
+on:
+  push:
+    branches: [chore/ci-clippy-trial]
+permissions:
+  contents: read
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add clippy
+          cargo clippy --version
+      - name: Fetch
+        run: cargo fetch --locked
+      - name: No stored dependencies, libraries and programs only
+        run: time cargo clippy --locked --workspace
+      - name: The same with test code
+        env: { RUSTFLAGS: "--cap-lints=warn" }
+        run: |
+          rm -rf target
+          time cargo clippy --locked --workspace --all-targets --keep-going --message-format=json > "$RUNNER_TEMP/all.json"
+      - name: The same with stored dependencies
+        env: { RUSTFLAGS: "--cap-lints=warn" }
+        run: |
+          cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[].name' | sed 's/^/-p /' | xargs cargo clean
+          du -sh target
+          time cargo clippy --locked --workspace --all-targets --keep-going --message-format=json > "$RUNNER_TEMP/warm.json"
+      - name: Findings
+        if: always()
+        run: |
+          jq -r 'select(.reason=="compiler-message" and .message.code!=null) | [(.manifest_path|sub(".*/dui/dui/";"")), .target.kind[0], .target.name, .message.code.code, (.message.spans|map(select(.is_primary))[0]|"\(.file_name):\(.line_start)")] | @tsv' "$RUNNER_TEMP/all.json" | sort -u > "$RUNNER_TEMP/f"
+          sed 's/^/FIND\t/' "$RUNNER_TEMP/f"
+          jq -r 'select(.reason=="compiler-artifact")|.manifest_path' "$RUNNER_TEMP/all.json" | grep /dui/dui/ | sort | uniq -c
