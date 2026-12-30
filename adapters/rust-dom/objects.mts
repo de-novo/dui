@@ -127,7 +127,7 @@ const PLATFORM = { Blob, File, Headers };
 export type Document = ReturnType<typeof createDocument>;
 
 /** Makes the objects of a document in `realm`. The document opens with `open`. */
-export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context, worker: Worker) {
+export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, worker: Worker) {
   const inRealm = (code: string) => vm.runInContext(code, realm);
   const global: Realm = inRealm("globalThis");
   const page = {
@@ -200,7 +200,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     put(0, value, 0);
   }
 
-  const rust = new WebAssembly.Instance(new WebAssembly.Module(wasm), {
+  const rust = new WebAssembly.Instance(compiled, {
     host: {
       call(fn: number, handle: number, count: number) {
         // An import gets its numbers with a sign.
