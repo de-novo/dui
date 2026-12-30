@@ -1423,15 +1423,4 @@ export interface Rules {
   dui_worker_rejection(signal: number, alive: boolean, queued: boolean, notified: boolean): number;
   dui_worker_script(check: number, passes: boolean): number;
   dui_worker_words(kind: number, own_message: boolean, beyond: boolean): number;
-  dui_xhr_abort_event(state: number, sent: boolean): number;
-  dui_xhr_bom(first: number, second: number, third: number): number;
-  dui_xhr_credentials_allowed(state: number, sent: boolean): number;
-  dui_xhr_header(split: number): number;
-  dui_xhr_method(): number;
-  dui_xhr_mutation(state: number, synchronous: boolean): number;
-  dui_xhr_open_allowed(asynchronous: boolean, timeout: number, typed: boolean): number;
-  dui_xhr_readable(state: number, object: boolean): number;
-  dui_xhr_receiving(state: number): number;
-  dui_xhr_response_type(): number;
-  dui_xhr_unsent(state: number, sent: boolean): number;
 }

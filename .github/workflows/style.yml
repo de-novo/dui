@@ -64,6 +64,12 @@ jobs:
           cargo test --locked -p dui-check --example route-bridge
           cargo run --locked -p dui-check --example route-bridge
           cargo run --locked -p dui-check --example route-bridge -- --test
+      - name: Verify the page objects of the browserless worker
+        run: |
+          cargo test --locked --manifest-path adapters/browserless-execute/page/Cargo.toml
+          cargo test --locked -p dui-check --example page-objects
+          cargo run --locked -p dui-check --example page-objects
+          cargo run --locked -p dui-check --example page-objects -- --test
       - name: Verify native screen-map connections
         run: |
           rustc --edition=2024 --test apps/desktop/src/screen_graph.rs -o "$RUNNER_TEMP/screen-graph-tests"

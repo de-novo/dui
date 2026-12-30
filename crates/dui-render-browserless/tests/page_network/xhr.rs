@@ -300,3 +300,171 @@ fn interface_constants_and_handler_order() {
         ])
     );
 }
+
+/// The page tells an interface of the platform from a plain object by all of this.
+#[test]
+fn interface_of_the_page() {
+    let seen = evaluate(
+        r#"const refused = (action) => { try { action(); return "nothing"; } catch (error) {
+      return [error.name, error instanceof TypeError, error instanceof DOMException].join(); } };
+    const open = XMLHttpRequest.prototype.open;
+    class Counted extends XMLHttpRequest {
+      constructor() { super(); this.opened = 0; }
+      open(...args) { this.opened++; return super.open(...args); }
+    }
+    const counted = new Counted();
+    counted.open("GET", "/x");
+    const made = Reflect.construct(XMLHttpRequest, [], Counted);
+    const field = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, "readyState");
+    return [
+      open instanceof Function, [open.name, open.length],
+      [field.get.name, field.set, field.enumerable, field.configurable],
+      Function.prototype.toString.call(open).includes("[native code]"),
+      Object.getPrototypeOf(XMLHttpRequest) === XMLHttpRequestEventTarget,
+      Object.getPrototypeOf(XMLHttpRequestEventTarget) === EventTarget,
+      [counted instanceof Counted, counted instanceof EventTarget, counted.readyState, counted.opened],
+      [made instanceof Counted, made.readyState], Object.keys(counted), String(counted),
+      refused(() => XMLHttpRequest()), refused(() => new open()), refused(() => open.call({}, "GET", "/")),
+      refused(() => open.call(new EventTarget(), "GET", "/")),
+      refused(() => XMLHttpRequest.prototype.readyState), refused(() => new XMLHttpRequest().send()),
+      refused(() => { new XMLHttpRequest().timeout = Symbol(); }).split(",")[0],
+      refused(() => new XMLHttpRequest().open({ toString() { throw new DOMException("", "Mine"); } }, "/")),
+    ];"#,
+        json!({"resources":{}}),
+        &[],
+    );
+    assert_eq!(
+        seen,
+        json!([
+            true,
+            ["open", 2],
+            ["get readyState", null, false, true],
+            true,
+            true,
+            true,
+            [true, true, 1, 1],
+            [true, 0],
+            ["opened"],
+            "[object XMLHttpRequest]",
+            "TypeError,true,false",
+            "TypeError,true,false",
+            "TypeError,true,false",
+            "TypeError,true,false",
+            "TypeError,true,false",
+            "InvalidStateError,false,true",
+            "TypeError",
+            "Mine,false,true",
+        ])
+    );
+}
+
+#[test]
+fn stacks_begin_where_the_page_called() {
+    let seen = evaluate(
+        r#"const sends = () => new XMLHttpRequest().send();
+    const opens = () => new XMLHttpRequest().open("\ud800", "/x");
+    return [sends, opens].map((action) => {
+      try { action(); } catch (error) {
+        const [message, first] = error.stack.split("\n");
+        return [message, first.trim().split(" ")[1], error.stack.includes("wasm")];
+      }
+    });"#,
+        json!({"resources":{}}),
+        &[],
+    );
+    assert_eq!(
+        seen,
+        json!([
+            [
+                "InvalidStateError: The request must be opened and not sent yet.",
+                "sends",
+                false
+            ],
+            ["SyntaxError: \"\u{fffd}\" is no method", "opens", false],
+        ])
+    );
+}
+
+/// Every handler uses the request again while the call that fired its event still runs.
+#[test]
+fn handlers_use_the_request_again() {
+    let seen = evaluate(
+        r#"const request = new XMLHttpRequest();
+    const order = [];
+    let again = 2;
+    const types = ["readystatechange", "loadstart", "progress", "load", "abort", "loadend"];
+    for (const type of types) request["on" + type] = () => {
+      order.push(type + " " + request.readyState);
+      request.onerror = request.onerror;
+      if (type === "progress" && again-- > 0) {
+        request.abort();
+        request.open("GET", "/items");
+        request.send();
+      }
+    };
+    request.open("GET", "/items");
+    request.send();
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    let depth = 0;
+    const endless = new XMLHttpRequest();
+    endless.onreadystatechange = () => {
+      depth++;
+      endless.abort();
+      endless.open("GET", "/items");
+      endless.send();
+      endless.abort();
+    };
+    const errors = [];
+    addEventListener("error", (event) => { errors.push(event.error.name); event.preventDefault(); });
+    endless.open("GET", "/items");
+    return [order.join(), request.responseText, depth > 10, errors.includes("RangeError")];"#,
+        json!({"resources":{"/items":{"body":"three"}}}),
+        &[],
+    );
+    let cycle = "readystatechange 1,loadstart 1,readystatechange 2,readystatechange 3,progress 3,";
+    let aborted = "readystatechange 4,abort 4,loadend 4,";
+    let first = cycle;
+    assert_eq!(
+        seen,
+        json!([
+            format!("{first}{aborted}{cycle}{aborted}{cycle}readystatechange 4,load 4,loadend 4"),
+            "three",
+            true,
+            true,
+        ])
+    );
+}
+
+#[test]
+fn answers_keep_their_place_among_microtasks() {
+    let seen = evaluate(
+        r#"const order = [];
+    const request = new XMLHttpRequest();
+    const note = (name) => Promise.resolve().then(() => order.push(name));
+    request.onload = () => { order.push("load"); note("after load"); };
+    request.onloadend = () => order.push("loadend");
+    setTimeout(() => order.push("timer"), 0);
+    note("before");
+    request.open("GET", "/items");
+    request.send();
+    order.push("sent");
+    note("after").then(() => order.push("later"));
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    return order;"#,
+        json!({"resources":{"/items":{"body":"x"}}}),
+        &[],
+    );
+    assert_eq!(
+        seen,
+        json!([
+            "sent",
+            "before",
+            "load",
+            "loadend",
+            "after",
+            "after load",
+            "later",
+            "timer"
+        ])
+    );
+}
