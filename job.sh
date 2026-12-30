@@ -1,7 +1,7 @@
 # Real apps with the program before and after a change: every screen live with the program before and after, its model and its pictures
 # at 1440x920 and 390x844. The program before runs twice, to see what differs between two equal runs.
 R=$PWD; W=$HOME/w; mkdir -p $W $OUT/logs; export npm_config_fund=false npm_config_audit=false NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false BROWSER=none HUSKY=0
-APPS="shadcn-admin"
+APPS="shadcn-store astrowind astro-paper frigate angular-realworld"
 sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation psmisc > $OUT/logs/apt.log 2>&1
 b(){ cargo build --release --locked -p dui --bin dui && cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models && cp target/release/dui $W/dui-$1 && cp adapters/render-gpui/target/release/draw-models $W/draw-$1; }
 cp -R fixtures/large-router $W/large-router-src
