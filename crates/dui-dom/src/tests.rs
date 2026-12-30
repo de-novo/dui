@@ -1193,6 +1193,37 @@ fn form_entries_preserve_order_and_only_the_chosen_button() {
 }
 
 #[test]
+fn successful_submission_dispatches_formdata_after_submit() {
+    start("<form><button>Send</button></form>");
+    let form = query("form");
+    listen(form, "submit", 11, Value::Undefined);
+    listen(form, "formdata", 12, Value::Undefined);
+    call(form, "requestSubmit", &[Value::Undefined]).expect("submit");
+    assert!(calls().starts_with("11:submit 12:formdata"));
+    listen(form, "submit", PREVENTS, Value::Undefined);
+    call(form, "requestSubmit", &[Value::Undefined]).expect("cancel submit");
+    assert!(!calls().contains("12:formdata"));
+    call(form, "submit", &[]).expect("direct submit");
+    assert!(calls().starts_with("12:formdata"));
+}
+
+#[test]
+fn a_form_cloned_during_formdata_has_its_own_guard() {
+    start("<form><input name=field value=one></form>");
+    let form = query("form");
+    dom(|dom| {
+        dom.element_mut(form)
+            .expect("form")
+            .control
+            .constructing_entries = true
+    });
+    let copy = id(call(form, "cloneNode", &[true.into()]));
+    let data = new("FormData", &[Value::Object(copy), Value::Undefined]);
+    assert_eq!(call(data, "get", &["field".into()]), Ok("one".into()));
+    assert!(forms::dispatch_entries(form, None).is_err());
+}
+
+#[test]
 fn a_script_changes_the_media_of_a_rule() {
     start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
     let object = |id: u32, name: &str| get(id, name).object().expect("an object");

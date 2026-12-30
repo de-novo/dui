@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 647
+# Tests that start a page, at least: 648
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -147,15 +147,11 @@ tests/form_data.rs: copy_the_edited_list_after_synchronous_dispatch_preserving_f
 tests/form_data.rs: fire_a_trusted_bubbling_event_and_respect_shadow_boundaries
 tests/form_data.rs: foreign_getters_require_a_genuine_event_and_throw_in_their_own_window
 tests/form_data.rs: guard_each_form_across_windows_after_validating_its_submitter
-tests/form_data.rs: handler_deactivation_during_dispatch_and_cancelability
 tests/form_data.rs: handler_replacement_retains_order_and_removal_frees_the_slot
 tests/form_data.rs: inline_handlers_wait_for_a_browsing_context_and_keep_their_initial_order
 tests/form_data.rs: listener_edits_reach_the_multipart_encoder_but_no_network_destination
-tests/form_data.rs: listener_errors_and_form_resets_do_not_abort_or_repeat_construction
 tests/form_data.rs: preserve_subclasses_without_calling_public_collection_or_dispatch_methods
-tests/form_data.rs: prototype_lookup_can_construct_and_move_the_submitter_before_validation
 tests/form_data.rs: synthetic_event_converts_in_web_idl_order_and_retains_the_given_object
-tests/form_data.rs: validate_native_arguments_and_select_only_the_real_submitter
 tests/html_reflection.rs: accessors_validate_the_receiver_before_conversion_in_each_window
 tests/html_reflection.rs: custom_element_reactions_and_mutation_records_include_same_value_writes
 tests/html_reflection.rs: form_and_select_wrappers_retain_their_identity_across_windows
