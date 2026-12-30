@@ -1,10 +1,14 @@
 //! The width of text on a zoomed card. A card shows a page smaller or larger, so its text takes
 //! the same share of the card at every zoom.
-use super::drawn_app;
-use dui_render_gpui::{Card, card_env};
+use super::{capture, drawn_app, open_view, render_frame};
+use dui_render_gpui::{
+    Card, card_env,
+    viewer::{Archive, Viewer},
+};
 use gpui_kit::{
     AppContext as _, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
     px, size,
+    test::TestWindowExt as _,
 };
 use serde_json::{Value, json};
 use std::{path::PathBuf, rc::Rc};
@@ -29,7 +33,7 @@ fn location() -> Value {
 
 fn declared(property: &str, value: Value) -> Value {
     json!({"property":property,"value":value,
-           "from":{"syntax":"inline","text":"","location":location()}})
+           "from":{"syntax":"inline","text":"test","location":location()}})
 }
 
 fn length(property: &str, value: u32) -> Value {
@@ -147,4 +151,64 @@ fn text_keeps_its_width_at_every_zoom_of_a_card() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Two texts close to each other in a header, as `fixtures/large-router` has them.
+fn header() -> Value {
+    let text = |id: &str, weight: u32, words: &str| {
+        json!({
+            "kind":"element", "id":id, "tag":"span", "location":location(),
+            "style":[
+                keyword("display", "block"), keyword("fontFamily", "system-ui"),
+                length("fontSize", 16), length("lineHeight", ROW),
+                keyword("whiteSpace", "nowrap"),
+                declared("fontWeight", json!({"kind":"number","value":weight})),
+            ],
+            "children":[{"kind":"text","id":format!("{id}/text"),"location":location(),
+                "parts":[{"kind":"literal","value":words}]}]
+        })
+    };
+    let mut model = page();
+    model["components"][0]["root"] = json!({
+        "kind":"element", "id":"page", "tag":"header", "location":location(),
+        "style":[keyword("display", "flex"), length("columnGap", 4), length("paddingStart", 16)],
+        "children":[text("name", 600, TEXT), text("place", 400, "Workspace")],
+    });
+    model["screens"] = json!([{"id":"route:/","name":"Page","route":"/","component":"Page",
+        "origin":"syntax","location":location()}]);
+    model
+}
+
+/// Draws the viewer, and leaves the run beside the pictures for the browser viewer to show.
+#[test]
+#[ignore = "draws pictures into DUI_ZOOM_PICTURES"]
+fn draw_the_viewer_with_a_zoomed_header() {
+    let folder = PathBuf::from(std::env::var_os("DUI_ZOOM_PICTURES").expect("a folder"));
+    let run = folder.join("archive/run");
+    std::fs::create_dir_all(&run).expect("a folder");
+    let model = header().to_string();
+    std::fs::write(run.join("expanded-model.json"), &model).expect("a model");
+    let runs = json!([{"key":"zoom","name":"Zoom","archive":"run/"}]);
+    std::fs::write(folder.join("archive/runs.json"), runs.to_string()).expect("a list");
+    for extent in [(1440, 920), (390, 844)] {
+        let archive = Archive::read(&model).expect("a card");
+        let mut cx = drawn_app();
+        let (window, _) = open_view(&mut cx, extent, move |window, cx| {
+            let input = Ok((archive, "zoom".to_owned()));
+            cx.new(|cx| Viewer::new(input, |_| {}, window, cx))
+        })
+        .expect("a viewer");
+        for _ in 0..400 {
+            cx.run_until_parked();
+            render_frame(&mut cx, window).expect("a frame");
+            let asked = cx.update_window(window, |_, window, cx| window.simulate_next_frame(cx));
+            if asked.expect("a window") == 0 {
+                break;
+            }
+        }
+        let file = folder.join(format!("native-{}x{}.png", extent.0, extent.1));
+        cx.update_window(window, |_, window, _| capture(window, &file))
+            .expect("a window")
+            .expect("a picture");
+    }
 }
