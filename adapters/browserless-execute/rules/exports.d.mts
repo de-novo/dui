@@ -80,14 +80,6 @@ export interface Rules {
   dui_clock_mutation(): number;
   dui_clock_now(): number;
   dui_clock_reads(): number;
-  dui_declared_match(
-    request: boolean,
-    valid: boolean,
-    method: boolean,
-    graphql: boolean,
-    query: boolean,
-    operation: boolean,
-  ): number;
   dui_delivery_advance(): void;
   dui_delivery_claim(source: number, token: number, now: number): number;
   dui_delivery_declare(
@@ -758,14 +750,6 @@ export interface Rules {
   ): number;
   dui_link_elsewhere(downloads: boolean, foreign: boolean): number;
   dui_link_kind(): number;
-  dui_local_source(
-    blob: boolean,
-    mounted: boolean,
-    file: boolean,
-    same: boolean,
-    served: boolean,
-    exact: boolean,
-  ): number;
   dui_lookup_aligned(): number;
   dui_lookup_answer(
     flow: number,
@@ -1085,15 +1069,11 @@ export interface Rules {
   dui_resource_family(): number;
   dui_resource_headers(): number;
   dui_resource_inputs(): number;
-  dui_resource_keys(parsed: boolean, blob: boolean, query: boolean, same_origin: boolean): number;
   dui_resource_link(served: boolean, allowed: boolean, file: boolean, cross: boolean): number;
   dui_resource_note(): void;
   dui_resource_observe(length: number, status: number): void;
-  dui_resource_recording(blob: boolean): number;
   dui_resource_relative(): number;
   dui_resource_result(): number;
-  dui_resource_sheet(known: boolean, css: boolean): number;
-  dui_resource_sheet_owner(): number;
   dui_resource_snapshot(): number;
   dui_rest(count: number, settled: number, horizon: number): number;
   dui_scheduler_delay_valid(delay: number): number;
@@ -1200,7 +1180,6 @@ export interface Rules {
   dui_stream_result(): number;
   dui_stream_retry(handle: number): number;
   dui_stream_start(): number;
-  dui_stylesheet_known(known: boolean, css: boolean, quirks: boolean, mode: boolean): number;
   dui_submit_action(): number;
   dui_submit_begin(): void;
   dui_submit_observe(same_form: boolean, disabled: boolean): number;

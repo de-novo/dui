@@ -10,7 +10,7 @@ use crate::{Output, call, field, fixed, get, object, text::text};
 use js_sys::{Error, JsString, Object};
 use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen(raw_module = "../network/served-resources.mts")]
+#[wasm_bindgen(raw_module = "../host/node-type.mts")]
 extern "C" {
     /// It reads the document's own object, which is not the page's.
     #[wasm_bindgen(js_name = documentParsingMode, catch)]

@@ -2,12 +2,12 @@
 /* oxlint-disable */
 import { insideRoot, mountedAsset, readArtifact, servedContentType, assetPrefix, remoteResources, state } from '../host/artifacts.mjs';
 import { endRun } from '../host/memory.mts';
+import { documentParsingMode } from '../host/node-type.mts';
 import { baseUrl, root, servedMode } from '../host/options.mts';
 import { network } from '../network/ledger.mts';
 import { publicFile } from '../network/public-files.mts';
 import { observingReplay } from '../network/replay-requests.mts';
 import { fetchServed, servedFile, servedOrigin } from '../network/served-origin.mts';
-import { documentParsingMode } from '../network/served-resources.mts';
 import { corsDecision, mimeEssence, remoteBodyBytes, remoteStylesheetDecision } from '../remote-rules.mjs';
 import { rules } from '../worker-rules.mts';
 import { default as _default } from 'data-urls';
@@ -502,7 +502,7 @@ function __wbg_get_imports() {
             const ret = arg0.dispatchEvent(arg1);
             return ret;
         }, arguments); },
-        __wbg_documentParsingMode_df61d57477eb3c50: function() { return handleError(function (arg0) {
+        __wbg_documentParsingMode_f1848650466d9b50: function() { return handleError(function (arg0) {
             const ret = documentParsingMode(arg0);
             return ret;
         }, arguments); },

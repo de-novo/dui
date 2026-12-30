@@ -567,3 +567,27 @@ document.body.dataset.shown = [await read("/only.txt"), await read("/both.txt")]
     assert_eq!(sheet["status"], "readable", "{sheet}");
     assert_eq!(sheet["cssText"], "p { color: red; }", "{sheet}");
 }
+
+#[test]
+fn a_recorded_sheet_answers_an_address_with_a_fragment() {
+    let output = run_built_document(
+        r#"<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example/a.css?v=%23#x"></head><body></body></html>"#,
+        "https://dui.local/",
+        (800, 600),
+        serde_json::json!({"environment": {"remoteResources": {
+            "https://cdn.example/a.css?v=%23": {
+                "status": "fetched",
+                "body": "p { color: red; }",
+                "contentType": "text/css",
+                "finalUrl": "https://cdn.example/a.css?v=%23",
+                "sha256": "00",
+            },
+        }}}),
+        &[],
+        None,
+        None,
+    );
+    let sheet = &output["stylesheets"][0];
+    assert_eq!(sheet["status"], "readable", "{sheet}");
+    assert_eq!(sheet["cssText"], "p { color: red; }", "{sheet}");
+}
