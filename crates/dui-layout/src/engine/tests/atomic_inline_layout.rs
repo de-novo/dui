@@ -118,6 +118,16 @@ fn a_label_that_takes_nothing_from_its_containing_block_is_proven_in_an_atomic_b
         &[],
     ] {
         assert_eq!(label(vec![], around), ((13.5, 13.5), true));
+        // A border is always a length (CSS Backgrounds 3 §3.3), so it cannot follow the
+        // containing block. Chrome 159: 11.5px with one of 2px, at all three.
+        let border = [
+            P::BorderTopWidth,
+            P::BorderRightWidth,
+            P::BorderBottomWidth,
+            P::BorderLeftWidth,
+        ]
+        .map(|side| (side, px(2.0)));
+        assert_eq!(label(border.to_vec(), around), ((11.5, 11.5), true));
     }
     let around = positioned(300.0, 60.0);
     for own in [
