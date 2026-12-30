@@ -43,9 +43,9 @@ fn opened(script: &str) -> (Server, Viewer, Card) {
     (server, viewer, card)
 }
 
-/// Sends the update number `count` and gives the picture that it leads to.
+/// Sends the update number `count` once and gives the picture that it leads to.
 fn update(server: &Server, viewer: &Viewer, card: &mut Card, count: u32, script: &str) -> String {
-    server.update(&format!("/update.js?{count}"), script);
+    server.update_once(&format!("/update.js?{count}"), script);
     *card = next(viewer, "the update shows", card);
     viewer.picture(card)
 }
@@ -148,7 +148,7 @@ fn an_observer_that_goes_on_resizing_ends_its_page_at_the_limit() {
            write();\n}).observe(box);",
     );
     let (server, viewer, card) = opened(&script);
-    server.update("/update.js?1", "update(240, 'Save 1');");
+    server.update_once("/update.js?1", "update(240, 'Save 1');");
     let limited = next(&viewer, "the update shows", &card);
     let shown = viewer.picture(&limited);
     let told = "Told 160x24 240x24 250x24 260x24 270x24 after 1 updates";
