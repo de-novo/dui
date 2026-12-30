@@ -3,7 +3,7 @@
 use super::{
     builder::Builder,
     item_context::ItemContext,
-    record::{Record, css_size_auto_with_pending, style_override_facts},
+    record::{Record, css_size_auto_with_pending, needs_containing_block, style_override_facts},
 };
 use crate::{
     containing_block::PositionedContainer,
@@ -311,6 +311,7 @@ impl Builder<'_> {
                 None | Some("static")
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
+            needs_containing_block: needs_containing_block(style),
             float: physical_float_side(style),
             transformed: frame.transformable
                 && crate::transform::transform_stacking_context(&style.values),

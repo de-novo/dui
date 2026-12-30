@@ -369,6 +369,10 @@ pub struct NodeLayoutFacts {
     pub display: Option<String>,
     /// Computed `position` keyword; `None` when no declaration set it.
     pub position: Option<String>,
+    /// Nothing of the box comes from its containing block: an absolutely positioned box with a
+    /// proven size of its own, at its place in the flow.
+    #[serde(skip)]
+    pub stands_in_flow: bool,
     /// Computed physical float side (`left` or `right`); `None` when the box does not float.
     pub float: Option<String>,
     /// Computed `overflow-x` keyword; `None` when no declaration set it.

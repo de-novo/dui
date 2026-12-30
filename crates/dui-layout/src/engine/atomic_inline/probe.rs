@@ -192,7 +192,9 @@ fn mark_atomic_external_positioned_unknown(
 ) {
     let fact = facts.get(&node.id);
     let position = fact.and_then(|fact| fact.position.as_deref());
-    let external_absolute = position == Some("absolute") && !positioned_ancestor_inside;
+    let external_absolute = position == Some("absolute")
+        && !positioned_ancestor_inside
+        && !fact.is_some_and(|fact| fact.stands_in_flow);
     let fixed = position == Some("fixed");
     if external_absolute || fixed {
         let reason = if fixed {
@@ -555,9 +557,9 @@ pub(in crate::engine) fn inline_atomic_subtree_probe(
         push_unresolved_once(&mut root.unresolved, reason);
     }
     // An out-of-flow descendant whose containing block is outside this independent
-    // subtree cannot be placed from the subtree alone. Keep its box unknown rather than
-    // translating viewport/outer-ancestor coordinates as if they were local to the
-    // atomic box. Descendants contained by a positioned box inside the subtree remain
+    // subtree cannot be placed from the subtree alone, unless it takes nothing from that
+    // block. Keep its box unknown rather than translating viewport/outer-ancestor
+    // coordinates as if they were local to the atomic box. Descendants contained by a positioned box inside the subtree remain
     // proven by that nested layout.
     let root_positioned =
         keyword(&style.values, sm::StyleProperty::Position).is_some_and(|p| p != "static");
