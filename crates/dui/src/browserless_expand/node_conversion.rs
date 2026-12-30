@@ -1,10 +1,10 @@
 //! Owns turning one executed DOM node into a source-model node.
 
 use super::evidence_props::{
-    EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, EXECUTED_IMAGE_URL_PROP,
-    RUNTIME_INLINE_STYLE_PROP, execution_canvas_evidence, execution_image_evidence,
-    insert_control_state_props, insert_popover_state_props, insert_scroll_state_props, literal,
-    reserved_popover_prop, reserved_scroll_prop,
+    EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_DIGEST_PROP, EXECUTED_IMAGE_PATH_PROP,
+    EXECUTED_IMAGE_URL_PROP, RUNTIME_INLINE_STYLE_PROP, execution_canvas_evidence,
+    execution_image_evidence, insert_control_state_props, insert_popover_state_props,
+    insert_scroll_state_props, literal, reserved_popover_prop, reserved_scroll_prop,
 };
 use super::{canvas_drawing, placed_files::PlacedFiles, time_diagnostics::TIME_DEPENDENT_PROP};
 use dui_expand::is_misspelled_svg_presentation_attribute;
@@ -286,6 +286,9 @@ fn insert_image_props(props: &mut Map<String, Value>, image: &Value, base_url: &
     }
     if let Some(reason) = text("reason") {
         insert_text(props, "data-dui-image-reason", reason);
+    }
+    if let Some(digest) = text(super::served_pictures::DIGEST) {
+        insert_text(props, EXECUTED_IMAGE_DIGEST_PROP, digest);
     }
     // The executor resolved and loaded this URL against the document base;
     // a same-origin one is a path into the served build output.
