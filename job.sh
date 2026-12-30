@@ -1,8 +1,8 @@
-set +e +o pipefail
-T="the_server_refuses overlapping_save_rechecks never_opens_makes"
-r() { cargo test --locked -p dui --test followed_page --no-run 2>&1 | grep -E -A5 "^error"; for i in 1 2 3 4 5 6 7 8; do cargo test --locked -p dui --test followed_page -- $T 2>&1 | grep -E "^test .*FAILED|unchecked picture|^the others|test result"; done; }
-{ git config user.name t; git config user.email t@example.invalid
-echo "== d123677f6"; r
-echo "== with the fix of 3258"; git fetch -q --depth 2 origin cd50bc2d621f0e257822fa0d0bc55a8791269156; git diff FETCH_HEAD~1 FETCH_HEAD -- crates/dui-render-browserless/src/follow.rs | git apply; git diff HEAD --stat; r
-echo "== before the last commit, with the fix"; git show HEAD -- crates/dui/src | git apply -R; git diff HEAD --stat; r; } | tee $OUT/log.txt
-exit 0
+# The echo tests of the merge of the opening words, together with the fix of the known failure on main.
+cd "$GITHUB_WORKSPACE" 2>/dev/null || true; git rev-parse HEAD
+npm ci --no-audit --no-fund >$OUT/npm.txt 2>&1 || tail -5 $OUT/npm.txt
+git fetch -q --unshallow origin 2>/dev/null; git fetch -q origin cd50bc2d621f0e257822fa0d0bc55a8791269156 7>/dev/null
+git -c user.name=trial -c user.email=trial@example.invalid merge -q --no-edit cd50bc2d621f0e257822fa0d0bc55a8791269156 2>&1 | tail -5; git status --short | head; git log -1 --format=%p
+set +e
+for i in 1 2 3 4 5; do cargo test --locked -p dui --test followed_page echoes > $OUT/echoes$i.txt 2>&1; echo "== echoes $i ended with $?"; grep -aE "FAILED|^error|panicked|^test result" $OUT/echoes$i.txt | cut -c1-300 | head; done
+true
