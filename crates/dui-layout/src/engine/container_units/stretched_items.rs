@@ -3,7 +3,7 @@
 use super::sizing_proof::atomic_parent_context_unproven;
 use crate::engine::{containment::INLINE_SIZE_UNSUPPORTED, tree_build::record::Record};
 use dui_core::source_model as sm;
-use taffy::prelude::{FlexDirection, FlexWrap, Style};
+use taffy::prelude::{FlexDirection, FlexWrap, Position, Style};
 
 /// Flexbox §§4.5, 9.4: a single line takes the definite cross size of its
 /// container. Stretch fills that line minus fixed margins, clamped by the
@@ -44,6 +44,28 @@ pub(super) fn column_item_stretches_inline(
         && !atomic_parent_context_unproven(parent)
         && parent.display.as_deref() == Some("flex")
         && flex.aspect_ratio.is_none()
+}
+
+/// The same across a row: a single line is as high as its definite container (Flexbox §9.4), and
+/// a stretched item fills it. The caller proves the height of the row and the item's limits.
+pub(super) fn row_item_stretches_block(style: &Style, parent: &Record, flex: &Style) -> bool {
+    use taffy::style::{AlignItemsKeyword, ExpandedLengthPercentageAuto as Auto};
+    parent.display.as_deref() == Some("flex")
+        && !atomic_parent_context_unproven(parent)
+        && matches!(
+            flex.flex_direction,
+            FlexDirection::Row | FlexDirection::RowReverse
+        )
+        && flex.flex_wrap == FlexWrap::NoWrap
+        && matches!(
+            style.align_self.unwrap_or(flex.align_items).keyword(),
+            AlignItemsKeyword::Stretch | AlignItemsKeyword::Normal
+        )
+        && [style.margin.top, style.margin.bottom]
+            .into_iter()
+            .all(|margin| matches!(margin.expand(), Auto::Length(_)))
+        && style.position != Position::Absolute
+        && style.aspect_ratio.is_none()
 }
 
 /// Whether something besides containment leaves the geometry of a box open. Containment that is

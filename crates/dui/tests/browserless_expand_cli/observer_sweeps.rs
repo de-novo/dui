@@ -548,41 +548,55 @@ new IntersectionObserver(entries=>{
     });
 }
 
-/// The chat page of #3240: a library gives two panels their share of the group once it knows the
-/// width of the group. A pretty message with `overflow-wrap: break-word` is in one panel, and a
-/// word in the other is wider than its share.
-#[test]
-fn panels_get_their_share_beside_a_pretty_message() {
+/// The two panels of the chat page of #3240, as its library builds them. Each scrolls its own
+/// content. They get their share once the library knows how wide they are together, and no width
+/// at all before. `panel` is what the library sets on both; `message` is the text in the second.
+fn panel_widths(panel: &str, message: &str) -> String {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
-    write_fixture(
-        root,
-        r#"
+    let script = r#"
 const host=document.body.appendChild(document.createElement('main'));
 host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
-host.innerHTML='<div style="display:flex;width:1000px"><div></div><div></div></div>';
-const group=host.firstChild, [list,thread]=group.children;
-list.textContent='conversation'.repeat(8);
-thread.innerHTML='<p style="width:fit-content;max-width:300px;text-wrap:pretty;overflow-wrap:break-word">'+
-  'Could you send me the renewal numbers before the call this afternoon please</p>';
-const whole=group.offsetWidth;
-for(const [panel,share] of [[list,30],[thread,70]]){
-  Object.assign(panel.style,{minWidth:0,minHeight:0,maxWidth:'100%',maxHeight:'100%',flexBasis:0,flexShrink:1});
-  if(whole>0) panel.style.flexGrow=share;
-}
+host.innerHTML='<div style="height:400px;width:1000px"><div style="display:flex;width:100%;height:100%;overflow:hidden">'+
+  '<div></div><div></div></div></div>';
+const [list,thread]=host.firstChild.firstChild.children;
+const scroller='<div style="max-height:100%;max-width:100%;flex-grow:1;overflow:auto">';
+list.innerHTML=scroller+'conversation'.repeat(8)+'</div>';
+thread.innerHTML=scroller+'<p style="width:fit-content;max-width:300px;text-wrap:pretty;overflow-wrap:break-word">MESSAGE</p></div>';
+const panels=[[list,30],[thread,70]];
+for(const [panel] of panels) Object.assign(panel.style,{display:'flex',minWidth:0,minHeight:0,maxWidth:'100%',maxHeight:'100%'},PANEL);
+const whole=list.offsetWidth+thread.offsetWidth;
+if(thread.style.flexGrow) for(const [panel,share] of panels) panel.style.flexGrow=whole>0?share:'';
 host.dataset.widths=[list.offsetWidth,thread.offsetWidth].join();
-"#,
-    );
+"#;
+    let script = script.replace("MESSAGE", message).replace("PANEL", panel);
+    write_fixture(root, &script);
     let path = root.join("report.json");
     let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
     assert_eq!(response["execution"]["status"], "executed", "{stderr}");
     let report = report_json(&path);
     let html = report["html"].as_str().expect("document");
-    assert!(
-        html.contains("data-widths=\"300,700\""),
-        "{html} {}",
-        report["measurementReads"]
-    );
+    let (_, widths) = html.split_once("data-widths=\"").expect("two widths");
+    widths.split('"').next().unwrap_or_default().to_owned()
+}
+
+/// Until the panels have a width, no word of the message fits, and where its lines break is not
+/// known. That says nothing about the panels: Chrome 161 gives them 300 px and 700 px.
+#[test]
+fn panels_get_their_share_beside_a_pretty_message() {
+    let share = "{flexBasis:0,flexShrink:1,flexGrow:1}";
+    let message = "Could you send me the renewal numbers before the call this afternoon please";
+    assert_eq!(panel_widths(share, message), "300,700");
+    let word = "conversation".repeat(8);
+    assert_eq!(panel_widths(share, &word), "300,700");
+}
+
+/// The width of a panel that is as wide as its content follows the lines of the message.
+#[test]
+fn a_panel_as_wide_as_a_message_of_unknown_lines_stays_open() {
+    let content = "{flexBasis:'auto',flexShrink:0}";
+    let word = "conversation".repeat(8);
+    assert_eq!(panel_widths(content, &word), "NaN,NaN");
 }
 
 #[test]
