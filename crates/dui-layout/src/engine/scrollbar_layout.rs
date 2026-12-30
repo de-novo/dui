@@ -472,6 +472,26 @@ pub(super) fn scrollbar_layout_plan(
 }
 
 impl ScrollbarLayoutPlan {
+    /// The plan of the box whose overflow is that of the viewport. There `visible` is `auto`
+    /// (CSS Overflow 3 §3.3), so an axis that is `auto` says no more than a page that sets no
+    /// overflow at all: its scrollbar is the one of the viewport and takes nothing from this box.
+    pub(super) fn of_viewport(mut self) -> Self {
+        let Some([inline, block]) = &self.overflow_axes else {
+            return self;
+        };
+        if block == "auto" && self.vertical == ScrollbarPresence::Unknown {
+            self.vertical = ScrollbarPresence::Absent;
+            self.inline_unknown = false;
+            self.inline_reasons.clear();
+        }
+        if inline == "auto" && self.horizontal == ScrollbarPresence::Unknown {
+            self.horizontal = ScrollbarPresence::Absent;
+            self.block_unknown = false;
+            self.block_reasons.clear();
+        }
+        self
+    }
+
     /// The plan of a box whose vertical scrollbar is that of the viewport, which has its space
     /// in the [`sm::ViewportGutter`] already.
     pub(super) fn without_vertical(mut self) -> Self {
@@ -495,7 +515,7 @@ pub(super) fn apply_scrollbar_layout(plan: &ScrollbarLayoutPlan, out: &mut Style
         // sometimes has a scrollbar; while that presence is unproven, clip the axis like
         // hidden in the solver instead of letting the other axis's proven gutter force a
         // guessed gutter here. Measurements remain blocked by the unresolved evidence.
-        let inline = if plan.horizontal == ScrollbarPresence::Unknown && inline == "auto" {
+        let inline = if plan.horizontal != ScrollbarPresence::Present && inline == "auto" {
             "hidden"
         } else {
             inline.as_str()

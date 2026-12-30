@@ -1,7 +1,7 @@
 //! Shadow trees, their slots and styles, and events across their border.
 use super::*;
 
-const OPEN: u32 = 1200;
+pub const OPEN: u32 = 1200;
 const CLOSED: u32 = 1201;
 /// `flatten`, `composed` and `bubbles`.
 const ALL: u32 = 1202;

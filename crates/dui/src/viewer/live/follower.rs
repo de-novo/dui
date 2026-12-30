@@ -36,6 +36,10 @@ pub(super) struct Found {
     pub(super) overtaken: Option<ServedInputs>,
     /// The page listened and had missed nothing.
     pub(super) is_whole: bool,
+    /// It was open for good.
+    pub(super) was_open: bool,
+    /// Why it could not stay open.
+    pub(super) refused: Option<String>,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
@@ -239,6 +243,10 @@ impl<'a> Follower<'a> {
             self.hears = false;
         }
         match step {
+            PageStep::Refused(reason) => {
+                self.found.refused = Some(reason);
+                true
+            }
             PageStep::Heard(words) => {
                 self.hears |= words == Words::New;
                 self.change(|state| state.server_heard(words))
@@ -272,6 +280,14 @@ impl<'a> Follower<'a> {
                 }
                 self.publish(revision, Update::Picture(outcome, sheets))
             }
+            PageStep::Early(model, times) => {
+                let screen = self.screen;
+                self.change(|state| {
+                    let revision = state.revision;
+                    state.screens.show_early(screen, model, times, revision);
+                })
+            }
+            PageStep::Pending => true,
             PageStep::Computing { inputs, over } => {
                 let screen = self.screen;
                 self.change(|state| state.screens.set_computing(Some(screen), state.revision));
@@ -286,6 +302,7 @@ impl<'a> Follower<'a> {
                 self.found.overtaken.is_none()
             }
             PageStep::Opened(facts, revision) => {
+                self.found.was_open = true;
                 self.has_opened = true;
                 // A later change that computes for long can be repaired again.
                 self.start = None;

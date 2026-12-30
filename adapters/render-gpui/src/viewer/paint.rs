@@ -167,7 +167,7 @@ fn notice(
     cx: &mut App,
 ) {
     let width = f32::from(rect.size.width) - 2. * NOTICE_EDGE;
-    if lines.is_empty() || width < 80. {
+    if lines.is_empty() {
         return;
     }
     let height = px(notice_height(lines.len()));
@@ -194,6 +194,45 @@ fn notice(
                 px(NOTICE_EDGE * 0.5 + NOTICE_LINE * row as f32),
             );
         let _ = line.paint(origin, px(NOTICE_LINE), TextAlign::Left, None, window, cx);
+    }
+}
+
+/// Whether a card is wide enough for the lines of its notice.
+fn has_room_for_notice(rect: Rect) -> bool {
+    f32::from(rect.size.width) - 2. * NOTICE_EDGE >= 80.
+}
+
+const SHORT_EDGE: f32 = 3.;
+
+/// The size of the letters that makes `text` fit into `width`, when that can still be read.
+/// `at_twelve` is how wide it is with letters of 12 pixels.
+fn short_notice_size(width: f32, at_twelve: f32) -> Option<f32> {
+    let size = 12. * (width - 3. * SHORT_EDGE) / at_twelve;
+    (size >= 6.).then(|| size.min(12.))
+}
+
+/// The one short line over a card that has no room for more.
+fn short_notice(text: &str, rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
+    let wide = f32::from(label_line(text, 12., colors.text, window).width);
+    let letters = short_notice_size(f32::from(rect.size.width), wide);
+    let height = letters.unwrap_or(4.) * 1.5;
+    let band = Rect {
+        origin: rect.origin,
+        size: size(rect.size.width, px(height)),
+    };
+    let mark = Rect {
+        origin: band.origin,
+        size: size(
+            letters.map_or(rect.size.width, |_| px(SHORT_EDGE)),
+            px(height),
+        ),
+    };
+    window.paint_quad(fill(band, rgb(colors.surface)));
+    window.paint_quad(fill(mark, rgb(colors.removed)));
+    if let Some(letters) = letters {
+        let line = label_line(text, letters, colors.text, window);
+        let origin = band.origin + point(px(2. * SHORT_EDGE), px(0.));
+        let _ = line.paint(origin, px(height), TextAlign::Left, None, window, cx);
     }
 }
 
@@ -494,8 +533,14 @@ impl Viewer {
             }
         }
         self.paint_badges(card, rect, &colors, window);
+        let has_room = has_room_for_notice(rect);
+        if !has_room && let Some(text) = self.short_notice(card) {
+            window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
+                short_notice(text, rect, &colors, window, cx);
+            });
+        }
         let words = self.live_notice(card);
-        if !words.is_empty() {
+        if has_room && !words.is_empty() {
             // The links of a page are mostly at its top. The chosen one is always in sight.
             let selected = self.selected == Some(i);
             let prefers_low = selected && !self.link_is_low();
@@ -687,7 +732,7 @@ impl Viewer {
 
 #[cfg(test)]
 mod tests {
-    use super::{REMOVED, WAITING, missing_caption, missing_label, shortened};
+    use super::{REMOVED, WAITING, missing_caption, missing_label, short_notice_size, shortened};
 
     #[test]
     fn the_removal_notice_keeps_the_selected_address_in_the_caption() {
@@ -695,6 +740,15 @@ mod tests {
         assert_eq!(missing_caption(REMOVED, "/library"), "/library");
         assert_eq!(missing_caption(REMOVED, ""), REMOVED);
         assert_eq!(missing_caption(WAITING, "/library"), WAITING);
+    }
+
+    #[test]
+    fn a_short_notice_fits_its_card_down_to_letters_that_can_be_read() {
+        assert_eq!(short_notice_size(90., 50.), Some(12.));
+        let small = short_notice_size(35., 50.).expect("letters");
+        assert!((6.0..7.0).contains(&small), "{small}");
+        assert!(small / 12. * 50. + 9. <= 35.01);
+        assert_eq!(short_notice_size(30., 50.), None);
     }
 
     #[test]

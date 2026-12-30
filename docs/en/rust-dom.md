@@ -135,7 +135,7 @@ On main alone it was 29 with scripts and 59 stopped. "Own content" is counted be
 | 4 | Values and validity of `email` and `range`, native validation before a submit | `email`: astrowind, memos, angular-realworld and four others. `range`: memos audio, frigate | sign-in forms after typing equal; the main-window cases of `email_input.rs` and `range_input.rs` | 350 | none |
 | 5 | `new FormData(form, submitter)`, its list and the `formdata` event | Form actions of React and Next.js, whose pending state is visible. Shoelace adds the values of its fields in the event | one page of that pattern | 200 | 4 |
 | 6 | Popovers: `popovertarget`, show and hide, `:popover-open`, `toggle` | astro-paper, the table of contents of a post | the click on it equal; the cases of `popover.rs` that it reaches | 300 | none |
-| 7 | `<iframe>` as an element with a box and no document. Its window is refused by name | astrowind and memos, a video after its click. dui has no answer for the foreign page | the click equal | 60 | none |
+| 7 | `<iframe>` as an element with a box and no document. Its window is refused by name | memos `/explore`, a memo with an embedded video. dui does not load the foreign page | that screen equal | 60 | none |
 | 8 | State of the observers in `dui-dom` | frigate's live page (`ResizeObserver`), astrowind (`IntersectionObserver`), frigate settings (`MutationObserver`) | those screens equal on the moved code | 500 | section 4 |
 | 9 | Sheets made by a script: `new CSSStyleSheet`, `replaceSync`, `adoptedStyleSheets` of the document and of a shadow tree | Vuetify and the packages below. No screen of the ten apps at rest | one page made with Vuetify equal | 150 | 3 for shadow trees |
 
@@ -197,7 +197,7 @@ Only an unknown gap stops the run. A decided omission is a line in one list in `
 
 | Member | What jsdom draws today and would be gone | Who has it | In place of it |
 |---|---|---|---|
-| `<iframe srcdoc>`, or a frame from the same server | Nothing. dui draws an empty box for a frame, today as well | No app writes `srcdoc`. In the packages it is only a name in lists of attributes | The box, part 7 |
+| The window of an `<iframe>` whose `src` is a screen of the same app, or that has a literal `srcdoc` in an HTML file | Nothing. dui runs the screen of the app on its own and draws it in the frame ([source model](source-model.md#embedded-documents)). This has to stay, and it does not need the window of the frame: the three tests of `frame_documents.rs` pass on both documents. `srcdoc` is drawn as long as the page has not run. After the run it is an empty box on both | No app writes `srcdoc`. In the packages it is only a name in lists of attributes | The same picture, with part 7 |
 | A script that reads the document of a frame | A text that it copied out of the frame into the page. The page around it stays | Video and slide libraries, saving a chart as a picture. React and focus helpers ask only when the focus is in a frame | `contentDocument` is null and `contentWindow` too, as for a frame that is not in a document |
 | `new Worker` | **Content that only the worker computes.** The page around it stays | frigate (configuration editor, 7 files), memos (2), astro-paper (search, 1). Of the packages mathjax (speech) and quasar | `error` event. Whether each of them then takes another way is not checked |
 | A worker made of a `Blob` | The same | maplibre-gl and hls.js, both after a click or with a network answer. A map also needs WebGL, which dui does not have, so no map is drawn today | The same |
@@ -207,7 +207,7 @@ Only an unknown gap stops the run. A decided omission is a line in one list in `
 | `valueAsNumber` and stepping of a month field | **A text computed from the month** | No app and no package reads it | Not decided. It cannot be absent, because the other fields share the member, and `NaN` would be a made-up value. It ends the run by name. The right value takes about ten lines |
 | `createRange`, `indexedDB`, `buffered` of a video | Not counted yet | No screen at rest calls `createRange` | Not decided. They end the run by name |
 
-**These rows are for the maintainer.** Until the decision, no lane builds or removes one. The worker row and data from a `blob:` address are the only two that lose content which jsdom draws: that content is then missing, and only the report says so. The web corpus is not counted yet. It has more pages with a worker for their first content than these searches can show.
+**These rows are for the maintainer.** Until the decision, no lane builds or removes one. The worker row and data from a `blob:` address are the only two that lose content which jsdom draws: that content is then missing, and only the report says so. Across 397 routes, Excalidraw `/` used FontFace and read indexedDB. Solid CodeImage `/` and `/404` read indexedDB. An empty store and an absent API gave the same initial body on all three. Hiding createRange on Solid CodeImage `/` removed the editor cursor element.
 
 The `formdata` event left the table on 2026-12-30: Shoelace meets it, so it is in part 5.
 
@@ -253,6 +253,9 @@ All of these, with links, in #2749:
 
 1. Every screen of the ten apps, and one click on each that changes the page, is equal on both documents, or the difference is a proven fault of jsdom. The report names compared and all screens.
 2. A page of each supported framework does the same: React, Next.js, Vue, Svelte, Angular, Astro. So does the web corpus. Each stop is listed by the name of what is missing. The report counts three groups: compared with scripts, compared without, stopped.
+
+   The web corpus starts from the 15 entries in [the showcase list](../../scripts/showcase-projects.json) and [large-router](../../fixtures/large-router). Count the built HTML pages, the pinned start routes and the concrete routes found by `dui map`. Count each route of the same build once, including the two CoreUI entries and any overlap with the ten apps. List builds that failed and route templates without a concrete address separately. Include concrete paths from the ten apps, including `one` for the two large-router parameters. Count identical Next.js error documents once. Both Next.js maps timed out, so their built HTML may miss client routes. At `51fb5c02a` the comparison covered 397 distinct routes. Of 73 tracked HTML files with scripts, 65 are separate fixtures. The other 8 are the large-router entry already counted above and 7 files from the site, experiments and evidence. A comparison with scripts requires execution on both documents. A matching static tree alone does not show that the scripts ran.
+
 3. All page tests pass, except those the maintainer took out of the count.
 4. The limits of section 7 hold.
 5. The pages that can see their garbage are counted. Each stays under its cap or is opened again, as section 7 says.

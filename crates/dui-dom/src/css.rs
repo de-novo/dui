@@ -61,8 +61,65 @@ fn escape(_: u32, arguments: &[Value]) -> Answer {
     Ok(Value::Text(out))
 }
 
+/// CSS Properties and Values API §2.1. Read the dictionary before borrowing
+/// the document. A getter can register another property.
+fn register(_: u32, args: &[Value]) -> Answer {
+    let Value::Held(dictionary) = args[0] else {
+        return Err("TypeError: Expected a property definition.".into());
+    };
+    let host = super::host()?;
+    let inherits = host.property(dictionary, "inherits", 'B')?;
+    let initial = host.property(dictionary, "initialValue", 'S')?;
+    let name = host.property(dictionary, "name", 'S')?;
+    let syntax = host.property(dictionary, "syntax", 'S')?;
+    let (Value::Bool(inherits), Value::Text(name)) = (inherits, name) else {
+        return Err("TypeError: A property requires inherits and name.".into());
+    };
+    if !name.starts_with("--") || name == "--" || !dui_css::syntax::is_css_ident(&name) {
+        return Err("SyntaxError: Expected a custom property name.".into());
+    }
+    if super::dom(|dom| dom.styles.lengths.contains_key(&name)) {
+        return Err("InvalidModificationError: Property already registered.".into());
+    }
+    if syntax != Value::from("<length>") {
+        return missing("CSS.registerProperty with another syntax");
+    }
+    let Value::Text(initial) = initial else {
+        return Err("SyntaxError: A length requires an initial value.".into());
+    };
+    let initial = pixels(&initial)?.ok_or_else(|| "SyntaxError: Expected a length.".to_owned())?;
+    super::dom(|dom| {
+        dom.styles.lengths.insert(
+            name,
+            super::sheet::Registered {
+                any: false,
+                inherits,
+                initial: Some(initial),
+            },
+        );
+        dom.version += 1;
+    });
+    Ok(Value::Undefined)
+}
+
+pub(super) fn pixels(text: &str) -> Answer<Option<String>> {
+    use dui_core::source_model::LengthUnit;
+    let Some(length) = dui_css::value::numeric_length(text) else {
+        if text.contains('(') {
+            return missing("a calculated registered length");
+        }
+        return Ok(None);
+    };
+    match length.unit {
+        LengthUnit::Px => Ok(Some(format!("{}px", super::computed::number(length.value)))),
+        LengthUnit::Percent => Ok(None),
+        _ => missing("a registered length in another unit"),
+    }
+}
+
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
+    Member("CSS", "registerProperty", "D", Call, register),
     Member("CSS", "escape", "s", Call, escape),
     Member("CSS", "supports", "sS", Call, supports),
 ];
@@ -114,4 +171,11 @@ mod tests {
             assert_eq!(escape(0, &[text.into()]), Ok(name.into()));
         }
     }
+}
+
+#[test]
+fn registered_pixel_lengths_have_a_unit() {
+    assert_eq!(pixels("0").expect("zero").as_deref(), Some("0px"));
+    assert_eq!(pixels("-5.50px").expect("px").as_deref(), Some("-5.5px"));
+    assert_eq!(pixels("20%").expect("percentage"), None);
 }

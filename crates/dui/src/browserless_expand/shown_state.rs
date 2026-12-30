@@ -192,12 +192,7 @@ pub(super) fn note_empty_page(
     if threw(output) {
         return;
     }
-    let page = Page::of(options);
-    let drawn = match layout {
-        Some(layout) => layout_drawn(model, &page, layout),
-        None => drawn(model, &page),
-    };
-    match drawn {
+    match drawn_of(model, options, layout) {
         Drawn::Nothing => {
             let reason = empty_page_reason(output);
             record_evidence(output, DRAWS_NOTHING, json!(reason));
@@ -207,6 +202,28 @@ pub(super) fn note_empty_page(
             record_evidence(output, DRAWS_EDGE_PIECES, waiting);
         }
         Drawn::Page => {}
+    }
+}
+
+/// Whether [`note_empty_page`] would give the page of `output` a reason to count as empty.
+pub(super) fn is_empty_page(
+    output: &Value,
+    model: &SourceModel,
+    options: &ExpandOptions,
+    layout: Option<&BoxTree>,
+) -> bool {
+    match drawn_of(model, options, layout) {
+        Drawn::Nothing => true,
+        Drawn::EdgePieces => !waiting_requests(output).is_empty(),
+        Drawn::Page => false,
+    }
+}
+
+fn drawn_of(model: &SourceModel, options: &ExpandOptions, layout: Option<&BoxTree>) -> Drawn {
+    let page = Page::of(options);
+    match layout {
+        Some(layout) => layout_drawn(model, &page, layout),
+        None => drawn(model, &page),
     }
 }
 
