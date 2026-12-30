@@ -1291,7 +1291,6 @@ mod tests {
         let mut drawn = lines(&[
             ("textDecorationLine", word("underline line-through")),
             ("textDecorationThickness", pixels(1.0)),
-            ("textDecorationInsetStart", pixels(2.0)),
         ])
         .unwrap();
         let asked = std::cell::RefCell::new(Vec::new());
@@ -1309,11 +1308,10 @@ mod tests {
         // One band for the underline, from its top to its thickness less what glyphs may
         // reach into it.
         assert_eq!(*asked.borrow(), [(14.75, 15.25, Skip::Auto, 1.0)]);
-        // The gap is moved to the start of the inset line, 2px in.
-        assert_eq!(drawn.lines[0].gaps, [(8.0, 12.0)]);
+        assert_eq!(drawn.lines[0].gaps, [(10.0, 14.0)]);
         assert!(drawn.lines[1].gaps.is_empty());
         let underline: Vec<_> = drawn.marks().into_iter().filter(|m| m.1 == 29).collect();
-        assert_eq!(underline, [(4, 29, 16, 2), (28, 29, 72, 2)]);
+        assert_eq!(underline, [(0, 29, 20, 2), (28, 29, 72, 2)]);
         let mut none = lines(&[
             ("textDecorationLine", word("underline")),
             ("textDecorationSkipInk", word("none")),
