@@ -22,6 +22,8 @@ const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
 /// Stands in a text for an id that is new in each answer.
 pub const EACH_LOAD: &str = "{each load}";
+/// Stands in a text for a row of letters that is longer in each answer.
+pub const LONGER_EACH_LOAD: &str = "{longer each load}";
 /// How long a slow machine may take for one step.
 pub const PATIENCE: Duration = Duration::from_secs(60);
 
@@ -135,6 +137,7 @@ impl Server {
         let count = asked.entry(path.clone()).or_default();
         *count += 1;
         let load = format!("load-{count}");
+        let row = "x".repeat(20 + 2 * *count);
         drop(asked);
         self.wait_for_release(&path);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
@@ -167,7 +170,11 @@ impl Server {
         }
         let file = self.files.lock().expect("files").get(&path).cloned();
         let (status, text) = match file {
-            Some(Some(text)) => ("200 OK", text.replace(EACH_LOAD, &load)),
+            Some(Some(text)) => (
+                "200 OK",
+                text.replace(EACH_LOAD, &load)
+                    .replace(LONGER_EACH_LOAD, &row),
+            ),
             Some(None) => {
                 if self.is_loud.load(Ordering::SeqCst) {
                     self.tell(&path);
