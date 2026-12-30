@@ -994,3 +994,24 @@ fn slider_rounds_ties_up_and_steps_from_the_current_grid() {
     set(input, "step", "any".into());
     assert!(call(input, "stepDown", &[Value::Undefined]).is_err());
 }
+
+#[test]
+fn form_entries_preserve_order_and_only_the_chosen_button() {
+    start(
+        "<form><input name=a value=1><button name=b value=send></button><input name=a value=2><input disabled name=x><input type=checkbox name=y></form>",
+    );
+    let form = query("form");
+    let button = query("button");
+    let data = new("FormData", &[Value::Object(form), Value::Object(button)]);
+    assert_eq!(forms::pair(data, 1), Ok(Some(["b".into(), "send".into()])));
+    assert_eq!(forms::pair(data, 3), Ok(None));
+    assert_eq!(
+        call(data, "getAll", &["a".into()]),
+        Ok(Value::Texts(vec!["1".into(), "2".into()]))
+    );
+    call(data, "set", &["a".into(), "3".into()]).expect("replace");
+    assert_eq!(forms::pair(data, 0), Ok(Some(["a".into(), "3".into()])));
+    assert_eq!(forms::pair(data, 2), Ok(None));
+    let plain = new("FormData", &[Value::Object(form), Value::Undefined]);
+    assert_eq!(call(plain, "has", &["b".into()]), Ok(false.into()));
+}

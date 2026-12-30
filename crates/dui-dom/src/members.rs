@@ -56,6 +56,7 @@ const TABLES: &[&[Member]] = &[
     document::MEMBERS,
     events::MEMBERS,
     focus::MEMBERS,
+    super::forms::MEMBERS,
     lists::MEMBERS,
     markup::MEMBERS,
     nodes::MEMBERS,

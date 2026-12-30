@@ -701,3 +701,34 @@ Promise.all([request.text(),response.text()]).then(([sent, read]) => {
             .all(|item| item["source"] == "local-file" && item["type"] == "script")
     );
 }
+
+#[test]
+fn form_action_reads_the_pending_submitter_and_live_text_entries() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input type=email name=to value=" a@b "><button name=action value=send>Send</button><button name=action value=save>Save</button>';
+document.body.append(form);
+let pending;
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  pending = new FormData(event.currentTarget, event.submitter);
+});
+form.requestSubmit(form.querySelector("button"));
+const it = pending.entries();
+const first = it.next().value;
+pending.append("to", "c@d");
+return [first, [...it], pending.getAll("to"), pending.get("action"), first instanceof Array];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["to", "a@b"],
+            [["action", "send"], ["to", "c@d"]],
+            ["a@b", "c@d"],
+            "send",
+            true
+        ])
+    );
+}
