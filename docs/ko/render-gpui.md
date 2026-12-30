@@ -263,6 +263,8 @@ npm run support:matrix -- --check
 
 shared-layout rollout([layout](layout.md) §10) 이후 viewer는 자체 Taffy tree 대신 `dui-layout`으로 geometry를 계산합니다. Text는 GPUI 자체 text system으로 측정하므로 measuring과 painting에 사용하는 font가 일치합니다. binary는 모든 box와 `textLines` fragment를 한 canvas pass에서 정확한 shared-layout 좌표에 그립니다. re-layout, re-wrapping, re-alignment가 없으며 `--bounds-out`은 box tree에서 직접 기록합니다. 내보낸 evidence에는 resolved border/padding edge와 node-relative text fragment가 포함되어 proof probe가 renderer가 그리는 같은 geometry에서 materialize됩니다. CSS-styled control은 CSS box로 그리고, native-looking chrome은 author box styling이 없고 `appearance`가 `none`이 아닌 control로 제한됩니다. readiness line은 `layoutMode`(`shared` 또는 `legacy`)과 fixed Hangul/CJK/emoji probe 및 모든 measured/painted run에서 누락된 `.notdef` glyph 수를 세는 `glyphCoverage` object를 보고합니다. `--layout-mode legacy`는 before/after evidence를 위해 rollout 이전 경로를 유지하고, shared layout이 실패하면 renderer는 stderr warning과 함께 그 경로로 fallback합니다. Placeholder strip은 legacy recorder 및 web oracle과 마찬가지로 geometry box를 export하지 않습니다.
 
+**Linux에 없는 글꼴.** Linux에서 웹 페이지를 그릴 때 네이티브 뷰어는 Chrome처럼 시스템 글꼴 설정(`fc-match`)에 묻는다. `Arial`, `Helvetica`, `Times New Roman`, `Courier New`는 폭이 같은 설치된 글꼴(예: Liberation Sans)이 된다. `sans-serif`는 Arial을, `serif`는 Times New Roman을 따르고, `monospace`와 `system-ui`는 설정이 정한 글꼴을 쓴다. 그 밖에 설치되지 않은 글꼴은 건너뛴다. Chrome의 일반 글꼴은 인터페이스 언어에 따라 다르며, 여기서는 영어 인터페이스를 따른다. 브라우저 뷰어는 설치된 글꼴을 읽을 수 없어 이런 텍스트를 계속 Roboto로 그린다.
+
 이 rollout의 `dui-layout` 변경(additive, minimal)은 placeholder node를 renderer가 실제로 그리는 canonical height-fixed single-line strip으로 모델링한 것입니다(`nowrap`, 12px line box 하나와 4px vertical inset, 총 16px). canonical strip의 content는 absolute positioning되며 wrap되지 않기 때문입니다.
 
 ## 알려진 구현 공백
