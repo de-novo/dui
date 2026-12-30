@@ -90,7 +90,9 @@ fn is_font_weight(lower: &str) -> bool {
             .is_ok_and(|number| (1.0..=1000.0).contains(&number))
 }
 
-pub(super) fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
+/// The longhands that a `font` value writes itself. `None` for a system font and for a value
+/// that does not fit.
+pub fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
     let words = css_words(raw.trim());
     if words.len() < 2 {
         return None;

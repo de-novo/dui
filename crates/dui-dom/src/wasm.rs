@@ -658,6 +658,12 @@ extern "C" fn font_sources() {
     };
     answer(read());
 }
+/// Slot 0 has the text of a font. See `fonts::wanted`. Null means that it is not valid.
+#[unsafe(no_mangle)]
+extern "C" fn wanted_font() {
+    let read = || Ok(fonts::wanted(&text(0)?)?.map_or(Value::Null, Value::Texts));
+    answer(read());
+}
 /// Slot 0 has the grammar and slot 1 the value. Null means that the value is not valid.
 #[unsafe(no_mangle)]
 extern "C" fn font_descriptor() {

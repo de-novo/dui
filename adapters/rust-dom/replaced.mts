@@ -65,10 +65,7 @@ hooks.usedSize = (element, name, borderBox) => {
 const NOTHING = 0xffffffff;
 // The clock of the host would mix them with the timers of the page in another order each time.
 hooks.later = (run) => void enqueueVirtualTask(run, { kind: "document" });
-const refuse = (what: string) => (): never => {
-  throw current().refuse(what);
-};
-/** What the DOM in Rust already does, or refuses by its name when a page asks for it. */
+/** What the DOM in Rust already does. */
 function nothing() {}
 
 // host/{email-input,range-input,form-data,frame-lifetime,media-ranges,frames,observers} and
@@ -213,4 +210,9 @@ export function parseFontSrcList(input: unknown) {
   if (!sources.length) throw fontSyntaxError("a font needs one local() or url()");
   return sources;
 }
-export const parseFontShorthand = refuse("shorthand of a font");
+export function parseFontShorthand(input: unknown) {
+  const font = current().call("wanted_font", [], String(input)) as string[] | null;
+  if (!font) throw fontSyntaxError(`${input} is not a font`);
+  const [style = "normal", weight = "normal", width = "normal", ...families] = font;
+  return { system: !font.length, families, style, weight, width };
+}

@@ -2,7 +2,8 @@
 use super::missing;
 use super::value::Answer;
 use dui_css::font_src::{FontSrc, parse_font_src, split_src_list};
-use dui_css::grammar::{GrammarVerdict, validate_text};
+use dui_css::grammar::{GrammarVerdict, validate_text, validate_value};
+use dui_css::parse_font;
 
 const SOURCE: &str = "local( [ <string> | <custom-ident>+ ] ) | \
     <url> [ format( [ <string> | <custom-ident> ] ) ]? [ tech( <custom-ident># ) ]?";
@@ -32,6 +33,49 @@ pub fn descriptor(grammar: &str, value: &str) -> Answer<Option<String>> {
         }
         _ => missing(&format!("descriptor of a font: {value}")),
     }
+}
+
+fn is_wide(word: &str) -> bool {
+    let all = "inherit initial unset revert revert-layer";
+    all.split(' ').any(|wide| wide == word)
+}
+
+/// The font that `check` and `load` of a set of fonts ask for: style, weight, width and the
+/// families. No text at all is a font of the system. `None` is an error of the page.
+pub fn wanted(value: &str) -> Answer<Option<Vec<String>>> {
+    let lower = value.trim().to_ascii_lowercase();
+    let system = "caption icon menu message-box small-caption status-bar";
+    if system.split(' ').any(|word| word == lower) {
+        return Ok(Some(Vec::new()));
+    }
+    if lower.is_empty()
+        || lower.contains("var(")
+        || is_wide(&lower)
+        || validate_value("font", value) == GrammarVerdict::Invalid
+    {
+        return Ok(None);
+    }
+    let Some(parts) = parse_font(value) else {
+        return missing(&format!("font for the text: {value}"));
+    };
+    let part = |name| (parts.iter().find(|part| part.0 == name)).map_or("", |part| &part.1);
+    let families = part("font-family");
+    if value.contains('\\') || families.contains(['(', '/']) {
+        return missing(&format!("family of a font: {value}"));
+    }
+    let own = ["font-style", "font-weight", "font-width"];
+    let mut all: Vec<_> = own.map(|name| part(name).to_ascii_lowercase()).into();
+    for family in split_src_list(families) {
+        if let Some(rest) = family.strip_prefix(['"', '\'']) {
+            all.push(rest[..rest.len() - 1].to_owned());
+        } else if is_wide(&family.to_ascii_lowercase()) {
+            return Ok(None);
+        } else {
+            let words: Vec<_> = family.split_ascii_whitespace().collect();
+            all.push(words.join(" "));
+        }
+    }
+    Ok(Some(all))
 }
 
 #[cfg(test)]
@@ -104,5 +148,35 @@ mod tests {
         let features = "normal | <feature-tag-value>#";
         assert_eq!(read(features, "normal").as_deref(), Some("normal"));
         assert!(descriptor(features, "'liga' 0").is_err());
+    }
+
+    #[test]
+    fn a_font_for_a_text_has_a_style_and_families() {
+        // Chrome 159.
+        let read = |text| wanted(text).expect("a known font");
+        let own = |texts: &[&str]| Some(texts.iter().map(|text| (*text).to_owned()).collect());
+        assert_eq!(
+            read("Italic small-caps 700 condensed 16px/1.2 'My, Font', Segoe  UI Emoji"),
+            own(&["italic", "700", "condensed", "My, Font", "Segoe UI Emoji"])
+        );
+        assert_eq!(
+            read("20px Excalifont"),
+            own(&["normal", "normal", "normal", "Excalifont"])
+        );
+        assert_eq!(read("caption"), own(&[]));
+        for bad in [
+            "invalid",
+            "",
+            "16px",
+            "inherit",
+            "16px a,,b",
+            "bold serif",
+            "16px a, inherit",
+            "16px 1a",
+            "16px var(--x)",
+        ] {
+            assert_eq!(read(bad), None, "{bad}");
+        }
+        assert!(wanted("16px \\41").is_err());
     }
 }
