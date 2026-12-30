@@ -216,3 +216,9 @@ export function parseFontShorthand(input: unknown) {
   const [style = "normal", weight = "normal", width = "normal", ...families] = font;
   return { system: !font.length, families, style, weight, width };
 }
+
+/** Host only. Public getComputedStyle returns resolved values. */
+export function clientStyle(_view: Window, element: Element): string {
+  const page = current();
+  return page.call("client_style", [page.handle(element)!]) as string;
+}

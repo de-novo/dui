@@ -22357,11 +22357,11 @@
         "font-size"
       ],
       "gpuiExamples": {
-        "chrome": 47,
+        "chrome": 37,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 10,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -22375,7 +22375,7 @@
           "total": 21
         },
         "gpui": {
-          "supported": 47,
+          "supported": 37,
           "total": 48
         },
         "gtk": {
@@ -22395,7 +22395,7 @@
           "total": 21
         },
         "web": {
-          "supported": 47,
+          "supported": 37,
           "total": 48
         }
       },
@@ -25362,11 +25362,11 @@
         "text-transform"
       ],
       "gpuiExamples": {
-        "chrome": 7,
+        "chrome": 6,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -25380,7 +25380,7 @@
           "total": 7
         },
         "gpui": {
-          "supported": 7,
+          "supported": 6,
           "total": 8
         },
         "gtk": {
@@ -25400,7 +25400,7 @@
           "total": 7
         },
         "web": {
-          "supported": 7,
+          "supported": 6,
           "total": 8
         }
       },
@@ -25650,11 +25650,11 @@
         "word-break"
       ],
       "gpuiExamples": {
-        "chrome": 7,
+        "chrome": 6,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -25668,7 +25668,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 7,
+          "supported": 6,
           "total": 8
         },
         "gtk": {
@@ -25688,7 +25688,7 @@
           "total": 0
         },
         "web": {
-          "supported": 7,
+          "supported": 6,
           "total": 8
         }
       },
@@ -31625,11 +31625,11 @@
         "border-top-color"
       ],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 2,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -31643,7 +31643,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         },
         "gtk": {
@@ -31663,7 +31663,7 @@
           "total": 4
         },
         "web": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         }
       },
@@ -32580,11 +32580,11 @@
         "border-right-color"
       ],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 2,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -32598,7 +32598,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         },
         "gtk": {
@@ -32618,7 +32618,7 @@
           "total": 4
         },
         "web": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         }
       },
@@ -33509,11 +33509,11 @@
         "border-inline-start-color"
       ],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 2,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -33527,7 +33527,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         },
         "gtk": {
@@ -33547,7 +33547,7 @@
           "total": 4
         },
         "web": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         }
       },
@@ -34467,11 +34467,11 @@
         "border-left-color"
       ],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 2,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -34485,7 +34485,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         },
         "gtk": {
@@ -34505,7 +34505,7 @@
           "total": 4
         },
         "web": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         }
       },
@@ -39001,11 +39001,11 @@
         "place-items"
       ],
       "gpuiExamples": {
-        "chrome": 7,
+        "chrome": 6,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -39019,7 +39019,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 7,
+          "supported": 6,
           "total": 8
         },
         "gtk": {
@@ -39039,7 +39039,7 @@
           "total": 8
         },
         "web": {
-          "supported": 7,
+          "supported": 6,
           "total": 8
         }
       },
@@ -39118,11 +39118,11 @@
         "place-self"
       ],
       "gpuiExamples": {
-        "chrome": 9,
+        "chrome": 8,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -39136,7 +39136,7 @@
           "total": 9
         },
         "gpui": {
-          "supported": 9,
+          "supported": 8,
           "total": 10
         },
         "gtk": {
@@ -39156,7 +39156,7 @@
           "total": 9
         },
         "web": {
-          "supported": 9,
+          "supported": 8,
           "total": 10
         }
       },
@@ -40391,11 +40391,11 @@
         "tab-size"
       ],
       "gpuiExamples": {
-        "chrome": 36,
+        "chrome": 31,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 5,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -40409,7 +40409,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 36,
+          "supported": 31,
           "total": 37
         },
         "gtk": {
@@ -40429,7 +40429,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 31,
           "total": 37
         }
       },
@@ -40786,11 +40786,11 @@
         "container-type"
       ],
       "gpuiExamples": {
-        "chrome": 5,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 5,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -40804,7 +40804,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 5,
+          "supported": 0,
           "total": 6
         },
         "gtk": {
@@ -40824,7 +40824,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 0,
           "total": 6
         }
       },
@@ -41677,11 +41677,11 @@
         "scrollbar-width"
       ],
       "gpuiExamples": {
-        "chrome": 5,
+        "chrome": 1,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -41695,7 +41695,7 @@
           "total": 6
         },
         "gpui": {
-          "supported": 5,
+          "supported": 1,
           "total": 6
         },
         "gtk": {
@@ -41715,7 +41715,7 @@
           "total": 6
         },
         "web": {
-          "supported": 5,
+          "supported": 1,
           "total": 6
         }
       },
@@ -41814,11 +41814,11 @@
         "scrollbar-color"
       ],
       "gpuiExamples": {
-        "chrome": 4,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -41832,7 +41832,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         },
         "gtk": {
@@ -41852,7 +41852,7 @@
           "total": 5
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -41900,11 +41900,11 @@
         "scrollbar-gutter"
       ],
       "gpuiExamples": {
-        "chrome": 5,
+        "chrome": 1,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -41918,7 +41918,7 @@
           "total": 6
         },
         "gpui": {
-          "supported": 5,
+          "supported": 1,
           "total": 6
         },
         "gtk": {
@@ -41938,7 +41938,7 @@
           "total": 6
         },
         "web": {
-          "supported": 5,
+          "supported": 1,
           "total": 6
         }
       },
@@ -47544,7 +47544,7 @@
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -47559,7 +47559,7 @@
         },
         "gpui": {
           "supported": 6,
-          "total": 7
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -47579,7 +47579,7 @@
         },
         "web": {
           "supported": 6,
-          "total": 7
+          "total": 8
         }
       },
       "sourceInputs": {
@@ -49233,11 +49233,11 @@
         "transform-box"
       ],
       "gpuiExamples": {
-        "chrome": 7,
+        "chrome": 6,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -49251,7 +49251,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 7,
+          "supported": 6,
           "total": 8
         },
         "gtk": {
@@ -49271,7 +49271,7 @@
           "total": 0
         },
         "web": {
-          "supported": 7,
+          "supported": 6,
           "total": 8
         }
       },
@@ -49293,11 +49293,11 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 2,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -49311,7 +49311,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         },
         "gtk": {
@@ -49331,7 +49331,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         }
       },
@@ -49365,11 +49365,11 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 2,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -49383,7 +49383,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         },
         "gtk": {
@@ -49403,7 +49403,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         }
       },
@@ -49437,11 +49437,11 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 2,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -49455,7 +49455,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         },
         "gtk": {
@@ -49475,7 +49475,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 2,
           "total": 4
         }
       },
@@ -52550,11 +52550,11 @@
         "rule-style"
       ],
       "gpuiExamples": {
-        "chrome": 12,
+        "chrome": 11,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -52568,7 +52568,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 12,
+          "supported": 11,
           "total": 13
         },
         "gtk": {
@@ -52588,7 +52588,7 @@
           "total": 0
         },
         "web": {
-          "supported": 12,
+          "supported": 11,
           "total": 13
         }
       },
@@ -52679,11 +52679,11 @@
         "rule-style"
       ],
       "gpuiExamples": {
-        "chrome": 12,
+        "chrome": 11,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -52697,7 +52697,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 12,
+          "supported": 11,
           "total": 13
         },
         "gtk": {
@@ -52717,7 +52717,7 @@
           "total": 0
         },
         "web": {
-          "supported": 12,
+          "supported": 11,
           "total": 13
         }
       },
@@ -55143,11 +55143,11 @@
         "perspective"
       ],
       "gpuiExamples": {
-        "chrome": 36,
+        "chrome": 35,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -55161,7 +55161,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         },
         "gtk": {
@@ -55181,7 +55181,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -55736,11 +55736,11 @@
         "unicode-bidi"
       ],
       "gpuiExamples": {
-        "chrome": 8,
+        "chrome": 4,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -55754,7 +55754,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 8,
+          "supported": 4,
           "total": 9
         },
         "gtk": {
@@ -55774,7 +55774,7 @@
           "total": 0
         },
         "web": {
-          "supported": 8,
+          "supported": 4,
           "total": 9
         }
       },
@@ -56816,11 +56816,11 @@
         "content-visibility"
       ],
       "gpuiExamples": {
-        "chrome": 5,
+        "chrome": 4,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -56834,7 +56834,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 5,
+          "supported": 4,
           "total": 6
         },
         "gtk": {
@@ -56854,7 +56854,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 4,
           "total": 6
         }
       },
@@ -56910,11 +56910,11 @@
         "shape-margin"
       ],
       "gpuiExamples": {
-        "chrome": 36,
+        "chrome": 4,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 32,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -56928,7 +56928,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 36,
+          "supported": 4,
           "total": 37
         },
         "gtk": {
@@ -56948,7 +56948,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 4,
           "total": 37
         }
       },
@@ -57005,11 +57005,11 @@
         "shape-image-threshold"
       ],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 3,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -57023,7 +57023,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         },
         "gtk": {
@@ -57043,7 +57043,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -57100,11 +57100,11 @@
         "shape-outside"
       ],
       "gpuiExamples": {
-        "chrome": 15,
+        "chrome": 2,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 13,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -57118,7 +57118,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 15,
+          "supported": 2,
           "total": 16
         },
         "gtk": {
@@ -57138,7 +57138,7 @@
           "total": 0
         },
         "web": {
-          "supported": 15,
+          "supported": 2,
           "total": 16
         }
       },
@@ -61010,11 +61010,11 @@
         "all"
       ],
       "gpuiExamples": {
-        "chrome": 35,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 35,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -61028,7 +61028,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 35,
+          "supported": 0,
           "total": 36
         },
         "gtk": {
@@ -61048,7 +61048,7 @@
           "total": 0
         },
         "web": {
-          "supported": 35,
+          "supported": 0,
           "total": 36
         }
       },
@@ -61117,11 +61117,11 @@
         "all"
       ],
       "gpuiExamples": {
-        "chrome": 4,
+        "chrome": 1,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 3,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -61135,7 +61135,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 4,
+          "supported": 1,
           "total": 5
         },
         "gtk": {
@@ -61155,7 +61155,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 1,
           "total": 5
         }
       },
@@ -61209,11 +61209,11 @@
         "all"
       ],
       "gpuiExamples": {
-        "chrome": 6,
+        "chrome": 5,
         "concretePlaceholder": 0,
         "nativeHost": 1,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -61240,7 +61240,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 7,
+          "supported": 6,
           "total": 8
         },
         "gtk": {
@@ -61260,7 +61260,7 @@
           "total": 0
         },
         "web": {
-          "supported": 6,
+          "supported": 5,
           "total": 8
         }
       },
@@ -61339,11 +61339,11 @@
         "hyphens"
       ],
       "gpuiExamples": {
-        "chrome": 5,
+        "chrome": 4,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 1,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -61357,7 +61357,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 5,
+          "supported": 4,
           "total": 6
         },
         "gtk": {
@@ -61377,7 +61377,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 4,
           "total": 6
         }
       },
@@ -62721,11 +62721,11 @@
         "text-fit"
       ],
       "gpuiExamples": {
-        "chrome": 37,
+        "chrome": 12,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 25,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -62739,7 +62739,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 37,
+          "supported": 12,
           "total": 38
         },
         "gtk": {
@@ -62759,7 +62759,7 @@
           "total": 0
         },
         "web": {
-          "supported": 37,
+          "supported": 12,
           "total": 38
         }
       },
@@ -63138,11 +63138,11 @@
         "text-autospace"
       ],
       "gpuiExamples": {
-        "chrome": 4,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 6,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -63156,7 +63156,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 4,
+          "supported": 0,
           "total": 11
         },
         "gtk": {
@@ -63176,7 +63176,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 11
         }
       },
@@ -63297,11 +63297,11 @@
         "initial-letter"
       ],
       "gpuiExamples": {
-        "chrome": 4,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -63315,7 +63315,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         },
         "gtk": {
@@ -63335,7 +63335,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -63370,11 +63370,11 @@
         "initial-letter"
       ],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 3,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -63388,7 +63388,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         },
         "gtk": {
@@ -63408,7 +63408,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -63624,11 +63624,11 @@
         "math-style"
       ],
       "gpuiExamples": {
-        "chrome": 4,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -63642,7 +63642,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         },
         "gtk": {
@@ -63662,7 +63662,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -63709,11 +63709,11 @@
         "math-shift"
       ],
       "gpuiExamples": {
-        "chrome": 4,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -63727,7 +63727,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         },
         "gtk": {
@@ -63747,7 +63747,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -63794,11 +63794,11 @@
         "math-depth"
       ],
       "gpuiExamples": {
-        "chrome": 4,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -63812,7 +63812,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         },
         "gtk": {
@@ -63832,7 +63832,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -66023,11 +66023,11 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "gpuiExamples": {
-        "chrome": 4,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 4,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -66041,7 +66041,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         },
         "gtk": {
@@ -66061,7 +66061,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -66482,11 +66482,11 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "gpuiExamples": {
-        "chrome": 3,
+        "chrome": 0,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
-        "otherUnsupported": 0,
+        "otherUnsupported": 3,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
@@ -66500,7 +66500,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         },
         "gtk": {
@@ -66520,7 +66520,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -82796,6 +82796,7 @@
           "status": "unsupported"
         },
         "gpui": {
+          "note": "Changes no pixel by definition. The role says what the box is. It gives the box no size, no marker and no paint; the items have the markers. The test a_list_and_a_route_outlet_have_the_boxes_of_a_plain_container in crates/dui-layout/src/engine/tests/html_defaults_layout.rs shows it.",
           "status": "supported"
         },
         "gtk": {
@@ -82815,6 +82816,7 @@
           "status": "unsupported"
         },
         "web": {
+          "note": "Changes no pixel by definition. The role says what the box is. It gives the box no size, no marker and no paint; the items have the markers. The test a_list_and_a_route_outlet_have_the_boxes_of_a_plain_container in crates/dui-layout/src/engine/tests/html_defaults_layout.rs shows it.",
           "status": "supported"
         }
       }
@@ -82854,9 +82856,11 @@
       "cell": "role.routeOutlet",
       "renderers": {
         "gpui": {
+          "note": "Changes no pixel by definition. The role says where the router puts the screen. It gives the box no size and no paint. The test a_list_and_a_route_outlet_have_the_boxes_of_a_plain_container in crates/dui-layout/src/engine/tests/html_defaults_layout.rs shows it.",
           "status": "supported"
         },
         "web": {
+          "note": "Changes no pixel by definition. The role says where the router puts the screen. It gives the box no size and no paint. The test a_list_and_a_route_outlet_have_the_boxes_of_a_plain_container in crates/dui-layout/src/engine/tests/html_defaults_layout.rs shows it.",
           "status": "supported"
         }
       }
@@ -84980,15 +84984,15 @@
       "noWebForm": 638,
       "placeholder": 548,
       "referenceCannotDraw": 47,
-      "supported": 7513,
-      "total": 7513
+      "supported": 7318,
+      "total": 7514
     },
     "gpuiExamples": {
-      "chrome": 5744,
+      "chrome": 5549,
       "concretePlaceholder": 10,
       "nativeHost": 1769,
       "noOfficialProof": 685,
-      "otherUnsupported": 0,
+      "otherUnsupported": 196,
       "placeholder": 548,
       "unattributed": 0,
       "unresolved": 538
@@ -85066,15 +85070,15 @@
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 538,
-    "modelPropertiesWithoutRendererSupport": 50,
+    "modelPropertiesWithoutRendererSupport": 62,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 7513,
-        "total": 8746
+        "supported": 7318,
+        "total": 8747
       },
       "gtk": {
         "supported": 448,
@@ -85093,8 +85097,8 @@
         "total": 1589
       },
       "web": {
-        "supported": 5755,
-        "total": 8746
+        "supported": 5560,
+        "total": 8747
       }
     },
     "sourcePlatforms": {
@@ -85103,11 +85107,11 @@
         "bundles": 120,
         "dedicatedProperties": 163,
         "gpuiExamples": {
-          "chrome": 2117,
+          "chrome": 2057,
           "concretePlaceholder": 1,
           "nativeHost": 424,
           "noOfficialProof": 141,
-          "otherUnsupported": 0,
+          "otherUnsupported": 61,
           "placeholder": 164,
           "unattributed": 0,
           "unresolved": 163
@@ -85116,8 +85120,8 @@
         "mappedProperties": 163,
         "noGpuiData": 0,
         "noWrites": 8,
-        "noneSupportedGpui": 3,
-        "partialGpui": 30,
+        "noneSupportedGpui": 4,
+        "partialGpui": 46,
         "registered": 556,
         "resetOnly": 0,
         "separateRuleInputs": 80,
@@ -85130,18 +85134,18 @@
           "resource": 6,
           "surroundings": 80
         },
-        "withoutGpuiExample": 3
+        "withoutGpuiExample": 4
       },
       "Compose": {
         "aliases": 563,
         "bundles": 166,
         "dedicatedProperties": 190,
         "gpuiExamples": {
-          "chrome": 2338,
+          "chrome": 2249,
           "concretePlaceholder": 3,
           "nativeHost": 457,
           "noOfficialProof": 154,
-          "otherUnsupported": 0,
+          "otherUnsupported": 90,
           "placeholder": 193,
           "unattributed": 0,
           "unresolved": 190
@@ -85150,8 +85154,8 @@
         "mappedProperties": 190,
         "noGpuiData": 0,
         "noWrites": 2,
-        "noneSupportedGpui": 1,
-        "partialGpui": 36,
+        "noneSupportedGpui": 3,
+        "partialGpui": 49,
         "registered": 1041,
         "resetOnly": 0,
         "separateRuleInputs": 69,
@@ -85167,18 +85171,18 @@
           "runtime-state": 2,
           "surroundings": 96
         },
-        "withoutGpuiExample": 1
+        "withoutGpuiExample": 3
       },
       "Flutter": {
         "aliases": 2251,
         "bundles": 218,
         "dedicatedProperties": 200,
         "gpuiExamples": {
-          "chrome": 2702,
+          "chrome": 2636,
           "concretePlaceholder": 10,
           "nativeHost": 569,
           "noOfficialProof": 154,
-          "otherUnsupported": 0,
+          "otherUnsupported": 67,
           "placeholder": 210,
           "unattributed": 0,
           "unresolved": 200
@@ -85187,8 +85191,8 @@
         "mappedProperties": 200,
         "noGpuiData": 0,
         "noWrites": 49,
-        "noneSupportedGpui": 5,
-        "partialGpui": 38,
+        "noneSupportedGpui": 7,
+        "partialGpui": 52,
         "registered": 2835,
         "resetOnly": 0,
         "separateRuleInputs": 218,
@@ -85201,18 +85205,18 @@
           "resource": 1,
           "surroundings": 291
         },
-        "withoutGpuiExample": 5
+        "withoutGpuiExample": 7
       },
       "GPUI": {
         "aliases": 0,
         "bundles": 1,
         "dedicatedProperties": 78,
         "gpuiExamples": {
-          "chrome": 1472,
+          "chrome": 1458,
           "concretePlaceholder": 4,
           "nativeHost": 32,
           "noOfficialProof": 17,
-          "otherUnsupported": 0,
+          "otherUnsupported": 14,
           "placeholder": 82,
           "unattributed": 0,
           "unresolved": 78
@@ -85222,7 +85226,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 0,
-        "partialGpui": 6,
+        "partialGpui": 8,
         "registered": 48,
         "resetOnly": 0,
         "unconverted": 5,
@@ -85236,11 +85240,11 @@
         "bundles": 24,
         "dedicatedProperties": 120,
         "gpuiExamples": {
-          "chrome": 1758,
+          "chrome": 1740,
           "concretePlaceholder": 4,
           "nativeHost": 49,
           "noOfficialProof": 49,
-          "otherUnsupported": 0,
+          "otherUnsupported": 18,
           "placeholder": 124,
           "unattributed": 0,
           "unresolved": 120
@@ -85250,7 +85254,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 4,
-        "partialGpui": 15,
+        "partialGpui": 24,
         "registered": 443,
         "resetOnly": 0,
         "separateRuleInputs": 113,
@@ -85272,11 +85276,11 @@
         "bundles": 0,
         "dedicatedProperties": 53,
         "gpuiExamples": {
-          "chrome": 1082,
+          "chrome": 1070,
           "concretePlaceholder": 1,
           "nativeHost": 7,
           "noOfficialProof": 14,
-          "otherUnsupported": 0,
+          "otherUnsupported": 13,
           "placeholder": 54,
           "unattributed": 0,
           "unresolved": 53
@@ -85286,7 +85290,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 1,
-        "partialGpui": 3,
+        "partialGpui": 7,
         "registered": 38,
         "resetOnly": 0,
         "separateRuleInputs": 13,
@@ -85303,11 +85307,11 @@
         "bundles": 0,
         "dedicatedProperties": 96,
         "gpuiExamples": {
-          "chrome": 1804,
+          "chrome": 1789,
           "concretePlaceholder": 5,
           "nativeHost": 14,
           "noOfficialProof": 52,
-          "otherUnsupported": 0,
+          "otherUnsupported": 15,
           "placeholder": 101,
           "unattributed": 0,
           "unresolved": 96
@@ -85317,7 +85321,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 1,
-        "partialGpui": 9,
+        "partialGpui": 15,
         "registered": 163,
         "resetOnly": 0,
         "unconverted": 0,
@@ -85328,11 +85332,11 @@
         "bundles": 0,
         "dedicatedProperties": 319,
         "gpuiExamples": {
-          "chrome": 5024,
+          "chrome": 4839,
           "concretePlaceholder": 10,
           "nativeHost": 18,
           "noOfficialProof": 183,
-          "otherUnsupported": 0,
+          "otherUnsupported": 186,
           "placeholder": 333,
           "unattributed": 0,
           "unresolved": 323
@@ -85341,23 +85345,23 @@
         "mappedProperties": 323,
         "noGpuiData": 0,
         "noWrites": 0,
-        "noneSupportedGpui": 11,
-        "partialGpui": 28,
+        "noneSupportedGpui": 21,
+        "partialGpui": 52,
         "registered": 733,
         "resetOnly": 4,
         "unconverted": 136,
-        "withoutGpuiExample": 15
+        "withoutGpuiExample": 25
       },
       "WinUI": {
         "aliases": 10,
         "bundles": 0,
         "dedicatedProperties": 52,
         "gpuiExamples": {
-          "chrome": 1266,
+          "chrome": 1254,
           "concretePlaceholder": 4,
           "nativeHost": 4,
           "noOfficialProof": 54,
-          "otherUnsupported": 0,
+          "otherUnsupported": 12,
           "placeholder": 56,
           "unattributed": 0,
           "unresolved": 52
@@ -85367,7 +85371,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 1,
-        "partialGpui": 7,
+        "partialGpui": 10,
         "registered": 36,
         "resetOnly": 0,
         "unconverted": 24,
@@ -85385,11 +85389,11 @@
         "bundles": 102,
         "dedicatedProperties": 240,
         "gpuiExamples": {
-          "chrome": 2636,
+          "chrome": 2537,
           "concretePlaceholder": 4,
           "nativeHost": 912,
           "noOfficialProof": 221,
-          "otherUnsupported": 0,
+          "otherUnsupported": 100,
           "placeholder": 244,
           "unattributed": 0,
           "unresolved": 240
@@ -85398,8 +85402,8 @@
         "mappedProperties": 240,
         "noGpuiData": 0,
         "noWrites": 1,
-        "noneSupportedGpui": 15,
-        "partialGpui": 52,
+        "noneSupportedGpui": 17,
+        "partialGpui": 69,
         "registered": 1068,
         "resetOnly": 0,
         "separateRuleInputs": 35,
@@ -85418,18 +85422,18 @@
           "shorthand": 1,
           "surroundings": 22
         },
-        "withoutGpuiExample": 15
+        "withoutGpuiExample": 17
       },
       "macOS": {
         "aliases": 303,
         "bundles": 6,
         "dedicatedProperties": 160,
         "gpuiExamples": {
-          "chrome": 1716,
+          "chrome": 1699,
           "concretePlaceholder": 2,
           "nativeHost": 531,
           "noOfficialProof": 113,
-          "otherUnsupported": 0,
+          "otherUnsupported": 18,
           "placeholder": 162,
           "unattributed": 0,
           "unresolved": 160
@@ -85439,7 +85443,7 @@
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 8,
-        "partialGpui": 22,
+        "partialGpui": 31,
         "registered": 493,
         "resetOnly": 0,
         "separateRuleInputs": 33,
