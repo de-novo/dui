@@ -176,8 +176,8 @@ fn report_error_lists_what_the_page_reports_also_when_a_listener_cancels_it() {
     }
 }
 
-#[test]
-fn a_page_that_breaks_the_report_ends_with_the_reason() {
+/// Runs a page whose report cannot be made, and gives what the worker says about it.
+fn reason(body: &str) -> String {
     let site = tempfile::tempdir().expect("build");
     let job = BrowserlessExecutionJob {
         artifact_root: site.path().to_owned(),
@@ -186,14 +186,36 @@ fn a_page_that_breaks_the_report_ends_with_the_reason() {
         state: json!({}),
         ..BrowserlessExecutionJob::default()
     };
-    // The worker reads the attributes of every element for its report.
-    let page = "<!doctype html><body><p id=a><script>
-  Element.prototype.getAttribute = () => { throw new Error('the page took it away'); };
-</script></body>";
-    fs::write(&job.html, page).expect("document");
-    let error = BrowserlessRenderer::new()
+    fs::write(&job.html, format!("<!doctype html><body>{body}</body>")).expect("document");
+    BrowserlessRenderer::new()
         .execute_browserless(&job)
-        .expect_err("a report without attributes")
-        .to_string();
+        .expect_err("a page without a report")
+        .to_string()
+}
+
+#[test]
+fn a_page_that_breaks_the_report_ends_with_the_reason() {
+    // The worker reads the attributes of every element for its report.
+    let error = reason(
+        "<p id=a><script>
+  Element.prototype.getAttribute = () => { throw new Error('the page took it away'); };
+</script>",
+    );
     assert!(error.contains("the page took it away"), "{error}");
+}
+
+#[test]
+fn a_page_cannot_go_on_after_the_document_broke() {
+    // Too deep for the stack of the report on jsdom, and for that of the document in Rust.
+    let error = reason(
+        "<p id=a>x</p><script>
+  const root = document.createElement('div');
+  let last = root;
+  for (let i = 0; i < 20000; i++) last = last.appendChild(document.createElement('div'));
+  document.body.append(root);
+  try { root.querySelectorAll('div div div b'); } catch { a.textContent = 'went on'; }
+</script>",
+    );
+    let known = ["RangeError: Maximum call stack", "RuntimeError: "];
+    assert!(known.iter().any(|name| error.contains(name)), "{error}");
 }
