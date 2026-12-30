@@ -1,7 +1,7 @@
 //! Mutation observers (DOM standard, section 4.3). The worker's own rules match the registrations.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, free::Names, host, illegal};
+use super::{Dom, Object, dom, events, free::Names, host, illegal};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -141,6 +141,8 @@ pub struct Agent {
     registrations: Registrations,
     /// The observers of the page that wait, and those of the worker.
     pending: [BTreeSet<Id>; 2],
+    /// The slots whose nodes changed. They hear of it after the observers of the page.
+    slots: Vec<Id>,
     /// Without an observer no mutation needs a record.
     active: BTreeSet<Id>,
     /// The nodes that a page asked an observer to watch, each with the observer.
@@ -151,6 +153,7 @@ impl Agent {
     /// Those that have something to hear.
     pub fn names(&self, names: &mut Names) {
         names.objects.extend(self.pending.iter().flatten());
+        names.objects.extend(&self.slots);
     }
     /// The observers of a node. It keeps them, and they do not keep it.
     pub fn of(&self, node: Id) -> impl Iterator<Item = Id> {
@@ -167,6 +170,22 @@ impl Agent {
 }
 
 impl Dom {
+    /// Asks for `notify`, unless that comes already.
+    fn wake(&self, own: bool) -> Answer<()> {
+        let agent = &self.observers;
+        if agent.pending[usize::from(own)].is_empty() && (own || agent.slots.is_empty()) {
+            host()?.microtask(own);
+        }
+        Ok(())
+    }
+    /// Notes that a slot shows other nodes (DOM standard, "signal a slot change").
+    pub fn signal_slot(&mut self, slot: Id) -> Answer<()> {
+        if !self.observers.slots.contains(&slot) {
+            self.wake(false)?;
+            self.observers.slots.push(slot);
+        }
+        Ok(())
+    }
     /// Runs several mutations that observers see as one.
     pub fn silent(&mut self, run: impl FnOnce(&mut Self) -> Answer<Change>) -> Answer<()> {
         let before = std::mem::replace(&mut self.observers.silent, true);
@@ -208,11 +227,8 @@ impl Dom {
         let mut shared: [Option<Rc<Record>>; 2] = [None, None];
         for (&id, effect) in &recipients {
             let is_own = self.observer(id)?.own.is_some();
-            let pending = &mut self.observers.pending[usize::from(is_own)];
-            if pending.is_empty() {
-                host()?.microtask(is_own);
-            }
-            pending.insert(id);
+            self.wake(is_own)?;
+            self.observers.pending[usize::from(is_own)].insert(id);
             if *effect == Effect::Cleanup {
                 continue;
             }
@@ -241,9 +257,18 @@ impl Dom {
     }
 }
 
-/// Delivers what was recorded, to the observers in the order of their creation.
+/// Delivers what was recorded, to the observers in the order of their creation, and then
+/// `slotchange` to the slots.
 pub fn notify(own: bool) -> Answer<()> {
-    let mut waiting = dom(|dom| std::mem::take(&mut dom.observers.pending[usize::from(own)]));
+    let (mut waiting, slots) = dom(|dom| {
+        let agent = &mut dom.observers;
+        let slots = if own {
+            Vec::new()
+        } else {
+            std::mem::take(&mut agent.slots)
+        };
+        (std::mem::take(&mut agent.pending[usize::from(own)]), slots)
+    });
     while let Some(id) = waiting.pop_first() {
         let (records, callback, hears) = dom(|dom| {
             dom.observers.registrations.clear_transients(id, None);
@@ -262,6 +287,9 @@ pub fn notify(own: bool) -> Answer<()> {
         if host()?.call(callback, this, arguments).is_err() {
             host()?.report();
         }
+    }
+    for slot in slots {
+        events::fire(slot, "Event", "slotchange", true, false, &[])?;
     }
     Ok(())
 }

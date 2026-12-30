@@ -158,7 +158,6 @@ tests/observer_order.rs: only_an_interested_observer_can_move_delivery_before_a_
 tests/observer_order.rs: realms::lookup_does_not_touch_callable_proxy_traps_or_function_properties
 tests/observer_order.rs: realms::moving_a_callback_prototype_does_not_move_its_error_or_records
 tests/observer_order.rs: realms_share_an_agent_while_callbacks_and_errors_use_their_own_window
-tests/observer_order.rs: slot_signals_share_a_job_and_nested_signals_use_the_next_snapshot
 tests/observer_order.rs: slots::filtered_write_then_reassignment
 tests/observer_order.rs: slots::frame_observers_join_slot_job
 tests/observer_order.rs: slots::reassignment_during_callback
