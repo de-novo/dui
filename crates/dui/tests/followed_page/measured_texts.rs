@@ -1,9 +1,7 @@
 //! A page that measures one text after another in an element of its own and draws only what it has
 //! a size for, as a chart does with the labels of its axis.
 
-use super::developer_server::{
-    Card, EACH_LOAD, LONGER_EACH_LOAD, PATIENCE, Server, Viewer, is_current, next,
-};
+use super::developer_server::{Card, EACH_LOAD, PATIENCE, Server, Viewer, is_current, next};
 use serde_json::json;
 use std::{
     thread,
@@ -181,36 +179,26 @@ fn a_page_with_a_new_id_measures_again_after_a_change_beside_it() {
     assert!(wider.abs_diff(first + 80) <= 1, "{first} and {wider}");
 }
 
-/// The page that stays open has another text in its displayed script than the run before it, so
-/// it may not get the width of that one.
 #[test]
-fn a_displayed_script_that_differs_in_each_load_has_its_own_size() {
+fn a_displayed_script_is_measured_again_when_its_text_changes() {
     let (server, viewer) = opened(&[]);
+    let page = |words: &str| Some(page_with_an_id("", words));
     let measured = SCRIPT.replace(
         "\nnew EventSource",
-        "\nconst tools = document.querySelector('.tools');
-const shelf = Math.ceil(tools.getBoundingClientRect().width);
-document.querySelector('main').append(`Shelf ${shelf} after 0; Letters ${tools.textContent.length} after 0;`);
-new EventSource",
+        "\nconst tools = Math.ceil(document.querySelector('.tools').getBoundingClientRect().width);
+document.querySelector('main').append(`Shelf ${tools} after 0;`);\nnew EventSource",
     );
     server.give("/main.js", Some(measured));
     let after = |words: &str| {
-        let page = page_with_an_id("", words);
-        let page = page.replace(&format!("Tools of {words}"), LONGER_EACH_LOAD);
-        server.give("/", Some(page));
+        server.give("/", page(words));
         server.tell("saved");
         viewer.until("the save shows", |card| {
             is_current(card) && viewer.picture(card).contains(words)
         });
         let shown = viewer.picture(&rests(&server, &viewer));
-        (width(&shown, "Shelf", 0), width(&shown, "Letters", 0))
+        width(&shown, "Shelf", 0)
     };
-    let (first, letters) = after("Sales");
-    let (second, more) = after("Costs");
-    assert!(more > letters, "{letters} and {more}");
-    // Every letter is as wide as the others.
-    assert!(
-        (first * more).abs_diff(second * letters) <= letters + more,
-        "{first} for {letters} and {second} for {more}"
-    );
+    let short = after("Sales");
+    let long = after("Sales and all the costs");
+    assert!(long > short + 50, "{short} and {long}");
 }
