@@ -16,7 +16,10 @@ use std::{
 };
 
 /// The rules of all sheets. The styles were made of them, and a picture needs only the styles.
+/// They are megabytes, so a part has neither them nor what points to them.
 const RULES: &str = "builtCssCascade";
+/// Points from a declaration to the rules that could have won.
+const CANDIDATES: &str = "cascade";
 
 /// A document without its components, and the place of each component in its text.
 #[derive(Debug)]
@@ -215,8 +218,11 @@ impl ModelParts {
                 continue;
             };
             let text = text_at(piece.place.clone())?;
-            let component: Value =
+            let mut component: Value =
                 serde_json::from_str(&text).map_err(|error| error.to_string())?;
+            if text.contains("candidateSetId") {
+                leave_candidates_out(&mut component);
+            }
             if component["id"] != *id {
                 return Err("the saved model is not the one that was read before".into());
             }
@@ -234,6 +240,19 @@ impl ModelParts {
         });
         model.insert("components".into(), Value::Array(components.collect()));
         Ok(Value::Object(model))
+    }
+}
+
+fn leave_candidates_out(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            if (fields.get(CANDIDATES)).is_some_and(|one| one["candidateSetId"].is_string()) {
+                fields.remove(CANDIDATES);
+            }
+            fields.values_mut().for_each(leave_candidates_out);
+        }
+        Value::Array(items) => items.iter_mut().for_each(leave_candidates_out),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
 }
 
@@ -307,8 +326,8 @@ mod tests {
         let page = |name: &str| {
             json!({"id": format!("page:{name}"), "name": name, "location": location, "root": {
                 "kind": "element", "id": format!("{name}/0"), "tag": "main", "location": location,
-                "style": [{"property": "color", "location": location, "origin": "syntax",
-                    "value": {"kind": "color", "value": "#102030"}}],
+                "style": [{"property": "color", "value": {"kind": "color", "value": "#102030"},
+                    "from": {"syntax": "class", "text": "x", "location": location}}],
                 "children": [{"kind": "element", "id": format!("{name}/1"), "tag": "a",
                     "children": [], "location": location}],
             }})
@@ -409,6 +428,22 @@ mod tests {
         assert_eq!(part["edges"][1]["to"], model["edges"][1]["to"]);
         assert_eq!(part["edges"][2]["to"]["kind"], "opaque");
         assert_eq!(part["edges"].as_array().map(Vec::len), Some(3));
+    }
+
+    #[test]
+    fn the_rules_of_the_sheets_leave_with_what_points_to_them() {
+        let mut model = pages();
+        model["builtCssCascade"] = json!({"version": 1, "candidateSets": [
+            {"id": "set", "ruleIds": ["rule"]}]});
+        let style = &mut model["components"][0]["root"]["style"][0];
+        style["value"] = json!({"kind": "unresolved", "text": "blue",
+            "reason": "Cannot prove the winning built CSS cascade"});
+        let expected = style.clone();
+        style["cascade"] = json!({"cssProperty": "color", "candidateSetId": "set"});
+        let part = part(&model.to_string(), "page:a");
+        assert_eq!(part["components"][0]["root"]["style"][0], expected);
+        assert!(part.get("builtCssCascade").is_none());
+        SourceModel::from_document(&part).expect("a valid model");
     }
 
     #[test]
