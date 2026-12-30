@@ -26,7 +26,7 @@ Record the upstream revision, framework, reuse terms and attribution. Use sample
 
 ### Long term · Modular support for nonvisual APIs
 
-Defer standalone nonvisual behavior across platforms until after the visual work. Group capabilities such as storage, permissions and background messaging into independently testable [Rust modules](architecture.md#engine-boundaries) within the existing ports and binary. Give each module controlled inputs, observable results, errors and event ordering. Verify each against independent platform behavior under the existing isolation and resource limits. Pass visible effects through the versioned model. Keep unresolved cases in the inventory without assigning a delivery version.
+Defer standalone nonvisual behavior across platforms until after the visual work. Group capabilities such as storage, permissions and background messaging into independently testable [Rust modules](architecture.md#engine-boundaries) within the existing ports and binary. Give each module controlled inputs, observable results, errors and event ordering. Verify each against independent platform behavior under the existing isolation and resource limits. Pass visible effects through the versioned model. Keep unresolved cases in the inventory without assigning a delivery version. Behavior that no state shows is not a release condition on any platform.
 
 <a id="default-pipeline"></a>
 <a id="execute-built-js"></a>
@@ -59,7 +59,19 @@ The web workers still use Node and the client uses jsdom. A DOM in Rust is the t
 
 **Publication is paused. No platform has qualified yet.** Web is the first target. A milestone is a planning boundary. It cannot trigger distribution. Apply [#2046](https://github.com/de-novo/dui/issues/2046) to the exact candidate commit before any nightly, candidate or stable release.
 
-1. Freeze the official platform version, full public API and feature inventory, environments and interaction paths before assessment. Record exclusions with evidence. Never exclude an unsupported feature to reach a target.
+<a id="ui-scope"></a>
+
+**On every platform, dui supports what decides the UI of a state** (2026-12-30, [#2940](https://github.com/de-novo/dui/issues/2940)). It shows the UI that each state of an app has and runs or reads the app only to get it. This holds for Web, Flutter, React Native, iOS, Android and later desktop apps.
+
+| Class | Meaning | Required |
+|---|---|---|
+| Shows | Decides what a state shows, its focus, its accessibility or its next action | Full behavior, verified as below |
+| Starts | The app needs it to start and settle | Enough to reach the state, with a real answer or a truthful “not available” |
+| Neither | No effect on any shown state | Not built. Listed as not supported, with evidence for the class |
+
+Never move an API to “neither” because it is hard to support. A counterexample moves it back. When an app calls an unsupported API, name it in a diagnostic. Never invent its answer.
+
+1. Freeze the official platform version, the inventory of public APIs and features with the class of each, environments and interaction paths before assessment. The [classes](#ui-scope) decide what is required. Record exclusions with evidence. Never exclude an unsupported feature to reach a target.
 2. Every applicable input, state, unit, default, combination and value class needs a defined rule, runnable example and regression evidence. Exhaust finite sets. For open domains verify the governing rules, boundaries and invalid inputs. An unknown denominator, unsupported case, placeholder or missing observation blocks qualification.
 3. Compare the shipped CLI, fresh build, hot reload, layout, painting, state replay and accessibility with independent platform observations on real projects. Record tolerances before testing. Require zero unresolved failures and revalidate previously qualified platforms.
 4. Record the reviewed matrix, examples and three-language guides with the evidence revision. Verify installation before approval. Restore publishing only in a reviewed change with a fail-closed verification gate and explicit maintainer approval. Dry runs may continue.
@@ -68,11 +80,11 @@ The web workers still use Node and the client uses jsdom. A DOM in Rust is the t
 
 ### Long-term Web qualification for publication
 
-**Web support requires production behavior for every public Web API and feature.** Demos are for illustration only. Their selection, results and screenshots have no weight in qualification. A partial implementation remains in development. No partial Web support tier exists.
+**Web support requires production behavior for everything that [decides the UI of a state](#ui-scope).** Demos are for illustration only. Their selection, results and screenshots have no weight in qualification. A partial implementation remains in development. No partial Web support tier exists.
 
-Freeze the [Web inventory](platform-inventory.md#web-api) and comparison environments ([#2047](https://github.com/de-novo/dui/issues/2047)) before assessment. Reconcile standards, browser-specific extensions and differences across Chromium, WebKit and Gecko ([#681](https://github.com/de-novo/dui/issues/681)). Include nonvisual APIs, worker and worklet contexts, storage, network, permissions and devices. An API unavailable to the sandbox or a reference engine remains a tracked gap until its required behavior is independently established. Preserve isolation and use controlled inputs for external effects.
+Freeze the [Web inventory](platform-inventory.md#web-api) and comparison environments ([#2047](https://github.com/de-novo/dui/issues/2047)) before assessment. Reconcile standards, browser-specific extensions and differences across Chromium, WebKit and Gecko ([#681](https://github.com/de-novo/dui/issues/681)). Classify every entry, including worker and worklet contexts, storage, network, permissions and devices. A required API that is unavailable to the sandbox or a reference engine remains a tracked gap until its behavior is independently established. Preserve isolation and use controlled inputs for external effects.
 
-For each signature and exposure context, verify reads, writes, calls, return values, exceptions, event ordering, asynchronous work, persistence and cross-API effects as applicable. Exercise permission grants and denials, success, failure, cancellation and recovery. Use applicable [Web Platform Tests](https://web-platform-tests.org/) and independent cases for gaps. Check the same built scripts through the shipped path. Trace visible effects through the model, layout, both GPUI viewers and accessibility. For nonvisual effects require observable results even when pixels stay identical. Presence checks, stubs, static fallbacks and mock responses alone cannot prove behavior.
+For each signature and exposure context in the class “shows”, verify reads, writes, calls, return values, exceptions, event ordering, asynchronous work, persistence and cross-API effects as applicable. Exercise permission grants and denials, success, failure, cancellation and recovery. Use applicable [Web Platform Tests](https://web-platform-tests.org/) and independent cases for gaps. Check the same built scripts through the shipped path. Trace visible effects through the model, layout, both GPUI viewers and accessibility. For the class “starts”, show that the app reaches the same state as in the reference browser. Presence checks, stubs, static fallbacks and mock responses alone cannot prove behavior.
 
 The release decision ([#2046](https://github.com/de-novo/dui/issues/2046)) requires an independent review of every applicable case and an offline install test of the same candidate ([#176](https://github.com/de-novo/dui/issues/176)). Missing, stale, skipped, inconclusive or failing evidence blocks the decision. A new specification, engine, environment or dependency revision invalidates the affected results until retested.
 

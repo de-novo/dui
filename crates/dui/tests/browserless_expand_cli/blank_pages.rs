@@ -6,8 +6,8 @@ use std::{
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
     net::TcpStream,
-    path::PathBuf,
-    process::{Child, Command, Stdio},
+    path::{Path, PathBuf},
+    process::{Child, Command, Output, Stdio},
     thread,
     time::{Duration, Instant},
 };
@@ -46,7 +46,7 @@ const BLANK: [Source; 6] = [
 ];
 
 /// Each has one thing to see.
-const DRAWN: [Source; 7] = [
+const DRAWN: [Source; 8] = [
     ("text", "", "<p>Orders</p>", TITLE),
     (
         "background",
@@ -84,6 +84,13 @@ const DRAWN: [Source; 7] = [
         "<div id=root></div>",
         "document.querySelector('#root').textContent = 'Three open orders';",
     ),
+    // The body ships only a text beside the script.
+    (
+        "text-and-script",
+        "",
+        "Loading",
+        "document.body.innerHTML = '<p>Three open orders</p>';",
+    ),
 ];
 
 /// A body without any element. Nothing runs, and the static preview has only the text.
@@ -99,34 +106,44 @@ struct Site {
 
 impl Site {
     fn of(pages: &[Source]) -> Self {
-        let directory = tempfile::tempdir().expect("site");
-        let project = directory.path().join("project");
-        fs::create_dir(&project).expect("project");
+        let mut files = Vec::new();
         for (name, style, body, script) in pages {
             let tag = if script.is_empty() {
                 String::new()
             } else {
-                fs::write(project.join(format!("{name}.js")), script).expect("script");
+                files.push((format!("{name}.js"), (*script).to_owned()));
                 format!("<script src={name}.js></script>")
             };
             let html = format!(
                 "<!doctype html><html lang=en><head><meta charset=utf-8><title>Orders</title><style>{style}</style></head><body>{body}{tag}</body></html>"
             );
-            fs::write(project.join(format!("{name}.html")), html).expect("page");
+            files.push((format!("{name}.html"), html));
         }
-        let mut site = Self {
+        Self::of_files(&files)
+    }
+
+    fn of_files(files: &[(impl AsRef<Path>, impl AsRef<[u8]>)]) -> Self {
+        let (mut site, map) = Self::map(files);
+        site.map = serde_json::from_slice(&map.stdout).expect("map JSON");
+        site.archive = site.map["output"].as_str().expect("archive").into();
+        site
+    }
+
+    /// A folder with these files, and what `dui map` answered.
+    fn map(files: &[(impl AsRef<Path>, impl AsRef<[u8]>)]) -> (Self, Output) {
+        let directory = tempfile::tempdir().expect("site");
+        let project = directory.path().join("project");
+        fs::create_dir(&project).expect("project");
+        for (name, text) in files {
+            fs::write(project.join(name), text).expect("file");
+        }
+        let site = Self {
             directory,
             map: Value::Null,
             archive: PathBuf::new(),
         };
-        let map = site
-            .dui()
-            .args(["map", ".", "--html-dir", "."])
-            .output()
-            .expect("map");
-        site.map = serde_json::from_slice(&map.stdout).expect("map JSON");
-        site.archive = site.map["output"].as_str().expect("archive").into();
-        site
+        let map = site.dui().args(["map", ".", "--html-dir", "."]).output();
+        (site, map.expect("map"))
     }
 
     fn dui(&self) -> Command {
@@ -314,7 +331,8 @@ fn an_archive_says_which_pages_draw_nothing() {
 
 #[test]
 fn a_page_with_only_text_keeps_its_preview_and_the_reason_of_its_execution() {
-    const REASON: &str = "execution-input-missing: the static document has no shipped body markup";
+    const REASON: &str =
+        "execution-input-missing: the static document has neither body markup nor a script";
     let site = Site::of(&[ONLY_TEXT]);
     assert_eq!(site.map["expandedModelError"], json!(null));
     let viewer = site.viewer();
@@ -348,6 +366,89 @@ fn a_page_with_one_thing_to_see_keeps_its_picture() {
         let execution = site.expanded(page, SIZES[0]);
         assert_eq!(execution["status"], "executed", "{page}: {execution}");
         assert_eq!(execution["evidence"]["drawsNothing"], json!(null), "{page}");
+    }
+}
+
+const SCRIPT_PAGE: &str =
+    "<!doctype html>\n<meta charset=utf-8>\n<title>Orders</title>\n<script src=site.js></script>\n";
+const WRITES: &str = "addEventListener('load', () => {
+  document.body.innerHTML = '<main><h1>Orders</h1><p>Three open orders</p></main>';
+});";
+
+#[test]
+fn a_page_that_only_a_script_in_its_head_writes_is_mapped_and_drawn() {
+    let inline = SCRIPT_PAGE.replace(" src=site.js>", &format!(">{WRITES}"));
+    let module = SCRIPT_PAGE.replace("<script ", "<script type=module ");
+    let site = Site::of_files(&[
+        ("external.html", SCRIPT_PAGE),
+        ("inline.html", &inline),
+        ("module.html", &module),
+        ("site.js", WRITES),
+    ]);
+    assert_eq!(site.map["expandedModelError"], json!(null));
+    let viewer = site.viewer();
+    for page in ["external", "inline", "module"] {
+        for size in SIZES {
+            let execution = site.expanded(page, size);
+            assert_eq!(execution["status"], "executed", "{page}: {execution}");
+            let card = viewer.card(page, size);
+            assert_eq!(card["execution"]["status"], "executed", "{page}: {card}");
+            let model = card["model"].to_string();
+            for text in ["Orders", "Three open orders"] {
+                assert!(model.contains(text), "{page}: {model}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_script_that_writes_nothing_leaves_a_page_that_draws_nothing() {
+    let site = Site::of_files(&[("page.html", SCRIPT_PAGE), ("site.js", TITLE)]);
+    let viewer = site.viewer();
+    for size in SIZES {
+        let card = viewer.card("page", size);
+        assert_eq!(
+            card["execution"]["reason"],
+            "execution-mount-unproven: nothing in the body can be seen; it draws nothing",
+            "{card}"
+        );
+    }
+}
+
+#[test]
+fn a_file_that_is_no_page_is_named_with_the_reason() {
+    let data = SCRIPT_PAGE.replace("<script ", "<script type=application/json ");
+    let files = [
+        ("data.html", data.as_str()),
+        (
+            "empty.html",
+            "<!doctype html><html><head><title>T</title></head><body></body></html>",
+        ),
+        (
+            "moved.html",
+            "<!doctype html><meta http-equiv=refresh content='0;url=a.html'><title>T</title>",
+        ),
+        ("part.html", "<title>T</title><main>Part</main>"),
+        ("untitled.html", "<!doctype html><p>Text</p>"),
+    ];
+    let reasons = [
+        "left out of the map: part.html (it has neither a doctype nor an html tag)",
+        "left out of the map: untitled.html (it has no title)",
+        "left out of the map: moved.html (it leads to another page at once)",
+        "left out of the map: data.html, empty.html (it has neither content nor a script)",
+    ];
+    let mut with_page = files.to_vec();
+    with_page.extend([("page.html", SCRIPT_PAGE), ("site.js", WRITES)]);
+    let map = Site::of_files(&with_page).map;
+    let diagnostics = map["screenDiscovery"]["diagnostics"].as_array();
+    let left_out = diagnostics.expect("diagnostics").iter();
+    let left_out = left_out.filter(|one| one["code"] == "static-html-left-out");
+    let messages: Vec<_> = left_out.map(|one| one["message"].clone()).collect();
+    assert_eq!(messages, reasons);
+    // Without any page the map fails with the same reasons.
+    let said = String::from_utf8(Site::map(&files).1.stdout).expect("text");
+    for reason in reasons {
+        assert!(said.contains(reason), "{said}");
     }
 }
 
