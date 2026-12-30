@@ -230,7 +230,7 @@ fn the_page_is_current_with_the_next_save_of_that_file() {
             server.save(PART, "3");
             let next = [(PART, "1"), ("part.js?t=3", "3")];
             assert!(takes(page, server.settled(queue, &next)));
-            assert_eq!(condition(page), "current");
+            assert_eq!(condition(page), "checking", "a fresh load follows");
             assert!(takes(page, PageStep::Quiet));
             assert!(page.found.missed.is_none() && page.found.is_whole);
         },
@@ -290,12 +290,12 @@ fn a_page_that_took_in_the_last_save_before_it_listens_stays_open() {
         let new = [(PART, "1"), ("part.js?t=2", "2"), ("other.js", "1")];
         assert!(takes(page, PageStep::Heard(Words::New)));
         assert!(takes(page, server.settled(queue, &new)));
-        assert_eq!(condition(page), "current");
+        assert_eq!(condition(page), "checking");
         assert!(
             takes(page, PageStep::Listens(queue.batch())),
             "it is opened once more"
         );
-        assert_eq!(condition(page), "current");
+        assert_eq!(condition(page), "checking");
         assert!(page.found.missed.is_none() && page.found.is_whole);
     });
 }
