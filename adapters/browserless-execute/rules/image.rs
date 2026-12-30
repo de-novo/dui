@@ -70,6 +70,15 @@ pub extern "C" fn dui_image_header(local: bool, density: f64) -> u32 {
     })
 }
 
+/// Whether an image with `loading=lazy` loads now. HTML leaves the distance from the viewport to
+/// the browser. A card shows the whole page, so a page at rest loads what is left, as after a
+/// scroll to its end. An image without a box never comes into view.
+/// https://html.spec.whatwg.org/multipage/urls-and-fetching.html#lazy-loading-attributes
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_image_lazy_loads(in_view: bool, display_none: bool, at_rest: bool) -> bool {
+    in_view || at_rest && !display_none
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_image_select(
     src_len: usize,
@@ -123,6 +132,14 @@ mod tests {
     use super::*;
     fn fields() -> [f64; 3] {
         RESULT.with(Cell::get)
+    }
+
+    #[test]
+    fn a_page_at_rest_loads_each_waiting_image_that_has_a_box() {
+        assert!(dui_image_lazy_loads(true, false, false));
+        assert!(!dui_image_lazy_loads(false, false, false));
+        assert!(dui_image_lazy_loads(false, false, true));
+        assert!(!dui_image_lazy_loads(false, true, true));
     }
 
     #[test]
