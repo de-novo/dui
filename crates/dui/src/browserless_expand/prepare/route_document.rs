@@ -62,7 +62,9 @@ pub(super) fn apply_route_shell(
     options: &ExecuteOptions,
 ) -> Result<RouteShell, Stop> {
     let mut shell = RouteShell::default();
-    let Some(route) = route else {
+    // A running server gave the document already. What a build has for the route, or lacks, says
+    // nothing about it.
+    let Some(route) = route.filter(|_| !options.served) else {
         return Ok(shell);
     };
     let Some(shells) = execution.get("routeShells").and_then(Value::as_object) else {
