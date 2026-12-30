@@ -1,7 +1,7 @@
 //! The cell list: every kind of value each style property of the model takes, asked of the
 //! model itself, and the cells of conditions, roles, layers and motion.
 use crate::{Result, model, read_json, repo_root, values};
-use dui_core::source_model::{StyleProperty, style_keywords};
+use dui_core::source_model::{RETIRED_STYLES, StyleProperty, style_keywords};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
@@ -376,7 +376,11 @@ pub fn derive() -> Result<Derived> {
             .ok_or_else(|| format!("the model schema has no {pointer}"))?;
         Ok(serde_json::from_value(list.clone())?)
     };
-    let properties = words("/$defs/styleProperty/enum")?;
+    let mut properties = words("/$defs/styleProperty/enum")?;
+    // Nothing draws a retired style, so no cell asks for it.
+    let retired = serde_json::to_value(RETIRED_STYLES)?;
+    let retired: HashSet<String> = serde_json::from_value(retired)?;
+    properties.retain(|property| !retired.contains(property));
     let acceptance = accept(&properties, &words("/$defs/length/properties/unit/enum")?)?;
     let mut cells = Vec::new();
     for property in &properties {

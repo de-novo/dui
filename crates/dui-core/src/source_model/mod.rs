@@ -167,7 +167,7 @@ pub use particles::{
     Particle, ParticleCell, ParticleOrder, ParticleOrigin, ParticlePicture, ParticlePlace,
     ParticleView, Particles,
 };
-pub use property::StyleProperty;
+pub use property::{RETIRED_STYLES, StyleProperty};
 pub use reader::{ReaderCapabilities, ReaderFeature};
 pub use ripple::{Ripple, RippleGlitter};
 pub use role::{ElementRole, ElementRoleProvenance};

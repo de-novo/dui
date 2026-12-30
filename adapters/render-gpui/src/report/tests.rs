@@ -891,3 +891,48 @@ fn styles_that_only_the_layout_reads_are_not_unresolved() {
     ]));
     assert_eq!(reported(&model), []);
 }
+
+#[test]
+fn a_retired_style_of_a_saved_map_is_reported_unless_it_is_initial() {
+    use dui_core::source_model::{RETIRED_STYLES, SimpleInitial, style_keywords};
+    for property in RETIRED_STYLES {
+        let style = property.simple().expect("a simple style");
+        let (initial, other) = match style.initial {
+            SimpleInitial::Keyword(initial) => {
+                let other = style_keywords(*property)
+                    .into_iter()
+                    .find(|word| *word != initial)
+                    .expect("another value");
+                (
+                    json!({"kind":"keyword","value":initial}),
+                    json!({"kind":"keyword","value":other}),
+                )
+            }
+            SimpleInitial::Number(initial) => (
+                json!({"kind":"number","value":initial}),
+                json!({"kind":"number","value":initial + 1.0}),
+            ),
+            other => panic!("{}: no sample for {other:?}", style.name),
+        };
+        let reasons = |value: Value| {
+            let model = json!({
+                "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+                "components":[{"root":{"kind":"element","id":"a","tag":"div","children":[],
+                    "style":[{"property":style.name,"value":value}]}}]
+            });
+            let report = analyze_model(&model, &env());
+            let issues = report.unresolved.into_iter().chain(report.unrenderable);
+            issues
+                .map(|item| (item.property, item.reason))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(reasons(initial), [], "{}", style.name);
+        assert_eq!(
+            reasons(other),
+            [(
+                style.name.to_owned(),
+                "dui no longer applies this style".to_owned()
+            )]
+        );
+    }
+}

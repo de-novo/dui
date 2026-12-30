@@ -1,5 +1,5 @@
 import { type SceneNode } from "../fixturelib.js";
-import { Style, Content, el, div, span, run, picture, pictures, gradient, fill } from "./kit.js";
+import { Style, Content, el, div, span, picture, pictures, gradient, fill } from "./kit.js";
 
 export function boxPictures(): void {
   pictures(

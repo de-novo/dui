@@ -2195,6 +2195,10 @@ The maintainer-approved rules for schema v1 are:
 
 Version 1 changes only by addition. A new optional field, a new style property, a new enum value or a new node kind that older readers can ignore stays in version 1. Removing or renaming a field, enum value or kind, making an optional field required, or changing what an existing value means creates `schemaVersion` 2 with a new schema file; the version 1 file and reader then stop changing. `npm run check:source-model-additive` compares the version 1 schema with the pull request's base and fails on any removal or rename. Readers reject versions they do not know.
 
+#### Retired styles
+
+A style that no named screen shows and that no app uses can be retired: `RETIRED_STYLES` in `dui-core` lists it, and the converters, the layout, the renderers, the cells and the support matrix leave it out. Its name stays in the version 1 schema, so a map saved earlier still opens, and a value other than the initial one is reported as not applied. On a new page the CSS property is an [unmodeled property](#6-style). A real value is recorded in `unmodeledStyle` and reported on its element, which is drawn with all its other styles. The initial value, `initial`, and `unset`, `revert` or `inherit` where they give the initial value leave no record. `revert-layer` and a value with `var()` are reported, because the property has no value rules any more.
+
 ## 11. Drawing the model
 
 A renderer reads `SourceModel` from `dui-core`, which has no I/O and builds for `wasm32-unknown-unknown`, so the desktop viewer and a web canvas share one reader. Every property maps onto a flexbox engine. [GPUI](roadmap.md#default-pipeline), the reference target, maps them as follows. Cards drawn this way are labeled approximate.

@@ -168,6 +168,11 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
     if !layout_pending(style.property) {
         return false;
     }
+    if style.property.retired()
+        && (style.property.simple()).is_some_and(|row| row.is_initial(&style.value))
+    {
+        return false;
+    }
     let StyleValue::Keyword { value } = &style.value else {
         return true;
     };
