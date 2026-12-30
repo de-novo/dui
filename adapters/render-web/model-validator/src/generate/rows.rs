@@ -405,34 +405,62 @@ fn depth_css(p: &str, v: &Value, all: &Value) -> Result<String> {
 }
 
 #[test]
-fn single_axis_resize_uses_a_grip_free_baseline() -> Result<()> {
-    let fixtures: Value = serde_json::from_str(include_str!(
-        "../../../fixtures/cell-sets/style.resize.json"
-    ))?;
-    for axis in ["horizontal", "vertical"] {
-        let id = format!("style.resizeHandle={axis}");
-        let generated = draw(&json!({
-            "id": id, "group": "style", "property": "resizeHandle",
-            "value": {"kind": "keyword", "keyword": axis}
-        }))?;
-        let expected = &fixtures["cells"][&id];
-        for view in generated["spec"]["views"]
-            .as_array()
-            .ok_or("missing views")?
-        {
-            // Chrome draws the same grip for either axis as it does for both.
-            assert!(
-                word(&view["baselineHtml"]).contains("resize: none;"),
-                "{id}"
-            );
+fn box_cells_match_saved_models_and_specs() -> Result<()> {
+    use crate::{
+        adapter_root, cells, read_json,
+        store::{cell_file_name, cell_set_name},
+        unproven::Unproven,
+    };
+    let root = adapter_root().join("fixtures");
+    let derived = cells::derive()?;
+    let unproven = Unproven::load()?;
+    let mut sets = std::collections::HashMap::new();
+    let mut checked = 0;
+    let mut differences = Vec::new();
+    for cell in &derived.cells {
+        let Some(p) = cell.property.as_deref() else {
+            continue;
+        };
+        if BOXES["rows"].get(p).is_none() {
+            continue;
         }
+        let input = cell.to_json();
+        let inherit = derived
+            .acceptance
+            .get(p)
+            .is_some_and(|a| a.takes("inherit"));
+        if unproven.skips_fixture(cell, inherit) || super::placeholder::handles(&input) {
+            continue;
+        }
+        let id = &cell.id;
+        let generated = draw(&input)?;
+        let file = cell_file_name(id);
+        let expected = if root.join("cells").join(&file).exists() {
+            json!({"model":read_json(&root.join("cells").join(&file))?,
+                   "spec":read_json(&root.join("specs").join(&file))?})
+        } else {
+            let set = cell_set_name(id);
+            let data = match sets.entry(set) {
+                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    let data = read_json(&root.join("cell-sets").join(entry.key()))?;
+                    entry.insert(data)
+                }
+            };
+            data["cells"][id].clone()
+        };
         for field in ["model", "spec"] {
-            assert_eq!(
-                serde_json::to_vec(&generated[field])?,
-                serde_json::to_vec(&expected[field])?,
-                "{id} {field}"
-            );
+            if serde_json::to_vec(&generated[field])? != serde_json::to_vec(&expected[field])? {
+                differences.push(format!("{id} {field}"));
+            }
         }
+        checked += 1;
     }
+    assert!(checked > 0);
+    assert!(
+        differences.is_empty(),
+        "{checked} box cells checked: {differences:?}"
+    );
+    println!("{checked} box cells match");
     Ok(())
 }
