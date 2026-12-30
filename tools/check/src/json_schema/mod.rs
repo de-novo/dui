@@ -66,15 +66,35 @@ fn names(value: &Value) -> Vec<&str> {
     let listed = items(value).iter().filter_map(Value::as_str);
     value.as_str().into_iter().chain(listed).collect()
 }
+/// Where a value is. Its text is only put together for a problem, since a model has millions of
+/// values.
+#[derive(Clone, Copy)]
+enum At<'a> {
+    Root(&'a str),
+    Key(&'a At<'a>, &'a str),
+    Index(&'a At<'a>, usize),
+    Name(&'a At<'a>, &'a str),
+}
+impl std::fmt::Display for At<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Root(name) => f.write_str(name),
+            Self::Key(parent, key) => write!(f, "{parent}/{key}"),
+            Self::Index(parent, index) => write!(f, "{parent}/{index}"),
+            Self::Name(parent, name) => write!(f, "{parent} name {name:?}"),
+        }
+    }
+}
 #[derive(Default)]
 struct Problems {
     found: Vec<String>,
-    /// Whether one problem is enough.
+    /// Whether one problem is enough. Then nobody reads its text.
     first: bool,
 }
 impl Problems {
-    fn push(&mut self, problem: String) {
-        self.found.push(problem);
+    fn push(&mut self, problem: impl FnOnce() -> String) {
+        self.found
+            .push(if self.first { String::new() } else { problem() });
     }
     fn enough(&self) -> bool {
         self.first && !self.found.is_empty()
@@ -89,6 +109,8 @@ fn items(value: &Value) -> &[Value] {
 pub struct Schema {
     root: Value,
     patterns: BTreeMap<String, Pattern>,
+    /// The schemas that references name. A model needs them millions of times.
+    targets: BTreeMap<String, Value>,
     strict: bool,
 }
 impl Schema {
@@ -97,6 +119,7 @@ impl Schema {
         let mut schema = Self {
             root: Value::Null,
             patterns: BTreeMap::new(),
+            targets: BTreeMap::new(),
             strict,
         };
         if root["$schema"] != DRAFT {
@@ -125,6 +148,11 @@ impl Schema {
                 let source = value.as_str().unwrap_or_default();
                 let pattern = Pattern::new(source).map_err(|error| format!("{at}: {error}"))?;
                 self.patterns.insert(source.to_owned(), pattern);
+            }
+            if keyword == "$ref"
+                && let (Some(name), Some(schema)) = (value.as_str(), target(root, value))
+            {
+                self.targets.insert(name.to_owned(), schema.clone());
             }
         }
         let has = |keyword: &str| keywords.contains_key(keyword);
@@ -179,7 +207,7 @@ impl Schema {
         let schema = self.root.pointer(pointer);
         let schema = schema.ok_or_else(|| format!("missing schema {pointer}"))?;
         let mut problems = Problems::default();
-        self.visit(schema, value, "data", &mut problems);
+        self.visit(schema, value, At::Root("data"), &mut problems);
         Ok(problems.found)
     }
     #[cfg(test)]
@@ -238,18 +266,18 @@ impl Schema {
             ..Problems::default()
         };
         tags.all(|(rule, value)| same(rule, value)) && {
-            self.visit(schema, value, "", &mut problems);
+            self.visit(schema, value, At::Root(""), &mut problems);
             problems.found.is_empty()
         }
     }
 
-    fn visit(&self, schema: &Value, value: &Value, at: &str, problems: &mut Problems) {
+    fn visit(&self, schema: &Value, value: &Value, at: At<'_>, problems: &mut Problems) {
         if problems.enough() {
             return;
         }
         let Some(keywords) = schema.as_object() else {
             if *schema != Value::Bool(true) {
-                problems.push(format!("{at} must not exist"));
+                problems.push(|| format!("{at} must not exist"));
             }
             return;
         };
@@ -260,7 +288,7 @@ impl Schema {
             let limit = number(rule);
             let mut need = |holds: bool| {
                 if !holds {
-                    problems.push(format!("{at} fails {keyword} {}", brief(rule)));
+                    problems.push(|| format!("{at} fails {keyword} {}", brief(rule)));
                 }
             };
             match keyword.as_str() {
@@ -292,14 +320,14 @@ impl Schema {
                 "required" => {
                     for name in items(rule).iter().filter_map(Value::as_str) {
                         if value.get(name).is_none() {
-                            problems.push(format!("{at} must have {name:?}"));
+                            problems.push(|| format!("{at} must have {name:?}"));
                         }
                     }
                 }
                 "properties" => {
                     for (name, rule) in rule.as_object().into_iter().flatten() {
                         if let Some(value) = value.get(name) {
-                            self.visit(rule, value, &format!("{at}/{name}"), problems);
+                            self.visit(rule, value, At::Key(&at, name), problems);
                         }
                     }
                 }
@@ -307,19 +335,19 @@ impl Schema {
                     let named = keywords.get("properties").and_then(Value::as_object);
                     for (name, value) in value.as_object().into_iter().flatten() {
                         if named.is_none_or(|named| !named.contains_key(name)) {
-                            self.visit(rule, value, &format!("{at}/{name}"), problems);
+                            self.visit(rule, value, At::Key(&at, name), problems);
                         }
                     }
                 }
                 "propertyNames" => {
                     for name in value.as_object().into_iter().flat_map(Map::keys) {
                         let value = Value::String(name.clone());
-                        self.visit(rule, &value, &format!("{at} name {name:?}"), problems);
+                        self.visit(rule, &value, At::Name(&at, name), problems);
                     }
                 }
                 "prefixItems" => {
                     for (index, (rule, value)) in items(rule).iter().zip(items(value)).enumerate() {
-                        self.visit(rule, value, &format!("{at}/{index}"), problems);
+                        self.visit(rule, value, At::Index(&at, index), problems);
                     }
                 }
                 "items" => {
@@ -327,11 +355,11 @@ impl Schema {
                         .get("prefixItems")
                         .map_or(0, |list| items(list).len());
                     for (index, value) in items(value).iter().enumerate().skip(first) {
-                        self.visit(rule, value, &format!("{at}/{index}"), problems);
+                        self.visit(rule, value, At::Index(&at, index), problems);
                     }
                 }
                 "$ref" => {
-                    if let Some(schema) = target(&self.root, rule) {
+                    if let Some(schema) = rule.as_str().and_then(|name| self.targets.get(name)) {
                         self.visit(schema, value, at, problems);
                     }
                 }
@@ -341,15 +369,17 @@ impl Schema {
                     }
                 }
                 "anyOf" | "oneOf" => {
-                    let count = items(rule).iter().filter(|rule| self.accepts(rule, value));
-                    let count = count.count();
-                    if count == 0 || (keyword == "oneOf" && count > 1) {
-                        problems.push(format!("{at} follows {count} schemas of {keyword}"));
+                    // One is enough for anyOf. The message of oneOf names them all.
+                    let accepted = items(rule).iter().filter(|rule| self.accepts(rule, value));
+                    let one = keyword == "oneOf";
+                    let count = accepted.take(if one { usize::MAX } else { 1 }).count();
+                    if count == 0 || (one && count > 1) {
+                        problems.push(|| format!("{at} follows {count} schemas of {keyword}"));
                     }
                 }
                 "not" => {
                     if self.accepts(rule, value) {
-                        problems.push(format!("{at} follows the schema of not"));
+                        problems.push(|| format!("{at} follows the schema of not"));
                     }
                 }
                 "if" => {
