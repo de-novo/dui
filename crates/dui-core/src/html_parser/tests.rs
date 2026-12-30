@@ -1067,6 +1067,33 @@ fn text_after_the_body_continues_its_last_text() {
     }
 }
 
+/// §13.2.6.1: a character goes into the text right before its place.
+#[test]
+fn text_continues_after_a_tag_that_makes_no_element() {
+    let page = "<!doctype html>";
+    for (source, expected) in [
+        (
+            "<html><head></head><body>\n<html lang=ko>\n<head>\n<body id=a><p>x</p>",
+            "<html<head><body'\n\n\n'<p'x'>>>",
+        ),
+        (
+            "<meta charset=utf-8>\n<html lang=en>\n<head><title>T</title></head><body>",
+            "<html<head<meta>'\n\n'<title'T'>><body>>",
+        ),
+        // A comment or an element between them keeps two texts.
+        (
+            "<html><head></head><body>a<!--x--><body>b<i></i><body>c",
+            "<html<head><body'a''b'<i>'c'>>",
+        ),
+    ] {
+        assert_eq!(
+            tree(&parse(&format!("{page}{source}")), 0),
+            expected,
+            "{source}"
+        );
+    }
+}
+
 #[test]
 fn an_error_that_can_change_the_tree_is_not_an_ignored_tag() {
     for body in [
@@ -1293,6 +1320,6 @@ fn a_style_between_the_head_and_the_body_goes_into_the_head() {
     // Blank text around it stays beside the head. The standard calls such a page an error.
     let (doc, recovery) =
         parse_with_recovery("<!doctype html><head></head> <style>a{}</style> <body>x");
-    assert_eq!(shape(&doc, 0), r#"html(head(style) " " " " body("x"))"#);
+    assert_eq!(shape(&doc, 0), r#"html(head(style) "  " body("x"))"#);
     assert_eq!(recovery, HtmlRecovery::Incomplete);
 }

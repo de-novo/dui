@@ -243,28 +243,30 @@ impl Parser {
         (text, start + skipped)
     }
 
-    /// Adds text after the end of the body to the text that stands last in `parent`, unless a
-    /// comment follows that text. The node keeps its source span, because the end tag stands
-    /// between the two parts.
-    fn continue_body_text(&mut self, more: &str, parent: usize) -> bool {
-        if self.body_end.is_none() || self.has_pending_text() {
+    /// Adds text to the text that stands last in `parent`, unless a comment follows that one.
+    /// A tag that makes no element can stand between the two parts, so the node keeps its
+    /// source span.
+    fn continue_text(&mut self, more: &str, parent: usize) -> bool {
+        if self.has_pending_text() {
             return false;
         }
         let siblings = &self.nodes[parent].children;
+        let position = siblings.len();
+        let Some(last) = siblings.last().copied() else {
+            return false;
+        };
+        let HtmlNodeKind::Text { text } = &mut self.nodes[last].kind else {
+            return false;
+        };
         let ends_in_comment = self
             .comments
             .iter()
-            .any(|comment| comment.parent == parent && comment.position == siblings.len());
-        let last = siblings.last().copied();
-        match last.map(|last| &mut self.nodes[last].kind) {
-            Some(HtmlNodeKind::Text { text }) if !ends_in_comment => {
-                text.push_str(more);
-                true
-            }
-            Some(HtmlNodeKind::Text { .. } | HtmlNodeKind::Element { .. })
-            | Some(HtmlNodeKind::Document)
-            | None => false,
+            .rev()
+            .any(|comment| comment.parent == parent && comment.position == position);
+        if !ends_in_comment {
+            text.push_str(more);
         }
+        !ends_in_comment
     }
 
     fn process_character(&mut self, text: String, start: usize, end: usize) {
@@ -277,7 +279,7 @@ impl Parser {
         let Some(parent) = self.text_parent(&text, start) else {
             return;
         };
-        if self.continue_body_text(&text, parent) {
+        if self.continue_text(&text, parent) {
             return;
         }
         if self.current_namespace() != Namespace::Html && text.contains('\0') {
