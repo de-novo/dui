@@ -3,7 +3,8 @@ use super::App;
 use std::{env, fs, os::unix::fs::PermissionsExt};
 
 impl App {
-    /// Notes each worker process that an exploration starts. Read the count with `workers`.
+    /// Notes each worker process that an exploration starts. Read the count with `workers`. The
+    /// question for the version of Node starts no worker.
     pub(crate) fn count_workers(&mut self) {
         let node = env::split_paths(&self.path)
             .map(|folder| folder.join("node"))
@@ -12,7 +13,7 @@ impl App {
         let folder = self.root.path().join("counted");
         fs::create_dir(&folder).expect("program folder");
         let script = format!(
-            "#!/bin/sh\necho started >> '{}'\nexec '{}' \"$@\"\n",
+            "#!/bin/sh\n[ \"$1\" = --version ] || echo started >> '{}'\nexec '{}' \"$@\"\n",
             self.root.path().join("workers").display(),
             node.display()
         );

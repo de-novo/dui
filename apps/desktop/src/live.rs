@@ -82,7 +82,7 @@ impl LiveSource for Desk {
         .await?;
         Ok(RunModel {
             expanded: ModelLoad::Loaded(RunDocument::from_document(&screens, document).into()),
-            source: ModelLoad::Missing,
+            source: ModelLoad::Missing.into(),
             dir: Some(self.files.path().to_owned()),
         })
     }

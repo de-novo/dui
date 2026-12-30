@@ -68,15 +68,17 @@ impl Live {
 
 /// The name that the archived models give a screen.
 fn model_name(models: &RunModel, screen: &ScreenItem) -> Option<String> {
-    [&models.expanded, &models.source]
-        .into_iter()
-        .find_map(|load| match load {
-            ModelLoad::Loaded(model) => {
-                model_card::find_model_screen(model, &screen.id, &screen.path)
-            }
-            ModelLoad::Missing | ModelLoad::Invalid(_) => None,
-        })
-        .map(|screen| screen.id.clone())
+    let name = |load: &ModelLoad| match load {
+        ModelLoad::Loaded(model) => {
+            let screen = model_card::find_model_screen(model, &screen.id, &screen.path)?;
+            Some(screen.id.clone())
+        }
+        ModelLoad::Missing | ModelLoad::Invalid(_) => None,
+    };
+    name(&models.expanded).or_else(|| {
+        let known = !models.source.lacks(&screen.id, &screen.path);
+        known.then(|| name(models.source.load())).flatten()
+    })
 }
 
 impl DuiDesktopView {

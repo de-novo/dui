@@ -1,7 +1,7 @@
 //! Responsive image selection through the built client, execution report and expanded model.
 
 use crate::expanded::{
-    expanded_root, expanded_text, find_element_by_tag, literal_prop, report_json,
+    element_with_id, expanded_root, expanded_text, find_element_by_tag, literal_prop, report_json,
 };
 use crate::fixture::{run_expand_with_size, write_fixture};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -296,5 +296,56 @@ fn ratio_only_svg_uses_a_css_viewport_and_zero_is_a_measured_side() {
             width,
             height,
         );
+    }
+}
+
+/// A landing page of the Astro theme Payflo has its hero and its cards in elements that an
+/// entrance animation moves, with `loading=lazy` on their pictures.
+#[test]
+fn a_page_at_rest_has_the_lazy_pictures_that_a_scroll_to_its_end_loads() {
+    let directory = project(
+        r#"
+const style = document.createElement('style');
+style.textContent = '@keyframes in{to{transform:none}}.in{transform:translateY(40px);animation:in .8s forwards}';
+document.head.append(style);
+image.src = '/small.webp';
+main.innerHTML = `
+  <div class="in"><img id="moving" loading="lazy" src="/large.webp"></div>
+  <div style="height:9000px"></div>
+  <img id="below" loading="lazy" src="/large.webp">
+  <img id="invisible" loading="lazy" src="/large.webp" style="visibility:hidden">
+  <div style="display:none"><img id="no-box" loading="lazy" src="/large.webp"></div>`;
+for (const lazy of main.querySelectorAll('img')) {
+  lazy.onload = () => { lazy.title = `loaded ${lazy.naturalWidth}`; };
+}
+"#,
+    );
+    let root = directory.path();
+    let out = root.join("lazy.json");
+    let path = root.join("lazy-report.json");
+    let arguments = [
+        "--execute",
+        "--execution-report",
+        path.to_str().expect("path"),
+    ];
+    let (response, stderr) = run_expand_with_size(root, &out, 390, 844, &arguments);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    for (id, loads) in [
+        ("moving", true),
+        ("below", true),
+        ("invisible", true),
+        ("no-box", false),
+    ] {
+        let image = element_with_id(&tree, id).expect("picture");
+        assert_eq!(
+            literal_prop(image, "title"),
+            loads.then_some("loaded 37"),
+            "{id}"
+        );
+        assert_eq!(literal_prop(image, "assetSrc").is_some(), loads, "{id}");
     }
 }

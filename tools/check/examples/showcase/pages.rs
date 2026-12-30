@@ -1,7 +1,9 @@
 //! The published demo: its staged copy and the evidence for its screens.
+pub(crate) mod browser;
 mod evidence;
 pub(crate) mod export;
 mod projection;
+mod server;
 pub(crate) mod stage;
 #[cfg(test)]
 mod tests;
