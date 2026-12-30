@@ -54,6 +54,8 @@ fn written(name: &str, value: &str) -> String {
 
 /// How many answers of `is_dropped` stay known. A script writes the same few again and again.
 const KNOWN: usize = 4096;
+/// A longer value, for example one with a picture in it, is judged anew each time.
+const LONGEST_KNOWN: usize = 256;
 
 thread_local! {
     static DROPPED: RefCell<HashMap<(String, String), bool>> = RefCell::default();
@@ -65,12 +67,16 @@ fn is_dropped(name: &str, value: &str) -> bool {
     if name.starts_with("--") {
         return false;
     }
+    let judge = || !known_declaration_property(name) || invalid_at_parse_time(name, value);
+    if value.len() > LONGEST_KNOWN {
+        return judge();
+    }
     let asked = (name.to_owned(), value.to_owned());
     DROPPED.with_borrow_mut(|all| {
         if let Some(known) = all.get(&asked) {
             return *known;
         }
-        let answer = !known_declaration_property(name) || invalid_at_parse_time(name, value);
+        let answer = judge();
         if all.len() == KNOWN {
             all.clear();
         }
