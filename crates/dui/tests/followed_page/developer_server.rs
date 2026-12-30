@@ -148,6 +148,11 @@ impl Server {
         *number += 1;
         let number = *number;
         drop(asked);
+        let port = stream.local_addr().map_or(0, |it| it.port());
+        note(
+            port,
+            &format!("{} asks {path}", if is_page { "page" } else { "dui" }),
+        );
         self.wait_for_release(&path);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
         if path != "/events" {
@@ -168,6 +173,7 @@ impl Server {
                 let message = format!("data: {word}\n\n");
                 stream.write_all(message.as_bytes()).unwrap_or_default();
             }
+            note(port, "a page listens");
             streams.push(stream);
             return;
         }
@@ -223,6 +229,7 @@ impl Server {
             "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
         stream.write_all(answer.as_bytes()).unwrap_or_default();
+        note(port, &format!("has {status} for {path}"));
         if is_gated {
             self.gate.0.lock().expect("gate").answered += 1;
         }
@@ -424,6 +431,10 @@ impl Server {
     /// Sends `word` to all open pages.
     pub fn tell(&self, word: &str) {
         for stream in self.streams.lock().expect("streams").iter_mut() {
+            note(
+                stream.local_addr().map_or(0, |it| it.port()),
+                &format!("says {word}"),
+            );
             let message = format!("data: {word}\n\n");
             stream.write_all(message.as_bytes()).unwrap_or_default();
         }
@@ -443,6 +454,50 @@ pub struct Viewer {
     /// The selected screen.
     screen: RefCell<String>,
     directory: Rc<tempfile::TempDir>,
+}
+
+/// Notes what the server on `port` does.
+fn note(port: u16, text: &str) {
+    let Ok(path) = std::env::var("XDIAG") else {
+        return;
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("time");
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(format!("{path}.port{port}"));
+    let line = format!("{} server: {text}\n", now.as_millis());
+    file.and_then(|mut file| file.write_all(line.as_bytes()))
+        .expect("note");
+}
+
+impl Viewer {
+    /// The steps of the pages and of their server, in the order of time.
+    fn print_steps(&self) {
+        let (Ok(path), Some(process)) = (std::env::var("XDIAG"), &self.process) else {
+            return;
+        };
+        let steps = fs::read_to_string(format!("{path}.{}", process.id())).unwrap_or_default();
+        let port = steps
+            .split("from http://")
+            .nth(1)
+            .and_then(|rest| rest.split([':', '/']).nth(1));
+        let server =
+            port.map(|port| fs::read_to_string(format!("{path}.port{port}")).unwrap_or_default());
+        let server = server.unwrap_or_default();
+        let mut lines: Vec<&str> = steps.lines().chain(server.lines()).collect();
+        lines.sort_by_key(|line| line.split(' ').next().map(str::to_owned));
+        println!(
+            "STEPS of {}, now {:?}",
+            process.id(),
+            std::time::SystemTime::now()
+        );
+        for line in lines.iter().rev().take(150).rev() {
+            println!("STEP {}", line.chars().take(400).collect::<String>());
+        }
+    }
 }
 
 impl Drop for Viewer {
@@ -791,6 +846,9 @@ impl Viewer {
             let card = self.card();
             if wanted(&card) {
                 return card;
+            }
+            if started.elapsed() >= PATIENCE {
+                self.print_steps();
             }
             assert!(started.elapsed() < PATIENCE, "{what}: {card:?}");
             thread::sleep(Duration::from_millis(50));
