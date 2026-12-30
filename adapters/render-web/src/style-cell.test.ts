@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { baseModel, VIEWS, TARGET_STAGE, REFERENCE_STAGE, BASELINE_STAGE } from "./fixturelib.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Json } from "./cells.js";
@@ -105,3 +107,23 @@ for (const axis of ["row", "column"]) {
     });
   }
 }
+
+// The Rust node group and picture sets share the fixture envelope and stage geometry.
+test("nested layer fixtures use the picture model and capture stages", () => {
+  const read = (dir: string) =>
+    JSON.parse(
+      readFileSync(new URL(`../fixtures/${dir}/node.layer.json`, import.meta.url), "utf8"),
+    );
+  const model = read("cells");
+  const expected = baseModel({ id: "unused", tag: "div" });
+  expected.components[0].root = model.components[0].root;
+  assert.deepEqual(model, expected);
+  const { views } = read("specs");
+  assert.equal(views.length, VIEWS.length);
+  for (const [i, view] of views.entries()) {
+    assert.deepEqual({ width: view.width, height: view.height }, VIEWS[i]);
+    assert.deepEqual(view.targetStage, TARGET_STAGE);
+    assert.deepEqual(view.referenceStage, REFERENCE_STAGE);
+    assert.deepEqual(view.baselineStage, BASELINE_STAGE);
+  }
+});

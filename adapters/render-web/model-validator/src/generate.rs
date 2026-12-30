@@ -1,7 +1,7 @@
 //! Writes the fixtures of every cell and the web column `rules/render/web.json`.
-//!
-//! The scenes of the cells are still written in TypeScript: `dist/generate.js` reads the
-//! plan on stdin and answers with one line of model, spec and mapping for each cell it draws.
+//! Rust draws nested layers. The remaining scenes still use dist/generate.js.
+mod fixture;
+mod node;
 use crate::{
     Result, adapter_root,
     cells::{self, Cell, Derived},
@@ -130,8 +130,14 @@ fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
     json!({ "cells": drawn, "acceptance": acceptance })
 }
 
-/// Runs the TypeScript scenes and hands each drawn cell to `store`.
+/// Send only the remaining scenes to TypeScript and interleave replies in plan order.
 fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> {
+    let cells = plan["cells"].as_array().ok_or("missing cells")?;
+    let pending: Vec<_> = cells
+        .iter()
+        .filter(|cell| cell["group"] != "node")
+        .collect();
+    let request = json!({"cells":pending,"acceptance":plan["acceptance"]});
     let mut child = Command::new("node")
         .arg(adapter_root().join("dist/generate.js"))
         .stdin(Stdio::piped())
@@ -143,10 +149,24 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
         .stdin
         .take()
         .ok_or("the scenes have no input")?
-        .write_all(plan.to_string().as_bytes())?;
+        .write_all(request.to_string().as_bytes())?;
     let lines = BufReader::new(child.stdout.take().ok_or("the scenes have no output")?);
-    for line in lines.lines() {
-        store(serde_json::from_str(&line?)?)?;
+    let mut lines = lines.lines();
+    for cell in cells {
+        let id = cell["id"].as_str().ok_or("missing cell id")?;
+        if cell["group"] == "node" {
+            store(node::draw(id))?;
+        } else {
+            let line = lines.next().ok_or_else(|| format!("no reply for {id}"))??;
+            let row: Value = serde_json::from_str(&line)?;
+            if row["cell"] != id {
+                return Err(format!("expected {id}, got {}", row["cell"]).into());
+            }
+            store(row)?;
+        }
+    }
+    if lines.next().is_some() {
+        return Err("unexpected extra scene".into());
     }
     let status = child.wait()?;
     if !status.success() {
