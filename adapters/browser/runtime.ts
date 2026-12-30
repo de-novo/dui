@@ -1687,7 +1687,7 @@ declare var __duiProbe: {
         );
         function path(el: Element) {
           const steps = [];
-          for (let at: Element | null = el; at && at !== document.body && steps.length < 4; ) {
+          for (let at: Element | null = el; at && at !== document.body && steps.length < 4;) {
             const name = at.localName;
             const twins = Array.from(at.parentElement?.children ?? []).filter(
               (child) => child.localName === name,
@@ -1725,7 +1725,9 @@ declare var __duiProbe: {
         return {
           direction: getComputedStyle(document.documentElement).direction,
           language: document.documentElement.lang,
-          missingKeys: elements.map((el) => el.getAttribute("data-dui-missing-key")).filter(Boolean),
+          missingKeys: elements
+            .map((el) => el.getAttribute("data-dui-missing-key"))
+            .filter(Boolean),
           texts,
         };
       },
