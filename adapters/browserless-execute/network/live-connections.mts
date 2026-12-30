@@ -1,6 +1,7 @@
 // WebSocket and EventSource of a page of a running local server, to that one origin only. A
 // message waits in line until the document takes it: the page never runs in the middle of a drain.
 import http from "node:http";
+import { sha256Hex } from "../host/digest.mjs";
 import { followMode, servedMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { noteServerWords } from "../run/server-words.mts";
@@ -31,10 +32,17 @@ function ended(byPage: boolean) {
   if (!byPage) lost = true;
 }
 
-function deliver(delivery: Delivery, message = false) {
+/** `said` is what a message of the server contains. */
+function deliver(delivery: Delivery, said?: string | ArrayBuffer) {
+  const message = said !== undefined;
   waiting.push({ delivery, message });
-  // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard".
-  if (message && followMode) process.stdout.write('{"follow":"queued"}\n');
+  // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard", and finds
+  // out what the server says once more. A long message or one of bytes counts as a whole.
+  if (message && followMode) {
+    const isShort = typeof said === "string" && said.length <= 65536;
+    const word = isShort ? said : sha256Hex(typeof said === "string" ? said : new Uint8Array(said));
+    process.stdout.write(`${JSON.stringify({ follow: "queued", word })}\n`);
+  }
   wake?.();
 }
 /** Only this host can tell whether a received message still awaits its handler. */
@@ -136,7 +144,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
               origin: target.origin,
             }),
           );
-        }, true),
+        }, data),
       );
       this.#socket.addEventListener("error", () => {
         this.#endedBy ??= "server";
@@ -231,7 +239,10 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         response.setEncoding("utf8");
         response.on("data", (part: string) => {
           for (const event of this.#parser.push(part))
-            deliver(() => this.#received(event, target.origin), true);
+            deliver(
+              () => this.#received(event, target.origin),
+              event.type === "message" ? event.data : `${event.type}\n${event.data}`,
+            );
         });
         response.on("close", lostStream);
       });

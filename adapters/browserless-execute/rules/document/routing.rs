@@ -21,7 +21,11 @@ pub extern "C" fn dui_dom_history(
     if fragment_route && !same_fragment {
         result |= HASH_CHANGED;
     }
-    if hash_listeners != 0 || hash_calls != 0 || result & HASH_CHANGED != 0 {
+    // A router for paths can listen to fragments too, for anchors on the page. It is one when it
+    // wrote a path and no fragment route.
+    let writes_paths = popstate_listeners != 0 && path_calls != 0 && !fragment_route;
+    let listens = hash_listeners != 0 && !writes_paths;
+    if listens || hash_calls != 0 || result & HASH_CHANGED != 0 {
         result |= HASH;
     } else if popstate_listeners != 0 && path_calls == 0 {
         result |= SCAN_LINKS;
@@ -165,6 +169,26 @@ mod tests {
         assert!(dui_dom_retains_content(
             true, true, true, true, true, 1, 1, 1
         ));
+    }
+
+    #[test]
+    fn a_path_router_that_also_listens_to_fragments_is_no_hash_router() {
+        let history = |popstate, hash_calls, path_calls, fragment_route| {
+            dui_dom_history(
+                1,
+                popstate,
+                hash_calls,
+                path_calls,
+                false,
+                fragment_route,
+                true,
+            )
+        };
+        assert_eq!(history(1, 0, 1, false), PATH);
+        assert_eq!(history(1, 0, 0, false), PATH | HASH);
+        assert_eq!(history(0, 0, 1, false), PATH | HASH);
+        assert_eq!(history(1, 1, 1, false), PATH | HASH);
+        assert_eq!(history(1, 0, 1, true), PATH | HASH);
     }
 
     #[test]

@@ -56,7 +56,7 @@ fn in_chromium(selector: &str) -> Option<bool> {
     }
 }
 const ELEMENTS: &str = " after backdrop before cue file-selector-button first-letter first-line \
-    marker placeholder selection ";
+    marker placeholder selection view-transition ";
 
 struct Reader<'a> {
     whole: &'a str,
@@ -305,6 +305,36 @@ impl Reader<'_> {
         let element = self.take(':');
         let name = self.word()?.to_ascii_lowercase();
         if element || ["before", "after", "first-line", "first-letter"].contains(&name.as_str()) {
+            if matches!(
+                name.as_str(),
+                "view-transition-group"
+                    | "view-transition-group-children"
+                    | "view-transition-image-pair"
+                    | "view-transition-old"
+                    | "view-transition-new"
+            ) {
+                if !self.take('(') {
+                    return self.wrong();
+                }
+                self.space();
+                if !self.take('*') && !self.rest.starts_with('.') {
+                    let ident = self.word()?.to_ascii_lowercase();
+                    if matches!(
+                        ident.as_str(),
+                        "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
+                    ) {
+                        return self.wrong();
+                    }
+                }
+                while self.take('.') {
+                    self.word()?;
+                }
+                self.space();
+                if !self.take(')') {
+                    return self.wrong();
+                }
+                return Ok(Part::Element(name));
+            }
             let known = ELEMENTS.contains(&format!(" {name} ")) || name.starts_with("-webkit-");
             if known && !self.rest.starts_with('(') {
                 return Ok(Part::Element(name));
@@ -817,4 +847,21 @@ fn state(dom: &Dom, id: u32, name: &str, scope: Option<u32>) -> Answer<bool> {
         "defined" => !element.is_html() || !element.name.contains('-'),
         _ => return missing(&format!("selector :{name}")),
     })
+}
+
+#[test]
+fn transition_targets_are_pseudo_elements() {
+    for target in [
+        "old(root)",
+        "new(*)",
+        "group(card)",
+        "image-pair(.slide)",
+        "group-children(*.slide)",
+    ] {
+        let list = parse(&format!("::view-transition-{target}")).expect("valid selector");
+        assert!(list.0[0].pseudo().is_some());
+    }
+    for target in ["old()", "new", "old(a b)", "group(*)junk", "new(23)"] {
+        assert!(parse(&format!("::view-transition-{target}")).is_err());
+    }
 }
