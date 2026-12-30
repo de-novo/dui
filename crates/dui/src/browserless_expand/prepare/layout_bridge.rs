@@ -316,10 +316,12 @@ impl<'a> LayoutBridge<'a> {
                     reply_paths,
                 } => {
                     if let Some(early) = early.take()
-                        && let Some(expanded) = expansion.so_far()
+                        && let Some(mut expanded) = expansion.so_far()
                     {
                         let layout = expansion.fixed_point.layout.as_ref();
-                        early(run, expanded, layout.map(|layout| &layout.tree));
+                        let tree = layout.map(|layout| &layout.tree);
+                        place_scrolled_elements(&mut expanded.model, tree);
+                        early(run, expanded, tree);
                     }
                     if exploring(&self.context.state) {
                         // The next run measures its targets too. It gets these answers for the

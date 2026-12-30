@@ -156,3 +156,25 @@ fn a_place_without_its_ranges_or_without_a_layout_is_not_drawn() {
     assert!(tree.root.children[0].scroll_offset.is_none());
     assert!(!tree.root.children[0].unresolved.is_empty());
 }
+
+#[test]
+fn a_negative_place_leaves_both_axes_unresolved() {
+    let change = [("data-dui-scroll-left", "-60")];
+    let (place, reasons) = drawn(scroll_box("negative", &change, content(320.0)));
+    assert_eq!(place, (0.0, 0.0));
+    let reason = "a scroll place before the start of the content is not supported";
+    assert_eq!(reasons, [reason, reason]);
+}
+
+#[test]
+fn a_box_from_right_to_left_is_not_scrolled_from_its_left_end() {
+    let mut list = scroll_box("rtl", &[], content(320.0));
+    let direction = json!({"property":"writingDirection","value":{"kind":"keyword","value":"rtl"},
+        "from":{"text":"direction: rtl","syntax":"inline","location":location()}});
+    list["style"].as_array_mut().expect("style").push(direction);
+    let (place, reasons) = drawn(list);
+    assert_eq!(place, (0.0, 0.0));
+    let reason = "the page could scroll by 200px across and 160px down, \
+        dui's layout by 0px and 160px";
+    assert_eq!(reasons, [reason, reason]);
+}

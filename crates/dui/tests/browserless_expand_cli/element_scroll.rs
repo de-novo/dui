@@ -129,3 +129,42 @@ port.scrollTo({top:300,left:30,behavior:'BEHAVIOR'});
         }
     }
 }
+
+/// Such a list counts from its right end, with negative places. No place may be guessed for it.
+#[test]
+fn a_list_from_right_to_left_keeps_its_scroll_unresolved() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '.port { direction:rtl; position:relative; overflow:auto; width:100px; height:40px; } .child { width:220px; height:150px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const port = document.createElement('div');
+port.className = 'port';
+port.id = 'scroll-port';
+root.appendChild(port);
+const child = document.createElement('div');
+child.className = 'child';
+port.appendChild(child);
+port.scrollTo({left:-30,top:20,behavior:'instant'});
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let measurements = &report_json(&report)["measurementReads"];
+    assert_eq!(measurements["unresolvedScrolls"], 1, "{measurements}");
+    let detail = &response["execution"]["verification"]["detail"];
+    assert!(detail.as_str().expect("reason").contains("scrollTo"));
+    let model = fs::read_to_string(out).expect("model");
+    assert!(!model.contains("initialScrollOffset"));
+    assert!(!model.contains("data-dui-scroll-left"));
+}

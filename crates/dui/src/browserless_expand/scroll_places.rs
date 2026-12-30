@@ -95,6 +95,12 @@ impl Recorded {
 
     /// Why the place does not hold in a layout that can scroll by `range`.
     fn refusal(&self, range: Option<&[f64; 2]>) -> Option<String> {
+        if self.place.iter().any(|offset| *offset < 0.0) {
+            // Text from right to left counts from its right end, and layout has no such place.
+            return Some(
+                "a scroll place before the start of the content is not supported".to_owned(),
+            );
+        }
         let Some(range) = range else {
             return Some("dui has no layout of this box as a scroll container".to_owned());
         };
