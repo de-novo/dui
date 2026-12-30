@@ -403,3 +403,36 @@ fn depth_css(p: &str, v: &Value, all: &Value) -> Result<String> {
         _ => format!("{}: {}", word(&DEPTH["rows"][p]["css"]), css(v)?),
     })
 }
+
+#[test]
+fn single_axis_resize_uses_a_grip_free_baseline() -> Result<()> {
+    let fixtures: Value = serde_json::from_str(include_str!(
+        "../../../fixtures/cell-sets/style.resize.json"
+    ))?;
+    for axis in ["horizontal", "vertical"] {
+        let id = format!("style.resizeHandle={axis}");
+        let generated = draw(&json!({
+            "id": id, "group": "style", "property": "resizeHandle",
+            "value": {"kind": "keyword", "keyword": axis}
+        }))?;
+        let expected = &fixtures["cells"][&id];
+        for view in generated["spec"]["views"]
+            .as_array()
+            .ok_or("missing views")?
+        {
+            // Chrome draws the same grip for either axis as it does for both.
+            assert!(
+                word(&view["baselineHtml"]).contains("resize: none;"),
+                "{id}"
+            );
+        }
+        for field in ["model", "spec"] {
+            assert_eq!(
+                serde_json::to_vec(&generated[field])?,
+                serde_json::to_vec(&expected[field])?,
+                "{id} {field}"
+            );
+        }
+    }
+    Ok(())
+}

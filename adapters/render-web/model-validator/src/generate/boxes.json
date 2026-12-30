@@ -18,7 +18,7 @@
     "boxShape": {"sample":{"kind":"clipShape","clips":[{"shape":{"inset":{"top":{"value":16,"unit":"px"},"right":{"value":16,"unit":"px"},"bottom":{"value":16,"unit":"px"},"left":{"value":16,"unit":"px"}}}}]},"contrast":{"kind":"clipShape","clips":[{"shape":{"inset":{"top":{"value":4,"unit":"px"},"right":{"value":4,"unit":"px"},"bottom":{"value":4,"unit":"px"},"left":{"value":4,"unit":"px"}}}}]},"scene":"boxShape","css":"border-shape"},
     "boxDecorationBreak": {"sample":{"kind":"keyword","value":"clone"},"contrast":{"kind":"keyword","value":"slice"},"scene":"boxDecorationBreak","css":"box-decoration-break"},
     "emptyCells": {"sample":{"kind":"keyword","value":"hide"},"contrast":{"kind":"keyword","value":"show"},"scene":"emptyCells","css":"empty-cells"},
-    "resizeHandle": {"sample":{"kind":"keyword","value":"both"},"contrast":{"kind":"keyword","value":"none"},"scene":"resizeHandle","css":"resize"},
+    "resizeHandle": {"sample":{"kind":"keyword","value":"both"},"contrast":{"kind":"keyword","value":"none"},"keywords":{"horizontal":{"kind":"keyword","value":"none"},"vertical":{"kind":"keyword","value":"none"}},"scene":"resizeHandle","css":"resize"},
     "overflowClipMargin": {"sample":{"kind":"length","value":10,"unit":"px"},"contrast":{"kind":"length","value":2,"unit":"px"},"small":true,"scene":"overflowClipMargin","css":"overflow-clip-margin"},
     "overflowClipBox": {"sample":{"kind":"keyword","value":"content-box"},"contrast":{"kind":"keyword","value":"border-box"},"scene":"overflowClipBox","css":"overflow-clip-margin"},
     "columnDividerWidth": {"sample":{"kind":"length","value":8,"unit":"px"},"contrast":{"kind":"length","value":2,"unit":"px"},"scene":"columnDividerWidth","css":"column-rule-width"},
