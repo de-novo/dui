@@ -45,7 +45,7 @@ connect();";
 fn a_page_with_a_failed_script_names_it_and_does_not_say_that_it_did_not_start() {
     let (condition, reason, has_picture) = card("throw new Error('no statistics');");
     assert_eq!(condition, "unstarted", "{reason}");
-    let words = "No script took over the server's HTML.\nThe script /main.js failed.";
+    let words = "No script took over the server's HTML.\nThe script /main.js reported an error.";
     assert_eq!(reason, words);
     assert!(has_picture);
 }

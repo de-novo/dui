@@ -120,7 +120,7 @@ pub struct ServedFacts {
 fn unstarted(awaited: &Value) -> Option<String> {
     let url = |name: &str| awaited[name].as_str().map(without_origin);
     let connection = |url| format!("The connection {url} was not ready in time.");
-    let script = |url| format!("The script {url} failed.");
+    let script = |url| format!("The script {url} reported an error.");
     let missing = url("connection")
         .map(connection)
         .or_else(|| url("script").map(script))?;

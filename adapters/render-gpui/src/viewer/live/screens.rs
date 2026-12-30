@@ -436,11 +436,11 @@ mod tests {
             picture(silent, Some(4)).notice(),
             Some(LiveNotice::Silent(vec!["a.css was saved".to_owned()]))
         );
-        let unstarted = LiveCondition::Unstarted("The script /a.js failed.".to_owned());
+        let unstarted = LiveCondition::Unstarted("The script /a.js reported an error.".to_owned());
         assert_eq!(
             picture(unstarted, Some(4)).notice(),
             Some(LiveNotice::Unstarted(vec![
-                "The script /a.js failed.".to_owned()
+                "The script /a.js reported an error.".to_owned()
             ]))
         );
         let unbuilt = LiveCondition::Unbuilt("a.css was saved after the last build".to_owned());
