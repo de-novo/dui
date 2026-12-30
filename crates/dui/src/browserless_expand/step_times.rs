@@ -10,6 +10,10 @@ pub(crate) enum Step {
     Run,
     /// A layout that the page waits for while it runs.
     Answers,
+    /// The styles of all elements are decided for such an answer.
+    AnswersStyle,
+    /// The page is laid out for such an answer.
+    AnswersLayout,
     /// The page runs once more, to see whether it comes out the same.
     SecondRun,
     /// The styles of all elements are decided.
@@ -49,6 +53,19 @@ impl StepTimes {
         spent.ms += since.elapsed().as_secs_f64() * 1000.0;
     }
 
+    /// The steps of a page that was laid out for an answer.
+    pub(crate) fn take_in_answer(&mut self, answer: Self) {
+        let steps = answer.0.into_iter().map(|(step, spent)| {
+            let step = match step {
+                Step::Style => Step::AnswersStyle,
+                Step::Layout => Step::AnswersLayout,
+                other => other,
+            };
+            (step, spent)
+        });
+        self.take_in(Self(steps.collect()));
+    }
+
     pub(crate) fn take_in(&mut self, others: Self) {
         for (step, more) in others.0 {
             let spent = self.0.entry(step).or_default();
@@ -76,5 +93,20 @@ mod tests {
         assert_eq!(report["secondRun"]["count"], json!(1));
         assert!(report["layout"]["ms"].as_f64().is_some_and(|ms| ms >= 0.0));
         assert_eq!(report["run"], json!(null));
+    }
+
+    #[test]
+    fn the_steps_of_an_answer_are_counted_apart_from_those_of_the_page() {
+        let mut answer = StepTimes::default();
+        answer.time(Step::Style, || ());
+        answer.time(Step::Layout, || ());
+        let mut page = StepTimes::default();
+        page.time(Step::Style, || ());
+        page.take_in_answer(answer);
+        let report = serde_json::to_value(&page).expect("report");
+        for step in ["style", "answersStyle", "answersLayout"] {
+            assert_eq!(report[step]["count"], json!(1), "{step}");
+        }
+        assert_eq!(report["layout"], json!(null));
     }
 }

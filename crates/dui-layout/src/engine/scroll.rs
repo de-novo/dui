@@ -42,6 +42,7 @@ use taffy::prelude::{Display, FlexDirection, LengthPercentageAuto, Rect};
 
 mod edge_fade;
 mod edge_lines;
+pub(in crate::engine) mod growing_boxes;
 mod indicators;
 mod page;
 mod sticky;
