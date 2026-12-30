@@ -34,7 +34,9 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
     }
     let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
     thread::spawn(move || {
-        let mut changes = ServedChanges::with(&inner.texts);
+        // A look asks for many documents, and a save can come between two of them.
+        let may_ask = || inner.wait_for_quiet(&|| !ended(&cancel));
+        let mut changes = ServedChanges::with(&inner.texts, &may_ask);
         let mut pause = Duration::ZERO;
         while let Some(words) = next_words(&inner, &cancel, Instant::now() + pause) {
             if !inner.quiet.may_ask() {
@@ -80,7 +82,9 @@ fn next_words(inner: &Inner, cancel: &AtomicBool, earliest: Instant) -> Option<u
     wait_for(inner, cancel, |state| {
         make_way(inner, state);
         let now = Instant::now();
-        let is_free = now >= earliest && inner.quiet.is_quiet();
+        // Until the shown page has asked for its update, a look would take that away.
+        let takes_it_in = inner.quiet.applies() && state.turns.takes_in(now);
+        let is_free = now >= earliest && inner.quiet.is_quiet() && !takes_it_in;
         state.turns.due(now).filter(|_| is_free)
     })
 }
@@ -119,7 +123,7 @@ fn pause_after(last: Duration, found_news: bool) -> Duration {
 fn look_at_all(
     inner: &Inner,
     cancel: &AtomicBool,
-    changes: &mut ServedChanges,
+    changes: &mut ServedChanges<'_>,
     words: u64,
 ) -> bool {
     let Some((shown, recorded, sheets, before)) = inner.lock().map(|state| {

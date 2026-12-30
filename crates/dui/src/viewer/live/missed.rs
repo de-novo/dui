@@ -1,7 +1,7 @@
 //! Finds a save that came after a page loaded the file and before the page listened to the server:
 //! the server told nobody that could have taken it in.
 
-use crate::served_inputs::{ServedInput, ServedInputs, ask_some, digest};
+use crate::served_inputs::{MayAsk, ServedInput, ServedInputs, ask_some, digest};
 use std::collections::BTreeSet;
 use url::Url;
 
@@ -15,10 +15,11 @@ pub(super) fn missed_answers(
     origin: &Url,
     loaded: &ServedInputs,
     known: &ServedInputs,
+    may_ask: MayAsk<'_>,
 ) -> Option<ServedInputs> {
     missed(loaded, known, |wanted| {
         ask_again(wanted, |wanted| {
-            ask_some(origin, wanted, |_, body| digest(&body))
+            ask_some(origin, wanted, may_ask, |_, body| digest(&body))
         })
     })
 }

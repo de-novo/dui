@@ -3,24 +3,27 @@
 //! pages: a question of dui between the word of an update and the browser's request for it would
 //! take the update away from it.
 
-use crate::{served_inputs::ServedInputs, silent_save::ProjectFiles};
+use crate::{
+    served_inputs::{ServedInputs, keeps_updates},
+    silent_save::ProjectFiles,
+};
 use std::{
     path::Path,
     sync::{Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
-use url::Url;
 
 /// The file of a workspace whose own server is most likely one of those.
 const WORKSPACE: &str = "angular.json";
-/// Where such a server answers for its updates.
-const UPDATES: &str = "/@ng/component";
-/// How long the server has to be silent. Measured: a page asks for its update up to 22 ms after the
+/// How long the server has to be silent. Measured: a page asks for its update up to 95 ms after the
 /// word of it.
 const QUIET: Duration = Duration::from_secs(1);
 /// How long the word about a save is waited for. A build can take long, and a server says nothing of
 /// a file that it does not need.
 const BUILD: Duration = Duration::from_secs(10);
+/// How long a look at the files counts for the next documents. A project can have many files, and
+/// a build after a save takes longer.
+const LOOK: Duration = Duration::from_millis(100);
 
 /// The saves and the words of a server that keeps updates like that. Of any other server this knows
 /// nothing, and holds nothing back.
@@ -38,12 +41,8 @@ struct Times {
     /// The newest save: the file was still the old one at the first time, and new at the second.
     save: Option<[Instant; 2]>,
     word: Option<Instant>,
-}
-
-/// Whether a page that `loaded` this is from a server that keeps updates.
-pub(super) fn keeps_updates(loaded: &ServedInputs) -> bool {
-    let keeps = |url: &str| Url::parse(url).is_ok_and(|url| url.path() == UPDATES);
-    loaded.keys().any(|input| keeps(&input.url))
+    /// The save that the last word can be about.
+    told: Option<Instant>,
 }
 
 impl Times {
@@ -52,6 +51,7 @@ impl Times {
             looked: now,
             save: None,
             word: None,
+            told: None,
         }
     }
 
@@ -60,6 +60,19 @@ impl Times {
             self.save = Some([self.looked, now]);
         }
         self.looked = now;
+    }
+
+    /// The server said something at `now`. The first word after a save is about it, and so can be
+    /// each other one that follows soon: a build can end in several.
+    fn hear(&mut self, now: Instant) {
+        let before = self.word.filter(|word| *word < now);
+        let goes_on = before.is_some_and(|word| now.duration_since(word) < QUIET);
+        let told = self.save.and_then(|[old, seen]| {
+            let is_first = before.is_none_or(|word| word <= old);
+            (is_first || now.duration_since(seen) < BUILD).then_some(seen)
+        });
+        self.told = told.or(self.told.filter(|_| goes_on));
+        self.word = self.word.max(Some(now));
     }
 
     fn is_quiet(&self, now: Instant) -> bool {
@@ -109,22 +122,32 @@ impl Quiet {
         self.lock().is_some()
     }
 
-    /// The server said something to an open page.
-    pub(super) fn hear(&self) {
+    /// The server said something to an open page at that time.
+    pub(super) fn hear(&self, at: Instant) {
+        if self
+            .lock()
+            .as_ref()
+            .is_some_and(|it| it.times.word >= Some(at))
+        {
+            return;
+        }
         // The save that it is about can be one that nobody has seen yet.
-        self.look();
+        let is_saved = self.look();
         if let Some(watch) = self.lock().as_mut() {
-            watch.times.word = Some(Instant::now());
+            // It can also be a save after the word, whose own word comes soon.
+            watch.times.hear(if is_saved { Instant::now() } else { at });
         }
     }
 
-    /// Looks for saved files. A build begins with one, before the server says anything.
-    fn look(&self) {
-        if let Some(watch) = self.lock().as_mut() {
+    /// Looks for saved files, and whether there are any. A build begins with one, before the server
+    /// says anything.
+    fn look(&self) -> bool {
+        self.lock().as_mut().is_some_and(|watch| {
             let now = Instant::now();
             let is_saved = watch.files.as_mut().is_some_and(ProjectFiles::has_save);
             watch.times.look(now, is_saved);
-        }
+            is_saved
+        })
     }
 
     /// Whether a document may be asked for, as far as it is known.
@@ -136,15 +159,18 @@ impl Quiet {
 
     /// The same after a look at the files. For the moment before the question.
     pub(super) fn may_ask(&self) -> bool {
-        self.look();
+        let is_fresh = |watch: &Watch| watch.times.looked.elapsed() < LOOK;
+        if !self.lock().as_ref().is_some_and(is_fresh) {
+            self.look();
+        }
         self.is_quiet()
     }
 
-    /// Whether a file was saved after `start`.
-    pub(super) fn has_save_since(&self, start: Instant) -> bool {
+    /// Whether the last word can be about a file that was saved after `start`.
+    pub(super) fn told_of_save_since(&self, start: Instant) -> bool {
         let watch = self.lock();
-        let save = watch.as_ref().and_then(|watch| watch.times.save);
-        save.is_some_and(|[_, seen]| seen > start)
+        let told = watch.as_ref().and_then(|watch| watch.times.told);
+        told.is_some_and(|seen| seen > start)
     }
 }
 
@@ -164,7 +190,7 @@ mod tests {
         assert!(!times.is_quiet(saved));
         assert!(!times.is_quiet(saved + BUILD - MOMENT));
         let word = saved + QUIET * 2;
-        times.word = Some(word);
+        times.hear(word);
         assert!(!times.is_quiet(word));
         assert!(times.is_quiet(word + QUIET));
         // Another save during that time starts the wait again.
@@ -180,9 +206,34 @@ mod tests {
         let start = Instant::now();
         let mut times = Times::since(start);
         times.look(start + MOMENT, false);
-        times.word = Some(start + MOMENT);
+        times.hear(start + MOMENT);
         times.look(start + QUIET * 2, true);
         assert!(!times.is_quiet(start + QUIET * 3));
+    }
+
+    #[test]
+    fn only_the_words_that_can_be_about_a_save_are() {
+        let start = Instant::now();
+        let mut times = Times::since(start);
+        times.hear(start + MOMENT);
+        assert_eq!(times.told, None);
+        let saved = start + QUIET * 2;
+        times.look(saved, true);
+        // The build takes long, and its second word comes right after the first.
+        let word = saved + BUILD * 2;
+        for word in [word, word + QUIET / 2] {
+            times.hear(word);
+            assert_eq!(times.told, Some(saved));
+        }
+        times.hear(word + QUIET * 2);
+        assert_eq!(times.told, None);
+        // The word of a save can be followed by another one of the same build, after a pause.
+        let again = word + BUILD;
+        times.look(again, true);
+        for word in [again + MOMENT, again + QUIET * 3] {
+            times.hear(word);
+            assert_eq!(times.told, Some(again));
+        }
     }
 
     #[test]

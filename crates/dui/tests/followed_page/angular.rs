@@ -4,7 +4,10 @@ use super::{
     developer_server::{Card, Server, Viewer, is_current, next},
     routes::{open_beside, part, wait_until},
 };
-use std::{thread, time::Duration};
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Shop</title></head>
 <body><app-root></app-root><script type="module" src="/main.js"></script></body></html>"#;
@@ -116,9 +119,18 @@ impl Notes {
 
     /// The same when no page may be open to hear of it.
     fn save_unheard(&self, time: usize) -> String {
+        self.write(time);
+        self.build(time)
+    }
+
+    fn write(&self, time: usize) {
+        let text = format!("<p>template {time}</p>");
+        self.viewer.save_file("src/notes.html", &text);
+    }
+
+    /// The server takes a while for what was saved, and tells the open pages.
+    fn build(&self, time: usize) -> String {
         let text = format!("template {time}");
-        self.viewer
-            .save_file("src/notes.html", &format!("<p>{text}</p>"));
         thread::sleep(BUILD);
         wait_until("the questions before the save are over", || {
             !self.server.replying()
@@ -204,6 +216,33 @@ fn another_save_while_the_page_waits_for_silence_starts_the_wait_again() {
     let card = notes.viewer.until("the last template shows", is_current);
     assert!(notes.viewer.picture(&card).contains(&last));
     let soonest = notes.server.soonest_document().expect("a fresh page");
+    assert!(soonest >= Duration::from_secs(1), "{soonest:?}");
+}
+
+/// The word of the server comes through the page that waits for it to be over.
+#[test]
+fn a_page_that_opens_beside_a_save_hears_the_word_while_it_waits() {
+    const EVENTS: &str = "/events";
+    let notes = Notes::open();
+    let (server, viewer) = (&notes.server, &notes.viewer);
+    let before = ["/part.js", EVENTS].map(|path| server.worker_requests(path));
+    server.hold(&[EVENTS]);
+    viewer.select("route:/a");
+    wait_until("the page opens", || {
+        let now = ["/part.js", EVENTS].map(|path| server.worker_requests(path));
+        now[0] > before[0] && now[1] > before[1]
+    });
+    notes.write(1);
+    let saved = Instant::now();
+    server.release(EVENTS);
+    let text = notes.build(1);
+    viewer.until("the template shows", |card| {
+        is_current(card) && viewer.picture(card).contains(&text)
+    });
+    // Without the word it would wait for ten seconds before it even asks.
+    let took = saved.elapsed();
+    assert!(took < Duration::from_secs(8), "{took:?}");
+    let soonest = server.soonest_document().expect("a question");
     assert!(soonest >= Duration::from_secs(1), "{soonest:?}");
 }
 

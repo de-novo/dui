@@ -273,7 +273,7 @@ fn take_facts(
             Some((Fact::Renewed, _)) => return Ok(FollowEnd::Renewed),
             Some((Fact::Heard(_) | Fact::Listens, _)) | None => None,
         };
-        let listens = said.listens.then_some(FollowStep::Listens);
+        let listens = said.listens.map(FollowStep::Listens);
         let heard = said.heard.map(FollowStep::Heard);
         let computing = said.computing.filter(|over| !over.load(Ordering::SeqCst));
         let computing = computing.map(|over| FollowStep::Computing {
@@ -305,7 +305,7 @@ fn take_facts(
 struct Said {
     last: Option<(Fact, FollowRevision)>,
     /// The page listens since then. Nothing that comes later makes that old.
-    listens: bool,
+    listens: Option<FollowRevision>,
     /// The page takes in something that came after it.
     heard: Option<Words>,
     /// It computes for long over that, until the flag is set.
@@ -356,7 +356,7 @@ impl Said {
             Notice::Worker(fact, revision) => (fact, revision),
         };
         match fact {
-            Fact::Listens => self.listens = true,
+            Fact::Listens => self.listens = Some(revision),
             Fact::Heard(words) => {
                 // Two batches without a result between them say something new when one does.
                 let is_new = [self.heard, Some(words)].contains(&Some(Words::New));

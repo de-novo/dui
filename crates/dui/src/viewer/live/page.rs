@@ -4,7 +4,6 @@ use super::{
     Condition, Inner, LiveState, Openness, Outcome, ended,
     follower::{Follower, Found, Refused},
     kept::Restylable,
-    quiet::keeps_updates,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
 };
 use crate::{
@@ -13,7 +12,7 @@ use crate::{
         PreparedExpansion, ServedStep, StaysOpen,
     },
     restyle::{Restyle, SheetSwaps},
-    served_inputs::{ServedFacts, ServedInputs},
+    served_inputs::{ServedFacts, ServedInputs, keeps_updates},
     served_page::ServedPage,
     viewer::{
         executed_card::{executed_card, expansion_request},
@@ -43,7 +42,7 @@ pub(super) enum PageStep {
     /// The page before its scripts know all sizes that they ask for. The final one follows.
     Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
-    Listens,
+    Listens(FollowRevision),
     /// Nothing to show or to say yet.
     Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
@@ -413,8 +412,22 @@ impl Page {
     /// Opens the page, draws it, and keeps it open.
     fn follow(mut self, stays: StaysOpen, take: TakeStep<'_>) -> Result<FollowEnd, String> {
         self.execute.opened_with = stays.opened_with;
-        let mut take = |step: ServedStep<'_>| take(self.step(step));
-        browserless_expand::served_model(self.model(), &self.request(), &mut take)
+        let mut not_given = None;
+        let mut take = |step: ServedStep<'_>| {
+            let step = self.step(step);
+            // The first page of all began before that was known. It runs again to stay open, and
+            // its process is not to ask the server for the document.
+            if let PageStep::Settled(outcome, ..) = &step
+                && keeps_updates(&outcome.inputs)
+                && let Err(reason) = self.served.give()
+            {
+                not_given = Some(reason);
+                return false;
+            }
+            take(step)
+        };
+        let end = browserless_expand::served_model(self.model(), &self.request(), &mut take);
+        not_given.map_or(end, Err)
     }
 
     fn model(&self) -> &SourceModel {
@@ -439,7 +452,7 @@ impl Page {
         match step {
             ServedStep::Heard(words) => PageStep::Heard(words),
             ServedStep::Refused(reason) => PageStep::Refused(reason),
-            ServedStep::Listens => PageStep::Listens,
+            ServedStep::Listens(revision) => PageStep::Listens(revision),
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
             ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
@@ -454,11 +467,6 @@ impl Page {
             }
             ServedStep::Settled(prepared, times, revision) => {
                 let (outcome, sheets) = self.outcome(prepared, times);
-                if keeps_updates(&outcome.inputs) {
-                    // The first page of all began before that was known. It runs again to stay open.
-                    // Without the file its process asks the server, which is no harm to the page.
-                    let _ = self.served.give();
-                }
                 PageStep::Settled(outcome, sheets, revision)
             }
         }

@@ -2,7 +2,9 @@
 //! the server gives without a word about their changes.
 
 use super::{Inner, Outcome, ended};
-use crate::served_inputs::{Reach, ServedInput, ServedInputs, ask, ask_some, digest, reach};
+use crate::served_inputs::{
+    Reach, ServedInput, ServedInputs, ask, ask_some, at_once, digest, reach,
+};
 use std::{
     borrow::Cow,
     collections::BTreeSet,
@@ -57,12 +59,12 @@ pub(super) fn unless_repaired<T>(
     let mut baseline = Cow::Borrowed(stuck);
     let aliases = changed_aliases(&stuck.loaded);
     if !aliases.is_empty() {
-        baseline
-            .to_mut()
-            .loaded
-            .extend(ask_some(&inner.common.origin, aliases, |_, body| {
-                digest(&body)
-            }));
+        baseline.to_mut().loaded.extend(ask_some(
+            &inner.common.origin,
+            aliases,
+            &at_once,
+            |_, body| digest(&body),
+        ));
     }
     let attempt = Arc::<AtomicBool>::default();
     let (repaired, over) = (AtomicBool::default(), AtomicBool::default());
@@ -112,7 +114,7 @@ pub(super) fn is_overtaken(
     inner: &Inner,
     screen: &str,
     inputs: &ServedInputs,
-    computes: &dyn Fn() -> bool,
+    computes: &(dyn Fn() -> bool + Sync),
 ) -> Option<ServedInputs> {
     let pictured = inner.lock().map(|state| state.screens.loaded(screen));
     let mut loaded = inputs.clone();
@@ -136,7 +138,7 @@ pub(super) fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &Atomi
     while !ended(cancel) && started.elapsed() < REPAIR_WAIT {
         thread::sleep(pause);
         pause = (pause * 2).min(LATEST_REPAIR_CHECK);
-        let answers = ask(origin, [script.clone()].into(), |_, _| ());
+        let answers = ask(origin, [script.clone()].into(), &at_once, |_, _| ());
         if answers.is_some_and(|answers| answers.get(script) == Some(&Some(()))) {
             return;
         }
@@ -201,7 +203,7 @@ pub(super) fn has_changed(
     inner: &Inner,
     screen: &str,
     page: &Ended,
-    is_wanted: &dyn Fn() -> bool,
+    is_wanted: &(dyn Fn() -> bool + Sync),
 ) -> bool {
     newer_answers(inner, screen, page, is_wanted).is_some()
 }
@@ -211,7 +213,7 @@ fn newer_answers(
     inner: &Inner,
     screen: &str,
     page: &Ended,
-    is_wanted: &dyn Fn() -> bool,
+    is_wanted: &(dyn Fn() -> bool + Sync),
 ) -> Option<ServedInputs> {
     let is_named = !page.loaded.is_empty();
     let mut likely = page.likely.clone();
@@ -247,10 +249,10 @@ fn newer_answers(
         if wanted.is_empty() {
             continue;
         }
-        if wanted.iter().any(ServedInput::is_document) && !inner.wait_for_quiet(is_wanted) {
-            break;
-        }
-        let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
+        let may_ask = || inner.wait_for_quiet(is_wanted);
+        let now = ask(&inner.common.origin, wanted, &may_ask, |_, body| {
+            digest(&body)
+        });
         if let Some(now) = now.filter(|now| reach(&known, now) != Reach::Same) {
             return Some(now);
         }
