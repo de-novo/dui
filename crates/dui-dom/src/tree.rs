@@ -86,6 +86,7 @@ impl Node {
             interface: _,
             place: _,
             control,
+            scroll: _,
         } = &**element;
         names
             .objects
