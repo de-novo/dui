@@ -141,6 +141,23 @@ impl Revision {
         Ok(())
     }
 
+    /// What the server answered the paths of this search.
+    pub(super) fn answered(&self) -> Vec<ServedInput> {
+        let answers = self.server.iter().flat_map(|server| server.answers.keys());
+        answers.cloned().collect()
+    }
+
+    /// Whether the server answered an earlier path of this search in another way.
+    pub(super) fn contradicts(&self, asked: &ServedInputs) -> bool {
+        let Some(server) = &self.server else {
+            return false;
+        };
+        asked.iter().any(|(input, answer)| {
+            let before = server.answers.get(input);
+            before.is_some_and(|before| before != answer)
+        })
+    }
+
     fn include_files(&mut self, deps: &Hashes, answers: &ServedInputs) -> Result<(), &'static str> {
         if let Some(server) = &mut self.server {
             if answers.is_empty() {

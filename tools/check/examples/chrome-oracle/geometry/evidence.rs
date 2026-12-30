@@ -83,6 +83,28 @@ fn open_families(model: &Value) -> BTreeSet<String> {
         .collect()
 }
 
+/// The families of the page's own font faces, without those that do not apply to the screen.
+fn page_families(model: &Value) -> BTreeSet<String> {
+    js::items(&model["documentStyle"]["fontFaces"])
+        .iter()
+        .filter(|face| face["screenEvidence"]["status"] != "does-not-apply")
+        .filter_map(|face| face["family"].as_str())
+        .flat_map(family_names)
+        .collect()
+}
+
+/// The fonts of the lines of a box whose first family the page does not bring. Chrome takes
+/// them from the machine, and `dui layout-boxes` from the fonts of the viewer.
+fn machine_fonts(item: &Value, page: &BTreeSet<String>) -> BTreeSet<String> {
+    js::items(&item["textLines"])
+        .iter()
+        .filter(|line| !js::text(&line["text"]).trim().is_empty())
+        .filter_map(|line| line["style"]["font"]["family"].as_str())
+        .filter(|list| (family_names(list).first()).is_none_or(|first| !page.contains(first)))
+        .map(str::to_owned)
+        .collect()
+}
+
 fn font_unknown(screen: &Screen<'_>, node: usize, open: &BTreeSet<String>) -> bool {
     let family = screen
         .chain(node)
@@ -173,6 +195,7 @@ fn background(node: &Value, styles: &Declarations<'_>) -> Value {
 pub fn add(boxes: &mut Value, model: &Value, chrome: &Value, nodes: &[Node<'_>]) {
     let screen = Screen::new(model, chrome, nodes);
     let open = open_families(model);
+    let page = page_families(model);
     let ids: std::collections::HashMap<_, _> = nodes
         .iter()
         .enumerate()
@@ -185,6 +208,10 @@ pub fn add(boxes: &mut Value, model: &Value, chrome: &Value, nodes: &[Node<'_>])
         let Some(&i) = ids.get(&js::text(&item["id"])) else {
             continue;
         };
+        let machine = machine_fonts(item, &page);
+        if !machine.is_empty() {
+            item["machineFonts"] = json!(machine);
+        }
         // The web renderer records the background it painted, and the rest with it.
         if !item["background"].is_null() {
             continue;

@@ -99,7 +99,7 @@ pub(super) fn load_page<'a>(
         recovered: &recovered,
         known: &known,
     };
-    let (step, output) = document.settled(output, executed, json!({ "loadMs": loaded }));
+    let (step, output) = document.settled(output, executed, json!({ "loadMs": loaded }), None);
     if cancelled() {
         return Ok(None);
     }

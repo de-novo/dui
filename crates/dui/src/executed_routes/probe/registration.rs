@@ -45,11 +45,14 @@ pub(super) fn entry(
             .to_str()
             .ok_or("route probe path is not UTF-8")?
             .replace('\\', "/");
+        // A file that only runs elsewhere, such as a service worker, must not end the run.
         source.extend_from_slice(b"probe.registerModule(");
         serde_json::to_writer(&mut source, &file.relative).map_err(|error| error.to_string())?;
-        source.extend_from_slice(b", await import(");
+        source.extend_from_slice(b", await live.load(probe, ");
+        serde_json::to_writer(&mut source, &file.relative).map_err(|error| error.to_string())?;
+        source.extend_from_slice(b", () => import(");
         serde_json::to_writer(&mut source, &specifier).map_err(|error| error.to_string())?;
-        source.extend_from_slice(b"));\n");
+        source.extend_from_slice(b")));\n");
     }
     source.extend_from_slice(calls.as_bytes());
     String::from_utf8(source).map_err(|error| error.to_string())
@@ -103,9 +106,9 @@ mod tests {
             entry(&config, &files, &[2, 0, 1]).as_deref(),
             Ok(concat!(
                 "import * as probe from './route-bindings.mjs';\n",
-                "probe.registerModule(\"a.js\", await import(\"C:/src/a.js\"));\n",
-                "probe.registerModule(\"é.js\", await import(\"/src/first.js\"));\n",
-                "probe.registerModule(\"e\u{301}.js\", await import(\"/src/second.js\"));\n",
+                "probe.registerModule(\"a.js\", await live.load(probe, \"a.js\", () => import(\"C:/src/a.js\")));\n",
+                "probe.registerModule(\"é.js\", await live.load(probe, \"é.js\", () => import(\"/src/first.js\")));\n",
+                "probe.registerModule(\"e\u{301}.js\", await live.load(probe, \"e\u{301}.js\", () => import(\"/src/second.js\")));\n",
                 "run();\n"
             ))
         );
@@ -118,7 +121,7 @@ mod tests {
         assert_eq!(
             entry(&config, &files, &[0]).as_deref(),
             Ok(concat!(
-                r#"probe.registerModule("a\"\n\\.js", await import("/src/\"\t${x}.js"));"#,
+                r#"probe.registerModule("a\"\n\\.js", await live.load(probe, "a\"\n\\.js", () => import("/src/\"\t${x}.js")));"#,
                 "\n"
             ))
         );
