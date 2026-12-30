@@ -100,7 +100,7 @@ fn png_alpha(bytes: &[u8]) -> Result<(usize, usize, Vec<u8>)> {
         if row[0] != 0 {
             return Err("the cell picture's rows must use filter 0".into());
         }
-        alpha.extend(row[1..].chunks_exact(4).map(|pixel| pixel[3]));
+        alpha.extend(row[1..].as_chunks::<4>().0.iter().map(|pixel| pixel[3]));
     }
     if alpha.len() != width * height {
         return Err("the cell picture is cut off".into());
