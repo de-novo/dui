@@ -1,92 +1,45 @@
 # Routes of public apps on both documents of the worker. What comes back is the list of differences.
 export NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0 DUI_SKIP_CANVAS=1 npm_config_manage_package_manager_versions=false PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false CARGO_PROFILE_DEV_DEBUG=0
-APPS="astrowind astro-paper"; R=$PWD; W=$HOME/apps; export B=$HOME/r; export O=$B/run; mkdir -p $W $B/dist $O/w $O/h $OUT/logs; echo "head $(git rev-parse HEAD)"; nproc
+APPS="sveltekit-admin excalidraw hoppscotch"; R=$PWD; W=$HOME/apps; export B=$HOME/r; export O=$B/run; mkdir -p $W $B/dist $O/w $O/h $OUT/logs; echo "head $(git rev-parse HEAD)"; nproc
 cat > $B/routes.tsv <<'T'
-0001	astro-paper	/404		404.html	file
-0002	astro-paper	/about/		about/index.html	file
-0003	astro-paper	/archives/		archives/index.html	file
-0004	astro-paper	/		index.html	file
-0005	astro-paper	/posts/2/		posts/2/index.html	file
-0006	astro-paper	/posts/3/		posts/3/index.html	file
-0007	astro-paper	/posts/4/		posts/4/index.html	file
-0008	astro-paper	/posts/5/		posts/5/index.html	file
-0009	astro-paper	/posts/adding-new-posts-in-astropaper-theme/		posts/adding-new-posts-in-astropaper-theme/index.html	file
-0010	astro-paper	/posts/astro-paper-2/		posts/astro-paper-2/index.html	file
-0011	astro-paper	/posts/astro-paper-v3/		posts/astro-paper-v3/index.html	file
-0012	astro-paper	/posts/astro-paper-v4/		posts/astro-paper-v4/index.html	file
-0013	astro-paper	/posts/astro-paper-v5/		posts/astro-paper-v5/index.html	file
-0014	astro-paper	/posts/astro-paper-v6/		posts/astro-paper-v6/index.html	file
-0015	astro-paper	/posts/customizing-astropaper-theme-color-schemes/		posts/customizing-astropaper-theme-color-schemes/index.html	file
-0016	astro-paper	/posts/dynamic-og-image-generation-in-astropaper-blog-posts/		posts/dynamic-og-image-generation-in-astropaper-blog-posts/index.html	file
-0017	astro-paper	/posts/examples/how-do-i-develop-my-portfolio-and-blog/		posts/examples/how-do-i-develop-my-portfolio-and-blog/index.html	file
-0018	astro-paper	/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react/		posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react/index.html	file
-0019	astro-paper	/posts/examples/tailwind-typography/		posts/examples/tailwind-typography/index.html	file
-0020	astro-paper	/posts/how-to-add-latex-equations-in-blog-posts/		posts/how-to-add-latex-equations-in-blog-posts/index.html	file
-0021	astro-paper	/posts/how-to-configure-astropaper-theme/		posts/how-to-configure-astropaper-theme/index.html	file
-0022	astro-paper	/posts/how-to-integrate-giscus-comments/		posts/how-to-integrate-giscus-comments/index.html	file
-0023	astro-paper	/posts/how-to-update-dependencies/		posts/how-to-update-dependencies/index.html	file
-0024	astro-paper	/posts/		posts/index.html	file
-0025	astro-paper	/posts/predefined-color-schemes/		posts/predefined-color-schemes/index.html	file
-0026	astro-paper	/posts/setting-dates-via-git-hooks/		posts/setting-dates-via-git-hooks/index.html	file
-0027	astro-paper	/search/		search/index.html	file
-0028	astro-paper	/tags/astro/		tags/astro/index.html	file
-0029	astro-paper	/tags/blog/		tags/blog/index.html	file
-0030	astro-paper	/tags/color-schemes/		tags/color-schemes/index.html	file
-0031	astro-paper	/tags/configuration/		tags/configuration/index.html	file
-0032	astro-paper	/tags/contextapi/		tags/contextapi/index.html	file
-0033	astro-paper	/tags/docs/2/		tags/docs/2/index.html	file
-0034	astro-paper	/tags/docs/		tags/docs/index.html	file
-0035	astro-paper	/tags/faq/		tags/faq/index.html	file
-0036	astro-paper	/tags/headlesscms/		tags/headlesscms/index.html	file
-0037	astro-paper	/tags/		tags/index.html	file
-0038	astro-paper	/tags/javascript/		tags/javascript/index.html	file
-0039	astro-paper	/tags/nextjs/		tags/nextjs/index.html	file
-0040	astro-paper	/tags/reactjs/		tags/reactjs/index.html	file
-0041	astro-paper	/tags/release/2/		tags/release/2/index.html	file
-0042	astro-paper	/tags/release/		tags/release/index.html	file
-0043	astro-paper	/tags/styled-components/		tags/styled-components/index.html	file
-0044	astro-paper	/tags/tailwindcss/		tags/tailwindcss/index.html	file
-0045	astro-paper	/tags/typescript/		tags/typescript/index.html	file
-0046	astrowind	/404		404.html	file
-0047	astrowind	/about/		about/index.html	file
-0048	astrowind	/astrowind-template-in-depth/		astrowind-template-in-depth/index.html	file
-0049	astrowind	/blog/		blog/index.html	file
-0050	astrowind	/build-websites-with-ai/		build-websites-with-ai/index.html	file
-0051	astrowind	/category/documentation/		category/documentation/index.html	file
-0052	astrowind	/category/resources/		category/resources/index.html	file
-0053	astrowind	/category/tutorials/		category/tutorials/index.html	file
-0054	astrowind	/contact/		contact/index.html	file
-0055	astrowind	/decapcms/		decapcms/index.html	file
-0056	astrowind	/get-started-website-with-astro-tailwind-css/		get-started-website-with-astro-tailwind-css/index.html	file
-0057	astrowind	/homes/mobile-app/		homes/mobile-app/index.html	file
-0058	astrowind	/homes/personal/		homes/personal/index.html	file
-0059	astrowind	/homes/saas/		homes/saas/index.html	file
-0060	astrowind	/homes/startup/		homes/startup/index.html	file
-0061	astrowind	/how-to-customize-astrowind-to-your-brand/		how-to-customize-astrowind-to-your-brand/index.html	file
-0062	astrowind	/		index.html	file
-0063	astrowind	/landing/click-through/		landing/click-through/index.html	file
-0064	astrowind	/landing/		landing/index.html	file
-0065	astrowind	/landing/lead-generation/		landing/lead-generation/index.html	file
-0066	astrowind	/landing/pre-launch/		landing/pre-launch/index.html	file
-0067	astrowind	/landing/product/		landing/product/index.html	file
-0068	astrowind	/landing/sales/		landing/sales/index.html	file
-0069	astrowind	/landing/subscription/		landing/subscription/index.html	file
-0070	astrowind	/markdown-elements-demo-post/		markdown-elements-demo-post/index.html	file
-0071	astrowind	/pricing/		pricing/index.html	file
-0072	astrowind	/privacy/		privacy/index.html	file
-0073	astrowind	/services/		services/index.html	file
-0074	astrowind	/tag/ai/		tag/ai/index.html	file
-0075	astrowind	/tag/astro/		tag/astro/index.html	file
-0076	astrowind	/tag/blog/		tag/blog/index.html	file
-0077	astrowind	/tag/front-end/		tag/front-end/index.html	file
-0078	astrowind	/tag/landing-pages/		tag/landing-pages/index.html	file
-0079	astrowind	/tag/markdown/		tag/markdown/index.html	file
-0080	astrowind	/tag/resources/		tag/resources/index.html	file
-0081	astrowind	/tag/tailwind-css/		tag/tailwind-css/index.html	file
-0082	astrowind	/tag/theme/		tag/theme/index.html	file
-0083	astrowind	/tag/tools/		tag/tools/index.html	file
-0084	astrowind	/terms/		terms/index.html	file
-0085	astrowind	/useful-resources-to-create-websites/		useful-resources-to-create-websites/index.html	file
+0151	excalidraw	/404		404.html	file
+0152	excalidraw	/		index.html	file
+0156	hoppscotch	/		index.html	file
+0287	sveltekit-admin	/billing	/client	billing/index.html	served
+0288	sveltekit-admin	/calendar	/client	calendar/index.html	served
+0289	sveltekit-admin	/cart	/client	cart/index.html	served
+0290	sveltekit-admin	/charts	/client	charts/index.html	served
+0291	sveltekit-admin	/components	/client	components/index.html	served
+0292	sveltekit-admin	/dashboard	/client	dashboard/index.html	served
+0293	sveltekit-admin	/forgot-password	/client	forgot-password/index.html	served
+0294	sveltekit-admin	/forms	/client	forms/index.html	served
+0295	sveltekit-admin	/icons	/client	icons/index.html	served
+0296	sveltekit-admin	/inbox	/client	inbox/index.html	served
+0297	sveltekit-admin	/kanban	/client	kanban/index.html	served
+0298	sveltekit-admin	/login	/client	login/index.html	served
+0299	sveltekit-admin	/orders	/client	orders/index.html	served
+0300	sveltekit-admin	/pricing	/client	pricing/index.html	served
+0301	sveltekit-admin	/profile	/client	profile/index.html	served
+0302	sveltekit-admin	/register	/client	register/index.html	served
+0303	sveltekit-admin	/settings	/client	settings/index.html	served
+0304	sveltekit-admin	/settings/appearance	/client	settings/appearance/index.html	served
+0305	sveltekit-admin	/settings/notifications	/client	settings/notifications/index.html	served
+0306	sveltekit-admin	/tables	/client	tables/index.html	served
+0307	sveltekit-admin	/tables/actions	/client	tables/actions/index.html	served
+0308	sveltekit-admin	/tables/basic	/client	tables/basic/index.html	served
+0309	sveltekit-admin	/tables/filters	/client	tables/filters/index.html	served
+0310	sveltekit-admin	/tables/pagination	/client	tables/pagination/index.html	served
+0311	sveltekit-admin	/tables/search	/client	tables/search/index.html	served
+0312	sveltekit-admin	/tables/selection	/client	tables/selection/index.html	served
+0313	sveltekit-admin	/tables/server	/client	tables/server/index.html	served
+0314	sveltekit-admin	/tables/states	/client	tables/states/index.html	served
+0315	sveltekit-admin	/templates	/client	templates/index.html	served
+0316	sveltekit-admin	/templates/dashboard	/client	templates/dashboard/index.html	served
+0317	sveltekit-admin	/templates/detail	/client	templates/detail/index.html	served
+0318	sveltekit-admin	/templates/form	/client	templates/form/index.html	served
+0319	sveltekit-admin	/templates/list	/client	templates/list/index.html	served
+0320	sveltekit-admin	/templates/settings	/client	templates/settings/index.html	served
+0321	sveltekit-admin	/users	/client	users/index.html	served
 T
 cat > $B/srv.mjs <<'T'
 // srv.mjs DIR PORT: a built static site at clean addresses
