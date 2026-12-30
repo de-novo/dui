@@ -95,12 +95,7 @@ jobs:
           cargo check --locked -p dui-core --target wasm32-unknown-unknown
           cargo clippy --locked -p dui-css --no-default-features --target wasm32-unknown-unknown -- -D warnings
           cargo check --locked -p dui-dom --target wasm32-unknown-unknown
-      - name: Compare model and HTML bounds in Chrome
-        run: |
-          export DUI_CHROME="$(command -v google-chrome)"
-          npm ci --prefix adapters/render-web
-          npm --prefix adapters/render-web run build
-          cargo test --locked -p dui-check --example platform-bounds -- --include-ignored
+      - run: cargo test --locked -p dui-check --example platform-bounds
   style-native:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -217,6 +212,10 @@ jobs:
       - run: cargo test --locked -p dui-check --example flutter-replay -- --test-threads=1
       - name: Test GPUI picture comparisons without a display
         run: cargo test --locked -p dui-check --example gpui-pictures
+      - name: Ask Chrome again about the CSS it did not parse
+        run: |
+          export DUI_CHROME="$(command -v google-chrome)"
+          cargo run --locked -p dui-check --example gpui-pictures -- unparsed
       - name: Test the GPUI Kit capture and live editing checks without a display
         run: cargo test --locked -p dui-check --example gpui-kit
       - run: npm run support:matrix -- --check

@@ -86,6 +86,7 @@ mod test_support;
 mod time_diagnostics;
 mod tree_validation;
 mod verification;
+mod verification_codes;
 mod visible;
 mod visual_rects;
 

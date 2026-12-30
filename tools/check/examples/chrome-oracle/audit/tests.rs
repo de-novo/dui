@@ -218,17 +218,13 @@ fn a_deep_document_is_read_whole() {
     assert_eq!(levels, depth);
 }
 
-/// The page marks the same screens as unverified.
 #[test]
-fn unverified_codes_are_those_of_the_web_renderer() {
-    let source =
-        include_str!("../../../../../adapters/render-web/src/browser/unverified-executions.ts");
-    let list = source
-        .split_once("UNVERIFIED_EXECUTIONS = [")
-        .and_then(|(_, rest)| rest.split_once(']'))
-        .map(|(list, _)| list)
-        .expect("the code list");
-    let codes: Vec<_> = list.split('"').skip(1).step_by(2).collect();
-    let known: Vec<_> = UNVERIFIED.iter().map(|known| known.code).collect();
-    assert_eq!(known, codes);
+fn unverified_codes_match_execution_in_order() {
+    mod execution {
+        include!("../../../../../crates/dui/src/browserless_expand/verification_codes.rs");
+    }
+    assert_eq!(
+        UNVERIFIED.each_ref().map(|known| known.code),
+        execution::UNVERIFIED_EXECUTIONS
+    );
 }
