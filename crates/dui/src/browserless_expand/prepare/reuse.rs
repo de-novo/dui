@@ -22,6 +22,12 @@ use std::path::PathBuf;
 const STALE_BUILD: &str = "execution-input-missing: built artifacts predate the live source edit";
 const CHANGED_BUILD: &str =
     "execution-input-missing: runtime file bytes changed or were absent from the build proof";
+const CHANGED_MEANWHILE: &str = "execution-input-missing: built artifacts changed during execution";
+
+/// Whether an execution failed only because the build is no longer the one it started with.
+pub(crate) fn build_changed(failure: &str) -> bool {
+    [CHANGED_BUILD, CHANGED_MEANWHILE].contains(&failure)
+}
 
 /// Where the expansion of one exact execution is cached.
 pub(super) struct CacheSlot {
@@ -144,9 +150,7 @@ pub(super) fn verify_and_cache(
         return Ok(dependencies);
     };
     if !stable_dependencies(&before, &after, snapshot.start_ns) {
-        return Err(Stop::fallback(
-            "execution-input-missing: built artifacts changed during execution",
-        ));
+        return Err(Stop::fallback(CHANGED_MEANWHILE));
     }
     if plan.context.server_html_tempdir.is_none()
         && let (Some(slot), Some(expanded)) = (slot, expanded)

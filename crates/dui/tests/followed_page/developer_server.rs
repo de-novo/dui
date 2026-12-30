@@ -377,6 +377,16 @@ impl Viewer {
         Self::serve(Self::project(&files), Some(server), &[], false, executable)
     }
 
+    /// The same for a project whose build tool is the one of this repository.
+    pub fn over_with_packages(server: &Server, files: &[(&str, &str)]) -> Self {
+        let directory = Self::project(files);
+        let packages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../node_modules");
+        let packages = packages.canonicalize().expect("npm ci");
+        std::os::unix::fs::symlink(packages, directory.path().join("project/node_modules"))
+            .expect("packages");
+        Self::from_project(directory, Some(server), &[], false)
+    }
+
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
         Self::mapped(Some(server), files, &[])

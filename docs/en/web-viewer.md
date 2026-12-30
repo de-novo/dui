@@ -159,6 +159,8 @@ The local manifest sets `builtExecution` for an attached run. `/api/live` report
 
 **A server that repeats itself.** To find out which other screens a message of the server changes, dui asks the server for what they loaded. Many servers speak of such a question to every open page: `next dev` names the documents that it rendered, and Vite sends the error of a file that does not compile again. A message that holds only values which the same open page had before, in any selection and order, and that leaves the page unchanged, starts no other check at once and holds no screen back. dui checks all screens once more within about 5 s, because a server can use the same words for a save. A message with a value that the page has not had before starts a check at once.
 
+**What a followed page asks for itself.** The application's own `fetch` and `XMLHttpRequest` calls do not go to the running server, because it may hand them to a real backend. Only what a page asks for while it takes in an update of that server goes there. A `GET` for a file in the `public` folder of the application, such as its translations, is answered from that file on the disk. Every other request waits, so the screen shows what it draws while it waits for its backend. A public folder with another name and an application below a base path are not known yet: their requests wait as well.
+
 Both viewers report `paintSequence` per followed screen. The first complete picture counts as one. Each switch to a different complete picture number adds one, including a switch back to an older number. Repainting the same number after it leaves the window keeps the count. Clearing the screen’s live record resets it. Compare the count with `painted` and the numbered model to detect pictures shown between samples.
 
 For a followed run, `dui desktop --snapshot-out` includes `liveCard` in each `pictures` entry. It describes the selected card drawn in that frame. Match its `screen`, `number`, `condition` and `paintSequence` with the `live` row and check that `painted` equals `number`. A failed update can leave an older card visible. Use its `viewport`, `model`, `report` and `unverified` to inspect that paint. A preview, a hidden or replaced card, or a missing report gives `liveCard: null`. This supplies no evidence of a clean draw. `summary.modelCards` continues to describe the saved models.
@@ -167,7 +169,9 @@ For an offline check, run `dui desktop --draw-cards LIST`. Each line is `MODEL<T
 
 `dui desktop --server ORIGIN` shows the newest saved run (or the one that `--run` or `--project` names) as the project's running local server has it, as `dui open --server` does in the browser. The command follows the server and the window asks it over `/api/live`, through the same code as the map viewer (`viewer/live` in `adapters/render-gpui`). A changed picture replaces only its own card. When a change does not show, the last picture stays with the reason over it.
 
-**A server that dui cannot follow.** dui needs to know which files of the project lead to its screens. When it finds no entry file in the project, or the project folder is gone, both viewers keep the saved preview, say so with the reason over every card and do not ask for a current page. As with every notice, a card that is too small for text shows it once it is enlarged. In the run list of `dui serve`, such a run has `cannotFollow` with the reason, `liveAvailable` is `false` and `followsServer` is absent.
+**A screen whose address has a parameter.** With `--server`, dui opens such a screen at the address that the selected state gives for it. Without one it fills each parameter with `mock`: `/tag/:tag` is opened as `/tag/mock`. The caption in the browser viewer then says `mock data`, and its Inspect tab names the address. In `dui desktop` the badge on the card says `Mock data`. The page can be the application's own "not found". An address that ends in any number of segments, such as `/docs/*`, has no such value, and the card says that it needs one.
+
+**A server that dui cannot follow.** dui needs to know which files of the project lead to its screens. When it finds no entry file in the project, or the project folder is gone, both viewers keep the saved preview, say so with the reason over every card and do not ask for a current page. As with every notice, a card that is too small for text shows it once it is enlarged. In the run list of `dui serve`, such a run has `cannotFollow` with the reason, `liveAvailable` is `false` and `followsServer` is absent. The map of an Angular project names routes and no entry file. dui then reads the routes again after a save and opens each one on the server, so a new route gets a card.
 
 **Next.js without a build.** With `--server`, each page comes from the running server alone, so the app needs no production build. A Next.js app that only runs `next dev` shows its screens, and one with an older build shows what the server has. Without `--server`, dui draws what `next build` made.
 
@@ -640,6 +644,22 @@ cargo run --locked -p dui-check --example chrome-oracle -- geometry \
   --model expanded.json --component COMPONENT --chrome chrome.json \
   --boxes boxes.json --out geometry.json
 ```
+
+`dui layout-boxes` makes these boxes without a browser. Give it the viewport and the `scroll` position of the reference:
+
+```sh
+dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
+  --scroll-x PX --scroll-y PX --tree-out tree.json --out boxes.json
+```
+
+With `--scroll-x` or `--scroll-y`, the boxes in `--out` are where the scrolled page shows them, after transforms, as `getBoundingClientRect()` gives them. Without these options they stay in layout coordinates. Fixed boxes keep their place, sticky boxes stay in view, and the position stops at the end of the content. The options serve this comparison only. The viewers move their pages themselves.
+
+The comparison reads what these boxes leave open from the model: uncertain positions, font faces of unknown applicability and placeholders. It compares a background only when the model has a plain resolved color. The report names every other background as not comparable: images, gradients, unresolved values and the browser’s own background of a control. These differences from the boxes of the web renderer remain:
+
+- Content that a scroll container inside an inline-level box hides still counts for the length of the page.
+- A fixed or sticky box inside an inline-level box that is laid out on its own moves with that box.
+- The scrollbars of the viewport take no room, and a right-to-left page does not scroll to negative positions.
+- A box with an unresolved transform has no place. The report keeps it as unverified.
 
 1. Freeze the complete production output used for expansion and the output served during reference capture. Record each immutable archive’s SHA-256 at collection time and pass the two digests as `--model-build-sha256 HEX --chrome-build-sha256 HEX`. The tools trust these records. Leave unknown digests out. A source revision, a stylesheet hash or a shared directory name cannot identify both builds.
 2. Pass the recorded expansion size as `--model-width PX --model-height PX`. For `--boxes`, confirm the saved boxes came from that same expansion and viewport. The Chrome dump supplies `viewport` and final `url`. Check the final route against `executedDocument.url` or the component’s unique screen route. Query and fragment differences count.

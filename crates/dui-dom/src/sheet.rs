@@ -152,6 +152,11 @@ struct Context {
 }
 
 impl Rules {
+    /// Whether a rule is for elements that a slot shows.
+    pub fn for_slotted(&self) -> bool {
+        let own = |rule: &Rule| rule.selectors.as_ref().is_ok_and(List::is_for_slotted);
+        self.all.iter().any(own)
+    }
     /// Reads a sheet of the page. Sheets come in the order of the document.
     pub fn read(&mut self, text: &str, conditions: Vec<Condition>) {
         let text = strip_css_comments(text);
