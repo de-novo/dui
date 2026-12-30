@@ -5,6 +5,7 @@ pub(super) mod android;
 pub(in super::super) mod callbacks;
 mod drawing;
 pub(super) mod elements;
+mod measures;
 pub(in super::super) mod names;
 mod program;
 pub(in super::super) mod wire;
@@ -24,8 +25,8 @@ pub(super) fn run(op: &str, [a, b, c, d, e]: [Js; 5]) -> Outcome {
         "problem" => wire::problem(a),
         "place" => wire::accept(wire::place(a, b)?),
         "accept" => wire::accept(a),
-        "display" => wire::display(a, b),
-        "measurement" => wire::measurement(a),
+        "display" => measures::display(a, b),
+        "measurement" => Ok(measures::measurement(a)),
         "readElements" => wire::elements(a, b, c),
         "defining" => names::defining(a),
         "through" => names::through(a, b),
@@ -39,10 +40,7 @@ pub(super) fn run(op: &str, [a, b, c, d, e]: [Js; 5]) -> Outcome {
         "styleGroups" => elements::style_groups(),
         "outlineGap" => elements::outline_gap(a, b),
         "androidValue" => android::value(a, b, c),
-        "selection" => {
-            let select = object([("select", a)]);
-            wire::accept(android::value(select, b, NONE)?)
-        }
+        "selection" => measures::selection(a, b),
         "convertAndroid" => android::convert(a, b, c, d, e),
         "androidDrawable" => android::drawable(a, b),
         "layerTransform" => android::transform(a),
@@ -50,7 +48,7 @@ pub(super) fn run(op: &str, [a, b, c, d, e]: [Js; 5]) -> Outcome {
         "returned" => Ok(callbacks::returned(a)),
         "callback" => callbacks::callback_result(a),
         "callbackPlace" => callbacks::point(a),
-        "placed" => callbacks::placed(a, b, c),
+        "placed" => measures::placed(a, b, c),
         "notch" => callbacks::notch(a, b),
         "replaced" => callbacks::replaced(a),
         "layers" => drawing::layers(a, b),
