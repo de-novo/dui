@@ -48,11 +48,12 @@ fn the_tree_has_attributes_in_their_order_and_the_last_of_two_with_one_name() {
     let written = fs::read_to_string(root.join("out.json"))
         .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&run.stderr)));
     // The parser of a test may sort names, so this looks at the text. JavaScript puts names that
-    // are numbers first. Two attributes have the name `x:b`: it stands where the first one is.
+    // are numbers first. Two attributes have the name `x:b`: it stands where the first one is and
+    // has the value of the second. `y:b` is the second one again, which keeps its name (DOM §4.9).
     let text: String = written.lines().map(str::trim_start).collect();
     let text = text.replace("\": ", "\":");
     for expected in [
-        "{\"1\":\"one\",\"2\":\"two\",\"b\":\"9\",\"c\":\"\u{e9}\u{1f600}\",\"x:b\":\"5\",\"d\":\"4\",\
+        "{\"1\":\"one\",\"2\":\"two\",\"b\":\"9\",\"c\":\"\u{e9}\u{1f600}\",\"x:b\":\"6\",\"d\":\"4\",\
          \"Upper\":\"7\",\"a\":\"8\",\"style\":\"color: red;\",\"class\":\"late\"}",
         "{\"viewBox\":\"0 0 1 1\",\"xlink:href\":\"y\",\"xml:lang\":\"en\"}",
     ] {
