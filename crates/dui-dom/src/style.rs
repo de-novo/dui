@@ -236,11 +236,11 @@ impl Dom {
         }
     }
     /// The value of a property in a style, which may be a computed one.
-    fn style_value(&self, style: u32, name: &str) -> Answer<String> {
+    fn style_value(&self, style: u32, name: &str) -> Answer<computed::Resolved> {
         if let Some(Object::Computed(own)) = self.object(style) {
             return self.resolved(own, name);
         }
-        value(&self.declarations(self.styled(style)?)?, name)
+        value(&self.declarations(self.styled(style)?)?, name).map(computed::Resolved::Text)
     }
     /// The sheet of a style element or a link, which it has in the document.
     pub fn sheet(&mut self, id: u32) -> Answer<Option<u32>> {
@@ -292,7 +292,12 @@ pub fn write(this: u32, name: &str, value: &str) -> Answer {
 }
 /// `style.name`.
 pub fn read(this: u32, name: &str) -> Answer {
-    dom(|dom| dom.style_value(this, &css_name(name)).map(Value::from))
+    property_value(this, &css_name(name))
+}
+fn property_value(this: u32, name: &str) -> Answer {
+    dom(|dom| dom.style_value(this, name))?
+        .read()
+        .map(Value::from)
 }
 /// Every single property that a shorthand sets. None for a property that is no shorthand.
 fn longhands(name: &str) -> Vec<&'static str> {
@@ -585,7 +590,7 @@ pub const MEMBERS: &[Member] = &[
     Member(STYLE, "cssFloat", "z", Set, |this, a| write(this, "cssFloat", a[0].text())),
     Member(STYLE, "parentRule", "", Get, |this, _| dom(|dom| Ok(match dom.object(this) { Some(Object::Style(owner)) if dom.rule(*owner).is_ok() => Value::Object(*owner), _ => Value::Null }))),
     Member(STYLE, "item", "u", Call, |this, a| { let own = super::lists::at(this, a[0].number() as usize)?; Ok(if own == Value::Undefined { "".into() } else { own }) }),
-    Member(STYLE, "getPropertyValue", "s", Call, |this, a| dom(|dom| dom.style_value(this, &property(a[0].text())).map(Value::from))),
+    Member(STYLE, "getPropertyValue", "s", Call, |this, a| property_value(this, &property(a[0].text()))),
     Member(STYLE, "getPropertyPriority", "s", Call, |this, a| dom(|dom| {
         if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); }
         let all = dom.declarations(dom.styled(this)?)?;

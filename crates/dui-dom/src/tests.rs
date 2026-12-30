@@ -15,6 +15,7 @@ const THROWS: u32 = 52;
 const OPTIONS: u32 = 60;
 
 thread_local! {
+    static MEASURE: Cell<Option<f64>> = const { Cell::new(None) };
     static DATE: Cell<f64> = const { Cell::new(0.0) };
     static CALLS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
@@ -84,6 +85,12 @@ impl Host for Page {
     }
     fn activate(&self, element: u32, event: u32) -> Answer<()> {
         events::activate(element, event).map(drop)
+    }
+    fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
+        // A real measurement can reenter the document.
+        let tag = dom(|dom| dom.element(element).expect("element").name.clone());
+        note(format!("{tag}:{name}:{border_box}"));
+        Ok(MEASURE.get())
     }
     fn supports(&self, _: u32, _: &str, _: &str) -> Answer {
         Ok(Value::Bool(true))
@@ -682,7 +689,12 @@ fn a_link_has_a_sheet_once_it_came() {
 #[test]
 fn a_computed_value_without_proof_is_refused() {
     for (css, body, name, why) in [
-        ("", "<p id=a>", "width", "it depends on the layout"),
+        (
+            "#a{margin-left:auto}",
+            "<p id=a>",
+            "margin-left",
+            "it depends on the layout",
+        ),
         (
             "@container (width > 1px){#a{z-index:1}}",
             "<p id=a>",
@@ -1050,4 +1062,27 @@ fn a_script_changes_the_media_of_a_rule() {
     assert_eq!(get(whole, "mediaText"), "print".into());
     let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
     assert!(error.contains("MediaList of a whole sheet"), "{error}");
+}
+
+#[test]
+fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
+    start("<div style='width:50%;box-sizing:border-box'></div>");
+    let el = query("div");
+    let style = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(el), Value::Undefined],
+    ));
+    assert_eq!(calls(), "");
+    assert_eq!(get(style, "width"), "50%".into());
+    assert_eq!(calls(), "div:width:true");
+    MEASURE.set(Some(123.25));
+    assert_eq!(
+        call(style, "getPropertyValue", &["width".into()]),
+        Ok("123.25px".into())
+    );
+    assert_eq!(calls(), "div:width:true");
+    MEASURE.set(None);
+    has_style("div{height:23px}", "<div id=a>", "height", &["23px"]);
+    assert_eq!(calls(), "");
 }

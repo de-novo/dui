@@ -13,6 +13,15 @@ fn document(text: &str, script: &str, state: Value) -> Result<Value, String> {
     capped(text, script, state, cap)
 }
 fn capped(text: &str, script: &str, state: Value, cap: u64) -> Result<Value, String> {
+    measured(text, script, state, cap, None)
+}
+fn measured(
+    text: &str,
+    script: &str,
+    state: Value,
+    cap: u64,
+    boxes: Option<Value>,
+) -> Result<Value, String> {
     let root = tempfile::tempdir().expect("built page");
     let html = root.path().join("index.html");
     fs::write(&html, text).expect("document");
@@ -26,6 +35,11 @@ fn capped(text: &str, script: &str, state: Value, cap: u64) -> Result<Value, Str
         base_url: "https://app.test/one".into(),
         state,
         memory_cap_bytes: cap,
+        measurement_feedback: boxes.map(|boxes| {
+            let path = root.path().join("measurements.json");
+            fs::write(&path, json!({"round":1,"boxes":boxes}).to_string()).expect("feedback");
+            path
+        }),
         ..BrowserlessExecutionJob::default()
     };
     let ran = BrowserlessRenderer::new().execute_browserless(&job);
@@ -78,8 +92,8 @@ fn a_built_page_runs() {
 fn an_api_that_is_not_built_fails_with_its_name() {
     fails("document.createRange();", "Document.createRange");
     fails(
-        "getComputedStyle(document.body).width;",
-        "computed width (it depends on the layout)",
+        "document.body.style.marginLeft='auto'; getComputedStyle(document.body).marginLeft;",
+        "computed margin-left (it depends on the layout)",
     );
     fails(
         "document.body.innerText; document.body.scrollLeft;",
@@ -375,4 +389,37 @@ fn what_only_the_worker_keeps_is_there_after_a_collection() {
     for name in ["task", "signal", "focus", "sheet", "style"] {
         assert!(html.contains(&format!("data-{name}=")), "no {name}: {html}");
     }
+}
+
+#[test]
+fn menu_width_keeps_the_css_text_until_measured() {
+    let script = "const menu = document.getElementById('root'); menu.style.width='50%'; menu.dataset.size=getComputedStyle(menu).width;";
+    let result = page(script, json!({})).expect("unmeasured menu");
+    assert!(
+        result["html"]
+            .as_str()
+            .expect("html")
+            .contains("data-size=\"50%\"")
+    );
+    assert_eq!(
+        result["measurementReads"]["reads"][0]["api"],
+        "getComputedStyle.width"
+    );
+    assert_eq!(result["measurementReads"]["nonFiniteAnswers"]["count"], 1);
+    let boxes = json!({"/html[1]/body[1]/div[1]":{"x":0,"y":0,"width":120,"height":24,"resize":{"contentWidth":110.5}}});
+    let result = measured(
+        PAGE,
+        script,
+        json!({}),
+        BrowserlessExecutionJob::default().memory_cap_bytes,
+        Some(boxes),
+    )
+    .expect("measured menu");
+    assert!(
+        result["html"]
+            .as_str()
+            .expect("html")
+            .contains("data-size=\"110.5px\"")
+    );
+    assert_eq!(result["measurementReads"]["count"], 1);
 }

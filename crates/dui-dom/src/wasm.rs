@@ -28,6 +28,7 @@ unsafe extern "C" {
     fn now() -> f64;
     fn date() -> f64;
     fn activate(element: u32, event: u32);
+    fn used_size(element: u32, border_box: bool);
     fn supports(element: u32);
     /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
     fn address();
@@ -251,6 +252,15 @@ impl Host for JavaScript {
     fn activate(&self, element: u32, event: u32) -> Answer<()> {
         unsafe { activate(element, event) }
         read(0).map(drop)
+    }
+    fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
+        give(&[name.into()]);
+        unsafe { used_size(element, border_box) }
+        match read(0)? {
+            Value::Number(value) => Ok(Some(value)),
+            Value::Undefined => Ok(None),
+            _ => crate::missing("a measured box dimension"),
+        }
     }
     fn supports(&self, element: u32, attribute: &str, keyword: &str) -> Answer {
         give(&[attribute.into(), keyword.into()]);

@@ -15,6 +15,7 @@ export type Worker = {
   /** Does what a click on this element does. */
   activate(element: object, event: object): void;
   /** Whether a list of keywords in this attribute knows this one. */
+  usedSize(element: Element, name: string, borderBox: boolean): number | undefined;
   supports(element: object, attribute: string, keyword: string): boolean;
   notImplemented(what: string): void;
   /** Goes to another address. `navigate` of the document moves inside it. */
@@ -181,6 +182,10 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       date: () => performance.timeOrigin + performance.now(),
       activate(element: number, event: number) {
         guarded(() => worker.activate(object(element), object(event)));
+      },
+      used_size(element: number, border: number) {
+        const name = read() as string;
+        guarded(() => worker.usedSize(object(element) as Element, name, !!border));
       },
       supports(element: number) {
         const [attribute, keyword] = [read(0), read(1)] as string[];

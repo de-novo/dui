@@ -15,6 +15,51 @@ import { List } from "./objects.mts";
 import { hooks } from "./engine/hooks.mts";
 import { implForWrapper } from "./engine/utils.mts";
 
+import {
+  rectangleLookup,
+  transformNeedsVisualRect,
+} from "../browserless-execute/run/replay-access.mts";
+import {
+  noteNonFiniteLayoutAnswer,
+  recordMeasurementRead,
+  roundedMeasurement,
+} from "../browserless-execute/layout/past-reads.mts";
+
+hooks.usedSize = (element, name, borderBox) => {
+  const api = "getComputedStyle." + name;
+  const found = rectangleLookup(element, api);
+  const box = found.box;
+  const width = name === "width";
+  const resize = box?.resize;
+  let answer = borderBox
+    ? width
+      ? resize?.borderWidth
+      : resize?.borderHeight
+    : width
+      ? resize?.contentWidth
+      : resize?.contentHeight;
+  if (
+    answer === undefined &&
+    borderBox &&
+    box &&
+    !box.visualRectRequired &&
+    !transformNeedsVisualRect(element)
+  ) {
+    answer = width ? box.width : box.height;
+  }
+  if (answer === undefined || !Number.isFinite(answer) || answer < 0) {
+    recordMeasurementRead(element, api, {
+      ...found,
+      box: null,
+      metricUnavailable: box ? true : undefined,
+    });
+    noteNonFiniteLayoutAnswer(element, api);
+    return undefined;
+  }
+  recordMeasurementRead(element, api, found, roundedMeasurement(answer));
+  return answer;
+};
+
 const NOTHING = 0xffffffff;
 const refuse = (what: string) => (): never => {
   throw current().refuse(what);

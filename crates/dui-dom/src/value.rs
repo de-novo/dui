@@ -52,6 +52,8 @@ pub trait Host {
     fn date(&self) -> f64;
     /// Does what a click on this element does. It can come back to `events::activate`.
     fn activate(&self, element: u32, event: u32) -> Answer<()>;
+    /// A measured CSS box dimension, or None after a recorded unresolved read.
+    fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>>;
     /// Whether the list of keywords in this attribute knows this one.
     fn supports(&self, element: u32, attribute: &str, keyword: &str) -> Answer;
     /// The parts of an address, in the order of `address::PARTS`. None if it is no address.

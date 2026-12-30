@@ -70,6 +70,7 @@ export class JSDOM {
       traverse(delta) {
         implForWrapper(page.global.history)._window._sessionHistory.traverseByDelta(delta);
       },
+      usedSize: (...args) => hooks.usedSize(...args),
       loseFocus: () => hooks.focusLost(),
       notImplemented: (what) => hooks.notImplemented(what),
     });
