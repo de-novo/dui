@@ -1,6 +1,9 @@
 //! A followed build can change the next click without changing the open DOM.
 
-use super::developer_server::{PATIENCE, Server, Viewer, is_current, next};
+use super::{
+    developer_server::{PATIENCE, Server, Viewer, is_current, next},
+    routes::wait_until,
+};
 use serde_json::json;
 use std::{
     thread,
@@ -39,23 +42,40 @@ new EventSource('/events').onmessage = ({data}) => { if (data !== 'heartbeat') i
     let original = viewer.picture(&first);
     assert!(original.contains("Plum"), "{original}");
     assert!(original.contains("check-retry"), "missing replay evidence");
-    server.wait_for_the_open_page();
-    // One fresh comparison for a heartbeat must leave both the picture
-    // and the subscription alone. A permanent reconnect would repeat it.
-    let before = server.openings();
-    server.tell("heartbeat");
+    // The pages for the picture are gone before the one that stays open starts, but not always
+    // when the picture is there. One that takes in a word shows that this one is open, and only
+    // pages for a comparison are newer.
+    server.update("/hello.js?t=1", "");
+    let page = server.pages()[0];
+    let stays = || server.pages().contains(&page);
+    // A word that changes nothing has the replay run once more in a fresh page. The page's own
+    // connection can be such a word too, or belong to the opening. So the first comparison is one
+    // for either, and the heartbeat that is told while it waits is the next word.
+    server.set_gate(Some("/main.js"));
     let since = Instant::now();
-    while server.openings() == before {
+    while server.arrived() == 0 {
         assert!(since.elapsed() < PATIENCE, "missing bounded replay check");
-        thread::sleep(Duration::from_millis(25));
+        server.tell("heartbeat");
+        thread::sleep(Duration::from_millis(500));
     }
-    server.wait_for_the_open_page();
+    server.tell("heartbeat");
+    server.let_one_through();
+    wait_until("the heartbeat is compared", || server.arrived() == 2);
+    // One fresh comparison must leave both the picture and the subscription alone.
+    assert!(stays(), "the page connected again");
     assert_eq!(viewer.card().picture, first.picture);
-    assert_eq!(server.openings(), before + 1);
+    server.let_one_through();
     // The module edits only the handler, never the text of the already
     // clicked control. A clean run at the new revision shows a new value.
     server.give("/main.js", Some(script.replace("Plum", "Apple")));
     server.update("/handler.js?t=1", "const b = document.querySelector('button'); b.onclick = () => { b.textContent = 'Apple'; };");
+    wait_until("the edit is compared", || server.arrived() == 3);
+    assert!(stays(), "the heartbeat opened the page again");
+    server.let_one_through();
+    // That one differs, so the next page is the first one of a new opening.
+    wait_until("the page is opened again", || server.arrived() >= 4);
+    assert!(!stays(), "a word was compared more than once");
+    server.set_gate(None);
     let revised = next(&viewer, "the new click result", &first);
     let observed = viewer.picture(&revised);
     assert!(observed.contains("Apple"), "{observed}");

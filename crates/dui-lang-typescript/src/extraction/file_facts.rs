@@ -168,10 +168,13 @@ pub(super) fn is_component_file(file: &File) -> bool {
     file.path.ends_with(".tsx") || file.path.ends_with(".jsx")
 }
 
+/// The JSON files known only as values of a static import. One that is also loaded as a file, as
+/// `import()` and re-exports do, gets its entry there.
 fn json_module_files(files: &Files) -> Vec<m::SourceFile> {
     let modules: BTreeMap<_, _> = files
         .values()
         .flat_map(|file| file.json_modules.values())
+        .filter(|module| !files.contains_key(&module.path))
         .map(|module| (&module.path, &module.sha256))
         .collect();
     modules
@@ -196,6 +199,8 @@ fn source_file(file: &File) -> m::SourceFile {
         path: file.path.clone(),
         language: if file.path.ends_with(".css") {
             m::Language::Css
+        } else if file.path.ends_with(".json") {
+            m::Language::Json
         } else {
             m::Language::Typescript
         },

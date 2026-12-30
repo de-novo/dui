@@ -122,6 +122,7 @@ pub(super) fn link_props(
                 layout_chain: Vec::new(),
                 ends_at: None,
                 shown_state: None,
+                departures: Vec::new(),
                 origin: m::Origin::Syntax,
                 location: component.location.clone(),
             });

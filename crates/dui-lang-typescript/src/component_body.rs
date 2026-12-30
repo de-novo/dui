@@ -16,18 +16,79 @@ pub(crate) fn return_expression(statement: Ast<'_>) -> Option<Ast<'_>> {
     first(statement).map(unwrap_expr)
 }
 
-fn conditional_return(statement: Ast<'_>) -> Option<(Ast<'_>, Ast<'_>)> {
-    if statement.kind() != "if_statement" || field(statement, "alternative").is_some() {
+/// What a component returns, read from its statements before any of it is converted, so that a
+/// body that cannot be read leaves nothing in the model.
+enum Returned<'a> {
+    Content(Ast<'a>),
+    Early {
+        exits: Vec<Exit<'a>>,
+        last: Ast<'a>,
+    },
+    Switch {
+        statement: Ast<'a>,
+        value: Ast<'a>,
+        cases: Vec<(Ast<'a>, Returned<'a>)>,
+        fallback: Option<Box<Returned<'a>>>,
+    },
+}
+
+/// An early return and the conditions that lead to it, from the outermost `if` inwards.
+struct Exit<'a> {
+    condition: Ast<'a>,
+    inner: Vec<Ast<'a>>,
+    content: Returned<'a>,
+}
+
+/// A statement that returns nothing and leaves what follows it as it is.
+fn passes_through(statement: Ast<'_>) -> bool {
+    matches!(
+        statement.kind(),
+        "lexical_declaration"
+            | "variable_declaration"
+            | "expression_statement"
+            | "function_declaration"
+    )
+}
+
+/// The early returns of an `if` without an `else`.
+fn early_exits<'a>(file: &'a File, statement: Ast<'a>) -> Option<Vec<Exit<'a>>> {
+    if field(statement, "alternative").is_some() {
         return None;
     }
     let condition = field(statement, "condition")?;
     let consequence = field(statement, "consequence")?;
-    if consequence.kind() == "return_statement"
-        || consequence.kind() == "statement_block" && contains_return(consequence)
-    {
-        return Some((condition, consequence));
+    let returned = if consequence.kind() == "statement_block" {
+        read_statements(file, children(consequence))
+    } else {
+        return_expression(consequence).map(Returned::Content)
+    };
+    if let Some(content) = returned {
+        return Some(vec![Exit {
+            condition,
+            inner: Vec::new(),
+            content,
+        }]);
     }
-    None
+    if consequence.kind() != "statement_block" {
+        return None;
+    }
+    // No return ends the block, so what follows the `if` still shows when none of its own
+    // conditions holds.
+    let mut exits = Vec::new();
+    for inner in children(consequence) {
+        if inner.kind() == "if_statement" {
+            if contains_return(inner) {
+                exits.extend(early_exits(file, inner)?);
+            }
+        } else if !passes_through(inner) {
+            return None;
+        }
+    }
+    for exit in &mut exits {
+        let nested = std::mem::replace(&mut exit.condition, condition);
+        exit.inner.insert(0, nested);
+    }
+    Some(exits)
 }
 
 fn condition_shape<'a>(
@@ -72,43 +133,42 @@ fn condition_shape<'a>(
 
 fn conditional_node(
     cx: &mut render::Context<'_>,
-    condition: Ast<'_>,
+    exit: &Exit<'_>,
     yes: m::Node,
     otherwise: m::Node,
     id: String,
 ) -> m::Node {
-    let location = cx.file.loc(condition);
-    let (on, when, _left, _right, _operator) = condition_shape(cx.file, condition);
-    let (truthy, fallback) = (yes, otherwise);
+    let location = cx.file.loc(exit.condition);
+    let (on, when) = if exit.inner.is_empty() {
+        let (on, when, _left, _right, _operator) = condition_shape(cx.file, exit.condition);
+        (cx.expr(on), when)
+    } else {
+        let outer = cx.expr(unwrap_expr(exit.condition));
+        let all = exit
+            .inner
+            .iter()
+            .fold(outer, |left, condition| m::Expr::Binary {
+                operator: "&&".into(),
+                left: Box::new(left),
+                right: Box::new(cx.expr(unwrap_expr(*condition))),
+            });
+        (all, m::Match::Truthy(true))
+    };
     m::Node::Branch(m::Branch {
         id,
-        on: cx.expr(on),
+        on,
         arms: vec![
             m::Arm {
                 when,
-                children: vec![truthy],
+                children: vec![yes],
             },
             m::Arm {
                 when: m::Match::Otherwise,
-                children: vec![fallback],
+                children: vec![otherwise],
             },
         ],
         location,
     })
-}
-
-fn consequence_node(
-    cx: &mut render::Context<'_>,
-    consequence: Ast<'_>,
-    id: String,
-) -> Option<m::Node> {
-    if consequence.kind() == "return_statement" {
-        return return_expression(consequence).map(|content| cx.node(content, id));
-    }
-    if consequence.kind() == "statement_block" {
-        return statements_root(cx, children(consequence), id);
-    }
-    None
 }
 
 pub(crate) fn contains_return(node: Ast<'_>) -> bool {
@@ -119,131 +179,165 @@ pub(crate) fn contains_return(node: Ast<'_>) -> bool {
         ) && children(node).into_iter().any(contains_return)
 }
 
+fn read_statements<'a>(file: &'a File, statements: Vec<Ast<'a>>) -> Option<Returned<'a>> {
+    let mut exits = Vec::new();
+    let mut early = Vec::new();
+    let mut last = None;
+    for statement in statements {
+        match statement.kind() {
+            _ if passes_through(statement) => {}
+            "return_statement" => {
+                if last.is_some() {
+                    return None;
+                }
+                last = return_expression(statement);
+            }
+            "if_statement" if last.is_none() => {
+                if contains_return(statement) {
+                    exits.extend(early_exits(file, statement)?);
+                    early.push(statement);
+                }
+            }
+            "switch_statement" if last.is_none() && exits.is_empty() => {
+                return read_switch(file, statement);
+            }
+            _ => return None,
+        }
+    }
+    let last = last?;
+    if let Some(value) = shared_constant(file, last, &early) {
+        return Some(Returned::Content(value));
+    }
+    Some(if exits.is_empty() {
+        Returned::Content(last)
+    } else {
+        Returned::Early { exits, last }
+    })
+}
+
+/// The JSX constant that the last return and every early one name. A nested block with other
+/// statements could shadow the identifier.
+fn shared_constant<'a>(file: &'a File, last: Ast<'a>, early: &[Ast<'a>]) -> Option<Ast<'a>> {
+    if last.kind() != "identifier" {
+        return None;
+    }
+    let value = render::enclosing_const(file, last, file.text(last))
+        .filter(|value| matches!(value.kind(), "jsx_element" | "jsx_self_closing_element"))?;
+    let same = early.iter().all(|statement| {
+        let Some(consequence) = field(*statement, "consequence") else {
+            return false;
+        };
+        let returned = if consequence.kind() == "statement_block" {
+            match children(consequence)[..] {
+                [only] => only,
+                _ => return false,
+            }
+        } else {
+            consequence
+        };
+        return_expression(returned).is_some_and(|expr| {
+            expr.kind() == "identifier"
+                && file.text(expr) == file.text(last)
+                && value.end_byte() < expr.start_byte()
+        })
+    });
+    same.then_some(value)
+}
+
+fn read_switch<'a>(file: &'a File, statement: Ast<'a>) -> Option<Returned<'a>> {
+    let value = field(statement, "value")?;
+    let mut cases = Vec::new();
+    let mut fallback = None;
+    for case in children(field(statement, "body")?) {
+        if case.kind() == "switch_default" {
+            fallback = Some(Box::new(read_statements(file, children(case))?));
+        } else if case.kind() == "switch_case" {
+            let case_value = field(case, "value")?;
+            let statements = children(case)
+                .into_iter()
+                .filter(|child| *child != case_value)
+                .collect();
+            cases.push((case_value, read_statements(file, statements)?));
+        }
+    }
+    Some(Returned::Switch {
+        statement,
+        value,
+        cases,
+        fallback,
+    })
+}
+
+fn returned_node(cx: &mut render::Context<'_>, returned: &Returned<'_>, id: String) -> m::Node {
+    match returned {
+        Returned::Content(content) => cx.node(*content, id),
+        Returned::Early { exits, last } => {
+            let mut root = cx.node(*last, format!("{id}.final"));
+            for (index, exit) in exits.iter().rev().enumerate() {
+                let branch_id = format!("{id}.return{index}");
+                let yes = returned_node(cx, &exit.content, format!("{branch_id}.content"));
+                root = conditional_node(cx, exit, yes, root, branch_id);
+            }
+            root
+        }
+        Returned::Switch {
+            statement,
+            value,
+            cases,
+            fallback,
+        } => {
+            let discriminant = cx.expr(*value);
+            let contents: Vec<_> = cases
+                .iter()
+                .enumerate()
+                .map(|(index, (_, content))| {
+                    returned_node(cx, content, format!("{id}.case{index}"))
+                })
+                .collect();
+            let children = fallback
+                .iter()
+                .map(|content| returned_node(cx, content, format!("{id}.default")))
+                .collect();
+            let mut otherwise = m::Node::Fragment(m::Fragment {
+                provides: None,
+                children,
+                id: format!("{id}.otherwise"),
+                location: cx.file.loc(*statement),
+            });
+            for (index, ((case_value, _), content)) in cases.iter().zip(contents).enumerate().rev()
+            {
+                otherwise = m::Node::Branch(m::Branch {
+                    id: format!("{id}.switch{index}"),
+                    on: m::Expr::Binary {
+                        operator: "===".into(),
+                        left: Box::new(discriminant.clone()),
+                        right: Box::new(cx.expr(*case_value)),
+                    },
+                    arms: vec![
+                        m::Arm {
+                            when: m::Match::Truthy(true),
+                            children: vec![content],
+                        },
+                        m::Arm {
+                            when: m::Match::Otherwise,
+                            children: vec![otherwise],
+                        },
+                    ],
+                    location: cx.file.loc(*case_value),
+                });
+            }
+            otherwise
+        }
+    }
+}
+
 fn statements_root(
     cx: &mut render::Context<'_>,
     statements: Vec<Ast<'_>>,
     id: String,
 ) -> Option<m::Node> {
-    let mut conditional = Vec::new();
-    let mut final_return = None;
-    for statement in &statements {
-        match statement.kind() {
-            "lexical_declaration"
-            | "variable_declaration"
-            | "expression_statement"
-            | "function_declaration" => {}
-            "return_statement" => {
-                if final_return.is_some() {
-                    return None;
-                }
-                final_return = return_expression(*statement);
-            }
-            "if_statement" if final_return.is_none() => {
-                if let Some(early) = conditional_return(*statement) {
-                    conditional.push(early);
-                } else if contains_return(*statement) {
-                    return None;
-                }
-            }
-            "switch_statement" if final_return.is_none() && conditional.is_empty() => {
-                return switch_root(cx, *statement, id);
-            }
-            _ => return None,
-        }
-    }
-    let final_return = final_return?;
-    // Only collapse multiple returns when every arm returns the same lexical JSX
-    // constant. A nested block with other statements could shadow the identifier.
-    if final_return.kind() == "identifier"
-        && let Some(value) =
-            render::enclosing_const(cx.file, final_return, cx.file.text(final_return))
-        && matches!(value.kind(), "jsx_element" | "jsx_self_closing_element")
-        && conditional.iter().all(|(_, consequence)| {
-            let statement = if consequence.kind() == "statement_block" {
-                let body = children(*consequence);
-                if body.len() != 1 {
-                    return false;
-                }
-                body[0]
-            } else {
-                *consequence
-            };
-            return_expression(statement).is_some_and(|expr| {
-                expr.kind() == "identifier"
-                    && cx.file.text(expr) == cx.file.text(final_return)
-                    && value.end_byte() < expr.start_byte()
-            })
-        })
-    {
-        return Some(cx.node(value, id));
-    }
-
-    let final_id = if conditional.is_empty() {
-        id.clone()
-    } else {
-        format!("{id}.final")
-    };
-    let mut root = cx.node(final_return, final_id);
-    for (index, (condition, consequence)) in conditional.iter().rev().enumerate() {
-        let branch_id = format!("{id}.return{index}");
-        let yes = consequence_node(cx, *consequence, format!("{branch_id}.content"))?;
-        root = conditional_node(cx, *condition, yes, root, branch_id);
-    }
-    Some(root)
-}
-
-fn switch_root(cx: &mut render::Context<'_>, statement: Ast<'_>, id: String) -> Option<m::Node> {
-    let value = crate::syntax::field(statement, "value")?;
-    let body = crate::syntax::field(statement, "body")?;
-    let discriminant = cx.expr(value);
-    let mut cases = Vec::new();
-    let mut fallback = Vec::new();
-    for case in children(body) {
-        if case.kind() == "switch_default" {
-            fallback = vec![statements_root(
-                cx,
-                children(case),
-                format!("{id}.default"),
-            )?];
-        } else if case.kind() == "switch_case" {
-            let case_value = crate::syntax::field(case, "value")?;
-            let statements = children(case)
-                .into_iter()
-                .filter(|child| *child != case_value)
-                .collect();
-            let content = statements_root(cx, statements, format!("{id}.case{}", cases.len()))?;
-            cases.push((case_value, content));
-        }
-    }
-    let mut otherwise = m::Node::Fragment(m::Fragment {
-        provides: None,
-        children: fallback,
-        id: format!("{id}.otherwise"),
-        location: cx.file.loc(statement),
-    });
-    let count = cases.len();
-    for (index, (case_value, content)) in cases.into_iter().rev().enumerate() {
-        otherwise = m::Node::Branch(m::Branch {
-            id: format!("{id}.switch{}", count - index - 1),
-            on: m::Expr::Binary {
-                operator: "===".into(),
-                left: Box::new(discriminant.clone()),
-                right: Box::new(cx.expr(case_value)),
-            },
-            arms: vec![
-                m::Arm {
-                    when: m::Match::Truthy(true),
-                    children: vec![content],
-                },
-                m::Arm {
-                    when: m::Match::Otherwise,
-                    children: vec![otherwise],
-                },
-            ],
-            location: cx.file.loc(case_value),
-        });
-    }
-    Some(otherwise)
+    let returned = read_statements(cx.file, statements)?;
+    Some(returned_node(cx, &returned, id))
 }
 
 pub(crate) fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::Node {
