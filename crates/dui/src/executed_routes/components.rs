@@ -1,6 +1,6 @@
 //! Resolves an executed component, element or lazy module to the source component it renders.
 
-use super::locations::{end_line, project_relative};
+use super::locations::{end_line, model_source, project_relative};
 use dui_core::source_model as sm;
 use serde_json::Value;
 use std::{
@@ -80,13 +80,14 @@ fn component_at_original(
     let file = value.pointer("/original/file").and_then(Value::as_str)?;
     let relative = project_relative(project_root, file)?;
     let line = value.pointer("/original/line").and_then(Value::as_u64)? as u32;
+    let source = model_source(model, &relative, project_root)?;
     let mut matches: Vec<_> = model
         .components
         .iter()
         .filter(|component| {
             component.location.file == relative
                 && component.location.line <= line
-                && line <= end_line(model, component, project_root)
+                && end_line(&source, component.location.end).is_some_and(|end| line <= end)
         })
         .collect();
     matches.sort_by_key(|component| component.location.end - component.location.start);

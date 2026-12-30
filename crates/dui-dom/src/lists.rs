@@ -353,6 +353,9 @@ pub fn length(id: u32) -> Answer<usize> {
         }
     })
 }
+pub fn items(id: u32) -> Answer {
+    dom(|dom| Ok(Value::Objects(dom.items(id)?.to_vec())))
+}
 pub fn at(id: u32, index: usize) -> Answer {
     dom(|dom| {
         let text =
@@ -431,6 +434,10 @@ impl Dom {
             .is_ok_and(|at| self.frames().nth(at).is_some())
         {
             return super::missing("window of a frame");
+        }
+        // Most names are those of values that the page looks for in vain.
+        if !self.called.contains(name) {
+            return Ok(Value::Undefined);
         }
         let own = |id: u32, attribute| {
             self.attribute(id, attribute)

@@ -28,6 +28,8 @@ pub(crate) type RootText = Vec<(&'static str, String)>;
 pub(crate) struct SvgWalk {
     /// Elements left out of the drawing, with the reason.
     pub dropped: Vec<String>,
+    /// Local filters whose unresolved paint would change or hide the source.
+    pub omitted_filters: std::collections::BTreeSet<String>,
     /// Styles the drawing cannot show, as (model property, reason).
     pub issues: Vec<(String, String)>,
     /// Elements whose outline trim needs the outline length, by DOM id.
@@ -727,6 +729,77 @@ mod tests {
             .chain(&report.unresolved)
             .map(|issue| format!("{}: {}", issue.property, issue.reason))
             .collect()
+    }
+
+    #[test]
+    fn unresolved_filter_colors_preserve_the_source_pixels() {
+        for tag in ["feDropShadow", "feFlood"] {
+            let mut steps = vec![el(
+                tag,
+                json!({"result":"paint","dx":8,"dy":0,"stdDeviation":0}),
+                json!({"filterFloodColor":{"kind":"unresolved","reason":"missing color","text":"var(--missing)"}}),
+                vec![],
+            )];
+            if tag == "feFlood" {
+                steps.push(el(
+                    "feBlend",
+                    json!({"in":"paint","in2":"SourceGraphic"}),
+                    json!({}),
+                    vec![],
+                ));
+            }
+            let shape = |attrs| el("rect", attrs, json!({}), vec![]);
+            let plain = drawing(vec![shape(json!({"width":8,"height":8,"fill":"red"}))]);
+            let filtered = drawing(vec![
+                el(
+                    "filter",
+                    json!({"id":"f","x":0,"y":0,"width":3,"height":2}),
+                    json!({}),
+                    steps,
+                ),
+                shape(json!({"width":8,"height":8,"fill":"red","filter":"url(#f)"})),
+            ]);
+            assert_eq!(pixels(&filtered).data(), pixels(&plain).data(), "{tag}");
+            assert!(
+                issues(&filtered)
+                    .iter()
+                    .any(|issue| issue.starts_with("filterFloodColor"))
+            );
+        }
+    }
+
+    #[test]
+    fn unresolved_filter_colors_are_reported_without_default_paint() {
+        for (tag, property) in [
+            ("feDropShadow", "filterFloodColor"),
+            ("feFlood", "filterFloodColor"),
+            ("feDiffuseLighting", "filterLightingColor"),
+            ("feSpecularLighting", "filterLightingColor"),
+        ] {
+            let primitive = el(
+                tag,
+                json!({}),
+                json!({(property): {
+                    "kind":"unresolved", "reason":"missing color", "text":"var(--missing)"
+                }}),
+                vec![],
+            );
+            let node = drawing(vec![el(
+                "filter",
+                json!({"id":"f"}),
+                json!({}),
+                vec![primitive],
+            )]);
+            let svg = crate::serialized_inline_svg(&node, None, &crate::RenderEnv::default())
+                .expect("serialize");
+            assert!(!svg.contains(tag), "{svg}");
+            assert!(
+                issues(&node)
+                    .iter()
+                    .any(|issue| issue.starts_with(property)),
+                "{tag}"
+            );
+        }
     }
 
     fn percent(value: f64) -> Value {
