@@ -214,20 +214,7 @@
         "style.initialLetterSize=inherit",
         "style.initialLetterSize=normal",
         "style.initialLetterSize=number",
-        "style.initialLetterSize=token",
-        "style.mathDepth=auto-add",
-        "style.mathDepth=inherit",
-        "style.mathDepth=number",
-        "style.mathDepth=token",
-        "style.mathShift=compact",
-        "style.mathShift=inherit",
-        "style.mathShift=normal",
-        "style.mathShift=token",
-        "style.mathStyle=compact",
-        "style.mathStyle=inherit",
-        "style.mathStyle=normal",
-        "style.mathStyle=token",
-        "style.textTransform=math-auto"
+        "style.initialLetterSize=token"
       ]
     },
     {

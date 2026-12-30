@@ -1,5 +1,6 @@
 //! The style properties of the model.
 
+use super::value::StyleValue;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -1423,7 +1424,24 @@ pub const RETIRED_STYLES: &[StyleProperty] = &[
     StyleProperty::WrapShape,
     StyleProperty::WrapShapeMargin,
     StyleProperty::WrapShapeImageThreshold,
+    StyleProperty::MathDepth,
+    StyleProperty::MathStyle,
+    StyleProperty::MathShift,
 ];
+
+/// Words of other styles that are retired in the same way: they set formulas.
+pub const RETIRED_KEYWORDS: &[(StyleProperty, &str)] = &[
+    (StyleProperty::Display, "math"),
+    (StyleProperty::Display, "block math"),
+    (StyleProperty::FontSize, "math"),
+    (StyleProperty::TextTransform, "math-auto"),
+];
+
+/// Whether the value is one of [`RETIRED_KEYWORDS`].
+pub fn retired_keyword(property: StyleProperty, value: &StyleValue) -> bool {
+    matches!(value, StyleValue::Keyword { value }
+        if RETIRED_KEYWORDS.contains(&(property, value.as_str())))
+}
 
 impl StyleProperty {
     /// Whether the style is one of [`RETIRED_STYLES`].

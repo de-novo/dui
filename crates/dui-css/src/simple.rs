@@ -21,7 +21,7 @@ use grammars::{
     user_radius, will_change,
 };
 use placement::{placement_area, placement_fallbacks};
-use words::{math_depth, names, number, quoted_text, word_set};
+use words::{names, number, quoted_text, word_set};
 
 /// How a CSS value becomes the model value of one simple style.
 #[derive(Clone, Copy)]
@@ -497,9 +497,6 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     ),
     row("orphans", P::MinimumLinesBeforeBreak, CssInput::Same),
     row("widows", P::MinimumLinesAfterBreak, CssInput::Same),
-    row("math-depth", P::MathDepth, CssInput::With(math_depth)),
-    row("math-style", P::MathStyle, CssInput::Same),
-    row("math-shift", P::MathShift, CssInput::Same),
 ];
 
 /// CSS Sizing 4 §6.2 logical spellings that take the value of a physical row. Expansion
