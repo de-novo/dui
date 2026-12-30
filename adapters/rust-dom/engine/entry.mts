@@ -48,6 +48,7 @@ export class JSDOM {
       report: (error) => reportException(this.window, error),
       refused: end,
       collect,
+      later: (run) => hooks.later(run),
       activate(element, event) {
         const inner = implForWrapper(element);
         if (inner._activationBehavior) inner._activationBehavior(event);

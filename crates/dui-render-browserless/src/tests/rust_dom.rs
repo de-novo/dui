@@ -395,3 +395,40 @@ fn a_field_that_no_script_changed_keeps_the_value_of_its_markup() {
     let sources: Vec<_> = found.map(|rest| rest.split('"').next()).collect();
     assert_eq!(sources, [Some("markup"), Some("property")], "{text}");
 }
+
+/// What the document does later comes among the timers of the page, at one place in each run.
+#[test]
+fn tasks_of_the_document_keep_their_order_with_the_timers_of_the_page() {
+    let script = r#"
+        root.innerHTML = "<details><summary>one</summary>two</details><input value=three>";
+        const [details, input] = root.children;
+        const heard = [];
+        const hear = (target, ...types) => {
+            for (const type of types) target.addEventListener(type, () => heard.push(type));
+        };
+        hear(details, "toggle");
+        hear(input, "select");
+        hear(window, "popstate", "hashchange");
+        const after = (at, change) => setTimeout(() => {
+            change();
+            setTimeout(() => heard.push("0"), 0);
+            setTimeout(() => heard.push("200"), 200);
+        }, at);
+        after(50, () => { details.open = true; });
+        after(500, () => input.select());
+        after(1000, () => { location.hash = "x"; });
+        after(1500, () => history.back());
+        setTimeout(() => { document.body.dataset.heard = heard.join(" "); }, 2000);"#;
+    let expected = [
+        "toggle 0 200",
+        "select 0 200",
+        "popstate hashchange 0 200",
+        "popstate hashchange 0 200",
+    ];
+    for _ in 0..3 {
+        let result = page(script, json!({})).expect("a report");
+        let html = result["html"].as_str().expect("HTML");
+        let heard = format!(r#"data-heard="{}""#, expected.join(" "));
+        assert!(html.contains(&heard), "{html}");
+    }
+}
