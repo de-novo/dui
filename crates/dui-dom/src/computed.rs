@@ -264,8 +264,29 @@ impl Styles {
 fn refuse<T>(property: &str, why: &str) -> Answer<T> {
     missing(&format!("computed {property} ({why})"))
 }
+/// Shorthands of two values, and of four sides.
+pub const PAIRS: &[&str] = &["overflow", "gap", "overscroll-behavior"];
+pub const SIDES: &[&str] = &[
+    "margin",
+    "padding",
+    "inset",
+    "border-width",
+    "border-style",
+    "border-color",
+];
+/// Leaves out what a browser leaves out of such a shorthand.
+pub fn shorten(all: &mut Vec<String>) {
+    while let Some(last) = all.len().checked_sub(1).filter(|last| *last > 0) {
+        // top right bottom left: each may be the same as the one across.
+        let other = if last == 1 { 0 } else { last - 2 };
+        if all[last] != all[other] {
+            break;
+        }
+        all.pop();
+    }
+}
 /// A number as Chromium writes it, with six digits.
-fn number(value: f64) -> String {
+pub fn number(value: f64) -> String {
     if value == 0.0 || !value.is_finite() {
         return "0".into();
     }
@@ -331,30 +352,25 @@ impl Dom {
     }
     /// A shorthand of two or four sides. Others are not put together here.
     fn shorthand(&self, own: &Styled, name: &str, longhands: &[String]) -> Answer<String> {
-        let pairs = ["overflow", "gap", "overscroll-behavior"].contains(&name);
-        let sides = [
-            "margin",
-            "padding",
-            "inset",
-            "border-width",
-            "border-style",
-            "border-color",
-        ];
-        if !pairs && !sides.contains(&name) {
+        // The dashboard checks for a mask on an unmasked chart. Only the
+        // initial layer can be serialized without resolving authored layers.
+        if name == "mask" {
+            let matched = self.matched(own)?;
+            if longhands
+                .iter()
+                .all(|part| self.candidates(&matched, part).is_empty())
+            {
+                return Ok("none".into());
+            }
+        }
+        if !PAIRS.contains(&name) && !SIDES.contains(&name) {
             return refuse(name, "a shorthand");
         }
         let mut all = Vec::new();
         for longhand in longhands {
             all.push(self.resolved(own, longhand)?);
         }
-        while let Some(last) = all.len().checked_sub(1).filter(|last| *last > 0) {
-            // top right bottom left: each may be the same as the one across.
-            let other = if last == 1 { 0 } else { last - 2 };
-            if all[last] != all[other] {
-                break;
-            }
-            all.pop();
-        }
+        shorten(&mut all);
         Ok(all.join(" "))
     }
 

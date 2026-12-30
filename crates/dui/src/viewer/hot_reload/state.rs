@@ -49,6 +49,8 @@ pub(super) struct HotState {
     pub(super) nodes: Vec<Value>,
     pub(super) edges: Vec<Value>,
     pub(super) discovery: Value,
+    /// Why the screens of the project's router may be older than the sources.
+    pub(super) routes: Option<Value>,
     pub(super) patch: Option<Value>,
     pub(super) graph_patch: Option<Value>,
 }

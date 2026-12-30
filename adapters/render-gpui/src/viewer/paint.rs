@@ -222,7 +222,10 @@ fn short_notice(text: &str, rect: Rect, colors: &Palette, window: &mut Window, c
     };
     let mark = Rect {
         origin: band.origin,
-        size: size(letters.map_or(rect.size.width, |_| px(SHORT_EDGE)), px(height)),
+        size: size(
+            letters.map_or(rect.size.width, |_| px(SHORT_EDGE)),
+            px(height),
+        ),
     };
     window.paint_quad(fill(band, rgb(colors.surface)));
     window.paint_quad(fill(mark, rgb(colors.removed)));

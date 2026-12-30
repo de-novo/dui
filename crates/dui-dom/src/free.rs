@@ -110,6 +110,7 @@ impl Object {
             Self::Rule(rule) => rule.names(names),
             Self::Computed(own) => names.objects.push(own.element),
             Self::Controller(id)
+            | Self::Validity(id)
             | Self::Style(id)
             | Self::Sheet(id)
             | Self::Media(id)

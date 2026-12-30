@@ -197,6 +197,7 @@ pub struct Strings {
     pub no_element_several: &'static str,
     pub verified: &'static str,
     pub unverified: &'static str,
+    pub mock_data: &'static str,
     pub unrenderable: &'static str,
     pub capture_evidence: &'static str,
     pub review_comments: &'static str,
@@ -300,6 +301,7 @@ static EN: Strings = Strings {
     no_element_several: "several elements have the ID that the step names",
     verified: "Verified",
     unverified: "Unverified",
+    mock_data: "Mock data",
     unrenderable: "Unrenderable",
     capture_evidence: "Capture evidence",
     review_comments: "Review comments",
@@ -395,6 +397,7 @@ static KO: Strings = Strings {
     no_element_several: "단계가 가리키는 ID를 가진 요소가 여러 개임",
     verified: "검증됨",
     unverified: "미검증",
+    mock_data: "목 데이터",
     unrenderable: "렌더 불가",
     capture_evidence: "캡처 증거",
     review_comments: "리뷰 코멘트",
@@ -490,6 +493,7 @@ static ZH_CN: Strings = Strings {
     no_element_several: "多个元素具有步骤所指的 ID",
     verified: "已验证",
     unverified: "未验证",
+    mock_data: "模拟数据",
     unrenderable: "无法渲染",
     capture_evidence: "截图证据",
     review_comments: "评审评论",
@@ -559,7 +563,10 @@ mod tests {
             }
             // A picture that is not final never stands on a card without a word.
             let short = language.short_notice(&LiveNotice::Measuring);
-            assert_eq!(short, language.short_notice(&LiveNotice::Partial(Vec::new())));
+            assert_eq!(
+                short,
+                language.short_notice(&LiveNotice::Partial(Vec::new()))
+            );
             assert!(short.is_some());
             assert_eq!(language.short_notice(&LiveNotice::Loading), None);
         }

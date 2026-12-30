@@ -1,9 +1,10 @@
 //! A followed page ends with the process that reads what it says, which also has to know what a
 //! page loaded that never comes to rest.
 use super::{
-    Server, json,
+    BrowserlessExecutionJob, BrowserlessRenderer, Renderer as _, Server, json,
     live::{Page, result},
 };
+use dui_ports::{FollowEnd, FollowStep};
 
 const LISTENS: &str = "<!doctype html><script>new EventSource('/events')</script>";
 
@@ -48,17 +49,27 @@ fn page_says_that_it_heard_the_server_before_it_takes_the_change_in() {
     let page = follow(
         r#"<!doctype html><p>1</p><script>
         new EventSource("/events").onmessage = ({ data }) => {
-          document.querySelector("p").textContent = data;
+          const shown = document.querySelector("p");
+          if (shown.textContent !== data) shown.textContent = data;
         };
       </script>"#,
         &[],
     );
     assert_eq!(page.word()["follow"], "opened");
     while page.word()["follow"] != "unchanged" {}
-    page.server.send("2");
-    assert_eq!(page.word(), json!({"follow": "queued"}));
-    assert_eq!(page.word(), json!({"follow": "heard"}));
-    assert_eq!(page.word()["follow"], "changed");
+    let words = [("2", "changed"), ("2", "unchanged"), ("3", "changed")].map(|(word, result)| {
+        page.server.send(word);
+        let queued = page.word();
+        assert_eq!(queued["follow"], "queued");
+        assert_eq!(page.word(), json!({"follow": "heard"}));
+        assert_eq!(page.word()["follow"], result);
+        queued["word"]
+            .as_str()
+            .expect("what the server said")
+            .to_owned()
+    });
+    assert_eq!(words[0], words[1], "the server repeats itself");
+    assert_ne!(words[0], words[2]);
 }
 
 #[test]
@@ -85,6 +96,40 @@ fn what_an_endless_page_loaded_is_known_while_it_computes() {
     );
     page.loads("/endless.js");
     assert!(page.loaded().iter().any(|path| path == "/main.js"));
+}
+
+/// Without that nobody would find out that a page waits in vain for a word of the server.
+#[test]
+fn a_silence_of_the_page_is_told_once_each_time() {
+    let server = Server::new(LISTENS, &[]);
+    let root = tempfile::tempdir().expect("served scratch");
+    let html = root.path().join("index.html");
+    std::fs::write(&html, "").expect("input");
+    let job = BrowserlessExecutionJob {
+        state: json!({}),
+        served: true,
+        served_address: Some(server.address.ip()),
+        base_url: format!("http://{}/", server.address),
+        artifact_root: root.path().into(),
+        html,
+        ..BrowserlessExecutionJob::default()
+    };
+    let (mut listens, mut sent, mut was_quiet) = (false, false, false);
+    let end = BrowserlessRenderer::new().follow_browserless(&job, None, &mut |step| {
+        let is_quiet = matches!(step, FollowStep::Quiet);
+        assert!(!(is_quiet && was_quiet), "the same silence is told twice");
+        was_quiet = is_quiet;
+        listens |= matches!(step, FollowStep::Listens);
+        if is_quiet && listens {
+            if sent {
+                return false;
+            }
+            server.send("save");
+            sent = true;
+        }
+        true
+    });
+    assert_eq!(end.expect("the page"), FollowEnd::Stopped);
 }
 
 /// The part `field` of the report after a write that mutates no node.

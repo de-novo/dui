@@ -1,8 +1,15 @@
 //! Inline styles and the objects of style sheets (CSSOM standard). The rules
 //! of a sheet are in `rules.rs`.
+use super::computed::{PAIRS, Part, SIDES, number, shorten};
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, illegal, media, missing, tree};
+use super::{Dom, Object, computed, dom, illegal, media, missing, tree};
+use dui_core::source_model::{LengthUnit, StyleValue};
+use dui_css::grammar::invalid_at_parse_time;
+use dui_css::property_values::{self, CssPropertyValueFacts};
+use dui_css::supports::known_declaration_property;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 /// A declaration: its name, its value and whether it is important.
 pub type Declaration = (String, (String, bool));
@@ -33,19 +40,80 @@ fn css_name(name: &str) -> String {
 /// values stay as given.
 fn written(name: &str, value: &str) -> String {
     const LENGTHS: &str = " top right bottom left width height min-width min-height max-width \
-        max-height margin padding inset gap ";
-    let is_length = LENGTHS.contains(&format!(" {name} "))
+        max-height margin padding inset gap flex-basis outline outline-width ";
+    const BORDERS: &str = " border border-top border-right border-bottom border-left ";
+    let is_length = [LENGTHS, BORDERS]
+        .iter()
+        .any(|names| names.contains(&format!(" {name} ")))
         || ["margin-", "padding-", "inset-"]
             .iter()
-            .any(|start| name.starts_with(start));
-    match (name, value) {
-        (_, "0") if is_length => "0px".into(),
+            .any(|start| name.starts_with(start))
+        || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
+    match name {
+        // The four lengths of a rectangle can come without commas. A calculation in it stays as given.
+        "clip" if value.matches('(').count() == 1 => lengths(value, 1)
+            .split([' ', ','])
+            .filter(|length| !length.is_empty())
+            .collect::<Vec<_>>()
+            .join(", "),
+        _ if is_length => lengths(value, 0),
         // An integer has 32 bits.
-        ("z-index", _) if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
+        "z-index" if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
             i32::MAX.to_string()
         }
         _ => value.to_owned(),
     }
+}
+/// `0 auto` as `0px auto`. Only what stands inside of `depth` functions is a length: that of
+/// `rgb(0 0 0)` is not.
+fn lengths(value: &str, depth: u32) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut now = 0u32;
+    for part in value.split_inclusive([' ', ',', '(', ')', '/']) {
+        let token = part.trim_end_matches([' ', ',', '(', ')', '/']);
+        out.push_str(token);
+        if token == "0" && now == depth {
+            out.push_str("px");
+        }
+        let after = &part[token.len()..];
+        now += after.matches('(').count() as u32;
+        now = now.saturating_sub(after.matches(')').count() as u32);
+        out.push_str(after);
+    }
+    out
+}
+
+/// How many answers of `is_dropped` stay known. A script writes the same few again and again.
+const KNOWN: usize = 4096;
+/// A longer value, for example one with a picture in it, is judged anew each time.
+const LONGEST_KNOWN: usize = 256;
+
+thread_local! {
+    static DROPPED: RefCell<HashMap<(String, String), bool>> = RefCell::default();
+}
+
+/// Whether a browser drops this declaration, because it has no such property or the value is none
+/// of it. A value that the rules cannot judge stays.
+fn is_dropped(name: &str, value: &str) -> bool {
+    if name.starts_with("--") {
+        return false;
+    }
+    let judge = || !known_declaration_property(name) || invalid_at_parse_time(name, value);
+    if value.len() > LONGEST_KNOWN {
+        return judge();
+    }
+    let asked = (name.to_owned(), value.to_owned());
+    DROPPED.with_borrow_mut(|all| {
+        if let Some(known) = all.get(&asked) {
+            return *known;
+        }
+        let answer = judge();
+        if all.len() == KNOWN {
+            all.clear();
+        }
+        all.insert(asked, answer);
+        answer
+    })
 }
 
 /// The declarations of a style attribute. Quotes and brackets hide a semicolon.
@@ -82,8 +150,19 @@ pub fn parse(text: &str) -> Vec<Declaration> {
         let value = value.trim_ascii();
         let (value, important) = important(value);
         let good = !name.is_empty() && !name.contains(|c: char| c.is_ascii_whitespace());
-        if good && (!value.is_empty() || name.starts_with("--")) {
-            all.retain(|(own, _)| *own != name);
+        // A normal declaration does not change an important one.
+        let is_weaker = |(own, (_, kept)): &Declaration| {
+            *kept && !important && (*own == name || is_part(&longhands(own), &name))
+        };
+        if good
+            && (!value.is_empty() || name.starts_with("--"))
+            && !is_dropped(&name, value)
+            && !all.iter().any(is_weaker)
+        {
+            let parts = longhands(&name);
+            all.retain(|(own, (_, kept))| {
+                *own != name && (*kept && !important || !is_part(&parts, own))
+            });
             let value = written(&name, value);
             all.push((name, (value, important)));
         }
@@ -121,17 +200,46 @@ impl Dom {
     fn declare(&mut self, element: u32, name: &str, value: &str, priority: bool) -> Answer<()> {
         let value = value.trim_ascii();
         let mut all = self.declarations(element)?;
-        let at = all.iter().position(|(own, _)| own == name);
+        let parts = longhands(name);
         if value.is_empty() {
-            let Some(at) = at else { return Ok(()) };
-            all.remove(at);
+            let left = without(&all, name)?;
+            if left == all {
+                return Ok(());
+            }
+            all = left;
         } else {
             // A value with a mark of its own or an open bracket is no value.
             let depth = value.matches('(').count() == value.matches(')').count();
-            if !depth || value.contains(['!', ';', '{', '}']) && !value.contains(['"', '\'']) {
+            if !depth
+                || value.contains(['!', ';', '{', '}']) && !value.contains(['"', '\''])
+                || is_dropped(name, value)
+            {
                 return Ok(());
             }
             let new = (written(name, value), priority);
+            // Next to an important shorthand, a new part of it would not count.
+            let is_stronger = |(own, (_, kept)): &Declaration| {
+                *kept
+                    && !priority
+                    && own != name
+                    && longhands(own)
+                        .iter()
+                        .any(|part| *part == name || parts.contains(part))
+            };
+            if all.iter().any(is_stronger) {
+                all = without(&all, name)?;
+            }
+            all.retain(|(own, _)| !is_part(&parts, own));
+            let mut at = all.iter().position(|(own, _)| own == name);
+            // It has to come after each declaration that also sets a part of it.
+            let shares = |(own, _): &Declaration| {
+                let own = longhands(own);
+                own.contains(&name) || parts.iter().any(|part| own.contains(part))
+            };
+            if let Some(place) = at.filter(|at| all[at + 1..].iter().any(shares)) {
+                all.remove(place);
+                at = None;
+            }
             match at {
                 Some(at) if all[at].1 == new => return Ok(()),
                 Some(at) => all[at].1 = new,
@@ -214,19 +322,137 @@ pub fn write(this: u32, name: &str, value: &str) -> Answer {
 pub fn read(this: u32, name: &str) -> Answer {
     dom(|dom| dom.style_value(this, &css_name(name)).map(Value::from))
 }
-fn value(all: &[Declaration], name: &str) -> Answer<String> {
-    if let Some((_, (value, _))) = all.iter().find(|(own, _)| own == name) {
-        return Ok(value.clone());
-    }
-    // A shorthand could give the value.
-    let short = |own: &str| {
-        name.strip_prefix(own)
-            .is_some_and(|rest| rest.starts_with('-'))
+/// Every single property that a shorthand sets. None for a property that is no shorthand.
+fn longhands(name: &str) -> Vec<&'static str> {
+    // Browsers still have these as one property.
+    let is_one = |facts: &&_| {
+        let CssPropertyValueFacts { longhands, .. } = facts;
+        longhands.is_empty() || ["text-align", "vertical-align"].contains(&name)
     };
-    if !name.starts_with("--") && all.iter().any(|(own, _)| short(own)) {
-        return missing(&format!("style.{name} beside its shorthand"));
+    let Some(facts) = property_values::facts(name).filter(|facts| !is_one(facts)) else {
+        return Vec::new();
+    };
+    let mut all = Vec::new();
+    // CSS Backgrounds 3 §3.4: `border` also resets the image.
+    let image = property_values::facts("border-image").filter(|_| name == "border");
+    let image = image.into_iter().flat_map(|facts| &facts.longhands);
+    for part in facts.longhands.iter().chain(image) {
+        match longhands(part) {
+            parts if parts.is_empty() => all.push(part.as_str()),
+            parts => all.extend(parts),
+        }
     }
-    Ok(String::new())
+    all
+}
+/// These declarations without a property. The other parts of a shorthand that sets it stay.
+fn without(all: &[Declaration], name: &str) -> Answer<Vec<Declaration>> {
+    let parts = longhands(name);
+    let mut left = Vec::new();
+    for (own, (text, priority)) in all {
+        if own == name || is_part(&parts, own) {
+            continue;
+        }
+        let all = longhands(own);
+        let goes = |part: &&str| *part == name || parts.contains(part);
+        if !all.iter().any(goes) {
+            left.push((own.clone(), (text.clone(), *priority)));
+            continue;
+        }
+        for part in all.into_iter().filter(|part| !goes(part)) {
+            left.push((part.to_owned(), (one_part(own, text, part)?, *priority)));
+        }
+    }
+    Ok(left)
+}
+/// Whether a shorthand with these parts sets all of `name`.
+fn is_part(parts: &[&str], name: &str) -> bool {
+    if parts.is_empty() {
+        return false;
+    }
+    let own = longhands(name);
+    parts.contains(&name) || !own.is_empty() && own.iter().all(|part| parts.contains(part))
+}
+/// What a shorthand gives one of its parts.
+fn one_part(short: &str, text: &str, name: &str) -> Answer<String> {
+    let found = computed::parts(short, text)
+        .into_iter()
+        .flatten()
+        .find(|(own, _)| own == name);
+    let text = match found {
+        Some((_, Part::Text(text) | Part::Value(_, Some(text)))) => Some(text),
+        // CSS Variables 1 §3.2.
+        Some((_, Part::Pending)) => Some(String::new()),
+        Some((_, Part::Value(StyleValue::Keyword { value }, _))) => Some(value),
+        Some((_, Part::Value(StyleValue::Length { value, unit }, _))) => match unit {
+            LengthUnit::Percent => Some(format!("{}%", number(value))),
+            unit => Some(format!("{}{unit:?}", number(value)).to_ascii_lowercase()),
+        },
+        _ => None,
+    };
+    text.map_or_else(
+        || missing(&format!("style.{name} beside its shorthand")),
+        Ok,
+    )
+}
+/// The declaration that a single property has its value from: the last one, or the last important one.
+fn winner<'a>(all: &'a [Declaration], name: &str) -> Option<&'a Declaration> {
+    let sets = |(own, _): &&Declaration| own == name || longhands(own).contains(&name);
+    let mut found = all.iter().rev().filter(sets);
+    let last = found.clone().next();
+    found.find(|(_, (_, important))| *important).or(last)
+}
+fn value(all: &[Declaration], name: &str) -> Answer<String> {
+    let parts = longhands(name);
+    if parts.is_empty() {
+        return match winner(all, name) {
+            Some((own, (value, _))) if own == name => Ok(value.clone()),
+            Some((own, (value, _))) => one_part(own, value, name),
+            None => Ok(String::new()),
+        };
+    }
+    let from: Vec<_> = parts.iter().map(|part| winner(all, part)).collect();
+    if from
+        .iter()
+        .all(|own| own.is_some_and(|(own, _)| own == name))
+    {
+        return Ok(from[0].map_or_else(String::new, |(_, (value, _))| value.clone()));
+    }
+    // Its parts were set one by one. Without one of them, or with different priorities, it has no text.
+    let priority = from[0].map(|(_, (_, important))| *important);
+    if priority.is_none()
+        || from
+            .iter()
+            .any(|own| own.map(|(_, (_, important))| *important) != priority)
+    {
+        return Ok(String::new());
+    }
+    let mut values = Vec::new();
+    for part in &parts {
+        values.push(value(all, part)?);
+    }
+    if values.iter().any(String::is_empty) {
+        return Ok(String::new());
+    }
+    if !PAIRS.contains(&name) && !SIDES.contains(&name) {
+        return missing(&format!("style.{name} from its parts"));
+    }
+    shorten(&mut values);
+    Ok(values.join(" "))
+}
+/// The names of the single properties that a style sets, each at its last place.
+pub fn names(all: &[Declaration]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for (own, _) in all {
+        let parts = longhands(own);
+        let new = if parts.is_empty() {
+            vec![own.as_str()]
+        } else {
+            parts
+        };
+        names.retain(|name| !new.contains(&name.as_str()));
+        names.extend(new.into_iter().map(str::to_owned));
+    }
+    names
 }
 fn property(name: &str) -> String {
     if name.starts_with("--") {
@@ -390,9 +616,12 @@ pub const MEMBERS: &[Member] = &[
     Member(STYLE, "getPropertyValue", "s", Call, |this, a| dom(|dom| dom.style_value(this, &property(a[0].text())).map(Value::from))),
     Member(STYLE, "getPropertyPriority", "s", Call, |this, a| dom(|dom| {
         if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); }
-        let element = dom.styled(this)?;
+        let all = dom.declarations(dom.styled(this)?)?;
         let name = property(a[0].text());
-        Ok(if dom.declarations(element)?.iter().any(|(own, (_, important))| *own == name && *important) { "important" } else { "" }.into())
+        let parts = longhands(&name);
+        let is_important = |name: &str| winner(&all, name).is_some_and(|(_, (_, important))| *important);
+        let is_important = if parts.is_empty() { is_important(&name) } else { parts.into_iter().all(is_important) };
+        Ok(if is_important { "important" } else { "" }.into())
     })),
     Member(STYLE, "setProperty", "szZ", Call, |this, a| dom(|dom| {
         let element = dom.styled(this)?;
@@ -427,3 +656,11 @@ pub const MEMBERS: &[Member] = &[
         Ok(super::address::resolve(&href, &base)?.into())
     }),
 ];
+
+#[test]
+fn transparent_is_a_background_color() {
+    assert_eq!(
+        text(&parse("background: transparent")),
+        "background: transparent;"
+    );
+}

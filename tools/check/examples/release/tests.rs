@@ -173,10 +173,22 @@ fn manual_dispatch_defaults_to_preview() -> Result {
     Ok(())
 }
 
+// Only the copy process opens the executable for writing. A concurrent
+// test may inherit a writer for the source, which is never executed.
+#[cfg(unix)]
+fn stand_in(path: &Path, body: &str) -> Result {
+    use std::os::unix::fs::PermissionsExt;
+    let source = path.with_extension("source");
+    fs::write(&source, format!("#!/bin/sh\n{body}\n"))?;
+    fs::set_permissions(&source, fs::Permissions::from_mode(0o755))?;
+    run(Command::new("cp").arg("-p").arg(&source).arg(path))?;
+    fs::remove_file(source)?;
+    Ok(())
+}
+
 #[cfg(unix)]
 #[test]
 fn piped_installers_fetch_the_named_archive() -> Result {
-    use std::os::unix::fs::PermissionsExt;
     for (kind, tag) in [
         ("stable", "v0.2.1"),
         ("rc", "v0.2.1-rc.1"),
@@ -220,9 +232,7 @@ echo "$3" >> urls
 cp "${3##*/}" "$2""#,
             ),
         ] {
-            let path = root.join(file);
-            fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-            fs::set_permissions(path, fs::Permissions::from_mode(0o755))?;
+            stand_in(&root.join(file), body)?;
         }
         let script = root.join("installer");
         fs::write(&script, installer(v, tag)?)?;
@@ -245,7 +255,6 @@ cp "${3##*/}" "$2""#,
 #[cfg(unix)]
 #[test]
 fn installer_preserves_existing_binary_and_selects_viewer_dependencies() -> Result {
-    use std::os::unix::fs::PermissionsExt;
     let d = tempdir()?;
     let root = d.path();
     let tool = root.join("fixture");
@@ -262,9 +271,7 @@ fn installer_preserves_existing_binary_and_selects_viewer_dependencies() -> Resu
     let read = |name: &str| fs::read_to_string(root.join(name));
     let install =
         |mode: &str, version: &str, flags: &[(&str, &str)]| -> Result<std::process::Output> {
-            let candidate = root.join("candidate");
-            fs::write(&candidate, format!("#!/bin/sh\necho '{version}'\n"))?;
-            fs::set_permissions(candidate, fs::Permissions::from_mode(0o755))?;
+            stand_in(&root.join("candidate"), &format!("echo '{version}'"))?;
             fs::write(root.join("npm-calls"), "")?;
             Ok(Command::new("sh")
                 .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/install"))
