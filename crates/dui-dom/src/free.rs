@@ -136,6 +136,12 @@ impl Dom {
         names.objects.extend(own.map(|(_, list)| *list));
         names.objects.extend(self.observers.of(id));
         names.objects.extend(self.implementations.get(&id));
+        names
+            .objects
+            .extend(self.styles.adopted.get(&id).into_iter().flatten());
+        if let Some(sheet) = self.styles.constructed.get(&id) {
+            names.objects.extend(sheet.media);
+        }
         // A script can have changed them, so they stay as long as their sheet.
         names
             .objects

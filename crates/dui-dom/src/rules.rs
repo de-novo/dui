@@ -544,6 +544,101 @@ impl Dom {
     }
 }
 
+pub fn adopted(root: u32, _: &[Value]) -> Answer {
+    dom(|dom| {
+        Ok(Value::Objects(
+            dom.styles.adopted.get(&root).cloned().unwrap_or_default(),
+        ))
+    })
+}
+
+pub fn adopt(root: u32, a: &[Value]) -> Answer {
+    let Value::Objects(sheets) = &a[0] else {
+        return illegal();
+    };
+    dom(|dom| {
+        let document = if matches!(dom.node(root)?.kind, super::tree::Kind::Document(_)) {
+            root
+        } else {
+            dom.node(root)?.owner
+        };
+        for id in sheets {
+            let Some(Object::Sheet(owner)) = dom.object(*id) else {
+                return Err("TypeError: Expected a CSSStyleSheet.".into());
+            };
+            if *owner != document || !dom.styles.constructed.contains_key(id) {
+                return Err(
+                    "NotAllowedError: Only sheets constructed in this document can be adopted."
+                        .into(),
+                );
+            }
+        }
+        dom.styles.adopted.insert(root, sheets.clone());
+        dom.version += 1;
+        Ok(Value::Undefined)
+    })
+}
+
+fn construct(_: u32, _: &[Value]) -> Answer {
+    dom(|dom| {
+        let id = dom.add(Object::Sheet(super::DOCUMENT));
+        dom.styles.constructed.insert(
+            id,
+            super::tree::Sheet {
+                id,
+                disabled: false,
+                media: None,
+            },
+        );
+        dom.styles.rules.insert(id, Vec::new());
+        Ok(Value::Object(id))
+    })
+}
+
+fn replace_promise(this: u32, a: &[Value]) -> Answer {
+    let host = super::host()?;
+    let Value::Held(made) = host.promise()? else {
+        return illegal();
+    };
+    let (method, value) = match replace(this, a) {
+        Ok(_) => ("resolve", Value::Object(this)),
+        Err(error) => {
+            let Some(reason) = error.strip_prefix("NotAllowedError: ") else {
+                return Err(error);
+            };
+            (
+                "reject",
+                Value::Object(dom(|dom| dom.exception("NotAllowedError", reason))),
+            )
+        }
+    };
+    let Value::Held(settle) = host.property(made, method, '*')? else {
+        return illegal();
+    };
+    host.call(settle, Value::Undefined, &[value])?;
+    host.property(made, "promise", '*')
+}
+
+fn replace(this: u32, a: &[Value]) -> Answer {
+    dom(|dom| {
+        if !dom.styles.constructed.contains_key(&this) {
+            return Err("NotAllowedError: Only a constructed sheet can be replaced.".into());
+        }
+        let text = strip_css_comments(a[0].text());
+        let mut rules = Vec::new();
+        for item in items(&text, false) {
+            if !matches!(item, Item::At(name, _, _) if name.eq_ignore_ascii_case("import")) {
+                rules.extend(dom.read_rule(&item, this)?);
+            }
+        }
+        for old in dom.rules_in(this)? {
+            dom.rule_mut(old)?.container = None;
+        }
+        dom.set_rules(this, rules)?;
+        Ok(Value::Undefined)
+    })
+}
+
 fn insert(this: u32, a: &[Value]) -> Answer {
     let at = if a[1] == Value::Undefined {
         0.0
@@ -622,6 +717,9 @@ const HAS_STYLE: &str = "CSSStyleRule|CSSKeyframeRule|CSSNestedDeclarations";
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
     Member("CSSStyleSheet|CSSGroupingRule|CSSKeyframesRule", "cssRules", "", Get, |this, _| list(this)),
+    Member("CSSStyleSheet", "", "", New, construct),
+    Member("CSSStyleSheet", "replaceSync", "s", Call, replace),
+    Member("CSSStyleSheet", "replace", "s", Call, replace_promise),
     Member("CSSStyleSheet", "rules", "", Get, |this, _| list(this)),
     Member("CSSStyleSheet", "ownerRule", "", Get, |_, _| Ok(Value::Null)),
     Member("CSSStyleSheet|CSSGroupingRule", "insertRule", "sU", Call, insert),

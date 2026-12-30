@@ -248,12 +248,8 @@ pub const MEMBERS: &[Member] = &[
     Member("Document", "title", "", Get, |this, _| dom(|dom| Ok(dom.title(this).map_or(String::new(), |id| collapsed(&dom.own_text(id))).into()))),
     Member("Document", "title", "s", Set, set_title),
     Member("Document", "dir", "", Get, |this, _| dom(|dom| Ok(dom.root_element(this).and_then(|id| dom.attribute(id, "dir").ok()?).unwrap_or_default().into()))),
-    // Every constructed sheet is refused, so the list stays empty.
-    Member("Document", "adoptedStyleSheets", "", Get, |_, _| Ok(Value::Objects(Vec::new()))),
-    Member("Document", "adoptedStyleSheets", "l", Set, |_, a| match &a[0] {
-        Value::Objects(sheets) if !sheets.is_empty() => missing("Document.adoptedStyleSheets with a sheet"),
-        _ => Ok(Value::Undefined),
-    }),
+    Member("Document", "adoptedStyleSheets", "", Get, super::rules::adopted),
+    Member("Document", "adoptedStyleSheets", "l", Set, super::rules::adopt),
     Member("Document", "readyState", "", Get, |_, _| Ok("complete".into())),
     Member("Document", "currentScript", "", Get, |_, _| Ok(Value::Null)),
     Member("Document", "compatMode", "", Get, |this, _| dom(|dom| Ok(if dom.is_quirky(this) { "BackCompat" } else { "CSS1Compat" }.into()))),

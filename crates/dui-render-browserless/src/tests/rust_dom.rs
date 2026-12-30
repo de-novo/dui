@@ -448,3 +448,40 @@ fn an_element_of_the_page_shows_its_shadow_tree() {
         r#"<span part="root">just now</span>,true,inline,true"#
     );
 }
+
+#[test]
+fn vuetify_theme_sheet_updates_a_mounted_button() {
+    let result = page(r#"
+const app = document.getElementById("root");
+app.className = "v-application";
+app.innerHTML = '<button class="v-btn">Save</button>';
+const button = app.firstChild;
+const theme = new CSSStyleSheet();
+theme.replaceSync(".v-application { --v-theme-primary: blue } .v-btn { color: var(--v-theme-primary) }");
+const sheets = document.adoptedStyleSheets;
+sheets.push(theme);
+const style = getComputedStyle(button);
+const before = style.color;
+const next = new CSSStyleSheet();
+next.replaceSync(".v-btn { color: red }");
+sheets[0] = next;
+const changed = style.color;
+const host = document.createElement("div");
+app.appendChild(host);
+const shadow = host.attachShadow({mode:"open"});
+shadow.innerHTML = '<button class="v-btn">Other</button>';
+shadow.adoptedStyleSheets = [next];
+sheets.length = 0;
+if (getComputedStyle(shadow.firstChild).color !== changed) throw Error("lost shadow sheet");
+document.adoptedStyleSheets = [theme];
+if (sheets !== document.adoptedStyleSheets || sheets[0] !== theme) throw Error("lost live list");
+theme.replace(".v-btn { color: green }").then(sheet => {
+  button.textContent = [before, changed, style.color, sheet === theme].join("/");
+});
+"#, json!({})).expect("theme");
+    let html = result["html"].as_str().expect("document");
+    assert!(
+        html.contains("rgb(0, 0, 255)/rgb(255, 0, 0)/rgb(0, 128, 0)/true"),
+        "{html}"
+    );
+}
