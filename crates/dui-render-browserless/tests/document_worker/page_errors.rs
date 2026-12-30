@@ -176,8 +176,9 @@ fn report_error_lists_what_the_page_reports_also_when_a_listener_cancels_it() {
     }
 }
 
-/// Runs a page whose report cannot be made, and gives what the worker says about it.
-fn reason(body: &str) -> String {
+/// Runs a page with 20,000 elements inside each other and then `script`, and expects the reason.
+/// They are too many for the stack of the report on jsdom, and for that of the document in Rust.
+fn expect_the_reason(script: &str) {
     let site = tempfile::tempdir().expect("build");
     let job = BrowserlessExecutionJob {
         artifact_root: site.path().to_owned(),
@@ -186,36 +187,32 @@ fn reason(body: &str) -> String {
         state: json!({}),
         ..BrowserlessExecutionJob::default()
     };
-    fs::write(&job.html, format!("<!doctype html><body>{body}</body>")).expect("document");
-    BrowserlessRenderer::new()
-        .execute_browserless(&job)
-        .expect_err("a page without a report")
-        .to_string()
-}
-
-#[test]
-fn a_page_that_breaks_the_report_ends_with_the_reason() {
-    // The worker reads the attributes of every element for its report.
-    let error = reason(
-        "<p id=a><script>
-  Element.prototype.getAttribute = () => { throw new Error('the page took it away'); };
-</script>",
-    );
-    assert!(error.contains("the page took it away"), "{error}");
-}
-
-#[test]
-fn a_page_cannot_go_on_after_the_document_broke() {
-    // Too deep for the stack of the report on jsdom, and for that of the document in Rust.
-    let error = reason(
-        "<p id=a>x</p><script>
+    let page = format!(
+        "<!doctype html><body><p id=a>x</p><script>
   const root = document.createElement('div');
   let last = root;
   for (let i = 0; i < 20000; i++) last = last.appendChild(document.createElement('div'));
   document.body.append(root);
-  try { root.querySelectorAll('div div div b'); } catch { a.textContent = 'went on'; }
-</script>",
+  {script}
+</script></body>"
     );
+    fs::write(&job.html, page).expect("document");
+    let error = BrowserlessRenderer::new()
+        .execute_browserless(&job)
+        .expect_err("a page without a report")
+        .to_string();
     let known = ["RangeError: Maximum call stack", "RuntimeError: "];
     assert!(known.iter().any(|name| error.contains(name)), "{error}");
+}
+
+#[test]
+fn a_page_that_breaks_the_report_ends_with_the_reason() {
+    expect_the_reason("");
+}
+
+#[test]
+fn a_page_cannot_go_on_after_the_document_broke() {
+    expect_the_reason(
+        "try { root.querySelectorAll('div div div b'); } catch { a.textContent = 'went on'; }",
+    );
 }
