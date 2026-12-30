@@ -180,7 +180,9 @@ impl UiLang {
             ],
             _ => return notice.reason().to_vec(),
         };
-        words.to_vec()
+        // Behind the words about the limit stand the elements whose content is missing.
+        let missing = notice.reason().iter().skip(words.len());
+        words.iter().chain(missing).cloned().collect()
     }
 
     /// How many elements of a screen changed, as its badge says it.
@@ -640,6 +642,16 @@ mod tests {
             };
             language.live_reason(&notice).swap_remove(0)
         };
+        let missing = LiveNotice::TimeLimit {
+            seconds: 10,
+            picture: StandIn::Old,
+            reason: ["1", "2", "3", "4", "<x-card>"].map(str::to_owned).to_vec(),
+        };
+        for language in [UiLang::En, UiLang::Ko, UiLang::ZhCn] {
+            let reason = language.live_reason(&missing);
+            assert_eq!(reason.len(), 5);
+            assert_eq!(reason[4], "<x-card>", "the missing content is named");
+        }
         assert_eq!(first(UiLang::En, StandIn::Old), "the words of the server");
         assert_eq!(
             first(UiLang::Ko, StandIn::Old),

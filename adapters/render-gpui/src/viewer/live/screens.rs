@@ -151,6 +151,7 @@ impl LiveNotice {
             | Self::Old(reason)
             | Self::Preview(reason)
             | Self::NotShown(reason)
+            | Self::TimeLimit { reason, .. }
             | Self::Unbuilt(reason) => reason.extend_from_slice(undrawn),
         }
         Some(said)
@@ -177,9 +178,13 @@ impl LiveNotice {
     /// What a card says that is too narrow for the title. A picture that is not final or not
     /// complete never stands there without a word.
     pub fn short_title(&self) -> Option<&'static str> {
-<<<<<<< HEAD
         match self {
-            Self::Measuring | Self::Partial(_) => Some("Not final"),
+            Self::Measuring
+            | Self::Partial(_)
+            | Self::TimeLimit {
+                picture: StandIn::Unfinished,
+                ..
+            } => Some("Not final"),
             Self::Incomplete(_) => Some("Incomplete"),
             Self::Loading
             | Self::Opening(_)
@@ -188,20 +193,9 @@ impl LiveNotice {
             | Self::Old(_)
             | Self::Preview(_)
             | Self::NotShown(_)
+            | Self::TimeLimit { .. }
             | Self::Unbuilt(_) => None,
         }
-=======
-        let is_unfinished = matches!(
-            self,
-            Self::Measuring
-                | Self::Partial(_)
-                | Self::TimeLimit {
-                    picture: StandIn::Unfinished,
-                    ..
-                }
-        );
-        is_unfinished.then_some("Not final")
->>>>>>> origin/main
     }
 
     /// The part of the reason that a card has room for.
@@ -357,17 +351,12 @@ impl LiveScreens {
             LiveCondition::Loading | LiveCondition::Opening(_) | LiveCondition::Computing => {
                 return None;
             }
-<<<<<<< HEAD
             LiveCondition::Current | LiveCondition::Incomplete(_) | LiveCondition::Silent(_) => {
                 true
             }
-            LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
-=======
-            LiveCondition::Current | LiveCondition::Silent(_) => true,
             LiveCondition::Failed(_)
             | LiveCondition::TimeLimit { .. }
             | LiveCondition::Unbuilt(_) => false,
->>>>>>> origin/main
         };
         live.number.map(|number| (number, current))
     }
@@ -465,11 +454,8 @@ impl LiveScreen {
         let condition = self.condition();
         let reason = match &condition {
             LiveCondition::Failed(reason)
-<<<<<<< HEAD
             | LiveCondition::Incomplete(reason)
-=======
             | LiveCondition::TimeLimit { reason, .. }
->>>>>>> origin/main
             | LiveCondition::Opening(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
@@ -529,19 +515,13 @@ impl LiveScreen {
 /// none of them current, but one can stand there until the final picture is painted.
 fn not_final(condition: LiveCondition) -> LiveNotice {
     match condition {
-<<<<<<< HEAD
         LiveCondition::Loading
         | LiveCondition::Current
         | LiveCondition::Incomplete(_)
         | LiveCondition::Computing => LiveNotice::Measuring,
-=======
-        LiveCondition::Loading | LiveCondition::Current | LiveCondition::Computing => {
-            LiveNotice::Measuring
-        }
         LiveCondition::TimeLimit { seconds, .. } => {
             LiveNotice::time_limit(seconds, StandIn::Unfinished)
         }
->>>>>>> origin/main
         LiveCondition::Opening(reason)
         | LiveCondition::Silent(reason)
         | LiveCondition::Failed(reason)
