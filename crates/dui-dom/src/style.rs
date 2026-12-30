@@ -62,6 +62,27 @@ fn written(name: &str, value: &str) -> String {
             .filter(|length| !length.is_empty())
             .collect::<Vec<_>>()
             .join(", "),
+        _ if SIDES.contains(&name) || name == "border-radius" => {
+            let value = if is_length || matches!(name, "border-width" | "border-radius") {
+                lengths(value, 0)
+            } else {
+                value.to_owned()
+            };
+            // A substitution can expand to several sides. Keep it intact until then.
+            if value.contains('/') || value.contains("var(") || value.contains("env(") {
+                return value;
+            }
+            let mut sides: Vec<_> = dui_css::css_text::unquoted_words(&value)
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+            if (2..=4).contains(&sides.len()) {
+                shorten(&mut sides);
+                sides.join(" ")
+            } else {
+                value
+            }
+        }
         _ if is_length => lengths(value, 0),
         // An integer has 32 bits.
         "z-index" if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
@@ -770,4 +791,17 @@ pub const MEMBERS: &[Member] = &[
 #[test]
 fn transparent_background_serializes_as_the_initial_shorthand() {
     assert_eq!(text(&parse("background: transparent")), "background: none;");
+}
+
+#[test]
+fn the_error_page_writes_the_shortest_margin() {
+    for (given, expected) in [
+        ("0 0 20px 0", "0px 0px 20px"),
+        ("1px 1px", "1px"),
+        ("1px 2px 1px 2px", "1px 2px"),
+        ("var(--gap) var(--gap)", "var(--gap) var(--gap)"),
+        ("env(left) env(left)", "env(left) env(left)"),
+    ] {
+        assert_eq!(written("margin", given), expected);
+    }
 }
