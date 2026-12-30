@@ -12,7 +12,7 @@ use super::{
     inline::items::InlineItem,
     output::{EdgeSizes, LayoutFacts, NodeLayoutFacts, TurningFacts},
     relative_offset,
-    tree_build::builder::Builder,
+    tree_build::{builder::Builder, record::record_geometry_unproven},
 };
 use std::collections::BTreeMap;
 
@@ -65,6 +65,9 @@ fn record_facts(
         resolved_insets: record.resolved_insets.clone(),
         display: record.display.clone(),
         position: record.position.clone(),
+        stands_in_flow: !record.needs_containing_block
+            && record.anchor.is_none()
+            && !record_geometry_unproven(record),
         float: record.float.clone(),
         overflow_x: record.overflow_x.clone(),
         overflow_y: record.overflow_y.clone(),
@@ -128,6 +131,7 @@ fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
         resolved_insets: None,
         display: Some(item.display.clone()),
         position: item.position.clone(),
+        stands_in_flow: false,
         float: None,
         overflow_x: None,
         overflow_y: None,

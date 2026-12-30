@@ -83,6 +83,8 @@ pub(in crate::engine) struct Record {
     pub(in crate::engine) effective_zoom: f64,
     pub(in crate::engine) positioned: bool,
     pub(in crate::engine) position: Option<String>,
+    /// See [`needs_containing_block`].
+    pub(in crate::engine) needs_containing_block: bool,
     pub(in crate::engine) float: Option<String>,
     pub(in crate::engine) transformed: bool,
     /// The positioned descendants this box is the containing block of.
@@ -184,6 +186,7 @@ impl Record {
             effective_zoom: env.zoom,
             positioned: false,
             position: None,
+            needs_containing_block: true,
             float: None,
             transformed: false,
             contains: PositionedContainer::default(),
@@ -241,6 +244,41 @@ impl Record {
         )
         .overlong(self.inline_overlong)
     }
+}
+
+/// Whether the place or the size of an absolutely positioned box takes anything from its
+/// containing block. Where both insets of an axis are `auto`, the box stands at its place in the
+/// flow (CSS 2.2 §10.3.7, §10.6.4), and a size and edges in lengths have no other input.
+pub(super) fn needs_containing_block(style: &ComputedStyle) -> bool {
+    use sm::StyleProperty as P;
+    let length = |value: &sm::StyleValue| matches!(value, sm::StyleValue::Length { unit, .. } if *unit != sm::LengthUnit::Percent);
+    let word = |value: &sm::StyleValue| matches!(value, sm::StyleValue::Keyword { value } if value == "auto" || value == "none");
+    let given = |property: &P| style.values.get(property);
+    let flow_place = [P::Top, P::Right, P::Bottom, P::Left]
+        .iter()
+        .filter_map(given)
+        .all(word);
+    let own_size = [P::Width, P::Height]
+        .iter()
+        .all(|property| given(property).is_some_and(length));
+    let own_edges = [
+        P::MinWidth,
+        P::MaxWidth,
+        P::MinHeight,
+        P::MaxHeight,
+        P::MarginTop,
+        P::MarginBottom,
+        P::MarginStart,
+        P::MarginEnd,
+        P::PaddingTop,
+        P::PaddingBottom,
+        P::PaddingStart,
+        P::PaddingEnd,
+    ]
+    .iter()
+    .filter_map(given)
+    .all(|value| length(value) || word(value));
+    !(flow_place && own_size && own_edges)
 }
 
 pub(super) fn css_size_auto_with_pending(
