@@ -77,6 +77,16 @@ fn discard_replaced(confirmed: &mut ServedInputs, inputs: &mut ServedInputs, now
 }
 
 impl Screen {
+    /// Something can be newer than the picture. False when it was not called current anyway.
+    fn doubt(&mut self, revision: u64) -> bool {
+        let is_current = self.condition == Condition::Current;
+        if is_current {
+            self.condition = Condition::Loading;
+            self.revision = revision;
+        }
+        is_current
+    }
+
     fn new(revision: u64) -> Self {
         Self {
             revision,
@@ -369,6 +379,22 @@ impl Screens {
             screen.condition = condition;
             screen.revision = revision;
         }
+    }
+
+    /// The server announced a save, and only a look at all screens tells which ones it changes. Until
+    /// then none but the `shown` one, which hears of it itself, is called current.
+    pub(super) fn wait_for_look(&mut self, shown: &str, revision: u64) {
+        for (name, screen) in &mut self.known {
+            if name != shown {
+                screen.doubt(revision);
+            }
+        }
+    }
+
+    /// No longer calls `name` current. False when it was not.
+    pub(super) fn doubt(&mut self, name: &str, revision: u64) -> bool {
+        let screen = self.known.get_mut(name);
+        screen.is_some_and(|screen| screen.doubt(revision))
     }
 
     /// Whether the page of `name` used up its processor time. When its scripts do end, the same page

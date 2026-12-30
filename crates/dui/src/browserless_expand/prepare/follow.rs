@@ -60,7 +60,7 @@ pub enum ServedStep<'a> {
     /// later lacks something that it asked for. Another one follows.
     Refused(String),
     /// The open page hears the server from now on. What the server said before is lost.
-    Listens,
+    Listens(FollowRevision),
     /// The page has loaded `inputs`, computes for long already and takes in nothing more until
     /// `over` is set.
     Computing {
@@ -284,7 +284,7 @@ impl<'a> ServedDocument<'a> {
                     }
                     FollowStep::Settled(result, revision) => settled(result, revision),
                     FollowStep::Heard(words) => take(ServedStep::Heard(words)),
-                    FollowStep::Listens => take(ServedStep::Listens),
+                    FollowStep::Listens(revision) => take(ServedStep::Listens(revision)),
                     FollowStep::Quiet => take(ServedStep::Quiet),
                     FollowStep::Unchanged(revision) => {
                         // It is told what the opening page was told.

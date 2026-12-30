@@ -146,7 +146,7 @@ fn contains(values: &Values) -> bool {
 /// that its parent lays out flex or grid items, on which `zIndex` acts without a position.
 pub(crate) fn stacking_context(values: &Values, item: bool, effect: Effect) -> bool {
     let position = keyword(values, "position").unwrap_or("static");
-    let positioned = matches!(position, "relative" | "absolute" | "fixed" | "sticky");
+    let positioned = positioned(values);
     let z = matches!(values.get("zIndex"), Some(RValue::Number(_))) && (positioned || item);
     let translucent = matches!(values.get("opacity"), Some(RValue::Number(o)) if *o < 1.0);
     let blended = keyword(values, "blendMode").is_some_and(|mode| mode != "normal");
@@ -176,6 +176,46 @@ fn anticipated(values: &Values, positioned: bool, item: bool) -> bool {
     })
 }
 
+/// The `zIndex` that applies. It acts on positioned boxes and on flex and grid items (CSS
+/// Flexbox 1 §5.4, CSS Grid 1 §9). `auto` is not a number.
+fn z_index(values: &Values, item: bool) -> Option<i64> {
+    match values.get("zIndex") {
+        Some(RValue::Number(z))
+            if positioned(values) || item || TopLayer::of(values) == Some(TopLayer::Painted) =>
+        {
+            Some(*z as i64)
+        }
+        _ => None,
+    }
+}
+
+fn positioned(values: &Values) -> bool {
+    matches!(
+        keyword(values, "position"),
+        Some("relative" | "absolute" | "fixed" | "sticky")
+    )
+}
+
+/// How far in front a box of the positioned layer lies in the stacking context around it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Raised {
+    /// By this first, then by the order of the tree. Boxes in the top layer are in front of
+    /// every `zIndex`.
+    pub level: (Option<TopLayer>, i64),
+    /// The box is a stacking context: what is inside it stays between its own neighbours.
+    pub context: bool,
+}
+
+/// Where the positioned layer has a box, `None` for one that is painted in the flow. `item`
+/// and `effect` are those of [`stacking_context`].
+pub(crate) fn raised(values: &Values, item: bool, effect: Effect) -> Option<Raised> {
+    let context = stacking_context(values, item, effect);
+    (context || positioned(values)).then(|| Raised {
+        level: (TopLayer::of(values), z_index(values, item).unwrap_or(0)),
+        context,
+    })
+}
+
 fn placement<S: Styles>(styles: &S, node: &BoxNode, item: bool, leaf: bool) -> Placement {
     let effect = styles.effect(node);
     let Some(values) = styles.style(node) else {
@@ -189,16 +229,8 @@ fn placement<S: Styles>(styles: &S, node: &BoxNode, item: bool, leaf: bool) -> P
         };
     };
     let position = keyword(values, "position").unwrap_or("static");
-    let positioned = matches!(position, "relative" | "absolute" | "fixed" | "sticky");
     let top_layer = TopLayer::of(values);
-    // `zIndex` acts on positioned boxes and on flex and grid items (CSS Flexbox 1 §5.4,
-    // CSS Grid 1 §9). `auto` is not a number.
-    let z = match values.get("zIndex") {
-        Some(RValue::Number(z)) if positioned || item || top_layer == Some(TopLayer::Painted) => {
-            Some(*z as i64)
-        }
-        _ => None,
-    };
+    let z = z_index(values, item);
     // Layout and paint use one answer for the boxes that hold positioned descendants
     // (`dui_layout::containing_block`).
     let holds = node.contains_positioned;
@@ -206,7 +238,7 @@ fn placement<S: Styles>(styles: &S, node: &BoxNode, item: bool, leaf: bool) -> P
     let holds_fixed = holds.fixed;
     let display = keyword(values, "display").unwrap_or_default();
     Placement {
-        layered: positioned || context,
+        layered: positioned(values) || context,
         // Finish a foreground border at the box's own place in the flow. The border
         // encloses its subtree but does not raise the box above later siblings.
         context: context || keyword(values, "foregroundLayers") == Some("border"),
