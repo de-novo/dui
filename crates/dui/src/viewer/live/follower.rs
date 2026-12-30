@@ -31,6 +31,10 @@ pub(super) struct Found {
     pub(super) missed: Option<ServedInputs>,
     /// The server has a newer version of what the page computes with.
     pub(super) is_overtaken: bool,
+    /// It was open for good.
+    pub(super) was_open: bool,
+    /// Why it could not stay open.
+    pub(super) refused: Option<String>,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
@@ -121,6 +125,10 @@ impl<'a> Follower<'a> {
     pub(super) fn take(&mut self, step: PageStep, known: &ServedInputs) -> bool {
         match step {
             PageStep::Heard => self.change(LiveState::server_heard),
+            PageStep::Refused(reason) => {
+                self.found.refused = Some(reason);
+                true
+            }
             PageStep::Unchanged(revision) => self.publish(Some(revision), Update::Unchanged),
             PageStep::Settled(outcome, sheets, revision) => {
                 self.publish(revision, Update::Picture(outcome, sheets))
@@ -141,6 +149,7 @@ impl<'a> Follower<'a> {
                 !self.found.is_overtaken
             }
             PageStep::Opened(facts, revision) => {
+                self.found.was_open = true;
                 self.publish(Some(revision), Update::Confirm(facts))
             }
             PageStep::Listens => {

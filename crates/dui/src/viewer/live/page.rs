@@ -35,6 +35,8 @@ const RETRY: Duration = Duration::from_secs(1);
 /// What the page of a screen says while it is opened and stays open.
 pub(super) enum PageStep {
     Heard,
+    /// It cannot stay open.
+    Refused(String),
     Unchanged(FollowRevision),
     /// The end of an execution and the stylesheets of the document.
     Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
@@ -66,6 +68,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     let mut missed = ServedInputs::new();
     // The page that did not come to rest before this one.
     let mut stuck: Option<Ended> = None;
+    let mut refusals = Refusals::default();
     while !ended(cancel) {
         inner.change(cancel, |state| state.page = Openness::Opening);
         let before = stuck.take();
@@ -102,6 +105,26 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             say(Condition::Loading);
             continue;
         }
+        if !found.was_open && matches!(end, Ok(FollowEnd::Renewed | FollowEnd::Reload)) {
+            let page = found.last.clone().unwrap_or_else(|| {
+                let pictured = inner.lock().map(|state| state.screens.loaded(screen));
+                Ended::drawn(pictured.unwrap_or_default())
+            });
+            if refusals.are_enough(&page.loaded) {
+                let reason = found
+                    .refused
+                    .as_deref()
+                    .unwrap_or("it came to another page");
+                say(Condition::Failed(format!(
+                    "the page cannot be kept open: {reason}; it is opened again after a change"
+                )));
+                while !ended(cancel) && !has_changed(inner, screen, &page, &|| !ended(cancel)) {}
+                say(Condition::Loading);
+                inner.change(cancel, LiveState::server_spoke);
+                refusals = Refusals::default();
+                continue;
+            }
+        }
         match end {
             Ok(FollowEnd::Stopped) => return,
             // The server asked for the whole page again.
@@ -133,6 +156,28 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 thread::sleep(RETRY);
             }
         }
+    }
+}
+
+/// The pages in a row that ended before they were open, all of the same files.
+#[derive(Default)]
+struct Refusals {
+    loaded: ServedInputs,
+    count: usize,
+}
+
+impl Refusals {
+    /// A busy machine or a save can be the reason once or twice.
+    const LIMIT: usize = 3;
+
+    /// Counts a page that `loaded` these. True when the next one would only do the same.
+    fn are_enough(&mut self, loaded: &ServedInputs) -> bool {
+        if self.count == 0 || self.loaded != *loaded {
+            self.loaded.clone_from(loaded);
+            self.count = 0;
+        }
+        self.count += 1;
+        self.count >= Self::LIMIT
     }
 }
 
@@ -339,6 +384,7 @@ impl Page {
     fn step(&self, step: ServedStep<'_>) -> PageStep {
         match step {
             ServedStep::Heard => PageStep::Heard,
+            ServedStep::Refused(reason) => PageStep::Refused(reason),
             ServedStep::Listens => PageStep::Listens,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
             ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
@@ -416,4 +462,28 @@ fn epoch_ms() -> f64 {
     SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0.0, |time| time.as_secs_f64() * 1000.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Refusals;
+    use crate::served_inputs::{ServedInput, ServedInputs};
+
+    fn loaded(answer: &str) -> ServedInputs {
+        let script = ServedInput {
+            url: "http://localhost/main.js".to_owned(),
+            destination: "script".to_owned(),
+        };
+        [(script, Some(answer.to_owned()))].into()
+    }
+
+    #[test]
+    fn a_page_that_never_opens_is_tried_three_times_with_the_same_files() {
+        let mut refusals = Refusals::default();
+        let mut tries = |answer| refusals.are_enough(&loaded(answer));
+        assert_eq!(["a", "a", "a"].map(&mut tries), [false, false, true]);
+        // A save is another page.
+        assert_eq!(["b", "b", "c"].map(&mut tries), [false, false, false]);
+        assert_eq!(["c", "c"].map(&mut tries), [false, true]);
+    }
 }
