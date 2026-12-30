@@ -6,10 +6,10 @@ use crate::{
     Result, adapter_root,
     cells::{self, Cell, Derived},
     column::column_cells,
-    read_json, repo_root,
+    read_json, repo_root, shown,
     store::FixtureWriter,
     unproven::Unproven,
-    verdicts::{Verdict, Verdicts},
+    verdicts::Verdicts,
 };
 use serde_json::{Map, Value, json};
 use std::{
@@ -212,7 +212,16 @@ pub fn run(args: &[String]) -> Result<()> {
 
     let mut fixtures = FixtureWriter::open()?;
     let mut proofs: HashMap<String, (Value, String)> = HashMap::new();
-    draw(&plan(&mut derived, &cells, &drawn), |mut built| {
+    // The scenes of `shown.rs` come first. TypeScript draws the rest.
+    let mut ours = Vec::new();
+    let mut rest = Vec::new();
+    for cell in &drawn {
+        match shown::draw(cell)? {
+            Some(built) => ours.push(built),
+            None => rest.push(*cell),
+        }
+    }
+    let mut store = |mut built: Value| {
         let id = built["cell"]
             .as_str()
             .ok_or("a drawn cell has no name")?
@@ -220,12 +229,16 @@ pub fn run(args: &[String]) -> Result<()> {
         let reference = fixtures.write(&id, built["model"].take(), built["spec"].take())?;
         proofs.insert(id, (built["mapping"].take(), reference));
         Ok(())
-    })?;
+    };
+    for built in ours {
+        store(built)?;
+    }
+    draw(&plan(&mut derived, &cells, &rest), store)?;
     if let Some(missing) = drawn.iter().find(|cell| !proofs.contains_key(&cell.id)) {
         return Err(format!("{}: no scene draws the cell", missing.id).into());
     }
     let generated = proofs.len();
-    let (mut unsupported, mut unverified) = (0, 0);
+    let mut unsupported = 0;
     let rows: Vec<Value> = cells
         .iter()
         .zip(verdicts)
@@ -236,16 +249,12 @@ pub fn run(args: &[String]) -> Result<()> {
                 unsupported += 1;
                 row["status"] = json!("unsupported");
                 row["reason"] = json!(reason);
-            } else if let Some(verdict) = pictures.of(cell) {
-                let Verdict {
-                    status,
-                    reason,
-                    detail,
-                } = verdict;
-                unsupported += usize::from(status == "unsupported");
-                unverified += usize::from(status == "unverified");
-                row["status"] = json!(status);
-                row["reason"] = json!(reason);
+            } else if let Some(detail) = pictures.failure(cell) {
+                unsupported += 1;
+                row["status"] = json!("unsupported");
+                row["reason"] = json!("picture-check-failed");
+                row["detail"] = json!(detail);
+            } else if let Some(detail) = pictures.cannot_show(cell) {
                 row["detail"] = json!(detail);
             }
             if let Some((mapping, fixture)) = proofs.remove(&cell.id) {
@@ -281,7 +290,6 @@ pub fn run(args: &[String]) -> Result<()> {
             "cells": cells.len(),
             "generated": generated,
             "unsupported": unsupported,
-            "unverified": unverified,
         })
     );
     Ok(())

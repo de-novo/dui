@@ -1,4 +1,4 @@
-> 상태: 셀 증명 열 기준 실험 구현({total}개 셀 중 {all_proven}개가 증명됨: dui가 그중 {proven}개의 모델을 Chrome과 같게, {host_proven}개를 플랫폼 호스트의 툴킷과 같게 그림. {differs}개는 모델을 그린 Chrome 그림과, {failed}개는 참조 페이지를 그린 Chrome 그림과 다름. {equality_only}개는 같음만 확인됨: Chrome 그림과 같지만 이 장면에는 값의 효과가 나타나지 않음. {not_proven}개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. {placeholder}개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+> 상태: 셀 증명 열 기준 실험 구현({total}개 셀 중 {all_proven}개가 증명됨: dui가 그중 {proven}개의 모델을 Chrome과 같게, {host_proven}개를 플랫폼 호스트의 툴킷과 같게 그림. {differs}개는 모델을 그린 Chrome 그림과, {failed}개는 참조 페이지를 그린 Chrome 그림과 다름. {not_proven}개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. {placeholder}개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 
 인벤토리는 웹 column과 같습니다. **{total}개 셀**이며, [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs)가 모델에서 [`rules/render/web.json`](../../rules/render/web.json)으로 도출합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 각 셀에 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json)의 커밋된 그림 판정({browser}, `{options}`)과 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)의 플랫폼 호스트 증명 결과를 줍니다.
 
@@ -8,7 +8,6 @@
 | 증명됨: dui가 값을 플랫폼 호스트와 같게 그립니다 | {host_proven} |
 | Chrome 그림과 다름 (`assertion-failed`) | {differs} |
 | 참조 페이지를 그린 Chrome 그림과 다르거나 dui가 그리지 않는다고 보고함 (`picture-check-failed`) | {failed} |
-| 같음만 확인: Chrome 그림과 같지만 이 장면에는 값의 효과가 나타나지 않음 (`equality-only`) | {equality_only} |
 | 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | {chrome} |
 | 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (`no-official-renderer-proof`) | {web_not_drawn} |
 | 증명 없음: 이 값에 대한 웹 렌더러 자체의 그림이 증명되지 않음 (`no-official-renderer-proof`) | {web_unproven} |

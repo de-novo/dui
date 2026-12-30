@@ -1,4 +1,4 @@
-> 状态：单元证明列为 实验实现（{total} 个单元中 {all_proven} 个已证明：其中 {proven} 个 dui 绘制其模型与 Chrome 相同，{host_proven} 个与平台宿主的工具包相同；{differs} 个与 Chrome 绘制其模型的图片不同，{failed} 个与 Chrome 绘制其参考页面的图片不同；{equality_only} 个仅验证相同：与 Chrome 的图片相同，但场景未显示该值的效果；{not_proven} 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；{placeholder} 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 实验实现（{total} 个单元中 {all_proven} 个已证明：其中 {proven} 个 dui 绘制其模型与 Chrome 相同，{host_proven} 个与平台宿主的工具包相同；{differs} 个与 Chrome 绘制其模型的图片不同，{failed} 个与 Chrome 绘制其参考页面的图片不同；{not_proven} 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；{placeholder} 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 
 清单与 Web column 相同：**{total} 个单元**，由 [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) 从模型推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（{browser}，`{options}`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
 
@@ -8,7 +8,6 @@
 | 已证明：dui 的绘制结果与平台宿主相同 | {host_proven} |
 | 与 Chrome 的图片不同（`assertion-failed`） | {differs} |
 | 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | {failed} |
-| 仅验证相同：与 Chrome 的图片相同，但场景未显示该值的效果（`equality-only`） | {equality_only} |
 | 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | {chrome} |
 | 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | {web_not_drawn} |
 | 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | {web_unproven} |

@@ -1,6 +1,6 @@
 use super::{
     PIXELS, Row, Shot, View, controls, corner, finish, image, judge, page, stage, stored,
-    verdicts::{Known, equal, outcome, sorted},
+    verdicts::{Known, outcome, sorted, supported},
 };
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, path::Path};
@@ -29,6 +29,7 @@ fn view(must_show: bool) -> View {
         file: "cell".into(),
         size: (390, 844),
         model: Value::Null,
+        without: None,
         spec: json!({ "assertions": assertions }),
         control: false,
     }
@@ -102,6 +103,8 @@ fn a_run_fails_on_a_control_it_does_not_see_and_on_a_lost_proof() {
         pixels: None,
         place: String::new(),
         shown: 1,
+        effect: 9,
+        without: None,
         faults: faults.iter().map(|&fault| fault.to_owned()).collect(),
     };
     let none = BTreeMap::new();
@@ -123,31 +126,34 @@ fn a_run_fails_on_a_control_it_does_not_see_and_on_a_lost_proof() {
 
 #[test]
 fn the_column_has_the_verdict_of_every_listed_cell() {
-    let (equal, stored) = (equal(&repo()), stored(&repo()));
-    let (equal, stored) = (equal.expect("verdicts"), stored.expect("cells"));
+    let (supported, stored) = (supported(&repo()), stored(&repo()));
+    let (supported, stored) = (supported.expect("verdicts"), stored.expect("cells"));
     let known = Known::read().expect("picture-check.json");
     // Each list may only become shorter. A longer one needs a decision.
-    assert!(known.failing().count() <= 194);
+    assert!(known.failing().count() <= 214);
     assert!(known.normal_line_height.len() <= 14);
-    assert!(known.equality_only.len() <= 764);
+    assert!(known.cannot_show.len() <= 2);
     let mut groups = known.failing.iter();
     assert!(groups.all(|group| !group.reason.is_empty() && group.issue > 0));
+    let mut proofs = known.cannot_show.values();
+    assert!(proofs.all(|proof| !proof.reason.is_empty()));
     for cell in known.names() {
         assert!(stored.contains_key(cell), "{cell} is not stored");
     }
     for cell in known.failing() {
-        assert!(!equal.contains(cell), "{cell} fails and has a proof");
+        assert!(!supported.contains(cell), "{cell} fails and has a proof");
     }
-    let mut proven = known.normal_line_height.iter().chain(&known.equality_only);
-    assert!(proven.all(|cell| equal.contains(cell)));
+    let mut cannot_show = known.cannot_show.keys();
+    assert!(cannot_show.all(|cell| supported.contains(cell)));
 }
 
 #[test]
-fn a_cell_that_shows_nothing_passes_only_as_equality_only() {
+fn a_cell_that_shows_nothing_passes_only_when_it_cannot_show() {
     let places = |shown: usize, listed: bool| {
+        let proof = json!({ "reason": "why", "file": "file", "test": "test" });
         let known = json!({
-            "failing": [], "normalLineHeight": [], "provenByTest": {},
-            "equalityOnly": if listed { vec!["cell"] } else { vec![] },
+            "failing": [], "normalLineHeight": [],
+            "cannotShow": if listed { json!({ "cell": proof }) } else { json!({}) },
         });
         let known: Known = serde_json::from_value(known).expect("known");
         let row = judged(40, 40, 40 - shown, false, drawn());
@@ -156,13 +162,52 @@ fn a_cell_that_shows_nothing_passes_only_as_equality_only() {
         table.into_keys().collect::<Vec<_>>()
     };
     assert_eq!(places(0, false), ["lost"]);
+    // No more than the limit of the comparison.
+    assert_eq!(places(PIXELS, false), ["lost"]);
     assert_eq!(places(0, true), ["same"]);
     assert_eq!(places(40, false), ["same"]);
     assert_eq!(places(40, true), ["same", "visible"]);
 }
 
 #[test]
-fn the_faintest_change_of_one_pixel_is_an_effect() {
+fn a_renderer_that_ignores_the_value_does_not_prove_it() {
+    let dir = tempfile::tempdir().expect("folder");
+    let drawn_at = dir.path().join("cell.png");
+    let shows = |with: usize, without: usize| {
+        for (name, dark) in [("cell.png", with), ("cell.without.png", without)] {
+            fs::write(dir.path().join(name), picture(dark)).expect("picture");
+            let report = dir.path().join(format!("{name}.json"));
+            fs::write(report, drawn().to_string()).expect("report");
+        }
+        let shot = Shot {
+            reference: picture(80),
+            baseline: picture(0),
+            dropped: Vec::new(),
+        };
+        let view = View {
+            without: Some(Value::Null),
+            ..view(true)
+        };
+        judge(&view, &drawn_at, &Ok(shot)).shows()
+    };
+    assert!(shows(80, 0));
+    assert!(!shows(80, 80));
+}
+
+#[test]
+fn every_cell_has_a_picture_without_its_value() {
+    let supported = supported(&repo()).expect("verdicts");
+    let stored = stored(&repo()).expect("cells");
+    let all = stored.iter().filter(|(cell, _)| supported.contains(*cell));
+    let missing: Vec<_> = all
+        .filter(|(cell, stored)| stage::without(cell, &stored["model"]).is_none())
+        .map(|(cell, _)| cell)
+        .collect();
+    assert_eq!(missing, Vec::<&String>::new());
+}
+
+#[test]
+fn the_faintest_change_of_one_pixel_is_seen() {
     let plain = picture(40);
     let mut rgba = image::rgba_pixels(&image::decode(&plain).expect("picture")).expect("pixels");
     rgba[0] = 254;
@@ -181,13 +226,13 @@ fn the_faintest_change_of_one_pixel_is_an_effect() {
 }
 
 #[test]
-fn a_property_loses_its_proof_with_its_test() {
+fn a_cell_that_cannot_show_needs_its_test() {
     let mut known = Known::read().expect("picture-check.json");
     assert_eq!(known.without_test(&repo()), Vec::<String>::new());
-    let proofs = json!({ "style.grow": {
-        "file": "crates/dui-layout/src/engine/tests/flex_layout.rs", "test": "no_such_test",
+    let proofs = json!({ "role.list": {
+        "reason": "why", "file": "crates/dui-layout/src/engine/tests/flex_layout.rs", "test": "no_such_test",
     }});
-    known.proven_by_test = serde_json::from_value(proofs).expect("proof");
+    known.cannot_show = serde_json::from_value(proofs).expect("proof");
     assert_eq!(known.without_test(&repo()).len(), 1);
 }
 
@@ -202,7 +247,7 @@ fn both_sides_leave_the_line_height_to_the_font_when_asked() {
     let (cell, value) = stored.first_key_value().expect("cell");
     let mut view = View::of(cell, value).expect("views").remove(0);
     let has_height = |view: &View| {
-        let model = stage::model(view).expect("model");
+        let model = stage::model(view, &view.model).expect("model");
         let style = model["components"][0]["root"]["style"].clone();
         let mut style = style.as_array().expect("style").iter();
         style.any(|one| one["property"] == "lineHeight")
@@ -222,7 +267,8 @@ fn every_action_of_the_stored_cells_can_be_played() {
                 .as_array()
                 .is_some_and(|all| !all.is_empty())
             {
-                let staged = stage::model(&view).unwrap_or_else(|error| panic!("{cell}: {error}"));
+                let staged = stage::model(&view, &view.model)
+                    .unwrap_or_else(|error| panic!("{cell}: {error}"));
                 assert_ne!(staged["components"], view.model["components"]);
                 played += 1;
             }
@@ -237,7 +283,7 @@ fn a_motion_stops_at_its_time_and_a_pointer_rests_on_its_element() {
     let stored = stored(&repo()).expect("cells");
     let text = |cell: &str| {
         let views = View::of(cell, &stored[cell]).expect("views");
-        stage::model(&views[0]).expect("model")["components"].to_string()
+        stage::model(&views[0], &views[0].model).expect("model")["components"].to_string()
     };
     // Between 20px and 100px, `ease` is at 84.19px after half of its time.
     assert!(text("motion.easing.ease").contains("84.19"), "ease");

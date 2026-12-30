@@ -174,7 +174,7 @@ impl Source {
             return;
         }
         self.dedicated_properties += 1;
-        match (examples.supported(), examples.unproven_values()) {
+        match (examples.supported(), examples.unsupported_values()) {
             (0, 0) => self.no_gpui_data += 1,
             (0, _) => self.none_supported_gpui += 1,
             (_, 0) => {}
@@ -714,7 +714,7 @@ mod tests {
         assert_eq!(s["sourcePlatforms"]["Qt"]["gpuiExamples"]["chrome"], 1);
         assert_eq!(
             s["gpuiExamples"],
-            json!({"chrome":1,"nativeHost":1,"unattributed":0,"placeholder":1,"unresolved":1,"concretePlaceholder":0,"noOfficialProof":1,"otherUnsupported":1,"equalityOnly":0})
+            json!({"chrome":1,"nativeHost":1,"unattributed":0,"placeholder":1,"unresolved":1,"concretePlaceholder":0,"noOfficialProof":1,"otherUnsupported":1})
         );
         assert_eq!(s["hostComparisons"]["byPlatform"], json!({}));
         Ok(())

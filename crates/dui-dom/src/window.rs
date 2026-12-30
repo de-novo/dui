@@ -15,6 +15,7 @@ pub enum Task {
     Traverse(i32),
     Moved(Move),
     Timeout(u32),
+    Toggle(super::popover::Change),
 }
 /// What a page hears of a move in its history.
 pub struct Move {
@@ -27,6 +28,10 @@ impl Task {
             Self::Fire(target, ..) | Self::Timeout(target) => names.objects.push(*target),
             Self::Moved(Move { state, hash: _ }) => {
                 names.value(state.as_ref().unwrap_or(&Value::Null));
+            }
+            Self::Toggle(change) => {
+                names.objects.push(change.id);
+                names.objects.extend(change.source);
             }
             Self::Traverse(_) => {}
         }
@@ -161,6 +166,9 @@ pub fn run(number: usize) -> Answer {
         }
         Some(Task::Moved(moved)) => tell(moved)?,
         Some(Task::Timeout(signal)) => abort::time_out(signal)?,
+        Some(Task::Toggle(change)) => {
+            change.tell("toggle")?;
+        }
         None => {}
     }
     Ok(Value::Undefined)

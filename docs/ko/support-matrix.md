@@ -14,9 +14,5 @@
 
 `gpui-pictures cells`가 웹 열의 판정을 쓴다. 이 비교에서는 dui의 그림을 Chrome이 그린 참조 페이지와 직접 비교한다.
 
-- 지원: 웹 열 8,941개 셀 중 4,974개.
-- 같음만 확인(equality only): 764개. 그림은 Chrome과 같지만 이 장면에는 값의 효과가 나타나지 않는다. 기능이 줄었다는 뜻이 아니며, 지원으로 세지 않고 Web 릴리스 게이트도 충족하지 않는다.
-- 미검증 속성과 역할: 6개. `gridRowSpan`, `fontFeatures`, `fontVariationAxes`, `strokeDashOffset`, `strokeMiterlimit`, `role.list`. 증명이 하나도 없다.
-- 지원하지 않음: 새 비교에서 실패한 194개. 이유와 이슈는 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json)에 있다. 그중 79개는 제거하기로 한 속성이다([#2931](https://github.com/de-novo/dui/issues/2931)). 나머지 115개는 [#3041](https://github.com/de-novo/dui/issues/3041)에 있다.
-
-같음만 확인된 셀뿐인 속성과 역할 25개는 이름을 적어 둔 테스트로 효과를 증명한다. 변형 원점은 SVG 도형에서만, `tileHeight`는 그리기 단계에 넘기는 값까지만 확인한다. 이 가운데 7개 속성의 테스트는 CI에서 실행하지 않는다. 속성별 목록은 [영어 표](../en/support-matrix.md#equality-only-cells)에 있다.
+- 지원: 웹 열 8,942개 셀 중 5,719개. 모두 값의 효과가 그림에 나타난다. 예외는 정의상 어떤 픽셀도 바꾸지 않는 `role.list`와 `role.routeOutlet`이며, 이유와 테스트는 [영어 표](../en/support-matrix.md#non-style-renderer-cells) 아래에 있다.
+- 지원하지 않음: 새 비교에서 실패한 214개. 이유와 이슈는 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json)에 있다. 그중 86개는 제거하기로 한 속성이다([#2931](https://github.com/de-novo/dui/issues/2931)). 118개는 [#3041](https://github.com/de-novo/dui/issues/3041)에, 나머지 10개는 [#3169](https://github.com/de-novo/dui/issues/3169), [#3170](https://github.com/de-novo/dui/issues/3170), [#3171](https://github.com/de-novo/dui/issues/3171)에 있다.

@@ -33,8 +33,10 @@ enum Part {
     State(String),
     /// A pseudo-element, which is no element.
     Element(String),
-    /// Matches only around a shadow tree.
-    Host,
+    /// The host of the shadow tree that the selector belongs to, if it matches the list.
+    Host(Option<List>),
+    /// `:host-context()`.
+    Around,
 }
 /// The compounds from the last one to the first one, each with how the next one is joined to it.
 #[derive(Debug)]
@@ -56,7 +58,7 @@ fn in_chromium(selector: &str) -> Option<bool> {
     }
 }
 const ELEMENTS: &str = " after backdrop before cue file-selector-button first-letter first-line \
-    marker placeholder selection ";
+    marker placeholder selection view-transition ";
 
 struct Reader<'a> {
     whole: &'a str,
@@ -304,7 +306,45 @@ impl Reader<'_> {
     fn pseudo(&mut self) -> Answer<Part> {
         let element = self.take(':');
         let name = self.word()?.to_ascii_lowercase();
+        if element && name == "slotted" && self.take('(') {
+            // It is for no element of its own tree. `computed.rs` knows for which others.
+            self.skip();
+            if !self.take(')') && !self.rest.is_empty() {
+                return self.wrong();
+            }
+            return Ok(Part::Element(name));
+        }
         if element || ["before", "after", "first-line", "first-letter"].contains(&name.as_str()) {
+            if matches!(
+                name.as_str(),
+                "view-transition-group"
+                    | "view-transition-group-children"
+                    | "view-transition-image-pair"
+                    | "view-transition-old"
+                    | "view-transition-new"
+            ) {
+                if !self.take('(') {
+                    return self.wrong();
+                }
+                self.space();
+                if !self.take('*') && !self.rest.starts_with('.') {
+                    let ident = self.word()?.to_ascii_lowercase();
+                    if matches!(
+                        ident.as_str(),
+                        "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
+                    ) {
+                        return self.wrong();
+                    }
+                }
+                while self.take('.') {
+                    self.word()?;
+                }
+                self.space();
+                if !self.take(')') {
+                    return self.wrong();
+                }
+                return Ok(Part::Element(name));
+            }
             let known = ELEMENTS.contains(&format!(" {name} ")) || name.starts_with("-webkit-");
             if known && !self.rest.starts_with('(') {
                 return Ok(Part::Element(name));
@@ -327,7 +367,7 @@ impl Reader<'_> {
             return if STATES.contains(&format!(" {own} ")) {
                 Ok(Part::State(own.to_owned()))
             } else if name == "host" {
-                Ok(Part::Host)
+                Ok(Part::Host(None))
             } else if ["paused", "playing", "muted"].contains(&own)
                 || in_chromium(&format!(":{name}")) == Some(true)
             {
@@ -376,9 +416,10 @@ impl Reader<'_> {
                 }
                 Part::Lang(all)
             }
-            "host" | "host-context" => {
+            "host" => Part::Host(Some(self.list(false)?)),
+            "host-context" => {
                 self.skip();
-                Part::Host
+                Part::Around
             }
             "dir" | "state" => {
                 return missing(&format!("selector :{name}()"));
@@ -432,11 +473,21 @@ impl List {
     }
 }
 impl List {
+    pub fn is_for_slotted(&self) -> bool {
+        self.0.iter().any(|own| own.pseudo() == Some("slotted"))
+    }
     /// The specificity of the strongest selector that matches an element or its pseudo-element.
-    pub fn strength(&self, dom: &Dom, id: u32, pseudo: Option<&str>) -> Answer<Option<[u32; 3]>> {
+    /// `tree` is the shadow root whose sheet asks.
+    pub fn strength(
+        &self,
+        dom: &Dom,
+        id: u32,
+        pseudo: Option<&str>,
+        tree: Option<u32>,
+    ) -> Answer<Option<[u32; 3]>> {
         let mut strongest = None;
         for selector in &self.0 {
-            if selector.pseudo() == pseudo && selector.ends(dom, id, 0, None)? {
+            if selector.pseudo() == pseudo && selector.ends(dom, id, 0, tree)? {
                 strongest = strongest.max(Some(selector.specificity()));
             }
         }
@@ -466,7 +517,8 @@ impl Selector {
             | Part::Nth(..)
             | Part::Lang(_)
             | Part::State(_)
-            | Part::Host => None,
+            | Part::Host(_)
+            | Part::Around => None,
         })
     }
     /// Selectors 4 §17.
@@ -481,7 +533,12 @@ impl Selector {
                 | Part::Attribute { .. }
                 | Part::Lang(_)
                 | Part::State(_)
-                | Part::Host => [0, 1, 0],
+                | Part::Host(None)
+                | Part::Around => [0, 1, 0],
+                Part::Host(Some(list)) => {
+                    let [a, b, c] = list.specificity();
+                    [a, b + 1, c]
+                }
                 Part::Is(list) | Part::Not(list) => list.specificity(),
                 Part::Where(_) => [0; 3],
                 Part::Has(all) => {
@@ -501,6 +558,13 @@ impl Selector {
     }
     fn ends(&self, dom: &Dom, id: u32, at: usize, scope: Option<u32>) -> Answer<bool> {
         let (parts, joined) = &self.0[at];
+        // A shadow tree finds its host only by the selectors that are for it.
+        let is_for_host = |part: &Part| matches!(part, Part::Host(_) | Part::Around);
+        let is_host = dom.is_host_of(id, scope);
+        if is_host && !parts.iter().any(is_for_host) {
+            return Ok(false);
+        }
+        let host = |root: u32| dom.host(root).filter(|id| dom.is_host_of(*id, scope));
         for part in parts {
             if !part.matches(dom, id, scope)? {
                 return Ok(false);
@@ -514,8 +578,20 @@ impl Selector {
                 .filter(|id| dom.is_element(*id))
         };
         let near: Vec<u32> = match joined {
-            Joined::Inside => dom.ancestors(id).skip(1).collect(),
-            Joined::Child => dom.parent(id).into_iter().collect(),
+            // Nothing around the host belongs to its tree.
+            Joined::Inside | Joined::Child if is_host => Vec::new(),
+            Joined::Inside => {
+                let mut all: Vec<_> = dom.ancestors(id).skip(1).collect();
+                all.extend(all.last().copied().and_then(host));
+                all
+            }
+            Joined::Child => {
+                let parent = dom.parent(id);
+                parent
+                    .map(|id| host(id).unwrap_or(id))
+                    .into_iter()
+                    .collect()
+            }
             Joined::Next => before(id).take(1).collect(),
             Joined::After => before(id).collect(),
         };
@@ -625,7 +701,21 @@ impl Part {
             Self::State(name) => state(dom, id, name, scope)?,
             // The selector itself says which pseudo-element it is for.
             Self::Element(_) => true,
-            Self::Host => false,
+            Self::Host(list) => {
+                dom.is_host_of(id, scope)
+                    && match list {
+                        // The host itself is matched from outside.
+                        Some(list) => list.matches(dom, id, None)?,
+                        None => true,
+                    }
+            }
+            Self::Around => {
+                return if dom.is_host_of(id, scope) {
+                    missing("selector :host-context()")
+                } else {
+                    Ok(false)
+                };
+            }
         })
     }
 }
@@ -752,12 +842,10 @@ fn state(dom: &Dom, id: u32, name: &str, scope: Option<u32>) -> Answer<bool> {
             || (!text && editable.is_some_and(|own| !own.eq_ignore_ascii_case("false")))
     };
     Ok(match name {
-        "root" => {
-            dom.parent(id) == Some(DOCUMENT)
-                || dom.parent(id).is_some_and(|id| {
-                    !dom.is_element(id) && dom.root_element(id).is_some() && dom.is_connected(id)
-                })
-        }
+        "root" => dom.parent(id).is_some_and(|id| {
+            let parent = dom.node(id).map(|node| &node.kind);
+            matches!(parent, Ok(super::tree::Kind::Document(_)))
+        }),
         "scope" => match scope.filter(|id| dom.is_element(*id)) {
             Some(scope) => scope == id,
             None => dom.root_element(DOCUMENT) == Some(id),
@@ -805,7 +893,7 @@ fn state(dom: &Dom, id: u32, name: &str, scope: Option<u32>) -> Answer<bool> {
         "focus" | "focus-visible" => dom.focused == Some(id),
         "focus-within" => dom
             .focused
-            .is_some_and(|own| dom.ancestors(own).any(|own| own == id)),
+            .is_some_and(|own| dom.outside(own).any(|own| own == id)),
         "target" => {
             let hash = dom.address.part("hash");
             hash.len() > 1 && dom.attribute(id, "id")? == Some(&hash[1..])
@@ -813,8 +901,31 @@ fn state(dom: &Dom, id: u32, name: &str, scope: Option<u32>) -> Answer<bool> {
         "open" => html(&["details", "dialog"]) && dom.has(id, "open"),
         // No pointer is over this page, nothing was visited and nothing was filled in for a user.
         "active" | "autofill" | "fullscreen" | "hover" | "picture-in-picture" | "visited" => false,
-        // An element without a definition is one with a hyphen in its name.
-        "defined" => !element.is_html() || !element.name.contains('-'),
+        "popover-open" => dom.is_shown(id),
+        // Chrome 159 keeps it without the attribute `open`, which also shows a dialog plainly.
+        "modal" => dom.modal == Some(id),
+        "defined" => {
+            !element.is_html()
+                || !element.name.contains('-')
+                || matches!(element.custom, super::custom::State::Custom(_))
+        }
         _ => return missing(&format!("selector :{name}")),
     })
+}
+
+#[test]
+fn transition_targets_are_pseudo_elements() {
+    for target in [
+        "old(root)",
+        "new(*)",
+        "group(card)",
+        "image-pair(.slide)",
+        "group-children(*.slide)",
+    ] {
+        let list = parse(&format!("::view-transition-{target}")).expect("valid selector");
+        assert!(list.0[0].pseudo().is_some());
+    }
+    for target in ["old()", "new", "old(a b)", "group(*)junk", "new(23)"] {
+        assert!(parse(&format!("::view-transition-{target}")).is_err());
+    }
 }

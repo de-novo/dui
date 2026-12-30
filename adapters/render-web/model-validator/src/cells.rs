@@ -425,6 +425,13 @@ pub fn derive() -> Result<Derived> {
         place,
         Cell::style("outlineOffset", "length:negative-px", offset),
     );
+    // Lines thinner than a pixel: the lines of the other cells are one pixel wide.
+    let crisp = json!({ "kind": "keyword", "keyword": "crisp" });
+    let place = cells
+        .iter()
+        .position(|cell| cell.id == "style.edgeRendering=crisp")
+        .ok_or("the cell of crisp edges is missing")?;
+    cells.insert(place + 1, Cell::style("edgeRendering", "crisp:thin", crisp));
     let mut ids = HashSet::new();
     if let Some(twice) = cells.iter().find(|cell| !ids.insert(cell.id.as_str())) {
         return Err(format!("duplicate derived cell {}", twice.id).into());

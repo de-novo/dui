@@ -30,6 +30,13 @@ cargo test -p dui-native-map --example native-map-tools
 cargo test -p dui-core --test native_style_fixtures
 ```
 
+첫 명령은 측정한 Cupertino 색상을 확인한다. 표를 갱신하려면 `--write`를 덧붙인다. 두 번째 명령은 Flutter 호스트의 기록으로 경로 표본을 다시 만든다. `TAKEN.json`을 생략하면 `DUI_FLUTTER`로 기록한다.
+
+```sh
+cargo run --locked -p dui-native-map --example flutter-records -- cupertino
+cargo run --locked -p dui-native-map --example flutter-records -- routes TAKEN.json
+```
+
 Rust가 규칙 파일을 선택하고 주변 정보를 검증한다. `context-proof.mts`는 실행 중인 변환기와 Node 파일 API를 연결한다. Wasm 빌드에는 파일 시스템과 모듈 로더가 없다. 인수가 `--write`와 정확히 일치할 때만 주변 정보 픽스처를 갱신한다.
 
 Rust [GTK 외형 도구](../../crates/dui-native-map/examples/look/gtk)는 두 GTK 테마의 팔레트, 기호, 창 테두리, 제목 표시줄, 툴팁, 메뉴, 팝오버, 대화상자, 달력, 색상 및 글꼴 선택기, 키보드 단축키, 목록, 그리드, 표, 트리를 생성한다. 같은 등록부에서 버튼, 선택 컨트롤, 입력 필드, 창 구획, 슬라이더와 진행 표시기를 생성한다. 기록된 장면 순서대로 채색과 글자 색상을 대조한다. 새 관측 없이 두 표를 비교하려면 `cargo run -p dui-native-map --example gtk-looks -- adwaita`와 `cargo run -p dui-native-map --example gtk-looks -- gtk`를 실행한다.

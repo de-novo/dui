@@ -128,7 +128,7 @@ impl ContainerUnitBases {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ComputedStyle {
     pub values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     /// Expansion-recorded dual font-size state for the winning font-size declaration.

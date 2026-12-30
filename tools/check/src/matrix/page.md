@@ -12,7 +12,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - CSS mappings: `crates/dui-expand/src/cascade.rs` and `crates/dui-css/src/properties.rs`, queried through public functions by `crates/dui-expand/examples/support_facts.rs`. The example recursively follows shorthand decomposition with the CSS-wide value `initial`, consults the cascade's logical/physical competitor registry, and combines those facts with `dui-css` property coverage into an effective property-level concept mapping. Table 2 uses that mapping, not the expansion longhand predicate alone, because the predicate also covers evidence-only inputs such as `writing-mode`.
 - Layout facts: `dui_layout::property_affects_geometry` and `dui_layout::inherited`, queried by `crates/dui-layout/examples/support_facts.rs`.
 - CSS effect classes: `crates/dui-css/rules/css-property-effects.v1.json`.
-- Renderer support: `rules/render/*.json` cells. `gpui-pictures cells` compares dui's own picture of each cell with its reference page in Chrome, and [picture-check.json](../../adapters/render-web/model-validator/picture-check.json) lists the cells that fail, each group with its reason and issue, and those that show no effect. A Table 1 renderer cell shows `supported/total` for rows whose cell name starts with `style.<property>=`.
+- Renderer support: `rules/render/*.json` cells. `gpui-pictures cells` compares dui's own picture of each cell with its reference page in Chrome, and [picture-check.json](../../adapters/render-web/model-validator/picture-check.json) lists the cells that fail, each group with its reason and issue, and those that change no pixel by definition. A Table 1 renderer cell shows `supported/total` for rows whose cell name starts with `style.<property>=`.
 - GPUI viewer: `rules/render/gpui.json` (platform `gpui`) plus `dui-layout` geometry consumption (`affectsGeometry`, already queried by `crates/dui-layout/examples/support_facts.rs`). A Table 1 GPUI viewer cell is `layout <supported>/<total>` when the property affects geometry and that matrix has style cells for it, `layout` when it affects geometry and the matrix has no style cells, `<supported>/<total>` when it does not affect geometry and the matrix has style cells, and `—` when neither source records the property. The fraction counts `style.<property>=` cells. No cell in this column is handwritten. The machine-readable inputs are `affectsGeometry` and `renderers.gpui`.
 - Canvas viewer: removed with `apps/canvas` ([#1611](https://github.com/de-novo/dui/issues/1611)). The v1 schema keeps `viewerCssProperty`, and every value is null.
 - Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.
@@ -25,36 +25,23 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: {props}
 - Measured Chrome CSS properties: {measured}
 - Measured Chrome CSS properties with no model mapping: {missing}
-- Model properties with zero supported renderer cells anywhere and no test of their effect: {unsupported}
+- Model properties with zero supported renderer cells anywhere: {unsupported}
 - Top-level input registry files: {inputs}
 
-| Renderer | Supported style cells | Equality only cells | Unverified properties | Style cells in Table 1 |
-|---|---:|---:|---:|---:|
+| Renderer | Supported / total style cells in Table 1 |
+|---|---:|
 {totals}
-
-**Equality only** means that dui's picture equals Chrome's, but the scene shows no effect of the value. The cell shows no difference and no loss. It still does not count as supported and does not satisfy the Web release gate. This count includes roles. The renderer files store such a cell as `unverified` with the reason `equality-only`. **Unverified** here names only the properties and roles without any proof.
 
 {attribution}
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are {concrete}.
 
-GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell or a test below. Rows without proof do not affect geometry and have neither. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
+GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: {layout}
 - Paint only: {paint}
-- No proven gpui style cell and no geometry consumption: {unpainted}
+- Unsupported gpui style cells and no geometry consumption: {unpainted}
 - Recorded by neither source: {unrecorded}
-
-### Properties without a proven cell
-
-Every cell of these properties is equality only. A test proves the effect of each of them instead, within its limit. The GPUI adapter's own workflow is switched off, so CI does not run the tests marked `no`.
-
-| Property | Test | Limit | Run by CI |
-|---|---|---|---|
-{tests}
-
-- Unverified, because every cell is equality only and no test proves an effect: {unverified}
-- Not supported, because dui's pictures differ from Chrome's and no other cell is proven: {failing}
 
 ### Source platforms
 
@@ -63,7 +50,7 @@ Every cell of these properties is equality only. A test proves the effect of eac
 {sources}
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases share their defining entry’s routes, even across platforms. Each entry or alias group keeps its own `directAlso` destinations. Routes include conditional writes and companion defaults, so a single conversion can use a subset. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
-- **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means no recorded example is supported. Partial GPUI means both supported and other examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
+- **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means every recorded example is unsupported. Partial GPUI means both supported and unsupported examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
 - **Host comparisons.** The last four columns count model value cells independently of input links. [Host verdicts](../../adapters/render-gpui/fixtures/platform-verdicts.json) are grouped by toolkit platform and full cell. A direct match shows a visible change when the value is removed. An equivalent picture reuses a proven comparison. Neither a lack of visible effect nor an unequal picture proves a match. For repeated cells the strongest result wins, with unequal taking precedence over no visible effect. A dash means no host records. Never sum platform columns to obtain global support.
 - **Source proof remains unknown.** Host verdicts identify model cells, without a join to the input ID and value that produced them. Neither a Chrome match, a host match for the same concept nor a converter certifies native input-to-pixel parity.
 
@@ -92,14 +79,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | Chrome CSS property | Effect class |
 |---|---|
 {gaps}
-
-## Equality only cells
-
-dui draws each of these values as Chrome does, but the scene of the cell looks the same without the value. The list is the one of the web column.
-
-| Property or role | Cells | Values |
-|---|---:|---|
-{equality_only}
 
 ## Non-style renderer cells
 

@@ -561,16 +561,11 @@ async function main(): Promise<void> {
   const column = readJson(resolve(repoRoot, "rules/render/web.json"));
   const rows = column.cells as Json[];
   const rowByCell = new Map(rows.map((row) => [row.cell as string, row]));
-  // `gpui-pictures cells` writes the verdicts. A cell that dui draws unlike Chrome, or that
-  // shows no effect, has a page here all the same, and its assertions must go on passing.
+  // `gpui-pictures cells` writes the verdicts. A cell that dui draws unlike Chrome has
+  // a page here all the same, and its assertions must go on passing.
   const supported = new Set(
     rows
-      .filter(
-        (row) =>
-          row.status === "supported" ||
-          row.reason === "picture-check-failed" ||
-          row.reason === "equality-only",
-      )
+      .filter((row) => row.status === "supported" || row.reason === "picture-check-failed")
       .map((row) => row.cell as string),
   );
   const matchIndex = args.indexOf("--match");
