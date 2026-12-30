@@ -111,7 +111,11 @@ impl<'a> Run<'a> {
             tool: options.tool.clone().unwrap_or_else(tool),
             measured,
             native,
-            styles: Styles { repo, native },
+            styles: Styles {
+                repo,
+                native,
+                dimensions: crate::platform::dimensions,
+            },
             values,
             fonts: None,
             has_font_units: false,
