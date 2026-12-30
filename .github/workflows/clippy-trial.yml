@@ -21,8 +21,9 @@ jobs:
       - run: npm ci
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy
       - name: Product code
-        run: time cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used
+        run: time cargo clippy --locked --workspace --keep-going -- -D warnings -D clippy::unwrap_used
       - name: Tests and examples
+        if: ${{ !cancelled() }}
         run: |
           time cargo clippy --locked --workspace --all-targets --keep-going -- -D warnings
       - name: Unchanged dependency check
