@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1; color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; font-feature-settings: 'kern' 0\"><div style=\"font-size: 20px; width: 150px; font-feature-settings: 'kern' 1; font-feature-settings: inherit\">AVAVAVAVAV</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; font-feature-settings: 'kern' 0\"><div style=\"font-size: 20px; width: 150px; font-feature-settings: 'kern' 1\">AVAVAVAVAV</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -47,6 +47,21 @@
             "height": 120
           },
           "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     },
@@ -74,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1; color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-feature-settings: &quot;kern&quot; 0, &quot;tnum&quot; 1; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; font-feature-settings: 'kern' 0\"><div style=\"font-size: 20px; width: 150px; font-feature-settings: 'kern' 1; font-feature-settings: inherit\">AVAVAVAVAV</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; font-feature-settings: 'kern' 0\"><div style=\"font-size: 20px; width: 150px; font-feature-settings: 'kern' 1\">AVAVAVAVAV</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -93,6 +108,21 @@
             "height": 120
           },
           "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     }

@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; padding-top: 28px; padding-inline-start: 28px; outline-offset: 3px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; outline-style: solid; outline-offset: 3px; outline-offset: 3px; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; padding-top: 28px; padding-inline-start: 28px; outline-offset: 3px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; outline-style: solid; outline-offset: 3px; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; outline-style: solid; outline-color: #ffffff; display: flow-root; outline-offset: 10px\"><div style=\"width: 60px; height: 40px; flex-shrink: 0; background-color: #bbbbbb; margin-top: 20px; margin-inline-start: 20px; outline-style: solid; outline-width: 6px; outline-color: #0000cc; outline-offset: 2px; outline-offset: inherit\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; outline-style: solid; outline-color: #ffffff; display: flow-root; outline-offset: 10px\"><div style=\"width: 60px; height: 40px; flex-shrink: 0; background-color: #bbbbbb; margin-top: 20px; margin-inline-start: 20px; outline-style: solid; outline-width: 6px; outline-color: #0000cc; outline-offset: 2px\"></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -47,6 +47,21 @@
             "height": 120
           },
           "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     },
@@ -74,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; padding-top: 28px; padding-inline-start: 28px; outline-offset: 3px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; outline-style: solid; outline-offset: 3px; outline-offset: 3px; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; padding-top: 28px; padding-inline-start: 28px; outline-offset: 3px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; outline-style: solid; outline-offset: 3px; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; outline-style: solid; outline-color: #ffffff; display: flow-root; outline-offset: 10px\"><div style=\"width: 60px; height: 40px; flex-shrink: 0; background-color: #bbbbbb; margin-top: 20px; margin-inline-start: 20px; outline-style: solid; outline-width: 6px; outline-color: #0000cc; outline-offset: 2px; outline-offset: inherit\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; outline-style: solid; outline-color: #ffffff; display: flow-root; outline-offset: 10px\"><div style=\"width: 60px; height: 40px; flex-shrink: 0; background-color: #bbbbbb; margin-top: 20px; margin-inline-start: 20px; outline-style: solid; outline-width: 6px; outline-color: #0000cc; outline-offset: 2px\"></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -93,6 +108,21 @@
             "height": 120
           },
           "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     }

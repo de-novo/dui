@@ -502,12 +502,12 @@ fn the_history_keeps_its_states() {
 #[test]
 fn an_api_that_is_not_built_has_no_number() {
     start("");
-    assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));
+    assert!(members::describe().contains("F\tDocument\tcreateExpression\t-1\t"));
     let number = |name| members::find("Element", name).map(|at| format!("{at:?}"));
     assert_ne!(number("innerHTML"), number("innerHTML="));
     assert!(members::find("Element", "localName=").is_err());
-    let error = members::find("Document", "createRange").expect_err("no function");
-    assert_eq!(error, "the Rust DOM has no Document.createRange");
+    let error = members::find("Document", "createExpression").expect_err("no function");
+    assert_eq!(error, "the Rust DOM has no Document.createExpression");
 }
 
 /// The answers of Chrome 159 for the same steps.
@@ -1798,6 +1798,41 @@ fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
 }
 
 #[test]
+fn a_canvas_without_a_size_has_the_size_of_its_picture() {
+    // Chrome 159.
+    let sizes = "width height";
+    has_style("", "<div><canvas id=a>", sizes, &["300px", "150px"]);
+    let set = "<div><canvas id=a width=40 height=0>";
+    has_style("#a{display:block}", set, sizes, &["40px", "0px"]);
+    assert_eq!(calls(), "");
+    // With an edge inside of the box, a limit, a ratio or a row around it, the layout decides.
+    for css in [
+        "#a{box-sizing:border-box;padding:10px}",
+        "#a{max-width:100px}",
+        "#a{min-height:200px}",
+        "#a{aspect-ratio:1}",
+        "#a{height:50px}",
+        "div{display:flex}",
+    ] {
+        has_style(css, "<div><canvas id=a>", "width", &["auto"]);
+        assert_eq!(calls().split(':').next(), Some("canvas"), "{css}");
+    }
+    has_style(
+        "*{box-sizing:border-box}",
+        "<div><canvas id=a>",
+        sizes,
+        &["300px", "150px"],
+    );
+    has_style(
+        "div{display:none}",
+        "<div><canvas id=a>",
+        sizes,
+        &["auto", "auto"],
+    );
+    assert_eq!(calls(), "");
+}
+
+#[test]
 fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
     start("<canvas height=invalid></canvas>");
     let canvas = query("canvas");
@@ -1966,4 +2001,53 @@ fn static_ancestors_can_hold_both_absolute_and_fixed_boxes() {
             .expect_err("unmeasured")
             .contains("will-change: color")
     );
+}
+
+#[test]
+fn editor_transforms_that_need_no_reference_box() {
+    let body = "<div id=a></div>";
+    for (input, expected) in [
+        ("none", "none"),
+        ("translate(0)", "matrix(1, 0, 0, 1, 0, 0)"),
+        (
+            "scale(2,3) translate(4px,-2px)",
+            "matrix(2, 0, 0, 3, 8, -6)",
+        ),
+        ("translate(4px,-2px) scale(2)", "matrix(2, 0, 0, 2, 4, -2)"),
+    ] {
+        has_style(
+            &format!("#a{{transform:{input}}}"),
+            body,
+            "transform",
+            &[expected],
+        );
+    }
+    for input in ["translate(50%)", "rotate(10deg)"] {
+        assert!(
+            styles(&format!("#a{{transform:{input}}}"), body, "#a", "transform")[0]
+                .as_ref()
+                .is_err_and(|e| e.contains("computed transform"))
+        );
+    }
+}
+
+#[test]
+fn a_range_keeps_its_text_only_while_reachable() {
+    start("");
+    let range = call(DOCUMENT, "createRange", &[])
+        .expect("range")
+        .object()
+        .expect("id");
+    let text = call(DOCUMENT, "createTextNode", &["😀x".into()]).expect("node");
+    let id = text.object().expect("text id");
+    call(range, "setEnd", &[text.clone(), 3.0.into()]).expect("three UTF-16 units");
+    call(range, "setStart", &[text.clone(), 2.0.into()]).expect("after emoji");
+    assert_eq!(get(range, "commonAncestorContainer"), text);
+    assert!(
+        call(range, "setEnd", &[text, 4.0.into()])
+            .expect_err("past end")
+            .contains("IndexSizeError")
+    );
+    assert_eq!(left(&[range], &[range, id]), [range, id]);
+    assert!(left(&[], &[range, id]).is_empty());
 }

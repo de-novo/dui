@@ -27,7 +27,7 @@ pub enum Part {
 }
 
 const WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer"];
-fn wide(value: &str) -> Option<&'static str> {
+pub(super) fn wide(value: &str) -> Option<&'static str> {
     WIDE.iter()
         .find(|own| own.eq_ignore_ascii_case(value))
         .copied()
@@ -303,6 +303,46 @@ impl Styles {
 fn refuse<T>(property: &str, why: &str) -> Answer<T> {
     missing(&format!("computed {property} ({why})"))
 }
+
+/// CSS Transforms 1 §4.1. The model stores the first operation applied to a point first.
+fn matrix(operations: &[m::TransformOperation]) -> Option<String> {
+    use m::TransformOperation as Op;
+    let (mut a, mut d, mut x, mut y) = (1.0, 1.0, 0.0, 0.0);
+    for op in operations {
+        match op {
+            Op::Translate(t)
+                if t.translate.z.is_none()
+                    && t.translate.x.unit == m::LengthUnit::Px
+                    && t.translate.y.unit == m::LengthUnit::Px =>
+            {
+                x += t.translate.x.value;
+                y += t.translate.y.value;
+            }
+            Op::Scale(t) if t.scale.z.is_none() => {
+                a *= t.scale.x;
+                d *= t.scale.y;
+                x *= t.scale.x;
+                y *= t.scale.y;
+            }
+            Op::Translate(_)
+            | Op::Scale(_)
+            | Op::Rotate(_)
+            | Op::Skew(_)
+            | Op::Matrix(_)
+            | Op::Matrix3d(_)
+            | Op::Rotate3d(_)
+            | Op::Perspective(_)
+            | Op::Offset(_)
+            | Op::TranslateInContainer(_) => return None,
+        }
+    }
+    let values = [a, 0.0, 0.0, d, x, y];
+    values
+        .iter()
+        .all(|v| v.is_finite())
+        .then(|| format!("matrix({})", values.map(number).join(", ")))
+}
+
 /// Shorthands of two values, and of four sides.
 pub const PAIRS: &[&str] = &["overflow", "gap", "overscroll-behavior"];
 pub const SIDES: &[&str] = &[
@@ -1317,6 +1357,9 @@ impl Dom {
                 let value = ask(preferred)?.min(ask(max)?).max(ask(min)?);
                 Ok(format!("{}px", number(value)))
             }
+            m::StyleValue::Transforms { operations } if name == "transform" => {
+                matrix(operations).map_or_else(|| refuse(name, text.unwrap_or("matrix")), Ok)
+            }
             m::StyleValue::Number { value } if name.ends_with("opacity") => {
                 Ok(number(value.clamp(0.0, 1.0)))
             }
@@ -1573,7 +1616,10 @@ impl Dom {
             return Ok(Resolved::Text(value));
         }
         let Some(declared) = pixels(&value) else {
-            return measure(value);
+            return match self.bare_canvas(own, name)? {
+                Some(size) => Ok(Resolved::Text(format!("{}px", number(size)))),
+                None => measure(value),
+            };
         };
         let container = match self.above(own) {
             Some(above) => self.computed(&above, "display")?,
@@ -1599,6 +1645,53 @@ impl Dom {
             ),
             _ => measure(value),
         }
+    }
+    /// The used size of a canvas that has no size in the style: the size of its picture (HTML
+    /// §4.12.5, CSS 2 §10.3.2). `None` where the layout can change it.
+    fn bare_canvas(&self, own: &Styled, name: &str) -> Answer<Option<f64>> {
+        let element = self.element(own.element)?;
+        if own.pseudo.is_some() || element.name != "canvas" || !element.is_html() {
+            return Ok(None);
+        }
+        let plain = [
+            ("width", "auto"),
+            ("height", "auto"),
+            ("min-width", "auto"),
+            ("min-height", "auto"),
+            ("max-width", "none"),
+            ("max-height", "none"),
+            ("aspect-ratio", "auto"),
+            ("box-sizing", "content-box"),
+        ];
+        for (property, usual) in plain {
+            let value = self.computed(own, property)?;
+            let bare = property == "box-sizing" && self.has_no_edge(own)?;
+            if value != usual && !bare {
+                return Ok(None);
+            }
+        }
+        // Those move or stretch what they hold.
+        if let Some(above) = self.above(own) {
+            let display = self.computed(&above, "display")?;
+            if ["flex", "grid", "contents"]
+                .iter()
+                .any(|word| display.ends_with(word))
+            {
+                return Ok(None);
+            }
+        }
+        let rule = crate::reflect::rule("HTMLCanvasElement", name);
+        Ok(rule.and_then(|rule| rule.unsigned(self.attribute(own.element, name).ok()?)))
+    }
+    fn has_no_edge(&self, own: &Styled) -> Answer<bool> {
+        for side in ["top", "right", "bottom", "left"] {
+            for name in [format!("padding-{side}"), format!("border-{side}-width")] {
+                if self.computed(own, &name)? != "0px" {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
     }
     /// Resolve parents first so inherited visibility and display use cached values even
     /// in a deep menu. A descendant may restore visibility, but cannot undo display:none.
