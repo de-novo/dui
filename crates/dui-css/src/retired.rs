@@ -77,14 +77,36 @@ pub fn asks(css_property: &str, raw: &str) -> Option<Asks> {
     })
 }
 
-/// [`asks`] of a whole declaration such as `margin-trim: none;`. A shorthand does not say here
-/// what it gives the property.
+/// The cascade keeps the source declaration, including a shorthand's original name.
+/// Classify its winning part without treating an omitted reset as a new request.
 pub fn declaration_asks(css_property: &str, text: &str) -> Option<Asks> {
-    match text.split_once(':') {
-        Some((name, raw)) if name.trim().eq_ignore_ascii_case(css_property) => {
-            asks(css_property, raw)
+    if !is_retired(css_property) {
+        return None;
+    }
+    let Some((name, raw)) = text.split_once(':') else {
+        return Some(Asks::Value);
+    };
+    let raw = raw.trim().trim_end_matches(';');
+    let (value, _) = crate::syntax::split_declaration_importance(raw);
+    let value = value.trim();
+    if name.trim().eq_ignore_ascii_case(css_property) || css_wide_keyword(value).is_some() {
+        return asks(css_property, value);
+    }
+    match (name.trim().to_ascii_lowercase().as_str(), css_property) {
+        // CSS Fonts 4 §3.1. Only a lone variable could turn into a CSS-wide keyword.
+        ("font", "font-size-adjust")
+            if !value.contains("var(") || crate::css_text::css_words(value).len() > 1 =>
+        {
+            Some(Asks::Nothing)
         }
-        _ => asks(css_property, "").map(|_| Asks::Value),
+        ("font-synthesis", "font-synthesis-small-caps") => {
+            let words = crate::css_text::css_words(value);
+            let part = crate::simple_shorthand::font_synthesis(&words)
+                .and_then(|parts| parts.into_iter().find(|(name, _)| *name == css_property))
+                .and_then(|(_, value)| value);
+            asks(css_property, part.as_deref().unwrap_or(""))
+        }
+        _ => Some(Asks::Value),
     }
 }
 

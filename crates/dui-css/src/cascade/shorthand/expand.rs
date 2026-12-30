@@ -149,6 +149,19 @@ fn expand<'v>(name: &str, value: &'v str) -> Expansion<'v> {
         "place-content" => expand_place(name, ["align-content", "justify-content"], into),
         "font-variant" => expand_font_variant(name, into),
         "font" => expand_font(into),
+        "font-synthesis" => {
+            // The cascade also needs the retired switch so that a request to disable
+            // synthesis can be reported, even though it has no simple style.
+            let Some(parts) = crate::simple_shorthand::font_synthesis(&css_words(value)) else {
+                into.fail_shorthand(name);
+                return expansion;
+            };
+            for (property, part) in parts {
+                if let Some(value) = part {
+                    into.set(property, &value);
+                }
+            }
+        }
         "text-wrap" => expand_text_wrap(name, into),
         "text-decoration" => match parse_text_decoration(value) {
             Some(parts) => into.set_all(parts),

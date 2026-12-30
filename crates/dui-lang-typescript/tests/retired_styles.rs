@@ -169,3 +169,26 @@ fn a_condition_that_does_not_hold_reports_nothing() {
         }
     }
 }
+
+#[test]
+fn shorthand_resets_do_not_report_retired_properties() {
+    for (name, value, property) in [
+        ("font", "bold 16px Arial", "font-size-adjust"),
+        (
+            "font-synthesis",
+            "style small-caps",
+            "font-synthesis-small-caps",
+        ),
+    ] {
+        for raw in [value, "initial", "inherit", "unset", "revert"] {
+            let [a, _] = page(&format!(".a{{{name}:{raw}}}"), "");
+            assert!(!reported(&a).contains(&property), "{name}: {raw}");
+        }
+    }
+    for [a, _] in [
+        page(".a{font-synthesis:none}", ""),
+        page("", "fontSynthesis: \"none\""),
+    ] {
+        assert!(reported(&a).contains(&"font-synthesis-small-caps"));
+    }
+}

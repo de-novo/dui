@@ -221,6 +221,7 @@ fn text(name: &str) -> Option<Longhands> {
         "list-style" => &["list-style-type", "list-style-position", "list-style-image"],
         // SVG 2 §13.7.2: `marker` sets the three marker longhands to one value.
         "marker" => &["marker-start", "marker-mid", "marker-end"],
+        "font-synthesis" => crate::simple_shorthand::FONT_SYNTHESIS,
         "font" => &[
             "font-style",
             "font-variant-caps",
