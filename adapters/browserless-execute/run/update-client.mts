@@ -5,6 +5,7 @@
 // said or what failed. Any other one is drawn, and the picture says that it is not verified.
 // Rust keeps which scripts are the client and which boxes cover the page. The elements, their
 // styles and the files of the project are read here.
+import { clientStyle } from "../style/window-facts/computed-styles.mts";
 import { window } from "../host/sandbox.mjs";
 import { onElementCreated } from "../provenance/elements.mjs";
 import { isProjectCode, isProjectModule } from "../provenance/project-files.mts";
@@ -61,9 +62,7 @@ function* words(node: Node): Generator<string> {
 
 /** Whether the element, or something in it, lies over the whole page. A badge in a corner or a text for screen readers does not. */
 function coversPage(element: Element): boolean {
-  const { display, position, top, right, bottom, left, width, height } =
-    window.getComputedStyle(element);
-  putUnits([display, position, top, right, bottom, left, width, height].join("\0"));
+  putUnits(clientStyle(window, element));
   const { innerWidth, innerHeight } = window;
   const covers = rules.dui_client_covers(innerWidth, innerHeight, element.localName === "iframe");
   if (covers !== op.LOOK_INSIDE) return covers === op.COVERING;
