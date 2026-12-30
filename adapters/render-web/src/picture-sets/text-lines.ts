@@ -216,31 +216,6 @@ export function textLinePictures(): void {
     ],
   );
 
-  {
-    const text = (style: Style) => [
-      div({ fontSize: "28px", lineHeight: "56px", background: "#eeeeee", ...style }, "Agj xy z"),
-    ];
-    const shapes = ["dot", "circle", "double-circle", "triangle", "sesame"];
-    pictures(
-      "textEmphasisMark",
-      [
-        "none",
-        ...shapes.map((shape) => `open ${shape}`),
-        ...shapes.map((shape) => `filled ${shape}`),
-        '"x"',
-      ],
-      text,
-    );
-    const dots = { textEmphasisMark: "filled dot" };
-    pictures("textEmphasisColor", ["currentcolor", "#ff0000", "#0000ff80"], (style) =>
-      text({ ...dots, ...style }),
-    );
-    pictures(
-      "textEmphasisPosition",
-      ["over right", "over left", "under left", "under right"],
-      (style) => text({ ...dots, ...style }),
-    );
-  }
 
   {
     const lines = (style: Style) => [

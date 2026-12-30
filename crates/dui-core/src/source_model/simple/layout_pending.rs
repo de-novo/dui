@@ -115,8 +115,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::OffsetAnchorY
                 | P::OffsetPositionX
                 | P::OffsetPositionY
-                | P::TextEmphasisMark
-                | P::TextEmphasisPosition
                 | P::TruncationPosition
                 | P::OverlongLineAlign
                 | P::FirstBaselineOffset

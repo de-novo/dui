@@ -728,6 +728,8 @@ JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(
 
 장식선은 전체 길이를 유지한다. 기본값이 아닌 `text-decoration-inset`은 미지원으로 보고한다.
 
+세로 쓰기는 기본 혼합 방향과 옆쓰기 모드를 유지한다. 강조점, 세로쓰기 문자 결합 및 명시적 글리프 방향은 지원하지 않는다.
+
 ## 11. 모델 그리기
 
 렌더러는 `dui-core`의 `SourceModel`을 읽는다. `dui-core`는 I/O가 없고 `wasm32-unknown-unknown`으로 빌드되므로 데스크톱 뷰어와 웹 캔버스가 리더 하나를 함께 쓴다. 모든 속성은 flexbox 엔진에 매핑된다. 참조 대상인 [GPUI](roadmap.md#default-pipeline)는 아래와 같이 매핑한다. 이렇게 그린 카드에는 근사 표시가 붙는다.

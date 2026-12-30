@@ -1411,6 +1411,11 @@ pub const RETIRED_STYLES: &[StyleProperty] = &[
     StyleProperty::BaselineSource,
     StyleProperty::TextDecorationInsetStart,
     StyleProperty::TextDecorationInsetEnd,
+    StyleProperty::TextEmphasisMark,
+    StyleProperty::TextEmphasisPosition,
+    StyleProperty::TextEmphasisColor,
+    StyleProperty::CombinedUprightText,
+    StyleProperty::VerticalGlyphOrientation,
 ];
 
 impl StyleProperty {

@@ -898,6 +898,10 @@ fn a_retired_style_of_a_saved_map_is_reported_unless_it_is_initial() {
     for property in RETIRED_STYLES {
         let style = property.simple().expect("a simple style");
         let (initial, other) = match style.initial {
+            SimpleInitial::Keyword("currentcolor") => (
+                json!({"kind":"keyword","value":"currentcolor"}),
+                json!({"kind":"color","value":"#ff0000"}),
+            ),
             SimpleInitial::Keyword(initial) => {
                 let other = style_keywords(*property)
                     .into_iter()

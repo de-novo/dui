@@ -25,13 +25,11 @@ function forms({ picture, div }: VerticalKit): void {
     ["hiragino", "Hiragino Sans", "国"],
     ["gothic-neo", "Apple SD Gothic Neo", "가"],
   ] as const)
-    for (const verticalGlyphOrientation of ["mixed", "upright"])
-      picture("verticalGlyphOrientation", `${verticalGlyphOrientation}-forms-${name}`, [
+      picture("writingMode", `mixed-forms-${name}`, [
         div(
           {
             ...ground,
             fontFamily,
-            verticalGlyphOrientation,
             height: "150px",
             writingMode: "vertical-rl",
           },

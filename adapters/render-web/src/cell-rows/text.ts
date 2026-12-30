@@ -187,23 +187,6 @@ function breakingRows(): Record<string, CellRow> {
           ),
         ]),
     }),
-    verticalGlyphOrientation: simple("text-orientation", {
-      value: "upright",
-      contrast: "sideways",
-      scene: words({ writingMode: "vertical-rl", height: "90px" }, "Ab 12"),
-    }),
-    combinedUprightText: simple("text-combine-upright", {
-      value: "all",
-      contrast: "none",
-      scene: () =>
-        stage([
-          div({ writingMode: "vertical-rl", height: "90px", background: "#ddddff" }, [
-            span({}, "ab"),
-            target(span({ background: "#ffdddd" }, "12")),
-            span({}, "cd"),
-          ]),
-        ]),
-    }),
     bidiMode: simple("unicode-bidi", {
       value: "bidi-override",
       contrast: "normal",
@@ -220,26 +203,8 @@ function breakingRows(): Record<string, CellRow> {
   };
 }
 
-function emphasisRows(): Record<string, CellRow> {
-  const marked = (style: Style = {}) => words({ lineHeight: "56px", ...style }, "Agj xy");
+function textBoxRows(): Record<string, CellRow> {
   return {
-    textEmphasisMark: simple("text-emphasis-style", {
-      value: "filled dot",
-      contrast: "open triangle",
-      scene: marked(),
-    }),
-    textEmphasisColor: simple("text-emphasis-color", {
-      value: "#ff0000",
-      contrast: "#0000ff",
-      scene: marked({ textEmphasisMark: "filled circle" }),
-    }),
-    textEmphasisPosition: simple("text-emphasis-position", {
-      value: "under right",
-      contrast: "over right",
-      // Left and right place the marks only in vertical text.
-      keywordContrast: { "under left": "over right" },
-      scene: marked({ textEmphasisMark: "filled circle" }),
-    }),
     textBoxTrim: simple("text-box-trim", {
       value: "both",
       contrast: "none",
@@ -259,6 +224,6 @@ export function textRows(): Record<string, CellRow> {
   return {
     ...spacingRows(),
     ...breakingRows(),
-    ...emphasisRows(),
+    ...textBoxRows(),
   };
 }
