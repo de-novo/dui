@@ -28,10 +28,6 @@ jobs:
           git fetch -q --depth=1 origin 876348919aea37736c8d4f31cd68cee5616d882c
           git checkout -q 876348919aea37736c8d4f31cd68cee5616d882c -- crates Cargo.toml Cargo.lock
       - run: cargo test --locked -p dui-loopback -p dui-render-browserless --lib --test page_network --no-run
-      - name: As usual
-        run: |
-          cargo test --locked -p dui-loopback
-          cargo test --locked -p dui-render-browserless --test page_network
       - name: While ports are scarce
         run: |
           sudo sysctl -w net.ipv4.ip_local_port_range="40000 40399"
@@ -42,11 +38,13 @@ jobs:
           while True:
               family, host = random.choice([(socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")])
               one = socket.socket(family)
+              # As the listeners of Rust do. Without it, a port with a closed connection is not given.
+              one.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
               try:
                   one.bind((host, 0)); one.listen(); held.append(one)
               except OSError:
                   one.close()
-              while len(held) > 90:
+              while len(held) > 150:
                   held.pop(random.randrange(len(held))).close()
               time.sleep(0.002)
           P
