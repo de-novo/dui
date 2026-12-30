@@ -164,16 +164,21 @@ pub(super) fn note_empty_page(
     layout: Option<&BoxTree>,
 ) {
     // A script that broke has its own reason.
-    if threw(output) {
-        return;
-    }
-    let is_empty = match layout {
-        Some(layout) => layout_draws_nothing(model, &options.component, layout),
-        None => draws_nothing(model, &Page::of(options)),
-    };
-    if is_empty {
+    if !threw(output) && is_empty_page(model, options, layout) {
         let reason = empty_page_reason(output);
         record_evidence(output, DRAWS_NOTHING, json!(reason));
+    }
+}
+
+/// Whether nothing of `model` can be seen.
+pub(super) fn is_empty_page(
+    model: &SourceModel,
+    options: &ExpandOptions,
+    layout: Option<&BoxTree>,
+) -> bool {
+    match layout {
+        Some(layout) => layout_draws_nothing(model, &options.component, layout),
+        None => draws_nothing(model, &Page::of(options)),
     }
 }
 

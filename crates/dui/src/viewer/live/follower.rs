@@ -272,6 +272,14 @@ impl<'a> Follower<'a> {
                 }
                 self.publish(revision, Update::Picture(outcome, sheets))
             }
+            PageStep::Early(model, times) => {
+                let screen = self.screen;
+                self.change(|state| {
+                    let revision = state.revision;
+                    state.screens.show_early(screen, model, times, revision);
+                })
+            }
+            PageStep::Pending => true,
             PageStep::Computing { inputs, over } => {
                 let screen = self.screen;
                 self.change(|state| state.screens.set_computing(Some(screen), state.revision));

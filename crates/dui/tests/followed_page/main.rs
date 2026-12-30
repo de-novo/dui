@@ -8,6 +8,7 @@ mod developer_server;
 mod echoes;
 mod ended;
 mod greeting;
+mod first_picture;
 mod just_selected;
 mod map_of_routes;
 mod measured_again;
