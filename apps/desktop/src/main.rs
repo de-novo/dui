@@ -10,7 +10,11 @@ mod store;
 mod tokens;
 mod view;
 
-use dui_render_gpui::viewer::{Archive, Viewer};
+use dui_remote_cache::{RequestMode, held};
+use dui_render_gpui::{
+    use_saved_images,
+    viewer::{Archive, Viewer},
+};
 use gpui_kit::{
     AppContext, Bounds, WindowBounds, WindowOptions,
     assets::Assets,
@@ -22,7 +26,15 @@ use serde_json::json;
 use std::env;
 use view::DuiDesktopView;
 
+/// The most bytes of an image that `dui` keeps from another site.
+const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
+
 fn main() {
+    if dui_remote_cache::offline() {
+        use_saved_images(|url| {
+            held(url, MAX_IMAGE_BYTES, RequestMode::NoCors).map(|image| image.bytes)
+        });
+    }
     let mut opts = LaunchOptions::parse(env::args().skip(1));
     let done = if let Some(path) = opts.replay_view.take() {
         replay(opts, &path)
