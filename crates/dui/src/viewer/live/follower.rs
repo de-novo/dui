@@ -6,6 +6,7 @@ use super::{
     missed::missed_answers,
     page::PageStep,
     repair::{Ended, is_overtaken},
+    rest::differs,
 };
 use crate::{
     served_changes::ServedChanges,
@@ -551,6 +552,17 @@ impl<'a> Follower<'a> {
     }
 
     fn accept(&mut self, state: &mut LiveState, update: Update) {
+        // A server can write each document anew, which says nothing about the others.
+        let is_newer = match &update {
+            Update::Picture(outcome, _) => Some(&outcome.inputs),
+            Update::Confirm(facts) => facts.as_ref().map(|facts| &facts.inputs),
+            Update::Unchanged => None,
+        }
+        .is_some_and(|loaded| {
+            let mut loaded = loaded.clone();
+            loaded.retain(|input, _| !input.is_document());
+            differs(&state.answers, &loaded)
+        });
         match update {
             Update::Unchanged if state.turns.hears_only_repeats() => {
                 state.server_repeated();
@@ -593,7 +605,7 @@ impl<'a> Follower<'a> {
                 }
             }
         }
-        state.page_settled();
+        state.page_settled(is_newer);
     }
 }
 

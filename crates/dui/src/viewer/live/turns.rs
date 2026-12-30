@@ -14,6 +14,12 @@ const ECHO_WAIT: Duration = Duration::from_secs(5);
 /// How long after a saved file new words can be about it, also while dui asks. A build can take long.
 const SAVE_WAIT: Duration = Duration::from_secs(10);
 
+/// How many times longer the look after so many `rounds` waits. A single word that comes during a
+/// look happens with any server, and what it is about is not to wait for long.
+fn confirmed_waits(rounds: u32) -> u32 {
+    2_u32.saturating_pow(rounds.saturating_sub(2).min(16))
+}
+
 #[derive(Default)]
 pub(super) struct Turns {
     /// Counts what asks for a look at all screens: words of the server and ends of loading.
@@ -46,8 +52,8 @@ pub(super) struct Turns {
     /// Whether the last look was only for such answers, and nothing loaded since. What the server
     /// repeats then asks for no look any more, or this would never end.
     is_confirming: bool,
-    /// How many looks in a row were only for answers and got new words again. Each waits twice as
-    /// long as the one before: a server can say something else to every question.
+    /// How many looks in a row were only for answers and got new words again. After two of them
+    /// each waits twice as long as the one before: a server can say something else to every question.
     rounds: u32,
     /// Whether saved files are noticed. Without that a save can only be known by a word, which can
     /// hide behind an answer.
@@ -234,7 +240,7 @@ impl Turns {
             let [first, _] = *echoed;
             let waited = now.duration_since(first);
             if self.are_answers(first) {
-                !others_load && waited >= ECHO_WAIT * 2_u32.saturating_pow(self.rounds.min(16))
+                !others_load && waited >= ECHO_WAIT * confirmed_waits(self.rounds)
             } else {
                 waited >= ECHO_WAIT
             }
@@ -466,8 +472,8 @@ mod tests {
         turns.hear(start, false, false, true);
         turns.end_echo(start);
         let mut now = start;
-        for round in 0..6 {
-            let wait = ECHO_WAIT * 2_u32.pow(round);
+        for round in 0..6_u32 {
+            let wait = ECHO_WAIT * [1, 1, 1, 2, 4, 8][round as usize];
             assert_eq!(turns.due(now + wait / 2, false), None, "{round}");
             now += wait;
             assert!(turns.due(now, false).is_some(), "{round}");

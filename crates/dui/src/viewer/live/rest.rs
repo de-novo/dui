@@ -184,7 +184,8 @@ fn take_answers(state: &mut LiveState, shown: &str, answers: ServedAnswers, word
     found_news
 }
 
-fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
+/// Whether something that was asked for `before` has another answer `now`.
+pub(super) fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
     before
         .iter()
         .any(|(input, answer)| now.get(input).is_some_and(|new| new != answer))
@@ -670,12 +671,17 @@ mod tests {
         state.turns.see_saves();
         let news = (state.last_news, state.turns.news());
         for _ in 0..5 {
-            state.page_settled();
+            state.page_settled(false);
         }
         assert_eq!((state.last_news, state.turns.news()), news);
         assert_eq!(state.turns.asked(), None);
-        let asked = until_rest(&mut state, Some("broken"), LiveState::page_settled);
+        let asked = until_rest(&mut state, Some("broken"), |state| {
+            state.page_settled(false)
+        });
         assert_eq!((asked.looks, asked.loads.len()), (1, 0), "{asked:?}");
+        // One that loaded something newer than the others tells that they are old.
+        state.page_settled(true);
+        assert!(state.turns.asked().is_some());
     }
 
     #[test]

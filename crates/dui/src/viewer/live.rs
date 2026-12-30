@@ -485,10 +485,11 @@ impl LiveState {
         self.take_as_word(now, !is_echo);
     }
 
-    /// The shown page came to its end for now, with or without a word of the server.
-    fn page_settled(&mut self) {
+    /// The shown page came to its end for now, with or without a word of the server. When it opens or
+    /// draws by itself, the others are looked at once later, unless it loaded something newer.
+    fn page_settled(&mut self, is_newer: bool) {
         let now = Instant::now();
-        if self.page == Openness::Listening && self.turns.drew_by_itself(now) {
+        if !is_newer && self.turns.drew_by_itself(now) {
             self.screens.set_computing(None, self.revision);
             self.screens.take_echo();
             self.take_as_word(now, false);
