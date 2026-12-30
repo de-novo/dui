@@ -1,7 +1,6 @@
 {
   "undecided": {
-    "style.initialLetterSize=normal": "84 pixels of the letters differ from Chrome's.",
-    "style.mathShift=inherit": "The stage gives every line 24px, which the two sides may add up differently."
+    "style.initialLetterSize=normal": "84 pixels of the letters differ from Chrome's."
   },
   "normalLineHeight": [
     "role.listItem",
