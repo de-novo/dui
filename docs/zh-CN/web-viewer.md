@@ -181,11 +181,13 @@ GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的�
 
 运行 `dui map . --entry src/App.tsx` 从 TSX 源模型提取界面和导航关系。归档保存 `source-model.json`、查看器图、源码位置和未解析的导航。该路径无需服务器、构建产物或浏览器。没有 `dui.json` 时，自动选择 `src/App.tsx` 或 `App.tsx` 中唯一存在的入口。若均不存在，则选择项目根目录及 `src/` 直属目录中唯一的 TSX 模块。在可运行的应用上使用 `dui map . --capture` 获取像素证据。`source-model.json`、`source-inputs.json`、`graph.json` 和 `report.json` 使用紧凑 JSON；`dui show RUN_DIR FILE` 可以按易读形式打印其中任意文件。
 
-依次运行 `npm ci --prefix fixtures/large-router` 和 `dui map fixtures/large-router` 可复现路由检查。检查 `screenDiscovery.routeExecution`、`source-model.json` 中的源码位置和 `source-inputs.json` 中的输入。缺少构建工具或构建中断时，保留静态结果并说明原因。仅凭构建成功无法获得像素证据。
+依次运行 `npm ci --prefix fixtures/large-router` 和 `dui map fixtures/large-router` 可复现路由检查。检查 `screenDiscovery.routeExecution`、`source-model.json` 中的源码位置和 `source-inputs.json` 中的输入。缺少构建工具或构建中断时，保留静态结果并说明原因。仅凭构建成功无法获得像素证据。没有屏幕的地图会在查看器中显示这一原因。缺少生成文件 `routeTree.gen.ts` 的 TanStack Router 应用（例如刚克隆的仓库）没有屏幕：dui 从该文件读取路由，并且不向项目写入任何内容。请先运行一次项目的构建或开发服务器，然后重新生成地图。
 
 Rust 规划入口和路由绑定。同一 Vite 实例的两次构建之间，同一个 `dui` 二进制文件启动的辅助进程读取首次构建的 `.js.map` 文件，最多深入 4 层子目录。它根据真实路径选择项目中位于 `node_modules` 之外的模块，并在多个模块共享组件标识时保留注册顺序。Rust WebAssembly 模块调用项目安装的 Vite，按宿主环境的区域设置对名称排序，并跟踪组件对象的标识、延迟加载器、注册、导航和失败。生成的 ECMAScript 模块传递导入的对象和 JavaScript 调用栈，使源位置仍指向项目。该构建路径仍依赖现有的 TypeScript 包解析器。隔离的工作进程只执行第二次构建完成的包。两次构建和扫描共用 20 秒 CPU 时间和 120 秒总时限。扫描限制为每个映射文件 32 MiB、总计 128 MiB、100,000 个目录项、100,000 个源条目和 8 MiB 注册列表。超出限制则丢弃整个计划。
 
 路由探测、框架清单和 GraphQL 响应结构检查共用同一个有资源限制的进程执行器。它会读取两个输出管道，直到管道关闭或达到实际时间上限。标准输出超过 64 MiB 时，执行器会以 `output-size-cap-exceeded` 拒绝结果。标准错误超过 1 MiB 时，执行器保留开头和末尾各 512 KiB，在中间标记省略的内容，以便查看最后的构建错误。
+
+路由探测与 `vite build` 一样在项目文件夹中构建，因为 Tailwind CSS 3 等插件会在工作目录中查找配置。构建不会在项目中留下任何内容：插件通过 `node:fs` 写入的文件（包括子 Node 进程或 worker 写入的文件）会进入探测的临时文件夹，之后读取同一路径时会得到该文件。导入仅由构建生成的源文件时，也能找到该文件。仍有一些限制：不涵盖插件启动的原生程序；`import.meta.glob` 找不到仅由构建生成的源文件；源代码的静态读取同样看不到它，因此项目中缺少生成的路由树时，地图没有路由。此时地图会指出该文件，并提示先运行一次项目自身的构建或开发服务器。Vite 自身会把打包后的配置放入 `node_modules/.vite-temp`，随后删除。
 
 使用 Rust `1.100.1`、`wasm32-unknown-unknown` 目标、`wasm-bindgen-cli 0.2.130` 和 Node `26` 验证内嵌路由模块。运行 `cargo run --locked -p dui-check --example route-bridge` 逐字节比较生成的绑定和模块。追加 `-- --test` 可在独立的 Node 进程中逐一运行 Rust 用例。仅在改动模块后需要更新生成文件时使用 `-- --write`。
 
@@ -275,7 +277,7 @@ SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `pr
 
 **卡片上的提示。** 当图片已过时、仍在计算或缺失时，卡片上会显示说明以及最多八行原因。提示位于卡片顶部。如果顶部会遮挡内容，而底部同样大小的空间空闲，提示就放在底部，因此短页面仍然可见。在较小的卡片上，如果页面旁只放得下部分行，就只显示这些行。选中的链接始终可见。**Inspect** 选项卡和 `dui desktop` 的面板会完整显示全部原因。在窄窗口的 Web 查看器中，先轻触卡片，再轻触 **Inspect**，或按 Enter 和 `i`。`Current page not drawn` 表示没有服务器当前页面的图片，原因文本会说明为什么。
 
-回放中[离开屏幕的步骤](state-machine.md#replay-departure)优先于模型的边和元素的地址，并始终标为已观测。查看器从该屏幕的已执行模型中读取它。包含所有屏幕的已保存地图只保留诊断，因此其链接为 `Discovered`。目标为树地址（`scoped`）的步骤不关联任何元素。在较窄的 `dui desktop` 窗口中，检查器会遮住地图，直到选择或跟随某个链接。轻触卡片上链接以外的位置会重新打开检查器。屏幕阅读器不会读出底栏的文字。
+回放中[离开屏幕的步骤](state-machine.md#replay-departure)优先于模型的边和元素的地址，在卡片所显示的状态中看到时标为已观测。查看器从该屏幕的已执行模型中读取它，或从包含所有屏幕的已保存地图的 [`departures`](state-machine.md#saved-departures) 中读取。在其他状态中看到的步骤不改变该链接，详细信息会给出那个状态的名称。在有此列表之前保存的地图只有诊断，因此其链接为 `Discovered`。目标为树地址（`scoped`）的步骤不关联任何元素。在较窄的 `dui desktop` 窗口中，检查器会遮住地图，直到选择或跟随某个链接。轻触卡片上链接以外的位置会重新打开检查器。屏幕阅读器不会读出底栏的文字。
 
 ### 只读查看器覆盖情况
 
@@ -321,6 +323,8 @@ npm run --silent check:viewer-coverage -- --summary coverage.json
 每次执行的 `timeEvidence` 记录稳定时刻、工作进程的上限（8 个状态，稳定后 10000 ms）和两个截断标志。`offeredTimes` 的首项必须等于稳定时刻，后续时刻必须在范围内严格递增。所选时刻必须在列表中。覆盖率和就绪度报告的 `timeGroups` 将每次受影响的执行仅计入 `count`、`horizon`、`count+horizon` 或 `missing` 中的一组。就绪度只统计与计划匹配的新执行。证据缺失或矛盾时，包括旧报告缺少标志的情况，添加 `time-evidence-missing`，该次回放不能通过验证。确认超限时仍添加 `truncated-states`。
 
 本地加载器确认模块文件缺失时，`missing-module-entry` 表示客户端入口缺失，`missing-module-dependency` 表示导入的依赖缺失，包括动态导入。入口缺失时，请选择对应的编译输出目录。依赖缺失时，请检查是否已复制完整的构建产物。仅凭应用错误消息、无法访问的路径或没有加载器证据的旧报告，无法确定这两种原因。原有的失败状态和带标记的静态回退结果保持不变。
+
+**没有标记的页面。** 正文中没有元素的页面，只要其中有脚本运行，就会被执行，`head` 中的脚本也算。既没有标记也没有脚本时，不会执行任何内容，卡片会显示 `execution-input-missing`。
 
 **什么都不绘制的页面。** 页面运行后，如果正文中没有任何可见内容，卡片会显示 `execution-mount-unproven` 以及页面什么都不绘制的原因。构建产物的页面与运行中服务器的页面相同。卡片保留带标记的静态预览，其中可能显示已被脚本移除的文本。对构建产物执行 `dui expand --execute` 时，返回的是测量后的模型而不是图片，因此状态仍为 `executed`，并在 `execution.evidence.drawsNothing` 中记录同样的原因。框架内的空页面是外层图片的一部分。参见[什么算作没有内容](../en/source-model.md#shown-state)。
 
@@ -667,7 +671,7 @@ cat "$f/page-face.built.css" >> "$app/catalog.built.css"
 
 在 [macOS 对照测试](https://github.com/de-novo/dui/issues/2371)中，宽度为 167px 时，使用 `system-ui` 会让 **Retry** 换行。使用页面字体时，两个按钮在同一行。其他系统上的字体度量可能不同。
 
-当不带引号的 `system-ui` 选中内置的 Roboto 时，GPUI Web 对能确认字形边界的普通文本段使用宿主测得的宽度。由页面字体提供的字形仍使用该字体。由于轮廓和垂直度量仍来自 Roboto，Web 报告会将 `fontFamily` 标记为 `unrenderable`。如果宿主无法测量某个文本段，或样式明确指定了可变字体轴，报告也会说明查看器需要保留内置字体的宽度。即使两个按钮都使用页面字体，标题或输入框仍可能使用通用字体。桌面查看器保留原有的字体选择方式。此对照测试不改变[支持矩阵](support-matrix.md)的判定。
+当不带引号的 `system-ui` 选中内置的 Roboto 时，GPUI Web 对能确认字形边界的普通文本段使用宿主测得的宽度。由页面字体提供的字形仍使用该字体。由于轮廓和垂直度量仍来自 Roboto，Web 报告会将 `fontFamily` 标记为 `unrenderable`。如果宿主无法测量某个文本段，或样式明确指定了可变字体轴，报告也会说明查看器需要保留内置字体的宽度。即使两个按钮都使用页面字体，标题或输入框仍可能使用通用字体。macOS 系统字体在每个字号下的字距都不同。因此在缩放的卡片上，两个查看器都按页面字号确定字形位置，再缩放这些位置，使文本在卡片中所占的比例保持不变。桌面查看器保留原有的字体选择方式。此对照测试不改变[支持矩阵](support-matrix.md)的判定。
 
 在测量的文本段内，查看器按字形簇调整位置以适应测得的宽度。附加符号随基字符一起移动。无法确定安全边界时，保留内置字体的宽度。
 
@@ -686,7 +690,7 @@ cat "$f/page-face.built.css" >> "$app/catalog.built.css"
 }
 ```
 
-依次运行 `dui map .` 和 `dui open`。卡片显示源码声明并保持未验证。`dui map` 编译组件，并将布局元素和观测到的状态转换连同源文件 SHA-256 一起保存。查看器目前还不显示该预览及其开关（[#2781](https://github.com/de-novo/dui/issues/2781)）。生成地图需要 Node 26 以及 Swift 6 或 Kotlin 2/JDK。打开已保存的地图只需要查看器。保存的预览并非真实的 iOS 或 Android 界面。要在卡片上显示真实界面，请用 `dui map attach` 关联模拟器或设备录制。
+依次运行 `dui map .` 和 `dui open`。卡片显示源码声明并保持未验证。`dui map` 编译组件，并将布局元素和观测到的状态转换连同源文件 SHA-256 一起保存。查看器目前还不显示该预览及其开关（[#2781](https://github.com/de-novo/dui/issues/2781)）。生成地图需要 Swift 6 或 Kotlin 2/JDK。打开已保存的地图只需要查看器。保存的预览并非真实的 iOS 或 Android 界面。要在卡片上显示真实界面，请用 `dui map attach` 关联模拟器或设备录制。
 
 卡片标识由项目、源文件和限定入口名决定。缺少源文件或遇到不支持的调用时，归档会保存原因，查看器目前同样不显示该原因。从相应的本地项目打开归档时还会检查当前声明和源文件摘要。更改后再次运行 `dui map .`。源码预览的原生捕获尝试数和验证数均为零。通过 `dui map attach` 关联原生录制时须指定匹配的快照 ID 和屏幕 ID。所选宽度下没有截图的原生源码卡片会按录制本身的宽度显示该录制。仓库中的示例即是如此。**Source preview native captures** 工作流不加修改地用 SwiftUI 构建 `fixtures/source-preview/Settings.swift`，用 Jetpack Compose 构建 `Settings.kt`，并在 iPhone 模拟器和 Android 模拟器上截图。每张图片连同源文件、宿主与图片 SHA-256、设备、操作系统和工作流运行记录保存在 `fixtures/source-preview-native/recordings/`。Pages 演示会关联这些截图；若截图后源文件发生变化则构建失败。
 

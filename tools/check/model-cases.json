@@ -1,6 +1,78 @@
 [
   {
     "suite": "archive",
+    "name": "screen departure",
+    "valid": true,
+    "edits": [
+      {"set": "/screens/0/departures", "value": [{"state": "default", "replay": "open-settings", "step": 1, "action": "click", "element": "src/Orders.tsx#Orders@0", "route": "/settings", "to": {"kind": "screen", "screen": "route:/settings"}, "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []}}]}
+    ]
+  },
+  {
+    "suite": "archive",
+    "name": "screen departure without element",
+    "valid": true,
+    "edits": [
+      {"set": "/screens/0/departures", "value": [{"state": "default", "replay": "open-settings", "step": 1, "action": "click", "route": "/settings", "to": {"kind": "screen", "screen": "route:/settings"}, "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []}, "elementReason": "treeAddress"}]}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen departures empty",
+    "valid": false,
+    "edits": [
+      {"set": "/screens/0/departures", "value": []}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen departure without state",
+    "valid": false,
+    "edits": [
+      {"set": "/screens/0/departures", "value": [{"replay": "open-settings", "step": 1, "action": "click", "element": "src/Orders.tsx#Orders@0", "route": "/settings", "to": {"kind": "screen", "screen": "route:/settings"}, "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []}}]}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen departure with empty state",
+    "valid": false,
+    "edits": [
+      {"set": "/screens/0/departures", "value": [{"state": "", "replay": "open-settings", "step": 1, "action": "click", "element": "src/Orders.tsx#Orders@0", "route": "/settings", "to": {"kind": "screen", "screen": "route:/settings"}, "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []}}]}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen departure with element and reason",
+    "valid": false,
+    "edits": [
+      {"set": "/screens/0/departures", "value": [{"state": "default", "replay": "open-settings", "step": 1, "action": "click", "element": "src/Orders.tsx#Orders@0", "route": "/settings", "to": {"kind": "screen", "screen": "route:/settings"}, "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []}, "elementReason": "missing"}]}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen departure without element or reason",
+    "valid": false,
+    "edits": [
+      {"set": "/screens/0/departures", "value": [{"state": "default", "replay": "open-settings", "step": 1, "action": "click", "route": "/settings", "to": {"kind": "screen", "screen": "route:/settings"}, "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []}}]}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen departure with unknown reason",
+    "valid": false,
+    "edits": [
+      {"set": "/screens/0/departures", "value": [{"state": "default", "replay": "open-settings", "step": 1, "action": "click", "route": "/settings", "to": {"kind": "screen", "screen": "route:/settings"}, "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []}, "elementReason": "other"}]}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen departure with a value",
+    "valid": false,
+    "edits": [
+      {"set": "/screens/0/departures", "value": [{"state": "default", "replay": "open-settings", "step": 1, "action": "click", "element": "src/Orders.tsx#Orders@0", "route": "/settings", "to": {"kind": "screen", "screen": "route:/settings"}, "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []}, "value": "x"}]}
+    ]
+  },
+  {
+    "suite": "archive",
     "name": "screen shown state",
     "valid": true,
     "edits": [{"set": "/screens/0/shownState", "value": {"name": "@empty", "reason": "it draws nothing while it waits for GET /orders"}}]

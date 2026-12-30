@@ -386,6 +386,8 @@ struct Span {
     top: f64,
     bottom: f64,
     atoms: Option<(usize, usize)>,
+    /// A forced break comes between this box and the content before it.
+    after_forced: bool,
     kind: SpanKind,
     /// The cloned block-start and block-end edges of the clone boxes around this one.
     outer_clone: (f64, f64),
@@ -562,6 +564,7 @@ impl Flow {
         let top = node.y - origin_y;
         let bottom = top + node.height;
         self.ask_break(own.style.break_before.as_deref());
+        let after_forced = self.pending_forced;
         let first = self.atoms.len();
         let edges = (
             node.border.top + node.padding.top,
@@ -624,6 +627,7 @@ impl Flow {
                 top,
                 bottom,
                 atoms,
+                after_forced,
                 kind,
                 outer_clone,
             },
@@ -927,6 +931,13 @@ struct Placed {
     index_in_row: usize,
 }
 
+impl Placed {
+    /// Whether the flow position `top` is not below the end of the column.
+    fn holds(&self, top: f64) -> bool {
+        top - self.start + self.offset <= self.height + EPS
+    }
+}
+
 /// The layout of a container's columns.
 #[derive(Clone, Debug)]
 pub(super) struct Plan {
@@ -1112,8 +1123,11 @@ pub(super) fn plan(container: &BoxNode, facts: &Facts, spec: Spec) -> Result<Pla
 }
 
 impl Plan {
-    fn columns_of(&self, atoms: Option<(usize, usize)>, top: f64) -> Option<(usize, usize)> {
-        match atoms {
+    /// The first and last column of a box. One without height where a column ends is still in
+    /// that column when it fits there and no forced break comes before it (measured in
+    /// Chrome 159).
+    fn columns_of(&self, span: &Span) -> Option<(usize, usize)> {
+        match span.atoms {
             Some((first, last)) => {
                 let start = self
                     .columns
@@ -1129,8 +1143,16 @@ impl Plan {
                 let index = self
                     .columns
                     .iter()
-                    .rposition(|column| column.start <= top + EPS)
+                    .rposition(|column| column.start <= span.top + EPS)
                     .or_else(|| (!self.columns.is_empty()).then_some(0))?;
+                let column = &self.columns[index];
+                let at_break = column.index_in_row > 0
+                    && (column.start - span.top).abs() <= EPS
+                    && !span.after_forced;
+                let index = match index.checked_sub(1) {
+                    Some(before) if at_break && self.columns[before].holds(span.top) => before,
+                    Some(_) | None => index,
+                };
                 Some((index, index))
             }
         }
@@ -1294,7 +1316,7 @@ fn apply_box(node: &mut BoxNode, plan: &Plan, origin: (f64, f64)) {
     let Some(span) = plan.spans.get(&node.id) else {
         return;
     };
-    let Some((first, last)) = plan.columns_of(span.atoms, span.top) else {
+    let Some((first, last)) = plan.columns_of(span) else {
         return;
     };
     if first == last || span.kind == SpanKind::Whole {

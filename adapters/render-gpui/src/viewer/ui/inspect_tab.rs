@@ -426,6 +426,13 @@ impl Viewer {
                 .child(p.notice(12., self.destination_label(&link)))
                 .children(link.address_note().map(|text| p.notice(12., text)));
         }
+        let departures = self.departure_lines();
+        if !departures.is_empty() {
+            let lines = departures.into_iter().map(|line| p.notice(12., line));
+            body = body
+                .child(heading("Where replays left this screen", p.secondary))
+                .children(lines);
+        }
         for Line { text, tone } in self.node_issues(card, frame, &node.unresolved) {
             let line = div().child(text);
             body = body.child(match tone {

@@ -2,17 +2,16 @@ name: Source style
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # main.yml runs this for main.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  # A new commit on the same pull request cancels the superseded run. On main the running commit
-  # finishes and only the newest waiting push is kept, so main always reaches a result.
-  # Each manual run has its own group.
-  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  # A new commit on the same pull request cancels the superseded run. Each manual run has its own
+  # group. The name is written out because in a called workflow `github.workflow` is the caller.
+  group: Source style-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -68,23 +67,6 @@ jobs:
         run: |
           rustc --edition=2024 --test apps/desktop/src/screen_graph.rs -o "$RUNNER_TEMP/screen-graph-tests"
           "$RUNNER_TEMP/screen-graph-tests"
-      - name: Check Cargo workspace dependency inheritance
-        run: |
-          python3 - <<'PYTHON'
-          import json, subprocess, tomllib
-          from pathlib import Path
-          workspace = json.loads(subprocess.check_output(
-              ["cargo", "metadata", "--locked", "--no-deps", "--format-version=1"]
-          ))
-          for package in workspace["packages"]:
-              path = Path(package["manifest_path"])
-              manifest = tomllib.loads(path.read_text())
-              for table in [manifest, *manifest.get("target", {}).values()]:
-                  for kind in ["dependencies", "build-dependencies", "dev-dependencies"]:
-                      for name, spec in table.get(kind, {}).items():
-                          if not isinstance(spec, dict) or spec.get("workspace") is not True:
-                              raise SystemExit(f"{path}: inherit {name} from workspace.dependencies")
-          PYTHON
       - run: npm run deps:check
       - run: npm run check:deps
       - run: npm run check:style
@@ -210,6 +192,7 @@ jobs:
           cargo test --locked -p dui-check --example check-inspect
           cargo test --locked -p dui-check --example chrome-measure
           cargo test --locked -p dui-check --example compiler-oracles
+          cargo test --locked -p dui-check --example document-structure
           cargo test --locked -p dui-check --example flutter_theme
           cargo test --locked -p dui-check --example ios-panels
           cargo test --locked -p dui-check --example marker-oracle

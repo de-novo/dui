@@ -9,7 +9,7 @@ use std::{
 };
 
 /// What a developer build prints when it starts a page.
-const RUNS: &str = "a page runs on the Rust DOM";
+pub const RUNS: &str = "a page runs on the Rust DOM";
 const MISSING: &str = "the Rust DOM has no ";
 /// The tests that started a page in the last recorded run. Fewer means that the count lost some,
 /// not that the Rust DOM got better. Change it with the tests, and say why in the pull request.
@@ -18,19 +18,9 @@ const PAGES: usize = 606;
 /// Runs the suites on one DOM after the other. Failing tests are a result, not an error.
 pub fn run(folder: &Path) -> Result<String> {
     fs::create_dir_all(folder)?;
-    let log = |name: &str, switch: &str| -> Result<String> {
-        let file = folder.join(name);
-        let out = File::create(&file)?;
-        Command::new(env!("CARGO"))
-            .args(["test", "--locked", "-p", "dui-render-browserless"])
-            .args(["--no-fail-fast", "--", "--show-output"])
-            .env("DUI_RUST_DOM", switch)
-            .stderr(out.try_clone()?)
-            .stdout(out)
-            .status()?;
-        Ok(fs::read_to_string(file)?)
-    };
-    let (table, pages) = table(&log("jsdom.log", "0")?, &log("rust.log", "1")?);
+    let (jsdom, _) = log(folder, "jsdom.log", "0", &["--show-output"])?;
+    let (rust, _) = log(folder, "rust.log", "1", &["--show-output"])?;
+    let (table, pages) = table(&jsdom, &rust);
     if pages < PAGES {
         print!("{table}");
         return Err(format!("only {pages} tests start a page, and there were {PAGES}").into());
@@ -38,25 +28,80 @@ pub fn run(folder: &Path) -> Result<String> {
     Ok(table)
 }
 
+/// Runs the tests of the document worker with these arguments. Answers what they and Cargo print,
+/// and whether all went well.
+pub fn log(folder: &Path, name: &str, switch: &str, arguments: &[&str]) -> Result<(String, bool)> {
+    let file = folder.join(name);
+    let out = File::create(&file)?;
+    let status = Command::new(env!("CARGO"))
+        .args(["test", "--locked", "-p", "dui-render-browserless"])
+        .args(["--no-fail-fast", "--"])
+        .args(arguments)
+        .env("DUI_RUST_DOM", switch)
+        .stderr(out.try_clone()?)
+        .stdout(out)
+        .status()?;
+    Ok((fs::read_to_string(file)?, status.success()))
+}
+
 #[derive(Default, Debug, PartialEq)]
-struct Test {
-    passed: bool,
-    output: String,
+pub struct Test {
+    pub passed: bool,
+    pub output: String,
+}
+
+/// The suite that a line of Cargo starts.
+fn suite(line: &str) -> Option<String> {
+    let name = line.trim_start().strip_prefix("Running ")?;
+    let name = name.trim_start_matches("unittests ");
+    Some(name.split(' ').next().unwrap_or_default().to_owned())
+}
+
+/// The tests that the programs have, from a log of `--list --format terse`.
+pub fn names(log: &str) -> BTreeSet<(String, String)> {
+    let mut all = BTreeSet::new();
+    let mut now = String::new();
+    for line in log.lines() {
+        if let Some(name) = suite(line) {
+            now = name;
+        } else if let Some(name) = line.strip_suffix(": test") {
+            all.insert((now.clone(), name.to_owned()));
+        }
+    }
+    all
+}
+
+/// The tests of a log that did not run because they are ignored.
+pub fn ignored(log: &str) -> BTreeSet<(String, String)> {
+    let mut all = BTreeSet::new();
+    let mut now = String::new();
+    for line in log.lines() {
+        if let Some(name) = suite(line) {
+            now = name;
+        } else if let Some((name, "ignored")) =
+            result(line).map(|(name, result)| (name, result.split(',').next().unwrap_or_default()))
+        {
+            all.insert((now.clone(), name.to_owned()));
+        }
+    }
+    all
+}
+
+/// The name of a test and how it ended.
+fn result(line: &str) -> Option<(&str, &str)> {
+    let (name, result) = line.strip_prefix("test ")?.rsplit_once(" ... ")?;
+    Some((name.strip_suffix(" - should panic").unwrap_or(name), result))
 }
 
 /// The tests of a log by suite and name. An ignored test is not among them.
-fn tests(log: &str) -> BTreeMap<(String, String), Test> {
+pub fn tests(log: &str) -> BTreeMap<(String, String), Test> {
     let mut all: BTreeMap<_, Test> = BTreeMap::new();
     let (mut suite, mut open) = (String::new(), None);
     for line in log.lines() {
-        if let Some(rest) = line.trim_start().strip_prefix("Running ") {
-            let name = rest.trim_start_matches("unittests ");
-            suite = name.split(' ').next().unwrap_or_default().to_owned();
+        if let Some(name) = self::suite(line) {
+            suite = name;
             open = None;
-        } else if let Some((name, result)) = line
-            .strip_prefix("test ")
-            .and_then(|rest| rest.rsplit_once(" ... "))
-        {
+        } else if let Some((name, result)) = result(line) {
             let passed = result == "ok";
             if passed || result == "FAILED" {
                 let key = (suite.clone(), name.to_owned());
@@ -76,7 +121,7 @@ fn tests(log: &str) -> BTreeMap<(String, String), Test> {
 }
 
 /// The APIs that a test needed and did not find, without the stack.
-fn missing(output: &str) -> BTreeSet<&str> {
+pub fn missing(output: &str) -> BTreeSet<&str> {
     let after = output.split(MISSING).skip(1);
     // A panic shows the message with its line ends written out.
     after
@@ -131,6 +176,23 @@ pub fn table(jsdom: &str, rust: &str) -> (String, usize) {
         let _ = writeln!(out, "\nOnly on the Rust DOM:\n{}", only.join("\n"));
     }
     (out, all)
+}
+
+#[test]
+fn an_ignored_test_is_found_with_and_without_a_reason() {
+    let log = "     Running tests/served.rs (target/b)\n\
+        test one ... ignored\ntest two ... ignored, too slow\ntest three ... ok\n";
+    let served = |name: &str| ("tests/served.rs".to_owned(), name.to_owned());
+    assert_eq!(ignored(log), [served("one"), served("two")].into());
+}
+
+#[test]
+fn a_test_that_should_panic_has_its_own_name() {
+    let log = "     Running tests/served.rs (target/b)\n\
+        test one - should panic ... ok\ntest two - should panic ... ignored\n";
+    let served = |name: &str| ("tests/served.rs".to_owned(), name.to_owned());
+    assert!(tests(log)[&served("one")].passed);
+    assert_eq!(ignored(log), [served("two")].into());
 }
 
 #[test]

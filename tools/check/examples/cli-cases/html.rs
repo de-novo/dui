@@ -101,10 +101,10 @@ pub(super) fn check(c: &Case) -> Result<Value> {
     fs::write(run.join("report.json"), report.to_string())?;
 
     let exported = c.dir.path().join("locale-products");
-    // The export is still part of the Pages build in TypeScript.
     let reply = output(
-        Command::new("node")
-            .arg("scripts/check-html-model.mts")
+        Command::new("cargo")
+            .args(["run", "--quiet", "--locked", "-p", "dui-check"])
+            .args(["--example", "showcase", "--", "export-captured-model"])
             .args([run, &exported, &c.dir.path().join("home")])
             .env("DUI_BIN", &c.binary)
             .current_dir(env::current_dir()?),

@@ -9,7 +9,6 @@
 //! `DUI.png.json` is the report of `draw-models` with `DUI_DRAW_BOXES`.
 
 mod capture;
-mod chrome;
 mod colors;
 mod compare;
 mod drawings;
@@ -52,7 +51,7 @@ fn target(line: &str) -> Result<capture::Target, String> {
 fn capture_all(script: &str, list: &str) -> Result<bool, String> {
     let program = env::var("DUI_CHROME").map_err(|_| "DUI_CHROME is not set")?;
     let (script, list) = (read(script)?, read(list)?);
-    let mut chrome = chrome::Chrome::start(&program, &[])?;
+    let mut chrome = dui_chromium::Chrome::start(&program, &["--hide-scrollbars"])?;
     let version = chrome.call(None, "Browser.getVersion", json!({}))?;
     println!("{}", version["product"].as_str().unwrap_or_default());
     let mut good = true;

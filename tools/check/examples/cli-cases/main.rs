@@ -34,6 +34,7 @@ mod browserless;
 )]
 mod chrome;
 mod comments;
+mod components;
 mod compose;
 mod design;
 mod desktop;
@@ -483,12 +484,12 @@ fn main() -> Result<()> {
     } else {
         Vec::new()
     };
-    let folder = ["web-frameworks", "native-map-viewer"]
+    let folder = ["component-capture", "web-frameworks", "native-map-viewer"]
         .contains(&case)
         .then(|| {
             (!rest.is_empty())
                 .then(|| rest.remove(0))
-                .ok_or("pass an installed Astro toolchain (see web-frameworks.yml) or an archive")
+                .ok_or("pass an installed Astro toolchain (see web-frameworks.yml), an archive or a new output directory")
         })
         .transpose()?;
     let binary = rest
@@ -505,7 +506,7 @@ fn main() -> Result<()> {
         );
     let mut c = Case::new(binary.canonicalize()?)?;
     c.limit = match case {
-        "compose" => Some(Duration::from_secs(90)),
+        "component-capture" | "compose" => Some(Duration::from_secs(90)),
         "dispatch" | "map-mocks" => Some(Duration::from_secs(120)),
         "viewer-at-rest" => Some(Duration::from_secs(35)),
         // The first Xcode build of the fixture is slow.
@@ -521,6 +522,10 @@ fn main() -> Result<()> {
         "branch-diff" => branches::check(&c)?,
         "browserless-map" => browserless::check(&c)?,
         "comments" => comments::check(&c)?,
+        "component-capture" => {
+            components::capture(&c, Path::new(&folder.ok_or("missing output directory")?))?
+        }
+        "component-preview" => components::check(&c)?,
         "compose" => compose::check(&c)?,
         "design-audit" => design::check(&c)?,
         "desktop-search" => desktop::search(&c)?,
@@ -568,6 +573,7 @@ fn main() -> Result<()> {
         "viewer" => embedded::check(&c)?,
         "viewer-at-rest" => rest::check(&c)?,
         "viewer-links" => links::check(&c)?,
+        "viewer-observed-link" => links::check_observed(&c)?,
         "viewer-parameter-link" => links::check_parameter(&c)?,
         "viewer-renders" => maps::renders(&c)?,
         "web-frameworks" => {

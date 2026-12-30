@@ -1,6 +1,10 @@
 //! The published demo: its staged copy and the evidence for its screens.
 mod evidence;
+pub(crate) mod export;
+mod projection;
 pub(crate) mod stage;
+#[cfg(test)]
+mod tests;
 
 use crate::Result;
 use serde_json::Value;
@@ -34,3 +38,11 @@ fn string<'a>(value: &'a Value, key: &str) -> Result<&'a str> {
         .as_str()
         .ok_or_else(|| format!("Expected a string {key}").into())
 }
+
+/// The items of a list that may be absent.
+fn list<'a>(value: &'a Value, key: &str) -> &'a [Value] {
+    value[key].as_array().map_or(&[], Vec::as_slice)
+}
+
+/// The expanded models in the order of `VIEWPORTS`.
+const MODELS: [&str; 2] = ["expanded-model.json", "expanded-model-1440x920.json"];

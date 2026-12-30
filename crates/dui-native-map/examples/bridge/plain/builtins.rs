@@ -1,6 +1,7 @@
 //! What the rules ask of their host itself, answered on plain values.
 //! bridge/surroundings/builtins.rs asks Node the same questions.
 use super::*;
+use dui_native_map::foundation::fact::FactValue as F;
 use std::{cell::RefCell, collections::HashMap, path::Path};
 
 thread_local! {
@@ -18,6 +19,10 @@ pub(super) fn lasting(name: &str, make: impl FnOnce() -> Outcome) -> Outcome {
 /// A lasting value that an earlier step made.
 pub(super) fn host(name: &str) -> Js {
     LASTING.with_borrow(|all| all.get(name).cloned().map_or(NONE, hold))
+}
+/// The value of an Android attribute that sets nothing. It is always the same.
+pub(super) fn nothing() -> Js {
+    lasting("nothing", || Ok(fresh())).unwrap_or(NONE)
 }
 pub(super) fn nil() -> Js {
     hold(Value::Null)
@@ -68,9 +73,9 @@ pub(super) fn checked_method(target: Js, name: &str, args: &[Js], source: &str) 
 /// What the shipped crate answers, in the form in which the Node tools ask it.
 pub(super) fn reply(request: &dui_native_map::FactValue) -> Result<dui_native_map::FactValue, Js> {
     let sent = || {
-        let request = serde_json::to_vec(request)?;
+        let request = compact(request);
         let reply = crate::REGISTER.with(|register| match register {
-            Ok(register) => crate::convert(register, &request),
+            Ok(register) => crate::convert(register, request.as_bytes()),
             Err(error) => panic!("the register of the converters: {error:?}"),
         })?;
         serde_json::from_slice(&reply)
@@ -128,4 +133,70 @@ pub(super) fn missing(message: Js) -> Js {
 pub(super) fn answer(request: Js) -> Outcome {
     let reply = wire(request)?;
     Ok(if null(reply) { NONE } else { reply })
+}
+/// The message of a fact that nobody gave. Any other failure stays one.
+pub(super) fn reason_of(failed: Js) -> Outcome {
+    match string_value(failed).strip_prefix("Error: ") {
+        Some(reason) => Ok(text(reason)),
+        None => Err(failed),
+    }
+}
+/// What a map holds for a value.
+pub(super) fn found_in(map: Js, key: Js) -> Outcome {
+    let pair = entries(map).find(|&pair| equal(at(pair, 0), key));
+    Ok(pair.map_or(NONE, |pair| at(pair, 1)))
+}
+/// What `typeof` answers.
+pub(super) fn kind(v: Js) -> Js {
+    text(match value(v) {
+        Value::Missing => "undefined",
+        Value::Bool(_) => "boolean",
+        Value::Number(_) => "number",
+        Value::Text(_) => "string",
+        Value::Operation(_) => "function",
+        Value::Null | Value::Instant(_) | Value::List(_) | Value::Record(_) => "object",
+    })
+}
+/// The JSON of a value. Nothing has none.
+pub(super) fn serialize(v: Js) -> Outcome {
+    if matches!(value(v), Value::Missing | Value::Operation(_)) {
+        return Ok(NONE);
+    }
+    Ok(text(&compact(&facts::fact_of(&value(v)))))
+}
+/// The items of a list or the signs of a text, at most `most` of them. `refusal` is what the
+/// failure says about any other value.
+pub(super) fn items(source: Js, refusal: &str, most: Option<u32>) -> Outcome {
+    let all = if is_string(source) {
+        let out = array();
+        push(out, source)?;
+        out
+    } else if is_array(source) {
+        source
+    } else {
+        return Err(failure("TypeError", refusal));
+    };
+    let most = most.map_or(f64::INFINITY, f64::from);
+    Ok(slice(all, 0., most))
+}
+/// The JSON of a fact as the Node tools write it: a whole number has no fraction, because a reader
+/// can tell `1` from `1.0`.
+fn compact(fact: &F) -> String {
+    let quoted = |text: &str| serde_json::Value::from(text).to_string();
+    match fact {
+        F::Null => "null".to_owned(),
+        F::Bool(value) => value.to_string(),
+        F::Number(number) => dui_native_map::foundation::number::js_text(number.value),
+        F::Text(value) => quoted(value),
+        F::List(items) => {
+            let items: Vec<_> = items.iter().map(compact).collect();
+            format!("[{}]", items.join(","))
+        }
+        F::Record(fields) => {
+            let member =
+                |(name, value): &(String, F)| format!("{}:{}", quoted(name), compact(value));
+            let members: Vec<_> = fields.iter().map(member).collect();
+            format!("{{{}}}", members.join(","))
+        }
+    }
 }

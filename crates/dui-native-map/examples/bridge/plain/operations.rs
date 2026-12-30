@@ -13,6 +13,8 @@ pub(crate) enum Operation {
     },
     /// The name under which the tables of this platform list a class.
     ClassName { platform: Value },
+    /// A step of the rules around an element, with what it holds.
+    Around { step: String, held: Value },
     /// An operation of the words, with the values that it holds.
     Words { speech: Speech, held: Vec<Value> },
 }
@@ -26,6 +28,10 @@ impl Operation {
     }
     pub(crate) fn run(&self, args: &[Js]) -> Result<Value, String> {
         match self {
+            Self::Around { step, held } => {
+                let made = super::around::run(step, hold(held.clone()), list(args));
+                made.map(value).map_err(string_value)
+            }
             Self::Words { speech, held } => {
                 let all = held.iter().cloned().map(hold);
                 let all: Vec<_> = all.chain(args.iter().copied()).collect();
