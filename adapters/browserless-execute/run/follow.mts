@@ -95,13 +95,12 @@ export async function followServer(progress: Progress, write: Write) {
     };
     const next = nextDocument();
     const fails = failures();
-    // A page can start without another look, and its card says that it did not.
+    const isRedrawn = changed || style !== scrollStyleRevision || controls !== controlStateRevision;
+    // What the card says of the page can be over without another look.
     const begins = waited && awaitedStart() === null;
-    const isRedrawn =
-      begins || changed || style !== scrollStyleRevision || controls !== controlStateRevision;
     const outcome = rules.dui_follow_outcome(
       !!next,
-      isRedrawn,
+      isRedrawn || begins,
       failed.length,
       fails.length,
       fails.every((error, at) => error === failed[at]),
