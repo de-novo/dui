@@ -447,7 +447,12 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     start();
     let at = 0;
     for (let i = 0; i < values.length; i++) at = put(i, values[i], at);
-    run(values.length);
+    try {
+      run(values.length);
+    } catch (error) {
+      // Rust stopped in the middle, so its document can be half changed. No page can go on with it.
+      worker.refused(error as Error);
+    }
     return read();
   }
 
