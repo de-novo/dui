@@ -3,17 +3,7 @@
 // the fonts every capture machine has.
 import type { Json } from "../cells.js";
 import { scalarCss } from "../fixturelib.js";
-import {
-  div,
-  el,
-  row,
-  simple,
-  span,
-  stage,
-  target,
-  type CellRow,
-  type Style,
-} from "./kit.js";
+import { div, el, row, simple, span, stage, target, type CellRow, type Style } from "./kit.js";
 
 const px = (amount: number): Json => ({ value: amount, unit: "px" });
 
