@@ -212,7 +212,7 @@ impl Parser {
             // HTML Standard §13.2.6.4.19 and §13.2.6.4.22: blank text after the body goes on
             // in the element that was open at its end.
             if self.body_index.is_some() {
-                return self.body_end.map(|(parent, _)| parent);
+                return self.body_end;
             }
             // §13.2.6.4.6: after the head it is a child of the root element. Before the head,
             // §13.2.6.4.2 and §13.2.6.4.3 ignore it.
