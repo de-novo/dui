@@ -91,6 +91,7 @@ fn record_facts(
         capped_column_minimum: builder
             .capped_column_items
             .contains(&u64::from(record.taffy)),
+        cell_end: builder.cell_ends.get(&u64::from(record.taffy)).copied(),
         inline_size_contained: builder.contained.contains(&record.model_id),
         layout_contained: builder.layout_contained.contains(&record.model_id),
         inline_size_input_proven: container_type_establishes(
@@ -142,6 +143,7 @@ fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
         scrollbar_block_unknowns: Vec::new(),
         max_lines: None,
         pretty_wrapped: false,
+        cell_end: None,
         inline_size_contained: false,
         layout_contained: false,
         capped_column_minimum: false,

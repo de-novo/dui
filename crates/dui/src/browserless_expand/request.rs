@@ -71,6 +71,8 @@ pub struct ExecuteOptions {
     pub virtual_clock: bool,
     pub bootstrap_js: Option<PathBuf>,
     pub base_url: Option<String>,
+    /// dui made up a part of the address in `base_url`.
+    pub made_up_address: bool,
     /// The route whose screen to execute when the component is the screen of several routes.
     pub route: Option<String>,
     pub timeout_ms: Option<u64>,

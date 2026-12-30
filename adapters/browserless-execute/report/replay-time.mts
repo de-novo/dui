@@ -39,6 +39,7 @@ import {
 import { sha256Hex } from "../host/digest.mjs";
 import { isText } from "../host/node-type.mts";
 import { hostObserver } from "../host/observers.mts";
+import type { HostObserver } from "../host/observers.mts";
 import { liveResizeEnabled } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import {
@@ -135,7 +136,7 @@ type TextBatch = {
   scrollX: number;
   scrollY: number;
   boxes: Record<string, Box> | null | undefined;
-  observer: MutationObserver;
+  observer: HostObserver;
 };
 let textBatch: TextBatch | undefined;
 

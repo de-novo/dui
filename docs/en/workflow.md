@@ -231,6 +231,8 @@ flowchart LR
 
 **Checks that apply** — the CI checks in [Architecture §6.2](architecture.md#62-automated-checks-ci-fails-on-any-violation): workspace lints, core purity, `npm run check:deps`, `npm run check:licenses`, `npm run support:matrix -- --check` freshness, and fixtures. When crate sources, Cargo manifests or other inputs that Rust builds and tests read change, the `Rust workspace tests` workflow runs `cargo test --locked --workspace`; this covers the touched crates' tests and `insta` snapshots, including every `dui` integration test target. Docs-only PRs need no CI; the author checks that links resolve and that the three languages keep the same structure (below). A failing check is fixed in the code, never by loosening the check.
 
+**Draft PRs run a part of the checks**. On a draft, `Source style` runs only `style-source`, and `Rust workspace tests` tests only the changed crates, without `browserless_expand_cli`. Leaving draft runs all checks on the same commit, so leave draft as soon as the work is ready for a full check. A draft has no check named `cargo test --locked --workspace`, `style` or `render-web`. GitHub can drop the event when a push and leaving draft come within seconds of each other. If these names do not appear, turn the PR into a draft and back.
+
 **Compare PR captures locally**. Build `dui` in the clean base checkout. From the head checkout run `cargo run --locked -p dui-check --example pr-captures -- DUI BASE_DIR HEAD_DIR BASE_SHA HEAD_SHA`. Pass the base executable, both checkout paths and both full commit IDs. Set `DUI_CHROMIUM` for this opt-in verification. The Rust driver runs the same executable on both sides, prepares the Workspace build from indexed files and checks each archive in a fresh home. Exit `0` means no new regressions, `2` means inconclusive and `5` means a regression. A project present on only one side is listed separately. Run `cargo test --locked -p dui-check --example pr-captures` for the offline cases.
 
 **PR verification edits (decided 2026-12-12, [#1041](https://github.com/de-novo/dui/issues/1041))** — `.github/workflows/pr-verification.yml` keeps `pull_request` `edited` in its trigger types, `permissions: contents: read`, and its single non-skipping `Compare base and head captures` job. GitHub has no separate base-retarget trigger and lets authors change `title`, `body`, and `base` together; omitting `edited` drops retarget coverage, workflow-level concurrency applies before job guards, conditional `skipped` jobs count as passing and can mask prior failures, and there is no atomic, unprivileged way under `contents: read` to prove and reuse an authoritative verdict for a `(PR, base ref, base SHA, head SHA, verifier)` tuple across concurrent runs, re-runs, base advances, and fork PRs.
@@ -265,6 +267,8 @@ Any future change that reuses results across metadata-only edits must preserve r
 1. All required checks pass.
 2. No merge conflicts with `main`.
 3. No unresolved review blockers.
+
+For the first condition, `cargo test --locked --workspace`, `style` and `render-web` must each be green on the exact head commit. A missing, skipped or cancelled check is not a pass: run it again. `cargo test --locked --workspace` may be missing only when the PR changes no file that starts `Rust workspace tests`.
 
 Then the lead (the maintainer, or an agent assigned to the repo) may merge without further approval. One PR, one purpose.
 

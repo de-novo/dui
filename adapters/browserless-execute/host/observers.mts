@@ -272,7 +272,19 @@ export function installObservers(page: Page) {
   });
 }
 
-export function hostObserver(page: Page, callback: MutationCallback): MutationObserver {
+/** What the worker reads from a record of its own observer. The document in Rust gives only these. */
+export interface HostRecord extends Pick<
+  MutationRecord,
+  "type" | "target" | "attributeName" | "attributeNamespace" | "oldValue"
+> {
+  readonly addedNodes: ArrayLike<Node> & Iterable<Node>;
+  readonly removedNodes: ArrayLike<Node> & Iterable<Node>;
+}
+export interface HostObserver extends Pick<MutationObserver, "observe" | "disconnect"> {
+  takeRecords(): HostRecord[];
+}
+
+export function hostObserver(page: Page, callback: (records: HostRecord[]) => void): HostObserver {
   // A monitor may start after an application has replaced the public
   // prototype, e.g. when a shadow root is attached. Keep the IDL methods
   // private to this handle so that observing it cannot run page code.
