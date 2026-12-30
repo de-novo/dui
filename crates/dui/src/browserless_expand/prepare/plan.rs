@@ -264,7 +264,7 @@ impl<'r> RoutedRequest<'r> {
             shell,
             base_url,
             mock_route_input: mock_route_input || options.made_up_address,
-            timeout: Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1)),
+            timeout: options.cpu_limit(),
             memory_cap_bytes: options
                 .memory_mebibytes
                 .unwrap_or(384)
@@ -522,6 +522,7 @@ impl<'r> RoutedRequest<'r> {
             served: self.options.served,
             served_address: self.options.served_address,
             is_missing_page: self.options.is_missing_page,
+            time_zone: self.options.time_zone.clone(),
             timeout: self.timeout,
             memory_cap_bytes: self.memory_cap_bytes,
             opened_with: self.options.opened_with.clone(),

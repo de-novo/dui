@@ -48,6 +48,7 @@ pub(super) struct ProbeContext {
     pub(super) served_address: Option<IpAddr>,
     /// The server answered with status 404 and this page.
     pub(super) is_missing_page: bool,
+    pub(super) time_zone: dui_ports::TimeZone,
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
     pub(super) opened_with: Option<PathBuf>,

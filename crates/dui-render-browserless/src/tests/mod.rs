@@ -143,6 +143,7 @@ fn prepare_built_document(
     let job = BrowserlessExecutionJob {
         served: false,
         served_address: None,
+        time_zone: dui_ports::TimeZone::Utc,
         artifact_root: build.clone(),
         html,
         module: None,

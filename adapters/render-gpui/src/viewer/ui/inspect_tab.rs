@@ -129,6 +129,9 @@ impl Viewer {
             let reason: Vec<&str> = reason.iter().map(String::as_str).collect();
             body = body.children(notes_section(title, &reason, &p));
         }
+        if self.can_try_again(card) {
+            body = body.child(self.pill("try-again", "Try again", false, Action::TryAgain, cx));
+        }
         body = body.children(notes_section("Not found", &card.not_found(), &p));
         body = body.children(notes_section("Unverified", &card.unverified(), &p));
         body = body.children(notes_section("Page errors", &card.page_errors(), &p));

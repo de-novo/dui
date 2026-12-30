@@ -112,6 +112,8 @@ pub struct ServedFacts {
     /// What the server's own client shows over the page: the picture is not the application's.
     pub(crate) message: Option<String>,
     pub(crate) inputs: ServedInputs,
+    /// What the server answered differently while one path was explored.
+    pub(crate) changed: Vec<ServedInput>,
     /// The scripts that the server refused when they were asked for last.
     pub(crate) refused: Vec<ServedInput>,
     /// The scripts that the errors of the page came from.
@@ -148,6 +150,7 @@ impl ServedFacts {
         let refused = latest.into_values().filter(|it| it.sha256.is_none());
         let refused = refused.map(|answer| answer.input.clone()).collect();
         Self {
+            changed: Vec::new(),
             refused,
             failed,
             message: output["served"]["message"].as_str().map(str::to_owned),
