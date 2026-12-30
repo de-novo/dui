@@ -25,7 +25,7 @@ const LAYOUT_UNITS: [&str; 16] = [
     "cqmin", "cqmax",
 ];
 
-const FONT_SIZE_KEYWORDS: [&str; 11] = [
+const FONT_SIZE_KEYWORDS: [&str; 10] = [
     "xx-small",
     "x-small",
     "small",
