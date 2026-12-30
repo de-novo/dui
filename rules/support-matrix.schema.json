@@ -397,7 +397,7 @@
       "required": ["status"],
       "properties": {
         "status": {
-          "enum": ["supported", "unsupported"]
+          "enum": ["supported", "unsupported", "unverified"]
         },
         "reason": {
           "type": "string",
