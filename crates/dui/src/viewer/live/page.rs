@@ -207,7 +207,7 @@ fn is_refusal(found: &Found, end: &Result<FollowEnd, String>) -> bool {
 }
 
 /// Waits until the server has the page or there is news.
-pub(super) fn wait_for_page(inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) {
+fn wait_for_page(inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) {
     let known = inner.news();
     let mut retries = Retries::new(Instant::now(), known);
     while !ended(cancel) && inner.news() == known && !retries.find(inner, missing, cancel) {
@@ -216,7 +216,7 @@ pub(super) fn wait_for_page(inner: &Inner, missing: &MissingPage, cancel: &Atomi
 }
 
 /// When a server is asked again for a page that it did not have.
-struct Retries {
+pub(super) struct Retries {
     /// Since the page was opened, or since the last news.
     since: Instant,
     asked: Instant,
@@ -224,7 +224,7 @@ struct Retries {
 }
 
 impl Retries {
-    fn new(now: Instant, news: News) -> Self {
+    pub(super) fn new(now: Instant, news: News) -> Self {
         Self {
             since: now,
             asked: now,
@@ -233,7 +233,12 @@ impl Retries {
     }
 
     /// Asks when it is time to, and says whether the server has the page now.
-    fn find(&mut self, inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) -> bool {
+    pub(super) fn find(
+        &mut self,
+        inner: &Inner,
+        missing: &MissingPage,
+        cancel: &AtomicBool,
+    ) -> bool {
         let now = Instant::now();
         self.hear(now, inner.news());
         // What the server says to this question is no news, or the questions would never end.
