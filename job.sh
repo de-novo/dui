@@ -1,2 +1,5 @@
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 DUI_SKIP_CANVAS=1
-mkdir -p $OUT/logs; cargo run --locked -p dui-check --example rust-dom -- check $OUT/logs | tail -5; ls -l $OUT/logs
+# A release build, and beside it nothing else.
+cd "$GITHUB_WORKSPACE" 2>/dev/null || true; git rev-parse HEAD
+npm ci --no-audit --no-fund >"$OUT/npm.txt" 2>&1 || tail -5 "$OUT/npm.txt"
+cargo build --release --locked -p dui 2>&1 | grep -A12 '^error\|Finished' | head -60
+cp target/release/dui "$OUT/dui"
