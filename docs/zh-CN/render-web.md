@@ -32,7 +32,7 @@ npm --prefix adapters/render-web run check:cell -- style.width=length:px
 
 `generate` 从 `schemas/source-model.v1.schema.json` 和 `dui-core` 接受的值推导完整单元列表，在 `adapters/render-web/fixtures` 下写入夹具，并重新生成 `rules/render/web.json`。如果已提交的 `web.json` 中有单元不再被推导出来，它会在写入任何内容之前失败，除非调用用 `--drop <cell>` 指明该单元。`check` 验证所有夹具，根据 `rules/render/schema.json` 验证列文件，确认每个单元恰好出现一次，在 Chrome 中渲染受支持单元，并评估其像素断言。已有独立文件的单元仍把模型放在 `fixtures/cells`、把截图规格放在 `fixtures/specs`。其他所有单元都是 `fixtures/cell-sets` 中其属性族单元集的条目（例如 `style.border*` 单元在 `style.border.json` 中），列中的行以 `<单元集文件>#<单元>` 指向它。若一个单元同时以两种形式存储，或某个已存储的夹具没有列行指向它，`check` 失败。Chrome 会按页面位置对 3D 旋转的盒子做略有不同的光栅化，因此规格中设置了 `capture.stagesInTurn` 的单元会依次在目标的位置截取参考和基线，再比较这些像素。
 
-Rust crate `model-validator` 推导单元、确定列的顺序并存储夹具。每个单元的模型和截图规格由 TypeScript 场景（`dist/generate.js`）提供。没有 Chrome 图片能够证明的单元连同原因列在 [`unproven-cells.json`](../../adapters/render-web/model-validator/unproven-cells.json) 中；新的此类单元也写在这里。`keywords`、`probe` 和 `validate` 命令供其他工具使用：`keywords` 输出每个属性的单词，`probe` 说明属性接受哪些值。
+Rust crate `model-validator` 推导单元、确定列的顺序并存储夹具。每个单元的模型和截图规格由 TypeScript 场景（`dist/generate.js`）提供。没有 Chrome 图片能够证明的单元连同原因列在 [`unproven-cells.json`](../../adapters/render-web/model-validator/unproven-cells.json) 中；新的此类单元也写在这里。其中一些还记录了 Chrome 无法解析的 CSS 声明。`cargo run --locked -p dui-check --example gpui-pictures -- unparsed` 会再次询问 Chrome；只要有一条能够解析就会失败，因为该单元此时可以得到证明。`keywords`、`probe` 和 `validate` 命令供其他工具使用：`keywords` 输出每个属性的单词，`probe` 说明属性接受哪些值。
 
 该 crate 有意位于根 Cargo workspace 之外，并有自己的 lock 文件。TypeScript 包也有自己的 lock 文件；依赖版本是精确版本，并表示在 `dependency-catalog.json` 中。
 
