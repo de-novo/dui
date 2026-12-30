@@ -1,5 +1,5 @@
 sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-cp -a "$PWD" $HOME/dui; cd $HOME/dui; export CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=4 PART=small
+cp -a "$PWD" $HOME/dui; cd $HOME/dui; export CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=4 PART=full-broken
 # Old and new demo check side by side: full demo, broken demos, pages, layout. Every part prints its result at once.
 set +e; set -uo pipefail
 N=$PWD; C=$HOME/c2607; mkdir -p $C/tools $OUT/logs; cd $C
