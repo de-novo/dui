@@ -86,15 +86,15 @@ fn depth_below(
 }
 
 /// A box whose contents fit, apart from its lines of text.
-struct FittingBox<'a> {
+struct FittingBox {
     record: usize,
     /// The end of its padding box.
     end: f64,
     /// The baselines of the text it scrolls.
-    lines: Vec<(f64, &'a TextStyle)>,
+    lines: Vec<(f64, TextStyle)>,
 }
 
-fn fitting_boxes<'a>(builder: &Builder<'_>, root: &'a BoxNode) -> Vec<FittingBox<'a>> {
+fn fitting_boxes(builder: &Builder<'_>, root: &BoxNode) -> Vec<FittingBox> {
     let mut by_id = BTreeMap::new();
     let mut by_node = BTreeMap::new();
     for (index, record) in builder.records.iter().enumerate() {
@@ -169,13 +169,13 @@ fn fitting_boxes<'a>(builder: &Builder<'_>, root: &'a BoxNode) -> Vec<FittingBox
         .collect()
 }
 
-impl<'a> FittingBox<'a> {
-    fn take_lines(&mut self, node: &'a BoxNode) {
+impl FittingBox {
+    fn take_lines(&mut self, node: &BoxNode) {
         self.lines.extend(
             node.text_lines
                 .iter()
                 .filter(|line| !line.holds_boxes())
-                .map(|line| (node.y + line.baseline, &line.style)),
+                .map(|line| (node.y + line.baseline, line.style.clone())),
         );
     }
 }
