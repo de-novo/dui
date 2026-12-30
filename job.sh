@@ -1,9 +1,6 @@
-# checks of the viewer crate for #3129
-set -uo pipefail; e=0
-set +e
-( cargo test --locked --manifest-path adapters/render-gpui/Cargo.toml 2>&1 | tee $OUT/test.log | grep "test result\|FAILED\|failed\|panicked\|^error" -A6 ) || true
-grep -q "^error\|FAILED" $OUT/test.log && e=1
-cargo clippy --locked --all-targets --manifest-path adapters/render-gpui/Cargo.toml -- -D warnings 2>&1 | tail -40; [ ${PIPESTATUS[0]} = 0 ] || e=1
-cargo fmt --manifest-path adapters/render-gpui/Cargo.toml -- --check | head -30; [ ${PIPESTATUS[0]} = 0 ] || e=1
-( cd apps/desktop && cargo clippy --locked --all-targets -- -D warnings 2>&1 | tail -20; exit ${PIPESTATUS[0]} ) || e=1
-echo "END $e"; exit $e
+set +e +o pipefail
+f() { grep -E -A9 "^error|FAILED|panicked|test result|^warning|the others show|asked for|no longer current" | cut -c1-900 | head -${1:-60}; }
+{ echo "== as it is"; cargo test --locked -p dui --bin dui -- viewer::live silent_save served_ 2>&1 | f 90
+cargo test --locked -p dui --test followed_page 2>&1 | f 160
+echo "== new words count at once again"; sed -i 's/let can_be_save = !is_repeated \&\& .*/let can_be_save = !is_repeated; let _ = follows_a_save;/' crates/dui/src/viewer/live/turns.rs; git diff | grep "^[+]" | tail -1; cargo test --locked -p dui --bin dui --no-fail-fast -- viewer::live 2>&1 | f 90; cargo test --locked -p dui --test followed_page -- while_the_map_fills a_map_that_fills --nocapture 2>&1 | f 60; git checkout -q crates; } | tee $OUT/log.txt
+exit 0
