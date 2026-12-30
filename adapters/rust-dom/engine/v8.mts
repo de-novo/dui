@@ -16,8 +16,11 @@ setFlagsFromString("--no-expose-gc");
 /** Who began the collection that waits for its end. */
 let parted: "checkpoint" | "document" | undefined;
 function part(by: typeof parted) {
-  // A page that can see its garbage go, in any realm, would see this collection too.
-  if (!opened || rules.dui_memory_fixed(false)) return;
+  if (!opened) return;
+  // A page that can see its garbage go, in any realm, sees this collection too. What the document
+  // uses depends on the page alone, so that comes at the same moments in each run. How close the
+  // heap of V8 is to the cap does not.
+  if (by === "checkpoint" && rules.dui_memory_fixed(false)) return;
   opened.part();
   parted = by;
 }

@@ -45,8 +45,10 @@ unsafe extern "C" {
 /// would also count what was given back.
 struct Counting;
 static USED: AtomicUsize = AtomicUsize::new(0);
-/// A document that uses less frees nothing between two checkpoints of the worker.
-const COLLECT: usize = 32 << 20;
+/// A document that uses less frees nothing between two checkpoints of the worker. The first screens
+/// of the pinned apps stay below. What waits for a collection fills memory that WebAssembly never
+/// gives back.
+const COLLECT: usize = 8 << 20;
 /// Above it the document asks for a collection. That depends only on what the page does, so two
 /// runs collect at the same moments.
 static LIMIT: AtomicUsize = AtomicUsize::new(COLLECT);
@@ -351,7 +353,7 @@ extern "C" fn part() -> usize {
 #[unsafe(no_mangle)]
 extern "C" fn end() -> usize {
     let ended = crate::free::end(&objects());
-    LIMIT.store(COLLECT.max(USED.load(Relaxed) * 2), Relaxed);
+    LIMIT.store(COLLECT.max(USED.load(Relaxed) / 2 * 3), Relaxed);
     numbers_out(&ended)
 }
 fn text(slot: usize) -> Answer<String> {

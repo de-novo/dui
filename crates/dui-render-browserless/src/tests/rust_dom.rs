@@ -259,10 +259,10 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
         "(globalThis.all ??= []).push(own); own.append(",
     ));
     assert_eq!(holds["failure"]["code"], "memory-cap-exceeded");
-    // A page that can see its garbage go would see this too, so nothing is freed for it.
+    // For a page that can see its garbage go, only what the document uses decides.
     for watch in ["new WeakRef({});", "new FinalizationRegistry(() => {});"] {
         let watches = page(&format!("{watch} {ends}"));
-        assert_eq!(watches["failure"]["code"], "memory-cap-exceeded", "{watch}");
+        assert_eq!(watches["failure"], Value::Null, "{watch}: {watches}");
     }
 
     // What the page has left finds everything as it was.
@@ -301,7 +301,7 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
     );
 }
 
-/// Far below the cap, the document frees what a page has dropped once that is more than 32 MiB.
+/// Far below the cap, the document frees what a page has dropped once that is more than 8 MiB.
 /// So many objects are named in more than the usual room for texts.
 #[test]
 fn a_page_that_draws_again_and_again_does_not_grow() {
