@@ -211,6 +211,10 @@ jobs:
       - run: cargo test --locked -p dui-check --example flutter-replay -- --test-threads=1
       - name: Test GPUI picture comparisons without a display
         run: cargo test --locked -p dui-check --example gpui-pictures
+      - name: Ask Chrome again about the CSS it did not parse
+        run: |
+          export DUI_CHROME="$(command -v google-chrome)"
+          cargo run --locked -p dui-check --example gpui-pictures -- unparsed
       - name: Test the GPUI Kit capture and live editing checks without a display
         run: cargo test --locked -p dui-check --example gpui-kit
       - run: npm run support:matrix -- --check
