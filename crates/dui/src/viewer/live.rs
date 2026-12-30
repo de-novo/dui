@@ -87,6 +87,10 @@ struct Common {
     asking: Asking,
     /// How often the open page of any size heard something new that dui did not ask for.
     news: AtomicU64,
+    /// How often it heard something new while dui asked. That can be an answer, or a change after it.
+    unsure: AtomicU64,
+    /// How often it heard what the server had said before.
+    repeated: AtomicU64,
     /// The last complete, self-contained cascade. Each page still runs its own scripts.
     stylesheets: Arc<crate::browserless_expand::KnownStylesheets>,
 }
@@ -208,6 +212,8 @@ impl LiveServer {
                 stylesheets: Arc::default(),
                 asking: Asking::default(),
                 news: AtomicU64::new(0),
+                unsure: AtomicU64::new(0),
+                repeated: AtomicU64::new(0),
             }),
         }
     }

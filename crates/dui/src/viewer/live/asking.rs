@@ -7,7 +7,7 @@ use std::{
 };
 
 /// How long after a question the server can still speak of it.
-const TRAIL: Duration = Duration::from_secs(1);
+pub(super) const TRAIL: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 pub(super) struct Asking(Mutex<Questions>);
