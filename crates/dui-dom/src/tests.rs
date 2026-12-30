@@ -970,3 +970,14 @@ fn a_script_changes_the_media_of_a_rule() {
     let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
     assert!(error.contains("MediaList of a whole sheet"), "{error}");
 }
+
+#[test]
+fn resting_pages_have_no_transition_animation_or_mask() {
+    has_style(
+        "::view-transition-old(root), ::view-transition-new(*) {animation-name: fade}",
+        "<div id=a>",
+        "animation-name mask",
+        &["none", "none"],
+    );
+    assert!(styles("#a {mask-image:url(a.svg)}", "<div id=a>", "#a", "mask")[0].is_err());
+}
