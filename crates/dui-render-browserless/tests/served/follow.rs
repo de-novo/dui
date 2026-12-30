@@ -61,7 +61,10 @@ fn page_says_that_it_heard_the_server_before_it_takes_the_change_in() {
         assert_eq!(queued["follow"], "queued");
         assert_eq!(page.word(), json!({"follow": "heard"}));
         assert_eq!(page.word()["follow"], result);
-        queued["word"].as_str().expect("a checksum").to_owned()
+        queued["word"]
+            .as_str()
+            .expect("what the server said")
+            .to_owned()
     });
     assert_eq!(words[0], words[1], "the server repeats itself");
     assert_ne!(words[0], words[2]);

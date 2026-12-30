@@ -36,10 +36,11 @@ function ended(byPage: boolean) {
 function deliver(delivery: Delivery, said?: string | ArrayBuffer) {
   const message = said !== undefined;
   waiting.push({ delivery, message });
-  // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard", and knows
-  // by the checksum what the server says once more.
+  // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard", and finds
+  // out what the server says once more. A long message or one of bytes counts as a whole.
   if (message && followMode) {
-    const word = sha256Hex(typeof said === "string" ? said : new Uint8Array(said));
+    const isShort = typeof said === "string" && said.length <= 65536;
+    const word = isShort ? said : sha256Hex(typeof said === "string" ? said : new Uint8Array(said));
     process.stdout.write(`${JSON.stringify({ follow: "queued", word })}\n`);
   }
   wake?.();
@@ -238,7 +239,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         response.setEncoding("utf8");
         response.on("data", (part: string) => {
           for (const event of this.#parser.push(part))
-            deliver(() => this.#received(event, target.origin), `${event.type}\n${event.data}`);
+            deliver(() => this.#received(event, target.origin), event.type === "message" ? event.data : `${event.type}\n${event.data}`);
         });
         response.on("close", lostStream);
       });

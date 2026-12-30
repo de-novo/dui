@@ -121,7 +121,8 @@ fn a_page_that_is_slow_to_take_a_refused_component_in_shows_the_error() {
     assert!(asked <= 6, "the refused file was asked for {asked} times");
 }
 
-/// A server that says something of each document that it renders, as `next dev` does. dui asks for
+/// A server that names the documents that it has rendered whenever that changes, as `next dev` does.
+/// With several at once each message is another selection. dui asks for
 /// the documents to know what a word changed, so each question would lead to the next one.
 #[test]
 fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
@@ -129,9 +130,9 @@ fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
     let listens = "new EventSource('/events').onmessage = () => {};\nimport('/part.js');";
     server.give("/part.js", Some(part("three notes")));
     for path in OTHERS.iter().chain(&["/"]) {
-        server.speak_of(path, "rendered");
         server.delay(path, Duration::from_millis(300));
     }
+    server.name_documents();
     let viewer = open_with(&server, listens);
     viewer.until_all("the map fills without a save", is_current);
 
@@ -141,7 +142,7 @@ fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
         let own =
             part("few notes").replace("few", &format!("${{name === 'Home' ? 'three' : '{text}'}}"));
         server.give("/part.js", Some(own));
-        server.tell("rendered");
+        server.name_rendered(|_| {});
         let saved = Instant::now();
         let shown = |card: &&Card| {
             is_current(card) && viewer.picture(card).contains(&format!("{text} notes"))

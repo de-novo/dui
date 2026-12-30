@@ -26,8 +26,8 @@ pub struct FollowQueue {
 
 #[derive(Debug, Default)]
 struct Said {
-    /// Everything that the server said so far, by its checksum.
-    words: BTreeSet<String>,
+    /// All single facts of what the server said so far.
+    facts: BTreeSet<String>,
     /// What came since the last batch.
     arrived: Option<Words>,
 }
@@ -36,7 +36,7 @@ struct Said {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Words {
     New,
-    /// Only what this document had heard before. A server says such things of each question, also
+    /// Only facts that this document had heard before, in any selection and order. A server says such things of each question, also
     /// of one that follows from what it said.
     Repeated,
 }
@@ -47,11 +47,13 @@ impl FollowQueue {
         *lock(&self.count) += 1;
     }
 
-    /// The checksum of what the server said with an update.
+    /// What the server said with an update.
     pub fn said(&self, word: &str) {
         let mut said = lock(&self.said);
-        if said.words.insert(word.to_owned()) {
-            said.arrived = Some(Words::New);
+        for fact in facts(word) {
+            if said.facts.insert(fact) {
+                said.arrived = Some(Words::New);
+            }
         }
         said.arrived.get_or_insert(Words::Repeated);
     }
@@ -101,6 +103,34 @@ impl FollowRevision {
     }
 }
 
+/// The single values of a JSON message, each with the names that lead to it. Another message is one
+/// fact. A server that lists what it works on sends another selection each time: as whole messages
+/// these would stay new for as long as it is asked, but there are only as many facts as things.
+fn facts(word: &str) -> Vec<String> {
+    let mut facts = Vec::new();
+    match serde_json::from_str(word) {
+        Ok(message) => collect(&message, String::new(), &mut facts),
+        Err(_) => facts.push(word.to_owned()),
+    }
+    facts
+}
+
+fn collect(value: &serde_json::Value, path: String, facts: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Object(members) if !members.is_empty() => {
+            for (name, member) in members {
+                collect(member, format!("{path}/{name:?}"), facts);
+            }
+        }
+        serde_json::Value::Array(items) if !items.is_empty() => {
+            for item in items {
+                collect(item, format!("{path}/"), facts);
+            }
+        }
+        single => facts.push(format!("{path}={single}")),
+    }
+}
+
 fn lock<T>(queue: &Mutex<T>) -> MutexGuard<'_, T> {
     queue.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -135,6 +165,14 @@ mod tests {
             (&["built", "routes", "built"], Words::New),
             (&["routes"], Words::Repeated),
             (&[], Words::New),
+            (&[r#"{"open":{"/a":true}}"#], Words::New),
+            (&[r#"{"open":{"/b":true}}"#], Words::New),
+            (&[r#"{"open":{"/b":true,"/a":true}}"#], Words::Repeated),
+            (&[r#"{"open":{"/a":false}}"#], Words::New),
+            (&[r#"{"open":{}}"#], Words::New),
+            (&[r#"{"files":["/a","/b"]}"#], Words::New),
+            (&[r#"{"files":["/b"]}"#], Words::Repeated),
+            (&[r#"{"files":["/b"],"time":2}"#], Words::New),
         ] {
             for word in words {
                 queue.said(word);
