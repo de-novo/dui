@@ -140,7 +140,6 @@
 {"input":"background-repeat","values":["round","space"],"properties":["fillLayers"],"context":"background-image:linear-gradient(red,blue);","composite":true}
 {"input":"background-size","values":["1%","1px"],"properties":["tileHeight","tileWidth"]}
 {"input":"background-size","values":["1%","1px"],"properties":["fillLayers"],"context":"background-image:linear-gradient(red,blue);","composite":true}
-{"input":"baseline-source","values":["auto","last"],"properties":["baselineSource"]}
 {"input":"block-size","values":["1%","1px"],"properties":["height"]}
 {"input":"border","values":["1px","red"],"properties":["borderBottomColor","borderColor","borderLeftColor","borderRightColor","borderTopColor"]}
 {"input":"border-block","values":["1px","red"],"properties":["borderBottomColor","borderTopColor"]}
@@ -306,7 +305,6 @@
 {"input":"flex-direction","values":["row","column"],"properties":["direction"]}
 {"input":"flex-flow","values":["wrap","column"],"properties":["direction","wrap"]}
 {"input":"flex-grow","values":["2","5"],"properties":["grow"]}
-{"input":"flex-line-count","values":["2","4"],"properties":["balancedLineCount"]}
 {"input":"flex-shrink","values":["2","5"],"properties":["shrink"]}
 {"input":"flex-wrap","values":["wrap","nowrap"],"properties":["wrap"]}
 {"input":"float","values":["left","none"],"properties":["float"]}
@@ -333,7 +331,6 @@
 {"input":"font-variation-settings","values":["\"wght\" 350","\"wght\" 650"],"properties":["fontVariationAxes"]}
 {"input":"font-weight","values":["300","700"],"properties":["fontWeight"]}
 {"input":"forced-color-adjust","values":["auto","none"],"properties":["systemColorOverride"]}
-{"input":"frame-sizing","values":["auto","content-width"],"properties":["embeddedContentSizing"]}
 {"input":"gap","values":["1%","1px"],"properties":["columnGap","rowGap"]}
 {"input":"grid","values":["24px / 17px","36px / 29px"],"properties":["gridTemplateColumns","gridTemplateRows"]}
 {"input":"grid-area","values":["2","4"],"properties":["gridRowStart"]}
@@ -391,7 +388,6 @@
 {"input":"margin-left","values":["1%","1px"],"properties":["marginStart"]}
 {"input":"margin-right","values":["1%","1px"],"properties":["marginEnd"]}
 {"input":"margin-top","values":["1%","1px"],"properties":["marginTop"]}
-{"input":"margin-trim","values":["none","block"],"properties":["marginTrim"]}
 {"input":"marker","values":["none","url(#a)"],"properties":["pathMarkerEnd","pathMarkerMid","pathMarkerStart"]}
 {"input":"marker-end","values":["none","url(#a)"],"properties":["pathMarkerEnd"]}
 {"input":"marker-mid","values":["none","url(#a)"],"properties":["pathMarkerMid"]}

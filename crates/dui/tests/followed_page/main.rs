@@ -23,6 +23,7 @@ mod request_ids;
 mod routes;
 mod same_twice;
 mod saved_sources;
+mod scrolled_list;
 mod slow_opening;
 mod state_that_draws;
 mod stuck;

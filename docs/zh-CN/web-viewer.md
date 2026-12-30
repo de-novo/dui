@@ -872,9 +872,10 @@ CLI 与 MCP 实时会话使用相同的测量方式。向已打开的会话发�
 
 百分比统计任一 RGB 通道在 255 级中差值超过 12 的像素。即使重复捕获同一应用，时钟、动画、字体和缺失的网络响应也会改变结果，因此无法据此证明准确率或运行时等价性。通过元数据链接可查看哈希、未知布局读取、未解析节点和占位符。多路由画布单独捕获。
 
-添加项目时，先审查上游构建命令和 MIT 声明，然后在[目录](../../scripts/showcase-projects.json)中登记完整提交、许可证哈希、生产构建、本地路由和唯一端口。仅在支持多路由捕获时添加 `archive`。使用不含凭据的干净隔离检出目录。先构建发布版 CLI 和 `adapters/render-web`。安装 Node 26、Chromium 和项目包管理器后，替换下面的键即可更新单个项目。
+添加项目时，先审查上游构建命令和 MIT 声明，然后在[目录](../../scripts/showcase-projects.json)中登记完整提交、许可证哈希、生产构建、本地路由和唯一端口。仅在支持多路由捕获时添加 `archive`。使用不含凭据的干净隔离检出目录。先构建发布版 CLI。下面的命令还会构建负责绘制图片的 [`draw-models`](../../adapters/render-gpui/tools/draw-models/src/main.rs)。安装 Node 26、Chromium 和项目包管理器后，替换下面的键即可更新单个项目。
 
 ```sh
+cargo build --locked --release --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target
 work=$(mktemp -d)
 key=preact-www
 cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
@@ -887,7 +888,7 @@ node --test scripts/*showcase*.test.mts
 cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
-比较条目中的 `chartCount` 指定必须存在的 1–8 个 Canvas 2D 画布。原始捕获会等待指定数量，必要时滚动到第一个图表。重建依赖默认的 Canvas 2D 帧记录并启用 `--execute-virtual-clock`，缺少已记录的图表时拒绝重建。图库中仅展示图表的示例按原始尺寸比较两张画布位图。它不验证周围页面，也不替代全屏捕获检查。
+比较条目中的 `chartCount` 指定必须存在的 1–8 个 Canvas 2D 画布。原始捕获会等待指定数量，必要时滚动到第一个图表。重建依赖默认的 Canvas 2D 帧记录并启用 `--execute-virtual-clock`，缺少已记录的图表或第一个图表未完整显示在屏幕内时拒绝重建。图库中仅展示图表的示例按原始尺寸比较两张画布位图。它不验证周围页面，也不替代全屏捕获检查。
 
 发布前检查两种尺寸是否存在私人数据、内容缺失和许可证限制。若受跟踪的文件发生变化，需要审查具体差异并通过 `--accept-tracked-diff` 批准其哈希才能打包。工作目录应放在仓库外。Pages 仅复制获批的对比 PNG、元数据和许可证。在干净的检出目录运行 `npm run build:pages-demo` 和 `npm run verify:pages-demo`。验证过程检查已保存的配对和两种尺寸，无需重新构建仅供对比的应用。
 

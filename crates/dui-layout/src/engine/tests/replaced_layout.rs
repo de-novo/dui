@@ -1146,3 +1146,26 @@ fn a_drawing_with_only_a_ratio_takes_the_room_it_has() {
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
+
+#[test]
+fn the_fallback_of_a_canvas_is_not_laid_out() {
+    // A browser shows it only where it cannot show a canvas at all.
+    let content = |tag: &str| {
+        let note = element("note", "p", vec![text("words", "No canvas here")]);
+        let own = vec![sm::Node::Element(note), text("loose", "Loose words")];
+        let root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(element("own", tag, own))],
+        );
+        let tree = layout_test_tree(root);
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        let ids = boxes.iter().map(|node| node.id.clone());
+        ids.filter(|id| ["note", "words", "loose"].contains(&id.as_str()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(content("canvas"), Vec::<String>::new());
+    // The same content in a box that shows it.
+    assert!(content("div").contains(&"note".to_owned()));
+}

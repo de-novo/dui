@@ -168,8 +168,8 @@ fn compiled_values_reach_their_own_model_destinations() {
         }
         spellings.insert(pair.input);
     }
-    assert_eq!(spellings.len(), 601);
-    assert_eq!(routes.len(), 806);
+    assert_eq!(spellings.len(), 597);
+    assert_eq!(routes.len(), 802);
 }
 
 #[test]

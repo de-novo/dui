@@ -45,7 +45,10 @@ fn schema_style_properties(
                 invalid_data(format!("serde round-trip changed style property {name}")).into(),
             );
         }
-        properties.push((name.to_owned(), property));
+        // The schema keeps a retired style for saved maps. Nothing supports it.
+        if !property.retired() {
+            properties.push((name.to_owned(), property));
+        }
     }
     Ok(properties)
 }

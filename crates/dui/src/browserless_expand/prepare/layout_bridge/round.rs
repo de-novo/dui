@@ -4,7 +4,7 @@ use super::{
     super::{
         super::{
             action_replay::exploring,
-            live_snapshots::{SnapshotRoutes, measure_read_time},
+            live_snapshots::{AnswerTools, SnapshotRoutes, measure_read_time},
             measurement_feedback::{
                 MeasurementViewport, feedback_boxes, measurement_feedback, rectangle_request,
             },
@@ -339,7 +339,10 @@ impl LayoutBridge<'_> {
                     self.context,
                     self.source,
                     routes,
-                    &mut self.fonts,
+                    &mut AnswerTools {
+                        fonts: &mut self.fonts,
+                        pages: &mut self.answered,
+                    },
                     &self.options,
                 )
             });

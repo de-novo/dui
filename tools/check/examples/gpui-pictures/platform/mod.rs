@@ -75,3 +75,8 @@ pub fn run(repo: &Path, args: &[OsString]) -> Result<ExitCode> {
         ExitCode::FAILURE
     })
 }
+
+pub(crate) fn dimensions(bytes: &[u8]) -> Result<(usize, usize)> {
+    let picture = crate::image::decode(bytes)?;
+    Ok((picture.width, picture.height))
+}

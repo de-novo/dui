@@ -260,9 +260,11 @@ connect();";
     server.release(REFUSED);
     viewer.until_all("all end", |card| card.condition != "loading");
     let others = || all_questions(&server) - server.questions("/feed");
+    // It tries once a second. A look can still be due 5 seconds after the last word of the server,
+    // so a shorter pause says nothing.
     let rests = || {
         let (before, tries) = (others(), server.questions("/feed"));
-        wait_until("it tries again", || server.questions("/feed") >= tries + 3);
+        wait_until("it tries again", || server.questions("/feed") >= tries + 8);
         others() == before
     };
     assert!((0..4).any(|_| rests()), "dui asks for more after each try");

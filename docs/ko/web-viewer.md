@@ -872,9 +872,10 @@ CLI와 MCP 라이브 세션에서도 같은 값을 측정할 수 있다. 열린 
 
 비율은 RGB 채널 중 하나라도 차이가 255 중 12를 넘는 픽셀을 셉니다. 같은 앱도 시계, 애니메이션, 글꼴, 네트워크 응답 누락에 따라 값이 달라져 정확도나 실행 동등성을 입증할 수 없습니다. 연결된 메타데이터에서 해시, 알 수 없는 레이아웃 조회, 미확정 노드, 대체 표시를 확인합니다. 여러 경로를 보여 주는 캔버스는 별도로 캡처합니다.
 
-프로젝트를 추가할 때는 먼저 원본 빌드 명령과 MIT 고지를 검토하고 [목록](../../scripts/showcase-projects.json)에 전체 커밋, 라이선스 해시, 프로덕션 빌드, 로컬 경로와 고유 포트를 등록합니다. 여러 경로를 캡처할 수 있을 때만 `archive`를 추가합니다. 인증 정보가 없는 격리된 새 체크아웃을 사용합니다. 릴리스 CLI와 `adapters/render-web`을 먼저 빌드합니다. Node 26, Chromium과 해당 패키지 관리자를 설치한 후 아래 키를 바꿔 한 프로젝트만 갱신합니다.
+프로젝트를 추가할 때는 먼저 원본 빌드 명령과 MIT 고지를 검토하고 [목록](../../scripts/showcase-projects.json)에 전체 커밋, 라이선스 해시, 프로덕션 빌드, 로컬 경로와 고유 포트를 등록합니다. 여러 경로를 캡처할 수 있을 때만 `archive`를 추가합니다. 인증 정보가 없는 격리된 새 체크아웃을 사용합니다. 릴리스 CLI를 먼저 빌드합니다. 아래 명령은 그림을 그리는 [`draw-models`](../../adapters/render-gpui/tools/draw-models/src/main.rs)도 빌드합니다. Node 26, Chromium과 해당 패키지 관리자를 설치한 후 아래 키를 바꿔 한 프로젝트만 갱신합니다.
 
 ```sh
+cargo build --locked --release --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target
 work=$(mktemp -d)
 key=preact-www
 cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
@@ -887,7 +888,7 @@ node --test scripts/*showcase*.test.mts
 cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
-비교 항목에 `chartCount`를 지정하면 Canvas 2D 영역 1–8개를 요구합니다. 원본 캡처는 해당 개수를 기다리고 필요하면 첫 차트로 스크롤합니다. 재구성은 기본 Canvas 2D 프레임 기록에 의존하고 `--execute-virtual-clock`을 적용하며 기록된 차트가 누락되면 거부합니다. 갤러리의 차트 전용 비교는 두 캔버스의 비트맵을 원래 크기에서 비교합니다. 주변 페이지의 정확성은 보장하지 않으며 전체 화면 캡처 검사도 그대로 유지합니다.
+비교 항목에 `chartCount`를 지정하면 Canvas 2D 영역 1–8개를 요구합니다. 원본 캡처는 해당 개수를 기다리고 필요하면 첫 차트로 스크롤합니다. 재구성은 기본 Canvas 2D 프레임 기록에 의존하고 `--execute-virtual-clock`을 적용하며 기록된 차트가 누락되거나 첫 차트가 화면에 온전히 보이지 않으면 거부합니다. 갤러리의 차트 전용 비교는 두 캔버스의 비트맵을 원래 크기에서 비교합니다. 주변 페이지의 정확성은 보장하지 않으며 전체 화면 캡처 검사도 그대로 유지합니다.
 
 공개 전 두 화면 크기에서 개인정보, 누락된 내용과 라이선스 제한을 점검합니다. 추적 파일이 바뀌면 해당 변경을 검토하고 정확한 해시를 `--accept-tracked-diff`로 승인해야 패키징할 수 있습니다. 작업 디렉터리는 저장소 밖에 둡니다. Pages는 비교용으로 승인된 PNG, 비교 메타데이터, 라이선스만 복사합니다. 깨끗한 체크아웃에서 `npm run build:pages-demo`와 `npm run verify:pages-demo`를 실행합니다. 검증 단계는 비교 전용 앱을 다시 빌드하지 않고 저장된 쌍과 두 화면 크기를 검사합니다.
 

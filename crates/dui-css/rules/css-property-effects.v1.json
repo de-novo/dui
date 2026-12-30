@@ -1701,6 +1701,37 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "lighting-color: it colors the light of a filter step (Filter Effects Module Level 1 §9.8)."
+    },
+    "margin-trim": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "none"],
+      "inherited": false,
+      "spec": "CSS Box 4 §margin-trim: a container drops the margins of children at its edges, which moves boxes and paints nothing."
+    },
+    "flex-line-count": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": false,
+      "spec": "CSS Flexbox 2 §flex-line-count: the least number of lines of a balanced flex container, which places its items."
+    },
+    "frame-sizing": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "auto"],
+      "inherited": false,
+      "spec": "CSS Sizing 4 §frame-sizing: which axis of an embedded document sizes its frame."
+    },
+    "baseline-source": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "auto"],
+      "inherited": false,
+      "spec": "CSS Inline 3 §baseline-source: which baseline of an inline-level box is aligned."
     }
   }
 }
