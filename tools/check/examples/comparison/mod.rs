@@ -174,3 +174,55 @@ impl Tab<'_> {
         self.wait("Page.loadEventFired")
     }
 }
+
+/// Distribute independent CLI processes while collecting their replies in input order.
+pub fn expand_pages<P: Sync, T: Send>(
+    pages: &[P],
+    expand: impl Fn(&P) -> Result<T> + Sync,
+) -> Result<Vec<T>> {
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    let workers = cores.saturating_sub(2).clamp(1, 4).min(pages.len());
+    let mut replies = Vec::with_capacity(pages.len());
+    std::thread::scope(|scope| {
+        let mut jobs = Vec::new();
+        for offset in 0..workers {
+            let expand = &expand;
+            jobs.push(scope.spawn(move || {
+                pages
+                    .iter()
+                    .enumerate()
+                    .skip(offset)
+                    .step_by(workers)
+                    .map(|(i, page)| (i, expand(page)))
+                    .collect::<Vec<_>>()
+            }));
+        }
+        for job in jobs {
+            replies.extend(job.join().expect("page expansion worker panicked"));
+        }
+    });
+    replies.sort_unstable_by_key(|(i, _)| *i);
+    replies.into_iter().map(|(_, reply)| reply).collect()
+}
+
+/// Keep one foreground tab for autofocus while the CLI works on the same pages.
+pub fn compare_in_parallel<T>(
+    capture: impl FnOnce() -> Result + Send,
+    draw: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    std::thread::scope(|scope| {
+        let chrome = scope.spawn(capture);
+        let frames = draw();
+        chrome.join().expect("Chrome capture panicked")?;
+        frames
+    })
+}
+
+#[test]
+fn replies_stay_in_input_order() -> Result {
+    let pages = (0..17).collect::<Vec<_>>();
+    let replies = expand_pages(&pages, |i| Ok(*i))?;
+    assert_eq!(replies, pages);
+    assert!(expand_pages::<u8, _>(&[], |i| Ok(*i))?.is_empty());
+    Ok(())
+}

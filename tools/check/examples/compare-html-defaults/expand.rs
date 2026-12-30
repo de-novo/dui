@@ -5,7 +5,6 @@ use std::{fs, path::Path};
 
 impl Run {
     pub(super) fn expand(&self, dir: &Path, pages: &[Page]) -> Result<Vec<Frame>> {
-        let mut frames = vec![];
         let project = dir.join("project");
         let inputs = dir.join("inputs.json");
         fs::write(&inputs,json!({"defaultState":"chrome","states":{"chrome":{"environment":{"language":"en-US","fontMinimums":{"hardPx":0,"logicalPx":6}}}}}).to_string())?;
@@ -18,7 +17,7 @@ impl Run {
                 fs::copy(entry.path(), dir.join("models").join(entry.file_name()))?;
             }
         }
-        for page in pages {
+        super::comparison::expand_pages(pages, |page| {
             let name = &page.name;
             let model = dir.join(format!("models/{name}.json"));
             let mut cmd = self.expand_command(dir, &project, &source);
@@ -32,11 +31,10 @@ impl Run {
             if let Err(error) = answer(&mut cmd) {
                 eprintln!("{name}: {error}");
             }
-            frames.push(Frame {
+            Ok(Frame {
                 name: name.clone(),
                 model,
-            });
-        }
-        Ok(frames)
+            })
+        })
     }
 }

@@ -29,9 +29,8 @@ fn states(component: &mut Value, after: &str) -> Result<Value> {
 
 impl Run {
     pub(super) fn expand(&self, dir: &Path, pages: &[Page]) -> Result<Vec<Frame>> {
-        let mut frames = vec![];
-        for page in pages {
-            let start = frames.len();
+        let groups = super::comparison::expand_pages(pages, |page| {
+            let mut frames = Vec::with_capacity(page.times.len());
             let models = dir.join("models").join(&page.name);
             fs::create_dir_all(&models)?;
             for time in &page.times {
@@ -43,13 +42,15 @@ impl Run {
                     notes: vec![],
                 });
             }
-            if let Err(error) = self.motion_page(dir, page, &mut frames[start..]) {
-                for frame in &mut frames[start..] {
+            if let Err(error) = self.motion_page(dir, page, &mut frames) {
+                eprintln!("{}: {error}", page.name);
+                for frame in &mut frames {
                     frame.notes.push(error.to_string())
                 }
             }
-        }
-        Ok(frames)
+            Ok(frames)
+        })?;
+        Ok(groups.into_iter().flatten().collect())
     }
 
     fn motion_page(&self, dir: &Path, page: &Page, frames: &mut [Frame]) -> Result {

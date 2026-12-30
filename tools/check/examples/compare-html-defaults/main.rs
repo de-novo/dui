@@ -116,26 +116,31 @@ fn main() -> Result {
         fs::create_dir_all(file.parent().ok_or("missing parent")?)?;
         fs::write(file, &page.document)?;
     }
-    let frames = run.expand(work.path(), &pages)?;
-    let jobs = frames
-        .iter()
-        .map(|f| {
-            format!(
-                "{}\t{}\t{}\t{}",
-                f.model.display(),
-                work.path().join(format!("dui/{}.png", f.name)).display(),
-                run.width,
-                run.height
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    let list = work.path().join("dui.tsv");
-    fs::write(&list, jobs)?;
-    if !Command::new(tool).arg(list).status()?.success() {
-        return Err("draw-models failed".into());
-    }
-    run.capture(work.path(), &pages)?;
+    let frames = comparison::compare_in_parallel(
+        || run.capture(work.path(), &pages),
+        || {
+            let frames = run.expand(work.path(), &pages)?;
+            let jobs = frames
+                .iter()
+                .map(|f| {
+                    format!(
+                        "{}\t{}\t{}\t{}",
+                        f.model.display(),
+                        work.path().join(format!("dui/{}.png", f.name)).display(),
+                        run.width,
+                        run.height
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            let list = work.path().join("dui.tsv");
+            fs::write(&list, jobs)?;
+            if !Command::new(tool).arg(list).status()?.success() {
+                return Err("draw-models failed".into());
+            }
+            Ok(frames)
+        },
+    )?;
     let rows = frames
         .iter()
         .map(|f| f.compare(work.path(), color, pixels))
