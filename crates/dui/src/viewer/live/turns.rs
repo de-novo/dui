@@ -15,6 +15,9 @@ const ECHO_WAIT: Duration = Duration::from_secs(5);
 pub(super) struct Turns {
     /// Counts what asks for a look at all screens: words of the server and ends of loading.
     words: u64,
+    /// Counts what can come from outside: words of the server that are none of its answers to dui, and
+    /// saved files. Only these give a screen that failed another turn.
+    news: u64,
     /// The words that were there when all screens were looked at last.
     looked: u64,
     /// The latest request to confirm a load that finished during a save.
@@ -27,14 +30,27 @@ pub(super) struct Turns {
     is_unclear: bool,
     /// Whether the server had said all of it before.
     is_repeated: bool,
+    /// Whether it is only an answer to dui's own questions.
+    is_own: bool,
 }
 
 impl Turns {
     /// The shown page heard something from the server and takes it in from now on. When that can be
-    /// an echo, it is known only then what was said.
-    pub(super) fn hear(&mut self, now: Instant, can_be_echo: bool, is_repeated: bool) {
-        self.is_repeated = is_repeated && (self.is_repeated || self.taking_in.is_none());
-        if can_be_echo {
+    /// an echo, it is known only then what was said. What the server repeats while dui itself asks is
+    /// an answer: another look would only make it say that again, for ever.
+    pub(super) fn hear(
+        &mut self,
+        now: Instant,
+        can_be_echo: bool,
+        is_repeated: bool,
+        dui_asks: bool,
+    ) {
+        let is_first = self.taking_in.is_none();
+        self.is_repeated = is_repeated && (self.is_repeated || is_first);
+        let is_own = is_repeated && dui_asks;
+        self.is_own = is_own && (self.is_own || is_first);
+        if is_own {
+        } else if can_be_echo {
             self.echo(now);
         } else {
             self.ask();
@@ -53,8 +69,19 @@ impl Turns {
         self.taking_in.is_some() && self.is_repeated
     }
 
-    /// The server said again what it had said before.
+    /// The shown page took in an echo, and has all of it.
+    pub(super) fn end_echo(&mut self, now: Instant) {
+        let is_own = std::mem::take(&mut self.is_own);
+        self.rest();
+        if !is_own {
+            self.echo(now);
+        }
+    }
+
+    /// The server said again what it had said before, or a file was saved that it said nothing new
+    /// about.
     pub(super) fn echo(&mut self, now: Instant) {
+        self.news += 1;
         let [first, _] = self.echoed.unwrap_or([now; 2]);
         self.echoed = Some([first, now]);
     }
@@ -64,14 +91,24 @@ impl Turns {
         self.taking_in.take().is_some()
     }
 
-    /// All screens have to be looked at again.
+    /// All screens have to be looked at again: something came from outside.
     pub(super) fn ask(&mut self) {
+        self.news += 1;
+        self.look_again();
+    }
+
+    /// The same because of what dui did itself.
+    pub(super) fn look_again(&mut self) {
         self.words += 1;
+    }
+
+    pub(super) fn news(&self) -> u64 {
+        self.news
     }
 
     /// A check already in flight may never have asked for this page's inputs.
     pub(super) fn confirm_load(&mut self) {
-        self.ask();
+        self.look_again();
         self.confirm_after = self.words;
     }
 
@@ -120,7 +157,7 @@ mod tests {
         let start = Instant::now();
         let mut turns = Turns::default();
         assert!(turns.are_free(start));
-        turns.hear(start, false, false);
+        turns.hear(start, false, false, false);
         assert_eq!(turns.asked(), Some(1));
         turns.look(1, start);
         assert_eq!(turns.asked(), None);
@@ -137,7 +174,7 @@ mod tests {
         let start = Instant::now();
         let mut turns = Turns::default();
         let mut hear = |is_repeated| {
-            turns.hear(start, is_repeated, is_repeated);
+            turns.hear(start, is_repeated, is_repeated, false);
             turns.hears_only_repeats()
         };
         assert!(hear(true));
@@ -146,7 +183,7 @@ mod tests {
         assert!(!hear(true), "the page takes the new word in still");
         turns.rest();
         assert!(!turns.hears_only_repeats());
-        turns.hear(start, true, true);
+        turns.hear(start, true, true, false);
         assert!(turns.hears_only_repeats());
     }
 
@@ -179,7 +216,7 @@ mod tests {
     fn a_shown_page_that_hangs_holds_nobody_back_for_long() {
         let start = Instant::now();
         let mut turns = Turns::default();
-        turns.hear(start, false, false);
+        turns.hear(start, false, false, false);
         turns.look(1, start);
         assert!(!turns.are_free(start + PATIENCE / 2));
         assert!(turns.are_free(start + PATIENCE));
@@ -189,7 +226,7 @@ mod tests {
     fn an_echo_asks_for_a_look_later_and_holds_nobody_back() {
         let start = Instant::now();
         let mut turns = Turns::default();
-        turns.hear(start, true, false);
+        turns.hear(start, true, false, false);
         turns.rest();
         assert!(turns.are_free(start));
         assert_eq!(turns.due(start + ECHO_WAIT / 2), None);
@@ -205,5 +242,24 @@ mod tests {
         assert_eq!(turns.due(look + ECHO_WAIT), Some(0));
         turns.ask();
         assert_eq!(turns.due(look), Some(1), "news does not wait");
+    }
+
+    #[test]
+    fn what_the_server_repeats_to_dui_asks_for_nothing() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        turns.hear(start, true, true, true);
+        assert!(!turns.are_free(start), "the shown page takes it in");
+        turns.end_echo(start);
+        assert_eq!(turns.due(start + ECHO_WAIT * 100), None);
+        assert_eq!(turns.news(), 0);
+        // Something else at the same time can be a save.
+        for is_repeated in [true, false] {
+            let mut turns = Turns::default();
+            turns.hear(start, true, true, true);
+            turns.hear(start, is_repeated, is_repeated, false);
+            turns.end_echo(start);
+            assert!(turns.due(start + ECHO_WAIT).is_some());
+        }
     }
 }

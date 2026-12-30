@@ -3,7 +3,7 @@
 
 use super::{
     developer_server::{Card, PATIENCE, Server, is_current},
-    routes::{OTHERS, open_with, part, wait_until},
+    routes::{OTHERS, PAGE, open_with, part, wait_until},
 };
 use std::{
     sync::atomic::Ordering,
@@ -153,4 +153,43 @@ fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
         }
         println!("the others show {text} after {:?}", saved.elapsed());
     }
+}
+
+/// How often anybody asked `server` for anything.
+fn all_questions(server: &Server) -> usize {
+    server.asked.lock().expect("asked").values().sum()
+}
+
+/// A card of a refused page names no file that could be compared. It gets another turn when
+/// something was saved, and not because dui looked at all screens.
+#[test]
+fn dui_asks_for_nothing_at_rest_also_with_a_page_that_the_server_refuses() {
+    const REFUSED: &str = "/d";
+    let server = Server::default();
+    server.give("/part.js", Some(part("three notes")));
+    server.hold(&[REFUSED]);
+    server.name_rendered_ones();
+    let listens = "new EventSource('/events').onmessage = () => {};\nimport('/part.js');";
+    let viewer = open_with(&server, listens);
+    server.give(REFUSED, None);
+    server.release(REFUSED);
+    let cards = viewer.until_all("all end", |card| card.condition != "loading");
+    assert_eq!(cards[&format!("route:{REFUSED}")].condition, "failed");
+
+    // The last look comes a while after the last word.
+    let rests = || {
+        let before = all_questions(&server);
+        thread::sleep(Duration::from_secs(8));
+        all_questions(&server) == before
+    };
+    wait_until("dui asks for nothing any more", rests);
+    assert!(rests(), "it stays like that");
+
+    // The repair is announced as any save is.
+    server.give(REFUSED, Some(PAGE.to_owned()));
+    server.give("/part.js", Some(part("four notes")));
+    server.tell("saved");
+    viewer.until_all("all show the save", |card| {
+        is_current(card) && viewer.picture(card).contains("four notes")
+    });
 }

@@ -28,7 +28,11 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
             }) else {
                 return;
             };
-            let unheard = watch.look(Instant::now(), page);
+            let now = Instant::now();
+            let unheard = watch.look(now, page);
+            if let Some(after) = watch.take_save() {
+                inner.change(&cancel, |state| state.file_saved(after, now));
+            }
             let note = unheard.map(|unheard| match unheard {
                 Unheard::Opening(file) => Note::Opening(format!(
                     "{file} was saved. What it changes shows as soon as the screen is open."
