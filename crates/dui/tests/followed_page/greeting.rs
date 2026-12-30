@@ -32,19 +32,21 @@ fn viewer(server: &Server, inputs: &serde_json::Value) -> Viewer {
     server.give("/main.js", Some(SCRIPT.to_owned()));
     *server.greeting.lock().expect("greeting") = vec!["first".to_owned(), "last".to_owned()];
     let profile = json!({ "sourceInputs": inputs }).to_string();
-    let files = [
+    let mut files = vec![
         ("index.html", home.as_str()),
         ("about.html", about.as_str()),
         ("main.js", SCRIPT),
-        ("dui.json", &profile),
     ];
+    if !inputs.is_null() {
+        files.push(("dui.json", &profile));
+    }
     Viewer::over(server, &files)
 }
 
 #[test]
 fn a_page_that_its_server_starts_is_never_shown_before_that() {
     let server = Server::default();
-    let viewer = viewer(&server, &json!({}));
+    let viewer = viewer(&server, &serde_json::Value::Null);
     let is_whole = |card: &super::developer_server::Card| {
         assert_ne!(card.condition, "failed", "{card:?}");
         if card.picture.is_some() {
