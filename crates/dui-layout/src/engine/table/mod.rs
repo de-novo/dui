@@ -15,6 +15,7 @@ mod heights;
 mod painted;
 
 use super::{
+    atomic_inline::known::KnownLayouts,
     content_box::layout_content_width,
     element_style::compute_element_style,
     inline::{
@@ -214,7 +215,7 @@ impl Part {
         style: &ComputedStyle,
         env: LayoutEnvironment,
         role: TableRole,
-        measurer: &mut dyn TextMeasurer,
+        (measurer, known): (&mut dyn TextMeasurer, &KnownLayouts),
     ) -> Self {
         let font = specified_font_size_of(style, env, env.root_font_size);
         let mut part = Self {
@@ -251,7 +252,7 @@ impl Part {
                 .iter()
                 .map(|property| horizontal_style_px(&style.values, *property, env, font))
                 .sum();
-            part.content = cell_content(element, style, env, measurer);
+            part.content = cell_content(element, style, env, measurer, known);
             // HTML §attributes-common-to-td-and-th-elements.
             part.column_span = span(element, "colspan").unwrap_or(1).clamp(1, 1000);
             part.spans_all = keyword(&style.values, P::ColumnSpan) == Some("all");
@@ -333,11 +334,12 @@ pub(super) fn cell_content(
     style: &ComputedStyle,
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
+    known: &KnownLayouts,
 ) -> Option<(f64, f64)> {
     if !inline_only(&cell.children, style, env) {
         return None;
     }
-    let (_, tokens) = inline_content_for(&cell.children, style, env, measurer);
+    let (_, tokens) = inline_content_for(&cell.children, style, env, measurer, known);
     let no_wrap = matches!(
         keyword(&style.values, P::WhiteSpace),
         Some("pre" | "nowrap")

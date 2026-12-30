@@ -83,6 +83,7 @@ export function formControlState(node: Element) {
 // CSSOM properties and DOM identities are local to this realm. Copy one
 // measured value at a time. Rust chooses which proofs can still be used.
 import { hostObserver } from "../host/observers.mts";
+import type { HostObserver } from "../host/observers.mts";
 import { xpath } from "../host/paths.mts";
 import { scrollStyleRevision } from "../style/cssom-writes.mjs";
 import {
@@ -145,7 +146,7 @@ type ScrollEvidence = {
 };
 // A mutation on a sibling may move this element without touching it.
 export let scrollEvidence = new WeakMap<Element, ScrollEvidence>();
-let scrollObserver: MutationObserver | undefined;
+let scrollObserver: HostObserver | undefined;
 function invalidateScrollEvidence() {
   scrollEvidence = new WeakMap();
 }

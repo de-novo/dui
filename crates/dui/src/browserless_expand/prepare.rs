@@ -205,7 +205,8 @@ fn prepare_executed<'a>(
         note_empty_page(&mut run.output, &expanded.model, options, layout.as_ref());
     }
     record_session_states(&mut run.output, chosen.offered.as_deref());
-    let answers = mocked_answers(&active.state, &run.output);
+    let mut answers = mocked_answers(&active.state, &run.output);
+    answers.extend(plan.made_up_address());
     if !answers.is_empty() {
         record_evidence(&mut run.output, MOCKED_ANSWERS, json!(answers));
     }
