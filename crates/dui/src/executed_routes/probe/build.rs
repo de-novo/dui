@@ -1,6 +1,7 @@
 //! The installed Vite host starts our scanner between builds. All three
 //! operations belong to the same process tree and share its CPU and wall limits.
 use crate::browserless_execution::{node_program, run_bounded};
+use dui_render_browserless::node;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -44,7 +45,9 @@ pub(super) fn with_registrations(
     // it writes stays in the temporary directory.
     let guard = directory.join("guard.mjs");
     let guard = guard.to_str().ok_or("route probe path is not UTF-8")?;
-    let mut command = Command::new(node_program());
+    let program = node_program();
+    node::check(Path::new(&program)).map_err(|why| format!("route probe build failed: {why}"))?;
+    let mut command = Command::new(&program);
     command
         .arg(directory.join("build-probe.mjs"))
         .arg(project)

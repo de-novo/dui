@@ -45,9 +45,10 @@ syncBuiltinESMExports();
 pub(super) fn stage(directory: &Path, project: &Path) -> Result<(), String> {
     let Compiled { mut glue, wasm } = serde_json::from_str(ARTIFACT).map_err(|e| e.to_string())?;
     // Initialize synchronously, without a browser, fetch or filesystem import
-    // in the application's confined built graph.
+    // in the application's confined built graph. Both have `atob`, unlike `Buffer` and the newer
+    // `Uint8Array.fromBase64`.
     glue.push_str(&format!(
-        "\ninitSync({{module: Uint8Array.fromBase64({})}});\n",
+        "\ninitSync({{module: Uint8Array.from(atob({}), byte => byte.charCodeAt(0))}});\n",
         serde_json::json!(wasm)
     ));
     let vite = match crate::vite_package::find(project) {
