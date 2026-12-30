@@ -176,6 +176,7 @@ impl Dom {
             cookies: _,
             version: _,
             checked: _,
+            focus_style_changed: _,
             name: _,
             width: _,
             height: _,

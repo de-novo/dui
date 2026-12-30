@@ -4,7 +4,30 @@ use super::value::{Answer, Value};
 use super::{DOCUMENT, Dom, WINDOW, dom, events, host, reflect};
 
 impl Dom {
-    /// Whether an element can have the focus. The worker's own fixup knows what is not shown.
+    /// An attribute can affect the field through an ancestor or a sibling selector.
+    /// Text outside a style sheet and changes in unrelated branches need no frame.
+    pub fn focus_changed(&mut self, target: u32, added: &[u32], removed: &[u32]) {
+        let Some(field) = self.focused else { return };
+        if self.focus_style_changed || !self.is_element(target) {
+            return;
+        }
+        let sheet = |id| self.is(id, "style") || self.is(id, "link");
+        if added.is_empty() && removed.is_empty() {
+            self.focus_style_changed = sheet(target)
+                || target == field
+                || self
+                    .parent(target)
+                    .is_some_and(|parent| self.ancestors(field).any(|id| id == parent));
+        } else {
+            self.focus_style_changed = sheet(target)
+                || added
+                    .iter()
+                    .chain(removed)
+                    .any(|&id| sheet(id) || self.elements_below(id).any(sheet));
+        }
+    }
+
+    /// Whether an element can have focus before checking its rendered style.
     pub fn is_focusable(&self, id: u32) -> bool {
         let Ok(element) = self.element(id) else {
             return false;
@@ -60,6 +83,8 @@ pub fn set(new: Option<u32>) -> Answer {
     dom(|dom| {
         dom.focused = Some(new);
         dom.version += 1;
+        dom.checked = dom.version;
+        dom.focus_style_changed = false;
     });
     tell("focus", new, old, false)?;
     if dom(|dom| dom.focused == Some(new)) {
@@ -67,21 +92,30 @@ pub fn set(new: Option<u32>) -> Answer {
     }
     Ok(Value::Undefined)
 }
-/// Asks the host to look again at an element that lost what made it focusable.
+/// The host coalesces changes into one check per document at the next frame.
+/// In particular, never resolve style inside a setter.
 pub fn check() -> Answer<()> {
-    let lost = dom(|dom| {
-        let own = dom.focused?;
+    if dom(|dom| {
+        let Some(field) = dom.focused else {
+            return false;
+        };
         let changed = std::mem::replace(&mut dom.checked, dom.version) != dom.version;
-        (changed && !dom.is_focusable(own)).then_some(())
-    });
-    if lost.is_some() {
+        changed && (dom.focus_style_changed || !dom.is_focusable(field))
+    }) {
         host()?.lose_focus();
     }
     Ok(())
 }
-/// Takes the focus from an element that cannot have it any more.
+/// Recheck the current target. A menu may already have reopened in the same task.
 pub fn fix() -> Answer {
-    if dom(|dom| dom.focused.is_some_and(|own| !dom.is_focusable(own))) {
+    let lost = dom(|dom| -> Answer<bool> {
+        dom.focus_style_changed = false;
+        let Some(own) = dom.focused else {
+            return Ok(false);
+        };
+        Ok(!dom.is_focusable(own) || !dom.shown_for_focus(own)?)
+    })?;
+    if lost {
         return set(None);
     }
     Ok(Value::Undefined)
