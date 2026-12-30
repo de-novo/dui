@@ -10,7 +10,15 @@ use std::{
 };
 use url::Url;
 
-fn navigate(page: &mut Page<'_>, url: &str, [width, height]: [u32; 2]) -> Result {
+/// The served pages. `demo` tells whether the demo lies beside them.
+#[derive(Clone, Copy)]
+pub(super) struct Site<'a> {
+    pub base: &'a str,
+    pub root: &'a Path,
+    pub demo: bool,
+}
+
+pub(super) fn navigate(page: &mut Page<'_>, url: &str, [width, height]: [u32; 2]) -> Result {
     page.call(
         "Emulation.setFocusEmulationEnabled",
         json!({"enabled":true}),
@@ -40,8 +48,13 @@ fn navigate(page: &mut Page<'_>, url: &str, [width, height]: [u32; 2]) -> Result
 }
 
 /// Decodes every image and resolves every local link. The demo is built apart from the pages, so
-/// a link to it only has to exist.
-fn links(page: &mut Page<'_>, base: &str, root: &Path, needs_demo: bool) -> Result {
+/// a link to it can stay open.
+fn links(page: &mut Page<'_>, site: Site<'_>, needs_demo: bool) -> Result {
+    let Site {
+        base,
+        root,
+        demo: has_demo,
+    } = site;
     let data=page.evaluate(r#"(async()=>{
         for(const image of document.images){image.loading='eager';await image.decode()}
         return {width:innerWidth,scroll:document.documentElement.scrollWidth,
@@ -65,7 +78,7 @@ fn links(page: &mut Page<'_>, base: &str, root: &Path, needs_demo: bool) -> Resu
             "Missing {href}"
         );
         demo |= href == format!("{base}/demo/");
-        if !url.path().starts_with("/demo/") {
+        if has_demo || !url.path().starts_with("/demo/") {
             server::local(root, url.path()).map_err(|error| format!("{href}: {error}"))?;
         }
     }
@@ -227,7 +240,8 @@ fn content(page: &mut Page<'_>, showcase: bool) -> Result {
     language(page, &langs["original"])
 }
 
-fn pages(base: &str, root: &Path) -> Result<BTreeSet<u32>> {
+fn pages(site: Site<'_>) -> Result<BTreeSet<u32>> {
+    let base = site.base;
     let mut page = Page::open(&[], Box::new(|_| Ok(None)))?;
     let widths = widths(&mut page, base)?;
     for file in [
@@ -245,7 +259,7 @@ fn pages(base: &str, root: &Path) -> Result<BTreeSet<u32>> {
             let showcase = file == "showcase.html";
             content(&mut page, showcase).map_err(|e| format!("{file} at {width}: {e}"))?;
             if matches!(width, 390 | 1440) {
-                links(&mut page, base, root, showcase)?;
+                links(&mut page, site, showcase)?;
             }
         }
     }
@@ -292,7 +306,8 @@ fn motion(page: &mut Page<'_>, value: &str) -> Result {
     )?;
     Ok(())
 }
-fn landing(base: &str, root: &Path) -> Result {
+fn landing(site: Site<'_>) -> Result {
+    let Site { base, root, .. } = site;
     let mut page = Page::open(
         &["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         Box::new(|_| Ok(None)),
@@ -359,7 +374,7 @@ fn landing(base: &str, root: &Path) -> Result {
         "Focus reset scroll"
     );
     page.call("Emulation.setEmulatedMedia", json!({"features":[]}))?;
-    links(&mut page, base, root, true)?;
+    links(&mut page, site, true)?;
     let meta=page.evaluate(r#"({canonical:document.querySelector("link[rel=canonical]")?.href,description:document.querySelector("meta[name=description]")?.content,image:document.querySelector("meta[property='og:image']")?.content,type:JSON.parse(document.querySelector("script[type='application/ld+json']").text)["@type"]})"#)?;
     ensure!(
         meta["canonical"] == "https://dui.sh/"
@@ -374,18 +389,13 @@ fn landing(base: &str, root: &Path) -> Result {
     Ok(())
 }
 
-pub(crate) fn run(args: &[String]) -> Result {
-    let [site] = args else {
-        return Err(crate::USAGE.into());
-    };
-    let root = Path::new(site).canonicalize()?;
-    let base = format!("http://127.0.0.1:{}", server::start(&root)?);
+/// Checks every page. Returns the widths at which the layout was checked.
+pub(super) fn check(site: Site<'_>) -> Result<BTreeSet<u32>> {
     // Software rendering makes the landing page slow, so both run at once.
     let (content, landing) = std::thread::scope(|scope| {
-        let landing = scope.spawn(|| landing(&base, &root).map_err(|error| error.to_string()));
-        (pages(&base, &root), landing.join())
+        let landing = scope.spawn(|| landing(site).map_err(|error| error.to_string()));
+        (pages(site), landing.join())
     });
     landing.map_err(|_| "The landing page check panicked")??;
-    println!("{}", json!(content?));
-    Ok(())
+    content
 }

@@ -1,4 +1,4 @@
-use super::super::{export, projection};
+use super::super::{export, list, projection};
 use crate::Result;
 use serde_json::{Value, json};
 use std::{fs, path::Path, time::Duration};
@@ -60,7 +60,7 @@ fn a_blank_archive_is_refused() {
     ] {
         let graph = json!({"cells":cells,"nodes":nodes});
         assert_eq!(
-            export::ensure_content(&graph, "fixture").is_ok(),
+            export::content(&graph, list(&graph, "cells"), "fixture").is_ok(),
             shown,
             "{graph}"
         );

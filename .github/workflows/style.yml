@@ -365,7 +365,7 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- viewer-renders
           cargo run --locked -p dui-check --example cli-cases -- responsive-preview
           npm run build:site
-          cargo run --locked -p dui-check --example showcase -- layout site/dist
+          cargo run --locked -p dui-check --example showcase -- verify --layout-only site/dist
           cargo run --locked -p dui-check --example cli-cases -- dispatch
           cargo run --locked -p dui-check --example cli-cases -- transitions
           cargo run --locked -p dui-check --example cli-cases -- comments

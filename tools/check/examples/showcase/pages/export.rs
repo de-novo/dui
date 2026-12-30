@@ -209,9 +209,10 @@ fn audit(binary: &Path, run: &Path, destination: &Path, home: &str, private: &[S
     write(&destination.join("audit.json"), &audit)
 }
 
-/// An archive must show something: drawn cells, source previews or native declarations.
-pub(super) fn ensure_content(graph: &Value, name: &str) -> Result {
-    let (cells, nodes) = (list(graph, "cells"), list(graph, "nodes"));
+/// An archive must show something: drawn cells, source previews or native declarations. Returns
+/// how many it has of each.
+pub(super) fn content(graph: &Value, cells: &[Value], name: &str) -> Result<[usize; 3]> {
+    let nodes = list(graph, "nodes");
     let drawn = cells
         .iter()
         .filter(|cell| list(cell, "renderTree").len() >= 10)
@@ -232,7 +233,7 @@ pub(super) fn ensure_content(graph: &Value, name: &str) -> Result {
         "Refusing blank capture for {name}: only {drawn}/{} cells had >=10 rendered DOM nodes and {previews} ready source previews",
         cells.len()
     );
-    Ok(())
+    Ok([drawn, previews, native])
 }
 
 /// A captured run already has its source map. A second map would separate the captured locale
@@ -273,8 +274,8 @@ fn export(binary: &Path, run: &Path, destination: &Path, home: &str) -> Result<V
             fs::copy(entry.path(), destination.join(&file))?;
         }
     }
-    ensure_content(&graph, name)?;
     let cells = list(&graph, "cells");
+    content(&graph, cells, name)?;
     let verified = cells
         .iter()
         .filter(|cell| cell["status"] == "verified")

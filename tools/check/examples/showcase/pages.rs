@@ -1,12 +1,16 @@
 //! The published demo: its staged copy and the evidence for its screens.
-pub(crate) mod browser;
+mod archive;
+mod browser;
+mod demo;
 mod evidence;
 pub(crate) mod export;
 mod projection;
+mod screens;
 mod server;
 pub(crate) mod stage;
 #[cfg(test)]
 mod tests;
+pub(crate) mod verify;
 
 use crate::Result;
 use serde_json::Value;

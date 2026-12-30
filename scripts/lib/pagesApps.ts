@@ -7,7 +7,7 @@ type Node = {
   parts?: { kind: string; value?: string }[];
 };
 
-export type HeadingModel = {
+type AppsModel = {
   screens?: { route?: string; component: string }[];
   components?: { id: string; root?: Node }[];
 };
@@ -21,7 +21,7 @@ type Element = {
 
 // Regression evidence for the pinned fixture. Only inspect the root GPUI loads,
 // since the static slots also contain every integration name.
-export function verifyApps(model: HeadingModel, name: string) {
+export function verifyApps(model: AppsModel, name: string) {
   const screens = model.screens ?? [];
   assert.equal(screens.length, 12, name);
   const roots = new Map(model.components?.map((c) => [c.id, c.root as Element | undefined]));
