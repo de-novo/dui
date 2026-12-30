@@ -1,0 +1,62 @@
+# Trial for #2994. Never merged: repeats the tests that start a server again, while ports are scarce.
+name: Held port trial
+on:
+  push:
+    branches: [chore/ci-held-port-trial]
+permissions:
+  contents: read
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+jobs:
+  repeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [old, new]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: rustup update stable --no-self-update && rustup default stable
+      - if: matrix.code == 'old'
+        run: |
+          git fetch -q --depth=1 origin 876348919aea37736c8d4f31cd68cee5616d882c
+          git checkout -q 876348919aea37736c8d4f31cd68cee5616d882c -- crates Cargo.toml Cargo.lock
+      - run: cargo test --locked -p dui-loopback -p dui-render-browserless --lib --test page_network --no-run
+      - name: As usual
+        run: |
+          cargo test --locked -p dui-loopback
+          cargo test --locked -p dui-render-browserless --test page_network
+      - name: While ports are scarce
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_port_range="40000 40119"
+          cat > "$RUNNER_TEMP/taker.py" <<'P'
+          # Takes the free ports of both addresses, a few at a time, and gives them back.
+          import random, socket, time
+          held = []
+          while True:
+              family, host = random.choice([(socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")])
+              one = socket.socket(family)
+              try:
+                  one.bind((host, 0)); one.listen(); held.append(one)
+              except OSError:
+                  one.close()
+              while len(held) > 130:
+                  held.pop(random.randrange(len(held))).close()
+              time.sleep(0.005)
+          P
+          python3 "$RUNNER_TEMP/taker.py" & taker=$!
+          sleep 1
+          end=$((SECONDS + 300)); rounds=0; failed=0; loop_failed=0
+          while [ $SECONDS -lt $end ]; do
+            rounds=$((rounds + 1))
+            cargo test --locked -q -p dui-render-browserless --test page_network -- lost_once_until only_localhost_can only_the_document > "$RUNNER_TEMP/out" 2>&1 || { failed=$((failed + 1)); grep -aE 'panicked at|AddrInUse|FAILED' "$RUNNER_TEMP/out" | sed 's/^/PAGE /'; }
+            cargo test --locked -q -p dui-loopback server > "$RUNNER_TEMP/out" 2>&1 || { loop_failed=$((loop_failed + 1)); grep -aE 'panicked at|AddrInUse|left|right|FAILED' "$RUNNER_TEMP/out" | sed 's/^/LOOP /'; }
+          done
+          kill "$taker"
+          echo "RESULT ${{ matrix.code }}: $rounds rounds, page tests failed in $failed, loopback tests in $loop_failed"
