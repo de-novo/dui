@@ -309,7 +309,7 @@ A link in the selected card leads to its screen on the map. The browser viewer a
 | `Backspace`, **Back** | Returns to the previous screen with its state, its chosen element and the position of the map |
 | `Shift+Backspace`, **Forward** | Repeats a move that Back undid. A new move clears these steps |
 
-The keys do nothing special while a text field has the focus. A drag still moves the map. The history keeps 100 steps and skips screens that are gone.
+The keys do nothing special while a text field has the focus. A drag still moves the map. The history keeps 100 steps and skips screens that are gone. The box in front takes the click, in the order the page is painted. The model has no `pointer-events` yet, so a box that lets clicks through on the real page still takes them here.
 
 The bar below the selected card describes the link under the pointer, which has a thin outline, or the chosen one, which has a thick outline:
 
