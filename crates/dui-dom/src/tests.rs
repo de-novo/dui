@@ -222,6 +222,12 @@ fn markup_goes_in_and_comes_out() {
             .map(lists::length),
         Some(Ok(0))
     );
+    set(body, "innerHTML", "<style></style>".into());
+    for sheet in ["a > b {}", "", "i {}"] {
+        set(query("style"), "innerHTML", sheet.into());
+        assert_eq!(html(query("style")), sheet);
+    }
+    set(body, "innerHTML", text.into());
     let made = id(call(
         DOCUMENT,
         "createElement",
@@ -301,6 +307,9 @@ fn the_history_keeps_its_states() {
 fn an_api_that_is_not_built_has_no_number() {
     start("");
     assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));
+    let number = |name| members::find("Element", name).map(|at| format!("{at:?}"));
+    assert_ne!(number("innerHTML"), number("innerHTML="));
+    assert!(members::find("Element", "localName=").is_err());
     let error = members::find("Document", "createRange").expect_err("no function");
     assert_eq!(error, "the Rust DOM has no Document.createRange");
 }
@@ -981,4 +990,15 @@ fn nothing_is_selected_until_the_page_selects_it() {
     let node = Value::Object(query("p"));
     let error = call(selection, "collapse", &[node]).expect_err("not built");
     assert_eq!(error, "the Rust DOM has no Selection.collapse to a node");
+}
+
+#[test]
+fn resting_pages_have_no_transition_animation_or_mask() {
+    has_style(
+        "::view-transition-old(root), ::view-transition-new(*) {animation-name: fade}",
+        "<div id=a>",
+        "animation-name mask",
+        &["none", "none"],
+    );
+    assert!(styles("#a {mask-image:url(a.svg)}", "<div id=a>", "#a", "mask")[0].is_err());
 }
