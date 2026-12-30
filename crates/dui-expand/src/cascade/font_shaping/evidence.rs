@@ -13,7 +13,9 @@ pub(in crate::cascade) fn inline_font_or_color_value(
 ) -> Option<sm::StyleValue> {
     let text = raw.trim();
     match css {
-        "color" | "background-color" => dui_css::value::color(text),
+        "color" | "background-color" | "flood-color" | "lighting-color" => {
+            dui_css::value::color(text)
+        }
         "font-family" => {
             normalize_font_family_list(text).map(|value| sm::StyleValue::Keyword { value })
         }
