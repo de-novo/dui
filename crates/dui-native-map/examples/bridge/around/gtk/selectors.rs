@@ -1,41 +1,33 @@
 //! Cascade GTK CSS declarations per part and state. Errors on one CSS node
 //! stay attached to its last input, leaving other nodes independent.
-use super::*;
+use super::{desktop::appearance, *};
 fn node_path(v: Js) -> bool {
     v.is("path", "Widget.css-name") || v.is("path", "Widget.css-classes")
 }
 fn declarations(rows: Js, key: Js) -> Result<Js, Js> {
     if !is_array(rows) || entries(rows).any(|row| !is_array(row) || !is_string(at(row, 0))) {
-        return Err(add(text("Invalid declarations for "), js_string(key)));
+        return Err(missing(add(
+            text("Invalid declarations for "),
+            js_string(key),
+        )));
     }
     Ok(rows)
 }
-fn checked(f: Js, args: Js) -> Result<Js, Js> {
-    let reply = invoke(f, args);
-    if reply.yes("failed") {
-        Err(single(port("reason"), reply.field("error")).unwrap_or_else(|failure| failure))
-    } else {
-        Ok(reply.field("value"))
-    }
-}
-fn resolve(node: Js, selectors: Js, sheet: Js) -> Result<Js, Js> {
+fn resolve(c: Context, node: Js, selectors: Js, sheet: Js) -> Result<Js, Js> {
     let name = node.field("name");
     let classes = node.field("classes");
     if (truth(name) && value(name) == NONE) || (truth(classes) && value(classes) == NONE) {
-        return Err(text("Missing GTK CSS node value"));
+        return Err(issue("Missing GTK CSS node value"));
     }
     let request = object([
         ("name", value(name)),
         ("classes", value(classes)),
         ("selectors", selectors),
     ]);
-    let matches = checked(
-        port("place"),
-        list(&[object([("gtk", text("selectors"))]), request]),
-    )?;
+    let matches = select("selectors", request)?;
     let out = array();
     for m in entries(matches) {
-        let source = fallback(
+        let source = or(
             if m.yes("byClass") { classes } else { name },
             node.field("last"),
         );
@@ -49,33 +41,30 @@ fn resolve(node: Js, selectors: Js, sheet: Js) -> Result<Js, Js> {
                     ("state", source.field("state")),
                 ]),
             );
-            let args = list(&[
+            let args = [
                 add(text("Gtk."), at(row, 0)),
                 at(row, 1),
                 spread(more, at(row, 2)),
-            ]);
-            append(out, checked(field("like"), args)?)
+            ];
+            append(out, callback(c.field("like"), &args)?)
         }
     }
     Ok(out)
 }
-fn nodes(sheet: Js) -> Outcome {
+fn nodes(c: Context, sheet: Js) -> Outcome {
     if !is_object(sheet) || is_array(sheet) {
-        return Ok(issue("CssProvider.rules is not a sheet"));
+        return Err(issue("CssProvider.rules is not a sheet"));
     }
     let selectors = keys(sheet);
     let nodes = fresh();
     let take = array();
-    for (i, fact) in entries(field("facts")).enumerate() {
+    for (i, fact) in entries(c.field("facts")).enumerate() {
         if !fact.is("platform", "GTK") || !node_path(fact) || fact.yes("dropped") {
             continue;
         }
         append(take, numeric(i as f64));
-        let key = single(
-            port("serialize"),
-            list(&[fact.field("on"), fact.field("state")]),
-        )?;
-        let node = fallback(get(nodes, key), fresh());
+        let key = builtins::serialize(list(&[fact.field("on"), fact.field("state")]))?;
+        let node = or(get(nodes, key), fresh());
         put(
             node,
             if fact.is("path", "Widget.css-name") {
@@ -92,33 +81,36 @@ fn nodes(sheet: Js) -> Outcome {
     for key in nodes.fields() {
         let node = get(nodes, key);
         let last = node.field("last");
-        let rows = match resolve(node, selectors, sheet) {
+        let rows = match resolve(c, node, selectors, sheet) {
             Ok(rows) => rows,
-            Err(reason) if is_string(reason) => {
+            Err(failed) => {
+                let reason = builtins::reason_of(failed)?;
                 list(&[spread(last, object([("value", NONE), ("problem", reason)]))])
             }
-            Err(failure) => return Err(failure),
         };
         append(instead, list(&[last, rows]))
     }
     Ok(object([("take", take), ("instead", instead)]))
 }
-pub(super) fn apply() -> Outcome {
-    let first = at(field("read"), 0);
+pub(super) fn apply(c: Context) -> Outcome {
+    let first = at(c.field("read"), 0);
 
     if node_path(first) {
-        return nodes(around("sheet", "the declarations of the style sheets")?);
+        return nodes(
+            c,
+            c.around("sheet", "the declarations of the style sheets")?,
+        );
     }
-    let v = value(entries(field("read")).next_back().unwrap_or(NONE));
+    let v = value(entries(c.field("read")).next_back().unwrap_or(NONE));
     let words = flat_one(list(&[v]));
     let strings = array();
     for w in entries(words) {
         append(strings, js_string(w))
     }
     let plan = appearance(
-        rule("by"),
+        c.rule("by"),
         object([
-            ("rule", field("rule")),
+            ("rule", c.field("rule")),
             ("path", first.field("path")),
             ("value", js_string(v)),
             ("words", strings),
@@ -128,41 +120,36 @@ pub(super) fn apply() -> Outcome {
     if !truth(plan) {
         return Ok(fresh());
     }
-    let source = around("sheet", "the declarations of the style sheets")?;
+    let source = c.around("sheet", "the declarations of the style sheets")?;
     let found = array();
     for key in entries(plan.field("keys")) {
-        if !truth(source) || !super::super::super::own(source, key) {
+        if !truth(source) || !own(source, key) {
             continue;
         }
-        match declarations(get(source, key), key) {
-            Ok(rows) => {
-                for row in entries(rows) {
-                    append(found, row)
-                }
-            }
-            Err(error) => return Ok(object([("error", error)])),
+        for row in entries(declarations(get(source, key), key)?) {
+            append(found, row)
         }
     }
-    if truth(rule("required")) && length(found) == 0 {
+    if truth(c.rule("required")) && length(found) == 0 {
         let names = entries(plan.field("words"))
             .map(string_value)
             .collect::<Vec<_>>()
             .join(" and ");
-        return Ok(issue(&format!(
+        return Err(issue(&format!(
             "{} has no declarations for {names}",
-            string_value(rule("sheet"))
+            string_value(c.rule("sheet"))
         )));
     }
     let out = array();
     for row in entries(found) {
-        let extra = if truth(rule("on")) {
-            object([("on", rule("on"))])
+        let extra = if truth(c.rule("on")) {
+            object([("on", c.rule("on"))])
         } else {
             fresh()
         };
         append(
             out,
-            like(
+            c.write(
                 add(text("Gtk."), at(row, 0)),
                 at(row, 1),
                 spread(extra, at(row, 2)),

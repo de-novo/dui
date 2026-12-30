@@ -131,43 +131,14 @@ type Projection =
   | "outer_modifiers"
   | "painted_facts"
   | "mask_facts"
-  | "gtk_context"
-  | "visual_context"
-  | "visual_edit"
-  | "visual_gray"
   | "content_proofs"
   | "offline_styles"
   | "case_layer"
   | "case_colors"
   | "value_inputs"
-  | "measured_view"
-  | "measured_drop"
-  | "measured_row"
-  | "parent_child"
-  | "parent_view"
-  | "compose_view"
-  | "change_parent"
-  | "viewport_pages"
-  | "viewport_action"
   | "theme_source"
   | "theme_result"
   | "theme_unread"
-  | "tint_observations"
-  | "tint_result"
-  | "project_view"
-  | "project_edges"
-  | "project_weight"
-  | "stroke_arguments"
-  | "stroke_writes"
-  | "project_style"
-  | "project_label"
-  | "lookup_key"
-  | "view_input"
-  | "receiver"
-  | "effects"
-  | "foreground"
-  | "current_color"
-  | "project_named_style"
   | "frame_sources"
   | "frame_observations"
   | "collection_columns"
@@ -311,7 +282,7 @@ export function project(operation: Projection, ...args: unknown[]) {
 
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
-  operation: "content_proofs" | "offline_styles" | "gtk_context" | "live_actions" | "item_action",
+  operation: "content_proofs" | "offline_styles" | "live_actions" | "item_action",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);

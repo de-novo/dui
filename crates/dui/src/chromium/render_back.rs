@@ -1,6 +1,6 @@
 //! Owns drawing HTML snapshots in browsers and comparing them with their PNGs.
 
-use super::{Result, connection::Browser, full_page::beyond_viewport, install::executable};
+use super::{Result, connection::Browser, executable, full_page::beyond_viewport};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use dui_ports::RenderBackJob;
 use serde_json::json;
