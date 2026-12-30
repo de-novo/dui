@@ -110,9 +110,10 @@ impl Turns {
         self.taking_in.is_some() && self.is_nothing
     }
 
-    /// Whether the shown page takes in something that can be an echo, and can be news as well.
+    /// Whether the shown page takes in something that can be an echo, and can be news as well. An
+    /// answer to dui is none: a save beside it is seen by itself.
     pub(super) fn hears_a_possible_echo(&self) -> bool {
-        self.taking_in.is_some() && self.is_unclear
+        self.taking_in.is_some() && self.is_unclear && !self.is_own
     }
 
     /// Whether the shown page takes in nothing that the server had not said before.
