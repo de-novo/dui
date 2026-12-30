@@ -252,7 +252,7 @@
                     "property": "listStylePosition",
                     "value": {
                       "kind": "keyword",
-                      "value": "inside"
+                      "value": "outside"
                     },
                     "from": {
                       "syntax": "inline",

@@ -3,7 +3,7 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 <!-- gpui-column:status:start -->
-> Status: Experimental implementation for the cell-proof column (6734 of 8941 cells are proven: dui paints 4965 of their models as Chrome paints their reference pages and 1769 as a platform host's toolkit does; 194 fail the comparison with Chrome; 764 are equality only: equal to Chrome's picture, but the scene shows no effect of the value; 686 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 563 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: Experimental implementation for the cell-proof column (7479 of 8942 cells are proven: dui paints 5710 of their models as Chrome paints their reference pages and 1769 as a platform host's toolkit does; 214 fail the comparison with Chrome; 686 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 563 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 
 The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. Its single-threaded WebAssembly build is the shipped browser viewer for `dui.sh/demo/` and `dui open`. Pictures that prove a cell come from [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs), which draws models without a window and is not part of the default `dui` render path.
@@ -153,19 +153,18 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 ## Current cell result
 
 <!-- gpui-column:results:start -->
-The inventory is the one of the web column: **8941 cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the verdict of its web cell and the results of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
+The inventory is the one of the web column: **8942 cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the verdict of its web cell and the results of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
 
 | Result | Cells |
 |---|---:|
-| Proven: dui paints the model as Chrome paints the reference page | 4965 |
+| Proven: dui paints the model as Chrome paints the reference page | 5710 |
 | Proven: dui paints the value as a platform host does | 1769 |
-| Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | 194 |
-| Equality only: equal to Chrome's picture, but the scene shows no effect of the value (`equality-only`) | 764 |
+| Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | 214 |
 | Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 639 |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 0 |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 47 |
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | 563 |
-| **Total** | **8941** |
+| **Total** | **8942** |
 
 A cell is proven when dui paints its model as Chrome paints its reference page and the picture changes without the value. `gpui-pictures cells` makes this comparison and decides the web column. [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) lists the cells it does not prove. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`gpui-pictures platform --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
 
@@ -186,8 +185,11 @@ The properties with the most cells that fail the comparison with Chrome:
 | `style.textFitMinimumSize` | 25 |
 | `style.wrapShape` | 13 |
 | `style.fontSize` | 10 |
+| `style.embeddedContentSizing` | 7 |
 | `style.textEmphasisMark` | 6 |
 | `style.baselineSource` | 5 |
+| `style.containerType` | 5 |
+| `style.tabSize` | 5 |
 | `style.bidiMode` | 4 |
 | `style.initialLetterSize` | 4 |
 | `style.lineStrutMode` | 4 |
@@ -198,9 +200,6 @@ The properties with the most cells that fail the comparison with Chrome:
 | `style.scrollbarGutter` | 4 |
 | `style.scrollbarWidth` | 4 |
 | `style.textAutospace` | 4 |
-| `style.glyphScaleX` | 3 |
-| `style.initialLetterSink` | 3 |
-| `style.textStrokeColor` | 3 |
 <!-- gpui-column:results:end -->
 
 The [detached Mac Catalyst control](../../.github/pr-evidence/apple-arrows/README.md) sets a signed `arrowOffset` directly on a custom UIKit `Background`. The application draws the white 24×12 pt triangle on black. Both +14 and −18 pt and omission match on all four edges at 390×844 and 1440×920, each at 1× and 2×. The 35 `popoverArrowOffset` forms cover this input alone. The 56 differing direct controls remain in the archive, including color and slope differences and omitted width, height and edge. Margins lack a presentation container. This gives no evidence for automatic placement, stock popovers, iPhone or AppKit.
@@ -233,7 +232,7 @@ SVG filter primitives work in the colour space of `filterColorSpace`. `auto` is 
 
 `cargo run --locked -q -p dui-check --example gpui-pictures --` compares the painted result the same way. A small tool of its own, `adapters/render-gpui/tools/draw-models`, paints every model with the real GPU renderer without opening a window; Chrome paints the same models through the web renderer. Each model whose picture differs is listed with the number of differing pixels, where they are, and what the renderer reported for it. Antialiasing does not count: a pixel differs only when its color lies outside the colors next to it in the other picture. The web renderer stands in for the source page here, so a style it does not write cannot be judged by this comparison.
 
-`node adapters/render-gpui/scripts/compare-html-defaults.mjs` checks what an app without styles shows. Each line of `adapters/render-gpui/fixtures/html-defaults/pages.tsv` is a small HTML page: one element, or one form control in one state. dui maps, expands and paints the page, Chrome opens the same HTML, and the pictures are compared as above. A page that differs is printed with what dui reports as not drawn, or with `not reported` when dui says nothing. `--filter` selects pages by name and `--json` saves the result. dui expands the pages with the environment of the headless Chrome, whose smallest text is 6 px; the Chrome of a Mac, which dui follows by default, stops at 9 or 10 px. A page with a time in its fourth column moves, and both sides are drawn at that moment: dui with `--at-time`, and Chrome with its animations stopped there and its clock run on virtual time. The moments of the marquees put the text on whole pixels: between them Chrome mixes the pixels of a finished picture of the text, and dui draws the glyphs at their place, which is sharper. A document in the `srcdoc` of a frame is laid out and painted as a card of its own inside the frame ([`embedded_document.rs`](../../adapters/render-gpui/src/shared/embedded_document.rs)); frames that load a file or an address are reported.
+`cargo run --locked -p dui-check --example compare-html-defaults --` checks what an app without styles shows. Each line of `adapters/render-gpui/fixtures/html-defaults/pages.tsv` is a small HTML page: one element, or one form control in one state. dui maps, expands and paints the page, Chrome opens the same HTML, and the pictures are compared as above. A page that differs is printed with what dui reports as not drawn, or with `not reported` when dui says nothing. `--filter` selects pages by name and `--json` saves the result. dui expands the pages with the environment of the headless Chrome, whose smallest text is 6 px; the Chrome of a Mac, which dui follows by default, stops at 9 or 10 px. A page with a time in its fourth column moves, and both sides are drawn at that moment: dui with `--at-time`, and Chrome with its animations stopped there and its clock run on virtual time. The moments of the marquees put the text on whole pixels: between them Chrome mixes the pixels of a finished picture of the text, and dui draws the glyphs at their place, which is sharper. A document in the `srcdoc` of a frame is laid out and painted as a card of its own inside the frame ([`embedded_document.rs`](../../adapters/render-gpui/src/shared/embedded_document.rs)); frames that load a file or an address are reported.
 
 Text of a web page is shaped at its size cut to hundredths of a pixel, as Chrome 161 does (measured with 14 sizes in three fonts), and each text on a line takes a whole number of 1/64 px, so the text of the next element starts where Chrome starts it.
 
@@ -256,7 +255,7 @@ The painter draws the fonts a page declares with `@font-face` (`documentStyle.fo
 - **Tables.** A downloaded face keeps only the tables Chrome's font sanitizer keeps: Apple Advanced Typography tables such as `morx` and `trak` are removed, so CoreText does not shape or space the face with them. A `local()` face keeps them. dui does not run the sanitizer's other structural checks: a file Chrome refuses for one of them (for example a table directory with a wrong `rangeShift`, or a `cmap` without a Unicode subtable) is still drawn in dui.
 - **Names.** Each family of a page is drawn under a name of its own, so it wins over an installed font of the same name in that page and never reaches another page or the viewer's own interface. A family none of whose faces loaded falls back to an installed font of the same name, as Chrome does, and then to the next family.
 - **Matching.** CSS Fonts 4 §5.2 over the `font-weight`, `font-style` and `font-stretch` ranges, later rules first, then `unicode-range` and the face's own characters for each character. A variable face takes `wght`, `wdth` and `opsz` from the style, clamped to the descriptor, and then `font-variation-settings`. `font-feature-settings` of the rule are applied under those of the element.
-- **Synthesis.** A bold the family lacks is made up by widening the outlines by the width Chrome adds (1/24 of the size up to 9px, 1/32 from 36px), an italic by slanting them by 0.25, as `font-synthesis` allows. Advances do not change.
+- **Synthesis.** A bold the family lacks is made up by widening the outlines by the width Chrome adds (1/24 of the size up to 9px, 1/32 from 36px), an italic by slanting them by 0.25, as `font-synthesis` allows. A face whose rule says `font-style: italic`, or an `oblique` range that reaches 14 degrees, is not slanted again, even if its file is marked upright, as in Chrome 159. Advances do not change.
 - **Metrics.** `size-adjust` scales the face through its units per em, which is a whole number, so glyphs can drift from Chrome's by up to half a unit per em (0.05% for a 1000-unit face, about 0.1px across a 300px line); `ascent-override`, `descent-override` and `line-gap-override` are fractions of the adjusted size, as Chrome 161 applies them.
 - **Loading state.** The page is drawn as it settles: every face whose bytes the archive holds has loaded, whatever its `font-display`.
 - **Palettes.** `font-palette` with `normal`, `light`, `dark` or the name of an `@font-palette-values` rule for the family selects the font's `CPAL` palette and its `override-colors`. GPUI draws `COLR` version 0 glyphs in colour. It draws version 1 glyphs as plain outlines in the text colour, and the report names such a face.
@@ -264,7 +263,7 @@ The painter draws the fonts a page declares with `@font-face` (`documentStyle.fo
 - **Desktop app.** `dui desktop` (`apps/desktop`) draws through the same [card](#one-card-for-every-viewer) and reads the page faces from the run folder.
 - **Memory.** A decoded file is shared by every card of the page and freed with the last card. Each prepared variant (one per face, weight, axes and palette used) is handed to GPUI once and kept for the life of the process, because GPUI cannot remove a font. Measured with `draw-models` on one card, 20 page faces from 3.66 MB of TrueType files raise the peak resident memory from 74.4 MB to 93.6 MB, about 1 MB per face. The decoder adds 255,349 bytes to the release WebAssembly file before `wasm-bindgen` and `wasm-opt` (109,874 bytes gzip, 76,289 bytes Brotli).
 
-`node adapters/render-gpui/scripts/compare-html-defaults.mjs --pages adapters/render-gpui/fixtures/page-fonts/pages.tsv --assets adapters/render-gpui/fixtures/page-fonts/fonts --height 120` compares the page-font pages with Chrome 161: 50 of 56 are equal (2026-12-23). `colr-v1` differs and is reported. `synthetic-bold` and `variable-held-by-descriptor` (about 50 pixels each) differ in the width Chrome's made-up bold adds at small sizes. `size-adjust` and `overrides-with-size-adjust` (48 and 35) differ by the drift above. `weight-pick` differs by 11 pixels in one glyph column. Their fonts are made by [`make_fonts.py`](../../adapters/render-gpui/fixtures/page-fonts/make_fonts.py) (Apache-2.0, see its NOTICE).
+`cargo run --locked -p dui-check --example compare-html-defaults -- --pages adapters/render-gpui/fixtures/page-fonts/pages.tsv --assets adapters/render-gpui/fixtures/page-fonts/fonts --height 120` compares the page-font pages with Chrome 161: 50 of 56 are equal (2026-12-23). `colr-v1` differs and is reported. `synthetic-bold` and `variable-held-by-descriptor` (about 50 pixels each) differ in the width Chrome's made-up bold adds at small sizes. `size-adjust` and `overrides-with-size-adjust` (48 and 35) differ by the drift above. `weight-pick` differs by 11 pixels in one glyph column. Their fonts are made by [`make_fonts.py`](../../adapters/render-gpui/fixtures/page-fonts/make_fonts.py) (Apache-2.0, see its NOTICE).
 
 ## One card for every viewer
 

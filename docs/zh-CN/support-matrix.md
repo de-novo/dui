@@ -14,9 +14,5 @@
 
 `gpui-pictures cells` 写入 Web 列的判定。它将 dui 的图片直接与 Chrome 绘制的参考页面比较。
 
-- 受支持：Web 列 8,941 个单元中的 4,974 个。
-- 仅验证相同（equality only）：764 个。图片与 Chrome 的相同，但场景未显示该值的效果。这不表示功能减少；它们不计为受支持，也不满足 Web 发布门槛。
-- 未验证的属性和角色：6 个，即 `gridRowSpan`、`fontFeatures`、`fontVariationAxes`、`strokeDashOffset`、`strokeMiterlimit` 和 `role.list`。它们没有任何证明。
-- 不受支持：新比较中失败的 194 个。原因和 issue 见 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json)。其中 79 个属于已决定移除的属性（[#2931](https://github.com/de-novo/dui/issues/2931)）。其余 115 个见 [#3041](https://github.com/de-novo/dui/issues/3041)。
-
-对于只有“仅验证相同”单元的属性和角色，有 25 个由指定名称的测试证明效果。变换原点只在 SVG 图形中得到证明，`tileHeight` 只验证到交给绘制步骤的值。其中 7 个属性的测试不在 CI 中运行。按属性分组的列表见[英文表格](../en/support-matrix.md#equality-only-cells)。
+- 受支持：Web 列 8,942 个单元中的 5,719 个。每个单元的值都在图片中显示出效果。例外是按定义不会改变任何像素的 `role.list` 和 `role.routeOutlet`，其原因和测试见[英文表格](../en/support-matrix.md#non-style-renderer-cells)下方。
+- 不受支持：新比较中失败的 214 个。原因和 issue 见 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json)。其中 86 个属于已决定移除的属性（[#2931](https://github.com/de-novo/dui/issues/2931)）。118 个见 [#3041](https://github.com/de-novo/dui/issues/3041)，其余 10 个见 [#3169](https://github.com/de-novo/dui/issues/3169)、[#3170](https://github.com/de-novo/dui/issues/3170) 和 [#3171](https://github.com/de-novo/dui/issues/3171)。

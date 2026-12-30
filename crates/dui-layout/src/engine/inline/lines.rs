@@ -886,14 +886,26 @@ mod tests {
         let cell = element("cell", "td", vec![text("data", "aa\tx\n\tx")]);
         // Without an author value the initial interval is eight space advances.
         assert_eq!(
-            table::cell_content(&cell, &inherited, env, &mut Advances),
+            table::cell_content(
+                &cell,
+                &inherited,
+                env,
+                &mut Advances,
+                &crate::engine::atomic_inline::known::KnownLayouts::default()
+            ),
             Some((29., 29.))
         );
         inherited
             .values
             .insert(P::TabSize, sm::StyleValue::Number { value: 4. });
         // After two glyphs the next stop is only 2px away (< 0.5ch).
-        let (_, tokens) = inline_content_for(&cell.children, &inherited, env, &mut Advances);
+        let (_, tokens) = inline_content_for(
+            &cell.children,
+            &inherited,
+            env,
+            &mut Advances,
+            &crate::engine::atomic_inline::known::KnownLayouts::default(),
+        );
         let lines = layout_inline_tokens(&tokens, None, true, 10., &[]);
         assert_eq!(
             lines.iter().map(|line| line.width).collect::<Vec<_>>(),

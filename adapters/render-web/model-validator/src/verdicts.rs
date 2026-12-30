@@ -15,10 +15,8 @@ struct Lists {
     /// Only the check reads this one.
     #[serde(rename = "normalLineHeight")]
     _normal_line_height: BTreeSet<String>,
-    /// Their reference looks like its baseline, so they prove only that dui equals Chrome.
-    equality_only: BTreeSet<String>,
-    /// Properties without a cell that shows an effect, each with the test that proves it.
-    proven_by_test: BTreeMap<String, Proof>,
+    /// Values that change no pixel by definition, each with the test that shows it.
+    cannot_show: BTreeMap<String, Proof>,
 }
 
 #[derive(Deserialize)]
@@ -30,23 +28,14 @@ struct Failing {
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(deny_unknown_fields)]
 struct Proof {
+    reason: String,
     file: String,
     test: String,
-    limit: Option<String>,
-    #[serde(default)]
-    not_run_by_ci: bool,
 }
 
 pub struct Verdicts(Lists);
-
-/// A verdict other than `supported`: its status, its reason and what a reader needs to know.
-pub struct Verdict {
-    pub status: &'static str,
-    pub reason: &'static str,
-    pub detail: String,
-}
 
 impl Verdicts {
     pub fn load() -> Result<Self> {
@@ -55,42 +44,19 @@ impl Verdicts {
         ))?))
     }
 
-    /// `None` when dui's picture equals Chrome's and shows the value.
-    pub fn of(&self, cell: &Cell) -> Option<Verdict> {
-        let failing = self.0.failing.iter().find(|f| f.cells.contains(&cell.id));
-        if let Some(Failing { reason, issue, .. }) = failing {
-            return Some(Verdict {
-                status: "unsupported",
-                reason: "picture-check-failed",
-                detail: format!("{reason} See #{issue}."),
-            });
-        }
-        self.0.equality_only.contains(&cell.id).then(|| Verdict {
-            status: "unverified",
-            reason: "equality-only",
-            detail: self.without_effect(cell),
-        })
+    /// Why the cell is not supported. `None` when its picture proves it.
+    pub fn failure(&self, cell: &Cell) -> Option<String> {
+        let failing = self.0.failing.iter().find(|f| f.cells.contains(&cell.id))?;
+        Some(format!("{} See #{}.", failing.reason, failing.issue))
     }
 
-    fn without_effect(&self, cell: &Cell) -> String {
-        let mut text =
-            "Equality only: dui's picture equals Chrome's, but the scene shows no effect \
-                        of the value."
-                .to_owned();
-        let name = cell.id.split('=').next().unwrap_or(&cell.id);
-        if let Some(proof) = self.0.proven_by_test.get(name) {
-            text += &format!(
-                " The test {} in {} proves the effect of the property.",
-                proof.test, proof.file
-            );
-            if let Some(limit) = &proof.limit {
-                text += &format!(" {limit}");
-            }
-            if proof.not_run_by_ci {
-                text += " CI does not run this test.";
-            }
-        }
-        text
+    /// Why a supported cell shows nothing.
+    pub fn cannot_show(&self, cell: &Cell) -> Option<String> {
+        let proof = self.0.cannot_show.get(&cell.id)?;
+        Some(format!(
+            "Changes no pixel by definition. {} The test {} in {} shows it.",
+            proof.reason, proof.test, proof.file
+        ))
     }
 
     /// The names of the lists that `cells` does not have.
@@ -98,7 +64,7 @@ impl Verdicts {
         let known: BTreeSet<_> = cells.iter().map(|cell| cell.id.as_str()).collect();
         let failing = self.0.failing.iter().flat_map(|group| &group.cells);
         failing
-            .chain(&self.0.equality_only)
+            .chain(self.0.cannot_show.keys())
             .map(String::as_str)
             .filter(|cell| !known.contains(cell))
             .collect()

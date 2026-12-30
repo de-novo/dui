@@ -52,7 +52,7 @@ fn attribution(s: &Value) -> String {
     let raw = &h["raw"];
     let distinct = &h["distinctCells"];
     format!(
-        "Of the supported GPUI style cells, {} use Chrome as the primary reference, {} use a native host and {} have no classified reference. Of {} placeholders, {} mark `=unresolved` and {} stand in for concrete values. Another {} cells have no official renderer proof and {} are otherwise unsupported. {} more are equality only. The legacy `gpuiChromeTestable` total includes native host matches.\n\nAcross {} host variants, the raw verdicts record {} direct matches, {} equivalent pictures, {} cases with no visible effect and {} with only unequal pictures. Counting each cell once across all hosts gives {} direct matches, {} equivalent pictures, {} with no visible effect and {} unequal.",
+        "Of the supported GPUI style cells, {} use Chrome as the primary reference, {} use a native host and {} have no classified reference. Of {} placeholders, {} mark `=unresolved` and {} stand in for concrete values. Another {} cells have no official renderer proof and {} are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.\n\nAcross {} host variants, the raw verdicts record {} direct matches, {} equivalent pictures, {} cases with no visible effect and {} with only unequal pictures. Counting each cell once across all hosts gives {} direct matches, {} equivalent pictures, {} with no visible effect and {} unequal.",
         e["chrome"],
         e["nativeHost"],
         e["unattributed"],
@@ -61,7 +61,6 @@ fn attribution(s: &Value) -> String {
         e["concretePlaceholder"],
         e["noOfficialProof"],
         e["otherUnsupported"],
-        e["equalityOnly"],
         h["variants"],
         raw["direct"],
         raw["equivalent"],
@@ -72,40 +71,6 @@ fn attribution(s: &Value) -> String {
         distinct["noVisibleEffect"],
         distinct["unequal"]
     )
-}
-
-/// The equality only cells of a renderer by property.
-fn values(without: &Value) -> impl Iterator<Item = (&String, &Vec<Value>)> {
-    let names = without["equalityOnly"].as_object().into_iter().flatten();
-    names.filter_map(|(name, all)| Some((name, all.as_array()?)))
-}
-
-fn equality_only(s: &Value) -> String {
-    let rows = values(&s["withoutEffect"]["web"]).map(|(name, all)| {
-        let named = all.iter().filter(|value| *value != "").cloned().collect();
-        let named = list(&Value::Array(named), true);
-        row(vec![code(name), all.len().to_string(), named])
-    });
-    rows.collect::<Vec<_>>().join("\n")
-}
-
-fn tests(s: &Value) -> String {
-    let mut rows = vec![];
-    for (name, proof) in s["propertiesProvenByTest"]
-        .as_object()
-        .into_iter()
-        .flatten()
-    {
-        let text = |key: &str| proof[key].as_str().unwrap_or("—");
-        let (file, test) = (text("file"), text("test"));
-        rows.push(row(vec![
-            code(name),
-            format!("[`{test}`](../../{file})"),
-            text("limit").to_owned(),
-            yes(&Value::Bool(proof["notRunByCi"] != true)),
-        ]));
-    }
-    rows.join("\n")
 }
 
 fn source_rows(s: &Value, sources: &[&String]) -> String {
@@ -214,20 +179,7 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
         .collect::<Vec<_>>();
     let totals = names
         .iter()
-        .map(|name| {
-            let without = &s["withoutEffect"][*name];
-            let unverified = without["unverifiedProperties"].as_array();
-            row(vec![
-                code(name),
-                s["renderers"][*name]["supported"].to_string(),
-                values(without)
-                    .map(|(_, all)| all.len())
-                    .sum::<usize>()
-                    .to_string(),
-                unverified.map_or(0, Vec::len).to_string(),
-                s["renderers"][*name]["total"].to_string(),
-            ])
-        })
+        .map(|name| row(vec![code(name), fraction(&s["renderers"][*name])]))
         .collect::<Vec<_>>()
         .join("\n");
     let mut header = [
@@ -256,11 +208,7 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
         let gpui = &entry["renderers"]["gpui"];
         if *geometry == true {
             layout += 1
-        } else if gpui["supported"].as_u64().unwrap_or_default() > 0
-            || !s["propertiesProvenByTest"]
-                [format!("style.{}", entry["property"].as_str().unwrap_or_default())]
-            .is_null()
-        {
+        } else if gpui["supported"].as_u64().unwrap_or_default() > 0 {
             paint += 1
         } else if gpui["total"].as_u64().unwrap_or_default() > 0 {
             unpainted += 1
@@ -303,6 +251,7 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
     let mut header = vec!["Cell".to_owned()];
     header.extend(names.iter().copied().cloned());
     let mut others = vec![row(header), row(vec!["---".into(); names.len() + 1])];
+    let mut notes = vec![];
     for entry in matrix["nonStyleCells"]
         .as_array()
         .ok_or("missing non-style cells")?
@@ -315,6 +264,19 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
                 .to_owned()
         }));
         others.push(row(cells));
+        if let Some(note) = names
+            .iter()
+            .find_map(|n| entry["renderers"][*n]["note"].as_str())
+        {
+            let cell = entry["cell"].as_str().unwrap_or_default();
+            notes.push(format!("- {}: {note}", code(cell)));
+        }
+    }
+    if !notes.is_empty() {
+        others.push(format!(
+            "\nSupported, although no picture can show them:\n\n{}",
+            notes.join("\n")
+        ));
     }
     let registry = if s["inputConverterRegistryEntries"] == 0 {
         "- Native input converters: no files match `rules/input/*.json`. No native style converter exists yet: the Swift and Flutter map adapters emit no styles, so this matrix has no native input rows.".to_owned()
@@ -336,10 +298,6 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
         attribution = attribution(s),
         sources = source_rows(s, &sources),
         assessments = assessments(s, &sources),
-        tests = tests(s),
-        equality_only = equality_only(s),
-        unverified = list(&s["withoutEffect"]["gpui"]["unverifiedProperties"], true),
-        failing = list(&s["withoutEffect"]["gpui"]["failingProperties"], true),
         concrete = list(&s["concretePlaceholderCells"], true),
         resets = if resets.is_empty() {
             "—".into()
@@ -388,7 +346,7 @@ fn markdown_counts_layout_paint_and_unproven_cells_separately() -> Result {
         "| `gap` | conservative |",
         "- Consumed by dui-layout: 1",
         "- Paint only: 1",
-        "- No proven gpui style cell and no geometry consumption: 1",
+        "- Unsupported gpui style cells and no geometry consumption: 1",
         "- Recorded by neither source: 0",
     ] {
         assert!(page.contains(text), "missing {text}");

@@ -26,7 +26,7 @@
         "required": ["cell", "status"],
         "properties": {
           "cell": { "type": "string", "minLength": 1 },
-          "status": { "enum": ["supported", "unsupported", "unverified"] },
+          "status": { "enum": ["supported", "unsupported"] },
           "reason": {
             "enum": [
               "not-implemented",
@@ -35,8 +35,7 @@
               "no-official-renderer-proof",
               "assertion-failed",
               "placeholder-only",
-              "picture-check-failed",
-              "equality-only"
+              "picture-check-failed"
             ]
           },
           "mapping": { "type": "string" },

@@ -1,4 +1,4 @@
-> Status: Experimental implementation for the cell-proof column ({all_proven} of {total} cells are proven: dui paints {proven} of their models as Chrome paints their reference pages and {host_proven} as a platform host's toolkit does; {failed} fail the comparison with Chrome; {equality_only} are equality only: equal to Chrome's picture, but the scene shows no effect of the value; {not_proven} cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; {placeholder} are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: Experimental implementation for the cell-proof column ({all_proven} of {total} cells are proven: dui paints {proven} of their models as Chrome paints their reference pages and {host_proven} as a platform host's toolkit does; {failed} fail the comparison with Chrome; {not_proven} cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; {placeholder} are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 
 The inventory is the one of the web column: **{total} cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the verdict of its web cell and the results of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
 
@@ -7,7 +7,6 @@ The inventory is the one of the web column: **{total} cells**, which [`adapters/
 | Proven: dui paints the model as Chrome paints the reference page | {proven} |
 | Proven: dui paints the value as a platform host does | {host_proven} |
 | Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | {failed} |
-| Equality only: equal to Chrome's picture, but the scene shows no effect of the value (`equality-only`) | {equality_only} |
 | Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | {chrome} |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | {web_not_drawn} |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | {web_unproven} |

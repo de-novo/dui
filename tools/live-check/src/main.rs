@@ -9,6 +9,8 @@
 //! `DUI_GPUI_WEB_DIR` to the built web viewer. Without it the delivery checks report only
 //! what the server sent, including the independent fresh-start check (0).
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 mod checks;
 mod content;
 mod first;

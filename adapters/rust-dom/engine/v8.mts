@@ -13,28 +13,37 @@ setFlagsFromString("--expose-gc");
 const gc = vm.runInNewContext("gc") as () => void;
 setFlagsFromString("--no-expose-gc");
 
-/** Who began the collection that waits for its end. */
-let parted: "checkpoint" | "document" | undefined;
-function part(by: typeof parted) {
-  // A page that can see its garbage go, in any realm, would see this collection too.
-  if (!opened || rules.dui_memory_fixed(false)) return;
-  opened.part();
-  parted = by;
+const own = vm.createContext({}, { microtaskMode: "afterEvaluate" });
+const nothing = new vm.Script("0");
+/**
+ * V8 keeps the target of each new weak reference until the task ends, or until a checkpoint of
+ * microtasks. Another context has one of its own, so nothing of a page runs here.
+ */
+const forgetTargets = () => nothing.runInContext(own);
+
+/** A collection waits for its end. */
+let parted = false;
+function part() {
+  opened?.part();
+  parted = Boolean(opened);
 }
 function end() {
   if (parted) opened!.end();
-  parted = undefined;
+  parted = false;
 }
-/** The document asks for it between two checkpoints. */
+/**
+ * The document asks for it between two checkpoints. A page that can see its garbage go, in any
+ * realm, sees this collection too. What the document uses depends on the page alone, so it comes at
+ * the same moment in each run. All of it is in one turn: with another turn between, V8 could
+ * collect before that at a moment of its own.
+ */
 export function collect() {
   setImmediate(() => {
     if (parted) return;
-    part("document");
-    setImmediate(() => {
-      if (parted !== "document") return;
-      gc();
-      end();
-    });
+    part();
+    forgetTargets();
+    gc();
+    end();
   });
 }
 /**
@@ -42,7 +51,7 @@ export function collect() {
  * between. Close to the cap, the document takes part in that.
  */
 export function getHeapStatistics(): HeapInfo {
-  const isLast = parted === "checkpoint";
+  const isLast = parted;
   if (isLast) {
     // The worker may not have collected since the turn that a weak reference needs.
     gc();
@@ -50,10 +59,8 @@ export function getHeapStatistics(): HeapInfo {
   }
   const heap = v8.getHeapStatistics();
   heap.external_memory += opened?.used() ?? 0;
-  if (!isLast && heap.used_heap_size + heap.external_memory >= heapCapBytes) {
-    // One that the document began would end before this checkpoint has collected.
-    end();
-    part("checkpoint");
-  }
+  // How close the heap is to the cap depends on the garbage in it, and so not on the page alone.
+  const isClose = heap.used_heap_size + heap.external_memory >= heapCapBytes;
+  if (!isLast && isClose && !rules.dui_memory_fixed(false)) part();
   return heap;
 }

@@ -56,6 +56,14 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 
 [결정 사항](../en/architecture.md#4-finalized-decisions-2026-11-20) · [의존성과 검사](../en/architecture.md#6-dependency-direction-and-enforcement) · [작업 절차](workflow.md)
 
+<a id="62-automated-checks-ci-fails-on-any-violation"></a>
+### 6.2 자동 검사 중 린트와 코어 순수성
+
+전체 검사 목록은 [영어 원문](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)에 있다.
+
+- **린트**(`Source style`의 `style-lints` 작업): Clippy가 작업 공간의 모든 crate를 테스트와 예제까지 검사하고 경고가 하나라도 있으면 실패한다. `unwrap_used`는 모든 제품 코드에서, `iter_over_hash_type`은 `dui-core`에서 금지한다. `wildcard_enum_match_arm`은 루트 파일에 적은 crate에서만 금지한다. 아직 막지 않는 것은 [#2996](https://github.com/de-novo/dui/issues/2996)에 적은 crate의 이 린트와, `apps/desktop`, `adapters/render-gpui`처럼 따로 관리하는 Cargo 작업 공간의 모든 린트다. Rust 버전은 고정하고 PR로만 올린다. 로컬에서는 `cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used`와 `cargo clippy --locked --workspace --all-targets -- -D warnings`를 실행한다.
+- **코어 순수성**(`npm run check:deps`): `dui-core` 소스에는 단위 테스트를 포함해 `std::fs`, `std::io`, `std::net`, `std::process`, `std::env`, `SystemTime`, `Instant::now`, `thread_rng`, `rand::`를 쓸 수 없다. 글자만 확인하므로 다른 crate를 거친 호출은 찾지 못한다.
+
 <a id="63-project-owned-design-audit"></a>
 ### 6.3 프로젝트가 제공하는 디자인 검사
 

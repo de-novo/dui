@@ -102,6 +102,7 @@ fn execute(
         host_scrollbar: crate::os_scrollbar::environment(),
         inputs_hash: None,
         component: component.to_owned(),
+        screen: None,
         route: request.given("route").map(str::to_owned),
         state: request.given("state").map(str::to_owned),
         time: time_selection(request)?,

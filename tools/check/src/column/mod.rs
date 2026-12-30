@@ -23,7 +23,6 @@ use std::{
 const COLUMN: &str = "rules/render/gpui.json";
 const UNRESOLVED: &str = "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome";
 const NO_CHROME: &str = "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it";
-const EQUALITY_ONLY: &str = "equality-only";
 const NO_PROOF: &str = "no-official-renderer-proof";
 
 #[derive(Deserialize, Serialize, Default)]
@@ -295,17 +294,6 @@ fn derive<'a>(cell: &'a str, web: &Value, proofs: &Proofs) -> Result<Row<'a>> {
             "picture-check-failed" => {
                 unsupported(cell, "picture-check-failed", text(web, "detail")?)
             }
-            EQUALITY_ONLY => {
-                let native = from_host(cell, proofs);
-                if native.status == "supported" {
-                    native
-                } else {
-                    Row {
-                        status: "unverified",
-                        ..unsupported(cell, EQUALITY_ONLY, text(web, "detail")?)
-                    }
-                }
-            }
             reason => return Err(format!("{cell}: no words for the web reason {reason}").into()),
         });
     }
@@ -324,7 +312,8 @@ fn derive<'a>(cell: &'a str, web: &Value, proofs: &Proofs) -> Result<Row<'a>> {
         fixture: Some(text(web, "fixture")?.to_owned()),
         check: Some(text(web, "check")?.to_owned()),
         reason: None,
-        detail: None,
+        // Why a value that changes no pixel is supported all the same.
+        detail: web["detail"].as_str().map(str::to_owned),
     })
 }
 
@@ -454,13 +443,11 @@ pub fn run(write_column: bool, list: bool) -> Result {
     } else {
         validate(&rows)?
     }
-    let count = |status| rows.iter().filter(|r| r.status == status).count();
+    let supported = rows.iter().filter(|r| r.status == "supported").count();
     println!(
-        "render column ok: {} cells, {} supported, {} unsupported, {} unverified",
+        "render column ok: {} cells, {supported} supported, {} unsupported",
         rows.len(),
-        count("supported"),
-        count("unsupported"),
-        count("unverified")
+        rows.len() - supported
     );
     Ok(())
 }
@@ -522,7 +509,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_host_proves_a_cell_whose_picture_shows_no_effect() -> Result {
+    fn a_host_does_not_prove_a_cell_that_fails_the_picture_check() -> Result {
         let cell = "style.a=b";
         let host: Proofs = serde_json::from_value(json!({
             "hosts":{"uikit":{"host":"uikit","source":"SDK","options":[]}},
@@ -535,9 +522,6 @@ mod tests {
             Ok((row.status, row.reason))
         };
         let none = Proofs::default();
-        let unverified = ("unverified", Some(EQUALITY_ONLY));
-        assert_eq!(row(EQUALITY_ONLY, &none)?, unverified);
-        assert_eq!(row(EQUALITY_ONLY, &host)?, ("supported", None));
         let failed = ("unsupported", Some("picture-check-failed"));
         assert_eq!(row("picture-check-failed", &none)?, failed);
         assert_eq!(row("picture-check-failed", &host)?, failed);

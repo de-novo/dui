@@ -421,6 +421,7 @@ export const LENGTH_PROPERTIES = new Set([
   "textIndent",
   "textDecorationThickness",
   "textUnderlineOffset",
+  "verticalAlign",
   "wordSpacing",
 ]);
 

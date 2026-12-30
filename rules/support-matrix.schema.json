@@ -262,54 +262,11 @@
             "$ref": "#/$defs/rendererCount"
           }
         },
-        "propertiesProvenByTest": {
-          "description": "Properties and roles none of whose cells shows an effect, each with the test that proves one.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["file", "test", "notRunByCi"],
-            "properties": {
-              "file": { "type": "string", "minLength": 1 },
-              "test": { "type": "string", "minLength": 1 },
-              "limit": { "type": "string", "minLength": 1 },
-              "notRunByCi": { "type": "boolean" }
-            }
-          }
-        },
-        "withoutEffect": {
-          "description": "For each renderer, the cells and roles whose picture equals Chrome's and shows no effect, and the properties without any proof.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["equalityOnly", "unverifiedProperties", "failingProperties"],
-            "properties": {
-              "equalityOnly": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "array",
-                  "items": { "type": "string" },
-                  "minItems": 1
-                }
-              },
-              "unverifiedProperties": { "$ref": "#/$defs/inputIds" },
-              "failingProperties": { "$ref": "#/$defs/inputIds" }
-            }
-          }
-        },
         "gpuiChromeTestable": {
           "description": "Legacy comparison tally, including native host matches. See gpuiExamples for primary attribution.",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "supported",
-            "total",
-            "placeholder",
-            "noWebForm",
-            "referenceCannotDraw",
-            "equalityOnly"
-          ],
+          "required": ["supported", "total", "placeholder", "noWebForm", "referenceCannotDraw"],
           "properties": {
             "supported": {
               "type": "integer",
@@ -328,11 +285,6 @@
               "minimum": 0
             },
             "referenceCannotDraw": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "equalityOnly": {
-              "description": "The part of `total` whose picture equals Chrome's and shows no effect of the value.",
               "type": "integer",
               "minimum": 0
             }
@@ -397,9 +349,13 @@
       "required": ["status"],
       "properties": {
         "status": {
-          "enum": ["supported", "unsupported", "unverified"]
+          "enum": ["supported", "unsupported"]
         },
         "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
           "type": "string",
           "minLength": 1
         }
@@ -554,8 +510,7 @@
         "unattributed",
         "placeholder",
         "noOfficialProof",
-        "otherUnsupported",
-        "equalityOnly"
+        "otherUnsupported"
       ],
       "properties": {
         "chrome": {
@@ -574,10 +529,6 @@
           "$ref": "#/$defs/count"
         },
         "otherUnsupported": {
-          "$ref": "#/$defs/count"
-        },
-        "equalityOnly": {
-          "description": "The picture equals Chrome's and shows no effect of the value.",
           "$ref": "#/$defs/count"
         },
         "unresolved": {
