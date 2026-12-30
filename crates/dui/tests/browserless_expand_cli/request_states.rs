@@ -215,6 +215,24 @@ fn a_button_in_a_corner_does_not_hide_that_the_page_waits() {
     assert!(model.to_string().contains("Offline"));
 }
 
+/// The shapes of an icon have the coordinates of its `viewBox`.
+#[test]
+fn an_icon_in_a_corner_is_no_page() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let place = "right: 12px; bottom: 12px; width: 40px; height: 40px";
+    let page = page_beside(place).replace(
+        "piece.style.cssText",
+        "piece.innerHTML = '<svg width=\"40\" height=\"40\" viewBox=\"-5000 -5000 10000 10000\"><g><rect x=\"-5000\" y=\"-5000\" width=\"10000\" height=\"10000\"/></g></svg>';
+piece.style.cssText",
+    );
+    write_fixture(root, &page);
+    add_screen(root);
+    let (execution, model) = card(root);
+    let shown = &model["screens"][0]["shownState"];
+    assert_eq!(shown["name"], "default@error", "{execution}");
+}
+
 #[test]
 fn a_loading_sign_and_a_layer_over_the_window_keep_their_picture() {
     for piece in [

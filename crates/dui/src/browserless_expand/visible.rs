@@ -206,10 +206,18 @@ impl Seen {
         }
     }
 
-    /// Whether a box of the node or of anything in it covers the middle of the window.
+    /// Whether a box of the node or of anything in it covers the middle of the window. What is
+    /// inside a picture has coordinates of its own.
     fn covers_middle(&self, node: &sm::Node) -> bool {
-        matches!(node, sm::Node::Element(element) if self.at_middle.contains(&element.id))
-            || (node.children().into_iter()).any(|child| self.covers_middle(child))
+        if let sm::Node::Element(element) = node {
+            if self.at_middle.contains(&element.id) {
+                return true;
+            }
+            if has_own_picture(element) {
+                return false;
+            }
+        }
+        (node.children().into_iter()).any(|child| self.covers_middle(child))
     }
 
     fn shows(&self, node: &sm::Node, around: &Around<'_>) -> bool {
@@ -301,6 +309,8 @@ fn has_other_paint(element: &sm::Element) -> bool {
     ]
     .into_iter()
     .filter_map(|property| element_style_value(Some(element), property))
+    // A value that the model cannot express is drawn by nobody.
+    .filter(|value| !matches!(value, StyleValue::Unresolved { .. }))
     .any(|value| !is_transparent(value))
 }
 
@@ -404,6 +414,18 @@ mod tests {
             body(json!([placed("fixed", corner, none())])),
             Drawn::EdgePieces
         );
+        // Tailwind CSS gives such a shadow without any extent to every element of some pages.
+        let shadow = json!({"property":"shadowColor","value":{"kind":"unresolved",
+            "reason":"unsupported evaluation","text":"0 0 0 calc(0px + 0px) currentcolor"}});
+        let height =
+            json!({"property":"height","value":{"kind":"length","value":40.0,"unit":"px"}});
+        let around = element(
+            "div@0",
+            "div",
+            json!([shadow, height]),
+            json!([placed("fixed", corner, none())]),
+        );
+        assert_eq!(body(json!([around])), Drawn::EdgePieces);
         // A bar along the top, over the whole width.
         let bar = [0.0, 0.0, 390.0, 3.0];
         assert_eq!(
