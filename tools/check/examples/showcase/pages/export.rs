@@ -27,7 +27,7 @@ fn write(path: &Path, value: &Value) -> Result {
 }
 
 fn write_graph(graph: &Value, destination: &Path, private: &[String]) -> Result {
-    projection::check(graph, private)?;
+    projection::check_file("graph.json", graph, private)?;
     write(&destination.join("graph.json"), graph)?;
     write(
         &destination.join("overview.json"),
@@ -141,7 +141,7 @@ fn audit(dui: Dui<'_>, run: &Path, destination: &Path, private: &[String]) -> Re
     let mut audit: Value = serde_json::from_str(&text)?;
     // The absolute path of the temporary run.
     omit(audit.as_object_mut().ok_or("Invalid audit")?, "run");
-    projection::check(&audit, private)?;
+    projection::check_file("audit.json", &audit, private)?;
     write(&destination.join("audit.json"), &audit)
 }
 

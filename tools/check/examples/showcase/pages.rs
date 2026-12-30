@@ -7,6 +7,7 @@ mod evidence;
 mod expand;
 pub(crate) mod export;
 mod model;
+mod private;
 mod projection;
 mod screens;
 mod server;
