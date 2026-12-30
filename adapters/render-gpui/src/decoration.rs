@@ -78,6 +78,8 @@ pub struct TextFrame {
     /// The top of the fragment's own content area.
     pub top: f32,
     pub width: f32,
+    /// Layout width after projection into painted pixels.
+    pub fragment_width: f32,
     /// Painted pixels in one model pixel.
     pub scale: f32,
     /// Device pixels in one painted pixel.
@@ -383,7 +385,12 @@ impl Lines {
             // Chrome stops growing the distance at 13 device pixels.
             clearance: exact.min(13.0 / device),
             left: 0.0,
-            width: frame.width,
+            // Ignore subpixel shaping noise, but keep the line inside its layout fragment.
+            width: if frame.width - frame.fragment_width > 0.05 {
+                frame.fragment_width
+            } else {
+                frame.width
+            },
             device,
             skip,
             words: keyword(values, "textDecorationSkipSpaces") == Some("all"),
@@ -769,6 +776,7 @@ mod tests {
         baseline: 14.0,
         top: 0.0,
         width: 50.0,
+        fragment_width: 50.0,
         scale: 1.0,
         device: 2.0,
     };
@@ -790,6 +798,31 @@ mod tests {
 
     fn pixels(value: f32) -> RValue {
         RValue::Length(LengthValue::Px(value))
+    }
+
+    #[test]
+    fn underline_stops_at_the_projected_fragment_end() {
+        let style = values(&[("textDecorationLine", word("underline"))]);
+        for scale in [1.0, 2.0] {
+            let fragment_width = 50.0 * scale;
+            let draw = |width| {
+                Lines::new(
+                    &style,
+                    TextFrame {
+                        width,
+                        fragment_width,
+                        scale,
+                        ..FRAME
+                    },
+                )
+                .unwrap()
+            };
+            let line = draw(fragment_width + 1.0);
+            assert_eq!(line.marks()[0].2, (fragment_width * FRAME.device) as i32);
+            assert_eq!(draw(fragment_width + 0.06).width, fragment_width);
+            assert_eq!(draw(fragment_width + 0.04).width, fragment_width + 0.04);
+            assert_eq!(draw(fragment_width - 1.0).width, fragment_width - 1.0);
+        }
     }
 
     #[test]
@@ -1025,6 +1058,7 @@ mod tests {
         let drawn = |style: &str, thickness: f32| {
             let mut frame = FRAME;
             frame.width = 99.96;
+            frame.fragment_width = frame.width;
             let styles = [
                 ("textDecorationLine", word("underline")),
                 ("textDecorationStyle", word(style)),
@@ -1071,6 +1105,7 @@ mod tests {
             let mut frame = FRAME;
             frame.device = 1.0;
             frame.width = width;
+            frame.fragment_width = width;
             let styles = [
                 ("textDecorationLine", word("underline")),
                 ("textDecorationStyle", word(style)),

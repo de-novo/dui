@@ -440,6 +440,7 @@ impl SharedPainter<'_> {
                     top: ascent
                         - text_font::face(system, &fragment.style, context.web, device).ascent,
                     width,
+                    fragment_width: fragment.width as f32,
                     scale: self.scale,
                     device,
                 };
