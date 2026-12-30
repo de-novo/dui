@@ -125,8 +125,7 @@ struct Dom {
     /// The event that the page handles now.
     event: Option<u32>,
     tasks: Vec<Option<window::Task>>,
-    /// The popovers that are open.
-    popovers: Vec<popover::Shown>,
+    popovers: popover::Popovers,
     /// Every `NodeIterator`.
     iterators: Vec<u32>,
     /// How many objects there were when a collection began.
