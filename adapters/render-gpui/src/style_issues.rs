@@ -463,10 +463,10 @@ fn rest(
             {
                 continue;
             }
-            let reason = text_limits::reason(property)
+            let reason = retired_reason(property)
+                .or_else(|| text_limits::reason(property))
                 .or_else(|| placement_limits::reason(property))
                 .or_else(|| effect_limits::reason(property))
-                .or_else(|| retired_reason(property))
                 .unwrap_or("no native GPUI API");
             issues.push(unsupported(property, reason));
         }
