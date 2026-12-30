@@ -187,7 +187,8 @@ fn draw_the_viewer_with_a_zoomed_header() {
     std::fs::create_dir_all(&run).expect("a folder");
     let model = header().to_string();
     std::fs::write(run.join("expanded-model.json"), &model).expect("a model");
-    let runs = json!([{"key":"zoom","name":"Zoom","archive":"run/"}]);
+    let runs = json!({"runs":[{"id":"zoom","name":"Zoom", "screenCount":1,
+        "path":"run/expanded-model.json"}]});
     std::fs::write(folder.join("archive/runs.json"), runs.to_string()).expect("a list");
     for extent in [(1440, 920), (390, 844)] {
         let archive = Archive::read(&model).expect("a card");
