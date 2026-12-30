@@ -5,22 +5,18 @@
 // The document is parsed whole before the first script. This takes the nodes behind a script out
 // and appends the same nodes again, each to the element that the parser put it in. Handles, sheets
 // and frames of the shipped document stay what they are.
-import { quietly } from "../host/quiet-moves.mts";
+import { putBack, takeOut } from "../host/quiet-moves.mts";
 import { withoutParserRecords } from "../host/script-observers.mts";
 import { window } from "../host/sandbox.mjs";
 
-// The page can replace these later.
-const { appendChild, removeChild, contains } = window.Node.prototype;
+// The page can replace this later.
+const { contains } = window.Node.prototype;
 
 type Held = { parent: Node; nodes: Node[] };
 
 /** The nodes that the parser has not reached, the innermost element first. */
 let held: Held[] = [];
 let hasStarted = false;
-
-function append({ parent }: Held, node: Node) {
-  quietly(node, () => Reflect.apply(appendChild, parent, [node]));
-}
 
 /** Takes out what stands behind `node` in the tree that has it. */
 function holdBehind(node: Node) {
@@ -30,7 +26,7 @@ function holdBehind(node: Node) {
     const nodes: Node[] = [];
     while (at.nextSibling) {
       const next = at.nextSibling;
-      quietly(next, () => Reflect.apply(removeChild, parent, [next]));
+      takeOut(next);
       nodes.push(next);
     }
     if (nodes.length) inner.push({ parent, nodes });
@@ -55,7 +51,7 @@ export function parseTo(script: Element) {
       }
       const isReached = Reflect.apply(contains, node, [script]);
       if (isReached) holdBehind(script);
-      append(place, node);
+      putBack(place.parent, node);
       if (isReached) return;
     }
   });
@@ -64,7 +60,7 @@ export function parseTo(script: Element) {
 /** Parses the rest of the document. */
 export function parseRest() {
   withoutParserRecords(() => {
-    for (const place of held) for (const node of place.nodes) append(place, node);
+    for (const place of held) for (const node of place.nodes) putBack(place.parent, node);
     held = [];
   });
 }

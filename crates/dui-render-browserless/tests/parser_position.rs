@@ -8,13 +8,12 @@ const PAGE: &str = r#"<!doctype html>
 <html><head><style>p { color: rgb(1, 1, 1) }</style><script>
   const facts = window.facts = {};
   const note = (name) => {
-    const frame = document.querySelector("iframe");
     facts[name] = {
       body: document.body !== null,
       sheets: document.styleSheets.length,
       paragraphs: [...document.querySelectorAll("p")].map((node) => node.id),
       color: document.body ? getComputedStyle(document.querySelector("p")).color : null,
-      frame: frame ? frame.contentDocument !== null : null,
+      frames: document.querySelectorAll("iframe").length,
     };
   };
   note("head");
@@ -28,6 +27,7 @@ const PAGE: &str = r#"<!doctype html>
   addEventListener("DOMContentLoaded", () => note("ready"));
   addEventListener("load", () => {
     facts.inserted = inserted;
+    facts.loads = window.loads;
     facts.order = [...document.querySelector("section").children].map((node) => node.id);
     const out = document.createElement("pre");
     out.textContent = JSON.stringify(facts);
@@ -42,11 +42,11 @@ const PAGE: &str = r#"<!doctype html>
 </script><p id="two">Two</p><style id="late">p { color: rgb(3, 3, 3) }</style></section><p id="three">Three</p>
 <iframe id="frame" srcdoc="<p>inside</p>"></iframe><script id="last">note("last");</script><p id="four">Four</p></body></html>"#;
 
-#[test]
-fn a_classic_script_finds_only_what_stands_before_it() {
+/// The document after the run, and the facts that the page wrote into its `pre`.
+fn run(page: &str) -> (Value, Value) {
     let site = tempfile::tempdir().expect("site");
     let html = site.path().join("index.html");
-    fs::write(&html, PAGE).expect("page");
+    fs::write(&html, page).expect("page");
     fs::write(site.path().join("page.css"), "p { color: rgb(2, 2, 2) }").expect("style");
     let output = BrowserlessRenderer::new()
         .execute_browserless(&BrowserlessExecutionJob {
@@ -64,23 +64,30 @@ fn a_classic_script_finds_only_what_stands_before_it() {
     let html = output["html"].as_str().expect("document");
     let facts = html.split("<pre>").nth(1).expect("facts");
     let facts = facts.split("</pre>").next().expect("facts");
-    let facts: Value = serde_json::from_str(&facts.replace("&gt;", ">")).expect("facts");
-    let seen = |body: bool, sheets: u8, paragraphs: &[&str], color: Value, frame: Value| json!({"body":body,"sheets":sheets,"paragraphs":paragraphs,"color":color,"frame":frame});
-    assert_eq!(facts["head"], seen(false, 1, &[], Value::Null, Value::Null));
+    let facts = serde_json::from_str(&facts.replace("&gt;", ">")).expect("facts");
+    (output, facts)
+}
+
+#[test]
+fn a_classic_script_finds_only_what_stands_before_it() {
+    let (output, facts) = run(PAGE);
+    let seen = |body: bool, sheets: u8, paragraphs: &[&str], color: Value, frames: u8| json!({"body":body,"sheets":sheets,"paragraphs":paragraphs,"color":color,"frames":frames});
+    assert_eq!(facts["head"], seen(false, 1, &[], Value::Null, 0));
     assert_eq!(
         facts["first"],
-        seen(true, 2, &["one"], json!("rgb(2, 2, 2)"), Value::Null)
+        seen(true, 2, &["one"], json!("rgb(2, 2, 2)"), 0)
     );
     let before_last = ["one", "added", "two", "three"];
     assert_eq!(
         facts["last"],
-        seen(true, 3, &before_last, json!("rgb(3, 3, 3)"), json!(true))
+        seen(true, 3, &before_last, json!("rgb(3, 3, 3)"), 1)
     );
     let all = ["one", "added", "two", "three", "four"];
     assert_eq!(
         facts["ready"],
-        seen(true, 3, &all, json!("rgb(3, 3, 3)"), json!(true))
+        seen(true, 3, &all, json!("rgb(3, 3, 3)"), 1)
     );
+    assert_eq!(facts["loads"], 1, "the link loads once");
     // The parser appends behind what the script added.
     assert_eq!(
         facts["order"],
@@ -101,4 +108,25 @@ fn a_classic_script_finds_only_what_stands_before_it() {
         pending.is_none_or(|rows| rows.iter().all(|row| row["type"] != "preload")),
         "{output}"
     );
+}
+
+/// A page that the first script found without its frame gets the frame with its document.
+#[test]
+fn a_frame_behind_a_script_keeps_its_document() {
+    let (_, facts) = run(
+        r#"<!doctype html><html><head><title>Frame</title></head><body><script>
+  const facts = { before: document.querySelector("iframe") };
+</script><iframe srcdoc="<p>inside</p>"></iframe><script>
+  const inside = document.querySelector("iframe").contentDocument;
+</script><p>Behind</p><script>
+  facts.same = inside !== null && document.querySelector("iframe").contentDocument === inside;
+  addEventListener("load", () => {
+    facts.text = document.querySelector("iframe").contentDocument.body.textContent;
+    const out = document.createElement("pre");
+    out.textContent = JSON.stringify(facts);
+    document.body.append(out);
+  });
+</script></body></html>"#,
+    );
+    assert_eq!(facts, json!({"before":null,"same":true,"text":"inside"}));
 }

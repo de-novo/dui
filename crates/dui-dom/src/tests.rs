@@ -298,6 +298,27 @@ fn the_history_keeps_its_states() {
 }
 
 #[test]
+fn only_the_parser_brings_a_frame_into_the_document() {
+    start("<main><p>One</p><section><iframe></iframe></section></main><iframe></iframe>");
+    let find = |selector: &str| {
+        let found = call(DOCUMENT, "querySelector", &[selector.into()]).expect("a selector");
+        found.object().expect("an element")
+    };
+    let (body, main, section) = (find("body"), find("main"), find("section"));
+    let frame = find("body > iframe");
+    for (parent, node) in [(main, section), (body, frame)] {
+        call(parent, "removeChild", &[Value::Object(node)]).expect("a child");
+        let refused = call(parent, "appendChild", &[Value::Object(node)]);
+        let refused = refused.expect_err("a frame");
+        assert!(refused.contains("<iframe> in the document"), "{refused}");
+        dom(|dom| dom.append_parsed(parent, node)).expect("the parser goes on");
+        assert_eq!(dom(|dom| dom.parent(node)), Some(parent));
+        let refused = dom(|dom| dom.append_parsed(node, parent)).expect_err("a parent");
+        assert!(refused.starts_with("HierarchyRequestError"), "{refused}");
+    }
+}
+
+#[test]
 fn an_api_that_is_not_built_has_no_number() {
     start("");
     assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));

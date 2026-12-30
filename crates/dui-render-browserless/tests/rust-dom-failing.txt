@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 628
+# Tests that start a page, at least: 630
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -204,6 +204,7 @@ tests/observer_order.rs: slots::filtered_write_then_reassignment
 tests/observer_order.rs: slots::frame_observers_join_slot_job
 tests/observer_order.rs: slots::reassignment_during_callback
 tests/observer_order.rs: slots::removed_slot_keeps_signal
+tests/parser_position.rs: a_frame_behind_a_script_keeps_its_document
 tests/range_input.rs: clone_and_reset_preserve_the_difference_between_default_and_dirty_values
 tests/range_input.rs: entering_range_preserves_successful_native_writes_until_form_reset
 tests/range_input.rs: fractional_ties_invalid_tokens_and_step_bases_use_the_same_live_state

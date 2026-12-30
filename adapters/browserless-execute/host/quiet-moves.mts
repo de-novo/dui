@@ -7,7 +7,8 @@ import styleSheets from "jsdom/lib/jsdom/living/css/helpers/stylesheets.js";
 import { isElement } from "./node-type.mts";
 import { window } from "./sandbox.mjs";
 
-// The page can replace this later.
+// The page can replace these later.
+const { appendChild, removeChild } = window.Node.prototype;
 const { querySelectorAll } = window.Element.prototype;
 const LOADED = "link, style, iframe, frame";
 
@@ -23,7 +24,7 @@ function loadedIn(node: Node): Impl[] {
 }
 
 /** Runs `change` while nothing in `node` loads again or ends. */
-export function quietly(node: Node, change: () => void) {
+function quietly(node: Node, change: () => void) {
   const loaded = loadedIn(node);
   const idle = () => {};
   for (const impl of loaded) {
@@ -50,4 +51,13 @@ export function quietly(node: Node, change: () => void) {
       }
     }
   }
+}
+
+export function takeOut(node: Node) {
+  quietly(node, () => Reflect.apply(removeChild, node.parentNode, [node]));
+}
+
+/** Appends a node that `takeOut` took out. */
+export function putBack(parent: Node, node: Node) {
+  quietly(node, () => Reflect.apply(appendChild, parent, [node]));
 }

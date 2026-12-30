@@ -64,8 +64,16 @@ export function hostObserver(_page: object, callback: MutationCallback): Mutatio
   });
 }
 
-/** A sheet stays with its element here, and a link loads again only for another address. */
-export const quietly = (_node: Node, change: () => void) => change();
+// A sheet stays with its element here, and a link loads again only for another address.
+const { removeChild } = window.Node.prototype;
+export function takeOut(node: Node) {
+  Reflect.apply(removeChild, node.parentNode, [node]);
+}
+/** The parser may append a frame that it made. A page may not. */
+export function putBack(parent: Node, node: Node) {
+  const page = current();
+  page.call("parser_append", [page.handle(parent)!, page.handle(node)!]);
+}
 
 // dedicated/{worker,rejections}. `Worker` fails.
 export { nothing as discardFrameWorkers, nothing as workerRejectionHandled };

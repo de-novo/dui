@@ -223,6 +223,13 @@ impl Dom {
 
     /// Puts `child` before `before`, or at the end (DOM standard, "pre-insert").
     pub fn insert(&mut self, parent: u32, child: u32, before: Option<u32>) -> Answer<()> {
+        self.put(parent, child, before, false)
+    }
+    /// What the parser does with a node when it goes on. It made the frames below the node itself.
+    pub fn append_parsed(&mut self, parent: u32, child: u32) -> Answer<()> {
+        self.put(parent, child, None, true)
+    }
+    fn put(&mut self, parent: u32, child: u32, before: Option<u32>, parsed: bool) -> Answer<()> {
         let hierarchy = |what: &str| Err(format!("HierarchyRequestError: {what}"));
         if !matches!(
             self.node(parent)?.kind,
@@ -243,6 +250,9 @@ impl Dom {
             vec![child]
         };
         self.accept(parent, &nodes, child)?;
+        if !parsed {
+            self.refuse_frames(parent, &nodes)?;
+        }
         let before = if before == Some(child) {
             self.next(child)
         } else {
@@ -302,17 +312,22 @@ impl Dom {
         if in_document && elements + self.elements(parent).filter(|id| *id != child).count() > 1 {
             return hierarchy("A document has one root element.");
         }
-        if elements > 0 && self.root(parent) == DOCUMENT {
-            for &node in nodes {
-                let frame = std::iter::once(node).chain(self.below(node)).find(|id| {
-                    ["iframe", "frame", "object", "embed"]
-                        .iter()
-                        .any(|name| self.is(*id, name))
-                });
-                if let Some(frame) = frame {
-                    let name = &self.element(frame)?.name;
-                    return missing(&format!("<{name}> in the document"));
-                }
+        Ok(())
+    }
+    /// A script cannot bring a frame into the document, because no frame is built.
+    fn refuse_frames(&self, parent: u32, nodes: &[u32]) -> Answer<()> {
+        if self.root(parent) != DOCUMENT {
+            return Ok(());
+        }
+        for &node in nodes {
+            let frame = std::iter::once(node).chain(self.below(node)).find(|id| {
+                ["iframe", "frame", "object", "embed"]
+                    .iter()
+                    .any(|name| self.is(*id, name))
+            });
+            if let Some(frame) = frame {
+                let name = &self.element(frame)?.name;
+                return missing(&format!("<{name}> in the document"));
             }
         }
         Ok(())

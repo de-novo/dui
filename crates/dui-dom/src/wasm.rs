@@ -443,6 +443,11 @@ extern "C" fn sheet_came(link: u32) {
     };
     answer(keep());
 }
+/// The parser reaches a node that the worker took out, and appends it to its parent again.
+#[unsafe(no_mangle)]
+extern "C" fn parser_append(parent: u32, node: u32) {
+    answer(dom(|dom| dom.append_parsed(parent, node)).map(|()| Value::Undefined));
+}
 /// Slot 0 has what `matches_media` gets as slot 1. The rules of the page use it from now on.
 #[unsafe(no_mangle)]
 extern "C" fn choose_media() {
