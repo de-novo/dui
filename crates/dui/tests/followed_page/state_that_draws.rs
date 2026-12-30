@@ -66,3 +66,37 @@ fn a_page_that_broke_shows_its_error_and_no_other_state() {
     assert!(failed.reason.contains("no notes"), "{failed:?}");
     assert_eq!(failed.picture, good.picture);
 }
+
+/// The first thing the page shows is a fixed box of its own, before it has an answer.
+fn with_corner_button(then: &str) -> String {
+    asking(
+        "const button = document.body.appendChild(document.createElement('button'));
+button.style.cssText = 'position: fixed; right: 12px; bottom: 12px; width: 40px; height: 40px';",
+    )
+    .replace("() => show('nobody answers')", then)
+}
+
+#[test]
+fn a_page_with_only_a_corner_button_shows_its_error_screen() {
+    let server = Server::default();
+    let viewer = Viewer::open(&server, &with_corner_button("() => show('nobody answers')"));
+    let first = viewer.until("another state shows", is_current);
+    let picture = viewer.picture(&first);
+    assert!(picture.contains("nobody answers"), "{picture}");
+    assert!(picture.contains(
+        r#""shownState":{"name":"default@error","reason":"it draws only pieces at the edge of the window while it waits for GET /api/me"}"#
+    ), "{picture}");
+}
+
+#[test]
+fn a_page_with_only_a_corner_button_in_every_state_says_so() {
+    let server = Server::default();
+    let viewer = Viewer::open(&server, &with_corner_button("() => {}"));
+    let card = viewer.until("the reason shows", |card| card.condition == "failed");
+    assert!(
+        card.reason.contains(
+            "it draws only pieces at the edge of the window while it waits for GET /api/me"
+        ),
+        "{card:?}"
+    );
+}
