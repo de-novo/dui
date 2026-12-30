@@ -49,7 +49,8 @@ fn page_says_that_it_heard_the_server_before_it_takes_the_change_in() {
     let page = follow(
         r#"<!doctype html><p>1</p><script>
         new EventSource("/events").onmessage = ({ data }) => {
-          document.querySelector("p").textContent = data;
+          const shown = document.querySelector("p");
+          if (shown.textContent !== data) shown.textContent = data;
         };
       </script>"#,
         &[],
