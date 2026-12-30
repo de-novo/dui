@@ -303,7 +303,11 @@ impl Viewer {
         let entry = &self.projects[self.active_project].entry;
         match &entry.cannot_follow {
             Some(reason) => Some(LiveNotice::cannot_follow(reason)),
-            None => self.live.notice(card.id()),
+            None => {
+                let frame = card.frame.as_ref().ok();
+                let live = self.live.notice(card.id());
+                live.or_else(|| LiveNotice::no_component(frame?))
+            }
         }
     }
 
