@@ -10,8 +10,8 @@ use super::{
 };
 use crate::{
     engine::{
-        bidi, glyph_space, hyphenation, inline_align, ruby, shaping, static_position,
-        style_values::keyword, tab_stops, text_rules,
+        atomic_inline::known::KnownLayouts, bidi, glyph_space, hyphenation, inline_align, ruby,
+        shaping, static_position, style_values::keyword, tab_stops, text_rules,
     },
     measure::TextMeasurer,
     style::{ComputedStyle, LayoutEnvironment},
@@ -29,6 +29,7 @@ pub(in crate::engine) fn inline_content_for(
     inherited: &ComputedStyle,
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
+    known: &KnownLayouts,
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
     let mut collector = Collector::new(measurer);
     collector.collect(
@@ -40,13 +41,14 @@ pub(in crate::engine) fn inline_content_for(
             direct: false,
         },
     );
-    finish_inline(collector, nodes.first().map(|_| inherited))
+    finish_inline(collector, nodes.first().map(|_| inherited), known)
 }
 
 pub(in crate::engine) fn inline_content_for_parts(
     parts: &[FlowInlineNode<'_>],
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
+    known: &KnownLayouts,
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
     let mut collector = Collector::new(measurer);
     for part in parts {
@@ -58,7 +60,7 @@ pub(in crate::engine) fn inline_content_for_parts(
         };
         collector.collect(std::slice::from_ref(part.node), around);
     }
-    finish_inline(collector, parts.first().map(|part| &part.inherited))
+    finish_inline(collector, parts.first().map(|part| &part.inherited), known)
 }
 
 /// A run may begin in a box with `display: contents`. Its first child
@@ -66,6 +68,7 @@ pub(in crate::engine) fn inline_content_for_parts(
 fn finish_inline(
     collector: Collector<'_>,
     first: Option<&ComputedStyle>,
+    known: &KnownLayouts,
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
     let Collector {
         mut items,
@@ -91,7 +94,7 @@ fn finish_inline(
         )
     });
     let breaks = text_rules::Breaks::of(&chars, &items, block_wraps);
-    let Tokens { mut tokens, spans } = tokenize(&mut items, &chars, &breaks, measurer);
+    let Tokens { mut tokens, spans } = tokenize(&mut items, &chars, &breaks, measurer, known);
     breaks.join(&mut tokens, &spans, &chars);
     text_rules::kern_spaces(&mut tokens, measurer);
     shaping::kern_letters(&items, &mut tokens, measurer);
@@ -106,6 +109,7 @@ mod tests {
     use super::inline_content_for;
     use crate::{
         engine::{
+            atomic_inline::known::KnownLayouts,
             inline::lines::measure_inline_tokens,
             tests::{BrowserRoundedMetricsMeasurer, declaration, element, keyword, px, text},
         },
@@ -147,14 +151,27 @@ mod tests {
             text("last", " גד"),
         ];
         let mut measurer = DeterministicTextMeasurer::default();
-        let (items, empty) = inline_content_for(&[], &inherited, env, &mut measurer);
+        let (items, empty) = inline_content_for(
+            &[],
+            &inherited,
+            env,
+            &mut measurer,
+            &KnownLayouts::default(),
+        );
         assert!(items.is_empty() && empty.is_empty());
         let parts = nodes.each_ref().map(|node| FlowInlineNode {
             node,
             inherited: inherited.clone(),
         });
-        let (_, single) = inline_content_for(&nodes, &inherited, env, &mut measurer);
-        let (_, separate) = inline_content_for_parts(&parts, env, &mut measurer);
+        let (_, single) = inline_content_for(
+            &nodes,
+            &inherited,
+            env,
+            &mut measurer,
+            &KnownLayouts::default(),
+        );
+        let (_, separate) =
+            inline_content_for_parts(&parts, env, &mut measurer, &KnownLayouts::default());
         let line = |tokens: &[super::InlineToken]| {
             let text: String = tokens
                 .iter()
@@ -200,7 +217,13 @@ mod tests {
             style
                 .values
                 .insert(sm::StyleProperty::OverflowWrap, keyword(rule));
-            let (_, tokens) = inline_content_for(&[text("id", label)], &style, env, &mut measurer);
+            let (_, tokens) = inline_content_for(
+                &[text("id", label)],
+                &style,
+                env,
+                &mut measurer,
+                &KnownLayouts::default(),
+            );
             let measure =
                 |limit, min, nowrap| measure_inline_tokens(&tokens, limit, min, nowrap, 12.0, &[]);
             let (max, height) = measure(None, false, false);
@@ -244,8 +267,13 @@ mod tests {
             inherited
                 .values
                 .insert(sm::StyleProperty::WordBreak, keyword(rule));
-            let (_, tokens) =
-                inline_content_for(&[text("id", &label)], &inherited, env, &mut measurer);
+            let (_, tokens) = inline_content_for(
+                &[text("id", &label)],
+                &inherited,
+                env,
+                &mut measurer,
+                &KnownLayouts::default(),
+            );
             let (min, _) = measure_inline_tokens(&tokens, None, true, false, 12.0, &[]);
             let (max, _) = measure_inline_tokens(&tokens, None, false, false, 12.0, &[]);
             assert!(max > env.width);
@@ -302,8 +330,13 @@ mod tests {
             font: FontUnitMetrics::default(),
         };
         let mut measurer = NormalMetricsMeasurer;
-        let (_, tokens) =
-            inline_content_for(&[text("t1", "normal")], &inherited, env, &mut measurer);
+        let (_, tokens) = inline_content_for(
+            &[text("t1", "normal")],
+            &inherited,
+            env,
+            &mut measurer,
+            &KnownLayouts::default(),
+        );
         assert_eq!(tokens.len(), 1);
         assert_eq!(tokens[0].line_height, 17.0);
         assert_eq!(tokens[0].segments[0].height, 17.0);
@@ -331,8 +364,13 @@ mod tests {
             font: FontUnitMetrics::default(),
         };
         let mut measurer = DeterministicTextMeasurer::default();
-        let (items, tokens) =
-            inline_content_for(&[text("t1", "dui-core")], &inherited, env, &mut measurer);
+        let (items, tokens) = inline_content_for(
+            &[text("t1", "dui-core")],
+            &inherited,
+            env,
+            &mut measurer,
+            &KnownLayouts::default(),
+        );
         assert!(items.is_empty());
         assert_eq!(tokens.len(), 2);
         assert!(!tokens[0].space);
@@ -380,8 +418,13 @@ mod tests {
             font: FontUnitMetrics::default(),
         };
         let mut measurer = DeterministicTextMeasurer::default();
-        let (items, tokens) =
-            inline_content_for(&[sm::Node::Element(span)], &inherited, env, &mut measurer);
+        let (items, tokens) = inline_content_for(
+            &[sm::Node::Element(span)],
+            &inherited,
+            env,
+            &mut measurer,
+            &KnownLayouts::default(),
+        );
         assert_eq!(items.len(), 1);
         assert!(items[0].atomic);
         assert_eq!(tokens.len(), 1);
@@ -437,7 +480,13 @@ mod tests {
             .push(declaration(sm::StyleProperty::FontFamily, keyword("mono")));
         let nodes = vec![text("plain", "plain"), sm::Node::Element(mono)];
         let mut measurer = BrowserRoundedMetricsMeasurer;
-        let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let (_, tokens) = inline_content_for(
+            &nodes,
+            &inherited,
+            env,
+            &mut measurer,
+            &KnownLayouts::default(),
+        );
         let (_, height) = measure_inline_tokens(&tokens, None, false, false, 20.925, &[]);
         assert!(
             (height - 20.925).abs() < 0.001,
@@ -522,7 +571,13 @@ mod tests {
         );
         let nodes = vec![text("cjk", "한"), text("latin", ".")];
         let mut measurer = FallbackAwareMetricsMeasurer;
-        let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let (_, tokens) = inline_content_for(
+            &nodes,
+            &inherited,
+            env,
+            &mut measurer,
+            &KnownLayouts::default(),
+        );
         let (_, height) = measure_inline_tokens(&tokens, None, false, false, 16.25, &[]);
         assert!(
             (height - 16.25).abs() < 0.001,
@@ -561,7 +616,13 @@ mod tests {
         );
         let nodes = vec![text("cjk", "한"), text("latin", ".")];
         let mut measurer = FallbackAwareMetricsMeasurer;
-        let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let (_, tokens) = inline_content_for(
+            &nodes,
+            &inherited,
+            env,
+            &mut measurer,
+            &KnownLayouts::default(),
+        );
         let fallback_line_height = 11.375 * 1.2;
         let (_, height) =
             measure_inline_tokens(&tokens, None, false, false, fallback_line_height, &[]);

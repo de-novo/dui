@@ -15,6 +15,7 @@ use super::{
 use crate::style::ComputedStyle;
 use dui_core::source_model as sm;
 use sm::StyleProperty as P;
+use std::collections::BTreeMap;
 use taffy::{
     AbsoluteAxis, AvailableSpace, NodeId,
     prelude::{BoxSizing, Dimension, LengthPercentageAuto, Size},
@@ -25,6 +26,20 @@ pub(super) enum Intrinsic {
     MinContent,
     MaxContent,
     Fit,
+}
+
+impl Intrinsic {
+    pub(super) fn of(
+        values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+        property: sm::StyleProperty,
+    ) -> Option<Self> {
+        match keyword(values, property)? {
+            "min-content" => Some(Self::MinContent),
+            "max-content" => Some(Self::MaxContent),
+            "fit" => Some(Self::Fit),
+            _ => None,
+        }
+    }
 }
 
 /// The limits of one box that depend on its content.
@@ -41,12 +56,7 @@ pub(super) struct IntrinsicLimits {
 
 impl IntrinsicLimits {
     pub(super) fn of(node: NodeId, style: &ComputedStyle) -> Option<Self> {
-        let limit = |property| match keyword(&style.values, property)? {
-            "min-content" => Some(Intrinsic::MinContent),
-            "max-content" => Some(Intrinsic::MaxContent),
-            "fit" => Some(Intrinsic::Fit),
-            _ => None,
-        };
+        let limit = |property| Intrinsic::of(&style.values, property);
         let limits = Self {
             node,
             min_width: limit(P::MinWidth),
