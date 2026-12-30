@@ -1,5 +1,6 @@
 //! Matches component values against a parsed grammar.
 
+use super::GrammarVerdict;
 use super::amendments::{
     overlaid_property_grammar, prose_completed_type_grammar, superseded_function_grammar,
 };
@@ -385,7 +386,11 @@ impl<'a> Matcher<'a> {
             }
             // CSS Values 4 §7.1: only `<length>` takes a zero without a unit. Grammars that
             // allow one for an angle spell `<zero>`.
-            "angle" => dimension(&["deg", "grad", "rad", "turn"]),
+            // Chrome 159 compares the number before it knows the unit: it keeps `1turn` in a
+            // range of 90deg, and drops `100grad`. So only degrees prove a value invalid.
+            "angle" => matches!(token, Some(Cv::Dimension { unit, value, .. })
+                if degrees(unit).is_some_and(|one| in_range(*value) && in_range(*value * one)
+                    || self.lenient && one != 1.0)),
             "time" => dimension(&["s", "ms"]),
             "frequency" => dimension(&["hz", "khz"]),
             "resolution" => dimension(&["dpi", "dpcm", "dppx", "x"]),
@@ -533,19 +538,41 @@ impl<'a> Matcher<'a> {
     }
 }
 
-/// Match a complete value against one grammar text in strict mode. This helper is only
-/// for prose- or engine-accepted alternatives whose status is intrinsically unproven;
-/// a match never upgrades a value to Valid.
+fn degrees(unit: &str) -> Option<f64> {
+    Some(match unit {
+        "deg" => 1.0,
+        "grad" => 0.9,
+        "rad" => 180.0 / std::f64::consts::PI,
+        "turn" => 360.0,
+        _ => return None,
+    })
+}
+
+/// Match a complete value against one grammar text in strict mode.
 pub(super) fn strict_grammar_matches(grammar_text: &str, tokens: &[Cv]) -> bool {
+    text_verdict(grammar_text, tokens) == GrammarVerdict::Valid
+}
+
+/// What a grammar text says about a complete value.
+pub(super) fn text_verdict(grammar_text: &str, tokens: &[Cv]) -> GrammarVerdict {
     let Some(grammar) = parsed_grammar(grammar_text) else {
-        return false;
+        return GrammarVerdict::Unknown;
     };
-    let matcher = Matcher {
-        tokens,
-        lenient: false,
-        relative_numbers: false,
-        budget: Rc::new(Cell::new(BUDGET)),
-        depth: Rc::new(Cell::new(0)),
-    };
-    matcher.match_node(&grammar, 0).contains(&tokens.len()) && !matcher.over_budget()
+    for lenient in [false, true] {
+        let matcher = Matcher {
+            tokens,
+            lenient,
+            relative_numbers: false,
+            budget: Rc::new(Cell::new(BUDGET)),
+            depth: Rc::new(Cell::new(0)),
+        };
+        let whole = matcher.match_node(&grammar, 0).contains(&tokens.len());
+        if matcher.over_budget() || whole && lenient {
+            return GrammarVerdict::Unknown;
+        }
+        if whole {
+            return GrammarVerdict::Valid;
+        }
+    }
+    GrammarVerdict::Invalid
 }

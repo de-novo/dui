@@ -115,10 +115,15 @@ fn three(view: View, property: &str) -> Result<[View; 3]> {
         file: format!("{}.{name}", view.file),
         size: view.size,
         model,
+        without: None,
         spec: view.spec.clone(),
         control: false,
     };
     let (literal, omitted) = (with("literal", literal), with("omitted", omitted));
+    let view = View {
+        without: None,
+        ..view
+    };
     Ok([view, literal, omitted])
 }
 

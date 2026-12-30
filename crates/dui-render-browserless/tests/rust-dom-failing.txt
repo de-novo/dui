@@ -14,11 +14,6 @@ src/lib.rs: tests::fixed_inputs::hardware
 src/lib.rs: tests::fixed_inputs::realm_clock
 src/lib.rs: tests::fixed_inputs::timeline::delivery_does_not_replace_a_nested_frames_creation_time
 src/lib.rs: tests::fixed_inputs::timer_receivers
-src/lib.rs: tests::fonts::a_recorded_response_that_is_no_font_is_recorded_as_refused
-src/lib.rs: tests::fonts::a_served_file_that_is_no_font_is_recorded_as_refused
-src/lib.rs: tests::fonts::compressed_fonts_are_checked_before_selection_and_pending_stops_fallback
-src/lib.rs: tests::fonts::shorthand_selects_the_live_face_and_keeps_syntax_errors
-src/lib.rs: tests::fonts::source_hints_caps_and_repeated_network_observations_survive_loading
 src/lib.rs: tests::limits::an_observer_of_garbage_in_a_frame_or_a_worker_counts
 src/lib.rs: tests::limits::registries_of_frames_and_workers_call_back_in_the_same_order
 src/lib.rs: tests::rendered_text::fragment_offsets_preserve_surrogates
