@@ -2,7 +2,7 @@
 
 use super::{
     backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, mocked_answers, offered_states},
-    build_evidence::Hashes,
+    build_evidence::{Evidence, Hashes},
     evidence_values::record_evidence,
     execution_dependencies::hash_execution_dependencies,
     expansion_cache::ExecutedExpansionCacheEntry,
@@ -29,7 +29,7 @@ use reuse::{
 use serde_json::{Map, Value, json};
 use session_search::{choose_run, record_session_states};
 use sha2::{Digest, Sha256};
-use std::borrow::Cow;
+use std::{borrow::Cow, sync::Arc};
 use stop::Stop;
 
 mod answers;
@@ -113,9 +113,16 @@ fn prepare<'a>(
     if !request.options.enabled {
         return Ok(unexecuted(None, None));
     }
-    match prepare_executed(model, request, observed_redirect) {
+    let mut build = None;
+    match prepare_executed(model, request, observed_redirect, &mut build) {
         Ok(preparation) => Ok(preparation),
-        Err(Stop::Fallback { reason, evidence }) => Ok(unexecuted(Some(reason), evidence)),
+        Err(Stop::Fallback { reason, evidence }) => {
+            let asked = build.map(|build| build.asked()).unwrap_or_default();
+            let mut preparation = unexecuted(Some(reason), evidence);
+            preparation.served.inputs = asked.inputs;
+            preparation.served.changed = asked.changed;
+            Ok(preparation)
+        }
         Err(Stop::Failure(failure)) => Err(failure),
     }
 }
@@ -124,8 +131,10 @@ fn prepare_executed<'a>(
     model: &'a SourceModel,
     request: &PrepareModelRequest<'_>,
     observed_redirect: Option<&Value>,
+    build: &mut Option<Arc<Evidence>>,
 ) -> Result<ExecutionPreparation<'a>, Stop> {
     let plan = plan_execution(model, request)?;
+    *build = Some(Arc::clone(&plan.context.build));
     let request = &PrepareModelRequest {
         options: &plan.options,
         ..*request
@@ -186,7 +195,7 @@ fn prepare_executed<'a>(
         Some(options) => {
             let mut bridge = LayoutBridge::new(model, request, &plan, &active, options, &recovered);
             let expanded = bridge
-                .settle(&mut run, &recovered)
+                .settle(&mut run, &recovered, None)
                 .map_err(|stop| stopped_bridge(request, stop, &run.output, observed_redirect))?;
             layout = bridge.take_layout();
             expanded

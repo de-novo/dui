@@ -153,7 +153,7 @@ pub struct ExpandOptions {
     /// Static expansion remains the pre-runtime document state.
     pub settled_execution: bool,
     /// Layout-proven content-box inline sizes of query containers, keyed by expanded
-    /// element id. These are input facts produced by the shell's bounded cascade/layout
+    /// element id, or by the place that [`sizes_by_place`](crate::sizes_by_place) gives. These are input facts produced by the shell's bounded cascade/layout
     /// fixed point; expansion itself never asks the layout engine for them.
     pub proven_container_inline_sizes: BTreeMap<String, f64>,
 }

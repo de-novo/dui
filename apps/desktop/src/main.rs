@@ -10,7 +10,10 @@ mod store;
 mod tokens;
 mod view;
 
-use dui_render_gpui::viewer::{Archive, Viewer};
+use dui_render_gpui::{
+    use_saved_images,
+    viewer::{Archive, Viewer},
+};
 use gpui_kit::{
     AppContext, Bounds, WindowBounds, WindowOptions,
     assets::Assets,
@@ -23,6 +26,9 @@ use std::env;
 use view::DuiDesktopView;
 
 fn main() {
+    if dui_remote_cache::offline() {
+        use_saved_images(dui_remote_cache::held_image);
+    }
     let mut opts = LaunchOptions::parse(env::args().skip(1));
     let done = if let Some(path) = opts.replay_view.take() {
         replay(opts, &path)

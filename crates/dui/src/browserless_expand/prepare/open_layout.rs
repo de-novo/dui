@@ -11,9 +11,10 @@ use dui_expand::ExpandOptions;
 use dui_ports::OpenLayout;
 use serde_json::{Value, json};
 use std::{
+    cell::Cell,
     collections::{BTreeMap, BTreeSet},
     path::Path,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
 
@@ -60,6 +61,8 @@ pub(super) struct OpenDocument<'a> {
     pub(super) options: ExpandOptions,
     pub(super) model_path: &'a Path,
     pub(super) loaded: &'a LoadedFonts,
+    /// The answers of the execution that the opening page repeats; none any more once it is open.
+    pub(super) repeated: Cell<Option<Arc<LiveReplies>>>,
     /// The worker may ask for more, smaller documents.
     pub(super) compact: bool,
     pub(super) work: Work<'a>,
@@ -101,6 +104,7 @@ impl<'a> Work<'a> {
 
 impl OpenLayout for OpenDocument<'_> {
     fn begin(&mut self) {
+        self.repeated.set(None);
         let work = &mut self.work;
         work.replies = LiveReplies::new();
         work.spent = Duration::ZERO;
@@ -109,6 +113,9 @@ impl OpenLayout for OpenDocument<'_> {
     }
 
     fn measure(&mut self, snapshot: &Value) -> Option<Value> {
+        if let Some(repeated) = self.repeated.get_mut() {
+            return repeated.known(snapshot);
+        }
         if let Some(limit) = self.work.limit(self.context.is_cancelled()) {
             self.work.refused = Some(limit);
             return None;
@@ -143,6 +150,8 @@ impl OpenLayout for OpenDocument<'_> {
     }
 
     fn report(&self) -> Option<Value> {
+        // The page settled, so the opening is over.
+        self.repeated.set(None);
         let work = &self.work;
         (work.layouts > 0 || work.refused.is_some()).then(|| {
             json!({

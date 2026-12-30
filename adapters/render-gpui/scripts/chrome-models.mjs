@@ -47,13 +47,3 @@ export async function drawInDui(list, { plainGlyphs = false } = {}) {
     return run(tool, [share]);
   }));
 }
-
-/// Playwright's own Chrome, when the machine has no other.
-export function preferCachedChrome() {
-  if (process.env.DUI_CHROME) return;
-  const cache = path.join(os.homedir(), "Library/Caches/ms-playwright");
-  const shell = fs.existsSync(cache)
-    ? fs.globSync("chromium_headless_shell-*/chrome*/chrome-headless-shell", { cwd: cache }).sort().at(-1)
-    : undefined;
-  if (shell) process.env.DUI_CHROME = path.join(cache, shell);
-}

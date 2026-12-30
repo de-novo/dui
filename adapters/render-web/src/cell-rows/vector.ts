@@ -196,7 +196,18 @@ function paintRows(): Record<string, CellRow> {
       // Chrome draws the edges of optimizeSpeed as crisp ones.
       keywordContrast: { speed: "precise" },
       words: { speed: "optimizeSpeed", crisp: "crispEdges", precise: "geometricPrecision" },
-      scene: page(target(shape("circle", blue, { cx: "50.5", cy: "45.5", r: "30" }))),
+      // Lines between two rows of pixels: smoothed they are two faint rows, crisp a full one.
+      scene: page(
+        target(
+          shape(
+            "path",
+            { strokePaint: "#0000ff", strokeWidth: "1px" },
+            {
+              d: "M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140",
+            },
+          ),
+        ),
+      ),
     }),
     textAnchor: simple("text-anchor", {
       value: "middle",

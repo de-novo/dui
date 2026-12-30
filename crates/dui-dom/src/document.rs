@@ -202,7 +202,7 @@ fn set_body(this: u32, a: &[Value]) -> Answer {
 fn new_document(title: Option<&str>) -> Answer {
     dom(|dom| {
         let kind = Kind::Document(tree::Document::default());
-        let id = dom.objects.len() as u32;
+        let id = dom.objects.len();
         dom.make(kind, id);
         dom.parse(id, "<!DOCTYPE html><html><head></head><body></body></html>")?;
         if let (Some(title), Some(head)) = (title, dom.head(id)) {
@@ -281,12 +281,15 @@ pub const MEMBERS: &[Member] = &[
     Member("DOMParser", "parseFromString", "ss", Call, |_, a| {
         if a[1].text() != "text/html" { return missing(&format!("DOMParser for {}", a[1].text())); }
         dom(|dom| {
-            let id = dom.objects.len() as u32;
+            let id = dom.objects.len();
             dom.make(Kind::Document(tree::Document::default()), id);
             dom.parse(id, a[0].text())?;
             Ok(Value::Object(id))
         })
     }),
+    // Nothing plays here, so no element has an error, and no page can make one.
+    Member("HTMLMediaElement", "error", "", Get, |_, _| Ok(Value::Null)),
+    Member("MediaError", "", "", New, |_, _| Err("TypeError: Illegal constructor".into())),
     Member("Image", "", "UU", New, |_, a| dom(|dom| {
         let id = dom.make_element(Element::new(HTML, None, "img"), DOCUMENT);
         for (name, value) in ["width", "height"].iter().zip(a) {
