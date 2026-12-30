@@ -261,12 +261,17 @@ impl<'a> Follower<'a> {
                 true
             }
             PageStep::Heard(words) => {
+                if words == Words::Nothing {
+                    return self.change(|state| state.server_heard(words, false));
+                }
                 self.hears |= words == Words::New;
                 let said = self.words.as_ref().and_then(FollowRevision::last_word);
-                self.inner.quiet.hear(said.unwrap_or_else(Instant::now));
+                let said = said.unwrap_or_else(Instant::now);
+                self.inner.quiet.hear(said);
                 let is_kept = self.inner.quiet.applies();
+                let dui_asks = self.inner.common.asking.is_recent(said);
                 self.change(|state| {
-                    state.server_heard(words);
+                    state.server_heard(words, dui_asks);
                     if is_kept && state.turns.asked().is_some() {
                         // The look that tells which of them changed has to wait.
                         state.screens.wait_for_look(&state.shown, state.revision);

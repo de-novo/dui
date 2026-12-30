@@ -2,12 +2,13 @@
 import { popoverSupport } from '../dom/popover-host.mjs';
 import { childPaths, xpath } from '../host/paths.mts';
 import { dom, includeIndex, localName, nodeKind, nodeValue } from '../host/node-type.mts';
+import { attributeValues } from '../host/attributes.mts';
 import { documentScriptsMode } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { dimensionWrites, writesByStyle } from './mutation-handles.mts';
 import { capturingReadTime, unresolvedMeasurementElements } from '../layout/past-reads.mts';
 import { formControlState, snapshotScroll } from './control-handles.mts';
-import { elementProvenance, provenanceFor, shippedPaths } from '../provenance/elements.mjs';
+import { elementProvenance, markerBelow, markerEvidence, provenanceFor, shippedPaths } from '../provenance/elements.mjs';
 import { scriptEffectNames } from '../time/opacity.mts';
 import { resetShadowNodeBudget, serializationTimeState, shadowBoundary } from './shadow-trees.mjs';
 
@@ -21,15 +22,17 @@ export function countDocumentElements() {
   return count;
 }
 
-export function serializeNode(node, insertedByTimer = false, exactTimeState = false, nodePath = xpath(node)) {
+/** `above` is the source marker that the parent of the node stands under. The walk hands it down. */
+export function serializeNode(node, insertedByTimer = false, exactTimeState = false, nodePath = xpath(node),
+  above = node.parentElement && markerEvidence(node.parentElement)) {
   const type = nodeKind(node);
   if (type === dom.TEXT) {
     return { kind: 'text', value: nodeValue(node) ?? '' };
   }
   if (type !== dom.ELEMENT) return null;
   const { inserted, timeDependent } = serializationTimeState(node, insertedByTimer, exactTimeState);
-  const attrs = {};
-  for (const attr of node.attributes) attrs[attr.name] = attr.value;
+  const attrs = attributeValues(node);
+  const marker = markerBelow(attrs, above);
   // The record of a missing answer is diagnostic, not part of the document.
   // Keep it in settled reports without making the next identical DOM hash differ.
   const measurementReadsForNode = capturingReadTime ? undefined : unresolvedMeasurementElements.get(node);
@@ -50,11 +53,11 @@ export function serializeNode(node, insertedByTimer = false, exactTimeState = fa
     shadowBoundary: boundary,
     shippedXpath: shippedPaths.get(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
-    provenance: documentElementProvenance(node),
+    provenance: documentElementProvenance(node, marker),
     timeDependent: timeDependent || undefined,
     scriptEffects: scriptEffectNames(node),
     children: childPaths(node, nodePath).map(({ child, path }, childIndex) => {
-      const serialized = serializeNode(child, inserted, exactTimeState, path);
+      const serialized = serializeNode(child, inserted, exactTimeState, path, marker);
       // Ordinary live layout already carries the child order in the array.
       // Preserve gaps, all shadow projection indices and all published evidence.
       if (serialized) {
@@ -73,8 +76,8 @@ export function serializeDocumentTree(exactTimeState = false) {
 
 // An element that a script added has no source of its own in the document. Its place is the nearest
 // element around it that the document shipped with, and it is marked as added.
-function documentElementProvenance(node) {
-  if (!documentScriptsMode || shippedPaths.has(node)) return provenanceFor(node);
+function documentElementProvenance(node, marker) {
+  if (!documentScriptsMode || shippedPaths.has(node)) return provenanceFor(node, marker);
   let owner = node.parentElement;
   while (owner && !shippedPaths.has(owner)) owner = owner.parentElement;
   return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,

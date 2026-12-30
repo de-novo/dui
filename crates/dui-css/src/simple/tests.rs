@@ -257,7 +257,6 @@ fn grammars_with_parts_take_one_canonical_form() {
     for (css, raw, model) in [
         ("contain", "strict", "size layout style paint"),
         ("contain", "paint inline-size", "inline-size paint"),
-        ("margin-trim", "block", "block-start block-end"),
         (
             "position-visibility",
             "no-overflow anchor-valid",

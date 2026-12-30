@@ -1,8 +1,8 @@
 //! Loads the screens that are not shown: first all of them, later those that a change reaches.
 
-use super::{Cancel, Inner, LiveState, ended, kept::Job, page};
+use super::{Cancel, Inner, LiveState, Outcome, ended, kept::Job, page};
 use crate::{
-    served_changes::ServedChanges,
+    served_changes::{ServedAnswers, ServedChanges},
     served_inputs::{ServedInputs, confirmed},
 };
 use std::{
@@ -43,6 +43,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
                 continue;
             }
             let started = Instant::now();
+            let _asking = inner.common.asking.begin();
             let found_news = look_at_all(&inner, &cancel, &mut changes, words);
             pause = pause_after(pause, found_news);
             inner.change(&cancel, |state| state.turns.look(words, started));
@@ -85,7 +86,9 @@ fn next_words(inner: &Inner, cancel: &AtomicBool, earliest: Instant) -> Option<u
         // Until the shown page has asked for its update, a look would take that away.
         let takes_it_in = inner.quiet.applies() && state.turns.takes_in(now);
         let is_free = now >= earliest && inner.quiet.is_quiet() && !takes_it_in;
-        state.turns.due(now).filter(|_| is_free)
+        let words = state.turns.due(now).filter(|_| is_free)?;
+        state.turns.begin_look();
+        Some(words)
     })
 }
 
@@ -153,17 +156,25 @@ fn look_at_all(
     };
     let mut found_news = false;
     inner.change(cancel, |state| {
-        // The next check includes the newly recorded inputs. Applying an
-        // earlier partial result could declare a stale first picture current.
-        if !state.turns.covers_loads(words) {
-            found_news = true;
-            return;
-        }
-        // What a screen loaded since the last look was asked for the first time now.
-        found_news = differs(&state.answers, &answers.now);
-        state.screens.compare(&shown, &answers, state.revision);
-        state.answers = answers.now;
+        found_news = take_answers(state, &shown, answers, words);
     });
+    found_news
+}
+
+/// Takes in what the server `answers` for all screens. Whether some of it is another answer than at
+/// the last look, or the look did not cover all.
+fn take_answers(state: &mut LiveState, shown: &str, answers: ServedAnswers, words: u64) -> bool {
+    // The next check includes the newly recorded inputs. Applying an
+    // earlier partial result could declare a stale first picture current.
+    if !state.turns.covers_loads(words) {
+        return true;
+    }
+    // What a screen loaded since the last look was asked for the first time now.
+    let found_news = differs(&state.answers, &answers.now);
+    let news = state.turns.news();
+    state.screens.try_again(shown, news, state.revision);
+    state.screens.compare(shown, &answers, state.revision);
+    state.answers = answers.now;
     found_news
 }
 
@@ -194,18 +205,16 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         if waits || state.paused || !inner.quiet.is_quiet() {
             return None;
         }
-        let (screen, job) = {
-            let is_busy = state.checking_routes || !may_load(state);
-            let screens = &state.screens;
-            screens.next(&state.shown, &state.answers, &state.taken, is_busy)?
-        };
-        let mine = Cancel::new();
-        let flag = Arc::clone(&mine.0);
-        state.taken.insert(screen.clone(), mine);
-        let first = state.screens.first_load(&screen);
-        Some((screen, job, flag, first, state.last_news))
+        take_turn(state)
     });
-    let Some((screen, job, flag, first, last_news)) = next else {
+    let Some(Turn {
+        screen,
+        job,
+        flag,
+        first,
+        last_news,
+    }) = next
+    else {
         // Ends the loading that other loaders still do for it.
         if let Some(mut state) = inner.lock() {
             state.taken.clear();
@@ -231,7 +240,9 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
             });
         }
         Job::Load => {
+            let asking = inner.common.asking.begin();
             let outcome = page::load(inner, &screen, &flag);
+            drop(asking);
             inner.learn(&outcome.inputs);
             inner.change(&flag, |state| {
                 state.taken.remove(&screen);
@@ -241,40 +252,81 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
                 {
                     return;
                 }
-                let revision = state.revision;
-                let newer = differs(&state.answers, &outcome.inputs);
-                let unchecked = is_unchecked(state, last_news, &outcome.inputs);
-                let recheck = outcome.picture.is_ok() && (unchecked || first.is_some() && newer);
-                let lost = state.screens.finish(&screen, outcome, revision);
-                if recheck && lost.is_none() {
-                    // A picture made from different inputs must never be
-                    // reported as current before the server confirms them.
-                    state
-                        .screens
-                        .set_condition(&screen, super::Condition::Loading, revision);
-                    state.turns.confirm_load();
-                } else if newer || !state.screens.is_any_loading() {
-                    // The last load can introduce new addresses even without a save.
-                    state.turns.ask();
-                }
-                // Only the page that stays open hears the server.
-                state.screens.take_echo();
+                take_load(state, &screen, outcome, first, last_news);
             });
         }
     }
     true
 }
 
+/// The work for one screen, and what was known when it began.
+struct Turn {
+    screen: String,
+    job: Job,
+    flag: Arc<AtomicBool>,
+    first: Option<u64>,
+    last_news: Option<Instant>,
+}
+
+/// Gives the most important waiting screen its turn.
+fn take_turn(state: &mut LiveState) -> Option<Turn> {
+    let is_busy = state.checking_routes || !may_load(state);
+    let screens = &state.screens;
+    let (screen, job) = screens.next(&state.shown, &state.answers, &state.taken, is_busy)?;
+    let mine = Cancel::new();
+    let flag = Arc::clone(&mine.0);
+    state.taken.insert(screen.clone(), mine);
+    let first = state.screens.first_load(&screen);
+    state.screens.tries(&screen, state.turns.news());
+    state.turns.begin_load();
+    Some(Turn {
+        screen,
+        job,
+        flag,
+        first,
+        last_news: state.last_news,
+    })
+}
+
+/// Takes in what the load of `screen` came to, which began when the last news were `last_news`.
+fn take_load(
+    state: &mut LiveState,
+    screen: &str,
+    outcome: Outcome,
+    first: Option<u64>,
+    last_news: Option<Instant>,
+) {
+    let revision = state.revision;
+    let newer = differs(&state.answers, &outcome.inputs);
+    let unchecked = is_unchecked(state, last_news, &outcome.inputs);
+    let recheck = outcome.picture.is_ok() && (unchecked || first.is_some() && newer);
+    let lost = state.screens.finish(screen, outcome, revision);
+    if recheck && lost.is_none() {
+        // A picture made from different inputs must never be
+        // reported as current before the server confirms them.
+        state
+            .screens
+            .set_condition(screen, super::Condition::Loading, revision);
+        state.turns.confirm_load();
+    } else if newer || !state.screens.is_any_loading() {
+        // The last load can introduce new addresses even without a save.
+        state.turns.look_again();
+    }
+    // Only the page that stays open hears the server.
+    state.screens.take_echo();
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        super::{Openness, Outcome},
+        super::{Condition, Openness},
         *,
     };
-    use crate::{served_changes::ServedAnswers, served_inputs::ServedFacts};
+    use crate::served_inputs::ServedFacts;
     use dui_ports::Words;
     use serde_json::json;
 
+    const CARDS: [&str; 3] = ["shown", "other", "broken"];
     const BROKEN: &str = "/bad.js does not compile";
 
     fn inputs(url: &str, sha256: Option<&str>) -> ServedInputs {
@@ -301,7 +353,7 @@ mod tests {
         let mut state = LiveState::new(names, 1);
         state.shown = "shown".to_owned();
         state.page = Openness::Listening;
-        state.server_heard(Words::New);
+        state.server_heard(Words::New, false);
         fail(&mut state);
         let now = inputs("/bad.js", None);
         let answers = ServedAnswers::of(now.clone());
@@ -320,7 +372,7 @@ mod tests {
         let loaded = inputs("/slow.js", Some("1"));
         assert!(!is_unchecked(&state, before, &loaded));
         for _ in 0..3 {
-            state.server_heard(Words::New);
+            state.server_heard(Words::New, false);
             assert!(
                 is_unchecked(&state, before, &loaded),
                 "it can be a save as well"
@@ -331,11 +383,169 @@ mod tests {
         }
     }
 
+    /// How often all screens were looked at, and each loaded screen.
+    #[derive(Debug, Default, PartialEq)]
+    struct Asked {
+        looks: usize,
+        loads: Vec<String>,
+    }
+
+    /// Does all that looks and loads would do until nothing is left, however late it is due. The
+    /// server refuses the page of `refused`, and `speaks` after each look and load.
+    fn until_rest(
+        state: &mut LiveState,
+        refused: Option<&str>,
+        speaks: impl Fn(&mut LiveState),
+    ) -> Asked {
+        let mut asked = Asked::default();
+        let mut now = Instant::now();
+        let file = |screen: &str| inputs(&format!("/{screen}.js"), Some("1"));
+        for _ in 0..50 {
+            if let Some(words) = state.turns.due(now) {
+                state.turns.begin_look();
+                let mut answers = ServedInputs::new();
+                for screen in CARDS {
+                    answers.extend(file(screen));
+                }
+                // The server speaks during the look, and `now` jumps ahead of its words.
+                let started = Instant::now();
+                speaks(state);
+                take_answers(state, "shown", ServedAnswers::of(answers), words);
+                state.turns.look(words, started);
+                asked.looks += 1;
+            } else if let Some(turn) = take_turn(state) {
+                let is_refused = refused == Some(turn.screen.as_str());
+                let outcome = Outcome {
+                    picture: match is_refused {
+                        true => Err("the page answered 500".to_owned()),
+                        false => Ok((Arc::from(&b"{}"[..]), json!({}))),
+                    },
+                    inputs: match is_refused {
+                        true => ServedInputs::new(),
+                        false => file(&turn.screen),
+                    },
+                    refused: Vec::new(),
+                    failed: Vec::new(),
+                    kept: None,
+                };
+                speaks(state);
+                state.taken.remove(&turn.screen);
+                take_load(state, &turn.screen, outcome, turn.first, turn.last_news);
+                asked.loads.push(turn.screen);
+            } else {
+                now += Duration::from_secs(3600);
+                if state.turns.due(now).is_none() {
+                    return asked;
+                }
+            }
+        }
+        panic!("dui never stops asking: {asked:?}");
+    }
+
+    /// Three cards, one of them of a page that the server refuses, all at rest.
+    fn at_rest() -> LiveState {
+        let names = CARDS.map(str::to_owned).to_vec();
+        let mut state = LiveState::new(names, 1);
+        state.shown = "shown".to_owned();
+        state.page = Openness::Listening;
+        state.screens.set_condition("shown", Condition::Current, 1);
+        let first = until_rest(&mut state, Some("broken"), |_| {});
+        assert_eq!(first.loads, ["other", "broken"], "{first:?}");
+        state
+    }
+
+    #[test]
+    fn a_page_that_the_server_refuses_is_loaded_once_for_each_news() {
+        let nothing = Asked::default();
+        let mut state = at_rest();
+        let again = |state: &mut LiveState| until_rest(state, Some("broken"), |_| {});
+        assert_eq!(again(&mut state), nothing, "nobody saved anything");
+        // A word of the server, and a save that it says nothing about.
+        let word = |state: &mut LiveState| {
+            state.server_heard(Words::New, false);
+            state.server_spoke();
+        };
+        let silence = |state: &mut LiveState| {
+            let now = Instant::now();
+            state.file_saved(now, now);
+        };
+        for cause in [word, silence] {
+            cause(&mut state);
+            assert_eq!(again(&mut state).loads, ["broken"]);
+            assert_eq!(again(&mut state), nothing);
+        }
+        word(&mut state);
+        let repaired = until_rest(&mut state, None, |_| {});
+        assert_eq!(repaired.loads, ["broken"]);
+        assert!(!state.screens.is_loading("broken"));
+        word(&mut state);
+        let later = until_rest(&mut state, None, |_| {});
+        assert!(later.loads.is_empty(), "it is as good as the others");
+    }
+
+    #[test]
+    fn a_server_that_speaks_of_each_question_is_not_asked_for_ever() {
+        let echo = |state: &mut LiveState| {
+            state.server_heard(Words::Repeated, true);
+            state.server_repeated();
+        };
+        for refused in [None, Some("broken")] {
+            let mut state = at_rest();
+            state.turns.see_saves();
+            let asked = until_rest(&mut state, refused, echo);
+            assert_eq!(asked, Asked::default());
+            // An answer that came late: a save can hide behind it, but nothing failed loads again.
+            echo(&mut state);
+            let asked = until_rest(&mut state, refused, echo);
+            assert_eq!((asked.looks, asked.loads.len()), (1, 0), "{asked:?}");
+            // Somebody else asked the server, or it repeats itself for a save.
+            state.server_heard(Words::Repeated, false);
+            state.server_repeated();
+            let asked = until_rest(&mut state, refused, echo);
+            assert!((1..=4).contains(&asked.looks), "{asked:?}");
+            // The words of a save hide behind an answer.
+            echo(&mut state);
+            let now = Instant::now();
+            state.file_saved(now, now);
+            let asked = until_rest(&mut state, refused, echo);
+            assert!((1..=4).contains(&asked.looks), "{asked:?}");
+        }
+    }
+
+    #[test]
+    fn without_a_watch_for_saves_an_answer_to_dui_can_be_a_save() {
+        for sees_saves in [true, false] {
+            let mut state = at_rest();
+            if sees_saves {
+                state.turns.see_saves();
+            }
+            state.server_heard(Words::Repeated, true);
+            state.server_repeated();
+            let asked = until_rest(&mut state, Some("broken"), |_| {});
+            assert!(asked.looks > 0, "{asked:?}");
+            assert_eq!(asked.loads.is_empty(), sees_saves, "{asked:?}");
+        }
+    }
+
+    /// Such a page tries again for ever.
+    #[test]
+    fn a_page_that_cannot_connect_gives_nothing_another_turn() {
+        let mut state = at_rest();
+        let before = state.last_news;
+        for end in [LiveState::server_spoke, LiveState::server_repeated] {
+            state.server_heard(Words::Nothing, false);
+            end(&mut state);
+            let asked = until_rest(&mut state, Some("broken"), |_| {});
+            assert_eq!(asked, Asked::default());
+            assert_eq!(state.last_news, before);
+        }
+    }
+
     #[test]
     fn what_the_server_repeats_holds_no_screen_back() {
         let mut state = LiveState::new(vec!["shown".to_owned()], 1);
         state.page = Openness::Listening;
-        state.server_heard(Words::New);
+        state.server_heard(Words::New, false);
         state.server_spoke();
         let look = |state: &mut LiveState| {
             let words = state.turns.asked().expect("a new word");
@@ -344,13 +554,13 @@ mod tests {
         look(&mut state);
         let before = state.last_news;
         for _ in 0..3 {
-            state.server_heard(Words::Repeated);
+            state.server_heard(Words::Repeated, false);
             assert!(state.turns.hears_only_repeats());
             state.server_repeated();
             assert!(state.turns.are_free(Instant::now()));
             assert_eq!(state.last_news, before, "it is no save");
         }
-        state.server_heard(Words::New);
+        state.server_heard(Words::New, false);
         look(&mut state);
     }
 
@@ -359,7 +569,7 @@ mod tests {
         let mut state = listening_while_a_file_is_broken();
         let before = state.last_news;
         let loaded = inputs("/slow.js", Some("1"));
-        state.server_heard(Words::New);
+        state.server_heard(Words::New, false);
         // The page came to something else than the error that was known.
         state.server_spoke();
         let words = state.turns.asked().expect("news");
@@ -377,7 +587,7 @@ mod tests {
     fn what_a_page_heard_before_it_ended_counts_as_a_save() {
         let mut state = listening_while_a_file_is_broken();
         let before = state.last_news;
-        state.server_heard(Words::New);
+        state.server_heard(Words::New, false);
         assert!(state.page_ended());
         let loaded = inputs("/slow.js", Some("1"));
         assert!(is_unchecked(&state, before, &loaded));

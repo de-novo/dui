@@ -275,12 +275,14 @@ fn take_facts(
         };
         let listens = said.listens.map(FollowStep::Listens);
         let heard = said.heard.map(FollowStep::Heard);
+        let taken_in = said.taken_in.map(FollowStep::Heard);
         let computing = said.computing.filter(|over| !over.load(Ordering::SeqCst));
         let computing = computing.map(|over| FollowStep::Computing {
             output: stuck::loaded_so_far(folder),
             over,
         });
-        let steps = last.into_iter().chain(listens).chain(heard);
+        let steps = taken_in.into_iter().chain(last);
+        let steps = steps.chain(listens).chain(heard);
         for step in steps.chain(computing) {
             if !take(step) {
                 return Ok(FollowEnd::Stopped);
@@ -304,6 +306,8 @@ fn take_facts(
 #[derive(Default)]
 struct Said {
     last: Option<(Fact, FollowRevision)>,
+    /// What the page heard before that and nobody was told yet. Without it a result counts as news.
+    taken_in: Option<Words>,
     /// The page listens since then. Nothing that comes later makes that old.
     listens: Option<FollowRevision>,
     /// The page takes in something that came after it.
@@ -359,15 +363,14 @@ impl Said {
             Fact::Listens => self.listens = Some(revision),
             Fact::Heard(words) => {
                 // Two batches without a result between them say something new when one does.
-                let is_new = [self.heard, Some(words)].contains(&Some(Words::New));
-                self.heard = Some(if is_new { Words::New } else { Words::Repeated });
+                self.heard = self.heard.max(Some(words));
             }
             Fact::Settled { .. }
             | Fact::Broken { .. }
             | Fact::Unchanged
             | Fact::Reload
             | Fact::Renewed => {
-                self.heard = None;
+                self.taken_in = self.taken_in.max(self.heard.take());
                 // Unchanged keeps the earlier picture and confirms it through this batch.
                 let last = match self.last.take() {
                     Some((older, _)) => older.or_newer(fact),
@@ -419,7 +422,7 @@ impl Fact {
                 }
                 None
             }
-            "heard" => Some(Self::Heard(queue.arrived())),
+            "heard" => Some(Self::Heard(queue.arrived(fact["refused"] == true))),
             "listens" => Some(Self::Listens),
             "unchanged" => Some(Self::Unchanged),
             // The worker waits until the server is back, and asks for a reload then.
@@ -873,6 +876,27 @@ mod tests {
         assert_eq!(said(vec![Fact::Unchanged, HEARD]), (true, true));
     }
 
+    /// A page that finishes at once is read together with what it heard.
+    #[test]
+    fn a_result_comes_after_what_the_page_heard_for_it() {
+        let taken_in = |words: &[Words]| {
+            let mut said = Said::default();
+            let queue = FollowQueue::default();
+            for word in words {
+                for fact in [Fact::Heard(*word), Fact::Unchanged] {
+                    said.add(Notice::Worker(fact, queue.batch()));
+                }
+            }
+            assert!(said.heard.is_none());
+            said.taken_in
+        };
+        assert_eq!(taken_in(&[]), None);
+        assert_eq!(taken_in(&[Words::Nothing]), Some(Words::Nothing));
+        let several = [Words::New, Words::Repeated, Words::Nothing];
+        assert_eq!(taken_in(&several[1..]), Some(Words::Repeated));
+        assert_eq!(taken_in(&several), Some(Words::New), "news stays news");
+    }
+
     #[test]
     fn what_the_server_repeats_does_not_break_the_silence() {
         let mut news = News::default();
@@ -926,12 +950,28 @@ mod tests {
         said.add(Notice::Worker(Fact::Unchanged, queue.batch()));
         let mut hear = |word: &str| {
             queue.said(word);
-            said.add(Notice::Worker(Fact::Heard(queue.arrived()), queue.batch()));
+            said.add(Notice::Worker(
+                Fact::Heard(queue.arrived(false)),
+                queue.batch(),
+            ));
             said.heard
         };
         assert_eq!(hear("error"), Some(Words::Repeated));
         assert_eq!(hear("error"), Some(Words::Repeated));
         assert_eq!(hear("saved"), Some(Words::New));
+    }
+
+    #[test]
+    fn a_connection_that_is_refused_is_no_word_of_the_server() {
+        let queue = FollowQueue::default();
+        let read = |line| match Fact::read(line, Path::new("/"), &queue) {
+            Some(Fact::Heard(words)) => Some(words),
+            _ => None,
+        };
+        let refused = r#"{"follow":"heard","refused":true}"#;
+        assert_eq!(read(refused), Some(Words::Nothing));
+        queue.said("saved");
+        assert_eq!(read(refused), Some(Words::New), "a word came as well");
     }
 
     #[test]
