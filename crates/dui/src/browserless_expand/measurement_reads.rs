@@ -215,6 +215,10 @@ pub(super) fn measurement_read_evidence(output: &Value) -> Value {
         .unwrap_or_else(|| json!({"round": 0, "count": 0, "truncated": 0, "reads": []}));
     if let Some(object) = evidence.as_object_mut() {
         object.remove("lookups");
+        // Its other sizes stayed unknown because of that.
+        if let Some(refused) = output.pointer("/metrics/layouts/refused") {
+            object.insert("refused".into(), refused.clone());
+        }
     }
     evidence
 }
@@ -222,12 +226,21 @@ pub(super) fn measurement_read_evidence(output: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::{
-        limit_measurement_evidence, mark_absent_read_paths, repeated_transient_sizes,
-        replay_limit_evidence, schedule_lost_intersections, schedule_moved_intersections,
-        schedule_moved_metrics,
+        limit_measurement_evidence, mark_absent_read_paths, measurement_read_evidence,
+        repeated_transient_sizes, replay_limit_evidence, schedule_lost_intersections,
+        schedule_moved_intersections, schedule_moved_metrics,
     };
     use serde_json::json;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn a_run_that_was_refused_a_layout_says_so() {
+        let mut output = json!({"measurementReads": {"count": 1, "lookups": []}});
+        assert_eq!(measurement_read_evidence(&output), json!({"count": 1}));
+        output["metrics"] = json!({"layouts": {"refused": "layout-limit"}});
+        let told = json!({"count": 1, "refused": "layout-limit"});
+        assert_eq!(measurement_read_evidence(&output), told);
+    }
 
     #[test]
     fn compact_retry_requires_repeated_unresolved_transient_sizes() {

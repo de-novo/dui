@@ -1,7 +1,16 @@
 //! The framed pipe that answers live layout requests.
 
-use crate::snapshot::{decode_snapshot, snapshot_exchange};
+use crate::{
+    BrowserlessRenderer,
+    budget::ProcessBudget,
+    process::run_bounded_process,
+    snapshot::{LAYOUT_LIMIT, answer_worker, decode_snapshot, snapshot_exchange},
+};
 use serde_json::Value;
+use std::{
+    process::{Command, Stdio},
+    time::Duration,
+};
 
 #[test]
 fn compressed_snapshot_rejects_corruption_and_excess_decoded_data() {
@@ -153,4 +162,80 @@ fn exact_request_and_reply_caps_work_in_short_reads_and_writes() {
             assert_eq!(reply, [0; 4]);
         }
     }
+}
+
+#[test]
+fn only_too_many_requests_are_named_as_the_layout_limit() {
+    let line = br#"{"settled":true}"#;
+    for (count, tail, refused) in [
+        (7, &line[..], None),
+        (8, &line[..], Some(LAYOUT_LIMIT)),
+        (1, &b"\0\x10\0\x01"[..], None),
+        (1, &b"\0\0"[..], None),
+    ] {
+        let input = [&b"\0\0\0\x02{}".repeat(count)[..], tail].concat();
+        let mut rest = input.as_slice();
+        let exchanged = answer_worker(&mut rest, Vec::new(), &mut |_| None);
+        assert_eq!(exchanged.refused, refused, "{count} {tail:?}");
+        assert_eq!(rest, [0; 0], "everything is read");
+    }
+}
+
+/// A worker that sends `after` messages of a megabyte when it got no more answers.
+fn over_the_limit(after: usize, last: &str, wall: Duration) -> Result<Value, String> {
+    let script = format!(
+        r#"
+const {{ writeSync, readSync }} = require('node:fs');
+const all = (buffer) => {{ for (let at = 0; at < buffer.length;) at += writeSync(1, buffer, at); }};
+const send = (size) => {{
+  const body = Buffer.alloc(size, ' '); body.write('{{}}');
+  const length = Buffer.alloc(4); length.writeUInt32BE(size);
+  all(length); all(body);
+}};
+let ends = 0;
+for (let index = 0; index < 8; index += 1) {{ send(2); ends += readSync(0, Buffer.alloc(4)) === 0; }}
+for (let index = 0; index < {after}; index += 1) {{
+  send(1048576); ends += readSync(0, Buffer.alloc(4)) === 0;
+}}
+if (ends !== {after} + 1) process.exit(1);
+{last}
+"#
+    );
+    let node = BrowserlessRenderer::new().node().expect("node");
+    let child = Command::new(node)
+        .arg("-e")
+        .arg(script)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("worker");
+    let budget = ProcessBudget::cpu(Duration::from_secs(10)).with_wall_backstop(Some(wall));
+    let mut answers = 0;
+    let mut measure = |_: &Value| {
+        answers += 1;
+        None
+    };
+    let ended = run_bounded_process(child, budget, None, Some(&mut measure), &mut |_| {})
+        .map_err(|error| error.to_string())?;
+    assert!(ended.output.status.success());
+    assert_eq!(answers, 7);
+    Ok(serde_json::json!(ended.refused))
+}
+
+#[test]
+fn a_worker_over_the_limit_ends_although_it_still_sends_large_requests() {
+    let refused = over_the_limit(4, "", Duration::from_secs(30)).expect("the worker ends");
+    assert_eq!(refused, LAYOUT_LIMIT);
+}
+
+#[test]
+fn a_worker_over_the_limit_that_never_ends_says_so_at_its_deadline() {
+    let last = "setInterval(() => {}, 1000);";
+    let reason = over_the_limit(1, last, Duration::from_secs(3)).expect_err("a deadline");
+    assert!(
+        reason.starts_with("timeout-exceeded: wall-clock"),
+        "{reason}"
+    );
+    assert!(reason.ends_with(", after layout-limit"), "{reason}");
 }

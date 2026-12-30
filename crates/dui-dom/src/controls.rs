@@ -373,13 +373,45 @@ impl Dom {
         self.version += 1;
         Ok(())
     }
+    /// The type of an input was `old`. HTML standard, "input type change". What the value stands for
+    /// can change, and then the attribute and the value of the control take over from each other.
+    pub fn type_changed(&mut self, id: u32, old: Option<&str>) -> Answer<()> {
+        let Some(rule) = reflect::rule("HTMLInputElement", "type") else {
+            return Ok(());
+        };
+        let (old, new) = (rule.word(old), self.input_type(id));
+        if !self.is(id, "input") || old == new {
+            return Ok(());
+        }
+        let has_value = |kind: &str| {
+            !["hidden", "submit", "image", "reset", "button"].contains(&kind)
+                && !["checkbox", "radio", "file"].contains(&kind)
+        };
+        if has_value(&old) && !has_value(&new) && new != "file" {
+            let own = match &self.element(id)?.control.value {
+                Some(value) => value.clone(),
+                None => self.attribute(id, "value")?.unwrap_or_default().to_owned(),
+            };
+            let value = self.sanitized(id, &old, own);
+            if !value.is_empty() {
+                self.set_attribute(id, "value", value)?;
+            }
+        } else if !has_value(&old) && has_value(&new) {
+            let control = &mut self.element_mut(id)?.control;
+            (control.value, control.dirty) = (None, false);
+        } else if has_value(&new) && self.element(id)?.control.dirty {
+            let value = self.value_of(id)?;
+            self.element_mut(id)?.control.value = Some(value);
+        }
+        Ok(())
+    }
     /// An attribute of an element is another one now.
     pub fn attribute_changed(&mut self, id: u32, name: &str, old: Option<&str>) -> Answer<()> {
         match name {
             "value" if self.is(id, "input") && !self.element(id)?.control.dirty => {
                 self.element_mut(id)?.control.value = None;
             }
-            "type" | "multiple" | "min" | "max" | "step" if self.is(id, "input") => {
+            "multiple" | "min" | "max" | "step" if self.is(id, "input") => {
                 let kind = self.input_type(id);
                 let control = &self.element(id)?.control;
                 if name == "multiple" && kind == "email" && old.is_some() != self.has(id, name) {
@@ -391,7 +423,7 @@ impl Dom {
                     let before = email_value(raw, old.is_some());
                     self.element_mut(id)?.control.value =
                         Some(email_value(&before, self.has(id, name)));
-                } else if control.dirty && (name == "type" || kind == "range") {
+                } else if control.dirty && kind == "range" {
                     let value = self.value_of(id)?;
                     self.element_mut(id)?.control.value = Some(value);
                 }
