@@ -239,3 +239,28 @@ fn only_the_family_serif_is_replaced() {
     stage::named_fonts(&mut style);
     assert_eq!(style[0]["value"]["resolved"]["value"], "Liberation Serif");
 }
+
+#[test]
+#[ignore]
+fn tmp_shown() {
+    let out = repo().join("target/shown");
+    fs::create_dir_all(&out).unwrap();
+    let stored = stored(&repo()).unwrap();
+    let known = Known::read().unwrap();
+    let mut views = Vec::new();
+    for cell in &known.equality_only {
+        views.extend(View::of(cell, &stored[cell]).unwrap());
+    }
+    stage::assets(&repo(), &views, &[&out.join("assets")]).unwrap();
+    let shots = page::Browser::start(&crate::jobs::browser().unwrap(), &out).unwrap().shoot_all(&views);
+    let mut lines = String::new();
+    for (view, shot) in views.iter().zip(shots) {
+        let shot = shot.unwrap();
+        let (r, b) = (image::decode(&shot.reference).unwrap(), image::decode(&shot.baseline).unwrap());
+        let count = |limit| image::exact_marks(&r, &b, limit).unwrap().into_iter().map(usize::from).sum::<usize>();
+        lines += &format!("{}\t{}\t{}\t{}\n", view.cell, view.size.0, count(0), count(2));
+        fs::write(out.join(format!("{}.r.png", view.file)), &shot.reference).unwrap();
+        fs::write(out.join(format!("{}.b.png", view.file)), &shot.baseline).unwrap();
+    }
+    fs::write(out.join("shown.tsv"), lines).unwrap();
+}
