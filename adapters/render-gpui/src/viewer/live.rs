@@ -127,6 +127,8 @@ pub enum RoutesNote {
     Failed(String),
     /// A limit ended the router, and which. The next save alone brings no new run.
     Limited(String),
+    /// The routes come from the page files, and these settings of the app can change them.
+    SettingsUnread(String),
 }
 
 impl RoutesNote {
@@ -137,6 +139,7 @@ impl RoutesNote {
             "old" => Some(Self::Old),
             "failed" => Some(Self::Failed(reason())),
             "limited" => Some(Self::Limited(reason())),
+            "settings-unread" => Some(Self::SettingsUnread(reason())),
             _ => None,
         }
     }
@@ -145,6 +148,7 @@ impl RoutesNote {
         match self {
             Self::Unconfirmed => "Routes from the saved map".to_owned(),
             Self::Old => "Routes may be old: a file changed".to_owned(),
+            Self::SettingsUnread(names) => format!("Not read, may change routes: {names}"),
             Self::Limited(reason) => {
                 let line = reason.lines().next().unwrap_or("");
                 let line: String = line.chars().take(120).collect();
@@ -163,6 +167,17 @@ impl RoutesNote {
                 format!("Routes may be old: the router failed ({line})")
             }
         }
+    }
+}
+
+impl Viewer {
+    /// What there is to say about the routes: from the server, or else from the saved map.
+    pub(super) fn routes_note(&self) -> Option<RoutesNote> {
+        if self.routes_heard {
+            return self.routes_note.clone();
+        }
+        let saved = self.archive.settings_unread.clone();
+        saved.map(RoutesNote::SettingsUnread)
     }
 }
 
@@ -238,7 +253,8 @@ impl LiveView for Viewer {
 
     fn hear_routes_note(&mut self, note: &Value, cx: &mut Context<Self>) {
         let note = RoutesNote::parse(note);
-        if self.routes_note != note {
+        if self.routes_note != note || !self.routes_heard {
+            self.routes_heard = true;
             self.routes_note = note;
             cx.notify();
         }
@@ -394,6 +410,11 @@ mod tests {
                 "Routes may be old: the router reached a limit (timeout-exceeded: 90s). dui tries \
                  again when a route file changes or you open the viewer again"
             )
+        );
+        let unread = json!({"status":"settings-unread","reason":"astro.config.ts: i18n"});
+        assert_eq!(
+            text(unread).as_deref(),
+            Some("Not read, may change routes: astro.config.ts: i18n")
         );
         let long = format!("{}\nsecond line", "x".repeat(500));
         let long = text(json!({"status":"failed","reason":long})).expect("a text");

@@ -7,6 +7,7 @@
 
 ## [Unreleased] — v0.0.1
 
+- `dui map` 现在可以为仅安装了依赖的 Astro 应用生成地图。屏幕来自 `src/pages`，使用 `--server` 时内容来自开发服务器。以前会以 `Astro static build is missing` 结束。地址只有 `getStaticPaths` 知道的页面，在有构建之前只有一张说明此原因的卡片。(#3274)
 - 页面打开时用 `scrollTo` 自行滚动的列表，在 dui 知道其尺寸时会绘制在页面停留的位置。之前总是从开头绘制。其他情况目前仍从开头绘制，例如行内文字使用系统字体时。(#3233)
 - 使用 `--server` 时，如果页面自己的 WebSocket 无法连接（例如后端没有运行），地图中的其他屏幕不再一直等待。(#3104)
 - 当 `dialog` 内含另一个 `dialog`、两个 `dialog` 的画面名称相同，或样式表无法读取（`@import` 的文件不存在，或地址不是 HTTP、HTTPS）时，不再拒绝整个静态 HTML 站点。此类样式表会连同原因列为未读。`rel="STYLESHEET"` 现在与 `rel="stylesheet"` 的读取方式相同。

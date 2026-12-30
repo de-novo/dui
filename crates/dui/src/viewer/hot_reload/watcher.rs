@@ -374,9 +374,10 @@ impl Watcher {
     }
 
     /// Publishes the routes of a router run that ended, and whether they may be old. Sources
-    /// that cannot be read now have no model to put them in.
+    /// that cannot be read now have no model to put them in. Without a router it says what the
+    /// routes of the sources leave out.
     fn follow_router(&mut self) {
-        if self.routes.is_none() || !self.is_ready() {
+        if !self.is_ready() {
             return;
         }
         let is_busy = self.inner.executions.is_busy()
@@ -392,7 +393,11 @@ impl Watcher {
                 self.publish_routes(model);
             }
         }
-        let note = self.routes.as_ref().and_then(ExecutedRoutes::note);
+        let note = match &self.routes {
+            Some(routes) => routes.note().cloned(),
+            None => crate::astro_map::settings_note(&self.previous),
+        };
+        let note = note.as_ref();
         let known = self.inner.state.lock().map(|state| state.routes.clone());
         if known.is_ok_and(|known| known.as_ref() != note) {
             publish_state(&self.inner, |state| {

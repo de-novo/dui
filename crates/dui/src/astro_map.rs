@@ -14,10 +14,14 @@ use std::{
 
 mod built_page;
 mod pages;
+mod settings;
+mod source_pages;
 mod static_build;
 mod template;
 mod text;
 
+pub(crate) use settings::note as settings_note;
+pub(crate) use source_pages::unread_addresses;
 use static_build::Extracted;
 
 fn package_has_astro(project: &Path) -> bool {
@@ -30,8 +34,8 @@ fn package_has_astro(project: &Path) -> bool {
     })
 }
 
-pub(crate) fn is_astro_project(project: &Path) -> bool {
-    let has_config = crate::stacks::by_adapter("astro").any(|stack| {
+fn has_config(project: &Path) -> bool {
+    crate::stacks::by_adapter("astro").any(|stack| {
         stack.detection.as_ref().is_some_and(|detection| {
             detection.config_prefixes.iter().any(|prefix| {
                 detection
@@ -40,7 +44,10 @@ pub(crate) fn is_astro_project(project: &Path) -> bool {
                     .any(|ext| project.join(format!("{prefix}.{ext}")).is_file())
             })
         })
-    });
+    })
+}
+
+pub(crate) fn is_astro_project(project: &Path) -> bool {
     let has_route_dir = crate::stacks::by_adapter("astro").any(|stack| {
         stack.detection.as_ref().is_some_and(|detection| {
             detection
@@ -49,7 +56,22 @@ pub(crate) fn is_astro_project(project: &Path) -> bool {
                 .any(|dir| project.join(dir).is_dir())
         })
     });
-    (package_has_astro(project) || has_config) && has_route_dir
+    (package_has_astro(project) || has_config(project)) && has_route_dir
+}
+
+/// Whether the screens of `model` come from an Astro project, with or without a build.
+pub(crate) fn is_astro_model(model: &SourceModel) -> bool {
+    matches!(
+        model.extractor.name.as_str(),
+        "dui-astro-static" | source_pages::EXTRACTOR
+    )
+}
+
+/// Why an Astro project that has neither a build nor a folder with pages gets no map.
+pub(crate) fn nothing_to_map(project: &Path) -> Option<String> {
+    let is_astro = package_has_astro(project) && has_config(project);
+    (is_astro && !project.join("dist").exists() && !project.join("src/pages").exists())
+        .then(|| settings::no_pages(project))
 }
 
 pub(crate) struct AstroExtraction {
@@ -377,6 +399,22 @@ pub(crate) fn extract_hot(
     previous: &SourceModel,
     changed: Option<&[String]>,
 ) -> Result<HotAstro, String> {
+    if source_pages::is_state(source_state) {
+        // A build that came meanwhile has all pages and their content.
+        if source_pages::is_build_complete(project)
+            && let Ok(built) = full_fallback(project, &Value::Null)
+        {
+            return Ok(built);
+        }
+        let model = source_pages::extract(project)?;
+        validate(&model).map_err(|errors| invalid_model_message(&errors))?;
+        return Ok(HotAstro {
+            parsed: model.files.iter().map(|file| file.path.clone()).collect(),
+            model,
+            source_state: source_state.clone(),
+            reused: Vec::new(),
+        });
+    }
     static_build::extract_changes(project, source_state, changed)
         .and_then(|extracted| apply_changes(extracted, source_state, previous, project))
         .or_else(|_| full_fallback(project, source_state))
@@ -654,7 +692,61 @@ fn attach_model(
     Ok(())
 }
 
+/// Publishes the map of a project without a build. Its cards wait for one, or for the server.
+fn publish_pages(project: &Path) -> Reply {
+    let model = source_pages::extract(project).map_err(|error| failure(3, &error))?;
+    validate(&model).map_err(|errors| failure(3, &invalid_model_message(&errors)))?;
+    let crate::tsx_map::SourceProjection {
+        nodes,
+        edges,
+        mut discovery,
+    } = crate::tsx_map::project_model(&model);
+    discovery["kind"] = json!("astro-source");
+    discovery["limitations"] = json!([
+        "The pages come from the files in src/pages. Their content comes from the running server or from a build.",
+        "A page with parameters has one screen. dui does not run getStaticPaths, so its addresses are not known without a build.",
+        "Settings of the Astro configuration, integrations that add pages and files in public/ are not read.",
+    ]);
+    if let Some(note) = settings::note(&model) {
+        discovery["settingsUnread"] = note["reason"].clone();
+    }
+    let files: Vec<_> = model.files.iter().map(|file| &file.path).collect();
+    let mut graph = json!({
+        "nodes": nodes,
+        "edges": edges,
+        "cells": [],
+        "overview": [],
+        "screenDiscovery": discovery,
+        "sourceModel": "source-model.json",
+        "sourceEntries": files,
+    });
+    let mut report = json!({
+        "screenDiscovery": discovery,
+        "sourceModel": "source-model.json",
+        "browser": null,
+        "sourceFiles": files,
+        "cells": [],
+        "coverage": crate::coverage::base(&[]),
+    });
+    let (language, language_source) = crate::os_language::report_language();
+    report["language"] = json!(language);
+    report["languageSource"] = json!(language_source);
+    archive::publish(archive::provenance(project)?, |out| {
+        fs::create_dir_all(out).map_err(io)?;
+        analysis::store_serialized(&out.join("source-model.json"), &model)?;
+        analysis::store(&out.join("astro-source-state.json"), &source_pages::state())?;
+        crate::expanded_archive::attach_to_archive(out, &model, None, &mut graph, &mut report)?;
+        analysis::store(&out.join("graph.json"), &graph)?;
+        analysis::store(&out.join("report.json"), &report)?;
+        Ok(report)
+    })
+}
+
 pub(crate) fn capture(project: &Path, capture: bool) -> Reply {
+    // Pictures for a comparison need the pages of a build.
+    if !capture && !project.join("dist").is_dir() {
+        return publish_pages(project);
+    }
     let extraction = extract(project, None)?;
     let work = tempfile::tempdir().map_err(io)?;
     let manifest_path = work.path().join("astro-map.json");

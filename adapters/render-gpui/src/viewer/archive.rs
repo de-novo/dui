@@ -61,6 +61,8 @@ pub struct Archive {
     pub source_inputs_truncation: Option<SourceInputTruncation>,
     /// Why `dui map` could not run the router of the project.
     pub(super) routes_failed: Option<String>,
+    /// The settings of the app that `dui map` did not read and that can change its routes.
+    pub(super) settings_unread: Option<String>,
     /// The device pixels in a CSS pixel that all cards were last laid out for.
     device_scale: f32,
     frames: Frames,
