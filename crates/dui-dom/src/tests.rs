@@ -636,6 +636,32 @@ fn the_two_clip_path_names_share_one_declaration() {
 }
 
 #[test]
+fn a_legacy_wrap_property_keeps_the_attribute_until_the_next_write() {
+    start("<p style='word-wrap: normal'></p>");
+    let element = query("p");
+    let style = get(element, "style").object().expect("style");
+    assert_eq!(get(style, "wordWrap"), "normal".into());
+    assert_eq!(get(style, "overflowWrap"), "normal".into());
+    assert_eq!(get(style, "cssText"), "overflow-wrap: normal;".into());
+    set(style, "wordWrap", "normal".into());
+    let attr = || call(element, "getAttribute", &["style".into()]);
+    assert_eq!(attr(), Ok("word-wrap: normal".into()));
+    set(style, "color", "red".into());
+    assert_eq!(attr(), Ok("overflow-wrap: normal; color: red;".into()));
+    assert_eq!(
+        call(style, "removeProperty", &["word-wrap".into()]),
+        Ok("normal".into())
+    );
+    assert_eq!(get(style, "overflowWrap"), "".into());
+    set(style, "background", "transparent".into());
+    assert_eq!(get(style, "background"), "none".into());
+    assert_eq!(
+        get(style, "cssText"),
+        "color: red; background: none;".into()
+    );
+}
+
+#[test]
 fn a_style_knows_the_parts_of_a_shorthand() {
     start("<p style='overflow: hidden; margin: -1px; border: 0; padding: 0 4px'></p>");
     let paragraph = query("p");

@@ -49,6 +49,8 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
+        // A transparent background resets every component to its initial value.
+        "background" if value.eq_ignore_ascii_case("transparent") => "none".into(),
         // CSSOM serializes a URL as a string. A chart references its SVG clip by fragment.
         "clip-path"
             if value.starts_with("url(#")
@@ -461,7 +463,8 @@ pub fn names(all: &[Declaration]) -> Vec<String> {
 }
 fn canonical(name: String) -> String {
     match name.as_str() {
-        "-webkit-clip-path" => "clip-path".into(),
+        "-webkit-clip-path" => dui_css::legacy::canonical_property_name(&name).to_owned(),
+        "word-wrap" => "overflow-wrap".into(),
         _ => name,
     }
 }
