@@ -10,7 +10,7 @@ use crate::{
     viewer::hot_reload::HotSession,
 };
 use dui_core::source_model::{SCHEMA_VERSION, SourceModel};
-use dui_ports::FollowQueue;
+use dui_ports::{FollowQueue, Words};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -214,11 +214,11 @@ fn the_page_is_current_with_the_next_save_of_that_file() {
         |server| server.save(PART, "2"),
         |server, queue, page| {
             // Another file says nothing about the part.
-            assert!(takes(page, PageStep::Heard));
+            assert!(takes(page, PageStep::Heard(Words::New)));
             let other = [(PART, "1"), ("other.js", "1")];
             assert!(takes(page, server.settled(queue, &other)));
             assert_eq!(condition(page), "loading");
-            assert!(takes(page, PageStep::Heard));
+            assert!(takes(page, PageStep::Heard(Words::New)));
             assert!(takes(page, PageStep::Quiet), "it still takes that in");
             server.save(PART, "3");
             let next = [(PART, "1"), ("part.js?t=3", "3")];
@@ -281,7 +281,7 @@ fn a_page_that_took_in_the_last_save_before_it_listens_stays_open() {
     opened_behind(|server, queue, page| {
         server.save("part.js?t=2", "2");
         let new = [(PART, "1"), ("part.js?t=2", "2"), ("other.js", "1")];
-        assert!(takes(page, PageStep::Heard));
+        assert!(takes(page, PageStep::Heard(Words::New)));
         assert!(takes(page, server.settled(queue, &new)));
         assert_eq!(condition(page), "current");
         assert!(takes(page, PageStep::Listens), "it is opened once more");
@@ -297,7 +297,7 @@ fn a_page_that_took_in_only_one_of_two_saves_before_it_listens_is_not_current() 
         server.save("other.js", "2");
         server.save("part.js?t=2", "2");
         let new = [(PART, "1"), ("part.js?t=2", "2"), ("other.js", "1")];
-        assert!(takes(page, PageStep::Heard));
+        assert!(takes(page, PageStep::Heard(Words::New)));
         assert!(takes(page, server.settled(queue, &new)));
         assert_eq!(condition(page), "loading", "it mixes two saves");
         assert!(takes(page, PageStep::Listens));
