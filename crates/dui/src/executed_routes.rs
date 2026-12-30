@@ -13,6 +13,8 @@ mod probe;
 pub(crate) use probe::build::{SCAN as SCAN_INPUTS, scan as scan_inputs};
 mod route_paths;
 mod route_table;
+mod shape;
+pub(crate) use shape::{Shapes, shape, shapes};
 #[cfg(test)]
 pub(crate) mod test_support;
 
