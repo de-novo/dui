@@ -114,7 +114,7 @@ pub(super) struct LayoutBridge<'a> {
 /// What the last layout of a document found, for its next state.
 #[derive(Clone, Default)]
 pub(super) struct KnownGeometry {
-    /// The sizes of the query containers.
+    /// The sizes of the query containers, by their place.
     containers: BTreeMap<String, f64>,
     /// The measurements that the execution was given, unless it needed none.
     pub(super) given: Option<Value>,

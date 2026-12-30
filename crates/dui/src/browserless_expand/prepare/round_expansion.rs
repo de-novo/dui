@@ -99,7 +99,7 @@ impl RoundExpansion {
             input.model,
             input.options,
             dui_expand::expand_model,
-            &self.fixed_point.proven_container_inline_sizes,
+            &self.fixed_point.sizes_by_place,
         )
         .map(|fixed_point| fixed_point.expanded)
         .map_err(|error| failure(3, &error.to_string()))
