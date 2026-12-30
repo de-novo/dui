@@ -15,6 +15,11 @@ mod actions;
 #[cfg(test)]
 #[path = "plain/actions_tests.rs"]
 mod actions_tests;
+#[path = "plain/around.rs"]
+mod around;
+#[cfg(test)]
+#[path = "plain/around_tests.rs"]
+mod around_tests;
 #[path = "plain/basics.rs"]
 mod basics;
 #[path = "plain/builtins.rs"]
