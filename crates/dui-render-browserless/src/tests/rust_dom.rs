@@ -413,3 +413,12 @@ fn form_data_request_bodies_are_not_strings() {
         "FormData as a request body",
     );
 }
+
+#[test]
+fn form_data_pairs_belong_to_the_page_realm() {
+    page(
+        "const data = new FormData(); data.append('key', 'value'); if (!(data.entries().next().value instanceof Array)) throw Error('foreign array');",
+        json!({}),
+    )
+    .expect("the pair uses the page's Array prototype");
+}

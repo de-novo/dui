@@ -718,7 +718,7 @@ form.requestSubmit(form.querySelector("button"));
 const it = pending.entries();
 const first = it.next().value;
 pending.append("to", "c@d");
-return [first, [...it], pending.getAll("to"), pending.get("action"), first instanceof Array];
+return [first, [...it], pending.getAll("to"), pending.get("action"), Array.isArray(first)];
 "#,
     );
     assert_eq!(
