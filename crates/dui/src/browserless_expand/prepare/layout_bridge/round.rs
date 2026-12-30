@@ -22,7 +22,9 @@ use super::{
         first_run::ExecutedRun,
         kept_answers::{KeptAnswers, confirms, targets_are_measured},
         measurement_schedule::MeasuredRound,
-        round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
+        round_expansion::{
+            RoundExpansion, RoundInput, has_pending_observer, layout_with_container_widths,
+        },
     },
     GivenMeasurements, LayoutBridge,
 };
@@ -313,8 +315,12 @@ impl LayoutBridge<'_> {
             model_path: self.model_path,
             options: &self.options,
         };
+        let proven = expansion.fixed_point.proven_container_inline_sizes.clone();
         let mut expanded = expansion.publish(&input, late)?;
-        let note = unproven_size_diagnostic(&expanded, self.component, self.finished.as_ref());
+        let shown = self.finished.as_ref();
+        let note = unproven_size_diagnostic(&expanded, self.component, shown, |widths| {
+            layout_with_container_widths(&input, &proven, widths)
+        });
         expanded.model.diagnostics.extend(note);
         Ok(expanded)
     }

@@ -32,9 +32,9 @@ const UNPROVEN: &str = "content-visibility:auto";
 
 #[test]
 fn an_undecided_container_query_is_told_when_it_leaves_a_style_open() {
-    let page = |width: &str, rule: &str| {
+    let page_from = |least: u32, width: &str, rule: &str| {
         let css = format!(
-            ".box{{container-type:inline-size;width:500px;{width}}}@container (min-width:300px){{{rule}}}"
+            ".box{{container-type:inline-size;width:500px;{width}}}@container (min-width:{least}px){{{rule}}}"
         );
         note(
             &css,
@@ -42,6 +42,7 @@ fn an_undecided_container_query_is_told_when_it_leaves_a_style_open() {
             "",
         )
     };
+    let page = |width: &str, rule: &str| page_from(300, width, rule);
     let hides = ".twin{display:none}";
     let told = page(UNPROVEN, hides).expect("a note");
     assert!(
@@ -54,6 +55,12 @@ fn an_undecided_container_query_is_told_when_it_leaves_a_style_open() {
         page(UNPROVEN, ".other{display:none}"),
         None,
         "no element has the rule"
+    );
+    // The box is drawn 500px wide, so that the picture without this rule is the right one.
+    assert_eq!(page_from(600, UNPROVEN, hides), None, "the rule is off");
+    assert!(
+        page_from(600, UNPROVEN, ".twin{color:red}").is_some(),
+        "a color moves no box"
     );
 }
 

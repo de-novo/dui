@@ -7,7 +7,8 @@ use super::{
 };
 use dui_core::source_model::{Diagnostic, Element, Node, StyleProperty as P, StyleValue};
 use dui_expand::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule, ExpandedModel};
-use dui_layout::BoxTree;
+use dui_layout::{BoxNode, BoxTree};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The code of the note. Both viewers read it.
 pub(crate) const UNPROVEN_SIZE: &str = "unproven-size";
@@ -51,15 +52,23 @@ struct Search<'a> {
     report: &'a BuiltCssCascadeReport,
     boxes: Option<Boxes>,
     queries: Parts,
+    /// The containers that those queries wait for.
+    containers: BTreeSet<&'a str>,
+    /// Boxes are measured after `zoom`, and queries ask before it.
+    zoomed: bool,
+    /// An open value that moves no box, such as a color: equal places prove nothing about it.
+    paints: bool,
     unseen: Parts,
     empty: Parts,
 }
 
 /// The note for `component` of an expanded page. `layout` is the last one that was made of it.
+/// `with_widths` lays the page out as if the containers were proven to be as wide as given.
 pub(super) fn unproven_size_diagnostic(
     expanded: &ExpandedModel,
     component: &str,
     layout: Option<&BoxTree>,
+    with_widths: impl FnOnce(BTreeMap<String, f64>) -> Option<BoxTree>,
 ) -> Option<Diagnostic> {
     let mut components = expanded.model.components.iter();
     let page = components.find(|one| one.id == component)?;
@@ -67,10 +76,23 @@ pub(super) fn unproven_size_diagnostic(
         report: &expanded.report.built_css_cascade,
         boxes: layout.map(Boxes::of),
         queries: Parts::default(),
+        containers: BTreeSet::new(),
+        zoomed: false,
+        paints: false,
         unseen: Parts::default(),
         empty: Parts::default(),
     };
     search.look_at(&page.root);
+    if search.queries.count > 0
+        && !search.zoomed
+        && !search.paints
+        && let Some(drawn) = layout
+        && let Some(widths) = drawn_widths(&drawn.root, &search.containers)
+        && with_widths(widths).is_some_and(|tree| same_places(&drawn.root, &tree.root))
+    {
+        // The picture is the one that the widths in it ask for.
+        search.queries = Parts::default();
+    }
     let sentences = [
         search.queries.sentence(
             "The width of a container is not proven, so a style that depends on it is undecided",
@@ -96,6 +118,7 @@ impl Search<'_> {
             if is_keyword(element, P::Display, "none") {
                 return;
             }
+            self.zoomed |= element_style_value(Some(element), P::Zoom).is_some();
             if self.waits_for_a_container(element) {
                 self.queries.add(element);
             }
@@ -120,8 +143,9 @@ impl Search<'_> {
     }
 
     /// Whether a rule that waits for the width of its container leaves a value open here.
-    fn waits_for_a_container(&self, element: &Element) -> bool {
-        let rules = self.report.undecided_container_rules.get(&element.id);
+    fn waits_for_a_container(&mut self, element: &Element) -> bool {
+        let report = self.report;
+        let rules = report.undecided_container_rules.get(&element.id);
         let waits = |rule: &&BuiltCssUndecidedContainerRule| !rule.waiting_container_ids.is_empty();
         let reasons = rules
             .into_iter()
@@ -129,10 +153,21 @@ impl Search<'_> {
             .filter(waits)
             .flat_map(|rule| &rule.reasons);
         let open: Vec<&String> = reasons.collect();
-        element.style.iter().any(|declaration| {
-            matches!(&declaration.value, StyleValue::Unresolved { reason, .. }
+        let mut found = false;
+        for declaration in &element.style {
+            if matches!(&declaration.value, StyleValue::Unresolved { reason, .. }
                 if open.iter().any(|one| reason.contains(one.as_str())))
-        })
+            {
+                found = true;
+                self.paints |= !dui_layout::property_affects_geometry(declaration.property);
+            }
+        }
+        if found {
+            let awaited = rules.into_iter().flatten();
+            let awaited = awaited.flat_map(|rule| &rule.waiting_container_ids);
+            self.containers.extend(awaited.map(String::as_str));
+        }
+        found
     }
 
     /// Whether a script asked for the size of this element in vain, and nothing is drawn in the
@@ -142,6 +177,34 @@ impl Search<'_> {
             && !is_keyword(element, P::Visibility, "hidden")
             && (self.boxes.as_ref()).is_some_and(|boxes| boxes.is_empty_room(element))
     }
+}
+
+/// How wide the content of each container is in the picture. `None` when one has no box there.
+fn drawn_widths(root: &BoxNode, containers: &BTreeSet<&str>) -> Option<BTreeMap<String, f64>> {
+    fn collect(node: &BoxNode, containers: &BTreeSet<&str>, widths: &mut BTreeMap<String, f64>) {
+        if containers.contains(node.id.as_str()) {
+            let edges = [&node.border, &node.padding, &node.scrollbar];
+            let edges: f64 = edges.iter().map(|edge| edge.left + edge.right).sum();
+            widths.insert(node.id.clone(), (node.width - edges).max(0.0));
+        }
+        for child in &node.children {
+            collect(child, containers, widths);
+        }
+    }
+    let mut widths = BTreeMap::new();
+    collect(root, containers, &mut widths);
+    (widths.len() == containers.len()).then_some(widths)
+}
+
+/// Whether two layouts have the same boxes in the same places.
+fn same_places(one: &BoxNode, other: &BoxNode) -> bool {
+    let place = |node: &BoxNode| [node.x, node.y, node.width, node.height];
+    let near = |(a, b): (f64, f64)| (a - b).abs() < 0.01;
+    one.id == other.id
+        && one.placement_hidden == other.placement_hidden
+        && place(one).into_iter().zip(place(other)).all(near)
+        && one.children.len() == other.children.len()
+        && (one.children.iter().zip(&other.children)).all(|(a, b)| same_places(a, b))
 }
 
 fn is_keyword(element: &Element, property: P, wanted: &str) -> bool {

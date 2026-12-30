@@ -458,7 +458,7 @@ During `--execute`, the CLI shell also bridges DOM measurement through `dui-layo
 <a id="unproven-size"></a>
 **A size that is not proven and changes the picture.** The diagnostic `unproven-size` of an executed page says that the page can show less or too much. It is there only when an element is affected:
 
-- a rule in a container query waits for the width of its container and leaves a value of the element unresolved;
+- a rule in a container query waits for the width of its container and leaves a value of the element unresolved, unless the width that the container has in the picture gives the same boxes in the same places;
 - an `IntersectionObserver` got no answer for an element that is transparent or whose opacity is unresolved, or a picture was not loaded because its place is unknown;
 - a script asked for the size of the element and got no proven answer, and nothing is drawn in the room that the element takes up.
 
