@@ -124,6 +124,7 @@ pub(super) fn execution_cache_key(
         "baseUrl": context.base_url,
         "width": context.width,
         "height": context.height,
+        "timeZone": format!("{:?}", context.time_zone),
         // Stylesheet bodies are in worker state. Font responses are host-only.
         "remoteInputsSha256": sha256_hex(&serde_json::to_vec(&(&*context.remote_records, &*context.remote_unavailable)).ok()?),
         "archiveNavigation": context.archive_navigation,

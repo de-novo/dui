@@ -26,7 +26,7 @@
 
 使用 `--execute-site-prefix` 运行文档时，分别比较每个原始元素在执行前后的 `hidden`、`inert` 和 `aria-hidden` 状态。将 `hidden` 替换为 `inert` 会使[文档绑定](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)失效，即使另一个标志一直处于设置状态。
 
-对于没有来源或媒体提供者且已确认处于初始状态的音频和视频，每次读取 `buffered`、`played` 或 `seekable` 都会创建新的空 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 快照。例如，`video.buffered.start(0)` 会抛出 `IndexSizeError`。[Rust 规则](../../adapters/browserless-execute/rules/media.rs)检查媒体状态，将数值索引转换为 unsigned long 并检查每个区间的边界。[Window 测试](../../crates/dui-render-browserless/tests/media_ranges.rs)涵盖参数转换和借用其他窗口的方法。
+对于没有来源或媒体提供者且已确认处于初始状态的音频和视频，每次读取 `buffered`、`played` 或 `seekable` 都会创建新的空 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 快照。例如，`video.buffered.start(0)` 会抛出 `IndexSizeError`。[Rust 规则](../../adapters/browserless-execute/rules/media.rs)检查媒体状态，将数值索引转换为 unsigned long 并检查每个区间的边界。[Window 测试](../../crates/dui-render-browserless/tests/media_ranges.rs)涵盖参数转换和借用其他窗口的方法。页面中还有带四个代码的 `MediaError`，因为播放器可能在加载模块时读取它们。dui 不播放媒体，所以没有元素带有这种错误。
 
 如果时间范围未知，请在 `missingBrowserApis` 中查看对应的 `HTMLMediaElement` 访问器。读取该快照的长度或端点会抛出 `NotSupportedError`。之前取得的空快照仍然为空。将 [`media.empty-buffered-start`](../../fixtures/web-api/cases.json) 与 [CLI 示例](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs)进行比较。解码、播放和非空区间仍需运行时证据。
 
@@ -159,11 +159,15 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 **重复同样消息的服务器。** 为了弄清服务器的一条消息还改变了哪些画面，dui 会向服务器请求这些画面加载过的文件。许多服务器会把这样的请求告诉每个打开的页面：`next dev` 会列出它渲染过的文档，Vite 会再次发送无法编译的文件的错误。如果一条消息只包含同一个打开的页面先前收到过的值（组合和顺序可以不同），并且没有改变该页面，dui 就不会立即开始新的检查，也不会让其他画面等待。服务器也可能用同样的消息表示一次保存，因此 dui 会在大约 5 秒内再检查一次所有画面。包含页面第一次收到的值的消息会立即触发检查。
 
+**超过时间限制的屏幕。**所跟随屏幕的页面最多可用 10 秒处理器时间。在较慢或繁忙的电脑上，页面可能需要更多时间；永不结束的脚本则总会超过限制。dui 无法区分这两种情况。此时卡片显示 `Over time limit: try again` 并列出这两种原因。最后一张图片或已保存的预览会保留，原因的第一行说明是哪一种：`Old picture, from an earlier run.` 或 `Saved preview, not the running page.`如果当时只有尚未包含全部尺寸的图片，这一行则是 `Not final: a part is missing.`屏幕详情中的 `Try again` 按钮会以相同的限制再打开一次页面。选择另一个达到限制的屏幕也会重新打开它。`/api/live` 用 `timeLimitMs` 给出失败屏幕达到的限制。查询中的 `tries=N` 比之前加一，即表示再试一次。
+
 **地址中带参数的屏幕。**使用 `--server` 时，dui 按所选状态给出的地址打开这样的屏幕。如果没有给出地址，则用 `mock` 填充每个参数：`/tag/:tag` 会以 `/tag/mock` 打开。此时浏览器查看器的标题会显示 `mock data`，其 Inspect 标签页会列出该地址。在 `dui desktop` 中，卡片上的徽标会显示 `模拟数据`。页面可能是应用自己的“未找到”页面。像 `/docs/*` 这样后续段数不定的地址没有这种值，卡片会说明需要一个值。
 
 **dui 无法跟随的服务器。**dui 需要知道项目中的哪些文件通向各个屏幕。如果在项目中找不到入口文件，或项目文件夹已不存在，两个查看器都会保留已保存的预览，在每张卡片上显示原因，并且不请求当前页面。与其他提示一样，太小而放不下文字的卡片在放大后才显示原因。在 `dui serve` 的运行列表中，这样的运行用 `cannotFollow` 给出原因，`liveAvailable` 为 `false`，且没有 `followsServer`。Angular 项目的地图包含路由，但没有入口文件。此时 dui 会在每次保存后重新读取路由，并在服务器上打开每个路由，因此新路由也会得到卡片。
 
 **被跟踪页面自己发出的请求。** 应用自己的 `fetch` 和 `XMLHttpRequest` 请求不会发往正在运行的服务器，因为该服务器可能把它们转给真实的后端。只有页面在应用该服务器的更新时请求的内容才会发往服务器。对应用 `public` 文件夹中文件（例如翻译文件）的 `GET` 请求，由磁盘上的该文件应答。其他请求都会等待，因此屏幕显示的是等待后端时绘制的内容。名称不同的公共文件夹和位于基础路径之下的应用目前还无法识别，它们的请求同样会等待。
+
+**时区。** 使用 `--server` 时，页面与其服务器和浏览器一样采用计算机的时区，结果会记录该时区。打开的页面保持启动时的时区。更改计算机的时区后，请重新启动 `dui`。不使用 `--server` 时，页面以 UTC 运行。
 
 **没有构建的 Next.js。** 使用 `--server` 时，每个页面都只来自正在运行的服务器，因此应用不需要生产构建。只运行 `next dev` 的 Next.js 应用会显示其屏幕，带有旧构建的应用则显示服务器当前的内容。不使用 `--server` 时，dui 绘制 `next build` 的产物。
 
@@ -595,7 +599,7 @@ cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --out report.json --fail-on-wrong
 ```
 
-使用以下命令将已保存的盒子与同一参考数据进行比较。省略 `--boxes` 时，工具会在需要时构建 render-web，并在 Chrome 中导出盒子。
+使用以下命令将盒子与同一参考数据进行比较。`--boxes` 为必填项。
 
 ```sh
 cargo run --locked -p dui-check --example chrome-oracle -- geometry \
@@ -618,6 +622,7 @@ dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
 - 单独布局的行内级盒子中的固定盒子或粘性盒子随该盒子移动。
 - 视口的滚动条不占空间，从右到左的页面不会滚动到负位置。
 - 变换未解析的盒子没有位置。报告将其保留为未验证。
+- 对于页面未自带的字体（例如 `system-ui`），文本按 dui 查看器的绘制方式使用查看器的字体测量，而 Chrome 使用本机字体。这些行仍参与比较，报告在 `machineFonts` 中列出字体，因为这种差异可能来自字体而不是布局。
 
 使用以下命令显式采集参考数据。对于本地构建，将 `--url URL` 替换为 `--html dist/index.html --root dist`。入口文件及其资源须位于服务根目录中。工具将运行中的浏览器版本与 UA 基准资料版本分别输出到标准错误流。未显式指定两个最小字号时使用基准资料。运行 `npm run test:oracle-alignment`，在 `en-US` 和 `ko-KR` 下比较工作进程和 Chrome。跳过浏览器检查时，一致性仍未验证。
 
@@ -630,7 +635,7 @@ cargo run --locked -p dui-check --example capture-chrome-reference -- --capture 
 ```
 
 1. 冻结展开所用的完整生产构建产物和采集参考时服务器提供的完整产物。采集时记录各自不可变归档的 SHA-256，通过 `--model-build-sha256 HEX --chrome-build-sha256 HEX` 传入两个摘要。工具信任这些记录。未知的摘要请省略。源码修订号、样式表哈希或相同的目录名都无法确定两个构建的身份。
-2. 通过 `--model-width PX --model-height PX` 传入已记录的展开尺寸。使用 `--boxes` 时，确认保存的框来自同一次展开和同一视口。Chrome 转储提供 `viewport` 和最终 `url`。对照 `executedDocument.url` 或组件唯一的屏幕路由检查最终路由。查询参数和片段的差异也计入比较。
+2. 通过 `--model-width PX --model-height PX` 传入已记录的展开尺寸。确认 `--boxes` 中的框来自同一次展开和同一视口。Chrome 转储提供 `viewport` 和最终 `url`。对照 `executedDocument.url` 或组件唯一的屏幕路由检查最终路由。查询参数和片段的差异也计入比较。
 3. 比较相同阶段。对于 `settle.settled: true` 的参考，通过 `dui expand --execute --execute-time-ms settle` 选择已稳定的状态，并检查 `executedDocument.time.selection`。初始 HTML 文档尚未反映脚本效果。合并执行结果无法证明确切阶段。
 
 只有 `matched` 表示上述字段一致。将行变化归因于回归前，先检查参考的有效性及现有验证排除项。对于 `inconsistent` 或 `insufficient`，原始行仅供探索。查看 `conflicts` 和 `missing`，再重新采集兼容的证据。缺少 `provenance` 的旧报告也仅供探索。
