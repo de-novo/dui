@@ -26,7 +26,9 @@ use super::{
     plan::{ExecutionPlan, plan_execution},
     stop::Stop,
 };
-use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
+use crate::served_inputs::{
+    ServedFacts, ServedInput, ServedInputs, are_as_loaded, loaded_by_words, lost, refusal,
+};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
 use dui_layout::BoxTree;
@@ -38,6 +40,7 @@ use serde_json::{Value, json};
 use std::{
     borrow::Cow,
     cell::Cell,
+    collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
@@ -349,7 +352,7 @@ impl<'a> ServedDocument<'a> {
                                     )
                                     .ok()
                                     .map(|fresh| fresh.output)
-                            }) || earlier.is_some()
+                            }, are_as_loaded) || earlier.is_some()
                                 && !self.leaves_again(shown_replay.as_ref()))
                         {
                             replay_again = true;
@@ -403,6 +406,7 @@ impl<'a> ServedDocument<'a> {
             model_path,
             loaded,
             repeated: Cell::new(known.replies.clone()),
+            has_heard: false,
             compact: (given.as_ref()).is_some_and(|given| given["compactFeedback"] == true),
             work: Work::new(model_path),
             outdated: outdated.clone(),
@@ -634,23 +638,43 @@ fn document_text(output: &Value) -> (Value, ServedInputs) {
 /// Recheck the bounded case in a one-shot worker, keeping the subscription
 /// open on a heartbeat. A failed recheck also requires a fresh opening.
 fn confirms_replay(
-    original: Option<&(ServedInputs, Value)>,
+    original: Option<&ReplayObservation>,
     rerun: impl FnOnce() -> Option<Value>,
+    are_as_loaded: impl FnOnce(&ServedInputs) -> bool,
 ) -> bool {
-    let Some(original) = original else {
+    let Some((original, fresh)) = original.zip(rerun().as_ref().and_then(replay_observation))
+    else {
         return false;
     };
-    rerun().as_ref().and_then(replay_observation).as_ref() == Some(original)
+    // The page can have heard a word while it opened, and loaded a file for it. A fresh one does
+    // not hear that again. Such a file counts only when the server has something else by now.
+    let mut inputs = original.inputs.clone();
+    let of_words = inputs
+        .extract_if(.., |input, _| {
+            original.of_words.contains(input) && !fresh.inputs.contains_key(input)
+        })
+        .collect::<ServedInputs>();
+    original.facts == fresh.facts
+        && inputs == fresh.inputs
+        && (of_words.is_empty() || are_as_loaded(&of_words))
 }
 
-fn replay_observation(output: &Value) -> Option<(ServedInputs, Value)> {
+struct ReplayObservation {
+    inputs: ServedInputs,
+    /// Those that it loaded only for a word of the opening.
+    of_words: BTreeSet<ServedInput>,
+    facts: Value,
+}
+
+fn replay_observation(output: &Value) -> Option<ReplayObservation> {
     let facts = output.get("replayFacts")?.as_array()?;
     if facts.is_empty() || output["completedWithoutFatalError"] != true {
         return None;
     }
-    Some((
-        ServedFacts::of(output).inputs,
-        json!({
+    Some(ReplayObservation {
+        inputs: ServedFacts::of(output).inputs,
+        of_words: loaded_by_words(output),
+        facts: json!({
             "steps":facts,
             "tree":output["tree"],
             "url":output["settledUrl"],
@@ -658,7 +682,7 @@ fn replay_observation(output: &Value) -> Option<(ServedInputs, Value)> {
             "network":output["network"],
             "stylesheets":output["stylesheets"],
         }),
-    ))
+    })
 }
 
 /// The step of an execution that gave no document.
@@ -711,6 +735,10 @@ fn bridge_reason(stop: BridgeStop) -> String {
 mod replay_tests {
     use super::*;
 
+    fn nothing_more(_: &ServedInputs) -> bool {
+        panic!("nobody has to ask the server")
+    }
+
     #[test]
     fn an_unchanged_message_cannot_keep_a_different_handler_or_observation() {
         let page = json!({
@@ -720,14 +748,60 @@ mod replay_tests {
             "served":{"inputs":[{"url":"http://127.0.0.1/app.js","destination":"script","sha256":"one"}]}
         });
         let before = replay_observation(&page);
-        assert!(confirms_replay(before.as_ref(), || Some(page.clone())));
+        assert!(confirms_replay(
+            before.as_ref(),
+            || Some(page.clone()),
+            nothing_more
+        ));
         let mut updated = page.clone();
         updated["served"]["inputs"][0]["sha256"] = json!("two");
-        assert!(!confirms_replay(before.as_ref(), || Some(updated)));
+        assert!(!confirms_replay(
+            before.as_ref(),
+            || Some(updated),
+            nothing_more
+        ));
         let mut different = page.clone();
         different["replayFacts"][0]["result"] = json!("disabled");
-        assert!(!confirms_replay(before.as_ref(), || Some(different)));
-        assert!(!confirms_replay(before.as_ref(), || None));
-        assert!(!confirms_replay(None, || Some(page)));
+        assert!(!confirms_replay(
+            before.as_ref(),
+            || Some(different),
+            nothing_more
+        ));
+        assert!(!confirms_replay(before.as_ref(), || None, nothing_more));
+        assert!(!confirms_replay(None, || Some(page), nothing_more));
+    }
+
+    #[test]
+    fn a_file_of_an_opening_word_counts_only_when_the_server_has_another_one_now() {
+        let input = |name: &str| json!({"url":format!("http://127.0.0.1/{name}"),"destination":"script","sha256":"one"});
+        let fresh = json!({
+            "completedWithoutFatalError":true,
+            "replayFacts":[{"index":0,"result":"dispatched"}],
+            "served":{"inputs":[input("app.js")]}
+        });
+        let mut page = fresh.clone();
+        page["served"]["inputs"] = json!([input("app.js"), input("hello.js")]);
+        page["served"]["inputsBeforeWords"] = json!([input("app.js")]);
+        let before = replay_observation(&page);
+        for is_same in [true, false] {
+            let confirmed = confirms_replay(
+                before.as_ref(),
+                || Some(fresh.clone()),
+                |asked| {
+                    let urls: Vec<_> = asked.keys().map(|input| input.url.as_str()).collect();
+                    assert_eq!(urls, ["http://127.0.0.1/hello.js"]);
+                    is_same
+                },
+            );
+            assert_eq!(confirmed, is_same);
+        }
+        // The page loaded it by itself, so the fresh one is another page.
+        page["served"]["inputsBeforeWords"] = page["served"]["inputs"].clone();
+        let before = replay_observation(&page);
+        assert!(!confirms_replay(
+            before.as_ref(),
+            || Some(fresh),
+            nothing_more
+        ));
     }
 }

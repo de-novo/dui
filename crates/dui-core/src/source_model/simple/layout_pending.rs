@@ -115,8 +115,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::OffsetAnchorY
                 | P::OffsetPositionX
                 | P::OffsetPositionY
-                | P::TextEmphasisMark
-                | P::TextEmphasisPosition
                 | P::TruncationPosition
                 | P::OverlongLineAlign
                 | P::FirstBaselineOffset
@@ -137,8 +135,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::RubyOverhang
                 | P::TruncationTightening
                 | P::FixedGlyphAdvance
-                | P::FontSizeAdjust
-                | P::FontSizeAdjustMetric
                 // Drawn over the end corner. It takes no space.
                 | P::ResizeHandle
         )
@@ -175,6 +171,10 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         return true;
     };
     match style.property {
+        // Allowing synthesis is the default, including when a shorthand sets every part.
+        P::FontSynthesisWeight | P::FontSynthesisStyle | P::FontSynthesisPosition => {
+            value != "auto"
+        }
         P::TextJustify => value.contains("no-compress"),
         // Chrome has neither of these, so their size is not known.
         P::TextAutospace => value

@@ -10,22 +10,18 @@ import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
 import {
   connections,
   hasEvents,
-  hasOnlyRefusals,
   hasQueuedMessage,
   serverLost,
   serverSpoke,
-  takeServerEvents,
 } from "../network/live-connections.mts";
 import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
 import { failures } from "../report/page-errors.mts";
 import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
-import { noteStyleInputChange } from "../time/instant-host.mts";
-import { allowAnimationsAgain } from "../time/opacity.mts";
-import { settleAgain } from "../time/time-states.mts";
 import { page, rules } from "../worker-rules.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
+import { makeRoom, serverReloads, takeWords } from "./opening-words.mts";
 import { unlessOutdated } from "./outdated-sizes.mts";
 import { needsRenewal } from "./renewal.mts";
 import { settleDocument, type Progress } from "./replay-observations.mts";
@@ -51,12 +47,17 @@ function showsNothing(): boolean {
 /**
  * Lets a page that is loaded once, and shows nothing yet, take in what its server sends. A client
  * can wait for that before it draws: `next dev` sends a missing page empty and the rest of its data
- * over the connection. A page that shows something is not changed by the server's news. No message can
- * make this page ask for a document: a reload is only noted and ends this, and its requests wait.
+ * over the connection. A page that shows something waits for no more than the first words. No message
+ * can make this page ask for a document: a reload is only noted and ends this, and its requests wait.
  */
 export async function hearServer(progress: Progress) {
   const started = wallClockNow();
-  while (connections.opened && showsNothing() && wallClockNow() - started < HEARD_MS) {
+  while (
+    !nextDocument() &&
+    connections.opened &&
+    showsNothing() &&
+    wallClockNow() - started < HEARD_MS
+  ) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const silence = new Promise<boolean>((resolve) => {
       timer = setTimeout(() => resolve(true), SILENCE_MS);
@@ -64,11 +65,8 @@ export async function hearServer(progress: Progress) {
     const isSilent = await Promise.race([serverSpoke().then(() => false), silence]);
     clearTimeout(timer);
     if (isSilent) return;
-    settleAgain();
-    noteStyleInputChange();
-    await takeServerEvents(false);
-    if (nextDocument()) return;
-    await settleDocument(progress);
+    await takeWords();
+    if (!nextDocument()) await settleDocument(progress);
   }
 }
 
@@ -94,7 +92,7 @@ export async function followServer(progress: Progress, write: Write) {
     await write(file);
     say({ result: file, ...facts, reportMs: wallClockNow() - started });
   };
-  forgetReload();
+  if (!serverReloads()) forgetReload();
   const elsewhere = nextDocument();
   if (elsewhere) return say({ follow: "reload", ...elsewhere });
   await publish({
@@ -103,12 +101,19 @@ export async function followServer(progress: Progress, write: Write) {
     fetchMs: servedStatistics.waitedMs,
   });
   endOpening();
+  // What the server said before the page connected reached nobody here.
+  if (connections.open > 0) say({ follow: "listens" });
   // A page that worked first takes in the repair itself, and keeps its state, as an open tab does.
   const isRepaired = repairOfOpening();
   const something = () => unlessOutdated(serverSpoke());
   let drawnStyle = NaN;
   let renewal: "memory" | "errors" | undefined;
   for (;;) {
+    if (serverLost()) {
+      say({ follow: "lost", connections });
+      await serverReturned();
+      return say({ follow: "reload" });
+    }
     // A fresh document cannot replay a message this host already received.
     // Check after the await, in the same turn as the decision to close.
     if (!renewal && (await needsRenewal(something))) renewal = "memory";
@@ -121,26 +126,15 @@ export async function followServer(progress: Progress, write: Write) {
     // The document has gone on since dui laid it out, so its boxes are not those of now.
     const isSame = !changed && drawnStyle === scrollStyleRevision && !hasEvents();
     const isTold = hasEvents() || !outdated;
-    // The caller makes room before the page takes the change in. From here to the next result the
-    // page computes, and whoever reads this limits that.
-    const refused = hasEvents() && hasOnlyRefusals();
-    say({ follow: isTold ? "heard" : "resizes", ...(refused && { refused }) });
-    settleAgain();
-    allowAnimationsAgain();
-    noteStyleInputChange();
     changed = false;
     const style = scrollStyleRevision;
     const controls = controlStateRevision;
     const open = connections.open;
-    const events = isTold ? await takeServerEvents() : 0;
+    if (!isTold) makeRoom({ follow: "resizes" });
+    const events = isTold ? await takeWords() : 0;
     const resized = outdated ? tellSizesAgain(isSame ? outdated.boxes : null) : undefined;
-    // What the server said before that reached nobody here.
     if (connections.open > open) say({ follow: "listens" });
-    if (serverLost()) {
-      say({ follow: "lost", events, connections });
-      await serverReturned();
-      return say({ follow: "reload" });
-    }
+    if (serverLost()) continue;
     await settleDocument(progress);
     const facts = {
       events,
