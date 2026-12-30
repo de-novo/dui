@@ -917,6 +917,8 @@ The drawing calls of UIKit, AppKit and SwiftUI that have a shape of their own (`
 
 #### Executed pictures
 
+The [Rust reader](../../crates/dui-native-map/examples/platforms/swift/mod.rs) compares each recorded Swift tree with the JavaScript readers used by the Mac proofs. Run `cargo test --locked -p dui-native-map --example native-map-tools recorded_calls_match_with_and_without_app_state` after `npm run build:native-map`. This checks the shader and Core Image programs, arguments, locations and gaps. Only the compiler refresh needs Xcode.
+
 A shader of the app is a program, so what it draws is known only after it ran (added 2026-12-24). The platform's own toolchain runs it, the result becomes an archive file `asset-<sha256>.png`, and an `asset` picture of a drawing carries the record of the run as `execution`. A renderer paints the picture and reads nothing of the record; it does not know what a shader is.
 
 | `execution` field | Meaning |
