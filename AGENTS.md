@@ -13,7 +13,7 @@ Follow the [Web implementation order](docs/en/roadmap.md#web-implementation-orde
 
 Separate [reusable Rust engine modules](docs/en/architecture.md#engine-boundaries) as each case needs them. Keep live JS, DOM and event state in the runtime, versioned facts and provenance in the model, and exploration and reports outside the runtime. Keep the existing ports and one binary. Test each boundary independently, compare incremental results with clean runs and measure both.
 
-Specialized content and device behavior remain in the full Web inventory with their [class](docs/en/roadmap.md#web-qualification). Implement only effects that a state shows. Apply the [dependency rule](docs/en/architecture.md#web-dependencies) to independent components. An inventory row alone does not justify building a subsystem. Work order changes neither tracker priorities nor the release gate.
+Specialized content and device behavior remain in the full Web inventory with their [class](docs/en/roadmap.md#ui-scope). Implement only effects that a state shows. Apply the [dependency rule](docs/en/architecture.md#web-dependencies) to independent components. An inventory row alone does not justify building a subsystem. Work order changes neither tracker priorities nor the release gate.
 
 ## Source-of-truth docs (English is canonical)
 
@@ -42,7 +42,7 @@ Do not guess specs, terms, versions, or API names. Check the docs. If the docs d
 
 Product publication is paused. No nightly, release candidate, stable tag, package upload or tap update until one entire platform qualifies under the [release gate](docs/en/roadmap.md#release-gate). Web is first. No platform is certified at this baseline. Milestone closure and green CI alone cannot authorize release. Local packaging and CI dry runs may continue. Keep the approval rules below.
 
-Web requires [production behavior for everything that decides the UI of a state](docs/en/roadmap.md#web-qualification). dui shows the UI of each state and is not an app runner. Give an API that an app only needs to start the smallest truthful answer. Do not build behavior that no state shows. List it as not supported, with evidence. After each platform’s visual work, [demonstrate two distinct, widely used open-source projects per framework](docs/en/roadmap.md#framework-demos). Demos are for illustration only. Never derive scope, coverage, verification or release decisions from them. Track incomplete cases as work in progress. No partial Web support claim is allowed. An unavailable environment, missing test or sandbox limitation leaves a gap in the inventory.
+Every platform requires [production behavior for everything that decides the UI of a state](docs/en/roadmap.md#ui-scope). dui shows the UI of each state and is not an app runner. Give an API that an app only needs to start the smallest truthful answer. Do not build behavior that no state shows. List it as not supported, with evidence. After each platform’s visual work, [demonstrate two distinct, widely used open-source projects per framework](docs/en/roadmap.md#framework-demos). Demos are for illustration only. Never derive scope, coverage, verification or release decisions from them. Track incomplete cases as work in progress. No partial Web support claim is allowed. An unavailable environment, missing test or sandbox limitation leaves a gap in the inventory.
 
 ## Repo settings
 
