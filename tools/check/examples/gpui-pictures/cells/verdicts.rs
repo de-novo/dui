@@ -22,6 +22,18 @@ pub struct Known {
     pub normal_line_height: BTreeSet<String>,
     /// Their reference looks like its baseline, so they prove only that dui equals Chrome.
     pub equality_only: BTreeSet<String>,
+    /// Properties without a cell that shows an effect, each with the test that proves it.
+    pub proven_by_test: BTreeMap<String, Proof>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Proof {
+    file: String,
+    test: String,
+    /// What the test leaves open.
+    #[serde(default, rename = "limit")]
+    _limit: Option<String>,
 }
 
 impl Known {
@@ -32,6 +44,20 @@ impl Known {
     pub fn names(&self) -> impl Iterator<Item = &String> {
         let sets = self.normal_line_height.iter().chain(&self.equality_only);
         self.undecided.keys().chain(sets)
+    }
+
+    /// The properties whose named test is gone.
+    pub fn without_test(&self, repo: &Path) -> Vec<String> {
+        let has = |proof: &Proof| {
+            let name = format!("fn {}(", proof.test);
+            fs::read_to_string(repo.join(&proof.file)).is_ok_and(|source| {
+                let mut tests = source.split("#[test]").skip(1);
+                tests.any(|test| test.trim_start().starts_with(&name))
+            })
+        };
+        let gone = self.proven_by_test.iter().filter(|(_, proof)| !has(proof));
+        gone.map(|(property, proof)| format!("{property}: {} in {}", proof.test, proof.file))
+            .collect()
     }
 }
 

@@ -18,30 +18,33 @@ fn picture(dark: usize) -> Vec<u8> {
     image::encode(180, 120, &rgba).expect("picture")
 }
 
-fn judged(ours: usize, reference: usize, baseline: usize, must_show: bool, report: Value) -> Row {
-    let dir = tempfile::tempdir().expect("folder");
-    let drawn = dir.path().join("cell.png");
-    fs::write(&drawn, picture(ours)).expect("picture");
-    fs::write(dir.path().join("cell.png.json"), report.to_string()).expect("report");
+fn view(must_show: bool) -> View {
     let assertions = if must_show {
         json!([{ "type": "regionEqual" }, { "type": "regionsDiffer" }])
     } else {
         json!([{ "type": "regionEqual" }])
     };
-    let view = View {
+    View {
         cell: "cell".into(),
         file: "cell".into(),
         size: (390, 844),
         model: Value::Null,
         spec: json!({ "assertions": assertions }),
         control: false,
-    };
+    }
+}
+
+fn judged(ours: usize, reference: usize, baseline: usize, must_show: bool, report: Value) -> Row {
+    let dir = tempfile::tempdir().expect("folder");
+    let drawn = dir.path().join("cell.png");
+    fs::write(&drawn, picture(ours)).expect("picture");
+    fs::write(dir.path().join("cell.png.json"), report.to_string()).expect("report");
     let shot = Shot {
         reference: picture(reference),
         baseline: picture(baseline),
         dropped: Vec::new(),
     };
-    judge(&view, &drawn, &Ok(shot))
+    judge(&view(must_show), &drawn, &Ok(shot))
 }
 
 fn drawn() -> Value {
@@ -126,7 +129,7 @@ fn every_known_cell_is_a_stored_and_supported_one() {
     // Each list may only become shorter. A longer one needs a decision.
     assert!(known.undecided.len() <= 5);
     assert!(known.normal_line_height.len() <= 14);
-    assert!(known.equality_only.len() <= 771);
+    assert!(known.equality_only.len() <= 764);
     assert!(known.undecided.values().all(|reason| !reason.is_empty()));
     for cell in known.names() {
         assert!(supported.contains(cell), "{cell} is not supported");
@@ -138,7 +141,7 @@ fn every_known_cell_is_a_stored_and_supported_one() {
 fn a_cell_that_shows_nothing_passes_only_as_equality_only() {
     let places = |shown: usize, listed: bool| {
         let known = json!({
-            "undecided": {}, "normalLineHeight": [],
+            "undecided": {}, "normalLineHeight": [], "provenByTest": {},
             "equalityOnly": if listed { vec!["cell"] } else { vec![] },
         });
         let known: Known = serde_json::from_value(known).expect("known");
@@ -151,6 +154,36 @@ fn a_cell_that_shows_nothing_passes_only_as_equality_only() {
     assert_eq!(places(0, true), ["same"]);
     assert_eq!(places(40, false), ["same"]);
     assert_eq!(places(40, true), ["same", "visible"]);
+}
+
+#[test]
+fn the_faintest_change_of_one_pixel_is_an_effect() {
+    let plain = picture(40);
+    let mut rgba = image::rgba_pixels(&image::decode(&plain).expect("picture")).expect("pixels");
+    rgba[0] = 254;
+    let faint = image::encode(180, 120, &rgba).expect("picture");
+    let dir = tempfile::tempdir().expect("folder");
+    let drawn_at = dir.path().join("cell.png");
+    fs::write(&drawn_at, &plain).expect("picture");
+    fs::write(dir.path().join("cell.png.json"), drawn().to_string()).expect("report");
+    let shot = Shot {
+        reference: plain,
+        baseline: faint,
+        dropped: Vec::new(),
+    };
+    let row = judge(&view(true), &drawn_at, &Ok(shot));
+    assert_eq!((row.shown, row.faults.len()), (1, 0), "{row:?}");
+}
+
+#[test]
+fn a_property_loses_its_proof_with_its_test() {
+    let mut known = Known::read().expect("known.json");
+    assert_eq!(known.without_test(&repo()), Vec::<String>::new());
+    let proofs = json!({ "style.grow": {
+        "file": "crates/dui-layout/src/engine/tests/flex_layout.rs", "test": "no_such_test",
+    }});
+    known.proven_by_test = serde_json::from_value(proofs).expect("proof");
+    assert_eq!(known.without_test(&repo()).len(), 1);
 }
 
 #[test]

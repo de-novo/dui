@@ -247,6 +247,10 @@ fn selected(repo: &Path, options: &Options) -> Result<Vec<View>> {
     if let Some(cell) = known.names().find(|cell| !stored.contains_key(*cell)) {
         return Err(format!("known.json names {cell}, which is not stored").into());
     }
+    let gone = known.without_test(repo);
+    if !gone.is_empty() {
+        return Err(format!("known.json names tests that do not exist: {gone:?}").into());
+    }
     let mut views = controls::views(&stored)?;
     let wanted = |index: usize, cell: &String| {
         (options.cells.is_empty() || options.cells.contains(cell))

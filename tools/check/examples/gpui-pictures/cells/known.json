@@ -52,20 +52,13 @@
     "style.aspectRatio=number",
     "style.aspectRatio=token",
     "style.backdropBlur=inherit",
-    "style.backdropBlur=length:cqmax",
-    "style.backdropBlur=length:ic",
-    "style.backdropBlur=length:lh",
     "style.backdropBlur=length:rcap",
-    "style.backdropBlur=length:rch",
     "style.backdropBlur=length:rex",
     "style.backdropBlur=length:ric",
-    "style.backdropBlur=length:rlh",
     "style.background=inherit",
     "style.blockEllipsis=inherit",
     "style.borderBottomColor=inherit",
     "style.borderBottomLeftRadius=inherit",
-    "style.borderBottomLeftRadius=length:rcap",
-    "style.borderBottomLeftRadius=length:rch",
     "style.borderBottomLeftRadius=length:rex",
     "style.borderBottomLeftRadius=length:ric",
     "style.borderBottomRightRadius=inherit",
@@ -794,5 +787,111 @@
     "style.zIndex=number",
     "style.zIndex=token",
     "style.zoom=inherit"
-  ]
+  ],
+  "provenByTest": {
+    "style.alignContent": {
+      "file": "crates/dui-layout/src/engine/tests/alignment_layout.rs",
+      "test": "flex_align_content_distributes_wrapped_lines"
+    },
+    "style.appearance": {
+      "file": "crates/dui-layout/src/engine/tests/html_defaults_layout.rs",
+      "test": "a_native_check_box_has_no_border_and_no_padding"
+    },
+    "style.aspectRatio": {
+      "file": "crates/dui-layout/src/engine/tests/aspect_ratio_layout.rs",
+      "test": "explicit_aspect_ratio_sizes_the_automatic_cross_axis"
+    },
+    "style.captionSide": {
+      "file": "crates/dui-layout/src/engine/tests/table_layout.rs",
+      "test": "inherited_caption_side_bottom_places_the_caption_below_the_table_rows"
+    },
+    "style.clear": {
+      "file": "crates/dui-layout/src/engine/tests/float_layout.rs",
+      "test": "clear_left_moves_a_block_below_the_left_float"
+    },
+    "style.containerType": {
+      "file": "crates/dui-layout/src/engine/tests/container_unit_layout.rs",
+      "test": "a_growing_container_takes_the_free_space_whatever_it_holds"
+    },
+    "style.fieldSizing": {
+      "file": "crates/dui-layout/src/engine/tests/text_control_layout.rs",
+      "test": "field_sizing_content_sizes_input_to_its_value_text"
+    },
+    "style.fontFamily": {
+      "file": "adapters/render-gpui/src/svg_fonts/tests.rs",
+      "test": "text_of_a_drawing_takes_the_family_weight_slope_and_spacing_of_the_page",
+      "limit": "Only for text in an SVG drawing."
+    },
+    "style.fontWeight": {
+      "file": "adapters/render-gpui/src/page_fonts/resolve/tests.rs",
+      "test": "a_variable_face_follows_the_weight_unless_a_descriptor_holds_it"
+    },
+    "style.grow": {
+      "file": "crates/dui-layout/src/engine/tests/flex_layout.rs",
+      "test": "a_shrunk_row_counts_the_width_of_an_item_that_hides_its_overflow"
+    },
+    "style.isolation": {
+      "file": "adapters/render-gpui/src/shared/group/tests.rs",
+      "test": "a_stacking_context_inside_isolates_the_blend_modes_in_it"
+    },
+    "style.justifyItems": {
+      "file": "crates/dui-layout/src/engine/tests/alignment_layout.rs",
+      "test": "grid_justify_items_aligns_children_along_inline_axis"
+    },
+    "style.lineBreakStrategy": {
+      "file": "crates/dui-layout/src/engine/tests/text_line_layout.rs",
+      "test": "line_break_strategy_balance_rewraps_direct_text_end_to_end"
+    },
+    "style.marginBottom": {
+      "file": "crates/dui-layout/src/engine/tests/multicol_layout.rs",
+      "test": "the_last_bottom_margin_is_in_the_balanced_height"
+    },
+    "style.marginEnd": {
+      "file": "crates/dui-layout/src/engine/tests/inline_box_layout.rs",
+      "test": "atomic_inline_shrink_to_fit_subtracts_horizontal_margins"
+    },
+    "style.position": {
+      "file": "crates/dui-layout/src/engine/tests/placement_layout.rs",
+      "test": "boxes_without_a_positioned_ancestor_are_placed_against_the_viewport"
+    },
+    "role.listItem": {
+      "file": "crates/dui-layout/src/engine/tests/list_marker_layout.rs",
+      "test": "outside_list_marker_becomes_a_box_and_keeps_first_line_baseline"
+    },
+    "role.routeOutlet": {
+      "file": "crates/dui-expand/src/tests/layout_chain.rs",
+      "test": "screen_layout_chain_composes_layouts_wrappers_and_validates"
+    },
+    "style.rowGap": {
+      "file": "crates/dui-layout/src/engine/tests/grid_layout.rs",
+      "test": "a_grid_container_exports_its_gaps"
+    },
+    "style.shadowColor": {
+      "file": "adapters/render-gpui/src/shared/box_tests.rs",
+      "test": "separate_shadow_values_make_one_outer_shadow"
+    },
+    "style.shrink": {
+      "file": "crates/dui-layout/src/engine/tests/aspect_ratio_layout.rs",
+      "test": "column_auto_minimum_caps_an_in_flow_child_at_the_specified_height"
+    },
+    "style.tileHeight": {
+      "file": "adapters/render-gpui/src/dot_pattern/tests.rs",
+      "test": "complete_dot_pattern_is_native_canvas_paint",
+      "limit": "Only up to the values handed to the painter."
+    },
+    "style.tileWidth": {
+      "file": "adapters/render-gpui/src/fill_layers.rs",
+      "test": "dot_values_make_a_layer_with_a_circle_in_each_tile"
+    },
+    "style.transformOriginX": {
+      "file": "adapters/render-gpui/src/inline_svg.rs",
+      "test": "a_css_transform_turns_around_its_origin",
+      "limit": "Only for shapes in an SVG drawing."
+    },
+    "style.transformOriginY": {
+      "file": "adapters/render-gpui/src/inline_svg.rs",
+      "test": "a_css_transform_turns_around_its_origin",
+      "limit": "Only for shapes in an SVG drawing."
+    }
+  }
 }
