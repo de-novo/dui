@@ -198,8 +198,13 @@ impl<'a> SharedPainter<'a> {
         let picture = raster::cached_image(key, window, |window| {
             drawn = true;
             let mut out = Raster::new(local, device)?;
-            let web = self.context.web;
-            self.draw_corner(&mut out, step, -at, &mut WindowGlyphs { window, cx, web })?;
+            let glyphs = &mut WindowGlyphs {
+                window,
+                cx,
+                web: self.context.web,
+                zoom: self.scale,
+            };
+            self.draw_corner(&mut out, step, -at, glyphs)?;
             Some(out)
         })?;
         Some(Corner { at, drawn, picture })

@@ -26,7 +26,7 @@ export function endRun(code: string, error: Record<string, unknown>): never {
   process.exit(0);
 }
 
-export const { memoryEvidence, memoryCheckpoint } = monitorMemory(
+export const { bytesInUse, memoryEvidence, memoryCheckpoint } = monitorMemory(
   memoryRules,
   heapCapBytes,
   hostTaskBoundary,

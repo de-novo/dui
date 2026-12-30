@@ -14,6 +14,7 @@ Each row names a responsibility. A crate can serve several rows. Follow the [dep
 | Layout engine | `dui-layout`, `dui-layout-reads` | Compute geometry and text positions. Compare layout reads with a clean run. |
 | Renderer | `adapters/render-gpui` | Paint model geometry without relayout. Compare pixels and report unsupported drawing. |
 | Platform adapters | `dui-native-map`, `dui-loopback`, `adapters/native-map` | Translate native inputs or obtain local responses. Check provenance and host restrictions. |
+| Browser connection | `dui-chromium` | Find, start and command a Chromium for opt-in captures and development checks. Test lost connections, partial answers and refused commands. |
 | Viewer | `apps/desktop`, `adapters/render-gpui/src/viewer`, `crates/dui/src/viewer` | Manage selection and revisions. Verify latest paint on desktop and WebAssembly independently. |
 | Storage | `dui-storage` | Persist runs and cache entries. Test upgrades and reopening old runs. |
 | CLI / MCP | `dui`, `dui-app` | Wire adapters in the CLI and coordinate use cases in app. Check command and tool outputs. |

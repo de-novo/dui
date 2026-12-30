@@ -80,7 +80,7 @@ impl GpuiTextMeasurer {
         }
         let text = glyphs.as_ref();
         let (runs, mut line, _) =
-            super::system_ui::shape(&self.text_system, text, style, self.web, None);
+            super::system_ui::shape(&self.text_system, text, (style, 1.0), self.web, None);
         if let Some(unit) = style.font.glyphs.and_then(|glyphs| glyphs.whole_advances) {
             let units = (self.device.recip(), 1.0);
             *line = whole_pixels::advances(&line, text, &self.text_system, unit, units).into();

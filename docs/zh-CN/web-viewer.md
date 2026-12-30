@@ -181,7 +181,7 @@ GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的�
 
 运行 `dui map . --entry src/App.tsx` 从 TSX 源模型提取界面和导航关系。归档保存 `source-model.json`、查看器图、源码位置和未解析的导航。该路径无需服务器、构建产物或浏览器。没有 `dui.json` 时，自动选择 `src/App.tsx` 或 `App.tsx` 中唯一存在的入口。若均不存在，则选择项目根目录及 `src/` 直属目录中唯一的 TSX 模块。在可运行的应用上使用 `dui map . --capture` 获取像素证据。`source-model.json`、`source-inputs.json`、`graph.json` 和 `report.json` 使用紧凑 JSON；`dui show RUN_DIR FILE` 可以按易读形式打印其中任意文件。
 
-依次运行 `npm ci --prefix fixtures/large-router` 和 `dui map fixtures/large-router` 可复现路由检查。检查 `screenDiscovery.routeExecution`、`source-model.json` 中的源码位置和 `source-inputs.json` 中的输入。缺少构建工具或构建中断时，保留静态结果并说明原因。仅凭构建成功无法获得像素证据。
+依次运行 `npm ci --prefix fixtures/large-router` 和 `dui map fixtures/large-router` 可复现路由检查。检查 `screenDiscovery.routeExecution`、`source-model.json` 中的源码位置和 `source-inputs.json` 中的输入。缺少构建工具或构建中断时，保留静态结果并说明原因。仅凭构建成功无法获得像素证据。没有屏幕的地图会在查看器中显示这一原因。缺少生成文件 `routeTree.gen.ts` 的 TanStack Router 应用（例如刚克隆的仓库）没有屏幕：dui 从该文件读取路由，并且不向项目写入任何内容。请先运行一次项目的构建或开发服务器，然后重新生成地图。
 
 Rust 规划入口和路由绑定。同一 Vite 实例的两次构建之间，同一个 `dui` 二进制文件启动的辅助进程读取首次构建的 `.js.map` 文件，最多深入 4 层子目录。它根据真实路径选择项目中位于 `node_modules` 之外的模块，并在多个模块共享组件标识时保留注册顺序。Rust WebAssembly 模块调用项目安装的 Vite，按宿主环境的区域设置对名称排序，并跟踪组件对象的标识、延迟加载器、注册、导航和失败。生成的 ECMAScript 模块传递导入的对象和 JavaScript 调用栈，使源位置仍指向项目。该构建路径仍依赖现有的 TypeScript 包解析器。隔离的工作进程只执行第二次构建完成的包。两次构建和扫描共用 20 秒 CPU 时间和 120 秒总时限。扫描限制为每个映射文件 32 MiB、总计 128 MiB、100,000 个目录项、100,000 个源条目和 8 MiB 注册列表。超出限制则丢弃整个计划。
 
@@ -671,7 +671,7 @@ cat "$f/page-face.built.css" >> "$app/catalog.built.css"
 
 在 [macOS 对照测试](https://github.com/de-novo/dui/issues/2371)中，宽度为 167px 时，使用 `system-ui` 会让 **Retry** 换行。使用页面字体时，两个按钮在同一行。其他系统上的字体度量可能不同。
 
-当不带引号的 `system-ui` 选中内置的 Roboto 时，GPUI Web 对能确认字形边界的普通文本段使用宿主测得的宽度。由页面字体提供的字形仍使用该字体。由于轮廓和垂直度量仍来自 Roboto，Web 报告会将 `fontFamily` 标记为 `unrenderable`。如果宿主无法测量某个文本段，或样式明确指定了可变字体轴，报告也会说明查看器需要保留内置字体的宽度。即使两个按钮都使用页面字体，标题或输入框仍可能使用通用字体。桌面查看器保留原有的字体选择方式。此对照测试不改变[支持矩阵](support-matrix.md)的判定。
+当不带引号的 `system-ui` 选中内置的 Roboto 时，GPUI Web 对能确认字形边界的普通文本段使用宿主测得的宽度。由页面字体提供的字形仍使用该字体。由于轮廓和垂直度量仍来自 Roboto，Web 报告会将 `fontFamily` 标记为 `unrenderable`。如果宿主无法测量某个文本段，或样式明确指定了可变字体轴，报告也会说明查看器需要保留内置字体的宽度。即使两个按钮都使用页面字体，标题或输入框仍可能使用通用字体。macOS 系统字体在每个字号下的字距都不同。因此在缩放的卡片上，两个查看器都按页面字号确定字形位置，再缩放这些位置，使文本在卡片中所占的比例保持不变。桌面查看器保留原有的字体选择方式。此对照测试不改变[支持矩阵](support-matrix.md)的判定。
 
 在测量的文本段内，查看器按字形簇调整位置以适应测得的宽度。附加符号随基字符一起移动。无法确定安全边界时，保留内置字体的宽度。
 

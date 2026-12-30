@@ -14,6 +14,7 @@
 | 布局引擎 | `dui-layout`, `dui-layout-reads` | 计算几何和文本位置。将测量值与全新运行结果对比。 |
 | 渲染器 | `adapters/render-gpui` | 按模型坐标绘制，不重新布局。比较像素并记录不支持的绘制操作。 |
 | 平台适配器 | `dui-native-map`, `dui-loopback`, `adapters/native-map` | 转换原生输入或获取本地响应。检查来源与主机限制。 |
+| 浏览器连接 | `dui-chromium` | 为显式启用的捕获和开发检查查找、启动并控制 Chromium。测试连接中断、不完整的应答和被拒绝的命令。 |
 | 查看器 | `apps/desktop`, `adapters/render-gpui/src/viewer`, `crates/dui/src/viewer` | 管理选择和版本。在桌面和 WebAssembly 中分别验证最新画面。 |
 | 存储 | `dui-storage` | 持久化运行结果与缓存。测试升级和重新打开旧记录。 |
 | CLI / MCP | `dui`, `dui-app` | CLI 连接适配器，应用层协调用例。检查命令和工具输出。 |

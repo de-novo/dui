@@ -181,7 +181,7 @@ GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 
 
 `dui map . --entry src/App.tsx`는 TSX 소스 모델에서 화면과 이동 관계를 추출한다. 아카이브에는 `source-model.json`, 뷰어 그래프, 소스 위치와 미해결 이동 정보가 저장된다. 서버, 앱 빌드, 브라우저 없이 실행된다. `dui.json`이 없으면 `src/App.tsx` 또는 `App.tsx` 중 유일한 후보를 자동 선택한다. 해당 후보가 없으면 프로젝트 루트와 `src/` 바로 아래의 TSX 모듈이 하나일 때 이를 선택한다. 픽셀 증거는 실행 가능한 앱에서 `dui map . --capture`로 수집한다. `source-model.json`, `source-inputs.json`, `graph.json`, `report.json`은 compact JSON이다. `dui show RUN_DIR FILE`로 그중 아무 파일이나 사람이 읽기 쉬운 형태로 출력할 수 있다.
 
-라우트 탐색을 재현하려면 `npm ci --prefix fixtures/large-router`와 `dui map fixtures/large-router`를 차례로 실행한다. `screenDiscovery.routeExecution`, `source-model.json`의 소스 위치, `source-inputs.json`의 입력을 확인한다. 빌드 도구가 없거나 빌드가 중단되면 정적 결과와 사유가 남는다. 빌드 성공만으로는 픽셀 증거를 얻을 수 없다.
+라우트 탐색을 재현하려면 `npm ci --prefix fixtures/large-router`와 `dui map fixtures/large-router`를 차례로 실행한다. `screenDiscovery.routeExecution`, `source-model.json`의 소스 위치, `source-inputs.json`의 입력을 확인한다. 빌드 도구가 없거나 빌드가 중단되면 정적 결과와 사유가 남는다. 빌드 성공만으로는 픽셀 증거를 얻을 수 없다. 화면이 없는 맵은 뷰어에 이 사유를 표시한다. 새로 복제한 저장소처럼 생성 파일 `routeTree.gen.ts`가 없는 TanStack Router 앱에는 화면이 나오지 않는다. dui는 라우트를 이 파일에서 읽고 프로젝트에는 아무것도 쓰지 않는다. 프로젝트의 빌드나 개발 서버를 한 번 실행한 뒤 다시 맵을 만든다.
 
 Rust가 진입점과 라우터 연결을 계획한다. 같은 Vite 인스턴스에서 두 차례 빌드하는 사이에 동일한 `dui` 바이너리의 보조 프로세스가 첫 번째 빌드의 `.js.map` 파일을 하위 디렉터리 4단계까지 읽는다. 실제 경로가 프로젝트 안에 있고 `node_modules` 밖에 있는 모듈을 고른다. 같은 컴포넌트가 여러 모듈에 있으면 등록 순서를 보존한다. Rust WebAssembly 모듈은 프로젝트에 설치된 Vite를 호출하고 호스트 로캘에 따라 이름을 정렬한다. 같은 컴포넌트 객체와 지연 로더, 등록 내역, 탐색, 실패를 추적한다. 생성된 ECMAScript 모듈은 가져온 객체와 JavaScript 호출 스택을 전달해 소스 위치가 프로젝트를 가리키도록 한다. 이 빌드 경로는 아직 기존 TypeScript 패키지 탐색기에 의존한다. 격리된 워커는 두 번째 빌드가 완료된 번들만 실행한다. 두 빌드와 탐색이 CPU 시간 20초와 경과 시간 120초 한도를 공유한다. 탐색 한도는 맵당 32 MiB, 전체 128 MiB, 디렉터리 항목 100,000개, 소스 100,000개, 등록 목록 8 MiB다. 한도를 넘으면 계획 전체를 폐기한다.
 
@@ -671,7 +671,7 @@ cat "$f/page-face.built.css" >> "$app/catalog.built.css"
 
 [macOS 비교 결과](https://github.com/de-novo/dui/issues/2371)에서 폭이 167px일 때 `system-ui`를 쓰면 **Retry**가 다음 줄로 넘어간다. 페이지 글꼴을 쓰면 두 버튼이 한 줄에 들어간다. 운영체제에 따라 글꼴 치수가 다를 수 있다.
 
-따옴표 없는 `system-ui`에 내장 Roboto가 선택되면 GPUI Web은 글리프 경계를 확인할 수 있는 일반 텍스트 구간에 호스트가 측정한 폭을 사용한다. 페이지 글꼴이 제공한 글리프는 그대로 유지한다. 윤곽과 세로 치수에는 여전히 Roboto를 사용하므로 Web 보고서에 `fontFamily`가 `unrenderable`로 표시된다. 호스트가 측정할 수 없거나 스타일에 가변 글꼴 축이 명시된 경우처럼 내장 글꼴의 폭을 유지해야 할 때도 이유를 표시한다. 버튼에 페이지 글꼴을 적용해도 제목이나 입력란에는 여전히 시스템 글꼴이 지정될 수 있다. 데스크톱 뷰어는 기존 방식으로 글꼴을 선택한다. 이 비교로 [지원 매트릭스](support-matrix.md)의 판정은 바뀌지 않는다.
+따옴표 없는 `system-ui`에 내장 Roboto가 선택되면 GPUI Web은 글리프 경계를 확인할 수 있는 일반 텍스트 구간에 호스트가 측정한 폭을 사용한다. 페이지 글꼴이 제공한 글리프는 그대로 유지한다. 윤곽과 세로 치수에는 여전히 Roboto를 사용하므로 Web 보고서에 `fontFamily`가 `unrenderable`로 표시된다. 호스트가 측정할 수 없거나 스타일에 가변 글꼴 축이 명시된 경우처럼 내장 글꼴의 폭을 유지해야 할 때도 이유를 표시한다. 버튼에 페이지 글꼴을 적용해도 제목이나 입력란에는 여전히 시스템 글꼴이 지정될 수 있다. macOS 시스템 글꼴은 크기마다 자간이 다르다. 그래서 확대하거나 축소한 카드에서 두 뷰어는 페이지 크기에서의 글자 위치를 구한 뒤 그 위치에 배율을 곱한다. 카드에서 텍스트가 차지하는 비율은 그대로 유지된다. 데스크톱 뷰어는 기존 방식으로 글꼴을 선택한다. 이 비교로 [지원 매트릭스](support-matrix.md)의 판정은 바뀌지 않는다.
 
 측정한 구간 안에서는 해당 폭에 맞춰 글리프 묶음 단위로 위치를 조정한다. 기본 글자에 붙은 결합 부호는 함께 움직인다. 경계를 안전하게 판단할 수 없으면 내장 글꼴의 폭을 유지한다.
 

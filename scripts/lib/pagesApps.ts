@@ -1,5 +1,16 @@
 import assert from "node:assert/strict";
-import type { HeadingModel } from "./pagesHeading.ts";
+
+type Node = {
+  kind: string;
+  tag?: string;
+  children?: Node[];
+  parts?: { kind: string; value?: string }[];
+};
+
+export type HeadingModel = {
+  screens?: { route?: string; component: string }[];
+  components?: { id: string; root?: Node }[];
+};
 
 type Element = {
   children?: Element[];
