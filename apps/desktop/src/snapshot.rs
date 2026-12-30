@@ -4,6 +4,8 @@
 mod link_pictures;
 #[cfg(test)]
 mod replay_tests;
+#[cfg(test)]
+mod zoomed_text;
 use crate::{options::LaunchOptions, tokens, view::DuiDesktopView};
 use gpui_kit::{
     AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, PlatformHeadlessRenderer,
@@ -171,7 +173,7 @@ enum SnapshotFrame {
 
 impl SnapshotFrame {
     fn shown(view: &DuiDesktopView) -> Option<Self> {
-        if view.built_preview_only() {
+        if view.preview_only() {
             Some(Self::Preview)
         } else {
             view.settled_picture()

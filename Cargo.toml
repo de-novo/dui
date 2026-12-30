@@ -1,6 +1,7 @@
 [workspace]
 members = [
   "crates/dui-core",
+  "crates/dui-chromium",
   "crates/dui-css",
   "crates/dui-dom",
   "crates/dui-native-map",
@@ -38,6 +39,7 @@ tree-sitter-typescript = "0.23.2"
 base64 = "0.22"
 csv = "1"
 dui-app = { path = "crates/dui-app", default-features = false }
+dui-chromium = { path = "crates/dui-chromium" }
 dui-core = { path = "crates/dui-core" }
 # `sheets` reads whole style sheets in C code. Without it the crate builds for WebAssembly.
 dui-css = { path = "crates/dui-css", default-features = false }

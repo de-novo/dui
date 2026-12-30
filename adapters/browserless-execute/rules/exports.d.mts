@@ -411,7 +411,6 @@ export interface Rules {
   dui_geometry_flow(live: boolean, bounds: boolean, capturing: boolean, prewrite: boolean): number;
   dui_geometry_flow_box(measured: boolean, x: boolean, y: boolean, anchored: boolean): number;
   dui_geometry_fragments(connected: boolean, own: boolean, shadow: boolean): number;
-  dui_geometry_hint(disconnected: boolean, supplied: boolean): number;
   dui_geometry_in_flow(): number;
   dui_geometry_kind(property: number): number;
   dui_geometry_list(hidden: boolean, inline: boolean): number;
@@ -474,6 +473,7 @@ export interface Rules {
     scheduled: boolean,
     count: number,
   ): number;
+  dui_geometry_settled(measures: boolean, prior: number, recorded: number): number;
   dui_geometry_sibling(
     parent: boolean,
     connected: boolean,
@@ -491,6 +491,7 @@ export interface Rules {
     moved: boolean,
     capturing: boolean,
   ): number;
+  dui_geometry_target(measures: boolean, disconnected: boolean): number;
   dui_geometry_value(
     kind: number,
     root: boolean,
@@ -608,6 +609,7 @@ export interface Rules {
   dui_idle_timeout(delay: number): number;
   dui_image_bytes(length: number): number;
   dui_image_header(local: boolean, density: number): number;
+  dui_image_lazy_loads(in_view: boolean, display_none: boolean, at_rest: boolean): number;
   dui_image_result(): number;
   dui_image_select(
     src_len: number,
@@ -1221,6 +1223,21 @@ export interface Rules {
   dui_sign_outcome(taken: number, asked: boolean, stored: boolean): number;
   dui_sign_password(): void;
   dui_sign_taken(submitted: boolean, prevented: boolean): number;
+  dui_source_answer(): number;
+  dui_source_map_decode(): number;
+  dui_source_map_find(map: number, line: number, column: number): number;
+  dui_source_map_input(length: number): number;
+  dui_source_own(project: number): number;
+  dui_source_path(index: number, root: number, source: number, map: number): number;
+  dui_source_provenance(
+    marker: number,
+    shipped: boolean,
+    document: boolean,
+    written: boolean,
+    original: boolean,
+    generated: boolean,
+    created: boolean,
+  ): number;
   dui_startup_begin(input: number): number;
   dui_startup_next(answer: number): number;
   dui_storage_cookie(start: number): number;

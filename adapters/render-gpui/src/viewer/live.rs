@@ -289,8 +289,16 @@ impl LiveView for Viewer {
 }
 
 impl Viewer {
+    fn notice_on(&self, card: &Card) -> Option<LiveNotice> {
+        let entry = &self.projects[self.active_project].entry;
+        match &entry.cannot_follow {
+            Some(reason) => Some(LiveNotice::cannot_follow(reason)),
+            None => self.live.notice(card.id()),
+        }
+    }
+
     pub(super) fn live_notice(&self, card: &Card) -> Vec<String> {
-        let Some(notice) = self.live.notice(card.id()) else {
+        let Some(notice) = self.notice_on(card) else {
             return Vec::new();
         };
         let reason = notice.reason_on_card().iter().cloned();
@@ -301,7 +309,7 @@ impl Viewer {
 
     /// The title of the notice on `card`, and all lines of its reason.
     pub(super) fn live_reason(&self, card: &Card) -> Option<(&'static str, Vec<String>)> {
-        let notice = self.live.notice(card.id())?;
+        let notice = self.notice_on(card)?;
         Some((notice.title(), notice.reason().to_vec()))
     }
 

@@ -82,10 +82,10 @@ fn a_partial_page_face_keeps_its_glyphs_and_moves_only_the_following_text() {
             Card::lay_out(&input, &RenderEnv::default(), None, system.clone()).expect("layout");
         let label = &card.layout.tree.root.children[0].text_lines[0];
         let (runs, selected) = select_runs(&system, text, &label.style, true);
-        assert_eq!(selected.len(), 1);
-        assert_eq!(selected[0], 1..6);
+        assert_eq!(selected.keyword.len(), 1);
+        assert_eq!(selected.keyword[0], 1..6);
         let original = web_line::shape(&system, text, 16.0, &runs);
-        let (_, adjusted, reason) = shape(&system, text, &label.style, true, None);
+        let (_, adjusted, reason) = shape(&system, text, (&label.style, 1.0), true, None);
         assert_eq!(reason, Substitution::HostAdvance);
         assert_eq!(original.x_for_index(0), adjusted.x_for_index(0));
         assert_eq!(original.x_for_index(1), adjusted.x_for_index(1));
@@ -122,7 +122,9 @@ fn shorter_advances_cannot_move_a_following_face_inside_the_last_cell() {
         let width = f32::from(before) * 0.65;
         assert!(px(width) < before - last_cell);
         assert_eq!(
-            apply(&mut adjusted, &selected, id, &style.font, |_| Some(width)),
+            apply(&mut adjusted, &selected.keyword, id, &style.font, |_| Some(
+                width
+            )),
             Substitution::HostAdvance
         );
         assert_eq!(adjusted.x_for_index(0), original.x_for_index(0));
@@ -137,7 +139,9 @@ fn shorter_advances_cannot_move_a_following_face_inside_the_last_cell() {
         );
         let mut impossible = original.clone();
         assert_eq!(
-            apply(&mut impossible, &selected, id, &style.font, |_| Some(1.0)),
+            apply(&mut impossible, &selected.keyword, id, &style.font, |_| {
+                Some(1.0)
+            }),
             Substitution::PackagedAdvance
         );
         assert_eq!(impossible.width, original.width);
@@ -159,7 +163,9 @@ fn one_face_keeps_its_cluster_order_and_never_mutates_the_cached_line() {
         let width = f32::from(original.width) * 0.85;
         assert!(original.x_for_index(text.len() - 1) > px(width));
         assert_eq!(
-            apply(&mut adjusted, &selected, id, &style.font, |_| Some(width)),
+            apply(&mut adjusted, &selected.keyword, id, &style.font, |_| Some(
+                width
+            )),
             Substitution::HostAdvance
         );
         assert!((0..text.len()).all(|i| adjusted.x_for_index(i) < adjusted.x_for_index(i + 1)));

@@ -1,0 +1,17 @@
+/* Compiled stylesheet fixture. The container clips its button after the click. */
+body {
+  margin: 0;
+}
+main {
+  height: 120px;
+  overflow: hidden;
+}
+main.small {
+  height: 20px;
+}
+button {
+  display: block;
+  box-sizing: border-box;
+  width: 120px;
+  height: 40px;
+}

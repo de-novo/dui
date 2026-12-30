@@ -36,11 +36,16 @@ impl Render for Viewer {
                 s.child(
                     div()
                         .absolute()
-                        .top_1_2()
-                        .w_full()
-                        .px(px(20.))
+                        .left(self.area.origin.x)
+                        .top(self.area.origin.y)
+                        .w(self.area.size.width)
+                        .h(self.area.size.height)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .px(px(12.))
                         .text_center()
-                        .child(m),
+                        .child(div().w_full().max_w(px(560.)).child(m)),
                 )
             })
             .when(!phone_focus, |s| s.child(self.workspace_rail(window, cx)))
@@ -317,11 +322,73 @@ impl Viewer {
             .or_else(|| {
                 self.shown().next().is_none().then(|| {
                     if self.filter.is_empty() {
-                        "No screens in archive".into()
+                        no_screens(self.archive.routes_failed.as_deref())
                     } else {
                         "No matching screens".into()
                     }
                 })
             })
+    }
+}
+
+/// The most characters of a reason on the map. A reason can end with the raw answer of the router
+/// run, and `dui map` prints all of it.
+const REASON_LENGTH: usize = 240;
+
+fn no_screens(reason: Option<&str>) -> String {
+    let Some(reason) = reason else {
+        return "No screens in archive".into();
+    };
+    let shown = match reason.char_indices().nth(REASON_LENGTH) {
+        Some((end, _)) => {
+            let words = &reason[..end];
+            let whole = words.rfind(' ').map_or(words, |space| &words[..space]);
+            format!("{whole}…")
+        }
+        None => reason.to_owned(),
+    };
+    format!("No screens in archive · {shown}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::no_screens;
+    use crate::viewer::archive::Archive;
+    use serde_json::json;
+    use std::rc::Rc;
+
+    #[test]
+    fn an_empty_map_says_why_the_router_did_not_run() {
+        let reason =
+            "missing generated source: src/routeTree.gen.ts. Run the project's build once.";
+        let of = |discovery| {
+            let index = json!({"nodes": [], "edges": [], "screenDiscovery": discovery}).to_string();
+            let read = async |_: &str| Ok(index.clone());
+            let browser = Archive::load_in_turns("graph.json", None, read, Rc::new(|_| panic!()));
+            let browser = gpui::block_on(browser).expect("browser");
+            let desktop = gpui::block_on(Archive::load("graph.json", read)).expect("desktop");
+            assert_eq!(browser.routes_failed, desktop.routes_failed);
+            no_screens(browser.routes_failed.as_deref())
+        };
+        assert_eq!(
+            of(json!({"routeExecution": {"executed": false, "reason": reason}})),
+            format!("No screens in archive · {reason}")
+        );
+        for silent in [
+            json!(null),
+            json!({"routeExecution": {"executed": true, "reason": null}}),
+        ] {
+            assert_eq!(of(silent), "No screens in archive");
+        }
+    }
+
+    #[test]
+    fn a_long_reason_ends_after_a_whole_word() {
+        let shown = no_screens(Some(&"écrans perdus ".repeat(40)));
+        assert!(
+            shown.ends_with(" écrans…") || shown.ends_with(" perdus…"),
+            "{shown}"
+        );
+        assert!(shown.chars().count() < 270, "{shown}");
     }
 }

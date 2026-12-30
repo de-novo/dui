@@ -11,7 +11,7 @@ import {
   type Screen,
 } from "./lib/pagesScreens.ts";
 import { verifyLanding } from "./lib/verifyLanding.ts";
-import { expandedHeading, type HeadingModel } from "./lib/pagesHeading.ts";
+import type { HeadingModel } from "./lib/pagesApps.ts";
 import { assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import assert from "node:assert/strict";
@@ -38,22 +38,12 @@ const showcase = (...args: string[]) =>
 const validateModel = new Ajv2020({ strict: false }).compile(
   JSON.parse(fs.readFileSync(path.join(root, "schemas/source-model.v1.schema.json"), "utf8")),
 );
-/** Checks the built pages without a demo beside them. */
-const layoutOnly = process.argv.includes("--layout-only");
 /** Checks the staged pages. The demo beside them was verified when it was built. */
 const pagesOnly = process.argv.includes("--pages-only");
 // `npm run build:site` writes the pages; `showcase stage` adds the demo and the installer.
-const siteDir = path.resolve(
-  root,
-  process.env.DUI_SITE_DIR || (layoutOnly ? "site/dist" : "target/pages"),
-);
+const siteDir = path.resolve(root, process.env.DUI_SITE_DIR || "target/pages");
 const demoDir = path.join(siteDir, "demo");
 const archiveDir = path.join(demoDir, "archive");
-
-const products = [
-  { path: "/en/products/tea", locale: "en", title: "Green tea" },
-  { path: "/ko/products/rice", locale: "ko", title: "이천 쌀" },
-];
 
 type Entry = {
   key: string;
@@ -196,14 +186,6 @@ function verifyRuns(runs: Entry[]): Summary[] {
         );
         if (name !== "source-model.json")
           assert.equal(model.environment?.scrollbar?.type, "overlay", run.key + "/" + name);
-        if (run.key === "locale-products" && name !== "source-model.json") {
-          for (const product of products)
-            assert.equal(
-              expandedHeading(model, product.path),
-              product.title,
-              name + " " + product.path,
-            );
-        }
         const archive = model as unknown as Parameters<typeof requireExecutedScreens>[1];
         if (name === "source-model.json") {
           source = archive.screens;
@@ -223,32 +205,6 @@ function verifyRuns(runs: Entry[]): Summary[] {
         assert.equal(cells.length, 0);
         summary.push({ key: run.key, cells: 0, populated: 0, readyPreviews: 0, modelScreens });
         continue;
-      }
-    }
-    if (run.key === "locale-products") {
-      assert.deepEqual(
-        graph.screenDiscovery?.routeStates?.rows?.map((row) => row.path).sort(),
-        products.map((product) => product.path),
-        "Both URLs must come from the build",
-      );
-      assert.equal(cells.length, 4);
-      for (const [index, product] of products.entries()) {
-        const other = products[1 - index]!;
-        assert(
-          graph.edges?.some(
-            (edge) =>
-              edge.kind === "linksTo" &&
-              edge.source === "route:" + product.path &&
-              edge.target === "route:" + other.path,
-          ),
-          "Missing product link from " + product.path,
-        );
-        for (const width of [390, 1440]) {
-          const cell = cells.find((c) => c.path === product.path && c.width === width);
-          assert(cell?.image && cell.status === "verified", product.path + " at " + width);
-          assert.equal(cell.locale, product.locale);
-          assert.equal(cell.renderTree?.find((node) => node.tag === "h1")?.text, product.title);
-        }
       }
     }
     if (run.key === "native-source-preview") {
@@ -572,7 +528,7 @@ async function checkLinks(page: ChromiumPage, base: string) {
   );
   for (const href of links) {
     const url = new URL(href);
-    if (url.origin !== base || (layoutOnly && url.pathname.startsWith("/demo/"))) continue;
+    if (url.origin !== base) continue;
     const local = path.join(
       siteDir,
       decodeURIComponent(url.pathname),
@@ -597,7 +553,7 @@ async function verifyContent(port: number) {
       }
     }
     // Recompute the pinned evidence independently of the GPUI application.
-    if (!layoutOnly && !pagesOnly) {
+    if (!pagesOnly) {
       const runs: Entry[] = JSON.parse(fs.readFileSync(path.join(archiveDir, "runs.json"), "utf8"));
       for (const run of runs) {
         for (const frame of run.comparison?.frames ?? []) {
@@ -1091,13 +1047,8 @@ async function verifyPages(port: number) {
 }
 
 async function main() {
-  if (process.argv.includes("--locale-fixture-only")) {
-    console.log(JSON.stringify(verifyRuns([{ key: "locale-products" }])));
-    return;
-  }
   const { server, port } = await startStaticServer();
   try {
-    if (layoutOnly) return await verifyPages(port);
     const installer = await fetch(`http://127.0.0.1:${port}/install`);
     if (
       installer.status !== 200 ||

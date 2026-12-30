@@ -23,7 +23,7 @@ pub(super) struct CollectedScripts {
     pub(super) unproven: Option<String>,
 }
 
-fn script_type(attrs: &BTreeMap<String, Value>) -> bool {
+pub(crate) fn script_type(attrs: &BTreeMap<String, Value>) -> bool {
     let Some(ty) = attrs.get("type").and_then(Value::as_str) else {
         return true;
     };

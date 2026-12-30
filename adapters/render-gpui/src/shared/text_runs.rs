@@ -109,25 +109,27 @@ fn fallback_text_runs(
     let mut current: Option<Drawn> = None;
     let mut current_text = String::new();
     for character in text.chars() {
-        let selected =
-            if crate::page_fonts::joins_neighboring_glyphs(character) && current.is_some() {
-                current.clone()
-            } else {
-                available_families.iter().find_map(|family| {
-                    let mut chosen =
-                        drawn_by(text_system, family, request_of(family), font, character)?;
-                    chosen.system_ui =
-                        system_ui && family == platform_sans() && chosen.page_features.is_none();
-                    Some(chosen)
-                })
-            };
-        if selected != current && !current_text.is_empty() {
+        let drawn = if crate::page_fonts::joins_neighboring_glyphs(character) && current.is_some() {
+            current.clone()
+        } else {
+            available_families.iter().find_map(|family| {
+                let mut chosen =
+                    drawn_by(text_system, family, request_of(family), font, character)?;
+                // Only macOS has a font of this name.
+                selected.installed |=
+                    cfg!(target_os = "macos") && family == crate::page_fonts::SYSTEM_FONT;
+                chosen.system_ui =
+                    system_ui && family == platform_sans() && chosen.page_features.is_none();
+                Some(chosen)
+            })
+        };
+        if drawn != current && !current_text.is_empty() {
             pieces.push((
                 current.clone().unwrap_or_else(|| default.clone()),
                 std::mem::take(&mut current_text),
             ));
         }
-        current = selected;
+        current = drawn;
         current_text.push(character);
     }
     if !current_text.is_empty() {
@@ -139,7 +141,7 @@ fn fallback_text_runs(
         .into_iter()
         .map(|(drawn, piece)| {
             if drawn.system_ui {
-                selected.push(offset..offset + piece.len());
+                selected.keyword.push(offset..offset + piece.len());
             }
             offset += piece.len();
             let font = match drawn.page_features {

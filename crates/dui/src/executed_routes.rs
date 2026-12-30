@@ -353,6 +353,7 @@ mod tests {
             r#"import fs, { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { appendFile, mkdir, rename, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { register } from "node:module";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 const expect = (what, right) => { if (!right) throw Error(`the plugin did not find ${what}`); };
@@ -376,6 +377,10 @@ export default { plugins: [{
     execFileSync(process.execPath, ["-e", code("child")]);
     await new Promise((done) => new Worker(code("worker"), { eval: true }).on("exit", done));
     expect("the file of its worker", readFileSync("worker.txt", "utf8") === "worker");
+    // Node runs the module hooks of a plugin in a thread of its own.
+    const hooks = "export const initialize = () => fs.writeFileSync('hooks.txt', 'hooks');";
+    register(`data:text/javascript,import fs from "node:fs"; ${hooks}`);
+    expect("the file of its hooks", readFileSync("hooks.txt", "utf8") === "hooks");
   },
   buildEnd(error) {
     const ids = [...this.getModuleIds()];

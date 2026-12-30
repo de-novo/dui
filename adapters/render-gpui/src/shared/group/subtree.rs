@@ -58,8 +58,13 @@ impl SharedPainter<'_> {
             cull: None,
             resampled: false,
         };
-        let web = self.context.web;
-        let glyphs = &mut WindowGlyphs { window, cx, web };
+        let (web, zoom) = (self.context.web, self.scale);
+        let glyphs = &mut WindowGlyphs {
+            window,
+            cx,
+            web,
+            zoom,
+        };
         let base = boxes
             .first()
             .and_then(|node| self.context.parents.get(&node.id))

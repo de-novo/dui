@@ -1,0 +1,21 @@
+name: Main checks
+
+# The two long workflows in one round, so that both results belong to the same commit.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # The running round finishes and only the newest waiting push is kept, so main always reaches a
+  # result. There are no path filters: the newest push stands for all that it replaced.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  style:
+    uses: ./.github/workflows/style.yml
+  rust-tests:
+    uses: ./.github/workflows/rust-tests.yml

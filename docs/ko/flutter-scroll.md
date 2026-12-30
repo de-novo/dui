@@ -14,7 +14,7 @@
 | G12 | 100 | 200 | 100 | 500 | 500 | 400 <a id="case-g12"></a> |
 
 - [뷰포트 순서](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/viewport.dart#L810)에서 앞 스크롤 길이와 배치 길이는 독립적으로 누적된다. [스크롤 가능 분기](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_fill.dart#L126)는 남은 그림 길이를 쓰고 음의 겹침을 보정한다. 길이가 양수이고 겹침이 없으면 자식에게 주는 주축 고정 길이가 된다. 화면 밖 길이 영·양의 캐시는 별도 분기다.
-- [규칙](../../rules/input/native-surroundings.v1.json)은 `viewportMainAxisExtent`와 `precedingScrollExtent`를 지정한다. [검증용 어댑터](../../crates/dui-native-map/examples/bridge/viewport.rs)가 두 값을 [Rust 계산](../../crates/dui-native-map/src/placement/viewport/slivers.rs)으로 전달한다. 스크롤 가능 결과는 `max(0, viewport − before)`다. G12에서는 두 입력이 그대로인데 남은 그리기 길이가 달라진다.
+- [규칙](../../rules/input/native-surroundings.v1.json)은 `viewportMainAxisExtent`와 `precedingScrollExtent`를 지정한다. [검증용 어댑터](../../crates/dui-native-map/examples/bridge/around/scroll/viewport.rs)가 두 값을 [Rust 계산](../../crates/dui-native-map/src/placement/viewport/slivers.rs)으로 전달한다. 스크롤 가능 결과는 `max(0, viewport − before)`다. G12에서는 두 입력이 그대로인데 남은 그리기 길이가 달라진다.
 - 이는 소스상 정보 차이다. 제품에서 관측한 차이로 판단하려면 실제 입력, 모델에서 이긴 선언과 최종 공통 경계를 확인해야 한다. `hasScrollBody = false`이면 [자식 고유 크기](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_fill.dart#L191)와 남은 길이를 비교하고 [초과 스크롤 분기](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_fill.dart#L262)를 따로 시험한다. 모델의 최소 길이에서는 자식 자체 크기도 영향을 준다.
 
 ## 슬리버 계약

@@ -30,7 +30,7 @@
 | --- | --- |
 | 声明 | 选择初始项 2 的 [CarouselController](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/carousel.dart#L1900)。固定权重 [1,6,1]、项数及宽度。分别改变 `consumeMaxWeight` 和无限模式。 |
 | 观测 | 记录连接前、首次布局后、滚动后、调整大小和断开后的位置。只在单一位置连接时[读取](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/carousel.dart#L1910)。零个或多个位置为调试拒绝情况。保留[权重校正与环绕](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/carousel.dart#L1710)。 |
-| 转换 | [轮播处理器](../../crates/dui-native-map/examples/bridge/viewport.rs)要求视口和权重或范围。有初始项或首项时可允许缺偏移。分开保留初始声明、观测索引与实测偏移。保留两端部分可见项及每个实例。 |
+| 转换 | [轮播处理器](../../crates/dui-native-map/examples/bridge/around/scroll/viewport.rs)要求视口和权重或范围。有初始项或首项时可允许缺偏移。分开保留初始声明、观测索引与实测偏移。保留两端部分可见项及每个实例。 |
 | 布局与验证 | 将[滚动场景](flutter-scroll.md)与 C48 对照独立取得的索引、矩形、可见比例及命中目标。滚动后移除实测偏移。合理的初始画面无法验证当前位置。 |
 
 <a id="case-t03"></a>

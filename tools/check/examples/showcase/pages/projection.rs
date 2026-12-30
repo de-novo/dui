@@ -1,0 +1,377 @@
+//! Project private model documents into public, self-contained evidence.
+use super::{MODELS, text};
+use crate::{Result, files, repository};
+use regex::Regex;
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::{Read, Write},
+    path::Path,
+};
+
+const PAYLOAD: [&str; 5] = ["props", "propSources", "children", "attributes", "text"];
+
+fn visit(v: &mut Value, action: &mut impl FnMut(&mut Value) -> Result) -> Result {
+    match v {
+        Value::Object(_) => {
+            action(v)?;
+            for child in v.as_object_mut().ok_or("Expected object")?.values_mut() {
+                visit(child, action)?
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                visit(child, action)?
+            }
+        }
+        Value::Null | Value::Bool(_) | Value::String(_) | Value::Number(_) => {}
+    }
+    Ok(())
+}
+
+fn prepare(v: &mut Value) -> Result {
+    visit(v, &mut |v| {
+        if text(v, "tag").eq_ignore_ascii_case("script") {
+            v.as_object_mut()
+                .ok_or("Expected object")?
+                .retain(|k, _| !PAYLOAD.contains(&k.as_str()));
+        }
+        for field in ["props", "propSources"] {
+            if let Some(attrs) = v.get_mut(field).and_then(Value::as_object_mut) {
+                attrs.remove("dangerouslySetInnerHTML");
+            }
+        }
+        Ok(())
+    })
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Context {
+    Plain,
+    Code,
+    Part,
+    Token,
+}
+
+struct Policy<'a> {
+    roots: &'a [String],
+    private: Regex,
+    script: Regex,
+    component: Regex,
+}
+impl Policy<'_> {
+    fn inspect(&self, v: &Value, path: &str, ctx: Context) -> Result {
+        match v {
+            Value::String(s) => ensure!(
+                !self.private.is_match(s)
+                    && (ctx == Context::Token || !self.script.is_match(s))
+                    && !self
+                        .roots
+                        .iter()
+                        .any(|root| root.len() > 1 && s.contains(root)),
+                "Private path or script in Pages model at {path}"
+            ),
+            Value::Array(a) => {
+                for child in a {
+                    self.inspect(
+                        child,
+                        &format!("{path}[]"),
+                        if child.is_array() {
+                            Context::Plain
+                        } else {
+                            ctx
+                        },
+                    )?
+                }
+            }
+            Value::Object(o) => {
+                ensure!(
+                    !text(v, "tag").eq_ignore_ascii_case("script")
+                        || !PAYLOAD.iter().any(|k| o.contains_key(*k)),
+                    "Script payload in Pages model at {path}"
+                );
+                for (k, child) in o {
+                    let key = k.as_str();
+                    ensure!(
+                        !matches!(
+                            key,
+                            "executedDocument"
+                                | "dangerouslySetInnerHTML"
+                                | "__html"
+                                | "bootstrapJs"
+                                | "artifactRoot"
+                                | "routeShells"
+                        ),
+                        "Execution payload in Pages model at {path}.{key}"
+                    );
+                    let next = if child.as_array().is_some_and(|a| a.len() == 1) {
+                        if key == "children"
+                            && v["kind"] == "element"
+                            && v["tag"] == "code"
+                            && self.component.is_match(path)
+                        {
+                            Context::Code
+                        } else if key == "parts" && ctx == Context::Code && v["kind"] == "text" {
+                            Context::Part
+                        } else {
+                            Context::Plain
+                        }
+                    } else if child == "<script>"
+                        && ((key == "text"
+                            && v["tag"] == "code"
+                            && path == "$.cells[].renderTree[]")
+                            || (key == "value"
+                                && v["kind"] == "literal"
+                                && ctx == Context::Part
+                                && path.ends_with(".parts[]")))
+                    {
+                        Context::Token
+                    } else {
+                        Context::Plain
+                    };
+                    let field = match key {
+                        "cells" | "renderTree" | "text" | "attributes" | "nodes" | "components"
+                        | "root" | "children" | "props" | "propSources" | "parts" | "value"
+                        | "tag" | "location" | "file" => key,
+                        _ => "*",
+                    };
+                    self.inspect(child, &format!("{path}.{field}"), next)?;
+                }
+            }
+            Value::Null | Value::Bool(_) | Value::Number(_) => {}
+        }
+        Ok(())
+    }
+}
+
+pub(super) fn check(v: &Value, roots: &[String]) -> Result {
+    Policy {
+        roots,
+        private: Regex::new(r"(?i)file:///|^/(private|tmp|var/folders)/")?,
+        script: Regex::new(r"(?i-u:<script\b)")?,
+        component: Regex::new(r"^\$\.components\[\]\.root(\.children\[\])*$")?,
+    }
+    .inspect(v, "$", Context::Plain)
+}
+
+fn image(path: &Path) -> Result<Vec<u8>> {
+    #[cfg(unix)]
+    let file = {
+        use rustix::fs::{Mode, OFlags, open};
+        fs::File::from(open(
+            path,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK,
+            Mode::empty(),
+        )?)
+    };
+    #[cfg(not(unix))]
+    let file = {
+        ensure!(
+            files::is_plain_file(path),
+            "Invalid product illustration file"
+        );
+        fs::File::open(path)?
+    };
+    let meta = file.metadata()?;
+    #[cfg(unix)]
+    ensure!(
+        std::os::unix::fs::MetadataExt::nlink(&meta) == 1,
+        "Invalid product illustration file"
+    );
+    ensure!(
+        meta.is_file() && (1..=65536).contains(&meta.len()),
+        "Invalid product illustration file"
+    );
+    let mut bytes = vec![];
+    file.take(65537).read_to_end(&mut bytes)?;
+    ensure!(
+        bytes.len() as u64 == meta.len(),
+        "Incomplete product illustration"
+    );
+    Ok(bytes)
+}
+
+struct Product {
+    src: String,
+    asset: String,
+    data: Vec<u8>,
+}
+fn approved() -> Result<Vec<Product>> {
+    ["tea.svg", "rice.svg"]
+        .into_iter()
+        .map(|name| {
+            let data = image(
+                &repository()
+                    .join("examples/locale-products/public")
+                    .join(name),
+            )?;
+            Ok(Product {
+                src: format!("/{name}"),
+                asset: format!("asset-{}.svg", files::hex(&data)),
+                data,
+            })
+        })
+        .collect()
+}
+fn product<'a>(products: &'a [Product], node: &Value) -> Option<&'a Product> {
+    let src = &node["props"]["src"];
+    products
+        .iter()
+        .find(|p| src["kind"] == "literal" && src["value"] == p.src)
+}
+fn matches(node: &Value, p: &Product) -> bool {
+    let asset = &node["props"]["assetSrc"];
+    asset["kind"] == "literal" && asset["value"] == p.asset
+}
+
+pub(super) fn stage(run: &Path, dest: &Path) -> Result {
+    let products = approved()?;
+    for name in MODELS {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut model = files::json(&dest.join(name))?;
+        visit(&mut model, &mut |node| {
+            if node["props"].get("assetSrc").is_some() {
+                let p = product(&products, node)
+                    .filter(|p| {
+                        node["kind"] == "element" && node["tag"] == "img" && matches(node, p)
+                    })
+                    .ok_or_else(|| format!("Unexpected product image reference in {name}"))?;
+                seen.insert(&p.asset);
+            }
+            Ok(())
+        })?;
+        ensure!(
+            seen.len() == products.len(),
+            "Missing product image reference in {name}"
+        );
+    }
+    for p in &products {
+        ensure!(
+            image(&run.join(&p.asset))? == p.data,
+            "Product illustration digest mismatch"
+        );
+        ensure!(
+            fs::symlink_metadata(dest.join(&p.asset))
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
+            "Product image destination already exists"
+        );
+    }
+    for p in products {
+        fs::File::create_new(dest.join(p.asset))?.write_all(&p.data)?;
+    }
+    Ok(())
+}
+
+fn note(notes: &mut Vec<Value>, node: &Value, code: &str, message: &str) {
+    let mut item = json!({"code":code,"message":message});
+    if let Some(loc) = node.get("location") {
+        item["location"] = loc.clone();
+    }
+    notes.push(item)
+}
+
+pub(super) fn project(model: &mut Value, products: bool) -> Result {
+    let approved = if products { approved()? } else { vec![] };
+    let mut notes = vec![];
+    if let Some(components) = model.get_mut("components") {
+        visit(components, &mut |node| {
+            if node["kind"] == "element"
+                && node["tag"] == "img"
+                && node["props"].get("assetSrc").is_some()
+            {
+                if let Some(p) = product(&approved, node) {
+                    ensure!(matches(node, p), "Conflicting approved image reference");
+                } else {
+                    node["props"]
+                        .as_object_mut()
+                        .ok_or("Missing image properties")?
+                        .remove("assetSrc");
+                    note(
+                        &mut notes,
+                        node,
+                        "archive-image-unavailable",
+                        "Image unavailable because this archive does not ship the asset.",
+                    );
+                }
+            }
+            Ok(())
+        })?;
+    }
+    if let Some(faces) = model
+        .pointer_mut("/documentStyle/fontFaces")
+        .and_then(Value::as_array_mut)
+    {
+        for face in faces {
+            let mut dropped = false;
+            if let Some(sources) = face.get_mut("sources").and_then(Value::as_array_mut) {
+                for src in sources.iter_mut().filter(|s| s.get("asset").is_some()) {
+                    dropped = true;
+                    let local = src["kind"] == "asset";
+                    if local {
+                        src["kind"] = "unavailable".into();
+                    }
+                    let address = if local { "path" } else { "url" };
+                    src.as_object_mut()
+                        .ok_or("Invalid font source")?
+                        .retain(|k, _| {
+                            matches!(k.as_str(), "kind" | "format" | "tech" | "license")
+                                || k == address
+                        });
+                }
+            }
+            if dropped {
+                note(
+                    &mut notes,
+                    face,
+                    "archive-font-unavailable",
+                    "Font unavailable because this archive does not ship the file.",
+                );
+            }
+        }
+    }
+    if !notes.is_empty() {
+        if model["diagnostics"].is_null() {
+            model["diagnostics"] = json!([])
+        }
+        model["diagnostics"]
+            .as_array_mut()
+            .ok_or("Invalid diagnostics")?
+            .extend(notes);
+    }
+    prepare(model)
+}
+
+pub(super) fn roots() -> Result<Vec<String>> {
+    Ok([
+        std::env::current_dir()?,
+        std::env::home_dir().ok_or("Missing home")?,
+    ]
+    .map(|p| p.display().to_string())
+    .to_vec())
+}
+pub(super) fn publish(
+    input: &Path,
+    output: &Path,
+    home: &str,
+    expanded: bool,
+    products: bool,
+) -> Result<Value> {
+    let mut model: Value = files::json(input)?;
+    ensure!(
+        !expanded || model["environment"]["scrollbar"]["type"] == "overlay",
+        "Missing Pages overlay environment"
+    );
+    project(&mut model, products)?;
+    let mut private = roots()?;
+    private.extend([
+        home.to_owned(),
+        input
+            .parent()
+            .ok_or("Missing parent")?
+            .display()
+            .to_string(),
+    ]);
+    check(&model, &private)?;
+    fs::write(output, serde_json::to_vec(&model)?)?;
+    Ok(model)
+}

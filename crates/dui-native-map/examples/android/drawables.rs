@@ -30,11 +30,11 @@ fn convert(elements: V) -> V {
 
 fn xml(body: &str, direction: Option<&str>) -> V {
     let source = body.replacen("NS", NS, 1);
-    let resources = json!({"$lookup": {
+    let resources = json!({
         "@drawable/photo": {"value": {"drawable": "image", "path": "res/drawable/photo.png"}},
         "@drawable/panel": {"value": {"drawable": "shape", "solid": ochre(), "padding": {"left": dp(5)}}},
         "@color/ink": {"value": blue()}
-    }});
+    });
     let direction = direction.map_or_else(undef, |v| json!(v));
     let options = json!({"direction": direction, "resources": resources});
     let rows = call("androidLayout", json!([FILE, source, options]));

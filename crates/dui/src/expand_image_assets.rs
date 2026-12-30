@@ -11,6 +11,7 @@ use crate::expanded_json::Document;
 use dui_core::image_header::NaturalSize;
 use dui_core::source_model as sm;
 use dui_core::source_model::{Node, SourceModel};
+use dui_lang_html::shown_image_type;
 pub(crate) use executed::ExecutedImages;
 pub(crate) use fill_images::paints_with_a_picture;
 use format::{CssImageEvidence, image_magic_matches, intrinsic_dimensions, svg_intrinsic_evidence};
@@ -27,7 +28,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use style_images::{annotate_image_styles, materialize_generated_boxes, materialize_marker_images};
 
-const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
+pub(crate) const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
 
 const MAX_TOTAL_BYTES: u64 = 32 * 1024 * 1024;
 
@@ -234,11 +235,18 @@ impl Materializer {
         self.materialize_bytes(bytes, extension)
     }
 
+    /// The image that a running server answered, from the bytes that were kept then.
+    fn materialize_kept(&mut self, digest: &str) -> Option<(String, Option<NaturalSize>)> {
+        let (bytes, extension) = remote::kept_image(digest)?;
+        self.materialize_bytes(bytes, extension)
+    }
+
     fn materialize_bytes(
         &mut self,
         bytes: Vec<u8>,
         extension: &'static str,
     ) -> Option<(String, Option<NaturalSize>)> {
+        let extension = shown_image_type(extension, &bytes)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         let dimensions = self.validate_image(&digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
@@ -276,6 +284,7 @@ impl Materializer {
         extension: &'static str,
     ) -> Option<CssImageEvidence> {
         let bytes = read_image(path)?;
+        let extension = shown_image_type(extension, &bytes)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         self.validate_css_image_bytes(&digest, extension, &bytes)
     }
@@ -313,6 +322,7 @@ impl Materializer {
             .and_then(|root| served_image_path(root, &url_path))
             .or_else(|| project_image_path(self.project.as_ref()?, path))?;
         let bytes = read_image(&file)?;
+        let extension = shown_image_type(extension, &bytes)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         let evidence = self.validate_css_image_bytes(&digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
@@ -362,6 +372,14 @@ fn find_image(
     page: Option<&str>,
     generated: bool,
 ) -> Option<(String, Option<NaturalSize>)> {
+    // What the page got from its server comes before any file that its address could name.
+    if let Some(found) = props
+        .get(crate::browserless_expand::EXECUTED_IMAGE_DIGEST_PROP)
+        .and_then(literal_string)
+        .and_then(|digest| materializer.materialize_kept(digest))
+    {
+        return Some(found);
+    }
     if let Some(found) = props
         .get(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP)
         .and_then(literal_string)

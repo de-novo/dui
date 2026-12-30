@@ -6,6 +6,7 @@ import { recordUncaughtError } from "../host/error-handles.mts";
 import { height, liveResizeEnabled, probeGlobalName } from "../host/options.mts";
 import { xpath } from "../host/paths.mts";
 import { window } from "../host/sandbox.mjs";
+import { loadWaitingImages } from "../images/image-loading.mjs";
 import { hostTaskBoundary } from "../time/instant-host.mts";
 import { trackRequests } from "../network/replay-requests.mts";
 import { currentRectangle } from "../report/replay-time.mts";
@@ -220,6 +221,7 @@ export async function settleDocument(reached: Progress) {
         reached.timerDrain = await drainVirtualTimers(settling.timers);
       else if (step === settling.operations.SWEEP)
         reached.viewportScrollThrough = await scrollViewportThrough();
+      else if (step === settling.operations.IMAGES) loadWaitingImages();
       else throw new Error("Unknown document step");
     }
     await drainRounds(reached, settling.afterScroll);

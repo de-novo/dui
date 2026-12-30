@@ -1,7 +1,7 @@
 use super::File;
 use std::{
     collections::BTreeMap,
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader, ErrorKind, Write},
     net::{SocketAddr, TcpListener, TcpStream},
     sync::{Arc, Mutex},
     thread::{self, JoinHandle},
@@ -110,10 +110,10 @@ impl Server {
     }
     pub fn send(&self, data: &str) {
         let mut state = self.state.lock().expect("stream");
-        assert!(!state.streams.is_empty());
-        for stream in &mut state.streams {
-            write!(stream, "data: {data}\n\n").expect("save");
-        }
+        state
+            .streams
+            .retain_mut(|stream| is_open(stream) && write!(stream, "data: {data}\n\n").is_ok());
+        assert!(!state.streams.is_empty(), "no page listens");
     }
 }
 
@@ -126,5 +126,67 @@ impl Drop for Server {
                 result.expect("fixture server");
             }
         }
+    }
+}
+
+/// A page that is gone has closed its stream. One that listens sends nothing.
+fn is_open(stream: &TcpStream) -> bool {
+    stream.set_nonblocking(true).expect("stream");
+    let answer = stream.peek(&mut [0]);
+    stream.set_nonblocking(false).expect("stream");
+    answer.is_err_and(|error| error.kind() == ErrorKind::WouldBlock)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    const PATIENCE: Duration = Duration::from_secs(10);
+
+    /// Listens as a page does, and waits until the server knows it.
+    fn listen(server: &Server) -> BufReader<TcpStream> {
+        let mut socket = TcpStream::connect(server.address).expect("server");
+        write!(socket, "GET /events HTTP/1.1\r\n\r\n").expect("request");
+        let mut stream = BufReader::new(socket);
+        next(&mut stream, ": open");
+        while server.state.lock().expect("streams").streams.is_empty() {
+            thread::yield_now();
+        }
+        stream
+    }
+    /// Closes the only stream, and waits until the server can see that. Another test may be starting
+    /// a process, and until its program runs, the child holds a copy of the socket.
+    fn leave(server: &Server, stream: BufReader<TcpStream>) {
+        drop(stream);
+        let since = Instant::now();
+        while is_open(&server.state.lock().expect("streams").streams[0]) {
+            assert!(since.elapsed() < PATIENCE, "a closed stream stays open");
+            thread::sleep(Duration::from_millis(1));
+        }
+    }
+    fn next(stream: &mut BufReader<TcpStream>, wanted: &str) {
+        let found = stream
+            .lines()
+            .map_while(Result::ok)
+            .any(|line| line == wanted);
+        assert!(found, "no {wanted}");
+    }
+
+    #[test]
+    fn a_closed_stream_leaves_the_list() {
+        let server = Server::new("", &[]);
+        leave(&server, listen(&server));
+        let mut open = listen(&server);
+        server.send("1");
+        next(&mut open, "data: 1");
+        assert_eq!(server.state.lock().expect("streams").streams.len(), 1);
+    }
+    #[test]
+    #[should_panic(expected = "no page listens")]
+    fn a_word_that_no_page_hears_fails() {
+        let server = Server::new("", &[]);
+        leave(&server, listen(&server));
+        server.send("1");
     }
 }
