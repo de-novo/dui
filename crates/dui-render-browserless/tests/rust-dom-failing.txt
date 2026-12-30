@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 633
+# Tests that start a page, at least: 638
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -212,11 +212,6 @@ tests/served.rs: modules::modules_and_script_order
 tests/served.rs: page::called_script
 tests/served.rs: page::named_modules
 tests/served.rs: page::shadow_overlay
-tests/served.rs: update_client::bundle_that_draws_the_page_too_can_show_a_dialog_of_its_own
-tests/served.rs: update_client::client_can_repeat_what_failed_in_the_page
-tests/served.rs: update_client::installed_client_that_repeats_the_server_s_words_has_its_message_held_back
-tests/served.rs: update_client::text_of_an_unknown_script_that_the_server_did_not_say_is_drawn_and_not_verified
-tests/served.rs: updates::repeated_mounts_only_report_present_elements
 tests/url_parameters.rs: coercion_cannot_be_repeated_through_a_replaced_window_string
 tests/url_parameters.rs: construction_errors_belong_to_the_interface_window
 tests/url_parameters.rs: omitted_arguments_do_not_read_inherited_array_indices
