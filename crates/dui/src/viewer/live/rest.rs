@@ -24,6 +24,12 @@ const CANCELLATION_CHECK: Duration = Duration::from_millis(200);
 /// and at most. The look itself can be what it speaks of.
 const ECHO_PAUSES: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
 
+/// Throwaway: writes one line with the time of day in milliseconds.
+pub(super) fn trace(text: &str) {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    eprintln!("TRACE {} {text}", now.map(|now| now.as_millis()).unwrap_or_default());
+}
+
 /// The screens that load now. A change that reaches one of them ends its loading.
 pub(super) type Taken = BTreeMap<String, Cancel>;
 
@@ -32,6 +38,32 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
         thread::spawn(move || while load_next(&inner, loader, &cancel) {});
     }
+    let (sampled, over) = (Arc::clone(inner), Arc::clone(cancel));
+    thread::spawn(move || {
+        let mut last = String::new();
+        while !ended(&over) {
+            thread::sleep(Duration::from_millis(100));
+            let Some(state) = sampled.lock() else { return };
+            let now = Instant::now();
+            let line = format!(
+                "STATE asked={} takes_in={} shown_loads={} checks_routes={} paused={} quiet={} page={:?} taken={:?} waits={:?}",
+                state.turns.asked().is_some(),
+                state.turns.takes_in(now),
+                state.screens.is_loading(&state.shown),
+                state.checking_routes,
+                state.paused,
+                sampled.quiet.is_quiet(),
+                state.page,
+                state.taken.keys().collect::<Vec<_>>(),
+                state.screens.waits_for_trace(),
+            );
+            drop(state);
+            if line != last {
+                trace(&line);
+                last = line;
+            }
+        }
+    });
     let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
     thread::spawn(move || {
         // A look asks for many documents, and a save can come between two of them.
@@ -44,7 +76,9 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
             }
             let started = Instant::now();
             let _asking = inner.common.asking.begin();
+            trace(&format!("LOOK begins words={words}"));
             let found_news = look_at_all(&inner, &cancel, &mut changes, words);
+            trace(&format!("LOOK ends news={found_news} ms={}", started.elapsed().as_millis()));
             pause = pause_after(pause, found_news);
             inner.change(&cancel, |state| state.turns.look(words, started));
         }
@@ -241,8 +275,16 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         }
         Job::Load => {
             let asking = inner.common.asking.begin();
+            trace(&format!("TURN {screen}"));
+            let begun = Instant::now();
             let mut outcome = page::load(inner, &screen, &flag);
             drop(asking);
+            let end = outcome.picture.as_ref().map(|(_, times)| times.to_string());
+            trace(&format!(
+                "END {screen} ms={} ended={} {end:?}",
+                begun.elapsed().as_millis(),
+                ended(&flag)
+            ));
             inner.learn(&outcome.inputs);
             let document = outcome.document.take();
             inner.change(&flag, |state| {
@@ -304,6 +346,10 @@ fn take_load(
     let newer = differs(&state.answers, &outcome.inputs);
     let unchecked = is_unchecked(state, last_news, &outcome.inputs);
     let recheck = outcome.picture.is_ok() && (unchecked || first.is_some() && newer);
+    trace(&format!(
+        "TAKE {screen} newer={newer} unchecked={unchecked} recheck={recheck} first={}",
+        first.is_some()
+    ));
     let lost = state.screens.finish(screen, outcome, revision);
     if recheck && lost.is_none() {
         // A picture made from different inputs must never be

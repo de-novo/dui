@@ -606,6 +606,21 @@ impl Screens {
 
     /// Marks what the server's answers mean for each screen. The shown one tells itself what
     /// changed, but not whether an error that the server told it concerns it.
+    pub(super) fn waits_for_trace(&self) -> Vec<String> {
+        let known = self.known.iter();
+        known
+            .filter(|(_, screen)| screen.condition != Condition::Current)
+            .map(|(name, screen)| {
+                format!(
+                    "{name}:{}{}{}",
+                    if screen.condition == Condition::Loading { "loading" } else { "failed" },
+                    if screen.picture.is_some() { "+picture" } else { "" },
+                    if screen.is_unsure { "+unsure" } else { "" }
+                )
+            })
+            .collect()
+    }
+
     pub(super) fn compare(&mut self, shown: &str, answers: &ServedAnswers, revision: u64) {
         let over = self.mistakes.compare(&answers.now);
         self.doubts.learn(&answers.varied);
@@ -630,6 +645,15 @@ impl Screens {
                 screen.suspect(&self.doubts);
             }
             if (screen.condition.clone(), screen.is_unsure) != before {
+                let inputs = screen.inputs.iter();
+                let other = inputs.filter(|(input, answer)| {
+                    answers.now.get(*input).is_some_and(|new| new != *answer)
+                });
+                let other: Vec<_> = other.map(|(input, _)| input.url.clone()).collect();
+                super::rest::trace(&format!(
+                    "CHANGE {name} {:?} -> {:?} unsure={} other={other:?}",
+                    before.0, screen.condition, screen.is_unsure
+                ));
                 screen.revision = revision;
             }
         }
