@@ -34,9 +34,9 @@ mod tests;
 mod together;
 
 pub use dui_remote_cache::{
-    DOCUMENT_ORIGIN, MAX_CACHE_BYTES, MAX_IMAGE_BYTES, RemoteResource, RequestMode, cache_root, cached, cached_blob,
-    held, holds_blob, mime_essence, normalize_url, offline, public_ip, set_offline, store,
-    store_blob, stylesheet_content_type_refused,
+    DOCUMENT_ORIGIN, MAX_CACHE_BYTES, MAX_IMAGE_BYTES, RemoteResource, RequestMode, cache_root,
+    cached, cached_blob, held, holds_blob, mime_essence, normalize_url, offline, public_ip,
+    set_offline, store, store_blob, stylesheet_content_type_refused,
 };
 pub use stylesheet::{FetchedStylesheet, StylesheetIntake, fetch_stylesheet};
 pub use together::{MAX_AT_ONCE, MAX_AT_ONCE_PER_HOST, Wanted, fetch_all};
