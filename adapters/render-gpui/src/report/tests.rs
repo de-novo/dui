@@ -918,3 +918,46 @@ fn an_unknown_position_or_inset_of_a_sticky_or_fixed_box_is_reported() {
         assert_eq!(names(&word(scheme), &zero), []);
     }
 }
+
+#[test]
+fn an_unknown_value_is_reported_by_its_name_and_reason() {
+    // dui draws the element without the value, so the picture alone does not say what is missing.
+    let missing = |tag: &str, property: &str| {
+        let open = json!({"kind":"unresolved","text":"var(--open)","reason":"not proven"});
+        let model = json!({
+            "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+            "components":[{"root":{"kind":"element","id":"box","tag":tag,
+                "style":[{"property":property,"value":open}],
+                "children":[{"kind":"text","id":"words","value":"Words"}]}}]
+        });
+        !reported(&model)
+            .iter()
+            .any(|(name, reason)| name == property && reason.contains("not proven"))
+    };
+    let of_a_box = [
+        "background",
+        "color",
+        "width",
+        "display",
+        "visibility",
+        "outlineStyle",
+        "outlineColor",
+        "overflowWrap",
+        "transform",
+        "transformOriginX",
+        "gridAutoFlow",
+        "columnCount",
+        "fontSize",
+        "lineHeight",
+        "opacity",
+    ];
+    let silent = |tag: &'static str, all: &[&'static str]| {
+        let left = all.iter().copied().filter(|name| missing(tag, name));
+        left.collect::<Vec<_>>()
+    };
+    assert_eq!(silent("div", &of_a_box), Vec::<&str>::new());
+    let of_an_image = ["replacedContentFit", "replacedContentPosition", "height"];
+    assert_eq!(silent("img", &of_an_image), Vec::<&str>::new());
+    assert_eq!(silent("a", &["color"]), Vec::<&str>::new());
+    assert_eq!(silent("li", &["listStyleType"]), Vec::<&str>::new());
+}
