@@ -62,6 +62,8 @@ pub enum LiveCondition {
     #[default]
     Loading,
     Current,
+    /// The picture is what the server has, without the content of some elements.
+    Incomplete(String),
     /// The page of the screen is still being opened, and a file was saved since.
     Opening(String),
     /// The page took in a change and computes for long already.
@@ -80,6 +82,7 @@ impl LiveCondition {
         match answer["condition"].as_str()? {
             "loading" => Some(Self::Loading),
             "current" => Some(Self::Current),
+            "incomplete" => Some(Self::Incomplete(reason())),
             "opening" => Some(Self::Opening(reason())),
             "computing" => Some(Self::Computing),
             "silent" => Some(Self::Silent(reason())),
@@ -93,6 +96,7 @@ impl LiveCondition {
         match self {
             Self::Loading => "loading",
             Self::Current => "current",
+            Self::Incomplete(_) => "incomplete",
             Self::Opening(_) => "opening",
             Self::Computing => "computing",
             Self::Silent(_) => "silent",
@@ -304,9 +308,11 @@ impl Viewer {
         match &entry.cannot_follow {
             Some(reason) => Some(LiveNotice::cannot_follow(reason)),
             None => {
-                let frame = card.frame.as_ref().ok();
                 let live = self.live.notice(card.id());
-                live.or_else(|| LiveNotice::no_component(frame?))
+                match &card.frame {
+                    Ok(frame) => LiveNotice::over(live, frame),
+                    Err(_) => live,
+                }
             }
         }
     }
@@ -323,7 +329,7 @@ impl Viewer {
 
     /// The words for `card` while it is too narrow for its notice.
     pub(super) fn short_notice(&self, card: &Card) -> Option<&'static str> {
-        self.live.notice(card.id())?.short_title()
+        self.notice_on(card)?.short_title()
     }
 
     /// The title of the notice on `card`, and all lines of its reason.

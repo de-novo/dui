@@ -97,6 +97,11 @@ fn no_component(model: &Value) -> Option<String> {
 }
 
 impl Card {
+    /// The elements whose content is missing in the picture, a line for each kind.
+    pub fn undrawn(&self) -> &[String] {
+        &self.layout.undrawn
+    }
+
     /// Lay out the first component of `model`, the screen, in `env`. With `files`, images
     /// come only from them; without, from `env.asset_dir`.
     pub fn lay_out(

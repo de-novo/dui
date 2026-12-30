@@ -64,6 +64,8 @@ pub enum LiveNotice {
     Measuring,
     /// The same picture, and why no final one came.
     Partial(Vec<String>),
+    /// The picture is what the page has now, without the content of these elements.
+    Incomplete(Vec<String>),
     /// The page of the screen is not open yet, so a saved file does not show.
     Opening(Vec<String>),
     /// The page took in a change and is not at rest yet.
@@ -92,12 +94,41 @@ impl LiveNotice {
         Some(Self::NotShown(lines(reason)))
     }
 
+    /// What to say over `card`, about which the server says `live`. A picture without the content
+    /// of an element never stands there as if it were the whole page.
+    pub fn over(live: Option<Self>, card: &Card) -> Option<Self> {
+        Self::with_undrawn(live.or_else(|| Self::no_component(card)), card.undrawn())
+    }
+
+    fn with_undrawn(said: Option<Self>, undrawn: &[String]) -> Option<Self> {
+        if undrawn.is_empty() {
+            return said;
+        }
+        let Some(mut said) = said else {
+            return Some(Self::Incomplete(undrawn.to_vec()));
+        };
+        match &mut said {
+            // Another picture comes.
+            Self::Loading | Self::Measuring | Self::Computing => {}
+            Self::Partial(reason)
+            | Self::Incomplete(reason)
+            | Self::Opening(reason)
+            | Self::Silent(reason)
+            | Self::Old(reason)
+            | Self::Preview(reason)
+            | Self::NotShown(reason)
+            | Self::Unbuilt(reason) => reason.extend_from_slice(undrawn),
+        }
+        Some(said)
+    }
+
     /// A few words, the ones that matter first: a small card has room for about 28 letters.
     pub fn title(&self) -> &'static str {
         match self {
             Self::Loading => "Old, loading the change",
             Self::Measuring => "Not final, still measuring",
             Self::Partial(_) => "Not final: a part is missing",
+            Self::Incomplete(_) => "Incomplete: content missing",
             Self::Opening(_) => "Still opening",
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",
@@ -108,10 +139,21 @@ impl LiveNotice {
         }
     }
 
-    /// What a card says that is too narrow for the title. A picture that is not final never
-    /// stands there without a word.
+    /// What a card says that is too narrow for the title. A picture that is not final or not
+    /// complete never stands there without a word.
     pub fn short_title(&self) -> Option<&'static str> {
-        matches!(self, Self::Measuring | Self::Partial(_)).then_some("Not final")
+        match self {
+            Self::Measuring | Self::Partial(_) => Some("Not final"),
+            Self::Incomplete(_) => Some("Incomplete"),
+            Self::Loading
+            | Self::Opening(_)
+            | Self::Computing
+            | Self::Silent(_)
+            | Self::Old(_)
+            | Self::Preview(_)
+            | Self::NotShown(_)
+            | Self::Unbuilt(_) => None,
+        }
     }
 
     /// The part of the reason that a card has room for.
@@ -125,6 +167,7 @@ impl LiveNotice {
         match self {
             Self::Loading | Self::Measuring | Self::Computing => &[],
             Self::Partial(reason)
+            | Self::Incomplete(reason)
             | Self::Opening(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
@@ -265,7 +308,9 @@ impl LiveScreens {
             LiveCondition::Loading | LiveCondition::Opening(_) | LiveCondition::Computing => {
                 return None;
             }
-            LiveCondition::Current | LiveCondition::Silent(_) => true,
+            LiveCondition::Current | LiveCondition::Incomplete(_) | LiveCondition::Silent(_) => {
+                true
+            }
             LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
         };
         live.number.map(|number| (number, current))
@@ -300,6 +345,7 @@ impl LiveScreen {
     fn condition(&self) -> LiveCondition {
         match &self.said {
             LiveCondition::Current
+            | LiveCondition::Incomplete(_)
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
             | LiveCondition::Silent(_)
@@ -308,6 +354,7 @@ impl LiveScreen {
                 LiveCondition::Loading
             }
             LiveCondition::Current
+            | LiveCondition::Incomplete(_)
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
             | LiveCondition::Silent(_) => {
@@ -361,6 +408,7 @@ impl LiveScreen {
         let condition = self.condition();
         let reason = match &condition {
             LiveCondition::Failed(reason)
+            | LiveCondition::Incomplete(reason)
             | LiveCondition::Opening(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
@@ -389,7 +437,10 @@ impl LiveScreen {
             return Some(not_final(condition));
         }
         match condition {
-            LiveCondition::Current => self.shows_older().then_some(LiveNotice::Loading),
+            // The picture itself knows what it does not have.
+            LiveCondition::Current | LiveCondition::Incomplete(_) => {
+                self.shows_older().then_some(LiveNotice::Loading)
+            }
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
             LiveCondition::Computing => Some(LiveNotice::Computing),
@@ -410,9 +461,10 @@ impl LiveScreen {
 /// none of them current, but one can stand there until the final picture is painted.
 fn not_final(condition: LiveCondition) -> LiveNotice {
     match condition {
-        LiveCondition::Loading | LiveCondition::Current | LiveCondition::Computing => {
-            LiveNotice::Measuring
-        }
+        LiveCondition::Loading
+        | LiveCondition::Current
+        | LiveCondition::Incomplete(_)
+        | LiveCondition::Computing => LiveNotice::Measuring,
         LiveCondition::Opening(reason)
         | LiveCondition::Silent(reason)
         | LiveCondition::Failed(reason)
@@ -437,6 +489,7 @@ mod tests {
             LiveNotice::Loading,
             LiveNotice::Measuring,
             LiveNotice::Partial(Vec::new()),
+            LiveNotice::Incomplete(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
@@ -492,6 +545,29 @@ mod tests {
         );
         assert_eq!(picture(LiveCondition::Loading, None).notice(), None);
         assert_eq!(picture(LiveCondition::Current, Some(4)).notice(), None);
+    }
+
+    #[test]
+    fn missing_content_is_named_whatever_else_is_said_about_the_page() {
+        let undrawn = ["<x-card>: its content is missing".to_owned()];
+        let over = |said| LiveNotice::with_undrawn(said, &undrawn);
+        let incomplete = LiveNotice::Incomplete(undrawn.to_vec());
+        assert_eq!(over(None), Some(incomplete));
+        assert_eq!(LiveNotice::with_undrawn(None, &[]), None);
+        let silent = LiveNotice::Silent(vec!["a.css was saved".to_owned()]);
+        let both = vec!["a.css was saved".to_owned(), undrawn[0].clone()];
+        assert_eq!(over(Some(silent)), Some(LiveNotice::Silent(both)));
+        assert_eq!(over(Some(LiveNotice::Loading)), Some(LiveNotice::Loading));
+
+        let said = LiveCondition::Incomplete(undrawn[0].clone());
+        let screen = LiveScreen {
+            said,
+            number: Some(4),
+            ..LiveScreen::default()
+        };
+        let report = screen.report("home");
+        assert_eq!(report["condition"], "incomplete");
+        assert_eq!(report["reason"], undrawn[0]);
     }
 
     #[test]
