@@ -391,22 +391,30 @@ extern "C" fn find() {
 extern "C" fn place(id: u32) {
     answer(crate::place(id));
 }
+/// What the host asks of its own objects cannot be wrong for the page. Such an error is ours, and
+/// without the name of an exception it ends the run.
+fn own(value: Answer) -> Answer {
+    value.map_err(|error| match error.strip_prefix("TypeError: ") {
+        Some(error) => format!("indexes or names of an object: {error}"),
+        None => error,
+    })
+}
 #[unsafe(no_mangle)]
 extern "C" fn length(id: u32) {
-    answer(lists::length(id).map(Value::from));
+    answer(own(lists::length(id).map(Value::from)));
 }
 #[unsafe(no_mangle)]
 extern "C" fn at(id: u32, index: usize) {
-    answer(lists::at(id, index));
+    answer(own(lists::at(id, index)));
 }
 /// Slot 0 has the name of a property that is no member.
 #[unsafe(no_mangle)]
 extern "C" fn named(id: u32) {
-    answer(text(0).and_then(|name| lists::named(id, &name)));
+    answer(own(text(0).and_then(|name| lists::named(id, &name))));
 }
 #[unsafe(no_mangle)]
 extern "C" fn names(id: u32) {
-    answer(lists::names(id));
+    answer(own(lists::names(id)));
 }
 /// Slot 0 has the name and slot 1 the new value.
 #[unsafe(no_mangle)]

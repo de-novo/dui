@@ -276,6 +276,29 @@ fn a_field_that_gets_disabled_loses_the_focus_later() {
 }
 
 #[test]
+fn a_form_and_a_select_have_the_indexes_and_names_of_their_controls() {
+    start(
+        "<form><input id=mail><p><button name=send></button></p></form><select name=size form=x><optgroup><option>S<option>M</optgroup></select><input type=radio name=a form=f><input type=radio name=a form=f><form id=f></form>",
+    );
+    let (form, select) = (query("form"), query("select"));
+    assert_eq!(lists::length(form), Ok(2));
+    assert_eq!(lists::at(form, 1), Ok(Value::Object(query("button"))));
+    assert_eq!(lists::at(form, 2), Ok(Value::Undefined));
+    assert_eq!(
+        lists::named(form, "mail"),
+        Ok(Value::Object(query("input")))
+    );
+    assert_eq!(lists::named(form, "size"), Ok(Value::Undefined));
+    assert_eq!(
+        lists::names(form),
+        Ok(Value::Texts(vec!["mail".into(), "send".into()]))
+    );
+    assert_eq!(lists::length(select), Ok(2));
+    assert_eq!(lists::at(select, 0), Ok(Value::Object(query("option"))));
+    let several = lists::named(query("#f"), "a");
+    assert!(several.is_err_and(|error| error.contains("RadioNodeList")));
+}
+#[test]
 fn the_history_keeps_its_states() {
     start("");
     let state = Value::Held(9);

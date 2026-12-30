@@ -139,6 +139,17 @@ impl Dom {
         self.lists.insert(key, list);
         list
     }
+    /// The list whose indexes and names an object of the page has: its own, the controls of a form
+    /// or the options of a select.
+    fn listed(&mut self, id: u32) -> u32 {
+        if self.is(id, "form") {
+            self.live(id, What::Controls)
+        } else if self.is(id, "select") {
+            self.live(id, What::Options)
+        } else {
+            id
+        }
+    }
     fn list(&self, id: u32) -> Answer<&List> {
         match self.object(id) {
             Some(Object::List(list)) => Ok(list),
@@ -277,6 +288,7 @@ impl Dom {
         if let Some(Object::Storage(entries)) = self.object(id) {
             return Ok(entries.iter().map(|(key, _)| key.clone()).collect());
         }
+        let id = self.listed(id);
         let list = self.list(id)?;
         let node = list.node;
         Ok(match list.what {
@@ -325,6 +337,7 @@ pub fn length(id: u32) -> Answer<usize> {
         if let Some(queries) = dom.queries(id) {
             return Ok(queries?.len());
         }
+        let id = dom.listed(id);
         match dom.list(id)?.what {
             What::Tokens(_) => Ok(dom.tokens(id)?.2.len()),
             _ => Ok(dom.items(id)?.len()),
@@ -350,6 +363,7 @@ pub fn at(id: u32, index: usize) -> Answer {
         if let Some(queries) = dom.queries(id) {
             return Ok(text(queries?.get(index)));
         }
+        let id = dom.listed(id);
         match dom.list(id)?.what {
             What::Tokens(_) => Ok(text(dom.tokens(id)?.2.get(index))),
             _ => Ok(dom
@@ -369,6 +383,7 @@ pub fn named(id: u32, name: &str) -> Answer {
             let own = entries.iter().find(|(key, _)| key == name);
             return Ok(own.map_or(Value::Undefined, |(_, value)| value.as_str().into()));
         }
+        let id = dom.listed(id);
         let Ok(list) = dom.list(id) else {
             return Ok(Value::Undefined);
         };
@@ -432,10 +447,16 @@ impl Dom {
                 .is_ok_and(|v| v == Some(name))
         };
         let html = |id: &u32| self.element(*id).is_ok_and(|e| e.namespace == HTML);
-        let found = items
-            .iter()
-            .find(|id| own(id, "id") || (html(id) && own(id, "name")));
-        Ok(found.copied().filter(|_| !name.is_empty()))
+        if name.is_empty() {
+            return Ok(None);
+        }
+        let found = |id: &&u32| own(id, "id") || (html(id) && own(id, "name"));
+        let mut found = items.iter().filter(found);
+        let first = found.next();
+        if self.list(id)?.what == What::Controls && found.next().is_some() {
+            return super::missing("RadioNodeList of the controls with one name");
+        }
+        Ok(first.copied())
     }
 }
 pub fn names(id: u32) -> Answer {
