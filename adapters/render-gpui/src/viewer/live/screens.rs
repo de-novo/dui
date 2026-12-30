@@ -65,6 +65,8 @@ pub enum LiveNotice {
     Silent(Vec<String>),
     /// The last change does not show.
     Old(Vec<String>),
+    /// The page used up its processor time. It can be opened again.
+    TimeLimit { seconds: u64, reason: Vec<String> },
     /// The saved preview stands in for a local execution that is unavailable.
     Preview(Vec<String>),
     /// There is no picture of what the server has for this screen.
@@ -79,6 +81,17 @@ impl LiveNotice {
         Self::NotShown(lines(reason))
     }
 
+    /// dui cannot tell a slow computer from a script without an end.
+    fn time_limit(seconds: u64) -> Self {
+        let used = format!("The page used the full {seconds} s of processor time.");
+        let slow = "This computer may be too slow right now,".to_owned();
+        let endless = "or a script of the page does not end.".to_owned();
+        Self::TimeLimit {
+            seconds,
+            reason: vec![used, slow, endless],
+        }
+    }
+
     /// A few words, the ones that matter first: a small card has room for about 28 letters.
     pub fn title(&self) -> &'static str {
         match self {
@@ -87,6 +100,7 @@ impl LiveNotice {
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",
             Self::Old(_) => "Old: last change not shown",
+            Self::TimeLimit { .. } => "Over time limit: try again",
             Self::Preview(_) => "Saved preview",
             Self::NotShown(_) => "Current page not drawn",
             Self::Unbuilt(_) => "Maybe old: source is newer",
@@ -106,6 +120,7 @@ impl LiveNotice {
             Self::Opening(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
+            | Self::TimeLimit { reason, .. }
             | Self::Preview(reason)
             | Self::NotShown(reason)
             | Self::Unbuilt(reason) => reason,
@@ -244,7 +259,9 @@ impl LiveScreens {
                 return None;
             }
             LiveCondition::Current | LiveCondition::Silent(_) => true,
-            LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
+            LiveCondition::Failed(_)
+            | LiveCondition::TimeLimit { .. }
+            | LiveCondition::Unbuilt(_) => false,
         };
         live.number.map(|number| (number, current))
     }
@@ -292,9 +309,10 @@ impl LiveScreen {
                 let refused = self.refused.clone().map(LiveCondition::Failed);
                 refused.unwrap_or_else(|| self.said.clone())
             }
-            LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => {
-                self.said.clone()
-            }
+            LiveCondition::Loading
+            | LiveCondition::Failed(_)
+            | LiveCondition::TimeLimit { .. }
+            | LiveCondition::Unbuilt(_) => self.said.clone(),
         }
     }
 
@@ -330,6 +348,7 @@ impl LiveScreen {
         let condition = self.condition();
         let reason = match &condition {
             LiveCondition::Failed(reason)
+            | LiveCondition::TimeLimit { reason, .. }
             | LiveCondition::Opening(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
@@ -364,6 +383,7 @@ impl LiveScreen {
             {
                 Some(LiveNotice::Preview(lines(&reason)))
             }
+            LiveCondition::TimeLimit { seconds, .. } => Some(LiveNotice::time_limit(seconds)),
             LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
@@ -390,6 +410,7 @@ mod tests {
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
+            LiveNotice::time_limit(10),
             LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
@@ -420,6 +441,18 @@ mod tests {
             picture(LiveCondition::Loading, Some(4)).notice(),
             Some(LiveNotice::Loading)
         );
+        let slow = json!({"condition": "failed", "timeLimitMs": 10000,
+            "reason": "cpu time 10020 ms exceeds the 10000 ms work budget"});
+        let slow = LiveCondition::parse(&slow).expect("a condition");
+        for number in [None, Some(4)] {
+            let notice = picture(slow.clone(), number).notice().expect("a notice");
+            assert_eq!(notice.title(), "Over time limit: try again");
+            assert_eq!(
+                notice.reason().join(" "),
+                "The page used the full 10 s of processor time. This computer may be too slow \
+                 right now, or a script of the page does not end."
+            );
+        }
         let saved = || "a.css was saved".to_owned();
         let opening = picture(LiveCondition::Opening(saved()), Some(4)).notice();
         assert_eq!(opening, Some(LiveNotice::Opening(vec![saved()])));

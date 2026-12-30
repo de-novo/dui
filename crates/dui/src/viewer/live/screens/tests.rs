@@ -208,6 +208,25 @@ fn a_failed_screen_waits_for_another_answer() {
 }
 
 #[test]
+fn only_a_page_that_used_up_its_processor_time_ran_out_of_time() {
+    let mut screens = screens();
+    let slow = "timeout-exceeded: cpu time 10020 ms exceeds the 10000 ms work budget";
+    let silent = "timeout-exceeded: wall-clock backstop 60000 ms reached with 5 ms cpu time";
+    for (name, reason, limit) in [
+        ("a", slow, json!(10000)),
+        ("b", silent, Value::Null),
+        ("c", "throws", Value::Null),
+    ] {
+        assert!(!screens.ran_out_of_time(name));
+        screens.finish(name, outcome(Err(reason), &[]), 5);
+        assert_eq!(screens.ran_out_of_time(name), name == "a", "{reason}");
+        let report = screens.report(None);
+        let card = report.iter().find(|card| card["screen"] == name);
+        assert_eq!(card.expect("the card")["timeLimitMs"], limit);
+    }
+}
+
+#[test]
 fn the_nearest_waiting_screen_comes_first() {
     let names = ["a", "b", "c", "d", "e"].map(str::to_owned).to_vec();
     let mut screens = Screens::new(names, 1);

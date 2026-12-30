@@ -635,13 +635,20 @@ impl Viewer {
         self.live_at(400)
     }
 
+    /// Asks for another try of the shown card.
+    pub(super) fn try_again(&self) -> Value {
+        self.get(&(self.address_at(400) + "&tries=1"))
+    }
+
     pub(super) fn live_at(&self, width: u32) -> Value {
+        self.get(&self.address_at(width))
+    }
+
+    fn address_at(&self, width: u32) -> String {
         let run = &self.run;
         let screen = self.screen.borrow();
         let name = self.name;
-        let query =
-            format!("/api/live?run={run}&screen={screen}&width={width}&height=300&viewer={name}");
-        self.get(&query)
+        format!("/api/live?run={run}&screen={screen}&width={width}&height=300&viewer={name}")
     }
 
     /// All cards, with the selected one shown.

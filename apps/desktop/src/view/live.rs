@@ -20,6 +20,8 @@ pub(super) struct Live {
     entry: ProjectEntry,
     width: u32,
     screens: LiveScreens,
+    /// How often somebody wanted another try of a screen that used up its processor time.
+    tries: u64,
     /// By the name of the screen in the model.
     pictures: BTreeMap<String, Picture>,
     /// Only the selected card can report a completed paint in this window.
@@ -46,6 +48,7 @@ impl Live {
             entry,
             width: 0,
             screens: LiveScreens::default(),
+            tries: 0,
             pictures: BTreeMap::new(),
             visible: Default::default(),
         }
@@ -224,6 +227,12 @@ impl DuiDesktopView {
         live.screens.notice(&name)
     }
 
+    pub(super) fn try_again(&mut self) {
+        if let Some(live) = &mut self.live {
+            live.tries += 1;
+        }
+    }
+
     /// What the server showed at the size of the shown screen, which it forgets at another width.
     fn live_at_its_size(&mut self) -> Option<(&mut Live, (u32, u32))> {
         let size = self.live_query()?.viewport;
@@ -309,7 +318,7 @@ impl LiveView for DuiDesktopView {
         Some(LiveQuery {
             entry: live.entry.clone(),
             state: None,
-            selection: 0,
+            selection: live.tries,
             viewport: (width, viewport_height(width)),
             screen: model_name(self.run_models.get(&run.id)?, screen)?,
         })

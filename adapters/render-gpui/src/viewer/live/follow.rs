@@ -551,7 +551,9 @@ fn address(query: &LiveQuery, viewer: &str, since: Option<u64>) -> String {
     let viewer = if query.entry.built_execution {
         String::new()
     } else {
-        format!("&viewer={}", encoded(viewer))
+        let tries = Some(query.selection).filter(|tries| *tries > 0);
+        let tries = tries.map(|tries| format!("&tries={tries}"));
+        format!("&viewer={}{}", encoded(viewer), tries.unwrap_or_default())
     };
     let since = since.map(|since| format!("&since={since}"));
     let state = query
@@ -623,6 +625,10 @@ mod tests {
         query.entry.built_execution = false;
         next.entry.built_execution = false;
         assert!(query.same_run(&next));
+        query.selection = 0;
+        assert!(!address(&query, "window", None).contains("tries"));
+        query.selection = 1;
+        assert!(address(&query, "window", None).ends_with("&viewer=window&tries=1"));
         let url = address(&query, "view & 1", None);
         assert!(!url.contains("&state="));
         assert!(url.ends_with("&viewer=view%20%26%201"));

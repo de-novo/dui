@@ -107,6 +107,7 @@ impl UiLang {
             (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
             (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
             (Self::Ko, LiveNotice::Old(_)) => "이전 화면: 변경 반영 안 됨",
+            (Self::Ko, LiveNotice::TimeLimit { .. }) => "시간 제한 초과: 다시 시도",
             (Self::Ko, LiveNotice::Preview(_)) => "저장된 미리보기",
             (Self::Ko, LiveNotice::NotShown(_)) => "현재 페이지를 그리지 못함",
             (Self::Ko, LiveNotice::Unbuilt(_)) => "이전일 수도: 새 소스 있음",
@@ -115,10 +116,30 @@ impl UiLang {
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
             (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
             (Self::ZhCn, LiveNotice::Old(_)) => "旧画面：最后更改未显示",
+            (Self::ZhCn, LiveNotice::TimeLimit { .. }) => "超过时间限制：请重试",
             (Self::ZhCn, LiveNotice::Preview(_)) => "已保存的预览",
             (Self::ZhCn, LiveNotice::NotShown(_)) => "未能绘制当前页面",
             (Self::ZhCn, LiveNotice::Unbuilt(_)) => "可能是旧画面：有更新的源码",
         }
+    }
+
+    /// The reason of a notice. dui has words of its own for the time limit only; the others come from
+    /// the server or the page.
+    pub fn live_reason(self, notice: &LiveNotice) -> Vec<String> {
+        let words = match (self, notice) {
+            (Self::Ko, LiveNotice::TimeLimit { seconds, .. }) => [
+                format!("페이지가 프로세서 시간 {seconds}초를 모두 썼습니다."),
+                "지금 이 컴퓨터가 너무 느리거나,".to_owned(),
+                "페이지의 스크립트가 끝나지 않는 것일 수 있습니다.".to_owned(),
+            ],
+            (Self::ZhCn, LiveNotice::TimeLimit { seconds, .. }) => [
+                format!("页面用完了 {seconds} 秒处理器时间。"),
+                "这台电脑现在可能太慢，".to_owned(),
+                "或者页面的某个脚本不会结束。".to_owned(),
+            ],
+            _ => return notice.reason().to_vec(),
+        };
+        words.to_vec()
     }
 
     /// How many elements of a screen changed, as its badge says it.
@@ -145,6 +166,7 @@ pub struct Strings {
     pub diff_title: &'static str,
     pub before_capture: &'static str,
     pub after_capture: &'static str,
+    pub try_again: &'static str,
     pub refresh: &'static str,
     pub workspace_empty: &'static str,
     pub widths: &'static str,
@@ -249,6 +271,7 @@ static EN: Strings = Strings {
     diff_title: "Capture diff",
     before_capture: "Before capture",
     after_capture: "After capture",
+    try_again: "Try again",
     refresh: "Refresh",
     workspace_empty: "No captures in ~/.dui/dui.db yet.",
     widths: "Widths",
@@ -345,6 +368,7 @@ static KO: Strings = Strings {
     diff_title: "캡처 변경 비교",
     before_capture: "이전 캡처",
     after_capture: "이후 캡처",
+    try_again: "다시 시도",
     refresh: "새로고침",
     workspace_empty: "~/.dui/dui.db에 저장된 캡처가 없습니다.",
     widths: "폭",
@@ -441,6 +465,7 @@ static ZH_CN: Strings = Strings {
     diff_title: "捕获差异",
     before_capture: "变更前捕获",
     after_capture: "变更后捕获",
+    try_again: "重试",
     refresh: "刷新",
     workspace_empty: "~/.dui/dui.db 中暂无捕获记录。",
     widths: "宽度",
@@ -535,6 +560,10 @@ mod tests {
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
+            LiveNotice::TimeLimit {
+                seconds: 10,
+                reason: Vec::new(),
+            },
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
         ];
