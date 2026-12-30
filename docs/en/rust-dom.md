@@ -50,6 +50,8 @@ The switch goes in three pull requests:
 | `adapters/rust-dom`: `replaced.mts`, `engine/{utils,interfaces,hooks,implementation,environment,reactions}.mts` | 7 | 344 |
 
 - `network/served-resources.mts` moves to Rust first, under #2930. Then this list loses it.
+- **What stays:** about 19,850 lines. At `a43a4d2ee` they were 16,268 lines of host code and 3,602 lines of logic. Of the host code, up to 5,793 lines read or change elements and can follow once the document is in Rust. 6,075 are classes and callbacks that the page calls, 2,937 use Node, `vm` or V8's memory, and 1,463 only pass values to Rust rules ([list](https://github.com/de-novo/dui/issues/2930#issuecomment-8204841069)).
+- **#2930 takes** `XMLHttpRequest` (546 lines) and `fetch` whole, and about 475 lines of logic that both documents call. For timers and the clock it found no gain. So most of the 19,850 lines stay after the switch, and what follows has to be decided part by part.
 - The npm package jsdom goes with everything that only it needs. The bundled worker is 9.0 MB with jsdom and 7.2 MB without.
 - A Rust rule in `adapters/browserless-execute/rules` that only a deleted file calls goes too, unless `dui-dom` calls it.
 
@@ -98,19 +100,53 @@ Not built unless a screen reaches them: `createRange`, `FontFace` and `document.
 
 ### Tests that leave the count
 
-392 of 636 page tests pass, 244 fail. The groups are counted by what the source of each test uses, so they are close, not exact. **Proposal for the maintainer's table of removals.** The tests stay for jsdom until it goes. The pull request that takes them out lists each by name.
+392 of 636 page tests pass, 244 fail. The groups are counted by what the source of each test uses, so they are close, not exact. **Proposal for the maintainer's table of removals.** The tests stay for jsdom until it goes. The pull request that takes them out lists each by name. Nothing leaves before that decision.
 
-| Group | Failing | Does a screen need it? | Proposal |
+| Group | Failing | Does a screen of the ten apps need it? | Proposal |
 |---|---:|---|---|
-| Workers | 78 | No screen of the ten starts one at rest | Not built. All leave the count |
-| Windows of frames | 54 | No screen reads the window of a frame | Not built. 26 test only frames and leave. The other 28 test something else in every window: they keep the main window and lose the frame |
+| Workers | 78 | None starts one at rest | Not built. All leave the count |
+| Windows of frames | 54 | None reads the window of a frame | Not built. 26 test only frames and leave. The other 28 test something else in every window: they keep the main window and lose the frame |
 | Blob, `File` and object URLs | 25 | Used for downloads and for files that a user picks. No selected state has one | Not built. All leave |
 | `FormData` | 14 | Part 5 needs the constructor. The `formdata` event and its order: no | About 3 stay, 11 leave |
-| Email, range, month | 15 | Part 4. Month: no | Month leaves |
-| Popovers | 12 | Part 6 | The stack of nested ones leaves unless a screen shows it |
+| Email, range, month | 15 | Part 4. Month: no | 7 for month leave |
+| Popovers | 12 | Part 6 | Stay. The order of nested ones is built last |
 | Shadow trees and slots | 15 | Part 3 | Stay |
-| Fonts | 5 | No page at rest asks | Leave, unless the second run shows one |
+| Fonts | 5 | No page at rest calls `FontFace` | Leave |
 | Others | 26 | Each is read one by one: update clients, sign-in, scrolling, text | Stay |
+
+**What a user loses.** One small page per row ran on both documents. On the document in Rust such a page does not draw something else: its run ends with the name of what is missing, and the card keeps the labelled static result.
+
+| Group | What dui draws today with jsdom | After it | |
+|---|---|---|---|
+| Worker | A page whose first content comes from a worker shows it. Also from a worker made of a `Blob` | The page has no executed result | **Changes a supported screen** ([docs](web-viewer.md)) |
+| `<iframe srcdoc>`, or a frame from the same server | An empty box. The content of a frame is not drawn | The same box | No change |
+| A script that writes into a frame and reads it back | The page around it shows what it read | No executed result | **Changes a screen that works today** |
+| Picture from a `blob:` address | Nothing. The report says `blob URL unavailable for images` | No executed result, so the rest of the page is missing too | **Changes the rest of such a page** |
+| Data read from a `blob:` address | The page shows it | No executed result | **Changes a supported screen** ([docs](web-viewer.md)) |
+| `formdata` event | A listener's entries are in the list | Part 5 has to refuse a page that listens, by name | **Changes a supported case** ([docs](web-viewer.md)) |
+| Month field as a number | `valueAsNumber` and stepping work | A script that reads it ends the run. The field itself is drawn | **Changes a supported case** ([docs](web-viewer.md)) |
+| `FontFace` in a script | The page goes on after `load()`. `document.fonts.ready` works on both | No executed result | **Changes a supported case** ([docs](web-viewer.md)) |
+
+**These rows need the maintainer's own decision.** "None of the ten apps needs it" does not answer them. The web corpus has to say how many of its pages each row meets, before the decision. A cheaper middle way exists for two of them: `new Worker` can fire the `error` event of a script that did not load, and an object URL can stay unanswered for a picture. Then the page goes on, and the report names the gap.
+
+### Time per part
+
+My own working time, from what comparable parts took, and rounds of checks of 10 to 20 minutes each. Rough, not a promise.
+
+| Part | Work | Rounds | Beside |
+|---|---|---:|---|
+| 1 custom elements | 1 to 2 h | 2 | 2, 4 |
+| 2 selectors and shorthands | 0.5 to 1 h | 1 to 2 | all |
+| 3 shadow trees | 2 to 4 h | 3 | 4, 5 |
+| 4 email, range, validity | 1 to 2 h | 2 | 1, 3 |
+| 5 `FormData` | 0.5 to 1 h | 1 to 2 | 1, 3, 6 |
+| 6 popovers | 1 to 2 h | 2 | 4, 5 |
+| 7 `<iframe>` | under 0.5 h | 1 | all |
+| 8 observers | 2 to 4 h | 3 | 1 to 7 |
+| One module with #2930 | 2 to 4 h, with its owner | 3 | 1 to 7 |
+| Cost of a change and of a new element | 1 to 3 h | 2 | 2, 4, 5 |
+
+1, 3, 6 and 7 follow each other in one lane. Not in the table: what the frameworks of section 7 and the web corpus still show. That is the largest unknown.
 
 ## 6. Limits
 
