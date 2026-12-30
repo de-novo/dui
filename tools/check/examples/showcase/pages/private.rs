@@ -28,7 +28,8 @@ impl Homes {
         let encoded =
             format!(r"(?:{START}|%3a|%2f)(?:%2f|%5c)+(?:home|users)(?:%2f|%5c)+{ACCOUNT}");
         let folder = r"(?:users|documents and settings)";
-        let drive = format!(r"[a-z]:[/\\]+{folder}[/\\]+{ACCOUNT}");
+        // One letter alone: `route:/users/new` names a screen.
+        let drive = format!(r"(?:^|[^\p{{L}}\p{{N}}])[a-z]:[/\\]+{folder}[/\\]+{ACCOUNT}");
         let shared =
             format!(r"(?:{START}|\\\\[^/\\\s]+(?:\\+[^/\\\s]+)?)\\+(?:home|{folder})\\+{ACCOUNT}");
         Ok(Self {

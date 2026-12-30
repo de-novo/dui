@@ -3,7 +3,7 @@ use crate::{Result, repository};
 use serde_json::{Value, json};
 use std::fs;
 
-const FORMS: [&str; 24] = [
+const FORMS: [&str; 26] = [
     "/home/ada",
     "/home/ada/app/src/main.ts",
     "/home/runner/work/app",
@@ -16,6 +16,8 @@ const FORMS: [&str; 24] = [
     "/root/app",
     "C:\\Users\\ada\\app",
     "c:/users/ada/app",
+    "file:c:/users/ada/app",
+    "see (D:\\Users\\ada)",
     "C:\\\\Users\\\\ada\\\\app",
     "C:\\Documents and Settings\\ada\\app",
     "\\\\host\\Users\\ada\\app",
@@ -47,6 +49,9 @@ fn a_home_folder_of_any_computer_is_found_and_other_text_is_not() -> Result {
         "https://example.com/home/news",
         "https://example.com/Users/ada",
         "/users/ada",
+        "/users/_",
+        "route:/users/_",
+        "route:/users/ada",
         "/home",
         "/home/",
         "/home/[id]",
