@@ -57,10 +57,10 @@ fn only_an_empty_page_that_is_loaded_once_waits_for_its_server() {
     // A server that says nothing leaves the page as it is.
     let html = load(pages::EMPTY, "").expect("page HTML");
     assert!(!html.contains("<p>"), "{html}");
-    let full = pages::EMPTY.replace("<body>", "<body><p>first</p>");
+    let full = pages::EMPTY.replace("<body>", "<body>first");
     let html = load(&full, "late").expect("page HTML");
     assert!(
-        html.contains("<p>first</p>") && !html.contains("late</p>"),
+        html.contains("first") && !html.contains("late</p>"),
         "{html}"
     );
 }

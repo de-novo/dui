@@ -35,7 +35,8 @@ const UNSEEN = "script, style, template, noscript, [hidden]";
 const DRAWN = "img, svg, canvas, video, iframe, input, textarea, select";
 
 function showsNothing(): boolean {
-  const all: any[] = [...(window.document.body?.querySelectorAll("*") ?? [])];
+  const { body } = window.document;
+  const all: any[] = body ? [body, ...body.querySelectorAll("*")] : [];
   const isText = (node: any) => node.nodeType === 3 && node.data.trim() !== "";
   return !all.some(
     (one) => (one.matches(DRAWN) || [...one.childNodes].some(isText)) && !one.closest(UNSEEN),
