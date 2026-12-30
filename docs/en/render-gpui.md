@@ -153,7 +153,7 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 ## Current cell result
 
 <!-- gpui-column:results:start -->
-The inventory is the one of the web column: **8941 cells**, which [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) derives from the model validator into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) (Google Chrome for Testing 161.0.8219.4, `--line-height 24`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
+The inventory is the one of the web column: **8941 cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) (Google Chrome for Testing 161.0.8219.4, `--line-height 24`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
 
 | Result | Cells |
 |---|---:|

@@ -3,7 +3,7 @@
 use super::*;
 pub(super) fn at_widget(platform: Js, widget: Js, around: Js) -> Outcome {
     let platforms = builtins::data("rules/input/app-tint.v1.json")?.field("platforms");
-    let input = enter("tint_observations", &[platforms, platform, widget])?;
+    let input = observations(platforms, platform, widget)?;
     if !truth(input) {
         return Ok(around);
     }
@@ -31,5 +31,50 @@ pub(super) fn at_widget(platform: Js, widget: Js, around: Js) -> Outcome {
         ("said", around.field("said")),
     ]);
     let change = appearance(text("tint"), request)?;
-    enter("tint_result", &[change, around])
+    Ok(tinted(change, around))
+}
+/// The declared inputs of a tint, and nothing for a platform without them.
+fn observations(rules: Js, platform: Js, widget: Js) -> Outcome {
+    if !own(rules, platform) {
+        return Ok(NONE);
+    }
+    let says = get(rules, platform).field("says");
+    let args = fresh();
+    for by in entries(says) {
+        for name in entries(by.field("arguments")) {
+            let source = member(widget, "arguments")?;
+            if truth(source) && own(source, name) {
+                set(args, name, get(source, name))
+            }
+        }
+    }
+    let paths = array();
+    for by in entries(says) {
+        for key in entries(by.field("facts")) {
+            append(paths, key)
+        }
+    }
+    Ok(object([("args", args), ("paths", paths)]))
+}
+
+/// What is around the widget after its own tint. Without one it stays the same record.
+fn tinted(change: Js, around: Js) -> Js {
+    if !truth(change) {
+        return around;
+    }
+    if change.yes("reset") {
+        return NONE;
+    }
+    let colors = change.field("colors");
+    let ambient = around.field("colors");
+    if change.yes("yields") {
+        let result = copy(around);
+        set(result, text("colors"), spread(colors, ambient));
+        result
+    } else {
+        object([
+            ("said", change.field("said")),
+            ("colors", spread(ambient, colors)),
+        ])
+    }
 }

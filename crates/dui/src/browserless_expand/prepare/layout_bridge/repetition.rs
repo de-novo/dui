@@ -56,27 +56,15 @@ impl LayoutBridge<'_> {
             return Ok(None);
         }
         let since = Instant::now();
-        let second = match (made, &self.known.given, &self.start) {
-            (Some(second), _, _) => second,
-            (None, None, _) => second_run::unmeasured(
+        let second = match (made, &self.known.given) {
+            (Some(second), _) => second,
+            (None, None) => second_run::unmeasured(
                 self.context,
                 self.source,
                 self.component,
                 self.input_provenance,
             ),
-            (None, Some(_), Some(seed))
-                if super::super::super::action_replay::exploring(&self.context.state) =>
-            {
-                seed.execute(
-                    self.context,
-                    self.source,
-                    self.component,
-                    self.input_provenance,
-                )
-                .map(|(output, _)| output)
-                .map_err(|failure| failure.reason)
-            }
-            (None, Some(given), _) => {
+            (None, Some(given)) => {
                 let bytes = serde_json::to_vec(given).map_err(internal)?;
                 fs::write(feedback_path, bytes).map_err(internal)?;
                 let routes = self.snapshot_routes(run);

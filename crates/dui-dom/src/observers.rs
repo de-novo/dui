@@ -1,12 +1,11 @@
 //! Mutation observers (DOM standard, section 4.3). The worker's own rules match the registrations.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, host, illegal};
+use super::{Dom, Object, dom, free::Names, host, illegal};
 use std::collections::{BTreeMap, BTreeSet};
 
 // The rest of the worker's file is its protocol with a DOM in JavaScript.
 #[path = "../../../adapters/browserless-execute/rules/observers/registrations.rs"]
-#[expect(dead_code, reason = "a node of this document is never collected")]
 mod registrations;
 use registrations::{Options, Registrations};
 
@@ -55,6 +54,37 @@ pub struct Record {
     namespace: Option<String>,
     old: Option<String>,
     lists: Option<[u32; 2]>,
+}
+impl Observer {
+    pub fn names(&self, names: &mut Names) {
+        let Self {
+            callback,
+            records,
+            is_own: _,
+        } = self;
+        names.held.push(*callback);
+        names.objects.extend(records);
+    }
+}
+impl Record {
+    pub fn names(&self, names: &mut Names) {
+        let Self {
+            target,
+            added,
+            removed,
+            previous,
+            next,
+            lists,
+            kind: _,
+            name: _,
+            namespace: _,
+            old: _,
+        } = self;
+        names.objects.push(*target);
+        names.objects.extend(added.iter().chain(removed));
+        names.objects.extend(previous.iter().chain(next));
+        names.objects.extend(lists.iter().flatten());
+    }
 }
 /// One mutation, before anyone observes it.
 pub struct Change(Record);
@@ -108,7 +138,27 @@ pub struct Agent {
     pending: [BTreeSet<Id>; 2],
     /// Without an observer no mutation needs a record.
     active: BTreeSet<Id>,
+    /// The nodes that a page asked an observer to watch, each with the observer.
+    targets: BTreeSet<(Id, Id)>,
     silent: bool,
+}
+impl Agent {
+    /// Those that have something to hear.
+    pub fn names(&self, names: &mut Names) {
+        names.objects.extend(self.pending.iter().flatten());
+    }
+    /// The observers of a node. It keeps them, and they do not keep it.
+    pub fn of(&self, node: Id) -> impl Iterator<Item = Id> {
+        let own = self.targets.range((node, 0)..=(node, Id::MAX));
+        own.map(|(_, observer)| *observer)
+    }
+    pub fn forget(&mut self, id: Id) {
+        self.registrations.forget(id);
+        self.registrations.disconnect(id);
+        self.active.remove(&id);
+        self.targets
+            .retain(|(node, observer)| *node != id && *observer != id);
+    }
 }
 
 impl Dom {
@@ -148,6 +198,8 @@ impl Dom {
         if recipients.is_empty() {
             return Ok(());
         }
+        // The observers of the worker share a record. No page can see that.
+        let mut shared = [None; 2];
         for (&observer, effect) in &recipients {
             let is_own = self.observer(observer)?.is_own;
             let pending = &mut self.observers.pending[usize::from(is_own)];
@@ -158,18 +210,25 @@ impl Dom {
             if *effect == Effect::Cleanup {
                 continue;
             }
-            let record = self.add(Object::Record(Record {
-                kind: record.kind,
-                target: record.target,
-                added: record.added.clone(),
-                removed: record.removed.clone(),
-                previous: record.previous,
-                next: record.next,
-                name: record.name.clone(),
-                namespace: record.namespace.clone(),
-                old: record.old.clone().filter(|_| *effect == Effect::IncludeOld),
-                lists: None,
-            }));
+            let has_old = *effect == Effect::IncludeOld;
+            let known = shared[usize::from(has_old)].filter(|_| is_own);
+            let record = known.unwrap_or_else(|| {
+                self.add(Object::Record(Record {
+                    kind: record.kind,
+                    target: record.target,
+                    added: record.added.clone(),
+                    removed: record.removed.clone(),
+                    previous: record.previous,
+                    next: record.next,
+                    name: record.name.clone(),
+                    namespace: record.namespace.clone(),
+                    old: record.old.clone().filter(|_| has_old),
+                    lists: None,
+                }))
+            });
+            if is_own {
+                shared[usize::from(has_old)] = Some(record);
+            }
             self.observer(observer)?.records.push(record);
         }
         Ok(())
@@ -229,6 +288,7 @@ fn observe(this: Id, arguments: &[Value]) -> Answer {
     dom(|dom| {
         dom.observers.registrations.observe(this, target, options);
         dom.observers.active.insert(this);
+        dom.observers.targets.insert((target, this));
     });
     Ok(Value::Undefined)
 }
@@ -236,6 +296,7 @@ fn disconnect(this: Id, _: &[Value]) -> Answer {
     dom(|dom| {
         dom.observers.registrations.disconnect(this);
         dom.observers.active.remove(&this);
+        dom.observers.targets.retain(|(_, own)| *own != this);
         dom.observer(this)?.records.clear();
         Ok(Value::Undefined)
     })

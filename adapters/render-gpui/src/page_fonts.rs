@@ -18,7 +18,9 @@ pub(crate) use registry::{colour_layers, formula_face, prepared_face, prepared_f
 pub(crate) use resolve::{
     Choice, Request, choose, is_alias, is_hidden, joins_neighboring_glyphs, prepared_for_text,
 };
-pub(crate) use system_font::{untracked as untracked_font, varied as varied_system_font};
+pub(crate) use system_font::{
+    NAME as SYSTEM_FONT, untracked as untracked_font, varied as varied_system_font,
+};
 
 use crate::{
     RenderEnv, RenderIssue,

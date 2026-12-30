@@ -107,6 +107,8 @@ struct WindowGlyphs<'w> {
     cx: &'w App,
     /// The model comes from web sources, which picks the font families as text does.
     web: bool,
+    /// The painted size of a pixel of the layout.
+    zoom: f32,
 }
 
 impl Glyphs for WindowGlyphs<'_> {
@@ -119,7 +121,7 @@ impl Glyphs for WindowGlyphs<'_> {
         let (runs, mut line, _) = super::system_ui::shape(
             self.window.text_system(),
             text,
-            &fragment.style,
+            (&fragment.style, self.zoom),
             self.web,
             None,
         );
@@ -712,8 +714,13 @@ impl SharedPainter<'_> {
             cull: None,
             resampled: false,
         };
-        let web = self.context.web;
-        let glyphs = &mut WindowGlyphs { window, cx, web };
+        let (web, zoom) = (self.context.web, self.scale);
+        let glyphs = &mut WindowGlyphs {
+            window,
+            cx,
+            web,
+            zoom,
+        };
         drawer.group(&mut out, of, steps, None, glyphs)?;
         if let Some(clips) = self.context.clips.get(&of.node.id) {
             let areas = clip_areas(self, of.node, clips);
@@ -810,6 +817,7 @@ impl SharedPainter<'_> {
                     window,
                     cx,
                     web: self.context.web,
+                    zoom: self.scale,
                 },
             )?;
             let mut out = Raster::new(local, device)?;
