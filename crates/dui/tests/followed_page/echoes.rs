@@ -183,7 +183,8 @@ fn a_map_that_fills_asks_for_no_screen_again_because_another_one_opened() {
         server.release(path);
     }
     println!("the selected screen was asked for: {asked:?}");
-    let [before, .., last] = asked[..] else {
+    // The first one can have begun to load before the open page listened.
+    let [_, before, .., last] = asked[..] else {
         panic!("{asked:?}");
     };
     assert_eq!(last, before, "others load still");

@@ -121,6 +121,16 @@ impl Turns {
         self.taking_in.is_some() && self.is_repeated
     }
 
+    /// The open page came to something without a word of the server: a clock of its own, or the rest
+    /// of what it took in before. False when a save can only be known by that.
+    pub(super) fn drew_by_itself(&mut self, now: Instant) -> bool {
+        let is_unasked = self.taking_in.is_none() && self.sees_saves;
+        if is_unasked {
+            self.answer(now, false);
+        }
+        is_unasked
+    }
+
     /// Whether the shown page takes in only answers to dui.
     pub(super) fn hears_only_answers(&self) -> bool {
         self.taking_in.is_some() && self.is_own

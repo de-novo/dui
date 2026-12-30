@@ -464,6 +464,16 @@ impl LiveState {
         self.take_as_word(now, !is_echo);
     }
 
+    /// The shown page came to its end for now, with or without a word of the server.
+    fn page_settled(&mut self) {
+        if self.page == Openness::Listening && self.turns.drew_by_itself(Instant::now()) {
+            self.screens.set_computing(None, self.revision);
+            self.screens.take_echo();
+        } else {
+            self.server_spoke();
+        }
+    }
+
     /// The server said only what it had said before, and the page is the same. The next question to
     /// the server would make it say that again, so this asks for no other one at once.
     fn server_repeated(&mut self) {

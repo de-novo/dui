@@ -665,6 +665,20 @@ mod tests {
     }
 
     #[test]
+    fn a_page_that_draws_by_itself_asks_for_one_look_and_is_no_news() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        let news = (state.last_news, state.turns.news());
+        for _ in 0..5 {
+            state.page_settled();
+        }
+        assert_eq!((state.last_news, state.turns.news()), news);
+        assert_eq!(state.turns.asked(), None);
+        let asked = until_rest(&mut state, Some("broken"), LiveState::page_settled);
+        assert_eq!((asked.looks, asked.loads.len()), (1, 0), "{asked:?}");
+    }
+
+    #[test]
     fn a_save_while_the_map_fills_reaches_every_screen() {
         for count in [10, 40] {
             for saved_after in [1, count / 2, count - 1] {

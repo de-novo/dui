@@ -593,7 +593,7 @@ impl<'a> Follower<'a> {
                 }
             }
         }
-        state.server_spoke();
+        state.page_settled();
     }
 }
 
