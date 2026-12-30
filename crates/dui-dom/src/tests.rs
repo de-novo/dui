@@ -1015,3 +1015,18 @@ fn form_entries_preserve_order_and_only_the_chosen_button() {
     let plain = new("FormData", &[Value::Object(form), Value::Undefined]);
     assert_eq!(call(plain, "has", &["b".into()]), Ok(false.into()));
 }
+
+#[test]
+fn successful_submission_dispatches_formdata_after_submit() {
+    start("<form><button>Send</button></form>");
+    let form = query("form");
+    listen(form, "submit", 11, Value::Undefined);
+    listen(form, "formdata", 12, Value::Undefined);
+    call(form, "requestSubmit", &[Value::Undefined]).expect("submit");
+    assert!(calls().starts_with("11:submit 12:formdata"));
+    listen(form, "submit", PREVENTS, Value::Undefined);
+    call(form, "requestSubmit", &[Value::Undefined]).expect("cancel submit");
+    assert!(!calls().contains("12:formdata"));
+    call(form, "submit", &[]).expect("direct submit");
+    assert!(calls().starts_with("12:formdata"));
+}

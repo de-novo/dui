@@ -139,6 +139,7 @@ const FIELDS: &[(&str, &str)] = &[
         "StorageEvent",
         "key:n:null newValue:n:null oldValue:n:null storageArea:o:null url:s:",
     ),
+    ("FormDataEvent", "formData:o:null"),
     ("SubmitEvent", "submitter:o:null"),
     ("CloseEvent", "code:u:0 reason:s: wasClean:b:false"),
     (
@@ -252,6 +253,14 @@ pub fn create(interface: &'static str, a: &[Value]) -> Answer {
                     event.fields.insert(at, value);
                 }
             }
+        }
+    }
+    if interface == "FormDataEvent" {
+        let data = position(interface, "formData")
+            .and_then(|field| event.fields.get(&field))
+            .and_then(Value::object);
+        if !data.is_some_and(|id| dom(|dom| matches!(dom.object(id), Some(Object::FormData(_))))) {
+            return Err("TypeError: Expected FormData.".into());
         }
     }
     Ok(Value::Object(dom(|dom| dom.add(Object::Event(event)))))
@@ -707,7 +716,7 @@ pub fn activate(id: u32, event: u32) -> Answer {
     Ok(Value::Undefined)
 }
 fn submit(form: u32, submitter: Option<u32>) -> Answer<()> {
-    if !dom(|dom| dom.is_connected(form)) {
+    if !super::forms::can_submit(form)? {
         return Ok(());
     }
     let unchecked = dom(|dom| {
@@ -726,7 +735,9 @@ fn submit(form: u32, submitter: Option<u32>) -> Answer<()> {
         true,
         true,
         &[("submitter", submitter.into())],
-    )? {
+    )? && super::forms::can_submit(form)?
+    {
+        super::forms::dispatch_entries(form, submitter)?;
         host()?.not_implemented("HTMLFormElement's requestSubmit() method");
     }
     Ok(())
@@ -810,7 +821,7 @@ pub const MEMBERS: &[Member] = &[
     Member("Document", "createEvent", "s", Call, old_create),
     Member("HTMLElement", "click", "", Call, |this, _| click(this)),
     Member("HTMLFormElement", "requestSubmit", "O", Call, request_submit),
-    Member("HTMLFormElement", "submit", "", Call, |this, _| { if dom(|dom| dom.is_connected(this)) { host()?.not_implemented("HTMLFormElement's submit() method"); } Ok(Value::Undefined) }),
+    Member("HTMLFormElement", "submit", "", Call, |this, _| { if super::forms::can_submit(this)? { super::forms::dispatch_entries(this, None)?; host()?.not_implemented("HTMLFormElement's submit() method"); } Ok(Value::Undefined) }),
     Member("Event", "type", "", Get, |this, _| read(this, |e| e.kind.as_str().into())),
     Member("Event", "target", "", Get, |this, _| read(this, |e| e.target.into())),
     Member("Event", "srcElement", "", Get, |this, _| read(this, |e| e.target.into())),

@@ -125,7 +125,8 @@ impl Table {
             actions: Vec::new(),
             lines: String::new(),
         };
-        for line in NAMES.lines() {
+        // The worker supplies FormDataEvent in addition to the generated jsdom names.
+        for line in NAMES.lines().chain(["FormDataEvent:Event formData"]) {
             let Some((head, members)) = line.split_once(' ') else {
                 if let Some((name, interface)) = line.split_once('=') {
                     let new = table.add(interface, name, rows.get(&(name, "", Kind::New)));

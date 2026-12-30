@@ -22,6 +22,8 @@ pub struct Control {
     // Sanitization can change a clean value without setting its dirty flag.
     dirty: bool,
     pub validity: Option<u32>,
+    /// Only on a form, during synchronous formdata dispatch.
+    pub constructing_entries: bool,
     error: String,
     checked: Option<bool>,
     indeterminate: bool,

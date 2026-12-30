@@ -32,7 +32,7 @@ impl Dom {
         })
     }
 
-    fn form_entries(&self, form: u32, submitter: Option<u32>) -> Answer<Entries> {
+    fn check_submitter(&self, form: u32, submitter: Option<u32>) -> Answer<()> {
         if !self.is(form, "form") {
             return Err("TypeError: Expected a form.".into());
         }
@@ -44,6 +44,10 @@ impl Dom {
                 return Err("NotFoundError: The submitter belongs to another form.".into());
             }
         }
+        Ok(())
+    }
+
+    fn form_entries(&self, form: u32, submitter: Option<u32>) -> Answer<Entries> {
         let mut entries = Vec::new();
         // form.elements omits image buttons. Include the submitter in tree order.
         for id in self.elements_below(self.root(form)) {
@@ -108,15 +112,49 @@ impl Dom {
     }
 }
 
+pub fn can_submit(form: u32) -> Answer<bool> {
+    dom(|dom| Ok(dom.is_connected(form) && !dom.element(form)?.control.constructing_entries))
+}
+
+/// Listeners see one live list. They can edit it and build lists for other forms.
+pub fn dispatch_entries(form: u32, submitter: Option<u32>) -> Answer<u32> {
+    let live = dom(|dom| {
+        if dom.element(form)?.control.constructing_entries {
+            return Err("InvalidStateError: Already constructing this form's entries.".to_owned());
+        }
+        let entries = dom.form_entries(form, submitter)?;
+        dom.element_mut(form)?.control.constructing_entries = true;
+        Ok(dom.add(Object::FormData(entries)))
+    })?;
+    let sent = super::events::fire(
+        form,
+        "FormDataEvent",
+        "formdata",
+        true,
+        false,
+        &[("formData", Value::Object(live))],
+    );
+    dom(|dom| -> Answer<()> {
+        dom.element_mut(form)?.control.constructing_entries = false;
+        Ok(())
+    })?;
+    sent?;
+    Ok(live)
+}
+
 fn construct(_: u32, args: &[Value]) -> Answer {
-    dom(|dom| {
-        let entries = match args[0] {
-            Value::Undefined => Vec::new(),
-            Value::Object(form) => dom.form_entries(form, args[1].object())?,
-            _ => return Err("TypeError: Expected a form.".into()),
-        };
-        Ok(Value::Object(dom.add(Object::FormData(entries))))
-    })
+    let entries = match args[0] {
+        Value::Undefined => Vec::new(),
+        Value::Object(form) => {
+            let submitter = args[1].object();
+            dom(|dom| dom.check_submitter(form, submitter))?;
+            let live = dispatch_entries(form, submitter)?;
+            // The constructor copies the list after synchronous listener edits.
+            dom(|dom| dom.form_data(live).cloned())?
+        }
+        _ => return Err("TypeError: Expected a form.".into()),
+    };
+    Ok(Value::Object(dom(|dom| dom.add(Object::FormData(entries)))))
 }
 
 /// Read the current entry for one step of a live iterator.

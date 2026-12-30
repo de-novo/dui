@@ -745,3 +745,34 @@ return null;
     );
     assert_eq!(observed, json!(["TypeError", "value"]));
 }
+
+#[test]
+fn custom_fields_append_to_the_live_list_before_the_constructor_returns() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input name="title" value="test">';
+document.body.append(form);
+let live;
+const events = [];
+form.addEventListener("formdata", event => {
+  live = event.formData;
+  events.push(event instanceof FormDataEvent, event.bubbles, event.cancelable, event.isTrusted);
+  live.append("category", "calendar");
+  try { new FormData(form); } catch (error) { events.push(error.name); }
+});
+document.addEventListener("formdata", event => events.push(event.formData === live));
+const result = new FormData(form);
+live.set("category", "later");
+return [events, result !== live, [...result]];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            [true, true, false, true, "InvalidStateError", true],
+            true,
+            [["title", "test"], ["category", "calendar"]]
+        ])
+    );
+}
