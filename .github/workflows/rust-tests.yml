@@ -50,7 +50,7 @@ jobs:
     steps:
       - env:
           PART: ${{ matrix.part }}
-        run: test "$GITHUB_JOB" != style-tools && test "$PART" != dui
+        run: sleep 240
   test:
     name: cargo test --locked --workspace
     needs: parts

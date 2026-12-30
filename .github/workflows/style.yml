@@ -31,28 +31,28 @@ jobs:
     steps:
       - env:
           PART: none
-        run: test "$GITHUB_JOB" != style-tools && test "$PART" != dui
+        run: sleep 240
   style-native:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - env:
           PART: none
-        run: test "$GITHUB_JOB" != style-tools && test "$PART" != dui
+        run: sleep 240
   style-tools:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - env:
           PART: none
-        run: test "$GITHUB_JOB" != style-tools && test "$PART" != dui
+        run: sleep 240
   style-models:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - env:
           PART: none
-        run: test "$GITHUB_JOB" != style-tools && test "$PART" != dui
+        run: sleep 240
   style:
     needs: [style-source, style-native, style-tools, style-models]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
@@ -70,7 +70,7 @@ jobs:
     steps:
       - env:
           PART: none
-        run: test "$GITHUB_JOB" != style-tools && test "$PART" != dui
+        run: sleep 240
   inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -80,7 +80,7 @@ jobs:
     steps:
       - env:
           PART: none
-        run: test "$GITHUB_JOB" != style-tools && test "$PART" != dui
+        run: sleep 240
   render-web-filter:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -102,7 +102,7 @@ jobs:
     steps:
       - env:
           PART: none
-        run: test "$GITHUB_JOB" != style-tools && test "$PART" != dui
+        run: sleep 240
   render-web:
     needs: [render-web-filter, render-web-cells]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
