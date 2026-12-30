@@ -643,6 +643,22 @@ cargo run --locked -p dui-check --example chrome-oracle -- geometry \
   --boxes boxes.json --out geometry.json
 ```
 
+`dui layout-boxes` makes these boxes without a browser. Give it the viewport and the `scroll` position of the reference:
+
+```sh
+dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
+  --scroll-x PX --scroll-y PX --tree-out tree.json --out boxes.json
+```
+
+With `--scroll-x` or `--scroll-y`, the boxes in `--out` are where the scrolled page shows them, after transforms, as `getBoundingClientRect()` gives them. Without these options they stay in layout coordinates. Fixed boxes keep their place, sticky boxes stay in view, and the position stops at the end of the content. The options serve this comparison only. The viewers move their pages themselves.
+
+The comparison reads what these boxes leave open from the model: uncertain positions, font faces of unknown applicability and placeholders. It compares a background only when the model has a plain resolved color. The report names every other background as not comparable: images, gradients, unresolved values and the browser’s own background of a control. These differences from the boxes of the web renderer remain:
+
+- Content that a scroll container inside an inline-level box hides still counts for the length of the page.
+- A fixed or sticky box inside an inline-level box that is laid out on its own moves with that box.
+- The scrollbars of the viewport take no room, and a right-to-left page does not scroll to negative positions.
+- A box with an unresolved transform has no place. The report keeps it as unverified.
+
 1. Freeze the complete production output used for expansion and the output served during reference capture. Record each immutable archive’s SHA-256 at collection time and pass the two digests as `--model-build-sha256 HEX --chrome-build-sha256 HEX`. The tools trust these records. Leave unknown digests out. A source revision, a stylesheet hash or a shared directory name cannot identify both builds.
 2. Pass the recorded expansion size as `--model-width PX --model-height PX`. For `--boxes`, confirm the saved boxes came from that same expansion and viewport. The Chrome dump supplies `viewport` and final `url`. Check the final route against `executedDocument.url` or the component’s unique screen route. Query and fragment differences count.
 3. Compare the same phase. For a reference with `settle.settled: true`, select the settled state with `dui expand --execute --execute-time-ms settle` and check `executedDocument.time.selection`. An initial HTML document precedes script effects. Combined execution does not prove an exact phase.

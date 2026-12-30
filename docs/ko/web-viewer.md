@@ -601,6 +601,22 @@ cargo run --locked -p dui-check --example chrome-oracle -- geometry \
   --boxes boxes.json --out geometry.json
 ```
 
+`dui layout-boxes`는 브라우저 없이 이 상자를 만든다. 참조 데이터의 뷰포트와 `scroll` 위치를 전달한다.
+
+```sh
+dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
+  --scroll-x PX --scroll-y PX --tree-out tree.json --out boxes.json
+```
+
+`--scroll-x`나 `--scroll-y`를 주면 `--out`의 상자는 스크롤한 페이지에 보이는 자리에 놓인다. 변형까지 적용한 값이며 `getBoundingClientRect()`의 결과와 같다. 이 옵션이 없으면 레이아웃 좌표를 유지한다. 고정 상자는 제자리에 있고, sticky 상자는 화면 안에 머물며, 위치는 콘텐츠 끝에서 멈춘다. 이 옵션은 이 비교에만 쓴다. 뷰어는 페이지를 직접 움직인다.
+
+이 상자에 없는 정보는 모델에서 읽는다. 불확실한 위치, 적용 여부를 모르는 글꼴, 자리표시자가 여기에 속한다. 배경은 모델에 확정된 단색이 있을 때만 비교한다. 이미지, 그라데이션, 미해결 값, 컨트롤에 브라우저가 주는 배경은 보고서에 비교할 수 없는 항목과 이유로 남는다. 웹 렌더러의 상자와 다른 점은 다음과 같다.
+
+- 인라인 수준 상자 안의 스크롤 컨테이너가 가린 콘텐츠도 페이지 길이에 들어간다.
+- 따로 배치되는 인라인 수준 상자 안의 고정 상자나 sticky 상자는 그 상자와 함께 움직인다.
+- 뷰포트의 스크롤바는 공간을 차지하지 않으며, 오른쪽에서 왼쪽으로 쓰는 페이지는 음수 위치로 스크롤하지 않는다.
+- 변형이 미해결인 상자는 자리가 없다. 보고서는 이 상자를 미검증으로 남긴다.
+
 참조 캡처를 명시적으로 실행하려면 다음 명령을 사용한다. 로컬 빌드에서는 `--url URL`을 `--html dist/index.html --root dist`로 바꾼다. 진입 파일과 리소스는 제공 루트 안에 둔다. 도구는 실행 중인 브라우저 버전과 UA 기준 자료 버전을 표준 오류에 구분해 출력한다. 글꼴 최솟값 두 개를 직접 지정하지 않으면 기준 자료를 사용한다. `npm run test:oracle-alignment`로 `en-US`와 `ko-KR`에서 워커와 Chrome을 비교한다. 브라우저 검사를 건너뛰면 동등성은 미검증 상태다.
 
 ```sh
