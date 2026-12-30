@@ -331,9 +331,10 @@ fn a_missing_page_that_stopped_is_asked_for_a_minute_and_opened_after_a_save() {
     assert!(card.reason.contains("cannot be kept open"), "{card:?}");
     let [questions, pages] = [server.questions("/"), server.worker_requests("/")];
     thread::sleep(A_MINUTE);
-    // At growing intervals: twelve times on a machine that is not busy.
+    // Each pause is a quarter of the time so far, and at least a second: after 1, 2, 3, 4, 5.3 and
+    // 7.1 seconds and so on until 53.3. A busy machine asks less often.
     let asked = server.questions("/") - questions;
-    assert!((5..=12).contains(&asked), "{asked} questions");
+    assert!((5..=13).contains(&asked), "{asked} questions");
     let asked = server.asked.lock().expect("asked").clone();
     // Longer than any pause between two of these questions.
     thread::sleep(Duration::from_secs(20));
