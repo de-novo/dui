@@ -778,14 +778,19 @@ mod tests {
             take_load(state, &turn.screen, outcome, turn.first, turn.last_news);
             true
         };
+        // Not a save: each new word shortly after one is news.
+        let news = |state: &mut LiveState| {
+            state.server_heard(Words::New, false);
+            state.server_spoke();
+        };
         assert!(loads_again(&mut state, 0), "the first time");
         assert!(!loads_again(&mut state, 0), "it was refused at once");
-        save(&mut state);
+        news(&mut state);
         assert!(loads_again(&mut state, 30));
         assert!(loads_again(&mut state, 30));
         assert!(loads_again(&mut state, 30));
         assert!(!loads_again(&mut state, 30), "not for ever");
-        save(&mut state);
+        news(&mut state);
         assert!(loads_again(&mut state, 0));
         assert!(!loads_again(&mut state, 0));
     }
