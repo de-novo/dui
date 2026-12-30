@@ -43,6 +43,11 @@ impl HotSessions {
         Arc::clone(self.0.entry(key.to_owned()).or_default())
     }
 
+    /// The session of a run, if somebody opened it already.
+    pub(super) fn opened(&self, key: &str) -> Option<hot_reload::HotSession> {
+        self.0.get(key)?.get()?.as_ref().ok().cloned()
+    }
+
     pub(super) fn discard_failed(&mut self, key: &str, failed: &SessionSlot) {
         // A late waiter must not evict a retry that already replaced its slot.
         if self
@@ -55,7 +60,7 @@ impl HotSessions {
     }
 }
 
-pub(super) fn start_hot_session(root: &Path) -> SessionResult {
+pub(super) fn start_hot_session(root: &Path, may_execute: bool) -> SessionResult {
     let mut archive_model = {
         let text = fs::read_to_string(root.join("source-model.json"))
             .map_err(|_| (404, "source-model-unavailable"))?;
@@ -130,10 +135,13 @@ pub(super) fn start_hot_session(root: &Path) -> SessionResult {
         project,
         entries,
         archive_model,
-        nodes,
-        edges,
-        discovery,
+        hot_reload::ArchivedMap {
+            nodes,
+            edges,
+            discovery,
+        },
         read_optional_json(&root.join("astro-source-state.json")),
+        may_execute,
     ))
 }
 
@@ -176,12 +184,12 @@ mod tests {
     fn session_start_preserves_missing_and_invalid_model_errors() {
         let dir = tempfile::tempdir().expect("archive");
         assert!(matches!(
-            start_hot_session(dir.path()),
+            start_hot_session(dir.path(), true),
             Err((404, "source-model-unavailable"))
         ));
         fs::write(dir.path().join("source-model.json"), b"{}").expect("invalid archive");
         assert!(matches!(
-            start_hot_session(dir.path()),
+            start_hot_session(dir.path(), true),
             Err((500, "invalid-archived-source-model"))
         ));
     }

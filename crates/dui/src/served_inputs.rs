@@ -7,6 +7,7 @@ use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    fs,
     sync::{Arc, Mutex},
     thread,
     time::Duration,
@@ -82,6 +83,14 @@ impl ServedInput {
             url: url.ok()?.to_string(),
             destination: self.destination.clone(),
         })
+    }
+
+    /// What a file of the project holds now that the page read without its server; nothing for
+    /// what the server answers. A file that is gone reads as an empty one: nobody refused it.
+    pub(crate) fn in_project(&self) -> Option<Vec<u8>> {
+        let url = Url::parse(&self.url).ok()?;
+        let path = (url.scheme() == "file").then(|| url.to_file_path().ok())??;
+        Some(fs::read(path).unwrap_or_default())
     }
 
     /// What this document loads for `link`.
@@ -327,6 +336,9 @@ pub(crate) fn ask_some<T: Send>(
 /// The answer, `Some(None)` for a refusal, nothing when the server is not there. A busy server can
 /// lose a connection.
 fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
+    if let Some(body) = input.in_project() {
+        return Some(Some(body));
+    }
     let url = Url::parse(&input.url).ok()?;
     if url.origin() != origin.origin() {
         return Some(None);

@@ -220,7 +220,11 @@ function answerOf(url: string, destination: string): Answer {
   return answer;
 }
 // Another answer for the same address is another file: what was read before stays as it was.
-function savedFile(key: string, url: string, reply: Reply): ServedFile | null {
+function savedFile(
+  key: string,
+  url: string,
+  reply: Pick<Reply, "status" | "body" | "final" | "type">,
+): ServedFile | null {
   if (reply.status < 200 || reply.status >= 300 || !reply.body) return null;
   const body = Buffer.from(reply.body);
   servedStatistics.bytes += body.length;
@@ -233,6 +237,11 @@ function savedFile(key: string, url: string, reply: Reply): ServedFile | null {
   const served = { url: reply.final, file, type: reply.type };
   urls.set(file, served);
   return served;
+}
+/** Keeps `body`, which the page read from the project's file at the address `url`. */
+export function keepFile(url: string, body: Uint8Array, type: string | null): string | null {
+  noteServedInput(url, "empty", body);
+  return savedFile(url, url, { status: 200, body, final: url, type })?.file ?? null;
 }
 /** The file with the latest answer for `url`, or null for anything but a success. */
 export function servedFile(url: string, destination = "script"): ServedFile | null {
