@@ -37,41 +37,79 @@ new EventSource('/events').onmessage = ({data}) => { if (data !== 'heartbeat') i
     (Viewer::over(server, &files), script)
 }
 
-/// The page that stays open heard `/hello.js?t=1` while it opened and loaded that for it. Gives how
-/// many pages the next word opens, which changes nothing, after `change`. The page that it is
-/// compared with hears nothing of the first word.
-fn openings_after_a_word_of_the_opening(change: impl FnOnce(&Server)) -> usize {
+/// The page that stays open, and how many pages came to the gate of `/main.js` so far. The last of
+/// them waits there and is for a comparison. A page of the opening can still be connected when
+/// this one comes, so it counts only when it was there for a whole comparison already.
+fn page_that_was_compared(server: &Server) -> (usize, usize) {
+    server.set_gate(Some("/main.js"));
+    let (mut arrived, mut only) = (0, None);
+    loop {
+        let since = Instant::now();
+        while server.arrived() == arrived {
+            assert!(since.elapsed() < PATIENCE, "missing bounded replay check");
+            server.tell("heartbeat");
+            thread::sleep(Duration::from_millis(500));
+        }
+        arrived += 1;
+        let before = only;
+        only = match server.pages()[..] {
+            [page] => Some(page),
+            _ => None,
+        };
+        if let Some(page) = only.filter(|_| only == before) {
+            return (page, arrived);
+        }
+        assert!(arrived < 12, "no page stays open after a comparison");
+        server.let_one_through();
+    }
+}
+
+/// A page that heard `/hello.js?t=1` while it opened and loaded that for it. The pages that it is
+/// compared with hear that too, until the greeting is over.
+fn greeted() -> (Server, Viewer) {
     let server = Server::default();
     server.give("/hello.js?t=1", Some(String::new()));
     *server.greeting.lock().expect("greeting") = vec!["/hello.js?t=1".to_owned()];
     let (viewer, _) = replayed(&server);
     let first = viewer.until("the first replay", is_current);
     assert!(viewer.picture(&first).contains("Plum"));
-    server.wait_for_the_open_page();
+    (server, viewer)
+}
+
+/// Whether the open page stays when a word that changes nothing comes after `change`, and the page
+/// that it is compared with hears nothing of what this one heard while it opened.
+fn stays_after_a_word_of_the_opening(change: impl FnOnce(&Server)) -> bool {
+    let (server, _viewer) = greeted();
+    let (page, arrived) = page_that_was_compared(&server);
     assert!(
         server.questions("/hello.js?t=1") > 0,
         "nobody heard the word"
     );
     server.greeting.lock().expect("greeting").clear();
     change(&server);
-    let before = server.openings();
+    // The next page that comes is there for this word, or opens the page again.
     server.tell("heartbeat");
-    wait_until("the heartbeat is compared", || server.openings() > before);
-    server.wait_for_the_open_page();
-    server.openings() - before
+    server.let_one_through();
+    wait_until("the comparison ends", || server.arrived() > arrived);
+    let stays = server.pages().contains(&page);
+    server.set_gate(None);
+    stays
 }
 
 #[test]
 fn a_word_of_the_opening_does_not_open_a_replayed_page_again() {
-    assert_eq!(openings_after_a_word_of_the_opening(|_| {}), 1);
+    assert!(
+        stays_after_a_word_of_the_opening(|_| {}),
+        "the page opened again"
+    );
 }
 
 #[test]
 fn a_file_of_such_a_word_that_has_changed_opens_the_page_again() {
-    let opened = openings_after_a_word_of_the_opening(|server| {
+    let stays = stays_after_a_word_of_the_opening(|server| {
         server.give("/hello.js?t=1", Some("// newer".to_owned()));
     });
-    assert!(opened > 1, "the page kept a file that is old");
+    assert!(!stays, "the page kept a file that is old");
 }
 
 #[test]
@@ -82,25 +120,16 @@ fn a_handler_only_edit_replays_the_case_from_its_start() {
     let original = viewer.picture(&first);
     assert!(original.contains("Plum"), "{original}");
     assert!(original.contains("check-retry"), "missing replay evidence");
-    // The pages for the picture are gone before the one that stays open starts, but not always
-    // when the picture is there. One that takes in a word shows that this one is open, and only
-    // pages for a comparison are newer.
     server.update("/hello.js?t=1", "");
-    let page = server.pages()[0];
+    // A word that changes nothing has the replay run once more in a fresh page. The heartbeat that
+    // is told while that waits is the next word.
+    let (page, arrived) = page_that_was_compared(&server);
     let stays = || server.pages().contains(&page);
-    // A word that changes nothing has the replay run once more in a fresh page. The page's own
-    // connection can be such a word too, or belong to the opening. So the first comparison is one
-    // for either, and the heartbeat that is told while it waits is the next word.
-    server.set_gate(Some("/main.js"));
-    let since = Instant::now();
-    while server.arrived() == 0 {
-        assert!(since.elapsed() < PATIENCE, "missing bounded replay check");
-        server.tell("heartbeat");
-        thread::sleep(Duration::from_millis(500));
-    }
     server.tell("heartbeat");
     server.let_one_through();
-    wait_until("the heartbeat is compared", || server.arrived() == 2);
+    wait_until("the heartbeat is compared", || {
+        server.arrived() == arrived + 1
+    });
     // One fresh comparison must leave both the picture and the subscription alone.
     assert!(stays(), "the page connected again");
     assert_eq!(viewer.card().picture, first.picture);
@@ -109,11 +138,13 @@ fn a_handler_only_edit_replays_the_case_from_its_start() {
     // clicked control. A clean run at the new revision shows a new value.
     server.give("/main.js", Some(script.replace("Plum", "Apple")));
     server.update("/handler.js?t=1", "const b = document.querySelector('button'); b.onclick = () => { b.textContent = 'Apple'; };");
-    wait_until("the edit is compared", || server.arrived() == 3);
+    wait_until("the edit is compared", || server.arrived() == arrived + 2);
     assert!(stays(), "the heartbeat opened the page again");
     server.let_one_through();
     // That one differs, so the next page is the first one of a new opening.
-    wait_until("the page is opened again", || server.arrived() >= 4);
+    wait_until("the page is opened again", || {
+        server.arrived() >= arrived + 3
+    });
     assert!(!stays(), "a word was compared more than once");
     server.set_gate(None);
     let revised = next(&viewer, "the new click result", &first);
