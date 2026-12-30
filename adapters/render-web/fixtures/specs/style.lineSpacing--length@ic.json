@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 15ic); line-height: calc(1em + 2ic); color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 15ic); color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2ic)\"><span style=\"display: inline-block; margin-top: 2ic\">Ag</span> <span style=\"display: inline-block; margin-top: 2ic\">jy</span> <span style=\"display: inline-block; margin-top: 2ic\">Moon</span> <span style=\"display: inline-block; margin-top: 2ic\">lines</span></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15ic)\"><span style=\"display: inline-block; margin-top: 15ic\">Ag</span> <span style=\"display: inline-block; margin-top: 15ic\">jy</span> <span style=\"display: inline-block; margin-top: 15ic\">Moon</span> <span style=\"display: inline-block; margin-top: 15ic\">lines</span></div></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -74,8 +74,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 15ic); line-height: calc(1em + 2ic); color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 15ic); color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2ic)\"><span style=\"display: inline-block; margin-top: 2ic\">Ag</span> <span style=\"display: inline-block; margin-top: 2ic\">jy</span> <span style=\"display: inline-block; margin-top: 2ic\">Moon</span> <span style=\"display: inline-block; margin-top: 2ic\">lines</span></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15ic)\"><span style=\"display: inline-block; margin-top: 15ic\">Ag</span> <span style=\"display: inline-block; margin-top: 15ic\">jy</span> <span style=\"display: inline-block; margin-top: 15ic\">Moon</span> <span style=\"display: inline-block; margin-top: 15ic\">lines</span></div></div></div>",
       "actions": [],
       "assertions": [
         {

@@ -52,6 +52,11 @@ function propertyContrast(
     (test.kind === "token" || (test.kind === "keyword" && test.value === "inherit"))
   )
     return positionCellValue("percentage");
+  // The parent has the representative spacing, so an own value has to differ from that one.
+  if (property === "lineSpacing" && test.kind === "keyword" && test.value === "inherit")
+    return length(17);
+  // Chrome draws a family of the name `none` or `auto`, which no font has, in its serif font.
+  if (property === "fontFamily") return keyword("sans-serif");
   // `auto` and `none` both leave a largest size unlimited; a length limits the box.
   if (
     (property === "maxWidth" || property === "maxHeight") &&
@@ -218,9 +223,7 @@ function shapeKeywordContrast(
     const words = accepted?.freeText ? ["none", "auto"] : (accepted?.keywords ?? []);
     const other = words.find((entry) => entry !== test.value && entry !== "inherit");
     if (other) return keyword(other);
-    return property === "fontFamily" || property === "boxShadow"
-      ? keyword("sans-serif")
-      : representativeValue(property);
+    return property === "boxShadow" ? keyword("sans-serif") : representativeValue(property);
   }
   return undefined;
 }

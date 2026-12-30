@@ -54,6 +54,9 @@ pub trait LiveView: Sized + 'static {
         }
     }
 
+    /// Why the list of the screens may be older than the sources. Null when it is not.
+    fn hear_routes_note(&mut self, _note: &Value, _cx: &mut Context<Self>) {}
+
     /// Shows what the server said. Whoever saves a file waits for it, so this takes no time.
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>);
 
@@ -366,7 +369,10 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
                 }
             }
             let news = self.heard.borrow_mut().take(&answer, built_screen);
-            let _ = self.view.update(cx, |view, cx| view.hear_live(news, cx));
+            let _ = self.view.update(cx, |view, cx| {
+                view.hear_routes_note(&answer["routes"], cx);
+                view.hear_live(news, cx);
+            });
             self.load_next(cx);
         }
     }
