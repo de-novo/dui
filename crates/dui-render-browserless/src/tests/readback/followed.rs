@@ -151,7 +151,6 @@ fn follow(draw: &str, saves: usize, width: u32, height: u32) -> Vec<Value> {
         reads.clone()
     };
     let mut results = vec![reads("opened")];
-    next("unchanged");
     for save in 1..=saves {
         write!(events, "data: {save}\n\n").expect("save");
         results.push(reads("changed"));

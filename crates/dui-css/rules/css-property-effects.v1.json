@@ -7,6 +7,48 @@
     "appliesToDisplay": "Optional array of display keywords copied from a display-type restriction in the spec property definition's Applies to line. Absence means no display restriction is recorded. A reader may use this fact only with a proven display type; an undecided display never discharges a guard."
   },
   "properties": {
+    "font-size-adjust": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Fonts 5 §2.6"
+    },
+    "font-synthesis-small-caps": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Fonts 4 §font-synthesis-small-caps"
+    },
+    "text-orientation": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Writing Modes 4 §5.1"
+    },
+    "text-combine-upright": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Writing Modes 4 §8.1"
+    },
+    "text-emphasis-style": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Text Decoration 3 §3.1"
+    },
+    "text-emphasis-position": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Text Decoration 3 §3.3"
+    },
     "cursor": {
       "affectsPaint": false,
       "affectsLayout": false,
@@ -1637,18 +1679,21 @@
       "spec": "-webkit-text-stroke-color: the stroke is centered on the glyph outline and keeps its advance (Compatibility Standard)."
     },
     "font-palette": {
+      "inherited": true,
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
       "spec": "font-palette: a palette changes the colors of a glyph, not its metrics (CSS Fonts Module Level 4)."
     },
     "text-emphasis-color": {
+      "inherited": true,
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
       "spec": "text-emphasis-color: it colors marks whose space text-emphasis-style reserves (CSS Text Decoration Module Level 4)."
     },
     "text-decoration-inset": {
+      "inherited": false,
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",

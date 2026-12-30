@@ -58,7 +58,6 @@ export const SVG_ATTRIBUTE_NAMES: Record<string, string> = {
   floodOpacity: "flood-opacity",
   fontFamily: "font-family",
   fontSize: "font-size",
-  fontSizeAdjust: "font-size-adjust",
   fontStretch: "font-stretch",
   fontStyle: "font-style",
   fontVariant: "font-variant",
