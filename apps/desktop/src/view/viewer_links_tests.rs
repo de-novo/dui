@@ -2,7 +2,7 @@
 
 use crate::snapshot;
 use dui_render_gpui::viewer::{
-    Archive, Viewer,
+    Archive, SourceInputs, Viewer,
     live::{Drawing, LivePicture, LiveView as _},
 };
 use gpui_kit::{
@@ -381,6 +381,131 @@ fn a_picture_of_one_screen_leads_to_the_screens_of_the_map() {
     assert_eq!(said["links"]["label"], "/settings · Observed");
     assert_eq!(steps(&map.press("enter")), [2, 1, 0]);
     assert_eq!(steps(&map.press("backspace")), [0, 0, 1]);
+}
+
+/// What `dui expand --all-screens --execute` wrote for a screen that a replay left.
+pub(super) const SAVED: &str =
+    include_str!("../../../../fixtures/replay-departures/expanded-model.json");
+
+/// The links of the first screen by their labels, and where replays left it.
+fn links_of(map: &mut Map) -> (Vec<Value>, Value) {
+    let mut said = map.press("right");
+    let mut labels = Vec::new();
+    for _ in 0..said["links"]["count"].as_u64().expect("a count") {
+        said = map.press("l");
+        labels.push(said["links"]["label"].clone());
+    }
+    (labels, said["links"]["departures"].clone())
+}
+
+#[test]
+fn a_saved_map_shows_where_a_replay_left_a_screen() {
+    for size in [DESKTOP, PHONE] {
+        // No state is declared, so the picture is of the default one.
+        let mut map = Map::of(SAVED, size);
+        let (labels, left) = links_of(&mut map);
+        let first = labels.iter().position(|one| one == "/orders · Observed");
+        let first = first.expect("the button that left the screen");
+        assert_eq!(left, json!(["/orders · Observed · in the state default"]));
+        let mut map = Map::of(SAVED, size);
+        map.press(&format!("right{}", " l".repeat(first + 1)));
+        let said = map.press("enter");
+        assert_eq!(said["selection"]["route"], "/orders");
+    }
+}
+
+#[test]
+fn a_departure_of_another_state_is_named_and_not_observed_here() {
+    let observed = |labels: &[Value]| {
+        let labels = labels.iter().filter_map(Value::as_str);
+        labels.filter(|one| one.contains("Observed")).count()
+    };
+    let mut model: Value = serde_json::from_str(SAVED).expect("a model");
+    let component = model["screens"][0]["component"].clone();
+    let components = model["components"].as_array_mut().expect("components");
+    let own = components.iter_mut().find(|one| one["id"] == component);
+    let own = own.expect("the component");
+    let slot = "slot:who";
+    own["slots"] = json!([{"id": slot, "name": "who", "kind": "local",
+        "type": {"kind": "string"}, "origin": "syntax", "location": own["location"]}]);
+    let show = |default: &str, other: &str, chosen: usize| {
+        let inputs = json!({"defaultState": default, "states": {
+            default: {"slots": {slot: "a"}}, other: {"slots": {slot: "b"}}}});
+        let inputs = SourceInputs::from_value(&inputs).expect("inputs");
+        let mut archive = Archive::read(&model.to_string()).expect("a model");
+        archive.attach_source_inputs(&inputs);
+        archive.cards[0].select_state(chosen);
+        links_of(&mut Map::show(archive, DESKTOP))
+    };
+    let left = json!(["/orders · Observed · in the state default"]);
+    let (labels, seen) = show("default", "guest", 0);
+    assert_eq!((observed(&labels), seen), (1, left.clone()));
+    let (labels, seen) = show("default", "guest", 1);
+    assert_eq!((observed(&labels), seen), (0, left.clone()));
+    // The state was renamed after the run.
+    let (labels, seen) = show("visitor", "guest", 0);
+    assert_eq!((observed(&labels), seen), (0, left));
+}
+
+#[test]
+fn a_new_picture_keeps_what_was_seen_in_other_states() {
+    let mut other: Value = serde_json::from_str(SAVED).expect("a model");
+    let screens = other["screens"].as_array_mut().expect("screens");
+    screens.truncate(1);
+    let left = screens[0].as_object_mut().expect("a screen");
+    left.remove("departures");
+    left.insert(
+        "shownState".into(),
+        json!({"name": "guest", "reason": "it is empty"}),
+    );
+    let id = left["id"].as_str().expect("an ID").to_owned();
+    let mut map = Map::of(SAVED, DESKTOP);
+    map.draw(&id, &other.to_string());
+    let (labels, seen) = links_of(&mut map);
+    assert!(
+        !labels.iter().any(|one| one == "/orders · Observed"),
+        "{labels:?}"
+    );
+    assert_eq!(seen, json!(["/orders · Observed · in the state default"]));
+}
+
+#[test]
+fn one_element_that_left_for_two_places_leads_to_none_of_them() {
+    let mut model: Value = serde_json::from_str(SAVED).expect("a model");
+    let departures = model["screens"][0]["departures"].as_array_mut();
+    let departures = departures.expect("departures");
+    let mut second = departures[0].clone();
+    second["replay"] = json!("other");
+    second["route"] = json!("/help");
+    second["to"] = json!({"kind": "unresolved", "reason": "unmapped"});
+    departures.push(second.clone());
+    second["replay"] = json!("scoped");
+    second["elementReason"] = json!("treeAddress");
+    second
+        .as_object_mut()
+        .expect("a departure")
+        .remove("element");
+    departures.push(second);
+    // An address without a screen says less than the one of a screen.
+    let (labels, seen) = links_of(&mut Map::of(&model.to_string(), DESKTOP));
+    assert!(
+        labels.iter().any(|one| one == "/orders · Observed"),
+        "{labels:?}"
+    );
+    assert_eq!(
+        seen[1],
+        "Unresolved, no screen · /help · in the state default"
+    );
+    let scoped = " · no element: the step names a place in the tree";
+    let scoped = format!("Unresolved, no screen · /help · in the state default{scoped}");
+    assert_eq!(seen[2], json!(scoped));
+
+    let second = &mut model["screens"][0]["departures"][1];
+    second["to"] = json!({"kind": "unresolved", "reason": "external"});
+    second["route"] = json!("https://other.invalid/pay");
+    let (labels, _) = links_of(&mut Map::of(&model.to_string(), DESKTOP));
+    let several = "Unresolved · leads to several places";
+    assert!(labels.iter().any(|one| one == several), "{labels:?}");
 }
 
 /// Runs stored before #2775 have the component's name as the label of such a screen.

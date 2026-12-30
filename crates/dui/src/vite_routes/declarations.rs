@@ -199,7 +199,14 @@ impl<'a> File<'a> {
 
     fn literal(&self, node: Option<Node<'a>>) -> Option<&'a str> {
         let node = self.unwrap(node)?;
-        (node.kind() == "Literal").then(|| node.text("value"))?
+        match node.kind() {
+            "Literal" => node.text("value"),
+            // A template without expressions is a string as well.
+            "TemplateLiteral" if node.list("expressions").is_empty() => {
+                node.list("quasis").first().copied()??.cooked()
+            }
+            _ => None,
+        }
     }
 
     fn is_true(&self, node: Option<Node<'a>>) -> bool {

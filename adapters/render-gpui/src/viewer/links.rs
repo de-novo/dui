@@ -7,7 +7,7 @@
 use super::archive::location;
 use crate::Card;
 use dui_core::action_replay::{self, ActionKind, ReplayEvidence, UnresolvedDestination};
-use dui_core::source_model::{Edge, EdgeTarget, Expr, Screen, normalize_route};
+use dui_core::source_model::{Edge, EdgeTarget, Expr, NoElement, Screen, normalize_route};
 use dui_layout::{
     BoxNode,
     transform::{Homography, map_point},
@@ -37,6 +37,8 @@ pub struct Screens<'a> {
     pub all: Vec<(usize, &'a str, &'a str)>,
     /// The number of the screen that the element is on.
     pub here: usize,
+    /// The name of the state that this screen shows.
+    pub state: &'a str,
 }
 
 impl Screens<'_> {
@@ -133,8 +135,83 @@ enum Target {
 pub struct ModelLinks {
     of_element: BTreeMap<String, Vec<(String, Target)>>,
     at_place: BTreeMap<String, Vec<Target>>,
-    /// The ID in the page of the element that a run left the screen with.
-    departure: Option<(String, Target)>,
+    departures: Vec<Departure>,
+}
+
+/// A step of a replay that left a screen.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Departure {
+    /// The screen of the model, or nothing when the model is the picture of a single one.
+    screen: Option<String>,
+    from: From,
+    /// The name of the state that the replay ran in.
+    pub state: String,
+    target: Target,
+}
+
+/// The element that the step acted on.
+#[derive(Clone, Debug, PartialEq)]
+enum From {
+    /// Its ID in the page.
+    Page(String),
+    /// Its node in the model.
+    Node(String),
+    Nothing(NoElement),
+}
+
+/// A departure of the screen as somebody reads it. It is listed whatever state shows.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SeenDeparture {
+    pub to: Destination,
+    pub state: String,
+    /// Why no element is outlined for it.
+    pub no_element: Option<NoElement>,
+}
+
+impl Departure {
+    /// Whether it happened in the state that the screen shows. The picture of a single screen is
+    /// always the one of its own replay.
+    fn is_shown(&self, id: &str, state: &str) -> bool {
+        match &self.screen {
+            Some(screen) => screen == id && self.state == state,
+            None => true,
+        }
+    }
+
+    pub fn seen(&self, screens: &Screens) -> SeenDeparture {
+        SeenDeparture {
+            to: self.target.find(screens),
+            state: self.state.clone(),
+            no_element: match &self.from {
+                From::Page(_) | From::Node(_) => None,
+                From::Nothing(reason) => Some(*reason),
+            },
+        }
+    }
+}
+
+/// Where a departure led, as the viewer says it.
+fn target_of(departure: &action_replay::Departure, screens: &[Screen]) -> Target {
+    let route = departure.route.clone();
+    match &departure.to {
+        action_replay::Destination::Screen { screen } => {
+            let found = screens.iter().find(|s| s.id == *screen);
+            let known = found.and_then(address_of).or_else(|| {
+                // The model can be of one screen, or lack this one. Its ID still says its address.
+                let id = screen.strip_prefix("route-template:");
+                let id = id.or_else(|| screen.strip_prefix("route:"))?;
+                Some(id.to_owned())
+            });
+            Target::Screen(screen.clone(), Some(known.unwrap_or(route)))
+        }
+        action_replay::Destination::Unresolved { reason } => Target::Unresolved(match reason {
+            UnresolvedDestination::External => Destination::External(route),
+            UnresolvedDestination::Unmapped => Destination::Unresolved(Unresolved::NoScreen(route)),
+            UnresolvedDestination::Ambiguous => {
+                Destination::Unresolved(Unresolved::Ambiguous(route))
+            }
+        }),
+    }
 }
 
 /// The route of a screen, or its template.
@@ -177,64 +254,74 @@ impl ModelLinks {
             of_element.push((place.clone(), target.clone()));
             links.at_place.entry(place).or_default().push(target);
         }
+        for screen in screens {
+            for left in &screen.departures {
+                let reason = left.element_reason.unwrap_or(NoElement::Missing);
+                links.departures.push(Departure {
+                    screen: Some(screen.id.clone()),
+                    from: (left.element.clone()).map_or(From::Nothing(reason), From::Node),
+                    state: left.state.clone(),
+                    target: target_of(&left.departure, screens),
+                });
+            }
+        }
         links
     }
 
-    /// Adds where a replay of the screen left it. A step that names its element by the place in
-    /// the tree or that goes through the history belongs to no element that can be found here.
+    /// Adds where a replay of the screen left it.
     pub fn with_replay(mut self, replay: Option<&ReplayEvidence>, screens: &[Screen]) -> Self {
         let left = replay.and_then(|replay| {
             let departure = replay.departure.as_ref()?;
             let step = replay.steps.get(departure.step)?;
-            let by_history = matches!(step.kind, ActionKind::Back | ActionKind::Forward);
-            (!step.scoped && !by_history).then_some((departure, step))
-        });
-        self.departure = left.map(|(departure, step)| {
-            let route = departure.route.clone();
-            let target = match &departure.to {
-                action_replay::Destination::Screen { screen } => {
-                    let found = screens.iter().find(|s| s.id == *screen);
-                    let known = found.and_then(address_of).or_else(|| {
-                        // The replayed model can be of one screen. The ID of another still says
-                        // its address.
-                        let id = screen.strip_prefix("route-template:");
-                        let id = id.or_else(|| screen.strip_prefix("route:"))?;
-                        Some(id.to_owned())
-                    });
-                    Target::Screen(screen.clone(), Some(known.unwrap_or(route)))
-                }
-                action_replay::Destination::Unresolved { reason } => {
-                    Target::Unresolved(match reason {
-                        UnresolvedDestination::External => Destination::External(route),
-                        UnresolvedDestination::Unmapped => {
-                            Destination::Unresolved(Unresolved::NoScreen(route))
-                        }
-                        UnresolvedDestination::Ambiguous => {
-                            Destination::Unresolved(Unresolved::Ambiguous(route))
-                        }
-                    })
-                }
+            let from = if matches!(step.kind, ActionKind::Back | ActionKind::Forward) {
+                From::Nothing(NoElement::History)
+            } else if step.scoped {
+                From::Nothing(NoElement::TreeAddress)
+            } else {
+                From::Page(step.target_id.clone())
             };
-            (step.target_id.clone(), target)
+            Some((departure, from, &replay.initial_state))
         });
+        self.departures
+            .extend(left.map(|(departure, from, state)| Departure {
+                screen: None,
+                from,
+                state: state.clone(),
+                target: target_of(departure, screens),
+            }));
         self
     }
 
-    pub fn has_departure(&self) -> bool {
-        self.departure.is_some()
+    pub fn has_departures(&self) -> bool {
+        !self.departures.is_empty()
     }
 
-    /// The screen that a run went to from this one.
-    pub fn went_to(&self, screens: &Screens) -> Option<usize> {
-        match self.departure.as_ref()?.1.find(screens) {
-            Destination::Screen { screen, .. } => Some(screen),
-            Destination::Here | Destination::External(_) | Destination::Unresolved(_) => None,
-        }
+    /// The departures of the screen `id` in any state.
+    pub fn departures<'a>(&'a self, id: &'a str) -> impl Iterator<Item = &'a Departure> {
+        let of = move |one: &&Departure| one.screen.as_deref().is_none_or(|screen| screen == id);
+        self.departures.iter().filter(of)
     }
 
-    fn left_with(&self, element: &Element) -> Option<&Target> {
-        let (id, target) = self.departure.as_ref()?;
-        (element.dom_id == Some(id)).then_some(target)
+    /// The screens that runs went to from the screen `id` in the state that it shows.
+    pub fn went_to(&self, id: &str, screens: &Screens) -> BTreeSet<usize> {
+        let shown = (self.departures.iter()).filter(|one| one.is_shown(id, screens.state));
+        shown
+            .filter_map(|one| match one.target.find(screens) {
+                Destination::Screen { screen, .. } => Some(screen),
+                Destination::Here | Destination::External(_) | Destination::Unresolved(_) => None,
+            })
+            .collect()
+    }
+
+    /// Where the element led when somebody left the screen with it, in the state that it shows.
+    fn left_with(&self, element: &Element, state: &str) -> Vec<&Target> {
+        let shown = self.departures.iter().filter(|one| match &one.from {
+            From::Page(id) => element.dom_id == Some(id),
+            // The IDs of nodes are unique in the model.
+            From::Node(id) => element.id == id && one.state == state,
+            From::Nothing(_) => false,
+        });
+        shown.map(|one| &one.target).collect()
     }
 
     /// The links of this very element. A call that nobody could tie to an element starts at the
@@ -254,9 +341,9 @@ impl ModelLinks {
         links.into_iter().flatten().collect()
     }
 
-    fn is_link(&self, element: &Element) -> bool {
+    fn is_link(&self, element: &Element, state: &str) -> bool {
         element.address.is_some()
-            || self.left_with(element).is_some()
+            || !self.left_with(element, state).is_empty()
             || !self.own(element).is_empty()
             || !self.written(element).is_empty()
     }
@@ -264,7 +351,8 @@ impl ModelLinks {
     /// Where a link leads. What a run saw decides, then the source's link of this element, then the address on the
     /// element, then what the source has at the element's place.
     fn follow(&self, element: &Element, screens: &Screens) -> Link {
-        let went = self.left_with(element).map(|target| target.find(screens));
+        let went = self.left_with(element, screens.state).into_iter();
+        let went = one(went.map(|target| target.find(screens)));
         let evidence = if went.is_some() {
             Evidence::Observed
         } else {
@@ -306,12 +394,12 @@ impl ModelLinks {
     pub fn leads_to(&self, card: &Card, id: &str, screens: &Screens) -> Option<Link> {
         around(card, id)
             .map(|id| element(card, id))
-            .find(|element| self.is_link(element))
+            .find(|element| self.is_link(element, screens.state))
             .map(|link| self.follow(&link, screens))
     }
 
-    /// The elements of a card that are links, in the order of the page.
-    pub fn all(&self, card: &Card) -> Vec<String> {
+    /// The elements of a card in this state that are links, in the order of the page.
+    pub fn all(&self, card: &Card, state: &str) -> Vec<String> {
         let mut known = BTreeMap::new();
         let mut all = Vec::new();
         let mut seen = BTreeSet::new();
@@ -322,7 +410,7 @@ impl ModelLinks {
                 let link = around(card, id).find(|id| {
                     *known
                         .entry(*id)
-                        .or_insert_with(|| self.is_link(&element(card, id)))
+                        .or_insert_with(|| self.is_link(&element(card, id), state))
                 });
                 if let Some(link) = link.filter(|link| seen.insert(*link)) {
                     all.push(link.to_owned());

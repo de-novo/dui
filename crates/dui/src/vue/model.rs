@@ -1,11 +1,12 @@
 //! Compose syntax-only SFC evidence into the versioned Vue source model.
 use super::{
     bindings::{imports, read},
-    compiler::Host,
+    compiler::{FIELDS, Host},
     expressions::Context,
     routes,
     template::Template,
 };
+use crate::typescript::{self, Parser};
 use regex::Regex;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -108,7 +109,7 @@ fn record(path: &str, text: &str, language: &str, mut imports: Vec<String>) -> V
 
 struct Model<'a> {
     app: &'a Path,
-    host: Host,
+    host: Host<'a>,
     files: BTreeMap<String, Value>,
     components: BTreeMap<String, Value>,
     diagnostics: Vec<Value>,
@@ -156,7 +157,7 @@ impl Model<'_> {
             .as_str()
             .or_else(|| desc["script"]["content"].as_str())
             .unwrap_or_default();
-        let tree = self.host.syntax(&format!("{file}.script.ts"), script)?;
+        let tree = self.host.syntax(script)?;
         let location = location(file, &text, 0, 1);
         let mut ctx = Context::new(id.clone(), location.clone(), &tree);
         let (dependencies, bindings) = imports(self.app, &mut self.host, file, &tree, &mut ctx)?;
@@ -216,9 +217,20 @@ impl Model<'_> {
     }
 }
 pub(super) fn extract(app: &Path) -> Result<Value, String> {
+    let compiler = match typescript::select(app, app) {
+        Ok(compiler) => compiler,
+        Err(reason) => return compose(app, None, Some(reason)),
+    };
+    typescript::parsing(&compiler, FIELDS, |parser| compose(app, Some(parser), None))
+}
+fn compose(
+    app: &Path,
+    typescript: Option<&Parser>,
+    unread: Option<String>,
+) -> Result<Value, String> {
     let mut model = Model {
         app,
-        host: Host::start(app, false)?,
+        host: Host::start(app, typescript)?,
         files: BTreeMap::new(),
         components: BTreeMap::new(),
         diagnostics: vec![],
@@ -269,6 +281,9 @@ pub(super) fn extract(app: &Path) -> Result<Value, String> {
     }
     if !model.host.vue {
         model.diagnostics.push(json!({"code":"vue-compiler-unavailable","message":"@vue/compiler-sfc and @vue/compiler-dom could not be resolved from the project"}));
+    }
+    if let Some(reason) = unread {
+        model.diagnostics.push(json!({"code":"vue-typescript-unavailable","message":format!("scripts and template expressions were not read: {reason}")}));
     }
     Ok(
         json!({"schemaVersion":1,"extractor":{"name":"dui-vue","version":"0.2.0"},"files":sorted(model.files.into_values().collect(),"path"),"screens":sorted(screens,"id"),"components":sorted(model.components.into_values().collect(),"id"),"itemSchemas":[],"diagnostics":model.diagnostics}),

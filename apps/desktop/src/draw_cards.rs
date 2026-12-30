@@ -77,6 +77,7 @@ fn run_of(text: &str, folder: &Path) -> Result<(RunModel, String, String), Strin
                     route: Some("/".to_owned()),
                     route_template: None,
                     component,
+                    shown_state: None,
                 },
             );
             (id, "/".to_owned())

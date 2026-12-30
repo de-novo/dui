@@ -492,35 +492,18 @@ fn vite_discovery(project: &Path) -> Reply {
         return Ok(routed);
     }
     let work = tempfile::tempdir().map_err(io)?;
-    crate::typescript::write_vite_selection(project, &project.join("dui.json"), work.path())
-        .map_err(io)?;
-    let vite_dir = work.path().join("vite");
-    fs::create_dir_all(&vite_dir).map_err(io)?;
-    for (path, text) in [
-        (
-            "typescript-compiler-discovery.mjs",
-            include_str!(concat!(
-                env!("OUT_DIR"),
-                "/typescript-compiler-discovery.mjs"
-            )),
-        ),
-        (
-            "vite/module-resolution.mjs",
-            include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
-        ),
-        (
-            "vite/discover.mjs",
-            include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs")),
-        ),
-        (
-            "vite/parser.mjs",
-            include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),
-        ),
-    ] {
-        fs::write(work.path().join(path), text).map_err(io)?;
-    }
+    fs::write(
+        work.path().join("discover.mjs"),
+        include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs")),
+    )
+    .map_err(io)?;
+    let tools = crate::vite_routes::Toolchain {
+        binding: work.path(),
+        vite: &|app| crate::vite_package::find(app).map(|vite| vite.manifest),
+        typescript: &|app, sources| crate::vite_typescript::parse(app, project, sources),
+    };
     let mut routed =
-        crate::vite_routes::discover(project, &vite_dir).map_err(|error| failure(3, &error))?;
+        crate::vite_routes::discover(project, &tools).map_err(|error| failure(3, &error))?;
     crate::source_assertions::attach_derived(project, &mut routed);
     Ok(routed)
 }

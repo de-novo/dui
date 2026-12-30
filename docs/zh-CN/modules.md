@@ -25,7 +25,7 @@ Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择�
 
 Rust AppKit 生成器根据测量边界计算展开标记、路径箭头和规则编辑器按钮。测试将 13 个字形与已记录的 AppKit 表进行比较。
 
-Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计，还生成 Jetpack Compose 的外观。运行 `node adapters/native-map/look-colors.mts` 并指定 `android-views`、`android-material`、`android-material2` 或 `compose`，可在不写入文件的情况下将相应的表与已记录的表进行比较。该示例的测试还会用工具包的记录测量值核对每个平台转换器。测试通过一个 Node 进程（`adapters/native-map/widget-proofs.mts`）调用该示例的 Wasm 构建。先运行 `npm run build:native-map` 构建，再运行 `cargo test -p dui-native-map --example native-map-tools`。
+Rust 示例 `android-looks` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计，还生成 Jetpack Compose 的外观。运行 `cargo run -p dui-native-map --example android-looks --` 并指定 `android-views`、`android-material`、`android-material2` 或 `compose`，可在不写入文件的情况下将相应的表与已记录的表进行比较。示例 `native-map-tools` 的测试会用工具包的记录测量值核对每个平台转换器。测试通过一个 Node 进程（`adapters/native-map/widget-proofs.mts`）调用该示例的 Wasm 构建。先运行 `npm run build:native-map` 构建，再运行 `cargo test -p dui-native-map --example native-map-tools`。
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
@@ -101,7 +101,7 @@ cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
-Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读取声明并组装捕获清单。绑定 `adapters/vite/discover.mts` 使用项目的 Vite 解析指定文件，对于 Vite 7 则使用项目的官方 TypeScript，并列出节点。
+Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读取声明并组装捕获清单。绑定 `adapters/vite/discover.mts` 使用项目的 Vite 解析指定文件并列出节点。Vite 7 没有解析器，因此 `crates/dui/src/vite_typescript.rs` 使用项目的官方 TypeScript 解析，并为节点赋予相同的名称。`crates/dui/src/vite_package.rs` 查找已安装的 Vite 并检查其版本。Vue 路由和模型由 `crates/dui/src/vue` 读取：通过 `adapters/vue/model.mts` 调用项目的 Vue 编译器，脚本和表达式则由项目的官方 TypeScript 解析。
 
 ```sh
 cargo test --locked -p dui --bin dui -- vite_routes::
@@ -133,10 +133,13 @@ cargo test --locked -p dui --bin dui -- astro_map
 cargo test --locked -p dui-dom
 DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
 cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+cargo run --locked -p dui-check --example rust-dom -- check target/dom-suites
 cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
 `suites` 命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。最后一条命令比较已构建应用的首屏在两种 DOM 上的结果，除时间和内存外有任何差异即失败。请先构建应用：`npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`。
+
+`check` 命令只在 Rust DOM 上运行这些测试。只有恰好是 [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt) 中的测试失败时才通过。工作流 `rust-dom.yml` 运行此命令。有测试新通过时，在同一拉取请求中手动删除对应行，或使用 `check --write target/dom-suites` 删除。新增行只能手动添加，并在拉取请求中说明原因。故意请求会被拒绝的值的测试写在文件的第二部分，并且必须通过。
 
 **导入映射。** [Rust 规则](../../adapters/browserless-execute/rules/import_maps.rs)合并文档映射，选择作用域和说明符，拒绝越出目标地址的路径，并为每个工作线程保存成功的解析结果。宿主负责 JSON 解析、URL 序列化和脚本事件。重新生成客户端工作线程后运行 `cargo test --locked -p dui-render-browserless --test import_maps`。
 

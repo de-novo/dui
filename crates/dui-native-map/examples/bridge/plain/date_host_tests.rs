@@ -28,7 +28,9 @@ fn fails() -> Rc<Operation> {
 fn calls(operation: &Operation) -> Vec<Json> {
     match operation {
         Operation::Recorded { calls, .. } => calls.take(),
-        Operation::ClassName { .. } | Operation::Words { .. } => panic!("no recorded operation"),
+        Operation::Around { .. } | Operation::ClassName { .. } | Operation::Words { .. } => {
+            panic!("no recorded operation")
+        }
     }
 }
 

@@ -13,6 +13,8 @@ pub(super) struct CombinedScreens<'a> {
     ends: BTreeMap<String, String>,
     /// The states of the screens that do not show their default one.
     shown_states: BTreeMap<String, sm::ShownState>,
+    /// The steps of replays that left the screens.
+    departures: BTreeMap<String, Vec<sm::ScreenDeparture>>,
     /// The expanded nodes of each component by their place in the source.
     locations: BTreeMap<String, BTreeMap<LocationKey, String>>,
     edges: BTreeMap<String, sm::Edge>,
@@ -36,6 +38,7 @@ impl<'a> CombinedScreens<'a> {
             components: BTreeMap::new(),
             ends: BTreeMap::new(),
             shown_states: BTreeMap::new(),
+            departures: BTreeMap::new(),
             locations: BTreeMap::new(),
             edges: BTreeMap::new(),
             motions: BTreeMap::new(),
@@ -59,6 +62,9 @@ impl<'a> CombinedScreens<'a> {
         for screen in expanded.screens {
             if let Some(shown) = screen.shown_state {
                 self.shown_states.insert(screen.id.clone(), shown);
+            }
+            if !screen.departures.is_empty() {
+                (self.departures).insert(screen.id.clone(), screen.departures);
             }
             if let Some(end) = screen.ends_at {
                 self.ends.insert(screen.id, end);
@@ -143,7 +149,7 @@ impl<'a> CombinedScreens<'a> {
     }
 
     /// The model's screens whose component was expanded, by identifier.
-    fn screens(&self) -> Vec<sm::Screen> {
+    fn screens(&mut self) -> Vec<sm::Screen> {
         let mut screens: Vec<sm::Screen> = self
             .model
             .screens
@@ -155,6 +161,7 @@ impl<'a> CombinedScreens<'a> {
             screen.layout_chain.clear();
             screen.ends_at = self.ends.get(&screen.id).cloned();
             screen.shown_state = self.shown_states.get(&screen.id).cloned();
+            screen.departures = self.departures.remove(&screen.id).unwrap_or_default();
         }
         screens.sort_by(|left, right| left.id.cmp(&right.id));
         screens
