@@ -28,7 +28,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use style_images::{annotate_image_styles, materialize_generated_boxes, materialize_marker_images};
 
-const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
+pub(crate) const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
 
 const MAX_TOTAL_BYTES: u64 = 32 * 1024 * 1024;
 
@@ -235,6 +235,12 @@ impl Materializer {
         self.materialize_bytes(bytes, extension)
     }
 
+    /// The image that a running server answered, from the bytes that were kept then.
+    fn materialize_kept(&mut self, digest: &str) -> Option<(String, Option<NaturalSize>)> {
+        let (bytes, extension) = remote::kept_image(digest)?;
+        self.materialize_bytes(bytes, extension)
+    }
+
     fn materialize_bytes(
         &mut self,
         bytes: Vec<u8>,
@@ -366,6 +372,14 @@ fn find_image(
     page: Option<&str>,
     generated: bool,
 ) -> Option<(String, Option<NaturalSize>)> {
+    // What the page got from its server comes before any file that its address could name.
+    if let Some(found) = props
+        .get(crate::browserless_expand::EXECUTED_IMAGE_DIGEST_PROP)
+        .and_then(literal_string)
+        .and_then(|digest| materializer.materialize_kept(digest))
+    {
+        return Some(found);
+    }
     if let Some(found) = props
         .get(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP)
         .and_then(literal_string)

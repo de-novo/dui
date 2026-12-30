@@ -55,6 +55,70 @@ impl HotSessions {
     }
 }
 
+/// Where the sources of a run begin. Empty when nobody knows it. `files` are the files of its
+/// screens.
+fn source_entries(
+    project: &Path,
+    graph: &Value,
+    report: &Value,
+    files: impl FnOnce() -> BTreeSet<String>,
+) -> Vec<PathBuf> {
+    let declared = graph["sourceEntries"].as_array().into_iter().flatten();
+    let declared: Vec<PathBuf> = declared
+        .filter_map(Value::as_str)
+        .map(PathBuf::from)
+        .collect();
+    if !declared.is_empty() {
+        return declared;
+    }
+    if crate::vue::is_vue_project(project) {
+        return vec![PathBuf::new()];
+    }
+    let entry = graph["sourceEntry"]
+        .as_str()
+        .or_else(|| report["sourceEntry"].as_str())
+        .map(PathBuf::from)
+        .or_else(|| {
+            let files = files();
+            if files.len() == 1 {
+                return files.into_iter().next().map(PathBuf::from);
+            }
+            let entry = crate::tsx_map::entry(project).ok().flatten()?;
+            crate::tsx_map::project_relative_entry(project, &entry).map(PathBuf::from)
+        });
+    entry.into_iter().collect()
+}
+
+/// Why the screens of the run in `root` cannot be shown as its server has them, in lines that
+/// have room on a card.
+pub(super) fn cannot_follow(root: &Path) -> Option<&'static str> {
+    #[derive(serde::Deserialize)]
+    struct Model {
+        screens: Vec<Screen>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Screen {
+        location: Location,
+    }
+    #[derive(serde::Deserialize)]
+    struct Location {
+        file: String,
+    }
+    let read = |name: &str| read_optional_json(&root.join(name)).unwrap_or_default();
+    let Some(project) = resolve_project_path(Some(&read("snapshot.json"))) else {
+        return Some("The server cannot be followed:\nthe project folder is gone");
+    };
+    let entries = source_entries(&project, &read("graph.json"), &read("report.json"), || {
+        let text = fs::read_to_string(root.join("source-model.json")).unwrap_or_default();
+        let screens = serde_json::from_str(&text).map_or(Vec::new(), |model: Model| model.screens);
+        let files = screens.into_iter().map(|screen| screen.location.file);
+        files.collect()
+    });
+    entries
+        .is_empty()
+        .then_some("The server cannot be followed:\nno entry file found in the project")
+}
+
 pub(super) fn start_hot_session(root: &Path) -> SessionResult {
     let mut archive_model = {
         let text = fs::read_to_string(root.join("source-model.json"))
@@ -72,43 +136,10 @@ pub(super) fn start_hot_session(root: &Path) -> SessionResult {
     let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
     let meta = read_optional_json(&root.join("snapshot.json"));
     let project = resolve_project_path(meta.as_ref()).ok_or((404, "project-unavailable"))?;
-    let declared_entry = graph["sourceEntry"]
-        .as_str()
-        .or_else(|| report["sourceEntry"].as_str())
-        .map(PathBuf::from);
-    let inferred_entry = if crate::vue::is_vue_project(&project) {
-        Some(PathBuf::new())
-    } else {
-        declared_entry.or_else(|| {
-            let files: BTreeSet<&str> = archive_model
-                .screens
-                .iter()
-                .map(|screen| screen.location.file.as_str())
-                .collect();
-            if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
-                Some(PathBuf::from(file))
-            } else {
-                crate::tsx_map::entry(&project)
-                    .ok()
-                    .flatten()
-                    .and_then(|entry| {
-                        crate::tsx_map::project_relative_entry(&project, &entry).map(PathBuf::from)
-                    })
-            }
-        })
-    };
-    let declared_entries: Vec<PathBuf> = graph["sourceEntries"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(PathBuf::from)
-        .collect();
-    let entries = if declared_entries.is_empty() {
-        inferred_entry.clone().into_iter().collect::<Vec<_>>()
-    } else {
-        declared_entries
-    };
+    let entries = source_entries(&project, &graph, &report, || {
+        let files = archive_model.screens.iter();
+        files.map(|screen| screen.location.file.clone()).collect()
+    });
     if entries.is_empty() {
         return Err((404, "source-entry-unavailable"));
     }
@@ -170,6 +201,54 @@ mod tests {
         sessions.discard_failed("first", &first);
         assert!(Arc::ptr_eq(&sessions.reserve("first"), &retry));
         assert!(Arc::ptr_eq(&sessions.reserve("other"), &other));
+    }
+
+    #[test]
+    fn a_run_without_a_known_entry_promises_no_live_page_and_says_why() {
+        use crate::viewer::{live::LiveServer, run_list::list_archives, test_support::state};
+        use serde_json::json;
+        let home = tempfile::tempdir().expect("home");
+        let (project, run) = (home.path().join("shop"), home.path().join("run"));
+        fs::create_dir_all(&project).expect("project");
+        fs::create_dir_all(&run).expect("run");
+        let screens = ["a", "b"].map(|name| {
+            let at =
+                json!({"file": format!("{name}.ts"), "line": 1, "column": 1, "start": 0, "end": 1});
+            json!({"id": name, "name": name, "route": format!("/{name}"), "component": name,
+                "origin": "syntax", "location": at})
+        });
+        let model = json!({"schemaVersion": 1, "extractor": {"name": "test", "version": "0"},
+            "files": [], "components": [], "screens": screens});
+        let write = |name: &str, body: serde_json::Value| {
+            fs::write(run.join(name), body.to_string()).expect("archive");
+        };
+        write("source-model.json", model);
+        write("graph.json", json!({}));
+        write("snapshot.json", json!({"projectRoot": project, "app": "."}));
+        let listed = |served: bool| {
+            let state = state(vec![run.clone()]);
+            let mut state = state.lock().expect("state");
+            let server = url::Url::parse("http://localhost:1/").expect("address");
+            state.live = served.then(|| LiveServer::new(server));
+            list_archives(&state).remove(0).run
+        };
+        let refused = listed(true);
+        assert_eq!(refused["liveAvailable"], false);
+        assert!(refused["followsServer"].is_null(), "{refused}");
+        let reason = refused["cannotFollow"].as_str().expect("reason");
+        assert!(reason.contains("no entry file"), "{reason}");
+        // Without a server the viewer still hears of newer sources.
+        assert_eq!(listed(false)["followsServer"], true);
+
+        write("graph.json", json!({"sourceEntries": ["a.ts"]}));
+        let followed = listed(true);
+        assert_eq!(followed["liveAvailable"], true);
+        assert_eq!(followed["followsServer"], true);
+        assert!(followed["cannotFollow"].is_null(), "{followed}");
+
+        fs::remove_dir(&project).expect("project");
+        let reason = listed(true)["cannotFollow"].to_string();
+        assert!(reason.contains("project folder is gone"), "{reason}");
     }
 
     #[test]
