@@ -27,6 +27,7 @@ unsafe extern "C" {
     fn traverse(delta: i32);
     fn now() -> f64;
     fn date() -> f64;
+    fn scroll(axis: u32) -> f64;
     fn activate(element: u32, event: u32);
     fn matches_pattern() -> bool;
     fn supports(element: u32);
@@ -248,6 +249,9 @@ impl Host for JavaScript {
     }
     fn date(&self) -> f64 {
         unsafe { date() }
+    }
+    fn scroll(&self, axis: u32) -> f64 {
+        unsafe { scroll(axis) }
     }
     fn activate(&self, element: u32, event: u32) -> Answer<()> {
         unsafe { activate(element, event) }

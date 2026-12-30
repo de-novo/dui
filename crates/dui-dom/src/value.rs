@@ -48,6 +48,8 @@ pub trait Host {
     fn lose_focus(&self);
     /// Milliseconds since the page started.
     fn now(&self) -> f64;
+    /// How far the page is scrolled, to the right for 0 and down for 1.
+    fn scroll(&self, axis: u32) -> f64;
     /// The date of the page in milliseconds since 1970.
     fn date(&self) -> f64;
     /// Does what a click on this element does. It can come back to `events::activate`.

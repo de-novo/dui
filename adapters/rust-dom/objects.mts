@@ -25,6 +25,8 @@ export type Worker = {
   reload(): void;
   /** Moves in the history. `go_by` of the document does it. */
   traverse(delta: number): void;
+  /** How far the page is scrolled, to the right for 0 and down for 1. */
+  scroll(axis: number): number;
   /** Calls `fix_focus` in a later task. */
   loseFocus(): void;
 };
@@ -184,6 +186,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       reload: () => guarded(() => worker.reload()),
       traverse: (delta: number) => guarded(() => worker.traverse(delta)),
       now: () => performance.now(),
+      scroll: (axis: number) => worker.scroll(axis),
       date: () => performance.timeOrigin + performance.now(),
       activate(element: number, event: number) {
         guarded(() => worker.activate(object(element), object(event)));
