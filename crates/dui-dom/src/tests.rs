@@ -502,12 +502,12 @@ fn the_history_keeps_its_states() {
 #[test]
 fn an_api_that_is_not_built_has_no_number() {
     start("");
-    assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));
+    assert!(members::describe().contains("F\tDocument\tcreateExpression\t-1\t"));
     let number = |name| members::find("Element", name).map(|at| format!("{at:?}"));
     assert_ne!(number("innerHTML"), number("innerHTML="));
     assert!(members::find("Element", "localName=").is_err());
-    let error = members::find("Document", "createRange").expect_err("no function");
-    assert_eq!(error, "the Rust DOM has no Document.createRange");
+    let error = members::find("Document", "createExpression").expect_err("no function");
+    assert_eq!(error, "the Rust DOM has no Document.createExpression");
 }
 
 /// The answers of Chrome 159 for the same steps.
@@ -1798,6 +1798,41 @@ fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
 }
 
 #[test]
+fn a_canvas_without_a_size_has_the_size_of_its_picture() {
+    // Chrome 159.
+    let sizes = "width height";
+    has_style("", "<div><canvas id=a>", sizes, &["300px", "150px"]);
+    let set = "<div><canvas id=a width=40 height=0>";
+    has_style("#a{display:block}", set, sizes, &["40px", "0px"]);
+    assert_eq!(calls(), "");
+    // With an edge inside of the box, a limit, a ratio or a row around it, the layout decides.
+    for css in [
+        "#a{box-sizing:border-box;padding:10px}",
+        "#a{max-width:100px}",
+        "#a{min-height:200px}",
+        "#a{aspect-ratio:1}",
+        "#a{height:50px}",
+        "div{display:flex}",
+    ] {
+        has_style(css, "<div><canvas id=a>", "width", &["auto"]);
+        assert_eq!(calls().split(':').next(), Some("canvas"), "{css}");
+    }
+    has_style(
+        "*{box-sizing:border-box}",
+        "<div><canvas id=a>",
+        sizes,
+        &["300px", "150px"],
+    );
+    has_style(
+        "div{display:none}",
+        "<div><canvas id=a>",
+        sizes,
+        &["auto", "auto"],
+    );
+    assert_eq!(calls(), "");
+}
+
+#[test]
 fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
     start("<canvas height=invalid></canvas>");
     let canvas = query("canvas");
@@ -1807,4 +1842,212 @@ fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
         set(canvas, name, 0.0.into());
         assert_eq!(get(canvas, name), 0.0.into());
     }
+}
+
+#[test]
+fn a_failed_import_leaves_the_enclosing_sheet_in_the_cascade() {
+    let url = "https://static.test/a.css";
+    let css = format!("@import\"{url}\";p{{color:red}}");
+    assert_eq!(super::sheet::imports(&css), [url]);
+    assert!(super::sheet::imports("@import 'https://static.test/a.css' print;").is_empty());
+    start(&format!("<style>{css}</style><p>x"));
+    let style = call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Null],
+    )
+    .expect("style")
+    .object()
+    .expect("object");
+    let read = || call(style, "getPropertyValue", &["color".into()]);
+    assert!(read().expect_err("unresolved import").contains(url));
+    dom(|dom| {
+        dom.styles.failed_imports.insert(url.to_owned());
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("rgb(255, 0, 0)".into()));
+}
+
+#[test]
+fn a_link_added_by_script_applies_only_when_loaded() {
+    start("<p>x");
+    let link = call(DOCUMENT, "createElement", &["link".into()])
+        .expect("link")
+        .object()
+        .expect("object");
+    set(link, "rel", "stylesheet".into());
+    set(link, "href", "late.css".into());
+    call(query("head"), "appendChild", &[Value::Object(link)]).expect("append");
+    let read = || {
+        let style = call(
+            WINDOW,
+            "getComputedStyle",
+            &[Value::Object(query("p")), Value::Null],
+        )
+        .expect("style")
+        .object()
+        .expect("object");
+        call(style, "getPropertyValue", &["row-gap".into()])
+    };
+    assert_eq!(read(), Ok("normal".into()));
+    dom(|dom| {
+        dom.styles
+            .linked
+            .insert(link, Some("p{row-gap:17px}".into()));
+        dom.renew_sheet(link);
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("17px".into()));
+}
+
+#[test]
+fn display_needs_a_clock_only_when_a_keyframe_changes_it() {
+    let input = "<input id=a>";
+    has_style(
+        "@keyframes reset{from{display:block}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["block"],
+    );
+    has_style(
+        "@keyframes reset{from{display:block}to{display:none}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["the Rust DOM has no computed display (the animation reset)"],
+    );
+}
+
+#[test]
+fn transition_times_keep_the_order_of_the_tracks() {
+    has_style(
+        "#a{transition:height .15s,margin 350ms ease -20ms}",
+        "<div id=a>",
+        "transition-duration transition-delay",
+        &["0.15s, 0.35s", "0s, -0.02s"],
+    );
+}
+
+#[test]
+fn an_arrow_acquires_the_popover_as_offset_parent_when_it_opens() {
+    start(
+        r#"<aside style="display:none;position:absolute"><div style="position:absolute"></div></aside>"#,
+    );
+    let popup = query("aside");
+    let arrow = query("div");
+    assert_eq!(get(arrow, "offsetParent"), Value::Null);
+    set(
+        get(popup, "style").object().expect("style"),
+        "display",
+        "block".into(),
+    );
+    assert_eq!(get(arrow, "offsetParent"), Value::Object(popup));
+    assert_eq!(get(popup, "offsetParent"), get(DOCUMENT, "body"));
+}
+
+#[test]
+fn static_ancestors_can_hold_both_absolute_and_fixed_boxes() {
+    for position in ["absolute", "fixed"] {
+        for (style, holds) in [
+            ("translate:10px", true),
+            ("rotate:0deg", true),
+            ("scale:1", true),
+            ("filter:blur(0px)", true),
+            ("backdrop-filter:blur(1px)", true),
+            ("perspective:20px", true),
+            ("content-visibility:auto", true),
+            ("transform-style:preserve-3d", true),
+            ("container-type:inline-size", false),
+            ("contain:paint", true),
+            ("contain:layout", true),
+            ("contain:content", true),
+            ("contain:size", false),
+            ("contain:style", false),
+            ("contain:inline-size", false),
+            ("will-change:opacity", false),
+            ("will-change:scroll-position", false),
+            ("will-change:contents", false),
+            ("will-change:top", false),
+            ("will-change:width", false),
+            ("will-change:filter", true),
+            ("will-change:opacity,transform", true),
+            ("will-change:position", position == "absolute"),
+            ("opacity:.5", false),
+            ("isolation:isolate", false),
+            ("clip-path:inset(0)", false),
+            ("mix-blend-mode:multiply", false),
+        ] {
+            start(&format!(
+                "<aside style='{style}'><div style='position:{position}'></div></aside>"
+            ));
+            let child = query("div");
+            let expected = if holds {
+                Some(query("aside"))
+            } else if position == "fixed" {
+                None
+            } else {
+                Some(query("body"))
+            };
+            assert_eq!(
+                dom(|d| d.offset_parent(child)).expect(style),
+                expected,
+                "{style} {position}"
+            );
+        }
+    }
+    start("<aside style='will-change:color'><div style='position:absolute'></div></aside>");
+    let child = query("div");
+    assert!(
+        dom(|d| d.offset_parent(child))
+            .expect_err("unmeasured")
+            .contains("will-change: color")
+    );
+}
+
+#[test]
+fn editor_transforms_that_need_no_reference_box() {
+    let body = "<div id=a></div>";
+    for (input, expected) in [
+        ("none", "none"),
+        ("translate(0)", "matrix(1, 0, 0, 1, 0, 0)"),
+        (
+            "scale(2,3) translate(4px,-2px)",
+            "matrix(2, 0, 0, 3, 8, -6)",
+        ),
+        ("translate(4px,-2px) scale(2)", "matrix(2, 0, 0, 2, 4, -2)"),
+    ] {
+        has_style(
+            &format!("#a{{transform:{input}}}"),
+            body,
+            "transform",
+            &[expected],
+        );
+    }
+    for input in ["translate(50%)", "rotate(10deg)"] {
+        assert!(
+            styles(&format!("#a{{transform:{input}}}"), body, "#a", "transform")[0]
+                .as_ref()
+                .is_err_and(|e| e.contains("computed transform"))
+        );
+    }
+}
+
+#[test]
+fn a_range_keeps_its_text_only_while_reachable() {
+    start("");
+    let range = call(DOCUMENT, "createRange", &[])
+        .expect("range")
+        .object()
+        .expect("id");
+    let text = call(DOCUMENT, "createTextNode", &["😀x".into()]).expect("node");
+    let id = text.object().expect("text id");
+    call(range, "setEnd", &[text.clone(), 3.0.into()]).expect("three UTF-16 units");
+    call(range, "setStart", &[text.clone(), 2.0.into()]).expect("after emoji");
+    assert_eq!(get(range, "commonAncestorContainer"), text);
+    assert!(
+        call(range, "setEnd", &[text, 4.0.into()])
+            .expect_err("past end")
+            .contains("IndexSizeError")
+    );
+    assert_eq!(left(&[range], &[range, id]), [range, id]);
+    assert!(left(&[], &[range, id]).is_empty());
 }

@@ -1,7 +1,7 @@
 //! The installed Vite host starts our scanner between builds. All three
 //! operations belong to the same process tree and share its CPU and wall limits.
-use crate::browserless_execution::{node_program, run_bounded};
-use dui_render_browserless::node;
+use crate::browserless_execution::{node_program, run_within};
+use dui_render_browserless::{budget::ProcessBudget, node};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -10,7 +10,17 @@ use std::{
 };
 
 pub(crate) const SCAN: &str = "--dui-route-inputs";
+/// The CPU time of both builds together. memos, whose plugins have a compiler, took 74 and 84
+/// seconds on a server with eight cores.
+const BUILD_TIME: Duration = Duration::from_secs(120);
+/// How long they may take. It is above the CPU time, which a computer with one free core needs
+/// as a whole.
+const BUILD_WALL: Duration = Duration::from_secs(180);
 const COMPLETED: &[u8] = b"\x1edui:route-probe:completed";
+
+fn limits() -> ProcessBudget {
+    ProcessBudget::cpu(BUILD_TIME).with_wall_backstop(Some(BUILD_WALL))
+}
 
 /// Run in the temporary directory. Publish the response only after a full scan.
 pub(crate) fn scan() -> Result<(), String> {
@@ -62,7 +72,7 @@ pub(super) fn with_registrations(
         .env("PATH", std::env::var_os("PATH").unwrap_or_default())
         .env("HOME", directory);
     scanner_command(&mut command)?;
-    let output = run_bounded(&mut command, Duration::from_secs(20), "route probe build")?;
+    let output = run_within(&mut command, limits(), "route probe build")?;
     if !output.status.success() {
         return Err(format!(
             "route probe build failed: {}",
@@ -87,6 +97,18 @@ fn check_output(stdout: &[u8], artifact: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
     use std::process::Stdio;
+
+    /// An application that builds slowly gets more time to find its screens, and none of them
+    /// more time to run.
+    #[test]
+    fn the_limits_of_the_build_are_not_the_limits_of_a_screen() {
+        use crate::browserless_expand::{ExecuteOptions, screen_limits};
+        let seconds =
+            |limits: ProcessBudget| (limits.cpu.as_secs(), limits.wall_backstop.as_secs());
+        let screen = screen_limits(ExecuteOptions::default().cpu_limit());
+        assert_eq!(seconds(limits()), (120, 180), "both builds");
+        assert_eq!(seconds(screen), (10, 60), "one run of a screen");
+    }
 
     #[test]
     fn scan_in_worker() {

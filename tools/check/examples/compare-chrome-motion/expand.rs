@@ -1,5 +1,5 @@
 //! Map the fixture projects and expand each selected state with the shipped CLI.
-use super::{Frame, Page, Result, Run};
+use super::{Frame, Page, Result, Run, comparison::answer};
 use serde_json::{Value, json};
 use std::{fs, path::Path, process::Command};
 
@@ -27,46 +27,10 @@ fn states(component: &mut Value, after: &str) -> Result<Value> {
     )
 }
 
-fn answer(cmd: &mut Command) -> Result<Value> {
-    let output = cmd.output()?;
-    if !output.status.success() {
-        return Err(format!(
-            "{}{}",
-            String::from_utf8_lossy(&output.stderr),
-            String::from_utf8_lossy(&output.stdout)
-        )
-        .trim()
-        .to_owned()
-        .into());
-    }
-    Ok(serde_json::from_slice(&output.stdout)?)
-}
-
 impl Run {
-    fn cli(&self, dir: &Path, project: &Path, command: &str) -> Command {
-        let mut cmd = Command::new(&self.dui);
-        cmd.current_dir(project)
-            .env("HOME", dir.join("home"))
-            .arg(command);
-        cmd
-    }
-
-    fn expand_command(&self, dir: &Path, project: &Path, source: &Path) -> Command {
-        let mut cmd = self.cli(dir, project, "expand");
-        cmd.arg(source).args([
-            "--width",
-            &self.width.to_string(),
-            "--height",
-            &self.height.to_string(),
-            "--omit-expansion-report",
-        ]);
-        cmd
-    }
-
     pub(super) fn expand(&self, dir: &Path, pages: &[Page]) -> Result<Vec<Frame>> {
-        let mut frames = vec![];
-        for page in pages {
-            let start = frames.len();
+        let groups = super::comparison::expand_pages(pages, |page| {
+            let mut frames = Vec::with_capacity(page.times.len());
             let models = dir.join("models").join(&page.name);
             fs::create_dir_all(&models)?;
             for time in &page.times {
@@ -78,13 +42,15 @@ impl Run {
                     notes: vec![],
                 });
             }
-            if let Err(error) = self.motion_page(dir, page, &mut frames[start..]) {
-                for frame in &mut frames[start..] {
+            if let Err(error) = self.motion_page(dir, page, &mut frames) {
+                eprintln!("{}: {error}", page.name);
+                for frame in &mut frames {
                     frame.notes.push(error.to_string())
                 }
             }
-        }
-        Ok(frames)
+            Ok(frames)
+        })?;
+        Ok(groups.into_iter().flatten().collect())
     }
 
     fn motion_page(&self, dir: &Path, page: &Page, frames: &mut [Frame]) -> Result {

@@ -46,6 +46,8 @@ pub struct Card {
     pub env: RenderEnv,
     /// The canvas colour behind the screen.
     pub background: u32,
+    /// Why the screen has an address and no component. Its picture shows nothing then.
+    pub no_component: Option<String>,
     /// What it does not show, once somebody has asked.
     report: RefCell<Option<Rc<RenderReport>>>,
     /// Where it shows something, once words are to be written beside it.
@@ -74,6 +76,24 @@ pub fn card_env(model: &Value, width: f32, height: f32, asset_dir: Option<PathBu
             page_references: Default::default(),
         },
     )
+}
+
+/// The reason of the placeholder for a route whose component nobody found. The page can have
+/// layouts around it.
+fn no_component(model: &Value) -> Option<String> {
+    let mut nodes: Vec<&Value> = model["components"]
+        .as_array()?
+        .first()
+        .into_iter()
+        .collect();
+    while let Some(node) = nodes.pop() {
+        if node["kind"] == "placeholder" && node["subject"] == "unresolved route" {
+            return node["reason"].as_str().map(str::to_owned);
+        }
+        nodes.extend(node.get("root"));
+        nodes.extend(node["children"].as_array().into_iter().flatten());
+    }
+    None
 }
 
 impl Card {
@@ -113,6 +133,7 @@ impl Card {
         free_all().await;
         let env = render_env_for_model(&model, env);
         let background = own_canvas_background(&model, &env);
+        let no_component = no_component(&model);
         let fonts = PageFonts::load(&model, &env);
         turn().await;
         let page = fonts.page_model_in_turns(model).await;
@@ -145,6 +166,7 @@ impl Card {
         turn().await;
         Ok(Self {
             background,
+            no_component,
             layout,
             context,
             env,
