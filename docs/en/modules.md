@@ -58,11 +58,10 @@ Rust builds AppKit segmented controls, split buttons and tab views from shared s
 
 The AppKit look builder derives drawer bevels, swipe actions and suggestion lists from the recorded cases. Compare the full table with `cargo run -p dui-native-map --example apple-looks -- appkit`.
 
-Compare native renderer bounds from the repository root. The Android and iOS HTML export and the GTK model export explicitly launch the Chrome reference host. Build it first with `npm --prefix adapters/render-web run build`. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.
+Compare native renderer bounds from the repository root. Use `dui layout-boxes` for a model. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.
 
 ```sh
-cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
-cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+dui layout-boxes MODEL.json --component ID --width 390 --height 844 --color-scheme light --tree-out tree.json --out web.json
 cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
 ```
 
