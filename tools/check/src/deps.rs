@@ -1,4 +1,4 @@
-use crate::{Dependency, Package, Result, packages, rust_sources};
+use crate::{Dependency, Package, Result, inheritance, packages, rust_sources};
 use std::fs;
 
 // Architecture §6.1. An unlisted workspace crate must make its role explicit.
@@ -91,6 +91,7 @@ fn edges(workspace: &[Package]) -> Result {
 
 pub fn check() -> Result {
     let workspace = packages("Cargo.toml")?;
+    inheritance::check(&workspace)?;
     edges(&workspace)?;
     for &(name, allowed) in PURE {
         let pkg = workspace
