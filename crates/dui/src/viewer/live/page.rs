@@ -101,12 +101,12 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         // A page that ended takes nothing in any more.
         let mut took_in = false;
         inner.change(cancel, |state| took_in = state.page_ended());
-        let Some((found, end)) = end else {
+        let Some((mut found, end)) = end else {
             continue;
         };
         let is_overtaken = found.overtaken.is_some();
         if is_overtaken || found.is_whole {
-            overtaken = found.overtaken;
+            overtaken = found.overtaken.take();
         }
         if let Some(script) = found.lost {
             wait_for_repair(origin, &script, cancel);
@@ -692,10 +692,10 @@ mod tests {
         };
         let first = asked(0, (None, 0));
         assert_eq!(first, [1, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36, 48]);
-        assert_eq!(asked(3600, (None, 0)), []);
+        assert!(asked(3600, (None, 0)).is_empty());
         // A save, then a word of the server.
         assert_eq!(asked(7200, (None, 1)), first);
         assert_eq!(asked(10800, (Some(start), 1)), first);
-        assert_eq!(asked(14400, (Some(start), 1)), []);
+        assert!(asked(14400, (Some(start), 1)).is_empty());
     }
 }
