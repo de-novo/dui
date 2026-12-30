@@ -20,7 +20,7 @@ import {
 } from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { writePublicRuns } from "./lib/pagesProjects.ts";
-import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
+import { projectArchiveImages } from "./lib/pagesProductImages.ts";
 import { projectArchiveFonts } from "./lib/pagesFonts.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
@@ -213,8 +213,8 @@ function exportRunToArchive(
   dest: string,
   homeDir: string,
   licenseSourceDir?: string,
-  enriched = enrichGraph(runDir),
 ): { cells: number; verified: number } {
+  const enriched = enrichGraph(runDir);
   fs.mkdirSync(dest, { recursive: true });
   assertPublicModel(enriched, [homeDir, runDir]);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(enriched));
@@ -239,7 +239,7 @@ function exportRunToArchive(
       homeDir,
     );
   }
-  if (!enriched.viewportModels && fs.existsSync(path.join(runDir, "expanded-model.json"))) {
+  if (fs.existsSync(path.join(runDir, "expanded-model.json"))) {
     publishModel(
       path.join(runDir, "expanded-model.json"),
       path.join(dest, "expanded-model.json"),
@@ -541,17 +541,11 @@ export async function exportMappedModel(
   console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
 }
 
-function publishModel(
-  input: string,
-  output: string,
-  home: string,
-  expanded = false,
-  products = false,
-) {
+function publishModel(input: string, output: string, home: string, expanded = false) {
   const model = JSON.parse(fs.readFileSync(input, "utf8"));
   if (expanded && model.environment?.scrollbar?.type !== "overlay")
     throw Error("Missing Pages overlay environment");
-  projectArchiveImages(model, products);
+  projectArchiveImages(model);
   projectArchiveFonts(model);
   preparePublicModel(model);
   assertPublicModel(model, [home, path.dirname(input), root, os.homedir()]);
@@ -619,13 +613,7 @@ export async function expandViewports(
     )
       throw Error("Invalid Pages execution diagnostics for " + key);
     console.log("[pages-demo]", key, width, diagnostics);
-    const published = publishModel(
-      output,
-      path.join(dest, expandedModel),
-      home,
-      true,
-      key === "locale-products",
-    );
+    const published = publishModel(output, path.join(dest, expandedModel), home, true);
     if (key === "shadcn-admin") verifyApps(published, expandedModel);
   }
   if (graph.sourceInputs === "source-inputs.json") {
@@ -706,25 +694,6 @@ export async function expandViewports(
   }
   graph.viewportModels = viewportModels;
   graph.expandedModel = viewportModels[0]!.expandedModel;
-}
-
-// This capture already contains the bilingual source map. A second map would
-// disconnect the captured locale rows from their original screen identities.
-export async function exportCapturedModel(
-  runDir: string,
-  dest: string,
-  home: string,
-  licenseSourceDir?: string,
-) {
-  const graph = enrichGraph(runDir);
-  const input = path.join(runDir, "source-model.json");
-  const model = JSON.parse(fs.readFileSync(input, "utf8")) as SourceModelDoc;
-  const count = model.screens?.length ?? 0;
-  if (!count) throw Error("Captured model has no screens");
-  fs.mkdirSync(dest, { recursive: true });
-  await expandViewports(path.basename(dest), input, dest, home, count, graph);
-  if (path.basename(dest) === "locale-products") stageProductImages(runDir, dest);
-  return exportRunToArchive(runDir, dest, home, licenseSourceDir, graph);
 }
 
 async function main() {
