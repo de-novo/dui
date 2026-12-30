@@ -1,97 +1,50 @@
-//! Own the CLI, model selection, output paths and reports. The existing Node
-//! renderer supplies pageHtml and ChromeCdp, including its launch and CDP limits.
+//! Opt-in bounds of an HTML page through the shared Chromium client.
 use super::{Bounds, Result};
-use serde::Serialize;
-use serde_json::{Value, value::RawValue};
+use dui_chromium::{Chrome, installed};
+use serde_json::json;
 use std::{
     ffi::OsString,
     fs,
-    io::Write,
     path::{Path, PathBuf},
-    process::{Command, ExitCode, Stdio},
+    process::ExitCode,
 };
 
-const DIST: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../adapters/render-web/dist"
-);
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Request<'a> {
-    page: &'a Path,
-    width: f64,
-    height: f64,
-    scheme: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    render: Option<Render<'a>>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Render<'a> {
-    model: &'a RawValue,
-    input: Input<'a>,
-    browser_js: String,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Input<'a> {
-    component: &'a str,
-    slots: serde_json::Map<String, Value>,
-    #[serde(skip_serializing_if = "str::is_empty")]
-    color_scheme: &'a str,
-    unresolved_labels: bool,
-}
-
-#[derive(Serialize)]
-struct Summary<'a> {
-    output: &'a Path,
-    count: usize,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    renderer: Option<&'static str>,
-}
-
-fn measure(request: Request<'_>, out: &Path) -> Result<ExitCode> {
-    let host = Path::new(DIST).join("extract-web-bounds.js");
-    if !host.is_file() {
-        return Err(
-            "build the reference host with npm --prefix adapters/render-web run build".into(),
-        );
+fn measure(page: &Path, width: u32, height: u32, scheme: &str, out: &Path) -> Result<ExitCode> {
+    let url = url::Url::from_file_path(page.canonicalize()?).map_err(|()| "invalid HTML path")?;
+    let mut chrome = Chrome::start(&installed()?, &[])?;
+    let tab = chrome.open_tab()?;
+    chrome.call(
+        Some(&tab),
+        "Emulation.setEmulatedMedia",
+        json!({"features":[{"name":"prefers-color-scheme","value":scheme}]}),
+    )?;
+    chrome.call(Some(&tab), "Emulation.setDeviceMetricsOverride", json!({"width":width,"height":height,"screenWidth":width,"screenHeight":height,"deviceScaleFactor":1,"mobile":false}))?;
+    chrome.call(Some(&tab), "Page.enable", json!({}))?;
+    let opened = chrome.call(Some(&tab), "Page.navigate", json!({"url":url.as_str()}))?;
+    if let Some(error) = opened["errorText"].as_str() {
+        return Err(error.to_owned().into());
     }
-    let mut child = Command::new("node")
-        .arg(host)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()?;
-    let input = serde_json::to_vec(&request)?;
-    let sent = child
-        .stdin
-        .take()
-        .ok_or("missing renderer stdin")?
-        .write_all(&input);
-    let result = child.wait_with_output()?;
-    if !result.status.success() {
-        return Err(format!("reference host exited with {}", result.status).into());
-    }
-    sent?;
-    let boxes: Vec<Bounds> = serde_json::from_slice(&result.stdout)?;
+    let wait = format!(
+        "new Promise(done => {{ const ready = () => location.href === {} && document.readyState === 'complete' ? requestAnimationFrame(() => requestAnimationFrame(() => done(true))) : setTimeout(ready, 10); ready(); }})",
+        json!(url.as_str())
+    );
+    chrome.evaluate(&tab, &wait)?;
+    let boxes: Vec<Bounds> = serde_json::from_value(chrome.evaluate(
+        &tab,
+        r#"Array.from(document.querySelectorAll("[data-dui-node]"), element => {
+        const {x,y,width,height} = element.getBoundingClientRect();
+        return {id:element.getAttribute("data-dui-node"),x,y,width,height};
+    })"#,
+    )?)?;
     let mut bytes = serde_json::to_vec_pretty(&boxes)?;
     bytes.push(b'\n');
     if let Some(parent) = out.parent() {
         fs::create_dir_all(parent)?;
     }
     fs::write(out, bytes)?;
-    let summary = Summary {
-        output: out,
-        count: boxes.len(),
-        renderer: request.render.is_some().then_some("web"),
-    };
-    println!("{}", serde_json::to_string(&summary)?);
+    println!("{}", json!({"output":out,"count":boxes.len()}));
     Ok(ExitCode::SUCCESS)
 }
-
 pub(super) fn html(args: &[OsString]) -> Result<ExitCode> {
     let option = |key: &str| {
         args.windows(2)
@@ -101,8 +54,8 @@ pub(super) fn html(args: &[OsString]) -> Result<ExitCode> {
     let page = option("--html")
         .filter(|s| !s.is_empty())
         .ok_or("expected --html PAGE.html")?;
-    let width = option("--width").map_or(Ok(390.), |s| s.to_string_lossy().parse())?;
-    let height = option("--height").map_or(Ok(844.), |s| s.to_string_lossy().parse())?;
+    let width = option("--width").map_or(Ok(390), |s| s.to_string_lossy().parse())?;
+    let height = option("--height").map_or(Ok(844), |s| s.to_string_lossy().parse())?;
     let scheme = if option("--color-scheme").is_some_and(|s| s == "dark") {
         "dark"
     } else {
@@ -110,57 +63,10 @@ pub(super) fn html(args: &[OsString]) -> Result<ExitCode> {
     };
     let out = option("--out").map_or_else(|| PathBuf::from("web-bounds.json"), PathBuf::from);
     measure(
-        Request {
-            page: Path::new(page),
-            width,
-            height,
-            scheme,
-            render: None,
-        },
+        Path::new(page),
+        width,
+        height,
+        scheme,
         &std::path::absolute(out)?,
-    )
-}
-
-pub(super) fn model(args: &[OsString]) -> Result<ExitCode> {
-    let usage = || {
-        eprintln!("usage: platform-bounds model MODEL.json WIDTH HEIGHT COLOR_SCHEME OUT.json");
-        Ok(ExitCode::from(2))
-    };
-    let [model, width, height, scheme, out, ..] = args else {
-        return usage();
-    };
-    if [model, width, height, out].iter().any(|s| s.is_empty()) {
-        return usage();
-    }
-    let source = fs::read(model)?;
-    let raw: &RawValue = serde_json::from_slice(&source)?;
-    let parsed: Value = serde_json::from_slice(&source)?;
-    let component = parsed["components"][0]["id"].as_str().unwrap_or("");
-    let scheme = scheme.to_string_lossy();
-    let render = Render {
-        model: raw,
-        input: Input {
-            component,
-            slots: Default::default(),
-            color_scheme: &scheme,
-            unresolved_labels: true,
-        },
-        browser_js: fs::read_to_string(Path::new(DIST).join("browser.js"))?,
-    };
-    let mut page = out.clone();
-    page.push(".html");
-    let out = Path::new(out);
-    if let Some(parent) = out.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    measure(
-        Request {
-            page: Path::new(&page),
-            width: width.to_string_lossy().parse()?,
-            height: height.to_string_lossy().parse()?,
-            scheme: &scheme,
-            render: Some(render),
-        },
-        out,
     )
 }

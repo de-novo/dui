@@ -1,4 +1,4 @@
-//! Explicit native renderer diagnostics. Only HTML and model extraction launch the reference host.
+//! Explicit native renderer diagnostics. Only HTML extraction launches Chromium.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 #[path = "platform_bounds/extract.rs"]
 mod extract;
@@ -240,9 +240,8 @@ fn main() -> ExitCode {
     let result = match args.first().and_then(|s| s.to_str()) {
         Some("compare") => return compare_args(&args[1..]),
         Some("html") => extract::html(&args[1..]),
-        Some("model") => extract::model(&args[1..]),
         _ => {
-            eprintln!("usage: platform-bounds <compare|html|model> ...");
+            eprintln!("usage: platform-bounds <compare|html> ...");
             return ExitCode::from(2);
         }
     };
@@ -310,13 +309,12 @@ mod tests {
         assert!(serde_json::from_str::<Vec<Bounds>>("{}").is_err());
         assert!(serde_json::from_str::<Vec<Bounds>>("[null]").is_err());
         assert_eq!(compare_args(&[]), ExitCode::from(2));
-        assert_eq!(extract::model(&[]).expect("usage"), ExitCode::from(2));
         assert!(extract::html(&[]).is_err());
     }
 
     #[test]
     #[ignore = "opt-in Chrome reference renderer, run in the render-web job"]
-    fn model_and_html_exports_agree_at_both_viewports() -> Result {
+    fn html_exports_match_expected_bounds_at_both_viewports() -> Result {
         let dir = env::temp_dir().join(format!("dui-bounds-{}", std::process::id()));
         fs::create_dir(&dir)?;
         let result = exercise(&dir);
@@ -325,26 +323,23 @@ mod tests {
     }
 
     fn exercise(dir: &Path) -> Result {
-        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../adapters/render-gpui/fixtures/schema-catchup");
         for (name, w, h, scheme, width, height) in [
             ("layered-fills", "1440", "920", "light", 120, 80),
             ("placeholder-dark", "390", "844", "dark", 260, 26),
         ] {
-            let model = fixtures.join(format!("{name}.json"));
             let file = dir.join(format!("{name}.json"));
             let page = dir.join(format!("{name}.json.html"));
             let html = dir.join(format!("html/{name}.json"));
-            assert_eq!(
-                extract::model(&[
-                    model.into(),
-                    w.into(),
-                    h.into(),
-                    scheme.into(),
-                    file.clone().into(),
-                ])?,
-                ExitCode::SUCCESS
-            );
+            fs::write(
+                &page,
+                r#"<!doctype html><style>body{margin:0}div{width:120px;height:80px}@media(max-width:400px) and (prefers-color-scheme:dark){div{width:260px;height:26px}}</style><div data-dui-node="dui-expand/root"></div>"#,
+            )?;
+            fs::write(
+                &file,
+                serde_json::to_vec(
+                    &json!([{"id":"dui-expand/root","x":0,"y":0,"width":width,"height":height}]),
+                )?,
+            )?;
             assert_eq!(
                 extract::html(&[
                     "--html".into(),
@@ -360,8 +355,8 @@ mod tests {
                 ])?,
                 ExitCode::SUCCESS
             );
-            assert_eq!(fs::read(&file)?, fs::read(&html)?);
-            let boxes: Value = serde_json::from_slice(&fs::read(&file)?)?;
+            let boxes: Value = serde_json::from_slice(&fs::read(&html)?)?;
+            assert_eq!(boxes.as_array().expect("boxes").len(), 1);
             assert_eq!(
                 boxes[0],
                 json!({"id":"dui-expand/root","x":0,"y":0,"width":width,"height":height})
