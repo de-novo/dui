@@ -179,7 +179,7 @@ fn has_scheme(text: &[u16]) -> bool {
 }
 
 /// Build tools name sources by schemes of their own.
-fn without_tool<'a>(mut name: &'a [u16]) -> &'a [u16] {
+fn without_tool(mut name: &[u16]) -> &[u16] {
     for prefix in ["webpack:///", "webpack://", "vite://"] {
         if let Some(rest) = name.strip_prefix(&*letters(prefix)) {
             name = rest.strip_prefix(&*letters("./")).unwrap_or(rest);
@@ -221,10 +221,9 @@ fn candidate(
 ) -> Option<Vec<u16>> {
     let mut name = root.to_vec();
     let apart = source.first().is_none_or(|&unit| unit == SLASH)
-        || [b'/', b':']
-            .map(u16::from)
-            .iter()
-            .any(|end| root.last() == Some(end));
+        || root
+            .last()
+            .is_some_and(|&unit| unit == SLASH || unit == u16::from(b':'));
     if !root.is_empty() && !apart {
         name.push(SLASH);
     } else if has_scheme(source) {
