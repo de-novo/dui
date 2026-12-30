@@ -2,6 +2,7 @@
 
 use super::{
     super::{
+        action_replay::{exploring, measures_targets},
         canvas_sizes::attach_canvas_layout_evidence,
         grid_preview::preview_grid_slots,
         live_snapshots::SnapshotRoutes,
@@ -104,7 +105,6 @@ pub(super) struct LayoutBridge<'a> {
     start: Option<Arc<StartingAnswers>>,
     kept: Option<KeptAnswers>,
     kept_place: Option<PathBuf>,
-    seed: Option<Arc<std::sync::OnceLock<Value>>>,
     kept_containers: KeptContainers,
     /// The layout of the expansion that was published.
     finished: Option<BoxTree>,
@@ -137,6 +137,12 @@ impl<'a> LayoutBridge<'a> {
         let start = start.filter(|_| recovered.rectangles.is_empty());
         let told = start.as_ref().map(|start| start.measurements());
         let kept_containers = KeptContainers::read(request, plan);
+        let mut schedule = told.map_or_else(
+            || MeasurementSchedule::new(recovered),
+            MeasurementSchedule::resuming,
+        );
+        // Each visit has a document of its own.
+        schedule.compact_retry |= measures_targets(&context.state);
         Self {
             source,
             component: request.component,
@@ -152,10 +158,7 @@ impl<'a> LayoutBridge<'a> {
                 .and_then(|viewport| viewport.height)
                 .unwrap_or_else(|| request.height.unwrap_or(920.0)),
             fonts: FontSession::executing(request.model_path),
-            schedule: told.map_or_else(
-                || MeasurementSchedule::new(recovered),
-                MeasurementSchedule::resuming,
-            ),
+            schedule,
             replies: LiveReplies::new(),
             given: told.map(GivenMeasurements::of).unwrap_or_default(),
             given_paths: start
@@ -175,14 +178,6 @@ impl<'a> LayoutBridge<'a> {
             stays_open: false,
             kept: None,
             kept_place: kept_answers::place(request, plan),
-            seed: request.options.exploration_boxes.clone().filter(|_| {
-                context.redirect.is_none()
-                    && request
-                        .options
-                        .exploration
-                        .as_ref()
-                        .is_some_and(Vec::is_empty)
-            }),
             kept_containers,
             start,
             finished: None,
@@ -238,13 +233,6 @@ impl<'a> LayoutBridge<'a> {
                 expanded.model.diagnostics.push(difference.clone());
             }
             run.model.diagnostics.push(difference);
-        } else if let Some(seed) = &self.seed
-            && run.output.pointer("/secondRun/same") == Some(&Value::Bool(true))
-            && kept_answers::only_targets(&run.output)
-            && runtime_fonts::blobs(&run.output).is_empty()
-            && let Some(targets) = self.kept.as_ref().and_then(KeptAnswers::targets)
-        {
-            let _ = seed.set(targets);
         }
         attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
         if non_finite_layout_answers(&run.output).is_some()
@@ -304,12 +292,10 @@ impl<'a> LayoutBridge<'a> {
                     expansion,
                     reply_paths,
                 } => {
-                    // Never feed a different path's disputed answers into a second
-                    // round. Let settle restart this candidate without the hint.
-                    if self.start.is_some()
-                        && super::super::action_replay::exploring(&self.context.state)
-                    {
-                        return Ok(None);
+                    if exploring(&self.context.state) {
+                        // The next run measures its targets too. It gets these answers for the
+                        // ones that have none of their own moment.
+                        self.start = None;
                     }
                     let bytes = serde_json::to_vec(&feedback).map_err(internal)?;
                     fs::write(feedback_path, bytes).map_err(internal)?;
