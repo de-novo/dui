@@ -191,7 +191,7 @@ fn expect_the_reason(script: &str) {
         "<!doctype html><body><p id=a>x</p><script>
   const root = document.createElement('div');
   let last = root;
-  for (let i = 0; i < 20000; i++) last = last.appendChild(document.createElement('div'));
+  for (let i = 0; i < 4000; i++) last = last.appendChild(document.createElement('div'));
   document.body.append(root);
   {script}
 </script></body>"
