@@ -105,7 +105,7 @@
                     },
                     {
                       "property": "tabSize",
-                      "value": {"kind":"length","value":37,"unit":"rex"},
+                      "value": {"kind":"length","value":15,"unit":"rex"},
                       "from": {
                         "syntax": "inline",
                         "text": "tabSize: fixture",
@@ -114,7 +114,7 @@
                     },
                     {
                       "property": "tabSize",
-                      "value": {"kind":"length","value":24,"unit":"rex"},
+                      "value": {"kind":"length","value":2,"unit":"rex"},
                       "from": {
                         "syntax": "inline",
                         "text": "tabSize: fixture",
@@ -147,8 +147,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rex; tab-size: 24rex; color: #111111\">A\tB\nCC\tD</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rex; color: #111111\">A\tB\nCC\tD</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rex; tab-size: 2rex; color: #111111\">A\tB\nCC\tD</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rex; color: #111111\">A\tB\nCC\tD</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -166,8 +166,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rex; tab-size: 24rex; color: #111111\">A\tB\nCC\tD</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rex; color: #111111\">A\tB\nCC\tD</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rex; tab-size: 2rex; color: #111111\">A\tB\nCC\tD</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rex; color: #111111\">A\tB\nCC\tD</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -285,7 +285,7 @@
                     },
                     {
                       "property": "tabSize",
-                      "value": {"kind":"length","value":37,"unit":"rch"},
+                      "value": {"kind":"length","value":15,"unit":"rch"},
                       "from": {
                         "syntax": "inline",
                         "text": "tabSize: fixture",
@@ -294,7 +294,7 @@
                     },
                     {
                       "property": "tabSize",
-                      "value": {"kind":"length","value":24,"unit":"rch"},
+                      "value": {"kind":"length","value":2,"unit":"rch"},
                       "from": {
                         "syntax": "inline",
                         "text": "tabSize: fixture",
@@ -327,8 +327,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rch; tab-size: 24rch; color: #111111\">A\tB\nCC\tD</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rch; color: #111111\">A\tB\nCC\tD</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rch; tab-size: 2rch; color: #111111\">A\tB\nCC\tD</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rch; color: #111111\">A\tB\nCC\tD</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -346,8 +346,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rch; tab-size: 24rch; color: #111111\">A\tB\nCC\tD</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rch; color: #111111\">A\tB\nCC\tD</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rch; tab-size: 2rch; color: #111111\">A\tB\nCC\tD</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rch; color: #111111\">A\tB\nCC\tD</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -465,7 +465,7 @@
                     },
                     {
                       "property": "tabSize",
-                      "value": {"kind":"length","value":37,"unit":"rcap"},
+                      "value": {"kind":"length","value":15,"unit":"rcap"},
                       "from": {
                         "syntax": "inline",
                         "text": "tabSize: fixture",
@@ -474,7 +474,7 @@
                     },
                     {
                       "property": "tabSize",
-                      "value": {"kind":"length","value":24,"unit":"rcap"},
+                      "value": {"kind":"length","value":2,"unit":"rcap"},
                       "from": {
                         "syntax": "inline",
                         "text": "tabSize: fixture",
@@ -507,8 +507,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rcap; tab-size: 24rcap; color: #111111\">A\tB\nCC\tD</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rcap; color: #111111\">A\tB\nCC\tD</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rcap; tab-size: 2rcap; color: #111111\">A\tB\nCC\tD</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rcap; color: #111111\">A\tB\nCC\tD</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -526,8 +526,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rcap; tab-size: 24rcap; color: #111111\">A\tB\nCC\tD</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37rcap; color: #111111\">A\tB\nCC\tD</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rcap; tab-size: 2rcap; color: #111111\">A\tB\nCC\tD</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15rcap; color: #111111\">A\tB\nCC\tD</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -645,7 +645,7 @@
                     },
                     {
                       "property": "tabSize",
-                      "value": {"kind":"length","value":37,"unit":"ric"},
+                      "value": {"kind":"length","value":15,"unit":"ric"},
                       "from": {
                         "syntax": "inline",
                         "text": "tabSize: fixture",
@@ -654,7 +654,7 @@
                     },
                     {
                       "property": "tabSize",
-                      "value": {"kind":"length","value":24,"unit":"ric"},
+                      "value": {"kind":"length","value":2,"unit":"ric"},
                       "from": {
                         "syntax": "inline",
                         "text": "tabSize: fixture",
@@ -687,8 +687,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37ric; tab-size: 24ric; color: #111111\">A\tB\nCC\tD</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37ric; color: #111111\">A\tB\nCC\tD</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15ric; tab-size: 2ric; color: #111111\">A\tB\nCC\tD</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15ric; color: #111111\">A\tB\nCC\tD</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -706,8 +706,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37ric; tab-size: 24ric; color: #111111\">A\tB\nCC\tD</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 37ric; color: #111111\">A\tB\nCC\tD</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15ric; tab-size: 2ric; color: #111111\">A\tB\nCC\tD</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; white-space: pre; tab-size: 15ric; color: #111111\">A\tB\nCC\tD</div></div>",
             "actions": [],
             "assertions": [
               {
