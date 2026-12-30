@@ -167,7 +167,7 @@ cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-rou
 
 若在已观察的时刻发生焦点变化，最后一次焦点检查会等待监听器的 Promise 任务完成，再更新同一时刻的画面。重新打开该时刻时应显示相同的变化。单独的观察器在焦点检查和计时器回调之间持续观察影子根。脱离文档的影子树的变更记录不会推迟画面稳定的时间。宿主重新连接后，观察器会再次计入变更。处理已记录的响应时或随后检查焦点时，blur 监听器都可以主动取消待处理的请求。两条路径都会以指定的原因拒绝请求。如果较晚的计时器触发了无响应请求的超时，该请求仍保持待处理状态。参见[焦点用例](../../crates/dui-render-browserless/src/tests/scheduling/focus.rs)。
 
-**操作之间的回放。** 提交一个延迟任务并更改其优先级，然后在排队的事件执行前关闭消息端口。将下一屏可用的操作与全新运行的结果比较。[调度器](../../adapters/browserless-execute/rules/scheduler.rs)使用任务就绪时的实际优先级。[消息规则](../../adapters/browserless-execute/rules/posting.rs)在投递时再次检查接收端口。[稳定规则](../../adapters/browserless-execute/rules/settling.rs)在各步骤之间处理宿主回调和计时器，并在步骤失败时保留最后一次完成的观测。一次探测最多执行 128 个操作。
+**操作之间的回放。** 启动一个计时器，然后在排队的事件执行前关闭消息端口。将下一屏可用的操作与全新运行的结果比较。[消息规则](../../adapters/browserless-execute/rules/posting.rs)在投递时再次检查接收端口。[稳定规则](../../adapters/browserless-execute/rules/settling.rs)在各步骤之间处理宿主回调和计时器，并在步骤失败时保留最后一次完成的观测。一次探测最多执行 128 个操作。
 
 **回放目标。** [遍历规则](../../adapters/browserless-execute/rules/document/survey.rs)限制对实时树的一次遍历，决定哪些 id 可以标识目标，并按原因统计未列出的元素。[样式规则](../../adapters/browserless-execute/rules/document/painted.rs)根据计算值判断可见性、裁剪和遮挡，[手势规则](../../adapters/browserless-execute/rules/document/gesture.rs)选择每个事件及其特性。宿主遍历树、测量盒子并派发事件。在页面中再添加一个 id 相同的元素，检查其目标是否从该 id 变为树中的位置。
 
