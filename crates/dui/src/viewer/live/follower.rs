@@ -40,6 +40,10 @@ pub(super) struct Found {
     pub(super) was_open: bool,
     /// Why it could not stay open.
     pub(super) refused: Option<String>,
+    /// What does not fit in its last picture.
+    pub(super) refuted: Option<String>,
+    /// A later picture than the one that it opened with was shown.
+    pub(super) drew_later: bool,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
@@ -188,6 +192,8 @@ pub(super) struct Follower<'a> {
     /// Where the words of the server arrive while this is busy.
     words: Option<FollowRevision>,
     has_opened: bool,
+    /// The last picture came after the one that it opened with.
+    draws_later: bool,
     pub(super) found: Found,
 }
 
@@ -218,6 +224,7 @@ impl<'a> Follower<'a> {
             hears: false,
             words: None,
             has_opened: false,
+            draws_later: false,
             found: Found::default(),
         }
     }
@@ -248,6 +255,10 @@ impl<'a> Follower<'a> {
         }
         if let PageStep::Settled(outcome, ..) = &step {
             self.inner.learn(&outcome.inputs);
+            let picture = outcome.picture.as_ref().ok();
+            let refuted = picture.and_then(|(_, times)| times["layoutRefutes"].as_str());
+            self.found.refuted = refuted.map(str::to_owned);
+            self.draws_later = self.has_opened;
         }
         if let PageStep::Settled(_, _, Some(revision))
         | PageStep::Opened(_, revision)
@@ -586,6 +597,7 @@ impl<'a> Follower<'a> {
                 let lost = state.screens.finish(self.screen, outcome, state.revision);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
+                    self.found.drew_later |= self.draws_later;
                     state.sheets = sheets;
                 }
             }

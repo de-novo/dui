@@ -10,6 +10,7 @@ mod page;
 mod quiet;
 mod repair;
 mod rest;
+mod same_end;
 mod saves;
 mod screens;
 mod selections;

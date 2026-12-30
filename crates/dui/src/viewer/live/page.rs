@@ -5,6 +5,7 @@ use super::{
     follower::{Follower, Found, Refused},
     kept::Restylable,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
+    same_end::{SameEnd, cannot_stay_open},
 };
 use crate::{
     browserless_expand::{
@@ -74,9 +75,12 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     // `run_to_the_end`.
     let mut overtaken: Option<ServedInputs> = None;
     let mut refusals = Refusals::default();
+    // The open page before this one, when it could not stay open.
+    let mut same_end: Option<SameEnd> = None;
     while !ended(cancel) {
         inner.change(cancel, |state| state.page = Openness::Opening);
         let before = stuck.take();
+        let last_end = same_end.take();
         let opening = Opening {
             generation: cancel,
             opened_with,
@@ -93,14 +97,14 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         // A page that ended takes nothing in any more.
         let mut took_in = false;
         inner.change(cancel, |state| took_in = state.page_ended());
-        let Some((found, end)) = end else {
+        let Some((mut found, end)) = end else {
             continue;
         };
         let is_overtaken = found.overtaken.is_some();
         if is_overtaken || found.is_whole {
-            overtaken = found.overtaken;
+            overtaken = found.overtaken.take();
         }
-        if let Some(script) = found.lost {
+        if let Some(script) = found.lost.take() {
             wait_for_repair(origin, &script, cancel);
             continue;
         }
@@ -110,7 +114,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             inner.change(cancel, |state| state.server_spoke());
             continue;
         }
-        if let Some(newly_missed) = found.missed {
+        if let Some(newly_missed) = found.missed.take() {
             is_kept_right = true;
             missed.extend(newly_missed);
             say(Condition::Loading);
@@ -126,15 +130,20 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                     .refused
                     .as_deref()
                     .unwrap_or("it came to another page");
-                say(Condition::Failed(format!(
-                    "the page cannot be kept open: {reason}; it is opened again after a change"
-                )));
+                say(Condition::Failed(cannot_stay_open(reason)));
                 while !ended(cancel) && !has_changed(inner, screen, &page, &|| !ended(cancel)) {}
                 say(Condition::Loading);
                 inner.change(cancel, LiveState::server_spoke);
                 refusals = Refusals::default();
                 continue;
             }
+        }
+        same_end = SameEnd::of(inner, screen, &found, &end);
+        if let Some(end) = &same_end
+            && end.stops(inner, screen, last_end, cancel)
+        {
+            same_end = None;
+            continue;
         }
         match end {
             Ok(FollowEnd::Stopped) => return,
@@ -196,7 +205,7 @@ impl Refusals {
     }
 }
 
-fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
+pub(super) fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
     inner.change(cancel, |state| {
         let revision = state.revision;
         state.screens.set_condition(screen, condition, revision);
