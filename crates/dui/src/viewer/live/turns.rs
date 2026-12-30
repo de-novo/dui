@@ -18,9 +18,10 @@ const FILL_WAIT: Duration = Duration::from_secs(30);
 const SAVE_WAIT: Duration = Duration::from_secs(10);
 
 /// How many times longer the look after so many `rounds` waits. A single word that comes during a
-/// look happens with any server, and what it is about is not to wait for long.
+/// look happens with any server, and what it is about is not to wait for long. No wait is longer than
+/// about ten minutes: until the look, a card can be current with an old picture.
 fn confirmed_waits(rounds: u32) -> u32 {
-    2_u32.saturating_pow(rounds.saturating_sub(2).min(16))
+    2_u32.saturating_pow(rounds.saturating_sub(2).min(7))
 }
 
 #[derive(Default)]
@@ -533,6 +534,8 @@ mod tests {
             turns.end_echo(now);
             turns.look(0, now);
         }
+        assert_eq!(ECHO_WAIT * confirmed_waits(9), Duration::from_secs(640));
+        assert_eq!(confirmed_waits(u32::MAX), confirmed_waits(9), "the limit");
         // Something from outside waits no longer than ever.
         turns.echo(now);
         assert!(turns.due(now + ECHO_WAIT, false).is_some());

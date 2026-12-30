@@ -811,7 +811,8 @@ mod tests {
             true
         });
         let looks = looks.count();
-        assert!((5..=12).contains(&looks), "{looks} looks in an hour");
+        // Nine until the wait has grown to its limit of 640 seconds, and then one for each of these.
+        assert!((5..=14).contains(&looks), "{looks} looks in an hour");
     }
 
     #[test]
