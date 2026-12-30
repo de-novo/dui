@@ -107,3 +107,86 @@ fn the_focus_goes_in_and_comes_back() {
     method("#list", "hidePopover").expect("hidden");
     assert_eq!(get(DOCUMENT, "activeElement"), Value::Object(first));
 }
+
+#[test]
+fn a_popover_cannot_open_while_another_one_changes() {
+    start(SHOWN);
+    let list = query("#list");
+    listen(list, "beforetoggle", OPENS, Value::Undefined);
+    let busy = "InvalidStateError: A popover is already being shown or hidden.";
+    let told = format!("{OPENS}:beforetoggle {busy}");
+    for (name, shown) in [("showPopover", "list"), ("hidePopover", "")] {
+        calls();
+        method("#list", name).expect("an answer");
+        let heard = calls();
+        assert!(heard.starts_with(&told), "{heard}");
+        assert_eq!(heard.matches("beforetoggle").count(), 1);
+        assert_eq!(open(), shown);
+    }
+    method("#other", "showPopover").expect("shown");
+    assert_eq!(open(), "other");
+}
+
+#[test]
+fn a_popover_that_hides_itself_while_it_closes_tells_once() {
+    start(SHOWN);
+    click("#open");
+    listen(query("#list"), "beforetoggle", HIDES, Value::Undefined);
+    calls();
+    method("#list", "hidePopover").expect("hidden");
+    assert_eq!(calls().matches("beforetoggle").count(), 1);
+    assert_eq!(open(), "");
+}
+
+#[test]
+fn a_hint_leaves_the_automatic_popovers_open() {
+    start(
+        r#"<div id="list" popover><button id="more" popovertarget="tip">?</button>
+        <p id="tip" popover="hint">Tip<b id="deep" popover>Deep</b></p></div>
+        <p id="second" popover="hint">Second</p><p id="other" popover>Other</p>"#,
+    );
+    let show = |selector: &str| method(selector, "showPopover").expect("shown");
+    show("#list");
+    click("#more");
+    assert_eq!(open(), "list tip");
+    // An automatic one inside of a hint closes like a hint.
+    show("#deep");
+    assert_eq!(open(), "list tip deep");
+    show("#second");
+    assert_eq!(open(), "list second");
+    // The second hint does not belong to the list.
+    method("#list", "hidePopover").expect("hidden");
+    assert_eq!(open(), "second");
+    show("#other");
+    assert_eq!(open(), "other");
+    // The hint of the button goes with its list.
+    show("#list");
+    click("#more");
+    method("#list", "hidePopover").expect("hidden");
+    assert_eq!(open(), "");
+    assert_eq!(get(query("#tip"), "popover"), "hint".into());
+}
+
+#[test]
+fn a_script_names_the_popover_of_a_button() {
+    start(SHOWN);
+    let (button, other) = (query("#open"), query("#other"));
+    let action = || get(button, "popoverTargetAction");
+    assert_eq!(action(), "toggle".into());
+    set(button, "popoverTargetAction", "SHOW".into());
+    assert_eq!(action(), "show".into());
+    set(button, "popoverTargetElement", Value::Object(other));
+    assert_eq!(get(button, "popoverTargetElement"), Value::Object(other));
+    assert_eq!(
+        call(button, "getAttribute", &["popovertarget".into()]),
+        Ok("".into())
+    );
+    click("#open");
+    assert_eq!(open(), "other");
+    let named = ["popovertarget".into(), "list".into()];
+    call(button, "setAttribute", &named).expect("set");
+    let list = Value::Object(query("#list"));
+    assert_eq!(get(button, "popoverTargetElement"), list);
+    set(button, "popoverTargetElement", Value::Null);
+    assert_eq!(get(button, "popoverTargetElement"), Value::Null);
+}

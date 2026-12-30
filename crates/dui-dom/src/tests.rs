@@ -15,6 +15,10 @@ struct Page;
 const PREVENTS: u32 = 51;
 /// Throws.
 const THROWS: u32 = 52;
+/// Shows the popover `#other` and notes the error.
+const OPENS: u32 = 53;
+/// Hides the popover that hears it.
+const HIDES: u32 = 54;
 /// Options with `once`, `subtree` and `childList`.
 const OPTIONS: u32 = 60;
 const ATTRIBUTES: u32 = 61;
@@ -47,6 +51,14 @@ impl Host for Page {
         ));
         if function == PREVENTS {
             call(event.expect("an event"), "preventDefault", &[]).expect("an event");
+        }
+        if function == OPENS {
+            let answer = call(query("#other"), "showPopover", &[Value::Undefined]);
+            note(answer.map_or_else(|error| error, |_| "shown".into()));
+        }
+        if function == HIDES {
+            let target = id(Ok(get(event.expect("an event"), "target")));
+            call(target, "hidePopover", &[])?;
         }
         if function == THROWS {
             Err(THROWN.into())

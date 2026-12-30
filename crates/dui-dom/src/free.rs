@@ -137,6 +137,7 @@ impl Dom {
         names.objects.extend(own.map(|(_, list)| *list));
         names.objects.extend(self.observers.of(id));
         names.objects.extend(self.implementations.get(&id));
+        names.objects.extend(self.popovers.targets.get(&id));
         names
             .objects
             .extend(self.styles.adopted.get(&id).into_iter().flatten());
@@ -190,9 +191,7 @@ impl Dom {
         history.names(&mut names);
         observers.names(&mut names);
         custom.names(&mut names);
-        for popover in popovers {
-            popover.names(&mut names);
-        }
+        popovers.names(&mut names);
         for task in tasks.iter().flatten() {
             task.names(&mut names);
         }
@@ -292,6 +291,7 @@ impl Dom {
             self.objects.all[*id as usize] = None;
             self.listeners.remove(id);
             self.implementations.remove(id);
+            self.popovers.targets.remove(id);
             self.observers.forget(*id);
         }
         self.styles.forget(lost);
