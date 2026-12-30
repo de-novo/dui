@@ -689,6 +689,38 @@ fn keeps_blank_text_where_the_standard_keeps_it() {
     }
 }
 
+/// HTML Standard §13.2.6.4.6. A browser has the same trees.
+#[test]
+fn metadata_between_the_head_and_the_body_goes_into_the_head() {
+    for (html, expected) in [
+        (
+            "<head><title>T</title></head>\n<style>a{}</style>\n<body><p>x</p></body>",
+            r#"html(head(title("T") style) "\n\n" body(p("x")))"#,
+        ),
+        (
+            "<head></head><meta><link> <script>1</script><title>T</title><p>x",
+            r#"html(head(meta link script title("T")) " " body(p("x")))"#,
+        ),
+        // What a template holds stays in it, and the body begins after it.
+        (
+            "<head></head><template><p>x</p></template><p>y</p>",
+            r#"html(head(template(p("x"))) body(p("y")))"#,
+        ),
+        // Only what comes before the body.
+        (
+            "<head></head><p>x</p><style>a{}</style>",
+            r#"html(head body(p("x") style))"#,
+        ),
+        // With scripting this one begins the body.
+        (
+            "<head></head><noscript>x</noscript>",
+            "html(head body(noscript))",
+        ),
+    ] {
+        assert_eq!(shape(&parse(html), 0), expected, "{html:?}");
+    }
+}
+
 #[test]
 fn reprocesses_after_body_content_in_the_same_body() {
     let doc = parse(
@@ -1243,7 +1275,6 @@ fn a_repeated_structure_tag_does_not_cover_other_errors() {
         "<body><div>",
         "<body><i id=a id=b></i>",
         "<body><p class='",
-        "<head></head><title>late</title><body>",
         "<body><template><body></template>",
         "<frameset></frameset><body>",
     ] {

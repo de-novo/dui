@@ -101,6 +101,7 @@ pub(crate) use evidence_props::{
 pub(crate) use page_rects::shown_rects;
 pub use prepare::{KeptDocument, ServedStep, prepare_model, served_model};
 pub(crate) use prepare::{StaysOpen, build_changed, load_served_model};
+pub(crate) use request::screen_limits;
 pub use request::{
     ExecuteOptions, ExecuteTimeSelection, ExecutionPreparation, PrepareModelRequest,
     PreparedExpansion,

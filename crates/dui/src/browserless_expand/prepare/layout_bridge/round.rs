@@ -143,7 +143,7 @@ impl LayoutBridge<'_> {
             .take_in(std::mem::take(&mut expansion.fixed_point.times));
         self.known
             .containers
-            .clone_from(&expansion.fixed_point.proven_container_inline_sizes);
+            .clone_from(&expansion.fixed_point.sizes_by_place);
         let known = expansion.fixed_point.layout.take();
         let step = match known {
             Some(_) => Step::Reads,

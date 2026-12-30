@@ -1,6 +1,6 @@
 //! Tests of the remote intake: the cache, the policy and the request shape.
 
-use super::network::{check_url_policy, get_request, rfc3339};
+use super::network::{get_request, rfc3339};
 use super::*;
 use std::{fs, path::Path};
 

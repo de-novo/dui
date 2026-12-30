@@ -15,25 +15,22 @@ use std::{
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Known {
-    /// Their difference has no explanation yet, so they keep the verdict they have.
+    /// Not proven, each with its reason. The old check still writes the verdicts, so these
+    /// cells keep the verdict they have until this check does.
     pub undecided: BTreeMap<String, String>,
     /// Drawn with the line height of the font. The others get 24px, and these would then hide
     /// a difference.
     pub normal_line_height: BTreeSet<String>,
-    /// Their reference looks like its baseline, so they prove only that dui equals Chrome.
-    pub equality_only: BTreeSet<String>,
-    /// Properties without a cell that shows an effect, each with the test that proves it.
-    pub proven_by_test: BTreeMap<String, Proof>,
+    /// Values that change no pixel by definition, each with the test that shows it.
+    pub cannot_show: BTreeMap<String, Proof>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Proof {
+    pub reason: String,
     file: String,
     test: String,
-    /// What the test leaves open.
-    #[serde(default, rename = "limit")]
-    _limit: Option<String>,
 }
 
 impl Known {
@@ -42,11 +39,14 @@ impl Known {
     }
 
     pub fn names(&self) -> impl Iterator<Item = &String> {
-        let sets = self.normal_line_height.iter().chain(&self.equality_only);
+        let sets = self
+            .normal_line_height
+            .iter()
+            .chain(self.cannot_show.keys());
         self.undecided.keys().chain(sets)
     }
 
-    /// The properties whose named test is gone.
+    /// The cells whose named test is gone.
     pub fn without_test(&self, repo: &Path) -> Vec<String> {
         let has = |proof: &Proof| {
             let name = format!("fn {}(", proof.test);
@@ -55,8 +55,8 @@ impl Known {
                 tests.any(|test| test.trim_start().starts_with(&name))
             })
         };
-        let gone = self.proven_by_test.iter().filter(|(_, proof)| !has(proof));
-        gone.map(|(property, proof)| format!("{property}: {} in {}", proof.test, proof.file))
+        let gone = self.cannot_show.iter().filter(|(_, proof)| !has(proof));
+        gone.map(|(cell, proof)| format!("{cell}: {} in {}", proof.test, proof.file))
             .collect()
     }
 }
@@ -96,21 +96,21 @@ pub fn sorted(
     let mut table = BTreeMap::<_, Vec<_>>::new();
     for (cell, rows) in cells {
         let mut faults: Vec<_> = rows.iter().flat_map(|row| row.faults.clone()).collect();
-        let shows = rows.iter().any(|row| row.shown > 0);
-        let equality_only = known.equality_only.contains(cell);
-        if faults.is_empty() && !shows && !equality_only {
-            faults.push("the reference looks like its baseline at every size".to_owned());
+        let shows = rows.iter().any(|row| row.shows());
+        let cannot_show = known.cannot_show.get(cell);
+        if faults.is_empty() && !shows && cannot_show.is_none() {
+            faults.push("no size shows an effect of the value".to_owned());
         }
         let passes = faults.is_empty();
         let reason = known.undecided.get(cell);
         let entry = json!({
             "cell": cell,
             "passes": passes,
-            "equalityOnly": equality_only,
+            "cannotShow": cannot_show.map(|proof| &proof.reason),
             "faults": faults,
             "reason": reason,
         });
-        if shows && equality_only {
+        if shows && cannot_show.is_some() {
             table.entry("visible").or_default().push(entry.clone());
         }
         let place = outcome(supported.contains(cell), passes, reason.is_some());
