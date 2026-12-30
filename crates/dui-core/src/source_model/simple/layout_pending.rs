@@ -10,6 +10,10 @@ use super::super::value::StyleValue;
 /// reader may call the geometry around it proven.
 pub fn layout_pending(property: StyleProperty) -> bool {
     use StyleProperty as P;
+    if property == P::WrapShape {
+        // Retired, and the only such style that is not a simple one.
+        return true;
+    }
     property.simple().is_some_and(|style| style.affects_geometry)
         // The shared layout applies these.
         && !matches!(
@@ -170,6 +174,9 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         && (style.property.simple()).is_some_and(|row| row.is_initial(&style.value))
     {
         return false;
+    }
+    if style.property == P::WrapShape {
+        return !matches!(&style.value, StyleValue::Keyword { value } if value == "none");
     }
     let StyleValue::Keyword { value } = &style.value else {
         return true;

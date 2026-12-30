@@ -1430,6 +1430,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Filter
         // CSS Motion Path 1 §2.1: an offset path is a transform.
         | sm::StyleProperty::OffsetPath
+        // Retired, but a browser still moves the lines beside such a float.
+        | sm::StyleProperty::WrapShape
         // CSS Images 5 §object-view-box: the view box is the image's natural size.
         | sm::StyleProperty::ImageCrop
         // It says where the box paints, which the box tree carries.

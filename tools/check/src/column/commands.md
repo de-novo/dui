@@ -7,7 +7,7 @@ cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Carg
 cargo run --locked -q -p dui-check --example gpui-pictures -- {options} --verdicts
 
 # Compare selected models again and keep the other verdicts.
-cargo run --locked -q -p dui-check --example gpui-pictures -- {options} --verdicts --filter style.wrapShape
+cargo run --locked -q -p dui-check --example gpui-pictures -- {options} --verdicts --filter style.clipShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see gpui-pictures platform for each host).
