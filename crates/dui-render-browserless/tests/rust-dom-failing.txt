@@ -1,13 +1,12 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 628
+# Tests that start a page, at least: 632
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
 src/lib.rs: tests::bodies::stream_chunks
 src/lib.rs: tests::dom::detached_box_proof_excludes_shadow_trees_svg_and_foreign_documents
 src/lib.rs: tests::dom::range_geometry_is_empty_only_for_proven_detached_content
-src/lib.rs: tests::dom::svg_font_size_presentation_yields_to_css_and_tracks_mutations
 src/lib.rs: tests::fixed_inputs::disabled_focus
 src/lib.rs: tests::fixed_inputs::event_origins
 src/lib.rs: tests::fixed_inputs::frame_sequence
@@ -22,7 +21,6 @@ src/lib.rs: tests::fonts::compressed_fonts_are_checked_before_selection_and_pend
 src/lib.rs: tests::fonts::shorthand_selects_the_live_face_and_keeps_syntax_errors
 src/lib.rs: tests::fonts::source_hints_caps_and_repeated_network_observations_survive_loading
 src/lib.rs: tests::limits::an_observer_of_garbage_in_a_frame_or_a_worker_counts
-src/lib.rs: tests::limits::kept_bytes_decide_on_both_sides_of_the_cap
 src/lib.rs: tests::limits::registries_of_frames_and_workers_call_back_in_the_same_order
 src/lib.rs: tests::limits::the_signal_of_a_request_fixes_the_later_checkpoints
 src/lib.rs: tests::names::removing_an_open_popover_hides_it
@@ -41,7 +39,6 @@ src/lib.rs: tests::scheduling::focus::reattaching_a_shadow_host_keeps_its_observ
 src/lib.rs: tests::scheduling::focus::shadow_mutations_keep_their_time_across_focus_and_timer_checkpoints
 src/lib.rs: tests::scheduling::messages::an_inherited_frame_origin_uses_the_surrounding_document_for_delivery
 src/lib.rs: tests::scheduling::queue::cancellation_checks_the_realm_and_task_kind
-src/lib.rs: tests::script_effects::only_a_matching_important_style_can_cover_a_sample
 src/lib.rs: tests::scroll::dictionary_members_run_once_and_conversion_failures_reject_promises
 src/lib.rs: tests::timers::classic::text_handlers_of_a_child_frame_declare_names_in_that_frame
 src/lib.rs: tests::windows::decoded_images_and_realm_errors
@@ -137,11 +134,8 @@ tests/document_worker/main.rs: sign_in::page_keeps_what_its_own_form_stored
 tests/document_worker/main.rs: sign_in::sign_in_that_asks_a_backend_stores_nothing
 tests/document_worker/main.rs: sign_in::validation_of_the_page_and_its_disabled_button_hold
 tests/document_worker/main.rs: style_blocks::a_listener_hears_of_every_version_and_one_that_came_later_of_the_last
-tests/document_worker/main.rs: style_blocks::rules_that_a_script_inserted_go_with_the_next_text_as_without_the_wait
-tests/document_worker/main.rs: style_blocks::the_list_of_the_document_has_every_sheet_also_of_an_element_that_left
 tests/document_worker/main.rs: window_facts::a_frame_has_the_size_of_its_element_and_the_document_around_it_keeps_its_own
 tests/document_worker/main.rs: window_facts::a_rule_and_match_media_give_one_answer_to_a_query
-tests/document_worker/main.rs: window_facts::the_selected_media_are_answered_in_both_and_the_query_stays_as_written
 tests/dom_node_identity.rs: a_late_clone_has_its_own_path_and_mount_evidence_without_calling_its_getter
 tests/dom_node_identity.rs: independent_insertions_and_moves_survive_a_shadow_mutation_and_a_later_timer
 tests/dom_node_identity.rs: internal_geometry_and_effects_never_evaluate_a_pages_node_type
@@ -213,10 +207,6 @@ tests/range_input.rs: numerical_assignment_and_stepping_use_live_attributes_afte
 tests/range_input.rs: parser_order_and_detached_markup_twins_use_the_final_constraints
 tests/range_input.rs: reactions_see_the_selected_value_and_only_authored_attributes_mutate
 tests/range_input.rs: type_changes_keep_other_value_modes_and_validity_flags_live
-tests/repeated_rectangle.rs: a_changed_document_or_identity_cannot_reuse_a_displaced_box
-tests/resize_delivery.rs: delivery_layout_does_not_transfer_to_changed_documents_or_replacements
-tests/resize_delivery.rs: later_targets_stay_pending_when_the_document_or_registration_changes
-tests/served.rs: follow::cssom_write_without_a_dom_mutation_publishes_a_picture
 tests/served.rs: interfaces::a_text_event_comes_from_create_event_and_is_filled_by_init_text_event
 tests/served.rs: modules::modules_and_script_order
 tests/served.rs: page::called_script

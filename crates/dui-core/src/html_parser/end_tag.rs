@@ -1,12 +1,12 @@
 //! What an end tag closes, and the unmatched ends with a proven effect.
 
+use super::HtmlRecovery;
 use super::elements::{
     is_formatting_element, is_head_content_element, is_optional_end_tag, is_p_closing_tag,
     is_rawtext_element, is_rcdata_element, is_void_element,
 };
 use super::foreign::Namespace;
 use super::tree::Parser;
-use super::{HtmlNodeKind, HtmlRecovery};
 
 impl Parser {
     // In body, a stray paragraph end creates an empty paragraph. Limit
@@ -14,6 +14,11 @@ impl Parser {
     // Never infer scope through a table, template or foreign integration point.
     fn recover_paragraph_end(&mut self, at: usize) -> bool {
         let parent = self.current_parent();
+        if self.holds_ended_paragraph(parent) && self.allows_implied_paragraph() {
+            self.insert_synthetic_html_element("p", parent, at, false);
+            self.note_recovery(at, HtmlRecovery::ImpliedParagraph);
+            return true;
+        }
         // A paragraph can contain several sibling blocks with intervening
         // text. Only a recorded implicit close can start this sequence.
         let mut siblings = self.nodes[parent]
@@ -45,8 +50,18 @@ impl Parser {
                 .implicit_paragraph_ends
                 .binary_search(&paragraph.end)
                 .is_err()
-            || !self.stack.iter().any(|e| Some(e.index) == self.body_index)
-            || self.stack.iter().any(|e| {
+            || !self.allows_implied_paragraph()
+        {
+            return false;
+        }
+        self.insert_synthetic_html_element("p", parent, at, false);
+        self.note_recovery(at, HtmlRecovery::ImpliedParagraph);
+        true
+    }
+
+    fn allows_implied_paragraph(&self) -> bool {
+        self.stack.iter().any(|e| Some(e.index) == self.body_index)
+            && !self.stack.iter().any(|e| {
                 e.namespace != Namespace::Html
                     || is_formatting_element(&e.tag)
                     || matches!(
@@ -61,12 +76,6 @@ impl Parser {
                             | "frameset"
                     )
             })
-        {
-            return false;
-        }
-        self.insert_synthetic_html_element("p", parent, at, false);
-        self.note_recovery(at, HtmlRecovery::ImpliedParagraph);
-        true
     }
 
     // In body, an ordinary unmatched end tag is ignored. A subsequent
@@ -170,13 +179,7 @@ impl Parser {
             && self.nodes[body].tag() == Some("body")
             && self.stack_contains(body)
         {
-            let parent = self.current_parent();
-            let last = self.nodes[parent].children.last();
-            let text = last.is_some_and(|&last| {
-                matches!(self.nodes[last].kind, HtmlNodeKind::Text { .. })
-                    && self.nodes[last].end == token_start
-            });
-            self.body_end = Some((parent, text));
+            self.body_end = Some(self.current_parent());
         }
         for index in (match_pos + 1..self.stack.len()).rev() {
             if !is_optional_end_tag(&self.stack[index].tag) {

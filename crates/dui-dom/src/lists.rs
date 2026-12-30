@@ -1,7 +1,7 @@
 //! The lists of a document: live ones, fixed ones, token lists and the `data-` attributes.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, host, illegal, tree::HTML};
+use super::{Dom, Object, dom, free::Names, host, illegal, tree::HTML};
 
 /// What a list holds.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -28,6 +28,8 @@ pub enum What {
     Tokens(&'static str),
     Data,
     Sheets,
+    /// The rules of a sheet or of a rule.
+    Rules,
 }
 pub struct List {
     node: u32,
@@ -37,6 +39,19 @@ pub struct List {
     version: Option<u64>,
 }
 impl List {
+    pub fn names(&self, names: &mut Names) {
+        let Self {
+            node,
+            what,
+            items,
+            version: _,
+        } = self;
+        names.objects.push(*node);
+        // A live list finds its items again.
+        if *what == What::Fixed {
+            names.objects.extend(items);
+        }
+    }
     pub fn interface(&self) -> &'static str {
         match self.what {
             What::Fixed | What::ChildNodes | What::Name(_) => "NodeList",
@@ -44,6 +59,7 @@ impl List {
             What::Tokens(_) => "DOMTokenList",
             What::Data => "DOMStringMap",
             What::Sheets => "StyleSheetList",
+            What::Rules => "CSSRuleList",
             What::Options => "HTMLOptionsCollection",
             What::Controls => "HTMLFormControlsCollection",
             What::Children
@@ -231,6 +247,7 @@ impl Dom {
                 let nodes = (0..count).map(|at| self.attribute_node(node, at));
                 nodes.filter_map(Result::transpose).collect::<Answer<_>>()?
             }
+            What::Rules => self.rules_in(node)?,
             What::Sheets => {
                 let owners: Vec<_> = self.elements_below(node).collect();
                 let sheets = owners.into_iter().map(|id| self.sheet(id));
@@ -271,9 +288,12 @@ impl Dom {
                 let all = self.element(node)?.attributes.iter();
                 all.map(|a| a.name.clone()).collect()
             }
-            What::Fixed | What::ChildNodes | What::Name(_) | What::Tokens(_) | What::Sheets => {
-                Vec::new()
-            }
+            What::Fixed
+            | What::ChildNodes
+            | What::Name(_)
+            | What::Tokens(_)
+            | What::Sheets
+            | What::Rules => Vec::new(),
             _ => {
                 let mut names: Vec<String> = Vec::new();
                 for item in self.items(id)?.to_vec() {
@@ -302,6 +322,9 @@ pub fn length(id: u32) -> Answer<usize> {
             let element = *element;
             return Ok(dom.declarations(element)?.len());
         }
+        if let Some(queries) = dom.queries(id) {
+            return Ok(queries?.len());
+        }
         match dom.list(id)?.what {
             What::Tokens(_) => Ok(dom.tokens(id)?.2.len()),
             _ => Ok(dom.items(id)?.len()),
@@ -323,6 +346,9 @@ pub fn at(id: u32, index: usize) -> Answer {
         }
         if matches!(dom.object(id), Some(Object::Storage(_))) {
             return Ok(Value::Undefined);
+        }
+        if let Some(queries) = dom.queries(id) {
+            return Ok(text(queries?.get(index)));
         }
         match dom.list(id)?.what {
             What::Tokens(_) => Ok(text(dom.tokens(id)?.2.get(index))),
@@ -361,9 +387,12 @@ pub fn named(id: u32, name: &str) -> Answer {
                     .flatten();
                 Ok(own.map_or(Value::Undefined, Value::Object))
             }
-            What::Fixed | What::ChildNodes | What::Name(_) | What::Tokens(_) | What::Sheets => {
-                Ok(Value::Undefined)
-            }
+            What::Fixed
+            | What::ChildNodes
+            | What::Name(_)
+            | What::Tokens(_)
+            | What::Sheets
+            | What::Rules => Ok(Value::Undefined),
             _ => Ok(dom
                 .item_named(id, name)?
                 .map_or(Value::Undefined, Value::Object)),
@@ -543,8 +572,8 @@ fn count(this: u32, _: &[Value]) -> Answer {
 
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
-    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|Storage|CSSStyleDeclaration", "length", "", Get, count),
-    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList", "item", "u", Call, item),
+    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList|Storage|CSSStyleDeclaration", "length", "", Get, count),
+    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList", "item", "u", Call, item),
     Member("HTMLCollection", "namedItem", "s", Call, |this, a| dom(|dom| Ok(dom.item_named(this, a[0].text())?.into()))),
     Member("DOMTokenList", "add", "+s", Call, |this, a| change(this, a, true)),
     Member("DOMTokenList", "remove", "+s", Call, |this, a| change(this, a, false)),
