@@ -80,6 +80,7 @@ fn top(rows: &[&Value], roots: bool) -> Vec<Value> {
                         "deltas",
                         "renderer",
                         "oracle",
+                        "machineFonts",
                     ],
                 );
             }
@@ -93,6 +94,7 @@ fn top(rows: &[&Value], roots: bool) -> Vec<Value> {
                     "maxAbsDelta",
                     "localMaxAbsDelta",
                     "independentParentFrame",
+                    "machineFonts",
                 ],
             );
             for field in ["relativeToParent", "previousSiblingOffset"] {
