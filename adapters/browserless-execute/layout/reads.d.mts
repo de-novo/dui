@@ -87,6 +87,7 @@ export type Feedback = {
   rectanglePaths?: string[];
   compactFeedback?: boolean;
   followRectangleReads?: boolean;
+  asksForLayouts?: boolean;
   movedMetrics?: string[];
   movedIntersections?: string[];
   probeTexts?: string[];

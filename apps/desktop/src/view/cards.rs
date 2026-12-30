@@ -26,6 +26,11 @@ const NOTICE_LINE: f32 = 20.0;
 /// The least width with room for the dot.
 const DOT_WIDTH: f32 = 20.0;
 
+/// The size of the letters that makes the short words of a notice fit a narrow card.
+fn short_notice_size(width: f32) -> f32 {
+    ((width - 8.0) / 4.5).clamp(6.0, 12.0)
+}
+
 /// A round mark on a card of a width: its words, shortened to the card, or a dot of the same
 /// color that carries them for a screen reader.
 pub(super) fn badge(
@@ -143,10 +148,26 @@ impl DuiDesktopView {
     /// Why the picture is not what the developer's running server has, over the top of a card
     /// that has room for words, or over the status badge at its bottom.
     fn notice_band(&self, notice: &LiveNotice, width: f32, place: WordsPlace) -> Option<Seen<Div>> {
-        if width < WORDS_WIDTH {
-            return None;
-        }
         let p = self.pal();
+        if width < WORDS_WIDTH {
+            let text = self.lang.short_notice(notice)?;
+            let band = div()
+                .id("live-notice")
+                .absolute()
+                .top_0()
+                .left_0()
+                .right_0()
+                .pl(px(3.0))
+                .border_l_2()
+                .border_color(p.removed)
+                .bg(p.background)
+                .text_color(p.foreground)
+                .text_size(px(short_notice_size(width)))
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .child(text);
+            return Some(band.test_support());
+        }
         let title = self.lang.live_notice(notice);
         let reason = notice.reason_on_card().iter().take(place.lines - 1);
         let band = div()

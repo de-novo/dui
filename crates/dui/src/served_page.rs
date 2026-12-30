@@ -26,8 +26,21 @@ pub(crate) struct ServedPage {
     directory: tempfile::TempDir,
     html: PathBuf,
     url: Url,
-    /// The server says with this page that it has none at the address.
-    is_missing: bool,
+    missing: Option<MissingPage>,
+}
+
+/// The address of a page that the server answered with status 404.
+#[derive(Clone)]
+pub(crate) struct MissingPage(Url);
+
+impl MissingPage {
+    /// Whether the server has the page now.
+    pub(crate) fn is_there(&self, cancel: &AtomicBool) -> bool {
+        let target = &self.0[Position::BeforePath..Position::AfterQuery];
+        server_at(&self.0)
+            .and_then(|server| loopback::get_page(server, target, Some(cancel)).ok())
+            .is_some_and(|page| page.status != 404)
+    }
 }
 
 impl ServedPage {
@@ -70,28 +83,21 @@ impl ServedPage {
         Ok(Self {
             directory,
             html,
+            missing: (page.status == 404).then(|| MissingPage(url.clone())),
             url,
-            is_missing: page.status == 404,
         })
     }
 
-    pub(crate) fn is_missing(&self) -> bool {
-        self.is_missing
-    }
-
-    /// Whether the server has a page at this address now.
-    pub(crate) fn is_there(&self, cancel: &AtomicBool) -> bool {
-        let target = &self.url[Position::BeforePath..Position::AfterQuery];
-        server_at(&self.url)
-            .and_then(|server| loopback::get_page(server, target, Some(cancel)).ok())
-            .is_some_and(|page| page.status != 404)
+    /// The page that the server does not have, when this one only says so.
+    pub(crate) fn missing(&self) -> Option<&MissingPage> {
+        self.missing.as_ref()
     }
 
     /// Makes the page the document that `options` execute.
     pub(crate) fn select(&self, options: &mut ExecuteOptions) {
         options.enabled = true;
         options.served = true;
-        options.is_missing_page = self.is_missing;
+        options.is_missing_page = self.missing.is_some();
         options.served_address = server_at(&self.url).and_then(|server| server.address());
         options.artifact_root = Some(self.directory.path().to_owned());
         options.html = Some(self.html.clone());

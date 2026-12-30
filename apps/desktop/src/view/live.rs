@@ -196,10 +196,11 @@ impl DuiDesktopView {
             let Some((live, _, name)) = view.read(cx).selected_picture(&drawn) else {
                 return;
             };
-            let loading = live.screens.notice(&name) == Some(LiveNotice::Loading);
+            let notice = live.screens.notice(&name);
             live.screens.painted(&name, Some(true));
-            // Only a paint that dismissed the old-picture notice needs another frame.
-            let dismissed = loading && live.screens.notice(&name).is_none();
+            // Only a paint that ended or changed what is said of the picture before needs another
+            // frame.
+            let dismissed = live.screens.notice(&name) != notice;
             live.visible.replace(Some(VisibleCard {
                 screen: name,
                 card: std::rc::Rc::downgrade(&drawn),

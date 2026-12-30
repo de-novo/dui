@@ -13,7 +13,7 @@ use crate::{
     },
     restyle::{Restyle, SheetSwaps},
     served_inputs::{ServedFacts, ServedInputs},
-    served_page::ServedPage,
+    served_page::{MissingPage, ServedPage},
     viewer::{
         executed_card::{executed_card, expansion_request},
         execution::ExecutionWork,
@@ -42,11 +42,17 @@ const CANCEL_CHECK: Duration = Duration::from_millis(50);
 /// What the page of a screen says while it is opened and stays open.
 pub(super) enum PageStep {
     Heard(Words),
+    /// It cannot stay open.
+    Refused(String),
     Unchanged(FollowRevision),
     /// The end of an execution and the stylesheets of the document.
     Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
+    /// The page before its scripts know all sizes that they ask for. The final one follows.
+    Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     Listens,
+    /// Nothing to show or to say yet.
+    Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
     /// set. It has come to nothing yet.
     Computing {
@@ -75,6 +81,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     // What the last page had loaded that ended for a newer save. The next one is not to: see
     // `run_to_the_end`.
     let mut overtaken: Option<ServedInputs> = None;
+    let mut refusals = Refusals::default();
     while !ended(cancel) {
         inner.change(cancel, |state| state.page = Openness::Opening);
         let before = stuck.take();
@@ -117,6 +124,34 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             say(Condition::Loading);
             continue;
         }
+        if is_refusal(&found, &end) {
+            let page = found.last.clone().unwrap_or_else(|| {
+                let pictured = inner.lock().map(|state| state.screens.loaded(screen));
+                Ended::drawn(pictured.unwrap_or_default())
+            });
+            if refusals.are_enough(&page.loaded) {
+                let reason = found
+                    .refused
+                    .as_deref()
+                    .unwrap_or("it came to another page");
+                say(Condition::Failed(format!(
+                    "the page cannot be kept open: {reason}; it is opened again after a change"
+                )));
+                match &found.missing {
+                    Some(missing) => wait_for_page(inner, missing, cancel),
+                    None => {
+                        while !ended(cancel)
+                            && !has_changed(inner, screen, &page, &|| !ended(cancel))
+                        {
+                        }
+                    }
+                }
+                say(Condition::Loading);
+                inner.change(cancel, LiveState::server_spoke);
+                refusals = Refusals::default();
+                continue;
+            }
+        }
         match end {
             Ok(FollowEnd::Stopped) => return,
             // The server asked for the whole page again.
@@ -151,6 +186,22 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     }
 }
 
+/// Whether the page ended by itself before it was open.
+fn is_refusal(found: &Found, end: &Result<FollowEnd, String>) -> bool {
+    !found.was_open
+        && !found.is_answered
+        && matches!(end, Ok(FollowEnd::Renewed | FollowEnd::Reload))
+}
+
+/// Waits until the server has the page or there is news.
+fn wait_for_page(inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) {
+    let known = inner.news();
+    let mut retries = Retries::new(Instant::now(), known);
+    while !ended(cancel) && inner.news() == known && !retries.find(known, missing, cancel) {
+        thread::sleep(CANCEL_CHECK);
+    }
+}
+
 /// When a server is asked again for a page that it did not have.
 struct Retries {
     /// Since the page was opened, or since the last news.
@@ -168,6 +219,13 @@ impl Retries {
         }
     }
 
+    /// Asks when it is time to, and says whether the server has the page now.
+    fn find(&mut self, news: News, missing: &MissingPage, cancel: &AtomicBool) -> bool {
+        let now = Instant::now();
+        self.hear(now, news);
+        self.are_due(now) && missing.is_there(cancel)
+    }
+
     /// The questions begin again when there is other `news`.
     fn hear(&mut self, now: Instant, news: News) {
         if self.news != news {
@@ -183,6 +241,28 @@ impl Retries {
             self.asked = now;
         }
         is_due
+    }
+}
+
+/// The pages in a row that ended before they were open, all of the same files.
+#[derive(Default)]
+struct Refusals {
+    loaded: ServedInputs,
+    count: usize,
+}
+
+impl Refusals {
+    /// A busy machine or a save can be the reason once or twice.
+    const LIMIT: usize = 3;
+
+    /// Counts a page that `loaded` these. True when the next one would only do the same.
+    fn are_enough(&mut self, loaded: &ServedInputs) -> bool {
+        if self.count == 0 || self.loaded != *loaded {
+            self.loaded.clone_from(loaded);
+            self.count = 0;
+        }
+        self.count += 1;
+        self.count >= Self::LIMIT
     }
 }
 
@@ -236,12 +316,17 @@ fn open(
     };
     let kept = opening.is_kept_right.then(|| follower.kept()).flatten();
     let mut take = |step: PageStep| follower.take(step, opening.known);
+    let (mut missing, mut is_answered) = (None, false);
     let end = match kept {
         Some((page, is_drawn)) => page.follow(stays, is_drawn, &mut take),
         None => inner.source.work(screen, &inner.frame).and_then(|work| {
-            Page::open(&inner.common.origin, work, cancel)?.follow(inner, stays, &mut take)
+            let page = Page::open(&inner.common.origin, work, cancel)?;
+            missing = page.served.missing().cloned();
+            page.follow(inner, stays, &mut take, &mut is_answered)
         }),
     };
+    follower.found.missing = missing;
+    follower.found.is_answered = is_answered;
     (follower.found, end)
 }
 
@@ -284,7 +369,7 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
             },
         )?;
         // A page in place of another one is asked for again when it is shown.
-        let document = document.filter(|_| !page.served.is_missing());
+        let document = document.filter(|_| page.served.missing().is_none());
         Ok(document.map(|document| KeptPage { page, document }))
     });
     let (kept, reason) = match loaded {
@@ -389,24 +474,24 @@ impl Page {
     }
 
     /// Opens the page, draws it, and keeps it open. One that says that the server has no such page
-    /// ends as soon as the server has it: nothing tells such a page so.
+    /// ends as soon as the server has it, which sets `is_answered`: nothing tells such a page so.
     fn follow(
         mut self,
         inner: &Inner,
         stays: StaysOpen,
         take: TakeStep<'_>,
+        is_answered: &mut bool,
     ) -> Result<FollowEnd, String> {
         self.execute.opened_with = stays.opened_with;
-        if !self.served.is_missing() {
+        let Some(missing) = self.served.missing().cloned() else {
             return self.run(take);
-        }
+        };
         let cancel = stays.cancellation;
         let attempt = Arc::<AtomicBool>::default();
         self.execute.cancellation = Some(Arc::clone(&attempt));
         let [is_old, over] = <[AtomicBool; 2]>::default();
         // What was known when the page closed.
         let closed_with = OnceLock::<News>::new();
-        let served = &self.served;
         let end = thread::scope(|scope| {
             scope.spawn(|| {
                 while !ended(&cancel) && !ended(&over) && !ended(&is_old) {
@@ -419,10 +504,9 @@ impl Page {
                 while !ended(&attempt) && !ended(&is_old) {
                     thread::sleep(CANCEL_CHECK);
                     let news = inner.news();
-                    retries.hear(Instant::now(), news);
                     // Nobody tells a page that is closed what a save changed.
                     let is_stale = closed_with.get().is_some_and(|known| *known != news);
-                    if is_stale || retries.are_due(Instant::now()) && served.is_there(&attempt) {
+                    if is_stale || retries.find(news, &missing, &attempt) {
                         is_old.store(true, Ordering::SeqCst);
                     }
                 }
@@ -441,6 +525,7 @@ impl Page {
             end
         });
         if ended(&is_old) && !ended(&cancel) {
+            *is_answered = true;
             return Ok(FollowEnd::Reload);
         }
         end
@@ -472,11 +557,20 @@ impl Page {
     fn step(&self, step: ServedStep<'_>) -> PageStep {
         match step {
             ServedStep::Heard(words) => PageStep::Heard(words),
+            ServedStep::Refused(reason) => PageStep::Refused(reason),
             ServedStep::Listens => PageStep::Listens,
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
             ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
             ServedStep::Computing { inputs, over } => PageStep::Computing { inputs, over },
+            ServedStep::Early(prepared, mut times) => {
+                times["partial"] = json!(true);
+                match self.outcome(prepared, times).0.picture {
+                    Ok((model, times)) => PageStep::Early(model, times),
+                    // The final picture says what is wrong.
+                    Err(_) => PageStep::Pending,
+                }
+            }
             ServedStep::Settled(prepared, times, revision) => {
                 let (outcome, sheets) = self.outcome(prepared, times);
                 PageStep::Settled(outcome, sheets, revision)
@@ -546,8 +640,40 @@ fn epoch_ms() -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::Retries;
+    use super::{Refusals, Retries, is_refusal};
+    use crate::{
+        served_inputs::{ServedInput, ServedInputs},
+        viewer::live::follower::Found,
+    };
+    use dui_ports::FollowEnd;
     use std::time::{Duration, Instant};
+
+    fn loaded(answer: &str) -> ServedInputs {
+        let script = ServedInput {
+            url: "http://localhost/main.js".to_owned(),
+            destination: "script".to_owned(),
+        };
+        [(script, Some(answer.to_owned()))].into()
+    }
+
+    #[test]
+    fn a_page_that_never_opens_is_tried_three_times_with_the_same_files() {
+        let mut refusals = Refusals::default();
+        let mut tries = |answer| refusals.are_enough(&loaded(answer));
+        assert_eq!(["a", "a", "a"].map(&mut tries), [false, false, true]);
+        // A save is another page.
+        assert_eq!(["b", "b", "c"].map(&mut tries), [false, false, false]);
+        assert_eq!(["c", "c"].map(&mut tries), [false, true]);
+    }
+
+    #[test]
+    fn a_page_that_ends_because_the_server_has_the_real_one_is_no_refusal() {
+        let mut found = Found::default();
+        assert!(is_refusal(&found, &Ok(FollowEnd::Reload)));
+        assert!(!is_refusal(&found, &Ok(FollowEnd::Closed)));
+        found.is_answered = true;
+        assert!(!is_refusal(&found, &Ok(FollowEnd::Reload)));
+    }
 
     #[test]
     fn a_page_that_stays_missing_is_asked_for_only_after_news_once_a_minute_is_over() {

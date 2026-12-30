@@ -105,11 +105,16 @@ document.querySelector('main').textContent = 'nothing here';";
     let first = viewer.until("the page in its place", is_current);
     assert!(viewer.picture(&first).contains("nothing here"));
     server.wait_for_the_open_page();
-    server.save(Some(script.replace("nothing here", "still nothing")));
-    let second = next(&viewer, "the save", &first);
-    let shown = viewer.picture(&second);
-    assert!(shown.contains("still nothing") && shown.contains("page-not-found"));
-    server.wait_for_the_open_page();
+    // More saves than pages that may end before they are open.
+    for words in ["still nothing", "nothing yet", "nothing at all", "no page"] {
+        server.save(Some(script.replace("nothing here", words)));
+        let card = viewer.until(words, |card| {
+            assert_ne!(card.condition, "failed", "{card:?}");
+            is_current(card) && viewer.picture(card).contains(words)
+        });
+        assert!(viewer.picture(&card).contains("page-not-found"));
+        server.wait_for_the_open_page();
+    }
     server.give(
         "/",
         Some(page.replace("<main></main>", "<main></main><p>the real page</p>")),
