@@ -207,7 +207,7 @@ Only an unknown gap stops the run. A decided omission is a line in one list in `
 | `valueAsNumber` and stepping of a month field | **A text computed from the month** | No app and no package reads it | Not decided. It cannot be absent, because the other fields share the member, and `NaN` would be a made-up value. It ends the run by name. The right value takes about ten lines |
 | `createRange`, `indexedDB`, `buffered` of a video | Not counted yet | No screen at rest calls `createRange` | Not decided. They end the run by name |
 
-**These rows are for the maintainer.** Until the decision, no lane builds or removes one. The worker row and data from a `blob:` address are the only two that lose content which jsdom draws: that content is then missing, and only the report says so. The web corpus is not counted yet. It has more pages with a worker for their first content than these searches can show.
+**These rows are for the maintainer.** Until the decision, no lane builds or removes one. The worker row and data from a `blob:` address are the only two that lose content which jsdom draws: that content is then missing, and only the report says so. Across 397 routes, Excalidraw `/` used FontFace and read indexedDB. Solid CodeImage `/` and `/404` read indexedDB. An empty store and an absent API gave the same initial body on all three. Hiding createRange on Solid CodeImage `/` removed the editor cursor element.
 
 The `formdata` event left the table on 2026-12-30: Shoelace meets it, so it is in part 5.
 
@@ -253,6 +253,9 @@ All of these, with links, in #2749:
 
 1. Every screen of the ten apps, and one click on each that changes the page, is equal on both documents, or the difference is a proven fault of jsdom. The report names compared and all screens.
 2. A page of each supported framework does the same: React, Next.js, Vue, Svelte, Angular, Astro. So does the web corpus. Each stop is listed by the name of what is missing. The report counts three groups: compared with scripts, compared without, stopped.
+
+   The web corpus starts from the 15 entries in [the showcase list](../../scripts/showcase-projects.json) and [large-router](../../fixtures/large-router). Count the built HTML pages, the pinned start routes and the concrete routes found by `dui map`. Count each route of the same build once, including the two CoreUI entries and any overlap with the ten apps. List builds that failed and route templates without a concrete address separately. Include concrete paths from the ten apps, including `one` for the two large-router parameters. Count identical Next.js error documents once. Both Next.js maps timed out, so their built HTML may miss client routes. At `51fb5c02a` the comparison covered 397 distinct routes. Of 73 tracked HTML files with scripts, 65 are separate fixtures. The other 8 are the large-router entry already counted above and 7 files from the site, experiments and evidence. A comparison with scripts requires execution on both documents. A matching static tree alone does not show that the scripts ran.
+
 3. All page tests pass, except those the maintainer took out of the count.
 4. The limits of section 7 hold.
 5. The pages that can see their garbage are counted. Each stays under its cap or is opened again, as section 7 says.
