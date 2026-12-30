@@ -160,6 +160,84 @@ fn all_questions(server: &Server) -> usize {
     server.asked.lock().expect("asked").values().sum()
 }
 
+/// The same server while nobody has opened any page before: it says something new for each one.
+#[test]
+fn a_map_that_fills_asks_for_no_screen_again_because_another_one_opened() {
+    let server = Server::default();
+    server.give("/part.js", Some(part("three notes")));
+    server.name_rendered_ones();
+    server.hold(&OTHERS);
+    let listens = "new EventSource('/events').onmessage = () => {};\nimport('/part.js');";
+    let viewer = open_with(&server, listens);
+    viewer.until("the selected screen opens", is_current);
+    server.wait_for_the_open_page();
+    let mut waiting = OTHERS.to_vec();
+    let next = |waiting: &[&str]| waiting.iter().position(|path| server.questions(path) > 0);
+    let before = server.questions("/");
+    // Longer than a look at all screens waits.
+    while !waiting.is_empty() {
+        wait_until("another one loads", || next(&waiting).is_some());
+        let path = waiting.remove(next(&waiting).expect("one that loads"));
+        thread::sleep(Duration::from_secs(3));
+        server.release(path);
+        if waiting.len() == OTHERS.len() / 2 {
+            assert_eq!(server.questions("/"), before, "others load still");
+        }
+    }
+    viewer.until_all("the map fills", is_current);
+    let looks = server.questions("/") - before;
+    println!("the selected screen was asked for {looks} times");
+    assert!(looks <= 4, "{looks} times");
+}
+
+/// A save in that time is one of the project's files, and the words about it are not the first.
+#[test]
+fn a_save_while_the_map_fills_reaches_the_screens_that_are_open_already() {
+    let server = Server::default();
+    server.give("/part.js", Some(part("three notes")));
+    server.name_rendered_ones();
+    server.hold(&OTHERS);
+    let listens = "new EventSource('/events').onmessage = () => {};\nimport('/part.js');";
+    let viewer = open_with(&server, listens);
+    viewer.until("the selected screen opens", is_current);
+    server.wait_for_the_open_page();
+    let is_asked = |path: &&&str| server.questions(path) > 0;
+    wait_until("one loads", || OTHERS.iter().any(|path| is_asked(&path)));
+    let open = *OTHERS.iter().find(is_asked).expect("one that loads");
+    server.release(open);
+    let shows = |text: &str| {
+        let cards = viewer.cards();
+        let card = cards.get(&format!("route:{open}"));
+        card.is_some_and(|card| is_current(card) && viewer.picture(card).contains(text))
+    };
+    wait_until("it is there", || shows("three notes"));
+
+    // The others still load, so dui asks all the time.
+    server.give(
+        "/part.js",
+        Some(part("few notes").replace("few", "${name === 'Home' ? 'three' : 'four'}")),
+    );
+    viewer.save_file(
+        "src/pages.tsx",
+        &format!("{}\n// four", viewer.file("src/pages.tsx")),
+    );
+    server.name_rendered(|rendered| rendered.push("four".to_owned()));
+    let saved = Instant::now();
+    wait_until("the others load on", || {
+        let questions = |path: &&&str| server.questions(path) > 0;
+        OTHERS.iter().filter(questions).count() >= 2
+    });
+    wait_until("dui sees that it is old", || !shows("three notes"));
+    println!("it is no longer current after {:?}", saved.elapsed());
+    for path in OTHERS {
+        server.release(path);
+    }
+    let shown = |card: &&Card| is_current(card) && viewer.picture(card).contains("four notes");
+    wait_until("all others have the save", || {
+        viewer.cards().values().filter(shown).count() == OTHERS.len()
+    });
+}
+
 /// A card of a refused page names no file that could be compared. It gets another turn when
 /// something was saved, and not because dui looked at all screens.
 #[test]

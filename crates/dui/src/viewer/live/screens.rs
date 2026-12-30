@@ -660,6 +660,12 @@ impl Screens {
         std::mem::take(&mut self.sources_needed)
     }
 
+    /// Whether one beside `shown` waits for its picture.
+    pub(super) fn is_other_loading(&self, shown: &str) -> bool {
+        let mut screens = self.known.iter();
+        screens.any(|(name, screen)| name != shown && screen.condition == Condition::Loading)
+    }
+
     pub(super) fn is_any_loading(&self) -> bool {
         let mut screens = self.known.values();
         screens.any(|screen| screen.condition == Condition::Loading)

@@ -442,7 +442,7 @@ impl LiveState {
         let is_repeated = words == Words::Repeated;
         let can_be_echo = is_repeated || self.screens.can_echo();
         self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
-        self.take_as_word(now, !can_be_echo);
+        self.take_as_word(now, !can_be_echo && !self.turns.hears_only_answers());
     }
 
     /// A word of the server can mean a change for any screen. What it only says again does not:
@@ -450,7 +450,7 @@ impl LiveState {
     fn server_spoke(&mut self) {
         let now = Instant::now();
         self.screens.set_computing(None, self.revision);
-        let is_echo = self.screens.take_echo();
+        let is_echo = self.screens.take_echo() || self.turns.hears_only_answers();
         if self.turns.hears_nothing() {
             self.turns.rest();
             return;
@@ -482,8 +482,8 @@ impl LiveState {
     /// something, or tell nobody. The word of the server can have come before.
     fn file_saved(&mut self, saved: Saved) {
         let news = self.last_news.filter(|news| *news >= saved.after);
-        if news.is_none() {
-            self.turns.echo(saved.before);
+        if let Some(answered) = self.turns.save(saved, news.is_some()) {
+            self.last_news = Some(answered);
         }
         self.screens.saved(&self.shown, saved, news, self.revision);
     }
