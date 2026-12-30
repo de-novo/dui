@@ -159,6 +159,7 @@ fn observed_state_context(
             "_duiDeferredScripts",
             "_duiMappedDocument",
             "_duiAssetPrefix",
+            "_duiPublicFolder",
             "archivedRoute",
             "virtualClock",
             "canvasFrame",

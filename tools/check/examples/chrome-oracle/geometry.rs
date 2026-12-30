@@ -1,14 +1,17 @@
 //! Opt-in render-web box export and comparison against a Chrome measurement.
 mod background;
+mod evidence;
 mod measure;
 mod rows;
+#[cfg(test)]
+mod scrolled;
 mod summary;
 #[cfg(test)]
 mod tests;
 
 use crate::{
     Result,
-    alignment::Mode,
+    alignment::{self, Mode},
     audit, js,
     provenance::{self, Provenance},
 };
@@ -229,11 +232,13 @@ pub fn run(args: &[String], out: &mut impl Write) -> Result<u8> {
             &path,
         )?;
     }
-    let boxes: Value = fs::read(&path)
+    let mut boxes: Value = fs::read(&path)
         .map_err(|e| format!("{}: {e}", path.display()))
         .and_then(|bytes| {
             serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", path.display()))
         })?;
+    let nodes = alignment::collect_model(&component["root"]);
+    evidence::add(&mut boxes, &model, &chrome, &nodes);
     let flag = |key| options.get(key).map(str::to_owned);
     let evidence = provenance::Options {
         model_build: flag("model-build-sha256"),

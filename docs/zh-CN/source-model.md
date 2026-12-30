@@ -709,3 +709,5 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 源码可证明的惰性属性只从模型 props 绘制。预览交付受支持的视觉属性，包括 `aria-busy`，以及名称为小写标记的 `data-*` 状态属性。保留给查看器的名称 `data-model-*` 和 `data-dui-*` 仍由查看器控制。布尔值 `aria-busy` 写成字符串 `true` 或 `false`。数据属性上的布尔值 `true` 写成字符串 `true`；布尔值 `false`、null 和未知值保持缺席。字符串和数字通过 DOM 属性 API 写入，因此序列化后的标记会转义它们。事件处理函数和不受支持的属性留在元素之外。shadow host 保持 inert。
 
 对于在 Lingo i18n.json 中声明单个 JSON 目录路径模板的项目，TypeScript 适配器可预览 i18next 字面量键。推断的 $previewLocale 上下文插槽将 locale.source 用作静态预览的默认语言。可通过 sourceInputs 提供已知的请求语言。缺失键、插值和动态键会显示在卡片诊断中。
+
+运行 `cargo run --locked -p dui-check --example compare-chrome-motion`，将 `adapters/render-gpui/fixtures/motion-cases.json` 中的页面与 Chrome 比较。可用 `--filter` 筛选，或用 `--cases` 指定 包含测试用例数组的 JSON 文件。
