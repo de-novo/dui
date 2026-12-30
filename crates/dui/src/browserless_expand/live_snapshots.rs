@@ -1,7 +1,7 @@
 //! Owns answering geometry reads from the document at the moment of the read.
 
 use super::{
-    container_fixed_point::{ContainerFixedPointExpansion, expand_container_query_fixed_point},
+    container_fixed_point::{ContainerFixedPointExpansion, SeenContainers},
     executed_model::model_with_executed_root,
     execution_evidence::bind_executed_styles,
     measurement_feedback::{MeasurementViewport, measurement_feedback},
@@ -202,6 +202,7 @@ impl SnapshotRoutes<'_> {
 /// What the layouts of one page after another leave behind.
 #[derive(Default)]
 pub(super) struct AnsweredPages {
+    pub(super) containers: SeenContainers,
     /// How often they did each step, until somebody takes it.
     pub(super) times: StepTimes,
 }
@@ -253,7 +254,11 @@ fn snapshot_feedback(
         layout,
         mut times,
         ..
-    } = expand_container_query_fixed_point(fonts, &converted, options).ok()?;
+    } = tools
+        .pages
+        .containers
+        .expand(fonts, &converted, options)
+        .ok()?;
     // This snapshot is never published, so its nodes can be annotated in place.
     let before = layout.is_some().then(|| expanded.model.components.clone());
     if !reads["probeTexts"].is_array() {
