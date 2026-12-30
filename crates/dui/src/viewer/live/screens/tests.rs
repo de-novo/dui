@@ -654,3 +654,21 @@ fn a_late_picture_stays_old_until_the_last_one_is_there() {
     let picture = screens.known["a"].picture.as_ref().expect("picture");
     assert_eq!(picture.times["updates"]["newer"], 0);
 }
+
+#[test]
+fn a_page_that_did_not_start_keeps_its_picture_until_it_starts() {
+    let mut screens = screens();
+    let mut dead = outcome(Ok(()), &[("/b", Some("2"))]);
+    dead.unstarted = Some("The script /b.js failed.".to_owned());
+    screens.finish("b", dead, 5);
+    let news = screens.report(Some(4));
+    assert_eq!(news[0]["condition"], "unstarted");
+    assert_eq!(news[0]["reason"], "The script /b.js failed.");
+    assert!(news[0]["picture"].is_object());
+    // The page that stays open can start later, and its picture is the same.
+    screens.set_unstarted("b", None, 6);
+    assert_eq!(screens.report(Some(5))[0]["condition"], "current");
+    // Nothing new is no news.
+    screens.set_unstarted("b", None, 7);
+    assert!(screens.report(Some(6)).is_empty());
+}

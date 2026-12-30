@@ -14,5 +14,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A saved map of all screens now keeps where a replay left a screen, with the state, the step and the element. Both viewers show such a link as observed when the card shows that state, and otherwise name the state in the details. Maps saved earlier are read as before; run `dui expand` again to add it.
 - With `--server`, the map of a Next.js app fills while any screen is open, and a Vue file that does not compile is named over the last good picture.
 - With `--server`, a Next.js page is drawn after its scripts have started: its charts are there and a click works. Before, the card changed again and again between the page with and without them.
+- With `--server`, a card says so when the scripts of its page did not start, and names the connection or script that is missing.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main
