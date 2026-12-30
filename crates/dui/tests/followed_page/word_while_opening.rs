@@ -90,9 +90,16 @@ fn widths(shown: &str) -> Option<[u32; 3]> {
     widths.try_into().ok()
 }
 
-/// Opens the page, makes the change and says `word` while it opens to stay open. Gives the widths
-/// before and after that.
-fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> ([u32; 3], [u32; 3]) {
+/// What a word during the opening led to.
+struct Spoken {
+    first: [u32; 3],
+    last: [u32; 3],
+    /// How often the page opened again after the one that heard the word.
+    openings: usize,
+}
+
+/// Opens the page, makes the change and says `word` while it opens to stay open.
+fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
     let server = Server::default();
     let (drawing, sheet) = (drawing(60), sheet(200));
     server.give("/", Some(PAGE.to_owned()));
@@ -140,25 +147,41 @@ fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> ([u32; 3], [u
     wait_until("it heard the word", || {
         server.worker_requests("/heard.js") > heard
     });
+    let opened = server.worker_requests(GATE);
     server.set_gate(None);
     server.wait_for_the_open_page();
     let card = viewer.until("the page shows", is_current);
     let shown = viewer.picture(&card);
     let last = widths(&shown).unwrap_or_else(|| panic!("a size is missing: {shown}"));
-    (first, last)
+    // Time for one more opening, which comes when the sizes do not fit.
+    thread::sleep(Duration::from_secs(3));
+    let spoken = Spoken {
+        first,
+        last,
+        openings: server.worker_requests(GATE) - opened,
+    };
+    println!("{word}: {} more openings", spoken.openings);
+    spoken
 }
 
 #[test]
 fn a_word_that_changes_nothing_leaves_the_page_its_sizes() {
-    let (first, last) = spoken_to("many", |_, _| {});
+    let Spoken {
+        first,
+        last,
+        openings,
+    } = spoken_to("many", |_, _| {});
     // The last one is 114 only in the font of the page.
     assert_eq!(first, [200, 60, 114]);
     assert_eq!(last, first);
+    // A page that lost them opens again and loses them to the next word: `next dev` says one
+    // during each opening.
+    assert_eq!(openings, 0);
 }
 
 #[test]
 fn a_saved_stylesheet_gives_the_new_sizes() {
-    let (first, last) = spoken_to("sheet", |server, viewer| {
+    let Spoken { first, last, .. } = spoken_to("sheet", |server, viewer| {
         server.give(SHEET, Some(sheet(280)));
         viewer.save_file("site.css", &sheet(280));
     });
@@ -167,7 +190,7 @@ fn a_saved_stylesheet_gives_the_new_sizes() {
 
 #[test]
 fn a_saved_picture_gives_the_new_sizes() {
-    let (first, last) = spoken_to("picture", |server, viewer| {
+    let Spoken { first, last, .. } = spoken_to("picture", |server, viewer| {
         server.give(PICTURE, Some(drawing(90)));
         viewer.save_file("shelf.svg", &drawing(90));
     });
@@ -176,7 +199,7 @@ fn a_saved_picture_gives_the_new_sizes() {
 
 #[test]
 fn a_saved_font_gives_the_new_sizes() {
-    let (first, last) = spoken_to("font", |server, _| {
+    let Spoken { first, last, .. } = spoken_to("font", |server, _| {
         server.give_bytes(FONT, font("fonts/RobotoMono.ttf"));
     });
     assert_eq!(last[..2], first[..2]);
