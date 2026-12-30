@@ -83,7 +83,6 @@ struct Drawn {
     selections: Selections,
     /// Keeps the page of the shown screen open.
     page: Cancel,
-    #[expect(dead_code, reason = "ends the loading of the other screens with this")]
     rest: Cancel,
 }
 
@@ -241,6 +240,11 @@ impl LiveServer {
         let is_first = views.len() == 0;
         views.add(shown.frame.clone(), now, drawn);
         self.show_in(&mut views, shown);
+        // Only now is it known which screen has a page of its own. Before, that one could be loaded
+        // beside it as one of the others.
+        if let Some(drawn) = views.ask(&shown.frame, now) {
+            rest::start(&drawn.inner, &drawn.rest.0);
+        }
         if is_first {
             let live = self.clone();
             thread::spawn(move || live.end_after_the_last_viewer());
@@ -294,7 +298,6 @@ impl Drawn {
         });
         let rest = Cancel::new();
         sources::start(&inner);
-        rest::start(&inner, &rest.0);
         saves::start(&inner, &rest.0);
         let page = Cancel::new();
         Self {

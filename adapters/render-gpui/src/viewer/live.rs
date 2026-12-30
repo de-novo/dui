@@ -112,16 +112,18 @@ pub enum RoutesNote {
     Old,
     /// The router ran again without success, and why.
     Failed(String),
+    /// A limit ended the router, and which. The next save alone brings no new run.
+    Limited(String),
 }
 
 impl RoutesNote {
     pub fn parse(note: &Value) -> Option<Self> {
+        let reason = || note["reason"].as_str().unwrap_or("unknown").to_owned();
         match note["status"].as_str()? {
             "unconfirmed" => Some(Self::Unconfirmed),
             "old" => Some(Self::Old),
-            "failed" => Some(Self::Failed(
-                note["reason"].as_str().unwrap_or("unknown").to_owned(),
-            )),
+            "failed" => Some(Self::Failed(reason())),
+            "limited" => Some(Self::Limited(reason())),
             _ => None,
         }
     }
@@ -130,6 +132,14 @@ impl RoutesNote {
         match self {
             Self::Unconfirmed => "Routes from the saved map".to_owned(),
             Self::Old => "Routes may be old: a file changed".to_owned(),
+            Self::Limited(reason) => {
+                let line = reason.lines().next().unwrap_or("");
+                let line: String = line.chars().take(120).collect();
+                format!(
+                    "Routes may be old: the router reached a limit ({line}). dui tries again when a \
+                     route file changes or you open the viewer again"
+                )
+            }
             Self::Failed(reason) => {
                 // A build can answer with pages of text, and warnings can come before its error.
                 let is_error = |line: &&str| {
@@ -293,7 +303,11 @@ impl Viewer {
         let entry = &self.projects[self.active_project].entry;
         match &entry.cannot_follow {
             Some(reason) => Some(LiveNotice::cannot_follow(reason)),
-            None => self.live.notice(card.id()),
+            None => {
+                let frame = card.frame.as_ref().ok();
+                let live = self.live.notice(card.id());
+                live.or_else(|| LiveNotice::no_component(frame?))
+            }
         }
     }
 
@@ -305,6 +319,11 @@ impl Viewer {
         std::iter::once(notice.title().to_owned())
             .chain(reason)
             .collect()
+    }
+
+    /// The words for `card` while it is too narrow for its notice.
+    pub(super) fn short_notice(&self, card: &Card) -> Option<&'static str> {
+        self.live.notice(card.id())?.short_title()
     }
 
     /// The title of the notice on `card`, and all lines of its reason.
@@ -351,6 +370,13 @@ mod tests {
         assert_eq!(
             text(json!({"status":"failed","reason":"wall-timeout"})).as_deref(),
             Some("Routes may be old: the router failed (wall-timeout)")
+        );
+        assert_eq!(
+            text(json!({"status":"limited","reason":"timeout-exceeded: 90s"})).as_deref(),
+            Some(
+                "Routes may be old: the router reached a limit (timeout-exceeded: 90s). dui tries \
+                 again when a route file changes or you open the viewer again"
+            )
         );
         let long = format!("{}\nsecond line", "x".repeat(500));
         let long = text(json!({"status":"failed","reason":long})).expect("a text");
