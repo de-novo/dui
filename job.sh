@@ -1,75 +1,63 @@
-cat > /tmp/prints.py <<'P'
-def sub(f,a,b):
-    s=open(f).read(); assert s.count(a)==1,(f,s.count(a),a); open(f,'w').write(s.replace(a,b))
-f='crates/dui/src/main.rs'; s=open(f).read()
-open(f,'w').write(s+'''
-fn diag_now() -> u128 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |it| it.as_millis())
-}
-/// Processor time of this thread in ms.
-fn diag_cpu() -> f64 {
-    let text = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
-    text.split(' ').next().and_then(|it| it.parse::<f64>().ok()).unwrap_or(0.0) / 1e6
-}
-static ASKED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-fn diag_asked() -> u64 {
-    ASKED.load(std::sync::atomic::Ordering::SeqCst)
-}
-''')
-f='crates/dui/src/served_inputs.rs'
-sub(f,'let Some(body) = answer(origin, &input) else','ASKED_HERE\n let Some(body) = answer(origin, &input) else')
-sub(f,'ASKED_HERE','''crate::ASKED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-if input.is_document() { eprintln!("DIAG {} asks {}", crate::diag_now(), input.url); }''')
-f='crates/dui/src/viewer/live/rest.rs'
-sub(f,'''            let started = Instant::now();
-            let found_news = look_at_all(''','''            let started = Instant::now();
-            let (diag_at, diag_before) = (crate::diag_now(), crate::diag_asked());
-            let found_news = look_at_all(''')
-sub(f,'''&mut changes, words);
-            pause = pause_after(pause, found_news);
-''','''&mut changes, words);
-            eprintln!("DIAG {} look words={words} from={diag_at} requests={} found_news={found_news}", crate::diag_now(), crate::diag_asked() - diag_before);
-            pause = pause_after(pause, found_news);
-''')
-f='crates/dui/src/browserless_expand/prepare/open_layout.rs'
-sub(f,'        let since = Instant::now();\n','        let since = Instant::now();\n        let diag_cpu = crate::diag_cpu();\n')
-sub(f,'        work.spent += since.elapsed();\n','''        work.spent += since.elapsed();
-        eprintln!("DIAG {} open-layout number={} wall={:.0} cpu={:.0} load={} answered={}", crate::diag_now(), work.layouts, since.elapsed().as_secs_f64() * 1000.0, crate::diag_cpu() - diag_cpu, std::fs::read_to_string("/proc/loadavg").unwrap_or_default().split(' ').next().unwrap_or(""), answer.is_some());
-''')
-sub(f,'            self.work.refused = Some(limit);\n','            self.work.refused = Some(limit);\n            eprintln!("DIAG {} open-layout REFUSED {limit}", crate::diag_now());\n')
-f='crates/dui/src/browserless_expand/prepare/follow.rs'
-sub(f,'''                match step {
-                    FollowStep::Settled(result, _)
-''','''                eprintln!("DIAG {} step {} {}", crate::diag_now(), self.request.component, match &step {
-                    FollowStep::Settled(..) => "settled".to_owned(),
-                    FollowStep::Heard(words) => format!("heard {words:?}"),
-                    FollowStep::Listens => "listens".to_owned(),
-                    FollowStep::Quiet => "quiet".to_owned(),
-                    FollowStep::Unchanged(_) => "unchanged".to_owned(),
-                    FollowStep::Broken { reason, .. } => format!("broken {reason}"),
-                    FollowStep::Computing { .. } => "computing".to_owned(),
-                    FollowStep::Stuck { reason, .. } => format!("stuck {reason}"),
-                });
-                match step {
-                    FollowStep::Settled(result, _)
-''')
-f='crates/dui/src/viewer/live/page.rs'
-sub(f,'''    while !ended(cancel) {
-        inner.change(cancel, |state| state.page = Openness::Opening);
-''','''    while !ended(cancel) {
-        eprintln!("DIAG {} opens {screen}", crate::diag_now());
-        inner.change(cancel, |state| state.page = Openness::Opening);
-''')
-f='adapters/browserless-execute/run/server-words.mts'; s=open(f).read()
-s=s.replace('''  if (typeof data !== "string") return;
-''','''  {
-    const text = typeof data === "string" ? data : `BINARY ${Buffer.from(data as ArrayBuffer).toString("latin1")}`;
-    appendFileSync("/tmp/dui-words.log", `${Math.round(performance.timeOrigin + performance.now())} ${process.pid} ${process.argv[process.argv.indexOf("--base-url") + 1]} ${text.length} ${JSON.stringify(text.slice(0, 400))}\\n`);
-  }
-  if (typeof data !== "string") return;
-''',1)
-s=s.replace('import { errors','import { appendFileSync } from "node:fs";\nimport { errors',1); open(f,'w').write(s)
+# A page with KaTeX and one with plain MathML, before and after formula layout is retired, and a map saved before it.
+R=$PWD; W=$HOME/w; mkdir -p $W $OUT/logs
+(set -e; mkdir -p $W/k; cd $W/k; npm pack --silent katex@0.19.1; tar xzf katex-0.19.1.tgz; cd package; npm install --omit=dev --ignore-scripts --no-audit --no-fund) > $OUT/logs/katex.log 2>&1; K=$W/k/package; export W K
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation psmisc > $OUT/logs/apt.log 2>&1
+b(){ cargo build --release --locked -p dui --bin dui && cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models && cp target/release/dui $W/dui-$1 && cp adapters/render-gpui/target/release/draw-models $W/draw-$1; }
+git rev-parse HEAD; b new > $OUT/logs/build-new.log 2>&1 || { tail -n 30 $OUT/logs/build-new.log; exit 1; }
+git checkout -q -f 25d12a21e9da425853418a2bae209e7620eccf99; git rev-parse HEAD; b old > $OUT/logs/build-old.log 2>&1 || { tail -n 30 $OUT/logs/build-old.log; exit 1; }
+cat > $W/gen.cjs <<'GEN_END'
+const k=require(process.argv[2]);const fs=require('fs');
+const f=['x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}','\\sum_{i=0}^{n} i^2=\\int_0^1 f(x)\\,dx'];
+const head=t=>`<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${t}</title><link rel="stylesheet" href="katex.min.css"></head><body style="margin:24px;font-family:sans-serif">\n<h1>${t}</h1>\n`;
+const d=process.argv[3];
+fs.writeFileSync(d+'/index.html',head('KaTeX')+'<p><a href="mathml.html">MathML</a></p>\n'+f.map(x=>`<p>Text ${k.renderToString(x)} text</p>\n${k.renderToString(x,{displayMode:true})}\n`).join('')+'</body></html>\n');
+fs.writeFileSync(d+'/mathml.html',head('MathML')+f.map(x=>`<p>Text ${k.renderToString(x,{output:'mathml'})} text</p>\n`).join('')+'<p style="display:math;font-size:math;text-transform:math-auto;math-style:compact">Words</p></body></html>\n');
+GEN_END
+cat > $W/run.sh <<'RUN_END'
+# W: folder with dui-old dui-new draw-old draw-new gen.cjs, K: katex package. Maps a page with KaTeX and one with
+# plain MathML with both programs, draws each, and draws the map of the old program with the new one.
+set +e; cd $W; mkdir -p page res; cp -R $K/dist/katex.min.css $K/dist/fonts page/; node gen.cjs $K page
+echo '{"name":"formula-page","version":"1.0.0","private":true}' > page/package.json
+for v in old new; do mkdir -p home-$v; (cd page; HOME=$W/home-$v $W/dui-$v map . > $W/res/map-$v.json 2> $W/res/map-$v.err); echo "$v map $?"
+ r=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' res/map-$v.json); echo $r > run-$v; ls $r | grep -v '^asset-' ; done
+split(){ python3 -I - "$1" "$2" <<'P'
+import json,sys
+d=json.load(open(sys.argv[1])); s=d.get('screens') or d
+print(sys.argv[2], [ (x.get('id') or x.get('route') or x.get('screen')) for x in s] if isinstance(s,list) else list(d)[:20])
 P
-python3 /tmp/prints.py; git diff --stat; git rev-parse HEAD
-cargo build --release --locked -p dui 2>&1 | grep -A12 '^error\|Finished' | head -60
-cp target/release/dui "$OUT/dui"
+}
+split $(cat run-old)/expanded-model.json old; split $(cat run-new)/expanded-model.json new
+one(){ # NAME DUI MODEL COMPONENT WIDTH HEIGHT
+ HOME=$W/home-new $W/$2 expand $3 --component $4 --width $5 --height $6 --out $W/res/$1.model.json > $W/res/$1.log 2>&1; echo "$1 expand $?"; }
+S='1440 920
+390 844'
+for p in index:katex mathml:mathml; do while read x y; do c="${p%:*}.html#document" n=${p#*:}-$x
+ one $n-old dui-old $(cat run-old)/source-model.json $c $x $y; one $n-new dui-new $(cat run-new)/source-model.json $c $x $y
+ one $n-saved dui-new $(cat run-old)/source-model.json $c $x $y
+ for v in old new saved; do d=draw-new; [ $v = old ] && d=draw-old; printf "$W/res/$n-$v.model.json\t$W/res/$n-$v.png\t$x\t$y\n" >> $d.txt; done
+ printf "$W/res/$n-old.model.json\t$W/res/$n-oldmodel.png\t$x\t$y\n" >> draw-new.txt
+done <<< "$S"; done
+for v in old new; do (cd $W; ./draw-$v draw-$v.txt > res/draw-$v.log 2>&1); echo "draw $v $?"; done
+for n in katex-1440 katex-390 mathml-1440 mathml-390; do for v in new saved oldmodel; do cmp -s res/$n-old.png res/$n-$v.png && echo "RESULT $n old = $v" || echo "RESULT $n old differs from $v"; done
+ cmp -s res/$n-new.png res/$n-saved.png && echo "RESULT $n new = saved" || echo "RESULT $n new differs from saved"; done
+for v in old new saved oldmodel; do echo "reports $v"; python3 -I - res/mathml-1440-$v.png.json <<'P'
+import json,sys
+d=json.load(open(sys.argv[1])); out=[]
+def w(x):
+    if isinstance(x,dict):
+        if 'reason' in x: out.append(f"{x.get('property')}={x.get('text')}: {x['reason']}")
+        for v in x.values(): w(v)
+    elif isinstance(x,list):
+        for v in x: w(v)
+w(d)
+for l in sorted(set(out)): print('  ',l)
+P
+done
+# The saved map in the viewer of the new program.
+mkdir -p web; echo v > web/index.html; : > web/v.wasm
+HOME=$W/home-new DUI_GPUI_WEB_DIR=$W/web setsid $W/dui-new serve "$(cat run-old)" --port 5987 > res/serve.log 2>&1 < /dev/null & S1=$!
+curl -s -o /dev/null --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:5987/; echo "saved map served: $(curl -s http://127.0.0.1:5987/archive/runs.json | head -c 400)"; kill -- -$S1; true
+RUN_END
+bash $W/run.sh; cd $W
+for p in index:katex mathml:mathml; do for s in 1440,920 390,844; do google-chrome --headless=new --no-sandbox --hide-scrollbars --allow-file-access-from-files --window-size=$s --screenshot=$W/res/${p#*:}-${s%,*}-chrome.png file://$W/page/${p%:*}.html > /dev/null 2>&1; done; done
+cp -R res $OUT/res; cp -R page $OUT/page; true
