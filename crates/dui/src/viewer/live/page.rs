@@ -21,7 +21,7 @@ use crate::{
 };
 use dui_core::source_model::{SourceModel, share_styles};
 use dui_expand::ExpandOptions;
-use dui_ports::{FollowEnd, FollowRevision};
+use dui_ports::{FollowEnd, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
@@ -34,7 +34,7 @@ use url::Url;
 const RETRY: Duration = Duration::from_secs(1);
 /// What the page of a screen says while it is opened and stays open.
 pub(super) enum PageStep {
-    Heard,
+    Heard(Words),
     Unchanged(FollowRevision),
     /// The end of an execution and the stylesheets of the document.
     Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
@@ -360,7 +360,7 @@ impl Page {
 
     fn step(&self, step: ServedStep<'_>) -> PageStep {
         match step {
-            ServedStep::Heard => PageStep::Heard,
+            ServedStep::Heard(words) => PageStep::Heard(words),
             ServedStep::Listens => PageStep::Listens,
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
