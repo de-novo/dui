@@ -577,6 +577,11 @@ extern "C" fn focus_on(element: u32) {
 extern "C" fn fix_focus() {
     answer(focus::fix());
 }
+/// The root of the shadow tree of an element, also of a closed one.
+#[unsafe(no_mangle)]
+extern "C" fn shadow(id: u32) {
+    answer(Ok(dom(|dom| dom.shadow(id)).into()));
+}
 #[unsafe(no_mangle)]
 extern "C" fn listened(id: u32) {
     answer(events::listened(id));

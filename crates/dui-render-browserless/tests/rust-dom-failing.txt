@@ -5,7 +5,6 @@ src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
 src/lib.rs: tests::bodies::stream_chunks
-src/lib.rs: tests::dom::detached_box_proof_excludes_shadow_trees_svg_and_foreign_documents
 src/lib.rs: tests::dom::range_geometry_is_empty_only_for_proven_detached_content
 src/lib.rs: tests::fixed_inputs::disabled_focus
 src/lib.rs: tests::fixed_inputs::event_origins
@@ -34,9 +33,6 @@ src/lib.rs: tests::popover::removal_without_toggle
 src/lib.rs: tests::popover::validity_force_cancel_and_reflection
 src/lib.rs: tests::popover::visibility_selectors_styles_and_tree
 src/lib.rs: tests::rendered_text::fragment_offsets_preserve_surrogates
-src/lib.rs: tests::scheduling::focus::a_detached_shadow_tree_cannot_postpone_the_documents_quiet_time
-src/lib.rs: tests::scheduling::focus::reattaching_a_shadow_host_keeps_its_observer_and_restarts_quiet_time
-src/lib.rs: tests::scheduling::focus::shadow_mutations_keep_their_time_across_focus_and_timer_checkpoints
 src/lib.rs: tests::scheduling::messages::an_inherited_frame_origin_uses_the_surrounding_document_for_delivery
 src/lib.rs: tests::scheduling::queue::cancellation_checks_the_realm_and_task_kind
 src/lib.rs: tests::scroll::dictionary_members_run_once_and_conversion_failures_reject_promises
@@ -132,9 +128,7 @@ tests/dedicated_workers.rs: worker_timer_errors_and_time_are_bound_to_the_worker
 tests/document_worker/main.rs: style_blocks::a_listener_hears_of_every_version_and_one_that_came_later_of_the_last
 tests/document_worker/main.rs: window_facts::a_frame_has_the_size_of_its_element_and_the_document_around_it_keeps_its_own
 tests/document_worker/main.rs: window_facts::a_rule_and_match_media_give_one_answer_to_a_query
-tests/dom_node_identity.rs: independent_insertions_and_moves_survive_a_shadow_mutation_and_a_later_timer
 tests/dom_node_identity.rs: internal_geometry_and_effects_never_evaluate_a_pages_node_type
-tests/dom_node_identity.rs: shadow_serialization_preserves_element_paths_and_assigned_node_kinds
 tests/element_scroll.rs: an_unresolved_or_stale_scroll_cannot_restore_an_earlier_position
 tests/element_scroll.rs: element_scroll_uses_local_metrics_and_withholds_unproven_effects
 tests/element_scroll.rs: scroll_evidence_belongs_to_the_selected_document_and_adds_no_layout_reads
@@ -170,7 +164,6 @@ tests/month_value.rs: only_successful_writes_dirty_the_value_until_reset
 tests/month_value.rs: stepping_and_validation_use_the_same_month_without_changing_other_types
 tests/month_value.rs: the_live_month_reaches_the_form_and_settled_tree_at_both_sizes
 tests/month_value.rs: the_setter_observes_type_changes_during_conversion_without_reading_page_getters
-tests/observer_order.rs: attaching_a_shadow_root_does_not_invoke_page_overrides_for_host_monitors
 tests/observer_order.rs: only_an_interested_observer_can_move_delivery_before_a_reaction
 tests/observer_order.rs: realms::lookup_does_not_touch_callable_proxy_traps_or_function_properties
 tests/observer_order.rs: realms::moving_a_callback_prototype_does_not_move_its_error_or_records

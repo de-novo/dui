@@ -493,7 +493,7 @@ impl Dom {
                 Some(Object::Sheet(owner)) => Some(*owner),
                 _ => None,
             });
-        let inside = |id: &u32| *id == node || self.ancestors(*id).any(|own| own == node);
+        let inside = |id: &u32| self.outside(*id).any(|own| own == node);
         for owner in owners.filter(inside).collect::<Vec<_>>() {
             self.renew_sheet(owner);
         }

@@ -2,8 +2,8 @@
 use super::value::{Answer, Value};
 use super::{
     abort, attributes, controls, cookies, css, custom, document, dom, events, focus, illegal,
-    lists, markup, missing, nodes, observers, reflect, rules, selection, storage, style, walker,
-    window,
+    lists, markup, missing, nodes, observers, reflect, rules, selection, shadow, storage, style,
+    walker, window,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -47,6 +47,8 @@ enum Action {
     /// A field that the constructor of an event takes.
     Field(usize),
     Style(&'static str, bool),
+    /// A role or an ARIA property that only the class of an element knows.
+    Word(&'static str, bool),
     /// The constructor of an event with this interface.
     Event(&'static str),
 }
@@ -69,6 +71,7 @@ const TABLES: &[&[Member]] = &[
     css::MEMBERS,
     rules::MEMBERS,
     selection::MEMBERS,
+    shadow::MEMBERS,
     style::MEMBERS,
     walker::MEMBERS,
     window::MEMBERS,
@@ -81,6 +84,10 @@ const NAMES: &str = include_str!("names.txt");
 const MORE: &[(&str, &str)] = &[
     ("Event", "isTrusted"),
     ("History", "scrollRestoration="),
+    (
+        "ElementInternals",
+        "checkValidity/0 form reportValidity/0 setFormValue/1 setValidity/0 states validationMessage validity willValidate",
+    ),
     (
         "HTMLElement",
         "popover= hidePopover/0 showPopover/0 togglePopover/0",
@@ -226,6 +233,12 @@ impl Table {
         } else if interface == "CSSStyleProperties" {
             let set = Action::Style(name, true);
             (Some(Action::Style(name, false)), Some(set), "z")
+        } else if interface == "ElementInternals"
+            && writable
+            && reflect::rule("Element", name).is_some()
+        {
+            let set = Action::Word(name, true);
+            (Some(Action::Word(name, false)), Some(set), "n")
         } else {
             (field.map(Action::Field), None, "")
         };
@@ -309,6 +322,8 @@ fn act(action: Action, this: u32, arguments: &[Value]) -> Answer {
         Action::Field(field) => events::field(this, field),
         Action::Style(name, false) => style::read(this, name),
         Action::Style(name, true) => style::write(this, name, arguments[0].text()),
+        Action::Word(name, false) => custom::word(this, name),
+        Action::Word(name, true) => custom::set_word(this, name, &arguments[0]),
     }
 }
 

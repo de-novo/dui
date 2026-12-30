@@ -25,6 +25,7 @@ mod reflect;
 mod rules;
 mod selection;
 mod selector;
+mod shadow;
 mod sheet;
 mod storage;
 mod style;
@@ -77,6 +78,7 @@ enum Object {
         message: String,
     },
     Storage(Vec<(String, String)>),
+    Internals(custom::Internals),
     /// The inline style of an element or the style of a rule.
     Style(u32),
     /// The computed style of an element or of its pseudo-element.
@@ -183,6 +185,7 @@ impl Dom {
                 Kind::Text(_) => "Text",
                 Kind::Comment(_) => "Comment",
                 Kind::Fragment => "DocumentFragment",
+                Kind::Shadow(_) => "ShadowRoot",
             },
             Some(Object::Attribute(_)) => "Attr",
             Some(Object::Event(event)) => event.interface,
@@ -196,6 +199,7 @@ impl Dom {
             Some(Object::Walker(walker)) => walker.interface,
             Some(Object::Exception { .. }) => "DOMException",
             Some(Object::Storage(_)) => "Storage",
+            Some(Object::Internals(_)) => "ElementInternals",
             Some(Object::Style(_) | Object::Computed(_)) => "CSSStyleProperties",
             Some(Object::Sheet(_)) => "CSSStyleSheet",
             Some(Object::Rule(rule)) => rule.interface(),

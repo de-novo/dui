@@ -549,6 +549,42 @@ fn a_page_defines_its_own_elements() {
 }
 
 #[test]
+fn an_element_of_the_page_shows_its_shadow_tree() {
+    let text = PAGE.replace(
+        r#"<div id="root"></div>"#,
+        r#"<x-time datetime="1">Before</x-time><p>Text</p>"#,
+    );
+    let script = r#"
+        customElements.define("x-time", class extends HTMLElement {
+            #root = this.shadowRoot ? this.shadowRoot : this.attachShadow({ mode: "open" });
+            connectedCallback() {
+                const part = document.createElement("span");
+                part.setAttribute("part", "root");
+                part.textContent = "just now";
+                this.#root.replaceChildren(part);
+            }
+        });
+        const time = document.querySelector("x-time");
+        const heard = [];
+        time.addEventListener("click", (event) => heard.push(event.target === time));
+        time.shadowRoot.firstChild.click();
+        document.querySelector("p").textContent = [
+            time.shadowRoot.innerHTML, time.shadowRoot instanceof ShadowRoot,
+            getComputedStyle(time.shadowRoot.firstChild).display, ...heard,
+        ].join();
+    "#;
+    let result = document(&text, script, json!({})).expect("a result");
+    let body = &result["tree"]["children"][1]["children"];
+    let boundary = &body[0]["shadowBoundary"];
+    assert_eq!(boundary["projection"], "represented", "{boundary}");
+    assert_eq!(boundary["children"][0]["children"][0]["value"], "just now");
+    assert_eq!(
+        body[1]["children"][0]["value"],
+        r#"<span part="root">just now</span>,true,inline,true"#
+    );
+}
+
+#[test]
 fn a_field_that_no_script_changed_keeps_the_value_of_its_markup() {
     let script = r#"
         const field = (value) => {

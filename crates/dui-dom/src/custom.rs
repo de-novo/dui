@@ -5,7 +5,7 @@
 use super::members::{Kind::*, Member};
 use super::tree::{Element, HTML};
 use super::value::{Answer, THROWN, Value};
-use super::{DOCUMENT, Dom, ELEMENTS, dom, free::Names, host, illegal};
+use super::{DOCUMENT, Dom, ELEMENTS, Object, dom, free::Names, host, illegal};
 use std::collections::{BTreeMap, VecDeque};
 
 /// These names belong to SVG and MathML.
@@ -26,8 +26,10 @@ pub enum State {
     /// Nothing. A definition can still come.
     #[default]
     Plain,
-    /// Its constructor runs now or did not work.
+    /// Its constructor did not work, or runs and has not asked for the element yet.
     Failed,
+    /// Its constructor runs and has the element.
+    Started(usize),
     /// The place of its definition.
     Custom(usize),
 }
@@ -40,6 +42,8 @@ struct Definition {
     disconnected: Option<u32>,
     changed: Option<u32>,
     observed: Vec<String>,
+    /// What the class does not allow: `internals` or `shadow`.
+    disabled: Vec<String>,
     /// The elements that are upgraded now. One is taken when its constructor asks for it.
     upgraded: Vec<Option<u32>>,
 }
@@ -74,6 +78,7 @@ impl Registry {
                 upgraded,
                 name: _,
                 observed: _,
+                disabled: _,
             } = definition;
             names.held.push(*class);
             let callbacks = [connected, disconnected, changed];
@@ -122,7 +127,7 @@ impl Dom {
     fn defined(&self, id: u32) -> Option<&Definition> {
         match self.element(id).ok()?.custom {
             State::Custom(at) => self.custom.definitions.get(at),
-            State::Plain | State::Failed => None,
+            State::Plain | State::Failed | State::Started(_) => None,
         }
     }
     /// Notes that an element becomes one of the page, if there is a definition for it.
@@ -156,10 +161,9 @@ impl Dom {
         }
     }
     fn with_below(&self, node: u32) -> Vec<u32> {
-        std::iter::once(node)
-            .chain(self.below(node))
-            .filter(|id| self.is_element(*id))
-            .collect()
+        let mut all = self.whole(node);
+        all.retain(|id| self.is_element(*id));
+        all
     }
     /// Notes the change of an attribute that the class of the element observes.
     pub fn tell_changed(
@@ -282,6 +286,7 @@ fn upgrade(id: u32, at: usize) -> Answer<()> {
         if made.is_ok() {
             dom.set_custom(id, State::Custom(at))?;
         } else {
+            dom.set_custom(id, State::Failed)?;
             dom.custom.reactions.remove(&id);
         }
         made
@@ -354,10 +359,13 @@ fn construct(a: &[Value]) -> Answer {
         };
         let own = &mut dom.custom.definitions[at];
         match own.upgraded.last_mut() {
-            Some(waiting) => waiting
-                .take()
-                .map(Value::Object)
-                .ok_or_else(|| "TypeError: This instance is already constructed".to_owned()),
+            Some(waiting) => {
+                let Some(id) = waiting.take() else {
+                    return Err("TypeError: This instance is already constructed".into());
+                };
+                dom.set_custom(id, State::Started(at))?;
+                Ok(Value::Object(id))
+            }
             None => {
                 let mut element = Element::new(HTML, None, &own.name);
                 element.custom = State::Custom(at);
@@ -421,6 +429,10 @@ fn define(a: &[Value]) -> Answer {
     {
         observed = all;
     }
+    let mut disabled = Vec::new();
+    if let Value::Texts(all) = host.property(*class, "disabledFeatures", 'L')? {
+        disabled = all;
+    }
     // Reading them ran code of the page.
     is_free(name, *class)?;
     dom(|dom| {
@@ -431,6 +443,7 @@ fn define(a: &[Value]) -> Answer {
             disconnected,
             changed,
             observed,
+            disabled,
             upgraded: Vec::new(),
         });
         for id in dom.with_below(DOCUMENT) {
@@ -486,6 +499,91 @@ fn get(a: &[Value]) -> Answer {
         Ok(own.map_or(Value::Undefined, |own| Value::Held(own.class)))
     })
 }
+fn name_of(a: &[Value]) -> Answer {
+    dom(|dom| {
+        let mut all = dom.custom.definitions.iter();
+        let own = all.find(|own| a[0] == Value::Held(own.class));
+        Ok(own.map_or(Value::Null, |own| own.name.as_str().into()))
+    })
+}
+fn upgrade_below(a: &[Value]) -> Answer {
+    dom(|dom| {
+        let Some(root) = a[0].object().filter(|id| dom.node(*id).is_ok()) else {
+            return Err("TypeError: The root is no node.".into());
+        };
+        for id in dom.with_below(root) {
+            dom.upgrade(id);
+        }
+        Ok(Value::Undefined)
+    })
+}
+
+/// What `attachInternals` gives. The members for forms are not built.
+pub struct Internals {
+    element: u32,
+    /// The role and the ARIA properties, which no attribute shows.
+    words: BTreeMap<&'static str, String>,
+}
+impl Internals {
+    pub fn names(&self, names: &mut Names) {
+        let Self { element, words: _ } = self;
+        names.objects.push(*element);
+    }
+}
+impl Dom {
+    /// Whether the class of an element forbids this feature.
+    pub fn is_disabled_by_class(&self, id: u32, feature: &str) -> bool {
+        let own = self.element(id).map(|element| element.custom);
+        let (Ok(State::Custom(at)) | Ok(State::Started(at))) = own else {
+            return false;
+        };
+        let own = &self.custom.definitions[at];
+        own.disabled.iter().any(|own| own == feature)
+    }
+    fn internals(&mut self, id: u32) -> Answer<&mut Internals> {
+        match self.objects.get_mut(id as usize) {
+            Some(Object::Internals(own)) => Ok(own),
+            _ => illegal(),
+        }
+    }
+}
+fn attach_internals(this: u32) -> Answer {
+    dom(|dom| {
+        let element = dom.element(this)?;
+        let refused = match element.custom {
+            State::Plain | State::Failed => Some("has no class of the page"),
+            State::Started(_) | State::Custom(_) if element.internals.is_some() => {
+                Some("has its internals already")
+            }
+            State::Started(_) | State::Custom(_) => dom
+                .is_disabled_by_class(this, "internals")
+                .then_some("has a class without internals"),
+        };
+        if let Some(why) = refused {
+            return Err(format!("NotSupportedError: The element {why}."));
+        }
+        let id = dom.add(Object::Internals(Internals {
+            element: this,
+            words: BTreeMap::new(),
+        }));
+        dom.element_mut(this)?.internals = Some(id);
+        Ok(Value::Object(id))
+    })
+}
+pub fn word(this: u32, name: &'static str) -> Answer {
+    dom(|dom| Ok(dom.internals(this)?.words.get(name).cloned().into()))
+}
+pub fn set_word(this: u32, name: &'static str, value: &Value) -> Answer {
+    dom(|dom| {
+        let words = &mut dom.internals(this)?.words;
+        if *value == Value::Null {
+            words.remove(name);
+        } else {
+            words.insert(name, value.text().to_owned());
+        }
+        Ok(Value::Undefined)
+    })
+}
 
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
@@ -493,5 +591,9 @@ pub const MEMBERS: &[Member] = &[
     Member("CustomElementRegistry", "define", "sfD", Call, |_, a| define(a)),
     Member("CustomElementRegistry", "get", "s", Call, |_, a| get(a)),
     Member("CustomElementRegistry", "whenDefined", "s", Call, |_, a| when_defined(a)),
+    Member("CustomElementRegistry", "getName", "f", Call, |_, a| name_of(a)),
+    Member("CustomElementRegistry", "upgrade", "o", Call, |_, a| upgrade_below(a)),
+    Member("HTMLElement", "attachInternals", "", Call, |this, _| attach_internals(this)),
+    Member("ElementInternals", "shadowRoot", "", Get, |this, _| dom(|dom| { let element = dom.internals(this)?.element; Ok(dom.shadow(element).into()) })),
     Member("HTMLElement", "", "T", New, |_, a| construct(a)),
 ];

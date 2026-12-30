@@ -93,7 +93,7 @@ pub const MEMBERS: &[Member] = &[
         if dom(|dom| dom.is_focusable(this) && dom.focused != Some(this)) { set(Some(this)) } else { Ok(Value::Undefined) }
     }),
     Member("HTMLElement|SVGElement", "blur", "", Call, |this, _| if dom(|dom| dom.focused == Some(this)) { set(None) } else { Ok(Value::Undefined) }),
-    Member("Document", "activeElement", "", Get, |this, _| dom(|dom| Ok(dom.focused.filter(|_| this == DOCUMENT).or_else(|| dom.body(this)).or_else(|| dom.root_element(this)).into()))),
+    Member("Document", "activeElement", "", Get, |this, _| dom(|dom| Ok(dom.focused.filter(|_| this == DOCUMENT).map(|own| dom.seen_from(own, this)).or_else(|| dom.body(this)).or_else(|| dom.root_element(this)).into()))),
     Member("Document", "hasFocus", "", Call, |this, _| Ok((this == DOCUMENT).into())),
     Member("HTMLElement|SVGElement", "tabIndex", "", Get, |this, _| dom(|dom| {
         let own = dom.attribute(this, "tabindex")?.and_then(reflect::integer);
