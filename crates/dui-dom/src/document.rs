@@ -287,6 +287,9 @@ pub const MEMBERS: &[Member] = &[
             Ok(Value::Object(id))
         })
     }),
+    // Nothing plays here, so no element has an error, and no page can make one.
+    Member("HTMLMediaElement", "error", "", Get, |_, _| Ok(Value::Null)),
+    Member("MediaError", "", "", New, |_, _| Err("TypeError: Illegal constructor".into())),
     Member("Image", "", "UU", New, |_, a| dom(|dom| {
         let id = dom.make_element(Element::new(HTML, None, "img"), DOCUMENT);
         for (name, value) in ["width", "height"].iter().zip(a) {

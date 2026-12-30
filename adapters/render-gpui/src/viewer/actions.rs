@@ -94,6 +94,7 @@ impl Viewer {
                 | Action::State(_)
                 | Action::SelectScreen(_)
                 | Action::ReplaySource
+                | Action::TryAgain
                 | Action::Overlay(_)
         ) {
             window.focus(&self.focus, cx);
@@ -180,6 +181,7 @@ impl Viewer {
             Action::Forward => self.travel(true, window, cx),
             Action::Link(step) => self.step_link(step, window),
             Action::ClickMode => self.travel.follows = !self.travel.follows,
+            Action::TryAgain => self.tries += 1,
             Action::ReplaySource => {
                 if let Some(replay) = self.archive.replay.as_mut() {
                     replay.source_open = !replay.source_open;

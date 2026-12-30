@@ -1,7 +1,10 @@
 //! The items that a flex container makes as wide as the room it has for them, whatever is in them.
 
 use super::sizing_proof::atomic_parent_context_unproven;
-use crate::engine::tree_build::record::{Record, record_geometry_unproven};
+use crate::engine::{
+    containment::INLINE_SIZE_UNSUPPORTED,
+    tree_build::record::{Record, record_geometry_unproven},
+};
 use dui_core::source_model as sm;
 use taffy::prelude::{FlexDirection, FlexWrap, Style};
 
@@ -33,8 +36,13 @@ pub(super) fn column_item_stretches_inline(
         // With no ratio or inline gutter feedback, the item's block limits
         // cannot change the single line's definite cross size (Flexbox §9.4).
         // The caller has already rejected inline scrollbar risk.
+        // Containment that is not laid out leaves the contents in the width that the item asks
+        // for. A stretched item does not get that width.
         && !record.unresolved.iter().any(|entry| {
             use sm::StyleProperty as P;
+            if INLINE_SIZE_UNSUPPORTED.contains(&entry.as_str()) {
+                return false;
+            }
             match crate::unresolved_entry_property(entry) {
                 Some(P::Height | P::MinHeight | P::MaxHeight) if style.aspect_ratio.is_none() => false,
                 property => property.is_none_or(crate::property_affects_geometry),

@@ -17,6 +17,8 @@ pub(super) struct Selections {
 struct Selection {
     viewer: String,
     screen: String,
+    /// How often it asked for another try.
+    tries: u64,
     asked: Instant,
 }
 
@@ -42,24 +44,50 @@ impl Selections {
         self.known
             .retain(|other| other.viewer == viewer || now.duration_since(other.asked) < IN_USE);
         let before = self.known.iter().position(|known| known.viewer == viewer);
-        let before = before.map(|index| self.known.remove(index).screen);
+        let before = before.map(|index| self.known.remove(index));
         self.known.push(Selection {
             viewer: viewer.to_owned(),
             screen: screen.to_owned(),
+            tries: before.as_ref().map_or(0, |before| before.tries),
             asked: now,
         });
-        let is_new = before.is_none_or(|before| before != screen);
+        let is_new = before.is_none_or(|before| before.screen != screen);
         let is_alone = !self.known.iter().any(|known| known.viewer == self.decides);
         if is_new || is_alone {
             viewer.clone_into(&mut self.decides);
         }
         self.decides == viewer
     }
+
+    /// Whether `viewer` asked for another try since it asked last. Its screen stays open then. It
+    /// repeats the number of its tries with each question.
+    pub(super) fn tries_again(&mut self, viewer: &str, tries: u64) -> bool {
+        let known = self.known.iter_mut().find(|known| known.viewer == viewer);
+        let again = known.is_some_and(|it| std::mem::replace(&mut it.tries, tries) < tries);
+        if again {
+            viewer.clone_into(&mut self.decides);
+        }
+        again
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_try_counts_once() {
+        let mut selections = Selections::default();
+        let mut asks = |screen, tries| {
+            selections.ask("a", screen, Instant::now());
+            selections.tries_again("a", tries)
+        };
+        assert!(!asks("/", 0));
+        assert!(asks("/", 1));
+        assert!(!asks("/", 1), "the next question of the same viewer");
+        assert!(!asks("/tasks", 1), "another screen");
+        assert!(asks("/tasks", 2));
+    }
 
     #[test]
     fn moving_a_window_only_pauses_the_size_it_leaves_empty() {

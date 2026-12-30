@@ -94,6 +94,7 @@ const MORE: &[(&str, &str)] = &[
         "HTMLElement",
         "popover= hidePopover/0 showPopover/0 togglePopover/0",
     ),
+    ("HTMLMediaElement", "error"),
     (
         "HTMLButtonElement",
         "popoverTargetAction= popoverTargetElement=",
@@ -104,8 +105,12 @@ const MORE: &[(&str, &str)] = &[
     ),
 ];
 
-/// An interface that jsdom does not have, in the form of the names.
-const NEW: &str = "ToggleEvent:Event newState oldState source";
+/// The interfaces that jsdom does not have, in the form of the names.
+const NEW: &[&str] = &[
+    "FormDataEvent:Event formData",
+    "ToggleEvent:Event newState oldState source",
+    "MediaError: MEDIA_ERR_ABORTED:1 MEDIA_ERR_NETWORK:2 MEDIA_ERR_DECODE:3 MEDIA_ERR_SRC_NOT_SUPPORTED:4",
+];
 
 /// The page gets these from the host's own platform.
 pub const GIVEN: &[&str] = &[
@@ -142,8 +147,7 @@ impl Table {
             actions: Vec::new(),
             lines: String::new(),
         };
-        // The worker supplies FormDataEvent in addition to the generated jsdom names.
-        for line in NAMES.lines().chain(["FormDataEvent:Event formData", NEW]) {
+        for line in NAMES.lines().chain(NEW.iter().copied()) {
             let Some((head, members)) = line.split_once(' ') else {
                 if let Some((name, interface)) = line.split_once('=') {
                     let new = table.add(interface, name, rows.get(&(name, "", Kind::New)));
