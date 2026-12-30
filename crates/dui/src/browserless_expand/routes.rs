@@ -5,6 +5,7 @@ use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 
+use dui_expand::document_route::address_of_template;
 pub(crate) use dui_expand::document_route::normalize_route_path;
 pub(super) use dui_expand::document_route::{route_from_url, screen_matches_route};
 
