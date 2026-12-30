@@ -5,7 +5,7 @@ use super::{
         action_replay::{exploring, measures_targets},
         canvas_sizes::attach_canvas_layout_evidence,
         grid_preview::preview_grid_slots,
-        live_snapshots::SnapshotRoutes,
+        live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
         measurement_feedback::feedback_boxes,
         navigation::navigation_destination,
         probe::execute_probe_detailed,
@@ -112,6 +112,7 @@ pub(super) struct LayoutBridge<'a> {
     kept: Option<KeptAnswers>,
     kept_place: Option<PathBuf>,
     kept_containers: KeptContainers,
+    answered: AnsweredPages,
     /// The layout of the expansion that was published.
     finished: Option<BoxTree>,
     times: StepTimes,
@@ -190,6 +191,7 @@ impl<'a> LayoutBridge<'a> {
             kept: None,
             kept_place: kept_answers::place(request, plan),
             kept_containers,
+            answered: AnsweredPages::default(),
             start,
             finished: None,
             times: StepTimes::default(),
@@ -368,21 +370,26 @@ impl<'a> LayoutBridge<'a> {
             source: self.source,
             routes,
             options: &self.options,
-            fonts: &mut self.fonts,
+            tools: AnswerTools {
+                fonts: &mut self.fonts,
+                pages: &mut self.answered,
+            },
             replies: &mut self.replies,
             compact_retry: self.schedule.compact_retry,
             reply_paths,
         };
         let times = &mut self.times;
         let mut measure = |snapshot: &Value| times.time(Step::Answers, || layout.answer(snapshot));
-        execute_probe_detailed(
+        let result = execute_probe_detailed(
             self.context,
             self.source,
             self.component,
             Some(feedback_path),
             self.input_provenance,
             if live { Some(&mut measure) } else { None },
-        )
+        );
+        self.times.take_in(std::mem::take(&mut self.answered.times));
+        result
     }
 }
 

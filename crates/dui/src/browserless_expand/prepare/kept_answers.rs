@@ -7,7 +7,7 @@
 
 use super::{
     super::{
-        live_snapshots::SnapshotRoutes,
+        live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
         probe::execute_probe_detailed,
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
@@ -171,7 +171,10 @@ impl StartingAnswers {
             source,
             routes: &routes,
             options: &self.options,
-            fonts: &mut FontSession::executing(&self.model_path),
+            tools: AnswerTools {
+                fonts: &mut FontSession::executing(&self.model_path),
+                pages: &mut AnsweredPages::default(),
+            },
             replies: &mut replies,
             compact_retry: self.measurements()["compactFeedback"] == true,
             reply_paths: &self.kept.reply_paths,
