@@ -175,9 +175,9 @@ impl Program<'_> {
                     }
                     _ => return Err(gap("unknown transform")),
                 };
-                Ok(if rule["before"] == true {
+                Ok(if rule["before"] == "self" {
                     both(&matrix, &receiver()?)
-                } else if rule["after"] == true {
+                } else if rule["after"] == "self" {
                     both(&receiver()?, &matrix)
                 } else {
                     matrix
