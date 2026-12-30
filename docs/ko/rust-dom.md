@@ -94,17 +94,16 @@
 | 멈춤 | 0 |
 | 두 문서 모두 자체 내용이 없음: 서버가 없는 memos | 4 |
 | 양쪽에서 스크립트가 실행되고 페이지가 자체 내용을 보임 | 85 |
-| 그중 같음 | 51 |
-| 그중 다름, 아래에 모두 나열 | 34 |
+| 그중 같음 | 52 |
+| 그중 다름, 아래에 모두 나열 | 33 |
 
-**34개의 차이는 무엇인가.** 하나를 빼면 모두 텍스트나 `<noscript>`의 내용에 있고, 하나는 타이머 수다. 빠진 요소는 없다. 이 화면 중 31개는 Rust 문서가 맞고 3개는 틀렸다.
+**33개의 차이는 무엇인가.** 모두 텍스트나 `<noscript>`의 내용에 있다. 빠진 요소는 없다. 이 화면 중 32개는 Rust 문서가 맞고 1개는 틀렸다.
 
 | 차이: jsdom, 그다음 Rust 문서 | 화면 | 누가 맞는가 |
 |---|---:|---|
-| Next.js의 라이브 영역에서 `clip: rect(0px 0px 0px 0px)`, 그다음 쉼표가 있는 값. shadcn-store의 채팅에는 jsdom이 지어낸 `min-size`도 있고, jsdom이 `border: 0px`로 합치는 `border: none; border-width: 0px`도 있다. 이 마지막 형식은 아직 Chrome에서 재지 않았다 | 22 | 우리가 맞다. Chrome 159는 쉼표를 쓴다 |
-| 같은 `clip`과 글꼴 이름의 따옴표, 그리고 `margin: 0px 0px 20px`, 그다음 네 번째 값 `0px`가 붙은 값. 두 앱의 `/_global-error` | 2 | **`margin`은 jsdom이 맞다.** 가장 짧은 형식이 옳다. 갈래 B에서 고친다 |
+| Next.js의 라이브 영역에서 `clip: rect(0px 0px 0px 0px)`, 그다음 쉼표가 있는 값. 두 앱의 `/_global-error`에는 글꼴 이름의 따옴표도 있다 | 23 | 우리가 맞다. Chrome 159는 쉼표를 쓴다 |
+| shadcn-store의 채팅에서 같은 `clip`, 그리고 `border: 0px`, 그다음 `border: none; border-width: 0px`. jsdom이 지어낸 `min-size`도 있다 | 1 | **`border`는 jsdom이 맞다.** Chrome 159는 둘을 `border: 0px`로 합친다. 갈래 B에서 고친다 |
 | `<noscript>`를 요소로 읽음, 그다음 텍스트로 읽음 | 5 | [HTML 표준](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)에 따라 우리가 맞다. 스크립트가 실행되는 곳에서는 텍스트다 |
-| frigate `/login`에서 `pendingTimers` 0, 그다음 1. 그림은 같다 | 1 | **jsdom이 맞다.** 포커스를 살피는 프레임이 하나 많다. 갈래 B에서 고친다 |
 | 따옴표 없는 글꼴 이름, 그다음 따옴표가 있는 `"Segoe UI"`. 두 화면에는 다음 행의 차이도 있다 | 2 | 우리가 맞다. Chrome 159는 공백이 있는 이름의 따옴표를 유지한다 |
 | `outline: medium`만, 그다음 `outline: none` | 2 | 우리가 맞다. Chrome 159는 스크립트가 쓴 `none`을 그대로 둔다 |
 

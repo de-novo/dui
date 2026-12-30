@@ -94,17 +94,16 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | 停止 | 0 |
 | 两个文档上都没有自己的内容：没有服务器的 memos | 4 |
 | 两边都运行了脚本，且页面显示自己的内容 | 85 |
-| 其中相同 | 51 |
-| 其中不同，全部列在下面 | 34 |
+| 其中相同 | 52 |
+| 其中不同，全部列在下面 | 33 |
 
-**这 34 处差异是什么。** 除一处外都在文本或 `<noscript>` 的内容中，另一处是计时器的数量。没有缺少元素。这些界面中有 31 个 Rust 文档正确，3 个有误。
+**这 33 处差异是什么。** 每一处都在文本或 `<noscript>` 的内容中。没有缺少元素。这些界面中有 32 个 Rust 文档正确，1 个有误。
 
 | 差异：先是 jsdom，后是 Rust 文档 | 界面 | 谁正确 |
 |---|---:|---|
-| Next.js 的实时区域中，先是 `clip: rect(0px 0px 0px 0px)`，后是带逗号的写法。shadcn-store 的聊天界面还有 jsdom 编造的 `min-size`，以及被 jsdom 合并为 `border: 0px` 的 `border: none; border-width: 0px`；最后这种写法尚未在 Chrome 中测量 | 22 | 我们正确。Chrome 159 写逗号 |
-| 同样的 `clip` 和字体名引号，以及先是 `margin: 0px 0px 20px`，后是多出第四个值 `0px`，出现在两个应用的 `/_global-error` | 2 | **`margin` 是 jsdom 正确。** 最短的写法才对。在 B 线修复 |
+| Next.js 的实时区域中，先是 `clip: rect(0px 0px 0px 0px)`，后是带逗号的写法。两个应用的 `/_global-error` 还有字体名的引号 | 23 | 我们正确。Chrome 159 写逗号 |
+| shadcn-store 的聊天界面中同样的 `clip`，以及先是 `border: 0px`，后是 `border: none; border-width: 0px`。还有 jsdom 编造的 `min-size` | 1 | **`border` 是 jsdom 正确。** Chrome 159 把两者合并为 `border: 0px`。在 B 线修复 |
 | `<noscript>` 先读作元素，后读作文本 | 5 | 按 [HTML 标准](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)，我们正确：在运行脚本的地方它是文本 |
-| frigate `/login` 上 `pendingTimers` 先是 0，后是 1。画面相同 | 1 | **jsdom 正确。** 检查焦点的帧多了一个。在 B 线修复 |
 | 字体名先无引号，后为带引号的 `"Segoe UI"`。两个界面也有下一行的差异 | 2 | 我们正确。Chrome 159 保留含空格名称的引号 |
 | 仅先是 `outline: medium`，后是 `outline: none` | 2 | 我们正确。Chrome 159 保留脚本写入的 `none` |
 

@@ -94,17 +94,16 @@ The comparison runs built pages of ten pinned apps on both documents, 89 screens
 | Stopped | 0 |
 | No content of their own on either document: memos without its server | 4 |
 | Scripts ran on both and the page shows content of its own | 85 |
-| of these equal | 51 |
-| of these different, all listed below | 34 |
+| of these equal | 52 |
+| of these different, all listed below | 33 |
 
-**What the 34 differences are.** All but one are in a text or in the content of `<noscript>`; one is a count of timers. No element is missing. The document in Rust is right on 31 of these screens and wrong on 3.
+**What the 33 differences are.** Every one is in a text or in the content of `<noscript>`. No element is missing. The document in Rust is right on 32 of these screens and wrong on 1.
 
 | Difference: jsdom, then the document in Rust | Screens | Who is right |
 |---|---:|---|
-| `clip: rect(0px 0px 0px 0px)`, then with commas, in the live region of Next.js. The chat of shadcn-store also has a `min-size` that jsdom makes up, and `border: none; border-width: 0px`, which jsdom joins to `border: 0px`; that last form is not measured in Chrome yet | 22 | We are. Chrome 159 writes commas |
-| The same `clip` and quotes of font names, and `margin: 0px 0px 20px`, then with a fourth value `0px`, on `/_global-error` of both apps | 2 | **For `margin` jsdom is.** The shortest form is the right one. Fixed in lane B |
+| `clip: rect(0px 0px 0px 0px)`, then with commas, in the live region of Next.js. `/_global-error` of both apps also has the quotes of font names | 23 | We are. Chrome 159 writes commas |
+| The same `clip`, and `border: 0px`, then `border: none; border-width: 0px`, in the chat of shadcn-store. It also has a `min-size` that jsdom makes up | 1 | **For `border` jsdom is.** Chrome 159 joins the two to `border: 0px`. Fixed in lane B |
 | `<noscript>` read as elements, then as text | 5 | We are, by the [HTML standard](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element): where scripts run it is text |
-| `pendingTimers` 0, then 1, on frigate `/login`. The picture is the same | 1 | **jsdom is.** One frame too many to look at the focus. Fixed in lane B |
 | Font names without quotes, then `"Segoe UI"` with them. Both screens also have the next row | 2 | We are. Chrome 159 keeps the quotes of a name with a space |
 | Only `outline: medium`, then `outline: none` | 2 | We are. Chrome 159 keeps `none` as the script wrote it |
 
