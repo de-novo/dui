@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With `--server`, the map of a Next.js app fills while any screen is open, and a Vue file that does not compile is named over the last good picture.
 - With a running server, a page whose scripts wait for a size, such as one with a chart, now shows on its first opening as soon as it ran once, labelled as not final. The complete picture takes its place, or the label names the reason why there is none.
 - A page with a chart, whose scripts ask for many sizes, now gets its complete picture after less work. dui works out the styles for each such question once instead of twice when the widths of the containers are already known, and runs the page no further once all of its texts are measured.
+- When a chart asks for the size of a label only after it knows its own width, it now gets that size in the same run of the page. Before, dui ran the page once more for it.
 - A page with a `<style>`, `<script>`, `<link>` or `<meta>` between `</head>` and `<body>` is now read as a browser reads it: the element belongs to the head. Before, `dui expand` stopped with "cannot parse HTML document completely", and the static map found no stylesheets in such a page.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main
