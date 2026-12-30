@@ -102,7 +102,7 @@ pub use request::{
     ExecuteOptions, ExecuteTimeSelection, ExecutionPreparation, PrepareModelRequest,
     PreparedExpansion,
 };
-pub(crate) use routes::normalize_route_path;
+pub(crate) use routes::{normalize_route_path, served_address};
 pub(crate) use runtime_stylesheets::KnownStylesheets;
 pub(crate) use selected_state::{layered_values, selected_state_name};
 pub use verification::{executed_verification, label_fallback, label_success};
