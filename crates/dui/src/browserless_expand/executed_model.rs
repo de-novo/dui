@@ -293,7 +293,7 @@ fn unresolved_shadow_diagnostic(model: &SourceModel, component: &str) -> Option<
     );
     (count > 0).then(|| sm::Diagnostic {
         code: SHADOW_ROOT_UNRESOLVED.to_owned(),
-        message: format!("The executed document contains {count} shadow host(s) whose content or scoped style evidence is outside the exact default-slot, empty-live-region, or empty-sheetless-tree proofs. Their light children are not credited as rendered content, generated shadow content is not attributed to a source box, and the screen is unverified ({SHADOW_ROOT_UNRESOLVED})."),
+        message: format!("The executed document contains {count} shadow host(s) whose content or scoped style evidence is outside the exact default-slot, empty-live-region or text-only-tree proofs. Their light children are not credited as rendered content, generated shadow content is not attributed to a source box, and the screen is unverified ({SHADOW_ROOT_UNRESOLVED})."),
         location: None,
     })
 }

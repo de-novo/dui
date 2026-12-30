@@ -580,6 +580,34 @@ mod tests {
     }
 
     #[test]
+    fn a_drawn_shadow_tree_has_the_color_of_its_host() {
+        let place = json!({"file":"a","line":1,"column":1,"start":0,"end":0});
+        let leaf = |id: &str| {
+            json!({"kind":"text","id":id,"location":place,
+            "parts":[{"kind":"literal","value":"2 hours ago"}]})
+        };
+        let shadow = |sheets: Value| {
+            json!({"version":1,"mode":"open","slotAssignment":"named","projection":"represented",
+                "slots":[],"styleSheets":sheets,"children":[{"kind":"element","id":"span",
+                "tag":"span","location":place,"children":[leaf("in the tree")]}]})
+        };
+        let context = |sheets: Value| {
+            let red = json!({"kind":"color","value":"#ff0000"});
+            let model = json!({"components":[{"root":{"kind":"element","id":"host",
+                "tag":"relative-time","style":[{"property":"color","value":red}],
+                "children":[leaf("light")],"shadowRoot":shadow(sheets)}}]});
+            shared_paint_context(&model, &RenderEnv::default()).expect("context")
+        };
+        let drawn = context(json!([]));
+        assert!(!drawn.styles.contains_key("light"));
+        let color = |id: &str| color_value(&drawn.styles[id], "color");
+        assert!(color("host").is_some());
+        assert_eq!(color("in the tree"), color("host"));
+        let sheet = json!([{"kind":"adopted","status":"readable","cssText":""}]);
+        assert!(!context(sheet).styles.contains_key("in the tree"));
+    }
+
+    #[test]
     fn a_rect_clip_without_a_width_hides_a_flattened_owner() {
         let zero = json!({"value":0,"unit":"px"});
         let clip: sm::ClipShapeClip = serde_json::from_value(
