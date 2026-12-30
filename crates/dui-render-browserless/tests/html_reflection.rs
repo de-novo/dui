@@ -356,3 +356,31 @@ return [before, inside, child.inert, child.hidden, child.getAttributeNS("urn:oth
         ])
     );
 }
+
+/// Chrome 159.0.8154.112 on Linux gives these texts. It has none of the shorthands of drafts that
+/// would hold two of the properties, such as `min-size`.
+#[test]
+fn an_own_style_keeps_the_properties_that_no_browser_joins() {
+    let observed = observe(
+        r#"
+return [["minWidth", "minHeight"], ["maxWidth", "maxHeight"],
+  ["borderTopLeftRadius", "borderTopRightRadius"],
+  ["marginTop", "marginRight", "marginBottom", "marginLeft"]].map(names => {
+  const el = document.createElement("div");
+  for (const name of names) el.style[name] = "4px";
+  return [el.getAttribute("style"), el.style.cssText === el.getAttribute("style")];
+});"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["min-width: 4px; min-height: 4px;", true],
+            ["max-width: 4px; max-height: 4px;", true],
+            [
+                "border-top-left-radius: 4px; border-top-right-radius: 4px;",
+                true
+            ],
+            ["margin: 4px;", true]
+        ])
+    );
+}

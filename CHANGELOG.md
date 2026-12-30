@@ -29,5 +29,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A page with a `<style>`, `<script>`, `<link>` or `<meta>` between `</head>` and `<body>` is now read as a browser reads it: the element belongs to the head. Before, `dui expand` stopped with "cannot parse HTML document completely", and the static map found no stylesheets in such a page.
 - With `--server`, a card no longer calls a picture current when the open page asked for a size and got no answer. The last complete picture stays, marked as old, until a fresh page is there.
 - `dui desktop` now opens its window at once, also for a large map. Before, an app with large pages kept it away for up to half a minute, or longer on a busy computer. The cards appear one after the other, the selected one first, and a card without its picture says what it waits for.
+- A split view, such as a chat with a list beside it, now has the widths it has in Chrome. dui no longer gives up on evenly wrapped messages (`text-wrap: pretty`) that may break a long word when no word is too long, and an element's own `min-width` and `min-height` are no longer lost when a script sets both.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main
