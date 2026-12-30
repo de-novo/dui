@@ -68,6 +68,7 @@ mod runtime_fonts;
 mod runtime_rounds;
 mod runtime_stylesheets;
 mod selected_state;
+mod served_pictures;
 mod server_document;
 mod session_evidence;
 mod session_material;
@@ -92,7 +93,8 @@ mod visual_rects;
 pub(crate) use asset_prefix::valid_asset_prefix;
 pub(crate) use container_fixed_point::expand_container_query_fixed_point;
 pub(crate) use evidence_props::{
-    EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, EXECUTED_IMAGE_URL_PROP,
+    EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_DIGEST_PROP, EXECUTED_IMAGE_PATH_PROP,
+    EXECUTED_IMAGE_URL_PROP,
 };
 pub use prepare::{KeptDocument, ServedStep, prepare_model, served_model};
 pub(crate) use prepare::{StaysOpen, load_served_model};
