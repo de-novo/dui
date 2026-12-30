@@ -54,7 +54,8 @@ pub(super) struct Found {
 /// change can confirm the same picture without repeating layout or serialization.
 enum Update {
     Picture(Box<Outcome>, Vec<Arc<str>>),
-    Confirm(Option<Box<ServedFacts>>),
+    /// Also whether the page took something in since it was open.
+    Confirm(Option<Box<ServedFacts>>, bool),
     /// Whether the page loaded something for it.
     Unchanged {
         loaded: bool,
@@ -78,7 +79,12 @@ impl Update {
         };
         let latest = match (self, pending) {
             (next @ Self::Unchanged { loaded: true }, Some((_, Self::Unchanged { .. }))) => next,
-            (Self::Confirm(_) | Self::Unchanged { .. }, Some((earlier, previous)))
+            (Self::Unchanged { loaded: true }, Some((earlier, Self::Confirm(facts, _))))
+                if revision.covers(&earlier) =>
+            {
+                Self::Confirm(facts, true)
+            }
+            (Self::Confirm(..) | Self::Unchanged { .. }, Some((earlier, previous)))
                 if revision.covers(&earlier) =>
             {
                 previous
@@ -107,7 +113,7 @@ impl Update {
             Self::Picture(outcome, _) if outcome.refused.is_empty() => {
                 outcome.picture.as_ref().ok()
             }
-            Self::Picture(..) | Self::Confirm(_) | Self::Unchanged { .. } => None,
+            Self::Picture(..) | Self::Confirm(..) | Self::Unchanged { .. } => None,
         }
     }
 }
@@ -208,8 +214,17 @@ pub(super) struct Follower<'a> {
 /// What a page came to before it is open.
 struct Beside<'a> {
     settled: Option<(Outcome, Vec<Arc<str>>)>,
+    /// It is open, but nobody knows yet whether a save came after it read the files.
+    opened: Option<Opened>,
     /// The open page can hear of what this one asks the server.
     _asking: Running<'a>,
+}
+
+struct Opened {
+    facts: Option<Box<ServedFacts>>,
+    revision: FollowRevision,
+    /// It took something in since then.
+    took_in: bool,
 }
 
 impl<'a> Follower<'a> {
@@ -248,6 +263,7 @@ impl<'a> Follower<'a> {
     pub(super) fn open_beside(&mut self) {
         self.beside = Some(Beside {
             settled: None,
+            opened: None,
             _asking: self.inner.common.asking.begin(),
         });
     }
@@ -286,10 +302,14 @@ impl<'a> Follower<'a> {
         {
             self.words = Some(revision.clone());
         }
+        let mut has_asked = false;
         let step = match self.beside.take() {
             None => step,
-            Some(beside) => match self.take_beside(beside, step) {
-                Ok(step) => step,
+            Some(beside) => match self.take_beside(beside, step, known) {
+                Ok(step) => {
+                    has_asked = true;
+                    step
+                }
                 Err(goes_on) => return goes_on,
             },
         };
@@ -320,6 +340,7 @@ impl<'a> Follower<'a> {
                     }
                 })
             }
+            PageStep::Closed => true,
             PageStep::Quiet => self.behind.is_none() || self.hears || self.gives_up(),
             PageStep::Unchanged { .. } if self.behind.is_some() => self.stays_behind(),
             PageStep::Unchanged { .. } if heard_news && self.may_have_lost_an_update() => {
@@ -391,11 +412,14 @@ impl<'a> Follower<'a> {
                 if self.is_behind {
                     return self.open_behind(facts);
                 }
-                self.publish(Some(revision), Update::Confirm(facts))
+                self.publish(Some(revision), Update::Confirm(facts, false))
             }
             PageStep::Listens(_) => {
                 let is_doubted = self.doubts_until_quiet();
-                let missed = self.missed_programs(known);
+                let missed = match has_asked {
+                    true => None,
+                    false => self.missed_programs(known),
+                };
                 if missed.is_none() && self.is_behind {
                     // The picture was not accepted, so another page has to come to it.
                     self.found.missed = Some(ServedInputs::new());
@@ -463,12 +487,37 @@ impl<'a> Follower<'a> {
         self.found.is_whole = true;
     }
 
-    /// Keeps what the page says until it is open. Then it takes the place of the open one, with its
-    /// picture first, and gives the step back. Otherwise it tells whether the page goes on.
-    fn take_beside(&mut self, mut beside: Beside<'a>, step: PageStep) -> Result<PageStep, bool> {
+    /// Keeps what the page says until it is open and listens. A save before that is found by asking
+    /// the server, and the page hears of one after it. Without a missed save it takes the place of
+    /// the open one, with its picture first, and gives the step back. Otherwise it tells whether
+    /// the page goes on.
+    fn take_beside(
+        &mut self,
+        mut beside: Beside<'a>,
+        step: PageStep,
+        known: &ServedInputs,
+    ) -> Result<PageStep, bool> {
         match step {
-            PageStep::Opened(..) | PageStep::Listens(_) => {}
-            PageStep::Settled(outcome, sheets, _) => {
+            PageStep::Listens(_) => {}
+            // Nothing connects it to the server, so only the question can tell.
+            PageStep::Quiet | PageStep::Closed if beside.opened.is_some() => {}
+            PageStep::Opened(facts, revision) => {
+                beside.opened = Some(Opened {
+                    facts,
+                    revision,
+                    took_in: false,
+                });
+                self.beside = Some(beside);
+                return Err(true);
+            }
+            PageStep::Settled(outcome, sheets, revision) => {
+                if let Some((opened, revision)) = beside.opened.as_mut().zip(revision) {
+                    opened.revision = revision;
+                    opened.took_in = true;
+                    if let Some(facts) = &mut opened.facts {
+                        facts.inputs.extend(outcome.inputs.clone());
+                    }
+                }
                 let is_drawn = outcome.picture.is_ok();
                 self.found.last = Some(Ended::of(&outcome));
                 if let Err(reason) = &outcome.picture {
@@ -483,22 +532,59 @@ impl<'a> Follower<'a> {
                 self.beside = Some(beside);
                 return Err(false);
             }
+            PageStep::Unchanged { revision, loaded } => {
+                if let Some(opened) = &mut beside.opened {
+                    opened.revision = revision;
+                    opened.took_in |= loaded;
+                }
+                self.beside = Some(beside);
+                return Err(true);
+            }
             // The open page hears the same.
             PageStep::Heard(_)
-            | PageStep::Unchanged { .. }
             | PageStep::Early(..)
             | PageStep::Pending
             | PageStep::Computing { .. }
+            | PageStep::Closed
             | PageStep::Quiet => {
                 self.beside = Some(beside);
                 return Err(true);
             }
         }
         let (outcome, sheets) = beside.settled.take().ok_or(false)?;
+        let mut loaded = outcome.inputs.clone();
+        if let Some(facts) = beside.opened.as_ref().and_then(|it| it.facts.as_ref()) {
+            loaded.extend(facts.inputs.clone());
+        }
+        let asked = Instant::now();
+        if let Some(missed) = self.missed_of(&loaded, known) {
+            self.found.missed = Some(missed);
+            self.beside = Some(beside);
+            return Err(false);
+        }
         let mut took_place = false;
         self.change(|state| took_place = state.take_place());
-        let goes_on = took_place && self.publish(None, Update::Picture(Box::new(outcome), sheets));
+        let goes_on = took_place
+            && self.publish(None, Update::Picture(Box::new(outcome), sheets))
+            && beside
+                .opened
+                .is_none_or(|opened| self.confirm_since(opened, asked));
         if goes_on { Ok(step) } else { Err(false) }
+    }
+
+    /// Calls the picture of a page current that missed nothing when the server was `asked`. What the
+    /// server said since then can be a save, also when it said the same before. The page has not
+    /// taken that in yet, and its next result confirms the picture.
+    fn confirm_since(&mut self, opened: Opened, asked: Instant) -> bool {
+        self.found.was_open = true;
+        self.has_opened = true;
+        let confirm = Update::Confirm(opened.facts, opened.took_in);
+        if opened.revision.last_word().is_none_or(|said| said < asked) {
+            return self.publish(Some(opened.revision), confirm);
+        }
+        self.at_rest.store(true, Ordering::SeqCst);
+        self.pending = Some((opened.revision, confirm));
+        self.change(|state| state.page = Openness::Open)
     }
 
     /// The page took in what the server said, and it was not all that it missed. It is not waited
@@ -571,8 +657,8 @@ impl<'a> Follower<'a> {
         // A page may already be listening while its opening is awaiting confirmation.
         match &self.pending {
             Some((_, Update::Picture(outcome, _))) => &outcome.inputs,
-            Some((_, Update::Confirm(Some(facts)))) => &facts.inputs,
-            Some((_, Update::Confirm(None) | Update::Unchanged { .. })) | None => &self.loaded,
+            Some((_, Update::Confirm(Some(facts), _))) => &facts.inputs,
+            Some((_, Update::Confirm(None, _) | Update::Unchanged { .. })) | None => &self.loaded,
         }
     }
 
@@ -608,7 +694,7 @@ impl<'a> Follower<'a> {
         let Some(mut state) = self.current() else {
             return false;
         };
-        if matches!(update, Update::Confirm(_)) {
+        if matches!(update, Update::Confirm(..)) {
             // The connection is open even if its first picture is already old.
             self.at_rest.store(true, Ordering::SeqCst);
             state.page = Openness::Open;
@@ -637,7 +723,7 @@ impl<'a> Follower<'a> {
         match update {
             Update::Unchanged { loaded: true } => state.took_in_place(now),
             Update::Unchanged { .. } => state.release_check(now),
-            Update::Confirm(_) | Update::Picture(..) => {}
+            Update::Confirm(..) | Update::Picture(..) => {}
         }
         match update {
             Update::Unchanged { .. } if state.turns.hears_only_repeats() => {
@@ -645,7 +731,7 @@ impl<'a> Follower<'a> {
                 return;
             }
             Update::Unchanged { .. } => {}
-            Update::Confirm(facts) => {
+            Update::Confirm(facts, took_in) => {
                 if let Some(facts) = facts {
                     self.inner.learn(&facts.inputs);
                     self.found
@@ -659,6 +745,9 @@ impl<'a> Follower<'a> {
                     .screens
                     .set_verdict(self.screen, Verdict::Fresh, state.revision);
                 state.screens.confirm(self.screen, state.revision);
+                if took_in {
+                    state.took_in_place(now);
+                }
             }
             Update::Picture(mut outcome, sheets) => {
                 if let Some(document) = outcome.document.take() {
