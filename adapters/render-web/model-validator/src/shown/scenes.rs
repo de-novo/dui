@@ -2,7 +2,38 @@
 //! stands for or that the parent has, and the surroundings.
 use super::{Node, Scene, Val, color, css, number, px, trees, word};
 
-const DOTS: &str = "adapter composes the neutral dot pattern as a radial-gradient tile";
+/// How the web adapter writes the property.
+pub fn mapping(property: &str) -> String {
+    let own = match property {
+        "dotRadius" | "dotColor" | "tileWidth" | "tileHeight" => {
+            "adapter composes the neutral dot pattern as a radial-gradient tile"
+        }
+        "shadowX" | "shadowY" | "shadowBlur" | "shadowSpread" | "shadowColor" => {
+            "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent"
+        }
+        "direction" => {
+            "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid"
+        }
+        "columnSpan" => {
+            "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved"
+        }
+        "blockEllipsis" => {
+            "adapter draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines"
+        }
+        "clipShape" => {
+            "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped"
+        }
+        "strokeDashArray" => {
+            "adapter serializes the neutral dash pattern as the space-separated CSS stroke-dasharray list it means"
+        }
+        _ => {
+            return format!(
+                "CSS property mapping implemented by adapters/render-web/src/browser/ for {property}"
+            );
+        }
+    };
+    own.to_owned()
+}
 
 fn scene(property: &'static str, contrast: Val, other: Val, tree: fn() -> Node) -> Scene {
     Scene {
@@ -10,7 +41,6 @@ fn scene(property: &'static str, contrast: Val, other: Val, tree: fn() -> Node) 
         contrast,
         other,
         tree,
-        mapping: None,
         value: None,
         only: &[],
         alike: &[],
@@ -47,13 +77,6 @@ impl Scene {
 
     fn font(self) -> Scene {
         Scene { font: true, ..self }
-    }
-
-    fn dots(self) -> Scene {
-        Scene {
-            mapping: Some(DOTS),
-            ..self
-        }
     }
 }
 
@@ -140,6 +163,7 @@ fn boxes() -> Vec<Scene> {
         worded("display", "block", "none", trees::plain)
             .only(&["table-column", "table-column-group"]),
         worded("fieldSizing", "fixed", "content", trees::field),
+        worded("appearance", "none", "auto", trees::checkbox),
         worded("isolation", "auto", "isolate", trees::mixing),
         worded("overflowX", "visible", "hidden", trees::overflowing)
             .only(&["auto", "hidden", "inherit", "scroll", "token"]),
@@ -254,12 +278,10 @@ fn paint() -> Vec<Scene> {
             trees::outlined_rect,
         )
         .only(INHERIT),
-        sized("tileWidth", 11.0, 15.0, || trees::dots(4.0, 20.0, 20.0)).dots(),
-        sized("tileHeight", 11.0, 15.0, || trees::dots(4.0, 20.0, 20.0)).dots(),
-        scene("dotColor", color(RED), color(BLUE), trees::colored_dots)
-            .only(INHERIT)
-            .dots(),
-        sized("dotRadius", 5.0, 12.0, || trees::dots(4.0, 40.0, 40.0)).dots(),
+        sized("tileWidth", 11.0, 15.0, || trees::dots(4.0, 20.0, 20.0)),
+        sized("tileHeight", 11.0, 15.0, || trees::dots(4.0, 20.0, 20.0)),
+        scene("dotColor", color(RED), color(BLUE), trees::colored_dots).only(INHERIT),
+        sized("dotRadius", 5.0, 12.0, || trees::dots(4.0, 40.0, 40.0)),
         sized("transformOriginX", 4.0, 15.0, trees::shrunk),
         sized("transformOriginY", 4.0, 15.0, trees::shrunk),
     ]
