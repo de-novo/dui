@@ -278,14 +278,26 @@ fn search(
                 Err((_, error)) => return Ok(failed(error["reason"].as_str())),
             };
             metrics.record(&next);
+            if let Some(reason) = &next.failure {
+                let served = &next.served;
+                let is_stale = revision.contradicts(&served.inputs)
+                    || refresh.as_deref_mut().is_some_and(|session| {
+                        session.is_new_change(&served.changed) || session.misses(&served.inputs)
+                    })
+                    || ((follow || request.options.served)
+                        && browserless_expand::build_changed(reason));
+                return if is_stale {
+                    Err("exploration-stale: the build or server changed during replay")
+                } else {
+                    Ok(failed(Some(reason)))
+                };
+            }
             let mut consumed = revision.include(
                 std::mem::take(&mut next.dependencies),
                 std::mem::take(&mut next.served.inputs),
                 std::mem::take(&mut next.cache_reads),
             )?;
-            let result = if let Some(reason) = &next.failure {
-                failed(Some(reason))
-            } else if let Some((trace, settings)) = observed(&next)
+            let result = if let Some((trace, settings)) = observed(&next)
                 && settings == clock
                 && repeated(&next)
             {
@@ -300,21 +312,21 @@ fn search(
         },
     )
     .map_err(|s| failure(3, s))?;
-    if follow
-        && (!exploration.failed.is_empty()
-            || exploration
-                .skipped_samples
-                .iter()
-                .any(|s| s.attempted || s.reason == "time-limit")
-            || exploration
-                .unvisited
-                .iter()
-                .any(|branch| branch.reason == "time-limit"))
-    {
-        return Err(failure(
-            3,
-            "exploration-incomplete: a path failed verification or exceeded its deadline",
-        ));
+    let skipped = &exploration.skipped_samples;
+    if follow {
+        let branches = exploration.failed.iter().chain(&exploration.unvisited);
+        let mut reasons =
+            (branches.map(|branch| branch.reason)).chain(skipped.iter().map(|s| s.reason));
+        if reasons.any(|reason| reason == "time-limit") {
+            return Err(failure(
+                3,
+                "exploration-incomplete: the search exceeded its deadline",
+            ));
+        }
+        if !exploration.failed.is_empty() || skipped.iter().any(|sample| sample.attempted) {
+            // Nothing proves which inputs a failed path has, so the next pass searches it again.
+            remaining = None;
+        }
     }
     let mut graph = report::graph(model, request, &clock, &revision.id(), &exploration, limits)
         .map_err(|s| failure(3, s))?;
@@ -339,7 +351,6 @@ fn search(
         }
     });
     if !samples.is_empty() {
-        let skipped = &exploration.skipped_samples;
         let summary = &mut summary["exploration"];
         summary["variantRuns"] = json!(
             exploration
@@ -354,6 +365,7 @@ fn search(
             json!(exploration.unvisited.len() + skipped.iter().filter(|s| !s.attempted).count());
     }
     if let Some(session) = refresh {
+        session.note_published(&revision, !exploration.failed.is_empty());
         summary["refresh"] = json!({"reusedPaths":reused,"executedPaths":exploration.attempts-reused,"revision":graph["revision"]});
         if remaining.is_some() {
             session.remember(&graph, clock, exploration);

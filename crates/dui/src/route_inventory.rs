@@ -10,8 +10,8 @@ mod sveltekit;
 mod typescript_facts;
 mod writer;
 
-use crate::replay::io;
 use crate::{Reply, analysis, archive, failure};
+use crate::{replay::io, tsx_map::SourceProjection};
 use dui_core::source_model::{Edge, EdgeTarget, ScreenEdge, SourceModel};
 use dui_render_browserless::budget::ProcessBudget;
 use graph::{attach_model_edges, attach_model_screens, projection};
@@ -23,6 +23,19 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use typescript_facts::apply_typescript_program_facts;
+
+/// The kind of a map that comes from the routes of a framework.
+pub(crate) const DISCOVERY: &str = "framework-route-inventory";
+
+/// The map of `model`, which was read again after `discovery` was written.
+pub(crate) fn project_model(model: &SourceModel, discovery: &Value) -> SourceProjection {
+    let (nodes, edges, discovery) = projection(model, discovery.clone());
+    SourceProjection {
+        nodes,
+        edges,
+        discovery,
+    }
+}
 
 fn inventory_model(model: &Value) -> Result<SourceModel, (u8, Value)> {
     let text = serde_json::to_string(model).map_err(|e| failure(3, &e.to_string()))?;
@@ -177,7 +190,7 @@ pub(crate) fn enrich_web_manifest(profile: &mut Value, inventory: &RouteInventor
             sources.insert(
                 route.to_owned(),
                 json!({
-                    "kind": "framework-route-inventory",
+                    "kind": DISCOVERY,
                     "file": screen.location.file,
                     "component": screen.component,
                 }),
@@ -205,7 +218,7 @@ pub(crate) fn enrich_web_manifest(profile: &mut Value, inventory: &RouteInventor
         discovery = json!({});
     }
     discovery["mode"] = json!("route-inventory");
-    discovery["kind"] = json!("framework-route-inventory");
+    discovery["kind"] = json!(DISCOVERY);
     discovery["sources"] = Value::Object(sources);
     discovery["declared"] = json!(inventory.model.screens.len());
     discovery["concreteRoutes"] = json!(concrete_routes);
@@ -250,7 +263,7 @@ fn describe_inventory(
     }
 
     if let Some(discovery) = report["screenDiscovery"].as_object_mut() {
-        discovery.insert("kind".into(), json!("framework-route-inventory"));
+        discovery.insert("kind".into(), json!(DISCOVERY));
         discovery.insert("declared".into(), json!(inventory.model.screens.len()));
         discovery.insert("resolvedRelations".into(), json!(resolved));
         discovery.insert("unresolvedRelations".into(), json!(unresolved));

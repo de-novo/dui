@@ -51,6 +51,8 @@ struct Gate {
     arrived: usize,
     let_through: usize,
     answered: usize,
+    /// What pages asked for since the gate is there, and when: for the message of a test.
+    asked: Vec<(Instant, String)>,
 }
 
 impl Server {
@@ -188,6 +190,24 @@ impl Server {
         self.gate.0.lock().expect("gate").arrived
     }
 
+    /// Which pages wait at the gate, and all that pages asked for since it is there.
+    pub fn gate_report(&self) -> String {
+        let gate = self.gate.0.lock().expect("gate");
+        let first = gate.asked.first().map(|(at, _)| *at);
+        let asked = gate.asked.iter().map(|(at, path)| {
+            let since = first.map_or(Duration::ZERO, |first| at.duration_since(first));
+            format!("{:.2} s {path}", since.as_secs_f32())
+        });
+        format!(
+            "{} came to {:?}, {} were let through, {} have the answer; asked: {}",
+            gate.arrived,
+            gate.path,
+            gate.let_through,
+            gate.answered,
+            asked.collect::<Vec<_>>().join(", ")
+        )
+    }
+
     /// Lets the page that came next to the gate through, and waits until it has its answer.
     pub fn let_one_through(&self) {
         let mut gate = self.gate.0.lock().expect("gate");
@@ -197,7 +217,8 @@ impl Server {
         self.gate.1.notify_all();
         let started = Instant::now();
         while self.gate.0.lock().expect("gate").answered < page {
-            assert!(started.elapsed() < PATIENCE, "page {page} gets no answer");
+            let waits = started.elapsed() < PATIENCE;
+            assert!(waits, "page {page} gets no answer: {}", self.gate_report());
             thread::sleep(Duration::from_millis(5));
         }
     }
@@ -205,6 +226,9 @@ impl Server {
     /// Whether it had to wait.
     fn wait_at_the_gate(&self, path: &str) -> bool {
         let mut gate = self.gate.0.lock().expect("gate");
+        if gate.path.is_some() {
+            gate.asked.push((Instant::now(), path.to_owned()));
+        }
         if gate.path.as_deref() != Some(path) {
             return false;
         }
@@ -375,6 +399,16 @@ impl Viewer {
         server.save(Some(script.to_owned()));
         let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
         Self::serve(Self::project(&files), Some(server), &[], false, executable)
+    }
+
+    /// The same for a project whose build tool is the one of this repository.
+    pub fn over_with_packages(server: &Server, files: &[(&str, &str)]) -> Self {
+        let directory = Self::project(files);
+        let packages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../node_modules");
+        let packages = packages.canonicalize().expect("npm ci");
+        std::os::unix::fs::symlink(packages, directory.path().join("project/node_modules"))
+            .expect("packages");
+        Self::from_project(directory, Some(server), &[], false)
     }
 
     /// Follows `server` over a run of a project with these `files`.
@@ -625,13 +659,20 @@ impl Viewer {
         self.live_at(400)
     }
 
+    /// Asks for another try of the shown card.
+    pub(super) fn try_again(&self) -> Value {
+        self.get(&(self.address_at(400) + "&tries=1"))
+    }
+
     pub(super) fn live_at(&self, width: u32) -> Value {
+        self.get(&self.address_at(width))
+    }
+
+    fn address_at(&self, width: u32) -> String {
         let run = &self.run;
         let screen = self.screen.borrow();
         let name = self.name;
-        let query =
-            format!("/api/live?run={run}&screen={screen}&width={width}&height=300&viewer={name}");
-        self.get(&query)
+        format!("/api/live?run={run}&screen={screen}&width={width}&height=300&viewer={name}")
     }
 
     /// All cards, with the selected one shown.
@@ -707,6 +748,8 @@ fn dui_from(root: &Path, executable: &Path) -> Command {
     command
         .env("HOME", root.join("home"))
         .env("TMPDIR", temporary)
+        // The page of a server has the zone of the computer.
+        .env("TZ", "UTC")
         .stderr(Stdio::null());
     command
 }

@@ -7,6 +7,7 @@ use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    fs,
     sync::{Arc, Mutex},
     thread,
     time::Duration,
@@ -84,6 +85,14 @@ impl ServedInput {
         })
     }
 
+    /// What a file of the project holds now that the page read without its server; nothing for
+    /// what the server answers. A file that is gone reads as an empty one: nobody refused it.
+    pub(crate) fn in_project(&self) -> Option<Vec<u8>> {
+        let url = Url::parse(&self.url).ok()?;
+        let path = (url.scheme() == "file").then(|| url.to_file_path().ok())??;
+        Some(fs::read(path).unwrap_or_default())
+    }
+
     /// What this document loads for `link`.
     pub(crate) fn linked(&self, link: &Link) -> Option<Self> {
         let url = Url::parse(&self.url).ok()?.join(&link.written).ok()?;
@@ -103,6 +112,8 @@ pub struct ServedFacts {
     /// What the server's own client shows over the page: the picture is not the application's.
     pub(crate) message: Option<String>,
     pub(crate) inputs: ServedInputs,
+    /// What the server answered differently while one path was explored.
+    pub(crate) changed: Vec<ServedInput>,
     /// The scripts that the server refused when they were asked for last.
     pub(crate) refused: Vec<ServedInput>,
     /// The scripts that the errors of the page came from.
@@ -139,6 +150,7 @@ impl ServedFacts {
         let refused = latest.into_values().filter(|it| it.sha256.is_none());
         let refused = refused.map(|answer| answer.input.clone()).collect();
         Self {
+            changed: Vec::new(),
             refused,
             failed,
             message: output["served"]["message"].as_str().map(str::to_owned),
@@ -304,6 +316,9 @@ pub(crate) fn ask_some<T: Send>(
 /// The answer, `Some(None)` for a refusal, nothing when the server is not there. A busy server can
 /// lose a connection.
 fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
+    if let Some(body) = input.in_project() {
+        return Some(Some(body));
+    }
     let url = Url::parse(&input.url).ok()?;
     if url.origin() != origin.origin() {
         return Some(None);

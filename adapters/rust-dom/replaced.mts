@@ -1,10 +1,12 @@
 // Stands in for the files of the worker that correct or extend the inside of jsdom. `build.rs`
 // lists them. Each export has the name and the type that the rest of the worker expects.
 import { bindParameters } from "../browserless-execute/host/parameters.mts";
+import type { HostObserver, HostRecord } from "../browserless-execute/host/observers.mts";
 import { define, window } from "../browserless-execute/host/sandbox.mjs";
-import type { Define, Realm } from "../browserless-execute/popover/state.mts";
-import { installToggleEvent } from "../browserless-execute/popover/toggle-event.mts";
-import { rules } from "../browserless-execute/worker-rules.mts";
+import { readRange } from "../browserless-execute/fonts/font-handles.mts";
+import type { Source } from "../browserless-execute/fonts/font-descriptors.mts";
+import { fontGrammars, rules } from "../browserless-execute/worker-rules.mts";
+import { enqueueVirtualTask } from "../browserless-execute/time/timer-arguments.mts";
 import type { SelectedMedia } from "../browserless-execute/style/window-facts/media-answers.mts";
 import {
   viewportSize,
@@ -15,11 +17,55 @@ import { List } from "./objects.mts";
 import { hooks } from "./engine/hooks.mts";
 import { implForWrapper } from "./engine/utils.mts";
 
-const NOTHING = 0xffffffff;
-const refuse = (what: string) => (): never => {
-  throw current().refuse(what);
+import {
+  rectangleLookup,
+  transformNeedsVisualRect,
+} from "../browserless-execute/run/replay-access.mts";
+import {
+  noteNonFiniteLayoutAnswer,
+  recordMeasurementRead,
+  roundedMeasurement,
+} from "../browserless-execute/layout/past-reads.mts";
+
+hooks.usedSize = (element, name, borderBox) => {
+  const api = "getComputedStyle." + name;
+  const found = rectangleLookup(element, api);
+  const box = found.box;
+  const width = name === "width";
+  const resize = box?.resize;
+  let answer = borderBox
+    ? width
+      ? resize?.borderWidth
+      : resize?.borderHeight
+    : width
+      ? resize?.contentWidth
+      : resize?.contentHeight;
+  if (
+    answer === undefined &&
+    borderBox &&
+    box &&
+    !box.visualRectRequired &&
+    !transformNeedsVisualRect(element)
+  ) {
+    answer = width ? box.width : box.height;
+  }
+  if (answer === undefined || !Number.isFinite(answer) || answer < 0) {
+    recordMeasurementRead(element, api, {
+      ...found,
+      box: null,
+      metricUnavailable: box ? true : undefined,
+    });
+    noteNonFiniteLayoutAnswer(element, api);
+    return undefined;
+  }
+  recordMeasurementRead(element, api, found, roundedMeasurement(answer));
+  return answer;
 };
-/** What the DOM in Rust already does, or refuses by its name when a page asks for it. */
+
+const NOTHING = 0xffffffff;
+// The clock of the host would mix them with the timers of the page in another order each time.
+hooks.later = (run) => void enqueueVirtualTask(run, { kind: "document" });
+/** What the DOM in Rust already does. */
 function nothing() {}
 
 // host/{email-input,range-input,form-data,frame-lifetime,media-ranges,frames,observers} and
@@ -49,9 +95,14 @@ export function installFrames() {
   define("Worker", Worker);
 }
 /** An observer of the worker itself. The page cannot replace its methods. */
-export function hostObserver(_page: object, callback: MutationCallback): MutationObserver {
+export function hostObserver(
+  _page: object,
+  callback: (records: HostRecord[]) => void,
+): HostObserver {
   const page = current();
-  const observer = page.member("MutationObserver", "", NOTHING, callback) as MutationObserver;
+  const take = () => page.heard(handle);
+  const run = () => callback(take());
+  const observer = page.member("MutationObserver", "", NOTHING, run) as MutationObserver;
   const handle = page.handle(observer)!;
   page.call("own_observer", [handle]);
   const own = (name: string) => ({
@@ -60,7 +111,7 @@ export function hostObserver(_page: object, callback: MutationCallback): Mutatio
   return Object.defineProperties(observer, {
     disconnect: own("disconnect"),
     observe: own("observe"),
-    takeRecords: own("takeRecords"),
+    takeRecords: { value: take },
   });
 }
 
@@ -114,15 +165,14 @@ export function mediaMatcher(_target: Window, _size: WindowSize, selected: Selec
   };
 }
 
-// popover. Its methods and properties fail.
+// popover.
 export const installPopoverInterfaces = nothing;
-export function installPopoverSupport(page: Realm, { defineGlobal }: { defineGlobal: Define }) {
-  installToggleEvent(page, defineGlobal);
+export function installPopoverSupport() {
   return {
     serializableState(element: unknown) {
       const inner = implForWrapper(element);
       if (inner?.nodeType !== 1 || inner.getAttributeNS(null, "popover") === null) return undefined;
-      return refuse("state of a popover")();
+      return { open: inner._isShown };
     },
   };
 }
@@ -133,8 +183,42 @@ export function fontDomException(message: string, name: string) {
   return new (current().global.DOMException)(message, name);
 }
 export const fontSyntaxError = (message: string) => fontDomException(message, "SyntaxError");
-export const cssParseFamilyName = refuse("name of a font family");
-export const cssParseUnicodeRanges = refuse("unicode range of a font");
-export const parseFontDescriptorValue = refuse("descriptor of a font");
-export const parseFontSrcList = refuse("source of a font");
-export const parseFontShorthand = refuse("shorthand of a font");
+/** Any text is a name, as in Chrome. */
+export const cssParseFamilyName = (input: unknown) => String(input);
+export function cssParseUnicodeRanges(input: unknown) {
+  const parsed = readRange(String(input));
+  if (!parsed) throw fontSyntaxError(`${input} is not a range of characters`);
+  return parsed;
+}
+export function parseFontDescriptorValue(name: keyof typeof fontGrammars, input: unknown) {
+  const read = current().call("font_descriptor", [], fontGrammars[name], String(input));
+  if (read === null) throw fontSyntaxError(`${input} is not a value of ${name}`);
+  return read as string;
+}
+export function parseFontSrcList(input: unknown) {
+  const texts = current().call("font_sources", [], String(input)) as string[];
+  const sources: Source[] = [];
+  while (texts.length && sources.length < FONT_FACE_MAX_SOURCES) {
+    const [family, url, format, count] = texts.splice(0, 4);
+    const tech = texts.splice(0, Number(count));
+    sources.push(
+      family
+        ? { kind: "local", family }
+        : { kind: "url", url, ...(format && { format }), ...(tech.length && { tech }) },
+    );
+  }
+  if (!sources.length) throw fontSyntaxError("a font needs one local() or url()");
+  return sources;
+}
+export function parseFontShorthand(input: unknown) {
+  const font = current().call("wanted_font", [], String(input)) as string[] | null;
+  if (!font) throw fontSyntaxError(`${input} is not a font`);
+  const [style = "normal", weight = "normal", width = "normal", ...families] = font;
+  return { system: !font.length, families, style, weight, width };
+}
+
+/** Host only. Public getComputedStyle returns resolved values. */
+export function clientStyle(_view: Window, element: Element): string {
+  const page = current();
+  return page.call("client_style", [page.handle(element)!]) as string;
+}

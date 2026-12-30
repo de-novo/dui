@@ -22,6 +22,13 @@ cargo test -p dui-native-map --example native-map-tools
 cargo test -p dui-core --test native_style_fixtures
 ```
 
+Run the first command to check measured Cupertino colors. Add `--write` to update the table. The second command regenerates route samples from a Flutter host recording. Omit `TAKEN.json` to collect it using `DUI_FLUTTER`.
+
+```sh
+cargo run --locked -p dui-native-map --example flutter-records -- cupertino
+cargo run --locked -p dui-native-map --example flutter-records -- routes TAKEN.json
+```
+
 Rust selects the rule files and checks surrounding facts. `context-proof.mts` binds the live converters and Node file APIs. The Wasm build has no filesystem or module loader. Only an exact `--write` argument enables surrounding fixture updates.
 
 The [GTK look tools](../../crates/dui-native-map/examples/look/gtk) in Rust generate the palettes, marks, window frames, title bars, tooltips, menus, popovers, dialogs, calendars, color and font choosers, keyboard shortcuts, lists, grids, tables and trees for both GTK themes. The same registry builds buttons, choices, text fields, panes, sliders and progress indicators. The tools check paint and text colors against the recorded scenes in order. Run `cargo run -p dui-native-map --example gtk-looks -- adwaita` and `cargo run -p dui-native-map --example gtk-looks -- gtk` to compare both tables without recording new observations.
@@ -949,7 +956,7 @@ A dialog for a date or a time can hold texts that a hand entered. The argument `
 
 Flutter's bindings give its Material widgets the `flutter` look, [`rules/controls/flutter.v1.json`](../../rules/controls/flutter.v1.json). It `extends` `material3` with what only Flutter draws: the 2023 slider, the underlined text field with its prefix, suffix, counter and outside icon, the switch's padding, the progress ring's size, the text colors of tinted containers, the calendar and the list of years, the date and time dialogs with their entry modes, table rows with a sorted column, tables that show a page of their rows, the views that a search opens, the 56 dp app bar and the toolbars over selected text. What Compose and Flutter both draw stays in `material3`. On a touch platform Flutter pads a button, chip, switch or segmented control to a 48 dp tap target. These looks give such a control a [`minInteractiveSize`](source-model.md#6-style) of 48, so layout grows its frame and centers the control in it. In the comparison a Material widget sizes itself inside a box of its measured frame, and text uses Roboto from the SDK's `material_fonts`. The engine behind `flutter test` keeps a view of 3 device pixels per dp, and `Canvas.drawShadow` takes the light in device pixels, so the shadows of the 1x pictures are those of a box three times as high. The comparison multiplies our elevations by 3 for that reason.
 
-`node scripts/platforms/cupertino-look.mjs --write` keeps the measured part of the `cupertino` look in step with this host: the system colors from every `CupertinoColors` constant in both schemes, and the checkbox's fill and mark from the inks the host samples inside the box. It edits only those lines; the rest of the table is written from Flutter's documentation and checked by the comparison. Compared with Flutter, the looks give 1022 equal, 54 near and 0 different of 1076 pictures (light and dark):
+`cargo run --locked -p dui-native-map --example flutter-records -- cupertino --write` keeps the measured part of the `cupertino` look in step with this host: the system colors from every `CupertinoColors` constant in both schemes, and the checkbox's fill and mark from the inks the host samples inside the box. It edits only those lines; the rest of the table is written from Flutter's documentation and checked by the comparison. Compared with Flutter, the looks give 1022 equal, 54 near and 0 different of 1076 pictures (light and dark):
 
 | Kind | Look | Equal | Near | Different | What differs |
 |---|---|---|---|---|---|

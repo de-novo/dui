@@ -3,12 +3,14 @@
 use super::build_evidence;
 use crate::served_inputs::ServedFacts;
 use dui_core::source_model::SourceModel;
+use dui_render_browserless::budget::ProcessBudget;
 use serde_json::Value;
 use std::{
     borrow::Cow,
     net::IpAddr,
     path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
+    time::Duration,
 };
 
 /// Which moment of its virtual time an executed page is shown at. The command line, the viewer
@@ -65,10 +67,13 @@ pub struct ExecuteOptions {
     pub served: bool,
     /// The address of that server, which can be named `localhost`.
     pub served_address: Option<IpAddr>,
+    pub time_zone: dui_ports::TimeZone,
     pub module: Option<String>,
     pub virtual_clock: bool,
     pub bootstrap_js: Option<PathBuf>,
     pub base_url: Option<String>,
+    /// dui made up a part of the address in `base_url`.
+    pub made_up_address: bool,
     /// The route whose screen to execute when the component is the screen of several routes.
     pub route: Option<String>,
     pub timeout_ms: Option<u64>,
@@ -79,6 +84,18 @@ pub struct ExecuteOptions {
     /// Where a page that stays open leaves the errors that it opened with, for the one after it.
     pub opened_with: Option<PathBuf>,
     pub cancellation: Option<Arc<AtomicBool>>,
+}
+
+impl ExecuteOptions {
+    /// The CPU time that one run of the screen may take.
+    pub(crate) fn cpu_limit(&self) -> Duration {
+        Duration::from_millis(self.timeout_ms.unwrap_or(10_000).max(1))
+    }
+}
+
+/// The limits of one run of a screen. The build that finds the routes has limits of its own.
+pub(crate) fn screen_limits(cpu: Duration) -> ProcessBudget {
+    ProcessBudget::cpu(cpu)
 }
 
 pub enum PreparedExpansion {

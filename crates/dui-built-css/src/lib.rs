@@ -4,6 +4,8 @@
 //! evidence; hashes only prove that a copied artifact is byte-identical to the file named by the
 //! build's HTML or JavaScript. Framework adapters consume the resulting evidence but do not own it.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 mod build_files;
 mod cascade;
 mod chunk_groups;

@@ -5,7 +5,7 @@ use crate::process::{
     old_space_mebibytes, resolve_program, rss_safety_cap_bytes, run_bounded_process, worker_output,
 };
 use crate::{last_words, running, stuck};
-use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement};
+use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement, TimeZone};
 use serde_json::Value;
 use std::{
     error::Error,
@@ -51,7 +51,7 @@ pub(crate) fn worker_command(
 ) -> Command {
     // `rust-dom suites` counts the tests whose output has this line.
     #[cfg(rust_dom)]
-    println!("a page runs on the Rust DOM");
+    eprintln!("a page runs on the Rust DOM");
     let mut command = Command::new(resolve_program(node));
     command
         .arg("--experimental-vm-modules")
@@ -113,8 +113,13 @@ pub(crate) fn worker_command(
         .stdout(Stdio::piped())
         .stderr(last_words::errors_of(directory))
         .env_clear()
-        .env("TZ", "UTC")
         .env("HOME", directory);
+    match &job.time_zone {
+        TimeZone::Utc => command.env("TZ", "UTC"),
+        TimeZone::Recorded(zone) => command.env("TZ", zone),
+        // Without the variable the worker asks the system.
+        TimeZone::Computer => command.envs(std::env::var_os("TZ").map(|zone| ("TZ", zone))),
+    };
     if let Some(language) = job
         .state
         .get("environment")

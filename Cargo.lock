@@ -313,6 +313,7 @@ dependencies = [
  "brotli-decompressor",
  "dui-core",
  "dui-css",
+ "dui-remote-cache",
  "miniz_oxide 0.9.1",
  "serde_json",
  "sha2",
@@ -502,6 +503,15 @@ version = "0.0.1"
 dependencies = [
  "dui-core",
  "serde_json",
+]
+
+[[package]]
+name = "dui-remote-cache"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "sha2",
+ "url",
 ]
 
 [[package]]
