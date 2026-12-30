@@ -11,7 +11,7 @@ const EXAMPLE: &str = "you";
 
 /// What may stand before an absolute path: the start, a separator, or an address that carries a
 /// file path. After anything else the path is relative or belongs to a web address.
-const START: &str = r"(?:^|:///|file://[^/\s]*|://file|/@fs/?|[^\p{L}\p{N}_.\-~@)\}\]$*/\\])";
+const START: &str = r"(?:^|://|file://[^/\s]*|://file|/@fs/?|[^\p{L}\p{N}_.\-~@)\}\]$*/\\])";
 const ACCOUNT: &str = r"([\p{L}\p{N}_][\p{L}\p{N}_.+@\-]*)";
 
 pub(super) struct Homes {
