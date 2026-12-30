@@ -28,6 +28,9 @@ class InnerNode extends Inner {
   get _shadowRoot(): object | null {
     return implForWrapper(current().call("shadow", [this.handle])) ?? null;
   }
+  get _isShown(): boolean {
+    return read("Element", "matches", this.handle, ":popover-open");
+  }
   get nodeType(): number {
     return read("Node", "nodeType", this.handle);
   }

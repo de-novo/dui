@@ -871,6 +871,7 @@ fn state(dom: &Dom, id: u32, name: &str, scope: Option<u32>) -> Answer<bool> {
         "open" => html(&["details", "dialog"]) && dom.has(id, "open"),
         // No pointer is over this page, nothing was visited and nothing was filled in for a user.
         "active" | "autofill" | "fullscreen" | "hover" | "picture-in-picture" | "visited" => false,
+        "popover-open" => dom.is_shown(id),
         "defined" => {
             !element.is_html()
                 || !element.name.contains('-')

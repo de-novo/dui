@@ -2,8 +2,8 @@
 use super::value::{Answer, Value};
 use super::{
     abort, attributes, controls, cookies, css, custom, document, dom, events, focus, illegal,
-    lists, markup, missing, nodes, observers, reflect, rules, shadow, storage, style, walker,
-    window,
+    lists, markup, missing, nodes, observers, popover, reflect, rules, shadow, storage, style,
+    walker, window,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -62,6 +62,7 @@ const TABLES: &[&[Member]] = &[
     markup::MEMBERS,
     nodes::MEMBERS,
     observers::MEMBERS,
+    popover::MEMBERS,
     storage::MEMBERS,
     cookies::MEMBERS,
     css::MEMBERS,
@@ -92,6 +93,9 @@ const MORE: &[(&str, &str)] = &[
         "popoverTargetAction= popoverTargetElement=",
     ),
 ];
+
+/// An interface that jsdom does not have, in the form of the names.
+const NEW: &str = "ToggleEvent:Event newState oldState source";
 
 /// The page gets these from the host's own platform.
 pub const GIVEN: &[&str] = &[
@@ -127,7 +131,7 @@ impl Table {
             actions: Vec::new(),
             lines: String::new(),
         };
-        for line in NAMES.lines() {
+        for line in NAMES.lines().chain([NEW]) {
             let Some((head, members)) = line.split_once(' ') else {
                 if let Some((name, interface)) = line.split_once('=') {
                     let new = table.add(interface, name, rows.get(&(name, "", Kind::New)));

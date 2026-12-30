@@ -3,6 +3,7 @@ use super::*;
 use std::cell::{Cell, RefCell};
 
 mod custom;
+mod popover;
 mod shadow;
 
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
