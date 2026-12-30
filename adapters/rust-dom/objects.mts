@@ -1006,7 +1006,17 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
   for (const [name, run] of Object.entries(given)) {
     define(global, name, { value: asPage({ [name]: run }[name]), writable: true });
   }
-  for (const [name, value] of Object.entries(PLATFORM)) {
+  // Its bytes are of the page: a page asks whether they are a `Uint8Array`.
+  const { Uint8Array: Bytes } = global as unknown as typeof globalThis;
+  const encoder = class TextEncoder extends globalThis.TextEncoder {
+    override encode(input?: string) {
+      const own = super.encode(input);
+      const bytes = new Bytes(own.length);
+      bytes.set(own);
+      return bytes;
+    }
+  };
+  for (const [name, value] of Object.entries({ ...PLATFORM, TextEncoder: encoder })) {
     define(global, name, { value, writable: true, enumerable: false });
   }
 

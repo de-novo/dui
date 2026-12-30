@@ -112,8 +112,7 @@ impl DuiDesktopView {
     fn notice_box(&self, run: &RunItem, screen: &ScreenItem, cx: &Context<Self>) -> Option<Div> {
         let p = self.pal();
         let width = self.card_viewport_width(screen);
-        let notice = (self.live_notice(run, screen, width))
-            .or_else(|| self.no_component(run, screen, width))?;
+        let notice = self.notice(run, screen, width)?;
         let reason = self.lang.live_reason(&notice).into_iter();
         let title = small(self.lang.live_notice(&notice), p.removed);
         let lines = reason.map(|line| small(line, p.foreground));

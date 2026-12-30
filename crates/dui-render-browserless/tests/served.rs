@@ -43,6 +43,8 @@ use server::Server;
 mod errors;
 #[path = "served/follow.rs"]
 mod follow;
+#[path = "served/greeting.rs"]
+mod greeting;
 #[path = "served/interfaces.rs"]
 mod interfaces;
 #[path = "served/live.rs"]

@@ -718,6 +718,42 @@ fn media_queries_follow_the_screen_and_the_reader() {
             false,
         ),
         ("(min-resolution: 96dpi)", "(min-resolution: 96dpi)", true),
+        (
+            "(min-width: calc(300px + 5.625rem))",
+            "(min-width: calc(300px + 5.625rem))",
+            true,
+        ),
+        (
+            "(width < calc(2 * (200px - 5px)))",
+            "(width < calc(2 * (200px - 5px)))",
+            false,
+        ),
+        (
+            "(width = min(1in * 9, 390px))",
+            "(width = min(1in * 9, 390px))",
+            true,
+        ),
+        (
+            "(max-width: clamp(1px, 50vw, 3px))",
+            "(max-width: clamp(1px, 50vw, 3px))",
+            false,
+        ),
+        (
+            "(min-resolution: calc(48dpi * 2))",
+            "(min-resolution: calc(48dpi * 2))",
+            true,
+        ),
+        // Neither a number nor an area is a length.
+        (
+            "not (width > calc(1px * 1px))",
+            "not (width > calc(1px * 1px))",
+            false,
+        ),
+        (
+            "not (width > calc(1px + 1))",
+            "not (width > calc(1px + 1))",
+            false,
+        ),
         // An unknown feature is neither true nor false.
         ("not (made-up)", "not (made-up)", false),
         ("(width: 1px) and", "not all", false),
@@ -725,8 +761,8 @@ fn media_queries_follow_the_screen_and_the_reader() {
     ] {
         assert_eq!(ask(query), (normal.to_owned(), matches), "{query}");
     }
-    let error = media::matches("(width > calc(1px))", &screen).expect_err("calc");
-    assert_eq!(error, "the Rust DOM has no calc() in a media query");
+    let error = media::matches("(width > round(1px, 2px))", &screen).expect_err("round");
+    assert_eq!(error, "the Rust DOM has no round() in a media query");
 }
 
 #[test]
@@ -2174,4 +2210,68 @@ fn update_client_sees_auto_edges_before_layout() {
         ]
         .join("\0"))
     );
+}
+
+#[test]
+fn a_new_type_of_an_input_moves_its_value() {
+    start(r#"<input value="7">"#);
+    let input = query("input");
+    let value = || get(input, "value").text().to_owned();
+    let attribute = || call(input, "getAttribute", &["value".into()]).expect("a value");
+    set(input, "value", "own".into());
+    // HTML standard: the value goes into the attribute, because a box has none of its own.
+    set(input, "type", "checkbox".into());
+    assert_eq!((value(), attribute()), ("own".into(), "own".into()));
+    set(input, "value", "3".into());
+    // And back: the attribute counts again until the page writes a value.
+    set(input, "type", "number".into());
+    assert_eq!(value(), "3");
+    set(input, "defaultValue", "4".into());
+    assert_eq!(value(), "4");
+    set(input, "value", "5".into());
+    set(input, "type", "text".into());
+    set(input, "defaultValue", "6".into());
+    assert_eq!(value(), "5");
+}
+
+#[test]
+fn an_image_takes_its_size_as_attributes() {
+    start("<img>");
+    let image = query("img");
+    set(image, "width", Value::Number(20.0));
+    set(image, "height", Value::Number(4294967295.0));
+    let html = get(image, "outerHTML");
+    assert_eq!(html, r#"<img width="20" height="0">"#.into());
+}
+
+#[test]
+fn a_form_names_a_formdata_attribute_that_nobody_compiled() {
+    start(r#"<form onformdata="add()"></form>"#);
+    let form = query("form");
+    let own = "the Rust DOM has no onformdata attribute";
+    assert_eq!(forms::dispatch_entries(form, None).expect_err("a gap"), own);
+    set(form, "onformdata", Value::Held(12));
+    assert!(forms::dispatch_entries(form, None).is_ok());
+}
+
+#[test]
+fn a_style_element_says_that_each_version_of_its_text_loaded() {
+    start("<div></div>");
+    let style = id(call(DOCUMENT, "createElement", &["style".into()]));
+    set(style, "textContent", "p{top:0}".into());
+    assert!(!calls().contains("queue"), "outside of the document");
+    let queued = || calls().matches("queue:").count();
+    call(query("div"), "append", &[Value::Object(style)]).expect("a style");
+    assert_eq!(queued(), 1);
+    set(style, "textContent", "p{top:1px}".into());
+    assert_eq!(queued(), 1);
+    set(
+        get(style, "firstChild").object().expect("a text"),
+        "data",
+        "".into(),
+    );
+    assert_eq!(queued(), 1);
+    set(style, "type", "text/x-other".into());
+    set(style, "textContent", "p{top:2px}".into());
+    assert_eq!(queued(), 0);
 }

@@ -78,11 +78,17 @@ impl Selection {
                         .execution_snapshot()
                         .is_some_and(|(current, _, _)| current == revision) =>
             {
-                let number = lock(state)?
+                let (number, undrawn) = lock(state)?
                     .built_pictures
                     .publish(source, &result, pictured);
-                Ok(json!({"screen":self.screen, "condition":"current",
-                    "picture":{"number":number, "modelRevision":revision, "state":self.state}}))
+                let condition = match undrawn {
+                    Some(_) => "incomplete",
+                    None => "current",
+                };
+                Ok(
+                    json!({"screen":self.screen, "condition":condition, "reason":undrawn,
+                    "picture":{"number":number, "modelRevision":revision, "state":self.state}}),
+                )
             }
             _ => Ok(failed(
                 execution["reason"]
