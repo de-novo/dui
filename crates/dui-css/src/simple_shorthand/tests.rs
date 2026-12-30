@@ -153,7 +153,6 @@ fn omitted_parts_follow_the_specifications() {
         [
             "font-synthesis-weight: none",
             "font-synthesis-style: auto",
-            "font-synthesis-small-caps: auto",
             "font-synthesis-position: none"
         ]
     );

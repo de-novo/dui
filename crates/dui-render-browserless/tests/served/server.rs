@@ -13,6 +13,7 @@ struct State {
     files: BTreeMap<String, (String, String)>,
     requests: Vec<(String, Vec<String>)>,
     streams: Vec<TcpStream>,
+    greeting: String,
 }
 
 pub(super) struct Server {
@@ -55,7 +56,7 @@ impl Server {
                     let mut data = state.lock().expect("request");
                     data.requests.push((url.to_owned(), headers));
                     if url == "/events" {
-                        write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n: open\n\n").expect("stream");
+                        write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n: open\n\n{}", data.greeting).expect("stream");
                         data.streams.push(socket);
                         continue;
                     }
@@ -74,6 +75,7 @@ impl Server {
                         .expect("empty response");
                         continue;
                     }
+                    Some((mime, body)) if mime == "missing-page" => (404, "text/html".into(), body),
                     Some((mime, body)) => (200, mime, body),
                     None => (404, "text/plain".into(), "missing".into()),
                 };
@@ -88,6 +90,13 @@ impl Server {
             .expect("files")
             .files
             .insert(path.into(), (mime.into(), body.into()));
+    }
+    /// What each page hears as soon as it listens.
+    pub fn greet(&self, words: &[&str]) {
+        self.state.lock().expect("greeting").greeting = words
+            .iter()
+            .map(|word| format!("data: {word}\n\n"))
+            .collect();
     }
     pub fn asked(&self) -> Vec<String> {
         self.state

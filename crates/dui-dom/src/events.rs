@@ -500,7 +500,17 @@ pub fn set_handler(this: u32, event: &str, value: &Value) -> Answer {
     });
     Ok(Value::Undefined)
 }
+/// Whether the attribute has a handler that no property replaced.
+pub fn has_formdata_attribute(this: u32) -> bool {
+    dom(|dom| {
+        let mut all = dom.listeners.get(&this).into_iter().flatten();
+        dom.has(this, "onformdata") && !all.any(|own| own.handler && own.event == "formdata")
+    })
+}
 pub fn handler(this: u32, event: &str) -> Answer {
+    if event == "formdata" && has_formdata_attribute(this) {
+        return missing("onformdata attribute");
+    }
     let Some(this) = holder(this, event) else {
         return Ok(Value::Null);
     };

@@ -17,7 +17,6 @@
 //! here; the other vertical boxes keep their `writingMode:` reasons.
 
 mod advance;
-mod combine;
 mod mirror;
 mod nested;
 mod orientation_data;
@@ -162,13 +161,8 @@ fn build_vertical(
     parent: Option<NodeId>,
 ) -> Option<Vec<NodeId>> {
     let rtl = keyword(&inherited.values, P::WritingDirection) == Some("rtl");
-    let glyphs = keyword(&inherited.values, P::VerticalGlyphOrientation)
-        .and_then(Glyphs::from_keyword)
-        .unwrap_or(Glyphs::Mixed);
-    let combine =
-        combine::Combine::from_keyword(keyword(&inherited.values, P::CombinedUprightText))
-            .unwrap_or(combine::Combine::None);
-    let (logical, transposed) = transpose::root(element, flow, rtl, (glyphs, combine));
+    let glyphs = Glyphs::Mixed;
+    let (logical, transposed) = transpose::root(element, flow, rtl, glyphs);
     let available =
         declared_content(inherited, builder.env, Axis::Down).unwrap_or(builder.env.height);
     let auto = declared_auto(&logical);

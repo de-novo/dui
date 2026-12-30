@@ -50,10 +50,10 @@ fn capture(
     let budget = ProcessBudget::cpu(job.timeout)
         .with_wall_backstop(Some(Duration::from_secs(30)))
         .with_memory_cap(process::rss_safety_cap_bytes(job.memory_cap_bytes));
-    let (output, _) = process::run_bounded_process(child, budget, None, measure, &mut |_| {})
+    let ended = process::run_bounded_process(child, budget, None, measure, &mut |_| {})
         .expect("worker limits");
     let (execution, _) = process::worker_output(
-        &output,
+        &ended.output,
         &directory.path().join("execution.json"),
         job.output_size_cap_bytes,
         ("worker", "output tree"),

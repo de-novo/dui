@@ -10,18 +10,10 @@ fn visit<'a>(node: &'a V, out: &mut Vec<&'a V>) {
 fn measured_text_scaling_selection_and_caret_layers() {
     let data = defaults::read("rules/controls/measured/flutter-styles.v1.json");
     let cases = data["cases"].as_object().expect("measured cases");
-    let mut calls = vec![json!([
-        "adapters/render-gpui/scripts/style-cases.mjs#factTree",
-        ["Flutter"]
-    ])];
-    calls.extend(
-        cases
-            .values()
-            .map(|case| json!(["invoke",[{"$reply":[0]},case]])),
-    );
-    let replies = run(calls);
+    let replies = crate::platform::trees(&crate::android_proofs::root(), "Flutter", cases.values())
+        .expect("Flutter trees");
     let mut trees = std::collections::BTreeMap::new();
-    for (name, root) in cases.keys().zip(&replies[1..]) {
+    for (name, root) in cases.keys().zip(&replies) {
         let mut nodes = vec![];
         visit(root, &mut nodes);
         for node in &nodes {

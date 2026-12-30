@@ -599,12 +599,12 @@ mod tests {
             shared_paint_context(&model, &RenderEnv::default()).expect("context")
         };
         let drawn = context(json!([]));
-        assert!(!drawn.styles.contains_key("light"));
+        assert!(drawn.styles.get("light").is_none());
         let color = |id: &str| color_value(&drawn.styles[id], "color");
         assert!(color("host").is_some());
         assert_eq!(color("in the tree"), color("host"));
         let sheet = json!([{"kind":"adopted","status":"readable","cssText":""}]);
-        assert!(!context(sheet).styles.contains_key("in the tree"));
+        assert!(context(sheet).styles.get("in the tree").is_none());
     }
 
     #[test]

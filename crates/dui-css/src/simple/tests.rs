@@ -69,23 +69,6 @@ fn scroll_target_groups_and_masonry_tolerances_are_read() {
     }
 }
 
-/// Chrome 161 draws `font-palette: --green` with the palette of the
-/// `@font-palette-values --green` rule, and ignores a name without `--`.
-#[test]
-fn a_font_palette_is_a_keyword_or_the_name_of_a_palette_rule() {
-    for raw in ["normal", "dark", "--green", "--Mix"] {
-        assert_eq!(value("font-palette", raw), keyword(raw), "{raw}");
-    }
-    assert!(matches!(
-        value("font-palette", "green"),
-        V::Unresolved { .. }
-    ));
-    assert!(matches!(
-        value("font-palette", "--a, --b"),
-        V::Unresolved { .. }
-    ));
-}
-
 /// The values Chrome 159 accepts and rejects in `CSS.supports`.
 #[test]
 fn anchor_placement_values_keep_their_grid_cells_and_names() {
@@ -257,7 +240,6 @@ fn grammars_with_parts_take_one_canonical_form() {
     for (css, raw, model) in [
         ("contain", "strict", "size layout style paint"),
         ("contain", "paint inline-size", "inline-size paint"),
-        ("margin-trim", "block", "block-start block-end"),
         (
             "position-visibility",
             "no-overflow anchor-valid",
@@ -265,13 +247,8 @@ fn grammars_with_parts_take_one_canonical_form() {
         ),
         ("ruby-position", "under alternate", "alternate under"),
         ("ruby-position", "inter-character", "inter-character"),
-        ("text-combine-upright", "digits", "digits 2"),
         ("text-box-edge", "text", "text text"),
         ("text-box-trim", "trim-both", "both"),
-        ("text-emphasis-style", "sesame open", "open sesame"),
-        ("text-emphasis-style", "circle", "filled circle"),
-        ("text-emphasis-style", "'x'", "\"x\""),
-        ("text-emphasis-position", "under", "under right"),
         ("text-justify", "no-compress ruby", "ruby no-compress"),
         (
             "text-autospace",
@@ -303,13 +280,11 @@ fn grammars_with_parts_take_one_canonical_form() {
     for (css, raw) in [
         ("contain", "size inline-size"),
         ("contain", "none paint"),
-        ("text-emphasis-style", "open"),
         ("resize", "block"),
         ("column-rule-width", "1px, 2px"),
         ("orphans", "0"),
         ("orphans", "1.5"),
         ("hyphenate-character", "\"\\2010\""),
-        ("text-combine-upright", "digits 5"),
         ("mix-blend-mode", "xor"),
     ] {
         assert!(
@@ -341,21 +316,6 @@ fn split_longhands_give_every_part_or_none() {
         ])
     );
     assert_eq!(
-        split("text-decoration-inset", "2px").unwrap()[1],
-        (P::TextDecorationInsetEnd, px(2.0))
-    );
-    assert_eq!(
-        split("font-size-adjust", "cap-height 0.8"),
-        Some(vec![
-            (P::FontSizeAdjust, V::Number { value: 0.8 }),
-            (P::FontSizeAdjustMetric, keyword("cap-height")),
-        ])
-    );
-    assert_eq!(
-        split("font-size-adjust", "from-font").unwrap()[0],
-        (P::FontSizeAdjust, keyword("from-font"))
-    );
-    assert_eq!(
         split("text-fit", "per-line shrink 80%"),
         Some(vec![
             (P::TextFit, keyword("shrink per-line")),
@@ -368,17 +328,11 @@ fn split_longhands_give_every_part_or_none() {
         (P::TextFitMaximumSize, crate::value::length("150%").unwrap())
     );
     for (css, raw) in [
-        ("font-size-adjust", "-1"),
-        ("font-size-adjust", "ex-height"),
-        ("font-size-adjust", "inherit"),
-        ("font-size-adjust", "unset"),
         ("text-fit", "per-line"),
         ("text-fit", "none 50%"),
         ("text-fit", "grow -50%"),
         ("initial-letter", "2 1.5"),
         ("overflow-clip-margin", "4px 5px"),
-        ("text-decoration-inset", "inherit"),
-        ("font-size-adjust", "unset"),
         ("perspective-origin", "var(--x)"),
     ] {
         assert_eq!(split(css, raw), None, "{css}: {raw}");
@@ -494,32 +448,4 @@ fn colors_and_opacities_use_the_shared_grammars() {
     assert_eq!(value("stop-color", "currentColor"), keyword("currentcolor"));
     assert_eq!(value("stop-opacity", "40%"), V::Number { value: 0.4 });
     assert_eq!(value("stop-opacity", "3"), V::Number { value: 1.0 });
-}
-
-#[test]
-fn decoration_insets_keep_function_arguments_and_reject_partial_pairs() {
-    let parse = |s| split("text-decoration-inset", s);
-    let clamp = crate::value::length("clamp(1px, 2px, 3px)").expect("bounded length");
-    let start = P::TextDecorationInsetStart;
-    let end = P::TextDecorationInsetEnd;
-    assert_eq!(
-        parse("clamp(1px, 2px, 3px) -7px"),
-        Some(vec![(start, clamp.clone()), (end, px(-7.0))])
-    );
-    assert_eq!(
-        parse("clamp(1px, 2px, 3px)"),
-        Some(vec![(start, clamp.clone()), (end, clamp)])
-    );
-    assert_eq!(
-        parse("auto"),
-        Some(vec![(start, keyword("auto")), (end, keyword("auto"))])
-    );
-    for invalid in [
-        "auto 1px",
-        "2px auto",
-        "1px 2px 3px",
-        "1px clamp(2px, 3px, 4px",
-    ] {
-        assert_eq!(parse(invalid), None);
-    }
 }

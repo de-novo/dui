@@ -83,6 +83,7 @@ impl DuiDesktopView {
                 self.inspector_widths(panel, screen, cx)
             })
             .children(self.notice_box(run, screen, cx))
+            .children(self.not_found_box(run, screen))
             .children(self.change_box(screen))
             .children(self.evidence_box(screen))
             .children(self.element_box(screen, cx))
@@ -128,6 +129,14 @@ impl DuiDesktopView {
                 .children(lines)
                 .children(again),
         )
+    }
+
+    fn not_found_box(&self, run: &RunItem, screen: &ScreenItem) -> Option<Div> {
+        let p = self.pal();
+        let said = self.not_found(run, screen, self.card_viewport_width(screen))?;
+        let title = small(i18n::strings(self.lang).not_found, p.removed);
+        let line = small(said.to_owned(), p.foreground);
+        Some(column().gap_1().child(title).child(line))
     }
 
     fn inspector_header(&self, screen: &ScreenItem, cx: &mut Context<Self>) -> Div {
