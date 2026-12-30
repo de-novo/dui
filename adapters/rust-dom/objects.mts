@@ -76,7 +76,6 @@ const PLATFORM = { Blob, File, Headers };
 
 export type Document = ReturnType<typeof createDocument>;
 
-/** Makes the objects of a document in `realm`. The document opens with `open`. */
 /** The module and the generated calls of the page objects, which are in it. */
 let own: Rust;
 let calls: Record<string, (...values: unknown[]) => unknown>;
@@ -98,6 +97,7 @@ export function startPageObjects(bindings: object) {
   own.__wbindgen_start();
 }
 
+/** Makes the objects of a document in `realm`. The document opens with `open`. */
 export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context, worker: Worker) {
   const inRealm = (code: string) => vm.runInContext(code, realm);
   const global: Realm = inRealm("globalThis");
