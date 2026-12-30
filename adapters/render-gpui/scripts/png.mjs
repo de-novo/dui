@@ -71,6 +71,21 @@ export function readPng(file) {
   return { width, height, channels, pixels };
 }
 
+export function pixelAt(png, x, y) {
+  if (
+    !Number.isInteger(x) ||
+    !Number.isInteger(y) ||
+    x < 0 ||
+    y < 0 ||
+    x >= png.width ||
+    y >= png.height
+  ) {
+    throw new Error(`pixel coordinate out of bounds: ${x},${y} in ${png.width}x${png.height}`);
+  }
+  const offset = (y * png.width + x) * png.channels;
+  return [png.pixels[offset], png.pixels[offset + 1], png.pixels[offset + 2]];
+}
+
 function crc32(data) {
   let table = crc32.table;
   if (!table) {

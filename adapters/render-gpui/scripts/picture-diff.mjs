@@ -64,3 +64,35 @@ export function difference(dui, chrome, limit) {
   const text = pixels ? `${pixels} pixels in ${right - left + 1}x${bottom - top + 1} at ${left},${top}` : "";
   return { pixels, text };
 }
+
+/// Says of a pixel whether the window ends inside it or before it. A window whose `size` in points
+/// is no whole number of pixels covers the last column or row of its picture only in part, and the
+/// picture shows nothing in the rest. A size that is whole but for the last digits of its number
+/// can have a column or row too many, with nothing in it at all.
+export function windowEnd({ width, height, channels, pixels }, size, scale) {
+  const broken = (length) => Math.abs(length * scale - Math.round(length * scale)) > 1e-3;
+  const alpha = (x, y) => (channels < 4 ? 255 : pixels[(y * width + x) * channels + 3]);
+  const isEmpty = (count, alphaAt) => Array.from({ length: count }, (_, at) => alphaAt(at)).every((one) => one === 0);
+  const column = broken(size.width) || isEmpty(height, (y) => alpha(width - 1, y));
+  const row = broken(size.height) || isEmpty(width, (x) => alpha(x, height - 1));
+  return (x, y) => alpha(x, y) < 255 && ((column && x === width - 1) || (row && y === height - 1));
+}
+
+/// Names the pictures in which differing pixels past the window's end were left out, so that
+/// the rule never hides one quietly.
+export function reportSkipped(rows) {
+  const touched = rows.filter((row) => row.skipped > 0);
+  const lines = touched.map(({ id, scene, skipped }) => `past the window's end: ${id} (${scene}) ${skipped} px`);
+  return [...lines, `${touched.length} pictures with differing pixels past the window's end, not counted`];
+}
+
+/// Names the pictures of the cases that show a known difference, and those whose difference is
+/// gone, which the list of known differences must lose.
+export function reportGaps(rows) {
+  const known = rows.filter((row) => row.gap);
+  const lines = known.map(({ id, scene, verdict, pixels, gap }) => (verdict === "equal" ? `known difference is gone: ${id} (${scene})` : `known difference of ${gap.of}: ${id} (${scene}) ${verdict}, ${pixels} px: ${gap.what}`));
+  return known.length ? [...lines, `${known.length} pictures show a known difference, counted as what they are`] : [];
+}
+
+/// Whether a picture that has to show a known difference is equal.
+export const gapsGone = (rows) => rows.some(({ gap, verdict }) => gap && verdict === "equal");
