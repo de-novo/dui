@@ -8,9 +8,11 @@ protocol! {
     BOUNDARY = 1, DRAIN = 2, SWEEP = 3,
     READY = 4, ACTION = 5, STOP = 6, THREW = 7,
     DRIVE = 8, WAIT = 9, FINALIZE = 10, REPORT = 11,
+    IMAGES = 12,
 }
 
-pub const FIRST: &[u32] = &[BOUNDARY, DRAIN, BOUNDARY, SWEEP];
+/// The pictures that still wait load last. The rounds after them deliver their events.
+pub const FIRST: &[u32] = &[BOUNDARY, DRAIN, BOUNDARY, SWEEP, IMAGES];
 pub const TIMERS: u32 = 512;
 pub const ACTIONS: u32 = 128;
 
@@ -57,12 +59,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_initial_sweep_is_followed_by_two_rounds_and_actions_get_three() {
-        assert_eq!(FIRST, &[BOUNDARY, DRAIN, BOUNDARY, SWEEP]);
+    fn the_sweep_and_the_waiting_pictures_get_two_rounds_and_actions_three() {
+        assert_eq!(FIRST, &[BOUNDARY, DRAIN, BOUNDARY, SWEEP, IMAGES]);
         assert_eq!(rounds(false), [BOUNDARY, DRAIN, BOUNDARY].repeat(2));
         assert_eq!(rounds(true), [BOUNDARY, DRAIN, BOUNDARY].repeat(3));
         assert_eq!((TIMERS, ACTIONS), (512, 128));
-        assert_eq!(CODES.len(), 11);
+        assert_eq!(CODES.len(), 12);
     }
 
     #[test]

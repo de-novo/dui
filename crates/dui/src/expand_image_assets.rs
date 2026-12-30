@@ -11,6 +11,7 @@ use crate::expanded_json::Document;
 use dui_core::image_header::NaturalSize;
 use dui_core::source_model as sm;
 use dui_core::source_model::{Node, SourceModel};
+use dui_lang_html::shown_image_type;
 pub(crate) use executed::ExecutedImages;
 pub(crate) use fill_images::paints_with_a_picture;
 use format::{CssImageEvidence, image_magic_matches, intrinsic_dimensions, svg_intrinsic_evidence};
@@ -239,6 +240,7 @@ impl Materializer {
         bytes: Vec<u8>,
         extension: &'static str,
     ) -> Option<(String, Option<NaturalSize>)> {
+        let extension = shown_image_type(extension, &bytes)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         let dimensions = self.validate_image(&digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
@@ -276,6 +278,7 @@ impl Materializer {
         extension: &'static str,
     ) -> Option<CssImageEvidence> {
         let bytes = read_image(path)?;
+        let extension = shown_image_type(extension, &bytes)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         self.validate_css_image_bytes(&digest, extension, &bytes)
     }
@@ -313,6 +316,7 @@ impl Materializer {
             .and_then(|root| served_image_path(root, &url_path))
             .or_else(|| project_image_path(self.project.as_ref()?, path))?;
         let bytes = read_image(&file)?;
+        let extension = shown_image_type(extension, &bytes)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         let evidence = self.validate_css_image_bytes(&digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
