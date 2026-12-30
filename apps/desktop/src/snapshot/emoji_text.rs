@@ -3,7 +3,8 @@
 use super::zoomed_text::{DEVICE, declared, drawn_card, keyword, length, location};
 use serde_json::{Value, json};
 
-const TEXT: &str = "Up \u{1f600} now";
+/// The black DejaVu Sans has faces such as U+1F600 of its own, but no rocket.
+const TEXT: &str = "Up \u{1f680} now";
 const ROW: u32 = 40;
 const WIDTH: u32 = 160;
 /// Font weight and style of each row.
