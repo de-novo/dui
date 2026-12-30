@@ -334,8 +334,8 @@ pub fn own(this: Id) -> Answer {
     })
 }
 /// Takes all that an observer of the worker heard, and gives each record as its kind, its target,
-/// the nodes that came and went, the name of the attribute and the old text.
-pub fn heard(this: Id) -> Answer<Vec<[Value; 6]>> {
+/// the nodes that came and went, the name and the namespace of the attribute and the old text.
+pub fn heard(this: Id) -> Answer<Vec<[Value; 7]>> {
     let own = dom(|dom| Ok::<_, String>(dom.observer(this)?.own.as_mut().map(std::mem::take)))?;
     let values = |record: Rc<Record>| {
         [
@@ -344,6 +344,7 @@ pub fn heard(this: Id) -> Answer<Vec<[Value; 6]>> {
             Value::Objects(record.added.clone()),
             Value::Objects(record.removed.clone()),
             record.name.clone().into(),
+            record.namespace.clone().into(),
             record.old.clone().into(),
         ]
     };

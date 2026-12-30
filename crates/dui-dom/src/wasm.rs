@@ -431,7 +431,7 @@ extern "C" fn own_observer(id: u32) {
     answer(observers::own(id));
 }
 thread_local! {
-    static HEARD: RefCell<std::vec::IntoIter<[Value; 6]>> = RefCell::default();
+    static HEARD: RefCell<std::vec::IntoIter<[Value; 7]>> = RefCell::default();
 }
 /// How many records `heard` gives, one after the other. See `observers::heard`.
 #[unsafe(no_mangle)]

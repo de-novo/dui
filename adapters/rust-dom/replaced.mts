@@ -1,6 +1,7 @@
 // Stands in for the files of the worker that correct or extend the inside of jsdom. `build.rs`
 // lists them. Each export has the name and the type that the rest of the worker expects.
 import { bindParameters } from "../browserless-execute/host/parameters.mts";
+import type { HostObserver, HostRecord } from "../browserless-execute/host/observers.mts";
 import { define, window } from "../browserless-execute/host/sandbox.mjs";
 import type { Define, Realm } from "../browserless-execute/popover/state.mts";
 import { installToggleEvent } from "../browserless-execute/popover/toggle-event.mts";
@@ -49,10 +50,13 @@ export function installFrames() {
   define("Worker", Worker);
 }
 /** An observer of the worker itself. The page cannot replace its methods. */
-export function hostObserver(_page: object, callback: MutationCallback): MutationObserver {
+export function hostObserver(
+  _page: object,
+  callback: (records: HostRecord[]) => void,
+): HostObserver {
   const page = current();
-  const take = () => page.heard(handle) as unknown as MutationRecord[];
-  const run = () => callback(take(), observer);
+  const take = () => page.heard(handle);
+  const run = () => callback(take());
   const observer = page.member("MutationObserver", "", NOTHING, run) as MutationObserver;
   const handle = page.handle(observer)!;
   page.call("own_observer", [handle]);
