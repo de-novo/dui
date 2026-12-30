@@ -72,6 +72,8 @@ enum Object {
     Signal(abort::Signal),
     Controller(u32),
     Validity(u32),
+    Range(selection::TextRange),
+    Rect([f64; 4]),
     FormData(forms::Entries),
     Walker(walker::Walker),
     Exception {
@@ -125,8 +127,7 @@ struct Dom {
     /// The event that the page handles now.
     event: Option<u32>,
     tasks: Vec<Option<window::Task>>,
-    /// The popovers that are open.
-    popovers: Vec<popover::Shown>,
+    popovers: popover::Popovers,
     /// Every `NodeIterator`.
     iterators: Vec<u32>,
     /// How many objects there were when a collection began.
@@ -178,8 +179,7 @@ pub fn interface_of(id: u32) -> u32 {
 
 impl Dom {
     fn add(&mut self, object: Object) -> u32 {
-        self.objects.push(object);
-        self.objects.len() as u32 - 1
+        self.objects.push(object)
     }
     fn object(&self, id: u32) -> Option<&Object> {
         self.objects.get(id as usize)
@@ -203,6 +203,8 @@ impl Dom {
             Some(Object::List(list)) => list.interface(),
             Some(Object::Signal(_)) => "AbortSignal",
             Some(Object::Validity(_)) => "ValidityState",
+            Some(Object::Range(_)) => "Range",
+            Some(Object::Rect(_)) => "DOMRect",
             Some(Object::FormData(_)) => "FormData",
             Some(Object::Controller(_)) => "AbortController",
             Some(Object::Walker(walker)) => walker.interface,
@@ -248,6 +250,10 @@ pub fn open(html: &str, address: &str, width: f64, height: f64) -> Answer {
             ..Dom::default()
         };
         dom.parse(DOCUMENT, html)?;
+        dom.styles.initial_links = dom
+            .elements_below(DOCUMENT)
+            .filter(|&id| dom.is(id, "link"))
+            .collect();
         Ok(Value::Undefined)
     })
 }

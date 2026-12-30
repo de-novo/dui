@@ -42,6 +42,8 @@ function feedback(): Feedback {
       // A missing or unreadable feedback file supplies no prior observations.
     }
   }
+  // The execution that this page repeats could ask too, and the caller knows its answers.
+  if (input?.asksForLayouts === true) askForLayouts();
   return {
     round: rules.dui_lookup_round(numeric(input?.round)),
     boxes: input?.boxes && typeof input.boxes === "object" ? input.boxes : {},

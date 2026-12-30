@@ -71,6 +71,16 @@ fn a_change_with_an_endless_loop_ends_the_page_until_the_repair() {
     assert_eq!(still.condition, "failed", "{still:?}");
     assert_eq!(still.picture, good.picture);
 
+    // A slow computer can be the reason as well, so somebody can have the page opened again.
+    assert_eq!(viewer.live()["screens"][0]["timeLimitMs"], 10000);
+    let again = viewer.try_again();
+    assert_eq!(again["screens"][0]["condition"], "loading", "{again}");
+    let started = Instant::now();
+    while !is_computing() {
+        assert!(started.elapsed() < PATIENCE, "the page is not opened again");
+        thread::sleep(Duration::from_millis(20));
+    }
+
     server.give("/part.js", Some(text("five notes")));
     let repaired = Instant::now();
     let good = next(&viewer, "the repair shows", &good);

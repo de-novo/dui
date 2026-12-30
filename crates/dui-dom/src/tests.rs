@@ -16,6 +16,10 @@ struct Page;
 const PREVENTS: u32 = 51;
 /// Throws.
 const THROWS: u32 = 52;
+/// Shows the popover `#other` and notes the error.
+const OPENS: u32 = 53;
+/// Hides the popover that hears it.
+const HIDES: u32 = 54;
 /// Options with `once`, `subtree` and `childList`.
 const OPTIONS: u32 = 60;
 const ATTRIBUTES: u32 = 61;
@@ -48,6 +52,14 @@ impl Host for Page {
         ));
         if function == PREVENTS {
             call(event.expect("an event"), "preventDefault", &[]).expect("an event");
+        }
+        if function == OPENS {
+            let answer = call(query("#other"), "showPopover", &[Value::Undefined]);
+            note(answer.map_or_else(|error| error, |_| "shown".into()));
+        }
+        if function == HIDES {
+            let target = id(Ok(get(event.expect("an event"), "target")));
+            call(target, "hidePopover", &[])?;
         }
         if function == THROWS {
             Err(THROWN.into())
@@ -490,12 +502,12 @@ fn the_history_keeps_its_states() {
 #[test]
 fn an_api_that_is_not_built_has_no_number() {
     start("");
-    assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));
+    assert!(members::describe().contains("F\tDocument\tcreateExpression\t-1\t"));
     let number = |name| members::find("Element", name).map(|at| format!("{at:?}"));
     assert_ne!(number("innerHTML"), number("innerHTML="));
     assert!(members::find("Element", "localName=").is_err());
-    let error = members::find("Document", "createRange").expect_err("no function");
-    assert_eq!(error, "the Rust DOM has no Document.createRange");
+    let error = members::find("Document", "createExpression").expect_err("no function");
+    assert_eq!(error, "the Rust DOM has no Document.createExpression");
 }
 
 /// The answers of Chrome 159 for the same steps.
@@ -1333,6 +1345,38 @@ fn a_node_ends_when_neither_the_document_nor_the_page_has_it() {
 }
 
 #[test]
+fn the_table_of_objects_does_not_grow_with_what_ended() {
+    start("<p></p>");
+    let kept = detached();
+    left(&kept, &[]);
+    // The first of these rounds fill the list that has no pages.
+    for _ in 0..60 {
+        for _ in 0..500 {
+            detached();
+        }
+        assert_eq!(left(&kept, &kept), kept);
+        assert!(dom(|dom| dom.objects.pages()) <= 1);
+    }
+    let new = detached();
+    assert!(new[0] > 90_000, "a number is never used again");
+    assert_eq!(left(&new, &new), new);
+}
+
+#[test]
+fn the_last_number_ends_the_run_by_name() {
+    start("");
+    dom(|dom| dom.objects.leave(1));
+    let last = id(call(DOCUMENT, "createElement", &["i".into()]));
+    assert_eq!(last, u32::MAX - 1);
+    crate::free::check().expect("one number was left");
+    let window = dom(|dom| dom.interface(0));
+    let _ = call(DOCUMENT, "createElement", &["b".into()]);
+    let error = crate::free::check().expect_err("no number is left");
+    assert_eq!(error, "the Rust DOM has no more numbers for objects");
+    assert_eq!(dom(|dom| dom.interface(0)), window);
+}
+
+#[test]
 fn a_listener_lives_and_ends_with_its_object() {
     start("");
     let [root, child, _] = detached();
@@ -1751,4 +1795,224 @@ fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
     MEASURE.set(None);
     has_style("div{height:23px}", "<div id=a>", "height", &["23px"]);
     assert_eq!(calls(), "");
+}
+
+#[test]
+fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
+    start("<canvas height=invalid></canvas>");
+    let canvas = query("canvas");
+    assert_eq!(get(canvas, "width"), 300.0.into());
+    assert_eq!(get(canvas, "height"), 150.0.into());
+    for name in ["width", "height"] {
+        set(canvas, name, 0.0.into());
+        assert_eq!(get(canvas, name), 0.0.into());
+    }
+}
+
+#[test]
+fn a_failed_import_leaves_the_enclosing_sheet_in_the_cascade() {
+    let url = "https://static.test/a.css";
+    let css = format!("@import\"{url}\";p{{color:red}}");
+    assert_eq!(super::sheet::imports(&css), [url]);
+    assert!(super::sheet::imports("@import 'https://static.test/a.css' print;").is_empty());
+    start(&format!("<style>{css}</style><p>x"));
+    let style = call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Null],
+    )
+    .expect("style")
+    .object()
+    .expect("object");
+    let read = || call(style, "getPropertyValue", &["color".into()]);
+    assert!(read().expect_err("unresolved import").contains(url));
+    dom(|dom| {
+        dom.styles.failed_imports.insert(url.to_owned());
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("rgb(255, 0, 0)".into()));
+}
+
+#[test]
+fn a_link_added_by_script_applies_only_when_loaded() {
+    start("<p>x");
+    let link = call(DOCUMENT, "createElement", &["link".into()])
+        .expect("link")
+        .object()
+        .expect("object");
+    set(link, "rel", "stylesheet".into());
+    set(link, "href", "late.css".into());
+    call(query("head"), "appendChild", &[Value::Object(link)]).expect("append");
+    let read = || {
+        let style = call(
+            WINDOW,
+            "getComputedStyle",
+            &[Value::Object(query("p")), Value::Null],
+        )
+        .expect("style")
+        .object()
+        .expect("object");
+        call(style, "getPropertyValue", &["row-gap".into()])
+    };
+    assert_eq!(read(), Ok("normal".into()));
+    dom(|dom| {
+        dom.styles
+            .linked
+            .insert(link, Some("p{row-gap:17px}".into()));
+        dom.renew_sheet(link);
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("17px".into()));
+}
+
+#[test]
+fn display_needs_a_clock_only_when_a_keyframe_changes_it() {
+    let input = "<input id=a>";
+    has_style(
+        "@keyframes reset{from{display:block}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["block"],
+    );
+    has_style(
+        "@keyframes reset{from{display:block}to{display:none}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["the Rust DOM has no computed display (the animation reset)"],
+    );
+}
+
+#[test]
+fn transition_times_keep_the_order_of_the_tracks() {
+    has_style(
+        "#a{transition:height .15s,margin 350ms ease -20ms}",
+        "<div id=a>",
+        "transition-duration transition-delay",
+        &["0.15s, 0.35s", "0s, -0.02s"],
+    );
+}
+
+#[test]
+fn an_arrow_acquires_the_popover_as_offset_parent_when_it_opens() {
+    start(
+        r#"<aside style="display:none;position:absolute"><div style="position:absolute"></div></aside>"#,
+    );
+    let popup = query("aside");
+    let arrow = query("div");
+    assert_eq!(get(arrow, "offsetParent"), Value::Null);
+    set(
+        get(popup, "style").object().expect("style"),
+        "display",
+        "block".into(),
+    );
+    assert_eq!(get(arrow, "offsetParent"), Value::Object(popup));
+    assert_eq!(get(popup, "offsetParent"), get(DOCUMENT, "body"));
+}
+
+#[test]
+fn static_ancestors_can_hold_both_absolute_and_fixed_boxes() {
+    for position in ["absolute", "fixed"] {
+        for (style, holds) in [
+            ("translate:10px", true),
+            ("rotate:0deg", true),
+            ("scale:1", true),
+            ("filter:blur(0px)", true),
+            ("backdrop-filter:blur(1px)", true),
+            ("perspective:20px", true),
+            ("content-visibility:auto", true),
+            ("transform-style:preserve-3d", true),
+            ("container-type:inline-size", false),
+            ("contain:paint", true),
+            ("contain:layout", true),
+            ("contain:content", true),
+            ("contain:size", false),
+            ("contain:style", false),
+            ("contain:inline-size", false),
+            ("will-change:opacity", false),
+            ("will-change:scroll-position", false),
+            ("will-change:contents", false),
+            ("will-change:top", false),
+            ("will-change:width", false),
+            ("will-change:filter", true),
+            ("will-change:opacity,transform", true),
+            ("will-change:position", position == "absolute"),
+            ("opacity:.5", false),
+            ("isolation:isolate", false),
+            ("clip-path:inset(0)", false),
+            ("mix-blend-mode:multiply", false),
+        ] {
+            start(&format!(
+                "<aside style='{style}'><div style='position:{position}'></div></aside>"
+            ));
+            let child = query("div");
+            let expected = if holds {
+                Some(query("aside"))
+            } else if position == "fixed" {
+                None
+            } else {
+                Some(query("body"))
+            };
+            assert_eq!(
+                dom(|d| d.offset_parent(child)).expect(style),
+                expected,
+                "{style} {position}"
+            );
+        }
+    }
+    start("<aside style='will-change:color'><div style='position:absolute'></div></aside>");
+    let child = query("div");
+    assert!(
+        dom(|d| d.offset_parent(child))
+            .expect_err("unmeasured")
+            .contains("will-change: color")
+    );
+}
+
+#[test]
+fn editor_transforms_that_need_no_reference_box() {
+    let body = "<div id=a></div>";
+    for (input, expected) in [
+        ("none", "none"),
+        ("translate(0)", "matrix(1, 0, 0, 1, 0, 0)"),
+        (
+            "scale(2,3) translate(4px,-2px)",
+            "matrix(2, 0, 0, 3, 8, -6)",
+        ),
+        ("translate(4px,-2px) scale(2)", "matrix(2, 0, 0, 2, 4, -2)"),
+    ] {
+        has_style(
+            &format!("#a{{transform:{input}}}"),
+            body,
+            "transform",
+            &[expected],
+        );
+    }
+    for input in ["translate(50%)", "rotate(10deg)"] {
+        assert!(
+            styles(&format!("#a{{transform:{input}}}"), body, "#a", "transform")[0]
+                .as_ref()
+                .is_err_and(|e| e.contains("computed transform"))
+        );
+    }
+}
+
+#[test]
+fn a_range_keeps_its_text_only_while_reachable() {
+    start("");
+    let range = call(DOCUMENT, "createRange", &[])
+        .expect("range")
+        .object()
+        .expect("id");
+    let text = call(DOCUMENT, "createTextNode", &["😀x".into()]).expect("node");
+    let id = text.object().expect("text id");
+    call(range, "setEnd", &[text.clone(), 3.0.into()]).expect("three UTF-16 units");
+    call(range, "setStart", &[text.clone(), 2.0.into()]).expect("after emoji");
+    assert_eq!(get(range, "commonAncestorContainer"), text);
+    assert!(
+        call(range, "setEnd", &[text, 4.0.into()])
+            .expect_err("past end")
+            .contains("IndexSizeError")
+    );
+    assert_eq!(left(&[range], &[range, id]), [range, id]);
+    assert!(left(&[], &[range, id]).is_empty());
 }
