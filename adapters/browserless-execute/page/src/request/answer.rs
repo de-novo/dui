@@ -148,6 +148,13 @@ pub enum Answer {
     Waiting(JsValue),
 }
 
+/// Reads the values of the host now. One whose first use ends with a used up stack is lost for good.
+pub fn prepare() {
+    FALLBACK.with(|_| ());
+    for flag in [&SERVED, &OBSERVING, &FAIL] {
+        on(flag);
+    }
+}
 fn on(flag: &'static wasm_bindgen::JsThreadLocal<JsValue>) -> bool {
     flag.with(JsValue::is_truthy)
 }

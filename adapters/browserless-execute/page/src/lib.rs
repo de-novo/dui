@@ -52,9 +52,9 @@ pub fn install_xhr() -> Output<()> {
     Ok(())
 }
 
-/// The calls of the page that did not come back. Outside of the page there are none, unless one
-/// trapped. The stack of this module can then be used up, so the host ends the run, not Rust.
-#[wasm_bindgen(js_name = unfinishedCalls)]
-pub fn unfinished_calls() -> u32 {
-    interface::entered()
+/// Whether a call of the page trapped. The stack of this module can then be used up, so the host ends
+/// the run, not Rust.
+#[wasm_bindgen(js_name = hasLostCall)]
+pub fn has_lost_call() -> bool {
+    interface::has_lost_call()
 }

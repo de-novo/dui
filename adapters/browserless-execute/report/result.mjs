@@ -1,5 +1,5 @@
 // The execution result: every piece of evidence, assembled and written once.
-import { unfinishedCalls } from '../network/xhr.mts';
+import { hasLostCall } from '../network/xhr.mts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultLocale, defaultTimezone, determinismSchemaVersion } from '../determinism.mts';
@@ -202,7 +202,7 @@ export function executionResult(dialog, progress) {
   };
 }
 export async function writeResult(result, last = true, file = out) {
-  if (unfinishedCalls()) endRun('host-code-failed', { name: 'HostCodeFailed', message: 'a call from the page did not come back' });
+  if (hasLostCall()) endRun('host-code-failed', { name: 'HostCodeFailed', message: 'a call from the page did not come back' });
   await memoryCheckpoint('output');
   result.memory = memoryEvidence();
   if (servedMode) result.served = { message: serverMessage(), unprovenMessage: unprovenMessage(), inputs: servedInputs(), failedScripts: failedScripts() };

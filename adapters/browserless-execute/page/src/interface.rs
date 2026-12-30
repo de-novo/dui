@@ -1,7 +1,7 @@
 //! Interfaces of the page (Web IDL §3.7). A `Proxy` hands `this` and `new.target` to Rust, and the
 //! page reads "[native code]" as the source of its functions, as it does in a browser.
 use crate::{Output, construct, fixed, function, get, host};
-use js_sys::{Array, Function, JsString, Object, Proxy, Reflect};
+use js_sys::{Array, Function, JsString, Object, Proxy, Reflect, WebAssembly::RuntimeError};
 use std::cell::{Cell, OnceCell, RefCell};
 use wasm_bindgen::prelude::*;
 
@@ -18,39 +18,55 @@ impl Call {
 
 const DEEPEST: u32 = 100;
 
-/// Calls of the page that have not returned. A trap leaves its call in here.
-struct Entered {
-    /// The call that was running before.
-    outer: usize,
-}
 thread_local! {
+    /// Calls of the page inside of each other.
     static ENTERED: Cell<u32> = const { Cell::new(0) };
+    static LOST: Cell<bool> = const { Cell::new(false) };
     /// The function of the running call, by its place in `TRAPS`.
     static RUNNING: Cell<usize> = const { Cell::new(0) };
     static TRAPS: RefCell<Vec<JsValue>> = const { RefCell::new(Vec::new()) };
     static CLASSES: OnceCell<Classes> = const { OnceCell::new() };
+    static NO_ARGUMENTS: Array = Array::new();
 }
-impl Entered {
-    /// A page that calls itself through us without end gets the error of an exhausted stack here.
-    /// Where the engine throws it, inside of this module, no code of ours could clean up.
-    fn new(trap: usize) -> Output<Self> {
-        if ENTERED.get() >= DEEPEST {
-            return Err(range_error("Maximum call stack size exceeded"));
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = Reflect, js_name = apply, catch)]
+    fn protect(run: &mut dyn FnMut(), this: &JsValue, args: &Array) -> Result<JsValue, JsValue>;
+}
+/// Runs a call of the page.
+///
+/// The page can use up the engine's stack, and then the engine throws in the middle of this module.
+/// The page gets that error, as it does from code of its own. No `RefCell` is borrowed while other
+/// code runs, so later calls work. A trap of this module is no such error: the host ends the run.
+fn enter(trap: usize, run: impl FnOnce() -> Output) -> Output {
+    let (depth, running) = (ENTERED.get(), RUNNING.get());
+    if depth >= DEEPEST {
+        return Err(range_error("Maximum call stack size exceeded"));
+    }
+    let (mut run, mut result) = (Some(run), None);
+    let mut call = || {
+        ENTERED.set(depth + 1);
+        RUNNING.set(trap);
+        result = run.take().map(|run| run());
+    };
+    let ended = NO_ARGUMENTS.with(|none| protect(&mut call, &JsValue::UNDEFINED, none));
+    // First of all, because every call to the engine can fail with a used up stack.
+    ENTERED.set(depth);
+    RUNNING.set(running);
+    if let Err(error) = ended {
+        if error.is_instance_of::<RuntimeError>() {
+            lose_call();
         }
-        ENTERED.set(ENTERED.get() + 1);
-        Ok(Self {
-            outer: RUNNING.replace(trap),
-        })
+        return Err(error);
     }
+    result.unwrap_or(Ok(JsValue::UNDEFINED))
 }
-impl Drop for Entered {
-    fn drop(&mut self) {
-        ENTERED.set(ENTERED.get() - 1);
-        RUNNING.set(self.outer);
-    }
+/// This module cannot go on. The host ends the run before it reports anything.
+pub fn lose_call() {
+    LOST.set(true);
 }
-pub fn entered() -> u32 {
-    ENTERED.get()
+pub fn has_lost_call() -> bool {
+    LOST.get()
 }
 
 /// The classes of the page as they are before its first script.
@@ -68,6 +84,7 @@ fn classes<T>(read: impl FnOnce(&Classes) -> T) -> T {
     CLASSES.with(|classes| read(classes.get().expect("the interfaces are installed")))
 }
 pub fn bind_classes() -> Output<()> {
+    ERRORS.with(|_| ());
     let window = host::window();
     let functions = get(function(&window, "Function")?.as_ref(), "prototype")?;
     let classes = Classes {
@@ -86,6 +103,8 @@ pub fn bind_classes() -> Output<()> {
 
 #[wasm_bindgen]
 extern "C" {
+    #[wasm_bindgen(thread_local_v2, js_name = Error)]
+    static ERRORS: JsValue;
     #[wasm_bindgen(js_namespace = Error, js_name = captureStackTrace, catch)]
     fn capture_stack(error: &JsValue, below: &JsValue) -> Result<(), JsValue>;
 }
@@ -101,7 +120,7 @@ fn thrown(error: Output) -> JsValue {
     error
 }
 fn begin_at_page(error: &JsValue, trap: &JsValue) -> Output<()> {
-    let errors = get(&js_sys::global(), "Error")?;
+    let errors = ERRORS.with(JsValue::clone);
     let (key, stack) = ("stackTraceLimit".into(), "stack".into());
     let limit = Reflect::get(&errors, &key)?;
     let shown = limit.as_f64().unwrap_or(10.0);
@@ -137,11 +156,9 @@ type Trap = dyn Fn(JsValue, JsValue, JsValue) -> Output;
 /// A handler of a `Proxy`. `run` gets what the engine passes after the target.
 fn trap(run: impl Fn(JsValue, JsValue) -> Output + 'static) -> JsValue {
     let place = TRAPS.with_borrow(Vec::len);
-    let function = Closure::<Trap>::new(move |_target, first, second| {
-        let _entered = Entered::new(place)?;
-        run(first, second)
-    })
-    .into_js_value();
+    let function =
+        Closure::<Trap>::new(move |_target, first, second| enter(place, || run(first, second)))
+            .into_js_value();
     TRAPS.with_borrow_mut(|traps| traps.push(function.clone()));
     function
 }
@@ -187,8 +204,9 @@ extern "C" {
 /// Runs `task` where the page's own microtasks run, in the order of the queue.
 pub fn microtask(task: impl FnOnce() -> Output<()> + 'static) {
     queue_microtask(&Closure::once_into_js(move || {
-        let _entered = Entered::new(usize::MAX)?;
-        task()
+        // No code of the page is running. A used up stack can have left a wrong depth.
+        ENTERED.set(0);
+        enter(usize::MAX, || task().map(|()| JsValue::UNDEFINED))
     }));
 }
 

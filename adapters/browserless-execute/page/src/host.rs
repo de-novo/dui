@@ -24,6 +24,7 @@ pub fn window() -> JsValue {
 /// and would then show a screen that no browser shows.
 pub fn watch_panics() {
     std::panic::set_hook(Box::new(|panic| {
+        crate::interface::lose_call();
         let message = panic.to_string();
         let fields = [
             ("name", "HostCodeFailed".into()),

@@ -3,7 +3,7 @@
 import { readArtifact, servedContentType } from '../host/artifacts.mjs';
 import { endRun } from '../host/memory.mts';
 import { servedMode } from '../host/options.mts';
-import { define, window as window2 } from '../host/sandbox.mjs';
+import { define, window } from '../host/sandbox.mjs';
 import { answerParts } from '../network/declared-answer.mts';
 import { localRequestFile } from '../network/fetch.mts';
 import { network } from '../network/ledger.mts';
@@ -19,6 +19,16 @@ import { MIMEType } from 'whatwg-mimetype';
 
 
 /**
+ * Whether a call of the page trapped. The stack of this module can then be used up, so the host ends
+ * the run, not Rust.
+ * @returns {boolean}
+ */
+export function hasLostCall() {
+    const ret = wasm.hasLostCall();
+    return ret !== 0;
+}
+
+/**
  * Installs the interfaces on the window of the document.
  */
 export function installXhr() {
@@ -26,16 +36,6 @@ export function installXhr() {
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
-}
-
-/**
- * The calls of the page that did not come back. Outside of the page there are none, unless one
- * trapped. The stack of this module can then be used up, so the host ends the run, not Rust.
- * @returns {number}
- */
-export function unfinishedCalls() {
-    const ret = wasm.unfinishedCalls();
-    return ret >>> 0;
 }
 function __wbg_get_imports() {
     const import0 = {
@@ -111,6 +111,24 @@ function __wbg_get_imports() {
         __wbg_answerParts_84888c5b43351236: function() { return handleError(function (arg0, arg1) {
             const ret = answerParts(arg0, arg1);
             return ret;
+        }, arguments); },
+        __wbg_apply_3a6dd72418843288: function() { return handleError(function (arg0, arg1, arg2, arg3) {
+            try {
+                var state0 = {a: arg0, b: arg1};
+                var cb0 = () => {
+                    const a = state0.a;
+                    state0.a = 0;
+                    try {
+                        return wasm_bindgen_0000000000000000___convert__closures_____invoke_______true_(a, state0.b, );
+                    } finally {
+                        state0.a = a;
+                    }
+                };
+                const ret = Reflect.apply(cb0, arg2, arg3);
+                return ret;
+            } finally {
+                state0.a = 0;
+            }
         }, arguments); },
         __wbg_apply_bfe2b07b146427e2: function() { return handleError(function (arg0, arg1, arg2) {
             const ret = arg0.apply(arg1, arg2);
@@ -241,6 +259,16 @@ function __wbg_get_imports() {
             const ret = ineligibleRemoteRequestReason(arg0, arg1);
             return ret;
         }, arguments); },
+        __wbg_instanceof_RuntimeError_bd5fef6c1f174756: function(arg0) {
+            let result;
+            try {
+                result = arg0 instanceof WebAssembly.RuntimeError;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
         __wbg_instanceof_Uint8Array_d7aeb0dcb3108fea: function(arg0) {
             let result;
             try {
@@ -418,6 +446,10 @@ function __wbg_get_imports() {
             const ret = arg0.startsWith(v0, arg3 >>> 0);
             return ret;
         },
+        __wbg_static_accessor_ERRORS_9d6d3bc124291e3f: function() {
+            const ret = Error;
+            return ret;
+        },
         __wbg_static_accessor_FAIL_5e70c54afecd1194: function() {
             const ret = requestsFail;
             return ret;
@@ -426,32 +458,16 @@ function __wbg_get_imports() {
             const ret = networkRules.fallback;
             return ret;
         },
-        __wbg_static_accessor_GLOBAL_THIS_003ee833af9699fc: function() {
-            const ret = typeof globalThis === 'undefined' ? undefined : globalThis;
-            return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
-        },
-        __wbg_static_accessor_GLOBAL_e4293fb22cbe77da: function() {
-            const ret = typeof global === 'undefined' ? undefined : global;
-            return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
-        },
         __wbg_static_accessor_OBSERVING_c7953d301d0634c0: function() {
             const ret = observingReplay;
             return ret;
-        },
-        __wbg_static_accessor_SELF_53bb20457401453d: function() {
-            const ret = typeof self === 'undefined' ? undefined : self;
-            return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
         },
         __wbg_static_accessor_SERVED_a933e3e4bf77114d: function() {
             const ret = servedMode;
             return ret;
         },
-        __wbg_static_accessor_WINDOW_b5e0810bfecb7feb: function() {
-            const ret = typeof window === 'undefined' ? undefined : window;
-            return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
-        },
         __wbg_static_accessor_WINDOW_fa222b448eeaa7d4: function() {
-            const ret = window2;
+            const ret = window;
             return ret;
         },
         __wbg_toStringTag_1bdd39ac5d866229: function() {
@@ -473,8 +489,8 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000003: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 9, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_0000000000000000___convert__closures_____invoke___core_6a51abefd5362b2___result__Result_____wasm_bindgen_0000000000000000___JsValue___true_);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 9, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_0000000000000000___convert__closures_____invoke___core_6a51abefd5362b2___result__Result_wasm_bindgen_0000000000000000___JsValue__wasm_bindgen_0000000000000000___JsValue___true_);
             return ret;
         },
         __wbindgen_generic_0000000000000004: function(arg0) {
@@ -503,11 +519,16 @@ function __wbg_get_imports() {
     };
 }
 
-function wasm_bindgen_0000000000000000___convert__closures_____invoke___core_6a51abefd5362b2___result__Result_____wasm_bindgen_0000000000000000___JsValue___true_(arg0, arg1) {
-    const ret = wasm.wasm_bindgen_0000000000000000___convert__closures_____invoke___core_6a51abefd5362b2___result__Result_____wasm_bindgen_0000000000000000___JsValue___true_(arg0, arg1);
-    if (ret[1]) {
-        throw takeFromExternrefTable0(ret[0]);
+function wasm_bindgen_0000000000000000___convert__closures_____invoke_______true_(arg0, arg1) {
+    wasm.wasm_bindgen_0000000000000000___convert__closures_____invoke_______true_(arg0, arg1);
+}
+
+function wasm_bindgen_0000000000000000___convert__closures_____invoke___core_6a51abefd5362b2___result__Result_wasm_bindgen_0000000000000000___JsValue__wasm_bindgen_0000000000000000___JsValue___true_(arg0, arg1) {
+    const ret = wasm.wasm_bindgen_0000000000000000___convert__closures_____invoke___core_6a51abefd5362b2___result__Result_wasm_bindgen_0000000000000000___JsValue__wasm_bindgen_0000000000000000___JsValue___true_(arg0, arg1);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
     }
+    return takeFromExternrefTable0(ret[0]);
 }
 
 function wasm_bindgen_0000000000000000___convert__closures_____invoke___wasm_bindgen_0000000000000000___JsValue__wasm_bindgen_0000000000000000___JsValue__wasm_bindgen_0000000000000000___JsValue__core_6a51abefd5362b2___result__Result_wasm_bindgen_0000000000000000___JsValue__wasm_bindgen_0000000000000000___JsValue___true_(arg0, arg1, arg2, arg3, arg4) {
