@@ -40,19 +40,41 @@ fn css_name(name: &str) -> String {
 /// values stay as given.
 fn written(name: &str, value: &str) -> String {
     const LENGTHS: &str = " top right bottom left width height min-width min-height max-width \
-        max-height margin padding inset gap ";
-    let is_length = LENGTHS.contains(&format!(" {name} "))
+        max-height margin padding inset gap clip flex-basis outline outline-width ";
+    const BORDERS: &str = " border border-top border-right border-bottom border-left ";
+    let is_length = [LENGTHS, BORDERS]
+        .iter()
+        .any(|names| names.contains(&format!(" {name} ")))
         || ["margin-", "padding-", "inset-"]
             .iter()
-            .any(|start| name.starts_with(start));
-    match (name, value) {
-        (_, "0") if is_length => "0px".into(),
+            .any(|start| name.starts_with(start))
+        || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
+    match name {
+        _ if is_length => lengths(value, u32::from(name == "clip")),
         // An integer has 32 bits.
-        ("z-index", _) if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
+        "z-index" if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
             i32::MAX.to_string()
         }
         _ => value.to_owned(),
     }
+}
+/// `0 auto` as `0px auto`. Only what stands inside of `depth` functions is a length: that of
+/// `rgb(0 0 0)` is not.
+fn lengths(value: &str, depth: u32) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut now = 0u32;
+    for part in value.split_inclusive([' ', ',', '(', ')', '/']) {
+        let token = part.trim_end_matches([' ', ',', '(', ')', '/']);
+        out.push_str(token);
+        if token == "0" && now == depth {
+            out.push_str("px");
+        }
+        let after = &part[token.len()..];
+        now += after.matches('(').count() as u32;
+        now = now.saturating_sub(after.matches(')').count() as u32);
+        out.push_str(after);
+    }
+    out
 }
 
 /// How many answers of `is_dropped` stay known. A script writes the same few again and again.

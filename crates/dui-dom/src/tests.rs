@@ -583,6 +583,25 @@ fn a_style_takes_no_value_that_its_property_does_not_have() {
     assert_eq!(get(style, "cssText"), text.into());
 }
 #[test]
+fn a_length_of_zero_gets_its_unit() {
+    start("<p></p>");
+    let Value::Object(style) = get(query("p"), "style") else {
+        panic!("no style")
+    };
+    for (name, given, written) in [
+        ("margin", "0 auto", "0px auto"),
+        ("border", "0", "0px"),
+        ("borderTop", "0 solid rgb(0 0 0)", "0px solid rgb(0 0 0)"),
+        ("borderRadius", "0 / 0 1px", "0px / 0px 1px"),
+        ("clip", "rect(0 0 0 0)", "rect(0px 0px 0px 0px)"),
+        ("width", "calc(0 * 1px)", "calc(0 * 1px)"),
+        ("lineHeight", "0", "0"),
+    ] {
+        set(style, name, given.into());
+        assert_eq!(get(style, name), written.into(), "{name}");
+    }
+}
+#[test]
 fn a_style_knows_the_parts_of_a_shorthand() {
     start("<p style='overflow: hidden; margin: -1px; border: 0; padding: 0 4px'></p>");
     let paragraph = query("p");
@@ -601,7 +620,7 @@ fn a_style_knows_the_parts_of_a_shorthand() {
     ] {
         assert_eq!(get(style, name), value.into(), "{name}");
     }
-    assert_eq!(get(style, "length"), Value::Number(31.0));
+    assert_eq!(get(style, "length"), Value::Number(27.0));
     assert_eq!(call(style, "item", &[1.0.into()]), Ok("overflow-y".into()));
 
     let text = |new: &[(&str, &str)]| {
