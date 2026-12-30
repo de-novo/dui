@@ -1,4 +1,4 @@
-The properties with the most cells whose pictures differ from Chrome's:
+The properties with the most cells that fail the comparison with Chrome:
 
 | Property | Cells |
 |---|---:|

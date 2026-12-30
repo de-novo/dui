@@ -1,4 +1,4 @@
-//! Derive the GPUI column from web cells, picture comparisons and host evidence.
+//! Derive the GPUI column from the verdicts of the web cells and host evidence.
 mod apple;
 pub(crate) mod apple_controls;
 pub(crate) mod apple_safe;
@@ -26,12 +26,6 @@ const NO_CHROME: &str = "Chrome cannot draw this value, so no picture of Chrome 
 const EQUALITY_ONLY: &str = "equality-only";
 const NO_PROOF: &str = "no-official-renderer-proof";
 
-#[derive(Deserialize)]
-struct Verdicts {
-    chrome: String,
-    options: Vec<String>,
-    pictures: BTreeMap<String, String>,
-}
 #[derive(Deserialize, Serialize, Default)]
 #[serde(deny_unknown_fields)]
 struct Proofs {
@@ -273,27 +267,13 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
     }
     unsupported(cell, NO_PROOF, format!("{NO_CHROME}; {}", notes.join("; ")))
 }
-// A generated check is a shell command. Keep a multi-word CSS value
-// in one filename when the command is pasted into a terminal.
-fn picture_filter(name: &str) -> String {
-    let file = format!("{name}.json");
-    if file
-        .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b"@._=-".contains(&b))
-    {
-        file
-    } else {
-        format!("'{}'", file.replace('\'', "'\\''"))
-    }
-}
-
 fn text<'a>(row: &'a Value, key: &str) -> Result<&'a str> {
     Ok(row[key]
         .as_str()
         .ok_or_else(|| format!("{}: no {key}", row["cell"]))?)
 }
 
-fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) -> Result<Row<'a>> {
+fn derive<'a>(cell: &'a str, web: &Value, proofs: &Proofs) -> Result<Row<'a>> {
     if cell.ends_with("=unresolved") {
         return Ok(unsupported(cell, "placeholder-only", UNRESOLVED));
     }
@@ -329,66 +309,31 @@ fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) 
             reason => return Err(format!("{cell}: no words for the web reason {reason}").into()),
         });
     }
-    let name = cell.replace('=', "--").replace(':', "@");
-    let verdict = verdicts
-        .pictures
-        .get(&name)
-        .ok_or_else(|| format!("no picture verdict for {cell}; run the comparison"))?;
-    if verdict == "equal" {
-        // A second proof does not move a native cell into the Chrome count.
-        // Require the Web verdict first so a missing or failed comparison
-        // cannot be hidden by a successful host picture.
-        let native = from_host(cell, proofs);
-        if native.status == "supported" {
-            return Ok(native);
-        }
-        return Ok(Row {
-            cell,
-            status: "supported",
-            mapping: Some(
-                "dui paints the cell's model as Chrome paints it through the web renderer".into(),
-            ),
-            fixture: web["fixture"].as_str().map(str::to_owned),
-            check: Some(format!(
-                "cargo run --locked -q -p dui-check --example gpui-pictures -- {} --filter {}",
-                verdicts.options.join(" "),
-                picture_filter(&name)
-            )),
-            reason: None,
-            detail: None,
-        });
+    // A second proof does not move a native cell into the Chrome count. The web verdict comes
+    // first, so a successful host picture cannot hide a failed comparison with Chrome.
+    let native = from_host(cell, proofs);
+    if native.status == "supported" {
+        return Ok(native);
     }
-    if verdict.starts_with("not drawn by Chrome") {
-        return Ok(unsupported(
-            cell,
-            NO_PROOF,
-            format!("Chrome cannot draw this model ({verdict})"),
-        ));
-    }
-    if let Some(reason) = verdict.strip_prefix("no picture: ") {
-        return Ok(unsupported(
-            cell,
-            "assertion-failed",
-            format!("dui draws no picture of this model: {reason}"),
-        ));
-    }
-    let reports = verdict
-        .strip_prefix("differs")
-        .filter(|s| s.starts_with("; "))
-        .unwrap_or_default();
-    Ok(unsupported(
+    Ok(Row {
         cell,
-        "assertion-failed",
-        format!("dui's picture of this model differs from Chrome's{reports}"),
-    ))
+        status: "supported",
+        mapping: Some(
+            "dui paints the cell's model as Chrome paints the cell's reference page".into(),
+        ),
+        fixture: Some(text(web, "fixture")?.to_owned()),
+        check: Some(text(web, "check")?.to_owned()),
+        reason: None,
+        detail: None,
+    })
 }
 
-fn write(rows: &[Row<'_>], verdicts: &Verdicts) -> Result {
+fn write(rows: &[Row<'_>]) -> Result {
     #[derive(Serialize)]
     struct Renderer {
         name: &'static str,
         version: &'static str,
-        environment: String,
+        environment: &'static str,
     }
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -416,11 +361,7 @@ fn write(rows: &[Row<'_>], verdicts: &Verdicts) -> Result {
     let renderer = Renderer {
         name: "GPUI (zed-industries/zed crates.io gpui)",
         version: "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
-        environment: format!(
-            "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with {} drawing the same models through the web renderer, {}; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json",
-            verdicts.chrome,
-            verdicts.options.join(" ")
-        ),
+        environment: "font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models; compared on Linux with Google Chrome drawing the reference page of each cell; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json, on macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1",
     };
     let column = Column {
         schema_version: 1,
@@ -463,18 +404,12 @@ fn validate(rows: &[Row<'_>]) -> Result {
     }
     if let Some(first) = stale.first() {
         return Err(format!(
-            "{} rows differ from the picture verdicts; run npm run generate:column, e.g. {first}",
+            "{} rows differ from the web verdicts and the host proofs; run npm run generate:column, e.g. {first}",
             stale.len()
         )
         .into());
     }
     Ok(())
-}
-
-fn verdicts() -> Result<Verdicts> {
-    Ok(serde_json::from_slice(&fs::read(
-        "adapters/render-gpui/fixtures/picture-verdicts.json",
-    )?)?)
 }
 
 fn inventory(web: &Value) -> Result<Vec<(&str, &Value)>> {
@@ -510,13 +445,12 @@ pub fn run(write_column: bool, list: bool) -> Result {
         return Ok(());
     }
     let proofs = verified_proofs(false)?;
-    let verdicts = verdicts()?;
     let mut rows = vec![];
     for (cell, entry) in items {
-        rows.push(derive(cell, entry, &verdicts, &proofs)?);
+        rows.push(derive(cell, entry, &proofs)?);
     }
     if write_column {
-        write(&rows, &verdicts)?
+        write(&rows)?
     } else {
         validate(&rows)?
     }
@@ -588,36 +522,8 @@ mod tests {
     }
 
     #[test]
-    fn picture_commands_keep_multiword_values_together() -> Result {
-        let verdicts = Verdicts {
-            chrome: "chrome".into(),
-            options: vec!["--line-height".into(), "24".into()],
-            pictures: BTreeMap::from([("style.display--block math".into(), "equal".into())]),
-        };
-        let row = derive(
-            "style.display=block math",
-            &json!({"status":"supported", "fixture":"demo"}),
-            &verdicts,
-            &Proofs::default(),
-        )?;
-        assert_eq!(
-            row.check.as_deref(),
-            Some(
-                "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.display--block math.json'"
-            )
-        );
-        assert_eq!(picture_filter("a'b"), r"'a'\''b.json'");
-        Ok(())
-    }
-
-    #[test]
     fn only_a_host_proves_a_cell_whose_picture_shows_no_effect() -> Result {
         let cell = "style.a=b";
-        let verdicts = Verdicts {
-            chrome: "chrome".into(),
-            options: Vec::new(),
-            pictures: BTreeMap::from([("style.a--b".into(), "equal".into())]),
-        };
         let host: Proofs = serde_json::from_value(json!({
             "hosts":{"uikit":{"host":"uikit","source":"SDK","options":[]}},
             "cells":{"uikit style.a=b":"shown in label"}
@@ -625,7 +531,7 @@ mod tests {
         let web = |reason: &str| json!({"status":"any","reason":reason,"detail":"why"});
         let row = |reason: &str, proofs: &Proofs| -> Result<_> {
             let web = web(reason);
-            let row = derive(cell, &web, &verdicts, proofs)?;
+            let row = derive(cell, &web, proofs)?;
             Ok((row.status, row.reason))
         };
         let none = Proofs::default();
@@ -639,69 +545,38 @@ mod tests {
     }
 
     #[test]
-    fn supported_requires_an_equal_picture() -> Result {
-        let mut verdicts = Verdicts {
-            chrome: "chrome".into(),
-            options: vec!["--line-height".into(), "24".into()],
-            pictures: BTreeMap::new(),
-        };
+    fn the_web_verdict_decides_a_cell_without_a_host() -> Result {
         let proofs = Proofs::default();
-        let web = json!({"status":"supported","fixture":"demo"});
+        let mut web = json!({"status":"supported","fixture":"demo","check":"cells --cell x"});
         let cell = "style.color:hover=red";
-        assert!(derive(cell, &web, &verdicts, &proofs).is_err());
-        let id = "style.color@hover--red";
-        verdicts.pictures.insert(id.into(), "equal".into());
-        let row = derive(cell, &web, &verdicts, &proofs)?;
+        let row = derive(cell, &web, &proofs)?;
         assert_eq!(row.status, "supported");
         assert_eq!(row.fixture.as_deref(), Some("demo"));
+        assert_eq!(row.check.as_deref(), Some("cells --cell x"));
+        web["check"].take();
+        assert!(derive(cell, &web, &proofs).is_err());
         assert_eq!(
-            row.check.as_deref(),
-            Some(
-                "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.color@hover--red.json"
-            )
-        );
-        verdicts
-            .pictures
-            .insert(id.into(), "differs; dui reports: color: odd".into());
-        let row = derive(cell, &web, &verdicts, &proofs)?;
-        assert_eq!(row.reason, Some("assertion-failed"));
-        assert!(
-            row.detail
-                .is_some_and(|s| s.ends_with("differs from Chrome's; dui reports: color: odd"))
-        );
-        assert_eq!(
-            derive("style.a=unresolved", &Value::Null, &verdicts, &proofs)?.reason,
+            derive("style.a=unresolved", &Value::Null, &proofs)?.reason,
             Some("placeholder-only")
         );
         Ok(())
     }
 
     #[test]
-    fn a_second_picture_keeps_the_native_proof_and_requires_both_checks() -> Result {
+    fn a_host_proof_is_counted_once_and_does_not_hide_a_failure() -> Result {
         let proofs: Proofs = serde_json::from_value(json!({
             "hosts":{"compose":{"host":"compose","source":"Compose","options":[]}},
             "cells":{"compose style.fontSynthesisStyle=none":"shown in style.synthesis (dark)"}
         }))?;
-        let mut verdicts = Verdicts {
-            chrome: "chrome".into(),
-            options: vec![],
-            pictures: BTreeMap::new(),
-        };
-        let web = json!({"status":"supported","fixture":"web"});
+        let web = json!({"status":"supported","fixture":"web","check":"cells"});
         let cell = "style.fontSynthesisStyle=none";
-        let id = "style.fontSynthesisStyle--none";
-        assert!(derive(cell, &web, &verdicts, &proofs).is_err());
-        verdicts.pictures.insert(id.into(), "equal".into());
-        let row = derive(cell, &web, &verdicts, &proofs)?;
+        let row = derive(cell, &web, &proofs)?;
         assert_eq!(
             serde_json::to_value(row)?,
             serde_json::to_value(from_host(cell, &proofs))?
         );
-        verdicts.pictures.insert(id.into(), "differs".into());
-        assert_eq!(
-            derive(cell, &web, &verdicts, &proofs)?.reason,
-            Some("assertion-failed")
-        );
+        let web = json!({"status":"unsupported","reason":"assertion-failed"});
+        assert_eq!(derive(cell, &web, &proofs)?.status, "unsupported");
         Ok(())
     }
 
@@ -721,12 +596,7 @@ mod tests {
             }
         }))?;
         let web = json!({"status":"unsupported","reason":NO_PROOF});
-        let verdicts = Verdicts {
-            chrome: String::new(),
-            options: vec![],
-            pictures: BTreeMap::new(),
-        };
-        let row = derive("style.a=x", &web, &verdicts, &proofs)?;
+        let row = derive("style.a=x", &web, &proofs)?;
         assert_eq!(row.status, "supported");
         assert_eq!(
             row.fixture.as_deref(),
@@ -765,12 +635,7 @@ mod tests {
         assert!(register(&mut proofs, false, gpui_style::Platform::MacOS).is_err());
         register(&mut proofs, false, gpui_style::Platform::Linux)?;
         let web = serde_json::json!({"status":"unsupported","reason":NO_PROOF});
-        let verdicts = Verdicts {
-            chrome: String::new(),
-            options: vec![],
-            pictures: BTreeMap::new(),
-        };
-        let row = derive(gpui_style::CELL, &web, &verdicts, &proofs)?;
+        let row = derive(gpui_style::CELL, &web, &proofs)?;
         assert_eq!(row.status, "supported");
         assert!(row.check.is_some_and(|s| s.ends_with("-- gpui-style")));
         assert_eq!(row.fixture.as_deref(), Some(gpui_style::FIXTURE));

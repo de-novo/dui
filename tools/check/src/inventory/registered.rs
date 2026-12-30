@@ -25,11 +25,6 @@ struct Table {
     cells: Vec<Cell>,
 }
 
-#[derive(Deserialize)]
-struct Pictures {
-    pictures: Map<String, String>,
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Example {
@@ -103,9 +98,7 @@ fn cells(path: &str, platform: &str) -> Result<Map<String, Cell>> {
 fn examples() -> Result<Map<String, Vec<Example>>> {
     let mut gpui = cells(facts::GPUI, "gpui")?;
     let web = cells(facts::WEB, "web")?;
-    let chrome: Pictures = serde_json::from_slice(&fs::read(facts::PICTURES)?)?;
     let mut result: Map<String, Vec<Example>> = Map::new();
-    let mut seen = Set::new();
     for (id, reference) in web {
         let paint = gpui
             .remove(&id)
@@ -113,17 +106,13 @@ fn examples() -> Result<Map<String, Vec<Example>>> {
         let (property, _) = id["style.".len()..]
             .split_once('=')
             .ok_or("Invalid cell name")?;
-        let encoded = id.replace('=', "--").replace(':', "@");
-        let chrome_equal = paint.status == "supported"
-            && reference.status == "supported"
-            && chrome.pictures.get(&encoded).is_some_and(|p| p == "equal");
-        if !seen.insert(encoded)
-            || (paint.status == "supported"
-                && paint
-                    .fixture
-                    .as_deref()
-                    .is_some_and(|f| f.starts_with("adapters/render-web/"))
-                && !chrome_equal)
+        let chrome_equal = paint.status == "supported" && reference.status == "supported";
+        if paint.status == "supported"
+            && paint
+                .fixture
+                .as_deref()
+                .is_some_and(|f| f.starts_with("adapters/render-web/"))
+            && !chrome_equal
         {
             return Err(format!("Inconsistent Chrome fixture for {id}").into());
         }
