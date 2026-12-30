@@ -3,6 +3,7 @@
 
 use super::developer_server::{Card, Server, Viewer, is_current, next};
 use serde_json::Value;
+use std::{fs, path::PathBuf, thread, time::Duration};
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Pictures</title></head><body><main></main>
 <img alt="first" src="/_image?href=http%3A%2F%2Felsewhere.test%2Fa.png&amp;w=40">
@@ -63,5 +64,53 @@ fn a_picture_made_on_request_is_drawn_and_follows_a_save() {
     server.save(Some(SCRIPT.to_owned()));
     let card = next(&viewer, "the saved picture shows", &card);
     let shown = [Some(drawing("blue")), Some(drawing("green"))];
+    assert_eq!(drawn(&viewer, &card), shown);
+}
+
+/// Fills the store of pictures to its limit with a file that was used just now. It takes no real
+/// space on the disk.
+fn fill_the_store(viewer: &Viewer) -> PathBuf {
+    let home = viewer.temporary().parent().expect("folder").join("home");
+    let blobs = home.join(".dui/cache/remote-resources/v1/blobs");
+    let held: u64 = fs::read_dir(&blobs)
+        .expect("the pictures of the page")
+        .map(|blob| blob.expect("picture").metadata().expect("size").len())
+        .sum();
+    let file = blobs.join("f".repeat(64));
+    let filled = fs::File::create(&file).expect("file");
+    let limit = dui_built_css::remote::MAX_CACHE_BYTES;
+    filled.set_len(limit - held).expect("size");
+    file
+}
+
+#[test]
+fn a_picture_that_finds_no_room_is_left_out_once_and_takes_nothing_away() {
+    let server = Server::default();
+    server.give("/", Some(PAGE.to_owned()));
+    server.give("/main.js", Some(SCRIPT.to_owned()));
+    server.give(FIRST, Some(drawing("red")));
+    server.give(SECOND, Some(drawing("green")));
+    let viewer = Viewer::over(&server, &[("index.html", PAGE), ("main.js", SCRIPT)]);
+    let card = viewer.until("the page shows", is_current);
+    let in_use = fill_the_store(&viewer);
+
+    server.give(FIRST, Some(drawing("yellow")));
+    server.save(Some(SCRIPT.to_owned()));
+    let card = next(&viewer, "the page shows without the picture", &card);
+    assert_eq!(drawn(&viewer, &card), [None, Some(drawing("green"))]);
+    assert!(viewer.picture(&card).contains("data-dui-image-not-kept"));
+    assert!(in_use.exists());
+
+    // The missing picture is no reason to run the page again.
+    server.wait_for_the_open_page();
+    let openings = server.openings();
+    thread::sleep(Duration::from_secs(3));
+    assert_eq!(server.openings(), openings);
+    assert_eq!(viewer.until("the page stays", is_current), card);
+
+    fs::remove_file(in_use).expect("room");
+    server.save(Some(format!("{SCRIPT}\n// saved again")));
+    let card = next(&viewer, "the picture shows", &card);
+    let shown = [Some(drawing("yellow")), Some(drawing("green"))];
     assert_eq!(drawn(&viewer, &card), shown);
 }
