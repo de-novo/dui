@@ -230,6 +230,18 @@ fn doctype(a: &[Value]) -> Answer {
     make(DOCUMENT, Kind::Doctype(parts))
 }
 
+/// HTML standard, "limited to only non-negative numbers": a greater number counts as 0.
+fn set_size(image: u32, name: &str, value: &Value) -> Answer {
+    let value = value.number();
+    let value = if value > f64::from(i32::MAX) {
+        0.0
+    } else {
+        value
+    };
+    dom(|dom| dom.set_attribute(image, name, value.to_string()))?;
+    Ok(Value::Undefined)
+}
+
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
     Member("Document", "createElement", "s*", Call, create),
@@ -290,6 +302,8 @@ pub const MEMBERS: &[Member] = &[
     // Nothing plays here, so no element has an error, and no page can make one.
     Member("HTMLMediaElement", "error", "", Get, |_, _| Ok(Value::Null)),
     Member("MediaError", "", "", New, |_, _| Err("TypeError: Illegal constructor".into())),
+    Member("HTMLImageElement", "width", "u", Set, |this, a| set_size(this, "width", &a[0])),
+    Member("HTMLImageElement", "height", "u", Set, |this, a| set_size(this, "height", &a[0])),
     Member("Image", "", "UU", New, |_, a| dom(|dom| {
         let id = dom.make_element(Element::new(HTML, None, "img"), DOCUMENT);
         for (name, value) in ["width", "height"].iter().zip(a) {

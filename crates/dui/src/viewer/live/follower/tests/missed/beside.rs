@@ -16,11 +16,23 @@ use std::{
 };
 
 const WORD: &str = "built";
+/// A picture that lacks the content of an element.
+const UNDRAWN: &str = r#"{"diagnostics":[{"code":"shadow-root-unresolved"}]}"#;
 
 /// A fresh page that loaded the part and is open. `check` gives it the next steps. The card waits
 /// for it until then.
 fn opened_beside(check: impl FnOnce(&Server, &Arc<FollowQueue>, &mut Follower<'_>)) {
-    let server = Server::start();
+    opened_beside_a("{}", "current", check);
+}
+
+/// The same with a `picture` that is called `settled` when it is what the server has.
+fn opened_beside_a(
+    picture: &'static str,
+    settled: &str,
+    check: impl FnOnce(&Server, &Arc<FollowQueue>, &mut Follower<'_>),
+) {
+    let mut server = Server::start();
+    server.picture = picture;
     let inner = server.viewed();
     let refused = Refused::default();
     let queue = Arc::new(FollowQueue::default());
@@ -29,7 +41,7 @@ fn opened_beside(check: impl FnOnce(&Server, &Arc<FollowQueue>, &mut Follower<'_
     let mut before = Follower::new(&inner, SCREEN, &generation, &cancel, &at_rest, &refused);
     assert!(takes(&mut before, server.settled(&queue, &[(PART, "1")])));
     assert!(takes(&mut before, PageStep::Opened(None, queue.batch())));
-    assert_eq!(condition(&before), "current");
+    assert_eq!(condition(&before), settled);
 
     let open = OpenPage::new();
     let mine = Cancel::new();
@@ -168,5 +180,24 @@ fn a_file_that_was_missed_before_does_not_open_the_page_again() {
         let known: ServedInputs = server.loaded(&[(PART, "2")]);
         assert!(page.take(PageStep::Listens(queue.batch()), &known));
         assert_eq!(condition(page), "current");
+    });
+}
+
+/// Without some content a card says `incomplete` in place of `current`. Both mean that the picture
+/// is what the server has now.
+#[test]
+fn a_picture_that_lacks_content_waits_for_the_answers_as_well() {
+    opened_beside_a(UNDRAWN, "incomplete", |server, queue, page| {
+        let listens = PageStep::Listens(queue.batch());
+        assert_eq!(condition_while_asked(server, page, listens), "checking");
+        assert_eq!(condition(page), "incomplete");
+    });
+    opened_beside_a(UNDRAWN, "incomplete", |server, queue, page| {
+        let says = Arc::clone(queue);
+        *server.meanwhile.lock().expect("what happens") = Some(Box::new(move || says.said(WORD)));
+        assert!(takes(page, PageStep::Listens(queue.batch())));
+        assert_eq!(condition(page), "checking");
+        assert!(takes(page, unchanged(queue, false)));
+        assert_eq!(condition(page), "incomplete");
     });
 }

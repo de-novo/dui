@@ -16,10 +16,12 @@ mod screens;
 mod selections;
 mod sources;
 mod turns;
+mod undrawn;
 mod views;
 
 pub(super) use page::sent_model;
 pub(super) use screens::ScreenSource;
+pub(super) use undrawn::undrawn;
 
 use crate::{
     served_changes::SharedTexts,

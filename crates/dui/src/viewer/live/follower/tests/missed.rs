@@ -36,6 +36,8 @@ type Happens = Box<dyn FnOnce() + Send>;
 #[derive(Clone)]
 struct Server {
     origin: Url,
+    /// The model of each picture.
+    picture: &'static str,
     files: Arc<Mutex<BTreeMap<String, String>>>,
     /// What happens once, when the next answer is fixed and not given yet.
     meanwhile: Arc<Mutex<Option<Happens>>>,
@@ -47,6 +49,7 @@ impl Server {
         let origin = format!("http://{}/", listener.local_addr().expect("address"));
         let server = Self {
             origin: Url::parse(&origin).expect("origin"),
+            picture: "{}",
             files: Arc::default(),
             meanwhile: Arc::default(),
         };
@@ -103,7 +106,7 @@ impl Server {
     /// The page came to a picture and has `loaded` these texts by now.
     fn settled(&self, queue: &FollowQueue, loaded: &[(&str, &str)]) -> PageStep {
         let outcome = Outcome {
-            picture: Ok((Arc::from(&b"{}"[..]), json!({}))),
+            picture: Ok((Arc::from(self.picture.as_bytes()), json!({}))),
             inputs: self.loaded(loaded),
             refused: Vec::new(),
             failed: Vec::new(),
