@@ -110,9 +110,12 @@ impl UiLang {
     /// The words for a card that is too narrow for the notice.
     pub fn short_notice(self, notice: &LiveNotice) -> Option<&'static str> {
         let title = notice.short_title()?;
+        let incomplete = matches!(notice, LiveNotice::Incomplete(_));
         Some(match self {
             Self::En => title,
+            Self::Ko if incomplete => "불완전",
             Self::Ko => "미완성",
+            Self::ZhCn if incomplete => "不完整",
             Self::ZhCn => "未完成",
         })
     }
@@ -124,6 +127,7 @@ impl UiLang {
             (Self::Ko, LiveNotice::Loading) => "이전 화면: 불러오는 중",
             (Self::Ko, LiveNotice::Measuring) => "미완성: 크기 계산 중",
             (Self::Ko, LiveNotice::Partial(_)) => "미완성: 일부가 빠짐",
+            (Self::Ko, LiveNotice::Incomplete(_)) => "불완전: 내용이 빠짐",
             (Self::Ko, LiveNotice::Opening(_)) => "아직 여는 중",
             (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
             (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
@@ -135,6 +139,7 @@ impl UiLang {
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
             (Self::ZhCn, LiveNotice::Measuring) => "未完成：仍在计算尺寸",
             (Self::ZhCn, LiveNotice::Partial(_)) => "未完成：缺少一部分",
+            (Self::ZhCn, LiveNotice::Incomplete(_)) => "不完整：缺少内容",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
             (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
@@ -184,7 +189,9 @@ impl UiLang {
             ],
             _ => return notice.reason().to_vec(),
         };
-        words.to_vec()
+        // Behind the words about the limit stand the elements whose content is missing.
+        let missing = notice.reason().iter().skip(words.len());
+        words.iter().chain(missing).cloned().collect()
     }
 
     /// How many elements of a screen changed, as its badge says it.
@@ -615,6 +622,7 @@ mod tests {
             LiveNotice::Loading,
             LiveNotice::Measuring,
             LiveNotice::Partial(Vec::new()),
+            LiveNotice::Incomplete(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
@@ -655,6 +663,16 @@ mod tests {
             };
             language.live_reason(&notice).swap_remove(0)
         };
+        let missing = LiveNotice::TimeLimit {
+            seconds: 10,
+            picture: StandIn::Old,
+            reason: ["1", "2", "3", "4", "<x-card>"].map(str::to_owned).to_vec(),
+        };
+        for language in [UiLang::En, UiLang::Ko, UiLang::ZhCn] {
+            let reason = language.live_reason(&missing);
+            assert_eq!(reason.len(), 5);
+            assert_eq!(reason[4], "<x-card>", "the missing content is named");
+        }
         assert_eq!(first(UiLang::En, StandIn::Old), "the words of the server");
         assert_eq!(
             first(UiLang::Ko, StandIn::Old),

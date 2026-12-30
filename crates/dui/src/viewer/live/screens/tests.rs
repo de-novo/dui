@@ -488,6 +488,50 @@ fn a_page_that_computes_for_long_is_not_called_current() {
 }
 
 #[test]
+fn a_picture_without_the_content_of_an_element_is_not_called_current() {
+    let reference = include_str!("../../../../../../fixtures/source-model/model.json");
+    let mut model: Value = serde_json::from_str(reference).expect("model");
+    let root = &mut model["components"][0]["root"];
+    root["tag"] = json!("x-card");
+    root["shadowRoot"] = json!({"version": 1, "mode": "open", "slotAssignment": "named",
+        "projection": "omitted", "omittedCause": "unsupported"});
+    model["diagnostics"] = json!([{"code": "shadow-root-unresolved", "message": "a card"}]);
+    let missing = "<x-card>: its content is missing";
+    assert_eq!(super::super::undrawn(&model).as_deref(), Some(missing));
+    // A model that nobody can read does not count as complete either.
+    let unreadable = json!({"diagnostics": model["diagnostics"]});
+    assert!(super::super::undrawn(&unreadable).is_some());
+
+    let mut screens = screens();
+    let mut drawn = outcome(Ok(()), &[("/b", Some("2"))]);
+    // The viewers get the styles of a model in tables.
+    let sent = super::super::sent_model(model).expect("sent model");
+    assert!(String::from_utf8_lossy(&sent).contains("sharedStyles"));
+    let sent: Arc<[u8]> = sent.into();
+    drawn.picture = Ok((Arc::clone(&sent), Value::Null));
+    screens.finish("b", drawn, 5);
+    let said = |screens: &Screens, since| screens.report(Some(since)).swap_remove(0);
+    assert_eq!(said(&screens, 4)["condition"], "incomplete");
+    assert_eq!(said(&screens, 4)["reason"], missing);
+    screens.finish("b", outcome(Ok(()), &[("/b", Some("3"))]), 6);
+    assert_eq!(said(&screens, 5)["condition"], "current");
+    assert_eq!(said(&screens, 5)["reason"], Value::Null);
+
+    // Sizes that did not agree matter more: the picture is not final. The viewer adds what is
+    // missing in it.
+    let mut open = outcome(Ok(()), &[("/b", Some("4"))]);
+    open.picture = Ok((sent, json!({"partial": true})));
+    screens.finish("b", open, 7);
+    assert_eq!(said(&screens, 6)["condition"], "failed");
+    let reason = said(&screens, 6)["reason"].clone();
+    assert!(
+        reason
+            .as_str()
+            .is_some_and(|reason| reason.contains("did not agree"))
+    );
+}
+
+#[test]
 fn a_kept_page_opens_again_while_it_is_right() {
     let is_drawn = |screens: &Screens| screens.kept("b").map(|(_, is_drawn)| is_drawn);
     let mut screens = styled(false);
