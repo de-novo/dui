@@ -189,7 +189,7 @@ export type RowSpec = Omit<CellRow, "value" | "contrast" | "keywordContrast"> & 
 };
 
 /** A row whose CSS is one property of the same meaning. */
-export function row(spec: RowSpec, cssName?: string): CellRow {
+export function row(spec: RowSpec): CellRow {
   return {
     ...spec,
     value: value(spec.value),
@@ -208,5 +208,5 @@ export function simple(
   spec: Omit<RowSpec, "css"> & { words?: Record<string, string> },
 ): CellRow {
   const { words, ...rest } = spec;
-  return row({ ...rest, css: plain(cssName, words) }, cssName);
+  return row({ ...rest, css: plain(cssName, words) });
 }
