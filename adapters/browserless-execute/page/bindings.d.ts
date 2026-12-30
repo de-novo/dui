@@ -42,3 +42,44 @@ export declare function waitForAnswer(
   entry: NetworkFact,
   signal: AbortSignal | null | undefined,
 ): Promise<never>;
+
+type SheetDecision = {
+  outcome: "accepted" | "refused" | "unknown";
+  contentType?: string;
+  reason?: string;
+};
+export declare function absoluteRequestUrl(url: string): string | null;
+export declare function bindWindowForResources(window: Window): void;
+export declare function crossOriginUrl(url: string): boolean;
+export declare function documentBaseUrl(): string;
+export declare function executedOrigin(): string;
+export declare function fetchLocal(
+  url: string,
+  exactRoot: boolean,
+  destination?: string,
+): string | null;
+export declare function linkedSheetText(
+  node: Element,
+  sheet: CSSStyleSheet | null,
+): { status: string; source: string; cssText?: string; [field: string]: unknown };
+export declare function remoteResourceEntry(url: string): any;
+export declare function resolveLocal(
+  url: string,
+  exactRoot?: boolean,
+  destination?: string,
+  ask?: (url: string, destination: string) => { file: string } | null,
+): string | null;
+export declare function resourceEntry(url: string): any;
+export declare function sheetHasChanged(
+  original: object | undefined,
+  written: boolean,
+  disabled: boolean,
+  first: object | undefined,
+  now: object,
+): boolean;
+export declare function stylesheetFetchOwner(element: Element): boolean;
+export declare function stylesheetResponseDecision(
+  file: string,
+  href: string,
+  document: Document,
+): SheetDecision;

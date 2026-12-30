@@ -3,8 +3,9 @@
 use super::{
     facts::{Facts, is},
     rules::{Entity, Entry, Known, Mode, default_content_type, entity, known},
+    served,
 };
-use crate::{Output, field, fixed, get, object, text::text};
+use crate::{Output, field, fixed, get, text::text};
 use js_sys::{Array, JsString, Object, Reflect, Uint8Array};
 use wasm_bindgen::prelude::*;
 
@@ -12,11 +13,6 @@ use wasm_bindgen::prelude::*;
 extern "C" {
     #[wasm_bindgen(thread_local_v2, js_name = state)]
     static STATE: JsValue;
-}
-#[wasm_bindgen(raw_module = "../network/served-resources.mts")]
-extern "C" {
-    #[wasm_bindgen(js_name = resourceEntry, catch)]
-    fn resource_entry(url: &JsString, facts: &JsValue) -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -104,15 +100,7 @@ pub struct Declared {
 impl Declared {
     /// A request of a script comes with its facts.
     pub fn find(url: &JsString, facts: Option<&Facts>) -> Output<Self> {
-        let asked = match facts {
-            Some(facts) => {
-                let mut fields = vec![("method", facts.method.clone().into())];
-                fields.extend(facts.graphql.fields());
-                object(&fields)?.into()
-            }
-            None => JsValue::NULL,
-        };
-        let entry = resource_entry(url, &asked)?;
+        let entry = served::answer(url, facts)?;
         let known = known(facts.is_some(), MODE.with(|mode| *mode), kind_of(&entry));
         Ok(Self { known, entry })
     }

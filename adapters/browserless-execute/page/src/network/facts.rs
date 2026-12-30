@@ -1,7 +1,8 @@
 //! The facts of a request that decide whether a recorded answer may be used.
 use super::{
-    executed_origin, is_same,
+    is_same,
     rules::{self, BODY_LIMIT, Part, QUERY_FIELDS, Query, Replay},
+    served,
 };
 use crate::{
     Output, call, field, fixed, get, interface, object,
@@ -123,7 +124,7 @@ impl Facts {
         };
         let protocol = url.protocol();
         let http = is(&protocol, "http:") || is(&protocol, "https:");
-        let same_origin = is_same(&url.origin(), &executed_origin()?);
+        let same_origin = is_same(&url.origin(), &served::executed_origin());
         let credentials = self.explicit && is(&self.credentials, "include");
         Ok(self.replay(http, same_origin, credentials).refusal())
     }

@@ -6,11 +6,11 @@ use crate::{
     Output, field, fixed, get, host,
     interface::{self, type_error},
     network::{
-        absolute_url,
         declared::{Declared, kind_of, resources},
         facts::{Asked, Body, Facts, Graphql, Read, graphql, option},
         record::{self, record},
         rules::{Entry, Inline, Known},
+        served::absolute_url,
         stored::{self, Stored},
     },
     object,

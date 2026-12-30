@@ -53,11 +53,16 @@ fn object(fields: &[(&'static str, JsValue)]) -> Output<Object> {
     Ok(object)
 }
 
+/// The document asks for its first files before anything is installed.
+#[wasm_bindgen(start)]
+pub fn start() {
+    host::watch_panics();
+}
+
 /// Installs `fetch` on the window of the document, before the first call of any interface.
 #[wasm_bindgen(js_name = installFetch)]
 pub fn install_fetch(host: host::Host) -> Output<()> {
     host::bind(host);
-    host::watch_panics();
     interface::bind_classes()?;
     network::prepare();
     fetch::install()

@@ -10,7 +10,7 @@ use crate::{
     handlers::handler_attributes,
     host,
     interface::{self, Call, Interface, exception, fire, fire_progress, type_error},
-    network::{absolute_url, declared::Parts, record},
+    network::{declared::Parts, record, served::absolute_url},
     text::{encoded_length, number_or_zero, text, units, unsigned},
 };
 use answer::Answer;

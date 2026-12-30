@@ -1,17 +1,18 @@
 //! What the files of the host use of the requests.
 use crate::{
-    Output, call, fetch, fixed,
+    Output, call, fetch, field, fixed,
     interface::guarded,
     network::{
         declared::{self, Declared},
         facts::{Asked, Facts, Read},
         record,
         rules::{Known, element_request},
-        stored,
+        served::{self, Server},
+        sheets, stored, stylesheet_owner,
     },
     object,
 };
-use js_sys::{Array, JsString, Object, Promise};
+use js_sys::{Array, Function, JsString, Object, Promise};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(js_name = isWrittenAnswer)]
@@ -104,4 +105,83 @@ pub fn pending_remote_request(
     reason: &JsValue,
 ) -> Output<Object> {
     guarded(|| record::waits(kind, url, &Facts::from_object(facts)?, reason))
+}
+
+/// The document has its window now.
+#[wasm_bindgen(js_name = bindWindowForResources)]
+pub fn bind_window_for_resources(window: JsValue) {
+    served::bind_window(window);
+}
+#[wasm_bindgen(js_name = documentBaseUrl)]
+pub fn document_base_url() -> Output {
+    guarded(served::document_base)
+}
+#[wasm_bindgen(js_name = absoluteRequestUrl)]
+pub fn absolute_request_url(url: &JsValue) -> Output {
+    guarded(|| Ok(served::absolute_url(url)?.into()))
+}
+#[wasm_bindgen(js_name = executedOrigin)]
+pub fn executed_origin() -> Output {
+    guarded(|| Ok(served::executed_origin()))
+}
+#[wasm_bindgen(js_name = crossOriginUrl)]
+pub fn cross_origin_url(url: &JsValue) -> Output<bool> {
+    guarded(|| Ok(served::is_cross_origin(url)))
+}
+/// Undefined without exactly one answer of the state.
+#[wasm_bindgen(js_name = resourceEntry)]
+pub fn resource_entry(url: &JsValue) -> Output {
+    guarded(|| served::answer(url, None))
+}
+#[wasm_bindgen(js_name = remoteResourceEntry)]
+pub fn remote_resource_entry(url: &JsValue) -> Output {
+    guarded(|| served::recorded(url))
+}
+/// The file at an address, or null. `ask` stands in for the running server.
+#[wasm_bindgen(js_name = resolveLocal)]
+pub fn resolve_local(
+    url: &JsValue,
+    exact: Option<bool>,
+    destination: &JsValue,
+    ask: Option<Function>,
+) -> Output {
+    guarded(|| {
+        let server = ask.as_ref().map_or(Server::Known, Server::By);
+        served::file(url, exact == Some(true), destination, server)
+    })
+}
+/// The file an element of the page fetches: a running server is asked again for it.
+#[wasm_bindgen(js_name = fetchLocal)]
+pub fn fetch_local(url: &JsValue, exact: bool, destination: &JsValue) -> Output {
+    guarded(|| served::file(url, exact, destination, Server::Again))
+}
+/// The document fetches a style sheet only for a `link`, or for the imports of a `style`.
+#[wasm_bindgen(js_name = stylesheetFetchOwner)]
+pub fn stylesheet_fetch_owner(element: &JsValue) -> Output<bool> {
+    guarded(|| {
+        let name = field(element, "localName")?.as_string();
+        Ok(name.is_some_and(|name| stylesheet_owner(&name)))
+    })
+}
+#[wasm_bindgen(js_name = stylesheetResponseDecision)]
+pub fn stylesheet_response_decision(
+    file: &JsValue,
+    href: &JsString,
+    document: &JsValue,
+) -> Output<Object> {
+    guarded(|| sheets::decide(file, href, document))
+}
+#[wasm_bindgen(js_name = linkedSheetText)]
+pub fn linked_sheet_text(node: &JsValue, sheet: &JsValue) -> Output<Object> {
+    guarded(|| sheets::linked(node, sheet))
+}
+#[wasm_bindgen(js_name = sheetHasChanged)]
+pub fn sheet_has_changed(
+    original: &JsValue,
+    written: bool,
+    disabled: bool,
+    first: &JsValue,
+    now: &JsValue,
+) -> Output<bool> {
+    guarded(|| sheets::has_changed(original, written, disabled, first, now))
 }

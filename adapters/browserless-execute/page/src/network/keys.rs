@@ -1,7 +1,6 @@
 //! The URL parser supplies href, pathname and search separately. The input
 //! spelling remains available when parsing fails. Missing and ambiguous
 //! answers both advance to the next key.
-use super::address::recorded_key;
 
 #[derive(Clone, Copy)]
 pub struct Parsed<'a> {
@@ -49,13 +48,6 @@ pub fn select<T, I: IntoIterator<Item = T>>(
         }
     }
     unique(raw)
-}
-
-/// A remote recording has a single fragment-free absolute key. It never
-/// falls back to a path or the raw source spelling.
-pub fn recording<T>(parsed: Option<Parsed<'_>>, own: impl FnOnce(&str) -> Option<T>) -> Option<T> {
-    let url = parsed?;
-    own(recorded_key(url.protocol, url.href)?)
 }
 
 #[cfg(test)]
@@ -109,20 +101,12 @@ mod tests {
         assert_eq!(select("", None, |_| [0]), None);
     }
     #[test]
-    fn recordings_and_declared_resources_use_distinct_keys() {
-        assert_eq!(
-            recording(Some(URL), |key| Some(key.to_owned())),
-            Some("https://a.test/data?v=1".into())
-        );
+    fn a_blob_address_has_no_key() {
         let blob = Parsed {
             protocol: "blob:",
             ..URL
         };
-        assert_eq!(
-            select("raw", Some(blob), |_| -> Vec<u8> { panic!("blob lookup") }),
-            None
-        );
-        assert_eq!(recording::<u8>(Some(blob), |_| panic!("blob lookup")), None);
-        assert_eq!(recording::<u8>(None, |_| panic!("invalid URL")), None);
+        let picked = select("raw", Some(blob), |_| -> Vec<u8> { panic!("blob lookup") });
+        assert_eq!(picked, None);
     }
 }

@@ -210,7 +210,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
     use scheduler::{Change, Stage};
     let mut worker = serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
-        "network": {"local":network::LOCAL,"links":network::LINKS},
+        "network": {"links":network::LINKS},
         "errorEvents": codes(error::CODES),
         "options": {
             "keys": options::keys(),

@@ -1,11 +1,10 @@
 //! What answers a request without the state: a file of the build, or a recorded public response.
 use super::{
     declared::requests_fail,
-    executed_origin,
-    facts::{Facts, Url, is},
-    is_same,
+    facts::{Facts, is},
     record::{self, record},
     rules::{Rest, rest},
+    served::{self, Server},
 };
 use crate::{Output, fixed, get, object};
 use js_sys::{JsString, Object, Uint8Array};
@@ -28,19 +27,12 @@ extern "C" {
     #[wasm_bindgen(js_name = readArtifact, catch)]
     fn read_artifact(file: &JsValue) -> Result<Uint8Array, JsValue>;
     #[wasm_bindgen(js_name = servedContentType, catch)]
-    fn content_type(file: &JsValue) -> Result<JsValue, JsValue>;
+    pub fn content_type(file: &JsValue) -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen(raw_module = "../network/public-files.mts")]
 extern "C" {
     #[wasm_bindgen(js_name = publicFile, catch)]
     fn public_file(url: &JsString) -> Result<JsValue, JsValue>;
-}
-#[wasm_bindgen(raw_module = "../network/served-resources.mts")]
-extern "C" {
-    #[wasm_bindgen(js_name = remoteResourceEntry, catch)]
-    fn remote_entry(url: &JsString) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(js_name = resolveLocal, catch)]
-    fn resolve_local(url: &JsString) -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen(raw_module = "node:fs")]
 extern "C" {
@@ -78,7 +70,7 @@ pub fn local_file(url: &JsString, facts: &Facts) -> Output<Option<JsValue>> {
     if served() {
         return public_file(url).map(|file| (!file.is_null()).then_some(file));
     }
-    let known = resolve_local(url)
+    let known = served::file(url, false, &JsValue::UNDEFINED, Server::Known)
         .ok()
         .filter(|file| file.is_truthy() && stat(file).is_ok_and(|stats| stats.is_file()));
     Ok(known)
@@ -97,13 +89,6 @@ pub fn content_of(file: &JsValue, url: &JsString) -> Output<Content> {
         url: url.into(),
     })
 }
-pub fn is_cross_origin(url: &JsString) -> Output<bool> {
-    match Url::new(url) {
-        Ok(url) => Ok(!is_same(&url.origin(), &executed_origin()?)),
-        Err(_) => Ok(false),
-    }
-}
-
 /// Finds the answer and records it. The page has not seen anything of it yet.
 pub fn find(kind: &JsValue, url: &JsString, facts: &Facts) -> Output<Stored> {
     if let Some(file) = local_file(url, facts)? {
@@ -129,7 +114,7 @@ pub fn find(kind: &JsValue, url: &JsString, facts: &Facts) -> Output<Stored> {
     };
     let refusal = facts.refusal_at(url)?;
     let same_only = is(&facts.mode, "same-origin");
-    let cross = same_only && is_cross_origin(url)?;
+    let cross = same_only && served::is_cross_origin(url);
     let unknown = "no recorded remote response";
     match rest(
         refusal.is_some(),
@@ -154,7 +139,7 @@ pub fn find(kind: &JsValue, url: &JsString, facts: &Facts) -> Output<Stored> {
             Ok(Stored::NetworkError)
         }
         Rest::Recording => {
-            let remote = remote_entry(url)?;
+            let remote = served::recorded(url)?;
             if remote.is_falsy() {
                 return waits(&fixed(unknown));
             }
@@ -176,7 +161,7 @@ fn recorded(
         ("initiator", kind.clone()),
         ("mode", facts.mode.clone().into()),
         ("credentialsMode", facts.credentials.clone().into()),
-        ("origin", executed_origin()?),
+        ("origin", served::executed_origin()),
     ])?;
     let decision = cors_decision(remote, url, &asked)?;
     let (outcome, reason) = (get(&decision, "outcome")?, get(&decision, "reason")?);

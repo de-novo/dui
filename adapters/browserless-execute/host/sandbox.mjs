@@ -16,7 +16,6 @@ import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mts';
 import { fixEventTimes } from '../time/instant-host.mts';
 import { fixHardware } from './hardware.mts';
-import './page-objects.mts';
 import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mts';
 import { installRangeInput, bindRangeInput } from './range-input.mts';

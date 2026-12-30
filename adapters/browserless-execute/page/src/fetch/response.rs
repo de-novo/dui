@@ -6,7 +6,8 @@ use crate::{
         declared::{Parts, parts},
         facts::is,
         is_same,
-        stored::{Content, is_cross_origin},
+        served::is_cross_origin,
+        stored::Content,
     },
     object,
 };
@@ -82,7 +83,7 @@ pub fn of_written(
     mode: Option<&JsString>,
     head: bool,
 ) -> Output {
-    let cross = is_cross_origin(url)?;
+    let cross = is_cross_origin(url);
     if cross && mode.is_some_and(|mode| is(mode, "no-cors")) {
         return opaque();
     }

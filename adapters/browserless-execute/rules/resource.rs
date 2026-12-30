@@ -6,9 +6,9 @@ mod observations;
 mod resources;
 #[path = "../network/routing.rs"]
 mod routing;
-use super::{network, utf16};
+use super::utf16;
 use observations::{Outcome, Replay, ServedInputs};
-use resources::{address, declared, headers};
+use resources::{address, headers, path};
 use routing::Route;
 use std::{cell::RefCell, fmt::Write};
 
@@ -51,76 +51,13 @@ pub extern "C" fn dui_resource_family() -> u32 {
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_resource_relative() -> i32 {
-    input(|s| address::relative_path(s).map_or(-1, |p| result(&p) as i32))
+    input(|s| path::relative_path(s).map_or(-1, |p| result(&p) as i32))
 }
 
-// Whether a recording can answer this address. The host keeps the address and
-// removes its fragment, because an inline image can be many megabytes long.
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_recording(blob: bool) -> bool {
-    declared::recording(
-        Some(declared::Parsed {
-            href: "",
-            protocol: if blob { "blob:" } else { "" },
-            pathname: "",
-            search: "",
-            same_origin: false,
-        }),
-        |_| Some(()),
-    )
-    .is_some()
-}
-
-// Which spellings to look up, in precedence order: `h` is the absolute address,
-// `p` its path, `pq` its path with the query and `r` the raw input. Only these
-// names cross, so the host never copies the address itself.
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_keys(
-    parsed: bool,
-    blob: bool,
-    query: bool,
-    same_origin: bool,
-) -> usize {
-    let url = parsed.then_some(declared::Parsed {
-        protocol: if blob { "blob:" } else { "" },
-        href: "h",
-        pathname: "p",
-        search: if query { "q" } else { "" },
-        same_origin,
-    });
-    let mut keys = Vec::new();
-    declared::select("r", url, |key| {
-        keys.push(key.to_owned());
-        None::<()>
-    });
-    result(&keys.join(" "))
-}
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_resource_headers() -> usize {
     input(|s| result(headers::request_headers(s)[0].1))
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_sheet_owner() -> bool {
-    input(headers::stylesheet_owner)
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_sheet(known: bool, css: bool) -> usize {
-    input(|s| {
-        let mut fields = s.splitn(4, '\0');
-        let mode = fields.next();
-        let mime = fields.next().filter(|_| known);
-        let file = fields.next().unwrap_or_default();
-        let href = fields.next().unwrap_or_default();
-        let info = headers::sheet(href, file, mime, css, || mode, network::stylesheet_known)
-            .expect("stylesheet decision");
-        result(&format!(
-            "{}\0{}",
-            info.outcome,
-            info.reason.unwrap_or_default()
-        ))
-    })
-}
-
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_resource_note() {
     input(|s| {
