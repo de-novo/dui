@@ -102,6 +102,7 @@ impl StartingAnswers {
             },
             options: layout_options(request.expand_options?, &plan.context, plan.color_scheme),
             model_path: request.model_path.to_owned(),
+            replies: Default::default(),
         }))
     }
 }

@@ -11,6 +11,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// How many documents are kept with the sizes that an observer was told.
+const DELIVERIES: usize = 16;
+
 /// The layout that answers one execution while it runs.
 pub(super) struct LiveLayout<'l, 'm> {
     pub(super) context: &'l ProbeContext,
@@ -52,7 +55,7 @@ impl LiveLayout<'_, '_> {
 /// the same model, viewport and font session.
 pub(super) struct LiveReplies {
     rectangles: BTreeMap<[u8; 32], Option<Value>>,
-    last_delivery: Option<([u8; 32], Value)>,
+    deliveries: BTreeMap<[u8; 32], Value>,
     pub(super) compact_documents: bool,
 }
 
@@ -60,7 +63,7 @@ impl LiveReplies {
     pub(super) fn new() -> Self {
         Self {
             rectangles: BTreeMap::new(),
-            last_delivery: None,
+            deliveries: BTreeMap::new(),
             compact_documents: true,
         }
     }
@@ -72,9 +75,8 @@ impl LiveReplies {
         compact_retry: bool,
         measure: impl FnOnce() -> Option<Value>,
     ) -> Option<Value> {
-        let document = serde_json::to_vec(snapshot).ok()?;
-        let compact = document.len() <= 524_288;
-        let key: [u8; 32] = Sha256::digest(document).into();
+        let (key, size) = document_key(snapshot)?;
+        let compact = size <= 524_288;
         if snapshot["rectangle"] == true {
             if let Some(entry) = self.rectangles.get(&key) {
                 return entry.clone();
@@ -88,15 +90,57 @@ impl LiveReplies {
             self.rectangles.insert(key, reply.clone());
             return reply;
         }
-        if let Some((previous, boxes)) = &self.last_delivery
-            && *previous == key
-        {
+        if let Some(boxes) = self.deliveries.get(&key) {
             return Some(boxes.clone());
         }
         let reply = measure();
-        if let Some(boxes) = &reply {
-            self.last_delivery = Some((key, boxes.clone()));
+        if let Some(boxes) = &reply
+            && self.deliveries.len() < DELIVERIES
+        {
+            self.deliveries.insert(key, boxes.clone());
         }
         reply
+    }
+
+    /// What an identical document was answered. A page that repeats an execution gets nothing else.
+    pub(super) fn known(&self, snapshot: &Value) -> Option<Value> {
+        let (key, _) = document_key(snapshot)?;
+        if snapshot["rectangle"] == true {
+            return self.rectangles.get(&key)?.clone();
+        }
+        self.deliveries.get(&key).cloned()
+    }
+}
+
+fn document_key(snapshot: &Value) -> Option<([u8; 32], usize)> {
+    let document = serde_json::to_vec(snapshot).ok()?;
+    let size = document.len();
+    Some((Sha256::digest(document).into(), size))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn only_an_identical_document_gets_the_answer_of_an_earlier_one() {
+        let mut replies = LiveReplies::new();
+        for rectangle in [true, false] {
+            let page = |text: &str| json!({"rectangle": rectangle, "tree": text, "targets": []});
+            let answer = json!({"/html[1]": {"width": 40.0}});
+            assert_eq!(replies.known(&page("a")), None);
+            let given = replies.reply(&page("a"), false, || Some(answer.clone()));
+            assert_eq!(given.as_ref(), Some(&answer));
+            assert_eq!(replies.known(&page("a")), Some(answer));
+            assert_eq!(replies.known(&page("b")), None);
+            // One more document does not push the first one out.
+            assert!(
+                replies
+                    .reply(&page("b"), false, || Some(json!({})))
+                    .is_some()
+            );
+            assert_eq!(replies.known(&page("a")), given);
+        }
     }
 }

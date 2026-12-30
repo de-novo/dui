@@ -1,0 +1,122 @@
+//! A page that measures one text after another in an element of its own and draws only what it has
+//! a size for, as a chart does with the labels of its axis.
+
+use super::developer_server::{Card, Server, Viewer, is_current, next};
+use serde_json::json;
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
+
+const PAGE: &str = "<!doctype html><html><head><title>Axis</title></head><body><main></main><button id=\"more\">More</button>\
+                    <script type=\"module\" src=\"/main.js\"></script></body></html>";
+/// Every mark names its text, how wide that was and how many updates came before.
+const SCRIPT: &str = "import { labels } from '/labels.js';
+const ruler = document.createElement('span');
+ruler.style.cssText = 'position:absolute;top:-10000px;left:0px;white-space:pre';
+document.body.appendChild(ruler);
+let updates = 0;
+globalThis.draw = (names, size) => {
+  ruler.style.fontSize = size;
+  const main = document.querySelector('main');
+  main.replaceChildren();
+  for (const name of names) {
+    ruler.textContent = name;
+    const width = Math.ceil(ruler.getBoundingClientRect().width);
+    if (!(width > 0)) continue;
+    const mark = main.appendChild(document.createElement('p'));
+    mark.style.width = width + 'px';
+    mark.textContent = `${name} ${width} after ${updates};`;
+  }
+  updates += 1;
+};
+draw(labels, '16px');
+new EventSource('/events').onmessage = ({ data }) => {
+  if (data === 'saved') location.reload();
+  else import(data);
+};
+document.querySelector('button').onclick = () => draw(['November'], '32px');";
+
+fn labels(names: &str) -> String {
+    format!("export const labels = '{names}'.split(' ');")
+}
+
+fn opened(files: &[(&str, &str)]) -> (Server, Viewer) {
+    let server = Server::default();
+    server.give("/", Some(PAGE.to_owned()));
+    server.give("/main.js", Some(SCRIPT.to_owned()));
+    server.give("/labels.js", Some(labels("Jan December")));
+    let page = [("index.html", PAGE), ("main.js", SCRIPT)];
+    let viewer = Viewer::over(&server, &[&page, files].concat());
+    (server, viewer)
+}
+
+/// How wide the text `name` is in the picture that shows `updates` updates.
+fn width(shown: &str, name: &str, updates: u32) -> u32 {
+    let (_, rest) = shown
+        .split_once(&format!("{name} "))
+        .unwrap_or_else(|| panic!("no {name} in {shown}"));
+    let (width, _) = rest
+        .split_once(&format!(" after {updates};"))
+        .expect("the updates");
+    width.parse().expect("a width")
+}
+
+/// How long nothing may happen. A page that opens again and again does so within a few seconds.
+const REST: Duration = Duration::from_secs(5);
+
+/// The page runs once more to stay open and, with steps, to compare them. After that not again.
+fn rests(server: &Server, viewer: &Viewer) -> Card {
+    viewer.until("the page shows", is_current);
+    thread::sleep(REST);
+    let (card, runs) = (viewer.card(), server.worker_requests("/main.js"));
+    assert!(is_current(&card), "{card:?}");
+    let started = Instant::now();
+    while started.elapsed() < REST {
+        assert_eq!(viewer.card(), card);
+        assert_eq!(server.worker_requests("/main.js"), runs);
+        thread::sleep(Duration::from_millis(50));
+    }
+    card
+}
+
+#[test]
+fn a_page_at_rest_starts_no_new_run_and_measures_again_after_a_change() {
+    let (server, viewer) = opened(&[]);
+    let card = rests(&server, &viewer);
+    let shown = viewer.picture(&card);
+    let first = width(&shown, "December", 0);
+
+    // The same text in the same element, in the page that stayed open.
+    server.update("/update.js?1", "draw(['December'], '32px');");
+    let card = next(&viewer, "the update shows", &card);
+    let shown = viewer.picture(&card);
+    let second = width(&shown, "December", 1);
+    assert!(second.abs_diff(2 * first) <= 1, "{first} and {second}");
+
+    server.give("/labels.js", Some(labels("Jan November")));
+    server.tell("saved");
+    let card = next(&viewer, "the save shows", &card);
+    assert!(width(&viewer.picture(&card), "November", 0) > first);
+}
+
+#[test]
+fn a_click_that_opens_something_with_new_sizes_measures_it() {
+    let inputs = json!({"defaultState":"default","states":{"default":{"execution":{
+        "replay":{"id":"open-more","steps":[{"kind":"click","targetId":"more"}]}
+    }}}});
+    let profile = json!({ "sourceInputs": inputs }).to_string();
+    let (server, viewer) = opened(&[("main.ts", ""), ("dui.json", &profile)]);
+    let card = rests(&server, &viewer);
+    let clicked = width(&viewer.picture(&card), "November", 1);
+
+    let larger = SCRIPT.replace("32px", "48px");
+    server.give("/main.js", Some(larger));
+    server.tell("saved");
+    let card = next(&viewer, "the save shows", &card);
+    let saved = width(&viewer.picture(&card), "November", 1);
+    assert!(
+        saved.abs_diff(clicked * 3 / 2) <= 2,
+        "{clicked} and {saved}"
+    );
+}
