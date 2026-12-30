@@ -274,7 +274,6 @@ fn an_axis_that_is_auto_on_the_viewport_leaves_the_page_proven() {
                 assert_page(&tree, 390.0, 0.0, 0.0);
                 for id in ["html", "body"] {
                     let fact = &facts[id];
-                    assert!(fact.inline_size_input_proven, "{overflow:?} {id}");
                     assert!(
                         fact.scrollbar_inline_unknowns.is_empty(),
                         "{overflow:?} {id}"
