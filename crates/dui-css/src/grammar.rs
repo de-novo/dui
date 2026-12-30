@@ -245,6 +245,23 @@ mod tests {
     }
 
     #[test]
+    fn angles_stay_in_the_range_of_their_grammar() {
+        // Chrome 159.
+        for (value, wanted) in [
+            ("oblique 80deg", GrammarVerdict::Valid),
+            ("oblique 100deg", GrammarVerdict::Invalid),
+            ("oblique -91deg", GrammarVerdict::Invalid),
+            ("oblique 90grad", GrammarVerdict::Valid),
+            ("oblique 0.25turn", GrammarVerdict::Valid),
+            // Chrome keeps the first and drops the second. The standard has it the other way.
+            ("oblique 1turn", GrammarVerdict::Unknown),
+            ("oblique 100grad", GrammarVerdict::Unknown),
+        ] {
+            assert_eq!(verdict("font-style", value), wanted, "{value}");
+        }
+    }
+
+    #[test]
     fn z_index_integer_grammar() {
         assert_eq!(verdict("z-index", "10"), GrammarVerdict::Valid);
         assert_eq!(verdict("z-index", "auto"), GrammarVerdict::Valid);

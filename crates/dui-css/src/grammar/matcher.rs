@@ -386,8 +386,11 @@ impl<'a> Matcher<'a> {
             }
             // CSS Values 4 §7.1: only `<length>` takes a zero without a unit. Grammars that
             // allow one for an angle spell `<zero>`.
+            // Chrome 159 compares the number before it knows the unit: it keeps `1turn` in a
+            // range of 90deg, and drops `100grad`. So only degrees prove a value invalid.
             "angle" => matches!(token, Some(Cv::Dimension { unit, value, .. })
-                if degrees(unit).is_some_and(|one| in_range(*value * one))),
+                if degrees(unit).is_some_and(|one| in_range(*value) && in_range(*value * one)
+                    || self.lenient && one != 1.0)),
             "time" => dimension(&["s", "ms"]),
             "frequency" => dimension(&["hz", "khz"]),
             "resolution" => dimension(&["dpi", "dpcm", "dppx", "x"]),

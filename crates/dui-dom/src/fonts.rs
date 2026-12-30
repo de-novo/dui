@@ -66,8 +66,10 @@ pub fn wanted(value: &str) -> Answer<Option<Vec<String>>> {
     let own = ["font-style", "font-weight", "font-width"];
     let mut all: Vec<_> = own.map(|name| part(name).to_ascii_lowercase()).into();
     for family in split_src_list(families) {
-        if let Some(rest) = family.strip_prefix(['"', '\'']) {
-            all.push(rest[..rest.len() - 1].to_owned());
+        if let Some(quote) = family.chars().next().filter(|c| matches!(c, '"' | '\'')) {
+            // The end of the text closes a string (CSS Syntax 3 §4.3.5).
+            let inner = &family[1..];
+            all.push(inner.strip_suffix(quote).unwrap_or(inner).to_owned());
         } else if is_wide(&family.to_ascii_lowercase()) {
             return Ok(None);
         } else {
@@ -134,7 +136,7 @@ mod tests {
             read(style, "oblique 10deg").as_deref(),
             Some("oblique 10deg")
         );
-        for bad in ["oblique 100deg", "oblique 1turn", "bold"] {
+        for bad in ["oblique 100deg", "bold"] {
             assert_eq!(read(style, bad), None, "{bad}");
         }
         assert_eq!(read("<percentage [0,\u{221e}]>", "-5%"), None);
@@ -176,6 +178,19 @@ mod tests {
             "16px var(--x)",
         ] {
             assert_eq!(read(bad), None, "{bad}");
+        }
+        // The end of the text closes a string.
+        for (text, family) in [
+            ("16px '", ""),
+            ("16px 'abc", "abc"),
+            ("16px 'a\u{d55c}", "a\u{d55c}"),
+            ("16px \"a, b", "a, b"),
+        ] {
+            assert_eq!(
+                read(text),
+                own(&["normal", "normal", "normal", family]),
+                "{text}"
+            );
         }
         assert!(wanted("16px \\41").is_err());
     }
