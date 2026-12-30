@@ -1,7 +1,14 @@
 //! Ways to fail on purpose. A page of the checks calls them.
 use crate::{Output, call, host, interface::method};
+use js_sys::Promise;
 use std::{cell::RefCell, hint::black_box};
 use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = queueMicrotask)]
+    fn queue_microtask(task: &JsValue);
+}
 
 /// A name and what a page call of that name does.
 type Failure = (&'static str, fn(&JsValue) -> Output);
@@ -17,8 +24,12 @@ fn deeper(depth: u64) -> u64 {
     }
 }
 
+fn abort() {
+    std::process::abort()
+}
+
 pub fn install() -> Output<()> {
-    let failures: [Failure; 7] = [
+    let failures: [Failure; 9] = [
         ("panics", |_| panic!("a rule of ours failed")),
         ("borrowsTwice", |page| {
             let cell = RefCell::new(0);
@@ -34,6 +45,15 @@ pub fn install() -> Output<()> {
             loop {
                 all.push(black_box(vec![1_u8; 1 << 28]));
             }
+        }),
+        // The engine calls these itself, so no call of the page is around them.
+        ("trapsLater", |_| {
+            queue_microtask(&Closure::once_into_js(abort));
+            Ok(JsValue::UNDEFINED)
+        }),
+        ("trapsInPromise", |_| {
+            let trap = Closure::once_into_js(|_: JsValue| abort());
+            call(&Promise::resolve(&JsValue::NULL), "then", &[trap])
         }),
         // The stack grows down to address zero, so the address of a value on it is what is left.
         ("stackLeft", |page| {
