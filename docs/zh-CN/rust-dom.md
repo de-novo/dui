@@ -97,7 +97,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | 其中相同 | 50 |
 | 其中不同，全部列在下面 | 35 |
 
-**这 35 处差异是什么。** 每一处都在文本或 `<noscript>` 的内容中。没有缺少元素。
+**这 35 处差异是什么。** 每一处都在文本或 `<noscript>` 的内容中。没有缺少元素。其中 32 处 Rust 文档正确，3 处有误。
 
 | 差异：先是 jsdom，后是 Rust 文档 | 界面 | 谁正确 |
 |---|---:|---|
@@ -105,7 +105,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | `<noscript>` 先读作元素，后读作文本 | 5 | 按 [HTML 标准](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)，我们正确：在运行脚本的地方它是文本 |
 | 先是 `overflow: hidden scroll`，后是分开的 `overflow-x` 和 `overflow-y` | 3 | **jsdom 正确。我们的有误**，在 B 线修复 |
 | 字体名先无引号，后为带引号的 `"Segoe UI"`。两个界面也有下一行的差异 | 2 | 我们正确。Chrome 159 保留含空格名称的引号 |
-| 仅先是 `outline: medium`，后是 `outline: none` | 1 | 尚未在 Chrome 中测量。两者都表示没有轮廓 |
+| 仅先是 `outline: medium`，后是 `outline: none` | 1 | 我们正确。Chrome 159 保留脚本写入的 `none` |
 
 仅在 main 上，有 29 个界面运行了脚本，59 个停止。之所以统计“自己的内容”，是因为根元素为空的页面在任何文档上都相同，什么也证明不了。memos `/explore` 又与能应答的服务器一起运行了一次：397 个元素，其中两个是带影子树的 `<relative-time>`，没有差异。
 

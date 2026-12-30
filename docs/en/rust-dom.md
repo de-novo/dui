@@ -97,7 +97,7 @@ The comparison runs built pages of ten pinned apps on both documents, 89 screens
 | of these equal | 50 |
 | of these different, all listed below | 35 |
 
-**What the 35 differences are.** Every one is in a text or in the content of `<noscript>`. No element is missing.
+**What the 35 differences are.** Every one is in a text or in the content of `<noscript>`. No element is missing. The document in Rust is right in 32 of them and wrong in 3.
 
 | Difference: jsdom, then the document in Rust | Screens | Who is right |
 |---|---:|---|
@@ -105,7 +105,7 @@ The comparison runs built pages of ten pinned apps on both documents, 89 screens
 | `<noscript>` read as elements, then as text | 5 | We are, by the [HTML standard](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element): where scripts run it is text |
 | `overflow: hidden scroll`, then `overflow-x` and `overflow-y` apart | 3 | **jsdom is. Ours is wrong** and is fixed in lane B |
 | Font names without quotes, then `"Segoe UI"` with them. Both screens also have the next row | 2 | We are. Chrome 159 keeps the quotes of a name with a space |
-| Only `outline: medium`, then `outline: none` | 1 | Not measured in Chrome yet. Both mean no outline |
+| Only `outline: medium`, then `outline: none` | 1 | We are. Chrome 159 keeps `none` as the script wrote it |
 
 On main alone it was 29 with scripts and 59 stopped. "Own content" is counted because a page with an empty root is the same on every document and proves nothing. memos `/explore` was run again with a server that answers: 397 elements, two of them `<relative-time>` with a shadow tree, no difference.
 

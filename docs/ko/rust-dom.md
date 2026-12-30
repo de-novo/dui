@@ -97,7 +97,7 @@
 | 그중 같음 | 50 |
 | 그중 다름, 아래에 모두 나열 | 35 |
 
-**35개의 차이는 무엇인가.** 모두 텍스트나 `<noscript>`의 내용에 있다. 빠진 요소는 없다.
+**35개의 차이는 무엇인가.** 모두 텍스트나 `<noscript>`의 내용에 있다. 빠진 요소는 없다. 그중 32개는 Rust 문서가 맞고 3개는 틀렸다.
 
 | 차이: jsdom, 그다음 Rust 문서 | 화면 | 누가 맞는가 |
 |---|---:|---|
@@ -105,7 +105,7 @@
 | `<noscript>`를 요소로 읽음, 그다음 텍스트로 읽음 | 5 | [HTML 표준](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)에 따라 우리가 맞다. 스크립트가 실행되는 곳에서는 텍스트다 |
 | `overflow: hidden scroll`, 그다음 `overflow-x`와 `overflow-y`로 나뉨 | 3 | **jsdom이 맞다. 우리가 틀렸고** 갈래 B에서 고친다 |
 | 따옴표 없는 글꼴 이름, 그다음 따옴표가 있는 `"Segoe UI"`. 두 화면에는 다음 행의 차이도 있다 | 2 | 우리가 맞다. Chrome 159는 공백이 있는 이름의 따옴표를 유지한다 |
-| `outline: medium`만, 그다음 `outline: none` | 1 | Chrome에서 아직 재지 않았다. 둘 다 외곽선이 없다는 뜻이다 |
+| `outline: medium`만, 그다음 `outline: none` | 1 | 우리가 맞다. Chrome 159는 스크립트가 쓴 `none`을 그대로 둔다 |
 
 main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59개였다. 루트가 빈 페이지는 어느 문서에서나 같고 아무것도 증명하지 못하므로 "자체 내용"을 센다. memos `/explore`는 응답하는 서버와 함께 다시 실행했다. 요소 397개, 그중 둘은 섀도 트리가 있는 `<relative-time>`이고, 차이는 없다.
 
