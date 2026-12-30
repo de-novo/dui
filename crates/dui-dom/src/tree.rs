@@ -223,13 +223,21 @@ impl Dom {
 
     /// Puts `child` before `before`, or at the end (DOM standard, "pre-insert").
     pub fn insert(&mut self, parent: u32, child: u32, before: Option<u32>) -> Answer<()> {
-        self.put(parent, child, before, false)
+        self.insert_at(parent, child, before, false)
     }
-    /// What the parser does with a node when it goes on. It made the frames below the node itself.
-    pub fn append_parsed(&mut self, parent: u32, child: u32) -> Answer<()> {
-        self.put(parent, child, None, true)
+    /// Appends a node of the parser that was taken out, and lets observers and rules see it. The
+    /// parser made the frames in it.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub fn append_again(&mut self, parent: u32, child: u32) -> Answer<()> {
+        self.insert_at(parent, child, None, true)
     }
-    fn put(&mut self, parent: u32, child: u32, before: Option<u32>, parsed: bool) -> Answer<()> {
+    fn insert_at(
+        &mut self,
+        parent: u32,
+        child: u32,
+        before: Option<u32>,
+        parsed: bool,
+    ) -> Answer<()> {
         let hierarchy = |what: &str| Err(format!("HierarchyRequestError: {what}"));
         if !matches!(
             self.node(parent)?.kind,

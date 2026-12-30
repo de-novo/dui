@@ -311,9 +311,9 @@ fn only_the_parser_brings_a_frame_into_the_document() {
         let refused = call(parent, "appendChild", &[Value::Object(node)]);
         let refused = refused.expect_err("a frame");
         assert!(refused.contains("<iframe> in the document"), "{refused}");
-        dom(|dom| dom.append_parsed(parent, node)).expect("the parser goes on");
+        dom(|dom| dom.append_again(parent, node)).expect("the parser goes on");
         assert_eq!(dom(|dom| dom.parent(node)), Some(parent));
-        let refused = dom(|dom| dom.append_parsed(node, parent)).expect_err("a parent");
+        let refused = dom(|dom| dom.append_again(node, parent)).expect_err("a parent");
         assert!(refused.starts_with("HierarchyRequestError"), "{refused}");
     }
 }

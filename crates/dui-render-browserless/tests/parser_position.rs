@@ -110,14 +110,15 @@ fn a_classic_script_finds_only_what_stands_before_it() {
     );
 }
 
-/// A page that the first script found without its frame gets the frame with its document.
+/// The first script finds no frame. The next one writes into its document, which then stays.
 #[test]
 fn a_frame_behind_a_script_keeps_its_document() {
     let (_, facts) = run(
         r#"<!doctype html><html><head><title>Frame</title></head><body><script>
   const facts = { before: document.querySelector("iframe") };
-</script><iframe srcdoc="<p>inside</p>"></iframe><script>
+</script><iframe></iframe><script>
   const inside = document.querySelector("iframe").contentDocument;
+  inside.body.textContent = "written";
 </script><p>Behind</p><script>
   facts.same = inside !== null && document.querySelector("iframe").contentDocument === inside;
   addEventListener("load", () => {
@@ -128,5 +129,5 @@ fn a_frame_behind_a_script_keeps_its_document() {
   });
 </script></body></html>"#,
     );
-    assert_eq!(facts, json!({"before":null,"same":true,"text":"inside"}));
+    assert_eq!(facts, json!({"before":null,"same":true,"text":"written"}));
 }
