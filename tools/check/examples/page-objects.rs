@@ -73,6 +73,8 @@ fn exercise(scratch: &Path, files: &[(&str, String)]) -> Result<(), Box<dyn Erro
         ("traps", lost),
         ("overflows", lost),
         ("exhausts", lost),
+        ("trapsLater", "a trap: "),
+        ("trapsInPromise", "a trap: "),
     ] {
         // The page catches what it can, and must not go on with it.
         let script =
