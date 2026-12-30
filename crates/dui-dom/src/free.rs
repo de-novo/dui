@@ -164,6 +164,7 @@ impl Dom {
             focused,
             event,
             tasks,
+            popovers,
             listener: _,
             address: _,
             cookies: _,
@@ -180,6 +181,9 @@ impl Dom {
         history.names(&mut names);
         observers.names(&mut names);
         custom.names(&mut names);
+        for popover in popovers {
+            popover.names(&mut names);
+        }
         for task in tasks.iter().flatten() {
             task.names(&mut names);
         }

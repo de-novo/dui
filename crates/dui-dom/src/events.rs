@@ -153,6 +153,7 @@ const FIELDS: &[(&str, &str)] = &[
     ),
     ("FormDataEvent", "formData:o:null"),
     ("SubmitEvent", "submitter:o:null"),
+    ("ToggleEvent", "newState:s: oldState:s: source:o:null"),
     ("CloseEvent", "code:u:0 reason:s: wasClean:b:false"),
     (
         "TransitionEvent",
@@ -799,13 +800,18 @@ fn act(id: u32, event: u32) -> Answer {
         ("input", "submit" | "image") | ("button", "submit") => {
             if let Some(form) = dom(|dom| dom.form_of(id)) {
                 submit(form, Some(id))?;
+            } else {
+                super::popover::activate(id)?;
             }
         }
         ("input" | "button", "reset") => {
             if let Some(form) = dom(|dom| dom.form_of(id)) {
                 reset(form)?;
+            } else {
+                super::popover::activate(id)?;
             }
         }
+        ("input" | "button", "button") => super::popover::activate(id)?,
         ("label", _) => {
             let other = dom(|dom| {
                 let target = dom.event_of(event).ok()?.target?;

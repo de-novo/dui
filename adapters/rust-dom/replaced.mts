@@ -3,8 +3,6 @@
 import { bindParameters } from "../browserless-execute/host/parameters.mts";
 import type { HostObserver, HostRecord } from "../browserless-execute/host/observers.mts";
 import { define, window } from "../browserless-execute/host/sandbox.mjs";
-import type { Define, Realm } from "../browserless-execute/popover/state.mts";
-import { installToggleEvent } from "../browserless-execute/popover/toggle-event.mts";
 import { rules } from "../browserless-execute/worker-rules.mts";
 import { enqueueVirtualTask } from "../browserless-execute/time/timer-arguments.mts";
 import type { SelectedMedia } from "../browserless-execute/style/window-facts/media-answers.mts";
@@ -123,15 +121,14 @@ export function mediaMatcher(_target: Window, _size: WindowSize, selected: Selec
   };
 }
 
-// popover. Its methods and properties fail.
+// popover.
 export const installPopoverInterfaces = nothing;
-export function installPopoverSupport(page: Realm, { defineGlobal }: { defineGlobal: Define }) {
-  installToggleEvent(page, defineGlobal);
+export function installPopoverSupport() {
   return {
     serializableState(element: unknown) {
       const inner = implForWrapper(element);
       if (inner?.nodeType !== 1 || inner.getAttributeNS(null, "popover") === null) return undefined;
-      return refuse("state of a popover")();
+      return { open: inner._isShown };
     },
   };
 }

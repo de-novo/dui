@@ -21,6 +21,7 @@ pub mod media;
 pub mod members;
 mod nodes;
 pub mod observers;
+mod popover;
 mod reflect;
 mod rules;
 mod selection;
@@ -118,6 +119,8 @@ struct Dom {
     /// The event that the page handles now.
     event: Option<u32>,
     tasks: Vec<Option<window::Task>>,
+    /// The popovers that are open.
+    popovers: Vec<popover::Shown>,
     /// Every `NodeIterator`.
     iterators: Vec<u32>,
     /// How many objects there were when a collection began.

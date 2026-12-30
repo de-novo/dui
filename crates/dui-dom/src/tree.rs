@@ -432,6 +432,7 @@ impl Dom {
         self.renew_sheets(node);
         self.renew_sheet(parent);
         self.lose_focus(node);
+        self.hide_removed(node);
         self.tell_disconnected(node);
         self.unlink(node)?;
         self.version += 1;
@@ -452,6 +453,7 @@ impl Dom {
             self.leave(child);
             self.renew_sheets(child);
             self.lose_focus(child);
+            self.hide_removed(child);
             self.tell_disconnected(child);
             self.unlink(child)?;
         }
