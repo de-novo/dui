@@ -267,7 +267,8 @@ jobs:
   style:
     needs: [style-source, style-native, style-tools, style-models]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
-    if: ${{ !cancelled() }}
+    # On main the round itself says it: a failed part makes it red.
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -457,7 +458,8 @@ jobs:
   render-web:
     needs: [render-web-filter, render-web-cells]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
-    if: ${{ !cancelled() }}
+    # On main the round itself says it: a failed part makes it red.
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

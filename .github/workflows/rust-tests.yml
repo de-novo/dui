@@ -145,7 +145,8 @@ jobs:
     name: cargo test --locked --workspace
     needs: parts
     # Not `always()`: a superseded run would wait for a free runner just for this job.
-    if: ${{ !cancelled() }}
+    # On main the round itself says it: a failed part makes it red.
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
