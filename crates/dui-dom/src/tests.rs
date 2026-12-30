@@ -453,6 +453,53 @@ fn a_form_and_a_select_have_the_indexes_and_names_of_their_controls() {
     assert_eq!(lists::at(select, 0), Ok(Value::Object(query("option"))));
 }
 #[test]
+fn the_window_finds_an_element_by_the_name_that_it_has_now() {
+    start(
+        "<p id=parsed></p><form name=f></form><p name=g></p><template><i id=inert></i></template>",
+    );
+    let window = |name: &str| lists::named(super::WINDOW, name).expect("an answer");
+    let (p, none) = (query("p"), Value::Undefined);
+    assert_eq!(window("parsed"), Value::Object(p));
+    assert_eq!(window("f"), Value::Object(query("form")));
+    for name in ["g", "inert", "absent", "", "0"] {
+        assert_eq!(window(name), none, "{name}");
+    }
+    let make = |tag: &str| id(call(DOCUMENT, "createElement", &[tag.into()]));
+    let (outer, image) = (make("div"), make("img"));
+    set(outer, "id", "outer".into());
+    call(image, "setAttribute", &["name".into(), "image".into()]).expect("a name");
+    call(outer, "appendChild", &[Value::Object(image)]).expect("a child");
+    assert_eq!(
+        (window("outer"), window("image")),
+        (none.clone(), none.clone())
+    );
+    call(query("body"), "appendChild", &[Value::Object(outer)]).expect("a child");
+    assert_eq!(window("outer"), Value::Object(outer));
+    assert_eq!(window("image"), Value::Object(image));
+    set(outer, "id", "renamed".into());
+    assert_eq!(
+        (window("outer"), window("renamed")),
+        (none.clone(), Value::Object(outer))
+    );
+    let own = id(call(outer, "getAttributeNode", &["id".into()]));
+    set(own, "value", "again".into());
+    assert_eq!(
+        (window("renamed"), window("again")),
+        (none.clone(), Value::Object(outer))
+    );
+    call(outer, "removeAttribute", &["id".into()]).expect("no id");
+    assert_eq!(window("again"), none);
+    call(outer, "setAttributeNode", &[Value::Object(own)]).expect("an id");
+    assert_eq!(window("again"), Value::Object(outer));
+    call(outer, "remove", &[]).expect("no parent");
+    assert_eq!((window("again"), window("image")), (none.clone(), none));
+    let copy = id(call(outer, "cloneNode", &[true.into()]));
+    call(query("body"), "appendChild", &[Value::Object(copy)]).expect("a child");
+    assert_eq!(window("again"), Value::Object(copy));
+    set(copy, "innerHTML", "<img name=late>".into());
+    assert_eq!(window("late"), Value::Object(query("img[name=late]")));
+}
+#[test]
 fn controls_with_one_name_are_a_live_group() {
     start(
         "<form><input type=radio name=a value=1 checked><input type=radio name=a value=2><input type=radio name=a></form>",
