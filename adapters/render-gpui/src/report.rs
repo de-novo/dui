@@ -29,6 +29,9 @@ pub struct RenderIssue {
 pub struct RenderReport {
     pub unresolved: Vec<RenderIssue>,
     pub unrenderable: Vec<RenderIssue>,
+    /// How many elements have an unresolved style.
+    #[serde(skip)]
+    pub unresolved_elements: usize,
 }
 
 impl RenderReport {
@@ -57,6 +60,7 @@ impl RenderReport {
                 }
             }
         }
+        self.unresolved_elements += usize::from(self.unresolved.len() > start[0]);
     }
 }
 
