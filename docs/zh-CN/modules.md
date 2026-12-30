@@ -58,11 +58,10 @@ Rust 使用共用尺寸测量值生成 AppKit 分段控件、拆分按钮和标�
 
 AppKit 外观生成器根据记录的案例生成抽屉边框、轻扫操作和建议列表。运行 `cargo run -p dui-native-map --example apple-looks -- appkit` 比较完整表格。
 
-在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
+在仓库根目录比对原生渲染器的元素边界。模型使用 `dui layout-boxes`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
 
 ```sh
-cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
-cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+dui layout-boxes MODEL.json --component ID --width 390 --height 844 --color-scheme light --tree-out tree.json --out web.json
 cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
 ```
 

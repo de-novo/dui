@@ -656,3 +656,11 @@ pub const MEMBERS: &[Member] = &[
         Ok(super::address::resolve(&href, &base)?.into())
     }),
 ];
+
+#[test]
+fn transparent_is_a_background_color() {
+    assert_eq!(
+        text(&parse("background: transparent")),
+        "background: transparent;"
+    );
+}

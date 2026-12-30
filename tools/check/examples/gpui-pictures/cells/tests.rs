@@ -127,7 +127,7 @@ fn every_known_cell_is_a_stored_and_supported_one() {
     let (supported, stored) = (supported.expect("verdicts"), stored.expect("cells"));
     let known = Known::read().expect("known.json");
     // Each list may only become shorter. A longer one needs a decision.
-    assert!(known.undecided.len() <= 5);
+    assert!(known.undecided.len() <= 4);
     assert!(known.normal_line_height.len() <= 14);
     assert!(known.equality_only.len() <= 764);
     assert!(known.undecided.values().all(|reason| !reason.is_empty()));

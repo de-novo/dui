@@ -1052,7 +1052,7 @@ fn companions(rule: &V, all: &BTreeMap<String, Vec<V>>) -> V {
 #[test]
 fn every_alias_converts_like_the_entry_that_defines_it() {
     let mut all: BTreeMap<String, Vec<V>> = BTreeMap::new();
-    for sample in list(&script("native-samples.mjs#samples", json!([]))) {
+    for sample in list(&crate::converted_samples()) {
         let input = word(&sample["input"]).to_owned();
         all.entry(input).or_default().push(sample.clone());
     }
