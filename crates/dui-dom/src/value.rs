@@ -27,6 +27,10 @@ pub const THROWN: &str = "thrown";
 pub trait Host {
     /// Calls a function or an object that listens. Without `this`, the object is a node filter.
     fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer;
+    /// Makes an object with a class of the page.
+    fn construct(&self, class: u32) -> Answer;
+    /// A new promise of the page as an object with `promise`, `resolve` and `reject`.
+    fn promise(&self) -> Answer;
     /// Reads a member of a JavaScript object and converts it, as `members::convert` describes.
     fn property(&self, object: u32, name: &str, kind: char) -> Answer;
     /// Reports what the page threw last, as a browser reports an exception of a listener.

@@ -96,6 +96,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     Iterator: inRealm(
       "Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()))",
     ) as object,
+    promise: inRealm("Promise.withResolvers.bind(Promise)") as () => object,
     values: inRealm("Array.prototype") as Realm,
   };
   // Rust names an object of the document by its handle, and a value of the page by its place in
@@ -171,6 +172,9 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
           return Reflect.apply(run, target, values);
         });
       },
+      construct: (fn: number) =>
+        guarded(() => Reflect.construct(heldAt(fn) as new () => object, [])),
+      promise: () => guarded(page.promise),
       property(target: number, kind: number) {
         const name = read() as string;
         guarded(() => {
@@ -632,7 +636,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         if (values.length < least) {
           throw new page.TypeError(`Failed to construct '${name}': ${least} argument required.`);
         }
-        const made = invoke(index, NOTHING, form, values, name) as object;
+        const given = form === "T" ? [new.target] : values;
+        const made = invoke(index, NOTHING, form, given, name) as object;
         if ((new.target as unknown) !== make && new.target.prototype) {
           Object.setPrototypeOf(made, new.target.prototype as object);
         }

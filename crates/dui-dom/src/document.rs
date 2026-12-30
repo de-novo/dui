@@ -3,7 +3,7 @@ use super::attributes::qualified;
 use super::lists::What;
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{DOCUMENT, Dom, Object, WINDOW, dom, tree};
+use super::{DOCUMENT, Dom, Object, WINDOW, custom, dom, tree};
 use super::{
     missing,
     tree::{Element, HTML, Kind},
@@ -134,7 +134,11 @@ fn create(this: u32, a: &[Value]) -> Answer {
             "InvalidCharacterError: '{name}' is not a valid element name."
         ));
     }
-    let element = Element::new(HTML, None, &name.to_ascii_lowercase());
+    let name = name.to_ascii_lowercase();
+    if let Some(made) = custom::make(&name, this)? {
+        return Ok(Value::Object(made));
+    }
+    let element = Element::new(HTML, None, &name);
     dom(|dom| Ok(Value::Object(dom.make_element(element, this))))
 }
 fn create_ns(this: u32, a: &[Value]) -> Answer {
@@ -143,6 +147,12 @@ fn create_ns(this: u32, a: &[Value]) -> Answer {
     let local = prefix
         .as_ref()
         .map_or(local, |prefix| &local[prefix.len() + 1..]);
+    if namespace.as_deref() == Some(HTML)
+        && prefix.is_none()
+        && let Some(made) = custom::make(local, this)?
+    {
+        return Ok(Value::Object(made));
+    }
     let element = Element::new(namespace.as_deref().unwrap_or_default(), prefix, local);
     dom(|dom| Ok(Value::Object(dom.make_element(element, this))))
 }

@@ -17,6 +17,8 @@ const LARGE: usize = 1 << 16;
 unsafe extern "C" {
     /// `this` is a handle, or `NOTHING`.
     fn call(function: u32, this: u32, count: usize);
+    fn construct(class: u32);
+    fn promise();
     /// Slot 0 has the name.
     fn property(object: u32, kind: u32);
     fn report();
@@ -220,6 +222,14 @@ impl Host for JavaScript {
     fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer {
         give(arguments);
         unsafe { call(function, this.object().unwrap_or(NOTHING), arguments.len()) }
+        read(0)
+    }
+    fn construct(&self, class: u32) -> Answer {
+        unsafe { construct(class) }
+        read(0)
+    }
+    fn promise(&self) -> Answer {
+        unsafe { promise() }
         read(0)
     }
     fn property(&self, object: u32, name: &str, kind: char) -> Answer {

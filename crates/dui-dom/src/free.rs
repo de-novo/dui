@@ -159,6 +159,7 @@ impl Dom {
             clicked,
             history,
             observers,
+            custom,
             focused,
             event,
             tasks,
@@ -177,6 +178,7 @@ impl Dom {
         names.objects.extend(event);
         history.names(&mut names);
         observers.names(&mut names);
+        custom.names(&mut names);
         for task in tasks.iter().flatten() {
             task.names(&mut names);
         }

@@ -843,8 +843,11 @@ fn state(dom: &Dom, id: u32, name: &str, scope: Option<u32>) -> Answer<bool> {
         "open" => html(&["details", "dialog"]) && dom.has(id, "open"),
         // No pointer is over this page, nothing was visited and nothing was filled in for a user.
         "active" | "autofill" | "fullscreen" | "hover" | "picture-in-picture" | "visited" => false,
-        // An element without a definition is one with a hyphen in its name.
-        "defined" => !element.is_html() || !element.name.contains('-'),
+        "defined" => {
+            !element.is_html()
+                || !element.name.contains('-')
+                || matches!(element.custom, super::custom::State::Custom(_))
+        }
         _ => return missing(&format!("selector :{name}")),
     })
 }

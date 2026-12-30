@@ -513,6 +513,42 @@ fn form_data_pairs_belong_to_the_page_realm() {
 }
 
 #[test]
+fn a_page_defines_its_own_elements() {
+    let text = PAGE.replace(
+        r#"<div id="root"></div>"#,
+        r#"<x-time datetime="1"></x-time><p>Text</p>"#,
+    );
+    let script = r#"
+        const parsed = document.querySelector("x-time");
+        const log = [];
+        class Time extends HTMLElement {
+            static get observedAttributes() { return ["datetime"]; }
+            #count = 0;
+            constructor() { super(); log.push(`made ${this === parsed}`); }
+            connectedCallback() { this.textContent = `${this.tagName} ${++this.#count}`; }
+            disconnectedCallback() { log.push("gone"); }
+            attributeChangedCallback(...values) { log.push(values.join("|")); }
+        }
+        const defined = customElements.whenDefined("x-time");
+        customElements.get("x-time") || customElements.define("x-time", Time);
+        const made = document.createElement("x-time");
+        const direct = new Time();
+        parsed.setAttribute("datetime", "2");
+        parsed.after(made, direct);
+        made.remove();
+        log.push(await defined === Time);
+        document.querySelector("p").textContent = [
+            parsed instanceof Time, made.constructor === Time, direct.localName,
+            customElements.get("x-time") === Time, String(parsed), ...log,
+        ].join();
+    "#;
+    let result = document(&text, script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    let shown = r#"<x-time datetime="2">X-TIME 1</x-time><x-time>X-TIME 1</x-time><p>true,true,x-time,true,[object HTMLElement],made true,datetime||1|,made false,made false,datetime|1|2|,gone,true</p>"#;
+    assert!(html.contains(shown), "{html}");
+}
+
+#[test]
 fn a_field_that_no_script_changed_keeps_the_value_of_its_markup() {
     let script = r#"
         const field = (value) => {

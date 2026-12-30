@@ -2,6 +2,8 @@ use super::value::{Host, THROWN};
 use super::*;
 use std::cell::{Cell, RefCell};
 
+mod custom;
+
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
 const NOTHING: u32 = u32::MAX;
 
@@ -28,7 +30,11 @@ fn calls() -> String {
 }
 
 impl Host for Page {
-    fn call(&self, function: u32, _: Value, arguments: &[Value]) -> Answer {
+    fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer {
+        if let Some(told) = custom::told(function, &this, arguments) {
+            note(told);
+            return Ok(Value::Undefined);
+        }
         let event = arguments.first().and_then(Value::object);
         let kind = event.map(|event| get(event, "type"));
         note(format!(
@@ -44,7 +50,16 @@ impl Host for Page {
             Ok(Value::Undefined)
         }
     }
+    fn construct(&self, class: u32) -> Answer {
+        custom::construct(class)
+    }
+    fn promise(&self) -> Answer {
+        Ok(Value::Held(custom::PROMISE))
+    }
     fn property(&self, object: u32, name: &str, _: char) -> Answer {
+        if let Some(value) = custom::property(object, name) {
+            return Ok(value);
+        }
         let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name)
             || object == ATTRIBUTES && name == "attributes";
         Ok(if known {
@@ -292,6 +307,20 @@ fn markup_goes_in_and_comes_out() {
     assert_eq!(get(query("ul"), "textContent"), "1 < 223".into());
 }
 
+#[test]
+fn markup_in_an_element_with_raw_text_is_its_text() {
+    start("");
+    for name in ["noscript", "style", "script"] {
+        let made = call(DOCUMENT, "createElement", &[name.into(), Value::Undefined]);
+        let made = id(made);
+        set(made, "innerHTML", "<b>1 & 2</b>\r\n".into());
+        assert_eq!(get(made, "textContent"), "<b>1 & 2</b>\n".into(), "{name}");
+        assert_eq!(
+            (children_of(made), html(made)),
+            (1, "<b>1 & 2</b>\n".into())
+        );
+    }
+}
 #[test]
 fn a_parsed_element_knows_its_place() {
     start("é<style>a{}</style>");

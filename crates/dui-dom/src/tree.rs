@@ -54,6 +54,7 @@ pub struct Element {
     pub control: super::controls::Control,
     /// The content of a `template`.
     pub content: Option<u32>,
+    pub custom: super::custom::State,
 }
 
 impl Node {
@@ -84,6 +85,7 @@ impl Node {
             interface: _,
             place: _,
             control,
+            custom: _,
         } = &**element;
         names
             .objects
@@ -310,6 +312,9 @@ impl Dom {
             self.link(parent, node, before)?;
             self.own(node, owner)?;
         }
+        for &node in &nodes {
+            self.tell_connected(node);
+        }
         self.renew_sheet(parent);
         self.version += 1;
         self.record(Change::tree(parent, nodes, Vec::new(), previous, before))
@@ -409,6 +414,7 @@ impl Dom {
         self.renew_sheets(node);
         self.renew_sheet(parent);
         self.lose_focus(node);
+        self.tell_disconnected(node);
         self.unlink(node)?;
         self.version += 1;
         self.record(Change::tree(parent, Vec::new(), vec![node], previous, next))
@@ -428,6 +434,7 @@ impl Dom {
             self.leave(child);
             self.renew_sheets(child);
             self.lose_focus(child);
+            self.tell_disconnected(child);
             self.unlink(child)?;
         }
         self.version += 1;
@@ -512,10 +519,12 @@ impl Dom {
                 place: None,
                 control: element.control.clone(),
                 content: None,
+                custom: super::custom::State::default(),
             })),
         };
         let content = self.element(id).ok().and_then(|element| element.content);
         let copy = self.make(kind, owner);
+        self.upgrade(copy);
         if let Some(content) = content {
             let content = self.clone_node(content, deep, owner)?;
             self.element_mut(copy)?.content = Some(content);

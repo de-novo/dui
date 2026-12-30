@@ -13,16 +13,20 @@ const VOID: [&str; 18] = [
     "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "img", "input",
     "keygen", "link", "meta", "param", "source", "track", "wbr",
 ];
-/// Their text is written as it is.
-const RAW: [&str; 7] = [
+/// Their text is read and written as it is. Scripts run here, so that goes for `noscript` too.
+const RAW: [&str; 8] = [
     "style",
     "script",
     "xmp",
     "iframe",
     "noembed",
     "noframes",
+    "noscript",
     "plaintext",
 ];
+fn is_raw(name: &str) -> bool {
+    RAW.contains(&name)
+}
 
 fn uri(namespace: HtmlNamespace) -> &'static str {
     match namespace {
@@ -57,9 +61,18 @@ impl Dom {
     }
     /// The nodes of markup below an element with the name `context`, in a new fragment.
     pub fn fragment(&mut self, text: &str, context: &str, owner: u32) -> Answer<u32> {
+        let fragment = self.make(Kind::Fragment, owner);
+        // Nothing in such an element is markup, and the parser gives its text to no node.
+        if is_raw(context) {
+            if !text.is_empty() {
+                let text = text.replace("\r\n", "\n").replace('\r', "\n");
+                let text = self.make(Kind::Text(text), owner);
+                self.append_parsed(fragment, text)?;
+            }
+            return Ok(fragment);
+        }
         let (html, root) = parser::parse_fragment(text, context);
         let source = Source { text, html, owner };
-        let fragment = self.make(Kind::Fragment, owner);
         self.build(&source, root, fragment)?;
         Ok(fragment)
     }
@@ -143,9 +156,7 @@ impl Dom {
             Kind::Text(text) => {
                 let raw = |id| {
                     let parent = self.element(id);
-                    parent.is_ok_and(|e| {
-                        e.is_html() && (RAW.contains(&e.name.as_str()) || e.name == "noscript")
-                    })
+                    parent.is_ok_and(|e| e.is_html() && is_raw(&e.name))
                 };
                 if self.parent(id).is_some_and(raw) {
                     out.push_str(text);
@@ -195,6 +206,7 @@ impl Element {
             place: None,
             control: super::controls::Control::default(),
             content: None,
+            custom: super::custom::State::default(),
         }
     }
     pub fn qualified(&self) -> String {
