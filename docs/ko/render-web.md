@@ -26,6 +26,7 @@ PNG 파일만으로는 증명이 아니다. 확인 명령이 증명 진입점이
 
 ```sh
 npm --prefix adapters/render-web run generate
+npm --prefix adapters/render-web run check:fixtures
 npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```

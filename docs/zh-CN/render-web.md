@@ -26,6 +26,7 @@
 
 ```sh
 npm --prefix adapters/render-web run generate
+npm --prefix adapters/render-web run check:fixtures
 npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
