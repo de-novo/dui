@@ -548,7 +548,8 @@ fn apply_to_boxes(
     root_box: &mut BoxNode,
     pass: PassInput<'_>,
 ) -> Result<(), LayoutError> {
-    scroll::apply(builder, root_box, pass.viewport(), !pass.outermost())?;
+    let page = pass.outermost().then_some(pass.root_sizing.page_scroll);
+    scroll::apply(builder, root_box, pass.viewport(), page)?;
     after_layout::apply(
         builder,
         root_box,

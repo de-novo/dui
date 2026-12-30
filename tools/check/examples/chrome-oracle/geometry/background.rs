@@ -62,6 +62,9 @@ pub fn compare(renderer: &Value, oracle: &Value) -> Option<Value> {
     if !js::truthy(a) || !js::truthy(b) {
         return None;
     }
+    if let Some(reason) = a["gap"].as_str() {
+        return Some(json!({"comparable": false, "reason": reason}));
+    }
     let mut details = json!({});
     let mut mismatches = Vec::new();
     let count = layers(&js::text(&a["image"]))
@@ -76,6 +79,10 @@ pub fn compare(renderer: &Value, oracle: &Value) -> Option<Value> {
         ("origin", "backgroundOrigin"),
         ("clip", "backgroundClip"),
     ] {
+        // A background read from the model has only what the model says.
+        if a["source"] == "model" && a[key].is_null() {
+            continue;
+        }
         let parts = |value: &Value| {
             layers(value.as_str().unwrap_or_default())
                 .into_iter()

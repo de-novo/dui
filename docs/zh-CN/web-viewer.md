@@ -597,6 +597,22 @@ cargo run --locked -p dui-check --example chrome-oracle -- geometry \
   --boxes boxes.json --out geometry.json
 ```
 
+`dui layout-boxes` 无需浏览器即可生成这些盒子。请传入参考数据的视口和 `scroll` 位置：
+
+```sh
+dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
+  --scroll-x PX --scroll-y PX --tree-out tree.json --out boxes.json
+```
+
+指定 `--scroll-x` 或 `--scroll-y` 时，`--out` 中的盒子位于滚动后页面显示它们的位置，并已应用变换，与 `getBoundingClientRect()` 的结果一致。不指定时，盒子保持布局坐标。固定盒子留在原处，粘性盒子保持在视口内，滚动位置止于内容末尾。这些选项仅用于此比较。查看器自行移动页面。
+
+这些盒子缺少的信息从模型读取：不确定的位置、适用性未知的字体和占位符。只有当模型中有已解析的纯色时才比较背景。图像、渐变、未解析的值以及浏览器为控件提供的背景，在报告中均列为不可比较并注明原因。与 Web 渲染器的盒子仍有以下差异：
+
+- 行内级盒子中的滚动容器所隐藏的内容仍计入页面长度。
+- 单独布局的行内级盒子中的固定盒子或粘性盒子随该盒子移动。
+- 视口的滚动条不占空间，从右到左的页面不会滚动到负位置。
+- 变换未解析的盒子没有位置。报告将其保留为未验证。
+
 使用以下命令显式采集参考数据。对于本地构建，将 `--url URL` 替换为 `--html dist/index.html --root dist`。入口文件及其资源须位于服务根目录中。工具将运行中的浏览器版本与 UA 基准资料版本分别输出到标准错误流。未显式指定两个最小字号时使用基准资料。运行 `npm run test:oracle-alignment`，在 `en-US` 和 `ko-KR` 下比较工作进程和 Chrome。跳过浏览器检查时，一致性仍未验证。
 
 ```sh

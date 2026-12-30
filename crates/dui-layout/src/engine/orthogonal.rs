@@ -36,6 +36,7 @@ use super::{
     layout_pass::{Layout, layout_impl},
     output::LayoutInput,
     root_sizing::{RootPercentageBases, RootSizing, RootWidthSpace},
+    scroll::ScrollPosition,
     style_values::{keyword, non_percent_style_length_px},
     text_style::specified_font_size_of,
     tree_build::builder::Builder,
@@ -318,6 +319,7 @@ pub(super) fn lay_out(
                 },
                 line_marks: turned,
                 width_from_contents: auto_inline,
+                page_scroll: ScrollPosition::default(),
             },
         ))
     };
