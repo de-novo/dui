@@ -18,7 +18,7 @@ mod unproven;
 use crate::property_values;
 use amendments::overlaid_property_grammar;
 use definition::parsed_grammar;
-use matcher::{BUDGET, Matcher};
+use matcher::{BUDGET, Matcher, text_verdict};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -177,6 +177,16 @@ pub fn validate_value(css_property: &str, value_text: &str) -> GrammarVerdict {
         GrammarVerdict::Unknown
     } else {
         GrammarVerdict::Invalid
+    }
+}
+
+/// Match a value against a grammar that is not one of a property, such as one of a descriptor.
+pub fn validate_text(grammar: &str, value_text: &str) -> GrammarVerdict {
+    match tokenize_value(value_text) {
+        Some(tokens) if tokens.is_empty() => GrammarVerdict::Invalid,
+        Some(tokens) if contains_var_like(&tokens) => GrammarVerdict::Unknown,
+        Some(tokens) => text_verdict(grammar, &tokens),
+        None => GrammarVerdict::Unknown,
     }
 }
 

@@ -22,6 +22,7 @@ pub mod easing;
 pub mod evaluation;
 pub mod fill;
 pub mod filter;
+pub mod font_src;
 #[cfg(feature = "sheets")]
 pub mod fonts;
 mod gradient;

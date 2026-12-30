@@ -1,7 +1,7 @@
 //! The WebAssembly form of the document. The JavaScript side is `adapters/rust-dom`.
 use crate::dom;
 use crate::value::{Answer, Host, Value};
-use crate::{abort, events, focus, lists, media, members, observers, window};
+use crate::{abort, events, focus, fonts, lists, media, members, observers, window};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -641,6 +641,28 @@ extern "C" fn matches_media(width: f64, height: f64) {
         ]))
     };
     answer(ask());
+}
+
+/// Slot 0 has the text. Answers for each source the local name, the address, the format, the
+/// number of technologies and those.
+#[unsafe(no_mangle)]
+extern "C" fn font_sources() {
+    let read = || {
+        let mut all = Vec::new();
+        for source in fonts::sources(&text(0)?)? {
+            all.extend([source.local, source.url, source.format].map(Option::unwrap_or_default));
+            all.push(source.tech.len().to_string());
+            all.extend(source.tech);
+        }
+        Ok(Value::Texts(all))
+    };
+    answer(read());
+}
+/// Slot 0 has the grammar and slot 1 the value. Null means that the value is not valid.
+#[unsafe(no_mangle)]
+extern "C" fn font_descriptor() {
+    let read = || fonts::descriptor(&text(0)?, &text(1)?).map(Value::from);
+    answer(read());
 }
 
 /// Name and value in separate slots. Undefined marks the end.

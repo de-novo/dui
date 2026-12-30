@@ -1798,6 +1798,41 @@ fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
 }
 
 #[test]
+fn a_canvas_without_a_size_has_the_size_of_its_picture() {
+    // Chrome 159.
+    let sizes = "width height";
+    has_style("", "<div><canvas id=a>", sizes, &["300px", "150px"]);
+    let set = "<div><canvas id=a width=40 height=0>";
+    has_style("#a{display:block}", set, sizes, &["40px", "0px"]);
+    assert_eq!(calls(), "");
+    // With an edge inside of the box, a limit, a ratio or a row around it, the layout decides.
+    for css in [
+        "#a{box-sizing:border-box;padding:10px}",
+        "#a{max-width:100px}",
+        "#a{min-height:200px}",
+        "#a{aspect-ratio:1}",
+        "#a{height:50px}",
+        "div{display:flex}",
+    ] {
+        has_style(css, "<div><canvas id=a>", "width", &["auto"]);
+        assert_eq!(calls().split(':').next(), Some("canvas"), "{css}");
+    }
+    has_style(
+        "*{box-sizing:border-box}",
+        "<div><canvas id=a>",
+        sizes,
+        &["300px", "150px"],
+    );
+    has_style(
+        "div{display:none}",
+        "<div><canvas id=a>",
+        sizes,
+        &["auto", "auto"],
+    );
+    assert_eq!(calls(), "");
+}
+
+#[test]
 fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
     start("<canvas height=invalid></canvas>");
     let canvas = query("canvas");

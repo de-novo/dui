@@ -1,0 +1,108 @@
+//! The texts that a script gives to `new FontFace()` (CSS Font Loading 3 §2, CSS Fonts 4 §4).
+use super::missing;
+use super::value::Answer;
+use dui_css::font_src::{FontSrc, parse_font_src, split_src_list};
+use dui_css::grammar::{GrammarVerdict, validate_text};
+
+const SOURCE: &str = "local( [ <string> | <custom-ident>+ ] ) | \
+    <url> [ format( [ <string> | <custom-ident> ] ) ]? [ tech( <custom-ident># ) ]?";
+
+/// The sources a browser keeps. It drops each entry that is not valid. None left is an error of
+/// the page.
+pub fn sources(text: &str) -> Answer<Vec<FontSrc>> {
+    let mut kept = Vec::new();
+    for entry in split_src_list(text) {
+        match validate_text(SOURCE, &entry) {
+            GrammarVerdict::Valid => kept.extend(parse_font_src(&entry)),
+            GrammarVerdict::Invalid => {}
+            GrammarVerdict::Unknown => return missing(&format!("source of a font: {entry}")),
+        }
+    }
+    Ok(kept)
+}
+
+/// The text of a descriptor, or `None` for a value its grammar does not have.
+pub fn descriptor(grammar: &str, value: &str) -> Answer<Option<String>> {
+    match validate_text(grammar, value) {
+        GrammarVerdict::Invalid => Ok(None),
+        // Strings have a form of their own.
+        GrammarVerdict::Valid if !value.contains(['"', '\'', '/']) => {
+            let words: Vec<_> = value.split_ascii_whitespace().collect();
+            Ok(Some(words.join(" ").to_ascii_lowercase()))
+        }
+        _ => missing(&format!("descriptor of a font: {value}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn urls(text: &str) -> Vec<String> {
+        (sources(text).expect("known sources").into_iter())
+            .map(|source| source.local.or(source.url).unwrap_or_default())
+            .collect()
+    }
+
+    #[test]
+    fn a_source_that_is_not_valid_goes_and_the_others_stay() {
+        // Chrome 159.
+        let two = "url(https://a.test/x.woff2) format('woff2'), url('b.ttf') format(truetype)";
+        let found = sources(two).expect("two sources");
+        assert_eq!(found[0].format.as_deref(), Some("woff2"));
+        assert_eq!(found[1].format.as_deref(), Some("truetype"));
+        assert_eq!(urls(two), ["https://a.test/x.woff2", "b.ttf"]);
+        assert_eq!(urls("url(a),"), ["a"]);
+        assert_eq!(urls("url(a), bad"), ["a"]);
+        assert_eq!(urls("local(My Font), local('B')"), ["My Font", "B"]);
+        for bad in [
+            "",
+            "bad",
+            "url(a) format('woff2','x')",
+            "x url(a)",
+            "url(a) x",
+        ] {
+            assert!(urls(bad).is_empty(), "{bad}");
+        }
+        assert_eq!(
+            sources("url(a) tech(variations, palettes)").expect("one source")[0].tech,
+            ["variations", "palettes"]
+        );
+        assert!(sources("local(\\41)").is_err());
+    }
+
+    #[test]
+    fn a_descriptor_has_a_value_of_its_grammar() {
+        // Chrome 159.
+        let read = |grammar, value| descriptor(grammar, value).expect("a known value");
+        let weight = "<font-weight-absolute>{1,2} | auto";
+        assert_eq!(read(weight, " 400 ").as_deref(), Some("400"));
+        assert_eq!(read(weight, "Bold  700").as_deref(), Some("bold 700"));
+        for bad in ["1001", "lighter", ""] {
+            assert_eq!(read(weight, bad), None, "{bad}");
+        }
+        let display = "auto | block | swap | fallback | optional";
+        assert_eq!(read(display, "SWAP").as_deref(), Some("swap"));
+        assert_eq!(read(display, "none"), None);
+        let style = "auto | normal | italic | oblique [ <angle [-90deg,90deg]>{1,2} ]?";
+        assert_eq!(read(style, "Italic").as_deref(), Some("italic"));
+        assert_eq!(
+            read(style, "oblique 10deg").as_deref(),
+            Some("oblique 10deg")
+        );
+        for bad in ["oblique 100deg", "oblique 1turn", "bold"] {
+            assert_eq!(read(style, bad), None, "{bad}");
+        }
+        assert_eq!(read("<percentage [0,\u{221e}]>", "-5%"), None);
+        assert_eq!(
+            read("<percentage [0,\u{221e}]>", "105%").as_deref(),
+            Some("105%")
+        );
+        let width = "auto | <'font-width'>{1,2}";
+        assert_eq!(read(width, "condensed").as_deref(), Some("condensed"));
+        assert_eq!(read(width, "normal").as_deref(), Some("normal"));
+        let features = "normal | <feature-tag-value>#";
+        assert_eq!(read(features, "normal").as_deref(), Some("normal"));
+        assert!(descriptor(features, "'liga' 0").is_err());
+    }
+}

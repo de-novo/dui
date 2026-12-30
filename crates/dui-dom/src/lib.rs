@@ -13,6 +13,7 @@ mod custom;
 mod document;
 pub mod events;
 pub mod focus;
+pub mod fonts;
 mod forms;
 pub mod free;
 pub mod lists;

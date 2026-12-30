@@ -1573,7 +1573,10 @@ impl Dom {
             return Ok(Resolved::Text(value));
         }
         let Some(declared) = pixels(&value) else {
-            return measure(value);
+            return match self.bare_canvas(own, name)? {
+                Some(size) => Ok(Resolved::Text(format!("{}px", number(size)))),
+                None => measure(value),
+            };
         };
         let container = match self.above(own) {
             Some(above) => self.computed(&above, "display")?,
@@ -1599,6 +1602,53 @@ impl Dom {
             ),
             _ => measure(value),
         }
+    }
+    /// The used size of a canvas that has no size in the style: the size of its picture (HTML
+    /// §4.12.5, CSS 2 §10.3.2). `None` where the layout can change it.
+    fn bare_canvas(&self, own: &Styled, name: &str) -> Answer<Option<f64>> {
+        let element = self.element(own.element)?;
+        if own.pseudo.is_some() || element.name != "canvas" || !element.is_html() {
+            return Ok(None);
+        }
+        let plain = [
+            ("width", "auto"),
+            ("height", "auto"),
+            ("min-width", "auto"),
+            ("min-height", "auto"),
+            ("max-width", "none"),
+            ("max-height", "none"),
+            ("aspect-ratio", "auto"),
+            ("box-sizing", "content-box"),
+        ];
+        for (property, usual) in plain {
+            let value = self.computed(own, property)?;
+            let bare = property == "box-sizing" && self.has_no_edge(own)?;
+            if value != usual && !bare {
+                return Ok(None);
+            }
+        }
+        // Those move or stretch what they hold.
+        if let Some(above) = self.above(own) {
+            let display = self.computed(&above, "display")?;
+            if ["flex", "grid", "contents"]
+                .iter()
+                .any(|word| display.ends_with(word))
+            {
+                return Ok(None);
+            }
+        }
+        let rule = crate::reflect::rule("HTMLCanvasElement", name);
+        Ok(rule.and_then(|rule| rule.unsigned(self.attribute(own.element, name).ok()?)))
+    }
+    fn has_no_edge(&self, own: &Styled) -> Answer<bool> {
+        for side in ["top", "right", "bottom", "left"] {
+            for name in [format!("padding-{side}"), format!("border-{side}-width")] {
+                if self.computed(own, &name)? != "0px" {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
     }
     /// Resolve parents first so inherited visibility and display use cached values even
     /// in a deep menu. A descendant may restore visibility, but cannot undo display:none.
