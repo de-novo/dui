@@ -151,6 +151,9 @@ pub(super) fn extract(root: &Path) -> Result<SourceModel, String> {
     if model.screens.is_empty() {
         return Err(settings::no_pages(root));
     }
+    model.files.sort_by(|a, b| a.path.cmp(&b.path));
+    model.components.sort_by(|a, b| a.id.cmp(&b.id));
+    model.screens.sort_by(|a, b| a.id.cmp(&b.id));
     let (config, unread) = settings::unread(root);
     if !unread.is_empty() {
         model.diagnostics.push(Diagnostic {
