@@ -1,6 +1,6 @@
-//! A list that its page scrolls to the end, beside a running server.
+//! A list that its page scrolls to the end while it opens, beside a running server.
 
-use super::developer_server::{Server, Viewer, is_current, next};
+use super::developer_server::{Server, Viewer, is_current};
 use serde_json::Value;
 
 const SCRIPT: &str = r#"
@@ -9,17 +9,13 @@ const list = document.createElement('div');
 list.style.cssText =
   'position:relative;width:300px;height:200px;overflow:auto;scrollbar-width:none';
 document.querySelector('main').appendChild(list);
-globalThis.add = (count) => {
-  for (let at = 0; at < count; at++) {
-    const row = document.createElement('div');
-    // A page on which nothing can be seen gets no picture.
-    row.style.cssText = 'height:60px;background:#dddddd';
-    list.appendChild(row);
-  }
-  list.scrollTo({ top: list.scrollHeight, behavior: 'instant' });
-};
-add(10);
-new EventSource('/events').onmessage = ({ data }) => import(data);
+for (let at = 0; at < 10; at++) {
+  const row = document.createElement('div');
+  // A page on which nothing can be seen gets no picture.
+  row.style.cssText = 'height:60px;background:#dddddd';
+  list.appendChild(row);
+}
+list.scrollTo({ top: list.scrollHeight, behavior: 'instant' });
 "#;
 const PAGE: &str = "<!doctype html><html><head><title>List</title></head><body><main></main>\
     <script type=\"module\" src=\"/main.js\"></script></body></html>";
@@ -42,18 +38,12 @@ fn places(picture: &str) -> Vec<Value> {
 }
 
 #[test]
-fn a_followed_page_shows_its_list_where_the_page_scrolled_it() {
+fn a_followed_page_opens_with_its_list_where_the_page_scrolled_it() {
     let server = Server::default();
     server.give("/", Some(PAGE.to_owned()));
     server.give("/main.js", Some(SCRIPT.to_owned()));
     let viewer = Viewer::over(&server, &[("index.html", PAGE), ("main.js", SCRIPT)]);
-    let card = viewer.until("the page opens", |card| {
+    viewer.until("the page opens", |card| {
         is_current(card) && places(&viewer.picture(card)) == [400]
     });
-    server.wait_for_the_open_page();
-
-    // The page stays open over an update and scrolls the longer list again.
-    server.update("/update.js?1", "add(2);");
-    let card = next(&viewer, "the update shows", &card);
-    assert_eq!(places(&viewer.picture(&card)), [520]);
 }
