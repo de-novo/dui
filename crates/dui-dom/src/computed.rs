@@ -10,7 +10,7 @@ use dui_css::supports::declaration_property_name;
 use dui_css::syntax::{is_css_ident, split_declaration_importance};
 use dui_css::{grammar, property_values, ua_text, value};
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 /// What a declaration gives one property.
@@ -231,6 +231,10 @@ pub struct Styled {
 pub struct Styles {
     /// The text of the sheet that came for a link. None if it failed.
     pub linked: BTreeMap<u32, Option<String>>,
+    /// The rules of each sheet that a script asked for, by the sheet.
+    pub rules: BTreeMap<u32, Vec<u32>>,
+    /// The sheets whose rules a script changed.
+    pub changed: BTreeSet<u32>,
     /// What the selected state says about the reader. `media::Screen` has the same.
     pub chosen: Vec<(String, String, bool)>,
     built_in: RefCell<Option<Rc<Rules>>>,
@@ -249,6 +253,8 @@ struct Seen {
 impl Styles {
     pub fn forget(&mut self, lost: impl Fn(&u32) -> bool) {
         self.linked.retain(|id, _| !lost(id));
+        self.rules.retain(|id, _| !lost(id));
+        self.changed.retain(|id| !lost(id));
         let mut seen = self.seen.borrow_mut();
         seen.matched.retain(|own, _| !lost(&own.element));
         seen.values.retain(|(own, _), _| !lost(&own.element));
@@ -391,8 +397,9 @@ impl Dom {
                     None => "@import 'a sheet that has not come';".to_owned(),
                 }
             };
+            let changed = element.sheet.map(|sheet| self.changed_text(sheet.id));
             sheets.push((
-                text,
+                changed.transpose()?.flatten().unwrap_or(text),
                 self.attribute(id, "media")?.unwrap_or_default().to_owned(),
             ));
         }

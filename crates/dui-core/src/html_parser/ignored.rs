@@ -99,7 +99,7 @@ impl Parser {
     }
 }
 
-fn is_table_part(tag: &str) -> bool {
+pub(super) fn is_table_part(tag: &str) -> bool {
     matches!(
         tag,
         "caption" | "col" | "colgroup" | "tbody" | "td" | "tfoot" | "th" | "thead" | "tr"
@@ -171,7 +171,7 @@ fn is_looked_up_in_scope(tag: &str) -> bool {
 }
 
 /// §13.2.4.2, "has a particular element in scope".
-fn limits_scope(tag: &str) -> bool {
+pub(super) fn limits_scope(tag: &str) -> bool {
     matches!(
         tag,
         "applet"
@@ -188,7 +188,7 @@ fn limits_scope(tag: &str) -> bool {
 }
 
 /// §13.2.4.2, the elements of the special category.
-fn is_special(tag: &str) -> bool {
+pub(super) fn is_special(tag: &str) -> bool {
     limits_scope(tag)
         || is_heading(tag)
         || matches!(

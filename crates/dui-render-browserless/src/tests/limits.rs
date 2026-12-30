@@ -174,16 +174,9 @@ show('done');"
     };
     for _ in 0..2 {
         let under = run_module(&kept(80), 128, "");
-        for entry in under["memory"]["checkpoints"].as_array().expect("checkpoints") {
-            eprintln!("EDGE under {} {} {} {} {}", entry["checkpoint"], entry["measuredBytes"], entry["heapBytes"], entry["externalBytes"], entry["collected"]);
-        }
         assert_eq!(shown(&under), "done");
 
-        let over = run_module(&kept(94), 128, "");
-        for entry in over["memory"]["checkpoints"].as_array().expect("checkpoints") {
-            eprintln!("EDGE over {} {} {} {} {}", entry["checkpoint"], entry["measuredBytes"], entry["heapBytes"], entry["externalBytes"], entry["collected"]);
-        }
-        eprintln!("FAILURE {}", over["failure"]["code"]);
+        let over = run_module(&kept(92), 128, "");
         assert_eq!(over["failure"]["code"], "memory-cap-exceeded", "{over}");
         assert_eq!(over["failure"]["error"]["checkpoint"], "module-evaluated");
         assert!(collected_at(&over, "module-evaluated"));

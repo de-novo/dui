@@ -639,6 +639,73 @@ fn a_computed_value_without_proof_is_refused() {
     );
 }
 
+#[test]
+fn a_script_reads_and_changes_the_rules_of_a_sheet() {
+    start(
+        "<style>p{color:red;top:0} /* x */ @media print{p,b{color:blue}} ..{top:0} @foo{a{top:0}}\
+         @keyframes k{from{top:0} to{top:1px}} @layer a,b;</style><p>x",
+    );
+    let object = |id: u32, name: &str| get(id, name).object().expect("an object");
+    let style = query("style");
+    let sheet = object(style, "sheet");
+    let rules = object(sheet, "cssRules");
+    let texts = || -> Vec<String> {
+        let count = lists::length(rules).expect("a length");
+        let rule = |at| lists::at(rules, at).expect("a rule").object();
+        let all = (0..count).map(|at| get(rule(at).expect("an object"), "cssText"));
+        all.map(|text| text.text().to_owned()).collect()
+    };
+    assert_eq!(
+        texts(),
+        [
+            "p { color: red; top: 0px; }",
+            "@media print {\n  p, b { color: blue; }\n}",
+            "@keyframes k { \n  0% { top: 0px; }\n  100% { top: 1px; }\n}",
+            "@layer a, b;",
+        ]
+    );
+    let color = || {
+        let given = [Value::Object(query("p")), Value::Null];
+        let style = call(WINDOW, "getComputedStyle", &given).expect("a style");
+        let style = style.object().expect("an object");
+        call(style, "getPropertyValue", &["color".into()]).expect("a color")
+    };
+    let insert = |text: &str, at: Value| call(sheet, "insertRule", &[text.into(), at]);
+    assert_eq!(insert("p{color:lime}", 1.0.into()), Ok(1.0.into()));
+    assert_eq!(color(), "rgb(0, 255, 0)".into());
+    assert_eq!(insert("b{top:0}", Value::Undefined), Ok(0.0.into()));
+    for (text, at, error) in [
+        ("b{} i{}", 0.0, "SyntaxError"),
+        ("..{}", 0.0, "SyntaxError"),
+        ("b", 0.0, "SyntaxError"),
+        ("b{}", 9.0, "IndexSizeError"),
+        (
+            "@import 'a.css';",
+            0.0,
+            "the Rust DOM has no insertRule of an @import rule",
+        ),
+    ] {
+        let found = insert(text, at.into()).expect_err(text);
+        assert!(found.starts_with(error), "{found}");
+    }
+    // The style of a rule changes the page like that of an element.
+    let rule = lists::at(rules, 2).expect("a rule").object().expect("one");
+    let own = object(rule, "style");
+    assert_eq!(get(own, "parentRule"), Value::Object(rule));
+    let given = ["color".into(), "blue".into(), "important".into()];
+    call(own, "setProperty", &given).expect("a write");
+    assert_eq!(color(), "rgb(0, 0, 255)".into());
+    assert_eq!(texts()[2], "p { color: blue !important; }");
+    call(sheet, "deleteRule", &[2.0.into()]).expect("a rule less");
+    assert_eq!(get(rule, "parentStyleSheet"), Value::Null);
+    assert_eq!(color(), "rgb(255, 0, 0)".into());
+    // A new text brings a new sheet without what the script changed.
+    let text = get(style, "firstChild").object().expect("a text");
+    dom(|dom| dom.set_data(text, "p{color:tan}".into())).expect("a new text");
+    assert_ne!(object(style, "sheet"), sheet);
+    assert_eq!(color(), "rgb(210, 180, 140)".into());
+}
+
 /// Frees what nothing needs, while the page holds `page`, and answers which of `asked` are left.
 fn left(page: &[u32], asked: &[u32]) -> Vec<u32> {
     let there = dom(|dom| {
@@ -839,4 +906,58 @@ fn the_document_keeps_the_focus_its_tasks_and_its_history() {
     let template = id(call(DOCUMENT, "createElement", &["template".into()]));
     let content = id(Ok(get(template, "content")));
     assert_eq!(left(&[template], &[content]), [content]);
+}
+
+#[test]
+fn the_rules_that_a_script_changed_live_and_end_with_their_sheet() {
+    start("<style>@media screen{p{color:red}}</style><p>x");
+    let object = |id: u32, name: &str| get(id, name).object().expect("an object");
+    let style = query("style");
+    let sheet = object(style, "sheet");
+    let given = ["b{top:0}".into(), 0.0.into()];
+    call(sheet, "insertRule", &given).expect("a rule");
+    let rules = object(sheet, "cssRules");
+    let rule = |list: u32, at| lists::at(list, at).expect("a rule").object().expect("one");
+    let [added, media] = [0, 1].map(|at| rule(rules, at));
+    let inner = rule(object(media, "cssRules"), 0);
+    let own = object(inner, "style");
+    let all = [sheet, added, media, inner, own];
+    // The document needs them, though the page has none of them.
+    assert_eq!(left(&[], &all), all);
+    let given = [Value::Object(style)];
+    call(object(style, "parentNode"), "removeChild", &given).expect("the element");
+    // A rule leads to its sheet and to all others.
+    assert_eq!(left(&[own], &all), all);
+    assert!(left(&[], &all).is_empty());
+}
+
+#[test]
+fn a_script_changes_the_media_of_a_rule() {
+    start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
+    let object = |id: u32, name: &str| get(id, name).object().expect("an object");
+    let sheet = object(query("style + style"), "sheet");
+    let rules = object(sheet, "cssRules");
+    let rule = lists::at(rules, 0).expect("a rule").object().expect("one");
+    let media = object(rule, "media");
+    let change = |name: &str, medium: &str| call(media, name, &[medium.into()]);
+    change("appendMedium", "PRINT").expect("a new one");
+    change("appendMedium", "print").expect("no change");
+    change("appendMedium", "a, b").expect("no change for two");
+    assert_eq!(get(media, "mediaText"), "(hover: hover), print".into());
+    assert_eq!(lists::at(media, 1), Ok("print".into()));
+    change("deleteMedium", "(hover:hover)").expect("one less");
+    assert_eq!(lists::length(media), Ok(1));
+    let error = change("deleteMedium", "tv").expect_err("no such medium");
+    assert!(error.starts_with("NotFoundError"), "{error}");
+    set(media, "mediaText", "screen, (hover)".into());
+    let text = get(rule, "cssText");
+    assert_eq!(
+        text,
+        "@media screen, (hover) {\n  p { color: red; }\n}".into()
+    );
+    // The first sheet has the list of its element, and its attribute would stay as it was.
+    let whole = object(object(query("style"), "sheet"), "media");
+    assert_eq!(get(whole, "mediaText"), "print".into());
+    let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
+    assert!(error.contains("MediaList of a whole sheet"), "{error}");
 }

@@ -1,15 +1,15 @@
 //! Android window display constraints, system bar colors and cutout modes.
 use super::*;
-fn screen() -> Outcome {
-    let size = around("display", "the size of the display")?;
+fn screen(c: Context) -> Outcome {
+    let size = c.around("display", "the size of the display")?;
     Ok(object([
         ("width", number(size.field("width"), text("width"))?),
         ("height", number(size.field("height"), text("height"))?),
     ]))
 }
-fn dimensions() -> Outcome {
+fn dimensions(c: Context) -> Outcome {
     let out = array();
-    for row in entries(context("read")) {
+    for row in entries(c.field("read")) {
         let v = row.field("value");
         append(
             out,
@@ -32,45 +32,46 @@ fn dimensions() -> Outcome {
 fn ratio(v: Js) -> Outcome {
     Ok(if v == NONE { NONE } else { measure(v)? })
 }
-fn window(kind: &str, input: Js) -> Outcome {
-    let params = spread(object([("gives", rule("gives"))]), input);
-    let rows = pair(port("display"), text(kind), params)?;
-    pair(port("placed"), rows, context("like"))
+fn window(c: Context, kind: &str, input: Js) -> Outcome {
+    let params = spread(object([("gives", c.rule("gives"))]), input);
+    let rows = operation("readers.display", &[text(kind), params])?;
+    operation("readers.placed", &[rows, c.field("like")])
 }
-fn background() -> Outcome {
-    let color = entries(context("facts"))
-        .rfind(|v| equal(v.field("path"), rule("color")))
+fn background(c: Context) -> Outcome {
+    let color = entries(c.field("facts"))
+        .rfind(|v| equal(v.field("path"), c.rule("color")))
         .unwrap_or(NONE)
         .field("value");
-    let translucent = single(context("given"), rule("translucent"))?;
+    let translucent = single(c.field("given"), c.rule("translucent"))?;
     let draws = if yes(translucent) {
         NONE
     } else {
         {
-            let v = given("windowDrawsSystemBarBackgrounds")?;
+            let v = c.given("windowDrawsSystemBarBackgrounds")?;
             if absent(v) {
-                near("windowDrawsSystemBarBackgrounds")?
+                c.near("windowDrawsSystemBarBackgrounds")?
             } else {
                 v
             }
         }
     };
     let contrast =
-        !yes(translucent) && !no(draws) && yes(single(context("given"), rule("contrast"))?);
+        !yes(translucent) && !no(draws) && yes(single(c.field("given"), c.rule("contrast"))?);
     let alpha = if absent(color) {
         numeric(0.)
     } else {
         get(color, numeric(3.))
     };
     let light = if contrast && equal(alpha, numeric(0.)) {
-        single(context("given"), rule("light"))?
+        single(c.field("given"), c.rule("light"))?
     } else {
         NONE
     };
     write(
+        c,
         "barBackground",
         object([
-            ("rule", context("rule")),
+            ("rule", c.field("rule")),
             ("translucent", translucent),
             ("draws", draws),
             ("contrast", boolean(contrast)),
@@ -79,43 +80,50 @@ fn background() -> Outcome {
         ]),
     )
 }
-pub(super) fn apply(k: &str) -> Outcome {
+pub(super) fn apply(c: Context, k: &str) -> Outcome {
     Ok(match k {
-        "barBackground" => background()?,
-        "barDivider" => write(k, rule("gives"))?,
-        "leastWidth" => window(k, object([("display", screen()?), ("read", dimensions()?)]))?,
-        "floating" => window(k, object([("floating", given("windowIsFloating")?)]))?,
+        "barBackground" => background(c)?,
+        "barDivider" => write(c, k, c.rule("gives"))?,
+        "leastWidth" => window(
+            c,
+            k,
+            object([("display", screen(c)?), ("read", dimensions(c)?)]),
+        )?,
+        "floating" => window(c, k, object([("floating", c.given("windowIsFloating")?)]))?,
         "behindWindow" => {
-            let wallpaper = yes(given("windowShowWallpaper")?);
+            let wallpaper = yes(c.given("windowShowWallpaper")?);
             let translucent = if wallpaper {
                 NONE
             } else {
-                given("windowIsTranslucent")?
+                c.given("windowIsTranslucent")?
             };
             write(
+                c,
                 k,
                 object([
-                    ("gives", rule("gives")),
+                    ("gives", c.rule("gives")),
                     ("wallpaper", boolean(wallpaper)),
                     ("translucent", translucent),
                 ]),
             )?
         }
         "windowInDisplay" => {
-            let size = screen()?;
-            if entries(context("read"))
+            let size = screen(c)?;
+            if entries(c.field("read"))
                 .any(|v| string_value(v.field("path")).ends_with("screenOrientation"))
             {
                 return window(
+                    c,
                     k,
                     object([
                         ("display", size),
-                        ("orientation", js_string(given("screenOrientation")?)),
+                        ("orientation", js_string(c.given("screenOrientation")?)),
                     ]),
                 );
             }
-            let (least, most) = (given("minAspectRatio")?, given("maxAspectRatio")?);
+            let (least, most) = (c.given("minAspectRatio")?, c.given("maxAspectRatio")?);
             window(
+                c,
                 k,
                 object([
                     ("display", size),
@@ -125,41 +133,43 @@ pub(super) fn apply(k: &str) -> Outcome {
             )?
         }
         "freeWindow" => {
-            let enabled = yes(around(
+            let enabled = yes(c.around(
                 "mode",
                 "whether the app runs in a window that the user may move",
             )?);
             let input = object([("enabled", boolean(enabled))]);
             if enabled {
-                put(input, "display", screen()?);
-                put(input, "read", dimensions()?)
+                put(input, "display", screen(c)?);
+                put(input, "read", dimensions(c)?)
             }
-            window(k, input)?
+            window(c, k, input)?
         }
         "launcherCells" => window(
+            c,
             k,
             object([
                 (
                     "cell",
-                    around("cell", "the size of one cell of the launcher")?,
+                    c.around("cell", "the size of one cell of the launcher")?,
                 ),
-                ("targetCellWidth", given("targetCellWidth")?),
-                ("targetCellHeight", given("targetCellHeight")?),
+                ("targetCellWidth", c.given("targetCellWidth")?),
+                ("targetCellHeight", c.given("targetCellHeight")?),
             ]),
         )?,
         "cutout" => {
-            let mode = given("windowLayoutInDisplayCutoutMode")?;
+            let mode = c.given("windowLayoutInDisplayCutoutMode")?;
             if equal(mode, text("always")) {
-                return window(k, object([("mode", mode)]));
+                return window(c, k, object([("mode", mode)]));
             }
-            let cut = around("cutout", "the cutout of the display")?;
-            let size = screen()?;
+            let cut = c.around("cutout", "the cutout of the display")?;
+            let size = screen(c)?;
             let bars = if equal(mode, text("default")) {
-                around("bars", "the system bars")?
+                c.around("bars", "the system bars")?
             } else {
                 NONE
             };
             window(
+                c,
                 k,
                 object([
                     ("mode", mode),
@@ -170,34 +180,40 @@ pub(super) fn apply(k: &str) -> Outcome {
             )?
         }
         "betweenBars" => {
-            let enabled = yes(given("windowOptOutEdgeToEdgeEnforcement")?);
+            let enabled = yes(c.given("windowOptOutEdgeToEdgeEnforcement")?);
             let bars = if enabled {
-                around("bars", "the system bars")?
+                c.around("bars", "the system bars")?
             } else {
                 NONE
             };
-            window(k, object([("enabled", boolean(enabled)), ("bars", bars)]))?
+            window(
+                c,
+                k,
+                object([("enabled", boolean(enabled)), ("bars", bars)]),
+            )?
         }
         "splitBar" => {
-            if !equal(given("uiOptions")?, text("splitActionBarWhenNarrow")) {
+            if !equal(c.given("uiOptions")?, text("splitActionBarWhenNarrow")) {
                 return Ok(fresh());
             }
             write(
+                c,
                 k,
                 object([
-                    ("gives", rule("gives")),
+                    ("gives", c.rule("gives")),
                     (
                         "narrow",
-                        around("isNarrow", "whether the screen is narrow")?,
+                        c.around("isNarrow", "whether the screen is narrow")?,
                     ),
                 ]),
             )?
         }
         "rightToLeft" => write(
+            c,
             k,
             object([
-                ("gives", rule("gives")),
-                ("supported", boolean(yes(given("supportsRtl")?))),
+                ("gives", c.rule("gives")),
+                ("supported", boolean(yes(c.given("supportsRtl")?))),
             ]),
         )?,
         _ => NONE,

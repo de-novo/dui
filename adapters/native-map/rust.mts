@@ -135,23 +135,8 @@ type Projection =
   | "visual_context"
   | "visual_edit"
   | "visual_gray"
-  | "android_context"
-  | "compose_choice"
   | "content_proofs"
   | "offline_styles"
-  | "android_change"
-  | "surrounding_index"
-  | "surrounding_round"
-  | "surrounding_like"
-  | "surrounding_named"
-  | "surrounding_read"
-  | "surrounding_rules"
-  | "surrounding_group"
-  | "surrounding_problem"
-  | "surrounding_apply"
-  | "surrounding_finish"
-  | "state_blocks"
-  | "surrounding_pick"
   | "case_layer"
   | "case_colors"
   | "value_inputs"
@@ -163,7 +148,6 @@ type Projection =
   | "compose_view"
   | "change_parent"
   | "viewport_pages"
-  | "viewport_number"
   | "viewport_action"
   | "theme_source"
   | "theme_result"
@@ -327,15 +311,7 @@ export function project(operation: Projection, ...args: unknown[]) {
 
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
-  operation:
-    | "content_proofs"
-    | "offline_styles"
-    | "compose_choice"
-    | "gtk_context"
-    | "android_context"
-    | "android_change"
-    | "live_actions"
-    | "item_action",
+  operation: "content_proofs" | "offline_styles" | "gtk_context" | "live_actions" | "item_action",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);

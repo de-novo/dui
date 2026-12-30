@@ -34,8 +34,16 @@ fn page_that_its_updates_have_half_filled_is_opened_afresh_once_it_is_quiet() {
             "text/javascript",
             &format!("export default {number}; //{filler}"),
         );
+        if number > 1 {
+            // Whatever the page said after its last result.
+            while let Ok(fact) = page.facts.recv_timeout(std::time::Duration::from_millis(5)) {
+                println!("RENEW {number} said {fact} status {:?}", page.child.try_wait());
+            }
+        }
         page.server.send(&number.to_string());
-        let report = result(&page.expect("changed"));
+        let report = result(&page.next());
+        let last = report["memory"]["checkpoints"].as_array().and_then(|all| all.last()).expect("last").clone();
+        println!("RENEW {number} room {room} {last}");
         let html = report["html"].as_str().expect("html");
         assert!(html.contains(&format!("<p>{number}</p>")), "{html}");
     }

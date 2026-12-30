@@ -15,9 +15,9 @@ const WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-worker.
 const LIMIT: Duration = Duration::from_secs(30);
 
 pub(super) struct Page {
-    child: Child,
+    pub(super) child: Child,
     reader: Option<thread::JoinHandle<()>>,
-    facts: Receiver<Value>,
+    pub(super) facts: Receiver<Value>,
     root: tempfile::TempDir,
     pub server: Server,
 }

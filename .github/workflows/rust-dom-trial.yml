@@ -33,11 +33,13 @@ jobs:
           key: libraries
           save-if: false
       - name: Build the tests on the Rust DOM
-        run: cargo test --locked -p dui-render-browserless --lib --no-run
-      - name: Repeat the test at the edge of the cap
+        run: DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --test served --no-run
+      - name: Repeat the followed pages
         shell: bash
+        env:
+          DUI_RUST_DOM: "1"
         run: |
-          for i in $(seq 30); do
-            cargo test --locked -q -p dui-render-browserless --lib kept_bytes_decide -- --nocapture > one.log 2>&1 && echo "ROUND $i ok" || echo "ROUND $i FAILED"
-            grep -E 'EDGE|FAILURE' one.log || true
+          for i in $(seq 25); do
+            cargo test --locked -q -p dui-render-browserless --test served -- --show-output > one.log 2>&1 && echo "ROUND $i ok" || echo "ROUND $i FAILED"
+            grep -E 'RENEW|panicked|^save|Broken' one.log || true
           done
