@@ -1,72 +1,42 @@
-# The ten-app comparison of #2980 for one app: every screen live with the program before and after, its model and its
-# pictures at 1440x920 and 390x844. The program before runs twice, to see what differs between two equal runs.
-A=large-router; R=$PWD; W=$HOME/w; mkdir -p $W $OUT/logs; export npm_config_fund=false npm_config_audit=false NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false BROWSER=none HUSKY=0
-get(){ git init -q $W/app; cd $W/app; git fetch -q --depth=1 $1 $2; git checkout -q -f FETCH_HEAD; }
-pn(){ npx -y pnpm@11.28.11 install --frozen-lockfile --ignore-scripts; }
-P=5480; N=node; sub=.
-prepare(){ set -e; case $A in
- next-shadcn-admin) get https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; npm ci --ignore-scripts; npm run build;;
- shadcn-store) get https://github.com/shadcnstore/shadcn-dashboard-landing-template.git 148234476980e909d85cd857f4e25ad3407c01bc; pn; npx next build;;
- shadcn-admin) get https://github.com/satnaing/shadcn-admin.git e16c87f213a5ba5e45964e9b67c792105ec74d26; pn;;
- shadcn-vue-admin) get https://github.com/Whbbit1999/shadcn-vue-admin.git 8979c8e0b454b72071dde2d5d304e917ac142234; pn;;
- angular-realworld) get https://github.com/realworld-apps/angular-realworld-example-app.git a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c; npx -y bun@1.3 install --frozen-lockfile --ignore-scripts;;
- astrowind) get https://github.com/onwidget/astrowind.git 14e1a691f80548dcc36370847b1a02c0d0b12821; npm ci --ignore-scripts; npx astro build;;
- astro-paper) get https://github.com/satnaing/astro-paper.git 217c4e3362aa481951a6e1cc8ebde4a468f1074c; pn; npx astro build;;
- memos) get https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61; cd web; pn;;
- frigate) get https://github.com/blakeblackshear/frigate.git 9e4d0a6ba192bceeb86e49c33c7bd16833b1eb0b; cd web; npm ci --ignore-scripts;;
- large-router) cp -R $R/fixtures/large-router $W/app; cd $W/app; npm ci --ignore-scripts;;
-esac; }
-(prepare) > $OUT/logs/install.log 2>&1 & I=$!
-sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation psmisc > $OUT/logs/apt.log 2>&1
-b(){ cargo build --release --locked -p dui --bin dui && cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models && cp target/release/dui $W/dui-$1 && cp adapters/render-gpui/target/release/draw-models $W/draw-$1; }
-git rev-parse HEAD; b new > $OUT/logs/build-new.log 2>&1; git checkout -q -f 876348919aea37736c8d4f31cd68cee5616d882c; git rev-parse HEAD; b old > $OUT/logs/build-old.log 2>&1
-$W/dui-new --version; $W/dui-old --version; cp $W/dui-old $W/dui-old2; cp $W/draw-old $W/draw-old2
-wait $I || { tail -n 30 $OUT/logs/install.log; exit 1; }
-cat > $W/ask.cjs <<'J'
-const [port,w,h,out,...only]=process.argv.slice(2),fs=require('fs');const b='http://127.0.0.1:'+port,t0=Date.now();
-const js=async(u,ms=45000)=>(await fetch(u,{signal:AbortSignal.timeout(ms)})).json();
-const url=(key,screen,since)=>{const u=new URL(b+'/api/live');for(const [k,v] of Object.entries({run:key,screen,width:w,height:h,viewer:'m',...(since!==undefined&&{since})}))u.searchParams.set(k,v);return u};
-(async()=>{const key=(await js(b+'/archive/runs.json'))[0].key;let list=only;
-if(!list.length){const d=await js(url(key,'route:/'));list=(d.screens||[]).map(s=>s.screen)}
-console.log('screens',list.length);const done={};
-for(const screen of list){let since,last,t=Date.now();while(Date.now()-t<(+process.env.EACH||60000)){let d;try{d=await js(url(key,screen,since))}catch(e){last={condition:'no answer '+e};continue}
- since=d.revision;last=(d.screens||[]).find(s=>s.screen===screen)||last;if(last&&['current','failed','unbuilt','silent'].includes(last.condition))break}
- const f=screen.replace(/[^\w-]+/g,'_');if(last?.picture)fs.writeFileSync(`${out}/${f}.model.json`,Buffer.from(await (await fetch(b+'/api/live/model?number='+last.picture.number)).arrayBuffer()));
- done[screen]={file:f,...last};console.log(((Date.now()-t0)/1000).toFixed(0),screen,last?.condition,(last?.reason||'').slice(0,160));fs.writeFileSync(out+'/screens.json',JSON.stringify(done,null,1))}
-process.exit()})().catch(e=>{console.log(String(e));process.exit(1)});
+APP=https://github.com/shadcnstore/shadcn-dashboard-landing-template.git REV=148234476980e909d85cd857f4e25ad3407c01bc BASE=25d12a21e9da425853418a2bae209e7620eccf99 PAGES='/settings/appearance /settings/profile'
+D=$PWD; W=$HOME/w; mkdir -p "$W" "$OUT"
+export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 RUST_MIN_STACK=16777216
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers > /dev/null
+( git clone -q "$APP" "$W/app"; cd "$W/app"; git checkout -q "$REV"; { if [ -f pnpm-lock.yaml ]; then npx --yes pnpm@10 install --frozen-lockfile --ignore-scripts; else npm ci --ignore-scripts --no-audit --no-fund; fi; } > "$OUT/npm.txt" 2>&1; NEXT_TELEMETRY_DISABLED=1 npx next build > "$OUT/build.txt" 2>&1; echo "app $?" ) &
+A=$!
+cargo build --release --locked -p dui 2>&1 | tail -2; cp target/release/dui "$W/dui-after"
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir "$W/draw" --bin draw-models 2>&1 | tail -2
+wait $A || { tail -30 "$OUT/npm.txt" "$OUT/build.txt"; exit 1; }
+cat > "$W/chrome.js" <<'J'
+const {spawn}=require('child_process'),fs=require('fs');const [out,W,H,url]=process.argv.slice(2);
+const c=spawn('google-chrome',['--headless=new','--no-first-run','--hide-scrollbars','--remote-debugging-port=0','--user-data-dir='+fs.mkdtempSync('/tmp/prof.'),'about:blank'],{stdio:['ignore','ignore','pipe']});
+const done=k=>{c.kill('SIGKILL');process.exit(k)};setTimeout(()=>done(1),60000);let buf='',seen=0;
+c.stderr.on('data',async d=>{buf+=d;const m=buf.match(/ws:\/\/127\.0\.0\.1:(\d+)\S+/);if(!m||seen)return;seen=1;
+const t=(await(await fetch(`http://127.0.0.1:${m[1]}/json`)).json()).find(x=>x.type==='page');const ws=new WebSocket(t.webSocketDebuggerUrl);let id=0;const p={};ws.onmessage=e=>{const r=JSON.parse(e.data);if(r.id)p[r.id](r)};
+const send=(method,params={})=>new Promise(r=>{p[++id]=r;ws.send(JSON.stringify({id,method,params}))});await new Promise(r=>ws.onopen=r);
+await send('Emulation.setDeviceMetricsOverride',{width:+W,height:+H,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url});await new Promise(r=>setTimeout(r,5000));
+const v=await send('Runtime.evaluate',{returnByValue:true,expression:`JSON.stringify({version:navigator.userAgent.match(/Chrome.[0-9.]+/)[0],containers:[...document.querySelectorAll('*')].filter(e=>getComputedStyle(e).containerType!='normal').map(e=>{const s=getComputedStyle(e);return [e.className.slice(0,60),e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)]})})`});
+fs.writeFileSync(out+'.json',v.result.result.value);const s=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(out+'.png',Buffer.from(s.result.data,'base64'));done(0)});
 J
-case $A in memos|frigate) sub=web;; esac; cd $W/app/$sub
-case $A in
- next-shadcn-admin|shadcn-store) C="node_modules/.bin/next dev -p $P -H localhost";;
- angular-realworld) C="node_modules/.bin/ng serve --port $P --host localhost";;
- astrowind|astro-paper) C="node_modules/.bin/astro dev --port $P --host localhost";;
- frigate) C="npx -y -p node@24 -- node node_modules/.bin/vite --port $P --strictPort --host localhost";;
- *) C="node_modules/.bin/vite --port $P --strictPort --host localhost";;
-esac
-set +e; V=5980; mkdir -p $W/web; echo v > $W/web/index.html; : > $W/web/v.wasm; export EACH=90000
-for v in old new old2; do O=$W/out-$v; H=$W/home-$v; mkdir -p $O $H; L=$OUT/logs/$v
- HOME=$H timeout 900 $W/dui-$v map . > $L-map.json 2> $L-map.err; echo "$v map $?"; run=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $L-map.json)
- HOME=$H setsid env -u CI $C > $L-dev.log 2>&1 < /dev/null & D=$!
- curl -s -o /dev/null --retry 120 --retry-connrefused --retry-delay 1 -m 180 http://localhost:$P/
- HOME=$H DUI_GPUI_WEB_DIR=$W/web setsid $W/dui-$v serve "$run" --port $V --server http://localhost:$P > $L-serve.log 2>&1 < /dev/null & S=$!
- curl -s -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:$V/
- node $W/ask.cjs $V 1440 920 $O > $L-ask.log 2>&1; tail -n 1 $L-ask.log; kill -- -$S -$D 2>/dev/null; fuser -k $P/tcp $V/tcp 2>/dev/null; sleep 3; cp $O/screens.json $L-screens.json
- mkdir -p $O/pic; for m in $O/*.model.json; do [ -f "$m" ] || continue; n=$(basename $m .model.json); printf "$m\t$O/pic/$n-1440.png\t1440\t920\n$m\t$O/pic/$n-390.png\t390\t844\n"; done > $O/draw.txt
- [ -s $O/draw.txt ] && $W/draw-$v $O/draw.txt > $L-draw.log 2>&1; echo "$v draw $?"
-done
-cat > $W/cmp.py <<'J'
-import glob,os,re,sys,hashlib,shutil
-W,OUT=sys.argv[1:]
-def norm(b): return re.sub(rb'\b000\d{13}-[A-Za-z0-9_-]{6}',b'RUN',re.sub(rb'0\.0\.1-dev\+[0-9a-f]+',b'BUILD',b))
-def read(v,sub,end,f=lambda b:b): return {os.path.basename(p):hashlib.sha256(f(open(p,'rb').read())).hexdigest() for p in glob.glob(f'{W}/out-{v}/{sub}*{end}')}
-for what,sub,end,f in(('models','','.model.json',norm),('pictures','pic/','.png',lambda b:b)):
-    o,n,o2=(read(v,sub,end,f) for v in('old','new','old2'))
-    d=lambda a,b:sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
-    print(f'RESULT {what}: old {len(o)} new {len(n)} again {len(o2)}; old/new different {len(d(o,n))} {d(o,n)[:12]}; old/again different {len(d(o,o2))} {d(o,o2)[:12]}')
-    for k in d(o,n)[:12]:
-        for v in('old','new','old2'):
-            p=f'{W}/out-{v}/{sub}{k}'
-            if os.path.exists(p): os.makedirs(f'{OUT}/diff/{v}',exist_ok=True); shutil.copy(p,f'{OUT}/diff/{v}/{k}')
-J
-python3 -I $W/cmp.py $W $OUT
-mkdir -p $OUT/some; for p in $(ls $W/out-new/pic/*.png | head -4); do cp $p $OUT/some/; done; true
+cat > "$W/sum.py" <<'P'
+import json,sys
+name,model,report=sys.argv[1:]
+try: r=json.load(open(report))['execution']['evidence']['layoutBridge']['rounds'][-1]
+except Exception as e: print(name,'NO REPORT',repr(e),open(report).read()[-1500:]); sys.exit()
+t=open(model).read()
+print(name,'undecided',t.count('query container content-box'),'known',r.get('knownBoxes'),{k.split('route')[-1]:v for k,v in r['containerInlineSizes'].items()},flush=True)
+P
+cd "$W/app"; NEXT_TELEMETRY_DISABLED=1 npx next start -p 3111 > "$OUT/start.txt" 2>&1 & sleep 8
+run() { # version
+  cd "$W/app"; H=$W/home-$1; mkdir -p "$H"; HOME=$H timeout 900 "$W/dui-$1" map . > "$OUT/map-$1.json" 2> "$OUT/map-$1.txt" || tail -5 "$OUT/map-$1.txt"
+  M=$(ls -t "$H"/.dui/projects/*/runs/*/source-model.json | head -1); : > "$W/list-$1"
+  for p in $PAGES; do for s in 1440x920 390x844; do n=$(echo "$p" | tr / _)-$s-$1; w=${s%x*}; h=${s#*x}; k=0
+    HOME=$H timeout 900 "$W/dui-$1" expand "$M" --component "next-app-router:$p#route" --width $w --height $h --out "$W/$n.json" --execute > "$W/$n.rep" 2> "$OUT/$n.err.txt" || k=$?
+    echo "expand $n $k"; python3 "$W/sum.py" "$n" "$W/$n.json" "$W/$n.rep"; [ $k = 0 ] && printf '%s\t%s\t%s\t%s\n' "$W/$n.json" "$OUT/$n.png" $w $h >> "$W/list-$1"
+  done; done
+  cd "$(dirname "$M")"; for l in 1; do timeout 600 "$W/draw/debug/draw-models" "$W/list-$1" 2>&1 | tail -4; done
+}
+for p in $PAGES; do for s in "1440 920" "390 844"; do set -- $s; node "$W/chrome.js" "$OUT/$(echo $p | tr / _)-$1x$2-chrome" $1 $2 "http://localhost:3111$p" || echo "chrome $p failed"; done; done
+run after
+cd "$D"; git checkout -q "$BASE"; cargo build --release --locked -p dui 2>&1 | tail -1; cp target/release/dui "$W/dui-before"; run before
+gzip -9 -c "$W"/*-after.rep > "$OUT/reports-after.gz" || true
