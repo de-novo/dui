@@ -11,11 +11,12 @@ const PART: &str = "/part.js";
 const OTHER: &str = "/other.js";
 /// The page asks for it at the place where the test wants it to wait.
 const GATE: &str = "/gate.js";
-/// Computes for longer than an opening may before dui looks for a newer save, and for less than a
-/// page may at all.
+/// Computes for longer than an opening may before dui looks for a newer save (2 s of processor time),
+/// and for less than a page may at all (10 s), also on a slow machine. The clock of a page stands
+/// still while it computes, so the loop counts rounds.
 const COMPUTE: &str = "(() => {
   let spent = 0;
-  for (let round = 0; round < 3; round++) for (let i = 0; i < 1e9; i++) spent ^= i;
+  for (let round = 0; round < 2; round++) for (let i = 0; i < 1e9; i++) spent ^= i;
   return spent;
 })();";
 
