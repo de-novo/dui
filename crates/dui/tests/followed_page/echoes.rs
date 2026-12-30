@@ -135,22 +135,21 @@ fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
     let viewer = open_with(&server, listens);
     viewer.until_all("the map fills without a save", is_current);
 
-    // A save that the shown screen does not show still reaches the others.
-    let own = part("four notes").replace("four", "${name === 'Home' ? 'three' : 'four'}");
-    server.give("/part.js", Some(own));
-    server.tell("rendered");
-    let shown = |card: &Card| viewer.picture(card).contains("four notes");
-    let started = Instant::now();
-    loop {
-        let cards = viewer.cards();
-        let others = cards
-            .values()
-            .filter(|card| is_current(card) && shown(card));
-        if others.count() == OTHERS.len() {
-            break;
+    // Saves that the shown screen does not show still reach the others, also one that goes back,
+    // when the server says the same of each.
+    for text in ["four", "five", "four"] {
+        let own =
+            part("few notes").replace("few", &format!("${{name === 'Home' ? 'three' : '{text}'}}"));
+        server.give("/part.js", Some(own));
+        server.tell("rendered");
+        let saved = Instant::now();
+        let shown = |card: &&Card| {
+            is_current(card) && viewer.picture(card).contains(&format!("{text} notes"))
+        };
+        while viewer.cards().values().filter(shown).count() < OTHERS.len() {
+            assert!(saved.elapsed() < PATIENCE, "{text}: {:?}", viewer.cards());
+            thread::sleep(Duration::from_millis(100));
         }
-        assert!(started.elapsed() < PATIENCE, "{cards:?}");
-        thread::sleep(Duration::from_millis(100));
+        println!("the others show {text} after {:?}", saved.elapsed());
     }
-    println!("the others show the save after {:?}", started.elapsed());
 }
