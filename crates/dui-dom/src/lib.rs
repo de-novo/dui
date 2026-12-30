@@ -9,6 +9,7 @@ mod computed;
 mod controls;
 mod cookies;
 mod css;
+mod custom;
 mod document;
 pub mod events;
 pub mod focus;
@@ -44,7 +45,7 @@ use value::{Answer, Host, Value};
 pub const WINDOW: u32 = 0;
 pub const DOCUMENT: u32 = 1;
 /// How many objects are there from the start. They never end.
-const FIXED: u32 = 9;
+const FIXED: u32 = 10;
 const LOCATION: u32 = 2;
 const HISTORY: u32 = 3;
 const SESSION: u32 = 4;
@@ -52,6 +53,8 @@ const LOCAL: u32 = 5;
 const PERFORMANCE: u32 = 6;
 const NAVIGATOR: u32 = 7;
 const SCREEN: u32 = 8;
+/// `customElements`.
+const ELEMENTS: u32 = 9;
 
 /// One object that the page can hold.
 enum Object {
@@ -94,6 +97,7 @@ struct Dom {
     cookies: Vec<cookies::Cookie>,
     history: window::History,
     observers: observers::Agent,
+    custom: custom::Registry,
     /// Changes with each write to the tree or to an attribute.
     version: u64,
     /// The lists that stay the same object, by their node and what they hold.
@@ -217,6 +221,7 @@ pub fn open(html: &str, address: &str, width: f64, height: f64) -> Answer {
                 plain("Performance"),
                 plain("Navigator"),
                 plain("Screen"),
+                plain("CustomElementRegistry"),
             ]
             .into(),
             ..Dom::default()

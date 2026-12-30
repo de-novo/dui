@@ -2,6 +2,8 @@ use super::value::{Host, THROWN};
 use super::*;
 use std::cell::{Cell, RefCell};
 
+mod custom;
+
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
 const NOTHING: u32 = u32::MAX;
 
@@ -26,9 +28,13 @@ fn calls() -> String {
 }
 
 impl Host for Page {
-    fn call(&self, function: u32, _: Value, arguments: &[Value]) -> Answer {
+    fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer {
         let event = arguments.first().and_then(Value::object);
         let kind = event.map(|event| get(event, "type"));
+        if let Some(told) = custom::told(function, &this, arguments) {
+            note(told);
+            return Ok(Value::Undefined);
+        }
         note(format!(
             "{function}:{}",
             kind.as_ref().map_or("", Value::text)
@@ -42,7 +48,16 @@ impl Host for Page {
             Ok(Value::Undefined)
         }
     }
+    fn construct(&self, class: u32) -> Answer {
+        custom::construct(class)
+    }
+    fn promise(&self) -> Answer {
+        Ok(Value::Held(custom::PROMISE))
+    }
     fn property(&self, object: u32, name: &str, _: char) -> Answer {
+        if let Some(value) = custom::property(object, name) {
+            return Ok(value);
+        }
         let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name);
         Ok(if known {
             Value::Bool(true)

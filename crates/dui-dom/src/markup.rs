@@ -193,6 +193,7 @@ impl Element {
             place: None,
             control: super::controls::Control::default(),
             content: None,
+            custom: super::custom::State::default(),
         }
     }
     pub fn qualified(&self) -> String {

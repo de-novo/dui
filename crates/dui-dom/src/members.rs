@@ -1,8 +1,8 @@
 //! Every API that a page finds, and what of it is built. The host defines them from `describe`.
 use super::value::{Answer, Value};
 use super::{
-    abort, attributes, controls, cookies, css, document, dom, events, focus, illegal, lists,
-    markup, missing, nodes, observers, reflect, rules, storage, style, walker, window,
+    abort, attributes, controls, cookies, css, custom, document, dom, events, focus, illegal,
+    lists, markup, missing, nodes, observers, reflect, rules, storage, style, walker, window,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -25,7 +25,8 @@ type Run = fn(u32, &[Value]) -> Answer;
 /// function or an object that listens, `D` an optional dictionary, `m` an object of this DOM or
 /// else a text, `v` an object of this DOM, a number or null, `l` a list of objects of
 /// this DOM, `*` any value. A capital letter allows `undefined`. After `+` the last letter
-/// goes for all other arguments.
+/// goes for all other arguments. A constructor
+/// with `T` gets the class that `new` was called on.
 pub struct Member(
     pub &'static str,
     pub &'static str,
@@ -52,6 +53,7 @@ const TABLES: &[&[Member]] = &[
     abort::MEMBERS,
     attributes::MEMBERS,
     controls::MEMBERS,
+    custom::MEMBERS,
     document::MEMBERS,
     events::MEMBERS,
     focus::MEMBERS,
@@ -267,7 +269,7 @@ pub fn invoke(number: usize, this: u32, arguments: &[Value]) -> Answer {
     if !name.is_empty() && this != u32::MAX && !inherits(own, interface) {
         return illegal();
     }
-    let answer = act(action, this, arguments);
+    let answer = custom::reacting(|| act(action, this, arguments));
     focus::check()?;
     answer
 }

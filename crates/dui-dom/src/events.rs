@@ -644,6 +644,9 @@ fn toggle_before(id: u32) -> Answer<Option<Vec<(u32, bool)>>> {
 }
 /// What a click does by itself on an element without a rule of the host.
 pub fn activate(id: u32, event: u32) -> Answer {
+    super::custom::reacting(|| act(id, event))
+}
+fn act(id: u32, event: u32) -> Answer {
     let (name, kind) = dom(|dom| {
         let name = dom.element(id)?.name.clone();
         let kind = match name.as_str() {
