@@ -6,11 +6,12 @@ use super::{
     viewer_links_tests::{SAVED, app, departed, replayed},
 };
 use crate::{
-    model_card::load_run_model,
+    model_card::{load_run_model, read_screen},
     options::{LaunchOptions, ViewMode},
     snapshot,
     store::{EdgeItem, RunItem, ScreenItem},
 };
+use dui_core::source_model::Diagnostic;
 use dui_render_gpui::viewer::{
     ProjectEntry,
     live::{LiveCondition, LiveNews, LivePicture, LiveView as _},
@@ -253,8 +254,13 @@ fn a_marked_card_gives_a_click_to_the_box_in_front() {
     let mut model: Value = serde_json::from_str(&app()).expect("a model");
     model["mockValues"] = json!([{"expression": "execution.url", "value": "/mock",
         "provenance": "mock: dui made up the value in /mock"}]);
-    model["diagnostics"] = json!([{"code": "page-not-found", "severity": "warning",
-        "message": "The server answered with status 404."}]);
+    // In the form that `dui` writes it.
+    let note = Diagnostic {
+        code: "page-not-found".to_owned(),
+        message: "The server answered with status 404.".to_owned(),
+        location: None,
+    };
+    model["diagnostics"] = serde_json::to_value([note]).expect("a note");
     let rows = &mut model["components"][0]["root"]["children"];
     let height = rows[0]["style"][0].clone();
     let with = |property: &str, value: Value| {
@@ -282,8 +288,14 @@ fn a_marked_card_gives_a_click_to_the_box_in_front() {
             all.map(|text| text.text().to_string()).collect::<Vec<_>>()
         });
         let said = said.expect("window");
+        let dir = desk._home.path().join("run");
+        let refused = read_screen(&load_run_model(Some(&dir)), "route:/", "/").err();
+        let refused = refused.map(|reason| reason.to_string());
         let badge = "Mock data · Not found";
-        assert!(said.iter().any(|one| one.starts_with(badge)), "{said:?}");
+        assert!(
+            said.iter().any(|one| one.starts_with(badge)),
+            "{refused:?} {said:?}"
+        );
         desk.press("l");
         assert_eq!(desk.label(), "/orders · Discovered");
         assert_eq!(desk.click(Modifiers::default()), (1, (1, 0)), "1:1 {full}");
