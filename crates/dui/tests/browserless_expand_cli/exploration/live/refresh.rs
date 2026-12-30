@@ -298,11 +298,14 @@ fn follow_a_local_build_whose_controls_move_like_a_clean_search() {
         assert!(reason.contains("search again"), "{reason}");
         assert!(!root.join("no.json").exists());
     };
-    // The button is clipped after the click. A graph that says otherwise is not of this build.
+    // Half of the button is visible after the click. A graph with its first box is of another build.
     let mut other = report_json(&root.join("following.json"));
-    let access = &mut other["replays"][1]["trace"]["pages"][1]["controls"][0]["access"];
-    assert_ne!(access["pointer"], "eligible", "{access}");
-    access["pointer"] = json!("eligible");
+    let pages = &mut other["replays"][1]["trace"]["pages"];
+    let first_point = pages[0]["controls"][0]["access"]["point"].clone();
+    assert_eq!(first_point, json!([60, 20]), "{pages}");
+    let access = &mut pages[1]["controls"][0]["access"];
+    assert_eq!(access["point"], json!([60, 10]), "{access}");
+    access["point"] = first_point;
     fs::write(root.join("other.json"), other.to_string()).expect("other graph");
     refused("other.json");
     fs::write(&script, first).expect("another build");
