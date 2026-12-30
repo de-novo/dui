@@ -70,7 +70,7 @@ impl ServedPage {
         })
     }
 
-    /// What the server answered.
+    /// The document as the last execution had it from the server, or the first answer before any.
     pub(crate) fn text(&self) -> Option<Vec<u8>> {
         fs::read(&self.html).ok()
     }

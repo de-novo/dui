@@ -26,7 +26,7 @@ use dui_ports::{FollowEnd, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
-    sync::{Arc, atomic::AtomicBool},
+    sync::{Arc, Mutex, atomic::AtomicBool},
     thread,
     time::{Duration, Instant, SystemTime},
 };
@@ -359,11 +359,11 @@ struct Page {
     inputs: Option<Value>,
     expand: ExpandOptions,
     execute: ExecuteOptions,
-    /// What the server answered for the page itself, by its digest.
-    document: Option<(String, PackedText)>,
+    /// The document that ran last, by its digest.
+    document: Mutex<Option<(String, PackedText)>>,
     began: Instant,
     /// The results name files in the folder of the page.
-    _served: ServedPage,
+    served: ServedPage,
 }
 
 impl Page {
@@ -380,8 +380,6 @@ impl Page {
         )?;
         let began = Instant::now();
         let served = ServedPage::open(origin, &address, cancel)?;
-        let document = served.text();
-        let document = document.and_then(|text| Some((digest(&text), PackedText::new(&text)?)));
         let mut execute = ExecuteOptions {
             archive_navigation: true,
             needs_picture: true,
@@ -398,9 +396,9 @@ impl Page {
             inputs,
             expand,
             execute,
-            document,
+            document: Mutex::default(),
             began,
-            _served: served,
+            served,
         })
     }
 
@@ -453,6 +451,18 @@ impl Page {
         }
     }
 
+    /// The document that the page is made of. Its process asks the server for it itself, so it is
+    /// known only once the page ran.
+    fn document(&self) -> Option<(String, PackedText)> {
+        let text = self.served.text()?;
+        let digest = digest(&text);
+        let mut last = self.document.lock().ok()?;
+        if last.as_ref().is_none_or(|(known, _)| *known != digest) {
+            *last = Some((digest, PackedText::new(&text)?));
+        }
+        last.clone()
+    }
+
     /// Finish conversion and serialization before checking whether this result is current.
     fn outcome(
         &self,
@@ -485,7 +495,7 @@ impl Page {
             inputs: served.inputs,
             refused: served.refused,
             failed: served.failed,
-            document: self.document.clone(),
+            document: self.document(),
             began: self.began,
             kept: None,
         };
