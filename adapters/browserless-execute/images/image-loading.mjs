@@ -15,6 +15,7 @@ import {
 } from '../network/served-resources.mts';
 import { noteStyleInputChange } from '../time/instant-host.mts';
 import { scheduleVirtual } from '../time/timer-arguments.mts';
+import { rules } from '../worker-rules.mts';
 import { inspectImage, selectImageSource } from './image-handles.mts';
 import { missingFile } from './missing-files.mts';
 import { pendingImages } from './pending.mts';
@@ -236,7 +237,7 @@ function startImageRequest(element, state) {
   state.currentSrc = resolvedImageUrl(element, selection.url) ?? '';
   requestImage(element, state.view === window ? selection.url : state.currentSrc, state.token, selection.density);
 }
-function reconsiderLazyImage(element) {
+function reconsiderLazyImage(element, atRest = false) {
   const state = imageStates.get(element);
   if (!state?.lazyWaiting) return;
   if (!element.isConnected) {
@@ -251,12 +252,17 @@ function reconsiderLazyImage(element) {
   }
   const intersection = computeIntersection(element, null, '0px', 'lazy-image');
   state.intersection = intersection.status;
-  if (intersection.status !== 'intersecting') {
+  const inView = intersection.status === 'intersecting';
+  if (!rules.dui_image_lazy_loads(inView, !!intersection.targetRect?.displayNone, atRest)) {
     state.reason = intersection.status === 'unknown' ? 'intersection-unknown' : 'outside-viewport';
     return;
   }
   state.reason = 'pending';
   startImageRequest(element, state);
+}
+/** Loads the images that still wait for a scroll of the page. */
+export function loadWaitingImages() {
+  for (const element of trackedImages) reconsiderLazyImage(element, true);
 }
 function queueImageUpdate(element, state) {
   queueMicrotask(() => {

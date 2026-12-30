@@ -6,6 +6,7 @@ use super::style_images::materialize_css_images;
 use super::{MaterializeOutcome, Materializer, read_image};
 use dui_core::source_model as sm;
 use dui_core::source_model::{Node, SourceModel};
+use dui_lang_html::shown_image_type;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -118,6 +119,7 @@ impl ExecutedImages {
         if format!("{:x}", Sha256::digest(&bytes)) != *digest {
             return None;
         }
+        let extension = shown_image_type(extension, &bytes)?;
         self.0.validate_image(digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
         self.0
