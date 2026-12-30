@@ -153,7 +153,9 @@ impl Dom {
             self.attribute_changed(id, &name, old.as_deref())?;
         }
         self.tell_changed(id, &name, namespace.as_deref(), old.as_deref());
-        self.record(Change::attribute(id, name, namespace, old))
+        let kind = (namespace.is_none() && name == "type").then(|| old.clone());
+        self.record(Change::attribute(id, name, namespace, old))?;
+        kind.map_or(Ok(()), |old| self.type_changed(id, old.as_deref()))
     }
     pub fn remove_attribute(&mut self, id: u32, name: &str) -> Answer<()> {
         let at = self

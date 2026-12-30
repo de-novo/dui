@@ -137,20 +137,27 @@ impl DuiDesktopView {
         })
     }
 
-    /// Why nobody found the component of a screen, from its card at any height.
-    pub(super) fn no_component(
+    /// What to say about the picture of a screen, from its card at any height.
+    pub(super) fn notice(
         &self,
         run: &RunItem,
         screen: &ScreenItem,
         width: u32,
     ) -> Option<LiveNotice> {
         let from = (run.id.clone(), screen.id.clone(), width, 0);
-        let mut cards = (self.model_cards.range(from..))
-            .take_while(|((of, id, wide, _), _)| (of, id, *wide) == (&run.id, &screen.id, width));
-        cards.find_map(|(_, card)| match card {
-            CardModel::Painted(painted) => LiveNotice::no_component(&painted.card),
+        let saved = (self.model_cards.range(from..))
+            .take_while(|((of, id, wide, _), _)| (of, id, *wide) == (&run.id, &screen.id, width))
+            .map(|(_, card)| card);
+        let words = self.live_notice(run, screen, width);
+        let mut cards = self.live_cards(run, screen, width).chain(saved);
+        let painted = cards.find_map(|card| match card {
+            CardModel::Painted(painted) => Some(painted),
             CardModel::Unrenderable(_) => None,
-        })
+        });
+        match painted {
+            Some(painted) => LiveNotice::over(words, &painted.card),
+            None => words,
+        }
     }
 
     /// Why the picture is not what the developer's running server has, over the top of a card
@@ -249,10 +256,10 @@ impl DuiDesktopView {
         let has_link = in_detail && self.chosen_link().is_some();
         let words = self.live_notice(run, screen, width);
         let model = self.model_card(run, screen, width, height);
-        let words = words.or_else(|| match &model {
-            Ok(CardModel::Painted(painted)) => LiveNotice::no_component(&painted.card),
-            Ok(CardModel::Unrenderable(_)) | Err(_) => None,
-        });
+        let words = match &model {
+            Ok(CardModel::Painted(painted)) => LiveNotice::over(words, &painted.card),
+            Ok(CardModel::Unrenderable(_)) | Err(_) => words,
+        };
         let notice = words.and_then(|notice| {
             let lines = 1 + notice.reason_on_card().len();
             let place = match &model {

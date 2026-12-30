@@ -61,7 +61,7 @@ impl Builder<'_> {
             keep_drawing_ratio(&mut solver, natural);
         }
         self.drop_unplaced_marker(&mut boxed, full_line);
-        self.child_item_context.resolve_row_basis(&mut solver);
+        self.child_item_context.resolve_basis(&mut solver);
         self.child_item_context
             .resolve_block_minimum(&mut solver, boxed.display(), &element.tag);
         item_context::resolve_ratio_maximum(&mut solver, &element.tag);
