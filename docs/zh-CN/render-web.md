@@ -34,6 +34,7 @@
 
 ```sh
 npm --prefix adapters/render-web run generate
+npm --prefix adapters/render-web run check:fixtures
 npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
@@ -49,7 +50,7 @@ cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --
 
 `generate` 从 `schemas/source-model.v1.schema.json` 和 `dui-core` 接受的值推导完整单元列表，在 `adapters/render-web/fixtures` 下写入夹具，并重新生成 `rules/render/web.json`。如果已提交的 `web.json` 中有单元不再被推导出来，它会在写入任何内容之前失败，除非调用用 `--drop <cell>` 指明该单元。`check` 验证所有夹具，根据 `rules/render/schema.json` 验证列文件，确认每个单元恰好出现一次，在 Chrome 中渲染受支持单元，并评估其像素断言。已有独立文件的单元仍把模型放在 `fixtures/cells`、把截图规格放在 `fixtures/specs`。其他所有单元都是 `fixtures/cell-sets` 中其属性族单元集的条目（例如 `style.border*` 单元在 `style.border.json` 中），列中的行以 `<单元集文件>#<单元>` 指向它。若一个单元同时以两种形式存储，或某个已存储的夹具没有列行指向它，`check` 失败。Chrome 会按页面位置对 3D 旋转的盒子做略有不同的光栅化，因此规格中设置了 `capture.stagesInTurn` 的单元会依次在目标的位置截取参考和基线，再比较这些像素。
 
-Rust crate `model-validator` 推导单元、确定列的顺序并存储夹具。每个单元的模型和截图规格由 TypeScript 场景（`dist/generate.js`）提供。没有 Chrome 图片能够证明的单元连同原因列在 [`unproven-cells.json`](../../adapters/render-web/model-validator/unproven-cells.json) 中；新的此类单元也写在这里。`keywords`、`probe` 和 `validate` 命令供其他工具使用：`keywords` 输出每个属性的单词，`probe` 说明属性接受哪些值。
+Rust crate `model-validator` 推导单元、确定列的顺序并存储夹具。每个单元的模型和截图规格由 TypeScript 场景（`dist/generate.js`）提供。没有 Chrome 图片能够证明的单元连同原因列在 [`unproven-cells.json`](../../adapters/render-web/model-validator/unproven-cells.json) 中；新的此类单元也写在这里。其中一些还记录了 Chrome 无法解析的 CSS 声明。`cargo run --locked -p dui-check --example gpui-pictures -- unparsed` 会再次询问 Chrome；只要有一条能够解析就会失败，因为该单元此时可以得到证明。`keywords`、`probe` 和 `validate` 命令供其他工具使用：`keywords` 输出每个属性的单词，`probe` 说明属性接受哪些值。
 
 该 crate 有意位于根 Cargo workspace 之外，并有自己的 lock 文件。TypeScript 包也有自己的 lock 文件；依赖版本是精确版本，并表示在 `dependency-catalog.json` 中。
 
@@ -57,14 +58,15 @@ Rust crate `model-validator` 推导单元、确定列的顺序并存储夹具。
 
 `filter`、`transform`、`fillLayers`、`maskLayers`、`gridAutoRows`、`gridAutoColumns`、`gridTemplateRows` 和 `gridTemplateColumns` 的 `inherit` 单元在父元素上指定非空列表。子元素仅声明一次待测属性。Chrome 参考图将父元素的字面值直接指定给子元素。基线图仅移除子元素的这条声明。
 
-[离线比较工具](../../tools/check/examples/structured_inherit.rs) 在 Chrome 和 GPUI 中以 390×844 和 1440×920 绘制全部三个模型。在每个渲染器中，继承与直接赋值的图片必须完全相同。移除声明后，至少 256 个像素的某个 RGB 通道差值必须大于 2。对于三个模型，两个渲染器在相同坐标处的各个 RGBA 通道差值都不得超过 2。工具还会检查每个模型的渲染器诊断和常规 GPUI 图片判定。结果表另列两个渲染器之间最大的通道差值。
+[离线比较工具](../../tools/check/examples/gpui-pictures/cells/inherit.rs) 用 dui 以 390×844 和 1440×920 将单元绘制三次：使用 `inherit`、直接指定字面值、去掉该声明。继承与直接赋值的图片必须完全相同。Chrome 绘制该单元的参考页面和基线页面。在两边，去掉声明后至少 256 个像素的某个 RGB 通道差值必须大于 2。无论有无该值，dui 与 Chrome 在相同坐标处的各个 RGBA 通道差值都不得超过 2。dui 报告有未绘制的值时，比较失败。结果表列出最大的通道差值。
 
-生成夹具后，在 macOS 上将 `DUI_CHROME` 设置为记录的 Chrome 版本，从仓库根目录执行以下命令。请使用新的输出目录。在目录后加上 `--record`，仅当两种尺寸都通过检查时才会更新八项判定。
+用 `DUI_CHROME` 指定 Chrome 版本，从仓库根目录执行以下命令。
 
 ```sh
 cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
   --target-dir adapters/render-gpui/target --bin draw-models
-cargo run --locked -p dui-check --example structured_inherit -- target/inherit
+cargo run --locked --release -p dui-check --example gpui-pictures -- inherit \
+  --tool adapters/render-gpui/target/debug/draw-models
 ```
 
 ## 范围说明

@@ -5,7 +5,7 @@
 use super::{
     super::{
         action_replay,
-        backend_requests::{REQUEST_STATES, offered_states},
+        backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, offered_states},
         evidence_values::record_evidence,
         page_errors::{has_failed, page_error_first},
         probe::{converted_output, execute_probe_detailed, execution_job},
@@ -494,6 +494,9 @@ impl<'a> ServedDocument<'a> {
         let context = &self.plan.context;
         if let Some(states) = offered_states(self.state, &context.state, output) {
             record_evidence(output, REQUEST_STATES, states);
+        }
+        if let Some(address) = self.plan.made_up_address() {
+            record_evidence(output, MOCKED_ANSWERS, json!([address]));
         }
         let (expanded, options) = expanded.zip(self.request.expand_options)?;
         note_empty_page(output, &expanded.model, options, layout);

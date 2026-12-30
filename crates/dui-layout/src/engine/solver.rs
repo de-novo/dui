@@ -230,7 +230,9 @@ fn text_size(
         let (natural, _) = token_size(context, natural, line_height, &[], context.max_lines);
         // A percentage of the line counts as `auto` in the width of the box around it (CSS
         // Sizing 3 §5.2.1), so the line that is filled by one says nothing about that width.
-        let filled = |token: &InlineToken| token.replaced.is_some_and(|own| own.own_width_unknown);
+        let filled = |token: &InlineToken| {
+            (token.replaced).is_some_and(|own| own.own_width_unknown || own.percent_width.is_some())
+        };
         if context.inline_tokens.iter().any(filled) {
             let smallest = TextWidth {
                 limit: Some(0.0),

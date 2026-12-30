@@ -79,7 +79,9 @@ impl Builder<'_> {
         if element.tag == "option" || role == Some(TableRole::Column) {
             return Vec::new();
         }
-        let part = role.map(|role| table::Part::of(element, &style, self.env, role, self.measurer));
+        let part = role.map(|role| {
+            table::Part::of(element, &style, self.env, role, (self.measurer, self.known))
+        });
         if let Some(children) = self.build_flattened(element, &style).await {
             return children;
         }
