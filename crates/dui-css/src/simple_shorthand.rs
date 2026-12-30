@@ -564,7 +564,7 @@ fn text_box(value: &str, words: &[&str]) -> Option<(String, String)> {
 }
 
 /// The color in any place, and the other words together.
-fn text_and_color(targets: &[&'static str], words: &[&str]) -> Option<Vec<Part>> {
+pub(crate) fn text_and_color(targets: &[&'static str], words: &[&str]) -> Option<Vec<Part>> {
     let (color, rest): (Vec<&str>, Vec<&str>) = words
         .iter()
         .partition(|word| crate::value::color_like(word));

@@ -1,6 +1,7 @@
 //! The longhands every shorthand writes.
 
 type Longhands = &'static [&'static str];
+pub(super) const TEXT_EMPHASIS: Longhands = &["text-emphasis-style", "text-emphasis-color"];
 
 pub(in crate::cascade) fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
     let own = scroll_axis(name)
@@ -222,6 +223,7 @@ fn text(name: &str) -> Option<Longhands> {
         // SVG 2 §13.7.2: `marker` sets the three marker longhands to one value.
         "marker" => &["marker-start", "marker-mid", "marker-end"],
         "font-synthesis" => crate::simple_shorthand::FONT_SYNTHESIS,
+        "text-emphasis" => TEXT_EMPHASIS,
         "font" => &[
             "font-style",
             "font-variant-caps",

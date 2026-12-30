@@ -247,6 +247,21 @@ mod tests {
             // Through `font-variant`, `font` can name this one.
             ("font: var(--text)", "font-variant-caps", Value),
             // These have a place in the shorthand.
+            ("font-synthesis: none", "font-synthesis-small-caps", Value),
+            (
+                "font-synthesis: weight style",
+                "font-synthesis-small-caps",
+                Value,
+            ),
+            (
+                "font-synthesis: weight style small-caps",
+                "font-synthesis-small-caps",
+                Nothing,
+            ),
+            ("text-emphasis: red", "text-emphasis-style", Nothing),
+            ("text-emphasis: dot", "text-emphasis-color", Nothing),
+            ("text-emphasis: dot", "text-emphasis-style", Value),
+            ("text-emphasis: none", "text-emphasis-style", Nothing),
             ("columns: 3", "column-count", Value),
             ("columns: 10em", "column-count", Nothing),
             ("columns: var(--x)", "column-count", Value),

@@ -172,6 +172,9 @@ fn a_condition_that_does_not_hold_reports_nothing() {
 
 #[test]
 fn shorthand_resets_do_not_report_retired_properties() {
+    for element in page("*{font:16px/1.5 serif}", "") {
+        assert!(!reported(&element).contains(&"font-size-adjust"));
+    }
     for (name, value, property) in [
         ("font", "bold 16px Arial", "font-size-adjust"),
         (
