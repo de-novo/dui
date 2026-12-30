@@ -48,7 +48,7 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
-        "background" | "background-color" if value.starts_with('#') => {
+        "color" | "background" | "background-color" if value.starts_with('#') => {
             if let Some(StyleValue::Color { value: hex, .. }) = dui_css::value::color(value)
                 && let Some(text) = computed::rgb(&hex)
             {
@@ -929,7 +929,8 @@ fn chart_widths_keep_six_significant_digits() {
 }
 
 #[test]
-fn background_swatches_use_rgb_in_cssom() {
+fn hex_swatches_use_rgb_in_cssom() {
+    assert_eq!(text(&parse("color:#335577")), "color: rgb(51, 85, 119);");
     assert_eq!(
         text(&parse("background-color:#d9eaea")),
         "background-color: rgb(217, 234, 234);"
