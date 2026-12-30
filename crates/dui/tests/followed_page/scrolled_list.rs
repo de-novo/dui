@@ -5,7 +5,7 @@ use serde_json::Value;
 
 const SCRIPT: &str = r#"
 const list = document.createElement('div');
-// The width of a scroll bar is not known, so a list that shows one has no proven size.
+// Whether an `auto` list shows a classic scroll bar is not proven, and its size with it.
 list.style.cssText =
   'position:relative;width:300px;height:200px;overflow:auto;scrollbar-width:none';
 document.querySelector('main').appendChild(list);
