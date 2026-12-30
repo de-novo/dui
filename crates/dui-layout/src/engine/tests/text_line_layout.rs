@@ -643,3 +643,41 @@ fn a_grid_places_its_only_text_item() {
         assert!((line.y - y).abs() < 0.01, "{properties:?} {line:?}");
     }
 }
+
+fn text_in_fractional_columns(count: usize, alignment: sm::StyleProperty) -> (f64, f64) {
+    use sm::StyleProperty as P;
+    let mut root = sized_text_root("root", "aa", 100.0);
+    root.style.extend([
+        declaration(P::Display, keyword("grid")),
+        declaration(P::Height, px(40.0)),
+        declaration(P::LineHeight, px(20.0)),
+        declaration(P::AlignItems, keyword("center")),
+        declaration(alignment, keyword("center")),
+        declaration(
+            P::GridTemplateColumns,
+            sm::StyleValue::Tracks {
+                tracks: vec![sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }); count],
+            },
+        ),
+    ]);
+    let tree = layout_test_tree(root);
+    let line = &box_by_id(&tree, "root").text_lines[0];
+    (line.x, line.y)
+}
+
+#[test]
+fn two_columns_do_not_center_text_across_the_whole_grid() {
+    // The leaf does not yet lay out the first column. Preserve its inline start.
+    assert_eq!(
+        text_in_fractional_columns(2, sm::StyleProperty::JustifyItems),
+        (0.0, 10.0)
+    );
+}
+
+#[test]
+fn one_fraction_leaves_no_room_for_content_alignment() {
+    assert_eq!(
+        text_in_fractional_columns(1, sm::StyleProperty::JustifyContent),
+        (0.0, 10.0)
+    );
+}

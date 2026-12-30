@@ -69,9 +69,15 @@ impl ItemText {
     fn of(style: &ComputedStyle, display: &str) -> Self {
         if matches!(display, "grid" | "inline-grid") {
             use sm::StyleProperty as P;
-            // Content alignment positions the single auto track. Only a stretched
+            // Without specified tracks on this axis, content alignment positions
+            // the single auto track. Only a stretched
             // track has spare room in which to align its anonymous item.
-            let axis = |content, items| {
+            let specified =
+                |p| style.values.contains_key(&p) || style.unresolved_values.contains_key(&p);
+            let axis = |content, items, tracks: &[P]| {
+                if specified(P::GridTemplateAreas) || tracks.iter().copied().any(specified) {
+                    return None;
+                }
                 let position = match keyword(&style.values, content) {
                     None | Some("normal" | "stretch") => keyword(&style.values, items),
                     explicit => explicit,
@@ -84,8 +90,20 @@ impl ItemText {
                 }
             };
             return Self {
-                horizontal: axis(P::JustifyContent, P::JustifyItems),
-                vertical: axis(P::AlignContent, P::AlignItems),
+                horizontal: axis(
+                    P::JustifyContent,
+                    P::JustifyItems,
+                    &[
+                        P::GridTemplateColumns,
+                        P::GridAutoColumns,
+                        P::GridColumnMinimum,
+                    ],
+                ),
+                vertical: axis(
+                    P::AlignContent,
+                    P::AlignItems,
+                    &[P::GridTemplateRows, P::GridAutoRows],
+                ),
             };
         }
         if !matches!(display, "flex" | "inline-flex") {
