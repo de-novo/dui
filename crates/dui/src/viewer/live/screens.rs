@@ -317,7 +317,7 @@ impl Screens {
                     "screen": name,
                     "condition": condition,
                     "reason": reason,
-                    "timeLimitMs": reason.and_then(|reason| used_up_budget_of(reason)),
+                    "timeLimitMs": reason.and_then(used_up_budget_of),
                     "place": self.places.of(name),
                     "picture": screen.shown().map(|picture| json!({
                         "number": picture.number,
