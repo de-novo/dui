@@ -20,7 +20,6 @@
 mod tests;
 
 use dui_core::source_model::{SourceModel, unshared_text};
-use dui_remote_cache::{RequestMode, held};
 use dui_render_gpui::{
     Card, Pace, RenderEnv, Unfinished, begin_frame, card_env, flatten_layout_evidence,
     know_font_files, painted_texts, register_text_system, use_saved_images, weight_faces,
@@ -388,14 +387,9 @@ fn headless(fonts: Arc<dyn PlatformTextSystem>) -> HeadlessAppContext {
     cx
 }
 
-/// The most bytes of an image that `dui` keeps from another site.
-const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
-
 fn main() {
     if dui_remote_cache::offline() {
-        use_saved_images(|url| {
-            held(url, MAX_IMAGE_BYTES, RequestMode::NoCors).map(|image| image.bytes)
-        });
+        use_saved_images(dui_remote_cache::held_image);
     }
     let list = env::args().nth(1).unwrap_or_else(|| {
         eprintln!("usage: draw-models LIST");

@@ -282,8 +282,13 @@ mod tests {
             let url = format!("https://site.example/{name}");
             let layer = json!({"paint": {"kind": "image",
                 "reference": {"kind": kind, "url": url, "asset": "asset-none.png"}}});
-            crate::fill_layers::validate(&json!({ "layers": [layer] }), &env)
-                .map(|issue| issue.reason)
+            let mask = crate::effects::unreadable(&layer, &env).map(str::to_owned);
+            let fill = crate::fill_layers::validate(&json!({ "layers": [layer] }), &env)
+                .map(|issue| issue.reason);
+            if kind == "external" {
+                assert_eq!(mask, fill, "a mask keeps the reason");
+            }
+            fill
         };
         assert_eq!(reason("external", "saved.svg"), None);
         let missing = reason("external", "gone.png").expect("a reason");
