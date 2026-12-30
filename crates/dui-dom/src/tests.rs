@@ -13,6 +13,7 @@ const PREVENTS: u32 = 51;
 const THROWS: u32 = 52;
 /// Options with `once`, `subtree` and `childList`.
 const OPTIONS: u32 = 60;
+const ATTRIBUTES: u32 = 61;
 
 thread_local! {
     static DATE: Cell<f64> = const { Cell::new(0.0) };
@@ -43,7 +44,8 @@ impl Host for Page {
         }
     }
     fn property(&self, object: u32, name: &str, _: char) -> Answer {
-        let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name);
+        let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name)
+            || object == ATTRIBUTES && name == "attributes";
         Ok(if known {
             Value::Bool(true)
         } else {
@@ -198,6 +200,25 @@ fn observers_of_the_worker_wait_apart_from_those_of_the_page() {
     assert_eq!(calls().split(' ').next(), Some("71:"));
     observers::notify(true).expect("records");
     assert_eq!(calls(), "70:");
+    let heard = observers::heard(own).expect("an observer of the worker");
+    let nodes = |at: usize| heard[0][at].clone();
+    let children = ["i", "b"].map(query).to_vec();
+    assert_eq!(heard.len(), 1);
+    assert_eq!(
+        [nodes(1), nodes(2)],
+        [Value::Object(body), Value::Objects(children)]
+    );
+    let arguments = [Value::Object(body), Value::Held(ATTRIBUTES)];
+    call(own, "observe", &arguments).expect("options");
+    set(body, "id", "a".into());
+    let width = [Value::from("urn:test"), "p:width".into(), "1".into()];
+    call(body, "setAttributeNS", &width).expect("an attribute");
+    let heard = observers::heard(own).expect("an observer of the worker");
+    let names = |at: usize| [heard[at][4].clone(), heard[at][5].clone()];
+    assert_eq!(names(0), ["id".into(), Value::Null]);
+    assert_eq!(names(1), ["width".into(), "urn:test".into()]);
+    calls();
+    call(own, "observe", &[Value::Object(body), Value::Held(OPTIONS)]).expect("options");
     call(body, "replaceChildren", &[]).expect("no children");
     assert!(!calls().is_empty());
     call(body, "replaceChildren", &[]).expect("no children");

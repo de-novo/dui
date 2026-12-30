@@ -101,7 +101,8 @@ pub const GIVEN: &[&str] = &[
 ];
 
 struct Table {
-    interfaces: Vec<(&'static str, &'static str)>,
+    /// The place of each interface, and its parents up to the first.
+    interfaces: BTreeMap<&'static str, (u32, Vec<&'static str>)>,
     actions: Vec<(&'static str, &'static str, Action)>,
     lines: String,
 }
@@ -119,7 +120,7 @@ impl Table {
             }
         }
         let mut table = Self {
-            interfaces: Vec::new(),
+            interfaces: BTreeMap::new(),
             actions: Vec::new(),
             lines: String::new(),
         };
@@ -135,7 +136,8 @@ impl Table {
             if GIVEN.contains(&interface) {
                 continue;
             }
-            table.interfaces.push((interface, parent));
+            let place = table.interfaces.len() as u32;
+            table.interfaces.insert(interface, (place, vec![parent]));
             let row = rows.get(&(interface, "", Kind::New));
             let (new, arguments) = if events::is_event(interface) {
                 (table.action(interface, "", Action::Event(interface)), "sD")
@@ -151,6 +153,7 @@ impl Table {
                 table.member(interface, member, &rows);
             }
         }
+        table.follow();
         table
     }
     /// The number of an action and its arguments. -1 if it is not built.
@@ -231,10 +234,18 @@ impl Table {
             "G\t{interface}\t{name}\t{get}\t{set}\t{arguments}\t{writable}"
         );
     }
-    fn parents(&self, interface: &str) -> impl Iterator<Item = &'static str> {
-        let find = |name: &str| self.interfaces.iter().find(|(own, _)| *own == name);
-        std::iter::successors(find(interface), move |(_, parent)| find(parent))
-            .map(|(name, _)| *name)
+    /// Follows the parents of each interface.
+    fn follow(&mut self) {
+        let parent = |name: &str| self.interfaces.get(name)?.1.first().copied();
+        let follow = |name: &&'static str| std::iter::successors(parent(name), |one| parent(one));
+        let all: Vec<Vec<_>> = self
+            .interfaces
+            .keys()
+            .map(|n| follow(n).collect())
+            .collect();
+        for ((_, parents), all) in self.interfaces.values_mut().zip(all) {
+            *parents = all;
+        }
     }
 }
 
@@ -244,17 +255,26 @@ pub fn describe() -> String {
     TABLE.with(|table| table.lines.clone())
 }
 pub fn position(interface: &str) -> u32 {
-    let find = |(own, _): &(&str, &str)| *own == interface;
-    TABLE.with(|table| table.interfaces.iter().position(find).unwrap_or_default() as u32)
+    TABLE.with(|table| {
+        table
+            .interfaces
+            .get(interface)
+            .map_or(0, |(place, _)| *place)
+    })
 }
 /// The interface with this name, if there is one.
 pub fn known(interface: &str) -> Option<&'static str> {
-    let find = |(own, _): &&(&'static str, &str)| *own == interface;
-    TABLE.with(|table| table.interfaces.iter().find(find).map(|(own, _)| *own))
+    TABLE.with(|table| {
+        table
+            .interfaces
+            .get_key_value(interface)
+            .map(|(own, _)| *own)
+    })
 }
 /// Whether an object of `interface` also has the members of `parent`.
 pub fn inherits(interface: &str, parent: &str) -> bool {
-    TABLE.with(|table| table.parents(interface).any(|name| name == parent))
+    let parents = |table: &Table| Some(table.interfaces.get(interface)?.1.contains(&parent));
+    interface == parent || TABLE.with(parents).unwrap_or_default()
 }
 
 /// Calls the API with this number.
