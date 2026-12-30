@@ -837,14 +837,25 @@ impl Dom {
     }
     /// Refuses a property that a running animation sets.
     fn is_still(&self, own: &Styled, name: &str) -> Answer<()> {
-        let rules = self.rules_of(self.root(own.element))?;
-        if name.starts_with("animation-") || rules.keyframes.is_empty() {
+        if name.starts_with("animation-") {
+            return Ok(());
+        }
+        // `:host` names keyframes of the element's own shadow tree, and a tree also finds those of
+        // the trees around it.
+        let around = self.outside(own.element);
+        let roots = around.filter(|id| self.parent(*id).is_none());
+        let mut all = Vec::new();
+        for root in self.shadow(own.element).into_iter().chain(roots) {
+            all.push(self.rules_of(root)?);
+        }
+        all.retain(|rules| !rules.keyframes.is_empty());
+        if all.is_empty() {
             return Ok(());
         }
         let running = self.computed(own, "animation-name")?;
         for one in running.split(", ") {
-            let sets = rules.keyframes.get(one);
-            if sets.is_some_and(|names| {
+            let mut sets = all.iter().filter_map(|rules| rules.keyframes.get(one));
+            if sets.any(|names| {
                 names.contains(name) || logical(name).iter().any(|name| names.contains(name))
             }) {
                 return refuse(name, &format!("the animation {one}"));
