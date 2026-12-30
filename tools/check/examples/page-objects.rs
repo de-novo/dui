@@ -6,7 +6,7 @@
 mod wasm_bindings;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use std::{env, error::Error, fs, path::Path, process::Command};
+use std::{collections::BTreeMap, env, error::Error, fs, path::Path, process::Command};
 use wasm_bindings::{BINDGEN, RUSTC, generate, read, repository};
 
 const HEAD: &str =
@@ -97,8 +97,217 @@ fn exercise(scratch: &Path, files: &[(&str, String)]) -> Result<(), Box<dyn Erro
         }
         println!("ok {alive} of 500 requests stay");
     }
+    // Only calls of the page nest in this module. Half of its stack stays free at the deepest place.
+    let title = title_of(&run(scratch, NEST)?)?;
+    let nested: BTreeMap<String, (u32, f64)> = serde_json::from_str(&title)?;
+    for (way, (depth, left)) in &nested {
+        if *depth < 50 || *left < 65_536.0 {
+            return Err(format!("{way} leaves {left} bytes at a depth of {depth}").into());
+        }
+        println!("ok {way} leaves {left} bytes at a depth of {depth}");
+    }
+    // The page can use up the engine's stack at any place inside of a call. It gets the error, and the
+    // next request works.
+    for script in [USED_UP, USED_UP_BY_FETCH] {
+        let title = title_of(&run(scratch, &script.replace("DEEPEST", DEEPEST))?)?;
+        let ended: BTreeMap<String, (u32, u32, u32)> = serde_json::from_str(&title)?;
+        for (way, (refused, worked, open)) in &ended {
+            if *refused < 50 || *worked < 50 || *open != 0 {
+                return Err(format!(
+                    "{way} was refused {refused} times, worked {worked} times and left {open} open"
+                )
+                .into());
+            }
+            println!("ok {way} with a used up stack");
+        }
+    }
+    for (name, script) in [
+        ("nested", DEEP),
+        ("large", LARGE),
+        ("nested fetch", DEEP_FETCH),
+        ("large fetch", LARGE_FETCH),
+    ] {
+        let title = title_of(&run(scratch, script)?)?;
+        if title != "whole" {
+            return Err(format!("a {name} answer: {title}").into());
+        }
+        println!("ok a {name} answer");
+    }
     Ok(())
 }
+
+fn title_of(report: &serde_json::Value) -> Result<String, Box<dyn Error>> {
+    let html = report["html"]
+        .as_str()
+        .ok_or_else(|| report["failure"].to_string())?;
+    let title = html
+        .split("<title>")
+        .nth(1)
+        .and_then(|rest| rest.split("</title>").next());
+    Ok(title.ok_or("no title")?.to_owned())
+}
+
+const NEST: &str = r#"
+const request = () => { const it = new XMLHttpRequest(); it.open("POST", "data.json"); return it; };
+const value = (again) => ({ toString() { again(); return "x"; }, valueOf() { again(); return 1; } });
+const ways = {
+  open: (again) => new XMLHttpRequest().open("GET", value(again)),
+  header: (again) => request().setRequestHeader("a", value(again)),
+  timeout: (again) => { request().timeout = value(again); },
+  type: (again) => { request().responseType = value(again); },
+  state: (again) => {
+    const it = new XMLHttpRequest();
+    it.onreadystatechange = again;
+    it.open("GET", "x");
+  },
+  send: (again) => { const it = request(); it.onloadstart = again; it.send("{}"); },
+  upload: (again) => { const it = request(); it.upload.onloadstart = again; it.send("{}"); },
+  abort: (again) => { const it = request(); it.send("{}"); it.onabort = again; it.abort(); },
+};
+for (const part of ["method", "headers", "body", "signal"]) {
+  ways["fetch " + part] = (again) => {
+    const init = { method: "POST", body: "{}", get [part]() { again(); } };
+    fetch("data.json", init).catch(() => {});
+  };
+}
+// `fetch` reads the headers in a later turn too. Nesting there would never end.
+let nesting = true;
+const seen = {};
+for (const [name, way] of Object.entries(ways)) {
+  let depth = 0;
+  seen[name] = [0, Infinity];
+  const again = () => {
+    if (!nesting) return;
+    seen[name][0] = Math.max(seen[name][0], ++depth);
+    try { seen[name][1] = Math.min(seen[name][1], stackLeft()); } catch {}
+    try { way(again); } catch {} finally { depth--; }
+  };
+  again();
+}
+nesting = false;
+document.title = JSON.stringify(seen);
+"#;
+
+const DEEPEST: &str = r"
+let deepest = 0;
+const count = () => { deepest++; count(); };
+try { count(); } catch {}
+const at = (depth, run) => { if (depth) { at(depth - 1, run); return 0; } run(); };
+";
+
+const USED_UP: &str = r#"
+const open = (method, ...more) => {
+  const it = new XMLHttpRequest();
+  it.open(method, "data.json", ...more);
+  return it;
+};
+const ways = {
+  open: () => open("GET"),
+  send: () => { const it = open("GET"); it.onloadstart = () => {}; it.send(); },
+  post: () => {
+    const it = open("POST");
+    it.setRequestHeader("a", "b");
+    it.upload.onloadstart = () => {};
+    it.send('{"query":"{a}"}');
+    it.abort();
+  },
+  wait: () => { const it = open("GET", false); it.send(); it.getAllResponseHeaders(); },
+  refuse: () => {
+    try { new XMLHttpRequest().send(); } catch (error) {
+      if (!(error instanceof DOMException)) throw error;
+    }
+  },
+};
+DEEPEST
+const ended = {};
+for (const [name, way] of Object.entries(ways)) {
+  const [refused, worked] = [0, 1];
+  ended[name] = [0, 0, 0];
+  for (let depth = deepest; depth > 0 && ended[name][worked] < 50; depth -= 2) {
+    try { at(depth, way); ended[name][worked]++; } catch { ended[name][refused]++; }
+  }
+}
+const last = open("GET");
+last.onload = () => { document.title = JSON.stringify(ended); };
+last.send();
+"#;
+
+const USED_UP_BY_FETCH: &str = r#"
+DEEPEST
+// Nothing answers the POST. Its end is the signal.
+const end = new AbortController();
+const { signal } = end;
+const ways = {
+  text: () => fetch("data.json"),
+  request: () => fetch(new Request("data.json")),
+  post: () => fetch("data.json", { method: "POST", signal, body: '{"query":"{a}"}' }),
+  data: () => fetch("data:,a"),
+  signal: () => fetch("data.json", { signal: new AbortController().signal }),
+};
+const ended = {};
+for (const [name, way] of Object.entries(ways)) {
+  const now = ended[name] = [0, 0, 0];
+  let calls = 0;
+  for (let depth = deepest; depth > 0 && calls < 100; depth -= 2) {
+    let answer;
+    try { at(depth, () => { answer = way(); }); } catch { now[0]++; continue; }
+    calls++;
+    now[2]++;
+    const settled = (error) => { now[!error || error.name === "AbortError" ? 1 : 0]++; now[2]--; };
+    answer.then(() => settled(), settled);
+  }
+}
+setTimeout(async () => {
+  end.abort();
+  await fetch("data.json");
+  document.title = JSON.stringify(ended);
+}, 50);
+"#;
+
+const DEEP: &str = r#"
+const text = "[".repeat(200000) + "]".repeat(200000);
+const depth = (value) => { let n = 0; for (; value; value = value[0]) n++; return n; };
+const body = new XMLHttpRequest();
+body.open("POST", "/graphql");
+body.send('{"query":"{a}","variables":{"a":' + text + "}}");
+const it = new XMLHttpRequest();
+it.open("GET", "deep.json");
+it.responseType = "json";
+it.onload = () => {
+  document.title = depth(it.response) === 200000 && body.readyState === 1 ? "whole" : "cut";
+};
+it.send();
+"#;
+
+const LARGE: &str = r#"
+const it = new XMLHttpRequest();
+it.open("GET", "large.json");
+it.responseType = "json";
+it.onload = () => {
+  const { length } = it.response;
+  document.title = length === 12000 && it.response.every((text) => text.length === 1000)
+    ? "whole" : "cut";
+};
+it.send();
+"#;
+
+const DEEP_FETCH: &str = r#"
+const text = "[".repeat(200000) + "]".repeat(200000);
+const depth = (value) => { let n = 0; for (; value; value = value[0]) n++; return n; };
+let body = "open";
+const query = '{"query":"{a}","variables":{"a":' + text + "}}";
+fetch("/graphql", { method: "POST", body: query }).then(() => { body = "done"; }, (error) => { body = error; });
+fetch("deep.json").then((answer) => answer.json()).then((value) => {
+  document.title = depth(value) === 200000 && body === "open" ? "whole" : "cut " + body;
+});
+"#;
+
+const LARGE_FETCH: &str = r#"
+fetch("large.json").then((answer) => answer.json()).then((value) => {
+  document.title = value.length === 12000 && value.every((text) => text.length === 1000)
+    ? "whole" : "cut";
+});
+"#;
 
 const COLLECT: &str = r#"
 const host = fetch.constructor("return globalThis")();
@@ -128,6 +337,10 @@ fn run(scratch: &Path, script: &str) -> Result<serde_json::Value, Box<dyn Error>
     let page = format!("<!doctype html><title></title><body><script>{script}</script></body>");
     fs::write(&html, page)?;
     fs::write(site.path().join("data.json"), "{}")?;
+    let deep = ["[".repeat(200_000), "]".repeat(200_000)].concat();
+    fs::write(site.path().join("deep.json"), deep)?;
+    let large = serde_json::to_string(&vec!["é".repeat(1000); 12_000])?;
+    fs::write(site.path().join("large.json"), large)?;
     let done = Command::new("node")
         .args(["--expose-gc", "--experimental-vm-modules"])
         .arg(scratch.join("adapters/browserless-execute/worker.mjs"))

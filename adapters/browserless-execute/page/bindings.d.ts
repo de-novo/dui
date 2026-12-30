@@ -13,7 +13,7 @@ type Declared = {
 export declare function initSync(module: { module: BufferSource }): void;
 export declare function installFetch(): void;
 export declare function installXhr(): void;
-export declare function unfinishedCalls(): number;
+export declare function hasLostCall(): boolean;
 
 export declare function answerDeclaredResource(url: string): Declared;
 export declare function elementRequestFacts(

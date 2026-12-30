@@ -1,9 +1,7 @@
 //! What answers a request: a written answer, a file of the build, or a recorded response.
 use super::state::Request;
 use crate::{
-    Output,
-    fetch::observing,
-    fixed,
+    Output, fixed,
     network::{
         declared::{Declared, Parts, parts},
         facts::{Facts, graphql, is, read_body},
@@ -97,7 +95,7 @@ pub fn find(url: &JsString, facts: &Facts) -> Output<Answer> {
                 ("source", fixed("declared")),
                 ("provenance", declared.provenance()?),
             ];
-            if observing() {
+            if record::observing() {
                 fields.push(("status", parts.status.clone()));
             }
             record::answered(&record(&kind(), url, &fields)?)?;

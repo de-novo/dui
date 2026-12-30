@@ -17,6 +17,11 @@ extern "C" {
     #[wasm_bindgen(thread_local_v2, js_namespace = network, js_name = pending)]
     static PENDING: Array;
 }
+#[wasm_bindgen(raw_module = "../network/replay-requests.mts")]
+extern "C" {
+    #[wasm_bindgen(thread_local_v2, js_name = observingReplay)]
+    static OBSERVING: JsValue;
+}
 #[wasm_bindgen(raw_module = "../worker-rules.mts")]
 extern "C" {
     #[wasm_bindgen(js_namespace = rules, js_name = dui_task_defer_abort, catch)]
@@ -32,6 +37,15 @@ thread_local! {
         }
         Ok(JsValue::UNDEFINED)
     });
+}
+
+pub fn prepare() {
+    PENDING.with(|_| ());
+    OBSERVING.with(|_| ());
+}
+/// Whether a replay watches the requests, and so wants the status of each answer.
+pub fn observing() -> bool {
+    OBSERVING.with(JsValue::is_truthy)
 }
 
 /// A record of a request, with its address and type first.

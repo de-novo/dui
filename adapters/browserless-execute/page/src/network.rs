@@ -6,6 +6,13 @@ pub mod record;
 pub mod rules;
 pub mod stored;
 
+/// Reads the values of the host now. One whose first use ends with a used up stack is lost for good.
+pub fn prepare() {
+    declared::prepare();
+    stored::prepare();
+    record::prepare();
+}
+
 #[wasm_bindgen::prelude::wasm_bindgen(raw_module = "../network/served-resources.mts")]
 extern "C" {
     /// Null when the text is no address.

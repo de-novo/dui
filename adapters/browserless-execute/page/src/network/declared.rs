@@ -53,6 +53,9 @@ fn read_mode() -> Output<Mode> {
         Mode::Answered
     })
 }
+pub fn prepare() {
+    STATE.with(|_| ());
+}
 /// The state lets every request fail that only a backend can answer.
 pub fn requests_fail() -> bool {
     MODE.with(|mode| *mode == Mode::Failed)

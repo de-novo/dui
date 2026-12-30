@@ -27,11 +27,6 @@ extern "C" {
     #[wasm_bindgen(js_name = default, catch)]
     fn parse_data_url(url: &JsString) -> Result<JsValue, JsValue>;
 }
-#[wasm_bindgen(raw_module = "../network/replay-requests.mts")]
-extern "C" {
-    #[wasm_bindgen(thread_local_v2, js_name = observingReplay)]
-    static OBSERVING: JsValue;
-}
 #[wasm_bindgen(raw_module = "../network/scheduled-connections.mts")]
 extern "C" {
     #[wasm_bindgen(js_name = scheduledAnswer, catch)]
@@ -73,10 +68,6 @@ thread_local! {
 
 pub fn install() -> Output<()> {
     host::define("fetch", &interface::step(fetch))
-}
-/// Whether a replay watches the requests, and so wants the status of each answer.
-pub fn observing() -> bool {
-    OBSERVING.with(JsValue::is_truthy)
 }
 fn kind() -> JsValue {
     fixed("fetch")
@@ -276,7 +267,7 @@ impl Request {
             ("source", fixed("declared")),
             ("provenance", declared.provenance()?),
         ];
-        if observing() {
+        if record::observing() {
             fields.push(("status", get(&response, "status")?));
         }
         let note = record(&kind(), &self.url, &fields)?;

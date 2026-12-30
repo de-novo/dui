@@ -18,7 +18,7 @@ fn deeper(depth: u64) -> u64 {
 }
 
 pub fn install() -> Output<()> {
-    let failures: [Failure; 6] = [
+    let failures: [Failure; 7] = [
         ("panics", |_| panic!("a rule of ours failed")),
         ("borrowsTwice", |page| {
             let cell = RefCell::new(0);
@@ -34,6 +34,11 @@ pub fn install() -> Output<()> {
             loop {
                 all.push(black_box(vec![1_u8; 1 << 28]));
             }
+        }),
+        // The stack grows down to address zero, so the address of a value on it is what is left.
+        ("stackLeft", |page| {
+            let local = black_box(page.is_null());
+            Ok((black_box(&raw const local) as usize as f64).into())
         }),
         // The counter-test of the collection check: a value of the page held here is never freed.
         ("holds", |page| {

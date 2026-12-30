@@ -83,6 +83,9 @@ pub fn local_file(url: &JsString, facts: &Facts) -> Output<Option<JsValue>> {
         .filter(|file| file.is_truthy() && stat(file).is_ok_and(|stats| stats.is_file()));
     Ok(known)
 }
+pub fn prepare() {
+    SERVED.with(|_| ());
+}
 fn served() -> bool {
     SERVED.with(JsValue::is_truthy)
 }
