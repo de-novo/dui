@@ -99,7 +99,11 @@ fn mark_unverified(root: &mut Value, reason: &str) -> Result {
                 Value::String(word) if word.starts_with('#') => {
                     json!({"kind": "color", "value": word})
                 }
-                word => json!({"kind": "keyword", "value": word}),
+                word @ (Value::Null
+                | Value::Bool(_)
+                | Value::String(_)
+                | Value::Array(_)
+                | Value::Object(_)) => json!({"kind": "keyword", "value": word}),
             };
             let from = json!({"syntax": "inline", "text": property, "location": location});
             json!({"property": property, "value": value, "from": from})
