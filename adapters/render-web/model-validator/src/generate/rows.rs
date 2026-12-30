@@ -1,4 +1,4 @@
-//! Row inputs from src/cell-rows/{boxes,motion}.ts. Each named scene holds the children
+//! Row inputs from src/cell-rows/{boxes,motion,depth}.ts. Each named scene holds the children
 //! of the common stage, before adding the parent, contrast or tested declaration.
 use super::fixture::{
     color, keyword, location, model, px, region_equal, source, stage, standard_spec, text,
@@ -16,8 +16,10 @@ static BOXES: LazyLock<Value> =
 static MOTION: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("motion.json")).expect("motion row inputs"));
 
+static DEPTH: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("depth.json")).expect("depth row inputs"));
 fn table(p: &str) -> Option<&'static Value> {
-    [&*BOXES, &*MOTION]
+    [&*BOXES, &*MOTION, &*DEPTH]
         .into_iter()
         .find(|table| table["rows"].get(p).is_some())
 }
@@ -62,7 +64,9 @@ fn pair(p: &str, row: &Value, input: &Value) -> Result<(Value, Value)> {
             let length = |value| json!(StyleValue::Length { unit, value });
             (
                 length(n),
-                length(if row["small"] == true {
+                length(if p.starts_with("perspectiveOrigin") {
+                    n / 3.
+                } else if row["small"] == true {
                     n * 2.
                 } else {
                     n + 13.
@@ -171,7 +175,9 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if MOTION["rows"].get(p).is_some() {
+            if DEPTH["rows"].get(p).is_some() || p == "transform" {
+                declarations.push(depth_css(p, v, &values)?);
+            } else if MOTION["rows"].get(p).is_some() {
                 motion_css(p, v, &values, &mut declarations)?;
             } else {
                 box_css::write(p, v, &values, &mut declarations)?;
@@ -212,13 +218,16 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
         equal["tolerance"] = json!(0);
         differ["minDifferentPixels"] = row["min"].clone();
     }
-    let spec = standard_spec(
+    let mut spec = standard_spec(
         id,
         &scene.html(&root, &Value::Null, false)?,
         &scene.html(&root, &Value::Null, true)?,
         &[equal, differ],
         &[],
     );
+    if DEPTH["rows"].get(p).is_some() {
+        spec["capture"] = json!({"stagesInTurn":true});
+    }
     let mut model = model(root);
     if input["kind"] == "token" {
         model["tokens"] = json!([{"id":TOKEN,"name":"cellToken","group":"other","value":scene.sample,"syntax":"theme","location":location()}]);
@@ -305,4 +314,35 @@ fn motion_css(p: &str, v: &Value, values: &Value, out: &mut Vec<String>) -> Resu
     };
     out.push(format!("{name}: {value}"));
     Ok(())
+}
+
+fn depth_css(p: &str, v: &Value, all: &Value) -> Result<String> {
+    let axis = |key: &str, initial: &str| {
+        all.get(key)
+            .map(css)
+            .transpose()
+            .map(|v| v.unwrap_or_else(|| initial.to_owned()))
+    };
+    Ok(match p {
+        "transform" => {
+            let turn = &v["operations"][0]["rotate3d"];
+            format!(
+                "transform: rotate3d({}, {}, {}, {}deg)",
+                turn["x"], turn["y"], turn["z"], turn["degrees"]
+            )
+        }
+        "perspectiveOriginX" | "perspectiveOriginY" => format!(
+            "perspective-origin: {} {}",
+            axis("perspectiveOriginX", "50%")?,
+            axis("perspectiveOriginY", "50%")?
+        ),
+        "transformOriginZ" => format!(
+            "transform-origin: {} {} {}",
+            axis("transformOriginX", "50%")?,
+            axis("transformOriginY", "50%")?,
+            axis(p, "0px")?
+        ),
+        "transformDepthMode" if v["value"] == "shared" => "transform-style: preserve-3d".to_owned(),
+        _ => format!("{}: {}", word(&DEPTH["rows"][p]["css"]), css(v)?),
+    })
 }
