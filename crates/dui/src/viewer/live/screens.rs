@@ -510,6 +510,12 @@ impl Screens {
         }
     }
 
+    /// Whether the last thing that `name` came to is an error.
+    pub(super) fn has_failed(&self, name: &str) -> bool {
+        let screen = self.known.get(name);
+        screen.is_some_and(|screen| matches!(screen.condition, Condition::Failed(_)))
+    }
+
     /// Whether the server can say again now what it said before.
     pub(super) fn can_echo(&self) -> bool {
         self.mistakes.stand()

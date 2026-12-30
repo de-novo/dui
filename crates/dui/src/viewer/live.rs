@@ -398,6 +398,10 @@ impl LiveState {
         let now = Instant::now();
         let is_repeated = words == Words::Repeated;
         let can_be_echo = is_repeated || self.screens.can_echo();
+        if !is_repeated && self.screens.has_failed(&self.shown) {
+            // It can be the repair, and somebody waits for that. The others start again after it.
+            self.taken.clear();
+        }
         self.turns.hear(now, can_be_echo, is_repeated);
         self.take_as_word(now, !can_be_echo);
     }
