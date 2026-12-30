@@ -83,13 +83,18 @@ pub(super) fn author_css_properties(
             if declaration.from.syntax == sm::StyleSyntax::UserAgent {
                 continue;
             }
+            let text = &declaration.from.text;
             for longhand in declaration
                 .longhands
                 .iter()
                 .chain(declaration.omitted_longhand_resets.iter())
             {
                 let prop = longhand.css_property.as_str();
-                if prop.is_empty() || prop.starts_with("--") || known(prop) {
+                if prop.is_empty()
+                    || prop.starts_with("--")
+                    || known(prop)
+                    || dui_css::retired::changes_nothing(prop, text)
+                {
                     continue;
                 }
                 out.insert(prop.to_owned());
@@ -143,6 +148,10 @@ pub(super) struct UnmodeledProperty {
 impl UnmodeledProperty {
     pub(super) fn candidates(&self) -> Candidates<'_> {
         Candidates::interned(&self.rule_ids, &self.itself)
+    }
+
+    pub(super) fn changes_nothing(&self, text: &str) -> bool {
+        dui_css::retired::changes_nothing(&self.css_property, text)
     }
 }
 
@@ -396,14 +405,47 @@ impl AnimationContest<'_> {
     }
 }
 
+/// Whether the winner of a retired property is its initial value. `parent` holds the retired
+/// properties recorded on the parent.
+fn leaves_the_page_as_it_is(css_property: &str, text: &str, parent: &BTreeSet<String>) -> bool {
+    use dui_css::retired::{Asks, changes_nothing, declaration_asks};
+    changes_nothing(css_property, text)
+        || declaration_asks(css_property, text) == Some(Asks::ParentValue)
+            && !parent.contains(css_property)
+}
+
+/// Takes such inline winners off the element. The names returned still win over the sheets.
+fn set_aside_initial_values(
+    element: &mut sm::Element,
+    parent: &BTreeSet<String>,
+) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    element.unmodeled_style.retain(|entry| {
+        let keep = !leaves_the_page_as_it_is(&entry.css_property, &entry.text, parent);
+        if !keep {
+            names.insert(entry.css_property.clone());
+        }
+        keep
+    });
+    if !names.is_empty() {
+        element.unresolved_style.retain(|entry| {
+            !(entry.css_property.as_ref()).is_some_and(|name| names.contains(name))
+        });
+    }
+    names
+}
+
 pub(super) fn apply_unmodeled_decisions(
     node: &mut sm::Node,
+    parent: &BTreeSet<String>,
     unmodeled_decisions: &BTreeMap<String, Vec<sm::UnmodeledStyle>>,
     unresolved_decisions: &BTreeMap<String, Vec<sm::UnresolvedStyle>>,
     counts_by_property: &mut BTreeMap<String, u64>,
     degraded_elements: &mut u64,
 ) {
+    let mut own = BTreeSet::new();
     if let sm::Node::Element(element) = node {
+        let as_it_is = set_aside_initial_values(element, parent);
         let mut element_degraded = element
             .unmodeled_style
             .iter()
@@ -415,10 +457,12 @@ pub(super) fn apply_unmodeled_decisions(
         }
         if let Some(entries) = unmodeled_decisions.get(&element.id) {
             for entry in entries {
-                if element
-                    .unmodeled_style
-                    .iter()
-                    .any(|existing| existing.css_property == entry.css_property)
+                if as_it_is.contains(&entry.css_property)
+                    || leaves_the_page_as_it_is(&entry.css_property, &entry.text, parent)
+                    || element
+                        .unmodeled_style
+                        .iter()
+                        .any(|existing| existing.css_property == entry.css_property)
                 {
                     continue;
                 }
@@ -462,10 +506,16 @@ pub(super) fn apply_unmodeled_decisions(
         if element_degraded {
             *degraded_elements += 1;
         }
+        let winners = element.unmodeled_style.iter();
+        own.extend(winners.map(|entry| entry.css_property.clone()));
+        let undecided = element.unresolved_style.iter();
+        own.extend(undecided.filter_map(|entry| entry.css_property.clone()));
+        own.retain(|name| dui_css::retired::is_retired(name));
     }
     for child in node.children_mut() {
         apply_unmodeled_decisions(
             child,
+            &own,
             unmodeled_decisions,
             unresolved_decisions,
             counts_by_property,

@@ -1400,3 +1400,20 @@ pub enum StyleProperty {
     /// Apple's system font). Flutter draws every font without it.
     FontTracking,
 }
+
+/// Styles that dui no longer reads from a page, lays out or draws, because no page that was
+/// found uses them. Version 1 of the schema only grows, so the names stay: a map written
+/// earlier still opens, and a value other than the initial one is reported as not applied.
+pub const RETIRED_STYLES: &[StyleProperty] = &[
+    StyleProperty::BalancedLineCount,
+    StyleProperty::EmbeddedContentSizing,
+    StyleProperty::MarginTrim,
+    StyleProperty::BaselineSource,
+];
+
+impl StyleProperty {
+    /// Whether the style is one of [`RETIRED_STYLES`].
+    pub fn retired(self) -> bool {
+        RETIRED_STYLES.contains(&self)
+    }
+}
