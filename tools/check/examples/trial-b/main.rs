@@ -19,7 +19,7 @@ const NEUTRAL: &str = ":where(ul, ol, menu, dl, dd, p, h1, h2, h3, h4, h5, h6, p
 :where(thead, tbody, tfoot, tr, td, th) { vertical-align: baseline }
 :where(th) { font-weight: inherit; text-align: inherit }
 :where(:root) { caret-animation: manual }";
-const PAGE: &str = "html,body{margin:0;padding:0;background:#fff;width:100%;height:100%}.dui-overlay>*{grid-area:1/1}";
+const PAGE: &str = "html{font-family:Liberation Sans;line-height:24px}html,body{margin:0;padding:0;background:#fff;width:100%;height:100%}.dui-overlay>*{grid-area:1/1}";
 
 /// `sp` is a font length times the reader's font scale.
 fn scale_fonts(value: &mut Value, scale: f64) {
@@ -232,6 +232,7 @@ fn main() -> Result<()> {
             let (pixels, place) = image::difference(&ours, &theirs, 24)?;
             Ok(json!({"pixels":pixels,"place":place,
                 "again":image::difference(&open("again")?, &theirs, 24)?.0,
+                "shown":image::exact_marks(&theirs, &open("baseline")?, 2)?.iter().map(|&m| usize::from(m)).sum::<usize>(),
                 "toBaseline":image::difference(&ours, &open("baseline")?, 24)?.0,
                 "exact":image::exact_marks(&ours, &theirs, 24)?.iter().map(|&m| usize::from(m)).sum::<usize>()}))
         };

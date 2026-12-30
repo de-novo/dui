@@ -24,7 +24,7 @@ def deep(m,f):
     w(el(m))
 def color(m): deep(m,lambda e:put(e,'color',{'kind':'color','value':'#2222ff'}))
 def wide(m):
-    e=el(m,0); w=[s for s in e['style'] if s['property']=='width'][0]['value']; w['value']+=2
+    e=el(m,0); w=[s for s in e['style'] if s['property']=='width'][-1]['value']; w['value']+=2
 def letter(m):
     s=json.dumps(m); assert 'Moon' in s; m.update(json.loads(s.replace('Moon','Mook')))
 def move(n):
@@ -33,7 +33,8 @@ def move(n):
     return f
 def drop(m): el(m)['children']=[]
 out=[e for n in json.load(open('tools/check/examples/trial-b/cells.json')) for e in each(n)]
-json.dump(out,open('target/trial/cells.json','w'))
+R=lambda o:json.loads(json.dumps(o).replace('font-family: serif','font-family: Liberation Serif').replace('"value": "serif"','"value": "Liberation Serif"'))
+json.dump(R(out),open('target/trial/cells.json','w'))
 ctl=[]
 for n,x,t in [('style.color=inherit',color,'color+'),('style.width=length:px',wide,'wide2+'),('style.height=max-content',letter,'letter+'),('style.borderWidth=length:rlh',move(2),'move2+'),('style.width=length:cqw',drop,'removed+'),('style.borderWidth=length:rlh',move(1),'move1+')]:
     ctl+=list(each(n,x,t))
