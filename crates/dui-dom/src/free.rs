@@ -107,6 +107,7 @@ impl Object {
             Self::List(list) => list.names(names),
             Self::Signal(signal) => signal.names(names),
             Self::Walker(walker) => walker.names(names),
+            Self::Rule(rule) => rule.names(names),
             Self::Computed(own) => names.objects.push(own.element),
             Self::Controller(id)
             | Self::Style(id)
@@ -134,6 +135,10 @@ impl Dom {
         names.objects.extend(own.map(|(_, list)| *list));
         names.objects.extend(self.observers.of(id));
         names.objects.extend(self.implementations.get(&id));
+        // A script can have changed them, so they stay as long as their sheet.
+        names
+            .objects
+            .extend(self.styles.rules.get(&id).into_iter().flatten());
         names
     }
     /// What the document needs without the page.
