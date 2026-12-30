@@ -286,10 +286,17 @@ fn an_axis_that_is_auto_on_the_viewport_leaves_the_page_proven() {
             }
         }
         // The body scrolls by itself when the root has an overflow of its own.
-        let own = page(390.0, axes("hidden", "auto"), axes("hidden", "auto"));
-        let (_, facts) = lay_out(own, environment, SIZES[0]);
-        assert!(facts["html"].scrollbar_inline_unknowns.is_empty());
-        assert!(!facts["body"].scrollbar_inline_unknowns.is_empty());
+        // It is as high as its contents then and has no bar: Chrome 159, with contents of 390px
+        // and of 3900px in a window of 600px. With a height of its own the question is open.
+        for (height, proven) in [(None, true), (Some(20.0), false)] {
+            let mut body = axes("hidden", "auto");
+            body.extend(height.map(|height| (P::Height, px(height))));
+            let own = page(390.0, axes("hidden", "auto"), body);
+            let (_, facts) = lay_out(own, environment, SIZES[0]);
+            assert!(facts["html"].scrollbar_inline_unknowns.is_empty());
+            let unknowns = &facts["body"].scrollbar_inline_unknowns;
+            assert_eq!(unknowns.is_empty(), proven, "{height:?}");
+        }
     }
 }
 
