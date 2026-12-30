@@ -6,6 +6,7 @@ import { define, window } from "../browserless-execute/host/sandbox.mjs";
 import type { Define, Realm } from "../browserless-execute/popover/state.mts";
 import { installToggleEvent } from "../browserless-execute/popover/toggle-event.mts";
 import { rules } from "../browserless-execute/worker-rules.mts";
+import { enqueueVirtualTask } from "../browserless-execute/time/timer-arguments.mts";
 import type { SelectedMedia } from "../browserless-execute/style/window-facts/media-answers.mts";
 import {
   viewportSize,
@@ -17,6 +18,8 @@ import { hooks } from "./engine/hooks.mts";
 import { implForWrapper } from "./engine/utils.mts";
 
 const NOTHING = 0xffffffff;
+// The clock of the host would mix them with the timers of the page in another order each time.
+hooks.later = (run) => void enqueueVirtualTask(run, { kind: "document" });
 const refuse = (what: string) => (): never => {
   throw current().refuse(what);
 };

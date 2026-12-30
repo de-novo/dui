@@ -11,6 +11,8 @@ export type Worker = {
   report(error: unknown): void;
   /** Calls `part`, and `end` in a later turn. No script may run at that moment. */
   collect(): void;
+  /** Runs a task of the document after those of the page that are due already. */
+  later(run: () => void): void;
   /** The page used an API that is not built. It can catch the error and go on. */
   refused(error: Error): void;
   /** Does what a click on this element does. */
@@ -198,7 +200,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       queue(task: number, delay: number) {
         const run = () => void ask(() => rust.run(task));
         if (delay) global.setTimeout(run, delay);
-        else setTimeout(run, 0);
+        else worker.later(run);
       },
       throw: () => void (thrown = read()),
       lose_focus: () => worker.loseFocus(),
