@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import vm from "node:vm";
 import urls from "whatwg-url/webidl2js-wrapper.js";
 import wasm from "dui-dom.wasm";
+import { rules } from "../../browserless-execute/worker-rules.mts";
 import { createDocument } from "../objects.mts";
 import { current, open } from "./current.mts";
 import environment from "./environment.mts";
@@ -70,6 +71,7 @@ export class JSDOM {
       traverse(delta) {
         implForWrapper(page.global.history)._window._sessionHistory.traverseByDelta(delta);
       },
+      scroll: (axis) => rules.dui_scroll_view(axis),
       loseFocus: () => hooks.focusLost(),
       notImplemented: (what) => hooks.notImplemented(what),
     });

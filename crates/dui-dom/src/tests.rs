@@ -16,6 +16,7 @@ const OPTIONS: u32 = 60;
 
 thread_local! {
     static DATE: Cell<f64> = const { Cell::new(0.0) };
+    static SCROLL: Cell<[f64; 2]> = const { Cell::new([0.0; 2]) };
     static CALLS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 fn note(text: String) {
@@ -78,6 +79,9 @@ impl Host for Page {
     }
     fn now(&self) -> f64 {
         7.0
+    }
+    fn scroll(&self, axis: u32) -> f64 {
+        SCROLL.get()[axis as usize]
     }
     fn date(&self) -> f64 {
         DATE.get()
@@ -154,6 +158,18 @@ fn listen(this: u32, event: &str, function: u32, options: Value) {
 }
 fn html(this: u32) -> String {
     get(this, "innerHTML").text().to_owned()
+}
+
+#[test]
+fn a_mouse_event_keeps_its_place_on_the_page() {
+    start("");
+    SCROLL.set([3.0, 400.0]);
+    let event = new("MouseEvent", &["click".into(), Value::Undefined]);
+    events::set_field(event, "MouseEvent", "clientY", 20.0.into()).expect("a place");
+    // The page scrolls on.
+    SCROLL.set([0.0; 2]);
+    let read = |name| get(event, name);
+    assert_eq!([read("pageX"), read("pageY")], [3.0.into(), 420.0.into()]);
 }
 
 #[test]
