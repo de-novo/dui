@@ -1,45 +1,57 @@
 # Routes of public apps on both documents of the worker. What comes back is the list of differences.
 export NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0 DUI_SKIP_CANVAS=1 npm_config_manage_package_manager_versions=false PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false CARGO_PROFILE_DEV_DEBUG=0
-APPS="sveltekit-admin excalidraw hoppscotch"; R=$PWD; W=$HOME/apps; export B=$HOME/r; export O=$B/run; mkdir -p $W $B/dist $O/w $O/h $OUT/logs; echo "head $(git rev-parse HEAD)"; nproc
+APPS="svelte-vite-takeka angular-coreui"; R=$PWD; W=$HOME/apps; export B=$HOME/r; export O=$B/run; mkdir -p $W $B/dist $O/w $O/h $OUT/logs; echo "head $(git rev-parse HEAD)"; nproc
 cat > $B/routes.tsv <<'T'
-0151	excalidraw	/404		404.html	file
-0152	excalidraw	/		index.html	file
-0156	hoppscotch	/		index.html	file
-0287	sveltekit-admin	/billing	/client	billing/index.html	served
-0288	sveltekit-admin	/calendar	/client	calendar/index.html	served
-0289	sveltekit-admin	/cart	/client	cart/index.html	served
-0290	sveltekit-admin	/charts	/client	charts/index.html	served
-0291	sveltekit-admin	/components	/client	components/index.html	served
-0292	sveltekit-admin	/dashboard	/client	dashboard/index.html	served
-0293	sveltekit-admin	/forgot-password	/client	forgot-password/index.html	served
-0294	sveltekit-admin	/forms	/client	forms/index.html	served
-0295	sveltekit-admin	/icons	/client	icons/index.html	served
-0296	sveltekit-admin	/inbox	/client	inbox/index.html	served
-0297	sveltekit-admin	/kanban	/client	kanban/index.html	served
-0298	sveltekit-admin	/login	/client	login/index.html	served
-0299	sveltekit-admin	/orders	/client	orders/index.html	served
-0300	sveltekit-admin	/pricing	/client	pricing/index.html	served
-0301	sveltekit-admin	/profile	/client	profile/index.html	served
-0302	sveltekit-admin	/register	/client	register/index.html	served
-0303	sveltekit-admin	/settings	/client	settings/index.html	served
-0304	sveltekit-admin	/settings/appearance	/client	settings/appearance/index.html	served
-0305	sveltekit-admin	/settings/notifications	/client	settings/notifications/index.html	served
-0306	sveltekit-admin	/tables	/client	tables/index.html	served
-0307	sveltekit-admin	/tables/actions	/client	tables/actions/index.html	served
-0308	sveltekit-admin	/tables/basic	/client	tables/basic/index.html	served
-0309	sveltekit-admin	/tables/filters	/client	tables/filters/index.html	served
-0310	sveltekit-admin	/tables/pagination	/client	tables/pagination/index.html	served
-0311	sveltekit-admin	/tables/search	/client	tables/search/index.html	served
-0312	sveltekit-admin	/tables/selection	/client	tables/selection/index.html	served
-0313	sveltekit-admin	/tables/server	/client	tables/server/index.html	served
-0314	sveltekit-admin	/tables/states	/client	tables/states/index.html	served
-0315	sveltekit-admin	/templates	/client	templates/index.html	served
-0316	sveltekit-admin	/templates/dashboard	/client	templates/dashboard/index.html	served
-0317	sveltekit-admin	/templates/detail	/client	templates/detail/index.html	served
-0318	sveltekit-admin	/templates/form	/client	templates/form/index.html	served
-0319	sveltekit-admin	/templates/list	/client	templates/list/index.html	served
-0320	sveltekit-admin	/templates/settings	/client	templates/settings/index.html	served
-0321	sveltekit-admin	/users	/client	users/index.html	served
+0150	svelte-vite-takeka	/		index.html	file
+0237	svelte-vite-takeka	/auth/login-v3		index.html	file
+0239	angular-coreui	/#/authentication/check-email		index.html	file
+0240	angular-coreui	/#/authentication/login		index.html	file
+0241	angular-coreui	/#/authentication/password/change		index.html	file
+0242	angular-coreui	/#/authentication/password/changed		index.html	file
+0243	angular-coreui	/#/authentication/password/reset		index.html	file
+0244	angular-coreui	/#/authentication/register		index.html	file
+0245	angular-coreui	/#/charts		index.html	file
+0246	angular-coreui	/#/components/accordion		index.html	file
+0247	angular-coreui	/#/components/alerts		index.html	file
+0248	angular-coreui	/#/components/badge		index.html	file
+0249	angular-coreui	/#/components/breadcrumb		index.html	file
+0250	angular-coreui	/#/components/button-group		index.html	file
+0251	angular-coreui	/#/components/buttons		index.html	file
+0252	angular-coreui	/#/components/cards		index.html	file
+0253	angular-coreui	/#/components/carousel		index.html	file
+0254	angular-coreui	/#/components/chip		index.html	file
+0255	angular-coreui	/#/components/chip-set		index.html	file
+0256	angular-coreui	/#/components/collapse		index.html	file
+0257	angular-coreui	/#/components/dropdowns		index.html	file
+0258	angular-coreui	/#/components/list-group		index.html	file
+0259	angular-coreui	/#/components/modals		index.html	file
+0260	angular-coreui	/#/components/navs-tabs		index.html	file
+0261	angular-coreui	/#/components/pagination		index.html	file
+0262	angular-coreui	/#/components/placeholders		index.html	file
+0263	angular-coreui	/#/components/popovers		index.html	file
+0264	angular-coreui	/#/components/progress		index.html	file
+0265	angular-coreui	/#/components/search-button		index.html	file
+0266	angular-coreui	/#/components/spinners		index.html	file
+0267	angular-coreui	/#/components/tables		index.html	file
+0268	angular-coreui	/#/components/tabs		index.html	file
+0269	angular-coreui	/#/components/toasts		index.html	file
+0270	angular-coreui	/#/components/tooltips		index.html	file
+0271	angular-coreui	/#/dashboard		index.html	file
+0272	angular-coreui	/#/error-pages/404		index.html	file
+0273	angular-coreui	/#/error-pages/500		index.html	file
+0274	angular-coreui	/#/forms/checks-radios		index.html	file
+0275	angular-coreui	/#/forms/chip-input		index.html	file
+0276	angular-coreui	/#/forms/floating-labels		index.html	file
+0277	angular-coreui	/#/forms/form-control		index.html	file
+0278	angular-coreui	/#/forms/input-group		index.html	file
+0279	angular-coreui	/#/forms/layout		index.html	file
+0280	angular-coreui	/#/forms/range		index.html	file
+0281	angular-coreui	/#/forms/select		index.html	file
+0282	angular-coreui	/#/forms/validation		index.html	file
+0283	angular-coreui	/#/icons/brands		index.html	file
+0284	angular-coreui	/#/icons/coreui-icons		index.html	file
+0285	angular-coreui	/#/icons/flags		index.html	file
+0286	angular-coreui	/#/widgets		index.html	file
 T
 cat > $B/srv.mjs <<'T'
 // srv.mjs DIR PORT: a built static site at clean addresses
