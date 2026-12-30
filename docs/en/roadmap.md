@@ -67,12 +67,23 @@ The web workers still use Node and the client uses jsdom. A DOM in Rust is the t
 |---|---|---|
 | Shows | Decides what a state shows, its focus, its accessibility or its next action | Full behavior, verified as below |
 | Starts | The app needs it to start and settle | Enough to reach the state, with a real answer or a truthful “not available” |
+| Shows, unused | Would show, but a search found [no use](#evidence-of-use) | Not built. Listed as not supported, with the dated search. Reported on a page that uses it |
 | Neither | No effect on any shown state | Not built. Listed as not supported, with evidence for the class |
 
-Never move an API to “neither” because it is hard to support. A counterexample moves it back. When an app calls an unsupported API, name it in a diagnostic. Never invent its answer.
+Never move an API to “neither” or “shows, unused” because it is hard to support. A counterexample moves it back. When an app calls an unsupported API, name it in a diagnostic. Never invent its answer.
 
-1. Freeze the official platform version, the inventory of public APIs and features with the class of each, environments and interaction paths before assessment. The [classes](#ui-scope) decide what is required. Record exclusions with evidence. Never exclude an unsupported feature to reach a target.
-2. Every applicable input, state, unit, default, combination and value class needs a defined rule, runnable example and regression evidence. Exhaust finite sets. For open domains verify the governing rules, boundaries and invalid inputs. An unknown denominator, unsupported case, placeholder or missing observation blocks qualification.
+<a id="evidence-of-use"></a>
+
+**A feature that shows but has no evidence of use is not built** (2026-12-30, [#2998](https://github.com/de-novo/dui/issues/2998)). Use means a real app, or a common pattern of a supported framework, that shows the feature in a state. A converter of dui that can write the feature is not use by itself. It counts when a real app or such a pattern makes it write the feature.
+
+- **Evidence.** Search real apps on every platform, the common patterns of the supported frameworks and dui’s own converters. Record the date, what was searched and the result for each platform. Name every converter that can write the feature. A platform that was not searched leaves the feature in “shows”.
+- **Report.** List the feature as not supported. A page that uses it says so. Never draw it wrong without a notice.
+- **Return.** One use, in a real app or in a common pattern of a supported framework, moves it back to “shows”.
+- **Existing code.** Removing it needs the maintainer’s decision each time, on a table of the features and their searches.
+- **Release claim.** Name every feature left out by this rule.
+
+1. Freeze the official platform version, the inventory of public APIs and features with the class of each, environments and interaction paths before assessment. The [classes](#ui-scope) decide what is required. Record exclusions with evidence. Never exclude an unsupported feature to reach a target. The only exclusions are “neither” and “shows, unused”, each with its evidence.
+2. Every applicable input, state, unit, default, combination and value class needs a defined rule, runnable example and regression evidence. Exhaust finite sets. For open domains verify the governing rules, boundaries and invalid inputs. An unknown denominator, an unsupported case in a required class, a placeholder or missing observation blocks qualification.
 3. Compare the shipped CLI, fresh build, hot reload, layout, painting, state replay and accessibility with independent platform observations on real projects. Record tolerances before testing. Require zero unresolved failures and revalidate previously qualified platforms.
 4. Record the reviewed matrix, examples and three-language guides with the evidence revision. Verify installation before approval. Restore publishing only in a reviewed change with a fail-closed verification gate and explicit maintainer approval. Dry runs may continue.
 
@@ -80,7 +91,7 @@ Never move an API to “neither” because it is hard to support. A counterexamp
 
 ### Long-term Web qualification for publication
 
-**Web support requires production behavior for everything that [decides the UI of a state](#ui-scope).** Demos are for illustration only. Their selection, results and screenshots have no weight in qualification. A partial implementation remains in development. No partial Web support tier exists.
+**Web support requires production behavior for everything that [decides the UI of a state](#ui-scope), except features with [no evidence of use](#evidence-of-use).** The claim names those features. Demos are for illustration only. Their selection, results and screenshots have no weight in qualification. A partial implementation remains in development. No partial Web support tier exists.
 
 Freeze the [Web inventory](platform-inventory.md#web-api) and comparison environments ([#2047](https://github.com/de-novo/dui/issues/2047)) before assessment. Reconcile standards, browser-specific extensions and differences across Chromium, WebKit and Gecko ([#681](https://github.com/de-novo/dui/issues/681)). Classify every entry, including worker and worklet contexts, storage, network, permissions and devices. A required API that is unavailable to the sandbox or a reference engine remains a tracked gap until its behavior is independently established. Preserve isolation and use controlled inputs for external effects.
 
