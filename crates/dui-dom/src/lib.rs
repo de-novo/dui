@@ -63,6 +63,7 @@ enum Object {
     List(lists::List),
     Signal(abort::Signal),
     Controller(u32),
+    Validity(u32),
     Walker(walker::Walker),
     Exception {
         name: String,
@@ -181,6 +182,7 @@ impl Dom {
             Some(Object::Record(_)) => "MutationRecord",
             Some(Object::List(list)) => list.interface(),
             Some(Object::Signal(_)) => "AbortSignal",
+            Some(Object::Validity(_)) => "ValidityState",
             Some(Object::Controller(_)) => "AbortController",
             Some(Object::Walker(walker)) => walker.interface,
             Some(Object::Exception { .. }) => "DOMException",

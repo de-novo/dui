@@ -188,6 +188,18 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       activate(element: number, event: number) {
         guarded(() => worker.activate(object(element), object(event)));
       },
+      matches_pattern() {
+        const pattern = read(0) as string;
+        const value = read(1) as string;
+        try {
+          // Check the pattern alone before grouping it (HTML, the pattern attribute).
+          const expression = new RegExp(pattern, "v");
+          return new RegExp(`^(?:${expression.source})$`, "v").test(value);
+        } catch (error) {
+          if (error instanceof SyntaxError) return true;
+          throw error;
+        }
+      },
       supports(element: number) {
         const [attribute, keyword] = [read(0), read(1)] as string[];
         guarded(() => worker.supports(object(element), attribute, keyword));
@@ -530,6 +542,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         return Number(value) | 0;
       case "u":
         return Number(value) >>> 0;
+      case "e":
+        return Number(value);
       case "d": {
         const number = Number(value);
         if (!Number.isFinite(number)) {

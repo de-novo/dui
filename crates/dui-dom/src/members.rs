@@ -21,7 +21,8 @@ type Run = fn(u32, &[Value]) -> Answer;
 /// its letter says and then calls the function:
 ///
 /// `s` a text, `z` a text or an empty one for null, `n` a text or null, `b` a boolean, `i` a
-/// signed and `u` an unsigned integer, `d` a finite number, `o` an object of this DOM, `f` a
+/// signed and `u` an unsigned integer, `d` a finite number, `e` a number that can also be NaN or infinite,
+/// `o` an object of this DOM, `f` a
 /// function or an object that listens, `D` an optional dictionary, `m` an object of this DOM or
 /// else a text, `v` an object of this DOM, a number or null, `l` a list of objects of
 /// this DOM, `*` any value. A capital letter allows `undefined`. After `+` the last letter
