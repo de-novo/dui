@@ -6,6 +6,8 @@
 mod companions;
 mod inputs;
 mod output;
+#[path = "../samples/mod.rs"]
+mod samples;
 
 use inputs::{Case, Catalog};
 use output::Element;
@@ -18,11 +20,6 @@ use std::{
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-// Keep the existing sample generator and converter as the only JavaScript entry points.
-const SAMPLES: &str = r#"
-import { sampleRows } from "./scripts/platforms/native-samples.mjs";
-process.stdout.write(JSON.stringify(sampleRows().map(row => row.facts)));
-"#;
 const CONVERT: &str = r#"
 import { readFileSync } from "node:fs";
 import { convertElements } from "./scripts/platforms/convert.mjs";
@@ -30,11 +27,16 @@ process.stdout.write(JSON.stringify(convertElements(JSON.parse(readFileSync(0, "
 "#;
 
 fn node<T: DeserializeOwned>(script: &str, input: &[u8]) -> Result<T> {
-    let mut child = Command::new(env::args_os().nth(1).unwrap_or_else(|| "node".into()))
-        .args(["--input-type=module", "-e", script])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()?;
+    let mut child = Command::new(
+        env::args_os()
+            .nth(1)
+            .filter(|v| !v.to_string_lossy().starts_with("--"))
+            .unwrap_or_else(|| "node".into()),
+    )
+    .args(["--input-type=module", "-e", script])
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .spawn()?;
     child
         .stdin
         .take()
@@ -48,8 +50,30 @@ fn node<T: DeserializeOwned>(script: &str, input: &[u8]) -> Result<T> {
 }
 
 fn main() -> Result<()> {
+    let elements = samples::elements();
+    if let Some(mode @ ("--write" | "--dump" | "--facts")) = env::args().nth(1).as_deref() {
+        if mode == "--facts" {
+            println!("{}", serde_json::to_string(&elements)?);
+            return Ok(());
+        }
+        let results: Vec<serde_json::Value> = node(CONVERT, &serde_json::to_vec(&elements)?)?;
+        let data = samples::records(&results);
+        if mode == "--write" {
+            let mut output = Vec::new();
+            let format = serde_json::ser::PrettyFormatter::with_indent(b" ");
+            serde::Serialize::serialize(
+                &data,
+                &mut serde_json::Serializer::with_formatter(&mut output, format),
+            )?;
+            output.push(b'\n');
+            std::fs::write("fixtures/native-styles/samples.json", output)?;
+        } else {
+            println!("{data}")
+        }
+        return Ok(());
+    }
     let catalog = Catalog::read()?;
-    let mut cases = inputs::cases(&catalog, node(SAMPLES, &[])?)?;
+    let mut cases = inputs::cases(&catalog, elements)?;
     cases.extend(inputs::controls());
     let mut missing = catalog.destinations.clone();
     // Send the full list and the identical list minus exactly one occurrence. In
