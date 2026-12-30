@@ -128,6 +128,8 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
 
+**用 Rust 编写的浏览器接口。** `XMLHttpRequest` 在 [page crate](../../adapters/browserless-execute/page) 中用 Rust 编写，并作为 WebAssembly 在 Node 中运行。页面通过 `Proxy` 调用它。对象、错误和响应属于页面的 realm，页面中可能反向引用请求的值保存在 `WeakMap` 中，因此请求可以被回收。panic 或 trap 会以 `host-code-failed` 结束运行，页面无法捕获。[生成器](../../tools/check/examples/page-objects.rs)写入 `bindings.js` 和 `compiled.json`。运行 `cargo run --locked -p dui-check --example page-objects` 逐字节比较，加 `-- --test` 检查回收和每种失败方式，修改后加 `-- --write`。运行 `cargo test --locked -p dui-render-browserless --test page_network` 检查页面看到的行为。
+
 **在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。该构建原样使用 `adapters/browserless-execute` 的文件，只替换操作 jsdom 内部的文件。`crates/dui-render-browserless/build.rs` 中的表列出这些文件及其替代文件。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
 
 ```sh
