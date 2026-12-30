@@ -26,11 +26,11 @@ impl Desk {
         Ok(Self { port, files })
     }
 
-    /// The run that the server is for.
+    /// The run that the server is for, also when it cannot be followed.
     pub async fn followed(&self) -> Result<ProjectEntry, String> {
         let manifest = ProjectManifest::parse(&self.text("/archive/runs.json").await?)?;
         let mut runs = manifest.projects.into_iter();
-        runs.find(|run| run.follows_server)
+        runs.find(|run| run.follows_server || run.cannot_follow.is_some())
             .ok_or_else(|| "no run follows the server".to_owned())
     }
 
@@ -82,7 +82,7 @@ impl LiveSource for Desk {
         .await?;
         Ok(RunModel {
             expanded: ModelLoad::Loaded(RunDocument::from_document(&screens, document).into()),
-            source: ModelLoad::Missing,
+            source: ModelLoad::Missing.into(),
             dir: Some(self.files.path().to_owned()),
         })
     }

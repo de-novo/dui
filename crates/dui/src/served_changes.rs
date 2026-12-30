@@ -5,10 +5,11 @@ use crate::{
     restyle::{Restyle, SheetHistory},
     served_documents,
     served_inputs::{ServedInput, ServedInputs, ask, digest},
-    served_texts::{PackedText, ServedTexts},
+    served_texts::{PackedText, ServedTexts, as_before, imported},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
+    ops::Range,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 use url::Url;
@@ -152,6 +153,7 @@ impl ServedChanges {
         });
         let recorded = recorded.collect();
         let again = self.answers(origin, changed.keys().cloned().collect())?;
+        self.keep_as_loaded(loaded, &again);
         let mut answers = ServedAnswers {
             now: changed,
             ..ServedAnswers::default()
@@ -164,6 +166,73 @@ impl ServedChanges {
             !before.is_some_and(|before| same.contains(&(input.clone(), before)))
         });
         Some(changed)
+    }
+
+    /// Finds the texts that a page `loaded` before anybody else looked at them. When such a file
+    /// differs from its answer in `now` only in the addresses that it names, those of the page
+    /// give the text with the digest that the page had.
+    fn keep_as_loaded(&self, loaded: &ServedInputs, now: &ServedInputs) {
+        for (input, now) in now {
+            let (Some(Some(before)), Some(now)) = (loaded.get(input), now) else {
+                continue;
+            };
+            let now = {
+                let texts = self.texts.lock();
+                texts.text(now).filter(|_| !texts.knows(before))
+            };
+            let text = now.and_then(|now| {
+                let addresses = addresses(input, &now, loaded)?;
+                as_before(&now, addresses, |text| digest(text.as_bytes()) == *before)
+            });
+            if let Some(text) = text.and_then(|text| PackedText::new(text.as_bytes())) {
+                self.texts.lock().keep(before.clone(), text);
+            }
+        }
+    }
+
+    /// What the server answers by now for all that was `loaded`; nothing when it does not for one.
+    pub(crate) fn now(&mut self, origin: &Url, loaded: &ServedInputs) -> Option<ServedInputs> {
+        self.answers(origin, loaded.keys().cloned().collect())
+    }
+
+    /// Whether a page can only have `loaded` files as they were at one time since `start`, which is
+    /// what each file was at some time before the page began. When it has the new version of one
+    /// file and the old one of another, it can be a page that never was. Nothing when the server
+    /// does not answer.
+    pub(crate) fn is_of_one_save(
+        &mut self,
+        origin: &Url,
+        start: &ServedInputs,
+        loaded: &ServedInputs,
+        now: &ServedInputs,
+    ) -> Option<bool> {
+        let others = |known: &ServedInputs, than: &ServedInputs| -> ServedInputs {
+            let known = known
+                .iter()
+                .filter(|(input, before)| than.get(*input).is_some_and(|answer| answer != *before));
+            let answer = |input| Some((ServedInput::clone(input), now.get(input)?.clone()));
+            known.filter_map(|(input, _)| answer(input)).collect()
+        };
+        // A new version can have an address of its own.
+        let mut start = start.clone();
+        for (input, answer) in loaded {
+            if !start.contains_key(input) {
+                let versions = start.iter().filter(|(file, _)| input.is_version_of(file));
+                let before = versions
+                    .map(|(_, before)| before)
+                    .max_by_key(|it| *it == answer);
+                if let Some(before) = before.cloned() {
+                    start.insert(input.clone(), before);
+                }
+            }
+        }
+        let newer = self.new_programs(origin, &start, others(&start, loaded))?;
+        let older = self.new_programs(origin, loaded, others(loaded, now))?;
+        Some(
+            newer
+                .keys()
+                .all(|new| older.keys().all(|old| old.is_version_of(new))),
+        )
     }
 
     /// The digests of the answers now. Every new text gets kept.
@@ -256,6 +325,46 @@ impl ServedChanges {
             _ => None,
         }
     }
+}
+
+/// Where the `text` of `input` names other files, and how it would name what was `loaded` of each
+/// by another address.
+fn addresses(
+    input: &ServedInput,
+    text: &str,
+    loaded: &ServedInputs,
+) -> Option<Vec<(Range<usize>, Vec<String>)>> {
+    let named: Vec<_> = match input.destination.as_str() {
+        "script" => {
+            let places = imported(text)?.into_iter();
+            places
+                .map(|at| (at.clone(), input.import(&text[at])))
+                .collect()
+        }
+        "document" => {
+            let links = served_documents::addresses(text)?.into_iter();
+            links.map(|(at, link)| (at, input.linked(&link))).collect()
+        }
+        _ => return None,
+    };
+    let file = |url: &str| url.split('?').next().map_or(0, str::len);
+    let others = |at: &Range<usize>, named: ServedInput| -> Vec<String> {
+        let written = &text[at.clone()];
+        let path = &written[..file(written)];
+        let versions = loaded.keys().filter(|it| {
+            it.destination == named.destination
+                && it.url != named.url
+                && it.url[..file(&it.url)] == named.url[..file(&named.url)]
+        });
+        versions
+            .map(|it| format!("{path}{}", &it.url[file(&it.url)..]))
+            .collect()
+    };
+    let named = named.into_iter().map(|(at, named)| {
+        let others = named.map_or_else(Vec::new, |named| others(&at, named));
+        (at, others)
+    });
+    Some(named.collect())
 }
 
 #[cfg(test)]

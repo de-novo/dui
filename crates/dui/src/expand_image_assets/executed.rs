@@ -6,6 +6,7 @@ use super::style_images::materialize_css_images;
 use super::{MaterializeOutcome, Materializer, read_image};
 use dui_core::source_model as sm;
 use dui_core::source_model::{Node, SourceModel};
+use dui_lang_html::shown_image_type;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -40,19 +41,17 @@ impl ExecutedImages {
         model: &mut SourceModel,
         dependencies: &BTreeMap<String, String>,
     ) {
-        let Some(root) = model
-            .executed_document
-            .as_ref()
-            .and_then(|doc| served_root_path(&doc.served_root))
-        else {
-            return;
-        };
+        // The pages of a running server have no folder.
+        let root = (model.executed_document.as_ref())
+            .and_then(|document| served_root_path(&document.served_root));
         self.0.remote = RemoteImages::of(model.executed_document.as_ref());
         self.0.page = (model.executed_document.as_ref())
             .and_then(|document| url::Url::parse(&document.url).ok());
         for component in &mut model.components {
-            self.visit(&mut component.root, &root, dependencies);
-            self.css_images(&mut component.root, &root);
+            self.visit(&mut component.root, root.as_deref(), dependencies);
+            if let Some(root) = &root {
+                self.css_images(&mut component.root, root);
+            }
         }
     }
 
@@ -69,7 +68,12 @@ impl ExecutedImages {
         }
     }
 
-    fn visit(&mut self, node: &mut Node, root: &Path, dependencies: &BTreeMap<String, String>) {
+    fn visit(
+        &mut self,
+        node: &mut Node,
+        root: Option<&Path>,
+        dependencies: &BTreeMap<String, String>,
+    ) {
         if let Node::Element(element) = node
             && element.tag == "img"
         {
@@ -79,10 +83,11 @@ impl ExecutedImages {
             };
             let served = prop(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP);
             let remote = prop(crate::browserless_expand::EXECUTED_IMAGE_URL_PROP);
+            let kept = prop(crate::browserless_expand::EXECUTED_IMAGE_DIGEST_PROP);
             let loaded = prop("data-dui-image-status") == Some("loaded");
             let asset = if loaded {
-                served
-                    .and_then(|path| self.copy_loaded(root, path, dependencies))
+                kept.and_then(|digest| Some(self.0.materialize_kept(digest)?.0))
+                    .or_else(|| self.copy_loaded(root?, served?, dependencies))
                     .or_else(|| Some(self.0.materialize_remote(remote?)?.0))
             } else {
                 None
@@ -118,6 +123,7 @@ impl ExecutedImages {
         if format!("{:x}", Sha256::digest(&bytes)) != *digest {
             return None;
         }
+        let extension = shown_image_type(extension, &bytes)?;
         self.0.validate_image(digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
         self.0
