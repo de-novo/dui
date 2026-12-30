@@ -52,6 +52,8 @@ pub struct Element {
     /// Where the parser found it: where its start tag starts and ends and where its end tag starts.
     pub place: Option<[usize; 3]>,
     pub control: super::controls::Control,
+    /// Element-local offsets. Geometry and the viewport belong to the worker.
+    pub scroll: [f64; 2],
     /// The content of a `template`.
     pub content: Option<u32>,
 }
@@ -511,6 +513,7 @@ impl Dom {
                 sheet: None,
                 place: None,
                 control: element.control.clone(),
+                scroll: [0.0; 2],
                 content: None,
             })),
         };

@@ -89,6 +89,16 @@ pub fn fix() -> Answer {
 
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
+    Member("Element", "scrollLeft", "", Get, |this, _| dom(|dom| Ok(dom.element(this)?.scroll[0].into()))),
+    Member("Element", "scrollTop", "", Get, |this, _| dom(|dom| Ok(dom.element(this)?.scroll[1].into()))),
+    Member("Element", "scrollLeft", "e", Set, |this, a| dom(|dom| {
+        dom.element_mut(this)?.scroll[0] = a[0].number();
+        Ok(Value::Undefined)
+    })),
+    Member("Element", "scrollTop", "e", Set, |this, a| dom(|dom| {
+        dom.element_mut(this)?.scroll[1] = a[0].number();
+        Ok(Value::Undefined)
+    })),
     Member("HTMLElement|SVGElement", "focus", "D", Call, |this, _| {
         if dom(|dom| dom.is_focusable(this) && dom.focused != Some(this)) { set(Some(this)) } else { Ok(Value::Undefined) }
     }),

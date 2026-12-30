@@ -1005,3 +1005,17 @@ fn slider_rounds_ties_up_and_steps_from_the_current_grid() {
     set(input, "step", "any".into());
     assert!(call(input, "stepDown", &[Value::Undefined]).is_err());
 }
+
+#[test]
+fn scroll_offsets_belong_to_one_element_and_are_not_cloned() {
+    start("<section></section>");
+    let el = query("section");
+    assert_eq!(get(el, "scrollTop"), Value::Number(0.0));
+    set(el, "scrollTop", Value::Number(33.5));
+    set(el, "scrollLeft", Value::Number(-2.5));
+    let copy = id(call(el, "cloneNode", &[false.into()]));
+    assert_eq!(get(copy, "scrollTop"), Value::Number(0.0));
+    assert_eq!(get(el, "scrollTop"), Value::Number(33.5));
+    assert_eq!(get(el, "scrollLeft"), Value::Number(-2.5));
+    assert_eq!(get(query("html"), "scrollLeft"), Value::Number(0.0));
+}

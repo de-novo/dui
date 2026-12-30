@@ -192,6 +192,7 @@ impl Element {
             sheet: None,
             place: None,
             control: super::controls::Control::default(),
+            scroll: [0.0; 2],
             content: None,
         }
     }
