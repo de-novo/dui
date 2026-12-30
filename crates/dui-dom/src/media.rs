@@ -96,7 +96,7 @@ pub fn matches(text: &str, screen: &Screen) -> Answer<(String, bool)> {
     Ok((all.join(", "), found))
 }
 /// The parts between the commas that are in no bracket.
-fn split(text: &str) -> Vec<&str> {
+pub fn split(text: &str) -> Vec<&str> {
     let mut depth = 0;
     text.split(move |c| {
         match c {

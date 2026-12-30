@@ -1,5 +1,5 @@
-//! Inline styles and the objects of style sheets (CSSOM standard). The worker reads the rules of a
-//! sheet from its text.
+//! Inline styles and the objects of style sheets (CSSOM standard). The rules
+//! of a sheet are in `rules.rs`.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
 use super::{Dom, Object, dom, illegal, media, missing, tree};
@@ -49,7 +49,7 @@ fn written(name: &str, value: &str) -> String {
 }
 
 /// The declarations of a style attribute. Quotes and brackets hide a semicolon.
-fn parse(text: &str) -> Vec<Declaration> {
+pub fn parse(text: &str) -> Vec<Declaration> {
     let mut all: Vec<Declaration> = Vec::new();
     let (mut start, mut depth, mut quote) = (0, 0, None);
     let mut ends = Vec::new();
@@ -97,7 +97,7 @@ fn important(value: &str) -> (&str, bool) {
         None => (value, false),
     }
 }
-fn text(all: &[Declaration]) -> String {
+pub fn text(all: &[Declaration]) -> String {
     let all: Vec<_> = all
         .iter()
         .map(|(name, (value, important))| {
@@ -111,7 +111,11 @@ fn text(all: &[Declaration]) -> String {
 }
 
 impl Dom {
+    /// The declarations of an element or of a rule.
     pub fn declarations(&self, element: u32) -> Answer<Vec<Declaration>> {
+        if let Ok(rule) = self.rule(element) {
+            return Ok(parse(&rule.own));
+        }
         Ok(parse(self.attribute(element, "style")?.unwrap_or_default()))
     }
     fn declare(&mut self, element: u32, name: &str, value: &str, priority: bool) -> Answer<()> {
@@ -134,7 +138,13 @@ impl Dom {
                 None => all.push((name.to_owned(), new)),
             }
         }
-        self.set_attribute(element, "style", text(&all))
+        self.set_style(element, text(&all))
+    }
+    fn set_style(&mut self, owner: u32, text: String) -> Answer<()> {
+        if self.rule(owner).is_ok() {
+            return self.set_declarations(owner, text);
+        }
+        self.set_attribute(owner, "style", text)
     }
     fn styled(&self, style: u32) -> Answer<u32> {
         match self.object(style) {
@@ -264,7 +274,7 @@ fn computed(_: u32, a: &[Value]) -> Answer {
     Ok(Value::Object(dom(|dom| dom.add(style))))
 }
 fn set_text(element: u32, new: &str) -> Answer {
-    dom(|dom| dom.set_attribute(element, "style", text(&parse(new))))?;
+    dom(|dom| dom.set_style(element, text(&parse(new))))?;
     Ok(Value::Undefined)
 }
 fn owner(this: u32) -> Answer<u32> {
@@ -303,20 +313,67 @@ fn media_list(this: u32) -> Answer {
     state(this, |sheet| sheet.media = Some(list))?;
     Ok(Value::Object(list))
 }
-fn media_text(this: u32) -> Answer {
-    let text = dom(|dom| match dom.object(this) {
-        Some(Object::Media(owner)) => Ok(dom
-            .attribute(*owner, "media")?
-            .unwrap_or_default()
-            .to_owned()),
-        _ => illegal(),
-    })?;
+/// Media queries as a browser writes them.
+fn queries(text: &str) -> Answer<Vec<String>> {
     let screen = media::Screen {
         width: 0.0,
         height: 0.0,
         chosen: &[],
     };
-    Ok(media::matches(&text, &screen)?.0.into())
+    let all = media::split(text).into_iter();
+    all.filter(|one| !one.trim_ascii().is_empty())
+        .map(|one| Ok(media::matches(one, &screen)?.0))
+        .collect()
+}
+impl Dom {
+    /// The queries of a `MediaList`. None if this is another object.
+    pub fn queries(&self, id: u32) -> Option<Answer<Vec<String>>> {
+        let Some(Object::Media(owner)) = self.object(id) else {
+            return None;
+        };
+        let text = match self.rule(*owner) {
+            Ok(rule) => Ok(Some(rule.head())),
+            Err(_) => self.attribute(*owner, "media"),
+        };
+        Some(text.and_then(|text| queries(text.unwrap_or_default())))
+    }
+}
+fn media_text(this: u32) -> Answer {
+    let all = dom(|dom| dom.queries(this)).unwrap_or_else(illegal)?;
+    Ok(all.join(", ").into())
+}
+fn set_media(this: u32, all: &[String]) -> Answer {
+    dom(|dom| {
+        let Some(Object::Media(owner)) = dom.object(this) else {
+            return illegal();
+        };
+        let owner = *owner;
+        if dom.rule(owner).is_err() {
+            return missing("change of the MediaList of a whole sheet");
+        }
+        dom.set_head(owner, all.join(", "))?;
+        Ok(Value::Undefined)
+    })
+}
+/// CSSOM standard, "append a medium" and "delete a medium".
+fn change_medium(this: u32, given: &str, is_new: bool) -> Answer {
+    let mut all = dom(|dom| dom.queries(this)).unwrap_or_else(illegal)?;
+    let given = queries(given)?;
+    let [medium] = &given[..] else {
+        return Ok(Value::Undefined);
+    };
+    let there = all.contains(medium);
+    if is_new && there {
+        return Ok(Value::Undefined);
+    }
+    if is_new {
+        all.push(medium.clone());
+    } else if there {
+        all.retain(|one| one != medium);
+    } else {
+        return Err("NotFoundError: Failed to execute 'deleteMedium' on 'MediaList': Failed to delete the medium.".into());
+    }
+    set_media(this, &all)
 }
 
 const STYLE: &str = "CSSStyleDeclaration";
@@ -328,7 +385,7 @@ pub const MEMBERS: &[Member] = &[
     Member(STYLE, "cssText", "z", Set, |this, a| set_text(dom(|dom| dom.styled(this))?, a[0].text())),
     Member(STYLE, "cssFloat", "", Get, |this, _| read(this, "cssFloat")),
     Member(STYLE, "cssFloat", "z", Set, |this, a| write(this, "cssFloat", a[0].text())),
-    Member(STYLE, "parentRule", "", Get, |_, _| Ok(Value::Null)),
+    Member(STYLE, "parentRule", "", Get, |this, _| dom(|dom| Ok(match dom.object(this) { Some(Object::Style(owner)) if dom.rule(*owner).is_ok() => Value::Object(*owner), _ => Value::Null }))),
     Member(STYLE, "item", "u", Call, |this, a| { let own = super::lists::at(this, a[0].number() as usize)?; Ok(if own == Value::Undefined { "".into() } else { own }) }),
     Member(STYLE, "getPropertyValue", "s", Call, |this, a| dom(|dom| dom.style_value(this, &property(a[0].text())).map(Value::from))),
     Member(STYLE, "getPropertyPriority", "s", Call, |this, a| dom(|dom| {
@@ -356,6 +413,10 @@ pub const MEMBERS: &[Member] = &[
     Member("StyleSheet", "disabled", "b", Set, |this, a| state(this, |sheet| { sheet.disabled = a[0].is_true(); Value::Undefined })),
     Member("StyleSheet", "media", "", Get, |this, _| media_list(this)),
     Member("MediaList", "mediaText", "", Get, |this, _| media_text(this)),
+    Member("MediaList", "toString", "", Call, |this, _| media_text(this)),
+    Member("MediaList", "mediaText", "s", Set, |this, a| set_media(this, &queries(a[0].text())?)),
+    Member("MediaList", "appendMedium", "s", Call, |this, a| change_medium(this, a[0].text(), true)),
+    Member("MediaList", "deleteMedium", "s", Call, |this, a| change_medium(this, a[0].text(), false)),
     Member("StyleSheet", "ownerNode", "", Get, |this, _| owner(this).map(Value::Object)),
     Member("StyleSheet", "parentStyleSheet", "", Get, |_, _| Ok(Value::Null)),
     Member("StyleSheet", "type", "", Get, |_, _| Ok("text/css".into())),

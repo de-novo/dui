@@ -46,10 +46,12 @@ pub(super) struct Parser {
     recovery: HtmlRecovery,
     pub(super) pending_ignored_end: Option<usize>,
     pub(super) implicit_paragraph_ends: Vec<usize>,
+    /// The parents of the paragraphs that ended with other elements open in them.
+    pub(super) ended_paragraphs: Vec<usize>,
     first_error_byte: Option<usize>,
     pending_text: Option<PendingText>,
     pub(super) raw_capture: Option<RawCapture>,
-    document_mode: Option<HtmlDocumentMode>,
+    pub(super) document_mode: Option<HtmlDocumentMode>,
     pub(super) html_index: Option<usize>,
     pub(super) head_index: Option<usize>,
     pub(super) body_index: Option<usize>,
@@ -57,8 +59,8 @@ pub(super) struct Parser {
     pub(super) joined_structure: bool,
     /// The templates that held a tag of the document structure.
     pub(super) bodies_in_templates: Vec<usize>,
-    /// The element that was open when the body ended, and whether a text was its last content.
-    pub(super) body_end: Option<(usize, bool)>,
+    /// The element that was open when the body ended.
+    pub(super) body_end: Option<usize>,
 }
 
 impl Parser {
@@ -79,6 +81,7 @@ impl Parser {
             recovery: HtmlRecovery::None,
             pending_ignored_end: None,
             implicit_paragraph_ends: Vec::new(),
+            ended_paragraphs: Vec::new(),
             first_error_byte: None,
             pending_text: None,
             raw_capture: None,
@@ -98,9 +101,22 @@ impl Parser {
 
     // A document must have just one proven family of recoveries. Unsupported
     // and mixed errors are sticky, even when followed by a proven recovery.
+    // An element that a start tag ended leaves its own end tag stray, so the
+    // two kinds for such an end tag belong to its family.
     pub(super) fn note_recovery(&mut self, at: usize, kind: HtmlRecovery) {
+        let is_stray_end = |kind| {
+            matches!(
+                kind,
+                HtmlRecovery::IgnoredTag | HtmlRecovery::ImpliedParagraph
+            )
+        };
+        let is_ended = |kind| kind == HtmlRecovery::EndedElement;
         self.recovery = if self.recovery == HtmlRecovery::None || self.recovery == kind {
             kind
+        } else if is_ended(kind) && is_stray_end(self.recovery)
+            || is_ended(self.recovery) && is_stray_end(kind)
+        {
+            HtmlRecovery::EndedElement
         } else {
             HtmlRecovery::Incomplete
         };
@@ -224,30 +240,27 @@ impl Parser {
         (text, start + skipped)
     }
 
-    /// Adds blank text after the body to the text that ended it. The node keeps its source span,
-    /// because the end tag stands between the two parts.
+    /// Adds text after the end of the body to the text that stands last in `parent`, unless a
+    /// comment follows that text. The node keeps its source span, because the end tag stands
+    /// between the two parts.
     fn continue_body_text(&mut self, more: &str, parent: usize) -> bool {
-        let Some((_, ended_in_text)) = &mut self.body_end else {
+        if self.body_end.is_none() || self.has_pending_text() {
             return false;
-        };
-        if self
-            .stack
+        }
+        let siblings = &self.nodes[parent].children;
+        let ends_in_comment = self
+            .comments
             .iter()
-            .any(|entry| Some(entry.index) == self.body_index)
-        {
-            return false;
-        }
-        if !std::mem::replace(ended_in_text, true) {
-            return false;
-        }
-        self.flush_text();
-        let last = self.nodes[parent].children.last().copied();
+            .any(|comment| comment.parent == parent && comment.position == siblings.len());
+        let last = siblings.last().copied();
         match last.map(|last| &mut self.nodes[last].kind) {
-            Some(HtmlNodeKind::Text { text }) => {
+            Some(HtmlNodeKind::Text { text }) if !ends_in_comment => {
                 text.push_str(more);
                 true
             }
-            Some(HtmlNodeKind::Element { .. } | HtmlNodeKind::Document) | None => false,
+            Some(HtmlNodeKind::Text { .. } | HtmlNodeKind::Element { .. })
+            | Some(HtmlNodeKind::Document)
+            | None => false,
         }
     }
 

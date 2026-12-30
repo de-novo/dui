@@ -6,7 +6,6 @@ unsafe extern "C" {
     pub(super) safe fn includes(a: Js, b: Js) -> bool;
     safe fn flat_one(a: Js) -> Js;
     safe fn is_number(a: Js) -> bool;
-    safe fn apply_pair(f: Js, a: Js, b: Js) -> Js;
     safe fn invoke(f: Js, params: Js) -> Js;
     safe fn define(a: Js, key: Js, value: Js);
     safe fn resize(a: Js, n: u32);
@@ -24,8 +23,6 @@ fn extend_array(out: Js, values: Js) {
         }
     }
 }
-mod gtk;
-mod visual;
 
 // A thrown host exception bypasses Wasm stack cleanup. Return the original
 // exception handle to the outermost JS caller after all Rust frames unwind.

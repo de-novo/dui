@@ -266,7 +266,7 @@ v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记�
 
 如果根目录的 `index.html` 没有其他竞争入口，且 `dui.json` 只包含 `sourceInputs`，dui 仍按 HTML 发现页面。可以使用内联对象或相对于项目的 JSON 路径。`dui map PROJECT` 验证输入，将 `source-inputs.json` 保存在 `source-model.json` 旁边。`graph.json` 和 `report.json` 都指向保存的输入。将 `RUN` 换成映射的输出目录，运行 `dui expand RUN/source-model.json --screen route:/ --width 390 --height 844 --execute --out expanded.json` 即可重放。首次访问只补充缺少的槽位和表达式，保留项目提供的值、来源、环境、响应和重放步骤，包括在 `default` 中声明的内容。显式主机、其他发现设置、URL 或构建目标、`--capture` 和 `--html-dir` 各自沿用原有的发现规则。
 
-对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择具有显式 HTML 根元素、标题和正文内容的独立 UTF-8 `.html` 和 `.htm` 文件。跳过隐藏路径、依赖目录、符号链接和带有元刷新指令的文档。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项、每个文档 1 MiB、全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
+对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择独立的 UTF-8 `.html` 和 `.htm` 文件：文件须有 doctype 或 `html` 标签、标题，以及正文内容或浏览器会运行的脚本。跳过隐藏路径、依赖目录和符号链接。不符合条件的文件，以及通过元刷新跳转到其他页面的文件也不会被选入。诊断 `static-html-left-out` 会按原因列出前五个此类文件；如果没有任何页面，生成会以同样的文字失败。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项、每个文档 1 MiB、全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
 
 使用 `dui map PROJECT --html-dir DIR --direct-only` 可仅选择该目录直属的独立文档。选择文档时跳过子目录，对所选层级应用相同的限制。链接的资源仍以原项目为基准解析。若未选中任何文档则操作失败，不会扩大搜索范围。归档将 `screenDiscovery.htmlDirectoryScope` 记录为 `direct`，重新加载时会纳入同一目录中新增的文档并排除子目录中的文档。未记录范围的旧目录归档保留递归选择。遇到未知范围时停止重新加载。选择范围外的文件仍未评估。
 
@@ -352,6 +352,14 @@ HTML 中重复的 `data-*` 属性保留首个值和 `html-parse-recovered` 诊�
 - `<template>` 内的 `html`、`head` 或 `body` 标签（同一节以及 [§13.2.6.4.16](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intemplate)）。
 
 如果结束标签或文档结构标签位于外部命名空间内，标签直接位于 `colgroup` 内或在正文结束之后，或者页面还有其他类型的解析错误，文档仍为不完整。
+
+某些起始标签会结束仍处于打开状态的元素，以及其中所有打开的元素：
+
+- 块元素、`li`、`dd` 或 `dt` 会结束按钮作用域内的 `p`。`button`、表格单元格和 `object` 限制该作用域。在怪异模式的文档中，`table` 不会结束 `p`（[§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)）。
+- `li` 会结束已打开的 `li`，`dd` 或 `dt` 会结束已打开的 `dd` 或 `dt`。查找会越过 `address`、`div` 和 `p`，止于 `ul` 等其他特殊元素（同一节）。
+- 在单元格内开始的表格组成部分会结束该单元格（[§13.2.6.4.15](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intd)）。
+
+如果被结束的元素中只有可省略结束标签的元素处于打开状态，则没有错误。否则页面保留 `html-parse-recovered` 诊断和结构依据，即使这些元素的结束标签随后单独出现也是如此。如果被结束的 `p` 或列表项中有 `b` 等格式元素处于打开状态，浏览器会在其后重新打开该元素。此解析器不会重新打开，因此文档仍为不完整。单元格结束后，其中的格式元素不会重新打开。
 
 在普通 HTML 流中，如果空的行内元素之后出现无匹配的普通结束标签，随后直接父块关闭，且中间只有 HTML 空白，则可以忽略该结束标签。父块关闭前的空白仍属于行内元素。解析器不会猜测或改写标签名称。涉及格式元素、表格、模板、外部命名空间、其他插入内容或混合恢复类型时，文档仍被视为不完整。
 
