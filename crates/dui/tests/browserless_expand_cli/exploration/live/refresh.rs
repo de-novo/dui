@@ -261,6 +261,58 @@ fn a_save_during_a_request_cannot_publish_the_old_revision() {
     check(&app, &server.origin, size, "Details");
 }
 
+#[test]
+fn a_path_that_always_fails_does_not_hold_back_the_others() {
+    let app = App::entry("refresh.html", "refresh.ts");
+    let root = app.root.path();
+    fs::write(root.join("case.json"), r#"{"states":{"default":{}}}"#).expect("case");
+    let [details, script] = ["dist/details.js", "dist/refresh.js"].map(|name| root.join(name));
+    let [first, whole] = [&details, &script].map(|file| fs::read_to_string(file).expect("build"));
+    let broken = whole.replace(
+        r#"result.textContent = "Summary";"#,
+        r#"document.body.replaceChildren();"#,
+    );
+    assert_ne!(broken, whole);
+    fs::write(&script, broken).expect("break a path");
+    let size = (390, 844);
+    let session = Follower::start(&app, "", size);
+    let published = |number: u64, failed: u64, label: &str| {
+        let event = loop {
+            let event = session.event();
+            if event["status"] != "waiting" {
+                break event;
+            }
+            // The save came in the middle of a search.
+            let reason = event["reason"].as_str().expect("reason");
+            let stale = ["exploration-stale", "execution-input-missing"];
+            assert!(stale.iter().any(|kind| reason.starts_with(kind)), "{event}");
+        };
+        assert_eq!(event["status"], "ok", "{event}");
+        assert_eq!(event["number"], number, "{event}");
+        assert_eq!(event["exploration"]["failed"], failed, "{event}");
+        check(&app, "", size, label);
+        let graph = report_json(&root.join("following.json"));
+        assert_eq!(
+            graph["failed"].as_array().map(Vec::len),
+            Some(failed as usize)
+        );
+        graph
+    };
+    let save = |file: &std::path::Path, text: &str| {
+        // In one step, so that no search can begin with a part of the file.
+        let edited = root.join("edited.js");
+        fs::write(&edited, text).expect("edit");
+        fs::rename(&edited, file).expect("save");
+    };
+    let graph = published(1, 1, "Details");
+    assert_eq!(graph["failed"][0]["action"]["targetId"], "retry", "{graph}");
+    // The same result is not published again, so this save has the next number.
+    save(&details, &first.replace("Details", "Teal"));
+    published(2, 1, "Teal");
+    save(&script, &whole);
+    published(3, 0, "Teal");
+}
+
 /// The click shrinks the container of the button, so its box is another one at each visit.
 #[test]
 fn follow_a_local_build_whose_controls_move_like_a_clean_search() {
