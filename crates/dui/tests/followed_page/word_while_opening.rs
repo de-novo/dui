@@ -16,6 +16,7 @@ const GATE: &str = "/gate.js";
 const PICTURE: &str = "/shelf.svg";
 const FONT: &str = "/shelf.ttf";
 const SHEET: &str = "/site.css";
+const NOTHING: &str = "nothing";
 const PAGE: &str = "<!doctype html><html><head><title>Shelf</title>\
                     <style>b { font: 40px Shelf }</style>\
                     <link rel=\"stylesheet\" href=\"/site.css\"></head><body><main></main>\
@@ -26,15 +27,7 @@ const PAGE: &str = "<!doctype html><html><head><title>Shelf</title>\
 const SCRIPT: &str = "const all = (what) => document.querySelector(what);
 const load = async () => document.fonts.add(await new FontFace('Shelf', 'url(/shelf.ttf)').load());
 const words = {
-  // More layouts than one message may have.
-  many() {
-    const box = document.body.appendChild(document.createElement('div'));
-    for (let width = 101; width <= 120; width += 1) {
-      box.style.width = `${width}px`;
-      box.getBoundingClientRect();
-    }
-    box.remove();
-  },
+  nothing() {},
   sheet: () => new Promise((done) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
@@ -54,14 +47,16 @@ const words = {
     await load();
   },
 };
+let heard = '';
 new EventSource('/events').onmessage = async ({ data }) => {
   await words[data]();
+  heard = ' after a word';
   await import('/heard.js');
 };
 await load();
 await import('/gate.js');
 const wide = (what) => Math.round(all(what).getBoundingClientRect().width);
-all('main').textContent = `Box ${wide('.box')} picture ${wide('img')} font ${wide('b')};`;";
+all('main').textContent = `Box ${wide('.box')} picture ${wide('img')} font ${wide('b')};${heard}`;";
 
 fn drawing(width: u32) -> String {
     format!(
@@ -94,8 +89,9 @@ fn widths(shown: &str) -> Option<[u32; 3]> {
 struct Spoken {
     first: [u32; 3],
     last: [u32; 3],
-    /// How often the page opened again after the one that heard the word.
-    openings: usize,
+    /// The documents that were laid out for the last picture, to answer what the page measured
+    /// after the word. Only a page that stayed open has them.
+    laid_out: Option<u64>,
 }
 
 /// Opens the page, makes the change and says `word` while it opens to stay open.
@@ -147,21 +143,25 @@ fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
     wait_until("it heard the word", || {
         server.worker_requests("/heard.js") > heard
     });
-    let opened = server.worker_requests(GATE);
     server.set_gate(None);
     server.wait_for_the_open_page();
-    let card = viewer.until("the page shows", is_current);
+    let card = viewer.until("the page shows", |card| {
+        is_current(card)
+            && card.picture.is_some()
+            // Without a change it stays the page that heard the word.
+            && (word != NOTHING || viewer.picture(card).contains("after a word"))
+    });
     let shown = viewer.picture(&card);
     let last = widths(&shown).unwrap_or_else(|| panic!("a size is missing: {shown}"));
-    // Time for one more opening, which comes when the sizes do not fit.
-    thread::sleep(Duration::from_secs(3));
-    let spoken = Spoken {
+    let worker = &viewer.live()["screens"][0]["picture"]["times"]["worker"];
+    let count = || worker["layouts"]["count"].as_u64().unwrap_or(0);
+    let laid_out = worker.is_object().then(count);
+    println!("{word}: {laid_out:?} layouts, {last:?}");
+    Spoken {
         first,
         last,
-        openings: server.worker_requests(GATE) - opened,
-    };
-    println!("{word}: {} more openings", spoken.openings);
-    spoken
+        laid_out,
+    }
 }
 
 #[test]
@@ -169,14 +169,13 @@ fn a_word_that_changes_nothing_leaves_the_page_its_sizes() {
     let Spoken {
         first,
         last,
-        openings,
-    } = spoken_to("many", |_, _| {});
+        laid_out,
+    } = spoken_to(NOTHING, |_, _| {});
     // The last one is 114 only in the font of the page.
     assert_eq!(first, [200, 60, 114]);
     assert_eq!(last, first);
-    // A page that lost them opens again and loses them to the next word: `next dev` says one
-    // during each opening.
-    assert_eq!(openings, 0);
+    // One layout can take longer than all of a word may take, and then a size is missing.
+    assert_eq!(laid_out, Some(0), "it was told no size of the run before");
 }
 
 #[test]
