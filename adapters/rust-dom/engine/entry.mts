@@ -164,9 +164,14 @@ function loadStyleSheets(load: Load) {
     }
   };
   look();
-  const watch = page.member("MutationObserver", "", NOTHING, look);
-  page.call("own_observer", [page.handle(watch)!]);
+  const watch = page.member("MutationObserver", "", NOTHING, () => {
+    // What nobody takes stays, and keeps its nodes.
+    page.heard(handle);
+    look();
+  });
+  const handle = page.handle(watch)!;
+  page.call("own_observer", [handle]);
   const options = { childList: true, subtree: true, attributeFilter: ["href", "rel", "type"] };
   const document = page.object(DOCUMENT);
-  page.member("MutationObserver", "observe", page.handle(watch)!, document, options);
+  page.member("MutationObserver", "observe", handle, document, options);
 }
