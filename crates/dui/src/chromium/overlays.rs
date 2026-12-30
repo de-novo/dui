@@ -1,12 +1,16 @@
 //! Owns opening the overlays of a screen and recording each one.
 
-use super::{Result, connection::Browser, keyboard::Key};
+use super::{
+    Result,
+    connection::Browser,
+    keyboard::Key,
+    overlay_reads::{self, Trigger},
+};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeSet, fs, path::Path};
 
-const MAX_TRIGGERS: usize = 12;
 const MAX_OVERLAYS: usize = 4;
 
 /// The overlays found on one screen so far.
@@ -16,6 +20,13 @@ struct OverlayScan<'a> {
     out_dir: &'a Path,
     overlays: Vec<Value>,
     slugs: BTreeSet<String>,
+}
+
+/// The overlay that a trigger opened.
+struct Overlay {
+    slug: String,
+    title: String,
+    render_tree: Value,
 }
 
 impl OverlayScan<'_> {
@@ -40,7 +51,7 @@ impl Browser {
         out_dir: &Path,
     ) -> Option<Vec<Value>> {
         let listed = self
-            .evaluate(session, "globalThis.__duiRuntime.listOverlayTriggers()")
+            .evaluate(session, "globalThis.__duiRuntime.overlayTriggers()")
             .ok()?;
         let mut scan = OverlayScan {
             session,
@@ -49,7 +60,7 @@ impl Browser {
             overlays: Vec::new(),
             slugs: BTreeSet::new(),
         };
-        for trigger in listed.as_array()?.iter().take(MAX_TRIGGERS) {
+        for trigger in &overlay_reads::triggers(&listed)? {
             if scan.overlays.len() >= MAX_OVERLAYS {
                 break;
             }
@@ -58,14 +69,12 @@ impl Browser {
         Some(scan.overlays)
     }
 
-    fn probe_overlay_trigger(&mut self, scan: &mut OverlayScan<'_>, trigger: &Value) {
-        let Some(index) = trigger["index"].as_u64() else {
-            return;
-        };
+    fn probe_overlay_trigger(&mut self, scan: &mut OverlayScan<'_>, trigger: &Trigger) {
         // A header trigger (same label and rectangle) opens the same overlay on every
         // screen, so it is probed once per width and later screens reuse the result.
-        let probe_key = (trigger["scope"] == "header")
-            .then(|| format!("{}|{}|{}", scan.width, trigger["label"], trigger["rect"]));
+        let probe_key = trigger
+            .is_in_header
+            .then(|| format!("{}|{}|{:?}", scan.width, trigger.label, trigger.rect));
         if let Some(known) = probe_key
             .as_ref()
             .and_then(|key| self.overlay_probes.get(key))
@@ -76,7 +85,7 @@ impl Browser {
         let session = scan.session;
         let Ok(opened) = self.evaluate_async(
             session,
-            &format!("globalThis.__duiRuntime.openOverlayTrigger({index})"),
+            &format!("globalThis.__duiRuntime.openOverlay({})", trigger.index),
         ) else {
             return;
         };
@@ -86,12 +95,21 @@ impl Browser {
             }
             return;
         }
-        let captured = self.capture_overlay(scan, &opened);
+        let is_preview = overlay_reads::is_image_preview(&opened["preview"]);
+        let overlay = if is_preview {
+            None
+        } else {
+            self.read_overlay(session, trigger)
+        };
+        let captured = overlay
+            .as_ref()
+            .and_then(|overlay| self.capture_overlay(scan, trigger, overlay));
         let is_new = captured.is_some();
         scan.overlays.extend(captured);
         let dismissal = self.dismiss_overlay(session);
-        if let (Some(dismissal), Some(last)) = (dismissal, scan.overlays.last_mut())
-            && last["slug"] == opened["slug"]
+        if let (Some(dismissal), Some(overlay), Some(last)) =
+            (dismissal, overlay, scan.overlays.last_mut())
+            && last["slug"] == *overlay.slug
         {
             last["dismissal"] = dismissal;
         }
@@ -102,16 +120,39 @@ impl Browser {
             if is_new {
                 self.overlay_probes
                     .insert(key, scan.overlays.last().cloned());
-            } else if opened["imagePreview"] == true {
+            } else if is_preview {
                 self.overlay_probes.insert(key, None);
             }
         }
     }
 
-    /// Saves an image of the open overlay, unless it is an image preview or was seen before.
-    fn capture_overlay(&mut self, scan: &mut OverlayScan<'_>, opened: &Value) -> Option<Value> {
-        let slug = opened["slug"].as_str()?;
-        if opened["imagePreview"] == true || !scan.slugs.insert(slug.to_owned()) {
+    /// Reads the open overlay once its entrance and its lazy content have finished.
+    fn read_overlay(&mut self, session: &str, trigger: &Trigger) -> Option<Overlay> {
+        let mut reading = self
+            .evaluate_async(session, "globalThis.__duiRuntime.readOverlay()")
+            .ok()
+            .filter(Value::is_object)?;
+        let (title, slug) = overlay_reads::dialog_name(&reading["name"], &trigger.label);
+        Some(Overlay {
+            title,
+            slug: if slug.is_empty() {
+                format!("dialog-{}", trigger.place)
+            } else {
+                slug
+            },
+            render_tree: reading["renderTree"].take(),
+        })
+    }
+
+    /// Saves an image of the open overlay, unless this screen already showed it.
+    fn capture_overlay(
+        &mut self,
+        scan: &mut OverlayScan<'_>,
+        trigger: &Trigger,
+        overlay: &Overlay,
+    ) -> Option<Value> {
+        let slug = &overlay.slug;
+        if !scan.slugs.insert(slug.clone()) {
             return None;
         }
         let image = self.screenshot_without_caret(scan.session).ok()?;
@@ -120,12 +161,12 @@ impl Browser {
         fs::write(scan.out_dir.join(&file_name), &image).ok()?;
         Some(json!({
             "slug": slug,
-            "title": opened["title"],
-            "triggerLabel": opened["triggerLabel"],
-            "scope": opened["scope"],
+            "title": overlay.title,
+            "triggerLabel": trigger.label,
+            "scope": trigger.scope(),
             "image": file_name,
             "width": scan.width,
-            "renderTree": opened["renderTree"],
+            "renderTree": overlay.render_tree,
         }))
     }
 

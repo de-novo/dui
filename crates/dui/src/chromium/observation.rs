@@ -1,6 +1,6 @@
 //! Owns recording a screen once it has settled.
 
-use super::{Result, connection::Browser, page_reads, settling::ScreenReader};
+use super::{Result, connection::Browser, overlay_reads, page_reads, settling::ScreenReader};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
@@ -71,10 +71,10 @@ impl Browser {
         let shot_started = Instant::now();
         // A state that set a compiler-found dialog open: record the dialog it shows.
         if spec["forcedOverlay"] == true
-            && let Ok(open) = self.evaluate(session, "globalThis.__duiRuntime.openDialog()")
+            && let Ok(mut open) = self.evaluate(session, "globalThis.__duiRuntime.openDialog()")
             && screen.observation.is_object()
         {
-            screen.observation["forcedOverlay"] = open;
+            screen.observation["forcedOverlay"] = overlay_reads::forced_dialog(&mut open);
         }
         screen.describe_changes();
         let settled = screen.settled;

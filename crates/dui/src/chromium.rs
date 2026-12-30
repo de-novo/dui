@@ -18,6 +18,7 @@ mod network;
 mod observation;
 #[cfg(test)]
 mod open_trace;
+mod overlay_reads;
 mod overlays;
 mod page_reads;
 mod render_back;

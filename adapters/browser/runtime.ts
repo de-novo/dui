@@ -716,6 +716,8 @@ declare var __duiProbe: {
     return { location: location.href, links };
   }
   let disclosures: HTMLElement[] = [];
+  let triggers: HTMLElement[] = [];
+  let overlay: { dialog: HTMLElement; trigger: HTMLElement } | undefined;
 
   function visibleDialogs(): HTMLElement[] {
     const found: HTMLElement[] = [];
@@ -741,30 +743,14 @@ declare var __duiProbe: {
     return found;
   }
 
-  /** Title and slug of an open dialog: its label, its first heading, or `fallback`. */
-  function dialogTitle(dialog: HTMLElement, fallback: string) {
-    let title = (dialog.getAttribute("aria-label") || "").trim();
-    if (!title) {
-      const lby = dialog.getAttribute("aria-labelledby");
-      if (lby) {
-        title = lby
-          .split(/\s+/)
-          .map((id) => document.getElementById(id)?.textContent?.trim() ?? "")
-          .filter(Boolean)
-          .join(" ");
-      }
-    }
-    if (!title) {
-      const heading = dialog.querySelector('h1, h2, h3, h4, [role="heading"]');
-      if (heading) title = (heading.textContent || "").replace(/\s+/g, " ").trim();
-    }
-    title = (title || fallback).slice(0, 80);
-    const slug = title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40);
-    return { title, slug };
+  /** What can name an open dialog. */
+  function readName(dialog: HTMLElement) {
+    const references = dialog.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
+    return {
+      ariaLabel: dialog.getAttribute("aria-label"),
+      labelledBy: references.map((id) => document.getElementById(id)?.textContent),
+      heading: dialog.querySelector('h1, h2, h3, h4, [role="heading"]')?.textContent,
+    };
   }
 
   /**
@@ -1023,32 +1009,25 @@ declare var __duiProbe: {
     );
   }
 
-  function isImagePreview(dialog: HTMLElement) {
-    if (
-      !dialog.querySelector("img") ||
-      dialog.querySelector("form, input, select, textarea, a[href], [contenteditable=true]")
-    )
-      return false;
+  /** What a dialog holds besides a picture and the buttons of a viewer. */
+  function readPreview(dialog: HTMLElement) {
     const copy = dialog.cloneNode(true) as HTMLElement;
-    for (const control of copy.querySelectorAll("button, [role], [tabindex]")) {
-      if (control.matches('button, [role="button"]')) {
-        const name =
-          control.getAttribute("aria-label") ||
-          control.getAttribute("title") ||
-          control.textContent ||
-          "";
-        if (
-          !/^(?:close|dismiss|next|prev(?:ious)?)(?: (?:image(?: preview)?|preview|dialog))?$|^[×✕x]$/i.test(
-            name.trim(),
-          )
-        )
-          return false;
-        control.remove();
-      } else if (!control.matches('img, [role="img"], [role="presentation"], [role="none"]'))
-        return false;
-    }
-    for (const decoration of copy.querySelectorAll("svg, script, style")) decoration.remove();
-    return !copy.textContent?.trim();
+    const controls = Array.from(copy.querySelectorAll("button, [role], [tabindex]"), (control) => ({
+      isButton: control.matches('button, [role="button"]'),
+      isDecoration: control.matches('img, [role="img"], [role="presentation"], [role="none"]'),
+      name:
+        control.getAttribute("aria-label") || control.getAttribute("title") || control.textContent,
+    }));
+    for (const el of copy.querySelectorAll('button, [role="button"], svg, script, style'))
+      el.remove();
+    return {
+      hasImage: dialog.querySelector("img") !== null,
+      hasInput:
+        dialog.querySelector("form, input, select, textarea, a[href], [contenteditable=true]") !==
+        null,
+      controls,
+      rest: copy.textContent,
+    };
   }
 
   /** Resolves once the page has loaded (styles, images), its fonts are ready and two frames
@@ -1460,88 +1439,47 @@ declare var __duiProbe: {
             trigger.click();
         return reading;
       },
-      listOverlayTriggers() {
-        const destructiveRe =
-          /\b(logout|log out|sign out|delete|remove|reset|destroy|clear|cancel|close|submit|save|back|next|prev|previous|download|export)\b|로그아웃|삭제|제거|초기화|취소|닫기|저장|탈퇴|다운로드|내보내기|退出|删除|移除|重置|取消|关闭|保存|下载|导出|ログアウト|削除|リセット|キャンセル|閉じる|保存/i;
-        const skipRoles = new Set([
-          "tab",
-          "checkbox",
-          "radio",
-          "switch",
-          "combobox",
-          "menuitem",
-          "option",
-          "treeitem",
-        ]);
-        const triggers: { el: HTMLElement; label: string; scope: "header" | "main" }[] = [];
-        const seen = new Set<Element>();
-        const pushCandidate = (el: Element, explicit: boolean) => {
-          if (triggers.length >= 12 || seen.has(el) || !(el instanceof HTMLElement)) return;
-          if (el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true") return;
-          if (el.closest("form")) return;
-          if (el.closest('nav, aside, [role="navigation"]')) return;
-          const role = (el.getAttribute("role") || "").toLowerCase();
-          if (skipRoles.has(role)) return;
-          const popup = (el.getAttribute("aria-haspopup") || "").toLowerCase();
-          if (!explicit && (popup === "menu" || popup === "listbox")) return;
-          if (el instanceof HTMLButtonElement && (el.type || "").toLowerCase() === "submit") return;
-          const rect = el.getBoundingClientRect();
-          if (rect.width < 16 || rect.height < 16) return;
-          const cs = getComputedStyle(el);
-          if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return;
-          const label = (
-            el.getAttribute("aria-label") ||
-            el.getAttribute("title") ||
-            el.innerText ||
-            el.textContent ||
-            ""
-          )
-            .replace(/\s+/g, " ")
-            .trim()
-            .slice(0, 60);
-          if (!explicit && (!label || /^\d+$/.test(label) || destructiveRe.test(label))) return;
-          if (explicit && destructiveRe.test(label)) return;
-          const scope: "header" | "main" = el.closest("header") ? "header" : "main";
-          seen.add(el);
-          triggers.push({ el, label: label || "Dialog", scope });
-        };
-
-        // Priority 1: explicit standard HTML / WAI-ARIA dialog & popover triggers
-        for (const el of document.querySelectorAll(
-          'button[aria-haspopup="dialog"], [role="button"][aria-haspopup="dialog"], button[popovertarget], button[commandfor]',
-        )) {
-          pushCandidate(el, true);
-        }
-        // Priority 2: safe visible action buttons inside main/header (e.g. Create, Import, Search)
-        for (const el of document.querySelectorAll(
-          'main button, [role="main"] button, header button',
-        )) {
-          pushCandidate(el, false);
-        }
-        (globalThis as Record<string, unknown>).__duiOverlayTriggers = triggers;
-        // The rectangle identifies a shared header trigger across screens (probed once per run).
-        return triggers.map((t, index) => {
-          const r = t.el.getBoundingClientRect();
-          const rect = [r.x, r.y, r.width, r.height].map(Math.round);
-          return { index, label: t.label, scope: t.scope, rect };
+      /** Every control that might open an overlay, with what Rust needs to choose. */
+      overlayTriggers() {
+        const declared =
+          'button[aria-haspopup="dialog"], [role="button"][aria-haspopup="dialog"], button[popovertarget], button[commandfor]';
+        triggers = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            `${declared}, main button, [role="main"] button, header button`,
+          ),
+        ).filter((el) => el instanceof HTMLElement);
+        return triggers.map((el) => {
+          const { display, visibility, opacity } = getComputedStyle(el);
+          return {
+            declared: el.matches(declared),
+            disabled: el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true",
+            inForm: el.closest("form") !== null,
+            inNavigation: el.closest('nav, aside, [role="navigation"]') !== null,
+            inHeader: el.closest("header") !== null,
+            submits: el instanceof HTMLButtonElement && el.type === "submit",
+            role: el.getAttribute("role"),
+            popup: el.getAttribute("aria-haspopup"),
+            ariaLabel: el.getAttribute("aria-label"),
+            title: el.getAttribute("title"),
+            text: el.innerText || el.textContent,
+            rect: el.getBoundingClientRect().toJSON(),
+            display,
+            visibility,
+            opacity,
+          };
         });
       },
-      async openOverlayTrigger(index: number) {
-        const triggers = ((globalThis as Record<string, unknown>).__duiOverlayTriggers ?? []) as {
-          el: HTMLElement;
-          label: string;
-          scope: "header" | "main";
-        }[];
-        const entry = triggers[index];
-        if (!entry || !entry.el.isConnected) return { opened: false };
+      async openOverlay(index: number) {
+        const trigger = triggers[index];
+        if (!trigger?.isConnected) return { opened: false };
 
         const before = new Set(visibleDialogs());
         const startHref = location.href;
         try {
           // A pointer or keyboard user focuses the trigger before activating it; dismissal checks
           // whether focus comes back here.
-          entry.el.focus({ preventScroll: true });
-          entry.el.click();
+          trigger.focus({ preventScroll: true });
+          trigger.click();
         } catch {
           return { opened: false };
         }
@@ -1561,13 +1499,16 @@ declare var __duiProbe: {
           await new Promise((resolve) => setTimeout(resolve, 100));
           return { opened: false };
         }
-        const newlyOpened = visibleDialogs().filter((d) => !before.has(d));
-        if (newlyOpened.length === 0) return { opened: false };
-
-        const dialog = newlyOpened[newlyOpened.length - 1]!;
-        (globalThis as Record<string, unknown>).__duiActiveOverlay = dialog;
-        (globalThis as Record<string, unknown>).__duiOverlayTrigger = entry.el;
-        if (isImagePreview(dialog)) return { opened: true, imagePreview: true };
+        const dialog = visibleDialogs()
+          .filter((d) => !before.has(d))
+          .at(-1);
+        if (!dialog) return { opened: false };
+        overlay = { dialog, trigger };
+        return { opened: true, preview: readPreview(dialog) };
+      },
+      async readOverlay() {
+        const dialog = overlay?.dialog;
+        if (!dialog) return null;
         // Wait for CSS slide-in / fade-in animations on the dialog (e.g. Tailwind duration-500
         // drawers) to finish before measuring renderTree or taking the screenshot.
         try {
@@ -1592,38 +1533,21 @@ declare var __duiProbe: {
           return unchanged >= 2;
         }, 300);
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const { title, slug: named } = dialogTitle(dialog, entry.label);
-        const slug = named || `dialog-${index}`;
         // Scope renderTree to the active dialog/overlay subtree so obscured background page
         // elements behind the modal backdrop do not generate false overlap findings.
-        const renderTree = collectRenderTree(dialog);
-        return {
-          opened: true,
-          slug,
-          title,
-          triggerLabel: entry.label,
-          scope: entry.scope,
-          renderTree,
-        };
+        return { name: readName(dialog), renderTree: collectRenderTree(dialog) };
       },
       /** After a trusted Escape: did the overlay close, and did focus go back to its trigger? */
       async overlayDismissal() {
-        const active = (globalThis as Record<string, unknown>).__duiActiveOverlay as
-          | HTMLElement
-          | undefined;
-        const trigger = (globalThis as Record<string, unknown>).__duiOverlayTrigger as
-          | HTMLElement
-          | undefined;
-        if (!active) return null;
+        if (!overlay) return null;
+        const { dialog: active, trigger } = overlay;
         // An exit animation can keep the overlay visible briefly; wait up to 320 ms for it.
         const closed = await waitUntil(() => overlayClosed(active), 320);
         if (closed) await new Promise((resolve) => requestAnimationFrame(resolve));
         const focused = document.activeElement;
         return {
           closedByEscape: closed,
-          focusReturned: closed
-            ? Boolean(trigger && focused && (focused === trigger || trigger.contains(focused)))
-            : null,
+          focusReturned: closed ? trigger.contains(focused) : null,
         };
       },
       /** Every control that Tab might reach. */
@@ -1653,21 +1577,16 @@ declare var __duiProbe: {
         window.scrollTo(0, 0);
       },
       htmlSnapshot,
-      /** The dialog dui opened from a compiler fact: its title, slug and render tree. */
+      /** The dialog dui opened from a compiler fact. */
       openDialog() {
         const dialog = visibleDialogs().at(-1);
         if (!dialog) return null;
-        const { title, slug } = dialogTitle(dialog, "Dialog");
-        return { title, slug: slug || "dialog", renderTree: collectRenderTree(dialog) };
+        return { name: readName(dialog), renderTree: collectRenderTree(dialog) };
       },
       async closeOverlay() {
-        const open = (globalThis as Record<string, unknown>).__duiActiveOverlay as
-          | HTMLElement
-          | undefined;
-        if (!open || overlayClosed(open)) {
-          (globalThis as Record<string, unknown>).__duiActiveOverlay = undefined;
-          return;
-        }
+        const open = overlay?.dialog;
+        overlay = undefined;
+        if (!open || overlayClosed(open)) return;
         const target = (document.activeElement as HTMLElement | null) ?? document.body;
         try {
           target?.dispatchEvent(
@@ -1690,7 +1609,6 @@ declare var __duiProbe: {
           }
           await waitUntil(() => overlayClosed(open), 220);
         }
-        (globalThis as Record<string, unknown>).__duiActiveOverlay = undefined;
       },
       /** Visible text that is larger than its box, and what names its element. */
       readLocale() {
@@ -1699,7 +1617,7 @@ declare var __duiProbe: {
         );
         function path(el: Element) {
           const steps = [];
-          for (let at: Element | null = el; at && at !== document.body && steps.length < 4; ) {
+          for (let at: Element | null = el; at && at !== document.body && steps.length < 4;) {
             const name = at.localName;
             const twins = Array.from(at.parentElement?.children ?? []).filter(
               (child) => child.localName === name,
@@ -1737,7 +1655,9 @@ declare var __duiProbe: {
         return {
           direction: getComputedStyle(document.documentElement).direction,
           language: document.documentElement.lang,
-          missingKeys: elements.map((el) => el.getAttribute("data-dui-missing-key")).filter(Boolean),
+          missingKeys: elements
+            .map((el) => el.getAttribute("data-dui-missing-key"))
+            .filter(Boolean),
           texts,
         };
       },
