@@ -30,7 +30,7 @@ impl<'a> Beside<'a> {
             state: card.shown_state().map(|state| state.name.as_str()),
             data: card.data_mark(),
             note: if card.raised_an_error() {
-                Some(PAGE_ERROR)
+                PAGE_ERROR
             } else if !card.unverified().is_empty() {
                 UNVERIFIED
             } else if !card.unproven_sizes().is_empty() {

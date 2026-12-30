@@ -189,9 +189,11 @@ fn a_fresh_page_measures_the_width_of_the_update() {
 #[test]
 fn a_page_is_no_longer_said_to_be_incomplete_once_a_save_makes_its_size_provable() {
     const DRAWS: &str = "
+const title = document.createElement('h1');
+title.textContent = 'Report';
 const box = document.createElement('div');
 box.className = 'chart';
-document.querySelector('main').appendChild(box);
+document.querySelector('main').append(title, box);
 const draw = () => {
   box.textContent = box.getBoundingClientRect().width > 0 ? 'Sales' : '';
 };
