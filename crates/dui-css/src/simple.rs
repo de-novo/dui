@@ -320,7 +320,6 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         CssInput::With(contained_size),
     ),
     row("content-visibility", P::ContentVisibility, CssInput::Same),
-    row("frame-sizing", P::EmbeddedContentSizing, CssInput::Same),
     row("shape-margin", P::WrapShapeMargin, CssInput::Same),
     row(
         "shape-image-threshold",

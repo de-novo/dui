@@ -1717,6 +1717,14 @@
       "inherited": false,
       "spec": "CSS Flexbox 2 §flex-line-count: the least number of lines of a balanced flex container, which places its items."
     },
+    "frame-sizing": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "auto"],
+      "inherited": false,
+      "spec": "CSS Sizing 4 §frame-sizing: which axis of an embedded document sizes its frame."
+    },
     "baseline-source": {
       "affectsPaint": false,
       "affectsLayout": true,

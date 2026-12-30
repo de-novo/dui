@@ -136,7 +136,6 @@ export function simpleCss(
     containedIntrinsicWidth: ["contain-intrinsic-width", same],
     containedIntrinsicHeight: ["contain-intrinsic-height", same],
     contentVisibility: ["content-visibility", same],
-    embeddedContentSizing: ["frame-sizing", same],
     wrapShapeMargin: ["shape-margin", same],
     wrapShapeImageThreshold: ["shape-image-threshold", same],
     placementVisibility: ["position-visibility", same],

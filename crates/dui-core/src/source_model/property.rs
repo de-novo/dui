@@ -1406,6 +1406,7 @@ pub enum StyleProperty {
 /// earlier still opens, and a value other than the initial one is reported as not applied.
 pub const RETIRED_STYLES: &[StyleProperty] = &[
     StyleProperty::BalancedLineCount,
+    StyleProperty::EmbeddedContentSizing,
     StyleProperty::MarginTrim,
     StyleProperty::BaselineSource,
 ];
