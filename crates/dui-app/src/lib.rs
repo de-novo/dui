@@ -3,6 +3,8 @@
 //! `dui-app` depends ONLY on `dui-core` and `dui-ports` — never on concrete storage,
 //! compiler, host, or renderer adapters.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 pub mod audit;
 pub mod cache;
 pub mod comments;

@@ -16,7 +16,7 @@
 //! becomes [`CardModel::Unrenderable`] with a reason. What the renderer reports it could not
 //! resolve or draw is listed in [`PaintedCard::unverified`].
 
-use crate::i18n::UiLang;
+use crate::i18n::{Strings, UiLang};
 use dui_core::{
     action_replay::ReplayEvidence,
     source_model::{Edge, Screen, SourceModel},
@@ -355,6 +355,29 @@ pub struct PaintedCard {
     pub state: String,
     /// What the renderer could not resolve or draw, and how the model was chosen.
     pub unverified: Vec<String>,
+    /// The address of the page, when dui made up a value in it.
+    pub made_up_address: Option<String>,
+}
+
+impl PaintedCard {
+    /// What the badge says about the picture.
+    pub fn badge(&self, words: &Strings) -> Option<String> {
+        let mock = self.made_up_address.is_some();
+        let mock = mock.then(|| words.mock_data.to_owned());
+        let gaps = self.unverified.len();
+        let gaps = (gaps > 0).then(|| format!("{} · {gaps}", words.unverified));
+        let parts: Vec<_> = mock.into_iter().chain(gaps).collect();
+        (!parts.is_empty()).then(|| parts.join(" · "))
+    }
+}
+
+/// `dui` lists the address among the mocked values of a model, as the input `execution.url`.
+fn made_up_address(model: &Value) -> Option<String> {
+    let values = model["mockValues"].as_array()?;
+    let address = values
+        .iter()
+        .find(|value| value["expression"] == "execution.url")?;
+    address["value"].as_str().map(str::to_owned)
 }
 
 #[derive(Clone)]
@@ -509,6 +532,7 @@ pub fn card_for_screen(
                 screen: chosen.screen.id,
                 state: (chosen.screen.shown_state).unwrap_or_else(|| run_model.default_state()),
                 unverified,
+                made_up_address: made_up_address(&model),
             }))
         }
         Err(reason) => CardModel::Unrenderable(Unpainted::LayoutFailed(reason)),
@@ -995,7 +1019,13 @@ mod tests {
     #[gpui_kit::test]
     fn saved_run_cards_are_laid_out_by_the_renderer_card(cx: &mut gpui_kit::TestAppContext) {
         let dir = tempfile::tempdir().expect("test fixture");
-        write_run(dir.path(), &sample_model(vec![button()]));
+        let mut model = sample_model(vec![button()]);
+        model["mockValues"] = json!([{
+            "expression": "execution.url",
+            "value": "/tag/mock",
+            "provenance": "mock: dui made up the value in /tag/mock"
+        }]);
+        write_run(dir.path(), &model);
         fs::write(
             dir.path().join(DEFAULT_EXPANDED_MODEL_FILE),
             r#"{"files": []}"#,
@@ -1018,6 +1048,12 @@ mod tests {
             painted.unverified[0].starts_with("invalid expanded model"),
             "{:?}",
             painted.unverified
+        );
+        assert_eq!(painted.made_up_address.as_deref(), Some("/tag/mock"));
+        let gaps = painted.unverified.len();
+        assert_eq!(
+            painted.badge(crate::i18n::strings(UiLang::En)),
+            Some(format!("Mock data · Unverified · {gaps}"))
         );
         let wide = card_for_screen(&run, "screen-home", "/", (1440, 920), 1.0, text);
         assert!(matches!(wide, CardModel::Painted(card) if card.card.env.width == 1440.0));

@@ -105,6 +105,7 @@ pub fn check() -> Result {
     }
     // These libraries must take all inputs as arguments, including in unit-test sources.
     for name in [
+        "dui-core",
         "dui-css",
         "dui-dom",
         "dui-layout",

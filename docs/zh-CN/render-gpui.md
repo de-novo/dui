@@ -276,3 +276,5 @@ npm run support:matrix -- --check
 - 一般 paint-order transform、RTL writing direction、独立 per-edge border style、dotted/dashed/double/groove/ridge/inset/outset border、table display、fixed/sticky positioning、backdrop blur、点阵背景、box-shadow parsing、letter spacing、独立 line spacing、optical font sizing、isolation、interaction condition 和 motion playback 尚未证明。
 - logical margin 和 padding 目前只在 LTR fixture 方向中证明。RTL 正确性在单独实现并证明之前仍为 unsupported。
 - 除非单个单元条目另有说明，grid track list、`minmax`、intrinsic sizing keyword、大多数 keyword 值、token inheritance/unresolved 行为、依赖状态的 `when` 条件、role、layer 和 motion 仍为 unsupported。
+
+运行 `cargo run --locked -p dui-check --example compare-html-defaults --`，将默认 HTML 页面与 Chrome 比较。运行 `cargo run --locked -p dui-check --example compare-html-defaults -- --pages adapters/render-gpui/fixtures/page-fonts/pages.tsv --assets adapters/render-gpui/fixtures/page-fonts/fonts --height 120` 比较页面字体。

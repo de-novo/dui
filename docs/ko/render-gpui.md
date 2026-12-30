@@ -276,3 +276,5 @@ shared-layout rollout([layout](layout.md) §10) 이후 viewer는 자체 Taffy tr
 - 일반 paint-order transform, RTL writing direction, 독립 per-edge border style, 점선/파선/이중선/groove/ridge/inset/outset border, table display, fixed/sticky positioning, backdrop blur, 점 패턴 배경, box-shadow parsing, letter spacing, 독립 line spacing, optical font sizing, isolation, interaction condition, motion playback은 증명되지 않았습니다.
 - logical margin과 padding은 현재 LTR fixture 방향에서만 증명되었습니다. RTL 정확성은 별도로 구현하고 증명하기 전까지 unsupported입니다.
 - 개별 셀 항목이 달리 말하지 않는 한 grid track list, `minmax`, intrinsic sizing keyword, 대부분의 keyword 값, token inheritance/unresolved 동작, 상태 의존 `when` 조건, role, layer, motion은 unsupported입니다.
+
+`cargo run --locked -p dui-check --example compare-html-defaults --` 명령으로 기본 HTML 페이지를 Chrome과 비교한다. 페이지 글꼴은 `cargo run --locked -p dui-check --example compare-html-defaults -- --pages adapters/render-gpui/fixtures/page-fonts/pages.tsv --assets adapters/render-gpui/fixtures/page-fonts/fonts --height 120` 명령으로 비교한다.

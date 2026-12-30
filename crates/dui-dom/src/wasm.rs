@@ -17,6 +17,8 @@ const LARGE: usize = 1 << 16;
 unsafe extern "C" {
     /// `this` is a handle, or `NOTHING`.
     fn call(function: u32, this: u32, count: usize);
+    fn construct(class: u32);
+    fn promise();
     /// Slot 0 has the name.
     fn property(object: u32, kind: u32);
     fn report();
@@ -30,6 +32,7 @@ unsafe extern "C" {
     fn scroll(axis: u32) -> f64;
     fn activate(element: u32, event: u32);
     fn matches_pattern() -> bool;
+    fn used_size(element: u32, border_box: bool);
     fn supports(element: u32);
     /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
     fn address();
@@ -47,8 +50,10 @@ unsafe extern "C" {
 /// would also count what was given back.
 struct Counting;
 static USED: AtomicUsize = AtomicUsize::new(0);
-/// A document that uses less frees nothing between two checkpoints of the worker.
-const COLLECT: usize = 32 << 20;
+/// A document that uses less frees nothing between two checkpoints of the worker. The first screens
+/// of the pinned apps stay below. What waits for a collection fills memory that WebAssembly never
+/// gives back.
+const COLLECT: usize = 8 << 20;
 /// Above it the document asks for a collection. That depends only on what the page does, so two
 /// runs collect at the same moments.
 static LIMIT: AtomicUsize = AtomicUsize::new(COLLECT);
@@ -220,6 +225,14 @@ impl Host for JavaScript {
         unsafe { call(function, this.object().unwrap_or(NOTHING), arguments.len()) }
         read(0)
     }
+    fn construct(&self, class: u32) -> Answer {
+        unsafe { construct(class) }
+        read(0)
+    }
+    fn promise(&self) -> Answer {
+        unsafe { promise() }
+        read(0)
+    }
     fn property(&self, object: u32, name: &str, kind: char) -> Answer {
         give(&[name.into()]);
         unsafe { property(object, u32::from(kind)) }
@@ -260,6 +273,15 @@ impl Host for JavaScript {
     fn matches_pattern(&self, pattern: &str, text: &str) -> bool {
         give(&[pattern.into(), text.into()]);
         unsafe { matches_pattern() }
+    }
+    fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
+        give(&[name.into()]);
+        unsafe { used_size(element, border_box) }
+        match read(0)? {
+            Value::Number(value) => Ok(Some(value)),
+            Value::Undefined => Ok(None),
+            _ => crate::missing("a measured box dimension"),
+        }
     }
     fn supports(&self, element: u32, attribute: &str, keyword: &str) -> Answer {
         give(&[attribute.into(), keyword.into()]);
@@ -360,7 +382,7 @@ extern "C" fn part() -> usize {
 #[unsafe(no_mangle)]
 extern "C" fn end() -> usize {
     let ended = crate::free::end(&objects());
-    LIMIT.store(COLLECT.max(USED.load(Relaxed) * 2), Relaxed);
+    LIMIT.store(COLLECT.max(USED.load(Relaxed) / 2 * 3), Relaxed);
     numbers_out(&ended)
 }
 fn text(slot: usize) -> Answer<String> {
@@ -566,6 +588,16 @@ extern "C" fn fix_focus() {
     answer(focus::fix());
 }
 #[unsafe(no_mangle)]
+extern "C" fn mark_modal(dialog: u32, is_modal: bool) {
+    dom(|dom| dom.mark_modal(dialog, is_modal));
+    answer(Ok(Value::Undefined));
+}
+/// The root of the shadow tree of an element, also of a closed one.
+#[unsafe(no_mangle)]
+extern "C" fn shadow(id: u32) {
+    answer(Ok(dom(|dom| dom.shadow(id)).into()));
+}
+#[unsafe(no_mangle)]
 extern "C" fn listened(id: u32) {
     answer(events::listened(id));
 }
@@ -592,4 +624,14 @@ extern "C" fn matches_media(width: f64, height: f64) {
         ]))
     };
     answer(ask());
+}
+
+/// Name and value in separate slots. Undefined marks the end.
+#[unsafe(no_mangle)]
+extern "C" fn pair(id: u32, index: usize) {
+    match crate::forms::pair(id, index) {
+        Ok(Some(entry)) => give(&entry),
+        Ok(None) => give(&[Value::Undefined]),
+        Err(error) => answer(Err(error)),
+    }
 }
