@@ -10,6 +10,10 @@ env:
 jobs:
   workspace:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [libraries-only, all-targets]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -26,20 +30,24 @@ jobs:
       - name: Fetch
         run: cargo fetch --locked
       - name: No stored dependencies, libraries and programs only
-        run: time cargo clippy --locked --workspace
+        if: matrix.part == 'libraries-only'
+        run: |
+          # A finding is a result here, not a reason to stop.
+          time cargo clippy --locked --workspace --keep-going || echo "FINDS ERRORS"
       - name: The same with test code
+        if: matrix.part == 'all-targets'
         env: { RUSTFLAGS: "--cap-lints=warn" }
         run: |
-          rm -rf target
           time cargo clippy --locked --workspace --all-targets --keep-going --message-format=json > "$RUNNER_TEMP/all.json"
       - name: The same with stored dependencies
+        if: matrix.part == 'all-targets'
         env: { RUSTFLAGS: "--cap-lints=warn" }
         run: |
           cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[].name' | sed 's/^/-p /' | xargs cargo clean
           du -sh target
           time cargo clippy --locked --workspace --all-targets --keep-going --message-format=json > "$RUNNER_TEMP/warm.json"
       - name: Findings
-        if: always()
+        if: matrix.part == 'all-targets'
         run: |
           jq -r 'select(.reason=="compiler-message" and .message.code!=null) | [(.manifest_path|sub(".*/dui/dui/";"")), .target.kind[0], .target.name, .message.code.code, (.message.spans|map(select(.is_primary))[0]|"\(.file_name):\(.line_start)")] | @tsv' "$RUNNER_TEMP/all.json" | sort -u > "$RUNNER_TEMP/f"
           sed 's/^/FIND\t/' "$RUNNER_TEMP/f"
