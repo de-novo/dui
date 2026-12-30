@@ -742,20 +742,6 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     reportError: (error: unknown) => worker.report(error),
   };
 
-  // A page that hears of garbage would see when a collection of the document runs.
-  let watches = false;
-  for (const name of ["WeakRef", "FinalizationRegistry"]) {
-    const Class = global[name] as new () => object;
-    const seen = new Proxy(Class, {
-      construct(target, values, made) {
-        watches = true;
-        return Reflect.construct(target, values, made) as object;
-      },
-    });
-    define(global, name, { value: seen, writable: true, enumerable: false });
-    define(Class.prototype as object, "constructor", { value: seen, enumerable: false });
-  }
-
   defineAll(ask(rust.describe) as string);
   // A script finds an element by its `id` alone.
   const element = (key: PropertyKey) =>
@@ -792,7 +778,6 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     refuse,
     /** The bytes that Rust uses. */
     used: () => rust.used(),
-    watchesGarbage: () => watches,
     part,
     end,
     /** Calls one function of `wasm.rs` with values in the slots. */

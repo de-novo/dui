@@ -34,3 +34,7 @@ export function AppRoutes() {
     </Routes>
   );
 }
+export const named = {
+  router: createBrowserRouter([{ path: "/property" }]),
+};
+export const inAttribute = <Shell routes={<Route path="/attribute" />} />;

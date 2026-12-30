@@ -76,6 +76,8 @@ pub(crate) struct RouteInventorySpec {
     pub(crate) provider_calls: Vec<String>,
     pub(crate) entry_candidates: Vec<String>,
     pub(crate) bundler_packages: Vec<String>,
+    /// Packages that load before the routes if the project has them.
+    pub(crate) compiler_packages: Vec<String>,
 }
 
 /// The field of an executed route record that declares a redirect, and how to name that proof.

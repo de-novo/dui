@@ -223,7 +223,6 @@ fn ignored_flow_end_retains_whitespace_in_the_leaf_until_the_parent_end() {
     );
     for bad in [
         "<div><span></unused>",
-        "<div><span></unused></span></div>",
         "<div><span></unused></other></div>",
         "<div><span></unused>text</div>",
         "<div><span></unused><script></script></div>",
@@ -799,7 +798,303 @@ fn a_fragment_follows_the_element_that_it_stands_in() {
     assert_eq!(tags("<tr><td>1", "table"), ["tbody"]);
 }
 
-/// HTML Standard §13.2.6.4.22: what a template holds has no structure of a document.
+/// The tree in short: each element with its name, and each text in quotes.
+fn tree(doc: &HtmlDocument, at: usize) -> String {
+    let node = &doc.nodes[at];
+    let inner = node.children.iter().map(|&child| tree(doc, child));
+    let inner = inner.collect::<String>();
+    match &node.kind {
+        HtmlNodeKind::Document => inner,
+        HtmlNodeKind::Element { tag, .. } => format!("<{tag}{inner}>"),
+        HtmlNodeKind::Text { text } => format!("'{text}'"),
+    }
+}
+
+/// HTML Standard §13.2.6.4.7 and §13.2.6.4.16. The trees are those of a browser.
+#[test]
+fn a_tag_that_the_standard_ignores_leaves_the_tree_as_without_it() {
+    for (body, expected) in [
+        ("<div>a</span>b</div>", "<div'ab'>"),
+        ("<div>a</b></div>", "<div'a'>"),
+        ("<img></img><div></section></form></div>", "<img><div>"),
+        ("<h1>a</h1></h2>", "<h1'a'>"),
+        // The search for the open element stops at another one.
+        ("<span>a<div>b</span>c</div></span>", "<span'a'<div'bc'>>"),
+        ("<ul><li>a<ol></li></ol></li></ul>", "<ul<li'a'<ol>>>"),
+        (
+            "<div><table><tr><td>a</div>b</td></tr></table></div>",
+            "<div<table<tbody<tr<td'ab'>>>>>",
+        ),
+        // Parts of a table without a table.
+        ("<div>a<tr><td>b</td></tr></div>", "<div'ab'>"),
+        ("<template><br><td>a</td></template>", "<template<br>'a'>"),
+        (
+            "<template><html><head></head><body><p>a</p></body></html></template>",
+            "<template<p'a'>>",
+        ),
+        ("<template><body><tr>a</tr></template>", "<template'a'>"),
+        (
+            "<svg><foreignObject>a<td>b</foreignObject></svg>",
+            "<svg<foreignObject'ab'>>",
+        ),
+    ] {
+        let page = format!("<!doctype html><html><head></head><body>{body}</body></html>");
+        let (doc, recovery) = parse_with_recovery(&page);
+        assert_eq!(recovery, HtmlRecovery::IgnoredTag, "{body}");
+        assert!(doc.parse_errors, "{body}");
+        let expected = format!("<html<head><body{expected}>>");
+        assert_eq!(tree(&doc, 0), expected, "{body}");
+    }
+}
+
+/// The tree in the body of a page, and its recovery.
+fn body_tree(body: &str) -> (String, HtmlRecovery) {
+    let page = format!("<!doctype html><html><head></head><body>{body}</body></html>");
+    let (doc, recovery) = parse_with_recovery(&page);
+    let tree = tree(&doc, 0);
+    let tree = tree.strip_prefix("<html<head><body");
+    let tree = tree.and_then(|tree| tree.strip_suffix(">>"));
+    (tree.expect("a body").to_owned(), recovery)
+}
+
+/// The start tags for which HTML Standard §13.2.6.4.7 closes a `p` element in button scope,
+/// except `hr` and `plaintext`, which have no end tag.
+const ENDS_PARAGRAPH: [&str; 39] = [
+    "address",
+    "article",
+    "aside",
+    "blockquote",
+    "center",
+    "dd",
+    "details",
+    "dialog",
+    "dir",
+    "div",
+    "dl",
+    "dt",
+    "fieldset",
+    "figcaption",
+    "figure",
+    "footer",
+    "form",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "header",
+    "hgroup",
+    "li",
+    "listing",
+    "main",
+    "menu",
+    "nav",
+    "ol",
+    "p",
+    "pre",
+    "search",
+    "section",
+    "summary",
+    "table",
+    "ul",
+    "xmp",
+];
+
+#[test]
+fn a_block_ends_the_paragraph_around_it() {
+    use HtmlRecovery::{EndedElement, None};
+    for tag in ENDS_PARAGRAPH {
+        let block = format!("<{tag}></{tag}>");
+        // The paragraph is the innermost open element, or holds another one.
+        let expected = (format!("<p'a'><{tag}>"), None);
+        assert_eq!(body_tree(&format!("<p>a{block}")), expected, "{tag}");
+        let expected = (format!("<p<span'a'>><{tag}>"), EndedElement);
+        assert_eq!(body_tree(&format!("<p><span>a{block}")), expected, "{tag}");
+        // Button scope stops at these elements, so the paragraph outside goes on.
+        for (open, close, around) in [
+            ("<button>", "</button>", ["<button", ">"]),
+            ("<object>", "</object>", ["<object", ">"]),
+        ] {
+            let body = format!("<p>{open}{block}{close}</p>");
+            let expected = (format!("<p{}<{tag}>{}>", around[0], around[1]), None);
+            assert_eq!(body_tree(&body), expected, "{tag} in {open}");
+        }
+        let body = format!("<table><tr><td>{block}</td></tr></table>");
+        let expected = format!("<table<tbody<tr<td<{tag}>>>>>");
+        assert_eq!(body_tree(&body), (expected, None), "{tag} in a cell");
+    }
+    let expected = ("<p'a'><hr>'b'".to_owned(), None);
+    assert_eq!(body_tree("<p>a<hr>b"), expected);
+    // Nothing ends a `plaintext`, so its text goes on to the end of the page.
+    let tree = body_tree("<p><span>a<plaintext>b").0;
+    assert_eq!(tree, "<p<span'a'>><plaintext'b</body></html>'>");
+}
+
+/// §13.2.6.4.7: only a document in quirks mode keeps a table in the paragraph.
+#[test]
+fn a_table_stays_in_a_paragraph_in_quirks_mode() {
+    let page = "<html><head></head><body><p>a<table></table></body></html>";
+    for (doctype, expected) in [
+        ("", "<html<head><body<p'a'<table>>>>"),
+        ("<!doctype html>", "<html<head><body<p'a'><table>>>"),
+    ] {
+        let doc = parse(&format!("{doctype}{page}"));
+        assert_eq!(tree(&doc, 0), expected, "{doctype}");
+    }
+}
+
+/// The trees are those of a browser. `None` says that the parser met no error.
+#[test]
+fn an_element_ends_where_a_start_tag_ends_it() {
+    use HtmlRecovery::{EndedElement, ImpliedParagraph, Incomplete, None};
+    for (body, expected, recovery) in [
+        // The end tag of an ended paragraph stands alone and inserts an empty one.
+        ("<p>x<li>x</li></p>", "<p'x'><li'x'><p>", ImpliedParagraph),
+        (
+            "<p><center>y z</center></p>",
+            "<p><center'y z'><p>",
+            ImpliedParagraph,
+        ),
+        (
+            "<p><summary>x</summary>y</p>",
+            "<p><summary'x'>'y'<p>",
+            ImpliedParagraph,
+        ),
+        (
+            "<p><label><dl>y z</dl></label></p>",
+            "<p<label>><dl'y z'><p>",
+            EndedElement,
+        ),
+        // An item ends through `address`, `div` and `p`, but not through a list.
+        (
+            "<ul><li><span>a<li>b</ul>",
+            "<ul<li<span'a'>><li'b'>>",
+            EndedElement,
+        ),
+        (
+            "<ul><li><div>a<li>b</ul>",
+            "<ul<li<div'a'>><li'b'>>",
+            EndedElement,
+        ),
+        ("<ul><li><p>a<li>b</ul>", "<ul<li<p'a'>><li'b'>>", None),
+        (
+            "<ul><li>a<ul><li>b</li></ul></li></ul>",
+            "<ul<li'a'<ul<li'b'>>>>",
+            None,
+        ),
+        (
+            "<ul><li><section><li>a</li></section></li></ul>",
+            "<ul<li<section<li'a'>>>>",
+            None,
+        ),
+        (
+            "<dl><dt><label>a<dd>b</dl>",
+            "<dl<dt<label'a'>><dd'b'>>",
+            EndedElement,
+        ),
+        // A cell ends with everything open in it.
+        (
+            "<table><tr><td><p>a<td>b</table>",
+            "<table<tbody<tr<td<p'a'>><td'b'>>>>",
+            None,
+        ),
+        (
+            "<table><tr><td><div>a<td>b</table>",
+            "<table<tbody<tr<td<div'a'>><td'b'>>>>",
+            EndedElement,
+        ),
+        (
+            "<table><tr><td><button>a<tr><td>b</table>",
+            "<table<tbody<tr<td<button'a'>>><tr<td'b'>>>>",
+            EndedElement,
+        ),
+        (
+            "<table><tr><td><svg><foreignObject>a<td>b</table>",
+            "<table<tbody<tr<td<svg<foreignObject'a'>>><td'b'>>>>",
+            EndedElement,
+        ),
+        // It forgets the formatting elements in it.
+        (
+            "<table><tr><td><b>a<td>b</table>",
+            "<table<tbody<tr<td<b'a'>><td'b'>>>>",
+            EndedElement,
+        ),
+        // The part of an inner table belongs to that table.
+        (
+            "<table><tr><td><table><tr><td>a</table><td>b</table>",
+            "<table<tbody<tr<td<table<tbody<tr<td'a'>>>>><td'b'>>>>",
+            None,
+        ),
+        // Together with a tag that is ignored.
+        (
+            "<p><span>a<div>b</span></div>",
+            "<p<span'a'>><div'b'>",
+            EndedElement,
+        ),
+    ] {
+        let expected = (expected.to_owned(), recovery);
+        assert_eq!(body_tree(body), expected, "{body}");
+    }
+    for body in [
+        // The formatting element opens again behind the end.
+        "<p><b>a<div>b</div>",
+        "<ul><li><a>a<li>b</ul>",
+        "<table><tr><td><b><object><i>a<td>b</table>",
+        // Another kind of error.
+        "<p><span>a<div>b</div><i class=a class=b></i>",
+    ] {
+        assert_eq!(body_tree(body).1, Incomplete, "{body}");
+    }
+}
+
+/// §13.2.6.4.19: text after the body goes on in the body, and in its last text.
+#[test]
+fn text_after_the_body_continues_its_last_text() {
+    for (end, expected) in [
+        ("a</body>b</html>c", "'abc'"),
+        ("a</body>b&amp;c</html>", "'ab&c'"),
+        ("a</body> b", "'a b'"),
+        ("<p>a</p></body>b&amp;c</body>d", "<p'a'>'b&cd'"),
+        ("a<!--x--></body>b", "'a''b'"),
+        // This comment stands behind the body.
+        ("a</body><!--x-->b", "'ab'"),
+        ("a</body>b<!--x-->c", "'ab''c'"),
+    ] {
+        let doc = parse(&format!("<!doctype html><html><head></head><body>{end}"));
+        let expected = format!("<html<head><body{expected}>>");
+        assert_eq!(tree(&doc, 0), expected, "{end}");
+    }
+}
+
+#[test]
+fn an_error_that_can_change_the_tree_is_not_an_ignored_tag() {
+    for body in [
+        // These two insert an element.
+        "<div></p></div>",
+        "<div></br></div>",
+        // The tag closes another element, or moves one.
+        "<h1>a</h2>",
+        "<b>a<div>b</b>c</div>",
+        "<div><span></div>",
+        // The tag closes the group in which it stands.
+        "<table><colgroup></span><col></colgroup></table>",
+        "<template><colgroup><body><col></colgroup></template>",
+        "<svg></span></svg>",
+        // Not proven: an end tag inside foreign content.
+        "<svg><foreignObject><p></span></p></foreignObject></svg>",
+        // This parser has closed what the standard keeps open.
+        "<div>a</div></body></span><p>b</p>",
+        // Two kinds of errors are not proven together.
+        "<div></span></div><i class=a class=b></i>",
+    ] {
+        let page = format!("<!doctype html><html><head></head><body>{body}</body></html>");
+        let recovery = parse_with_recovery(&page).1;
+        assert_eq!(recovery, HtmlRecovery::Incomplete, "{body}");
+    }
+}
+
+/// HTML Standard §13.2.6.4.16: what a template holds has no structure of a document.
 #[test]
 fn a_template_ignores_the_tags_of_the_document_structure() {
     let inside = "<template><html lang=ko><head><title>I</title></head><body class=in><p>x</p></body></html></template>";

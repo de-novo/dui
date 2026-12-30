@@ -3,6 +3,8 @@
 use pattern::Pattern;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
+#[cfg(test)]
+use std::collections::BTreeSet;
 
 mod pattern;
 
@@ -180,6 +182,51 @@ impl Schema {
         self.visit(schema, value, "data", &mut problems);
         Ok(problems.found)
     }
+    #[cfg(test)]
+    /// The properties that the schema names for the object at `path` in a value that it accepts.
+    pub fn properties_at(&self, value: &Value, path: &[String]) -> BTreeSet<String> {
+        let mut found = BTreeSet::new();
+        self.names_at(&self.root, value, path, &mut found);
+        found
+    }
+
+    #[cfg(test)]
+    fn names_at(
+        &self,
+        schema: &Value,
+        value: &Value,
+        path: &[String],
+        found: &mut BTreeSet<String>,
+    ) {
+        if let Some(schema) = schema.get("$ref").and_then(|to| target(&self.root, to)) {
+            self.names_at(schema, value, path, found);
+        }
+        for list in ["allOf", "anyOf", "oneOf"] {
+            for rule in schema.get(list).map_or(&[][..], items) {
+                if self.accepts(rule, value) {
+                    self.names_at(rule, value, path, found);
+                }
+            }
+        }
+        let named = schema.get("properties").and_then(Value::as_object);
+        let Some((step, rest)) = path.split_first() else {
+            found.extend(named.into_iter().flat_map(Map::keys).cloned());
+            return;
+        };
+        let (rule, part) = if let Some(all) = value.as_array() {
+            let index = step.parse::<usize>().unwrap_or(usize::MAX);
+            let own = schema.get("prefixItems").and_then(|all| all.get(index));
+            (own.or_else(|| schema.get("items")), all.get(index))
+        } else {
+            let own = named.and_then(|named| named.get(step));
+            let rule = own.or_else(|| schema.get("additionalProperties"));
+            (rule, value.get(step))
+        };
+        if let (Some(rule), Some(part)) = (rule, part) {
+            self.names_at(rule, part, rest, found);
+        }
+    }
+
     /// Whether a value follows a schema. A choice between recursive schemas would take
     /// exponential time without the early end and the look at the tags first.
     fn accepts(&self, schema: &Value, value: &Value) -> bool {

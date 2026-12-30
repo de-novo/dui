@@ -2,35 +2,44 @@
 // dev-server features its configuration adds. `crates/dui/src/vite_routes` selects the files and
 // reads the routes from the nodes. No application module is imported.
 import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-import { resolveViteEntry } from "./module-resolution.mjs";
-import { createTypeScriptParser, flatten, type Parser } from "./parser.mjs";
 
 const [requestFile, replyFile] = process.argv.slice(2);
-const { app, sources, fields } = JSON.parse(readFileSync(requestFile, "utf8")) as {
+const request = JSON.parse(readFileSync(requestFile, "utf8")) as {
   app: string;
+  /** The manifest from which the project resolves `vite`. */
+  vite: string;
   sources: { file: string; path: string; nodes: boolean }[];
-  fields: Record<string, string[]>;
 };
-const vite = await import(pathToFileURL(resolveViteEntry(app)).href);
+const vite = await import(pathToFileURL(createRequire(request.vite).resolve("vite")).href);
 
-const estree: Parser = {
-  parse(file, text, nodes) {
-    const { program, errors } = vite.parseSync(file, text);
-    if (errors.length || !nodes) return { invalid: errors.length > 0 };
-    return flatten(program.body, (node) =>
-      Object.entries(node).filter(([key]) => key !== "start" && key !== "end" && key !== "raw"),
-    );
-  },
-  close() {},
-};
+/** List nodes in visit order. A number refers to a node by its index; other numbers are dropped. */
+function parse({ file, path, nodes: wanted }: (typeof request.sources)[number]) {
+  const { program, errors } = vite.parseSync(file, readFileSync(path, "utf8"));
+  if (errors.length || !wanted) return { invalid: errors.length > 0 };
+  const nodes: Record<string, unknown>[] = [];
+  const put = (value: unknown): unknown => {
+    // Unpaired surrogates are not valid JSON text for the reader.
+    if (typeof value === "string") return value.replace(/\p{Surrogate}/gu, "\ufffd");
+    if (typeof value === "boolean" || value === null) return value;
+    if (typeof value !== "object") return undefined;
+    if (Array.isArray(value)) return value.map(put);
+    const node: Record<string, unknown> = {};
+    const index = nodes.push(node) - 1;
+    for (const [name, field] of Object.entries(value))
+      if (name !== "start" && name !== "end" && name !== "raw") node[name] = put(field);
+    return index;
+  };
+  return { invalid: false, body: put(program.body), nodes };
+}
 
 async function devServer() {
   try {
     const loaded = await vite.loadConfigFromFile(
       { command: "serve", mode: "development", isSsrBuild: false, isPreview: false },
       undefined,
-      app,
+      request.app,
       "silent",
     );
     // A plugin entry may be a promise or a nested list.
@@ -53,14 +62,6 @@ async function devServer() {
   }
 }
 
-// Vite 7 has no parser API. The project's official TypeScript parses instead.
-const parser = typeof vite.parseSync === "function" ? estree : await createTypeScriptParser(fields);
-let files;
-try {
-  files = sources.map(({ file, path, nodes }) =>
-    parser.parse(file, readFileSync(path, "utf8"), nodes),
-  );
-} finally {
-  parser.close();
-}
+// Vite 7 has no parser. Without an answer dui asks the project's official TypeScript.
+const files = typeof vite.parseSync === "function" ? request.sources.map(parse) : undefined;
 writeFileSync(replyFile, JSON.stringify({ files, devServer: await devServer() }));

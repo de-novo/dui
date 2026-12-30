@@ -25,7 +25,7 @@ Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러�
 
 Rust AppKit 생성기는 측정된 경계에서 펼침 표시, 경로 화살표와 규칙 편집기 버튼을 계산한다. 테스트는 글리프 13개를 기록된 AppKit 표와 비교한다.
 
-Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material Components의 두 디자인, 곧 Material 3와 그 이전 디자인, 그리고 Jetpack Compose의 룩을 생성한다. `node adapters/native-map/look-colors.mts`에 `android-views`, `android-material`, `android-material2`, `compose` 중 하나를 주어 실행하면 파일을 쓰지 않고 해당 표를 기록된 표와 비교한다. 이 예제의 테스트는 모든 플랫폼 변환기를 툴킷에서 기록한 측정값과 대조한다. 이 예제의 Wasm 빌드를 Node 프로세스 하나(`adapters/native-map/widget-proofs.mts`)로 호출한다. `npm run build:native-map`으로 빌드한 뒤 `cargo test -p dui-native-map --example native-map-tools`를 실행한다.
+Rust 예제 `android-looks`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material Components의 두 디자인, 곧 Material 3와 그 이전 디자인, 그리고 Jetpack Compose의 룩을 생성한다. `cargo run -p dui-native-map --example android-looks --`에 `android-views`, `android-material`, `android-material2`, `compose` 중 하나를 주어 실행하면 파일을 쓰지 않고 해당 표를 기록된 표와 비교한다. 예제 `native-map-tools`의 테스트는 모든 플랫폼 변환기를 툴킷에서 기록한 측정값과 대조한다. 이 예제의 Wasm 빌드를 Node 프로세스 하나(`adapters/native-map/widget-proofs.mts`)로 호출한다. `npm run build:native-map`으로 빌드한 뒤 `cargo test -p dui-native-map --example native-map-tools`를 실행한다.
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 
@@ -101,7 +101,7 @@ cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
-Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을 선택하고 선언을 읽어 캡처 매니페스트를 구성합니다. 바인딩 `adapters/vite/discover.mts`는 지정된 파일을 프로젝트의 Vite로, Vite 7에서는 프로젝트의 공식 TypeScript로 파싱해 노드를 나열합니다.
+Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을 선택하고 선언을 읽어 캡처 매니페스트를 구성합니다. 바인딩 `adapters/vite/discover.mts`는 지정된 파일을 프로젝트의 Vite로 파싱해 노드를 나열합니다. Vite 7에는 파서가 없으므로 `crates/dui/src/vite_typescript.rs`가 프로젝트의 공식 TypeScript로 파싱하고 노드에 같은 이름을 붙입니다. `crates/dui/src/vite_package.rs`는 설치된 Vite를 찾고 버전을 확인합니다. Vue 경로와 모델은 `crates/dui/src/vue`가 읽습니다. 프로젝트의 Vue 컴파일러는 `adapters/vue/model.mts`를 통해 호출하고, 스크립트와 표현식은 프로젝트의 공식 TypeScript로 파싱합니다.
 
 ```sh
 cargo test --locked -p dui --bin dui -- vite_routes::
@@ -133,10 +133,13 @@ cargo test --locked -p dui --bin dui -- astro_map
 cargo test --locked -p dui-dom
 DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
 cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+cargo run --locked -p dui-check --example rust-dom -- check target/dom-suites
 cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
 `suites` 명령은 두 DOM에서 문서 워커 테스트를 실행하고 없는 API를 이름별로 나열한다. 마지막 명령은 빌드한 앱의 첫 화면을 두 DOM에서 비교하고 시간과 메모리 외에 다른 값이 있으면 실패한다. 먼저 앱을 빌드한다. `npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`.
+
+`check` 명령은 이 테스트를 Rust DOM에서만 실행한다. [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt)에 적힌 테스트만 정확히 실패해야 통과한다. 워크플로 `rust-dom.yml`이 이 명령을 실행한다. 새로 통과하는 테스트가 생기면 같은 풀 리퀘스트에서 그 줄을 직접 지우거나 `check --write target/dom-suites`로 지운다. 줄은 직접 추가하고 풀 리퀘스트에 이유를 적는다. 거부되는 값을 일부러 요청하는 테스트는 파일의 두 번째 구역에 적으며, 이 테스트는 통과해야 한다.
 
 **가져오기 맵.** [Rust 규칙](../../adapters/browserless-execute/rules/import_maps.rs)은 문서의 맵을 병합하고 범위와 지정자를 선택하며 대상 주소를 벗어나는 경로를 거부한다. 성공한 해석 결과는 워커별로 보관한다. 호스트는 JSON 파싱, URL 직렬화, 스크립트 이벤트를 담당한다. 클라이언트 워커를 다시 생성한 뒤 `cargo test --locked -p dui-render-browserless --test import_maps`를 실행한다.
 

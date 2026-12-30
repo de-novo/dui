@@ -260,7 +260,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 v1 可选字段 `builtCssCascade.keyframes[].unconditionalEndTranslation` 记录编译后无条件定义中唯一显式 `to` 或 `100%` 端点的完整变换。`x` 和 `y` 均为有限的 `px` 长度。旧模型等缺少该字段时，端点仍未证实。提取器仅接受单个平移，且只允许写入 transform 和 opacity。条件定义、重复端点或不完整定义均省略此字段。 可选字段 `executionTimeState.quietMs` 表示截至该次捕获的已证实静默时长（毫秒），不能证明更早读取时的动画阶段。
 
-v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记录具有已证实终点的单个显式 `from` 或 `0%` 位移，单位为 `px` 或 `rem`。仅当初始缓动连续，且没有延迟或延迟由填充模式 `both` 覆盖时，虚拟文档时间零点的实时相交读取才能使用它。它不提供不透明度或之后的几何信息。未被移动的目标，如果其稳定后的盒子没有视觉矩形，也会在该时刻进行实时读取。`--execute-virtual-clock` 只改变页面从时钟读到的值，因此不影响结果。元素移动期间的检查保持未知。
+v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记录具有已证实终点的单个显式 `from` 或 `0%` 位移，单位为 `px` 或 `rem`。仅当初始缓动从零开始时（`step-start` 以外的关键字或 `cubic-bezier()`），虚拟文档时间零点的实时相交读取才能使用它。它不提供不透明度或之后的几何信息。暂停的动画进度为零，因此同样适用。起始位置会取代元素自身的 `transform`，除非该声明为 important。在没有向后填充的正延迟期间动画不生效，位置由自身的 `transform` 决定。当所有可能的胜出声明给出相同位置时，接受单独的 `animation-delay` 和 `animation-play-state` 声明。没有持续时间且不大于零的 `transition-delay` 不会启动过渡。任何其他过渡声明都会使位置保持未知。未被移动的目标，如果其稳定后的盒子没有视觉矩形，也会在该时刻进行实时读取。`--execute-virtual-clock` 只改变页面从时钟读到的值，因此不影响结果。元素移动期间的检查保持未知。
 
 仅当文档时间轴上运行的单个动画具有唯一定义、方向为 normal、迭代 1 次、合成为 replace、延迟和时长均为 0、填充为 forwards 或 both 时，视觉测量才可将平移与祖先矩阵合成。此时结束后阶段始于时间 0。内联时长 0 可以覆盖已证实为普通优先级的样式表简写。变换冲突、时间或胜出声明不确定时，视觉几何仍未知。平移与原点无关。不透明度、滚动溢出和其他关键帧效果仍未经验证。
 
@@ -343,13 +343,31 @@ HTML 中重复的 `data-*` 属性保留首个值和 `html-parse-recovered` 诊�
 
 以下两种情况也保留 `html-parse-recovered` 诊断和原始字节位置。普通 HTML 元素或 HTML 中的 SVG 根元素出现重复的 `class` 属性时，即使首个值为空，也只保留该值，不合并类名。此例外不适用于脚本与样式元素、文档根元素、MathML 或外部命名空间内部的属性。
 
-如果 `<html>` 之前有 `<meta>` 之类的标签，`html` 和 `head` 已被隐式创建。文档中已存在的 `html` 或 `body` 再次出现起始标签时，只补充该元素缺少的属性，属性的首个值保持不变。第二个 `<head>` 会被忽略。此规则遵循 [HTML 标准 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)。只要没有其他解析错误或未闭合的模板，文档就保留 `html-parse-recovered` 诊断和结构依据。 执行构建产物的页面时，得到的值相同：jsdom 会保留最后一个值，因此宿主用此解析器读取这些值并传给 worker。运行中服务器的页面只由 worker 读取，目前仍保留最后一个值（[#2797](https://github.com/de-novo/dui/issues/2797)）。
+如果 `<html>` 之前有 `<meta>` 之类的标签，`html` 和 `head` 已被隐式创建。文档中已存在的 `html` 或 `body` 再次出现起始标签时，只补充该元素缺少的属性，属性的首个值保持不变。第二个 `<head>` 会被忽略。此规则遵循 [HTML 标准 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)。只要没有其他类型的解析错误，文档就保留 `html-parse-recovered` 诊断和结构依据。 执行构建产物的页面时，得到的值相同：jsdom 会保留最后一个值，因此宿主用此解析器读取这些值并传给 worker。运行中服务器的页面只由 worker 读取，目前仍保留最后一个值（[#2797](https://github.com/de-novo/dui/issues/2797)）。
+
+标准会忽略某些标签，此时得到的树与没有该标签时相同。这样的页面保留 `html-parse-recovered` 诊断和结构依据，标签两侧的文本合为一段文本。包括以下情况：
+
+- 没有可关闭的已打开元素的结束标签，例如 `div` 中多余的 `</span>`。查找该元素的范围遵循 [§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)，例如 `</span>` 的查找止于 `div`，`</div>` 的查找止于表格单元格。`</p>` 和 `</br>` 会插入元素，不属于此类。
+- 在没有打开表格的位置出现的 `<tr>`、`<td>` 等表格组成部分（同一节）。
+- `<template>` 内的 `html`、`head` 或 `body` 标签（同一节以及 [§13.2.6.4.16](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intemplate)）。
+
+如果结束标签或文档结构标签位于外部命名空间内，标签直接位于 `colgroup` 内或在正文结束之后，或者页面还有其他类型的解析错误，文档仍为不完整。
+
+某些起始标签会结束仍处于打开状态的元素，以及其中所有打开的元素：
+
+- 块元素、`li`、`dd` 或 `dt` 会结束按钮作用域内的 `p`。`button`、表格单元格和 `object` 限制该作用域。在怪异模式的文档中，`table` 不会结束 `p`（[§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)）。
+- `li` 会结束已打开的 `li`，`dd` 或 `dt` 会结束已打开的 `dd` 或 `dt`。查找会越过 `address`、`div` 和 `p`，止于 `ul` 等其他特殊元素（同一节）。
+- 在单元格内开始的表格组成部分会结束该单元格（[§13.2.6.4.15](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intd)）。
+
+如果被结束的元素中只有可省略结束标签的元素处于打开状态，则没有错误。否则页面保留 `html-parse-recovered` 诊断和结构依据，即使这些元素的结束标签随后单独出现也是如此。如果被结束的 `p` 或列表项中有 `b` 等格式元素处于打开状态，浏览器会在其后重新打开该元素。此解析器不会重新打开，因此文档仍为不完整。单元格结束后，其中的格式元素不会重新打开。
 
 在普通 HTML 流中，如果空的行内元素之后出现无匹配的普通结束标签，随后直接父块关闭，且中间只有 HTML 空白，则可以忽略该结束标签。父块关闭前的空白仍属于行内元素。解析器不会猜测或改写标签名称。涉及格式元素、表格、模板、外部命名空间、其他插入内容或混合恢复类型时，文档仍被视为不完整。
 
 块元素可以隐式结束段落。当同一正文作用域内的块元素结束后出现无匹配的 `</p>` 时，即使中间有文本或已闭合的格式元素，解析器插入起始标签长度为 0 的空段落，并保留 `html-parse-recovered` 诊断。此规则要求已记录隐式关闭，没有其他解析错误，也没有跨越表格、模板、外来命名空间、格式元素或按钮的作用域。脚本执行和渲染仍需分别验证。
 
 当 `tr` 或 `col` 直接出现在 HTML `table` 下时，解析器在首个子元素前插入省略的 `tbody` 或 `colgroup`。连续的同级元素共享该分组。分组的起始标签长度为 0。分组与首个子元素的字节位置相同，但模型 ID 不同。CSS 选择器和执行路径都会识别该分组。显式分组保持不变。若表格内容需要移位，文档仍被视为不完整。
+
+[`fixtures/document-structure`](../../fixtures/document-structure) 中的小型应用为上述每种文档结构情况提供一个页面，并为 `base`、脚本顺序、没有 body 的页面、被截断的文件和重复的 `src` 各提供一个页面。`cargo run --locked -p dui-check --example document-structure -- --chrome` 在 390×844 和 1440×920 下分别用 dui 和 Chrome 运行每个页面，并比较脚本运行前的元素、每个脚本看到的文档以及加载后的文档。不带 `--chrome` 时，只检查 dui 运行哪些页面以及其余页面的原因。已知差异有一处：dui 的脚本已能看到位于它之后的元素（[#2812](https://github.com/de-novo/dui/issues/2812)）。该差异消失时示例会失败，以便删除对应条目。
 
 ```mermaid
 flowchart LR
@@ -371,7 +389,7 @@ flowchart LR
 | `schemaVersion` | `1` |
 | `extractor` | 写出模型的适配器的 `name` 和 `version` |
 | `files` | 相对项目的 `path`（`/` 分隔）、`language`（`typescript`、`vue`、`swift`、`kotlin`、`dart`、`css`）、所读字节的 `sha256`，以及它 `imports` 的项目文件。热重载使用这些摘要和导入图 |
-| `screens` | `id`、`name`、路由器声明时的 `route`、根 `component`、`origin`、`location` |
+| `screens` | `id`、`name`、路由器声明时的 `route`、根 `component`、可选的 [`departures`](state-machine.md#saved-departures)、`origin`、`location` |
 | `components` | `id`、`name`、`location`、`slots`，以及一个 `root` 节点 |
 | `itemSchemas` | 集合项的形状：`id`、`name`、`fields`（`name`、`type`、`optional`）、`origin`、`location` |
 | `tokens` | 设计 token：`id`、按原样书写的 `name`、`group`、`value`、可选的 `modes`、`syntax`，以及 `location` 或 `package` |
@@ -473,7 +491,7 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 ### 显式运行时输入状态
 
-客户端和服务端工作进程在每个内存检查点都保留三轮宿主任务。如果在前两轮中的任意一轮开始前，V8 堆内存与外部内存之和达到或超过上限，则从该轮起，每轮开始前都强制执行垃圾回收。最后一轮开始前始终强制执行垃圾回收。仅根据最后一轮结束后的采样值判断是否超过上限。独立的进程 RSS 限制始终生效。
+客户端和服务端工作进程在每个内存检查点都保留三轮宿主任务。上限针对存活内存，即垃圾回收后仍保留的 V8 堆内存与外部内存之和。已用内存不会低于存活内存，因此客户端工作进程在每轮开始前采样，仅当该值达到上限时才强制执行垃圾回收，并在其余每轮开始前继续执行。如果最后一轮结束后的采样值超过上限，则不再增加轮次，直接再执行两次回收并重新采样。仅根据这个最终值判断是否超过上限。页面可以通过 `WeakRef` 和 `FinalizationRegistry` 观察垃圾回收，也可以通过 `Request` 的信号观察，因为 Node 仅以弱引用将其关联到源信号（[#2760](https://github.com/de-novo/dui/issues/2760)）。页面在任意框架或专用 Worker 中首次构造这两种对象之一或带有信号的 `Request` 之后，后续每个检查点在最后一轮开始前也始终执行回收，并以该轮结束后的采样值判断，因此该轮产生的垃圾仍可能使其超过上限。服务端工作进程和实时会话的每次报告也始终采用这种方式。V8 清除 `FinalizationRegistry` 目标的顺序取决于其线程，在检查点之间也可能清除。因此客户端工作进程自行调用回调：在这类检查点的回收刚结束时，为每个已消失的目标调用。各注册表按构造顺序处理，每个注册表内从最新的注册项开始。检查点之间 `WeakRef.deref()` 的返回值仍取决于 V8（[#2755](https://github.com/de-novo/dui/issues/2755)）。`memory.checkpoints` 中的 `collected` 表示该检查点是否执行过回收。未经回收的采样值是存活内存的上界，各次运行可能不同。在首次构造这些对象之前，`collected` 也可能不同，因为 V8 可能在达到上限之前自行释放垃圾。判定结果不取决于该值。独立的进程 RSS 限制始终生效。
 
 当路由使用已构建的服务器处理程序时，服务器和客户端工作进程会在加载入口模块前设置相同的固定 `Date`。默认时间为 `2025-01-01T00:00:00Z`。显式日期参数保留原有含义。CPU 计量和虚拟任务调度各自使用独立的时钟。
 

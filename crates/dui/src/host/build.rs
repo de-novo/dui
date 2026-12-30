@@ -43,7 +43,10 @@ pub(super) fn request(project: &Path, manifest: &Path, work: &Path, sources: Val
     let mut files: Map<String, Value> = Map::new();
     let cache = work.join("vite-cache");
     let mut request = json!({
-        "app": app,
+        "vite": crate::vite_package::find(&app)
+            .and_then(crate::vite_package::Vite::supported)
+            .map_err(|error| failure(3, &error))?
+            .manifest,
         "offlineFonts": spec["offlineFonts"],
         "result": work.join("result.json"),
     });

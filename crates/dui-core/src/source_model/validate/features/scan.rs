@@ -165,6 +165,12 @@ impl FeatureScan {
                     &format!("/screens/{index}/shownState"),
                 );
             }
+            if !screen.departures.is_empty() {
+                self.mark(
+                    ReaderFeature::ScreenDepartures,
+                    &format!("/screens/{index}/departures"),
+                );
+            }
         }
         for (index, component) in model.components.iter().enumerate() {
             let pointer = format!("/components/{index}");

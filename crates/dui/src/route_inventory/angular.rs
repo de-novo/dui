@@ -4,7 +4,8 @@ use super::navigation::normalize;
 use super::probe::{Build, Observation, Output, bundle, execution_failed, failed};
 use super::writer::{Screen, Writer, route_name};
 use crate::declared_shell::{
-    BuildConfigSpec, effective_build_options, json_at_path, normalize_lexical, stack_build_configs,
+    BuildConfigSpec, effective_build_options, find_package_dir, json_at_path, normalize_lexical,
+    stack_build_configs,
 };
 use crate::stacks::{RouteInventorySpec, RouteRecordSpec};
 use regex::Regex;
@@ -176,6 +177,9 @@ fn setup_build(app: &Path, artifact: &Path, name: &str, module: &str) -> Build {
     }
 }
 
+/// The mark of a file whose routes are no export of it.
+const NG_MODULE: &str = "@NgModule";
+
 pub(super) struct Router {
     /// The source file of the routes and the bundle that it became.
     entry: String,
@@ -184,6 +188,8 @@ pub(super) struct Router {
     outputs: BTreeMap<String, Option<String>>,
     setup_failures: Vec<(String, String)>,
     records: Option<&'static RouteRecordSpec>,
+    /// Compiler packages of the stack that the project does not have.
+    missing_compilers: Vec<String>,
 }
 
 pub(super) fn prepare(
@@ -196,7 +202,15 @@ pub(super) fn prepare(
     let entry = routes_entry(app, spec).ok_or_else(|| {
         failed("router package is installed, but no route configuration entry was found")
     })?;
-    let setup = declared_setup(app);
+    // A polyfill can import a package that needs the compiler, so the compiler comes first.
+    let compilers = spec.compiler_packages.iter().cloned();
+    let (mut setup, missing_compilers): (Vec<_>, Vec<_>) =
+        compilers.partition(|name| find_package_dir(app, name).is_some());
+    for name in declared_setup(app) {
+        if !setup.contains(&name) {
+            setup.push(name);
+        }
+    }
     let module_of = |index: usize| format!("setup-{index}.js");
     let mut builds: Vec<_> = (setup.iter().enumerate())
         .map(|(index, name)| setup_build(app, artifact, name, &module_of(index)))
@@ -209,10 +223,14 @@ pub(super) fn prepare(
     for (key, value) in TARGET {
         options[key] = json!(value);
     }
-    // A lazy route module runs in the worker. A lazy component stays an import that names it.
+    // A lazy route module runs in the worker. A lazy component stays an import that names it. The
+    // route that has the import tells them apart. When a route takes its function from elsewhere,
+    // only the text of the module can. The routes of an NgModule are no export of its file.
     let followed = json!({
         "suffixes": ["", ".ts", ".tsx", "/index.ts"],
-        "pattern": r"export\s+(?:const|let|var)\s+routes\b|export\s+default\s+routes\b",
+        "importer": r#"\bloadChildren\b(?:(?!\bload(?:Children|Component)\b)[\s\S])*?\bimport\(\s*["'`]([^"'`]+)["'`]"#,
+        "pattern": r"export\s+(?:const|let|var)\s+routes\b|export\s+default\s+routes\b|export\s+default\s*\[",
+        "except": NG_MODULE,
     });
     builds.push(Build {
         options,
@@ -268,6 +286,7 @@ pub(super) fn prepare(
         outputs: outputs.collect(),
         setup_failures,
         records,
+        missing_compilers,
     };
     Ok((input, router))
 }
@@ -381,6 +400,12 @@ impl Walk<'_, '_> {
         let bundle = Some(bundle);
         Some(Module { source, bundle })
     }
+    /// Whether a lazy function opens a file that the bundler leaves out for its NgModule.
+    fn is_ng_module(&self, lazy: &str, module: &Module) -> bool {
+        let source = import_of(lazy).and_then(|import| self.source_of(&import, module));
+        let text = source.and_then(|source| std::fs::read_to_string(self.app.join(source)).ok());
+        text.is_some_and(|text| text.contains(NG_MODULE))
+    }
     fn note(&mut self, code: &str, message: String, module: &Module) {
         let at = self.writer.start_of(&module.source);
         self.writer.diagnostic(code, message, at);
@@ -481,10 +506,16 @@ impl Walk<'_, '_> {
                 if is_shown || !children.is_empty() {
                     continue;
                 }
-            } else if route.lazy.is_some() {
+            } else if let Some(lazy) = &route.lazy {
                 let error = route.error.as_deref();
                 let error = error.unwrap_or("module did not export a route array");
-                let reason = format!("lazy route module could not be executed: {error}");
+                let error = self.router.explain(error);
+                let reason = if self.is_ng_module(lazy, module) {
+                    "the route loads an NgModule, and dui does not read the routes of an NgModule"
+                        .to_owned()
+                } else {
+                    format!("lazy route module could not be executed: {error}")
+                };
                 self.note("unresolved-route", format!("{base}: {reason}"), module);
                 self.screen(&base, module, None, &[], &reason);
                 shown.insert(base);
@@ -501,8 +532,17 @@ impl Walk<'_, '_> {
 }
 
 impl Router {
+    /// The error of a module. If it asks for a compiler that is missing, the package comes first.
+    fn explain(&self, error: &str) -> String {
+        if self.missing_compilers.is_empty() || !error.to_lowercase().contains("compiler") {
+            return error.to_owned();
+        }
+        let names = self.missing_compilers.join(", ");
+        format!("{names} is not installed in the project: {error}")
+    }
+
     pub fn finish(&self, app: &Path, seen: &Observation) -> Result<Value, String> {
-        let observed: Observed = seen.result()?;
+        let observed: Observed = seen.result().map_err(|error| self.explain(&error))?;
         let routes = observed.routes.ok_or_else(|| {
             let entry = &self.entry;
             execution_failed(format!("{entry} did not export an executable route array"))
@@ -515,7 +555,7 @@ impl Router {
         let thrown = seen.setup_errors();
         let thrown = thrown.map(|(name, error)| (name, "failed during evaluation", error));
         for (name, what, error) in failures.chain(thrown) {
-            let message = format!("{name}: declared global setup module {what}: {error}");
+            let message = format!("{name}: module that loads before the routes {what}: {error}");
             writer.diagnostic("setup-module-unavailable", message, Value::Null);
         }
         let mut walk = Walk {

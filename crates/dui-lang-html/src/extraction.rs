@@ -277,6 +277,12 @@ impl Documents {
                 html_parser::HtmlRecovery::IgnoredFlowEnd => {
                     "an unmatched end tag was ignored before the surrounding block closed"
                 }
+                html_parser::HtmlRecovery::IgnoredTag => {
+                    "a tag that has no effect at its place was ignored"
+                }
+                html_parser::HtmlRecovery::EndedElement => {
+                    "a start tag ended the open elements that cannot hold it"
+                }
                 html_parser::HtmlRecovery::RepeatedStructure => {
                     "a repeated html, head or body start tag was joined with the element that was already there"
                 }

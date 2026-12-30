@@ -15,7 +15,7 @@ use crate::{
     RenderEnv, Unfinished,
     viewer::{
         images::Images,
-        links::ModelLinks,
+        links::{Departure, ModelLinks},
         value_sets::{ListCount, SavedValueSet, slugify},
     },
 };
@@ -63,6 +63,10 @@ pub struct Card {
     pub(super) ends_at: Option<String>,
     /// The state that the picture shows because the default one draws nothing.
     pub(super) shown_state: Option<ShownState>,
+    /// The name of the default state in the source inputs.
+    pub(super) default_state: Option<String>,
+    /// The departures that earlier pictures of this screen had in other states.
+    pub(super) earlier_departures: Vec<Departure>,
 }
 
 pub fn location(loc: &Value) -> Option<String> {
@@ -120,6 +124,8 @@ impl Card {
             slot_names: BTreeMap::new(),
             ends_at: None,
             shown_state: None,
+            default_state: None,
+            earlier_departures: Vec::new(),
         }
     }
 
@@ -137,6 +143,7 @@ impl Card {
 
     /// Takes over what `executed` draws; the screen's name, states and selection stay.
     pub(super) fn replace_picture(&mut self, executed: Card) {
+        let mut earlier: Vec<_> = self.departures().into_iter().cloned().collect();
         self.component = executed.component;
         self.links = executed.links;
         self.metadata = executed.metadata;
@@ -149,6 +156,35 @@ impl Card {
         self.slot_names = executed.slot_names;
         self.ends_at = executed.ends_at;
         self.shown_state = executed.shown_state;
+        // The new picture says itself where a run of its own state led.
+        let shown = self.shown_state_name();
+        earlier.retain(|one| one.state != shown);
+        self.earlier_departures = earlier;
+    }
+
+    /// The name of the state that the picture shows.
+    pub(in crate::viewer) fn shown_state_name(&self) -> &str {
+        let instead = self.shown_state.as_ref().filter(|_| self.active_state == 0);
+        instead
+            .map(|state| state.name.as_str())
+            .or_else(|| self.active_state_id())
+            .or(self.default_state.as_deref())
+            .unwrap_or("default")
+    }
+
+    /// Where replays left the screen, whatever state they ran in.
+    pub(in crate::viewer) fn departures(&self) -> Vec<&Departure> {
+        let mut all: Vec<&Departure> = Vec::new();
+        let saved = self.links.departures(&self.id);
+        for one in (self.links().departures(&self.id))
+            .chain(saved)
+            .chain(&self.earlier_departures)
+        {
+            if !all.contains(&one) {
+                all.push(one);
+            }
+        }
+        all
     }
 
     /// What the sources call the screen by now.
