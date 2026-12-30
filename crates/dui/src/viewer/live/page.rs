@@ -313,11 +313,21 @@ struct Page {
 impl Page {
     fn open(origin: &Url, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
         let (inputs, expand) = expansion_request(&work)?;
-        let served = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"), cancel)?;
+        let screens = &work.model.source().screens;
+        let screen = screens
+            .iter()
+            .find(|known| work.screen.as_ref() == Some(&known.id));
+        let (address, is_made_up) = browserless_expand::served_address(
+            screen.ok_or("screen-not-found")?,
+            inputs.as_ref(),
+            work.state.as_deref(),
+        )?;
+        let served = ServedPage::open(origin, &address, cancel)?;
         let mut execute = ExecuteOptions {
             archive_navigation: true,
             needs_picture: true,
             route: work.route.clone(),
+            made_up_address: is_made_up,
             language: expand.values.environment.language.clone(),
             cancellation: Some(Arc::clone(cancel)),
             ..ExecuteOptions::default()

@@ -95,6 +95,12 @@ pub(super) fn offered_states(
     asks_a_backend(output).then(|| json!(request_state_names(state.unwrap_or("default"), lists)))
 }
 
+/// The address of a screen whose parameters nothing gave a value, as a mocked value.
+pub(super) fn made_up_address(address: &str) -> Value {
+    let provenance = format!("mock: dui made up the value in {address}");
+    json!({"expression": "execution.url", "value": address, "provenance": provenance})
+}
+
 /// Each answer that the screen was drawn with and that no backend gave, with where it is from.
 pub(super) fn mocked_answers(worker_state: &Value, output: &Value) -> Vec<Value> {
     // Variant runs retain the ledger identity and status used by the trace.
