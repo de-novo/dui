@@ -140,7 +140,7 @@
                     },
                     {
                       "property": "flexBasis",
-                      "value": {"kind":"length","value":37,"unit":"rex"},
+                      "value": {"kind":"length","value":15,"unit":"rex"},
                       "from": {
                         "syntax": "inline",
                         "text": "flexBasis: fixture",
@@ -149,7 +149,7 @@
                     },
                     {
                       "property": "flexBasis",
-                      "value": {"kind":"length","value":24,"unit":"rex"},
+                      "value": {"kind":"length","value":2,"unit":"rex"},
                       "from": {
                         "syntax": "inline",
                         "text": "flexBasis: fixture",
@@ -217,8 +217,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rex; flex-basis: 24rex; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rex; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rex; flex-basis: 2rex; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rex; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -236,8 +236,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rex; flex-basis: 24rex; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rex; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rex; flex-basis: 2rex; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rex; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -390,7 +390,7 @@
                     },
                     {
                       "property": "flexBasis",
-                      "value": {"kind":"length","value":37,"unit":"rch"},
+                      "value": {"kind":"length","value":15,"unit":"rch"},
                       "from": {
                         "syntax": "inline",
                         "text": "flexBasis: fixture",
@@ -399,7 +399,7 @@
                     },
                     {
                       "property": "flexBasis",
-                      "value": {"kind":"length","value":24,"unit":"rch"},
+                      "value": {"kind":"length","value":2,"unit":"rch"},
                       "from": {
                         "syntax": "inline",
                         "text": "flexBasis: fixture",
@@ -467,8 +467,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rch; flex-basis: 24rch; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rch; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rch; flex-basis: 2rch; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rch; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -486,8 +486,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rch; flex-basis: 24rch; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rch; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rch; flex-basis: 2rch; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rch; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -640,7 +640,7 @@
                     },
                     {
                       "property": "flexBasis",
-                      "value": {"kind":"length","value":37,"unit":"rcap"},
+                      "value": {"kind":"length","value":15,"unit":"rcap"},
                       "from": {
                         "syntax": "inline",
                         "text": "flexBasis: fixture",
@@ -649,7 +649,7 @@
                     },
                     {
                       "property": "flexBasis",
-                      "value": {"kind":"length","value":24,"unit":"rcap"},
+                      "value": {"kind":"length","value":2,"unit":"rcap"},
                       "from": {
                         "syntax": "inline",
                         "text": "flexBasis: fixture",
@@ -717,8 +717,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rcap; flex-basis: 24rcap; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rcap; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rcap; flex-basis: 2rcap; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rcap; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -736,8 +736,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rcap; flex-basis: 24rcap; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37rcap; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rcap; flex-basis: 2rcap; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15rcap; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -890,7 +890,7 @@
                     },
                     {
                       "property": "flexBasis",
-                      "value": {"kind":"length","value":37,"unit":"ric"},
+                      "value": {"kind":"length","value":15,"unit":"ric"},
                       "from": {
                         "syntax": "inline",
                         "text": "flexBasis: fixture",
@@ -899,7 +899,7 @@
                     },
                     {
                       "property": "flexBasis",
-                      "value": {"kind":"length","value":24,"unit":"ric"},
+                      "value": {"kind":"length","value":2,"unit":"ric"},
                       "from": {
                         "syntax": "inline",
                         "text": "flexBasis: fixture",
@@ -967,8 +967,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37ric; flex-basis: 24ric; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37ric; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15ric; flex-basis: 2ric; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15ric; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -986,8 +986,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37ric; flex-basis: 24ric; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 37ric; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15ric; flex-basis: 2ric; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"display: flex; width: 160px; height: 100px; font-size: 20px; background-color: #eeeeee\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; flex-basis: 15ric; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 24px; background-color: #008000; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {

@@ -6,7 +6,7 @@ use crate::{
     Result, adapter_root,
     cells::{self, Cell, Derived},
     column::column_cells,
-    read_json, repo_root,
+    read_json, repo_root, shown,
     store::FixtureWriter,
     unproven::Unproven,
 };
@@ -197,7 +197,16 @@ pub fn run(args: &[String]) -> Result<()> {
 
     let mut fixtures = FixtureWriter::open()?;
     let mut proofs: HashMap<String, (Value, String)> = HashMap::new();
-    draw(&plan(&mut derived, &cells, &drawn), |mut built| {
+    // The scenes of `shown.rs` come first. TypeScript draws the rest.
+    let mut ours = Vec::new();
+    let mut rest = Vec::new();
+    for cell in &drawn {
+        match shown::draw(cell)? {
+            Some(built) => ours.push(built),
+            None => rest.push(*cell),
+        }
+    }
+    let mut store = |mut built: Value| {
         let id = built["cell"]
             .as_str()
             .ok_or("a drawn cell has no name")?
@@ -205,7 +214,11 @@ pub fn run(args: &[String]) -> Result<()> {
         let reference = fixtures.write(&id, built["model"].take(), built["spec"].take())?;
         proofs.insert(id, (built["mapping"].take(), reference));
         Ok(())
-    })?;
+    };
+    for built in ours {
+        store(built)?;
+    }
+    draw(&plan(&mut derived, &cells, &rest), store)?;
     if let Some(missing) = drawn.iter().find(|cell| !proofs.contains_key(&cell.id)) {
         return Err(format!("{}: no scene draws the cell", missing.id).into());
     }

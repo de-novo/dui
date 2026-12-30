@@ -56,7 +56,7 @@ thread_local! {
         }
     });
     static ANSWERED: Function = interface::step(|state, response| {
-        let [resolve, reject, signal] = interface::state(&state);
+        let [resolve, reject, signal, _] = interface::state(&state);
         interface::settle(&resolve, &reject, refuse_aborted(&signal).map(|()| response))
     });
     static REDIRECTED: Function = interface::step(|state, response| {
@@ -174,6 +174,7 @@ impl Call {
             asked,
             signal,
         } = self;
+        let input = asked.input.clone();
         let request = Request {
             url: asked.url.clone(),
             asked,
@@ -184,7 +185,9 @@ impl Call {
             Ok(response) => {
                 // One turn, also for a response that is there already.
                 let response = Promise::resolve(&response);
-                let state = [resolve, reject.clone(), signal];
+                // The engine's `Request` follows its source signal weakly. Without the `Request`, an
+                // abort of that signal would not get here after a collection.
+                let state = [resolve, reject.clone(), signal, input];
                 let answered = ANSWERED.with(|step| interface::bound(step, state));
                 interface::then(&response, &answered, &reject)?;
                 // The engine would chain onto a promise that this step returns.

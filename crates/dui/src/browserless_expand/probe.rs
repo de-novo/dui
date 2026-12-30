@@ -121,7 +121,12 @@ fn run_once(
         renderer.watch_opening(watch.clone());
     }
     dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
-        .map(|result| result.output)
+        .map(|result| {
+            if context.served && super::action_replay::exploring(&context.state) {
+                context.build.note_asked(&result.output);
+            }
+            result.output
+        })
         .map_err(|error| {
             let reason = error.to_string();
             ProbeFailure {
@@ -476,6 +481,7 @@ pub(super) fn execution_job(
         shell_classic_scripts: context.shell_classic_scripts,
         served: context.served,
         served_address: context.served_address,
+        time_zone: context.time_zone.clone(),
         timeout: limits.cpu,
         wall_backstop: Some(limits.wall_backstop),
         memory_cap_bytes: context.memory_cap_bytes,

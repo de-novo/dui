@@ -4,11 +4,13 @@ use super::{
     PrepareModelRequest, Reply, report,
     revision::{Check, Proof, Revision},
 };
+use crate::served_inputs::{ServedInput, ServedInputs};
 use dui_app::explorer::{Exploration, Retained, Run};
 use dui_core::source_model::ExecutionDeterminismEvidence;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::BTreeSet,
     ffi::OsString,
     io::Write as _,
     sync::{
@@ -25,6 +27,11 @@ pub(super) const MAX_EVIDENCE: usize = 8 * 1024 * 1024;
 pub(in crate::cli::expand) struct Session {
     previous: Option<Previous>,
     uncached: Option<[u8; 32]>,
+    /// What the server answered for the last published graph. It stays after a pass that
+    /// publishes nothing.
+    answered: Vec<ServedInput>,
+    /// What changed during a pass since the last graph without a failed path.
+    changed: BTreeSet<ServedInput>,
 }
 
 struct Previous {
@@ -73,6 +80,37 @@ impl Session {
         }
         let retained = Retained::from_runs(previous.paths, valid);
         Ok(Start::Refresh(retained, previous.clock))
+    }
+
+    /// The next pass runs every path again.
+    fn start_over(&mut self) {
+        self.previous = None;
+        self.uncached = None;
+    }
+
+    pub(super) fn note_published(&mut self, revision: &Revision, has_failed: bool) {
+        self.answered = revision.answered();
+        if !has_failed {
+            self.changed.clear();
+        }
+    }
+
+    /// Whether something changed during this pass that did not do so in one before. An answer
+    /// that is another one each time says nothing about a save.
+    pub(super) fn is_new_change(&mut self, changed: &[ServedInput]) -> bool {
+        let known = self.changed.len();
+        self.changed.extend(changed.iter().cloned());
+        self.changed.len() > known
+    }
+
+    /// Whether the server refuses something that it gave for the last published graph, as while
+    /// a build is being written.
+    pub(super) fn misses(&self, asked: &ServedInputs) -> bool {
+        let mut refused = asked.iter().filter(|(_, answer)| answer.is_none());
+        refused.any(|(input, _)| {
+            let mut before = self.answered.iter();
+            before.any(|known| known.is_version_of(input))
+        })
     }
 
     /// A full retry may still yield an identical report when its evidence
@@ -173,7 +211,7 @@ pub(in crate::cli::expand) fn watch(tail: &[OsString], language: Option<String>)
             Err((_, error)) => {
                 // Failure or a refused input can hide changes beyond the old
                 // dependency set. The repair always starts from a fresh page.
-                session = Session::default();
+                session.start_over();
                 if last_error.as_ref() == Some(&error) {
                     None
                 } else {
