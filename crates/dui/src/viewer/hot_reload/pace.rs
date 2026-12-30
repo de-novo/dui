@@ -3,6 +3,7 @@
 
 use super::{screen_map::ScreenMap, source_scan::SourceScan};
 use dui_core::source_model::SourceModel;
+use serde_json::Value;
 use std::{
     collections::BTreeSet,
     time::{Duration, Instant},
@@ -35,6 +36,9 @@ pub(in crate::viewer) trait ServedPictures: Send + Sync {
 
     /// The sources are what `model` says.
     fn take_sources(&self, model: &SourceModel, map: Option<&ScreenMap>);
+
+    /// Why the list of the routes may be old. None when it is not.
+    fn take_routes_note(&self, note: Option<&Value>);
 }
 
 /// The saves that no analysis has read yet.

@@ -32712,7 +32712,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":4.800000000000001,"unit":"vw"},
+                      "value": {"kind":"length","value":4.4,"unit":"vw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -32721,7 +32721,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":6,"unit":"vw"},
+                      "value": {"kind":"length","value":5.5,"unit":"vw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -32754,8 +32754,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6vw / 1em)); text-fit: grow calc(100% * (6vw / 1em)); text-fit: grow calc(100% * (6vw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001vw / 1em)); text-fit: grow calc(100% * (4.800000000000001vw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5vw / 1em)); text-fit: grow calc(100% * (5.5vw / 1em)); text-fit: grow calc(100% * (5.5vw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4vw / 1em)); text-fit: grow calc(100% * (4.4vw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -32778,8 +32778,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6vw / 1em)); text-fit: grow calc(100% * (6vw / 1em)); text-fit: grow calc(100% * (6vw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001vw / 1em)); text-fit: grow calc(100% * (4.800000000000001vw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5vw / 1em)); text-fit: grow calc(100% * (5.5vw / 1em)); text-fit: grow calc(100% * (5.5vw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4vw / 1em)); text-fit: grow calc(100% * (4.4vw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -33110,7 +33110,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":4.800000000000001,"unit":"svw"},
+                      "value": {"kind":"length","value":4.4,"unit":"svw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -33119,7 +33119,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":6,"unit":"svw"},
+                      "value": {"kind":"length","value":5.5,"unit":"svw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -33152,8 +33152,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6svw / 1em)); text-fit: grow calc(100% * (6svw / 1em)); text-fit: grow calc(100% * (6svw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001svw / 1em)); text-fit: grow calc(100% * (4.800000000000001svw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5svw / 1em)); text-fit: grow calc(100% * (5.5svw / 1em)); text-fit: grow calc(100% * (5.5svw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4svw / 1em)); text-fit: grow calc(100% * (4.4svw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -33176,8 +33176,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6svw / 1em)); text-fit: grow calc(100% * (6svw / 1em)); text-fit: grow calc(100% * (6svw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001svw / 1em)); text-fit: grow calc(100% * (4.800000000000001svw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5svw / 1em)); text-fit: grow calc(100% * (5.5svw / 1em)); text-fit: grow calc(100% * (5.5svw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4svw / 1em)); text-fit: grow calc(100% * (4.4svw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -33508,7 +33508,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":4.800000000000001,"unit":"lvw"},
+                      "value": {"kind":"length","value":4.4,"unit":"lvw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -33517,7 +33517,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":6,"unit":"lvw"},
+                      "value": {"kind":"length","value":5.5,"unit":"lvw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -33550,8 +33550,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6lvw / 1em)); text-fit: grow calc(100% * (6lvw / 1em)); text-fit: grow calc(100% * (6lvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001lvw / 1em)); text-fit: grow calc(100% * (4.800000000000001lvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5lvw / 1em)); text-fit: grow calc(100% * (5.5lvw / 1em)); text-fit: grow calc(100% * (5.5lvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4lvw / 1em)); text-fit: grow calc(100% * (4.4lvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -33574,8 +33574,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6lvw / 1em)); text-fit: grow calc(100% * (6lvw / 1em)); text-fit: grow calc(100% * (6lvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001lvw / 1em)); text-fit: grow calc(100% * (4.800000000000001lvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5lvw / 1em)); text-fit: grow calc(100% * (5.5lvw / 1em)); text-fit: grow calc(100% * (5.5lvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4lvw / 1em)); text-fit: grow calc(100% * (4.4lvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -33906,7 +33906,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":4.800000000000001,"unit":"dvw"},
+                      "value": {"kind":"length","value":4.4,"unit":"dvw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -33915,7 +33915,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":6,"unit":"dvw"},
+                      "value": {"kind":"length","value":5.5,"unit":"dvw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -33948,8 +33948,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6dvw / 1em)); text-fit: grow calc(100% * (6dvw / 1em)); text-fit: grow calc(100% * (6dvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001dvw / 1em)); text-fit: grow calc(100% * (4.800000000000001dvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5dvw / 1em)); text-fit: grow calc(100% * (5.5dvw / 1em)); text-fit: grow calc(100% * (5.5dvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4dvw / 1em)); text-fit: grow calc(100% * (4.4dvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -33972,8 +33972,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6dvw / 1em)); text-fit: grow calc(100% * (6dvw / 1em)); text-fit: grow calc(100% * (6dvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001dvw / 1em)); text-fit: grow calc(100% * (4.800000000000001dvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5dvw / 1em)); text-fit: grow calc(100% * (5.5dvw / 1em)); text-fit: grow calc(100% * (5.5dvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4dvw / 1em)); text-fit: grow calc(100% * (4.4dvw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -34702,7 +34702,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":4.800000000000001,"unit":"cqw"},
+                      "value": {"kind":"length","value":4.4,"unit":"cqw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -34711,7 +34711,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":6,"unit":"cqw"},
+                      "value": {"kind":"length","value":5.5,"unit":"cqw"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -34744,8 +34744,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6cqw / 1em)); text-fit: grow calc(100% * (6cqw / 1em)); text-fit: grow calc(100% * (6cqw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001cqw / 1em)); text-fit: grow calc(100% * (4.800000000000001cqw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5cqw / 1em)); text-fit: grow calc(100% * (5.5cqw / 1em)); text-fit: grow calc(100% * (5.5cqw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4cqw / 1em)); text-fit: grow calc(100% * (4.4cqw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -34768,8 +34768,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6cqw / 1em)); text-fit: grow calc(100% * (6cqw / 1em)); text-fit: grow calc(100% * (6cqw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001cqw / 1em)); text-fit: grow calc(100% * (4.800000000000001cqw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5cqw / 1em)); text-fit: grow calc(100% * (5.5cqw / 1em)); text-fit: grow calc(100% * (5.5cqw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4cqw / 1em)); text-fit: grow calc(100% * (4.4cqw / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -35100,7 +35100,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":4.800000000000001,"unit":"cqi"},
+                      "value": {"kind":"length","value":4.4,"unit":"cqi"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -35109,7 +35109,7 @@
                     },
                     {
                       "property": "textFitMaximumSize",
-                      "value": {"kind":"length","value":6,"unit":"cqi"},
+                      "value": {"kind":"length","value":5.5,"unit":"cqi"},
                       "from": {
                         "syntax": "inline",
                         "text": "textFitMaximumSize: fixture",
@@ -35142,8 +35142,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6cqi / 1em)); text-fit: grow calc(100% * (6cqi / 1em)); text-fit: grow calc(100% * (6cqi / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001cqi / 1em)); text-fit: grow calc(100% * (4.800000000000001cqi / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5cqi / 1em)); text-fit: grow calc(100% * (5.5cqi / 1em)); text-fit: grow calc(100% * (5.5cqi / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4cqi / 1em)); text-fit: grow calc(100% * (4.4cqi / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -35166,8 +35166,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (6cqi / 1em)); text-fit: grow calc(100% * (6cqi / 1em)); text-fit: grow calc(100% * (6cqi / 1em)); color: #111111; font-size: 20px\">short</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.800000000000001cqi / 1em)); text-fit: grow calc(100% * (4.800000000000001cqi / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (5.5cqi / 1em)); text-fit: grow calc(100% * (5.5cqi / 1em)); text-fit: grow calc(100% * (5.5cqi / 1em)); color: #111111; font-size: 20px\">short</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #eeeeee; text-fit: grow calc(100% * (4.4cqi / 1em)); text-fit: grow calc(100% * (4.4cqi / 1em)); color: #111111; font-size: 20px\">short</div></div>",
             "actions": [],
             "assertions": [
               {

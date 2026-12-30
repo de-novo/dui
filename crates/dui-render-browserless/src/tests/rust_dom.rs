@@ -412,3 +412,22 @@ fn a_page_defines_its_own_elements() {
     let shown = r#"<x-time datetime="2">X-TIME 1</x-time><x-time>X-TIME 1</x-time><p>true,true,x-time,true,[object HTMLElement],made true,datetime||1|,made false,made false,datetime|1|2|,gone,true</p>"#;
     assert!(html.contains(shown), "{html}");
 }
+
+#[test]
+fn a_field_that_no_script_changed_keeps_the_value_of_its_markup() {
+    let script = r#"
+        const field = (value) => {
+            const input = document.createElement("input");
+            input.setAttribute("value", "a");
+            input.value = value;
+            document.getElementById("root").append(input);
+        };
+        field("a");
+        field("b");
+    "#;
+    let result = page(script, json!({})).expect("fields");
+    let text = result["tree"].to_string();
+    let found = text.split("\"source\":\"").skip(1);
+    let sources: Vec<_> = found.map(|rest| rest.split('"').next()).collect();
+    assert_eq!(sources, [Some("markup"), Some("property")], "{text}");
+}
