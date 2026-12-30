@@ -7,23 +7,27 @@ use serde_json::{Value, json};
 const TEXT: &str = "Up \u{1f680} now";
 const ROW: u32 = 40;
 const WIDTH: u32 = 160;
-/// Font weight and style of each row.
-const ROWS: [(u32, &str); 4] = [
-    (400, "normal"),
-    (600, "normal"),
-    (700, "normal"),
-    (400, "italic"),
+/// Font family, weight and style of each row, and where its glyphs stand. Which computer has a
+/// bold or slanted face of its own differs; glyphs that stand free come from outlines on all.
+const ROWS: [(&str, u32, &str, &str); 7] = [
+    ("system-ui", 400, "normal", "auto"),
+    ("system-ui", 400, "normal", "free"),
+    ("system-ui", 700, "normal", "free"),
+    ("system-ui", 700, "normal", "auto"),
+    ("sans-serif", 600, "normal", "auto"),
+    ("sans-serif", 700, "normal", "auto"),
+    ("sans-serif", 400, "italic", "auto"),
 ];
 
 fn page() -> Value {
-    let row = |(index, (weight, style)): (usize, &(u32, &str))| {
+    let row = |(index, (family, weight, style, place)): (usize, &(&str, u32, &str, &str))| {
         json!({
             "kind":"element", "id":format!("row{index}"), "tag":"div", "location":location(),
             "style":[
-                keyword("display", "block"), keyword("fontFamily", "system-ui"),
+                keyword("display", "block"), keyword("fontFamily", family),
                 length("fontSize", 16), length("height", ROW), length("lineHeight", ROW),
                 declared("fontWeight", json!({"kind":"number","value":weight})),
-                keyword("fontStyle", style),
+                keyword("fontStyle", style), keyword("glyphPlacement", place),
             ],
             "children":[{"kind":"text","id":format!("row{index}/text"),"location":location(),
                 "parts":[{"kind":"literal","value":TEXT}]}]
@@ -58,13 +62,14 @@ fn an_emoji_is_drawn_in_text_of_every_weight_and_slant() {
         plain > 1000,
         "{plain} pixels: is a color emoji font installed?"
     );
-    for (row, (weight, style)) in ROWS.iter().enumerate() {
+    let mut wrong = Vec::new();
+    for (row, of) in ROWS.iter().enumerate() {
         let (emoji, text) = (count(row, colored), count(row, black));
-        println!("{weight} {style}: {emoji} of the emoji, {text} of the text");
-        assert!(
-            emoji.abs_diff(plain) * 20 < plain,
-            "{weight} {style}: {emoji}, not {plain}"
-        );
-        assert!(text > 1000, "{weight} {style}: {text} pixels of text");
+        let line = format!("{of:?}: {emoji} of the emoji, {text} of the text");
+        println!("{line}");
+        if emoji.abs_diff(plain) * 20 >= plain || text <= 1000 {
+            wrong.push(line);
+        }
     }
+    assert!(wrong.is_empty(), "{plain} in plain text, but {wrong:#?}");
 }
