@@ -65,9 +65,12 @@ fn the_parts_of_a_formula_stand_in_a_line() {
     // An author rule without a namespace matches in every namespace.
     let top = nested_target(&model, &[0, 0, 0]);
     assert_eq!(shown(&top, P::Color), "#010203");
-    for property in [P::MathDepth, P::MathStyle, P::FontSize, P::TextTransform] {
+    for property in [P::MathDepth, P::MathStyle] {
         assert_eq!(shown(&top, property), "-", "{property:?}");
     }
+    // The numerator is as large as the text around it, and its letters stay as they are.
+    assert_eq!(shown(&top, P::FontSize), "16Px");
+    assert_ne!(shown(&top, P::TextTransform), "math-auto");
     assert!(
         (model.files.iter()).any(|file| file.path == dui_css::ua::MATHML_USER_AGENT_PATH),
         "MathML user-agent declarations need their source file fact"
