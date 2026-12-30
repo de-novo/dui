@@ -86,15 +86,12 @@ function geometryRows(): Record<string, CellRow> {
     // A radius is clamped to half the rectangle (SVG 2 §10.2), so the amounts stay below.
     shapeRadiusX: { ...length("rx", wide, "20px", "4px"), lengthAmount: smallViewportAmount },
     shapeRadiusY: { ...length("ry", wide, "20px", "4px"), lengthAmount: smallViewportAmount },
-    pathData: row(
-      {
-        value: outline([20, 10], [140, 30], [50, 90]),
-        contrast: outline([10, 10], [140, 10], [140, 80], [10, 80]),
-        scene: page(target(shape("path", blue, {}))),
-        css: (input) => pathCss(input),
-      },
-      "d",
-    ),
+    pathData: row({
+      value: outline([20, 10], [140, 30], [50, 90]),
+      contrast: outline([10, 10], [140, 10], [140, 80], [10, 80]),
+      scene: page(target(shape("path", blue, {}))),
+      css: (input) => pathCss(input),
+    }),
     vectorViewBox: row({
       value: viewBox(0, 0, 75, 50),
       contrast: viewBox(-20, -10, 200, 130),
@@ -379,7 +376,7 @@ function markerRows(): Record<string, CellRow> {
       ? []
       : [`${name}: ${input.value === "none" ? "none" : `url(${String(input.value)})`}`];
   const entry = (name: string) =>
-    row({ value: "#dot", contrast: "#square", scene, css: markerCss(name) }, name);
+    row({ value: "#dot", contrast: "#square", scene, css: markerCss(name) });
   return {
     pathMarkerStart: entry("marker-start"),
     pathMarkerMid: entry("marker-mid"),

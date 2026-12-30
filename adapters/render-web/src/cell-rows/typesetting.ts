@@ -225,52 +225,37 @@ export function typesettingRows(): Record<string, CellRow> {
       scene: formula("msup"),
     }),
     // The first letter sinks into as many lines as its size, or as its sink when one is given.
-    initialLetterSize: row(
-      {
-        value: 3,
-        contrast: 2,
-        numbers: [3, 2],
-        keywordContrast: { normal: { kind: "number", value: 2 } },
-        scene: dropCap({}),
-        css: (_input, _view, values) => initialLetterCss(values),
-      },
-      "initial-letter",
-    ),
-    initialLetterSink: row(
-      {
-        value: 2,
-        contrast: 1,
-        numbers: [2, 1],
-        scene: dropCap({ initialLetterSize: 3 }),
-        css: (_input, _view, values) => initialLetterCss(values),
-      },
-      "initial-letter",
-    ),
-    textFit: row(
-      { value: "grow", contrast: "none", scene: fitted("grow", true), css: fitCss },
-      "text-fit",
-    ),
-    textFitMaximumSize: row(
-      {
-        value: "150%",
-        contrast: "120%",
-        lengthAmount: (unit) => fitAmount(unit, 1.5),
-        lengthContrast: (amount) => amount * 0.8,
-        scene: fitted("grow", true),
-        css: fitCss,
-      },
-      "text-fit",
-    ),
-    textFitMinimumSize: row(
-      {
-        value: "80%",
-        contrast: "50%",
-        lengthAmount: (unit) => fitAmount(unit, 0.8),
-        lengthContrast: (amount) => amount * 0.6,
-        scene: fitted("shrink", false),
-        css: fitCss,
-      },
-      "text-fit",
-    ),
+    initialLetterSize: row({
+      value: 3,
+      contrast: 2,
+      numbers: [3, 2],
+      keywordContrast: { normal: { kind: "number", value: 2 } },
+      scene: dropCap({}),
+      css: (_input, _view, values) => initialLetterCss(values),
+    }),
+    initialLetterSink: row({
+      value: 2,
+      contrast: 1,
+      numbers: [2, 1],
+      scene: dropCap({ initialLetterSize: 3 }),
+      css: (_input, _view, values) => initialLetterCss(values),
+    }),
+    textFit: row({ value: "grow", contrast: "none", scene: fitted("grow", true), css: fitCss }),
+    textFitMaximumSize: row({
+      value: "150%",
+      contrast: "120%",
+      lengthAmount: (unit) => fitAmount(unit, 1.5),
+      lengthContrast: (amount) => amount * 0.8,
+      scene: fitted("grow", true),
+      css: fitCss,
+    }),
+    textFitMinimumSize: row({
+      value: "80%",
+      contrast: "50%",
+      lengthAmount: (unit) => fitAmount(unit, 0.8),
+      lengthContrast: (amount) => amount * 0.6,
+      scene: fitted("shrink", false),
+      css: fitCss,
+    }),
   };
 }
