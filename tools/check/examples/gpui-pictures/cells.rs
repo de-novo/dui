@@ -4,8 +4,9 @@
 //! A cell passes when at most 8 pixels differ by more than 24, at both sizes. What dui reports
 //! as not drawable fails. The value also has to show, at one size or at both: the reference
 //! differs from its baseline by more than the limit, and so does what dui draws without the
-//! value. So a renderer that ignored the value would fail. The exceptions are data, in
-//! `cells/known.json`.
+//! value. So a renderer that ignored the value would fail. `picture-check.json` of the web
+//! column lists the cells that fail and those that cannot show anything, so the check writes
+//! the verdicts of the column.
 
 mod controls;
 mod inherit;
@@ -32,12 +33,14 @@ use verdicts::{Known, table};
 pub use inherit::{USAGE as INHERIT_USAGE, run as inherit};
 
 pub const USAGE: &str =
-    "gpui-pictures cells --tool FILE [--out DIR] [--shard N/M] [--cell NAME]...";
+    "gpui-pictures cells [--tool FILE] [--out DIR] [--shard N/M] [--cell NAME]...";
 const LIMIT: u8 = 24;
 const PIXELS: usize = 8;
 /// Every stage is this large and lies at the corner of the picture.
 const STAGE: (usize, usize) = (180, 120);
 const FIXTURES: &str = "adapters/render-web/fixtures";
+/// Where the documented build puts the program that draws.
+const TOOL: &str = "adapters/render-gpui/target/debug/draw-models";
 
 /// One cell at one size.
 struct View {
@@ -99,6 +102,7 @@ struct Options {
 fn options(repo: &Path, args: &[OsString]) -> Result<Options> {
     let mut found = Options {
         out: repo.join("target/web-cells"),
+        tool: repo.join(TOOL),
         ..Options::default()
     };
     for pair in args.chunks(2) {
@@ -122,7 +126,7 @@ fn options(repo: &Path, args: &[OsString]) -> Result<Options> {
         }
     }
     if !found.tool.is_file() {
-        return Err(format!("missing the draw-models program\n{USAGE}").into());
+        return Err(format!("missing the program {}\n{USAGE}", found.tool.display()).into());
     }
     Ok(found)
 }
@@ -277,11 +281,11 @@ fn selected(repo: &Path, options: &Options) -> Result<Vec<View>> {
     }
     let known = Known::read()?;
     if let Some(cell) = known.names().find(|cell| !stored.contains_key(*cell)) {
-        return Err(format!("known.json names {cell}, which is not stored").into());
+        return Err(format!("picture-check.json names {cell}, which is not stored").into());
     }
     let gone = known.without_test(repo);
     if !gone.is_empty() {
-        return Err(format!("known.json names tests that do not exist: {gone:?}").into());
+        return Err(format!("picture-check.json names tests that do not exist: {gone:?}").into());
     }
     let mut views = controls::views(&stored)?;
     let wanted = |index: usize, cell: &String| {
@@ -425,7 +429,7 @@ fn keep_failed(
     Ok(())
 }
 
-/// Fails when a control passes, when a cell lost its proof, or when it needs no exception.
+/// Fails when a control passes, or when a picture says something else than the verdict.
 fn finish(rows: &[Row], table: &BTreeMap<&'static str, Vec<Value>>) -> Result<()> {
     let missed: Vec<_> = rows
         .iter()
@@ -438,10 +442,13 @@ fn finish(rows: &[Row], table: &BTreeMap<&'static str, Vec<Value>>) -> Result<()
     let mut problems = Vec::new();
     for (name, what) in [
         ("lost", "lost its proof"),
-        ("decided", "passes and must leave `undecided` in known.json"),
+        (
+            "proven",
+            "passes and must leave `failing` in picture-check.json",
+        ),
         (
             "visible",
-            "shows its effect and must leave `cannotShow` in known.json",
+            "shows its effect and must leave `cannotShow` in picture-check.json",
         ),
     ] {
         for cell in table.get(name).into_iter().flatten() {
