@@ -83,7 +83,7 @@ Agreed with the owner of #2930:
 
 A part is built when a screen or a named pattern reaches it. Its first pull request names that screen. The sizes are Rust lines without tests.
 
-The comparison runs built pages of ten pinned apps on both documents, without network answers. Nine apps are built, 84 screens. **49 were compared.** Of these, 46 are equal apart from wrong labels on form fields ([#3045](https://github.com/de-novo/dui/pull/3045)) and `background: transparent`, which jsdom writes as `none`. In the other three a style sheet that a script writes into `<style>` as markup is lost. **35 were not compared.** They stop at three things: custom elements 18, a selector of view transitions 15, the computed `mask` 2. angular-realworld is not in these numbers yet.
+The comparison runs built pages of ten pinned apps on both documents, without network answers. Two runs together: 89 screens. **54 were compared.** 46 are equal apart from wrong labels on form fields ([#3045](https://github.com/de-novo/dui/pull/3045)) and `background: transparent`, which jsdom writes as `none`. The five of angular-realworld differ only in the content of `<noscript>`: jsdom reads it as elements, but where scripts run it is text ([HTML standard](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)). In three the text that a script writes into `<style>` was lost ([#3050](https://github.com/de-novo/dui/pull/3050)). **35 were not compared.** They stop at three things: custom elements 18, a selector of view transitions 15, the computed `mask` 2.
 
 | # | Part | Who needs it | Acceptance | Size, about | Needs |
 |---|---|---|---|---:|---|
@@ -154,7 +154,7 @@ Measured on one quiet machine, first screen alone, both documents in turn, at le
 
 | | Limit | First numbers, 3 rounds |
 |---|---|---|
-| Wall time and processor time of a screen | not above jsdom | 0.45 to 0.91 s against 0.88 to 1.29 s, 29 to 62% less, in the five apps whose first screen ran on both |
+| Wall time and processor time of a screen | not above jsdom | 0.45 to 0.91 s against 0.88 to 1.29 s, 29 to 62% less, in the six apps whose first screen ran on both |
 | Peak memory of the process | not above jsdom | 151 to 202 MB against 155 to 219 MB |
 | An empty page | not above jsdom | not measured on this machine |
 | 60,000 changes of one text ([#2911](https://github.com/de-novo/dui/pull/2911)) | under the cap, peak not above jsdom | 453 against 516 MB |
