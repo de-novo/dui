@@ -316,7 +316,7 @@ impl Dom {
     }
     /// A script cannot bring a frame into the document, because no frame is built.
     fn refuse_frames(&self, parent: u32, nodes: &[u32]) -> Answer<()> {
-        if self.root(parent) != DOCUMENT {
+        if !nodes.iter().any(|id| self.is_element(*id)) || self.root(parent) != DOCUMENT {
             return Ok(());
         }
         for &node in nodes {
