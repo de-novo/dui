@@ -23,6 +23,8 @@ mod observations;
     )
 )]
 mod playback;
+#[cfg(test)]
+mod samples;
 #[path = "bridge/stretch_proof.rs"]
 mod stretch_proof;
 #[path = "bridge/views.rs"]
@@ -350,3 +352,12 @@ mod mesh_proof;
 #[cfg(test)]
 #[path = "bridge/readers/proofs.rs"]
 mod reader_proofs;
+
+#[cfg(test)]
+fn converted_samples() -> serde_json::Value {
+    let result = android_proofs::call(
+        "adapters/native-map/offline-styles.mts#convertElements",
+        serde_json::json!([samples::elements()]),
+    );
+    samples::records(result.as_array().expect("converted samples"))
+}
