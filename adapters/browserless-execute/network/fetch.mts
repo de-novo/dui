@@ -187,7 +187,7 @@ function answerFetch(
   }
   const local = localRequestFile(absolute, fact);
   if (local) {
-    const response = responseFor(local);
+    const response = responseFor(local, absolute);
     network.answered.push({ url: absolute, type: "fetch", source: "local-file", file: local });
     return response;
   }
