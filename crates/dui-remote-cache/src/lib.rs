@@ -3,6 +3,8 @@
 //! `dui-built-css::remote` fetches and fills it. A program that only shows a saved run, such as
 //! the desktop window, reads it through this crate and links no network client.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 mod cache;
 mod policy;
 
@@ -19,6 +21,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// `Access-Control-Allow-Origin: *` response is origin-independent proof that a browser
 /// loads the resource.
 pub const DOCUMENT_ORIGIN: &str = "https://dui.local";
+
+/// The most bytes of an image that dui keeps.
+pub const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
 
 static OFFLINE: AtomicBool = AtomicBool::new(false);
 
@@ -144,4 +149,9 @@ pub fn held(raw_url: &str, max_bytes: u64, mode: RequestMode) -> Option<RemoteRe
     let url = normalize_url(raw_url).ok()?;
     check_url_policy(&url::Url::parse(&url).ok()?).ok()?;
     cached(cache_root()?.as_path(), &url, mode).filter(|hit| hit.bytes.len() as u64 <= max_bytes)
+}
+
+/// The bytes of an image of another site that the cache already holds.
+pub fn held_image(url: &str) -> Option<Vec<u8>> {
+    held(url, MAX_IMAGE_BYTES, RequestMode::NoCors).map(|image| image.bytes)
 }
