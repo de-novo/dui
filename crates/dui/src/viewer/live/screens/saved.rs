@@ -8,7 +8,8 @@ use crate::{
 };
 use std::time::{Duration, Instant};
 
-/// How long after a save a server may answer with the old text still.
+/// How long after a save, and after the first word of the server about it, the old text may still be
+/// answered.
 const SETTLES: Duration = Duration::from_secs(10);
 
 pub(super) const UNSURE: &str = "A file was saved. The server writes this page anew for each request, so dui cannot tell whether the picture is old. It is drawn again.";
@@ -33,10 +34,11 @@ impl Doubts {
     fn of(&self, inputs: &ServedInputs, began: Instant) -> Option<Variation> {
         let save = self.save.as_ref()?;
         let before = save.saved.before;
+        let heard = save.answered.map_or(before, |word| word.max(before));
         let counts = |variation: &Variation| match variation {
             Variation::Request => false,
-            Variation::Source => began < before + SETTLES,
-            Variation::Unknown => began < save.answered.map_or(before, |word| word.max(before)),
+            Variation::Source => began < heard + SETTLES,
+            Variation::Unknown => began < heard,
         };
         let documents = inputs.iter().filter(|(input, _)| input.is_document());
         let known = documents.filter_map(|(input, digest)| {

@@ -789,3 +789,34 @@ fn a_page_that_nobody_can_compare_is_drawn_once_after_the_first_word_of_the_serv
     );
     assert_eq!(read_at(5), "current");
 }
+
+#[test]
+fn a_page_that_read_the_old_text_during_a_long_build_is_drawn_again() {
+    let (mut screens, answers) = varied(Variation::Source, Variation::Request);
+    let start = Instant::now();
+    let after = |seconds: u64| start + Duration::from_secs(seconds);
+    let saved = Saved {
+        after: start,
+        before: after(1),
+    };
+    screens.saved("c", Some(saved), None, 3);
+    let mut read_at = |seconds: u64, word: Option<u64>| {
+        let document = ServedInput {
+            url: "/a".to_owned(),
+            destination: "document".to_owned(),
+        };
+        let mut drawn = outcome(Ok(()), &[]);
+        drawn.inputs = [(document, Some("1".to_owned()))].into();
+        drawn.began = after(seconds);
+        screens.finish("a", drawn, 4);
+        if let Some(word) = word {
+            screens.server_answered(after(word));
+        }
+        screens.compare("c", &answers, 5);
+        said(&screens, "a")
+    };
+    // Nobody has heard of the save yet, and it is long ago.
+    assert_eq!(read_at(12, None), "current");
+    assert_eq!(read_at(12, Some(15)), "loading");
+    assert_eq!(read_at(26, None), "current", "it differs by itself");
+}
