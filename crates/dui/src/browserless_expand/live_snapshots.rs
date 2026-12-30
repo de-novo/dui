@@ -1,17 +1,19 @@
 //! Owns answering geometry reads from the document at the moment of the read.
 
 use super::{
-    container_fixed_point::{ContainerFixedPointExpansion, expand_container_query_fixed_point},
+    container_fixed_point::{ContainerFixedPointExpansion, SeenContainers},
     executed_model::model_with_executed_root,
     execution_evidence::bind_executed_styles,
     measurement_feedback::{MeasurementViewport, measurement_feedback},
     model_queries::{element_style_value, literal_string},
     probe_context::ProbeContext,
     shadow_evidence::validate_shadow_boundaries,
+    step_times::{Step, StepTimes},
 };
+use crate::archive_text::FontSession;
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, time::Instant};
 
 // Report only bounded counts and CSS property names. The
 // underlying trace can contain selectors, node identities and source data.
@@ -206,13 +208,27 @@ pub(super) struct SnapshotBoxes {
     pub(super) shown_scripts: Option<BTreeSet<String>>,
 }
 
+/// What the layouts of one page after another leave behind.
+#[derive(Default)]
+pub(super) struct AnsweredPages {
+    pub(super) containers: SeenContainers,
+    /// How often they did each step, until somebody takes it.
+    pub(super) times: StepTimes,
+}
+
+/// What the layout of a page needs beside the page.
+pub(super) struct AnswerTools<'t, 'm> {
+    pub(super) fonts: &'t mut FontSession<'m>,
+    pub(super) pages: &'t mut AnsweredPages,
+}
+
 fn snapshot_feedback(
     snapshot: &Value,
     mut reads: Value,
     context: &ProbeContext,
     model: &SourceModel,
     routes: &SnapshotRoutes<'_>,
-    fonts: &mut crate::archive_text::FontSession<'_>,
+    tools: &mut AnswerTools<'_, '_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<SnapshotBoxes> {
     let (component, proof_url) = routes.resolve(snapshot)?;
@@ -237,6 +253,7 @@ fn snapshot_feedback(
     let width = f64::from(context.width);
     let height = f64::from(context.height);
     bind_executed_styles(&mut converted, component, snapshot, context);
+    let fonts = &mut *tools.fonts;
     // Nobody waits for the answer any more. The steps from here on take the most time.
     if context.is_cancelled() {
         return None;
@@ -244,8 +261,13 @@ fn snapshot_feedback(
     let ContainerFixedPointExpansion {
         mut expanded,
         layout,
+        mut times,
         ..
-    } = expand_container_query_fixed_point(fonts, &converted, options).ok()?;
+    } = tools
+        .pages
+        .containers
+        .expand(fonts, &converted, options)
+        .ok()?;
     // This snapshot is never published, so its nodes can be annotated in place.
     let before = layout.is_some().then(|| expanded.model.components.clone());
     if !reads["probeTexts"].is_array() {
@@ -268,6 +290,9 @@ fn snapshot_feedback(
     if reads["initialIntersection"] == true {
         reads["initialRem"] = json!(initial_intersection_rem(snapshot, &expanded.model, options));
     }
+    // Without a layout, or with other images in it, the answer needs one of its own.
+    let own_layout = layout.is_none() && !reads["probeTexts"].is_array();
+    let since = Instant::now();
     let measured = measurement_feedback(
         fonts,
         &mut reads,
@@ -281,10 +306,13 @@ fn snapshot_feedback(
         },
         Some(&expanded.report.built_css_cascade),
         layout,
-    )
-    .ok()?;
+    );
+    if own_layout {
+        times.add(Step::Layout, since);
+    }
+    tools.pages.times.take_in_answer(times);
     Some(SnapshotBoxes {
-        boxes: measured.answers,
+        boxes: measured.ok()?.answers,
         shown_scripts,
     })
 }
@@ -430,7 +458,7 @@ pub(super) fn snapshot_boxes(
     context: &ProbeContext,
     model: &SourceModel,
     routes: &SnapshotRoutes<'_>,
-    fonts: &mut crate::archive_text::FontSession<'_>,
+    tools: &mut AnswerTools<'_, '_>,
     options: &dui_expand::ExpandOptions,
     retry: Option<(&BTreeSet<String>, &mut RectangleTrace)>,
 ) -> Option<SnapshotBoxes> {
@@ -466,7 +494,7 @@ pub(super) fn snapshot_boxes(
         context,
         model,
         routes,
-        fonts,
+        tools,
         options,
     )?;
     if let Some((sites, trace)) = retry {
@@ -514,13 +542,13 @@ pub(super) fn measure_read_time(
     context: &ProbeContext,
     model: &SourceModel,
     routes: &SnapshotRoutes<'_>,
-    fonts: &mut crate::archive_text::FontSession<'_>,
+    tools: &mut AnswerTools<'_, '_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
     let path = request["xpath"].as_str()?;
     let reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
     let feedback =
-        snapshot_feedback(snapshot, reads, context, model, routes, fonts, options)?.boxes;
+        snapshot_feedback(snapshot, reads, context, model, routes, tools, options)?.boxes;
     let rect = feedback["boxes"].get(path)?;
     if rect["sizeOnly"] == true || rect["hidden"] == true {
         return None;

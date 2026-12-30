@@ -15,6 +15,9 @@ mod modals;
 mod open;
 mod overview;
 mod paint;
+mod preparing;
+#[cfg(test)]
+mod preparing_tests;
 mod rail;
 #[cfg(test)]
 mod save_frames_tests;
@@ -104,7 +107,9 @@ pub struct DuiDesktopView {
     canvas_diff_enabled: bool,
     // Model-painted cards (#1611): run models and laid-out cards, cached per viewport.
     run_models: BTreeMap<String, RunModel>,
-    model_cards: BTreeMap<(String, String, u32, u32), CardModel>,
+    model_cards: BTreeMap<preparing::CardKey, CardModel>,
+    /// The models and cards that are not there yet.
+    preparing: preparing::Preparing,
     /// The run whose screens come from the developer's running server (`--live`).
     live: Option<live::Live>,
     // The window's text system, which lays out every card and shares its fonts.
@@ -227,17 +232,21 @@ impl Render for DuiDesktopView {
         if self.card_scale != window.scale_factor() {
             self.card_scale = window.scale_factor();
             self.model_cards.clear();
+            self.preparing.start_anew();
             if let Some(live) = &mut self.live {
                 live.forget_cards();
             }
         }
         self.begin_live_frame(cx);
         self.travel.begin_frame();
+        self.preparing.begin_frame();
         let p = self.pal();
         self.fit_window(window);
         self.fit_title(cx);
         let title_bar = self.render_title_bar(cx);
         let body = self.render_body(cx);
+        self.prepare_cards(window, cx);
+        let waiting = self.waiting_line();
         let picker = self.picker_open.then(|| self.render_work_picker_modal(cx));
         let options = self.options_open.then(|| self.render_map_options_modal(cx));
         div()
@@ -252,6 +261,7 @@ impl Render for DuiDesktopView {
             .text_color(p.foreground)
             .child(title_bar)
             .child(body)
+            .children(waiting)
             .children(picker)
             .children(options)
     }

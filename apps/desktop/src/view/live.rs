@@ -544,10 +544,10 @@ mod tests {
                 view.live = Some(Live::new(runs.remove(0)));
                 live::follow(source, window, cx);
             });
-            // The first frame reads the archived models, which name the screen.
-            window.render_frame(cx);
         })
-        .expect("frame");
+        .expect("window");
+        // The archived models name the screen.
+        snapshot::settle(&mut cx, handle, &view).expect("cards");
         cx.advance_clock(Duration::from_millis(200));
         cx.run_until_parked();
         Followed {

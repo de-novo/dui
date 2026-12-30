@@ -5,7 +5,7 @@ import type { HostObserver, HostRecord } from "../browserless-execute/host/obser
 import { define, window } from "../browserless-execute/host/sandbox.mjs";
 import { readRange } from "../browserless-execute/fonts/font-handles.mts";
 import type { Source } from "../browserless-execute/fonts/font-descriptors.mts";
-import { fontGrammars, rules } from "../browserless-execute/worker-rules.mts";
+import { fontGrammars, observers, rules } from "../browserless-execute/worker-rules.mts";
 import { enqueueVirtualTask } from "../browserless-execute/time/timer-arguments.mts";
 import type { SelectedMedia } from "../browserless-execute/style/window-facts/media-answers.mts";
 import {
@@ -80,6 +80,13 @@ export {
   nothing as installObservers,
   nothing as installRangeInput,
 };
+/** `host/attributes`: all names and values in one call, without an object for each attribute. */
+export function attributeValues(node: Element) {
+  const values: Record<string, string> = {};
+  const all = current().call("attributes", [current().handle(node)!]) as string[];
+  for (let at = 0; at < all.length; at += 2) values[all[at]] = all[at + 1];
+  return values;
+}
 export function installFocusFixup() {
   hooks.focusLost = () => void rules.dui_focus_schedule(1);
 }
@@ -94,6 +101,14 @@ export function installFrames() {
   }
   define("Worker", Worker);
 }
+const OPTIONS = {
+  attributes: observers.ATTRIBUTES,
+  attributeOldValue: observers.ATTRIBUTE_OLD,
+  characterData: observers.CHARACTER_DATA,
+  characterDataOldValue: observers.CHARACTER_OLD,
+  childList: observers.CHILD_LIST,
+  subtree: observers.SUBTREE,
+};
 /** An observer of the worker itself. The page cannot replace its methods. */
 export function hostObserver(
   _page: object,
@@ -110,7 +125,16 @@ export function hostObserver(
   });
   return Object.defineProperties(observer, {
     disconnect: own("disconnect"),
-    observe: own("observe"),
+    observe: {
+      value(target: Node, options: MutationObserverInit) {
+        const names = options.attributeFilter;
+        let flags: number = names ? observers.ATTRIBUTE_FILTER : 0;
+        for (const name of Object.keys(OPTIONS) as (keyof typeof OPTIONS)[]) {
+          if (options[name]) flags |= OPTIONS[name];
+        }
+        page.call("watch", [handle, page.handle(target)!, flags], names && new List(names, true));
+      },
+    },
     takeRecords: { value: take },
   });
 }
