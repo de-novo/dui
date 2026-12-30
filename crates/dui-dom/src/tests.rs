@@ -304,6 +304,9 @@ fn the_history_keeps_its_states() {
 fn an_api_that_is_not_built_has_no_number() {
     start("");
     assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));
+    let number = |name| members::find("Element", name).map(|at| format!("{at:?}"));
+    assert_ne!(number("innerHTML"), number("innerHTML="));
+    assert!(members::find("Element", "localName=").is_err());
     let error = members::find("Document", "createRange").expect_err("no function");
     assert_eq!(error, "the Rust DOM has no Document.createRange");
 }
@@ -935,48 +938,6 @@ fn the_rules_that_a_script_changed_live_and_end_with_their_sheet() {
 }
 
 #[test]
-fn a_script_changes_the_media_of_a_rule() {
-    start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
-    let object = |id: u32, name: &str| get(id, name).object().expect("an object");
-    let sheet = object(query("style + style"), "sheet");
-    let rules = object(sheet, "cssRules");
-    let rule = lists::at(rules, 0).expect("a rule").object().expect("one");
-    let media = object(rule, "media");
-    let change = |name: &str, medium: &str| call(media, name, &[medium.into()]);
-    change("appendMedium", "PRINT").expect("a new one");
-    change("appendMedium", "print").expect("no change");
-    change("appendMedium", "a, b").expect("no change for two");
-    assert_eq!(get(media, "mediaText"), "(hover: hover), print".into());
-    assert_eq!(lists::at(media, 1), Ok("print".into()));
-    change("deleteMedium", "(hover:hover)").expect("one less");
-    assert_eq!(lists::length(media), Ok(1));
-    let error = change("deleteMedium", "tv").expect_err("no such medium");
-    assert!(error.starts_with("NotFoundError"), "{error}");
-    set(media, "mediaText", "screen, (hover)".into());
-    let text = get(rule, "cssText");
-    assert_eq!(
-        text,
-        "@media screen, (hover) {\n  p { color: red; }\n}".into()
-    );
-    // The first sheet has the list of its element, and its attribute would stay as it was.
-    let whole = object(object(query("style"), "sheet"), "media");
-    assert_eq!(get(whole, "mediaText"), "print".into());
-    let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
-    assert!(error.contains("MediaList of a whole sheet"), "{error}");
-}
-
-#[test]
-fn resting_pages_have_no_transition_animation_or_mask() {
-    has_style(
-        "::view-transition-old(root), ::view-transition-new(*) {animation-name: fade}",
-        "<div id=a>",
-        "animation-name mask",
-        &["none", "none"],
-    );
-    assert!(styles("#a {mask-image:url(a.svg)}", "<div id=a>", "#a", "mask")[0].is_err());
-}
-
-#[test]
 fn email_validity_is_live_across_mode_changes_and_reset() {
     start("<form><input required type=email multiple value=' a@b , c@d '></form>");
     let input = query("input");
@@ -1018,4 +979,45 @@ fn scroll_offsets_belong_to_one_element_and_are_not_cloned() {
     assert_eq!(get(el, "scrollTop"), Value::Number(33.5));
     assert_eq!(get(el, "scrollLeft"), Value::Number(-2.5));
     assert_eq!(get(query("html"), "scrollLeft"), Value::Number(0.0));
+}
+
+#[test]
+fn a_script_changes_the_media_of_a_rule() {
+    start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
+    let object = |id: u32, name: &str| get(id, name).object().expect("an object");
+    let sheet = object(query("style + style"), "sheet");
+    let rules = object(sheet, "cssRules");
+    let rule = lists::at(rules, 0).expect("a rule").object().expect("one");
+    let media = object(rule, "media");
+    let change = |name: &str, medium: &str| call(media, name, &[medium.into()]);
+    change("appendMedium", "PRINT").expect("a new one");
+    change("appendMedium", "print").expect("no change");
+    change("appendMedium", "a, b").expect("no change for two");
+    assert_eq!(get(media, "mediaText"), "(hover: hover), print".into());
+    assert_eq!(lists::at(media, 1), Ok("print".into()));
+    change("deleteMedium", "(hover:hover)").expect("one less");
+    assert_eq!(lists::length(media), Ok(1));
+    let error = change("deleteMedium", "tv").expect_err("no such medium");
+    assert!(error.starts_with("NotFoundError"), "{error}");
+    set(media, "mediaText", "screen, (hover)".into());
+    let text = get(rule, "cssText");
+    assert_eq!(
+        text,
+        "@media screen, (hover) {\n  p { color: red; }\n}".into()
+    );
+    // The first sheet has the list of its element, and its attribute would stay as it was.
+    let whole = object(object(query("style"), "sheet"), "media");
+    assert_eq!(get(whole, "mediaText"), "print".into());
+    let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
+    assert!(error.contains("MediaList of a whole sheet"), "{error}");
+}
+#[test]
+fn resting_pages_have_no_transition_animation_or_mask() {
+    has_style(
+        "::view-transition-old(root), ::view-transition-new(*) {animation-name: fade}",
+        "<div id=a>",
+        "animation-name mask",
+        &["none", "none"],
+    );
+    assert!(styles("#a {mask-image:url(a.svg)}", "<div id=a>", "#a", "mask")[0].is_err());
 }
