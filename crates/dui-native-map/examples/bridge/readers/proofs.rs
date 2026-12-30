@@ -56,9 +56,9 @@ fn argument_names_reject_lists_and_unknown_fields() {
 #[test]
 fn a_callback_result_covers_each_item_or_names_what_is_missing() {
     let read = |value: V| json!([{"path":"first","value":0},{"path":"size(_:)","value":value}]);
-    let context = |rule: V, value: V, axis: V| json!([{"rule":rule,"read":read(value),"near":returns("near",axis),"like":returns("like",json!("fact"))}]);
+    let context = |rule: V, value: V, axis: V| json!([["callback"],{"rule":rule,"read":read(value),"near":returns("near",axis),"like":returns("like",json!("fact"))}]);
     let each = json!({"each":"cell","gives":{"vertical":"height"}});
-    let callback = "@readers.callback";
+    let callback = "@around.callbacks";
     let rows = run(vec![
         call(callback, context(each.clone(), json!("source"), V::Null)),
         call(

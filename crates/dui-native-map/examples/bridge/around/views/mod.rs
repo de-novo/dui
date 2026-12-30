@@ -1,6 +1,8 @@
 //! Apple view rules. A plan asks for one surrounding fact at a time, and each
 //! callback runs once, in the order of the requests.
 use super::*;
+pub(super) mod choices;
+mod written;
 fn request(fields: Js) -> Outcome {
     native(object([(
         "observation",
@@ -27,7 +29,7 @@ pub(super) fn plan(family: Js, input: Js, context: Js, fill: &mut Option<Js>) ->
         if !truth(slot) {
             return Ok(result);
         }
-        let key = enter("lookup_key", &[rule, result])?;
+        let key = written::asked_key(rule, result);
         let value = if result.is("op", "near") {
             let value = single(near, key)?;
             match fill {
@@ -56,11 +58,8 @@ pub(super) fn plan(family: Js, input: Js, context: Js, fill: &mut Option<Js>) ->
 fn writes(rows: Js, like: Js) -> Outcome {
     let gives = array();
     for row in entries(rows) {
-        let written = invoke(like, row);
-        if written.yes("failed") {
-            return Err(written);
-        }
-        append(gives, written.field("value"))
+        let row: Vec<_> = entries(row).collect();
+        append(gives, callback(like, &row)?)
     }
     Ok(object([("gives", gives)]))
 }
@@ -77,12 +76,12 @@ fn view(action: Js, index: Js, context: Js) -> Outcome {
     } else {
         get(read, index)
     };
-    let input = enter("view_input", &[action, fact])?;
+    let input = written::input(action, fact);
     let out = plan(text("view"), input, context, &mut None)?;
     if out.yes("take") {
         single(take, get(rule, out.field("take")))?;
     }
-    let rows = live::projection(out, rule, input.field("value"));
+    let rows = written::projection(out, rule, input.field("value"));
     if rows == NONE {
         return Ok(fresh());
     }
@@ -93,7 +92,7 @@ fn stroke(action: Js, foreground: Js, context: Js) -> Outcome {
     let source = member(at(context.field("read"), 0), "value")?;
     let take = context.field("take");
     let like = context.field("like");
-    let args = live::stroke_args(source);
+    let args = written::stroke_args(source);
     let mut fill = Some(NONE);
     let input = object([("action", action), ("value", args)]);
     let out = plan(text("view"), input, context, &mut fill)?;
@@ -102,7 +101,7 @@ fn stroke(action: Js, foreground: Js, context: Js) -> Outcome {
     }
     let fill = fill.unwrap_or(NONE);
     writes(
-        live::stroke(out, rule, source, args, fill, foreground),
+        written::stroke(out, rule, source, args, fill, foreground),
         like,
     )
 }
@@ -110,7 +109,7 @@ fn effects(context: Js) -> Outcome {
     let rule = context.field("rule");
     let fact = at(context.field("read"), 0);
     let like = context.field("like");
-    let result = enter("effects", &[member(fact, "value")?.field("result")])?;
+    let result = member(fact, "value")?.field("result").unwrapped();
     if !is_array(result) {
         let path = js_string(fact.field("path"));
         return Err(missing(ask("absent", [("path", path)])?));
@@ -175,7 +174,7 @@ pub(super) fn tables() -> Outcome {
     set(views, text("screenEdges"), bind("views.edges", NONE));
     set(views, text("hiddenInStack"), bind("views.stack", NONE));
     let strokes = fresh();
-    let foreground = enter("current_color", &[])?;
+    let foreground = wrap(text("currentcolor"));
     for name in entries(rules.field("strokes")) {
         let held = list(&[name, foreground]);
         set(strokes, name, bind("views.stroke", held))
@@ -192,6 +191,9 @@ pub(super) fn tables() -> Outcome {
     ]))
 }
 pub(super) fn apply(name: &str, held: Js, context: Js) -> Outcome {
+    if let Some(choice) = name.strip_prefix("choose.") {
+        return choices::apply(choice, context);
+    }
     match name {
         "tables" => tables(),
         "view" => view(at(held, 0), at(held, 1), context),
@@ -200,10 +202,10 @@ pub(super) fn apply(name: &str, held: Js, context: Js) -> Outcome {
         "edges" => screen_edges(context),
         "stack" => hidden_in_stack(context),
         "bolder" => {
-            let rule = enter("project_weight", &[context.field("rule")])?;
+            let rule = written::weight(context.field("rule"));
             let context = spread(context, object([("rule", rule)]));
             view(text("bolderText"), held, context)
         }
-        _ => Err(failure("Error", text("Unknown view rule"))),
+        _ => Err(builtins::failure("Error", "Unknown view rule")),
     }
 }

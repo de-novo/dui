@@ -11,7 +11,7 @@ fn setters(facts: Js) -> Outcome {
     let input = array();
     for fact in entries(facts) {
         if !fact.is("platform", "GTK") || fact.yes("dropped") {
-            append(input, Js(4));
+            append(input, builtins::nil());
             continue;
         }
         let row = fresh();
@@ -47,8 +47,8 @@ fn bundle(fact: Js) -> bool {
     fact.is("platform", "GTK")
         && !fact.yes("problem")
         && fact.field("unit") == NONE
-        && apply_one(port("bundle"), add(text("GTK/"), fact.field("path")))
-            .is("type", "GTK/TextTag")
+        && operation("plans.bundle", &[add(text("GTK/"), fact.field("path"))])
+            .is_ok_and(|bundle| bundle.is("type", "GTK/TextTag"))
 }
 fn members(facts: Js) -> Outcome {
     if !entries(facts).any(bundle) {
@@ -60,7 +60,7 @@ fn members(facts: Js) -> Outcome {
             append(explicit, fact);
             continue;
         }
-        let expanded = single(port("expandBundles"), list(&[fact]))?;
+        let expanded = operation("plans.expandBundles", &[list(&[fact])])?;
         if entries(expanded).any(|row| equal(row.field("path"), fact.field("path"))) {
             append(explicit, fact);
             continue;
@@ -84,6 +84,9 @@ fn members(facts: Js) -> Outcome {
 }
 pub(super) fn apply(input: Js) -> Outcome {
     let facts = members(setters(input)?)?;
+    let paths = builtins::lasting("GTK enums", || {
+        placement("gtk", text("enumPaths"), builtins::nil())
+    })?;
     let selected = array();
     let indices = array();
     for i in 0..length(facts) {
@@ -91,7 +94,7 @@ pub(super) fn apply(input: Js) -> Outcome {
         if !fact.is("platform", "GTK") || fact.yes("problem") || fact.field("value") == NONE {
             continue;
         }
-        if truth(single(port("enumPath"), fact.field("path"))?) {
+        if includes(paths, fact.field("path")) {
             append(indices, numeric(f64::from(i)));
             append(
                 selected,
@@ -111,7 +114,7 @@ pub(super) fn apply(input: Js) -> Outcome {
         let v = at(values, i);
         if !null(v) {
             let key = at(indices, i);
-            set(out, key, spread(get(facts, key), wrap(v)))
+            define(out, key, spread(get(facts, key), wrap(v)))
         }
     }
     Ok(out)

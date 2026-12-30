@@ -1,11 +1,13 @@
 //! Preserve first-seen constraint target and guide identity, including objects
 //! with equal serializations. Resolution uses the existing edge planner.
 use super::*;
-fn resolve(op: &str, input: Js) -> Js {
-    apply_pair(
-        port("place"),
-        object([("gtk", text("edges"))]),
-        spread(object([("op", text(op))]), input),
+fn resolve(op: &str, input: Js) -> Outcome {
+    operation(
+        "readers.place",
+        &[
+            object([("gtk", text("edges"))]),
+            spread(object([("op", text(op))]), input),
+        ],
     )
 }
 fn group(groups: &mut Vec<(Js, Js)>, key: Js, make: fn() -> Js) -> Js {
@@ -19,16 +21,16 @@ fn group(groups: &mut Vec<(Js, Js)>, key: Js, make: fn() -> Js) -> Js {
     groups.push((key, out));
     out
 }
-fn anchors() -> Js {
+fn anchors(c: Context) -> Outcome {
     let mut whole = NONE;
     let (fields, owners, neighbors) = (fresh(), array(), fresh());
-    for fact in entries(field("read")) {
+    for fact in entries(c.field("read")) {
         let key = last_name(fact.field("path"));
         let value = fact.field("value");
         if equal(key, text("anchors")) {
             whole = value
         } else {
-            define(fields, key, fallback(value.field("value"), value))
+            define(fields, key, or(value.field("value"), value))
         }
         if fact.field("owner") != NONE {
             append(owners, fact.field("owner"))
@@ -44,7 +46,7 @@ fn anchors() -> Js {
         set(
             neighbors,
             text(k),
-            apply_one(field("near"), text(&format!("anchors.{k}"))),
+            single(c.field("near"), text(&format!("anchors.{k}")))?,
         )
     }
     let result = resolve(
@@ -54,33 +56,36 @@ fn anchors() -> Js {
             ("fields", spread(whole, fields)),
             ("near", neighbors),
         ]),
-    );
+    )?;
     for name in entries(result.field("take")) {
-        apply_one(field("take"), name);
+        single(c.field("take"), name)?;
     }
-    before(spread(first(), object([("model", result.field("model"))])))
+    before(spread(
+        c.first(),
+        object([("model", result.field("model"))]),
+    ))
 }
-pub(super) fn apply(k: &str) -> Js {
+pub(super) fn apply(k: &str, c: Context) -> Outcome {
     if k == "anchors" {
-        return anchors();
+        return anchors(c);
     }
     let mut objects = Vec::new();
-    for fact in entries(field("read")) {
+    for fact in entries(c.field("read")) {
         let value = fact.field("value");
         let out = group(&mut objects, fact.field("on"), fresh_object);
         define(
             out,
             last_name(fact.field("path")),
-            fallback(value.field("value"), value),
+            or(value.field("value"), value),
         )
     }
     let rows = array();
     if k == "guides" {
         for (on, fields) in objects {
-            let model = resolve(k, object([("fields", fields)]));
+            let model = resolve(k, object([("fields", fields)]))?;
             append(
                 rows,
-                spread(first(), object([("on", on), ("model", model)])),
+                spread(c.first(), object([("on", on), ("model", model)])),
             )
         }
     } else {
@@ -92,18 +97,18 @@ pub(super) fn apply(k: &str) -> Js {
             )
         }
         for (target, fields) in targets {
-            let result = resolve(k, object([("target", target), ("fields", fields)]));
+            let result = resolve(k, object([("target", target), ("fields", fields)]))?;
             let on = if result.yes("parent") { NONE } else { target };
             append(
                 rows,
                 spread(
-                    first(),
+                    c.first(),
                     object([("on", on), ("model", result.field("model"))]),
                 ),
             )
         }
     }
-    object([("gives", rows)])
+    Ok(object([("gives", rows)]))
 }
 fn fresh_array() -> Js {
     array()

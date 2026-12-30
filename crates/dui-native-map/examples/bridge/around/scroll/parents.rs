@@ -2,17 +2,13 @@
 //! decisions keyed by the original fact objects.
 use super::*;
 
-#[unsafe(no_mangle)]
-pub extern "C" fn parent_view() -> u32 {
-    result(run_parent(&string_value(Js(1)), Js(2)))
-}
 fn child(i: u32) -> Js {
     text(&format!("child-{}", i + 1))
 }
 fn column(i: u32) -> Js {
     text(&format!("column-{}", i + 1))
 }
-fn run_parent(name: &str, c: Js) -> Outcome {
+pub(super) fn run(name: &str, c: Js) -> Outcome {
     let rule = c.field("rule");
     let facts = c.field("facts");
     let read = c.field("read");
@@ -20,10 +16,9 @@ fn run_parent(name: &str, c: Js) -> Outcome {
     let given = |key: &str| call(c.field("given"), &[text(key)]);
     let around = |key: &str, why: &str| call(c.field("around"), &[rule.field(key), text(why)]);
     let measure = |key: &str, why: &str| number(around(key, why)?, rule.field(key));
-    let select = |kind: &str, value: Js| call(Js(3), &[text(kind), value]);
+    let select = |kind: &str, value: Js| selection("parent", text(kind), value);
     let path = || rule.field("gives");
     let rows = array();
-    let change = |kind: &str, items: Js, shares: Js| call(Js(5), &[text(kind), items, shares]);
     let weights = || {
         let out = array();
         for fact in each(facts) {
@@ -44,7 +39,7 @@ fn run_parent(name: &str, c: Js) -> Outcome {
         "tableColumns" => {
             let cols = |key: Js| -> Outcome {
                 let v = call(c.field("given"), &[key])?;
-                Ok(or(call(Js(4), &[v])?, array()))
+                Ok(or(columns(v), array()))
             };
             let hidden = select("columns", cols(text("collapseColumns"))?)?;
             let skip = |i: u32| each(hidden).any(|k| equal(k, numeric(f64::from(i))));
@@ -111,7 +106,7 @@ fn run_parent(name: &str, c: Js) -> Outcome {
                 return Ok(fresh());
             }
             let children = around("children", "the places and margins of the children")?;
-            let input = call(Js(7), &[children, NONE, NONE])?;
+            let input = children_of(children, NONE, NONE)?;
             let margins = select("margins", input)?;
             for i in 0..length(margins) {
                 let row = at(margins, i);
@@ -150,7 +145,7 @@ fn run_parent(name: &str, c: Js) -> Outcome {
                 ("weight", text(weight)),
                 ("size", text(size)),
             ]);
-            let list = call(Js(7), &[children, spec, facts])?;
+            let list = children_of(children, spec, facts)?;
             let ordered = each(read)
                 .rev()
                 .find(|f| string_value(f.field("path")).rsplit('.').next() == Some(order))
@@ -169,7 +164,7 @@ fn run_parent(name: &str, c: Js) -> Outcome {
                 ]),
             )?;
             if !truth(places) || length(places) == 0 {
-                return Err(object([("invalidLength", boolean(true))]));
+                return Err(no_length());
             }
             for i in 0..length(places) {
                 for (key, suffix) in [("place", place), ("extent", extent)] {
@@ -189,7 +184,7 @@ fn run_parent(name: &str, c: Js) -> Outcome {
             if !truth(shares) {
                 return Ok(fresh());
             }
-            return Ok(object([("change", change("weight", weights, shares)?)]));
+            return Ok(object([("change", change("weight", weights, shares))]));
         }
         "largestChild" => {
             if !equal(given("measureWithLargestChild")?, boolean(true)) {
@@ -228,7 +223,7 @@ fn run_parent(name: &str, c: Js) -> Outcome {
                     like(&[
                         path().field(key),
                         number(size.field(key), text(key))?,
-                        Js(6),
+                        unit_dp(),
                     ])?,
                 )
             }
@@ -266,7 +261,7 @@ fn run_parent(name: &str, c: Js) -> Outcome {
             }
             return Ok(object([
                 ("gives", rows),
-                ("change", change("gravity", rule, NONE)?),
+                ("change", change("gravity", rule, NONE)),
             ]));
         }
         "goneSibling" => {
@@ -300,7 +295,7 @@ fn run_parent(name: &str, c: Js) -> Outcome {
             }
             return Ok(object([
                 ("gives", rows),
-                ("change", change("sibling", facts, replaced)?),
+                ("change", change("sibling", facts, replaced)),
             ]));
         }
         _ => return Err(missing("Unknown parent placement")),
@@ -308,15 +303,14 @@ fn run_parent(name: &str, c: Js) -> Outcome {
     Ok(object([("gives", rows)]))
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn change_parent() -> u32 {
-    let (mode, entries, values, fact) = (Js(1), Js(2), Js(3), Js(4));
+/// What such a change makes of one fact.
+pub(super) fn changed(mode: Js, entries: Js, values: Js, fact: Js) -> Js {
     if equal(mode, text("weight")) {
         let Some(i) = (0..length(entries))
             .rev()
             .find(|&i| equal(at(entries, i), fact))
         else {
-            return fact.0;
+            return fact;
         };
         let value = or(at(values, i), numeric(f64::NAN));
         let out = copy(fact);
@@ -325,7 +319,7 @@ pub extern "C" fn change_parent() -> u32 {
         set(out, text("model"), extra.field("model"));
         set(out, text("path"), text("model"));
         set(out, text("value"), NONE);
-        return out.0;
+        return out;
     }
     let drop = if equal(mode, text("gravity")) {
         equal(fact.field("path"), entries.field("gravity"))
@@ -333,20 +327,22 @@ pub extern "C" fn change_parent() -> u32 {
         each(values).any(|edge| equal(get(entries, edge.field("at")), fact))
     };
     if drop {
-        spread(fact, object([("dropped", boolean(true))])).0
+        spread(fact, object([("dropped", boolean(true))]))
     } else {
-        fact.0
+        fact
     }
 }
 
-// JS map supplies each present child and its original index. This preserves
-// sparse arrays and rejects invalid collections before reading any child.
-#[unsafe(no_mangle)]
-pub extern "C" fn parent_child() -> u32 {
-    let (item, index, spec, facts) = (Js(1), Js(2), Js(3), Js(4));
+/// The children, each with its place in the list.
+fn children_of(children: Js, spec: Js, facts: Js) -> Outcome {
+    mapped(children, "children", "map", |place, child| {
+        measured_child(child, place, spec, facts)
+    })
+}
+fn measured_child(item: Js, index: u32, spec: Js, facts: Js) -> Outcome {
     if equal(spec, NONE) {
         let input = object([
-            ("column", strict_get(item, text("column"))),
+            ("column", member(item, "column")?),
             ("row", item.field("row")),
         ]);
         for key in ["left", "right", "top", "bottom"] {
@@ -357,26 +353,22 @@ pub extern "C" fn parent_child() -> u32 {
                 if is_object(v) { v.field("value") } else { v },
             );
         }
-        return input.0;
+        return Ok(input);
     }
-    let from = strict_get(item, spec.field("axis"));
+    let from = member(item, &string_value(spec.field("axis")))?;
     let span = or(get(item, spec.field("span")), numeric(1.));
     let key = spec.field("size");
-    let size = match number(get(item, key), key) {
-        Ok(v) => v,
-        Err(e) => return e.0,
-    };
+    let size = number(get(item, key), key)?;
     let suffix = string_value(spec.field("weight"));
-    let on = child(as_number(index) as u32);
+    let on = child(index);
     let own = each(facts)
         .rev()
         .find(|f| string_value(f.field("path")).ends_with(&suffix) && equal(f.field("on"), on))
         .unwrap_or(NONE);
-    object([
+    Ok(object([
         ("from", from),
         ("span", span),
         ("size", size),
         ("weight", or(own.field("value"), numeric(0.))),
-    ])
-    .0
+    ]))
 }
