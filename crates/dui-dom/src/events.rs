@@ -88,6 +88,15 @@ impl Event {
     }
 }
 
+/// One object that hears of an event.
+struct Step {
+    object: u32,
+    /// The target as this object sees it, if it is a new one.
+    target: Option<u32>,
+    /// What it sees of the other element, which had the focus or the pointer.
+    other: Option<u32>,
+}
+
 const CAPTURING: usize = 1;
 const AT_TARGET: usize = 2;
 const BUBBLING: usize = 3;
@@ -211,16 +220,66 @@ impl Dom {
             _ => illegal(),
         }
     }
-    /// The objects that an event at this target reaches, from the inside out.
-    fn path(&self, target: u32, event: &str) -> Vec<u32> {
+    /// The objects that an event at this target reaches, from the inside out (DOM standard,
+    /// "dispatch"). Empty if the event stays inside of a shadow tree that neither side sees into.
+    fn path(&self, target: u32, event: &Event, other: Option<u32>) -> Vec<Step> {
+        let see = |from: u32| other.map(|other| self.seen_from(other, from));
+        let first = Step {
+            object: target,
+            target: Some(target),
+            other: see(target),
+        };
         if !matches!(self.object(target), Some(Object::Node(_))) {
-            return vec![target];
+            return vec![first];
         }
-        let mut path: Vec<_> = self.ancestors(target).collect();
-        if path.last() == Some(&DOCUMENT) && event != "load" {
-            path.push(WINDOW);
+        if first.other == Some(target) && other != Some(target) {
+            return Vec::new();
+        }
+        let root = self.root(target);
+        let mut path = vec![first];
+        let (mut at, mut seen, mut near) = (target, target, see(target));
+        loop {
+            let slot = self.assigned_slot(at);
+            let inside = slot.or_else(|| self.parent(at));
+            let next = inside.or_else(|| self.host(at).filter(|_| event.composed || at != root));
+            let Some(next) = next else { break };
+            // Inside of one tree everybody sees the same.
+            let mut new = None;
+            if inside.is_none() {
+                new = Some(self.seen_from(seen, next)).filter(|own| *own != seen);
+            }
+            if slot.is_some() || inside.is_none() {
+                near = see(next);
+            }
+            if new.is_some() && near == new {
+                break;
+            }
+            (at, seen) = (next, new.unwrap_or(seen));
+            path.push(Step {
+                object: next,
+                target: new,
+                other: near,
+            });
+        }
+        if at == DOCUMENT && event.kind != "load" {
+            path.push(Step {
+                object: WINDOW,
+                target: None,
+                other: see(DOCUMENT),
+            });
         }
         path
+    }
+    /// What a page may see of the path at the object that hears of the event now.
+    fn composed_path(&self, id: u32) -> Answer {
+        let event = self.event_of(id)?;
+        let mut path = event.path.clone();
+        if let Some(current) = event.current.filter(|id| self.node(*id).is_ok()) {
+            path.retain(|id| self.is_open_to(*id, current));
+        } else if event.current.is_some() {
+            path.retain(|id| self.is_open_to(*id, DOCUMENT));
+        }
+        Ok(Value::Objects(path))
     }
 }
 
@@ -439,9 +498,10 @@ pub fn listened(this: u32) -> Answer {
 }
 
 /// Calls the listeners of one object for one phase.
-fn deliver(this: u32, id: u32, phase: usize, capture: bool) -> Answer<()> {
+fn deliver(this: u32, id: u32, phase: usize, capture: bool, seen: Seen) -> Answer<()> {
     let listeners: Vec<_> = dom(|dom| {
         let event = dom.event_mut(id)?;
+        event.see(seen);
         if event.stopped {
             return Ok::<_, String>(Vec::new());
         }
@@ -502,11 +562,33 @@ fn deliver(this: u32, id: u32, phase: usize, capture: bool) -> Answer<()> {
     Ok(())
 }
 
+/// The target and the related target of an event, as an object sees them.
+type Seen = (Option<u32>, Option<u32>);
+/// The field with the other element, in the two interfaces that have one.
+fn related(interface: &str) -> Option<usize> {
+    let mut all = ["FocusEvent", "MouseEvent"].into_iter();
+    let own = all.find(|own| inherits(interface, own))?;
+    position(own, "relatedTarget")
+}
+impl Event {
+    fn other(&self) -> Option<u32> {
+        self.fields.get(&related(self.interface)?)?.object()
+    }
+    fn see(&mut self, (target, other): Seen) {
+        self.target = target;
+        if self.other().is_some()
+            && let Some(field) = related(self.interface)
+        {
+            self.fields.insert(field, other.into());
+        }
+    }
+}
+
 /// Sends an event to a target. True unless a listener canceled it.
 pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
-    let (path, bubbles, is_click) = dom(|dom| {
-        let kind = dom.event_of(id)?.kind.clone();
-        let path = dom.path(target, &kind);
+    let (steps, bubbles, is_click) = dom(|dom| {
+        let event = dom.event_of(id)?;
+        let steps = dom.path(target, event, event.other());
         let event = dom.event_mut(id)?;
         if event.dispatched || event.unnamed {
             return Err(
@@ -514,11 +596,11 @@ pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
             );
         }
         (event.dispatched, event.trusted) = (true, trusted);
-        event.target = Some(target);
-        event.path.clone_from(&path);
-        let is_click = kind == "click" && inherits(event.interface, "MouseEvent");
-        Ok::<_, String>((path, event.bubbles, is_click))
+        event.path = steps.iter().map(|step| step.object).collect();
+        let is_click = event.kind == "click" && inherits(event.interface, "MouseEvent");
+        Ok::<_, String>((steps, event.bubbles, is_click))
     })?;
+    let path: Vec<_> = steps.iter().map(|step| step.object).collect();
     let active = is_click
         .then(|| dom(|dom| dom.activated(&path, bubbles)))
         .flatten();
@@ -528,13 +610,20 @@ pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
     };
     let outer = dom(|dom| dom.event.replace(id));
     let run = || {
-        for this in path.iter().skip(1).rev() {
-            deliver(*this, id, CAPTURING, true)?;
+        let mut targets = Vec::new();
+        let mut last = None;
+        for step in &steps {
+            last = step.target.or(last);
+            targets.push(last);
         }
-        deliver(path[0], id, AT_TARGET, true)?;
-        deliver(path[0], id, AT_TARGET, false)?;
-        for this in path.iter().skip(1).filter(|_| bubbles) {
-            deliver(*this, id, BUBBLING, false)?;
+        let all = || steps.iter().zip(&targets);
+        for (step, target) in all().rev() {
+            let phase = step.target.map_or(CAPTURING, |_| AT_TARGET);
+            deliver(step.object, id, phase, true, (*target, step.other))?;
+        }
+        for (step, target) in all().filter(|(step, _)| bubbles || step.target.is_some()) {
+            let phase = step.target.map_or(BUBBLING, |_| AT_TARGET);
+            deliver(step.object, id, phase, false, (*target, step.other))?;
         }
         Ok::<_, String>(())
     };
@@ -548,6 +637,18 @@ pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
         Ok::<_, String>(event.canceled)
     })?;
     ran?;
+    // Outside of its tree nobody gets hold of what is in a shadow tree.
+    let last = steps
+        .iter()
+        .rev()
+        .find_map(|step| step.target.map(|target| (target, step.other)));
+    let hidden = dom(|dom| {
+        let mut own = last
+            .into_iter()
+            .flat_map(|(target, other)| [Some(target), other])
+            .flatten();
+        own.any(|id| dom.node(id).is_ok() && dom.host(dom.root(id)).is_some())
+    });
     match (active, before) {
         (Some(active), _) if !canceled => host()?.activate(active, id)?,
         (_, Some(before)) => dom(|dom| {
@@ -556,6 +657,9 @@ pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
                 .try_for_each(|(id, on)| dom.check(id, on))
         })?,
         _ => {}
+    }
+    if hidden {
+        dom(|dom| dom.event_mut(id).map(|event| event.see((None, None))))?;
     }
     Ok(!canceled)
 }
@@ -845,7 +949,7 @@ pub const MEMBERS: &[Member] = &[
     Member("Event", "preventDefault", "", Call, |this, _| change(this, cancel)),
     Member("Event", "stopPropagation", "", Call, |this, _| change(this, |e| e.stopped = true)),
     Member("Event", "stopImmediatePropagation", "", Call, |this, _| change(this, |e| (e.stopped, e.stopped_now) = (true, true))),
-    Member("Event", "composedPath", "", Call, |this, _| read(this, |e| Value::Objects(e.path.clone()))),
+    Member("Event", "composedPath", "", Call, |this, _| dom(|dom| dom.composed_path(this))),
     Member("Event", "initEvent", "sBB", Call, |this, a| initialize(this, a, None)),
     Member("CustomEvent", "initCustomEvent", "sBB*", Call, |this, a| initialize(this, a, Some("detail"))),
     Member("UIEvent", "which", "", Get, |this, _| which(this)),

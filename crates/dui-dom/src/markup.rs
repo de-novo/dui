@@ -135,7 +135,9 @@ impl Dom {
     }
     fn write(&self, id: u32, out: &mut String) -> Answer<()> {
         match &self.node(id)?.kind {
-            Kind::Document(_) | Kind::Fragment => out.push_str(&self.markup_of_children(id)?),
+            Kind::Document(_) | Kind::Fragment | Kind::Shadow(_) => {
+                out.push_str(&self.markup_of_children(id)?)
+            }
             Kind::Doctype([name, ..]) => *out += &format!("<!DOCTYPE {name}>"),
             Kind::Comment(text) => *out += &format!("<!--{text}-->"),
             Kind::Text(text) => {
@@ -194,6 +196,7 @@ impl Element {
             control: super::controls::Control::default(),
             content: None,
             custom: super::custom::State::default(),
+            shadow: None,
         }
     }
     pub fn qualified(&self) -> String {
@@ -204,16 +207,19 @@ impl Element {
     }
 }
 
-fn set_inner(this: u32, a: &[Value]) -> Answer {
+pub fn set_inner(this: u32, a: &[Value]) -> Answer {
     dom(|dom| {
         let owner = dom.node(this)?.owner;
-        let fragment = if dom.element(this)?.is_html() {
-            let context = dom.context(this)?;
+        // Markup of a shadow tree is read as markup of its host.
+        let element = dom.host(this).unwrap_or(this);
+        let fragment = if dom.element(element)?.is_html() {
+            let context = dom.context(element)?;
             dom.fragment(a[0].text(), &context, owner)?
         } else {
             dom.foreign_fragment(this, a[0].text(), owner)?
         };
-        let target = dom.element(this)?.content.unwrap_or(this);
+        let own = dom.element(this).ok();
+        let target = own.and_then(|own| own.content).unwrap_or(this);
         dom.replace_all(target, Some(fragment))?;
         Ok(Value::Undefined)
     })

@@ -3,6 +3,7 @@ use super::*;
 use std::cell::{Cell, RefCell};
 
 mod custom;
+mod shadow;
 
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
 const NOTHING: u32 = u32::MAX;
@@ -31,7 +32,8 @@ impl Host for Page {
     fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer {
         let event = arguments.first().and_then(Value::object);
         let kind = event.map(|event| get(event, "type"));
-        if let Some(told) = custom::told(function, &this, arguments) {
+        let told = custom::told(function, &this, arguments);
+        if let Some(told) = told.or_else(|| shadow::told(function, &this, arguments)) {
             note(told);
             return Ok(Value::Undefined);
         }
@@ -55,7 +57,9 @@ impl Host for Page {
         Ok(Value::Held(custom::PROMISE))
     }
     fn property(&self, object: u32, name: &str, _: char) -> Answer {
-        if let Some(value) = custom::property(object, name) {
+        if let Some(value) =
+            custom::property(object, name).or_else(|| shadow::property(object, name))
+        {
             return Ok(value);
         }
         let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name);

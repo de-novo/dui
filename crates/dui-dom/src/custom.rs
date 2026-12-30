@@ -156,10 +156,9 @@ impl Dom {
         }
     }
     fn with_below(&self, node: u32) -> Vec<u32> {
-        std::iter::once(node)
-            .chain(self.below(node))
-            .filter(|id| self.is_element(*id))
-            .collect()
+        let mut all = self.whole(node);
+        all.retain(|id| self.is_element(*id));
+        all
     }
     /// Notes the change of an attribute that the class of the element observes.
     pub fn tell_changed(

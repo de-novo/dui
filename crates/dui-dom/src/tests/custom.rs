@@ -236,3 +236,20 @@ fn a_class_and_its_callbacks_stay_without_the_page() {
         assert!(reached.held.contains(&own), "{own}");
     }
 }
+
+#[test]
+fn elements_in_a_shadow_tree_hear_with_their_host() {
+    start(r#"<div id="host"></div>"#);
+    define("x-a", CLASS).expect("a definition");
+    let host = find("#host");
+    call(host, "remove", &[]).expect("a change");
+    let root = call(host, "attachShadow", &[Value::Held(1200)]).expect("a root");
+    let root = root.object().expect("a root");
+    set(root, "innerHTML", r#"<x-a id="a"></x-a>"#.into());
+    assert_eq!(calls(), "");
+    let body = find("body");
+    call(body, "append", &[Value::Object(host)]).expect("a change");
+    assert_eq!(calls(), "new:1000 in:a");
+    call(host, "remove", &[]).expect("a change");
+    assert_eq!(calls(), "out:a");
+}

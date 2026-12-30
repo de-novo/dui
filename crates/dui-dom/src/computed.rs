@@ -197,6 +197,8 @@ struct Rank {
     /// The browser, an attribute, the page, and then the important ones of the page and of the
     /// browser.
     origin: u8,
+    /// Whether the rule wins over one of the other tree. A shadow tree has rules for its host.
+    tree: bool,
     inline: bool,
     layer: Vec<usize>,
     strength: [u32; 3],
@@ -240,12 +242,19 @@ pub struct Styles {
     built_in: RefCell<Option<Rc<Rules>>>,
     seen: RefCell<Seen>,
 }
-#[derive(Default)]
-struct Seen {
-    at: Option<(u64, [u64; 2], Option<u32>)>,
+/// The version of the document, the size of the window and the focus.
+type Moment = (u64, [u64; 2], Option<u32>);
+struct Tree {
+    at: Moment,
     /// The text of each sheet with its media queries.
     sheets: Vec<(String, String)>,
     rules: Rc<Rules>,
+}
+#[derive(Default)]
+struct Seen {
+    at: Option<Moment>,
+    /// The rules of the document and of each shadow root.
+    trees: BTreeMap<u32, Tree>,
     matched: BTreeMap<Styled, Rc<Matched>>,
     values: BTreeMap<(Styled, String), Answer<String>>,
 }
@@ -256,6 +265,7 @@ impl Styles {
         self.rules.retain(|id, _| !lost(id));
         self.changed.retain(|id| !lost(id));
         let mut seen = self.seen.borrow_mut();
+        seen.trees.retain(|id, _| !lost(id));
         seen.matched.retain(|own, _| !lost(&own.element));
         seen.values.retain(|(own, _), _| !lost(&own.element));
     }
@@ -301,7 +311,7 @@ impl Dom {
     /// `getComputedStyle(element, pseudo).getPropertyValue(name)`.
     pub fn resolved(&self, own: &Styled, name: &str) -> Answer<String> {
         // An element outside of the document has no style.
-        if !self.is_connected(own.element) || self.root(own.element) != DOCUMENT {
+        if self.top(own.element) != DOCUMENT {
             return Ok(String::new());
         }
         let Some(name) = declaration_property_name(name) else {
@@ -358,17 +368,24 @@ impl Dom {
         Ok(all.join(" "))
     }
 
+    /// The rules of the document. A property that it registers has its type in every tree.
     fn rules(&self) -> Answer<Rc<Rules>> {
+        self.rules_of(DOCUMENT)
+    }
+    /// The rules of the sheets in one tree.
+    fn rules_of(&self, root: u32) -> Answer<Rc<Rules>> {
         let at = (
             self.version,
             [self.width.to_bits(), self.height.to_bits()],
             self.focused,
         );
-        if self.styles.seen.borrow().at == Some(at) {
-            return Ok(self.styles.seen.borrow().rules.clone());
+        if let Some(known) = self.styles.seen.borrow().trees.get(&root)
+            && known.at == at
+        {
+            return Ok(known.rules.clone());
         }
         let mut sheets = Vec::new();
-        for id in self.elements_below(DOCUMENT) {
+        for id in self.elements_below(root) {
             let element = self.element(id)?;
             let style = element.name == "style";
             if !(style || self.is(id, "link")) || element.sheet.is_some_and(|sheet| sheet.disabled)
@@ -404,19 +421,25 @@ impl Dom {
             ));
         }
         let mut seen = self.styles.seen.borrow_mut();
-        if seen.sheets != sheets {
+        let known = seen.trees.remove(&root);
+        let known = known.filter(|known| known.sheets == sheets);
+        let rules = known.map(|known| known.rules).unwrap_or_else(|| {
             let mut rules = Rules::default();
             for (text, media) in &sheets {
                 let media =
                     (!media.trim_ascii().is_empty()).then(|| Condition::Media(media.clone()));
                 rules.read(text, media.into_iter().collect());
             }
-            (seen.sheets, seen.rules) = (sheets, Rc::new(rules));
+            Rc::new(rules)
+        });
+        if seen.at != Some(at) {
+            seen.matched.clear();
+            seen.values.clear();
+            seen.at = Some(at);
         }
-        seen.matched.clear();
-        seen.values.clear();
-        seen.at = Some(at);
-        Ok(seen.rules.clone())
+        let own = rules.clone();
+        seen.trees.insert(root, Tree { at, sheets, rules });
+        Ok(own)
     }
     fn built_in(&self) -> Rc<Rules> {
         let mut built_in = self.styles.built_in.borrow_mut();
@@ -432,14 +455,28 @@ impl Dom {
 
     /// Every declaration for an element by its property, the strongest first.
     fn matched(&self, own: &Styled) -> Answer<Rc<Matched>> {
-        let rules = self.rules()?;
+        self.rules()?;
         if let Some(known) = self.styles.seen.borrow().matched.get(own) {
             return Ok(known.clone());
         }
-        let built_in = self.built_in();
+        let root = self.root(own.element);
+        let shadow = self.shadow(own.element);
         let mut all = Matched::new();
-        for (order, rule) in built_in.all.iter().chain(&rules.all).enumerate() {
-            self.apply(own, rule, order, &mut all)?;
+        let mut order = 0;
+        let mut trees = vec![(self.built_in(), None), (self.rules_of(root)?, Some(root))];
+        if let Some(shadow) = shadow {
+            trees.push((self.rules_of(shadow)?, Some(shadow)));
+        }
+        for (rules, tree) in trees {
+            for rule in &rules.all {
+                self.apply(own, rule, order, tree, &mut all)?;
+                order += 1;
+            }
+        }
+        if let Some(slot) = self.assigned_slot(own.element)
+            && self.rules_of(self.root(slot))?.for_slotted()
+        {
+            return missing("::slotted() for an element in a slot");
         }
         let mut add = |origin, inline, order, name: &str, text: &str, parts: Option<Vec<_>>| {
             for (property, part) in parts.into_iter().flatten() {
@@ -447,6 +484,7 @@ impl Dom {
                 all.entry(property).or_default().push(Rc::new(Candidate {
                     rank: Rank {
                         origin,
+                        tree: origin != 3,
                         inline,
                         layer,
                         strength: [0; 3],
@@ -501,7 +539,16 @@ impl Dom {
             .insert(own.clone(), all.clone());
         Ok(all)
     }
-    fn apply(&self, own: &Styled, rule: &Rule, order: usize, all: &mut Matched) -> Answer<()> {
+    /// `tree` has the sheet of the rule.
+    fn apply(
+        &self,
+        own: &Styled,
+        rule: &Rule,
+        order: usize,
+        tree: Option<u32>,
+        all: &mut Matched,
+    ) -> Answer<()> {
+        let is_inside = tree.is_some() && tree == self.shadow(own.element);
         if rule.namespace.is_some_and(|name| {
             self.element(own.element)
                 .is_ok_and(|element| element.namespace != name)
@@ -510,7 +557,7 @@ impl Dom {
         }
         let mut unknown = None;
         let strength = match &rule.selectors {
-            Ok(list) => match list.strength(self, own.element, own.pseudo.as_deref()) {
+            Ok(list) => match list.strength(self, own.element, own.pseudo.as_deref(), tree) {
                 Ok(Some(strength)) => strength,
                 Ok(None) => return Ok(()),
                 Err(error) => {
@@ -556,6 +603,8 @@ impl Dom {
                 all.entry(property).or_default().push(Rc::new(Candidate {
                     rank: Rank {
                         origin,
+                        // The outer tree wins, but not over what is important inside.
+                        tree: is_inside == important,
                         inline: false,
                         layer: rule.layer.iter().map(turn).collect(),
                         strength,
@@ -589,7 +638,7 @@ impl Dom {
         let element = if own.pseudo.is_some() {
             Some(own.element)
         } else {
-            self.parent(own.element).filter(|id| self.is_element(*id))
+            self.around(own.element).filter(|id| self.is_element(*id))
         };
         element.map(|element| Styled {
             element,
@@ -788,7 +837,7 @@ impl Dom {
     }
     /// Refuses a property that a running animation sets.
     fn is_still(&self, own: &Styled, name: &str) -> Answer<()> {
-        let rules = self.rules()?;
+        let rules = self.rules_of(self.root(own.element))?;
         if name.starts_with("animation-") || rules.keyframes.is_empty() {
             return Ok(());
         }
@@ -1412,7 +1461,8 @@ fn is_below(limit: Option<&(Rank, bool)>, rank: &Rank) -> bool {
         if *whole {
             rank.is_built_in() == from.is_built_in()
         } else {
-            (rank.origin, rank.inline, &rank.layer) == (from.origin, from.inline, &from.layer)
+            (rank.origin, rank.tree, rank.inline, &rank.layer)
+                == (from.origin, from.tree, from.inline, &from.layer)
         }
     })
 }

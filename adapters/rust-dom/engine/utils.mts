@@ -24,8 +24,10 @@ class Inner {
   }
 }
 class InnerNode extends Inner {
-  // A page has no shadow tree here: `attachShadow` fails.
-  readonly _shadowRoot = null;
+  /** Also the closed one, which the page does not get. */
+  get _shadowRoot(): object | null {
+    return implForWrapper(current().call("shadow", [this.handle])) ?? null;
+  }
   get nodeType(): number {
     return read("Node", "nodeType", this.handle);
   }

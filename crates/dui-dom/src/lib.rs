@@ -23,6 +23,7 @@ pub mod observers;
 mod reflect;
 mod rules;
 mod selector;
+mod shadow;
 mod sheet;
 mod storage;
 mod style;
@@ -178,6 +179,7 @@ impl Dom {
                 Kind::Text(_) => "Text",
                 Kind::Comment(_) => "Comment",
                 Kind::Fragment => "DocumentFragment",
+                Kind::Shadow(_) => "ShadowRoot",
             },
             Some(Object::Attribute(_)) => "Attr",
             Some(Object::Event(event)) => event.interface,
