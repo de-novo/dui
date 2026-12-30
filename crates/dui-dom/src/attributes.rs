@@ -118,6 +118,8 @@ impl Dom {
         self.put(id, at, Attribute::new(name.to_owned(), value))
     }
     fn put(&mut self, id: u32, at: Option<usize>, new: Attribute) -> Answer<()> {
+        let slots = new.namespace.is_none();
+        let slots = slots.then(|| self.slots_of(id, &new.name, &new.value));
         let all = &mut self.element_mut(id)?.attributes;
         let (old, at) = match at {
             Some(at) => (Some(std::mem::replace(&mut all[at].value, new.value)), at),
@@ -127,6 +129,7 @@ impl Dom {
             }
         };
         let (name, namespace) = (all[at].local().to_owned(), all[at].namespace.clone());
+        self.tell_slots(slots.unwrap_or_default())?;
         self.changed(id, name, namespace, old)
     }
     fn changed(
@@ -152,7 +155,10 @@ impl Dom {
         at.map_or(Ok(()), |at| self.take(id, at).map(drop))
     }
     fn take(&mut self, id: u32, at: usize) -> Answer<u32> {
+        let name = self.element(id)?.attributes.get(at).map(|own| &own.name);
+        let slots = name.map(|name| self.slots_of(id, name, ""));
         let own = self.element_mut(id)?.attributes.remove(at);
+        self.tell_slots(slots.unwrap_or_default())?;
         let node = match own.node {
             Some(node) => node,
             None => self.add(Object::Attribute(Node {

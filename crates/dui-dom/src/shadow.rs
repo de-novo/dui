@@ -31,7 +31,91 @@ const HOSTS: [&str; 18] = [
     "span",
 ];
 
+/// What some slots show before a change.
+#[derive(Default)]
+pub struct Slots {
+    /// Each slot and its nodes.
+    known: Vec<(u32, Vec<u32>)>,
+    /// The trees where the change can give any slot other nodes.
+    trees: Vec<u32>,
+    /// A slot whose own content is shown and changes.
+    own: Option<u32>,
+}
+
 impl Dom {
+    /// Call it before `nodes` come to or go from `parent`, and `tell_slots` after that.
+    pub fn slots_around(&self, parent: u32, nodes: &[u32]) -> Slots {
+        let mut all = Slots::default();
+        if let Some(root) = self.shadow(parent) {
+            for name in nodes.iter().filter_map(|id| self.slot_name(*id)) {
+                self.note_slot(self.slot(root, name), &mut all);
+            }
+        }
+        let root = self.root(parent);
+        if self.host(root).is_some() {
+            let has_slot = |id: &u32| {
+                self.is(*id, "slot") || self.elements_below(*id).any(|id| self.is(id, "slot"))
+            };
+            if nodes.iter().any(has_slot) {
+                self.note_tree(root, &mut all);
+                all.trees.extend(nodes);
+            }
+            let shows_own = self.is(parent, "slot") && self.assigned(parent).is_empty();
+            all.own = Some(parent).filter(|_| shows_own && !nodes.is_empty());
+        }
+        all
+    }
+    /// The same before an attribute of `id` gets the text `new`.
+    pub fn slots_of(&self, id: u32, name: &str, new: &str) -> Slots {
+        let mut all = Slots::default();
+        if name == "name" && self.is(id, "slot") {
+            let root = self.root(id);
+            if self.host(root).is_some() {
+                self.note_tree(root, &mut all);
+            }
+        }
+        if name == "slot"
+            && let Some(root) = self.parent(id).and_then(|parent| self.shadow(parent))
+        {
+            self.note_slot(self.assigned_slot(id), &mut all);
+            self.note_slot(self.slot(root, new), &mut all);
+        }
+        all
+    }
+    fn note_slot(&self, slot: Option<u32>, all: &mut Slots) {
+        all.known.extend(slot.map(|id| (id, self.assigned(id))));
+    }
+    fn note_tree(&self, root: u32, all: &mut Slots) {
+        for id in self.elements_below(root) {
+            self.note_slot(Some(id).filter(|id| self.is(*id, "slot")), all);
+        }
+        all.trees.push(root);
+    }
+    /// Every slot that shows other nodes than before gets a `slotchange` event.
+    pub fn tell_slots(&mut self, before: Slots) -> Answer<()> {
+        let Slots { known, trees, own } = before;
+        let mut all: Vec<_> = own.into_iter().collect();
+        if trees.is_empty() {
+            let changed = known
+                .iter()
+                .filter(|(id, nodes)| self.assigned(*id) != *nodes);
+            all.extend(changed.map(|(id, _)| *id));
+        }
+        for tree in trees {
+            let slots = std::iter::once(tree).chain(self.elements_below(tree));
+            for id in slots.filter(|id| self.is(*id, "slot")) {
+                let nodes = known.iter().find(|(own, _)| *own == id);
+                if self.assigned(id) != nodes.map_or(&[][..], |(_, nodes)| nodes) {
+                    all.push(id);
+                }
+            }
+        }
+        for id in all {
+            self.signal_slot(id)?;
+        }
+        Ok(())
+    }
+
     /// The root of the shadow tree of an element, also of a closed one.
     pub fn shadow(&self, id: u32) -> Option<u32> {
         self.element(id).ok()?.shadow

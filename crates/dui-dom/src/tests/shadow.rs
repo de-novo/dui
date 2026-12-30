@@ -242,3 +242,55 @@ fn an_animation_is_found_in_the_trees_that_it_can_name() {
         assert_eq!(error, Err(why));
     }
 }
+
+#[test]
+fn a_slot_tells_that_it_shows_other_nodes() {
+    start(r#"<div id="host"><b id="x" slot="b"></b></div>"#);
+    let (host, x) = (find("#host"), find("#x"));
+    let root = attach(
+        host,
+        OPEN,
+        r#"<slot id="a" name="a"></slot><slot id="b" name="b"></slot>"#,
+    );
+    let given = ["slotchange".into(), Value::Held(HEARS), Value::Undefined];
+    call(root, "addEventListener", &given).expect("a listener");
+    // The slots that told of a change, in their order. The first call is for the new slots.
+    let told = || {
+        calls();
+        observers::notify(false).expect("told");
+        let all = calls();
+        let slots = all.split(' ').filter_map(|call| call.split(':').nth(1));
+        slots.collect::<Vec<_>>().join(" ")
+    };
+    assert_eq!(told(), "b");
+    let attribute = |id: u32, name: &str, value: &str| {
+        call(id, "setAttribute", &[name.into(), value.into()]).expect("set");
+    };
+    attribute(x, "slot", "a");
+    assert_eq!(told(), "b a");
+    // The same name again changes nothing.
+    attribute(x, "slot", "a");
+    assert_eq!(told(), "");
+    call(x, "removeAttribute", &["slot".into()]).expect("removed");
+    assert_eq!(told(), "a");
+    attribute(inside(root, "#a"), "name", "");
+    assert_eq!(told(), "a");
+    call(x, "remove", &[]).expect("removed");
+    assert_eq!(told(), "a");
+    // Its own content is shown while nothing else is.
+    set(inside(root, "#a"), "textContent", "none".into());
+    assert_eq!(told(), "a");
+    call(host, "append", &["text".into()]).expect("added");
+    assert_eq!(told(), "a");
+    set(inside(root, "#a"), "textContent", "hidden".into());
+    assert_eq!(told(), "");
+    // A slot that goes shows nothing any more, and the next one with the name takes over.
+    attribute(inside(root, "#b"), "name", "");
+    assert_eq!(told(), "");
+    call(inside(root, "#a"), "remove", &[]).expect("removed");
+    assert_eq!(told(), "b");
+    // A comment is in no slot.
+    let comment = id(call(DOCUMENT, "createComment", &["c".into()]));
+    call(host, "append", &[Value::Object(comment)]).expect("added");
+    assert_eq!(told(), "");
+}

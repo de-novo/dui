@@ -330,10 +330,12 @@ impl Dom {
             None => self.last(parent),
         };
         let owner = self.node(parent)?.owner;
+        let slots = self.slots_around(parent, &nodes);
         for &node in &nodes {
             self.link(parent, node, before)?;
             self.own(node, owner)?;
         }
+        self.tell_slots(slots)?;
         for &node in &nodes {
             self.tell_connected(node);
         }
@@ -442,7 +444,9 @@ impl Dom {
         self.lose_focus(node);
         self.hide_removed(node);
         self.tell_disconnected(node);
+        let slots = self.slots_around(parent, &[node]);
         self.unlink(node)?;
+        self.tell_slots(slots)?;
         self.version += 1;
         self.record(Change::tree(parent, Vec::new(), vec![node], previous, next))
     }
@@ -457,6 +461,7 @@ impl Dom {
     fn take_children(&mut self, parent: u32) -> Answer<Vec<u32>> {
         self.renew_sheet(parent);
         let removed: Vec<_> = self.children(parent).collect();
+        let slots = self.slots_around(parent, &removed);
         for &child in &removed {
             self.leave(child);
             self.renew_sheets(child);
@@ -465,6 +470,7 @@ impl Dom {
             self.tell_disconnected(child);
             self.unlink(child)?;
         }
+        self.tell_slots(slots)?;
         self.version += 1;
         Ok(removed)
     }
