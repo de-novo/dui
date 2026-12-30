@@ -41,29 +41,37 @@ fn text(page: &Page, fact: &Value) -> String {
         .to_owned()
 }
 
+/// The HTML of a page that is loaded once.
+fn loaded_once(html: &str, name: &'static str) -> String {
+    let server = Server::new(LOCAL, html, name);
+    let mut page = Page::start(&server.origin(LOCAL), None, false, json!({}), 20);
+    page.ended();
+    let result = page.result(&Value::Null);
+    result["html"].as_str().expect("page HTML").to_owned()
+}
+
 /// The client of `next dev` draws a missing page only after its server has sent the rest.
 #[test]
-fn only_an_empty_page_that_is_loaded_once_waits_for_its_server() {
-    let load = |html: &str, name| {
-        let server = Server::new(LOCAL, html, name);
-        let mut page = Page::start(&server.origin(LOCAL), None, false, json!({}), 20);
-        page.ended();
-        page.result(&Value::Null)["html"]
-            .as_str()
-            .map(str::to_owned)
-    };
-    let html = load(pages::EMPTY, "Page not found").expect("page HTML");
+fn an_empty_page_that_is_loaded_once_waits_for_its_server() {
+    let html = loaded_once(pages::EMPTY, "Page not found");
     assert!(html.contains("<p>Page not found</p>"), "{html}");
     // A server that says nothing leaves the page as it is.
-    let html = load(pages::EMPTY, "").expect("page HTML");
+    let html = loaded_once(pages::EMPTY, "");
     assert!(!html.contains("<p>"), "{html}");
-    // What the server says at once belongs to every page. This one does not wait for more.
-    let full = pages::EMPTY.replace("<body>", "<body>first");
-    let html = load(&full, "greeting").expect("page HTML");
-    assert!(
-        html.contains("first") && html.contains("<p>greeting</p>"),
-        "{html}"
-    );
+}
+
+/// What a server says at once belongs to every page that connects, as in a browser.
+#[test]
+fn only_an_empty_page_that_is_loaded_once_waits_for_later_words() {
+    let page = pages::EMPTY.replace("/events", "/events?later");
+    let html = loaded_once(&page.replace("<body>", "<body>first"), "");
+    assert!(html.contains("first"), "{html}");
+    assert!(html.contains("<p>greeting</p>"), "{html}");
+    assert!(!html.contains("<p>later</p>"), "{html}");
+    // The same server, and a page that draws nothing before the last word.
+    let waits = "if (data !== 'later') return;\n        const shown";
+    let html = loaded_once(&page.replace("const shown", waits), "");
+    assert!(html.contains("<p>later</p>"), "{html}");
 }
 
 /// Some servers drop an update for good when they are asked for a document at the wrong time.
