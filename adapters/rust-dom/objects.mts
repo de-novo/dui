@@ -53,9 +53,10 @@ const PAGE = 512;
 const SHIFT = 9;
 /**
  * Values by a number that is never used again. A page that stays open needs numbers without end,
- * so the places are in pages, and one that is empty goes.
+ * so the places are in pages, and one that is empty goes. An empty place is `undefined`, so that is
+ * no value here.
  */
-class Table<T> {
+class Table<T extends NonNullable<unknown>> {
   readonly #pages: ((T | undefined)[] | undefined)[] = [];
   readonly #left: number[] = [];
 
@@ -147,7 +148,7 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
   const objects = new Table<object>();
   objects.set(0, global);
   const handles = new WeakMap<object, number>([[global, 0]]);
-  const held = new Table<unknown>();
+  const held = new Table<NonNullable<unknown>>();
   /** How many places of `held` were given out. */
   let handed = 0;
   const places = new WeakMap<object, number>();
@@ -177,7 +178,7 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     return handle;
   }
   const heldAt = (place: number) => held.get(place) ?? lent.get(place)?.deref();
-  function hold(value: unknown) {
+  function hold(value: NonNullable<unknown>) {
     const known = isObject(value) ? places.get(value) : undefined;
     const place = known ?? handed++;
     if (known === undefined || lent.has(place)) held.set(place, value);
