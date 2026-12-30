@@ -173,17 +173,20 @@ fn a_map_that_fills_asks_for_no_screen_again_because_another_one_opened() {
     server.wait_for_the_open_page();
     let mut waiting = OTHERS.to_vec();
     let next = |waiting: &[&str]| waiting.iter().position(|path| server.questions(path) > 0);
-    let before = server.questions("/");
-    // Longer than a look at all screens waits.
+    let mut asked = Vec::new();
     while !waiting.is_empty() {
         wait_until("another one loads", || next(&waiting).is_some());
         let path = waiting.remove(next(&waiting).expect("one that loads"));
+        // Longer than a look at all screens needs.
         thread::sleep(Duration::from_secs(3));
+        asked.push(server.questions("/"));
         server.release(path);
-        if waiting.len() == OTHERS.len() / 2 {
-            assert_eq!(server.questions("/"), before, "others load still");
-        }
     }
+    println!("the selected screen was asked for: {asked:?}");
+    let [before, .., last] = asked[..] else {
+        panic!("{asked:?}");
+    };
+    assert_eq!(last, before, "others load still");
     viewer.until_all("the map fills", is_current);
     let looks = server.questions("/") - before;
     println!("the selected screen was asked for {looks} times");

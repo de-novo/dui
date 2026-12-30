@@ -46,6 +46,9 @@ pub(super) struct Turns {
     /// Whether the last look was only for such answers, and nothing loaded since. What the server
     /// repeats then asks for no look any more, or this would never end.
     is_confirming: bool,
+    /// How many looks in a row were only for answers and got new words again. Each waits twice as
+    /// long as the one before: a server can say something else to every question.
+    rounds: u32,
     /// Whether saved files are noticed. Without that a save can only be known by a word, which can
     /// hide behind an answer.
     sees_saves: bool,
@@ -81,7 +84,7 @@ impl Turns {
             if !is_repeated {
                 self.answered = Some(now);
             }
-            self.answer(now);
+            self.answer(now, !is_repeated);
         } else if can_be_echo {
             self.echo(now);
         } else {
@@ -143,18 +146,25 @@ impl Turns {
         let is_own = std::mem::take(&mut self.is_own);
         self.rest();
         if is_own {
-            self.answer(now);
+            self.answer(now, false);
         } else {
             self.echo(now);
         }
     }
 
     /// The server said something that is most likely an answer to dui. A save can hide behind it,
-    /// so all screens are looked at once more, and the answers to that look count as nothing.
-    fn answer(&mut self, now: Instant) {
-        if !self.is_confirming {
-            self.wait_to_look(now);
+    /// so all screens are looked at once more, and what is repeated during that look counts as nothing.
+    /// Something new counts: a change that is no saved file of the project can come in between.
+    fn answer(&mut self, now: Instant, is_new: bool) {
+        if self.is_confirming && !is_new {
+            return;
         }
+        if std::mem::take(&mut self.is_confirming) {
+            self.rounds += 1;
+        } else if self.echoed.is_none() {
+            self.rounds = 0;
+        }
+        self.wait_to_look(now);
     }
 
     fn wait_to_look(&mut self, now: Instant) {
@@ -166,6 +176,7 @@ impl Turns {
     /// about.
     pub(super) fn echo(&mut self, now: Instant) {
         self.news += 1;
+        self.rounds = 0;
         self.outside = Some(now);
         self.wait_to_look(now);
     }
@@ -210,7 +221,12 @@ impl Turns {
     pub(super) fn due(&self, now: Instant, others_load: bool) -> Option<u64> {
         let is_due = |echoed: &[Instant; 2]| {
             let [first, _] = *echoed;
-            now.duration_since(first) >= ECHO_WAIT && !(others_load && self.are_answers(first))
+            let waited = now.duration_since(first);
+            if self.are_answers(first) {
+                !others_load && waited >= ECHO_WAIT * 2_u32.saturating_pow(self.rounds.min(16))
+            } else {
+                waited >= ECHO_WAIT
+            }
         };
         let echo = self.echoed.filter(is_due);
         self.asked().or(echo.map(|_| self.words))
@@ -429,6 +445,29 @@ mod tests {
         turns.save(saved(after), false);
         turns.hear(start + SAVE_WAIT * 2, false, false, true);
         assert_eq!(turns.asked(), None);
+    }
+
+    #[test]
+    fn a_server_with_a_new_word_for_each_question_is_asked_more_and_more_rarely() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        turns.see_saves();
+        turns.hear(start, false, false, true);
+        turns.end_echo(start);
+        let mut now = start;
+        for round in 0..6 {
+            let wait = ECHO_WAIT * 2_u32.pow(round);
+            assert_eq!(turns.due(now + wait / 2, false), None, "{round}");
+            now += wait;
+            assert!(turns.due(now, false).is_some(), "{round}");
+            turns.begin_look();
+            turns.hear(now, false, false, true);
+            turns.end_echo(now);
+            turns.look(0, now);
+        }
+        // Something from outside waits no longer than ever.
+        turns.echo(now);
+        assert!(turns.due(now + ECHO_WAIT, false).is_some());
     }
 
     #[test]

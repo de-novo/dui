@@ -598,7 +598,7 @@ mod tests {
             .set_condition(&names[0], Condition::Current, 1);
         let file = |screen: &str, text: &str| inputs(&format!("/{screen}.js"), Some(text));
         let (mut text, mut loads, mut questions) = ("old", 0, 0);
-        let mut shown = BTreeMap::new();
+        let mut shown = BTreeMap::<String, &str>::new();
         let mut now = Instant::now();
         loop {
             if let Some(words) = due(&state, now) {
