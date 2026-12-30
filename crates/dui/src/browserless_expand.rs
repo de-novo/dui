@@ -96,7 +96,7 @@ pub(crate) use evidence_props::{
     EXECUTED_IMAGE_URL_PROP,
 };
 pub use prepare::{KeptDocument, ServedStep, prepare_model, served_model};
-pub(crate) use prepare::{StaysOpen, load_served_model};
+pub(crate) use prepare::{StaysOpen, build_changed, load_served_model};
 pub use request::{
     ExecuteOptions, ExecuteTimeSelection, ExecutionPreparation, PrepareModelRequest,
     PreparedExpansion,

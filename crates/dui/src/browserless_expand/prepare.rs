@@ -22,6 +22,7 @@ use first_run::{ExecutedRun, FirstRun, document_files, execute_first};
 use layout_bridge::{BridgeStop, LayoutBridge};
 use plan::{ExecutionPlan, plan_execution};
 use report::write_execution_report_augmented;
+pub(crate) use reuse::build_changed;
 use reuse::{
     BuildSnapshot, CacheSlot, check_after_discovery, check_before_execution, verify_and_cache,
 };
