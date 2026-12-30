@@ -10,6 +10,7 @@ mod developer_server;
 mod echoes;
 mod ended;
 mod first_picture;
+mod fonts_built_later;
 mod just_selected;
 mod map_of_routes;
 mod measured_again;
