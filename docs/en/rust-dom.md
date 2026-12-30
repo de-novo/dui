@@ -106,7 +106,7 @@ The 59 stop first at: custom elements 18, a selector of view transitions 19, `at
 | 1 | Custom elements: `define`, `get`, upgrade of parsed and made elements, `connectedCallback`, `disconnectedCallback`, `attributeChangedCallback` with `observedAttributes` | astrowind: header, theme switch and statistics are such elements, 14 of 15 screens stop. memos: `<relative-time>`, all 4 stop. astro-paper has the last callback too | those screens equal; the custom element cases of `html_reflection.rs` and `dom_node_identity.rs` | 450 | none |
 | 2 | Selectors with `::view-transition-*`: they match no element of a page at rest. Computed `mask` and other shorthands that a library reads. `scrollTop` and `scrollLeft` of an element | astro-paper, all 15 screens. shadcn-store, 4. shadcn-vue-admin, the chart on its dashboard. The chats of both Next.js apps | those screens equal | 150 | none |
 | 3 | Shadow trees: `attachShadow`, slots, styles inside, events across the border | The Next.js route announcer: 18 of 24 screens, every page with its scripts. memos `<relative-time>` | those screens equal; 10 tests | 600 | 1 for elements with their own class |
-| 4 | Values and validity of `email`, `range` and `month` with `valueAsNumber`, native validation before a submit | `email`: astrowind, memos, angular-realworld and four others. `range`: memos audio, frigate | sign-in forms after typing equal; the main-window cases of `email_input.rs` and `range_input.rs` | 350 | none |
+| 4 | Values and validity of `email` and `range`, native validation before a submit | `email`: astrowind, memos, angular-realworld and four others. `range`: memos audio, frigate | sign-in forms after typing equal; the main-window cases of `email_input.rs` and `range_input.rs` | 350 | none |
 | 5 | `new FormData(form, submitter)`, its list and the `formdata` event | Form actions of React and Next.js, whose pending state is visible. Shoelace adds the values of its fields in the event | one page of that pattern | 200 | 4 |
 | 6 | Popovers: `popovertarget`, show and hide, `:popover-open`, `toggle` | astro-paper, the table of contents of a post | the click on it equal; the cases of `popover.rs` that it reaches | 300 | none |
 | 7 | `<iframe>` as an element with a box and no document. Its window is refused by name | astrowind and memos, a video after its click. dui has no answer for the foreign page | the click equal | 60 | none |
@@ -122,7 +122,7 @@ The 59 stop first at: custom elements 18, a selector of view transitions 19, `at
 | Windows of frames | 54 | None reads the window of a frame | Not built. 26 test only frames and leave. The other 28 test something else in every window: they keep the main window and lose the frame |
 | Blob, `File` and object URLs | 25 | Used for downloads and for files that a user picks. No selected state has one | Not built. All leave |
 | `FormData` | 14 | Part 5 | Stay, unless a test reads only a frame or a worker |
-| Email, range, month | 15 | Part 4 | Stay |
+| Email, range, month | 15 | Part 4. Month: no | 7 for month leave with their row in section 6 |
 | Popovers | 12 | Part 6 | Stay. The order of nested ones is built last |
 | Shadow trees and slots | 15 | Part 3 | Stay |
 | Fonts | 5 | No page at rest calls `FontFace` | Decided with its row in section 6 |
@@ -168,11 +168,12 @@ Only an unknown gap stops the run. A decided omission is a line in one list in `
 | Picture from a `blob:` address | Nothing. The report says `blob URL unavailable for images` | 8 of 15 packages with `createObjectURL`: a preview of a file that the user picked. 5 use it for downloads, one for a worker and one for subtitles | `error` event of the picture |
 | Data read from a `blob:` address | **A text that the page made itself and reads back.** The page around it stays | plyr, the subtitles of a video, after a network answer. No app | `fetch` rejects with `TypeError`, as for a network error |
 | `FontFace` in a script | **Text in that font** | maplibre-gl, memos (its editor) | Absent. `document.fonts.ready` works |
+| `valueAsNumber` and stepping of a month field | **A text computed from the month** | No app and no package reads it | Not decided. It cannot be absent, because the other fields share the member, and `NaN` would be a made-up value. It ends the run by name. The right value takes about ten lines |
 | `createRange`, `indexedDB`, `buffered` of a video | Not counted yet | No screen at rest calls `createRange` | Not decided. They end the run by name |
 
 **These rows are for the maintainer.** Until the decision, no lane builds or removes one. The worker row and data from a `blob:` address are the only two that lose content which jsdom draws: that content is then missing, and only the report says so. The web corpus is not counted yet. It has more pages with a worker for their first content than these searches can show.
 
-Two rows left the table on 2026-12-30. Shoelace meets the `formdata` event, so it is in part 5. `NaN` for a month would be a made-up value, and the right one takes about ten lines, so it is in part 4.
+The `formdata` event left the table on 2026-12-30: Shoelace meets it, so it is in part 5.
 
 ## 7. Limits
 
