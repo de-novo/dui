@@ -74,11 +74,11 @@ Never move an API to “neither” or “shows, unused” because it is hard to 
 
 <a id="evidence-of-use"></a>
 
-**A feature that shows but has no evidence of use is not built** (2026-12-30, [#2998](https://github.com/de-novo/dui/issues/2998)). Use means a real app, or a common pattern of a supported framework, that shows the feature in a state.
+**A feature that shows but has no evidence of use is not built** (2026-12-30, [#2998](https://github.com/de-novo/dui/issues/2998)). Use means a real app, or a common pattern of a supported framework, that shows the feature in a state. A converter of dui that can write the feature is not use by itself. It counts when a real app or such a pattern makes it write the feature.
 
-- **Evidence.** Search real apps on every platform and dui’s own converters. Record the date, what was searched and the result for each platform. A platform that was not searched leaves the feature in “shows”.
+- **Evidence.** Search real apps on every platform, the common patterns of the supported frameworks and dui’s own converters. Record the date, what was searched and the result for each platform. Name every converter that can write the feature. A platform that was not searched leaves the feature in “shows”.
 - **Report.** List the feature as not supported. A page that uses it says so. Never draw it wrong without a notice.
-- **Return.** One real app that shows it moves it back to “shows”.
+- **Return.** One use, in a real app or in a common pattern of a supported framework, moves it back to “shows”.
 - **Existing code.** Removing it needs the maintainer’s decision each time, on a table of the features and their searches.
 - **Release claim.** Name every feature left out by this rule.
 
