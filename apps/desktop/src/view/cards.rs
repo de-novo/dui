@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     i18n,
-    model_card::{self, CardModel},
+    model_card::{CardModel, Waiting},
     options::ViewMode,
     store::{CellItem, RunItem, ScreenItem},
 };
@@ -108,7 +108,8 @@ impl DuiDesktopView {
             .max(1)
     }
 
-    /// The model-painted card for a screen at a viewport, laid out once and cached.
+    /// The model-painted card for a screen at a viewport, drawn once and cached. Until then it
+    /// says what it waits for, and this frame asks for it.
     pub(super) fn model_card(
         &mut self,
         run: &RunItem,
@@ -123,21 +124,12 @@ impl DuiDesktopView {
         if let Some(card) = self.model_cards.get(&key) {
             return card.clone();
         }
-        let run_model = self
-            .run_models
-            .entry(run.id.clone())
-            .or_insert_with(|| model_card::load_run_model(run.run_dir.as_deref()))
-            .clone();
-        let card = model_card::card_for_screen(
-            &run_model,
-            &screen.id,
-            &screen.path,
-            (width, height),
-            self.card_scale,
-            self.card_text.clone(),
-        );
-        self.model_cards.insert(key, card.clone());
-        card
+        self.preparing.want(key, run, screen);
+        CardModel::Waiting(if self.run_models.contains_key(&run.id) {
+            Waiting::ForTurn
+        } else {
+            Waiting::ForModel
+        })
     }
 
     /// Why the picture is not what the developer's running server has, over the top of a card
@@ -230,10 +222,12 @@ impl DuiDesktopView {
                         (page(room), page(room + STATUS_ROOM))
                     })
                 }
-                CardModel::Painted(_) | CardModel::Unrenderable(_) => WordsPlace {
-                    lines,
-                    low: prefers_low,
-                },
+                CardModel::Painted(_) | CardModel::Unrenderable(_) | CardModel::Waiting(_) => {
+                    WordsPlace {
+                        lines,
+                        low: prefers_low,
+                    }
+                }
             };
             self.notice_band(&notice, w, place)
         });
@@ -244,6 +238,17 @@ impl DuiDesktopView {
                     .child(self.visible_picture(&painted))
                     .children(badge.and_then(|words| status_badge(words, p.glass, p.foreground, w)))
                     .children(notice)
+                    .into_any_element()
+            }
+            CardModel::Waiting(what) => {
+                let words = match what {
+                    Waiting::ForModel => tr.reads_map,
+                    Waiting::ForTurn => tr.waits_for_turn,
+                };
+                // Not the white of a page, which would look like an empty screen.
+                frame
+                    .bg(p.border)
+                    .children(status_badge(words, p.glass, p.foreground, w))
                     .into_any_element()
             }
             CardModel::Unrenderable(reason) => {

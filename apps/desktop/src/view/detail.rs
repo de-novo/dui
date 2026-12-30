@@ -93,7 +93,7 @@ impl DuiDesktopView {
         let aspect = height as f32 / width as f32;
         let painted = match self.model_card(run, screen, width, height) {
             CardModel::Painted(painted) if !self.show_capture_evidence => painted,
-            CardModel::Painted(_) | CardModel::Unrenderable(_) => {
+            CardModel::Painted(_) | CardModel::Unrenderable(_) | CardModel::Waiting(_) => {
                 let width = self.stage_width().min(640.0).min(400.0 / aspect);
                 let visual = self.card_visual(run, screen, width, width * aspect, aspect, false);
                 return div()

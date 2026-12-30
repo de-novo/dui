@@ -51,6 +51,8 @@ impl DuiDesktopView {
                     unverified += usize::from(!painted.unverified.is_empty());
                     cards.push(card_report(screen_id, (*width, *height), painted, &report));
                 }
+                // Only a card that is done is kept.
+                CardModel::Waiting(_) => {}
                 CardModel::Unrenderable(reason) => {
                     unrenderable.push(json!({"screen": screen_id, "reason": reason.to_string()}));
                 }

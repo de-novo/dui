@@ -18,7 +18,7 @@ pub mod manifest;
 mod next_frame;
 mod page_font_files;
 mod paint;
-mod rest;
+pub mod rest;
 mod status;
 mod travel;
 mod ui;
