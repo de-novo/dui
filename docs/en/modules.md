@@ -133,10 +133,13 @@ Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust d
 cargo test --locked -p dui-dom
 DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
 cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+cargo run --locked -p dui-check --example rust-dom -- check target/dom-suites
 cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
 The `suites` command runs the tests of the document worker on both DOMs and lists the missing APIs by name. The last command compares the first screen of a built app on both and fails if anything but time and memory differs. Build the app first: `npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`.
+
+The `check` command runs them on the DOM in Rust alone. It fails unless exactly the tests in [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt) fail. The workflow `rust-dom.yml` runs it. When a test newly passes, take its line out in the same pull request, by hand or with `check --write target/dom-suites`. Add a line by hand only, and give the reason in the pull request. A test that asks on purpose for something that is refused has its line in the second section of the file, and has to pass.
 
 **Import maps.** The [Rust rules](../../adapters/browserless-execute/rules/import_maps.rs) merge document maps, select scopes and specifiers, reject escaping addresses and retain successful resolutions per worker. The host supplies JSON parsing, URL serialization and script events. Run `cargo test --locked -p dui-render-browserless --test import_maps` after regenerating the client worker.
 
