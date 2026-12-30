@@ -1833,6 +1833,21 @@ fn a_canvas_without_a_size_has_the_size_of_its_picture() {
 }
 
 #[test]
+fn a_style_after_the_head_is_no_child_of_the_body() {
+    start("");
+    let text = "<!doctype html><head></head><style>p{}</style><body><p id=first>x</p></body>";
+    let parser = new("DOMParser", &[]);
+    let page = id(call(
+        parser,
+        "parseFromString",
+        &[text.into(), "text/html".into()],
+    ));
+    let find = |selector: &str| id(call(page, "querySelector", &[selector.into()]));
+    assert_eq!(get(find("body > :first-child"), "id"), "first".into());
+    assert_eq!(get(find("head > style"), "textContent"), "p{}".into());
+}
+
+#[test]
 fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
     start("<canvas height=invalid></canvas>");
     let canvas = query("canvas");
