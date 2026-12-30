@@ -13,6 +13,8 @@ pub(super) struct Examples {
     pub concrete_placeholder: usize,
     pub no_official_proof: usize,
     pub other_unsupported: usize,
+    /// Equal to Chrome's picture, but the value shows no effect. Neither proven nor unsupported.
+    pub equality_only: usize,
 }
 
 impl Examples {
@@ -20,8 +22,12 @@ impl Examples {
         self.chrome + self.native_host + self.unattributed
     }
 
-    pub fn unsupported_values(&self) -> usize {
-        self.concrete_placeholder + self.no_official_proof + self.other_unsupported
+    /// Concrete values without a proof, whether unsupported or unverified.
+    pub fn unproven_values(&self) -> usize {
+        self.concrete_placeholder
+            + self.no_official_proof
+            + self.other_unsupported
+            + self.equality_only
     }
 
     pub fn add(&mut self, other: &Self) {
@@ -33,6 +39,7 @@ impl Examples {
         self.concrete_placeholder += other.concrete_placeholder;
         self.no_official_proof += other.no_official_proof;
         self.other_unsupported += other.other_unsupported;
+        self.equality_only += other.equality_only;
     }
 
     fn record(&mut self, cell: &Cell, concrete: &mut Set<String>) {
@@ -67,6 +74,8 @@ impl Examples {
             concrete.insert(cell.cell.clone());
         } else if cell.reason.as_deref() == Some("no-official-renderer-proof") {
             self.no_official_proof += 1;
+        } else if cell.reason.as_deref() == Some("equality-only") {
+            self.equality_only += 1;
         } else {
             self.other_unsupported += 1;
         }

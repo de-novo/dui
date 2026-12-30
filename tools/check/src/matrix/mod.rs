@@ -13,6 +13,8 @@ use std::{
     process::Command,
 };
 
+const PICTURE_CHECK: &str = "adapters/render-web/model-validator/picture-check.json";
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Expand {
@@ -70,12 +72,52 @@ struct Testable {
     placeholder: usize,
     no_web_form: usize,
     reference_cannot_draw: usize,
+    equality_only: usize,
+}
+/// The test that proves a property none of whose cells shows an effect.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Proof {
+    file: String,
+    test: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    limit: Option<String>,
+    #[serde(default)]
+    not_run_by_ci: bool,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PictureCheck {
+    proven_by_test: Map<String, Proof>,
 }
 #[derive(Default)]
 struct Summary {
     styles: Map<String, Count>,
+    /// By property or role, the values of its cells that are equality only.
+    equality_only: Map<String, Vec<String>>,
+    /// Properties with a wrong picture.
+    wrong: Set<String>,
     other: Map<String, Value>,
     testable: Testable,
+}
+
+impl Summary {
+    /// The cells that only equal Chrome's picture, and the properties without any proof. No
+    /// picture shows an effect of an unverified property. A failing one has a wrong picture.
+    fn without_effect(&self, tests: &Map<String, Proof>) -> Value {
+        let proven = |name: &String| {
+            let property = name.strip_prefix("style.").unwrap_or_default();
+            tests.contains_key(name) || self.styles.get(property).is_some_and(|c| c.supported > 0)
+        };
+        let failing: Set<_> = self.wrong.iter().filter(|name| !proven(name)).collect();
+        let unverified = self.equality_only.keys().filter(|name| !proven(name));
+        let unverified: Set<_> = unverified.filter(|name| !failing.contains(name)).collect();
+        json!({
+            "equalityOnly":self.equality_only,
+            "unverifiedProperties":unverified,
+            "failingProperties":failing
+        })
+    }
 }
 
 fn summarize(cells: Vec<Cell>) -> Result<Summary> {
@@ -94,9 +136,14 @@ fn summarize(cells: Vec<Cell>) -> Result<Summary> {
         }
         let yes = match status.as_str() {
             "supported" => true,
-            "unsupported" => false,
+            "unsupported" | "unverified" => false,
             _ => return Err(format!("renderer cell {cell} has unknown status {status}").into()),
         };
+        if reason.as_deref() == Some("equality-only") {
+            let (name, value) = cell.split_once('=').unwrap_or((&cell, ""));
+            let values = summary.equality_only.entry(name.to_owned()).or_default();
+            values.push(value.to_owned());
+        }
         let Some(style) = cell.strip_prefix("style.") else {
             let mut item = json!({"status":status});
             if let Some(reason) = reason {
@@ -112,6 +159,12 @@ fn summarize(cells: Vec<Cell>) -> Result<Summary> {
         let count = summary.styles.entry(key.to_owned()).or_default();
         count.total += 1;
         count.supported += usize::from(yes);
+        if matches!(
+            reason.as_deref(),
+            Some("picture-check-failed" | "assertion-failed")
+        ) {
+            summary.wrong.insert(format!("style.{key}"));
+        }
         let t = &mut summary.testable;
         let proof = !yes && reason.as_deref() == Some("no-official-renderer-proof");
         let note = detail.unwrap_or_default();
@@ -123,7 +176,8 @@ fn summarize(cells: Vec<Cell>) -> Result<Summary> {
             t.reference_cannot_draw += 1
         } else {
             t.total += 1;
-            t.supported += usize::from(yes)
+            t.supported += usize::from(yes);
+            t.equality_only += usize::from(reason.as_deref() == Some("equality-only"))
         }
     }
     Ok(summary)
@@ -202,6 +256,7 @@ fn build(
     effects: &Value,
     renderers: Map<String, Summary>,
     entries: Set<String>,
+    tests: &Map<String, Proof>,
 ) -> Result<Value> {
     let inputs = mappings(&expand, layout)?;
     let mut rows = vec![];
@@ -238,7 +293,8 @@ fn build(
             total.total += count.total;
             counts.insert(*name, count);
         }
-        if counts.values().all(|c| c.supported == 0) {
+        if counts.values().all(|c| c.supported == 0) && !tests.contains_key(&format!("style.{key}"))
+        {
             unsupported += 1
         }
         rows.push(json!({
@@ -269,7 +325,11 @@ fn build(
     let mut summary = json!({
         "modelProperties":rows.len(),"chromePropertiesMeasured":expand.chrome_properties.len(),
         "unmappedChromeProperties":gaps.len(),"modelPropertiesWithoutRendererSupport":unsupported,
-        "inputConverterRegistryEntries":entries.len(),"renderers":totals
+        "inputConverterRegistryEntries":entries.len(),"renderers":totals,
+        "propertiesProvenByTest":tests,
+        "withoutEffect":renderers.iter().map(|(name, renderer)| {
+            (name, renderer.without_effect(tests))
+        }).collect::<Map<_, _>>()
     });
     if let Some(gpui) = renderers.get("gpui") {
         summary["gpuiChromeTestable"] = json!(gpui.testable)
@@ -338,6 +398,7 @@ pub fn run(check: bool) -> Result {
     } else {
         Set::new()
     };
+    let pictures: PictureCheck = serde_json::from_slice(&fs::read(PICTURE_CHECK)?)?;
     let mut matrix = build(
         serde_json::from_str(&facts(
             "expand",
@@ -350,6 +411,7 @@ pub fn run(check: bool) -> Result {
         &effects["properties"],
         renderers,
         entries,
+        &pictures.proven_by_test,
     )?;
     sources::Catalog::read()?.attach(&mut matrix, evidence)?;
     matrix["replayCases"] = replay::catalog()?;
@@ -398,13 +460,47 @@ mod tests {
             {"cell":"style.a=b","status":"unsupported","reason":"placeholder-only"},
             {"cell":"style.a=c","status":"unsupported","reason":"no-official-renderer-proof","detail":"Chrome cannot draw x"},
             {"cell":"style.a=d","status":"unsupported","reason":"no-official-renderer-proof","detail":"the web renderer cannot draw x"},
+            {"cell":"style.a=e","status":"unverified","reason":"equality-only","detail":"same"},
             {"cell":"other","status":"supported"}
         ]))?)?;
-        assert_eq!(r.styles["a"].total, 5);
+        assert_eq!(r.styles["a"].total, 6);
+        assert_eq!(r.styles["a"].supported, 1);
         assert_eq!(r.other["other"]["status"], "supported");
         assert_eq!(
             json!(r.testable),
-            json!({"supported":1,"total":2,"placeholder":1,"noWebForm":1,"referenceCannotDraw":1})
+            json!({"supported":1,"total":3,"placeholder":1,"noWebForm":1,"referenceCannotDraw":1,"equalityOnly":1})
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_property_without_proof_is_unverified_or_failing() -> Result {
+        let cell =
+            |cell: &str, reason: &str| json!({"cell":cell,"status":"unverified","reason":reason});
+        let cells: Vec<Cell> = serde_json::from_value(json!([
+            cell("style.same=x", "equality-only"),
+            cell("style.tested=x", "equality-only"),
+            cell("style.wrong=x", "picture-check-failed"),
+            cell("style.wrong=inherit", "equality-only"),
+            {"cell":"style.proven=x","status":"supported"},
+            cell("style.proven=inherit", "equality-only"),
+            cell("style.other=x", "no-official-renderer-proof"),
+            cell("role.list", "equality-only"),
+            cell("role.item", "equality-only")
+        ]))?;
+        let proof = json!({"file":"a.rs","test":"b"});
+        let tests = serde_json::from_value(json!({"style.tested":proof,"role.item":proof}))?;
+        assert_eq!(
+            summarize(cells)?.without_effect(&tests),
+            json!({
+                "equalityOnly":{
+                    "role.item":[""], "role.list":[""],
+                    "style.proven":["inherit"], "style.same":["x"], "style.tested":["x"],
+                    "style.wrong":["inherit"]
+                },
+                "unverifiedProperties":["role.list", "style.same"],
+                "failingProperties":["style.wrong"]
+            })
         );
         Ok(())
     }
@@ -425,6 +521,7 @@ mod tests {
                 &effects,
                 Map::new(),
                 Set::new(),
+                &Map::new(),
             )
         };
         let result = assemble(expand.clone(), layout.clone())?;

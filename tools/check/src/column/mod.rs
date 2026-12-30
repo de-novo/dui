@@ -23,6 +23,7 @@ use std::{
 const COLUMN: &str = "rules/render/gpui.json";
 const UNRESOLVED: &str = "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome";
 const NO_CHROME: &str = "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it";
+const EQUALITY_ONLY: &str = "equality-only";
 const NO_PROOF: &str = "no-official-renderer-proof";
 
 #[derive(Deserialize)]
@@ -286,6 +287,12 @@ fn picture_filter(name: &str) -> String {
     }
 }
 
+fn text<'a>(row: &'a Value, key: &str) -> Result<&'a str> {
+    Ok(row[key]
+        .as_str()
+        .ok_or_else(|| format!("{}: no {key}", row["cell"]))?)
+}
+
 fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) -> Result<Row<'a>> {
     if cell.ends_with("=unresolved") {
         return Ok(unsupported(cell, "placeholder-only", UNRESOLVED));
@@ -304,6 +311,21 @@ fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) 
                 "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing",
             ),
             "placeholder-only" => unsupported(cell, "placeholder-only", UNRESOLVED),
+            // A host picture must not hide a picture that differs from Chrome's.
+            "picture-check-failed" => {
+                unsupported(cell, "picture-check-failed", text(web, "detail")?)
+            }
+            EQUALITY_ONLY => {
+                let native = from_host(cell, proofs);
+                if native.status == "supported" {
+                    native
+                } else {
+                    Row {
+                        status: "unverified",
+                        ..unsupported(cell, EQUALITY_ONLY, text(web, "detail")?)
+                    }
+                }
+            }
             reason => return Err(format!("{cell}: no words for the web reason {reason}").into()),
         });
     }
@@ -498,11 +520,13 @@ pub fn run(write_column: bool, list: bool) -> Result {
     } else {
         validate(&rows)?
     }
-    let supported = rows.iter().filter(|r| r.status == "supported").count();
+    let count = |status| rows.iter().filter(|r| r.status == status).count();
     println!(
-        "render column ok: {} cells, {supported} supported, {} unsupported",
+        "render column ok: {} cells, {} supported, {} unsupported, {} unverified",
         rows.len(),
-        rows.len() - supported
+        count("supported"),
+        count("unsupported"),
+        count("unverified")
     );
     Ok(())
 }
@@ -583,6 +607,34 @@ mod tests {
             )
         );
         assert_eq!(picture_filter("a'b"), r"'a'\''b.json'");
+        Ok(())
+    }
+
+    #[test]
+    fn only_a_host_proves_a_cell_whose_picture_shows_no_effect() -> Result {
+        let cell = "style.a=b";
+        let verdicts = Verdicts {
+            chrome: "chrome".into(),
+            options: Vec::new(),
+            pictures: BTreeMap::from([("style.a--b".into(), "equal".into())]),
+        };
+        let host: Proofs = serde_json::from_value(json!({
+            "hosts":{"uikit":{"host":"uikit","source":"SDK","options":[]}},
+            "cells":{"uikit style.a=b":"shown in label"}
+        }))?;
+        let web = |reason: &str| json!({"status":"any","reason":reason,"detail":"why"});
+        let row = |reason: &str, proofs: &Proofs| -> Result<_> {
+            let web = web(reason);
+            let row = derive(cell, &web, &verdicts, proofs)?;
+            Ok((row.status, row.reason))
+        };
+        let none = Proofs::default();
+        let unverified = ("unverified", Some(EQUALITY_ONLY));
+        assert_eq!(row(EQUALITY_ONLY, &none)?, unverified);
+        assert_eq!(row(EQUALITY_ONLY, &host)?, ("supported", None));
+        let failed = ("unsupported", Some("picture-check-failed"));
+        assert_eq!(row("picture-check-failed", &none)?, failed);
+        assert_eq!(row("picture-check-failed", &host)?, failed);
         Ok(())
     }
 

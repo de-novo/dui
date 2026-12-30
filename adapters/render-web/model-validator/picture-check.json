@@ -1,10 +1,314 @@
 {
-  "undecided": {
-    "style.baselineSource=last": "One edge of the box is 1px away from Chrome's.",
-    "style.initialLetterSize=normal": "84 pixels of the letters differ from Chrome's.",
-    "style.mathShift=inherit": "The stage gives every line 24px, which the two sides may add up differently.",
-    "style.wrapShapeMargin=length:svh": "18 and 12 pixels of the wrapped text differ from Chrome's."
-  },
+  "failing": [
+    {
+      "reason": "Thick text outlines have corners of another shape and cover less of the letters than in Chrome.",
+      "issue": 3041,
+      "cells": [
+        "style.textStrokeColor=color",
+        "style.textStrokeColor=inherit",
+        "style.textStrokeColor=token",
+        "style.textStrokeWidth=clamp",
+        "style.textStrokeWidth=inherit",
+        "style.textStrokeWidth=length:cap",
+        "style.textStrokeWidth=length:ch",
+        "style.textStrokeWidth=length:cqb",
+        "style.textStrokeWidth=length:cqh",
+        "style.textStrokeWidth=length:cqi",
+        "style.textStrokeWidth=length:cqmax",
+        "style.textStrokeWidth=length:cqmin",
+        "style.textStrokeWidth=length:cqw",
+        "style.textStrokeWidth=length:dp",
+        "style.textStrokeWidth=length:dvh",
+        "style.textStrokeWidth=length:dvw",
+        "style.textStrokeWidth=length:em",
+        "style.textStrokeWidth=length:ex",
+        "style.textStrokeWidth=length:ic",
+        "style.textStrokeWidth=length:lh",
+        "style.textStrokeWidth=length:lvh",
+        "style.textStrokeWidth=length:lvw",
+        "style.textStrokeWidth=length:pt",
+        "style.textStrokeWidth=length:px",
+        "style.textStrokeWidth=length:rcap",
+        "style.textStrokeWidth=length:rch",
+        "style.textStrokeWidth=length:rem",
+        "style.textStrokeWidth=length:rex",
+        "style.textStrokeWidth=length:ric",
+        "style.textStrokeWidth=length:rlh",
+        "style.textStrokeWidth=length:sp",
+        "style.textStrokeWidth=length:svh",
+        "style.textStrokeWidth=length:svw",
+        "style.textStrokeWidth=length:vh",
+        "style.textStrokeWidth=length:vmax",
+        "style.textStrokeWidth=length:vmin",
+        "style.textStrokeWidth=length:vw",
+        "style.textStrokeWidth=token"
+      ]
+    },
+    {
+      "reason": "The scaled text differs in 10 to 46 pixels. No difference is visible to the eye, and the cause is not known.",
+      "issue": 3041,
+      "cells": [
+        "style.textFitMinimumSize=length:cap",
+        "style.textFitMinimumSize=length:cqb",
+        "style.textFitMinimumSize=length:cqh",
+        "style.textFitMinimumSize=length:cqi",
+        "style.textFitMinimumSize=length:cqmin",
+        "style.textFitMinimumSize=length:cqw",
+        "style.textFitMinimumSize=length:dp",
+        "style.textFitMinimumSize=length:dvh",
+        "style.textFitMinimumSize=length:dvw",
+        "style.textFitMinimumSize=length:lh",
+        "style.textFitMinimumSize=length:lvh",
+        "style.textFitMinimumSize=length:lvw",
+        "style.textFitMinimumSize=length:pt",
+        "style.textFitMinimumSize=length:px",
+        "style.textFitMinimumSize=length:rcap",
+        "style.textFitMinimumSize=length:rch",
+        "style.textFitMinimumSize=length:rem",
+        "style.textFitMinimumSize=length:rex",
+        "style.textFitMinimumSize=length:ric",
+        "style.textFitMinimumSize=length:rlh",
+        "style.textFitMinimumSize=length:svh",
+        "style.textFitMinimumSize=length:svw",
+        "style.textFitMinimumSize=length:vh",
+        "style.textFitMinimumSize=length:vmin",
+        "style.textFitMinimumSize=length:vw"
+      ]
+    },
+    {
+      "reason": "Some lengths of the font size differ in 10 to 110 pixels. The cause is not known.",
+      "issue": 3041,
+      "cells": [
+        "style.fontSize=length:cqi",
+        "style.fontSize=length:cqmax",
+        "style.fontSize=length:cqmin",
+        "style.fontSize=length:cqw",
+        "style.fontSize=length:dvw",
+        "style.fontSize=length:lvw",
+        "style.fontSize=length:rch",
+        "style.fontSize=length:svw",
+        "style.fontSize=length:vw",
+        "style.fontSize=xx-small"
+      ]
+    },
+    {
+      "reason": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box.",
+      "issue": 3041,
+      "cells": [
+        "style.scrollbarColor=auto",
+        "style.scrollbarColor=inherit",
+        "style.scrollbarColor=scrollbarColor",
+        "style.scrollbarColor=token",
+        "style.scrollbarGutter=inherit",
+        "style.scrollbarGutter=stable",
+        "style.scrollbarGutter=stable both-edges",
+        "style.scrollbarGutter=token",
+        "style.scrollbarWidth=auto",
+        "style.scrollbarWidth=inherit",
+        "style.scrollbarWidth=thin",
+        "style.scrollbarWidth=token"
+      ]
+    },
+    {
+      "reason": "dui reports that text overridden against its own direction is shaped in its natural order.",
+      "issue": 3041,
+      "cells": [
+        "style.bidiMode=bidi-override",
+        "style.bidiMode=inherit",
+        "style.bidiMode=isolate-override",
+        "style.bidiMode=token"
+      ]
+    },
+    {
+      "reason": "The picture differs in 15 pixels. No difference is visible to the eye, and the cause is not known.",
+      "issue": 3041,
+      "cells": [
+        "style.lineStrutMode=exact",
+        "style.lineStrutMode=inherit",
+        "style.lineStrutMode=minimum",
+        "style.lineStrutMode=token"
+      ]
+    },
+    {
+      "reason": "The picture differs in 102 pixels. Its scene shows missing-glyph boxes on both sides, so it is weak for this property.",
+      "issue": 3041,
+      "cells": [
+        "style.textAutospace=inherit",
+        "style.textAutospace=no-autospace",
+        "style.textAutospace=normal",
+        "style.textAutospace=token"
+      ]
+    },
+    {
+      "reason": "The picture differs in 15 pixels. No difference is visible to the eye, and the cause is not known.",
+      "issue": 3041,
+      "cells": [
+        "style.glyphScaleX=inherit",
+        "style.glyphScaleX=number",
+        "style.glyphScaleX=token"
+      ]
+    },
+    {
+      "reason": "Text after a tab starts at a later stop than in Chrome.",
+      "issue": 3041,
+      "cells": [
+        "style.tabSize=length:vmax",
+        "style.tabSize=number"
+      ]
+    },
+    {
+      "reason": "dui reports that it draws gap dividers only in grids and between text columns.",
+      "issue": 3041,
+      "cells": [
+        "style.columnDividerStyle=inherit",
+        "style.rowDividerStyle=inherit"
+      ]
+    },
+    {
+      "reason": "dui reports that platforms trim a filled outline differently, or that the trim is unresolved.",
+      "issue": 3041,
+      "cells": [
+        "style.pathTrimEnd=inherit",
+        "style.pathTrimOffset=inherit",
+        "style.pathTrimStart=inherit"
+      ]
+    },
+    {
+      "reason": "dui reports that it places a baseline alignment along the inline axis at the start.",
+      "issue": 3041,
+      "cells": [
+        "style.justifyItems=baseline",
+        "style.justifySelf=baseline"
+      ]
+    },
+    {
+      "reason": "The pictures are equal, but dui reports that it cannot decide whether `auto` skips content far from the viewport.",
+      "issue": 3041,
+      "cells": [
+        "style.contentVisibility=auto"
+      ]
+    },
+    {
+      "reason": "`auto` breaks words at other places than Chrome, which adds a line.",
+      "issue": 3041,
+      "cells": [
+        "style.hyphenation=auto"
+      ]
+    },
+    {
+      "reason": "`auto-phrase` breaks the line at another place than Chrome.",
+      "issue": 3041,
+      "cells": [
+        "style.wordBreak=auto-phrase"
+      ]
+    },
+    {
+      "reason": "One column of 12 pixels differs at the edge of the picture.",
+      "issue": 3041,
+      "cells": [
+        "style.textMask=square"
+      ]
+    },
+    {
+      "reason": "dui reports that the inherited reference box is unresolved.",
+      "issue": 3041,
+      "cells": [
+        "style.transformReferenceBox=inherit"
+      ]
+    },
+    {
+      "reason": "The picture differs in 9 pixels, one over the limit.",
+      "issue": 3041,
+      "cells": [
+        "style.perspectiveDistance=length:rch"
+      ]
+    },
+    {
+      "reason": "dui's picture of this value is not proven, and the property is being removed from the model.",
+      "issue": 2931,
+      "cells": [
+        "style.baselineSource=auto",
+        "style.baselineSource=first",
+        "style.baselineSource=inherit",
+        "style.baselineSource=last",
+        "style.baselineSource=token",
+        "style.initialLetterSink=inherit",
+        "style.initialLetterSink=number",
+        "style.initialLetterSink=token",
+        "style.initialLetterSize=inherit",
+        "style.initialLetterSize=normal",
+        "style.initialLetterSize=number",
+        "style.initialLetterSize=token",
+        "style.mathDepth=auto-add",
+        "style.mathDepth=inherit",
+        "style.mathDepth=number",
+        "style.mathDepth=token",
+        "style.mathShift=compact",
+        "style.mathShift=inherit",
+        "style.mathShift=normal",
+        "style.mathShift=token",
+        "style.mathStyle=compact",
+        "style.mathStyle=inherit",
+        "style.mathStyle=normal",
+        "style.mathStyle=token",
+        "style.textEmphasisMark=filled double-circle",
+        "style.textEmphasisMark=filled sesame",
+        "style.textEmphasisMark=open circle",
+        "style.textEmphasisMark=open dot",
+        "style.textEmphasisMark=open double-circle",
+        "style.textEmphasisMark=open sesame",
+        "style.textTransform=math-auto",
+        "style.wrapShape=clipShape:box",
+        "style.wrapShape=clipShape:circle",
+        "style.wrapShape=clipShape:ellipse",
+        "style.wrapShape=clipShape:inset",
+        "style.wrapShape=clipShape:polygon",
+        "style.wrapShape=clipShape:rect",
+        "style.wrapShape=clipShape:xywh",
+        "style.wrapShape=image:conicGradient",
+        "style.wrapShape=image:linearGradient",
+        "style.wrapShape=image:url",
+        "style.wrapShape=inherit",
+        "style.wrapShape=none",
+        "style.wrapShape=token",
+        "style.wrapShapeImageThreshold=inherit",
+        "style.wrapShapeImageThreshold=number",
+        "style.wrapShapeImageThreshold=token",
+        "style.wrapShapeMargin=clamp",
+        "style.wrapShapeMargin=inherit",
+        "style.wrapShapeMargin=length:ch",
+        "style.wrapShapeMargin=length:cqb",
+        "style.wrapShapeMargin=length:cqh",
+        "style.wrapShapeMargin=length:cqi",
+        "style.wrapShapeMargin=length:cqmax",
+        "style.wrapShapeMargin=length:cqmin",
+        "style.wrapShapeMargin=length:cqw",
+        "style.wrapShapeMargin=length:dp",
+        "style.wrapShapeMargin=length:dvh",
+        "style.wrapShapeMargin=length:dvw",
+        "style.wrapShapeMargin=length:em",
+        "style.wrapShapeMargin=length:ex",
+        "style.wrapShapeMargin=length:ic",
+        "style.wrapShapeMargin=length:lvh",
+        "style.wrapShapeMargin=length:lvw",
+        "style.wrapShapeMargin=length:percent",
+        "style.wrapShapeMargin=length:pt",
+        "style.wrapShapeMargin=length:px",
+        "style.wrapShapeMargin=length:rcap",
+        "style.wrapShapeMargin=length:rch",
+        "style.wrapShapeMargin=length:rex",
+        "style.wrapShapeMargin=length:ric",
+        "style.wrapShapeMargin=length:rlh",
+        "style.wrapShapeMargin=length:svh",
+        "style.wrapShapeMargin=length:svw",
+        "style.wrapShapeMargin=length:vh",
+        "style.wrapShapeMargin=length:vmax",
+        "style.wrapShapeMargin=length:vmin",
+        "style.wrapShapeMargin=length:vw",
+        "style.wrapShapeMargin=token"
+      ]
+    }
+  ],
   "normalLineHeight": [
     "role.listItem",
     "style.listStyleImage=image:url",
@@ -818,7 +1122,8 @@
     },
     "style.fontWeight": {
       "file": "adapters/render-gpui/src/page_fonts/resolve/tests.rs",
-      "test": "a_variable_face_follows_the_weight_unless_a_descriptor_holds_it"
+      "test": "a_variable_face_follows_the_weight_unless_a_descriptor_holds_it",
+      "notRunByCi": true
     },
     "style.grow": {
       "file": "crates/dui-layout/src/engine/tests/flex_layout.rs",
@@ -826,7 +1131,8 @@
     },
     "style.isolation": {
       "file": "adapters/render-gpui/src/shared/group/tests.rs",
-      "test": "a_stacking_context_inside_isolates_the_blend_modes_in_it"
+      "test": "a_stacking_context_inside_isolates_the_blend_modes_in_it",
+      "notRunByCi": true
     },
     "style.justifyItems": {
       "file": "crates/dui-layout/src/engine/tests/alignment_layout.rs",
@@ -836,6 +1142,10 @@
       "file": "crates/dui-layout/src/engine/tests/text_line_layout.rs",
       "test": "line_break_strategy_balance_rewraps_direct_text_end_to_end"
     },
+    "role.listItem": {
+      "file": "crates/dui-layout/src/engine/tests/list_marker_layout.rs",
+      "test": "outside_list_marker_becomes_a_box_and_keeps_first_line_baseline"
+    },
     "style.marginBottom": {
       "file": "crates/dui-layout/src/engine/tests/multicol_layout.rs",
       "test": "the_last_bottom_margin_is_in_the_balanced_height"
@@ -844,13 +1154,13 @@
       "file": "crates/dui-layout/src/engine/tests/inline_box_layout.rs",
       "test": "atomic_inline_shrink_to_fit_subtracts_horizontal_margins"
     },
+    "style.order": {
+      "file": "crates/dui-layout/src/engine/tests/flex_layout.rs",
+      "test": "order_places_the_items_and_keeps_the_source_order_of_equal_ones"
+    },
     "style.position": {
       "file": "crates/dui-layout/src/engine/tests/placement_layout.rs",
       "test": "boxes_without_a_positioned_ancestor_are_placed_against_the_viewport"
-    },
-    "role.listItem": {
-      "file": "crates/dui-layout/src/engine/tests/list_marker_layout.rs",
-      "test": "outside_list_marker_becomes_a_box_and_keeps_first_line_baseline"
     },
     "role.routeOutlet": {
       "file": "crates/dui-expand/src/tests/layout_chain.rs",
@@ -862,7 +1172,8 @@
     },
     "style.shadowColor": {
       "file": "adapters/render-gpui/src/shared/box_tests.rs",
-      "test": "separate_shadow_values_make_one_outer_shadow"
+      "test": "separate_shadow_values_make_one_outer_shadow",
+      "notRunByCi": true
     },
     "style.shrink": {
       "file": "crates/dui-layout/src/engine/tests/aspect_ratio_layout.rs",
@@ -871,21 +1182,25 @@
     "style.tileHeight": {
       "file": "adapters/render-gpui/src/dot_pattern/tests.rs",
       "test": "complete_dot_pattern_is_native_canvas_paint",
-      "limit": "Only up to the values handed to the painter."
+      "limit": "Only up to the values handed to the painter.",
+      "notRunByCi": true
     },
     "style.tileWidth": {
       "file": "adapters/render-gpui/src/fill_layers.rs",
-      "test": "dot_values_make_a_layer_with_a_circle_in_each_tile"
+      "test": "dot_values_make_a_layer_with_a_circle_in_each_tile",
+      "notRunByCi": true
     },
     "style.transformOriginX": {
       "file": "adapters/render-gpui/src/inline_svg.rs",
       "test": "a_css_transform_turns_around_its_origin",
-      "limit": "Only for shapes in an SVG drawing."
+      "limit": "Only for shapes in an SVG drawing.",
+      "notRunByCi": true
     },
     "style.transformOriginY": {
       "file": "adapters/render-gpui/src/inline_svg.rs",
       "test": "a_css_transform_turns_around_its_origin",
-      "limit": "Only for shapes in an SVG drawing."
+      "limit": "Only for shapes in an SVG drawing.",
+      "notRunByCi": true
     }
   }
 }

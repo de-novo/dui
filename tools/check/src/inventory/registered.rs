@@ -89,8 +89,10 @@ fn cells(path: &str, platform: &str) -> Result<Map<String, Cell>> {
     for c in table.cells {
         if c.cell.starts_with("style.")
             && !c.cell.ends_with("=unresolved")
-            && (!matches!(c.status.as_str(), "supported" | "unsupported")
-                || result.insert(c.cell.clone(), c).is_some())
+            && (!matches!(
+                c.status.as_str(),
+                "supported" | "unsupported" | "unverified"
+            ) || result.insert(c.cell.clone(), c).is_some())
         {
             return Err(format!("Unexpected or repeated cell in {path}").into());
         }

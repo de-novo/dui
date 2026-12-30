@@ -26,9 +26,18 @@
         "required": ["cell", "status"],
         "properties": {
           "cell": { "type": "string", "minLength": 1 },
-          "status": { "enum": ["supported", "unsupported"] },
+          "status": { "enum": ["supported", "unsupported", "unverified"] },
           "reason": {
-            "enum": ["not-implemented", "partial", "platform-lacks", "no-official-renderer-proof", "assertion-failed", "placeholder-only"]
+            "enum": [
+              "not-implemented",
+              "partial",
+              "platform-lacks",
+              "no-official-renderer-proof",
+              "assertion-failed",
+              "placeholder-only",
+              "picture-check-failed",
+              "equality-only"
+            ]
           },
           "mapping": { "type": "string" },
           "fixture": { "type": "string" },
