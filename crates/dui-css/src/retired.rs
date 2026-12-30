@@ -5,11 +5,12 @@
 //! packages often write only the initial value.
 
 use crate::{
+    cascade::{expand_declaration, typed_value},
     css_text::css_wide_keyword,
     property_effects::{PropertyEffect, classify},
-    property_values::{inherited, initial_value_text},
+    property_values::{facts, inherited, initial_value_text},
 };
-use dui_core::source_model::StyleProperty as P;
+use dui_core::source_model::{self as m, StyleProperty as P};
 
 /// The CSS property of each retired style that CSS has.
 pub const RETIRED_CSS: &[(&str, P)] = &[
@@ -45,18 +46,24 @@ pub fn is_retired(css_property: &str) -> bool {
     RETIRED_CSS.iter().any(|(name, _)| *name == css_property)
 }
 
-/// `None` when the property is not retired. `raw` is the value without the property name.
-pub fn asks(css_property: &str, raw: &str) -> Option<Asks> {
-    if !is_retired(css_property) {
-        return None;
-    }
+/// The value of a declaration without `;` and `!important`.
+fn value_text(raw: &str) -> &str {
     let raw = raw.trim().trim_end_matches(';');
-    let raw = match raw.rsplit_once('!') {
+    match raw.rsplit_once('!') {
         Some((value, word)) if word.trim().eq_ignore_ascii_case("important") => value,
         _ => raw,
     }
-    .trim();
-    Some(match css_wide_keyword(raw) {
+    .trim()
+}
+
+/// `None` when the property is not retired. `raw` is the value without the property name.
+pub fn asks(css_property: &str, raw: &str) -> Option<Asks> {
+    is_retired(css_property).then(|| value_asks(css_property, raw))
+}
+
+fn value_asks(css_property: &str, raw: &str) -> Asks {
+    let raw = value_text(raw);
+    match css_wide_keyword(raw) {
         Some("initial") => Asks::Nothing,
         Some("inherit") => Asks::ParentValue,
         // No user-agent sheet sets a retired property, so `revert` is `unset` here.
@@ -74,11 +81,11 @@ pub fn asks(css_property: &str, raw: &str) -> Option<Asks> {
             Asks::Nothing
         }
         None => Asks::Value,
-    })
+    }
 }
 
-/// The cascade keeps the source declaration, including a shorthand's original name.
-/// Classify its winning part without treating an omitted reset as a new request.
+/// [`asks`] of a whole declaration such as `margin-trim: none;`, or of a shorthand or an older
+/// name that writes the property.
 pub fn declaration_asks(css_property: &str, text: &str) -> Option<Asks> {
     if !is_retired(css_property) {
         return None;
@@ -86,28 +93,56 @@ pub fn declaration_asks(css_property: &str, text: &str) -> Option<Asks> {
     let Some((name, raw)) = text.split_once(':') else {
         return Some(Asks::Value);
     };
-    let raw = raw.trim().trim_end_matches(';');
-    let (value, _) = crate::syntax::split_declaration_importance(raw);
-    let value = value.trim();
-    if name.trim().eq_ignore_ascii_case(css_property) || css_wide_keyword(value).is_some() {
-        return asks(css_property, value);
+    let name = name.trim().to_ascii_lowercase();
+    if name == css_property {
+        asks(css_property, raw)
+    } else {
+        Some(written_by(&name, raw, css_property))
     }
-    match (name.trim().to_ascii_lowercase().as_str(), css_property) {
-        // CSS Fonts 4 §3.1. Only a lone variable could turn into a CSS-wide keyword.
-        ("font", "font-size-adjust")
-            if !value.contains("var(") || crate::css_text::css_words(value).len() > 1 =>
-        {
-            Some(Asks::Nothing)
-        }
-        ("font-synthesis", "font-synthesis-small-caps") => {
-            let words = crate::css_text::css_words(value);
-            let part = crate::simple_shorthand::font_synthesis(&words)
-                .and_then(|parts| parts.into_iter().find(|(name, _)| *name == css_property))
-                .and_then(|(_, value)| value);
-            asks(css_property, part.as_deref().unwrap_or(""))
-        }
-        _ => Some(Asks::Value),
+}
+
+/// What the declaration `name: raw` asks of `css_property`. A shorthand gives the initial value
+/// to each property that it does not name.
+fn written_by(name: &str, raw: &str, css_property: &str) -> Asks {
+    let raw = value_text(raw);
+    if css_wide_keyword(raw).is_some() {
+        return value_asks(css_property, raw);
     }
+    let from = m::StyleSource {
+        syntax: m::StyleSyntax::Stylesheet,
+        text: format!("{name}: {raw}"),
+        location: m::Location {
+            file: String::new(),
+            line: 0,
+            column: 0,
+            start: 0,
+            end: 0,
+        },
+    };
+    let written = expand_declaration(name, raw, false, from);
+    let of = |list: &[m::BuiltCssLonghand]| {
+        let mut found = list.iter().filter(|part| part.css_property == css_property);
+        found.next_back().map(|part| part.value.clone())
+    };
+    let initial = initial_value_text(css_property).map(|text| typed_value(css_property, text));
+    match of(&written.longhands) {
+        Some(value) if Some(&value) == initial.as_ref() => Asks::Nothing,
+        // `font` resets `font-size-adjust` and has no place for a value of it. A variable can
+        // still hold a CSS-wide keyword, which takes the value of the parent at most.
+        Some(_) if only_resets(name, css_property) => Asks::ParentValue,
+        Some(_) => Asks::Value,
+        None if of(&written.omitted_longhand_resets).is_some() => Asks::Nothing,
+        None => Asks::Value,
+    }
+}
+
+/// Whether the shorthand sets the property to its initial value only: the specifications do not
+/// list it among the parts that the shorthand can name, nor among the parts of those.
+fn only_resets(shorthand: &str, css_property: &str) -> bool {
+    let parts = |name: &str| facts(name).map_or(&[][..], |facts| &facts.longhands);
+    let named =
+        |part: &String| part == css_property || parts(part).iter().any(|p| p == css_property);
+    !parts(shorthand).is_empty() && !parts(shorthand).iter().any(named)
 }
 
 /// Whether the declaration leaves the page as it is, whatever the parent has: an inherited
@@ -193,5 +228,71 @@ mod tests {
         );
         assert_eq!(asks("margin-trim", "block"), Some(Asks::Value));
         assert_eq!(asks("width", "auto"), None);
+    }
+
+    /// What a declaration under another name gives a property, whether it is retired or not.
+    #[test]
+    fn a_shorthand_asks_only_for_what_it_names() {
+        use Asks::{Nothing, ParentValue, Value};
+        for (text, property, expected) in [
+            // `font` can only reset these.
+            ("font: 16px/1.5 serif", "font-size-adjust", Nothing),
+            ("font: 16px serif !important;", "font-kerning", Nothing),
+            ("font: var(--size) serif", "font-size-adjust", Nothing),
+            ("font: var(--text)", "font-size-adjust", ParentValue),
+            ("font: inherit", "font-size-adjust", ParentValue),
+            ("font: unset", "font-size-adjust", ParentValue),
+            ("font: initial", "font-size-adjust", Nothing),
+            ("font: revert-layer", "font-size-adjust", Value),
+            // Through `font-variant`, `font` can name this one.
+            ("font: var(--text)", "font-variant-caps", Value),
+            // These have a place in the shorthand.
+            ("columns: 3", "column-count", Value),
+            ("columns: 10em", "column-count", Nothing),
+            ("columns: var(--x)", "column-count", Value),
+            ("columns: unset", "column-count", Nothing),
+            ("column-rule: solid", "column-rule-style", Value),
+            ("column-rule: solid", "column-rule-width", Nothing),
+            // An older name of the property.
+            (
+                "-webkit-text-combine: none",
+                "text-combine-upright",
+                Nothing,
+            ),
+            (
+                "-webkit-text-combine: horizontal",
+                "text-combine-upright",
+                Value,
+            ),
+            // Expansion does not split it, so nothing is known.
+            ("vertical-align: middle", "baseline-source", Value),
+        ] {
+            let (name, raw) = text.split_once(':').expect("declaration");
+            assert_eq!(
+                written_by(name, raw, property),
+                expected,
+                "{text}: {property}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_browser_sheets_set_no_retired_property_to_a_value() {
+        for rule in &crate::ua::html_user_agent_cascade().rules {
+            for declaration in &rule.declarations {
+                for part in declaration
+                    .longhands
+                    .iter()
+                    .chain(&declaration.omitted_longhand_resets)
+                {
+                    let asks = declaration_asks(&part.css_property, &declaration.from.text);
+                    assert!(
+                        matches!(asks, None | Some(Asks::Nothing)),
+                        "{}",
+                        declaration.from.text
+                    );
+                }
+            }
+        }
     }
 }
