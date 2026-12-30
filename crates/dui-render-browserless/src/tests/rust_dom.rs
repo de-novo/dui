@@ -154,6 +154,28 @@ fn a_page_asks_what_css_the_browser_has() {
 }
 
 #[test]
+fn a_menu_keeps_its_empty_variable_and_one_selection_rule() {
+    let result = page(
+        r#"
+        const menu = document.getElementById('root');
+        const s = menu.style;
+        s.setProperty('--origin', ' ');
+        s.zIndex = '5';
+        const empty = getComputedStyle(menu).getPropertyValue('--origin');
+        s.setProperty('--origin', '3');
+        s.userSelect = s.webkitUserSelect = 'none';
+        s.transform = 'translate(0, -200%)';
+        s.fill = 'url(#paint)';
+        menu.textContent = [empty, s.cssText].join('|');
+        "#,
+        json!({}),
+    )
+    .expect("opened menu");
+    let html = result["html"].as_str().expect("html");
+    assert!(html.contains(r##"|--origin: 3; z-index: 5; user-select: none; transform: translate(0px, -200%); fill: url("#paint");"##), "{html}");
+}
+
+#[test]
 fn progress_and_chart_writes_report_only_changed_properties() {
     let result = page(r#"
 const bar = document.getElementById("root");

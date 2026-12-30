@@ -51,14 +51,11 @@ fn written(name: &str, value: &str) -> String {
     match name {
         // A transparent background resets every component to its initial value.
         "background" if value.eq_ignore_ascii_case("transparent") => "none".into(),
-        // CSSOM serializes a URL as a string. A chart references its SVG clip by fragment.
-        "clip-path"
-            if value.starts_with("url(#")
-                && value.ends_with(')')
-                && !value[4..value.len() - 1].contains(['"', '\\', ')']) =>
-        {
-            format!("url(\"{}\")", &value[4..value.len() - 1])
+        "clip-path" | "fill" | "background-image" => {
+            url_text(value).unwrap_or_else(|| value.into())
         }
+        "transform" => transform_text(value).unwrap_or_else(|| value.into()),
+        "translate" => lengths(value, 0),
         // The four lengths of a rectangle can come without commas.
         "clip" => lengths(value, 1)
             .split([' ', ','])
@@ -73,6 +70,39 @@ fn written(name: &str, value: &str) -> String {
         _ => value.to_owned(),
     }
 }
+/// A single URL token with no CSS escapes, as in a reference to an SVG paint server.
+fn url_text(value: &str) -> Option<String> {
+    let body = value.strip_prefix("url(")?.strip_suffix(')')?.trim_ascii();
+    let target = match body.strip_prefix('\'') {
+        Some(text) => text.strip_suffix('\'')?,
+        None if !body.contains(['(', ')', '\'']) => body,
+        None => return None,
+    };
+    if target.contains(['"', '\\', '\n', '\r', '\x0c']) {
+        return None;
+    }
+    Some(format!(r#"url("{target}")"#))
+}
+
+/// The units of zero depend on the transform function, not just the property.
+fn transform_text(value: &str) -> Option<String> {
+    let (function, inner) = value.strip_suffix(')')?.split_once('(')?;
+    let zero = match function {
+        "translate" | "translateX" | "translateY" | "translateZ" | "translate3d"
+        | "perspective" => "0px",
+        "rotate" | "rotateX" | "rotateY" | "rotateZ" | "skew" | "skewX" | "skewY" => "0deg",
+        "matrix" | "scale" => "0",
+        _ => return None,
+    };
+    let mut args = dui_css::css_text::split_top_level_commas(inner)?;
+    for arg in &mut args {
+        if *arg == "0" {
+            *arg = zero;
+        }
+    }
+    Some(format!("{function}({})", args.join(", ")))
+}
+
 /// `0 auto` as `0px auto`. Only what stands inside of `depth` functions is a length: that of
 /// `rgb(0 0 0)` is not.
 fn lengths(value: &str, depth: u32) -> String {
@@ -252,10 +282,13 @@ impl Dom {
         Ok(parse(self.attribute(element, "style")?.unwrap_or_default()))
     }
     fn declare(&mut self, element: u32, name: &str, value: &str, priority: bool) -> Answer<()> {
+        // An empty setter removes a custom property. Whitespace sets an empty
+        // token list, which still participates in var() substitution.
+        let remove = value.is_empty() || !name.starts_with("--") && value.trim_ascii().is_empty();
         let value = value.trim_ascii();
         let mut all = self.declarations(element)?;
         let parts = longhands(name);
-        if value.is_empty() {
+        if remove {
             let left = without(&all, name)?;
             if left == all {
                 return Ok(());
@@ -519,7 +552,9 @@ pub fn names(all: &[Declaration]) -> Vec<String> {
 }
 fn canonical(name: String) -> String {
     match name.as_str() {
-        "-webkit-clip-path" => dui_css::legacy::canonical_property_name(&name).to_owned(),
+        "-webkit-clip-path" | "-webkit-user-select" => {
+            dui_css::legacy::canonical_property_name(&name).to_owned()
+        }
         "word-wrap" => "overflow-wrap".into(),
         _ => name,
     }

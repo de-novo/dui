@@ -561,6 +561,80 @@ fn computed_values_follow_the_other_properties() {
 }
 
 #[test]
+fn spaces_set_a_custom_property_but_the_empty_string_removes_it() {
+    start("<p></p>");
+    let el = query("p");
+    let style = get(el, "style").object().expect("style");
+    let write = |v: &str| {
+        call(
+            style,
+            "setProperty",
+            &["--x".into(), v.into(), Value::Undefined],
+        )
+        .expect("set");
+    };
+    write(" ");
+    assert_eq!(get(style, "length"), 1.0.into());
+    assert_eq!(get(style, "cssText"), "--x: ;".into());
+    set(style, "color", "var(--x, rgb(1,2,3))".into());
+    let computed = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(el), Value::Undefined],
+    ));
+    assert_eq!(get(computed, "color"), "rgb(0, 0, 0)".into());
+    write("");
+    assert_eq!(get(computed, "color"), "rgb(1, 2, 3)".into());
+    for css in ["--x:;", "--x: ;"] {
+        set(style, "cssText", css.into());
+        set(style, "zIndex", "5".into());
+        write("3");
+        assert_eq!(get(style, "cssText"), "--x: 3; z-index: 5;".into());
+    }
+}
+
+#[test]
+fn a_chart_and_a_menu_serialize_their_style_values() {
+    start("<div></div>");
+    let style = get(query("div"), "style").object().expect("style");
+    for (name, given, expected) in [
+        ("fill", "url(#x)", r##"url("#x")"##),
+        ("backgroundImage", "url(a.png)", r#"url("a.png")"#),
+        ("backgroundImage", "url('b.png')", r#"url("b.png")"#),
+        ("transform", "translate(0, -200%)", "translate(0px, -200%)"),
+        (
+            "transform",
+            "translate3d(0,0,0)",
+            "translate3d(0px, 0px, 0px)",
+        ),
+        ("transform", "translateX(0)", "translateX(0px)"),
+        ("transform", "perspective(0)", "perspective(0px)"),
+        ("transform", "rotate(0)", "rotate(0deg)"),
+        ("transform", "skew(0)", "skew(0deg)"),
+        ("transform", "scale(0)", "scale(0)"),
+        (
+            "transform",
+            "matrix(1,0,0,1,0,0)",
+            "matrix(1, 0, 0, 1, 0, 0)",
+        ),
+        ("translate", "0 -5px", "0px -5px"),
+        ("rotate", "0", ""),
+    ] {
+        set(style, name, given.into());
+        assert_eq!(get(style, name), expected.into(), "{name}: {given}");
+    }
+    set(style, "cssText", "user-select: text".into());
+    set(style, "webkitUserSelect", "none".into());
+    assert_eq!(get(style, "cssText"), "user-select: none;".into());
+    assert_eq!(get(style, "length"), 1.0.into());
+    assert_eq!(get(style, "userSelect"), get(style, "webkitUserSelect"));
+    assert_eq!(
+        call(style, "getPropertyValue", &["-webkit-user-select".into()]),
+        Ok("none".into())
+    );
+}
+
+#[test]
 fn a_style_takes_no_value_that_its_property_does_not_have() {
     start("<p style='color: red; height: NaNpx; no-such: 1; --own: NaNpx'></p>");
     let paragraph = query("p");
