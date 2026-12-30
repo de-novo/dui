@@ -666,7 +666,7 @@ mod tests {
     }
 
     #[test]
-    fn a_page_that_draws_by_itself_asks_for_one_look_and_is_no_news() {
+    fn a_page_that_draws_by_itself_is_no_news_and_asks_for_one_look() {
         let mut state = at_rest();
         state.turns.see_saves();
         let news = (state.last_news, state.turns.news());
@@ -675,13 +675,64 @@ mod tests {
         }
         assert_eq!((state.last_news, state.turns.news()), news);
         assert_eq!(state.turns.asked(), None);
-        let asked = until_rest(&mut state, Some("broken"), |state| {
-            state.page_settled(false)
-        });
+        let asked = until_rest(&mut state, Some("broken"), |_| {});
         assert_eq!((asked.looks, asked.loads.len()), (1, 0), "{asked:?}");
         // One that loaded something newer than the others tells that they are old.
         state.page_settled(true);
         assert!(state.turns.asked().is_some());
+    }
+
+    /// The look that confirms the answers to dui is the last one, unless something comes during it or
+    /// at any time after it: that can be a change that is no saved file.
+    #[test]
+    fn nothing_is_forgotten_that_comes_beside_the_confirming_look() {
+        let hears_new = |state: &mut LiveState| {
+            state.server_heard(Words::New, true);
+            state.server_spoke();
+        };
+        // The page draws what changed, and its word of that got lost.
+        let draws = |state: &mut LiveState| state.page_settled(false);
+        for comes in [hears_new, draws] {
+            for is_during in [true, false] {
+                let mut state = at_rest();
+                state.turns.see_saves();
+                comes(&mut state);
+                let mut now = Instant::now() + Duration::from_secs(5);
+                let words = due(&state, now).expect("the look for the answers");
+                state.turns.begin_look();
+                let started = Instant::now();
+                if is_during {
+                    comes(&mut state);
+                }
+                state.turns.look(words, started);
+                if !is_during {
+                    let day = now + Duration::from_secs(86400);
+                    assert_eq!(due(&state, day), None, "at rest");
+                    comes(&mut state);
+                }
+                now += Duration::from_secs(5);
+                assert!(due(&state, now).is_some(), "during the look: {is_during}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_page_with_a_clock_makes_dui_ask_more_and_more_rarely() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        let start = Instant::now();
+        let looks = (0..3600).filter(|second| {
+            let now = start + Duration::from_secs(*second);
+            state.turns.drew_by_itself(now);
+            let Some(words) = due(&state, now) else {
+                return false;
+            };
+            state.turns.begin_look();
+            state.turns.look(words, now);
+            true
+        });
+        let looks = looks.count();
+        assert!((5..=12).contains(&looks), "{looks} looks in an hour");
     }
 
     #[test]

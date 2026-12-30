@@ -128,11 +128,13 @@ impl Turns {
     }
 
     /// The open page came to something without a word of the server: a clock of its own, or the rest
-    /// of what it took in before. False when a save can only be known by that.
+    /// of what it took in before. False when a save can only be known by that. A change can be behind
+    /// it whenever it comes, so it always asks for a look, for a page with a clock more and more
+    /// rarely.
     pub(super) fn drew_by_itself(&mut self, now: Instant) -> bool {
         let is_unasked = self.taking_in.is_none() && self.sees_saves;
         if is_unasked {
-            self.answer(now, false);
+            self.answer(now, true);
         }
         is_unasked
     }
