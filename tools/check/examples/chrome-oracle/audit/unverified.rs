@@ -6,7 +6,8 @@ use crate::{
 };
 use serde_json::Value;
 
-include!("codes.rs");
+mod codes;
+pub use codes::{UNVERIFIED, Unverified};
 
 /// Why the screen is unverified. A document with a tainted layout read may put any node on a
 /// branch Chrome never takes, and one that never settled keeps values that depend on where the

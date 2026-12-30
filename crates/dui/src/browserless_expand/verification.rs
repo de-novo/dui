@@ -4,7 +4,7 @@ use super::{backend_requests::MOCKED_ANSWERS, evidence_props::literal};
 use dui_core::source_model::{self as sm};
 use serde_json::{Value, json};
 
-include!("verification_codes.rs");
+pub(super) use super::verification_codes::*;
 
 /// Per-element marker for the layout-read taint (#922). Declarations stay as observed, so the
 /// executed screen is still drawn styled; the screen-level `layout-read-unknown` diagnostic makes
@@ -285,7 +285,7 @@ mod tests {
     #[test]
     fn oracle_recognizes_every_unverified_execution() {
         mod oracle {
-            include!("../../../../tools/check/examples/chrome-oracle/audit/codes.rs");
+            include!("../../../../tools/check/examples/chrome-oracle/audit/unverified/codes.rs");
         }
         let codes = oracle::UNVERIFIED.each_ref().map(|entry| {
             assert!(!entry.reason.is_empty() && !entry.count.is_empty());

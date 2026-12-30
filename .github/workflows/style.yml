@@ -89,10 +89,7 @@ jobs:
           cargo check --locked -p dui-core --target wasm32-unknown-unknown
           cargo clippy --locked -p dui-css --no-default-features --target wasm32-unknown-unknown -- -D warnings
           cargo check --locked -p dui-dom --target wasm32-unknown-unknown
-      - name: Check HTML bounds in Chrome
-        run: |
-          export DUI_CHROMIUM="$(command -v google-chrome)"
-          cargo test --locked -p dui-check --example platform-bounds -- --include-ignored
+      - run: cargo test --locked -p dui-check --example platform-bounds
   style-native:
     runs-on: ubuntu-latest
     timeout-minutes: 30

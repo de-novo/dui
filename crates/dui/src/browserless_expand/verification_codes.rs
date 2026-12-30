@@ -18,6 +18,7 @@ pub(super) const NEVER_SETTLED_TIME_DEPENDENT: &str = "never-settled-time-depend
 /// `time-dependent` mark for the values it would change. Work due only past the horizon is the
 /// explicit `beyondHorizon` limit instead.
 pub(super) const TIMER_DRAIN_INCOMPLETE: &str = "timer-drain-incomplete";
+/// The diagnostics that make an executed screen unverified.
 pub(super) const UNVERIFIED_EXECUTIONS: [&str; 8] = [
     LAYOUT_READ_UNKNOWN,
     NEVER_SETTLED_TIME_DEPENDENT,

@@ -58,11 +58,10 @@ Rust는 공통 크기 측정값으로 AppKit 세그먼트 컨트롤, 분할 버�
 
 AppKit 룩 생성기는 기록된 사례에서 서랍 테두리, 스와이프 동작과 제안 목록을 생성한다. `cargo run -p dui-native-map --example apple-looks -- appkit`로 전체 표를 비교한다.
 
-저장소 루트에서 네이티브 렌더러의 요소 경계를 대조한다. HTML 추출은 Chromium을 명시적으로 실행한다. 모델에는 `dui layout-boxes`를 사용한다. SwiftUI 비교는 파일만 읽고 2픽셀을 초과하는 차이를 보고한다. 이 진단만으로 픽셀 일치를 입증할 수 없다.
+저장소 루트에서 네이티브 렌더러의 요소 경계를 대조한다. 모델에는 `dui layout-boxes`를 사용한다. SwiftUI 비교는 파일만 읽고 2픽셀을 초과하는 차이를 보고한다. 이 진단만으로 픽셀 일치를 입증할 수 없다.
 
 ```sh
-cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
-dui layout-boxes MODEL.json --component ID --width 390 --height 844 --color-scheme light --tree-out gtk-tree.json --out gtk-reference.json
+dui layout-boxes MODEL.json --component ID --width 390 --height 844 --color-scheme light --tree-out tree.json --out web.json
 cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
 ```
 
