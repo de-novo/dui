@@ -9,7 +9,7 @@ import { hostTaskBoundary } from "../time/instant-host.mts";
 import { callBackCollected } from "./realms.mts";
 import { wallClockNow } from "./wall-clock.mts";
 
-export const { memoryEvidence, memoryCheckpoint } = monitorMemory(
+export const { bytesInUse, memoryEvidence, memoryCheckpoint } = monitorMemory(
   memoryRules,
   heapCapBytes,
   hostTaskBoundary,
