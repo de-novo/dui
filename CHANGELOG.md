@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- With `--server`, a page whose own WebSocket cannot connect, for example because its backend is not running, no longer keeps the other screens of the map waiting. (#3104)
 - Static HTML sites are no longer refused when a `dialog` contains another `dialog`, when two dialogs would get the same screen name, or when a stylesheet cannot be read (a missing `@import`, an address that is not HTTP or HTTPS). Such stylesheets are listed as unread with their reason. `rel="STYLESHEET"` is now read like `rel="stylesheet"`.
 - `dui desktop` now draws a screen that has no route, such as an entry component beside the router. If two screens without a route have the same name, neither is drawn, as before.
 - With `--server`, a run that dui cannot follow no longer stays silent. When dui finds no entry file in the project, or the project folder is gone, every card gives that reason, and the run list promises no current page.
@@ -24,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With a running server, a page whose scripts wait for a size, such as one with a chart, now shows on its first opening as soon as it ran once, labelled as not final. The complete picture takes its place, or the label names the reason why there is none.
 - With `--server`, a chart keeps the labels of its axis when the server writes a new id into a script of each page it sends, as `next dev` does. Before, the labels went away soon after the complete picture.
 - With `--server`, a page that opens while its server speaks, as `next dev` does, keeps the sizes it was told, unless its document, a picture file or a font changed. Before, each message took all of them away, and a large page such as one with a chart had no time to measure again.
+- With `--server` and `ng serve`, dui no longer makes saves of a template disappear, neither from its own cards nor from the browser beside it. The other cards follow about a second later. A card is not called current when a save was announced and did not arrive.
 - A page with a `<style>`, `<script>`, `<link>` or `<meta>` between `</head>` and `<body>` is now read as a browser reads it: the element belongs to the head. Before, `dui expand` stopped with "cannot parse HTML document completely", and the static map found no stylesheets in such a page.
+- `dui desktop` now opens its window at once, also for a large map. Before, an app with large pages kept it away for up to half a minute, or longer on a busy computer. The cards appear one after the other, the selected one first, and a card without its picture says what it waits for.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main

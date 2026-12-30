@@ -503,7 +503,7 @@ pub fn render_shared_tree(
     let canvas = gpui::canvas(
         move |_, _, _| (),
         move |bounds, _, window, cx| {
-            crate::raster::release(window);
+            crate::begin_frame(window);
             window.paint_quad(fill(bounds, hsla(background)));
             let painter =
                 SharedPainter::new(&styles, &env, &coverage, 1.0).with_canvas(&root.id, background);

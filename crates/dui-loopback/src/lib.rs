@@ -25,6 +25,7 @@ type Headers = Vec<(String, String)>;
 
 /// A successful answer.
 pub struct Answer {
+    pub status: u16,
     /// The path that answered, after redirects.
     pub path: String,
     /// The type of the body without its parameters, in lowercase; empty when the server names none.
@@ -106,7 +107,12 @@ pub fn get_with_cancellation(
             let kind = header(&headers, "content-type").unwrap_or_default();
             let kind = kind.split(';').next().unwrap_or_default();
             let kind = kind.trim().to_ascii_lowercase();
-            Ok(Answer { path, kind, body })
+            Ok(Answer {
+                status,
+                path,
+                kind,
+                body,
+            })
         } else {
             Err(Failure::Refused(format!("{path} answered {status}")))
         };
