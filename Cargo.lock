@@ -259,6 +259,7 @@ dependencies = [
  "damascene-fonts-roboto",
  "dui-app",
  "dui-built-css",
+ "dui-chromium",
  "dui-core",
  "dui-css",
  "dui-expand",
@@ -326,6 +327,7 @@ name = "dui-check"
 version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
+ "dui-chromium",
  "dui-core",
  "dui-dom",
  "flate2",
@@ -342,6 +344,14 @@ dependencies = [
  "ureq",
  "url",
  "windows-sys",
+]
+
+[[package]]
+name = "dui-chromium"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -457,6 +467,7 @@ dependencies = [
 name = "dui-live-check"
 version = "0.0.1"
 dependencies = [
+ "dui-chromium",
  "dui-core",
  "serde",
  "serde_json",

@@ -3,7 +3,6 @@
 use super::{
     Result,
     api_rules::{ApiRules, MockBody},
-    cdp::CdpWriter,
     live_proxy::{LiveRequest, ProxyDone},
     request_policy::{
         ApiMode, PausedRequestAction, classify_paused_request, is_api_resource_type,
@@ -11,6 +10,7 @@ use super::{
     },
     traffic::{ApiCall, Traffic},
 };
+use dui_chromium::CdpWriter;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
