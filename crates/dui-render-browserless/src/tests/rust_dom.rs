@@ -934,3 +934,18 @@ fn the_color_picker_preserves_the_attribute_until_a_style_write() {
         "background-color: rgb(38, 171, 60);"
     );
 }
+
+#[test]
+fn the_calendar_keeps_both_terms_of_the_aspect_ratio() {
+    let result = page(r#"
+        const root = document.getElementById("root");
+        root.style.aspectRatio = "1.35";
+        const first = root.getAttribute("style");
+        root.style.aspectRatio = "auto 16/9";
+        root.textContent = [first, root.style.aspectRatio, getComputedStyle(root).aspectRatio].join("|");
+    "#, json!({})).expect("calendar");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "aspect-ratio: 1.35 / 1;|auto 16 / 9|auto 16 / 9"
+    );
+}

@@ -1104,6 +1104,11 @@ impl Dom {
         value: &m::StyleValue,
         text: Option<&str>,
     ) -> Answer<String> {
+        if name == "aspect-ratio"
+            && let Some(ratio) = text.and_then(super::style::ratio)
+        {
+            return Ok(ratio);
+        }
         let keyword = match value {
             m::StyleValue::Keyword { value } => Some(value.as_str()),
             _ => None,

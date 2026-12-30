@@ -48,6 +48,7 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
+        "aspect-ratio" => ratio(value).unwrap_or_else(|| value.into()),
         "color" | "background" | "background-color" if value.starts_with('#') => {
             if let Some(StyleValue::Color { value: hex, .. }) = dui_css::value::color(value)
                 && let Some(text) = computed::rgb(&hex)
@@ -139,6 +140,22 @@ fn transform_text(value: &str) -> Option<String> {
     Some(format!("{function}({})", args.join(", ")))
 }
 
+/// CSSOM keeps both terms of a ratio, even when the denominator was implicit.
+pub(super) fn ratio(value: &str) -> Option<String> {
+    let term = |text: &str| {
+        let text = text.trim_ascii();
+        let mut end = 0;
+        let value = dui_css::css_text::scan_number(text, &mut end)?;
+        (end == text.len() && value >= 0.0).then(|| number(value))
+    };
+    let (prefix, value) = match value.split_once(|c: char| c.is_ascii_whitespace()) {
+        Some((word, rest)) if word.eq_ignore_ascii_case("auto") => ("auto ", rest),
+        _ => ("", value),
+    };
+    let (width, height) = value.split_once('/').unwrap_or((value, "1"));
+    Some(format!("{prefix}{} / {}", term(width)?, term(height)?))
+}
+
 /// A specified track list keeps its repeat count. Only the bounds of minmax are lengths.
 fn tracks(value: &str) -> Option<String> {
     fn pair<'a>(text: &'a str, start: &str) -> Option<(&'a str, &'a str)> {
@@ -176,7 +193,7 @@ fn lengths(value: &str, depth: u32) -> String {
         let mut end = 0;
         if now == depth
             && let Some(value) = dui_css::css_text::scan_number(token, &mut end)
-            && matches!(&token[end..], "%" | "px" | "em")
+            && matches!(&token[end..], "%" | "px" | "em" | "rem")
         {
             out.push_str(&number(value));
             out.push_str(&token[end..]);
@@ -923,6 +940,7 @@ fn chart_widths_keep_six_significant_digits() {
             unit: LengthUnit::Px
         })
     );
+    assert_eq!(written("width", "1.23456789rem"), "1.23457rem");
     assert_eq!(written("letter-spacing", "-.5em"), "-0.5em");
     assert_eq!(written("z-index", "12345678"), "12345678");
     assert_eq!(written("--chart", "1.23456789px"), "1.23456789px");
@@ -954,4 +972,17 @@ fn appearance_swatches_keep_their_color_space() {
         written("background-color", "oklch(0.550 0.077 299.7)"),
         "oklch(0.55 0.077 299.7)"
     );
+}
+
+#[test]
+fn calendar_ratios_keep_both_terms() {
+    for (input, expected) in [
+        ("1.35", "1.35 / 1"),
+        ("auto 16/9", "auto 16 / 9"),
+        ("auto", "auto"),
+        ("0", "0 / 1"),
+        ("1.23456789", "1.23457 / 1"),
+    ] {
+        assert_eq!(written("aspect-ratio", input), expected);
+    }
 }
