@@ -38,6 +38,27 @@ fn fails(script: &str, name: &str) {
 }
 
 #[test]
+fn a_click_has_its_place_on_the_scrolled_page() {
+    let text = PAGE.replace(
+        r#"<div id="root"></div>"#,
+        r#"<div id="root" style="height:3000px"></div>"#,
+    );
+    let script = r#"
+        const root = document.getElementById("root");
+        const seen = [];
+        root.addEventListener("click", (event) => seen.push(event.pageX, event.pageY));
+        const click = () => root.dispatchEvent(new MouseEvent("click", { clientX: 5, clientY: 20 }));
+        click();
+        scrollTo(0, 100);
+        click();
+        root.textContent = [...seen, scrollY].join();
+    "#;
+    let result = document(&text, script, json!({})).expect("a result");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(root["children"][0]["value"], "5,20,5,120,100");
+}
+
+#[test]
 fn a_built_page_runs() {
     let script = r#"
         import address from "./b.js";
@@ -375,25 +396,4 @@ fn what_only_the_worker_keeps_is_there_after_a_collection() {
     for name in ["task", "signal", "focus", "sheet", "style"] {
         assert!(html.contains(&format!("data-{name}=")), "no {name}: {html}");
     }
-}
-
-#[test]
-fn a_click_has_its_place_on_the_scrolled_page() {
-    let text = PAGE.replace(
-        r#"<div id="root"></div>"#,
-        r#"<div id="root" style="height:3000px"></div>"#,
-    );
-    let script = r#"
-        const root = document.getElementById("root");
-        const seen = [];
-        root.addEventListener("click", (event) => seen.push(event.pageX, event.pageY));
-        const click = () => root.dispatchEvent(new MouseEvent("click", { clientX: 5, clientY: 20 }));
-        click();
-        scrollTo(0, 100);
-        click();
-        root.textContent = [...seen, scrollY].join();
-    "#;
-    let result = document(&text, script, json!({})).expect("a result");
-    let root = &result["tree"]["children"][1]["children"][0];
-    assert_eq!(root["children"][0]["value"], "5,20,5,120,100");
 }
