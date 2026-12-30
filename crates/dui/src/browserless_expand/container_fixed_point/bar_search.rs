@@ -53,21 +53,14 @@ impl ContainerRounds<'_> {
             return Ok((None, 0));
         }
         *search = BarSearch::Over;
-        let mut guess = |times: &mut StepTimes, expanded: &ExpandedModel, sizes: &Sizes| {
-            let found = self.layout(times, fonts, expanded, OpenBars::Absent);
-            found
-                .ok()
-                .map(|(next, _)| next)
-                .filter(|next| adds_to(sizes, next))
-        };
-        let Some(mut sizes) = guess(times, &end.expanded, &end.proven) else {
+        let Some(mut sizes) = self.more_sizes(times, fonts, &end.expanded, &end.proven) else {
             return Ok((None, 0));
         };
         for pass in 1..=MOST_STYLE_PASSES {
             let expanded = self.styles(times, &sizes)?;
             // Rules that are open can stand for a container whose size is still to be found.
             if has_open_rules(&expanded)
-                && let Some(next) = guess(times, &expanded, &sizes)
+                && let Some(next) = self.more_sizes(times, fonts, &expanded, &sizes)
             {
                 sizes = next;
                 continue;
@@ -82,6 +75,19 @@ impl ContainerRounds<'_> {
             sizes = round.proven;
         }
         Ok((None, MOST_STYLE_PASSES))
+    }
+
+    /// The sizes in `expanded` without the open scrollbars, when they add to `sizes`.
+    fn more_sizes(
+        &self,
+        times: &mut StepTimes,
+        fonts: &mut FontSession<'_>,
+        expanded: &ExpandedModel,
+        sizes: &Sizes,
+    ) -> Option<Sizes> {
+        let found = self.layout(times, fonts, expanded, OpenBars::Absent);
+        let (next, _) = found.ok()?;
+        adds_to(sizes, &next).then_some(next)
     }
 
     /// A rule is open that waits for a container, and whether a box around that container has a
