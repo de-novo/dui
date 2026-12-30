@@ -612,6 +612,7 @@ dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
 - 单独布局的行内级盒子中的固定盒子或粘性盒子随该盒子移动。
 - 视口的滚动条不占空间，从右到左的页面不会滚动到负位置。
 - 变换未解析的盒子没有位置。报告将其保留为未验证。
+- 对于页面未自带的字体（例如 `system-ui`），文本按 dui 查看器的绘制方式使用查看器的字体测量，而 Chrome 使用本机字体。这些行仍参与比较，报告在 `machineFonts` 中列出字体，因为这种差异可能来自字体而不是布局。
 
 使用以下命令显式采集参考数据。对于本地构建，将 `--url URL` 替换为 `--html dist/index.html --root dist`。入口文件及其资源须位于服务根目录中。工具将运行中的浏览器版本与 UA 基准资料版本分别输出到标准错误流。未显式指定两个最小字号时使用基准资料。运行 `npm run test:oracle-alignment`，在 `en-US` 和 `ko-KR` 下比较工作进程和 Chrome。跳过浏览器检查时，一致性仍未验证。
 
