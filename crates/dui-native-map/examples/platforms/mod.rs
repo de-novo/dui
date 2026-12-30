@@ -500,6 +500,7 @@ mod shader_run;
 mod sheets;
 mod simulator;
 mod started;
+mod swift;
 mod symbol_configurations;
 mod symbol_looks;
 mod symbols;

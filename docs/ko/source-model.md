@@ -726,6 +726,8 @@ JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(
 
 ## 11. 모델 그리기
 
+[Rust 판독기](../../crates/dui-native-map/examples/platforms/swift/mod.rs)는 기록된 Swift 트리마다 Mac 검증에 쓰는 JavaScript 판독기와 결과를 비교한다. `npm run build:native-map` 후 `cargo test --locked -p dui-native-map --example native-map-tools recorded_calls_match_with_and_without_app_state`를 실행한다. 셰이더와 Core Image의 프로그램, 인수, 위치와 미확정 항목을 확인한다. 컴파일러로 트리를 갱신할 때만 Xcode가 필요하다.
+
 렌더러는 `dui-core`의 `SourceModel`을 읽는다. `dui-core`는 I/O가 없고 `wasm32-unknown-unknown`으로 빌드되므로 데스크톱 뷰어와 웹 캔버스가 리더 하나를 함께 쓴다. 모든 속성은 flexbox 엔진에 매핑된다. 참조 대상인 [GPUI](roadmap.md#default-pipeline)는 아래와 같이 매핑한다. 이렇게 그린 카드에는 근사 표시가 붙는다.
 
 | 모델 | GPUI |
