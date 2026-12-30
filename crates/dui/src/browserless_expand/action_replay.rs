@@ -32,6 +32,11 @@ pub(super) fn exploring(state: &Value) -> bool {
     state[BINDING]["observe"] == true
 }
 
+/// Whether the host measures each control in the document of its visit.
+pub(super) fn measures_targets(state: &Value) -> bool {
+    state[BINDING]["measureTargets"] == true
+}
+
 pub(super) fn departed(state: &Value) -> bool {
     state[BINDING].get(DEPARTED).is_some()
 }

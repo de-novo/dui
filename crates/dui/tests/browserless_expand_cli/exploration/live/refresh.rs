@@ -295,6 +295,7 @@ fn follow_a_local_build_whose_controls_move_like_a_clean_search() {
         assert!(!output.status.success(), "{reply}");
         let reason = reply["reason"].as_str().expect("reason");
         assert!(reason.starts_with("replay-mismatch"), "{reason}");
+        assert!(reason.contains("search again"), "{reason}");
         assert!(!root.join("no.json").exists());
     };
     // The button is clipped after the click. A graph that says otherwise is not of this build.

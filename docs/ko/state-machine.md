@@ -106,7 +106,7 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
 ```
 
-CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경로에서 읽은 파일, 환경과 모든 단계를 확인한 뒤 출력을 교체한다. 예제 입력이 달라지거나 빌드 스크립트의 공백만 바뀌어도 그 경로는 유효하지 않다. 그래프에는 입력의 해시가 들어간다. 그래프만 공유해도 합성 데이터를 사용한다.
+CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경로에서 읽은 파일, 환경과 모든 단계를 확인한 뒤 출력을 교체한다. 예제 입력이 달라지거나 빌드 스크립트의 공백만 바뀌어도 그 경로는 유효하지 않다. [#2767](https://github.com/de-novo/dui/issues/2767) 이전에 저장한 그래프에는 이동한 컨트롤의 위치가 잘못 기록되어 있을 수 있다. 그런 경로도 거부된다. `replay-mismatch`가 나오면 `--explore`로 다시 탐색한다. 그래프에는 입력의 해시가 들어간다. 그래프만 공유해도 합성 데이터를 사용한다.
 
 <a id="cached-replay"></a>
 

@@ -27,7 +27,7 @@ use std::{
 };
 
 const MAX_GRAPH_BYTES: u64 = 64 * 1024 * 1024;
-const MISMATCH: &str = "replay-mismatch: the selected path no longer matches the model, inputs, environment or observed build";
+const MISMATCH: &str = "replay-mismatch: the selected path no longer matches the model, inputs, environment or observed build; search again with --explore";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

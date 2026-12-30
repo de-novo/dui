@@ -2,7 +2,7 @@
 
 use super::{
     super::{
-        action_replay::exploring,
+        action_replay::{exploring, measures_targets},
         canvas_sizes::attach_canvas_layout_evidence,
         grid_preview::preview_grid_slots,
         live_snapshots::SnapshotRoutes,
@@ -137,6 +137,12 @@ impl<'a> LayoutBridge<'a> {
         let start = start.filter(|_| recovered.rectangles.is_empty());
         let told = start.as_ref().map(|start| start.measurements());
         let kept_containers = KeptContainers::read(request, plan);
+        let mut schedule = told.map_or_else(
+            || MeasurementSchedule::new(recovered),
+            MeasurementSchedule::resuming,
+        );
+        // Each visit has a document of its own.
+        schedule.compact_retry |= measures_targets(&context.state);
         Self {
             source,
             component: request.component,
@@ -152,10 +158,7 @@ impl<'a> LayoutBridge<'a> {
                 .and_then(|viewport| viewport.height)
                 .unwrap_or_else(|| request.height.unwrap_or(920.0)),
             fonts: FontSession::executing(request.model_path),
-            schedule: told.map_or_else(
-                || MeasurementSchedule::new(recovered),
-                MeasurementSchedule::resuming,
-            ),
+            schedule,
             replies: LiveReplies::new(),
             given: told.map(GivenMeasurements::of).unwrap_or_default(),
             given_paths: start
