@@ -214,6 +214,10 @@ impl DuiDesktopView {
         screen: &ScreenItem,
         width: u32,
     ) -> Option<LiveNotice> {
+        let live = self.live.as_ref().filter(|live| live.is_for(run))?;
+        if let Some(reason) = &live.entry.cannot_follow {
+            return Some(LiveNotice::cannot_follow(reason));
+        }
         let (live, name) = self.live_screen(run, screen, width)?;
         live.screens.notice(&name)
     }
@@ -272,11 +276,15 @@ impl DuiDesktopView {
     }
 
     /// A local build can finish at a labelled static preview without ever
-    /// publishing a numbered picture.
-    pub fn built_preview_only(&self) -> bool {
+    /// publishing a numbered picture. A server that cannot be followed gives none.
+    pub fn preview_only(&self) -> bool {
         let (Some(run), Some(screen)) = (self.active_run(), self.active_screen()) else {
             return false;
         };
+        let live = self.live.as_ref().filter(|live| live.is_for(run));
+        if live.is_some_and(|live| live.entry.cannot_follow.is_some()) {
+            return true;
+        }
         self.live_screen(run, screen, self.card_viewport_width(screen))
             .is_some_and(|(live, name)| {
                 live.entry.built_execution && live.screens.preview_only(&name)
@@ -290,6 +298,9 @@ impl LiveView for DuiDesktopView {
     /// The selected screen of the followed run.
     fn live_query(&self) -> Option<LiveQuery> {
         let live = self.live.as_ref()?;
+        if live.entry.cannot_follow.is_some() {
+            return None;
+        }
         let run = self.active_run().filter(|run| live.is_for(run))?;
         let screen = self.active_screen()?;
         let width = self.card_viewport_width(screen);
@@ -492,6 +503,14 @@ mod tests {
     }
 
     fn follow_with_build(answers: impl Into<VecDeque<Value>>, built_execution: bool) -> Followed {
+        follow_run(
+            answers,
+            &json!([{"key": "k", "version": "run-1", "followsServer": true,
+                "builtExecution": built_execution}]),
+        )
+    }
+
+    fn follow_run(answers: impl Into<VecDeque<Value>>, runs: &Value) -> Followed {
         let home = tempfile::tempdir().expect("home");
         let mut cx = snapshot::undrawn_app();
         let opts = LaunchOptions {
@@ -505,9 +524,7 @@ mod tests {
             asked: Rc::default(),
             loaded: Rc::default(),
         };
-        let runs = json!([{"key": "k", "version": "run-1", "followsServer": true,
-            "builtExecution": built_execution}]);
-        let mut runs = ProjectManifest::from_value(&runs).expect("runs").projects;
+        let mut runs = ProjectManifest::from_value(runs).expect("runs").projects;
         let source = script.clone();
         cx.update_window(handle, |_, window, cx| {
             view.update(cx, |view, cx| {
@@ -578,6 +595,30 @@ mod tests {
     }
 
     #[test]
+    fn a_server_that_cannot_be_followed_is_not_asked_and_the_card_says_why() {
+        let runs = json!([{"key": "k", "version": "run-1", "liveAvailable": false,
+            "cannotFollow": "The server cannot be followed:\nno entry file found"}]);
+        let mut followed = follow_run([Value::Null], &runs);
+        assert_eq!(*followed.script.asked.borrow(), Vec::<String>::new());
+        followed.cx.read_entity(&followed.view, |view, _| {
+            assert!(view.preview_only());
+        });
+        followed
+            .cx
+            .update_window(followed.handle, |_, window, cx| {
+                window.render_frame(cx);
+                for words in ["Current page not drawn", "no entry file found"] {
+                    let mut elements = window.elements().into_iter();
+                    assert!(
+                        elements.any(|e| e.value().or(e.label()).is_some_and(|s| s == words)),
+                        "{words}"
+                    );
+                }
+            })
+            .expect("frame");
+    }
+
+    #[test]
     fn a_detached_build_loses_the_last_number_even_if_the_archive_is_current() {
         let mut followed = follow_with_build(
             [json!({"revision": 1, "screens": [{
@@ -621,7 +662,7 @@ mod tests {
             assert!(followed.shown_card().is_null());
             followed.cx.read_entity(&followed.view, |view, _| {
                 assert_eq!(view.settled_picture(), None);
-                assert!(view.built_preview_only());
+                assert!(view.preview_only());
             });
             followed
                 .cx
@@ -901,7 +942,7 @@ mod tests {
         assert!(
             !followed
                 .cx
-                .read_entity(&followed.view, |view, _| view.built_preview_only())
+                .read_entity(&followed.view, |view, _| view.preview_only())
         );
         let seen = followed
             .cx
