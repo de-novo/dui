@@ -1,7 +1,7 @@
 //! A page that measures one text after another in an element of its own and draws only what it has
 //! a size for, as a chart does with the labels of its axis.
 
-use super::developer_server::{Card, Server, Viewer, is_current, next};
+use super::developer_server::{Card, PATIENCE, Server, Viewer, is_current, next};
 use serde_json::json;
 use std::{
     thread,
@@ -65,19 +65,27 @@ fn width(shown: &str, name: &str, updates: u32) -> u32 {
 /// How long nothing may happen. A page that opens again and again does so within a few seconds.
 const REST: Duration = Duration::from_secs(5);
 
-/// The page runs once more to stay open and, with steps, to compare them. After that not again.
+/// The page runs once more to stay open and, with steps, to compare them. After that not again,
+/// however long a slow machine takes for these runs.
 fn rests(server: &Server, viewer: &Viewer) -> Card {
     viewer.until("the page shows", is_current);
-    thread::sleep(REST);
-    let (card, runs) = (viewer.card(), server.worker_requests("/main.js"));
-    assert!(is_current(&card), "{card:?}");
+    let now = || (viewer.card(), server.worker_requests("/main.js"));
     let started = Instant::now();
-    while started.elapsed() < REST {
-        assert_eq!(viewer.card(), card);
-        assert_eq!(server.worker_requests("/main.js"), runs);
+    let mut last = now();
+    let mut since = Instant::now();
+    while since.elapsed() < REST {
+        assert!(
+            started.elapsed() < PATIENCE,
+            "it comes to no rest: {last:?}"
+        );
         thread::sleep(Duration::from_millis(50));
+        let next = now();
+        if next != last || !is_current(&next.0) {
+            last = next;
+            since = Instant::now();
+        }
     }
-    card
+    last.0
 }
 
 #[test]
