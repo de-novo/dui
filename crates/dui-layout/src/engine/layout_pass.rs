@@ -295,6 +295,9 @@ async fn layout_pass(
         translate_tree(&mut root_box, gutter.left, 0.0);
     }
     turn().await;
+    if pass.outermost() {
+        scroll::growing_boxes::settle_absent_bars(&mut builder, &root_box);
+    }
     let mut facts = layout_facts(&builder);
     if broken.is_some() {
         split_inline::join(&mut root_box, whole_root);
