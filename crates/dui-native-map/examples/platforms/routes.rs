@@ -1,6 +1,8 @@
 //! The pages of Flutter's page routes: which transition the route takes from its theme and the
 //! platform, how long it runs each way, and how the page below follows the route above it.
 use super::*;
+#[path = "../flutter-records/routes.rs"]
+mod recording;
 
 fn from() -> V {
     json!({"syntax": "modifier", "text": "sample", "location": {"file": "a", "line": 1, "column": 1, "start": 0, "end": 6}})
@@ -169,14 +171,18 @@ fn a_route_without_its_platform_or_of_a_class_of_the_application() {
 #[test]
 fn the_recorded_pages_of_flutters_routes_are_converted_as_they_are() {
     let recorded = read("fixtures/native-motion/flutter-routes.json");
-    same!(
-        call(
-            "scripts/platforms/flutter-routes.mjs#rows",
-            json!([with(
-                recorded["taken"].clone(),
-                json!({"stepMs": recorded["stepMs"], "width": recorded["width"]})
-            )])
-        ),
-        recorded["rows"]
+    let mut taken = with(
+        recorded["taken"].clone(),
+        json!({"stepMs":recorded["stepMs"],"width":recorded["width"]}),
     );
+    let rows = recording::rows(&taken, |fact| Ok(convert(fact))).expect("route conversion");
+    same!(rows, recorded["rows"]);
+    for (plain, field) in [(json!({}), "map"), (json!({"push":[{}]}), "x")] {
+        taken["plain"] = plain;
+        assert_eq!(
+            recording::rows(&taken, |_| panic!("invalid input should not convert"))
+                .expect_err("missing frames"),
+            format!("Cannot read properties of undefined (reading '{field}')")
+        );
+    }
 }
