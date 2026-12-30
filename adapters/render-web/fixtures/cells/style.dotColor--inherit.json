@@ -38,7 +38,7 @@
             "property": "width",
             "value": {
               "kind": "length",
-              "value": 160,
+              "value": 160.0,
               "unit": "px"
             },
             "from": {
@@ -57,7 +57,7 @@
             "property": "height",
             "value": {
               "kind": "length",
-              "value": 100,
+              "value": 100.0,
               "unit": "px"
             },
             "from": {
@@ -94,7 +94,7 @@
             "property": "fontSize",
             "value": {
               "kind": "length",
-              "value": 20,
+              "value": 20.0,
               "unit": "px"
             },
             "from": {
@@ -128,14 +128,71 @@
             }
           },
           {
-            "property": "position",
+            "property": "dotColor",
             "value": {
-              "kind": "keyword",
-              "value": "relative"
+              "kind": "color",
+              "value": "#ffffff"
             },
             "from": {
               "syntax": "inline",
-              "text": "position: fixture",
+              "text": "dotColor: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "tileWidth",
+            "value": {
+              "kind": "length",
+              "value": 40.0,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "tileWidth: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "tileHeight",
+            "value": {
+              "kind": "length",
+              "value": 40.0,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "tileHeight: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "dotRadius",
+            "value": {
+              "kind": "length",
+              "value": 4.0,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "dotRadius: fixture",
               "location": {
                 "file": "src/Fixture.tsx",
                 "line": 1,
@@ -149,7 +206,7 @@
             "property": "dotColor",
             "value": {
               "kind": "color",
-              "value": "#ff0000"
+              "value": "#0000cc"
             },
             "from": {
               "syntax": "inline",
@@ -181,7 +238,7 @@
                 "property": "width",
                 "value": {
                   "kind": "length",
-                  "value": 80,
+                  "value": 120.0,
                   "unit": "px"
                 },
                 "from": {
@@ -200,7 +257,7 @@
                 "property": "height",
                 "value": {
                   "kind": "length",
-                  "value": 50,
+                  "value": 80.0,
                   "unit": "px"
                 },
                 "from": {
@@ -216,33 +273,15 @@
                 }
               },
               {
-                "property": "background",
-                "value": {
-                  "kind": "color",
-                  "value": "#dddddd"
-                },
-                "from": {
-                  "syntax": "inline",
-                  "text": "background: fixture",
-                  "location": {
-                    "file": "src/Fixture.tsx",
-                    "line": 1,
-                    "column": 1,
-                    "start": 0,
-                    "end": 1
-                  }
-                }
-              },
-              {
-                "property": "borderWidth",
+                "property": "dotRadius",
                 "value": {
                   "kind": "length",
-                  "value": 2,
+                  "value": 4.0,
                   "unit": "px"
                 },
                 "from": {
                   "syntax": "inline",
-                  "text": "borderWidth: fixture",
+                  "text": "dotRadius: fixture",
                   "location": {
                     "file": "src/Fixture.tsx",
                     "line": 1,
@@ -253,14 +292,15 @@
                 }
               },
               {
-                "property": "borderStyle",
+                "property": "tileWidth",
                 "value": {
-                  "kind": "keyword",
-                  "value": "solid"
+                  "kind": "length",
+                  "value": 20.0,
+                  "unit": "px"
                 },
                 "from": {
                   "syntax": "inline",
-                  "text": "borderStyle: fixture",
+                  "text": "tileWidth: fixture",
                   "location": {
                     "file": "src/Fixture.tsx",
                     "line": 1,
@@ -271,14 +311,15 @@
                 }
               },
               {
-                "property": "borderColor",
+                "property": "tileHeight",
                 "value": {
-                  "kind": "color",
-                  "value": "#111111"
+                  "kind": "length",
+                  "value": 20.0,
+                  "unit": "px"
                 },
                 "from": {
                   "syntax": "inline",
-                  "text": "borderColor: fixture",
+                  "text": "tileHeight: fixture",
                   "location": {
                     "file": "src/Fixture.tsx",
                     "line": 1,
@@ -292,7 +333,7 @@
                 "property": "dotColor",
                 "value": {
                   "kind": "color",
-                  "value": "#ff0000"
+                  "value": "#cc0000"
                 },
                 "from": {
                   "syntax": "inline",
@@ -323,95 +364,6 @@
                     "end": 1
                   }
                 }
-              }
-            ],
-            "children": [
-              {
-                "kind": "text",
-                "id": "target/text",
-                "parts": [
-                  {
-                    "kind": "literal",
-                    "value": "Ag\nMoon"
-                  }
-                ],
-                "location": {
-                  "file": "src/Fixture.tsx",
-                  "line": 1,
-                  "column": 1,
-                  "start": 0,
-                  "end": 1
-                }
-              },
-              {
-                "kind": "element",
-                "id": "target-child",
-                "tag": "div",
-                "location": {
-                  "file": "src/Fixture.tsx",
-                  "line": 1,
-                  "column": 1,
-                  "start": 0,
-                  "end": 1
-                },
-                "style": [
-                  {
-                    "property": "width",
-                    "value": {
-                      "kind": "length",
-                      "value": 18,
-                      "unit": "px"
-                    },
-                    "from": {
-                      "syntax": "inline",
-                      "text": "width: fixture",
-                      "location": {
-                        "file": "src/Fixture.tsx",
-                        "line": 1,
-                        "column": 1,
-                        "start": 0,
-                        "end": 1
-                      }
-                    }
-                  },
-                  {
-                    "property": "height",
-                    "value": {
-                      "kind": "length",
-                      "value": 18,
-                      "unit": "px"
-                    },
-                    "from": {
-                      "syntax": "inline",
-                      "text": "height: fixture",
-                      "location": {
-                        "file": "src/Fixture.tsx",
-                        "line": 1,
-                        "column": 1,
-                        "start": 0,
-                        "end": 1
-                      }
-                    }
-                  },
-                  {
-                    "property": "background",
-                    "value": {
-                      "kind": "color",
-                      "value": "#ff0000"
-                    },
-                    "from": {
-                      "syntax": "inline",
-                      "text": "background: fixture",
-                      "location": {
-                        "file": "src/Fixture.tsx",
-                        "line": 1,
-                        "column": 1,
-                        "start": 0,
-                        "end": 1
-                      }
-                    }
-                  }
-                ]
               }
             ]
           }

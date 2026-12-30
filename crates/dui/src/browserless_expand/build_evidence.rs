@@ -1,7 +1,7 @@
 //! Input identity is a host concern. The worker reports the bytes it consumed,
 //! not a set of paths the host should trust or expose to a viewer client.
 use super::hashing::{file_sha256, sha256_hex};
-use crate::served_inputs::{ServedFacts, ServedInputs};
+use crate::served_inputs::{ServedFacts, ServedInput, ServedInputs};
 use dui_core::source_model::SourceModel;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -9,7 +9,7 @@ use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, PoisonError},
 };
 
 pub(crate) type Hashes = BTreeMap<String, String>;
@@ -67,6 +67,15 @@ pub(super) struct Evidence {
     /// One served exploration must see the same bytes across layout rounds,
     /// lazy imports and the independent second execution.
     served: Mutex<Option<ServedInputs>>,
+    asked: Mutex<Asked>,
+}
+
+/// What a running server answered the runs of one explored path, also those that failed.
+#[derive(Clone, Default)]
+pub(super) struct Asked {
+    pub inputs: ServedInputs,
+    /// To which two runs had different answers.
+    pub changed: Vec<ServedInput>,
 }
 
 /// The files one execution was allowed to read.
@@ -97,6 +106,7 @@ impl Evidence {
             outputs: None,
             reads: Mutex::new(Some(Hashes::new())),
             served: Mutex::new(Some(ServedInputs::new())),
+            asked: Mutex::default(),
         };
         if let Some(value) = producer {
             let proof: Producer = serde_json::from_value(value.clone()).ok()?;
@@ -147,6 +157,21 @@ impl Evidence {
             result.outputs = Some(outputs);
         }
         current(&result.pinned).then(|| Arc::new(result))
+    }
+
+    pub fn note_asked(&self, output: &Value) {
+        let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+        for (input, answer) in ServedFacts::of(output).inputs {
+            let before = asked.inputs.insert(input.clone(), answer.clone());
+            if before.is_some_and(|before| before != answer) {
+                asked.changed.push(input);
+            }
+        }
+    }
+
+    pub fn asked(&self) -> Asked {
+        let asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+        asked.clone()
     }
 
     pub fn record_served(&self, output: &Value, document: &str) -> Option<()> {

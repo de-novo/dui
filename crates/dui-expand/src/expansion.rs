@@ -254,6 +254,8 @@ pub(crate) fn expand_model_inner(
         &expander.dom_facts,
         &mut expander.report.sources,
     );
+    let container_sizes =
+        crate::container_places::sizes_by_id(&root, &options.proven_container_inline_sizes);
     controls::name_slots(&mut root);
     drop_empty_unresolved_values(&mut root);
     marks.put(&mut root);
@@ -275,7 +277,7 @@ pub(crate) fn expand_model_inner(
             settled_execution: options.settled_execution,
             before_observer_delivery,
             scrollbar: options.values.environment.scrollbar,
-            proven_container_inline_sizes: &options.proven_container_inline_sizes,
+            proven_container_inline_sizes: &container_sizes,
         },
     );
     expander.report.built_css_cascade = page.report;

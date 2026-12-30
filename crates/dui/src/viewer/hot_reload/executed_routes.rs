@@ -4,7 +4,7 @@
 //! again in the background, and only a success replaces what is known.
 
 use super::source_scan::generated_output;
-use crate::executed_routes::{ExecutedRouteReport, apply};
+use crate::executed_routes::{ExecutedRouteReport, apply, can_help_a_slow_router};
 use dui_core::source_model::{
     Component, Diagnostic, EdgeTarget, Node, Placeholder, RedirectEdge, Screen, SourceModel,
 };
@@ -214,6 +214,10 @@ pub(super) struct ExecutedRoutes {
     heard: BTreeMap<String, u64>,
     /// What may have changed the routes. None when a run has seen everything.
     changed: Option<Changed>,
+    /// Something that can help a slow router changed since the last run began.
+    can_help: bool,
+    /// The last run ended at a limit. The next one waits for a change that can help.
+    is_limited: bool,
     running: Option<Receiver<(SourceModel, ExecutedRouteReport)>>,
     note: Option<Value>,
 }
@@ -246,6 +250,8 @@ impl ExecutedRoutes {
                 first: None,
                 last: Instant::now(),
             }),
+            can_help: false,
+            is_limited: false,
             running: None,
             note: executed.then_some(note),
         })
@@ -273,9 +279,14 @@ impl ExecutedRoutes {
     pub(super) fn hear(&mut self, files: &[String], now: Instant) {
         let mut is_news = false;
         for file in files.iter().filter(|file| !generated_output(file)) {
-            is_news |= self.is_news(file);
+            if self.is_news(file) {
+                is_news = true;
+                self.can_help |= (self.sources.as_ref())
+                    .is_none_or(|sources| can_help_a_slow_router(&self.source_root, sources, file));
+            }
         }
-        if !is_news {
+        // The note of the limit stays: it says what helps.
+        if !is_news || (self.is_limited && !self.can_help) {
             return;
         }
         let first = self.changed.and_then(|changed| changed.first);
@@ -331,6 +342,8 @@ impl ExecutedRoutes {
             return;
         };
         self.changed = None;
+        self.can_help = false;
+        self.is_limited = false;
         let (send, receive) = channel();
         let (run, project) = (self.run, self.project.clone());
         let (source_root, entry) = (self.source_root.clone(), self.entry.clone());
@@ -344,6 +357,12 @@ impl ExecutedRoutes {
     }
 
     fn take(&mut self, model: &SourceModel, report: ExecutedRouteReport) -> Option<SourceModel> {
+        if report.hit_limit {
+            self.is_limited = true;
+            if !self.can_help {
+                self.changed = None;
+            }
+        }
         if report.attempted && !report.executed {
             self.fail(report.reason.as_deref().unwrap_or("route-execution-failed"));
             return None;
@@ -360,14 +379,15 @@ impl ExecutedRoutes {
 
     /// The known routes stay.
     fn fail(&mut self, reason: &str) {
-        self.note = Some(json!({"status":"failed","reason":reason}));
+        let status = if self.is_limited { "limited" } else { "failed" };
+        self.note = Some(json!({"status":status,"reason":reason}));
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::viewer::hot_reload::test_support::{component, location, model};
+    use crate::viewer::hot_reload::test_support::{component, location, model, source_file};
     use dui_core::source_model::Origin;
 
     fn screen(route: &str, name: &str) -> Screen {
@@ -513,6 +533,100 @@ mod tests {
         routes.hear(&["vite.config.ts".into()], now);
         assert_eq!(routes.follow(false, now + QUIET), None);
         assert!(routes.running.is_some());
+    }
+
+    const AT_THE_LIMIT: &str = "timeout-exceeded: used 90s of CPU time (route probe build)";
+
+    fn slow(_: &Path, _: &Path, _: &Path, _: &mut SourceModel) -> ExecutedRouteReport {
+        ExecutedRouteReport {
+            attempted: true,
+            hit_limit: true,
+            reason: Some(AT_THE_LIMIT.into()),
+            ..Default::default()
+        }
+    }
+
+    /// A project folder whose sources are a page, a style sheet and a file with the router.
+    fn project() -> (tempfile::TempDir, SourceModel) {
+        let folder = tempfile::tempdir().expect("project");
+        let router = "import { createBrowserRouter } from 'react-router';";
+        fs::write(folder.path().join("router.tsx"), router).expect("written");
+        let mut sources = sources(&[("Login", "one"), ("Orders", "one")]);
+        let files = ["app.css", "pages.tsx", "router.tsx"];
+        sources.files = files.map(|path| source_file(path, "", &[])).into();
+        (folder, sources)
+    }
+
+    fn save(routes: &mut ExecutedRoutes, file: &str, text: &str, now: Instant) {
+        let path = routes.source_root.join(file);
+        let before = fs::read_to_string(&path).unwrap_or_default();
+        fs::write(path, format!("{before}{text}")).expect("written");
+        routes.hear(&[file.into()], now);
+    }
+
+    /// Whether a run starts for a save of `file` after `run`.
+    fn starts_again(run: RunRouter, file: &str) -> bool {
+        let (folder, mut model) = project();
+        let (mut routes, _) = session(run, true);
+        routes.source_root = folder.path().to_owned();
+        routes.complete(&mut model);
+        let now = Instant::now() + QUIET;
+        assert_eq!(finished(&mut routes, now), None);
+        let failed = routes.note().cloned();
+        save(&mut routes, file, "\n// saved", now);
+        assert_eq!(routes.follow(false, now + LIMIT), None);
+        let starts = routes.running.is_some();
+        assert!(
+            starts || routes.note().cloned() == failed,
+            "the reason stays"
+        );
+        starts
+    }
+
+    #[test]
+    fn a_run_that_ended_at_a_limit_waits_for_a_file_that_can_help() {
+        for file in ["pages.tsx", "app.css"] {
+            assert!(!starts_again(slow, file), "{file}");
+        }
+        let files = [
+            "router.tsx",
+            "package.json",
+            "pnpm-lock.yaml",
+            "vite.config.ts",
+            "new.tsx",
+            ".env",
+        ];
+        for file in files {
+            assert!(starts_again(slow, file), "{file}");
+        }
+    }
+
+    #[test]
+    fn a_run_that_failed_by_an_error_starts_again_after_any_save() {
+        for file in ["pages.tsx", "app.css", "router.tsx"] {
+            assert!(starts_again(broken, file), "{file}");
+        }
+    }
+
+    #[test]
+    fn a_save_during_a_run_that_ends_at_a_limit_counts_only_if_it_can_help() {
+        for (file, starts) in [("pages.tsx", false), ("router.tsx", true)] {
+            let (folder, mut model) = project();
+            let (mut routes, _) = session(slow, true);
+            routes.source_root = folder.path().to_owned();
+            routes.complete(&mut model);
+            let now = Instant::now() + QUIET;
+            assert_eq!(routes.follow(false, now), None);
+            save(&mut routes, file, "\n// saved", now);
+            while routes.running.is_some() && routes.note().expect("a note")["status"] != "limited"
+            {
+                thread::yield_now();
+                assert_eq!(routes.follow(true, now), None);
+            }
+            assert_eq!(routes.note().expect("a note")["reason"], AT_THE_LIMIT);
+            assert_eq!(routes.follow(false, now + LIMIT), None);
+            assert_eq!(routes.running.is_some(), starts, "{file}");
+        }
     }
 
     #[test]
