@@ -369,6 +369,17 @@ impl Screens {
         }
     }
 
+    /// The server announced a save, and only a look at all screens tells which ones it changes. Until
+    /// then none but the `shown` one, which hears of it itself, is called current.
+    pub(super) fn wait_for_look(&mut self, shown: &str, revision: u64) {
+        for (name, screen) in &mut self.known {
+            if name != shown && screen.condition == Condition::Current {
+                screen.condition = Condition::Loading;
+                screen.revision = revision;
+            }
+        }
+    }
+
     /// Takes back what is said to be wrong with `name`: a later version of it is being opened.
     pub(super) fn forget_failure(&mut self, name: &str, revision: u64) {
         let screen = self.known.get(name);

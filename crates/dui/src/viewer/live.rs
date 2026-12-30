@@ -6,6 +6,7 @@ mod kept;
 mod map;
 mod missed;
 mod page;
+mod quiet;
 mod repair;
 mod rest;
 mod saves;
@@ -25,6 +26,7 @@ use crate::{
 use dui_ports::Words;
 use kept::Restylable;
 use map::Map;
+use quiet::Quiet;
 use screens::{Note, Screens};
 use selections::Selections;
 use serde_json::{Value, json};
@@ -43,6 +45,9 @@ use views::Views;
 const LONG_POLL: Duration = Duration::from_secs(8);
 /// How often to look whether a viewer is still there.
 const VIEWER_CHECK: Duration = Duration::from_secs(10);
+
+/// How often to look whether a document may be asked for.
+const QUIET_CHECK: Duration = Duration::from_millis(100);
 
 /// The run and the size that a viewer shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -94,6 +99,7 @@ struct Inner {
     changed: Condvar,
     /// What the server gave before.
     texts: SharedTexts,
+    quiet: Quiet,
 }
 
 struct LiveState {
@@ -295,6 +301,7 @@ impl Drawn {
             state: Mutex::new(state),
             changed: Condvar::new(),
             texts: SharedTexts::default(),
+            quiet: Quiet::default(),
         });
         let rest = Cancel::new();
         sources::start(&inner);
@@ -504,6 +511,24 @@ impl Inner {
             "map": state.map.report(since),
             "routes": state.routes,
         }))
+    }
+
+    /// Takes in what a page `loaded`, for what it says about the server.
+    fn learn(&self, loaded: &ServedInputs) {
+        let session = &self.source.session;
+        self.quiet
+            .learn(loaded, || session.source_root().into_boxed_path());
+    }
+
+    /// Waits until a document may be asked for. False when that is not wanted any more.
+    fn wait_for_quiet(&self, is_wanted: &dyn Fn() -> bool) -> bool {
+        while is_wanted() {
+            if self.quiet.may_ask() {
+                return true;
+            }
+            thread::sleep(QUIET_CHECK);
+        }
+        false
     }
 
     /// Says from now on what the shown page did not hear. Only something else is news for the

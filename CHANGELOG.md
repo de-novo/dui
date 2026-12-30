@@ -19,5 +19,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `dui expand --explore --follow` no longer stops publishing when one path fails. The graph has the other paths and lists the failed one with its reason. The previous graph stays only after a save during the search, an interrupted run or a passed deadline.
 - With `--server`, the map of a Next.js app fills while any screen is open, and a Vue file that does not compile is named over the last good picture.
 - With a running server, a page whose scripts wait for a size, such as one with a chart, now shows on its first opening as soon as it ran once, labelled as not final. The complete picture takes its place, or the label names the reason why there is none.
+- With `--server` and `ng serve`, dui no longer makes saves of a template disappear, neither from its own cards nor from the browser beside it. The other cards follow about a second later. A card is not called current when a save was announced and did not arrive.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main

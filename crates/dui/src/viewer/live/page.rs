@@ -4,6 +4,7 @@ use super::{
     Condition, Inner, LiveState, Openness, Outcome, ended,
     follower::{Follower, Found, Refused},
     kept::Restylable,
+    quiet::keeps_updates,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
 };
 use crate::{
@@ -29,7 +30,6 @@ use std::{
     thread,
     time::{Duration, Instant, SystemTime},
 };
-use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
 /// What the page of a screen says while it is opened and stays open.
@@ -244,10 +244,19 @@ fn open(
     let kept = opening.is_kept_right.then(|| follower.kept()).flatten();
     let mut take = |step: PageStep| follower.take(step, opening.known);
     let end = match kept {
-        Some((page, is_drawn)) => page.follow(stays, is_drawn, &mut take),
-        None => inner.source.work(screen, &inner.frame).and_then(|work| {
-            Page::open(&inner.common.origin, work, cancel)?.follow(stays, &mut take)
-        }),
+        Some((page, is_drawn)) => {
+            let is_ready = if inner.quiet.applies() {
+                inner.wait_for_quiet(&|| !ended(cancel));
+                page.renew(cancel)
+            } else {
+                Ok(())
+            };
+            is_ready.and_then(|()| page.follow(stays, is_drawn, &mut take))
+        }
+        None => inner
+            .source
+            .work(screen, &inner.frame)
+            .and_then(|work| Page::open(inner, work, cancel)?.follow(stays, &mut take)),
     };
     (follower.found, end)
 }
@@ -278,7 +287,7 @@ fn after_the_end(inner: &Inner, screen: &str, last: Option<Ended>, cancel: &Atom
 pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Outcome {
     let mut end = None;
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
-        let page = Page::open(&inner.common.origin, work, cancel)?;
+        let page = Page::open(inner, work, cancel)?;
         let request = page.request();
         let document = browserless_expand::load_served_model(
             page.model(),
@@ -317,6 +326,10 @@ struct KeptPage {
 }
 
 impl Restylable for KeptPage {
+    fn renew(&self, cancel: &AtomicBool) -> Result<(), String> {
+        self.page.served.renew(cancel)
+    }
+
     fn reached_by(&self, restyle: &Restyle) -> bool {
         restyle.change.may_reach(self.document.elements())
     }
@@ -356,11 +369,11 @@ struct Page {
     expand: ExpandOptions,
     execute: ExecuteOptions,
     /// The results name files in the folder of the page.
-    _served: ServedPage,
+    served: ServedPage,
 }
 
 impl Page {
-    fn open(origin: &Url, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
+    fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
         let (inputs, expand) = expansion_request(&work)?;
         let screens = &work.model.source().screens;
         let screen = screens
@@ -371,7 +384,12 @@ impl Page {
             inputs.as_ref(),
             work.state.as_deref(),
         )?;
-        let served = ServedPage::open(origin, &address, cancel)?;
+        // Right before the question: a save can come at any time.
+        inner.wait_for_quiet(&|| !ended(cancel));
+        let served = ServedPage::open(&inner.common.origin, &address, cancel)?;
+        if inner.quiet.applies() {
+            served.give()?;
+        }
         let mut execute = ExecuteOptions {
             archive_navigation: true,
             needs_picture: true,
@@ -388,7 +406,7 @@ impl Page {
             inputs,
             expand,
             execute,
-            _served: served,
+            served,
         })
     }
 
@@ -436,6 +454,11 @@ impl Page {
             }
             ServedStep::Settled(prepared, times, revision) => {
                 let (outcome, sheets) = self.outcome(prepared, times);
+                if keeps_updates(&outcome.inputs) {
+                    // The first page of all began before that was known. It runs again to stay open.
+                    // Without the file its process asks the server, which is no harm to the page.
+                    let _ = self.served.give();
+                }
                 PageStep::Settled(outcome, sheets, revision)
             }
         }

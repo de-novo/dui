@@ -1,7 +1,7 @@
 //! An Angular project, whose own server compiles it. Its map comes from the routes of the router.
 
 use super::{
-    developer_server::{Server, Viewer, is_current, next},
+    developer_server::{Card, Server, Viewer, is_current, next},
     routes::{open_with, part, wait_until},
 };
 use std::{thread, time::Duration};
@@ -72,40 +72,133 @@ fn the_pages_of_an_angular_server_are_drawn_and_a_new_route_joins_them() {
 }
 
 /// The server of Angular keeps the new template of a component and tells the open pages its name and
-/// the time. It drops all templates as soon as anybody asks for a document.
-#[test]
-fn a_saved_template_shows_although_a_question_for_a_document_drops_it() {
-    let server = Server::default();
-    server.give("/part.js", Some(part("three notes")));
-    let viewer = open_with(
-        &server,
-        r#"new EventSource("/events").onmessage = ({ data }) => {
-  const { id, timestamp } = JSON.parse(data);
-  import(`/@ng/component?c=${id}&t=${timestamp}`);
-};
-import("/part.js");"#,
-    );
-    let mut card = viewer.until_all("the map fills", is_current)["route:/"].clone();
-    server.wait_for_the_open_page();
-    for save in 1..=3 {
-        let update = format!("/@ng/component?c=Notes&t={save}");
-        let text = format!("template {save}");
-        server.give("/part.js", Some(part(&text)));
-        server.keep_update(&update, part(&text));
-        // The page asks for it and gets the answer late, as from a busy server.
-        server.hold(&[&update]);
-        let documents = server.questions("/");
-        server.tell(&format!(r#"{{"id":"Notes","timestamp":{save}}}"#));
+/// the time. It drops all templates as soon as anybody asks for a document. A page asks for its
+/// templates once at the start, and gets nothing.
+const TEMPLATES: &str = r#"const load = (time) => import(`/@ng/component?c=Notes&t=${time}`);
+new EventSource("/events").onmessage = ({ data }) => load(data);
+load(0);
+import("/part.js");"#;
+
+struct Notes {
+    server: Server,
+    viewer: Viewer,
+    card: Card,
+}
+
+impl Notes {
+    fn open() -> Self {
+        let server = Server::default();
+        server.give("/part.js", Some(part("three notes")));
+        server.give(&template(0), Some(String::new()));
+        let viewer = open_with(&server, TEMPLATES);
+        let card = viewer.until_all("the map fills", is_current)["route:/"].clone();
+        server.wait_for_the_open_page();
+        Self {
+            server,
+            viewer,
+            card,
+        }
+    }
+
+    /// Saves the template and lets the server build it. The page asks for it and has no answer yet.
+    fn save(&self, time: usize) -> String {
+        self.server.hold(&[&template(time)]);
+        let text = self.save_unheard(time);
         wait_until("the page asks for the template", || {
-            server.worker_requests(&update) > 0
+            self.server.worker_requests(&template(time)) > 0
         });
-        thread::sleep(Duration::from_secs(1));
-        assert_eq!(server.questions("/"), documents, "save {save}");
-        server.release(&update);
-        card = next(&viewer, "the template shows", &card);
-        assert!(viewer.picture(&card).contains(&text), "save {save}");
+        text
+    }
+
+    /// The same when no page may be open to hear of it.
+    fn save_unheard(&self, time: usize) -> String {
+        let text = format!("template {time}");
+        self.viewer
+            .save_file("src/notes.html", &format!("<p>{text}</p>"));
+        thread::sleep(BUILD);
+        wait_until("the questions before the save are over", || {
+            !self.server.replying()
+        });
+        self.server.give("/part.js", Some(part(&text)));
+        self.server
+            .announce_update(&template(time), part(&text), &time.to_string());
+        text
+    }
+
+    /// Lets the page have nothing for the template, as after a look of somebody at a document.
+    fn lose(&self, time: usize) {
+        self.server.give(&template(time), Some(String::new()));
+        self.server.release(&template(time));
+    }
+
+    /// Waits until the card says that its picture is old. It keeps that picture.
+    fn waits(&self) {
+        let card = self.viewer.until("the card waits", |card| {
+            card.condition != "current" || card.picture != self.card.picture
+        });
+        assert_eq!(card.condition, "loading");
+        assert_eq!(card.picture, self.card.picture);
+    }
+
+    /// How often the processes of the pages asked for a document themselves.
+    fn documents_of_pages(&self) -> usize {
+        let screens = self.viewer.cards().into_keys();
+        let asked = screens.map(|name| {
+            let path = name.trim_start_matches("route:").to_owned();
+            self.server.worker_requests(&path)
+        });
+        asked.sum()
+    }
+}
+
+const BUILD: Duration = Duration::from_millis(500);
+
+fn template(time: usize) -> String {
+    format!("/@ng/component?c=Notes&t={time}")
+}
+
+/// The browser of the developer asks for the template at another time than the page of dui, so no
+/// question for a document may come for a while after the word.
+#[test]
+fn no_document_is_asked_for_while_a_browser_may_still_need_the_template() {
+    let mut notes = Notes::open();
+    let by_pages = notes.documents_of_pages();
+    for time in 1..=3 {
+        let text = notes.save(time);
+        notes.server.release(&template(time));
+        let (server, viewer) = (&notes.server, &notes.viewer);
+        notes.card = next(viewer, "the template shows", &notes.card);
+        assert!(viewer.picture(&notes.card).contains(&text), "save {time}");
         viewer.until_all("the other pages have it", |other| {
             is_current(other) && viewer.picture(other).contains(&text)
         });
+        let soonest = server.soonest_document().expect("the others loaded again");
+        assert!(soonest >= Duration::from_secs(1), "{soonest:?}");
+        // Their processes start long after dui looked for saves, so they do not ask themselves.
+        assert_eq!(notes.documents_of_pages(), by_pages, "save {time}");
     }
+}
+
+#[test]
+fn a_page_that_got_nothing_for_an_announced_template_is_not_called_current() {
+    let notes = Notes::open();
+    let text = notes.save(1);
+    notes.lose(1);
+    notes.waits();
+    let card = next(&notes.viewer, "the template shows", &notes.card);
+    assert!(notes.viewer.picture(&card).contains(&text));
+}
+
+/// The page that finds out what the server has is a question for a document as well.
+#[test]
+fn another_save_while_the_page_waits_for_silence_starts_the_wait_again() {
+    let notes = Notes::open();
+    notes.save(1);
+    notes.lose(1);
+    notes.waits();
+    let last = notes.save_unheard(2);
+    let card = notes.viewer.until("the last template shows", is_current);
+    assert!(notes.viewer.picture(&card).contains(&last));
+    let soonest = notes.server.soonest_document().expect("a fresh page");
+    assert!(soonest >= Duration::from_secs(1), "{soonest:?}");
 }

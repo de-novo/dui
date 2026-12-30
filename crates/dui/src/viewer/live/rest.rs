@@ -37,6 +37,9 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         let mut changes = ServedChanges::with(&inner.texts);
         let mut pause = Duration::ZERO;
         while let Some(words) = next_words(&inner, &cancel, Instant::now() + pause) {
+            if !inner.quiet.may_ask() {
+                continue;
+            }
             let started = Instant::now();
             let found_news = look_at_all(&inner, &cancel, &mut changes, words);
             pause = pause_after(pause, found_news);
@@ -77,7 +80,8 @@ fn next_words(inner: &Inner, cancel: &AtomicBool, earliest: Instant) -> Option<u
     wait_for(inner, cancel, |state| {
         make_way(inner, state);
         let now = Instant::now();
-        state.turns.due(now).filter(|_| now >= earliest)
+        let is_free = now >= earliest && inner.quiet.is_quiet();
+        state.turns.due(now).filter(|_| is_free)
     })
 }
 
@@ -183,7 +187,7 @@ fn loaders(sizes: usize) -> usize {
 fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
     let next = wait_for(inner, cancel, |state| {
         let waits = loader >= loaders(inner.common.sizes.load(Ordering::SeqCst));
-        if waits || state.paused {
+        if waits || state.paused || !inner.quiet.is_quiet() {
             return None;
         }
         let (screen, job) = {
@@ -216,8 +220,15 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
                 }
             });
         }
+        // Somebody saved a file just now. Another screen can be more important after that.
+        Job::Load if !inner.quiet.may_ask() => {
+            inner.change(&flag, |state| {
+                state.taken.remove(&screen);
+            });
+        }
         Job::Load => {
             let outcome = page::load(inner, &screen, &flag);
+            inner.learn(&outcome.inputs);
             inner.change(&flag, |state| {
                 state.taken.remove(&screen);
                 if is_shown(state)

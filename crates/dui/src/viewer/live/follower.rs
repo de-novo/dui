@@ -239,8 +239,12 @@ impl<'a> Follower<'a> {
     /// False when the page has to end. A page for which `known` answers were missed before ends
     /// only for others: the server can answer it and dui differently.
     pub(super) fn take(&mut self, step: PageStep, known: &ServedInputs) -> bool {
+        let mut heard_news = false;
         if matches!(step, PageStep::Settled(..) | PageStep::Unchanged(_)) {
-            self.hears = false;
+            heard_news = std::mem::take(&mut self.hears);
+        }
+        if let PageStep::Settled(outcome, ..) = &step {
+            self.inner.learn(&outcome.inputs);
         }
         match step {
             PageStep::Refused(reason) => {
@@ -249,10 +253,29 @@ impl<'a> Follower<'a> {
             }
             PageStep::Heard(words) => {
                 self.hears |= words == Words::New;
-                self.change(|state| state.server_heard(words))
+                self.inner.quiet.hear();
+                let is_kept = self.inner.quiet.applies();
+                self.change(|state| {
+                    state.server_heard(words);
+                    if is_kept && state.turns.asked().is_some() {
+                        // The look that tells which of them changed has to wait.
+                        state.screens.wait_for_look(&state.shown, state.revision);
+                    }
+                })
             }
             PageStep::Quiet => self.behind.is_none() || self.hears || self.gives_up(),
             PageStep::Unchanged(_) if self.behind.is_some() => self.stays_behind(),
+            PageStep::Unchanged(_) if heard_news && self.may_have_lost_an_update() => {
+                let screen = self.screen;
+                self.change(|state| {
+                    let revision = state.revision;
+                    let loading = Condition::Loading;
+                    state.screens.set_condition(screen, loading, revision);
+                });
+                // Only a fresh page proves what the server has.
+                self.found.missed = Some(ServedInputs::new());
+                false
+            }
             PageStep::Unchanged(revision) => self.publish(Some(revision), Update::Unchanged),
             PageStep::Settled(outcome, sheets, revision) => {
                 if let Some(behind) = &mut self.behind {
@@ -342,6 +365,13 @@ impl<'a> Follower<'a> {
         }
     }
 
+    /// Whether the page can have stayed the same because the update was gone when it asked for it:
+    /// the server answers such a question with nothing, and somebody else can have asked for a
+    /// document in between.
+    fn may_have_lost_an_update(&self) -> bool {
+        self.listens && self.inner.quiet.has_save_since(self.started)
+    }
+
     fn hears_all(&mut self) {
         self.listens = true;
         self.found.is_whole = true;
@@ -381,6 +411,7 @@ impl<'a> Follower<'a> {
         self.found.last = Some(Ended::of(&outcome));
         let start = self.start.take().unwrap_or_default();
         let origin = &self.inner.common.origin;
+        self.inner.wait_for_quiet(&|| !ended(self.cancel));
         let mut changes = ServedChanges::with(&self.inner.texts);
         let now = changes.now(origin, &outcome.inputs);
         let is_whole = outcome.refused.is_empty()
@@ -424,6 +455,7 @@ impl<'a> Follower<'a> {
     /// A file that only names others by newer addresses is what the page loaded.
     fn missed_of(&self, loaded: &ServedInputs, known: &ServedInputs) -> Option<ServedInputs> {
         let origin = &self.inner.common.origin;
+        self.inner.wait_for_quiet(&|| !ended(self.cancel));
         let missed = missed_answers(origin, loaded, known)?;
         let mut changes = ServedChanges::with(&self.inner.texts);
         // Without an answer nothing is proven, and the page is loaded again.
@@ -485,6 +517,7 @@ impl<'a> Follower<'a> {
             Update::Unchanged => {}
             Update::Confirm(facts) => {
                 if let Some(facts) = facts {
+                    self.inner.learn(&facts.inputs);
                     self.found
                         .last
                         .get_or_insert_with(|| Ended::drawn(facts.inputs.clone()));

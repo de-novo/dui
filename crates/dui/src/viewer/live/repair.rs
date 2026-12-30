@@ -247,6 +247,9 @@ fn newer_answers(
         if wanted.is_empty() {
             continue;
         }
+        if wanted.iter().any(ServedInput::is_document) && !inner.wait_for_quiet(is_wanted) {
+            break;
+        }
         let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
         if let Some(now) = now.filter(|now| reach(&known, now) != Reach::Same) {
             return Some(now);

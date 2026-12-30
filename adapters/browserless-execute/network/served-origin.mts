@@ -1,7 +1,7 @@
 // The page of a running local server: every resource of its one origin is read over HTTP, by
 // the web's own rules, whatever tool made it. The bytes land as files below the artifact root, so
 // every reader of the runtime (modules, styles, fonts, images) and the evidence stay the same.
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_threads";
 import { CALLER_WATCH, ownedByDui } from "../host/caller.mts";
@@ -10,6 +10,7 @@ import {
   baseUrl,
   callerProcess,
   followMode,
+  htmlPath,
   readsCaller,
   root,
   servedAddress,
@@ -188,12 +189,22 @@ function freshUntil(cacheControl: string | null | undefined): number {
   const age = rules.dui_served_age();
   return age < 0 ? 0 : wallClockNow() + age * 1000;
 }
+// The document that dui read right before this page began. A server can drop its last update when it
+// is asked for a document, so such a server is asked by dui alone.
+function givenDocument(): Reply | null {
+  const answer = `${htmlPath}.answer`;
+  if (!existsSync(answer)) return null;
+  const { final, type } = JSON.parse(readFileSync(answer, "utf8"));
+  const body = readFileSync(htmlPath!);
+  return { id: 0, status: 200, final, type, body, startedMs: 0, endedMs: 0 };
+}
 function answerOf(url: string, destination: string): Answer {
   const key = keyOf(url, destination);
   const known = answers.get(key);
   if (known) return known;
-  requestServed(url, destination);
-  const reply = waitFor(asked.get(key)!);
+  const given = destination === "document" ? givenDocument() : null;
+  if (!given) requestServed(url, destination);
+  const reply = given ?? waitFor(asked.get(key)!);
   asked.delete(key);
   if (reply.error) {
     network.failed.push({ url, type: destination, source: "local-server", reason: reply.error });

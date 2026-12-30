@@ -144,6 +144,7 @@ impl Server {
             state: Mutex::new(state),
             changed: Condvar::new(),
             texts: SharedTexts::default(),
+            quiet: Default::default(),
         }
     }
 }
