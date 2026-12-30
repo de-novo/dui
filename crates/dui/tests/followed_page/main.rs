@@ -14,6 +14,7 @@ mod map_of_routes;
 mod measured_again;
 mod next_server;
 mod order_of_work;
+mod pictures_on_request;
 mod plain_site;
 mod routes;
 mod same_twice;
