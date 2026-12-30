@@ -2614,16 +2614,6 @@ fn small_capitals_the_font_lacks_are_smaller_capitals() {
             part("e\u{301}", 1.0)
         ]
     );
-    assert_eq!(
-        lines(
-            &["smcp"],
-            &[
-                caps("small-caps"),
-                (P::FontSynthesisSmallCaps, keyword("none"))
-            ]
-        ),
-        [part("Ab 1e\u{301}", 1.0)]
-    );
     // The same feature in `font-feature-settings` asks for no small capitals: Chrome draws
     // the text as it is when the font lacks them.
     assert_eq!(lines(&["smcp"], &[]), [part("Ab 1e\u{301}", 1.0)]);

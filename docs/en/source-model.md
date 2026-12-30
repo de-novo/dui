@@ -2201,6 +2201,8 @@ Decoration lines keep their full length. Non-default `text-decoration-inset` is 
 
 Vertical text keeps mixed orientation and sideways writing modes. Emphasis marks, upright combinations and explicit glyph orientation are unsupported.
 
+Fonts use their default palette and size. The `font-synthesis-small-caps` switch is unsupported. Default small-cap synthesis and the `@font-face` descriptor `size-adjust` remain.
+
 A style that no named screen shows and that no app uses can be retired: `RETIRED_STYLES` in `dui-core` lists it, and the converters, the layout, the renderers, the cells and the support matrix leave it out. Its name stays in the version 1 schema, so a map saved earlier still opens, and a value other than the initial one is reported as not applied. On a new page the CSS property is an [unmodeled property](#6-style). A real value is recorded in `unmodeledStyle` and reported on its element, which is drawn with all its other styles. The initial value, `initial`, and `unset`, `revert` or `inherit` where they give the initial value leave no record. `revert-layer` and a value with `var()` are reported, because the property has no value rules any more.
 
 ## 11. Drawing the model

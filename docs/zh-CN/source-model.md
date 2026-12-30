@@ -686,6 +686,8 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 竖排保留默认混合方向和侧排模式。不支持着重号、纵中横和显式字形方向。
 
+字体使用默认调色板和大小。不支持 `font-synthesis-small-caps` 开关。保留默认的小型大写字母合成和 `@font-face` 的 `size-adjust` 描述符。
+
 ## 10. 绘制模型
 
 渲染器读取 `dui-core` 中的 `SourceModel`。`dui-core` 没有 I/O，并且可以构建为 `wasm32-unknown-unknown`，因此桌面查看器和网页画布共用同一个读取器。所有属性都映射到 flexbox 引擎。参考目标 [GPUI](roadmap.md#default-pipeline) 的映射如下。以这种方式绘制的卡片标注为近似。

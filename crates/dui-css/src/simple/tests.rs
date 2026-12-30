@@ -69,23 +69,6 @@ fn scroll_target_groups_and_masonry_tolerances_are_read() {
     }
 }
 
-/// Chrome 161 draws `font-palette: --green` with the palette of the
-/// `@font-palette-values --green` rule, and ignores a name without `--`.
-#[test]
-fn a_font_palette_is_a_keyword_or_the_name_of_a_palette_rule() {
-    for raw in ["normal", "dark", "--green", "--Mix"] {
-        assert_eq!(value("font-palette", raw), keyword(raw), "{raw}");
-    }
-    assert!(matches!(
-        value("font-palette", "green"),
-        V::Unresolved { .. }
-    ));
-    assert!(matches!(
-        value("font-palette", "--a, --b"),
-        V::Unresolved { .. }
-    ));
-}
-
 /// The values Chrome 159 accepts and rejects in `CSS.supports`.
 #[test]
 fn anchor_placement_values_keep_their_grid_cells_and_names() {
@@ -333,17 +316,6 @@ fn split_longhands_give_every_part_or_none() {
         ])
     );
     assert_eq!(
-        split("font-size-adjust", "cap-height 0.8"),
-        Some(vec![
-            (P::FontSizeAdjust, V::Number { value: 0.8 }),
-            (P::FontSizeAdjustMetric, keyword("cap-height")),
-        ])
-    );
-    assert_eq!(
-        split("font-size-adjust", "from-font").unwrap()[0],
-        (P::FontSizeAdjust, keyword("from-font"))
-    );
-    assert_eq!(
         split("text-fit", "per-line shrink 80%"),
         Some(vec![
             (P::TextFit, keyword("shrink per-line")),
@@ -356,16 +328,11 @@ fn split_longhands_give_every_part_or_none() {
         (P::TextFitMaximumSize, crate::value::length("150%").unwrap())
     );
     for (css, raw) in [
-        ("font-size-adjust", "-1"),
-        ("font-size-adjust", "ex-height"),
-        ("font-size-adjust", "inherit"),
-        ("font-size-adjust", "unset"),
         ("text-fit", "per-line"),
         ("text-fit", "none 50%"),
         ("text-fit", "grow -50%"),
         ("initial-letter", "2 1.5"),
         ("overflow-clip-margin", "4px 5px"),
-        ("font-size-adjust", "unset"),
         ("perspective-origin", "var(--x)"),
     ] {
         assert_eq!(split(css, raw), None, "{css}: {raw}");

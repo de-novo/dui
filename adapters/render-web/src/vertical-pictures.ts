@@ -25,17 +25,17 @@ function forms({ picture, div }: VerticalKit): void {
     ["hiragino", "Hiragino Sans", "国"],
     ["gothic-neo", "Apple SD Gothic Neo", "가"],
   ] as const)
-      picture("writingMode", `mixed-forms-${name}`, [
-        div(
-          {
-            ...ground,
-            fontFamily,
-            height: "150px",
-            writingMode: "vertical-rl",
-          },
-          `「${wide}」、あ。ー（ょ）：〜→…a`,
-        ),
-      ]);
+    picture("writingMode", `mixed-forms-${name}`, [
+      div(
+        {
+          ...ground,
+          fontFamily,
+          height: "150px",
+          writingMode: "vertical-rl",
+        },
+        `「${wide}」、あ。ー（ょ）：〜→…a`,
+      ),
+    ]);
 }
 
 function inlineBoxes({ picture, div, el }: VerticalKit): void {

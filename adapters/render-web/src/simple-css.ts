@@ -178,10 +178,8 @@ export function simpleCss(
     contentLanguage: ["-webkit-locale", same],
     fontSynthesisWeight: ["font-synthesis-weight", same],
     fontSynthesisStyle: ["font-synthesis-style", same],
-    fontSynthesisSmallCaps: ["font-synthesis-small-caps", same],
     fontVariantCaps: ["font-variant-caps", same],
     fontSynthesisPosition: ["font-synthesis-position", same],
-    fontPalette: ["font-palette", same],
     textAlignLast: ["text-align-last", same],
     textJustify: ["text-justify", same],
     textBoxTrim: ["text-box-trim", { start: "trim-start", end: "trim-end", both: "trim-both" }],
@@ -281,7 +279,6 @@ export function simpleCss(
   // The second part only means something next to a number.
   for (const [css, property, before, after] of [
     ["initial-letter", "initialLetterSize", undefined, values.initialLetterSink],
-    ["font-size-adjust", "fontSizeAdjust", values.fontSizeAdjustMetric, undefined],
   ] as const) {
     const value = values[property];
     if (!value) continue;

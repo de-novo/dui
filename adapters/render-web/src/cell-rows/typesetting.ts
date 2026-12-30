@@ -116,12 +116,6 @@ function fontAlternates(): Record<string, CellRow> {
       scene: scene("cell-boxes.ttf", "DuiCellBoxes", style, text),
     });
   return {
-    // This face has separate default, light and dark palettes in its CPAL table.
-    fontPalette: simple("font-palette", {
-      value: "dark",
-      contrast: "normal",
-      scene: scene("cell-palette.ttf", "DuiCellPalette", {}),
-    }),
     fontVariantCaps: simple("font-variant-caps", {
       value: "small-caps",
       contrast: "normal",
@@ -130,9 +124,6 @@ function fontAlternates(): Record<string, CellRow> {
         unicase: "normal",
       },
       scene: scene("cell-caps.ttf", "DuiCellCaps", {}),
-    }),
-    fontSynthesisSmallCaps: synthesis("font-synthesis-small-caps", {
-      fontVariantCaps: "small-caps",
     }),
     // At 30px synthetic bold moves the edge less than one pixel.
     fontSynthesisWeight: synthesis(

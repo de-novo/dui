@@ -360,20 +360,6 @@ export function writingBaselinePictures(): void {
           {},
           fonts,
         );
-      picture(
-        "fontSynthesisSmallCaps",
-        `none ${face}`,
-        [
-          text(family, {
-            fontVariantCaps: "small-caps",
-            fontFeatures: features(["smcp"]),
-            fontSynthesisSmallCaps: "none",
-          }),
-        ],
-        {},
-        {},
-        fonts,
-      );
     }
     // The same feature in font-feature-settings only: nothing is made up.
     picture(
@@ -383,23 +369,6 @@ export function writingBaselinePictures(): void {
       {},
       {},
       faces.made.fonts,
-    );
-  }
-
-  {
-    // A colour font of our own whose three palettes are plain, for a light background and for
-    // a dark background (cell-palette.ttf).
-    const fonts = [cellFont("cell-palette.ttf", "DuiCellPalette")];
-    const face = { fontFamily: "DuiCellPalette", fontSize: "40px", lineHeight: "48px" };
-    for (const value of ["normal", "light", "dark"])
-      picture("fontPalette", value, [div({ ...face, fontPalette: value }, "AB")], {}, {}, fonts);
-    picture(
-      "fontPalette",
-      "inherit",
-      [div({ fontPalette: "dark" }, [div({ ...face, fontPalette: "inherit" }, "AB")])],
-      {},
-      {},
-      fonts,
     );
   }
 

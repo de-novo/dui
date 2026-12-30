@@ -43,7 +43,6 @@ pub fn activated_by(property: P) -> Option<P> {
         P::TextFitMinimumSize | P::TextFitMaximumSize => P::TextFit,
         P::TextBoxEdge => P::TextBoxTrim,
         P::InitialLetterSink => P::InitialLetterSize,
-        P::FontSizeAdjustMetric => P::FontSizeAdjust,
         P::ElevationAmbientColor
         | P::ElevationSpotColor
         | P::ElevationLight

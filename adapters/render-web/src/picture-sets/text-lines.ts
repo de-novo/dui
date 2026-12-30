@@ -216,7 +216,6 @@ export function textLinePictures(): void {
     ],
   );
 
-
   {
     const lines = (style: Style) => [
       div({ fontFamily: "Hiragino Sans", background: "#eeeeee", ...style }, "国abc国12国%国"),

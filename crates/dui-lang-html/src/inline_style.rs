@@ -827,7 +827,7 @@ mod tests {
     }
 
     #[test]
-    fn inline_font_writes_a_numeric_weight_and_resets_size_adjust_in_order() {
+    fn inline_font_writes_a_numeric_weight() {
         let location = m::Location {
             file: "index.html".into(),
             line: 1,
@@ -843,20 +843,12 @@ mod tests {
                 .rfind(|declaration| declaration.property == property)
                 .map(|declaration| declaration.value.clone())
         };
-        let none = m::StyleValue::Keyword {
-            value: "none".into(),
-        };
-        let css = "font-size-adjust:.6;font:bold 20px Arial";
-        assert_eq!(last(css, m::StyleProperty::FontSizeAdjust), Some(none));
+        let css = "font:bold 20px Arial";
         assert_eq!(
             last(css, m::StyleProperty::FontWeight),
             Some(m::StyleValue::Number { value: 700.0 })
         );
-        let css = "font:20px Arial;font-size-adjust:.6";
-        assert_eq!(
-            last(css, m::StyleProperty::FontSizeAdjust),
-            Some(m::StyleValue::Number { value: 0.6 })
-        );
+        let css = "font:20px Arial";
         assert_eq!(
             last(css, m::StyleProperty::FontWeight),
             Some(m::StyleValue::Number { value: 400.0 })

@@ -24,6 +24,10 @@ pub const RETIRED_CSS: &[(&str, P)] = &[
     ("text-emphasis-color", P::TextEmphasisColor),
     ("text-combine-upright", P::CombinedUprightText),
     ("text-orientation", P::VerticalGlyphOrientation),
+    ("font-palette", P::FontPalette),
+    ("font-size-adjust", P::FontSizeAdjust),
+    ("font-size-adjust", P::FontSizeAdjustMetric),
+    ("font-synthesis-small-caps", P::FontSynthesisSmallCaps),
 ];
 
 /// What one declaration of a retired property asks for.

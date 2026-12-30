@@ -53,15 +53,6 @@ function textShadowCss(input: Json, view: Parameters<CellRow["css"]>[1]): string
   return [`text-shadow: ${layers.join(", ") || "none"}`];
 }
 
-/** CSS Fonts 5 §font-size-adjust: an optional metric before the number. */
-function fontSizeAdjustCss(adjust: Json | undefined, metric: Json | undefined): string[] {
-  if (!adjust) return [];
-  if (adjust.kind === "keyword" && adjust.value === "none") return ["font-size-adjust: none"];
-  const amount = adjust.kind === "number" ? String(adjust.value) : String(adjust.value);
-  const named = metric?.kind === "keyword" ? `${metric.value} ` : "";
-  return [`font-size-adjust: ${named}${amount}`];
-}
-
 function spacingRows(): Record<string, CellRow> {
   return {
     wordSpacing: simple("word-spacing", {
@@ -98,25 +89,6 @@ function spacingRows(): Record<string, CellRow> {
       contrast: "square",
       scene: words(),
     }),
-    fontSizeAdjust: row(
-      {
-        value: 0.7,
-        contrast: 0.4,
-        numbers: [0.7, 0.4],
-        scene: words(),
-        css: (input, _view, values) => fontSizeAdjustCss(input, values.fontSizeAdjustMetric),
-      },
-      "font-size-adjust",
-    ),
-    fontSizeAdjustMetric: row(
-      {
-        value: "cap-height",
-        contrast: "ex-height",
-        scene: words({ fontSizeAdjust: 0.7 }),
-        css: (input, _view, values) => fontSizeAdjustCss(values.fontSizeAdjust, input),
-      },
-      "font-size-adjust",
-    ),
   };
 }
 

@@ -26,21 +26,6 @@ export function textPaintPictures(): void {
         value: "secret",
       }),
     ]);
-    for (const metric of ["ex-height", "cap-height", "ch-width", "ic-width", "ic-height"])
-      picture("fontSizeAdjustMetric", metric, [
-        div(
-          {
-            fontSizeAdjust: 0.7,
-            fontSizeAdjustMetric: metric,
-            background: "#eeeeee",
-          },
-          "Ag Moon",
-        ),
-      ]);
-    pictures("fontSizeAdjust", ["none", "from-font", 0.4, 0.7], (style) => [
-      div({ background: "#eeeeee", ...style }, "Ag Moon"),
-      div({ fontFamily: "Times New Roman", background: "#ddddff", ...style }, "Ag Moon"),
-    ]);
 
     const clipped = (style: Style) => [
       div(

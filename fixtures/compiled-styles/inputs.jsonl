@@ -307,12 +307,8 @@
 {"input":"font-family","values":["Arial","Georgia"],"properties":["fontFamily"],"context":"font-size:21px;"}
 {"input":"font-feature-settings","values":["\"liga\" 0","\"liga\" 1"],"properties":["fontFeatures"]}
 {"input":"font-kerning","values":["none","normal"],"properties":["fontFeatures"]}
-{"input":"font-palette","values":["dark","light"],"properties":["fontPalette"]}
 {"input":"font-size","values":["1%","1px"],"properties":["fontSize"]}
-{"input":"font-size-adjust","values":["0.4","0.6"],"properties":["fontSizeAdjust"]}
-{"input":"font-synthesis","values":["none","small-caps"],"properties":["fontSynthesisSmallCaps"]}
 {"input":"font-synthesis","values":["style","weight"],"properties":["fontSynthesisStyle","fontSynthesisWeight"]}
-{"input":"font-synthesis-small-caps","values":["auto","none"],"properties":["fontSynthesisSmallCaps"]}
 {"input":"font-synthesis-style","values":["auto","none"],"properties":["fontSynthesisStyle"]}
 {"input":"font-synthesis-weight","values":["auto","none"],"properties":["fontSynthesisWeight"]}
 {"input":"font-variant","values":["unicase","small-caps"],"properties":["fontFeatures","fontVariantCaps"]}

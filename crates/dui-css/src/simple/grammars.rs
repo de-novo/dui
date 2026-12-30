@@ -1,6 +1,6 @@
 //! The value grammar of each simple style that keywords, numbers and lengths alone do not cover.
 
-use super::words::{auto, number, px, quoted_text, word_set, words};
+use super::words::{auto, number, px, word_set, words};
 use dui_core::source_model::StyleValue as V;
 
 /// CSS `<line-width>`. The keyword thicknesses are those of borders.
@@ -11,7 +11,6 @@ pub(super) fn line_width(raw: &str) -> Option<V> {
     }
 }
 
-/// CSS Writing Modes 4 §9.1: `digits` without a count is `digits 2`.
 pub(super) fn containment(raw: &str) -> Option<V> {
     let lower = raw.to_ascii_lowercase();
     words(match lower.as_str() {

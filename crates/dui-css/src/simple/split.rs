@@ -12,8 +12,6 @@ pub const SPLIT_CSS: &[(&str, P)] = &[
     ("perspective-origin", P::PerspectiveOriginY),
     ("initial-letter", P::InitialLetterSize),
     ("initial-letter", P::InitialLetterSink),
-    ("font-size-adjust", P::FontSizeAdjust),
-    ("font-size-adjust", P::FontSizeAdjustMetric),
     ("text-fit", P::TextFit),
     ("text-fit", P::TextFitMinimumSize),
     ("text-fit", P::TextFitMaximumSize),
@@ -55,7 +53,6 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
             vec![(P::PerspectiveOriginX, x), (P::PerspectiveOriginY, y)]
         }
         "overflow-clip-margin" => overflow_clip_margin(raw)?,
-        "font-size-adjust" => font_size_adjust(raw)?,
         "text-fit" => text_fit(raw)?,
         "initial-letter" => initial_letter(raw)?,
         _ => return None,
@@ -91,32 +88,6 @@ fn overflow_clip_margin(raw: &str) -> Option<Vec<(P, V)>> {
             edge.unwrap_or_else(|| keyword("padding-box")),
         ),
         (P::OverflowClipMargin, margin.unwrap_or_else(|| px(0.0))),
-    ])
-}
-
-/// CSS Fonts 5 §2.6: `none` or an optional metric followed by a number or `from-font`.
-/// `from-font` stays a keyword: only the font gives its value.
-fn font_size_adjust(raw: &str) -> Option<Vec<(P, V)>> {
-    let lower = raw.to_ascii_lowercase();
-    let words: Vec<&str> = lower.split_ascii_whitespace().collect();
-    let ratio = |word: &str| match word {
-        "from-font" => Some(keyword(word)),
-        _ => number(word)
-            .filter(|value| *value >= 0.0)
-            .map(|value| V::Number { value }),
-    };
-    let (adjust, metric) = match words.as_slice() {
-        ["none"] => (keyword("none"), "ex-height"),
-        [value] => (ratio(value)?, "ex-height"),
-        [
-            metric @ ("ex-height" | "cap-height" | "ch-width" | "ic-width" | "ic-height"),
-            value,
-        ] => (ratio(value)?, *metric),
-        _ => return None,
-    };
-    Some(vec![
-        (P::FontSizeAdjust, adjust),
-        (P::FontSizeAdjustMetric, keyword(metric)),
     ])
 }
 

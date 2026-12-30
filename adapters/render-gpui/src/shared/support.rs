@@ -176,7 +176,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         "textFillColor" | "emptyCells" => true,
         // See `glyph_outline` and `glyph_paint`.
         // Made-up small capitals are smaller pieces of text that dui-layout lays out.
-        "fontFeatures" | "fontSynthesisSmallCaps" | "fontSynthesisPosition" | "fontVariantCaps" => {
+        "fontFeatures" | "fontSynthesisPosition" | "fontVariantCaps" => {
             true
         }
         "fontSynthesisWeight" | "fontSynthesisStyle" | "glyphSmoothing" | "glyphScaleX"
