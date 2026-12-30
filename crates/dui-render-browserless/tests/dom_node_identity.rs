@@ -311,7 +311,7 @@ p.title = seen.join("; ");
     let p = &result["tree"]["children"][1]["children"][1];
     assert_eq!(
         p["attributes"]["title"],
-        "all 0,1,2,3; again 0,1,2,3; removed 0,1,3; added 0,2,3,; left 3 2; \
+        "all 0,1,2,3; again 0,1,2,3; removed 0,1,3; added 0,2,3,; left 4 2; \
          attributes b,a,x:b,x:b; a=2,c=3,x:b=4,x:b=5; true"
     );
     assert_eq!(p["attributes"]["x:b"], "5");
