@@ -26,6 +26,7 @@ A PNG file by itself is not proof. The checked command is the proof entry point 
 
 ```sh
 npm --prefix adapters/render-web run generate
+npm --prefix adapters/render-web run check:fixtures
 npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
@@ -40,14 +41,15 @@ The crate is intentionally outside the root Cargo workspace and has its own lock
 
 The `inherit` cells for `filter`, `transform`, `fillLayers`, `maskLayers`, `gridAutoRows`, `gridAutoColumns`, `gridTemplateRows` and `gridTemplateColumns` give the parent a nonempty list. The child has exactly one declaration of the tested property. The Chrome reference uses the parent's literal value on the child. The baseline omits only that declaration.
 
-The [offline comparison](../../tools/check/examples/structured_inherit.rs) draws all three models in Chrome and GPUI at 390×844 and 1440×920. In each renderer the inherited and literal pictures must match exactly. Omitting the declaration must change at least 256 pixels by more than 2 in an RGB channel. Between renderers, each RGBA channel at the same pixel must agree within 2 for all three models. The comparison also checks renderer diagnostics and the normal GPUI picture verdict for each model. The scores report the largest channel differences between renderers separately.
+The [offline comparison](../../tools/check/examples/gpui-pictures/cells/inherit.rs) draws the cell with dui at 390×844 and 1440×920: with `inherit`, with the literal value and without the declaration. The inherited and literal pictures must match exactly. Chrome draws the reference page and the baseline page of the cell. In both, omitting the declaration must change at least 256 pixels by more than 2 in an RGB channel. Between dui and Chrome, each RGBA channel at the same pixel must agree within 2, with the value and without it. The comparison fails when dui reports a value that it did not draw. The scores report the largest channel differences.
 
-After generating the fixtures, run these commands from the repository root on macOS with `DUI_CHROME` set to the recorded Chrome build. Use a fresh output directory. Add `--record` after the directory to update the eight verdicts only after both sizes pass.
+Run these commands from the repository root with `DUI_CHROME` set to a Chrome build.
 
 ```sh
 cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
   --target-dir adapters/render-gpui/target --bin draw-models
-cargo run --locked -p dui-check --example structured_inherit -- target/inherit
+cargo run --locked --release -p dui-check --example gpui-pictures -- inherit \
+  --tool adapters/render-gpui/target/debug/draw-models
 ```
 
 ## Coverage notes

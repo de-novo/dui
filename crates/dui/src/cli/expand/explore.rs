@@ -284,6 +284,9 @@ fn search(
                 std::mem::take(&mut next.cache_reads),
             )?;
             let result = if let Some(reason) = &next.failure {
+                if follow && browserless_expand::build_changed(reason) {
+                    return Err("exploration-stale: the build changed during replay");
+                }
                 failed(Some(reason))
             } else if let Some((trace, settings)) = observed(&next)
                 && settings == clock
@@ -300,21 +303,21 @@ fn search(
         },
     )
     .map_err(|s| failure(3, s))?;
-    if follow
-        && (!exploration.failed.is_empty()
-            || exploration
-                .skipped_samples
-                .iter()
-                .any(|s| s.attempted || s.reason == "time-limit")
-            || exploration
-                .unvisited
-                .iter()
-                .any(|branch| branch.reason == "time-limit"))
-    {
-        return Err(failure(
-            3,
-            "exploration-incomplete: a path failed verification or exceeded its deadline",
-        ));
+    let skipped = &exploration.skipped_samples;
+    if follow {
+        let branches = exploration.failed.iter().chain(&exploration.unvisited);
+        let mut reasons =
+            (branches.map(|branch| branch.reason)).chain(skipped.iter().map(|s| s.reason));
+        if reasons.any(|reason| reason == "time-limit") {
+            return Err(failure(
+                3,
+                "exploration-incomplete: the search exceeded its deadline",
+            ));
+        }
+        if !exploration.failed.is_empty() || skipped.iter().any(|sample| sample.attempted) {
+            // Nothing proves which inputs a failed path has, so the next pass searches it again.
+            remaining = None;
+        }
     }
     let mut graph = report::graph(model, request, &clock, &revision.id(), &exploration, limits)
         .map_err(|s| failure(3, s))?;
@@ -339,7 +342,6 @@ fn search(
         }
     });
     if !samples.is_empty() {
-        let skipped = &exploration.skipped_samples;
         let summary = &mut summary["exploration"];
         summary["variantRuns"] = json!(
             exploration

@@ -1,4 +1,4 @@
-//! The worker supplies live identity comparisons and current task priorities.
+//! The worker supplies live identity comparisons.
 //! The Wasm instance owns all deadlines, queue order and execution bounds.
 use super::super::{delivery, instants, moments};
 use super::{Kind, MAX_DISTANT_DEPTH, Pass, Queue, Request};
@@ -134,15 +134,6 @@ pub extern "C" fn dui_task_frame() -> bool {
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_wait() -> bool {
     QUEUE.with_borrow(|q| q.running.is_some_and(|job| job.host_completion))
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_priority(id: u32, priority: i32) {
-    QUEUE.with_borrow_mut(|q| {
-        if let Some(task) = q.jobs.get_mut(&id) {
-            task.priority = priority;
-        }
-    });
 }
 
 #[unsafe(no_mangle)]

@@ -13,23 +13,20 @@ fn idle_starts_at_a_full_fifty_millisecond_gap() {
 }
 
 #[test]
-fn a_checkpoint_can_cancel_an_interval_and_promote_another_task() {
+fn a_checkpoint_can_cancel_an_interval() {
     let output = run_timer_fixture(&order_recorder(
-        r#"const c = new TaskController({priority:'background'});
-const id = setInterval(() => {
+        r#"const id = setInterval(() => {
   mark('interval');
   Promise.resolve().then(() => {
     clearInterval(id);
-    c.setPriority('user-blocking');
     mark('change');
   });
 }, 0);
-setTimeout(() => mark('once'), 0);
-scheduler.postTask(() => mark('promoted'), {signal:c.signal});"#,
+setTimeout(() => mark('once'), 0);"#,
     ));
     assert_eq!(
         order_attribute(&output),
-        "interval;change;promoted;once;",
+        "interval;change;once;",
         "{output}"
     );
 }
