@@ -891,3 +891,30 @@ fn styles_that_only_the_layout_reads_are_not_unresolved() {
     ]));
     assert_eq!(reported(&model), []);
 }
+
+#[test]
+fn an_unknown_position_or_inset_of_a_sticky_or_fixed_box_is_reported() {
+    // #1017: dui draws such a box by what is known, so the report has to name what is not.
+    let open = json!({"kind":"unresolved","text":"var(--place)","reason":"not proven"});
+    let zero = json!({"kind":"length","value":0,"unit":"px"});
+    let word = |value: &str| json!({"kind":"keyword","value":value});
+    let names = |position: &Value, top: &Value| {
+        let model = json!({
+            "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+            "components":[{"root":{"kind":"element","id":"box","tag":"div","children":[],"style":[
+                {"property":"position","value":position},
+                {"property":"top","value":top}
+            ]}}]
+        });
+        let found = reported(&model).into_iter();
+        found
+            .filter(|(name, _)| name == "position" || name == "top")
+            .map(|(name, reason)| (name, reason.contains("not proven")))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(&open, &zero), [("position".to_owned(), true)]);
+    for scheme in ["sticky", "fixed"] {
+        assert_eq!(names(&word(scheme), &open), [("top".to_owned(), true)]);
+        assert_eq!(names(&word(scheme), &zero), []);
+    }
+}
