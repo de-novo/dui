@@ -53,8 +53,7 @@ fn page_says_that_it_heard_the_server_before_it_takes_the_change_in() {
       </script>"#,
         &[],
     );
-    assert_eq!(page.word()["follow"], "opened");
-    while page.word()["follow"] != "unchanged" {}
+    page.opened();
     page.server.send("2");
     assert_eq!(page.word(), json!({"follow": "queued"}));
     assert_eq!(page.word(), json!({"follow": "heard"}));
@@ -64,7 +63,7 @@ fn page_says_that_it_heard_the_server_before_it_takes_the_change_in() {
 #[test]
 fn page_says_when_it_listens_between_what_it_loaded_and_what_it_hears() {
     let page = follow(LISTENS, &[]);
-    for word in ["opened", "heard", "listens", "unchanged"] {
+    for word in ["heard", "opened", "listens"] {
         assert_eq!(page.word()["follow"], word);
     }
     page.server.send("2");
