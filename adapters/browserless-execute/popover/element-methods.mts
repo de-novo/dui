@@ -16,8 +16,9 @@ function requireHTMLElement(window: Realm, receiver: unknown, method: string) {
   return element;
 }
 function dictionaryObject(value: unknown, method: string): object {
-  if (value === undefined) return {};
-  if (value === null || (typeof value !== "object" && typeof value !== "function")) {
+  // Web IDL reads null as a dictionary without members, as browsers do.
+  if (value === undefined || value === null) return {};
+  if (typeof value !== "object" && typeof value !== "function") {
     throw new TypeError(
       `Failed to execute '${method}' on 'HTMLElement': the provided value is not an object`,
     );

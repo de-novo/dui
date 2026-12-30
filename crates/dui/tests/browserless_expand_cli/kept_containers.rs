@@ -81,6 +81,7 @@ fn a_container_that_got_another_size_is_sized_again() {
 fn a_page_without_containers_leaves_nothing() {
     let app = app(&page("First", 300));
     app.show(None);
+    assert_eq!(app.kept(KEPT).len(), 1);
     app.save(&page("Second", 300).replace("container-type:inline-size;", ""));
     let (saved, _) = app.show(None);
     assert_eq!(saved["status"], "executed", "{saved}");
