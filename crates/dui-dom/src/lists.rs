@@ -432,6 +432,10 @@ impl Dom {
         {
             return super::missing("window of a frame");
         }
+        // Most names are those of values that the page looks for in vain.
+        if !self.called.contains(name) {
+            return Ok(Value::Undefined);
+        }
         let own = |id: u32, attribute| {
             self.attribute(id, attribute)
                 .is_ok_and(|own| own == Some(name))
