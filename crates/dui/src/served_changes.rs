@@ -180,11 +180,15 @@ impl ServedChanges {
                     counting.push((key, comparison.counts));
                 }
             }
-            documents.extend(answers.map(|(now, _)| now));
+            documents.extend(answers);
         }
-        // One document alone does not tell whose count it is.
+        // One document alone does not tell whose count it is. A count that grows while dui asks is
+        // the same again in all answers to one of the two questions.
         let is_the_servers = |count: &String| {
-            documents.len() > 1 && documents.iter().all(|text| text.contains(count.as_str()))
+            let has = |text: &String| text.contains(count.as_str());
+            let (mut now, mut again) = (documents.iter(), documents.iter());
+            documents.len() > 1
+                && (now.all(|(now, _)| has(now)) || again.all(|(_, again)| has(again)))
         };
         for (key, counts) in counting {
             if !counts.iter().all(is_the_servers) {

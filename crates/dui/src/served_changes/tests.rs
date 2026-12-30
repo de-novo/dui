@@ -7,7 +7,8 @@ use std::{
 };
 
 /// Answers with the text of a path, whatever its query says. `/random` has another one each
-/// time, `{{id}}` stands for one, and what has no text is refused.
+/// time, `{{id}}` stands for one, `{{saves}}` for a number
+/// that grows after the first answer, and what has no text is refused.
 struct Server {
     origin: Url,
     files: Arc<Mutex<BTreeMap<String, String>>>,
@@ -35,7 +36,11 @@ impl Server {
                     "/random" => Some(number.to_string()),
                     _ => {
                         let text = served.lock().expect("files").get(path).cloned();
-                        text.map(|text| text.replace("{{id}}", &number.to_string()))
+                        text.map(|text| {
+                            let saves = if number == 0 { "1" } else { "2" };
+                            let text = text.replace("{{saves}}", saves);
+                            text.replace("{{id}}", &number.to_string())
+                        })
                     }
                 };
                 let (status, body) = body.map_or((500, String::new()), |body| (200, body));
@@ -487,4 +492,11 @@ fn a_number_that_a_page_shows_or_that_gets_smaller_is_no_count() {
         let pages = ["/a", "/b"].map(|path| (path, before.clone(), now.clone()));
         assert_eq!(varied(&pages), ["/a", "/b"]);
     }
+}
+
+#[test]
+fn a_count_that_grows_while_dui_asks_is_no_change() {
+    let now = counted(1, "Notes").replace("saves=\"1\"", "saves=\"{{saves}}\"");
+    let pages = ["/a", "/b", "/c"].map(|path| (path, counted(1, "Notes"), now.clone()));
+    assert!(varied(&pages).is_empty());
 }
