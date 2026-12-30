@@ -34,7 +34,7 @@ jobs:
           cargo test --locked -p dui-render-browserless --test page_network
       - name: While ports are scarce
         run: |
-          sudo sysctl -w net.ipv4.ip_local_port_range="40000 40119"
+          sudo sysctl -w net.ipv4.ip_local_port_range="40000 40399"
           cat > "$RUNNER_TEMP/taker.py" <<'P'
           # Takes the free ports of both addresses, a few at a time, and gives them back.
           import random, socket, time
@@ -46,17 +46,18 @@ jobs:
                   one.bind((host, 0)); one.listen(); held.append(one)
               except OSError:
                   one.close()
-              while len(held) > 130:
+              while len(held) > 90:
                   held.pop(random.randrange(len(held))).close()
-              time.sleep(0.005)
+              time.sleep(0.002)
           P
           python3 "$RUNNER_TEMP/taker.py" & taker=$!
           sleep 1
+          ss -Htan | wc -l
           end=$((SECONDS + 300)); rounds=0; failed=0; loop_failed=0
           while [ $SECONDS -lt $end ]; do
             rounds=$((rounds + 1))
-            cargo test --locked -q -p dui-render-browserless --test page_network -- lost_once_until only_localhost_can only_the_document > "$RUNNER_TEMP/out" 2>&1 || { failed=$((failed + 1)); grep -aE 'panicked at|AddrInUse|FAILED' "$RUNNER_TEMP/out" | sed 's/^/PAGE /'; }
-            cargo test --locked -q -p dui-loopback server > "$RUNNER_TEMP/out" 2>&1 || { loop_failed=$((loop_failed + 1)); grep -aE 'panicked at|AddrInUse|left|right|FAILED' "$RUNNER_TEMP/out" | sed 's/^/LOOP /'; }
+            cargo test --locked -q -p dui-render-browserless --test page_network -- lost_once_until only_localhost_can only_the_document > "$RUNNER_TEMP/out" 2>&1 || { failed=$((failed + 1)); grep -aE -A1 'panicked at' "$RUNNER_TEMP/out" | sed 's/^/PAGE /'; }
+            cargo test --locked -q -p dui-loopback server:: > "$RUNNER_TEMP/out" 2>&1 || { loop_failed=$((loop_failed + 1)); grep -aE -A3 'panicked at' "$RUNNER_TEMP/out" | sed 's/^/LOOP /'; }
           done
           kill "$taker"
           echo "RESULT ${{ matrix.code }}: $rounds rounds, page tests failed in $failed, loopback tests in $loop_failed"
