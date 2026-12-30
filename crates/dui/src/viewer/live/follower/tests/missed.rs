@@ -7,7 +7,7 @@ use super::super::{
 use crate::{
     served_changes::SharedTexts,
     served_inputs::{ServedInput, ServedInputs, digest},
-    viewer::hot_reload::HotSession,
+    viewer::hot_reload::{ArchivedMap, HotSession},
 };
 use dui_core::source_model::{SCHEMA_VERSION, SourceModel};
 use dui_ports::{FollowQueue, Words};
@@ -114,10 +114,13 @@ impl Server {
             folder.path().to_owned(),
             Vec::new(),
             model,
-            Vec::new(),
-            Vec::new(),
-            Value::Null,
+            ArchivedMap {
+                nodes: Vec::new(),
+                edges: Vec::new(),
+                discovery: Value::Null,
+            },
             None,
+            false,
         );
         let mut state = LiveState::new(vec![SCREEN.to_owned()], 1);
         state.shown = SCREEN.to_owned();
