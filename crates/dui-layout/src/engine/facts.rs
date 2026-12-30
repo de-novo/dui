@@ -12,7 +12,7 @@ use super::{
     inline::items::InlineItem,
     output::{EdgeSizes, LayoutFacts, NodeLayoutFacts, TurningFacts},
     relative_offset,
-    tree_build::builder::Builder,
+    tree_build::{builder::Builder, record::record_geometry_unproven},
 };
 use std::collections::BTreeMap;
 
@@ -65,6 +65,9 @@ fn record_facts(
         resolved_insets: record.resolved_insets.clone(),
         display: record.display.clone(),
         position: record.position.clone(),
+        stands_in_flow: !record.needs_containing_block
+            && record.anchor.is_none()
+            && !record_geometry_unproven(record),
         float: record.float.clone(),
         overflow_x: record.overflow_x.clone(),
         overflow_y: record.overflow_y.clone(),
@@ -77,6 +80,7 @@ fn record_facts(
         margin,
         effective_zoom: Some(record.effective_zoom),
         inline_item: None,
+        vertical_bar_open: record.vertical_bar_open,
         scrollbar_inline_unknowns: record.scrollbar_inline_unknowns.clone(),
         scrollbar_block_unknowns: record.scrollbar_block_unknowns.clone(),
         max_lines: record.max_lines,
@@ -128,6 +132,7 @@ fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
         resolved_insets: None,
         display: Some(item.display.clone()),
         position: item.position.clone(),
+        stands_in_flow: false,
         float: None,
         overflow_x: None,
         overflow_y: None,
@@ -139,6 +144,7 @@ fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
         margin: EdgeSizes::default(),
         effective_zoom: Some(item.effective_zoom),
         inline_item: Some(item.atomic),
+        vertical_bar_open: false,
         scrollbar_inline_unknowns: Vec::new(),
         scrollbar_block_unknowns: Vec::new(),
         max_lines: None,

@@ -17,8 +17,7 @@ use crate::{
         output::{BoxNode, LayoutError, LayoutFacts, LayoutInput, NodeLayoutFacts},
         percentages::length_evidence::pending_percentage_length_expression,
         reasons::push_unresolved_once,
-        root_sizing::{RootPercentageBases, RootSizing, RootWidthSpace},
-        scroll::ScrollPosition,
+        root_sizing::{PageState, RootPercentageBases, RootSizing, RootWidthSpace},
         style_values::{keyword, length_contains_percentage},
         text_style::specified_font_size_of,
         units,
@@ -192,7 +191,9 @@ fn mark_atomic_external_positioned_unknown(
 ) {
     let fact = facts.get(&node.id);
     let position = fact.and_then(|fact| fact.position.as_deref());
-    let external_absolute = position == Some("absolute") && !positioned_ancestor_inside;
+    let external_absolute = position == Some("absolute")
+        && !positioned_ancestor_inside
+        && !fact.is_some_and(|fact| fact.stands_in_flow);
     let fixed = position == Some("fixed");
     if external_absolute || fixed {
         let reason = if fixed {
@@ -376,7 +377,7 @@ impl Probe<'_> {
                     line_marks: true,
                     // Whether a percentage basis follows the contents is not known here.
                     width_from_contents: self.auto_width() || self.percentage_width(),
-                    page_scroll: ScrollPosition::default(),
+                    page: PageState::default(),
                     known: Some(self.known),
                 },
             ))
@@ -555,9 +556,9 @@ pub(in crate::engine) fn inline_atomic_subtree_probe(
         push_unresolved_once(&mut root.unresolved, reason);
     }
     // An out-of-flow descendant whose containing block is outside this independent
-    // subtree cannot be placed from the subtree alone. Keep its box unknown rather than
-    // translating viewport/outer-ancestor coordinates as if they were local to the
-    // atomic box. Descendants contained by a positioned box inside the subtree remain
+    // subtree cannot be placed from the subtree alone, unless it takes nothing from that
+    // block. Keep its box unknown rather than translating viewport/outer-ancestor
+    // coordinates as if they were local to the atomic box. Descendants contained by a positioned box inside the subtree remain
     // proven by that nested layout.
     let root_positioned =
         keyword(&style.values, sm::StyleProperty::Position).is_some_and(|p| p != "static");

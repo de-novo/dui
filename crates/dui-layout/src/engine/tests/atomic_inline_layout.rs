@@ -41,6 +41,109 @@ fn absolute_child_with_external_containing_block_inside_atomic_stays_unknown() {
     );
 }
 
+/// An icon button with a label for screen readers. Chrome 159 puts the label at 13.5px from both
+/// edges of the button, whatever its containing block is: a box of 300 by 60, one of 200 by 200
+/// and the page. With `top: 0` or `width: 10%` its place or its size follows that block.
+#[test]
+fn a_label_that_takes_nothing_from_its_containing_block_is_proven_in_an_atomic_box() {
+    use sm::StyleProperty as P;
+    let percent = |value| sm::StyleValue::Length {
+        value,
+        unit: sm::LengthUnit::Percent,
+    };
+    let label = |own: Vec<(P, sm::StyleValue)>, around: &[(P, sm::StyleValue)]| {
+        let mut label = element("label", "span", vec![text("name", "Open menu")]);
+        let mut style = std::collections::BTreeMap::from([
+            (P::Position, keyword("absolute")),
+            (P::Width, px(1.0)),
+            (P::Height, px(1.0)),
+            (P::MarginTop, px(-1.0)),
+            (P::MarginBottom, px(-1.0)),
+            (P::MarginStart, px(-1.0)),
+            (P::MarginEnd, px(-1.0)),
+            (P::OverflowX, keyword("hidden")),
+            (P::OverflowY, keyword("hidden")),
+        ]);
+        style.extend(own);
+        label.style.extend(
+            style
+                .into_iter()
+                .map(|(name, value)| declaration(name, value)),
+        );
+        let mut icon = element("icon", "div", Vec::new());
+        icon.style.extend([
+            declaration(P::Width, px(16.0)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut button = element(
+            "button",
+            "span",
+            vec![sm::Node::Element(icon), sm::Node::Element(label)],
+        );
+        button.style.extend([
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::AlignItems, keyword("center")),
+            declaration(P::JustifyContent, keyword("center")),
+            declaration(P::Width, px(28.0)),
+            declaration(P::Height, px(28.0)),
+        ]);
+        let mut outer = element(
+            "outer",
+            "div",
+            vec![text("before", "before"), sm::Node::Element(button)],
+        );
+        outer.style.extend(
+            around
+                .iter()
+                .map(|(name, value)| declaration(*name, value.clone())),
+        );
+        let tree = layout_test_tree(outer);
+        let (button, label) = (box_by_id(&tree, "button"), box_by_id(&tree, "label"));
+        let external = label
+            .unresolved
+            .iter()
+            .any(|entry| entry.contains("external containing block"));
+        ((label.x - button.x, label.y - button.y), !external)
+    };
+    let positioned = |width: f64, height: f64| {
+        [
+            (P::Position, keyword("relative")),
+            (P::Width, px(width)),
+            (P::Height, px(height)),
+        ]
+    };
+    for around in [
+        &positioned(300.0, 60.0)[..],
+        &positioned(200.0, 200.0)[..],
+        &[],
+    ] {
+        assert_eq!(label(vec![], around), ((13.5, 13.5), true));
+        // A border is always a length (CSS Backgrounds 3 §3.3), so it cannot follow the
+        // containing block. Chrome 159: 11.5px with one of 2px, at all three.
+        let border = [
+            P::BorderTopWidth,
+            P::BorderRightWidth,
+            P::BorderBottomWidth,
+            P::BorderLeftWidth,
+        ]
+        .map(|side| (side, px(2.0)));
+        let border = [&border[..], &[(P::BorderStyle, keyword("solid"))]].concat();
+        assert_eq!(label(border, around), ((11.5, 11.5), true));
+    }
+    let around = positioned(300.0, 60.0);
+    for own in [
+        (P::Top, px(0.0)),
+        (P::Right, px(0.0)),
+        (P::Width, percent(10.0)),
+        (P::Height, keyword("auto")),
+        (P::MarginStart, percent(10.0)),
+        (P::MaxWidth, percent(10.0)),
+        (P::MinHeight, keyword("fit")),
+    ] {
+        assert!(!label(vec![own.clone()], &around).1, "{own:?}");
+    }
+}
+
 #[test]
 fn fixed_child_inside_atomic_stays_unknown() {
     use sm::StyleProperty as P;

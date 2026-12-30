@@ -2,7 +2,10 @@
 
 use crate::archive_text::{ArchiveText, FontSession, PageTexts};
 use dui_core::source_model::{self as sm, SourceModel};
-use dui_layout::{BoxTree, LayoutFacts, LayoutInput, layout_model_with_inline_containment};
+use dui_layout::{
+    BoxTree, LayoutFacts, LayoutInput, layout_model_with_inline_containment,
+    layout_model_without_open_bars,
+};
 use std::{borrow::Cow, collections::BTreeSet};
 
 /// A borrowed evidence tree is the page root itself. Only a tree with
@@ -10,6 +13,15 @@ use std::{borrow::Cow, collections::BTreeSet};
 struct PageEvidence {
     pending: Option<sm::Node>,
     proofs: dui_layout_reads::LayoutProofs,
+}
+
+/// What a layout does with a vertical scrollbar that waits for the contents of its box.
+#[derive(Clone, Copy)]
+pub(super) enum OpenBars {
+    /// Every width that it could change stays unproven.
+    Open,
+    /// It is taken as absent, which is a guess.
+    Absent,
 }
 
 pub(crate) struct PageLayout {
@@ -28,11 +40,15 @@ impl PageLayout {
         model: &SourceModel,
         input: LayoutInput,
         contained: BTreeSet<String>,
+        bars: OpenBars,
     ) -> Result<Self, String> {
         let mut measurer = ArchiveText::new(model, fonts);
-        let (tree, facts) =
-            layout_model_with_inline_containment(model, &input, &mut measurer, &contained)
-                .map_err(|error| format!("layout-unavailable: {error}"))?;
+        let lay_out = match bars {
+            OpenBars::Open => layout_model_with_inline_containment,
+            OpenBars::Absent => layout_model_without_open_bars,
+        };
+        let (tree, facts) = lay_out(model, &input, &mut measurer, &contained)
+            .map_err(|error| format!("layout-unavailable: {error}"))?;
         Ok(Self {
             evidence: None,
             input,
@@ -158,11 +174,17 @@ mod tests {
             let (_, page) = super::super::container_fixed_point::layout_proven_container_sizes(
                 &mut fonts,
                 &model,
-                "page",
-                width,
-                400.0,
-                Some(16.0),
+                LayoutInput {
+                    component: "page".to_owned(),
+                    width,
+                    height: 400.0,
+                    root_font_size: Some(16.0),
+                    font_scale: None,
+                    zoom: None,
+                    color_scheme: None,
+                },
                 Some(&report),
+                OpenBars::Open,
             )
             .expect("container layout");
             assert_eq!(

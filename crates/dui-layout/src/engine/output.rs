@@ -374,6 +374,10 @@ pub struct NodeLayoutFacts {
     pub display: Option<String>,
     /// Computed `position` keyword; `None` when no declaration set it.
     pub position: Option<String>,
+    /// Nothing of the box comes from its containing block: an absolutely positioned box with a
+    /// proven size of its own, at its place in the flow.
+    #[serde(skip)]
+    pub stands_in_flow: bool,
     /// Computed physical float side (`left` or `right`); `None` when the box does not float.
     pub float: Option<String>,
     /// Computed `overflow-x` keyword; `None` when no declaration set it.
@@ -421,6 +425,10 @@ pub struct NodeLayoutFacts {
     /// Resolved metrics of a textarea leaf, before native control sizing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub textarea_style: Option<TextStyle>,
+    /// Whether the box has a vertical scrollbar is one of `scrollbar_inline_unknowns` and
+    /// waits for its contents.
+    #[serde(skip)]
+    pub vertical_bar_open: bool,
     /// Axis-specific reasons the inline-axis content box of this scroll container is
     /// not proven: an unproven classic vertical scroll indicator or gutter would consume
     /// inline content-box space. The outer border box does not depend on them; readers
