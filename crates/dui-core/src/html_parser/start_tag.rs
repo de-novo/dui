@@ -209,6 +209,7 @@ impl Parser {
             self_closing,
         };
         let index = self.insert_element(kind, token_start, token_end);
+        self.leave_late_head();
         if html {
             self.note_structure_element(&tag, index);
         }

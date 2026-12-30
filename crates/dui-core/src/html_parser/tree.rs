@@ -55,6 +55,8 @@ pub(super) struct Parser {
     pub(super) html_index: Option<usize>,
     pub(super) head_index: Option<usize>,
     pub(super) body_index: Option<usize>,
+    /// Whether the head is open again for the element that comes now.
+    pub(super) is_late_head: bool,
     /// Whether a start tag was joined with the `html` or `body` that was already there.
     pub(super) joined_structure: bool,
     /// The templates that held a tag of the document structure.
@@ -89,6 +91,7 @@ impl Parser {
             html_index: None,
             head_index: None,
             body_index: None,
+            is_late_head: false,
             joined_structure: false,
             bodies_in_templates: Vec::new(),
             body_end: None,

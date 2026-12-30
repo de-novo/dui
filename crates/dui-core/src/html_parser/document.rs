@@ -77,6 +77,32 @@ impl Parser {
         self.head_index = Some(head);
     }
 
+    /// HTML Standard §13.2.6.4.6: metadata, a style or a script after the end of the head still
+    /// goes into it. The head is on the stack for this one element only, see `leave_late_head`.
+    fn reopen_head(&mut self) -> bool {
+        let is_after_head = self
+            .html_index
+            .is_some_and(|html| self.stack_contains(html));
+        let Some(index) = self.head_index.filter(|_| is_after_head) else {
+            return false;
+        };
+        self.stack.push(StackEntry {
+            index,
+            tag: "head".into(),
+            namespace: Namespace::Html,
+            html_integration_point: false,
+        });
+        self.is_late_head = true;
+        true
+    }
+
+    pub(super) fn leave_late_head(&mut self) {
+        if std::mem::take(&mut self.is_late_head) {
+            self.stack
+                .retain(|entry| Some(entry.index) != self.head_index);
+        }
+    }
+
     pub(super) fn close_head_for_body(&mut self, at: usize) {
         let html = self.ensure_html_element(at);
         let Some(head) = self.head_index else {
@@ -181,9 +207,10 @@ impl Parser {
                 self.ensure_open_head_element(at);
                 return;
             }
-            // Metadata after a closed explicit head is inserted through the head-element
-            // pointer in the standard. That is relocation outside the implemented subset.
             self.note_error(at);
+            if tag != "noscript" && self.reopen_head() {
+                return;
+            }
         }
         self.ensure_open_body_element(at);
     }

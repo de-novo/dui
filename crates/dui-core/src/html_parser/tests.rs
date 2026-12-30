@@ -1255,3 +1255,44 @@ fn a_repeated_structure_tag_does_not_cover_other_errors() {
         );
     }
 }
+
+#[test]
+fn a_style_between_the_head_and_the_body_goes_into_the_head() {
+    let start = "<!doctype html><html><head><title>T</title></head>";
+    for (source, expected) in [
+        // The page of an app that writes its first style after the head.
+        (
+            "<style>a{}</style><body><p>x</p></body></html>",
+            r#"html(head(title("T") style) body(p("x")))"#,
+        ),
+        (
+            "<link rel=icon><script>1</script><meta name=a><body>",
+            r#"html(head(title("T") link script meta) body)"#,
+        ),
+        (
+            "<template><p>in</p></template><p>x",
+            r#"html(head(title("T") template(p("in"))) body(p("x")))"#,
+        ),
+        // These begin the body, and what follows stays there.
+        (
+            "<noscript>n</noscript><style>a{}</style>",
+            r#"html(head(title("T")) body(noscript style))"#,
+        ),
+        (
+            "x<style>a{}</style>",
+            r#"html(head(title("T")) body("x" style))"#,
+        ),
+        (
+            "<body><style>a{}</style>",
+            r#"html(head(title("T")) body(style))"#,
+        ),
+    ] {
+        let doc = parse(&format!("{start}{source}"));
+        assert_eq!(shape(&doc, 0), expected, "{source}");
+    }
+    // Blank text around it stays beside the head. The standard calls such a page an error.
+    let (doc, recovery) =
+        parse_with_recovery("<!doctype html><head></head> <style>a{}</style> <body>x");
+    assert_eq!(shape(&doc, 0), r#"html(head(style) " " " " body("x"))"#);
+    assert_eq!(recovery, HtmlRecovery::Incomplete);
+}
