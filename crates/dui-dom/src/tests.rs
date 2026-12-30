@@ -708,6 +708,105 @@ fn computed_values_follow_the_other_properties() {
 }
 
 #[test]
+fn spaces_set_a_custom_property_but_the_empty_string_removes_it() {
+    start("<p></p>");
+    let el = query("p");
+    let style = get(el, "style").object().expect("style");
+    let write = |v: &str| {
+        call(
+            style,
+            "setProperty",
+            &["--x".into(), v.into(), Value::Undefined],
+        )
+        .expect("set");
+    };
+    write(" ");
+    assert_eq!(get(style, "length"), 1.0.into());
+    assert_eq!(get(style, "cssText"), "--x: ;".into());
+    set(style, "color", "var(--x, rgb(1,2,3))".into());
+    let computed = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(el), Value::Undefined],
+    ));
+    assert_eq!(get(computed, "color"), "rgb(0, 0, 0)".into());
+    write("");
+    assert_eq!(get(computed, "color"), "rgb(1, 2, 3)".into());
+    for css in ["--x:;", "--x: ;"] {
+        set(style, "cssText", css.into());
+        set(style, "zIndex", "5".into());
+        write("3");
+        assert_eq!(get(style, "cssText"), "--x: 3; z-index: 5;".into());
+    }
+}
+
+#[test]
+fn the_chat_border_keeps_the_zero_width_and_reset_parts() {
+    start("<div></div>");
+    let style = get(query("div"), "style").object().expect("style");
+    for css in [
+        "border: none; border-width: 0px",
+        "border: 0",
+        "border: 0px",
+    ] {
+        set(style, "cssText", css.into());
+        assert_eq!(get(style, "cssText"), "border: 0px;".into());
+        assert_eq!(get(style, "border"), "0px".into());
+    }
+    set(style, "border", "none".into());
+    set(style, "borderWidth", "0px".into());
+    assert_eq!(get(style, "cssText"), "border: 0px;".into());
+    assert_eq!(get(style, "border"), "0px".into());
+    set(
+        style,
+        "cssText",
+        "border: none; border-color: red; border-width: 0".into(),
+    );
+    assert_eq!(get(style, "borderColor"), "red".into());
+}
+
+#[test]
+fn a_chart_and_a_menu_serialize_their_style_values() {
+    start("<div></div>");
+    let style = get(query("div"), "style").object().expect("style");
+    for (name, given, expected) in [
+        ("fill", "url(#x)", r##"url("#x")"##),
+        ("backgroundImage", "url(a.png)", r#"url("a.png")"#),
+        ("backgroundImage", "url('b.png')", r#"url("b.png")"#),
+        ("transform", "translate(0, -200%)", "translate(0px, -200%)"),
+        (
+            "transform",
+            "translate3d(0,0,0)",
+            "translate3d(0px, 0px, 0px)",
+        ),
+        ("transform", "translateX(0)", "translateX(0px)"),
+        ("transform", "perspective(0)", "perspective(0px)"),
+        ("transform", "rotate(0)", "rotate(0deg)"),
+        ("transform", "skew(0)", "skew(0deg)"),
+        ("transform", "scale(0)", "scale(0)"),
+        (
+            "transform",
+            "matrix(1,0,0,1,0,0)",
+            "matrix(1, 0, 0, 1, 0, 0)",
+        ),
+        ("translate", "0 -5px", "0px -5px"),
+        ("rotate", "0", ""),
+    ] {
+        set(style, name, given.into());
+        assert_eq!(get(style, name), expected.into(), "{name}: {given}");
+    }
+    set(style, "cssText", "user-select: text".into());
+    set(style, "webkitUserSelect", "none".into());
+    assert_eq!(get(style, "cssText"), "user-select: none;".into());
+    assert_eq!(get(style, "length"), 1.0.into());
+    assert_eq!(get(style, "userSelect"), get(style, "webkitUserSelect"));
+    assert_eq!(
+        call(style, "getPropertyValue", &["-webkit-user-select".into()]),
+        Ok("none".into())
+    );
+}
+
+#[test]
 fn a_style_takes_no_value_that_its_property_does_not_have() {
     start("<p style='color: red; height: NaNpx; no-such: 1; --own: NaNpx'></p>");
     let paragraph = query("p");
@@ -758,6 +857,123 @@ fn a_length_of_zero_gets_its_unit() {
     }
 }
 #[test]
+fn repeating_a_shorthand_preserves_its_place_but_removes_an_override() {
+    start("<p style='outline:none;opacity:1'></p>");
+    let style = get(query("p"), "style").object().expect("style");
+    let before = dom(|dom| dom.version);
+    set(style, "outline", "none".into());
+    assert_eq!(dom(|dom| dom.version), before);
+    set(style, "outline", "solid".into());
+    assert_eq!(get(style, "cssText"), "outline: solid; opacity: 1;".into());
+    set(style, "margin", "1px".into());
+    set(style, "marginTop", "3px".into());
+    set(style, "margin", "1px".into());
+    assert_eq!(get(style, "marginTop"), "1px".into());
+}
+
+#[test]
+fn the_two_clip_path_names_share_one_declaration() {
+    start("<svg><g></g></svg>");
+    let style = get(query("g"), "style").object().expect("style");
+    set(style, "clipPath", "url(#a)".into());
+    let before = dom(|dom| dom.version);
+    set(style, "webkitClipPath", "url(#a)".into());
+    assert_eq!(dom(|dom| dom.version), before);
+    set(style, "WebkitClipPath", "url(#b)".into());
+    assert_eq!(get(style, "length"), 1.0.into());
+    assert_eq!(call(style, "item", &[0.0.into()]), Ok("clip-path".into()));
+    assert_eq!(get(style, "clipPath"), "url(\"#b\")".into());
+    assert_eq!(get(style, "webkitClipPath"), get(style, "clipPath"));
+}
+
+#[test]
+fn a_legacy_wrap_property_keeps_the_attribute_until_the_next_write() {
+    start("<p style='word-wrap: normal'></p>");
+    let element = query("p");
+    let style = get(element, "style").object().expect("style");
+    assert_eq!(get(style, "wordWrap"), "normal".into());
+    assert_eq!(get(style, "overflowWrap"), "normal".into());
+    assert_eq!(get(style, "cssText"), "overflow-wrap: normal;".into());
+    set(style, "wordWrap", "normal".into());
+    let attr = || call(element, "getAttribute", &["style".into()]);
+    assert_eq!(attr(), Ok("word-wrap: normal".into()));
+    set(style, "color", "red".into());
+    assert_eq!(attr(), Ok("overflow-wrap: normal; color: red;".into()));
+    assert_eq!(
+        call(style, "removeProperty", &["word-wrap".into()]),
+        Ok("normal".into())
+    );
+    assert_eq!(get(style, "overflowWrap"), "".into());
+    set(style, "background", "transparent".into());
+    assert_eq!(get(style, "background"), "none".into());
+    assert_eq!(
+        get(style, "cssText"),
+        "color: red; background: none;".into()
+    );
+}
+
+#[test]
+fn scroll_area_axes_serialize_at_the_first_part() {
+    start("<div></div>");
+    let style = get(query("div"), "style").object().expect("style");
+    let check = |writes: &[(&str, &str)], text: &str, read: &str, length: f64| {
+        set(style, "cssText", "".into());
+        for (key, value) in writes {
+            set(style, key, (*value).into());
+        }
+        assert_eq!(get(style, "cssText"), text.into(), "{writes:?}");
+        assert_eq!(get(style, "overflow"), read.into());
+        assert_eq!(get(style, "length"), length.into());
+    };
+    let x = ("overflowX", "scroll");
+    let y = ("overflowY", "hidden");
+    for writes in [
+        vec![("overflow", "scroll hidden")],
+        vec![x, y],
+        vec![y, x],
+        vec![("overflow", "hidden"), x],
+    ] {
+        check(&writes, "overflow: scroll hidden;", "scroll hidden", 2.0);
+    }
+    check(
+        &[x, ("color", "red"), y],
+        "overflow: scroll hidden; color: red;",
+        "scroll hidden",
+        3.0,
+    );
+    let before = dom(|dom| dom.version);
+    set(style, "overflowX", "scroll".into());
+    assert_eq!(dom(|dom| dom.version), before);
+    check(&[x], "overflow-x: scroll;", "", 1.0);
+    check(
+        &[("overflowX", "hidden"), y],
+        "overflow: hidden;",
+        "hidden",
+        2.0,
+    );
+    check(
+        &[
+            ("marginTop", "1px"),
+            ("marginRight", "1px"),
+            ("marginBottom", "1px"),
+            ("marginLeft", "1px"),
+        ],
+        "margin: 1px;",
+        "",
+        4.0,
+    );
+    set(
+        style,
+        "cssText",
+        "overflow-y: hidden !important; overflow-x: scroll".into(),
+    );
+    assert_eq!(
+        get(style, "cssText"),
+        "overflow-y: hidden !important; overflow-x: scroll;".into()
+    );
+}
+
+#[test]
 fn a_style_knows_the_parts_of_a_shorthand() {
     start("<p style='overflow: hidden; margin: -1px; border: 0; padding: 0 4px'></p>");
     let paragraph = query("p");
@@ -787,7 +1003,7 @@ fn a_style_knows_the_parts_of_a_shorthand() {
         (get(style, "cssText"), get(style, "margin"))
     };
     let both = |text: &str, margin: &str| (text.into(), margin.into());
-    let longer = both("margin: 1px 2px; margin-top: 4px;", "4px 2px 1px");
+    let longer = both("margin: 4px 2px 1px;", "4px 2px 1px");
     assert_eq!(text(&[("marginTop", "4px")]), longer);
     assert_eq!(get(style, "length"), Value::Number(4.0));
     // An important one is stronger than a later one.

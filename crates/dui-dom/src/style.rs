@@ -20,7 +20,7 @@ fn css_name(name: &str) -> String {
         return "float".into();
     }
     if name.contains('-') {
-        return name.to_owned();
+        return property(name);
     }
     let mut out = String::new();
     for c in name.chars() {
@@ -30,10 +30,9 @@ fn css_name(name: &str) -> String {
         out.push(c.to_ascii_lowercase());
     }
     if out.starts_with("webkit-") {
-        format!("-{out}")
-    } else {
-        out
+        out.insert(0, '-');
     }
+    canonical(out)
 }
 
 /// Lengths of zero get their unit and integers their limit, as a browser writes them. Other
@@ -50,12 +49,40 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
+        // A transparent background resets every component to its initial value.
+        "background" if value.eq_ignore_ascii_case("transparent") => "none".into(),
+        "clip-path" | "fill" | "background-image" => {
+            url_text(value).unwrap_or_else(|| value.into())
+        }
+        "transform" => transform_text(value).unwrap_or_else(|| value.into()),
+        "translate" => lengths(value, 0),
         // The four lengths of a rectangle can come without commas. A calculation in it stays as given.
         "clip" if value.matches('(').count() == 1 => lengths(value, 1)
             .split([' ', ','])
             .filter(|length| !length.is_empty())
             .collect::<Vec<_>>()
             .join(", "),
+        _ if SIDES.contains(&name) || name == "border-radius" => {
+            let value = if is_length || matches!(name, "border-width" | "border-radius") {
+                lengths(value, 0)
+            } else {
+                value.to_owned()
+            };
+            // A substitution can expand to several sides. Keep it intact until then.
+            if value.contains('/') || value.contains("var(") || value.contains("env(") {
+                return value;
+            }
+            let mut sides: Vec<_> = dui_css::css_text::unquoted_words(&value)
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+            if (2..=4).contains(&sides.len()) {
+                shorten(&mut sides);
+                sides.join(" ")
+            } else {
+                value
+            }
+        }
         _ if is_length => lengths(value, 0),
         // An integer has 32 bits.
         "z-index" if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
@@ -64,6 +91,43 @@ fn written(name: &str, value: &str) -> String {
         _ => value.to_owned(),
     }
 }
+/// A single URL token with no CSS escapes, as in a reference to an SVG paint server.
+fn url_text(value: &str) -> Option<String> {
+    let inner = value.strip_prefix("url(")?;
+    if super::sheet::find(inner, ")") != inner.len().checked_sub(1)? {
+        return None;
+    }
+    let body = inner.strip_suffix(')')?.trim_ascii();
+    let target = match body.strip_prefix('\'') {
+        Some(text) => text.strip_suffix('\'')?,
+        None if !body.contains(['(', ')', '\'']) => body,
+        None => return None,
+    };
+    if target.contains(['"', '\\', '\n', '\r', '\x0c']) {
+        return None;
+    }
+    Some(format!(r#"url("{target}")"#))
+}
+
+/// The units of zero depend on the transform function, not just the property.
+fn transform_text(value: &str) -> Option<String> {
+    let (function, inner) = value.strip_suffix(')')?.split_once('(')?;
+    let zero = match function {
+        "translate" | "translateX" | "translateY" | "translateZ" | "translate3d"
+        | "perspective" => "0px",
+        "rotate" | "rotateX" | "rotateY" | "rotateZ" | "skew" | "skewX" | "skewY" => "0deg",
+        "matrix" | "scale" => "0",
+        _ => return None,
+    };
+    let mut args = dui_css::css_text::split_top_level_commas(inner)?;
+    for arg in &mut args {
+        if *arg == "0" {
+            *arg = zero;
+        }
+    }
+    Some(format!("{function}({})", args.join(", ")))
+}
+
 /// `0 auto` as `0px auto`. Only what stands inside of `depth` functions is a length: that of
 /// `rgb(0 0 0)` is not.
 fn lengths(value: &str, depth: u32) -> String {
@@ -141,12 +205,7 @@ pub fn parse(text: &str) -> Vec<Declaration> {
         let Some((name, value)) = part.split_once(':') else {
             continue;
         };
-        let name = name.trim_ascii();
-        let name = if name.starts_with("--") {
-            name.to_owned()
-        } else {
-            name.to_ascii_lowercase()
-        };
+        let name = property(name.trim_ascii());
         let value = value.trim_ascii();
         let (value, important) = important(value);
         let good = !name.is_empty() && !name.contains(|c: char| c.is_ascii_whitespace());
@@ -167,7 +226,33 @@ pub fn parse(text: &str) -> Vec<Declaration> {
             all.push((name, (value, important)));
         }
     }
+    combine_zero_border(&mut all);
     all
+}
+
+/// A zero width with the other parts still reset serializes as just "border: 0px".
+/// Preserve other border overrides, including logical sides, and mixed priorities.
+fn combine_zero_border(all: &mut Vec<Declaration>) {
+    let Some(width) = all
+        .iter()
+        .position(|(name, (v, _))| name == "border-width" && v == "0px")
+    else {
+        return;
+    };
+    let Some(border) = all[..width].iter().rposition(|(name, _)| name == "border") else {
+        return;
+    };
+    let (_, (value, priority)) = &all[border];
+    if !(value.eq_ignore_ascii_case("none") || value == "0px")
+        || *priority != all[width].1.1
+        || all[border + 1..]
+            .iter()
+            .any(|(name, _)| name == "all" || name.starts_with("border-") && name != "border-width")
+    {
+        return;
+    }
+    all.remove(width);
+    all[border].1.0 = "0px".into();
 }
 fn important(value: &str) -> (&str, bool) {
     let found = value.rsplit_once('!');
@@ -176,8 +261,58 @@ fn important(value: &str) -> (&str, bool) {
         None => (value, false),
     }
 }
+/// Serialize a complete group at its first declaration. Keep logical sides,
+/// pending substitutions and mixed priorities in their original positions.
+fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
+    if !all
+        .iter()
+        .any(|(name, _)| name.starts_with(short) && name != short)
+    {
+        return None;
+    }
+    let parts = longhands(short);
+    let belongs = |name: &str| name == short || parts.contains(&name);
+    let mut indexes = all
+        .iter()
+        .enumerate()
+        .filter(|(_, (name, _))| belongs(name));
+    let (first, (_, (_, priority))) = indexes.next()?;
+    indexes.next()?;
+    for (name, (text, important)) in all {
+        if belongs(name) {
+            if important != priority || text.contains("var(") || text.contains("env(") {
+                return None;
+            }
+        } else if name == "all"
+            || name
+                .strip_prefix(short)
+                .is_some_and(|tail| tail.starts_with("-block") || tail.starts_with("-inline"))
+        {
+            return None;
+        }
+    }
+    let joined = value(all, short).ok()?;
+    if joined.is_empty() || is_dropped(short, &joined) {
+        return None;
+    }
+    let mut out = all[..first].to_vec();
+    out.push((short.to_owned(), (joined, *priority)));
+    out.extend(
+        all[first + 1..]
+            .iter()
+            .filter(|(name, _)| !belongs(name))
+            .cloned(),
+    );
+    Some(out)
+}
+
 pub fn text(all: &[Declaration]) -> String {
-    let all: Vec<_> = all
+    let overflow = combined(all, "overflow");
+    let all = overflow.as_deref().unwrap_or(all);
+    let margin = combined(all, "margin");
+    let all: Vec<_> = margin
+        .as_deref()
+        .unwrap_or(all)
         .iter()
         .map(|(name, (value, important))| {
             format!(
@@ -198,10 +333,13 @@ impl Dom {
         Ok(parse(self.attribute(element, "style")?.unwrap_or_default()))
     }
     fn declare(&mut self, element: u32, name: &str, value: &str, priority: bool) -> Answer<()> {
+        // An empty setter removes a custom property. Whitespace sets an empty
+        // token list, which still participates in var() substitution.
+        let remove = value.is_empty() || !name.starts_with("--") && value.trim_ascii().is_empty();
         let value = value.trim_ascii();
         let mut all = self.declarations(element)?;
         let parts = longhands(name);
-        if value.is_empty() {
+        if remove {
             let left = without(&all, name)?;
             if left == all {
                 return Ok(());
@@ -229,7 +367,10 @@ impl Dom {
             if all.iter().any(is_stronger) {
                 all = without(&all, name)?;
             }
-            all.retain(|(own, _)| !is_part(&parts, own));
+            // Keep the shorthand itself for the comparison below. Removing an override
+            // still changes the block even when the shorthand text stays the same.
+            let before = all.len();
+            all.retain(|(own, _)| own == name || !is_part(&parts, own));
             let mut at = all.iter().position(|(own, _)| own == name);
             // It has to come after each declaration that also sets a part of it.
             let shares = |(own, _): &Declaration| {
@@ -241,12 +382,21 @@ impl Dom {
                 at = None;
             }
             match at {
-                Some(at) if all[at].1 == new => return Ok(()),
+                Some(at) if all.len() == before && all[at].1 == new => return Ok(()),
                 Some(at) => all[at].1 = new,
                 None => all.push((name.to_owned(), new)),
             }
         }
-        self.set_style(element, text(&all))
+        if name == "border-width" {
+            combine_zero_border(&mut all);
+        }
+        let serialized = text(&all);
+        // Repeating an axis already supplied by a shorthand also leaves the block alone.
+        // The cssText setter goes directly to set_style and still writes unconditionally.
+        if self.attribute(element, "style").ok().flatten() == Some(serialized.as_str()) {
+            return Ok(());
+        }
+        self.set_style(element, serialized)
     }
     fn set_style(&mut self, owner: u32, text: String) -> Answer<()> {
         if self.rule(owner).is_ok() {
@@ -454,11 +604,21 @@ pub fn names(all: &[Declaration]) -> Vec<String> {
     }
     names
 }
+fn canonical(name: String) -> String {
+    match name.as_str() {
+        "-webkit-clip-path" | "-webkit-user-select" => {
+            dui_css::legacy::canonical_property_name(&name).to_owned()
+        }
+        "word-wrap" => "overflow-wrap".into(),
+        _ => name,
+    }
+}
+
 fn property(name: &str) -> String {
     if name.starts_with("--") {
         name.to_owned()
     } else {
-        name.to_ascii_lowercase()
+        canonical(name.to_ascii_lowercase())
     }
 }
 fn inline(this: u32) -> Answer {
@@ -677,9 +837,19 @@ pub const MEMBERS: &[Member] = &[
 ];
 
 #[test]
-fn transparent_is_a_background_color() {
-    assert_eq!(
-        text(&parse("background: transparent")),
-        "background: transparent;"
-    );
+fn transparent_background_serializes_as_the_initial_shorthand() {
+    assert_eq!(text(&parse("background: transparent")), "background: none;");
+}
+
+#[test]
+fn the_error_page_writes_the_shortest_margin() {
+    for (given, expected) in [
+        ("0 0 20px 0", "0px 0px 20px"),
+        ("1px 1px", "1px"),
+        ("1px 2px 1px 2px", "1px 2px"),
+        ("var(--gap) var(--gap)", "var(--gap) var(--gap)"),
+        ("env(left) env(left)", "env(left) env(left)"),
+    ] {
+        assert_eq!(written("margin", given), expected);
+    }
 }

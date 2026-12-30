@@ -83,6 +83,7 @@ const TABLES: &[&[Member]] = &[
 const NAMES: &str = include_str!("names.txt");
 /// What a browser has beside the names of jsdom. jsdom defines the first on each event.
 const MORE: &[(&str, &str)] = &[
+    ("CSSStyleProperties", "WebkitClipPath= webkitClipPath="),
     ("Event", "isTrusted"),
     ("History", "scrollRestoration="),
     (
