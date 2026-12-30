@@ -11,6 +11,8 @@ use roxmltree::Node;
 use serde::Deserialize;
 
 pub use layout::read as layout;
+#[cfg(test)]
+pub use resources::literal;
 pub use resources::read as resources;
 
 /// One file, by its path in the project or in the folder of the resources.

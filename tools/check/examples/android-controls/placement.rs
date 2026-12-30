@@ -46,16 +46,13 @@ struct Converted {
 }
 fn convert_all(res: &Path, cases: &[Case]) -> Result<Converted> {
     let mut resources = resources(cases)?;
-    let mut calls = vec![json!([
-        "scripts/platforms/android-app.mjs#appResources",
-        [res.canonicalize()?]
-    ])];
+    let mut calls = vec![json!(["androidResources", [res.canonicalize()?]])];
     for (id, xml) in &resources.drawables {
         ensure!(
             fs::read_to_string(res.join(format!("drawable/{id}.xml")))? == *xml,
             "changed bitmap {id}"
         );
-        calls.push(json!(["invoke",[{"$reply":[0]},format!("@drawable/{id}")]]));
+        calls.push(json!(["$show",[{"$reply":[0, format!("@drawable/{id}")]}]]));
     }
     let replies = batch(&calls)?;
     let mut missing = BTreeSet::new();
