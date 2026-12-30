@@ -13,7 +13,6 @@ on:
       - "packages/**"
       - "rules/**"
       - "schemas/**"
-      - "scripts/source-preview.mts"
       - "stacks.toml"
       - "tools/**"
       - "package.json"
