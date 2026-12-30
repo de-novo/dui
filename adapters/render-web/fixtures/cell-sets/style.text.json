@@ -1757,7 +1757,7 @@
                     },
                     {
                       "property": "textIndent",
-                      "value": {"kind":"length","value":37,"unit":"rex"},
+                      "value": {"kind":"length","value":15,"unit":"rex"},
                       "from": {
                         "syntax": "inline",
                         "text": "textIndent: fixture",
@@ -1766,7 +1766,7 @@
                     },
                     {
                       "property": "textIndent",
-                      "value": {"kind":"length","value":24,"unit":"rex"},
+                      "value": {"kind":"length","value":2,"unit":"rex"},
                       "from": {
                         "syntax": "inline",
                         "text": "textIndent: fixture",
@@ -1834,8 +1834,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rex; text-indent: 24rex; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 24rex\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rex; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 37rex\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rex; text-indent: 2rex; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 2rex\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rex; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 15rex\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1853,8 +1853,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rex; text-indent: 24rex; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 24rex\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rex; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 37rex\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rex; text-indent: 2rex; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 2rex\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rex; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 15rex\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -2008,7 +2008,7 @@
                     },
                     {
                       "property": "textIndent",
-                      "value": {"kind":"length","value":37,"unit":"rch"},
+                      "value": {"kind":"length","value":15,"unit":"rch"},
                       "from": {
                         "syntax": "inline",
                         "text": "textIndent: fixture",
@@ -2017,7 +2017,7 @@
                     },
                     {
                       "property": "textIndent",
-                      "value": {"kind":"length","value":24,"unit":"rch"},
+                      "value": {"kind":"length","value":2,"unit":"rch"},
                       "from": {
                         "syntax": "inline",
                         "text": "textIndent: fixture",
@@ -2085,8 +2085,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rch; text-indent: 24rch; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 24rch\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rch; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 37rch\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rch; text-indent: 2rch; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 2rch\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rch; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 15rch\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -2104,8 +2104,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rch; text-indent: 24rch; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 24rch\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rch; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 37rch\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rch; text-indent: 2rch; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 2rch\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rch; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 15rch\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -2259,7 +2259,7 @@
                     },
                     {
                       "property": "textIndent",
-                      "value": {"kind":"length","value":37,"unit":"rcap"},
+                      "value": {"kind":"length","value":15,"unit":"rcap"},
                       "from": {
                         "syntax": "inline",
                         "text": "textIndent: fixture",
@@ -2268,7 +2268,7 @@
                     },
                     {
                       "property": "textIndent",
-                      "value": {"kind":"length","value":24,"unit":"rcap"},
+                      "value": {"kind":"length","value":2,"unit":"rcap"},
                       "from": {
                         "syntax": "inline",
                         "text": "textIndent: fixture",
@@ -2336,8 +2336,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rcap; text-indent: 24rcap; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 24rcap\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rcap; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 37rcap\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rcap; text-indent: 2rcap; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 2rcap\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rcap; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 15rcap\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -2355,8 +2355,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rcap; text-indent: 24rcap; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 24rcap\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37rcap; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 37rcap\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rcap; text-indent: 2rcap; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 2rcap\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15rcap; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 15rcap\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -2510,7 +2510,7 @@
                     },
                     {
                       "property": "textIndent",
-                      "value": {"kind":"length","value":37,"unit":"ric"},
+                      "value": {"kind":"length","value":15,"unit":"ric"},
                       "from": {
                         "syntax": "inline",
                         "text": "textIndent: fixture",
@@ -2519,7 +2519,7 @@
                     },
                     {
                       "property": "textIndent",
-                      "value": {"kind":"length","value":24,"unit":"ric"},
+                      "value": {"kind":"length","value":2,"unit":"ric"},
                       "from": {
                         "syntax": "inline",
                         "text": "textIndent: fixture",
@@ -2587,8 +2587,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37ric; text-indent: 24ric; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 24ric\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37ric; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 37ric\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15ric; text-indent: 2ric; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 2ric\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15ric; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 15ric\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -2606,8 +2606,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37ric; text-indent: 24ric; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 24ric\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 37ric; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 37ric\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15ric; text-indent: 2ric; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 2ric\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; text-indent: 15ric; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px; text-indent: 15ric\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
