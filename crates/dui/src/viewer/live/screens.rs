@@ -44,7 +44,7 @@ struct Screen {
     silence: Option<Note>,
     /// Its page took something in and is not at rest for long already.
     computes: bool,
-    /// Why the page of the picture did not start.
+    /// What is missing for a page that no script took over.
     unstarted: Option<String>,
     picture: Option<Picture>,
     /// The picture is of a save before the last one, and `inputs` are of an earlier picture.

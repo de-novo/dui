@@ -29,8 +29,9 @@ fn a_page_that_still_waits_for_its_server_did_not_start() {
     assert_eq!(awaited(NEVER_READY, &[]), json!({"connection": "events"}));
 }
 
+/// The page cannot be told apart from a static one with a broken script beside it.
 #[test]
-fn a_page_whose_script_failed_did_not_start() {
+fn a_page_with_a_failed_script_names_it() {
     let broken = "throw new Error('no data');";
     assert_eq!(awaited(broken, &[]), json!({"script": "main.js"}));
 }

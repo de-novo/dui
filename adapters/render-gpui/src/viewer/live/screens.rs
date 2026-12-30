@@ -63,7 +63,7 @@ pub enum LiveNotice {
     Computing,
     /// Nobody knows whether a saved file changes the picture.
     Silent(Vec<String>),
-    /// The page did not start, so what its scripts draw is missing.
+    /// No script took over the page, and one failed or waits. What scripts draw can be missing.
     Unstarted(Vec<String>),
     /// The last change does not show.
     Old(Vec<String>),
@@ -83,7 +83,7 @@ impl LiveNotice {
             Self::Opening(_) => "Still opening",
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",
-            Self::Unstarted(_) => "Page did not start",
+            Self::Unstarted(_) => "Page may be incomplete",
             Self::Old(_) => "Old: last change not shown",
             Self::Preview(_) => "Saved preview",
             Self::NotShown(_) => "Current page not drawn",

@@ -24,7 +24,7 @@ fn card(script: &str) -> (String, String, bool) {
 }
 
 #[test]
-fn a_page_that_did_not_start_says_so_beside_its_picture() {
+fn a_page_that_waits_for_its_server_says_so_beside_its_picture() {
     let waits = "const connect = () => {
   const stream = new EventSource('/events');
   stream.onmessage = () => { stream.close(); connect(); };
@@ -36,6 +36,17 @@ connect();";
         reason.contains("No script took over") && reason.contains("/events"),
         "{reason}"
     );
+    assert!(has_picture);
+}
+
+/// A static page is whole when a script beside it fails, and looks like one that did not start.
+/// The words of its card are true for both.
+#[test]
+fn a_page_with_a_failed_script_names_it_and_does_not_say_that_it_did_not_start() {
+    let (condition, reason, has_picture) = card("throw new Error('no statistics');");
+    assert_eq!(condition, "unstarted", "{reason}");
+    let words = "No script took over the server's HTML.\nThe script /main.js failed.";
+    assert_eq!(reason, words);
     assert!(has_picture);
 }
 

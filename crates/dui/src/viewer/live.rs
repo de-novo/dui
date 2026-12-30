@@ -174,7 +174,7 @@ struct Outcome {
     refused: Vec<ServedInput>,
     /// The scripts that its errors came from.
     failed: Vec<ServedInput>,
-    /// Why the page did not start, though it has a picture.
+    /// What is missing for a page that no script took over.
     unstarted: Option<String>,
     /// The page, when it was loaded once and closed.
     kept: Option<Arc<dyn Restylable>>,

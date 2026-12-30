@@ -111,14 +111,15 @@ pub struct ServedFacts {
     pub(crate) sheets: Vec<Arc<str>>,
     /// Requests of the page itself that the server answered while it applied an update.
     pub(crate) asked: Vec<String>,
-    /// Why the page did not start: no script took over what the server sent, and this never came.
+    /// No script took over what the server sent, and this is missing. The page can be whole all the
+    /// same: a static page with a broken script beside it looks like this too.
     pub(crate) unstarted: Option<String>,
 }
 
 /// What the page waits for, in the words of its card.
 fn unstarted(awaited: &Value) -> Option<String> {
     let url = |name: &str| awaited[name].as_str().map(without_origin);
-    let connection = |url| format!("The connection {url} gave it no answer in time.");
+    let connection = |url| format!("The connection {url} was not ready in time.");
     let script = |url| format!("The script {url} failed.");
     let missing = url("connection")
         .map(connection)
