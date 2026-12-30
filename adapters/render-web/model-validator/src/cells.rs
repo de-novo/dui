@@ -211,8 +211,12 @@ fn candidate_keywords(properties: &[String]) -> Result<Vec<String>> {
         .collect())
 }
 
-fn accept(properties: &[String], units: &[String]) -> Result<HashMap<String, Acceptance>> {
-    let probes = probes(units, &candidate_keywords(properties)?)?;
+fn accept(
+    properties: &[String],
+    units: &[String],
+    keywords: &[String],
+) -> Result<HashMap<String, Acceptance>> {
+    let probes = probes(units, keywords)?;
     let cases: Vec<Value> = properties
         .iter()
         .flat_map(|property| {
@@ -377,11 +381,18 @@ pub fn derive() -> Result<Derived> {
         Ok(serde_json::from_value(list.clone())?)
     };
     let mut properties = words("/$defs/styleProperty/enum")?;
+    // Retired styles still supply keyword probes shared with active styles. For example,
+    // underline positions also accept the emphasis positions "under right" and "under left".
+    let keywords = candidate_keywords(&properties)?;
     // Nothing draws a retired style, so no cell asks for it.
     let retired = serde_json::to_value(RETIRED_STYLES)?;
     let retired: HashSet<String> = serde_json::from_value(retired)?;
     properties.retain(|property| !retired.contains(property));
-    let acceptance = accept(&properties, &words("/$defs/length/properties/unit/enum")?)?;
+    let acceptance = accept(
+        &properties,
+        &words("/$defs/length/properties/unit/enum")?,
+        &keywords,
+    )?;
     let mut cells = Vec::new();
     for property in &properties {
         style_cells(property, &acceptance[property], &mut cells);
