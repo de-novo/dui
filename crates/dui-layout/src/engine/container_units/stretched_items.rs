@@ -49,7 +49,10 @@ pub(super) fn column_item_stretches_inline(
 /// Whether something besides containment leaves the geometry of a box open. Containment that is
 /// not laid out leaves the contents in the width that the box asks for. A stretched item does
 /// not get that width, and neither does its column where the width of the column is proven.
-fn open_beside_containment(record: &Record, counts: impl Fn(sm::StyleProperty) -> bool) -> bool {
+pub(super) fn open_beside_containment(
+    record: &Record,
+    counts: impl Fn(sm::StyleProperty) -> bool,
+) -> bool {
     record
         .unresolved
         .iter()
