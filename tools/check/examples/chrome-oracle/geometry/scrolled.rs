@@ -70,9 +70,13 @@ fn a_scrolled_record_gives_the_result_of_the_web_renderer() -> Result {
     ] {
         assert!(same(&web[part], &layout[part]), "{part}");
     }
-    // Every other box of the page is measured and in its place.
-    let measured = &layout["summary"]["within4px"]["all"];
-    assert_eq!(measured["share"], 1, "{measured}");
+    // The model turns one box in another order than the page, and only that one is elsewhere.
+    let apart: Vec<_> = rows(&mut layout)
+        .iter()
+        .filter(|row| row["maxAbsDelta"].as_f64().is_some_and(|px| px > 0.02))
+        .map(|row| row["nodeId"].clone())
+        .collect();
+    assert_eq!(json!(apart), json!(["turned", "in-turned"]));
     assert_eq!(layout["positioningExclusions"][0]["nodeId"], "open-inset");
     Ok(())
 }

@@ -62,7 +62,10 @@ fn assert_same(actual: &BTreeMap<String, [Option<f64>; 4]>, expected: &[u8], fil
 
 #[test]
 fn a_scrolled_page_shows_its_boxes_where_the_browser_does() {
-    let boxes = rects(&layout_boxes(&["--scroll-y", "300"]));
+    let written = layout_boxes(&["--scroll-y", "300"]);
+    // Shown when the test fails: what `layout-boxes.json` has to hold.
+    println!("{}", String::from_utf8_lossy(&written));
+    let boxes = rects(&written);
     for name in ["web-boxes.json", "layout-boxes.json"] {
         assert_same(&boxes, &fs::read(fixture(name)).expect("saved"), name);
     }

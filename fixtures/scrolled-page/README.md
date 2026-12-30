@@ -5,7 +5,7 @@ One page at 400×600, scrolled down by 300. It has normal, sticky, fixed, absolu
 | File | What it is |
 |---|---|
 | `page.html` | The page |
-| `model.json` | The same page as a dui model, written by hand |
+| `model.json` | The same page as a dui model, written by hand. It turns and moves `turned` in the other order, so one box is truly elsewhere |
 | `chrome.json` | What Chrome 159 shows, in the form of `capture-chrome-reference`, after `scrollTo(0, 300)` |
 | `web-boxes.json` | The boxes of the web renderer in Chrome 159 |
 | `layout-boxes.json` | The boxes of `dui layout-boxes` |
