@@ -5,7 +5,7 @@ use super::{
     executed_model::model_with_executed_root,
     execution_evidence::bind_executed_styles,
     measurement_feedback::{MeasurementViewport, measurement_feedback},
-    model_queries::element_style_value,
+    model_queries::{element_style_value, literal_string},
     probe_context::ProbeContext,
     shadow_evidence::validate_shadow_boundaries,
 };
@@ -201,8 +201,9 @@ impl SnapshotRoutes<'_> {
 /// What the layout of a snapshot answers.
 pub(super) struct SnapshotBoxes {
     pub(super) boxes: Value,
-    /// The page displays a script, so its text is laid out too.
-    pub(super) shows_script: bool,
+    /// The scripts that the page displays, so their text is laid out too. Nothing when one of
+    /// them has no path.
+    pub(super) shown_scripts: Option<BTreeSet<String>>,
 }
 
 fn snapshot_feedback(
@@ -263,7 +264,7 @@ fn snapshot_feedback(
     if context.is_cancelled() {
         return None;
     }
-    let shows_script = shows_script(&expanded.model, component);
+    let shown_scripts = shown_scripts(&expanded.model, component);
     if reads["initialIntersection"] == true {
         reads["initialRem"] = json!(initial_intersection_rem(snapshot, &expanded.model, options));
     }
@@ -284,27 +285,31 @@ fn snapshot_feedback(
     .ok()?;
     Some(SnapshotBoxes {
         boxes: measured.answers,
-        shows_script,
+        shown_scripts,
     })
 }
 
-/// Whether a style of the page displays one of its scripts. Without one, no script has a box.
-fn shows_script(model: &SourceModel, component: &str) -> bool {
-    let shown = |element: &sm::Element| {
+/// The paths of the scripts that a style of the page displays. The others have no box.
+fn shown_scripts(model: &SourceModel, component: &str) -> Option<BTreeSet<String>> {
+    let is_shown = |element: &sm::Element| {
         element.tag == "script"
-            && element_style_value(Some(element), sm::StyleProperty::Display).is_some_and(
+            && element_style_value(Some(element), sm::StyleProperty::Display).is_none_or(
                 |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "none"),
             )
     };
-    let page = model.components.iter().find(|page| page.id == component);
-    let mut waiting: Vec<_> = page.iter().map(|page| &page.root).collect();
+    let page = model.components.iter().find(|page| page.id == component)?;
+    let mut paths = BTreeSet::new();
+    let mut waiting = vec![&page.root];
     while let Some(node) = waiting.pop() {
-        if matches!(node, sm::Node::Element(element) if shown(element)) {
-            return true;
+        if let sm::Node::Element(element) = node
+            && is_shown(element)
+        {
+            let path = element.props.get("data-dui-execution-xpath");
+            paths.insert(path.and_then(literal_string)?.to_owned());
         }
         waiting.extend(node.children());
     }
-    false
+    Some(paths)
 }
 
 // Only scheduled rectangle paths and verified scroll flows consume this reply. Unrelated
@@ -454,7 +459,7 @@ pub(super) fn snapshot_boxes(
     }
     let SnapshotBoxes {
         boxes: mut feedback,
-        shows_script,
+        shown_scripts,
     } = snapshot_feedback(
         snapshot,
         json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true}),
@@ -470,7 +475,7 @@ pub(super) fn snapshot_boxes(
     if snapshot.get("probeTexts").is_some() {
         return Some(SnapshotBoxes {
             boxes: feedback.get_mut("probes").map(Value::take)?,
-            shows_script,
+            shown_scripts,
         });
     }
     // Callbacks can read the observed element or a sibling synchronously.
@@ -497,7 +502,7 @@ pub(super) fn snapshot_boxes(
     }
     Some(SnapshotBoxes {
         boxes,
-        shows_script,
+        shown_scripts,
     })
 }
 

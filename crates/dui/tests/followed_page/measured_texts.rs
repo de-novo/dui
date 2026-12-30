@@ -59,7 +59,8 @@ fn width(shown: &str, name: &str, updates: u32) -> u32 {
     let (width, _) = rest
         .split_once(&format!(" after {updates};"))
         .expect("the updates");
-    width.parse().expect("a width")
+    let number = width.parse();
+    number.unwrap_or_else(|_| panic!("{name} is {width}"))
 }
 
 /// How long nothing may happen. A page that opens again and again does so within a few seconds.
@@ -129,9 +130,14 @@ fn a_click_that_opens_something_with_new_sizes_measures_it() {
     );
 }
 
-/// The page as a server sends it that writes a new id into a script of each document.
+/// The page as a server sends it that writes a new id into a script of each document. Another
+/// script is displayed, as the one that holds the tools of `next dev`.
 fn page_with_an_id(head: &str, words: &str) -> String {
-    let id = format!("<p>{words}</p><div><script>self.request = '{EACH_LOAD}';</script></div>");
+    let id = format!(
+        "<p>{words}</p><div><script>self.request = '{EACH_LOAD}';</script></div>\
+         <script class=\"tools\" type=\"text/plain\">Tools of {words}</script>"
+    );
+    let head = &format!("<style>.tools {{ display: inline-block }}</style>{head}");
     let page = PAGE.replace("<body>", &format!("<body>{id}"));
     page.replace("</head>", &format!("{head}</head>"))
 }
@@ -171,4 +177,28 @@ fn a_page_with_a_new_id_measures_again_after_a_change_beside_it() {
     let card = rests(&server, &viewer);
     let wider = width(&viewer.picture(&card), "December", 0);
     assert!(wider.abs_diff(first + 80) <= 1, "{first} and {wider}");
+}
+
+#[test]
+fn a_displayed_script_is_measured_again_when_its_text_changes() {
+    let (server, viewer) = opened(&[]);
+    let page = |words: &str| Some(page_with_an_id("", words));
+    let measured = SCRIPT.replace(
+        "\nnew EventSource",
+        "\nconst tools = Math.ceil(document.querySelector('.tools').getBoundingClientRect().width);
+document.querySelector('main').append(`Shelf ${tools} after 0;`);\nnew EventSource",
+    );
+    server.give("/main.js", Some(measured));
+    let after = |words: &str| {
+        server.give("/", page(words));
+        server.tell("saved");
+        viewer.until("the save shows", |card| {
+            is_current(card) && viewer.picture(card).contains(words)
+        });
+        let shown = viewer.picture(&rests(&server, &viewer));
+        width(&shown, "Shelf", 0)
+    };
+    let short = after("Sales");
+    let long = after("Sales and all the costs");
+    assert!(long > short + 50, "{short} and {long}");
 }
