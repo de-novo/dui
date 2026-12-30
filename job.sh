@@ -1,8 +1,7 @@
-# The command of this commit, release build with the worker rules of this commit.
+# The desktop viewer of this commit, release build.
 cd "$GITHUB_WORKSPACE" 2>/dev/null || true; git rev-parse HEAD
-npm ci --no-audit --no-fund >"$OUT/npm.txt" 2>&1 || tail -5 "$OUT/npm.txt"
-rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown > $OUT/toolchain.txt 2>&1
-cargo run --locked -p dui-check --example worker-rules -- --write 2>&1 | tail -2; git status --short | head
-sha256sum adapters/browserless-execute/rules/compiled.json
-cargo build --release --locked -p dui 2>&1 | grep -A12 '^error\|Finished' | head -60
-cp target/release/dui "$OUT/dui"
+sudo apt-get update >"$OUT/apt.txt" 2>&1
+sudo apt-get install -y --no-install-recommends build-essential pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1 >>"$OUT/apt.txt" 2>&1
+rustup update stable --no-self-update >"$OUT/rust.txt" 2>&1; rustup default stable; ldd --version | head -1
+cargo build --release --locked --manifest-path apps/desktop/Cargo.toml 2>&1 | grep -A12 '^error\|Finished' | head -40
+cp apps/desktop/target/release/dui-desktop "$OUT/dui-desktop"
