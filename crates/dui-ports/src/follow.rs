@@ -42,8 +42,8 @@ struct Said {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Words {
     New,
-    /// Only facts that this document had heard before, in any selection and order. A server says such things of each question, also
-    /// of one that follows from what it said.
+    /// Only facts that this document had heard before, in any selection and order. A server says
+    /// such things of each question, also of one that follows from what it said.
     Repeated,
 }
 
