@@ -260,11 +260,16 @@ function simplifyShadowProjection(boundary, host, root) {
       const assigned = slotAssignment.call(first);
       boundary.assigned = assigned.length;
       const slottables = slottableLightChildren(host);
-      // The short form says that the host has no other child, not even a comment.
-      if (assigned.length === slottables.length && host.childNodes.length === slottables.length) {
+      if (assigned.length === slottables.length) {
         let identical = true;
+        // The short form has no gap in the child numbers, so no comment comes before a child.
+        let next = shadowFirst.call(host);
         for (const [index, child] of slottables.entries()) {
-          if (child !== assigned[index]) identical = false;
+          if (child !== assigned[index] || child !== next) {
+            identical = false;
+            break;
+          }
+          next = shadowNext.call(child);
         }
         if (identical) boundary.projection = 'default-slot';
       }
