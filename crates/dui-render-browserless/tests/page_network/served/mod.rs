@@ -93,7 +93,7 @@ fn busy_pages_keep_the_first_localhost_connection() {
 }
 #[test]
 fn refused_websocket_reports_error_before_close() {
-    let server = Server::new(LOCAL, 0, pages::REFUSED, "");
+    let server = Server::new(LOCAL, pages::REFUSED, "");
     let page = Page::start(&server.origin(LOCAL), None, true, json!({}), 20);
     let opened = page.expect("opened");
     assert_eq!(text(&page, &opened), "first error close 1006 false 3");
