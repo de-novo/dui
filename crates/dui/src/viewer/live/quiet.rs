@@ -15,7 +15,7 @@ use std::{
 
 /// The file of a workspace whose own server is most likely one of those.
 const WORKSPACE: &str = "angular.json";
-/// How long the server has to be silent. Measured: a page asks for its update up to 95 ms after the
+/// How long the server has to be silent. Measured: a page asks for its update up to 163 ms after the
 /// word of it.
 const QUIET: Duration = Duration::from_secs(1);
 /// How long the word about a save is waited for. A build can take long, and a server says nothing of
@@ -134,8 +134,11 @@ impl Quiet {
         // The save that it is about can be one that nobody has seen yet.
         let is_saved = self.look();
         if let Some(watch) = self.lock().as_mut() {
-            // It can also be a save after the word, whose own word comes soon.
-            watch.times.hear(if is_saved { Instant::now() } else { at });
+            // It can also be a save after the word, whose own word comes soon. No word is newer than
+            // the last look: it would count for the next save as well, which nobody has seen yet.
+            watch
+                .times
+                .hear(if is_saved { watch.times.looked } else { at });
         }
     }
 
@@ -177,6 +180,7 @@ impl Quiet {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     const MOMENT: Duration = Duration::from_millis(10);
 
@@ -215,6 +219,7 @@ mod tests {
     fn only_the_words_that_can_be_about_a_save_are() {
         let start = Instant::now();
         let mut times = Times::since(start);
+        times.look(start + MOMENT, false);
         times.hear(start + MOMENT);
         assert_eq!(times.told, None);
         let saved = start + QUIET * 2;
@@ -234,6 +239,30 @@ mod tests {
             times.hear(word);
             assert_eq!(times.told, Some(again));
         }
+    }
+
+    #[test]
+    fn the_word_of_one_save_is_none_of_the_next_when_nobody_looks_in_between() {
+        let folder = tempfile::tempdir().expect("folder");
+        let git = std::process::Command::new("git")
+            .arg("-C")
+            .arg(folder.path())
+            .args(["init", "--quiet"])
+            .status();
+        assert!(git.expect("git").success());
+        let save = |text: &str| fs::write(folder.path().join("notes.html"), text).expect("save");
+        save("1");
+        let quiet = Quiet(Mutex::new(Some(Watch::of(folder.path()))));
+        save("first");
+        quiet.hear(Instant::now());
+        save("the second");
+        assert!(quiet.look(), "it is seen");
+        let mut watch = quiet.lock();
+        let times = &mut watch.as_mut().expect("a watch").times;
+        let [_, seen] = times.save.expect("the second save");
+        assert!(!times.is_quiet(seen + QUIET * 2), "it is not built yet");
+        times.hear(seen + BUILD * 2);
+        assert_eq!(times.told, Some(seen));
     }
 
     #[test]
