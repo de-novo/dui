@@ -1761,15 +1761,15 @@ fn an_old_event_gets_its_view_and_its_detail() {
         true.into(),
         false.into(),
         Value::Object(WINDOW),
-        2.into(),
+        2.0.into(),
     ];
     call(event, "initUIEvent", &given).expect("set");
     let read = || ["type", "view", "detail"].map(|name| get(event, name));
-    assert_eq!(read(), ["x".into(), Value::Object(WINDOW), 2.into()]);
+    assert_eq!(read(), ["x".into(), Value::Object(WINDOW), 2.0.into()]);
     let given = ["y", "", "", "", ""].map(|text| match text {
         "" => Value::Undefined,
         _ => text.into(),
     });
     call(event, "initUIEvent", &given).expect("set");
-    assert_eq!(read(), ["y".into(), Value::Null, 0.into()]);
+    assert_eq!(read(), ["y".into(), Value::Null, 0.0.into()]);
 }
