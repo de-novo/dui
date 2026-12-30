@@ -1,12 +1,15 @@
 // Keeps the settled document of a running local server open: the page's own update client gets
 // what the server sends, applies it, and every settled change is written as a new result.
+import { takeNotice } from "../document/mount-handles.mts";
 import { hostObserver } from "../host/observers.mts";
 import { out } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { wallClockNow } from "../host/wall-clock.mts";
+import { tellSizesAgain } from "../layout/intersection-options.mts";
 import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
 import {
   connections,
+  hasEvents,
   hasQueuedMessage,
   serverLost,
   serverSpoke,
@@ -22,6 +25,7 @@ import { settleAgain } from "../time/time-states.mts";
 import { page, rules } from "../worker-rules.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
+import { unlessOutdated } from "./outdated-sizes.mts";
 import { needsRenewal } from "./renewal.mts";
 import { settleDocument, type Progress } from "./replay-observations.mts";
 import { serverMessage } from "./update-client.mts";
@@ -61,19 +65,25 @@ export async function followServer(progress: Progress, write: Write) {
   endOpening();
   // A page that worked first takes in the repair itself, and keeps its state, as an open tab does.
   const isRepaired = repairOfOpening();
+  const something = () => unlessOutdated(serverSpoke());
+  let drawnStyle = NaN;
   let renewal: "memory" | "errors" | undefined;
   for (;;) {
     // A fresh document cannot replay a message this host already received.
     // Check after the await, in the same turn as the decision to close.
-    if (!renewal && (await needsRenewal(serverSpoke))) renewal = "memory";
+    if (!renewal && (await needsRenewal(something))) renewal = "memory";
     if (renewal && !hasQueuedMessage()) return say({ follow: "reload", because: renewal });
-    await serverSpoke();
-    // The caller makes room before the page takes the change in. From here to the next result the
-    // page computes, and whoever reads this limits that.
-    say({ follow: "heard" });
+    await something();
     const started = wallClockNow();
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();
+    const outdated = takeNotice();
+    // The document has gone on since dui laid it out, so its boxes are not those of now.
+    const isSame = !changed && drawnStyle === scrollStyleRevision && !hasEvents();
+    const isTold = hasEvents() || !outdated;
+    // The caller makes room before the page takes the change in. From here to the next result the
+    // page computes, and whoever reads this limits that.
+    say({ follow: isTold ? "heard" : "resizes" });
     settleAgain();
     allowAnimationsAgain();
     noteStyleInputChange();
@@ -81,7 +91,8 @@ export async function followServer(progress: Progress, write: Write) {
     const style = scrollStyleRevision;
     const controls = controlStateRevision;
     const open = connections.open;
-    const events = await takeServerEvents();
+    const events = isTold ? await takeServerEvents() : 0;
+    const resized = outdated ? tellSizesAgain(isSame ? outdated.boxes : null) : undefined;
     // What the server said before that reached nobody here.
     if (connections.open > open) say({ follow: "listens" });
     if (serverLost()) {
@@ -92,6 +103,7 @@ export async function followServer(progress: Progress, write: Write) {
     await settleDocument(progress);
     const facts = {
       events,
+      resized,
       requests: servedStatistics.requests - requests,
       connections,
       receivedAt: started,
@@ -103,13 +115,15 @@ export async function followServer(progress: Progress, write: Write) {
     const isRedrawn = changed || style !== scrollStyleRevision || controls !== controlStateRevision;
     const outcome = rules.dui_follow_outcome(
       !!next,
-      isRedrawn,
+      isRedrawn || resized !== undefined,
       failed.length,
       fails.length,
       fails.every((error, at) => error === failed[at]),
     );
     if (outcome === page.follow.RELOAD) return say({ follow: "reload", ...next, ...facts });
     forgetPastReads();
+    changed = false;
+    drawnStyle = scrollStyleRevision;
     if (outcome === page.follow.CHANGED) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
     const isNewer = servedStatistics.scripts > scripts;

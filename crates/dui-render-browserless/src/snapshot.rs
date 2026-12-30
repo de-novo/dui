@@ -46,6 +46,12 @@ pub(crate) fn reply(
     to_worker.flush()
 }
 
+/// Tells an open page which boxes it has by now, without a request.
+pub(crate) fn notice(to_worker: &mut impl std::io::Write, boxes: &Value) -> std::io::Result<()> {
+    to_worker.write_all(&wire::NOTICE.to_be_bytes())?;
+    reply(to_worker, Some(boxes))
+}
+
 // Only the host worker can issue these length-prefixed frames. The normal
 // completion line starts with JSON and is drained without invoking layout.
 pub(crate) fn snapshot_exchange(

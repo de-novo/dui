@@ -1,5 +1,5 @@
 use super::super::utf16;
-use super::{measurement::*, targets::*, *};
+use super::{measurement::*, targets::*, watched::*, *};
 
 #[test]
 fn removing_a_whole_group_never_revives_its_microtask() {
@@ -350,4 +350,46 @@ fn content_sizes_do_not_use_partial_or_non_finite_answers() {
     assert_eq!(dui_resize_device(-1.25, 2.), -2.);
     assert_eq!(dui_resize_device(0.49999999999999994, 1.), 0.);
     assert!(dui_resize_device(-0.25, 2.).is_sign_negative());
+}
+
+#[test]
+fn an_observer_hears_again_only_of_the_side_that_it_watches() {
+    let content = dui_resize_register(0, true, 0);
+    let border = dui_resize_register(content, true, 0);
+    dui_resize_watch(content, false);
+    dui_resize_watch(border, true);
+    // Its first size is still on its way.
+    assert!(!dui_resize_watches());
+    assert!(!dui_resize_again(content));
+    assert_eq!(dui_resize_gather(content), 2);
+    assert!(dui_resize_tell(content, 40., 20., 44., 24.));
+    assert!(dui_resize_tell(border, 40., 20., 44., 24.));
+    assert!(dui_resize_finish());
+    assert!(dui_resize_watches() && dui_resize_border(border));
+    assert_eq!(dui_resize_told(content, false), 40.);
+    assert_eq!(dui_resize_told(border, true), 24.);
+
+    assert!(dui_resize_again(content) && dui_resize_again(border));
+    assert!(!dui_resize_again(content), "it is gathered already");
+    assert_eq!(dui_resize_next(0), content);
+    // More padding changes the border box alone.
+    assert!(!dui_resize_tell(content, 40., 20., 60., 24.));
+    assert!(dui_resize_tell(border, 40., 20., 60., 24.));
+    assert!(dui_resize_finish());
+    assert_eq!(dui_resize_next(0), 0);
+}
+
+#[test]
+fn an_observer_that_was_let_go_hears_of_nothing_more() {
+    let id = dui_resize_register(0, true, 0);
+    dui_resize_watch(id, false);
+    dui_resize_gather(id);
+    dui_resize_tell(id, 1., 1., 1., 1.);
+    dui_resize_finish();
+    assert!(dui_resize_again(id));
+    dui_resize_cancel(id);
+    assert!(!dui_resize_watched(id) && !dui_resize_watches());
+    assert!(dui_resize_told(id, false).is_nan());
+    dui_resize_finish();
+    assert!(!dui_resize_again(id));
 }

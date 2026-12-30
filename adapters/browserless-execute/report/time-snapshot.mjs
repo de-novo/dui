@@ -21,7 +21,7 @@ import {
   settledBoxLookups,
   viewportScrollReads,
 } from '../layout/past-reads.mts';
-import { intersectionEvidence } from '../layout/intersection-options.mts';
+import { intersectionEvidence, watchedSizes } from '../layout/intersection-options.mts';
 import {
   captureReplayTime,
   markRestCaptured,
@@ -96,6 +96,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     elementScrollMoved: hasElementScroll,
     boxLookupCount: reportedLookupCount(),
     boxLookups: settledBoxLookups(),
+    watchedSizes: watchedSizes(),
   };
   captureReplayTime(snapshot);
 }

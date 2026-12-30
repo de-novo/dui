@@ -15,6 +15,7 @@ use super::{
         step_times::{Step, StepTimes},
         verification::non_finite_layout_answers,
     },
+    answers::OutdatedSize,
     bridge_report::{BridgeReport, MAX_ROUNDS},
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
@@ -128,6 +129,10 @@ pub(super) struct KnownGeometry {
     pub(super) refuted: Option<String>,
     /// What live layouts answered while the document ran; none when it could not ask for any.
     pub(super) replies: Option<Arc<LiveReplies>>,
+    /// A layout has confirmed all of them, so they were right when the page got them.
+    pub(super) confirmed: bool,
+    /// An open page has yet to hear of the size of an observed element.
+    pub(super) outdated: Option<OutdatedSize>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -182,6 +187,8 @@ impl<'a> LayoutBridge<'a> {
                 given: told.cloned(),
                 refuted: None,
                 replies: None,
+                confirmed: false,
+                outdated: None,
             },
             loaded_fonts: BTreeSet::new(),
             fonts_stayed: false,
