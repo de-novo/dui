@@ -286,7 +286,11 @@ fn paint() -> Vec<Scene> {
         .only(&["clipShape:rect", "inherit"]),
         sized("shadowX", 4.0, 15.0, trees::shadow_part).only(INHERIT),
         sized("shadowY", 4.0, 15.0, trees::shadow_part).only(INHERIT),
-        sized("shadowBlur", 0.0, 12.0, trees::shadow_part).only(&["inherit", "length:dp"]),
+        sized("shadowBlur", 0.0, 12.0, trees::shadow_part).only(&[
+            "inherit",
+            "length:dp",
+            "length:px",
+        ]),
         sized("shadowSpread", 0.0, 8.0, trees::shadow_part).only(INHERIT),
         scene("shadowColor", color(RED), color(BLUE), trees::shadow_color).valued(color("#008800")),
         sized("strokeDashOffset", 5.0, 15.0, trees::dashed),
