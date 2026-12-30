@@ -1345,6 +1345,38 @@ fn a_node_ends_when_neither_the_document_nor_the_page_has_it() {
 }
 
 #[test]
+fn the_table_of_objects_does_not_grow_with_what_ended() {
+    start("<p></p>");
+    let kept = detached();
+    left(&kept, &[]);
+    // The first of these rounds fill the list that has no pages.
+    for _ in 0..60 {
+        for _ in 0..500 {
+            detached();
+        }
+        assert_eq!(left(&kept, &kept), kept);
+        assert!(dom(|dom| dom.objects.pages()) <= 1);
+    }
+    let new = detached();
+    assert!(new[0] > 90_000, "a number is never used again");
+    assert_eq!(left(&new, &new), new);
+}
+
+#[test]
+fn the_last_number_ends_the_run_by_name() {
+    start("");
+    dom(|dom| dom.objects.leave(1));
+    let last = id(call(DOCUMENT, "createElement", &["i".into()]));
+    assert_eq!(last, u32::MAX - 1);
+    crate::free::check().expect("one number was left");
+    let window = dom(|dom| dom.interface(0));
+    let _ = call(DOCUMENT, "createElement", &["b".into()]);
+    let error = crate::free::check().expect_err("no number is left");
+    assert_eq!(error, "the Rust DOM has no more numbers for objects");
+    assert_eq!(dom(|dom| dom.interface(0)), window);
+}
+
+#[test]
 fn a_listener_lives_and_ends_with_its_object() {
     start("");
     let [root, child, _] = detached();
@@ -1763,4 +1795,16 @@ fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
     MEASURE.set(None);
     has_style("div{height:23px}", "<div id=a>", "height", &["23px"]);
     assert_eq!(calls(), "");
+}
+
+#[test]
+fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
+    start("<canvas height=invalid></canvas>");
+    let canvas = query("canvas");
+    assert_eq!(get(canvas, "width"), 300.0.into());
+    assert_eq!(get(canvas, "height"), 150.0.into());
+    for name in ["width", "height"] {
+        set(canvas, name, 0.0.into());
+        assert_eq!(get(canvas, name), 0.0.into());
+    }
 }

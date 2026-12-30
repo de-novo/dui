@@ -177,8 +177,7 @@ pub fn interface_of(id: u32) -> u32 {
 
 impl Dom {
     fn add(&mut self, object: Object) -> u32 {
-        self.objects.push(object);
-        self.objects.len() as u32 - 1
+        self.objects.push(object)
     }
     fn object(&self, id: u32) -> Option<&Object> {
         self.objects.get(id as usize)
