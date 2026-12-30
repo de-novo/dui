@@ -386,7 +386,6 @@ fn made_up_address(model: &Value) -> Option<String> {
 pub enum CardModel {
     Painted(Rc<PaintedCard>),
     Unrenderable(Unpainted),
-    Waiting(Waiting),
 }
 
 /// What a card waits for that has no picture yet.
