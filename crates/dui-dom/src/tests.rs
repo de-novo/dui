@@ -938,6 +938,36 @@ fn the_rules_that_a_script_changed_live_and_end_with_their_sheet() {
 }
 
 #[test]
+fn email_validity_is_live_across_mode_changes_and_reset() {
+    start("<form><input required type=email multiple value=' a@b , c@d '></form>");
+    let input = query("input");
+    let state = get(input, "validity").object().expect("validity");
+    assert_eq!(get(input, "value"), "a@b,c@d".into());
+    assert_eq!(get(state, "valid"), true.into());
+    set(input, "multiple", false.into());
+    assert_eq!(get(state, "typeMismatch"), true.into());
+    set(input, "value", "".into());
+    assert_eq!(get(state, "valueMissing"), true.into());
+    assert!(!controls::validate_form(query("form")).expect("missing address"));
+    set(input, "disabled", true.into());
+    assert!(controls::validate_form(query("form")).expect("disabled"));
+    call(query("form"), "reset", &[]).expect("reset");
+    assert_eq!(get(input, "validity"), Value::Object(state));
+}
+
+#[test]
+fn slider_rounds_ties_up_and_steps_from_the_current_grid() {
+    start("<input type=range min=-.3 max=.32 step=.1>");
+    let input = query("input");
+    set(input, "value", "-.15".into());
+    assert_eq!(get(input, "value"), "-0.1".into());
+    call(input, "stepUp", &[Value::Number(2.)]).expect("step");
+    assert_eq!(get(input, "valueAsNumber"), Value::Number(0.1));
+    set(input, "step", "any".into());
+    assert!(call(input, "stepDown", &[Value::Undefined]).is_err());
+}
+
+#[test]
 fn a_script_changes_the_media_of_a_rule() {
     start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
     let object = |id: u32, name: &str| get(id, name).object().expect("an object");
@@ -966,34 +996,4 @@ fn a_script_changes_the_media_of_a_rule() {
     assert_eq!(get(whole, "mediaText"), "print".into());
     let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
     assert!(error.contains("MediaList of a whole sheet"), "{error}");
-}
-
-#[test]
-fn email_validity_is_live_across_mode_changes_and_reset() {
-    start("<form><input required type=email multiple value=' a@b , c@d '></form>");
-    let input = query("input");
-    let state = get(input, "validity").object().expect("validity");
-    assert_eq!(get(input, "value"), "a@b,c@d".into());
-    assert_eq!(get(state, "valid"), true.into());
-    set(input, "multiple", false.into());
-    assert_eq!(get(state, "typeMismatch"), true.into());
-    set(input, "value", "".into());
-    assert_eq!(get(state, "valueMissing"), true.into());
-    assert!(!controls::validate_form(query("form")).expect("missing address"));
-    set(input, "disabled", true.into());
-    assert!(controls::validate_form(query("form")).expect("disabled"));
-    call(query("form"), "reset", &[]).expect("reset");
-    assert_eq!(get(input, "validity"), Value::Object(state));
-}
-
-#[test]
-fn slider_rounds_ties_up_and_steps_from_the_current_grid() {
-    start("<input type=range min=-.3 max=.32 step=.1>");
-    let input = query("input");
-    set(input, "value", "-.15".into());
-    assert_eq!(get(input, "value"), "-0.1".into());
-    call(input, "stepUp", &[Value::Number(2.)]).expect("step");
-    assert_eq!(get(input, "valueAsNumber"), Value::Number(0.1));
-    set(input, "step", "any".into());
-    assert!(call(input, "stepDown", &[Value::Undefined]).is_err());
 }
