@@ -1,7 +1,7 @@
 //! Abort signals (DOM standard, section 3) and the exceptions of the DOM.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, THROWN, Value};
-use super::{Dom, Object, dom, events, host, illegal, window::Task};
+use super::{Dom, Object, dom, events, free::Names, host, illegal, window::Task};
 
 /// `reason` is there once the signal is aborted.
 #[derive(Default)]
@@ -12,6 +12,21 @@ pub struct Signal {
     sources: Vec<u32>,
     /// What the worker does before the page hears of it.
     algorithms: Vec<u32>,
+}
+
+impl Signal {
+    pub fn names(&self, names: &mut Names) {
+        let Self {
+            reason,
+            dependents,
+            sources,
+            algorithms,
+        } = self;
+        names.value(reason.as_ref().unwrap_or(&Value::Null));
+        names.objects.extend(dependents);
+        names.objects.extend(sources);
+        names.held.extend(algorithms);
+    }
 }
 
 /// The names of the exceptions that have a number.

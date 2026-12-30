@@ -27,7 +27,19 @@ const resolveViteEntry = () => {
     return createRequire(vite.manifest).resolve('vite');
 };
 await buildProbe({execFileSync, readFileSync, writeFileSync, createRequire, join, resolve,
-    pathToFileURL, resolveViteEntry, importModule: id => import(id)}, process);
+    pathToFileURL, resolveViteEntry, importModule: id => import(id), scratch: import.meta.dirname}, process);
+"#;
+
+/// Node loads this before anything of the project, also in its child processes and workers. Only
+/// JavaScript can refresh the named exports of a built-in module.
+const GUARD: &str = r#"import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { keepWrites } from './bridge.mjs';
+keepWrites({fs, path, fileURLToPath, tmpdir}, process.env.DUI_PROJECT, import.meta.dirname);
+syncBuiltinESMExports();
 "#;
 
 pub(super) fn stage(directory: &Path, project: &Path) -> Result<(), String> {
@@ -46,6 +58,7 @@ pub(super) fn stage(directory: &Path, project: &Path) -> Result<(), String> {
         ("vite.json", vite.to_string().as_str()),
         ("bridge.mjs", glue.as_str()),
         ("build-probe.mjs", HOST),
+        ("guard.mjs", GUARD),
         (
             "route-bindings.mjs",
             "import { install } from './bridge.mjs';\nexport * from './bridge.mjs';\ninstall();\n",
