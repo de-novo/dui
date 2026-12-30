@@ -10877,7 +10877,7 @@
         "display"
       ],
       "gpuiExamples": {
-        "chrome": 25,
+        "chrome": 23,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
@@ -10895,8 +10895,8 @@
           "total": 20
         },
         "gpui": {
-          "supported": 25,
-          "total": 26
+          "supported": 23,
+          "total": 24
         },
         "gtk": {
           "supported": 4,
@@ -10915,8 +10915,8 @@
           "total": 16
         },
         "web": {
-          "supported": 25,
-          "total": 26
+          "supported": 23,
+          "total": 24
         }
       },
       "sourceInputs": {
@@ -22357,7 +22357,7 @@
         "font-size"
       ],
       "gpuiExamples": {
-        "chrome": 47,
+        "chrome": 46,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
@@ -22375,8 +22375,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 47,
-          "total": 48
+          "supported": 46,
+          "total": 47
         },
         "gtk": {
           "supported": 0,
@@ -22395,8 +22395,8 @@
           "total": 21
         },
         "web": {
-          "supported": 47,
-          "total": 48
+          "supported": 46,
+          "total": 47
         }
       },
       "sourceInputs": {
@@ -25362,7 +25362,7 @@
         "text-transform"
       ],
       "gpuiExamples": {
-        "chrome": 7,
+        "chrome": 6,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
@@ -25380,8 +25380,8 @@
           "total": 7
         },
         "gpui": {
-          "supported": 7,
-          "total": 8
+          "supported": 6,
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -25400,8 +25400,8 @@
           "total": 7
         },
         "web": {
-          "supported": 7,
-          "total": 8
+          "supported": 6,
+          "total": 7
         }
       },
       "sourceInputs": {
@@ -64295,261 +64295,6 @@
       "webResetOnly": false
     },
     {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "math-style",
-      "cssInputNames": [
-        "all",
-        "math-style"
-      ],
-      "directChromeCssInputNames": [
-        "math-style"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "math-style"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "math-style"
-      ],
-      "gpuiExamples": {
-        "chrome": 4,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "mathStyle",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 4,
-          "total": 5
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 4,
-          "total": 5
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "all",
-          "math-style"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "math-shift",
-      "cssInputNames": [
-        "all",
-        "math-shift"
-      ],
-      "directChromeCssInputNames": [
-        "math-shift"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "math-shift"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "math-shift"
-      ],
-      "gpuiExamples": {
-        "chrome": 4,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "mathShift",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 4,
-          "total": 5
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 4,
-          "total": 5
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "all",
-          "math-shift"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "math-depth",
-      "cssInputNames": [
-        "all",
-        "math-depth"
-      ],
-      "directChromeCssInputNames": [
-        "math-depth"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "math-depth"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "math-depth"
-      ],
-      "gpuiExamples": {
-        "chrome": 4,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "mathDepth",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 4,
-          "total": 5
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 4,
-          "total": 5
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "all",
-          "math-depth"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
       "affectsGeometry": false,
       "canonicalCssProperty": null,
       "cssInputNames": [],
@@ -85218,6 +84963,27 @@
       "cssProperty": "margin-trim"
     },
     {
+      "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "math-depth"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "math-shift"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "math-style"
+    },
+    {
       "affectsLayout": false,
       "affectsPaint": true,
       "category": "interaction",
@@ -85612,20 +85378,20 @@
     ],
     "gpuiChromeTestable": {
       "noWebForm": 641,
-      "placeholder": 556,
+      "placeholder": 553,
       "referenceCannotDraw": 47,
-      "supported": 7587,
-      "total": 7587
+      "supported": 7571,
+      "total": 7571
     },
     "gpuiExamples": {
-      "chrome": 5818,
+      "chrome": 5802,
       "concretePlaceholder": 10,
       "nativeHost": 1769,
       "noOfficialProof": 688,
       "otherUnsupported": 0,
-      "placeholder": 556,
+      "placeholder": 553,
       "unattributed": 0,
-      "unresolved": 546
+      "unresolved": 543
     },
     "hostComparisons": {
       "byPlatform": {
@@ -85699,7 +85465,7 @@
       "variants": 48
     },
     "inputConverterRegistryEntries": 19,
-    "modelProperties": 546,
+    "modelProperties": 543,
     "modelPropertiesWithoutRendererSupport": 50,
     "renderers": {
       "android": {
@@ -85707,8 +85473,8 @@
         "total": 1623
       },
       "gpui": {
-        "supported": 7587,
-        "total": 8831
+        "supported": 7571,
+        "total": 8812
       },
       "gtk": {
         "supported": 448,
@@ -85727,8 +85493,8 @@
         "total": 1589
       },
       "web": {
-        "supported": 5829,
-        "total": 8831
+        "supported": 5813,
+        "total": 8812
       }
     },
     "sourcePlatforms": {
@@ -85737,7 +85503,7 @@
         "bundles": 120,
         "dedicatedProperties": 163,
         "gpuiExamples": {
-          "chrome": 2117,
+          "chrome": 2113,
           "concretePlaceholder": 1,
           "nativeHost": 424,
           "noOfficialProof": 141,
@@ -85771,7 +85537,7 @@
         "bundles": 166,
         "dedicatedProperties": 190,
         "gpuiExamples": {
-          "chrome": 2338,
+          "chrome": 2335,
           "concretePlaceholder": 3,
           "nativeHost": 457,
           "noOfficialProof": 154,
@@ -85808,7 +85574,7 @@
         "bundles": 218,
         "dedicatedProperties": 200,
         "gpuiExamples": {
-          "chrome": 2702,
+          "chrome": 2699,
           "concretePlaceholder": 10,
           "nativeHost": 569,
           "noOfficialProof": 154,
@@ -85842,7 +85608,7 @@
         "bundles": 1,
         "dedicatedProperties": 78,
         "gpuiExamples": {
-          "chrome": 1472,
+          "chrome": 1469,
           "concretePlaceholder": 4,
           "nativeHost": 32,
           "noOfficialProof": 17,
@@ -85870,7 +85636,7 @@
         "bundles": 24,
         "dedicatedProperties": 120,
         "gpuiExamples": {
-          "chrome": 1758,
+          "chrome": 1754,
           "concretePlaceholder": 4,
           "nativeHost": 49,
           "noOfficialProof": 49,
@@ -85906,7 +85672,7 @@
         "bundles": 0,
         "dedicatedProperties": 53,
         "gpuiExamples": {
-          "chrome": 1082,
+          "chrome": 1078,
           "concretePlaceholder": 1,
           "nativeHost": 7,
           "noOfficialProof": 14,
@@ -85937,7 +85703,7 @@
         "bundles": 0,
         "dedicatedProperties": 96,
         "gpuiExamples": {
-          "chrome": 1804,
+          "chrome": 1800,
           "concretePlaceholder": 5,
           "nativeHost": 14,
           "noOfficialProof": 52,
@@ -85960,26 +85726,26 @@
       "Web": {
         "aliases": 0,
         "bundles": 0,
-        "dedicatedProperties": 327,
+        "dedicatedProperties": 324,
         "gpuiExamples": {
-          "chrome": 5098,
+          "chrome": 5082,
           "concretePlaceholder": 10,
           "nativeHost": 18,
           "noOfficialProof": 186,
           "otherUnsupported": 0,
-          "placeholder": 341,
+          "placeholder": 338,
           "unattributed": 0,
-          "unresolved": 331
+          "unresolved": 328
         },
-        "linked": 607,
-        "mappedProperties": 331,
+        "linked": 604,
+        "mappedProperties": 328,
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 11,
         "partialGpui": 29,
         "registered": 733,
         "resetOnly": 4,
-        "unconverted": 126,
+        "unconverted": 129,
         "withoutGpuiExample": 15
       },
       "WinUI": {
@@ -85987,7 +85753,7 @@
         "bundles": 0,
         "dedicatedProperties": 52,
         "gpuiExamples": {
-          "chrome": 1266,
+          "chrome": 1263,
           "concretePlaceholder": 4,
           "nativeHost": 4,
           "noOfficialProof": 54,
@@ -86019,7 +85785,7 @@
         "bundles": 102,
         "dedicatedProperties": 240,
         "gpuiExamples": {
-          "chrome": 2636,
+          "chrome": 2632,
           "concretePlaceholder": 4,
           "nativeHost": 912,
           "noOfficialProof": 221,
@@ -86059,7 +85825,7 @@
         "bundles": 6,
         "dedicatedProperties": 160,
         "gpuiExamples": {
-          "chrome": 1716,
+          "chrome": 1712,
           "concretePlaceholder": 2,
           "nativeHost": 531,
           "noOfficialProof": 113,
@@ -86091,6 +85857,6 @@
         "withoutGpuiExample": 8
       }
     },
-    "unmappedChromeProperties": 126
+    "unmappedChromeProperties": 129
   }
 }

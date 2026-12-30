@@ -22,23 +22,23 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 546
+- Model properties: 543
 - Measured Chrome CSS properties: 733
-- Measured Chrome CSS properties with no model mapping: 126
+- Measured Chrome CSS properties with no model mapping: 129
 - Model properties with zero supported renderer cells anywhere: 50
 - Top-level input registry files: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7587/8831 |
+| `gpui` | 7571/8812 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5829/8831 |
+| `web` | 5813/8812 |
 
-Of the supported GPUI style cells, 5818 use Chrome as the primary reference, 1769 use a native host and 0 have no classified reference. Of 556 placeholders, 546 mark `=unresolved` and 10 stand in for concrete values. Another 688 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5802 use Chrome as the primary reference, 1769 use a native host and 0 have no classified reference. Of 553 placeholders, 543 mark `=unresolved` and 10 stand in for concrete values. Another 688 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 48 host variants, the raw verdicts record 367 direct matches, 2150 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 230 direct matches, 1553 equivalent pictures, 43 with no visible effect and 5 unequal.
 
@@ -46,7 +46,7 @@ Concrete values drawn as placeholders appear in `summary.concretePlaceholderCell
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 301
+- Consumed by dui-layout: 298
 - Paint only: 217
 - Unsupported gpui style cells and no geometry consumption: 28
 - Recorded by neither source: 0
@@ -62,7 +62,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `GTK` | 443 | 443 | 217 | 24 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
 | `Qt` | 38 | 38 | 0 | 0 | 0 | 24 | 53 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `ReactNative` | 163 | 163 | 4 | 0 | 0 | 0 | 96 | 0 | 0 | 1 | 9 | — | — | — | — |
-| `Web` | 733 | 607 | 0 | 0 | 0 | 126 | 327 | 4 | 0 | 11 | 29 | — | — | — | — |
+| `Web` | 733 | 604 | 0 | 0 | 0 | 129 | 324 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 36 | 36 | 10 | 0 | 0 | 24 | 52 | 0 | 0 | 1 | 7 | — | — | — | — |
 | `iOS` | 1068 | 965 | 436 | 102 | 1 | 1462 | 240 | 0 | 0 | 15 | 52 | 97 | 465 | 19 | 2 |
 | `macOS` | 493 | 485 | 303 | 6 | 2 | 1152 | 160 | 0 | 0 | 8 | 22 | 39 | 178 | 3 | 2 |
@@ -108,7 +108,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 
 | Model property | CSS input names | Effect class | Affects geometry | Inherited | Input Android | Input Compose | Input Flutter | Input GPUI | Input GTK | Input Qt | Input ReactNative | Input Web | Input WinUI | Input iOS | Input macOS | android | gpui | gtk | ios | macos-appkit | macos-swiftui | web | GPUI viewer |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `display` | `all`, `display` | conservative | yes | no | 14 | 23 | 63 | 2 | 59 | 1 | 1 | 2 | 2 | 71 | 40 | 1/20 | 25/26 | 4/16 | 0/16 | 0/16 | 0/16 | 25/26 | layout 25/26 |
+| `display` | `all`, `display` | conservative | yes | no | 14 | 23 | 63 | 2 | 59 | 1 | 1 | 2 | 2 | 71 | 40 | 1/20 | 23/24 | 4/16 | 0/16 | 0/16 | 0/16 | 23/24 | layout 23/24 |
 | `float` | `all`, `float` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `clear` | `all`, `clear` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 8/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | layout 8/9 |
 | `gridColumnMinimum` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | — | — | — | — | — | — | — | 4 | — | — | — | 0/22 | 37/38 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 37/38 |
@@ -149,7 +149,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `borderColor` | `-webkit-border-after`, `-webkit-border-after-color`, `-webkit-border-before`, `-webkit-border-before-color`, `-webkit-border-end`, `-webkit-border-end-color`, `-webkit-border-start`, `-webkit-border-start-color`, `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-block-start`, `border-block-start-color`, `border-bottom`, `border-bottom-color`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color`, `border-right`, `border-right-color`, `border-top`, `border-top-color` | conservative, paint | no | no | 68 | 9 | 8 | 2 | — | 1 | 14 | 31 | 4 | — | 1 | 2/4 | 3/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 3/4 |
 | `opacity` | `-webkit-opacity`, `all`, `opacity` | conservative, paint | no | no | 5 | 13 | 21 | 1 | 3 | 1 | 1 | 3 | 2 | 7 | 9 | 2/4 | 3/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 3/4 |
 | `fontFamily` | `all`, `font`, `font-family` | conservative | yes | yes | 2 | 3 | 169 | 2 | 23 | 3 | 1 | 3 | 4 | 15 | 12 | 0/4 | 3/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 3/4 |
-| `fontSize` | `all`, `font`, `font-size` | conservative | yes | yes | 3 | 3 | 182 | 1 | 27 | 3 | 1 | 3 | 4 | 22 | 13 | 0/21 | 47/48 | 0/21 | 0/21 | 0/21 | 0/21 | 47/48 | layout 47/48 |
+| `fontSize` | `all`, `font`, `font-size` | conservative | yes | yes | 3 | 3 | 182 | 1 | 27 | 3 | 1 | 3 | 4 | 22 | 13 | 0/21 | 46/47 | 0/21 | 0/21 | 0/21 | 0/21 | 46/47 | layout 46/47 |
 | `fontWeight` | `all`, `font`, `font-weight` | conservative | yes | yes | 2 | 6 | 171 | 1 | 23 | 3 | 1 | 3 | 4 | 25 | 14 | 0/4 | 3/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 3/4 |
 | `fontStyle` | `all`, `font`, `font-style` | conservative | yes | yes | 1 | 5 | 165 | 1 | 23 | 3 | 1 | 3 | 4 | 15 | 12 | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 4/5 |
 | `lineHeight` | `all`, `font`, `line-height` | conservative | yes | yes | 1 | 3 | 181 | 1 | 1 | 1 | 1 | 3 | — | 3 | 3 | 0/23 | 38/39 | 0/22 | 0/22 | 0/22 | 0/22 | 38/39 | layout 38/39 |
@@ -161,7 +161,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `borderCollapse` | `all`, `border-collapse` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | 1 | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 4/5 |
 | `captionSide` | `all`, `caption-side` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `verticalAlign` | `all`, `vertical-align` | conservative | yes | no | — | 3 | 2 | — | 11 | — | — | 2 | — | 3 | 4 | 0/11 | 47/48 | 0/11 | 0/11 | 0/11 | 0/11 | 47/48 | layout 47/48 |
-| `textTransform` | `all`, `text-transform` | conservative | yes | yes | 1 | — | — | — | 1 | 3 | 1 | 2 | — | 3 | 1 | 0/7 | 7/8 | 0/7 | 0/7 | 0/7 | 0/7 | 7/8 | layout 7/8 |
+| `textTransform` | `all`, `text-transform` | conservative | yes | yes | 1 | — | — | — | 1 | 3 | 1 | 2 | — | 3 | 1 | 0/7 | 6/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | layout 6/7 |
 | `whiteSpace` | `all`, `text-wrap`, `text-wrap-mode`, `white-space`, `white-space-collapse` | conservative | yes | yes | 4 | 2 | 6 | 1 | 19 | 3 | — | 5 | 2 | 7 | 4 | 0/9 | 8/9 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 8/9 |
 | `wordBreak` | `all`, `word-break` | conservative | yes | yes | 1 | 6 | — | — | 7 | 3 | — | 2 | 2 | 2 | 1 | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `overflowWrap` | `all`, `overflow-wrap`, `word-wrap` | conservative, text-layout | yes | yes | — | — | — | — | 7 | 3 | — | 3 | 2 | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
@@ -426,9 +426,6 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `initialLetterSink` | `initial-letter` | conservative | yes | no | — | — | — | — | — | — | — | 1 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
 | `minimumLinesBeforeBreak` | `all`, `orphans` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
 | `minimumLinesAfterBreak` | `all`, `widows` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
-| `mathStyle` | `all`, `math-style` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `mathShift` | `all`, `math-shift` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `mathDepth` | `all`, `math-depth` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `elevation` | — | — | no | no | 4 | 38 | 104 | — | — | — | 1 | — | 2 | — | — | 0/0 | 6/36 | 0/0 | 0/0 | 0/0 | 0/0 | 8/36 | 6/36 |
 | `elevationAmbientColor` | — | — | no | no | 2 | 4 | 54 | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationSpotColor` | — | — | no | no | 2 | 4 | 54 | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
@@ -733,6 +730,9 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `interest-delay-start` | interaction |
 | `interpolate-size` | transition |
 | `margin-trim` | retired |
+| `math-depth` | retired |
+| `math-shift` | retired |
+| `math-style` | retired |
 | `overflow-anchor` | interaction |
 | `overscroll-behavior` | scroll |
 | `overscroll-behavior-block` | scroll |
