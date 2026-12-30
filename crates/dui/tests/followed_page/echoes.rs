@@ -154,3 +154,49 @@ fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
         println!("the others show {text} after {:?}", saved.elapsed());
     }
 }
+
+/// A page whose own server is not running tries again for ever, each time after a longer while. In
+/// a page whose clock does not wait, that while is over at once.
+#[test]
+fn a_connection_that_never_opens_holds_no_screen_back() {
+    const CONNECTS: &str = "const connect = (path, wait) => {
+  const socket = new WebSocket(`ws://${location.host}${path}`);
+  socket.onclose = () => setTimeout(() => connect(path, Math.min(2 * wait, 30000)), wait);
+};
+connect('/feed', 1000);
+const first = new WebSocket(`ws://${location.host}/first`);
+first.onclose = () => connect('/second', 1000);";
+    let server = Server::default();
+    server.give(
+        "/part.js",
+        Some(format!("{}\n{CONNECTS}", part("three notes"))),
+    );
+    let viewer = open_with(
+        &server,
+        "new EventSource('/events').onmessage = () => {};\nimport('/part.js');",
+    );
+    viewer.until_all("the map fills", is_current);
+    server.wait_for_the_open_page();
+    assert!(server.questions("/feed") > 0);
+    assert!(
+        server.questions("/second") > 0,
+        "another address does not wait"
+    );
+
+    // The open page asks after 1, 2 and 4 seconds, and then every 4 seconds.
+    let (before, time) = (server.questions("/feed"), Duration::from_secs(5));
+    thread::sleep(time);
+    let asked = server.questions("/feed") - before;
+    println!("it tried again {asked} times in {time:?}");
+    assert!(asked <= 10, "{asked} times in {time:?}");
+    // It does not give up either: the backend can start later.
+    let since = Instant::now();
+    while server.questions("/feed") == before {
+        assert!(
+            since.elapsed() < Duration::from_secs(20),
+            "it never asks again"
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
+    viewer.until_all("all are at rest", is_current);
+}
