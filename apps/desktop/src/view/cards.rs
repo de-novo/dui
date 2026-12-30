@@ -148,8 +148,8 @@ impl DuiDesktopView {
         let mut cards = (self.model_cards.range(from..))
             .take_while(|((of, id, wide, _), _)| (of, id, *wide) == (&run.id, &screen.id, width));
         cards.find_map(|(_, card)| match card {
-            Ok(CardModel::Painted(painted)) => LiveNotice::no_component(&painted.card),
-            Ok(CardModel::Unrenderable(_)) | Err(_) => None,
+            CardModel::Painted(painted) => LiveNotice::no_component(&painted.card),
+            CardModel::Unrenderable(_) => None,
         })
     }
 
