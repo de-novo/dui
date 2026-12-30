@@ -266,6 +266,20 @@ fn markup_goes_in_and_comes_out() {
 }
 
 #[test]
+fn markup_in_an_element_with_raw_text_is_its_text() {
+    start("");
+    for name in ["noscript", "style", "script"] {
+        let made = call(DOCUMENT, "createElement", &[name.into(), Value::Undefined]);
+        let made = id(made);
+        set(made, "innerHTML", "<b>1 & 2</b>\r\n".into());
+        assert_eq!(get(made, "textContent"), "<b>1 & 2</b>\n".into(), "{name}");
+        assert_eq!(
+            (children_of(made), html(made)),
+            (1, "<b>1 & 2</b>\n".into())
+        );
+    }
+}
+#[test]
 fn a_parsed_element_knows_its_place() {
     start("é<style>a{}</style>");
     let page = PAGE.replace("<div id=\"root\"></div>", "é<style>a{}</style>");
