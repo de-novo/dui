@@ -50,7 +50,7 @@ pub(super) struct Found {
 /// Only the latest prepared result is retained. A later update that makes no
 /// change can confirm the same picture without repeating layout or serialization.
 enum Update {
-    Picture(Outcome, Vec<Arc<str>>),
+    Picture(Box<Outcome>, Vec<Arc<str>>),
     Confirm(Option<Box<ServedFacts>>),
     Unchanged,
 }
@@ -321,7 +321,7 @@ impl<'a> Follower<'a> {
                         return true;
                     }
                 }
-                self.publish(revision, Update::Picture(outcome, sheets))
+                self.publish(revision, Update::Picture(Box::new(outcome), sheets))
             }
             PageStep::Early(model, times) => {
                 let screen = self.screen;
@@ -575,6 +575,9 @@ impl<'a> Follower<'a> {
                 state.screens.confirm(self.screen, state.revision);
             }
             Update::Picture(mut outcome, sheets) => {
+                if let Some(document) = outcome.document.take() {
+                    self.inner.texts.keep_loaded(document);
+                }
                 self.found.last = Some(Ended::of(&outcome));
                 self.loaded.extend(outcome.inputs.clone());
                 if outcome.picture.is_ok() {
@@ -588,7 +591,7 @@ impl<'a> Follower<'a> {
                     &mut outcome.inputs,
                     &state.answers,
                 );
-                let lost = state.screens.finish(self.screen, outcome, state.revision);
+                let lost = state.screens.finish(self.screen, *outcome, state.revision);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
                     state.sheets = sheets;

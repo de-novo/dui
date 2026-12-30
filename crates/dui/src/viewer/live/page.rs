@@ -12,8 +12,9 @@ use crate::{
         PreparedExpansion, ServedStep, StaysOpen,
     },
     restyle::{Restyle, SheetSwaps},
-    served_inputs::{ServedFacts, ServedInputs, keeps_updates},
+    served_inputs::{ServedFacts, ServedInputs, digest, keeps_updates},
     served_page::{MissingPage, ServedPage},
+    served_texts::PackedText,
     viewer::{
         executed_card::{executed_card, expansion_request},
         execution::ExecutionWork,
@@ -26,7 +27,7 @@ use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
     sync::{
-        Arc, OnceLock,
+        Arc, Mutex, MutexGuard, OnceLock, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -369,6 +370,7 @@ fn after_the_end(inner: &Inner, screen: &str, last: Option<Ended>, cancel: &Atom
 /// Loads the page of `screen` once.
 pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Outcome {
     let mut end = None;
+    let began = Instant::now();
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
         let page = Page::open(inner, work, cancel)?;
         let request = page.request();
@@ -396,6 +398,8 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
             inputs: ServedInputs::default(),
             refused: Vec::new(),
             failed: Vec::new(),
+            document: None,
+            began,
             kept: None,
         },
         |(outcome, _)| outcome,
@@ -412,7 +416,10 @@ struct KeptPage {
 
 impl Restylable for KeptPage {
     fn renew(&self, cancel: &AtomicBool) -> Result<(), String> {
-        self.page.served.renew(cancel)
+        let began = Instant::now();
+        self.page.served.renew(cancel)?;
+        *self.page.began() = began;
+        Ok(())
     }
 
     fn reached_by(&self, restyle: &Restyle) -> bool {
@@ -453,6 +460,10 @@ struct Page {
     inputs: Option<Value>,
     expand: ExpandOptions,
     execute: ExecuteOptions,
+    /// The document that ran last, by its digest.
+    document: Mutex<Option<(String, PackedText)>>,
+    /// When the server was asked for the document.
+    began: Mutex<Instant>,
     /// The results name files in the folder of the page.
     served: ServedPage,
 }
@@ -472,6 +483,7 @@ impl Page {
         )?;
         // Right before the question: a save can come at any time.
         inner.wait_for_quiet(&|| !ended(cancel));
+        let began = Instant::now();
         let served = ServedPage::open(&inner.common.origin, &address, cancel)?;
         if inner.quiet.applies() {
             served.give()?;
@@ -492,6 +504,8 @@ impl Page {
             inputs,
             expand,
             execute,
+            document: Mutex::default(),
+            began: Mutex::new(began),
             served,
         })
     }
@@ -615,6 +629,22 @@ impl Page {
         }
     }
 
+    fn began(&self) -> MutexGuard<'_, Instant> {
+        self.began.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The document that the page is made of. Its process asks the server for it itself, so it is
+    /// known only once the page ran.
+    fn document(&self) -> Option<(String, PackedText)> {
+        let text = self.served.text()?;
+        let digest = digest(&text);
+        let mut last = self.document.lock().ok()?;
+        if last.as_ref().is_none_or(|(known, _)| *known != digest) {
+            *last = Some((digest, PackedText::new(&text)?));
+        }
+        last.clone()
+    }
+
     /// Finish conversion and serialization before checking whether this result is current.
     fn outcome(
         &self,
@@ -647,6 +677,8 @@ impl Page {
             inputs: served.inputs,
             refused: served.refused,
             failed: served.failed,
+            document: self.document(),
+            began: *self.began(),
             kept: None,
         };
         (outcome, served.sheets)

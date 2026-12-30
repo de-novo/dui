@@ -23,6 +23,8 @@ pub(super) use screens::ScreenSource;
 use crate::{
     served_changes::SharedTexts,
     served_inputs::{ServedInput, ServedInputs},
+    served_texts::PackedText,
+    silent_save::Saved,
 };
 use asking::Asking;
 use dui_ports::Words;
@@ -194,6 +196,10 @@ struct Outcome {
     refused: Vec<ServedInput>,
     /// The scripts that its errors came from.
     failed: Vec<ServedInput>,
+    /// The document that it was made of, by its digest.
+    document: Option<(String, PackedText)>,
+    /// The server was asked for all of it after this.
+    began: Instant,
     /// The page, when it was loaded once and closed.
     kept: Option<Arc<dyn Restylable>>,
 }
@@ -482,13 +488,15 @@ impl LiveState {
         self.take_as_word(now, false, false);
     }
 
-    /// A file was saved, and it was still the old one at `after`. When the server says something new
-    /// about that, all screens are looked at for it. Otherwise they are looked at for the save itself:
-    /// the server can have repeated something, or tell nobody.
-    fn file_saved(&mut self, after: Instant, now: Instant) {
-        if self.last_news.is_none_or(|news| news < after) {
-            self.turns.echo(now);
+    /// A file was `saved`. When the server says something new about that, all screens are looked at
+    /// for it. Otherwise they are looked at for the save itself: the server can have repeated
+    /// something, or tell nobody. The word of the server can have come before.
+    fn file_saved(&mut self, saved: Saved) {
+        let news = self.last_news.filter(|news| *news >= saved.after);
+        if news.is_none() {
+            self.turns.echo(saved.before);
         }
+        self.screens.saved(&self.shown, saved, news, self.revision);
     }
 
     /// The page of the shown screen takes nothing in any more. One that was open has everything
@@ -523,6 +531,7 @@ impl LiveState {
                 if !is_answer {
                     self.unasked_news = Some(now);
                 }
+                self.screens.server_answered(now);
             }
         }
     }

@@ -90,6 +90,11 @@ impl ServedPage {
         (self.answer["status"] == 404).then(|| MissingPage(self.url.clone()))
     }
 
+    /// The document as the last execution had it from the server, or the first answer before any.
+    pub(crate) fn text(&self) -> Option<Vec<u8>> {
+        fs::read(&self.html).ok()
+    }
+
     /// Has the page run with this document. Without this, its process asks the server once more,
     /// which not every server may be asked at that time.
     pub(crate) fn give(&self) -> Result<(), String> {
