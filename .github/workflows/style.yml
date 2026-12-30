@@ -172,6 +172,7 @@ jobs:
         run: cargo test --locked -p dui-check --example vite-probes
       - name: Test the document worker on the Rust DOM
         run: |
+          cargo install --locked wasm-bindgen-cli --version 0.2.130
           cargo test --locked -p dui-check --example rust-dom
           DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
       - name: Test the scripts

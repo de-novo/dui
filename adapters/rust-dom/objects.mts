@@ -77,6 +77,27 @@ const PLATFORM = { Blob, File, Headers };
 export type Document = ReturnType<typeof createDocument>;
 
 /** Makes the objects of a document in `realm`. The document opens with `open`. */
+/** The module and the generated calls of the page objects, which are in it. */
+let own: Rust;
+let calls: Record<string, (...values: unknown[]) => unknown>;
+/**
+ * What the page objects ask from the worker. They come after the document, because the files that
+ * answer them need a window.
+ */
+function laterCalls(module: WebAssembly.Module) {
+  const imports: WebAssembly.Imports = {};
+  for (const { module: from, name } of WebAssembly.Module.imports(module)) {
+    if (from !== "host")
+      (imports[from] ??= {})[name] = (...values: unknown[]) => calls[name](...values);
+  }
+  return imports;
+}
+export function startPageObjects(bindings: object) {
+  calls = bindings as typeof calls;
+  calls.__wbg_set_wasm(own);
+  own.__wbindgen_start();
+}
+
 export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context, worker: Worker) {
   const inRealm = (code: string) => vm.runInContext(code, realm);
   const global: Realm = inRealm("globalThis");
@@ -144,7 +165,9 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     put(0, value, 0);
   }
 
-  const rust = new WebAssembly.Instance(new WebAssembly.Module(wasm), {
+  const module = new WebAssembly.Module(wasm);
+  const rust = new WebAssembly.Instance(module, {
+    ...laterCalls(module),
     host: {
       call(fn: number, self: number, count: number) {
         const values = Array.from({ length: count }, (_, slot) => read(slot));
@@ -218,6 +241,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     }
   }
 
+  own = rust;
   rust.setup();
   let slots: Uint32Array, numbers: Float64Array, units: Uint16Array;
   /**

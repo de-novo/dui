@@ -75,3 +75,7 @@ pub fn install_xhr() -> Output<()> {
 pub fn has_lost_call() -> bool {
     interface::has_lost_call()
 }
+
+// `adapters/rust-dom` calls the exports of the document.
+#[cfg(feature = "dom")]
+use dui_dom as _;
