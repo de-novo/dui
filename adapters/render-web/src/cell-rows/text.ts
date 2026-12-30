@@ -1,4 +1,4 @@
-// Text: spacing, painting of glyphs, line breaking, emphasis and the text box. Values and
+// Text: spacing, painting of glyphs, line breaking and the text box. Values and
 // scenes follow the text pictures of `src/pictures.ts`, cut to the 160x100 cell page and to
 // the fonts every capture machine has.
 import type { Json } from "../cells.js";
@@ -7,7 +7,6 @@ import {
   div,
   el,
   row,
-  SMALL_LENGTHS,
   simple,
   span,
   stage,
