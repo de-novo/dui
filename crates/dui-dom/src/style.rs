@@ -3,6 +3,10 @@
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
 use super::{Dom, Object, dom, illegal, media, missing, tree};
+use dui_css::grammar::invalid_at_parse_time;
+use dui_css::supports::known_declaration_property;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 /// A declaration: its name, its value and whether it is important.
 pub type Declaration = (String, (String, bool));
@@ -48,6 +52,33 @@ fn written(name: &str, value: &str) -> String {
     }
 }
 
+/// How many answers of `is_dropped` stay known. A script writes the same few again and again.
+const KNOWN: usize = 4096;
+
+thread_local! {
+    static DROPPED: RefCell<HashMap<(String, String), bool>> = RefCell::default();
+}
+
+/// Whether a browser drops this declaration, because it has no such property or the value is none
+/// of it. A value that the rules cannot judge stays.
+fn is_dropped(name: &str, value: &str) -> bool {
+    if name.starts_with("--") {
+        return false;
+    }
+    let asked = (name.to_owned(), value.to_owned());
+    DROPPED.with_borrow_mut(|all| {
+        if let Some(known) = all.get(&asked) {
+            return *known;
+        }
+        let answer = !known_declaration_property(name) || invalid_at_parse_time(name, value);
+        if all.len() == KNOWN {
+            all.clear();
+        }
+        all.insert(asked, answer);
+        answer
+    })
+}
+
 /// The declarations of a style attribute. Quotes and brackets hide a semicolon.
 pub fn parse(text: &str) -> Vec<Declaration> {
     let mut all: Vec<Declaration> = Vec::new();
@@ -82,7 +113,7 @@ pub fn parse(text: &str) -> Vec<Declaration> {
         let value = value.trim_ascii();
         let (value, important) = important(value);
         let good = !name.is_empty() && !name.contains(|c: char| c.is_ascii_whitespace());
-        if good && (!value.is_empty() || name.starts_with("--")) {
+        if good && (!value.is_empty() || name.starts_with("--")) && !is_dropped(&name, value) {
             all.retain(|(own, _)| *own != name);
             let value = written(&name, value);
             all.push((name, (value, important)));
@@ -128,7 +159,10 @@ impl Dom {
         } else {
             // A value with a mark of its own or an open bracket is no value.
             let depth = value.matches('(').count() == value.matches(')').count();
-            if !depth || value.contains(['!', ';', '{', '}']) && !value.contains(['"', '\'']) {
+            if !depth
+                || value.contains(['!', ';', '{', '}']) && !value.contains(['"', '\''])
+                || is_dropped(name, value)
+            {
                 return Ok(());
             }
             let new = (written(name, value), priority);

@@ -558,6 +558,31 @@ fn computed_values_follow_the_other_properties() {
 }
 
 #[test]
+fn a_style_takes_no_value_that_its_property_does_not_have() {
+    start("<p style='color: red; height: NaNpx; no-such: 1; --own: NaNpx'></p>");
+    let paragraph = query("p");
+    let Value::Object(style) = get(paragraph, "style") else {
+        panic!("no style")
+    };
+    assert_eq!(get(style, "cssText"), "color: red; --own: NaNpx;".into());
+    for (name, value) in [
+        ("translate", "0 NaNpx"),
+        ("height", "NaNpx"),
+        ("color", "nocolor"),
+        ("width", "-5px"),
+        ("display", "blok"),
+        ("opacity", "x"),
+    ] {
+        set(style, name, value.into());
+        let text = get(style, "cssText");
+        assert_eq!(text, "color: red; --own: NaNpx;".into(), "{name}: {value}");
+    }
+    set(style, "color", "blue".into());
+    set(style, "width", "var(--own)".into());
+    let text = "color: blue; --own: NaNpx; width: var(--own);";
+    assert_eq!(get(style, "cssText"), text.into());
+}
+#[test]
 fn a_link_has_a_sheet_once_it_came() {
     start("<link rel=stylesheet href=a.css><p>x");
     let link = query("link");
