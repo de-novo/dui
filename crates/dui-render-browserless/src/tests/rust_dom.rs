@@ -843,3 +843,31 @@ fn a_popover_says_that_it_opened_before_a_later_timer_runs() {
         "{html}"
     );
 }
+
+#[test]
+fn a_click_puts_a_video_in_the_page() {
+    let video = r#"
+        const root = document.getElementById("root");
+        root.innerHTML = "<button>Play</button><p>Loading</p>";
+        const [button, line] = root.children;
+        button.addEventListener("click", () => {
+            const frame = document.createElement("iframe");
+            Object.assign(frame, { width: 560, height: 315, title: "Play", allowFullscreen: true });
+            frame.addEventListener("load", () => line.remove());
+            frame.src = "https://video.test/embed/1?autoplay=1";
+            root.append(frame);
+            frame.focus();
+        });
+        button.click();
+    "#;
+    let result = page(video, json!({})).expect("a video");
+    let html = result["html"].as_str().expect("markup");
+    let shown = r#"<button>Play</button><iframe width="560" height="315" title="Play" allowfullscreen="" src="https://video.test/embed/1?autoplay=1"></iframe></div>"#;
+    assert!(html.contains(shown), "{html}");
+    for part in ["contentWindow", "contentDocument"] {
+        let script = format!("{video} root.lastChild.{part};");
+        let error = page(&script, json!({})).expect_err("no window");
+        let own = format!("the Rust DOM has no HTMLIFrameElement.{part}");
+        assert!(error.contains(&own), "{error}");
+    }
+}
