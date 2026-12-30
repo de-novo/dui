@@ -1,7 +1,7 @@
 # The ten-app comparison of a removal: every screen live with the program before and after, its model and its pictures
 # at 1440x920 and 390x844. The program before runs twice, to see what differs between two equal runs.
 R=$PWD; W=$HOME/w; mkdir -p $W $OUT/logs; export npm_config_fund=false npm_config_audit=false NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false BROWSER=none HUSKY=0
-APPS="astrowind astro-paper frigate"
+APPS="shadcn-store shadcn-admin large-router angular-realworld"
 sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation psmisc > $OUT/logs/apt.log 2>&1
 b(){ cargo build --release --locked -p dui --bin dui && cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models && cp target/release/dui $W/dui-$1 && cp adapters/render-gpui/target/release/draw-models $W/draw-$1; }
 cp -R fixtures/large-router $W/large-router-src
@@ -87,12 +87,74 @@ export W R OUT VS MORE
 set -- $APPS; i=0; : > $W/queue; for a in $APPS; do echo "$a $((5480+i))" >> $W/queue; i=$((i+1)); done
 lane(){ while :; do l=$(flock $W/lock bash -c "head -n 1 $W/queue; sed -i 1d $W/queue"); [ -n "$l" ] || break; bash $W/app.sh $l 2>&1; done; }
 lane & lane & wait; df -h / | tail -n 1; true
-# The checks that cannot start on the PR while it conflicts with main.
-cd $R; git checkout -q -f 97ac53a8704a6f705802e8c6db9e6562f3ba134b; git rev-parse HEAD; sudo apt-get install -y -q --no-install-recommends              build-essential             fonts-dejavu-core             pkg-config             libfontconfig-dev             libwayland-dev             libxkbcommon-dev             libxcb1-dev  > $OUT/logs/apt2.log 2>&1
-unset NEXT_TELEMETRY_DISABLED ASTRO_TELEMETRY_DISABLED NG_CLI_ANALYTICS BROWSER HUSKY; export CARGO_TERM_COLOR=never
-t(){ n=$1; shift; "$@" > $OUT/logs/$n.log 2>&1; echo "RESULT $n exit $?: $(grep -E '^test result' $OUT/logs/$n.log | awk '{p+=$4;f+=$6}END{print p+0" passed, "f+0" failed"}')"; grep -E '^(error|warning: unused)|FAILED|panicked' $OUT/logs/$n.log | head -20; }
-t clippy cargo clippy --locked -p dui-core -p dui-css -p dui-layout-reads -p dui-layout -p dui-expand -p dui-lang-typescript --all-targets -- -D warnings
-t gpui-clippy cargo clippy --locked --manifest-path adapters/render-gpui/Cargo.toml --all-targets -- -D warnings
-t gpui-tests cargo test --locked --no-fail-fast --manifest-path adapters/render-gpui/Cargo.toml
-t tests cargo test --locked --no-fail-fast -p dui-core -p dui-css -p dui-layout-reads -p dui-layout -p dui-expand -p dui-lang-typescript
-true
+# Formulas with KaTeX, MathJax and plain MathML with both programs, and a map saved by the program before.
+export W K MJ; cd $HOME
+(set -e; mkdir -p $W/k; cd $W/k; npm pack --silent katex@0.19.1; tar xzf katex-0.19.1.tgz; cd package; npm install --omit=dev --ignore-scripts --no-audit --no-fund; mkdir -p $W/mj; cd $W/mj; npm install --ignore-scripts --no-audit --no-fund mathjax-full@3.2.2) > $OUT/logs/katex.log 2>&1; K=$W/k/package; MJ=$W/mj/node_modules
+cat > $W/gen.cjs <<'GEN_END'
+const k=require(process.argv[2]);const fs=require('fs');
+const f=['x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}','\\sum_{i=0}^{n} i^2=\\int_0^1 f(x)\\,dx'];
+const head=t=>`<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${t}</title><link rel="stylesheet" href="katex.min.css"></head><body style="margin:24px;font-family:sans-serif">\n<h1>${t}</h1>\n`;
+const d=process.argv[3];
+fs.writeFileSync(d+'/index.html',head('KaTeX')+'<p><a href="mathml.html">MathML</a> <a href="mathjax.html">MathJax</a></p>\n'+f.map(x=>`<p>Text ${k.renderToString(x)} text</p>\n${k.renderToString(x,{displayMode:true})}\n`).join('')+'</body></html>\n');
+fs.writeFileSync(d+'/mathml.html',head('MathML')+f.map(x=>`<p>Text ${k.renderToString(x,{output:'mathml'})} text</p>\n`).join('')+'<p style="display:math;font-size:math;text-transform:math-auto;math-style:compact">Words</p></body></html>\n');
+GEN_END
+cat > $W/genmj.cjs <<'GEN_END'
+// genmj.cjs NODE_MODULES OUT : a page as MathJax 3 leaves it, pictures of the formulas and a hidden MathML copy
+const m=process.argv[2]+'/mathjax-full/js/',fs=require('fs');
+const {mathjax}=require(m+'mathjax.js'),{TeX}=require(m+'input/tex.js'),{SVG}=require(m+'output/svg.js'),{liteAdaptor}=require(m+'adaptors/liteAdaptor.js'),{RegisterHTMLHandler}=require(m+'handlers/html.js'),{AssistiveMmlHandler}=require(m+'a11y/assistive-mml.js'),{AllPackages}=require(m+'input/tex/AllPackages.js');
+const a=liteAdaptor();AssistiveMmlHandler(RegisterHTMLHandler(a));
+const svg=new SVG({fontCache:'none'}),d=mathjax.document('',{InputJax:new TeX({packages:AllPackages}),OutputJax:svg});
+const f=['x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}','\\sum_{i=0}^{n} i^2=\\int_0^1 f(x)\\,dx'];
+const body=f.map(x=>'<p>Text '+a.outerHTML(d.convert(x,{display:false}))+' text</p>\n'+a.outerHTML(d.convert(x,{display:true}))+'\n').join('');
+fs.writeFileSync(process.argv[3]+'/mathjax.html','<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>MathJax</title><style>'+a.textContent(svg.styleSheet(d))+'</style></head><body style="margin:24px;font-family:sans-serif">\n<h1>MathJax</h1>\n'+body+'</body></html>\n');
+GEN_END
+cat > $W/run.sh <<'RUN_END'
+# W: folder with dui-old dui-new draw-old draw-new gen.cjs, K: katex package. Maps a page with KaTeX and one with
+# plain MathML with both programs, draws each, and draws the map of the old program with the new one.
+set +e; mkdir -p $W/f; cd $W/f; cp $W/gen.cjs $W/genmj.cjs .; for v in old new; do ln -sf $W/dui-$v $W/draw-$v .; done; W=$W/f; mkdir -p page res; cp -R $K/dist/katex.min.css $K/dist/fonts page/; node gen.cjs $K page; node genmj.cjs $MJ page
+echo '{"name":"formula-page","version":"1.0.0","private":true}' > page/package.json
+for v in old new; do mkdir -p home-$v; (cd page; HOME=$W/home-$v $W/dui-$v map . > $W/res/map-$v.json 2> $W/res/map-$v.err); echo "$v map $?"
+ r=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' res/map-$v.json); echo $r > run-$v; ls $r | grep -v '^asset-' ; done
+split(){ python3 -I - "$1" "$2" <<'P'
+import json,sys
+d=json.load(open(sys.argv[1])); s=d.get('screens') or d
+print(sys.argv[2], [ (x.get('id') or x.get('route') or x.get('screen')) for x in s] if isinstance(s,list) else list(d)[:20])
+P
+}
+split $(cat run-old)/expanded-model.json old; split $(cat run-new)/expanded-model.json new
+one(){ # NAME DUI MODEL COMPONENT WIDTH HEIGHT
+ HOME=$W/home-new $W/$2 expand $3 --component $4 --width $5 --height $6 --out $W/res/$1.model.json > $W/res/$1.log 2>&1; echo "$1 expand $?"; }
+S='1440 920
+390 844'
+for p in index:katex mathml:mathml mathjax:mathjax; do while read x y; do c="${p%:*}.html#document" n=${p#*:}-$x
+ one $n-old dui-old $(cat run-old)/source-model.json $c $x $y; one $n-new dui-new $(cat run-new)/source-model.json $c $x $y
+ one $n-saved dui-new $(cat run-old)/source-model.json $c $x $y
+ for v in old new saved; do d=draw-new; [ $v = old ] && d=draw-old; printf "$W/res/$n-$v.model.json\t$W/res/$n-$v.png\t$x\t$y\n" >> $d.txt; done
+ printf "$W/res/$n-old.model.json\t$W/res/$n-oldmodel.png\t$x\t$y\n" >> draw-new.txt
+done <<< "$S"; done
+for v in old new; do (cd $W; ./draw-$v draw-$v.txt > res/draw-$v.log 2>&1); echo "draw $v $?"; done
+for n in katex-1440 katex-390 mathml-1440 mathml-390 mathjax-1440 mathjax-390; do for v in new saved oldmodel; do cmp -s res/$n-old.png res/$n-$v.png && echo "RESULT $n old = $v" || echo "RESULT $n old differs from $v"; done
+ cmp -s res/$n-new.png res/$n-saved.png && echo "RESULT $n new = saved" || echo "RESULT $n new differs from saved"; done
+for n in katex mathml mathjax; do for v in old new saved oldmodel; do echo "RESULT reports $n $v"; python3 -I - res/$n-1440-$v.png.json <<'P'
+import json,sys
+d=json.load(open(sys.argv[1])); out=[]
+def w(x):
+    if isinstance(x,dict):
+        if 'reason' in x: out.append(f"{x.get('property')}={x.get('text')}: {x['reason']}")
+        for v in x.values(): w(v)
+    elif isinstance(x,list):
+        for v in x: w(v)
+w(d)
+for l in sorted(set(out)): print('  ',l[:200],'x',out.count(l))
+t=json.dumps(d.get('texts',[]),ensure_ascii=False)
+print('   words painted:',len(d.get('texts',[])),'; the source of the formula (annotation) painted:', 'frac{' in t or 'sum_' in t)
+P
+done; done
+# The saved map in the viewer of the new program.
+mkdir -p web; echo v > web/index.html; : > web/v.wasm
+HOME=$W/home-new DUI_GPUI_WEB_DIR=$W/web setsid $W/dui-new serve "$(cat run-old)" --port 5987 > res/serve.log 2>&1 < /dev/null & S1=$!
+curl -s -o /dev/null --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:5987/; echo "saved map served: $(curl -s http://127.0.0.1:5987/archive/runs.json | head -c 400)"; kill -- -$S1; true
+RUN_END
+bash $W/run.sh; W=$W/f; cd $W
+for p in index:katex mathml:mathml mathjax:mathjax; do for s in 1440,920 390,844; do google-chrome --headless=new --no-sandbox --hide-scrollbars --allow-file-access-from-files --window-size=$s --screenshot=$W/res/${p#*:}-${s%,*}-chrome.png file://$W/page/${p%:*}.html > /dev/null 2>&1; done; done
+cp -R res $OUT/res; cp -R page $OUT/page; true
