@@ -65,8 +65,13 @@ pub enum LiveNotice {
     Silent(Vec<String>),
     /// The last change does not show.
     Old(Vec<String>),
-    /// The page used up its processor time. It can be opened again.
-    TimeLimit { seconds: u64, reason: Vec<String> },
+    /// The page used up its processor time. It can be opened again. `is_old` when an earlier
+    /// picture of the server stands there, and not the saved preview.
+    TimeLimit {
+        seconds: u64,
+        is_old: bool,
+        reason: Vec<String>,
+    },
     /// The saved preview stands in for a local execution that is unavailable.
     Preview(Vec<String>),
     /// There is no picture of what the server has for this screen.
@@ -81,14 +86,21 @@ impl LiveNotice {
         Self::NotShown(lines(reason))
     }
 
-    /// dui cannot tell a slow computer from a script without an end.
-    fn time_limit(seconds: u64) -> Self {
+    /// What stands on the card comes first, because a small one has no room for all of it. dui
+    /// cannot tell a slow computer from a script without an end.
+    fn time_limit(seconds: u64, is_old: bool) -> Self {
+        let picture = if is_old {
+            "Old picture, from an earlier run."
+        } else {
+            "Saved preview, not the running page."
+        };
         let used = format!("The page used the full {seconds} s of processor time.");
         let slow = "This computer may be too slow right now,".to_owned();
         let endless = "or a script of the page does not end.".to_owned();
         Self::TimeLimit {
             seconds,
-            reason: vec![used, slow, endless],
+            is_old,
+            reason: vec![picture.to_owned(), used, slow, endless],
         }
     }
 
@@ -383,7 +395,9 @@ impl LiveScreen {
             {
                 Some(LiveNotice::Preview(lines(&reason)))
             }
-            LiveCondition::TimeLimit { seconds, .. } => Some(LiveNotice::time_limit(seconds)),
+            LiveCondition::TimeLimit { seconds, .. } => {
+                Some(LiveNotice::time_limit(seconds, self.number.is_some()))
+            }
             LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
@@ -410,7 +424,7 @@ mod tests {
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
-            LiveNotice::time_limit(10),
+            LiveNotice::time_limit(10, true),
             LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
@@ -444,11 +458,15 @@ mod tests {
         let slow = json!({"condition": "failed", "timeLimitMs": 10000,
             "reason": "cpu time 10020 ms exceeds the 10000 ms work budget"});
         let slow = LiveCondition::parse(&slow).expect("a condition");
-        for number in [None, Some(4)] {
+        for (number, stands_there) in [
+            (None, "Saved preview, not the running page."),
+            (Some(4), "Old picture, from an earlier run."),
+        ] {
             let notice = picture(slow.clone(), number).notice().expect("a notice");
             assert_eq!(notice.title(), "Over time limit: try again");
+            assert_eq!(notice.reason_on_card()[0], stands_there);
             assert_eq!(
-                notice.reason().join(" "),
+                notice.reason()[1..].join(" "),
                 "The page used the full 10 s of processor time. This computer may be too slow \
                  right now, or a script of the page does not end."
             );

@@ -626,12 +626,11 @@ mod tests {
         next.entry.built_execution = false;
         assert!(query.same_run(&next));
         query.selection = 0;
-        assert!(!address(&query, "window", None).contains("tries"));
-        query.selection = 1;
-        assert!(address(&query, "window", None).ends_with("&viewer=window&tries=1"));
         let url = address(&query, "view & 1", None);
         assert!(!url.contains("&state="));
         assert!(url.ends_with("&viewer=view%20%26%201"));
+        query.selection = 1;
+        assert_eq!(address(&query, "view & 1", None), format!("{url}&tries=1"));
     }
 
     fn answer(revision: u64, screens: &[(&str, &str, u64)]) -> Value {

@@ -127,12 +127,34 @@ impl UiLang {
     /// the server or the page.
     pub fn live_reason(self, notice: &LiveNotice) -> Vec<String> {
         let words = match (self, notice) {
-            (Self::Ko, LiveNotice::TimeLimit { seconds, .. }) => [
+            (
+                Self::Ko,
+                LiveNotice::TimeLimit {
+                    seconds, is_old, ..
+                },
+            ) => [
+                if *is_old {
+                    "이전 실행의 오래된 그림입니다."
+                } else {
+                    "저장된 미리보기이며 실행 중인 페이지가 아닙니다."
+                }
+                .to_owned(),
                 format!("페이지가 프로세서 시간 {seconds}초를 모두 썼습니다."),
                 "지금 이 컴퓨터가 너무 느리거나,".to_owned(),
                 "페이지의 스크립트가 끝나지 않는 것일 수 있습니다.".to_owned(),
             ],
-            (Self::ZhCn, LiveNotice::TimeLimit { seconds, .. }) => [
+            (
+                Self::ZhCn,
+                LiveNotice::TimeLimit {
+                    seconds, is_old, ..
+                },
+            ) => [
+                if *is_old {
+                    "旧画面，来自之前的运行。"
+                } else {
+                    "已保存的预览，不是运行中的页面。"
+                }
+                .to_owned(),
                 format!("页面用完了 {seconds} 秒处理器时间。"),
                 "这台电脑现在可能太慢，".to_owned(),
                 "或者页面的某个脚本不会结束。".to_owned(),
@@ -562,6 +584,7 @@ mod tests {
             LiveNotice::Old(Vec::new()),
             LiveNotice::TimeLimit {
                 seconds: 10,
+                is_old: true,
                 reason: Vec::new(),
             },
             LiveNotice::NotShown(Vec::new()),
@@ -575,5 +598,28 @@ mod tests {
                 assert!(letters <= 28, "{words}");
             }
         }
+    }
+
+    #[test]
+    fn a_screen_over_the_time_limit_says_first_what_stands_there() {
+        let first = |language: UiLang, is_old| {
+            let notice = LiveNotice::TimeLimit {
+                seconds: 10,
+                is_old,
+                reason: vec!["the words of the server".to_owned()],
+            };
+            language.live_reason(&notice).swap_remove(0)
+        };
+        assert_eq!(first(UiLang::En, true), "the words of the server");
+        assert_eq!(first(UiLang::Ko, true), "이전 실행의 오래된 그림입니다.");
+        assert_eq!(
+            first(UiLang::Ko, false),
+            "저장된 미리보기이며 실행 중인 페이지가 아닙니다."
+        );
+        assert_eq!(first(UiLang::ZhCn, true), "旧画面，来自之前的运行。");
+        assert_eq!(
+            first(UiLang::ZhCn, false),
+            "已保存的预览，不是运行中的页面。"
+        );
     }
 }
