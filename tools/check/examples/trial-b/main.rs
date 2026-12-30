@@ -112,14 +112,18 @@ fn crop(full: &image::Image) -> Result<image::Image> {
 }
 
 fn open_tab(browser: &str) -> Result<(chrome::Chrome, Value, String, String)> {
+    let mut options: Vec<String> = [
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+        "--allow-file-access-from-files",
+        "--mute-audio",
+    ]
+    .map(String::from)
+    .to_vec();
+    options.extend(std::env::var("TRIAL_CHROME").ok());
     let mut chrome = chrome::Chrome::start(
         browser,
-        &[
-            "--no-sandbox",
-            "--disable-dev-shm-usage",
-            "--allow-file-access-from-files",
-            "--mute-audio",
-        ],
+        &options.iter().map(String::as_str).collect::<Vec<_>>(),
     )?;
     let version = chrome.call(None, "Browser.getVersion", json!({}))?;
     let target = chrome.call(None, "Target.createTarget", json!({"url":"about:blank"}))?;
