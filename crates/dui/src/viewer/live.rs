@@ -22,6 +22,7 @@ use crate::{
     served_changes::SharedTexts,
     served_inputs::{ServedInput, ServedInputs},
 };
+use dui_ports::Words;
 use kept::Restylable;
 use map::Map;
 use screens::{Note, Screens};
@@ -393,10 +394,11 @@ impl LiveState {
 
     /// The shown page heard the server. What that changes is known when it took it in; what it
     /// means for the other screens can be looked at already, unless it can be an echo.
-    fn server_heard(&mut self) {
+    fn server_heard(&mut self, words: Words) {
         let now = Instant::now();
-        let can_be_echo = self.screens.can_echo();
-        self.turns.hear(now, can_be_echo);
+        let is_repeated = words == Words::Repeated;
+        let can_be_echo = is_repeated || self.screens.can_echo();
+        self.turns.hear(now, can_be_echo, is_repeated);
         self.take_as_word(now, !can_be_echo);
     }
 
@@ -413,6 +415,16 @@ impl LiveState {
             self.turns.ask();
         }
         self.take_as_word(now, !is_echo);
+    }
+
+    /// The server said only what it had said before, and the page is the same. The next question to
+    /// the server would make it say that again, so this asks for no other one at once.
+    fn server_repeated(&mut self) {
+        let now = Instant::now();
+        self.turns.rest();
+        self.screens.set_computing(None, self.revision);
+        self.turns.echo(now);
+        self.take_as_word(now, false);
     }
 
     /// The page of the shown screen takes nothing in any more. One that was open has everything

@@ -120,7 +120,7 @@ impl<'a> Follower<'a> {
     /// only for others: the server can answer it and dui differently.
     pub(super) fn take(&mut self, step: PageStep, known: &ServedInputs) -> bool {
         match step {
-            PageStep::Heard => self.change(LiveState::server_heard),
+            PageStep::Heard(words) => self.change(|state| state.server_heard(words)),
             PageStep::Unchanged(revision) => self.publish(Some(revision), Update::Unchanged),
             PageStep::Settled(outcome, sheets, revision) => {
                 self.publish(revision, Update::Picture(outcome, sheets))
@@ -198,6 +198,10 @@ impl<'a> Follower<'a> {
 
     fn accept(&mut self, state: &mut LiveState, update: Update) {
         match update {
+            Update::Unchanged if state.turns.hears_only_repeats() => {
+                state.server_repeated();
+                return;
+            }
             Update::Unchanged => {}
             Update::Confirm(facts) => {
                 if let Some(facts) = facts {

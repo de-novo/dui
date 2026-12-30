@@ -1,7 +1,10 @@
 //! A receipt for the server messages one open document has taken in.
 //! The receipt lives only as long as the worker. It never enters a model or a saved run.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::{
+    collections::BTreeSet,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+};
 
 /// Lays out a document that stays open, for what its own scripts measure.
 pub trait OpenLayout: Send {
@@ -16,19 +19,53 @@ pub trait OpenLayout: Send {
 
 /// One writer records each update as it reaches the worker, before the document runs it.
 #[derive(Debug, Default)]
-pub struct FollowQueue(Arc<Mutex<u64>>);
+pub struct FollowQueue {
+    count: Arc<Mutex<u64>>,
+    said: Mutex<Said>,
+}
+
+#[derive(Debug, Default)]
+struct Said {
+    /// Everything that the server said so far, by its checksum.
+    words: BTreeSet<String>,
+    /// What came since the last batch.
+    arrived: Option<Words>,
+}
+
+/// Whether the server said something for the first time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Words {
+    New,
+    /// Only what this document had heard before. A server says such things of each question, also
+    /// of one that follows from what it said.
+    Repeated,
+}
 
 impl FollowQueue {
     /// A queued update supersedes any result that did not yet take it in.
     pub fn queued(&self) {
-        *lock(&self.0) += 1;
+        *lock(&self.count) += 1;
+    }
+
+    /// The checksum of what the server said with an update.
+    pub fn said(&self, word: &str) {
+        let mut said = lock(&self.said);
+        if said.words.insert(word.to_owned()) {
+            said.arrived = Some(Words::New);
+        }
+        said.arrived.get_or_insert(Words::Repeated);
+    }
+
+    /// What came since this was asked for the last time. A connection that opens counts as new.
+    pub fn arrived(&self) -> Words {
+        lock(&self.said).arrived.take().unwrap_or(Words::New)
     }
 
     /// The document starts processing everything received up to this point.
     pub fn batch(&self) -> FollowRevision {
         FollowRevision {
-            queue: Arc::clone(&self.0),
-            through: *lock(&self.0),
+            queue: Arc::clone(&self.count),
+            through: *lock(&self.count),
         }
     }
 }
@@ -64,7 +101,7 @@ impl FollowRevision {
     }
 }
 
-fn lock(queue: &Mutex<u64>) -> MutexGuard<'_, u64> {
+fn lock<T>(queue: &Mutex<T>) -> MutexGuard<'_, T> {
     queue.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -86,5 +123,23 @@ mod tests {
         assert_eq!(first.publish(9, |_| panic!("old revision")), Err(9));
         assert!(queue.batch().covers(&first));
         assert!(!FollowQueue::default().batch().covers(&opening));
+    }
+
+    #[test]
+    fn a_batch_says_nothing_new_when_all_of_it_was_said_before() {
+        let queue = FollowQueue::default();
+        assert_eq!(queue.arrived(), Words::New, "a connection opens");
+        for (words, arrived) in [
+            (&["built"][..], Words::New),
+            (&["built", "built"], Words::Repeated),
+            (&["built", "routes", "built"], Words::New),
+            (&["routes"], Words::Repeated),
+            (&[], Words::New),
+        ] {
+            for word in words {
+                queue.said(word);
+            }
+            assert_eq!(queue.arrived(), arrived, "{words:?}");
+        }
     }
 }
