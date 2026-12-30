@@ -129,9 +129,6 @@ fn sized(out: Js) -> Outcome {
     }
     Ok(out)
 }
-fn number(value: Js, name: Js) -> Outcome {
-    checked("viewport_number", &[value, name])
-}
 /// The shares of the items. A hole in the list stays one.
 fn weights(given: Js) -> Outcome {
     let name = text("flexWeights");

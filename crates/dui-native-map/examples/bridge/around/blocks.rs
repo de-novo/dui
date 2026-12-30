@@ -3,9 +3,9 @@
 use super::*;
 
 fn scalar(v: Js) -> Js {
-    let kind = apply_one(Js(4).field("kind"), v);
+    let kind = builtins::kind(v);
     if equal(kind, text("bigint")) || is_number(v) && !finite(v) {
-        return if truth(v) { fresh() } else { Js(5) };
+        return if truth(v) { fresh() } else { builtins::nil() };
     }
     if truth(v) && (is_object(v) || equal(kind, text("function")) || equal(kind, text("symbol"))) {
         fresh()
@@ -21,11 +21,11 @@ fn value(v: Js) -> Js {
         result
     }
 }
-fn states(platform: Js, table: Js) -> Js {
+fn states(around: Js, platform: Js, table: Js) -> Outcome {
     let observed = array();
     let members = table.field("members");
     let custom = table.field("custom");
-    for fact in entries(Js(2)) {
+    for fact in entries(around) {
         let path = fact.field("path");
         if !equal(fact.field("platform"), platform) || !is_string(path) {
             continue;
@@ -45,18 +45,20 @@ fn states(platform: Js, table: Js) -> Js {
             object([("path", path), ("value", scalar(v)), ("members", items)]),
         )
     }
-    apply_pair(
-        Js(4).field("plan"),
-        text("states"),
-        object([
-            ("facts", table.field("facts")),
-            ("members", members),
-            ("custom", custom),
-            ("around", observed),
-        ]),
+    operation(
+        "plans.control",
+        &[
+            text("states"),
+            object([
+                ("facts", table.field("facts")),
+                ("members", members),
+                ("custom", custom),
+                ("around", observed),
+            ]),
+        ],
     )
 }
-fn holds(table: Js, rule: Js, input: Js, known: Js) -> Js {
+fn holds(table: Js, rule: Js, input: Js, known: Js) -> Outcome {
     let active = input.field("active");
     let key = if rule.yes("byKey") && active == NONE {
         input.field("key")
@@ -66,7 +68,9 @@ fn holds(table: Js, rule: Js, input: Js, known: Js) -> Js {
     let name = if key == NONE || is_string(key) {
         last_name(key)
     } else {
-        apply_one(Js(4).field("lastName"), key)
+        // A key of another type has no name.
+        member(key, "split")?;
+        return Err(type_error("path.split is not a function"));
     };
     let request = object([
         ("rule", rule),
@@ -77,17 +81,23 @@ fn holds(table: Js, rule: Js, input: Js, known: Js) -> Js {
         ("keyName", name),
         ("active", scalar(value(active))),
     ]);
-    apply_pair(Js(4).field("plan"), text("block"), request)
+    operation("plans.control", &[text("block"), request])
 }
 fn problem(fact: Js, message: Js) -> Js {
     spread(fact, object([("value", NONE), ("problem", message)]))
 }
-fn visit(fact: Js, cache: &mut Vec<(Js, Js)>, out: Js) {
+/// The facts around the element, with the tables of the states and what they say.
+struct States {
+    world: Js,
+    around: Js,
+    known: Vec<(Js, Js)>,
+}
+fn visit(fact: Js, cache: &mut States, out: Js) -> Result<(), Js> {
     let platform = fact.field("platform");
-    let table = apply_one(Js(3), platform);
+    let table = surrounded::table(cache.world, "states", platform);
     if !truth(table) {
         append(out, fact);
-        return;
+        return Ok(());
     }
     let path = fact.field("path");
     let input = fact.field("value");
@@ -103,7 +113,7 @@ fn visit(fact: Js, cache: &mut Vec<(Js, Js)>, out: Js) {
         if is_array(inner) {
             let nested = array();
             for child in entries(inner) {
-                visit(spread(base, child), cache, nested)
+                visit(spread(base, child), cache, nested)?
             }
             append(
                 out,
@@ -112,7 +122,7 @@ fn visit(fact: Js, cache: &mut Vec<(Js, Js)>, out: Js) {
         } else {
             append(out, fact)
         }
-        return;
+        return Ok(());
     }
     if !is_array(inner) {
         append(
@@ -127,19 +137,19 @@ fn visit(fact: Js, cache: &mut Vec<(Js, Js)>, out: Js) {
                 ),
             ),
         );
-        return;
+        return Ok(());
     }
-    let known = if let Some((_, known)) = cache.iter().find(|(p, _)| equal(*p, platform)) {
+    let known = if let Some((_, known)) = cache.known.iter().find(|(p, _)| equal(*p, platform)) {
         *known
     } else {
-        let known = states(platform, table);
-        cache.push((platform, known));
+        let known = states(cache.around, platform, table)?;
+        cache.known.push((platform, known));
         known
     };
-    let result = holds(table, block, input, known);
+    let result = holds(table, block, input, known)?;
     if result.yes("problem") {
         append(out, problem(fact, result.field("problem")));
-        return;
+        return Ok(());
     }
     if truth(result) {
         set(base, text("from"), fact.field("from"));
@@ -149,16 +159,21 @@ fn visit(fact: Js, cache: &mut Vec<(Js, Js)>, out: Js) {
             }
         }
         for child in entries(inner) {
-            visit(spread(base, child), cache, out)
+            visit(spread(base, child), cache, out)?
         }
     }
+    Ok(())
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn state_blocks() -> u32 {
+/// The facts with those of each block whose state the element has.
+pub(super) fn expanded(world: Js, facts: Js, around: Js) -> Outcome {
     let out = array();
-    let mut cache = Vec::new();
-    for fact in entries(Js(1)) {
-        visit(fact, &mut cache, out)
+    let mut cache = States {
+        world,
+        around,
+        known: Vec::new(),
+    };
+    for fact in entries(facts) {
+        visit(fact, &mut cache, out)?
     }
-    out.0
+    Ok(out)
 }
