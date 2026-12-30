@@ -103,7 +103,8 @@ pub(super) fn retry_document_rectangles(
             fonts,
             options,
             Some((&sites, &mut trace)),
-        )?;
+        )?
+        .boxes;
         let reply = rectangle_reply(boxes, &priority)?;
         replies += 1;
         measured.extend(

@@ -5,6 +5,7 @@ use super::{
     executed_model::model_with_executed_root,
     execution_evidence::bind_executed_styles,
     measurement_feedback::{MeasurementViewport, measurement_feedback},
+    model_queries::element_style_value,
     probe_context::ProbeContext,
     shadow_evidence::validate_shadow_boundaries,
 };
@@ -197,6 +198,13 @@ impl SnapshotRoutes<'_> {
     }
 }
 
+/// What the layout of a snapshot answers.
+pub(super) struct SnapshotBoxes {
+    pub(super) boxes: Value,
+    /// The page displays a script, so its text is laid out too.
+    pub(super) shows_script: bool,
+}
+
 fn snapshot_feedback(
     snapshot: &Value,
     mut reads: Value,
@@ -205,7 +213,7 @@ fn snapshot_feedback(
     routes: &SnapshotRoutes<'_>,
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
-) -> Option<Value> {
+) -> Option<SnapshotBoxes> {
     let (component, proof_url) = routes.resolve(snapshot)?;
     let mut bound_options;
     let options = if component == options.component {
@@ -255,6 +263,7 @@ fn snapshot_feedback(
     if context.is_cancelled() {
         return None;
     }
+    let shows_script = shows_script(&expanded.model, component);
     if reads["initialIntersection"] == true {
         reads["initialRem"] = json!(initial_intersection_rem(snapshot, &expanded.model, options));
     }
@@ -273,7 +282,29 @@ fn snapshot_feedback(
         layout,
     )
     .ok()?;
-    Some(measured.answers)
+    Some(SnapshotBoxes {
+        boxes: measured.answers,
+        shows_script,
+    })
+}
+
+/// Whether a style of the page displays one of its scripts. Without one, no script has a box.
+fn shows_script(model: &SourceModel, component: &str) -> bool {
+    let shown = |element: &sm::Element| {
+        element.tag == "script"
+            && element_style_value(Some(element), sm::StyleProperty::Display).is_some_and(
+                |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "none"),
+            )
+    };
+    let page = model.components.iter().find(|page| page.id == component);
+    let mut waiting: Vec<_> = page.iter().map(|page| &page.root).collect();
+    while let Some(node) = waiting.pop() {
+        if matches!(node, sm::Node::Element(element) if shown(element)) {
+            return true;
+        }
+        waiting.extend(node.children());
+    }
+    false
 }
 
 // Only scheduled rectangle paths and verified scroll flows consume this reply. Unrelated
@@ -397,7 +428,7 @@ pub(super) fn snapshot_boxes(
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
     retry: Option<(&BTreeSet<String>, &mut RectangleTrace)>,
-) -> Option<Value> {
+) -> Option<SnapshotBoxes> {
     let paths = snapshot["targets"].as_array()?;
     if (paths.is_empty() && snapshot["rectangle"] != true) || paths.len() > 256 {
         return None;
@@ -421,7 +452,10 @@ pub(super) fn snapshot_boxes(
                 .map(|path| json!({"status":"unknown","xpath":path,"api":"getBoundingClientRect"})),
         );
     }
-    let mut feedback = snapshot_feedback(
+    let SnapshotBoxes {
+        boxes: mut feedback,
+        shows_script,
+    } = snapshot_feedback(
         snapshot,
         json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true}),
         context,
@@ -434,7 +468,10 @@ pub(super) fn snapshot_boxes(
         trace.observe(&feedback, sites, dependent);
     }
     if snapshot.get("probeTexts").is_some() {
-        return feedback.get_mut("probes").map(Value::take);
+        return Some(SnapshotBoxes {
+            boxes: feedback.get_mut("probes").map(Value::take)?,
+            shows_script,
+        });
     }
     // Callbacks can read the observed element or a sibling synchronously.
     // Return the same proven metrics as ordinary layout, with no style or DOM data.
@@ -455,10 +492,13 @@ pub(super) fn snapshot_boxes(
         {
             map.insert("_invariance".to_owned(), invariance);
         }
-        Some(boxes)
     } else {
-        delivery_reply(boxes, &targets)
+        boxes = delivery_reply(boxes, &targets)?;
     }
+    Some(SnapshotBoxes {
+        boxes,
+        shows_script,
+    })
 }
 
 /// Run normal cascade and layout on one captured document. Return only
@@ -474,7 +514,8 @@ pub(super) fn measure_read_time(
 ) -> Option<Value> {
     let path = request["xpath"].as_str()?;
     let reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
-    let feedback = snapshot_feedback(snapshot, reads, context, model, routes, fonts, options)?;
+    let feedback =
+        snapshot_feedback(snapshot, reads, context, model, routes, fonts, options)?.boxes;
     let rect = feedback["boxes"].get(path)?;
     if rect["sizeOnly"] == true || rect["hidden"] == true {
         return None;

@@ -1,7 +1,7 @@
 //! A page that measures one text after another in an element of its own and draws only what it has
 //! a size for, as a chart does with the labels of its axis.
 
-use super::developer_server::{Card, PATIENCE, Server, Viewer, is_current, next};
+use super::developer_server::{Card, EACH_LOAD, PATIENCE, Server, Viewer, is_current, next};
 use serde_json::json;
 use std::{
     thread,
@@ -127,4 +127,48 @@ fn a_click_that_opens_something_with_new_sizes_measures_it() {
         saved.abs_diff(clicked * 3 / 2) <= 2,
         "{clicked} and {saved}"
     );
+}
+
+/// The page as a server sends it that writes a new id into a script of each document.
+fn page_with_an_id(head: &str, words: &str) -> String {
+    let id = format!("<p>{words}</p><div><script>self.request = '{EACH_LOAD}';</script></div>");
+    let page = PAGE.replace("<body>", &format!("<body>{id}"));
+    page.replace("</head>", &format!("{head}</head>"))
+}
+
+#[test]
+fn a_new_id_in_a_script_of_each_load_keeps_the_sizes() {
+    let (server, viewer) = opened(&[]);
+    let card = rests(&server, &viewer);
+    let plain = width(&viewer.picture(&card), "December", 0);
+
+    server.give("/", Some(page_with_an_id("", "Sales")));
+    server.tell("saved");
+    viewer.until("the save shows", |card| {
+        is_current(card) && viewer.picture(card).contains("Sales")
+    });
+    let card = rests(&server, &viewer);
+    assert_eq!(width(&viewer.picture(&card), "December", 0), plain);
+}
+
+#[test]
+fn a_page_with_a_new_id_measures_again_after_a_change_beside_it() {
+    let (server, viewer) = opened(&[]);
+    server.give("/", Some(page_with_an_id("", "Sales")));
+    server.tell("saved");
+    viewer.until("the first save shows", |card| {
+        is_current(card) && viewer.picture(card).contains("Sales")
+    });
+    let card = rests(&server, &viewer);
+    let first = width(&viewer.picture(&card), "December", 0);
+
+    let wide = "<style>span { letter-spacing: 10px }</style>";
+    server.give("/", Some(page_with_an_id(wide, "Costs")));
+    server.tell("saved");
+    viewer.until("the second save shows", |card| {
+        is_current(card) && viewer.picture(card).contains("Costs")
+    });
+    let card = rests(&server, &viewer);
+    let wider = width(&viewer.picture(&card), "December", 0);
+    assert!(wider.abs_diff(first + 80) <= 1, "{first} and {wider}");
 }
