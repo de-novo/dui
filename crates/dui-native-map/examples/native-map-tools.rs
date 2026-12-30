@@ -24,6 +24,7 @@ mod observations;
 )]
 mod playback;
 #[cfg(test)]
+#[path = "samples/mod.rs"]
 mod samples;
 #[path = "bridge/stretch_proof.rs"]
 mod stretch_proof;
