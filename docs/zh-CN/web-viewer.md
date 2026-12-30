@@ -616,7 +616,7 @@ dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
 
 指定 `--scroll-x` 或 `--scroll-y` 时，`--out` 中的盒子位于滚动后页面显示它们的位置，并已应用变换，与 `getBoundingClientRect()` 的结果一致。不指定时，盒子保持布局坐标。固定盒子留在原处，粘性盒子保持在视口内，滚动位置止于内容末尾。这些选项仅用于此比较。查看器自行移动页面。
 
-这些盒子缺少的信息从模型读取：不确定的位置、适用性未知的字体和占位符。只有当模型中有已解析的纯色时才比较背景。图像、渐变、未解析的值以及浏览器为控件提供的背景，在报告中均列为不可比较并注明原因。与 Web 渲染器的盒子仍有以下差异：
+这些盒子缺少的信息从模型读取：不确定的位置、适用性未知的字体和占位符。只有当模型中有已解析的纯色时才比较背景。图像、渐变、未解析的值以及浏览器为控件提供的背景，在报告中均列为不可比较并注明原因。仍有以下限制：
 
 - 行内级盒子中的滚动容器所隐藏的内容仍计入页面长度。
 - 单独布局的行内级盒子中的固定盒子或粘性盒子随该盒子移动。
@@ -640,7 +640,7 @@ cargo run --locked -p dui-check --example capture-chrome-reference -- --capture 
 
 只有 `matched` 表示上述字段一致。将行变化归因于回归前，先检查参考的有效性及现有验证排除项。对于 `inconsistent` 或 `insufficient`，原始行仅供探索。查看 `conflicts` 和 `missing`，再重新采集兼容的证据。缺少 `provenance` 的旧报告也仅供探索。
 
-显式采集 Chrome 几何数据时，先构建 Web 渲染器，从 `adapters/render-web/dist/style-animations.js` 导入 `settleStyleAnimations`。页面稳定后，在测量前执行 `dump.settle.styleAnimations = await page.evaluate(settleStyleAnimations)`。渲染器使用同一函数。它会结束正在运行的有限 CSS 动画和过渡，将无限 CSS 动画固定在时间 0，保留滚动时间线和脚本动画。参考模式不会为所属元素添加属性。
+显式采集 Chrome 几何数据时，请在页面稳定后、测量前让 CSS 动画停止。结束正在运行的有限 CSS 动画和过渡，将无限 CSS 动画固定在时间 0，保留滚动时间线和脚本动画。在 `dump.settle.styleAnimations` 中记录 `mode` `finish-finite-hold-infinite-at-zero` 以及 `finishedTransitions`、`finishedAnimations`、`heldAtStart`、`failed` 和 `running` 的数量。参考模式不会为所属元素添加属性。
 
 两份报告均在 `provenance.chrome.styleAnimations` 中保留模式与计数。检查 `failed` 和 `running` 是否均为 0。固定的循环动画没有稳定的结束状态。缩放为 0 时可能没有可见框，因此除了误差数量还需检查比较总数。旧数据缺少此证据。动画时间信息不改变来源判定、排除或计分规则。
 
@@ -905,4 +905,4 @@ dui map "$build"
 dui expand "$run/source-model.json" --component 'index.html#document' --execute --execute-route / --width 390 --height 844 --out expanded.json --execution-report execution.json
 ```
 
-使用映射结果中的 `output` 作为 `$run`。用 `--execute-base-url` 提供观测到的源，用 `--inputs` 提供已确认的资源响应。没有响应的请求会继续等待。仅当选定状态已确认请求失败时才声明 `failed`。检查报告中的 `missingBrowserApis` 和 `measurementReads`。旧版文档编辑命令没有执行后端。元素的 `scroll`、`scrollTo` 和 `scrollBy` 使用测得的滚动区域和可视区域尺寸。位置变化时，将该元素的滚动事件加入队列。平滑滚动、不支持的情形和缺少几何数据都会使完成信号保持待定。与 `scrollIntoView` 一样，每个无法确定结果的请求都会使 `unresolvedScrolls` 递增。实际移动时会设置 `elementScrollMoved`。Web 渲染器和不可交互的画布卡片仅在布局后两个轴的滚动范围都一致时才恢复测得的位置。范围发生变化或上下文不受支持时，位置保持未验证状态。两种情况都会将屏幕标记为 `layout-read-unknown`。页面即使已挂载也可能仍未验证。
+使用映射结果中的 `output` 作为 `$run`。用 `--execute-base-url` 提供观测到的源，用 `--inputs` 提供已确认的资源响应。没有响应的请求会继续等待。仅当选定状态已确认请求失败时才声明 `failed`。检查报告中的 `missingBrowserApis` 和 `measurementReads`。旧版文档编辑命令没有执行后端。元素的 `scroll`、`scrollTo` 和 `scrollBy` 使用测得的滚动区域和可视区域尺寸。位置变化时，将该元素的滚动事件加入队列。平滑滚动、不支持的情形和缺少几何数据都会使完成信号保持待定。与 `scrollIntoView` 一样，每个无法确定结果的请求都会使 `unresolvedScrolls` 递增。实际移动时会设置 `elementScrollMoved`。两种情况都会将屏幕标记为 `layout-read-unknown`。页面即使已挂载也可能仍未验证。

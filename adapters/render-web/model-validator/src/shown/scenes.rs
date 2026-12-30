@@ -3,39 +3,6 @@
 use super::font::{BOXES, Font, OPTICAL};
 use super::{Node, Scene, Val, color, css, number, px, trees, word};
 
-/// How the web adapter writes the property.
-pub fn mapping(property: &str) -> String {
-    let own = match property {
-        "dotRadius" | "dotColor" | "tileWidth" | "tileHeight" => {
-            "reference page composes the neutral dot pattern as a radial-gradient tile"
-        }
-        "shadowX" | "shadowY" | "shadowBlur" | "shadowSpread" | "shadowColor" => {
-            "reference page composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent"
-        }
-        "direction" => {
-            "reference page maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid"
-        }
-        "columnSpan" => {
-            "reference page exposes column spanning on children; span-all fragmentation stays explicitly unresolved"
-        }
-        "blockEllipsis" => {
-            "reference page draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines"
-        }
-        "clipShape" => {
-            "reference page serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped"
-        }
-        "strokeDashArray" => {
-            "reference page serializes the neutral dash pattern as the space-separated CSS stroke-dasharray list it means"
-        }
-        _ => {
-            return format!(
-                "dui's own picture of {property} is compared with the CSS of the reference page in Chrome by `gpui-pictures cells`"
-            );
-        }
-    };
-    own.to_owned()
-}
-
 fn scene(property: &'static str, contrast: Val, other: Val, tree: fn() -> Node) -> Scene {
     Scene {
         property,

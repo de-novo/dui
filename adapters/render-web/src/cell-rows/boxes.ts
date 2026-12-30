@@ -129,7 +129,6 @@ function elevationCss(values: Record<string, Json>): string[] {
 
 function raisedRows(): Record<string, CellRow> {
   const raised = (style: Style) => card({ background: "#ffffff", borderRadius: "12px", ...style });
-  const mapping = "reference page writes the published Material elevation level as two CSS box shadows";
   return {
     elevation: row({
       value: "6px",
@@ -138,14 +137,12 @@ function raisedRows(): Record<string, CellRow> {
       lengthContrast: (amount) => amount * 2,
       scene: raised({}),
       css: (_input, _view, values) => elevationCss(values),
-      mapping,
     }),
     elevationSpotColor: row({
       value: "#0000ff",
       contrast: "#ff0000",
       scene: raised({ elevation: "12px" }),
       css: (_input, _view, values) => elevationCss(values),
-      mapping,
     }),
     // The levels' light against a window's, which the reference cannot draw: the cells show
     // that an inherited or token light of levels draws the level's shadows.
@@ -154,14 +151,12 @@ function raisedRows(): Record<string, CellRow> {
       contrast: "window",
       scene: raised({ elevation: "12px" }),
       css: (_input, _view, values) => elevationCss(values),
-      mapping,
     }),
     elevationAmbientColor: row({
       value: "#ff0000",
       contrast: "#00aa00",
       scene: raised({ elevation: "12px" }),
       css: (_input, _view, values) => elevationCss(values),
-      mapping,
     }),
   };
 }
