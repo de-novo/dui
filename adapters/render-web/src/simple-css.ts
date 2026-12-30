@@ -194,7 +194,6 @@ export function simpleCss(
     textEmphasisPosition: ["text-emphasis-position", same],
     textAutospace: ["text-autospace", same],
     textSpacingTrim: ["text-spacing-trim", same],
-    baselineSource: ["baseline-source", same],
     minimumLinesBeforeBreak: ["orphans", same],
     minimumLinesAfterBreak: ["widows", same],
     mathDepth: ["math-depth", same],

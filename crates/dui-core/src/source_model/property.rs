@@ -1407,6 +1407,7 @@ pub enum StyleProperty {
 pub const RETIRED_STYLES: &[StyleProperty] = &[
     StyleProperty::BalancedLineCount,
     StyleProperty::MarginTrim,
+    StyleProperty::BaselineSource,
 ];
 
 impl StyleProperty {

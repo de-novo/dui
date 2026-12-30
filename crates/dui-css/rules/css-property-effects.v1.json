@@ -1716,6 +1716,14 @@
       "category": "retired",
       "inherited": false,
       "spec": "CSS Flexbox 2 §flex-line-count: the least number of lines of a balanced flex container, which places its items."
+    },
+    "baseline-source": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "auto"],
+      "inherited": false,
+      "spec": "CSS Inline 3 §baseline-source: which baseline of an inline-level box is aligned."
     }
   }
 }

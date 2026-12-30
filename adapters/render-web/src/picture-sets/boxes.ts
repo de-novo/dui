@@ -2,38 +2,6 @@ import { type SceneNode } from "../fixturelib.js";
 import { Style, Content, el, div, span, picture, pictures, gradient, fill } from "./kit.js";
 
 export function boxPictures(): void {
-  pictures(
-    "baselineSource",
-    ["auto", "first", "last"],
-    (style) => [
-      div({ background: "#eeeeee" }, [
-        run("A "),
-        el(
-          "span",
-          {
-            display: "inline-block",
-            width: "50px",
-            background: "#ddddff",
-            ...style,
-          },
-          "one two",
-        ),
-        run(" B "),
-        el(
-          "span",
-          {
-            display: "inline-flex",
-            width: "50px",
-            background: "#ffdddd",
-            ...style,
-          },
-          [div({}, "one two")],
-        ),
-      ]),
-    ],
-    false,
-  );
-
   // ---- Boxes -----------------------------------------------------------------------------
 
   pictures(

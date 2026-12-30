@@ -529,7 +529,6 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
             &["trim-end", "space-end", "allow-end"],
         ]),
     ),
-    row("baseline-source", P::BaselineSource, CssInput::Same),
     row("orphans", P::MinimumLinesBeforeBreak, CssInput::Same),
     row("widows", P::MinimumLinesAfterBreak, CssInput::Same),
     row("math-depth", P::MathDepth, CssInput::With(math_depth)),
