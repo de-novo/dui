@@ -662,6 +662,67 @@ fn a_legacy_wrap_property_keeps_the_attribute_until_the_next_write() {
 }
 
 #[test]
+fn scroll_area_axes_serialize_at_the_first_part() {
+    start("<div></div>");
+    let style = get(query("div"), "style").object().expect("style");
+    let check = |writes: &[(&str, &str)], text: &str, read: &str, length: f64| {
+        set(style, "cssText", "".into());
+        for (key, value) in writes {
+            set(style, key, (*value).into());
+        }
+        assert_eq!(get(style, "cssText"), text.into(), "{writes:?}");
+        assert_eq!(get(style, "overflow"), read.into());
+        assert_eq!(get(style, "length"), length.into());
+    };
+    let x = ("overflowX", "scroll");
+    let y = ("overflowY", "hidden");
+    for writes in [
+        vec![("overflow", "scroll hidden")],
+        vec![x, y],
+        vec![y, x],
+        vec![("overflow", "hidden"), x],
+    ] {
+        check(&writes, "overflow: scroll hidden;", "scroll hidden", 2.0);
+    }
+    check(
+        &[x, ("color", "red"), y],
+        "overflow: scroll hidden; color: red;",
+        "scroll hidden",
+        3.0,
+    );
+    let before = dom(|dom| dom.version);
+    set(style, "overflowX", "scroll".into());
+    assert_eq!(dom(|dom| dom.version), before);
+    check(&[x], "overflow-x: scroll;", "", 1.0);
+    check(
+        &[("overflowX", "hidden"), y],
+        "overflow: hidden;",
+        "hidden",
+        2.0,
+    );
+    check(
+        &[
+            ("marginTop", "1px"),
+            ("marginRight", "1px"),
+            ("marginBottom", "1px"),
+            ("marginLeft", "1px"),
+        ],
+        "margin: 1px;",
+        "",
+        4.0,
+    );
+    set(
+        style,
+        "cssText",
+        "overflow-y: hidden !important; overflow-x: scroll".into(),
+    );
+    assert_eq!(
+        get(style, "cssText"),
+        "overflow-y: hidden !important; overflow-x: scroll;".into()
+    );
+}
+
+#[test]
 fn a_style_knows_the_parts_of_a_shorthand() {
     start("<p style='overflow: hidden; margin: -1px; border: 0; padding: 0 4px'></p>");
     let paragraph = query("p");
@@ -691,7 +752,7 @@ fn a_style_knows_the_parts_of_a_shorthand() {
         (get(style, "cssText"), get(style, "margin"))
     };
     let both = |text: &str, margin: &str| (text.into(), margin.into());
-    let longer = both("margin: 1px 2px; margin-top: 4px;", "4px 2px 1px");
+    let longer = both("margin: 4px 2px 1px;", "4px 2px 1px");
     assert_eq!(text(&[("marginTop", "4px")]), longer);
     assert_eq!(get(style, "length"), Value::Number(4.0));
     // An important one is stronger than a later one.

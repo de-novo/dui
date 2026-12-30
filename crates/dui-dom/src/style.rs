@@ -180,8 +180,58 @@ fn important(value: &str) -> (&str, bool) {
         None => (value, false),
     }
 }
+/// Serialize a complete group at its first declaration. Keep logical sides,
+/// pending substitutions and mixed priorities in their original positions.
+fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
+    if !all
+        .iter()
+        .any(|(name, _)| name.starts_with(short) && name != short)
+    {
+        return None;
+    }
+    let parts = longhands(short);
+    let belongs = |name: &str| name == short || parts.contains(&name);
+    let mut indexes = all
+        .iter()
+        .enumerate()
+        .filter(|(_, (name, _))| belongs(name));
+    let (first, (_, (_, priority))) = indexes.next()?;
+    indexes.next()?;
+    for (name, (text, important)) in all {
+        if belongs(name) {
+            if important != priority || text.contains("var(") || text.contains("env(") {
+                return None;
+            }
+        } else if name == "all"
+            || name
+                .strip_prefix(short)
+                .is_some_and(|tail| tail.starts_with("-block") || tail.starts_with("-inline"))
+        {
+            return None;
+        }
+    }
+    let joined = value(all, short).ok()?;
+    if joined.is_empty() || is_dropped(short, &joined) {
+        return None;
+    }
+    let mut out = all[..first].to_vec();
+    out.push((short.to_owned(), (joined, *priority)));
+    out.extend(
+        all[first + 1..]
+            .iter()
+            .filter(|(name, _)| !belongs(name))
+            .cloned(),
+    );
+    Some(out)
+}
+
 pub fn text(all: &[Declaration]) -> String {
-    let all: Vec<_> = all
+    let overflow = combined(all, "overflow");
+    let all = overflow.as_deref().unwrap_or(all);
+    let margin = combined(all, "margin");
+    let all: Vec<_> = margin
+        .as_deref()
+        .unwrap_or(all)
         .iter()
         .map(|(name, (value, important))| {
             format!(
@@ -253,7 +303,13 @@ impl Dom {
                 None => all.push((name.to_owned(), new)),
             }
         }
-        self.set_style(element, text(&all))
+        let serialized = text(&all);
+        // Repeating an axis already supplied by a shorthand also leaves the block alone.
+        // The cssText setter goes directly to set_style and still writes unconditionally.
+        if self.attribute(element, "style").ok().flatten() == Some(serialized.as_str()) {
+            return Ok(());
+        }
+        self.set_style(element, serialized)
     }
     fn set_style(&mut self, owner: u32, text: String) -> Answer<()> {
         if self.rule(owner).is_ok() {
