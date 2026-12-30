@@ -189,3 +189,9 @@ export const cssParseUnicodeRanges = refuse("unicode range of a font");
 export const parseFontDescriptorValue = refuse("descriptor of a font");
 export const parseFontSrcList = refuse("source of a font");
 export const parseFontShorthand = refuse("shorthand of a font");
+
+/** Host only. Public getComputedStyle returns resolved values. */
+export function clientStyle(_view: Window, element: Element): string {
+  const page = current();
+  return page.call("client_style", [page.handle(element)!]) as string;
+}

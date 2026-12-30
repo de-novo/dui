@@ -1177,6 +1177,12 @@ fn a_link_has_a_sheet_once_it_came() {
 fn a_computed_value_without_proof_is_refused() {
     for (css, body, name, why) in [
         (
+            "#a{position:fixed;bottom:0}",
+            "<p id=a>",
+            "top",
+            "it depends on the layout",
+        ),
+        (
             "#a{margin-left:auto}",
             "<p id=a>",
             "margin-left",
@@ -2015,4 +2021,17 @@ fn a_range_keeps_its_text_only_while_reachable() {
     );
     assert_eq!(left(&[range], &[range, id]), [range, id]);
     assert!(left(&[], &[range, id]).is_empty());
+}
+
+#[test]
+fn update_client_sees_auto_edges_before_layout() {
+    start("<script id=a style='position:absolute;display:block'></script>");
+    let element = query("#a");
+    assert_eq!(
+        dom(|d| d.client_style(element)),
+        Ok([
+            "block", "absolute", "auto", "auto", "auto", "auto", "auto", "auto"
+        ]
+        .join("\0"))
+    );
 }

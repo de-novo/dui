@@ -901,6 +901,23 @@ impl Dom {
         let right = self.computed(own, "direction")? == "rtl";
         Ok(side_of(name, right).unwrap_or_default())
     }
+    /// Fields of dui_client_covers before CSSOM replaces auto with used lengths.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub fn client_style(&self, element: u32) -> Answer<String> {
+        let own = Styled {
+            element,
+            pseudo: None,
+        };
+        let fields = [
+            "display", "position", "top", "right", "bottom", "left", "width", "height",
+        ];
+        let values = fields
+            .map(|name| self.computed(&own, name))
+            .into_iter()
+            .collect::<Answer<Vec<_>>>()?;
+        Ok(values.join("\0"))
+    }
+
     /// The value that children inherit.
     fn computed(&self, own: &Styled, name: &str) -> Answer<String> {
         self.rules()?;

@@ -530,6 +530,11 @@ extern "C" fn tell(target: u32) {
     let tell = || events::fire(target, "Event", &text(0)?, false, false, &[]);
     answer(tell().map(Value::from));
 }
+/// Host-only geometry for the development server's update client.
+#[unsafe(no_mangle)]
+extern "C" fn client_style(element: u32) {
+    answer(dom(|dom| dom.client_style(element)).map(Value::from));
+}
 /// Slot 0 contains the linked sheet. Ask the same resource interceptor for its imports.
 #[unsafe(no_mangle)]
 extern "C" fn sheet_imports() {
