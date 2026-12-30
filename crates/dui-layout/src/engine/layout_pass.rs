@@ -20,7 +20,7 @@ use super::{
     fitting_alternative, flex_shares, flexible_rows,
     float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
-    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, math, max_items_per_line, multicol,
+    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, max_items_per_line, multicol,
     optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
