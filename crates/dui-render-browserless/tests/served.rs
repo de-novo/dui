@@ -13,6 +13,10 @@ fn open(page: &str, files: &[File<'_>], project: Option<&Path>) -> (Value, Vec<S
     execute(&Server::new(page, files), project)
 }
 fn execute(server: &Server, project: Option<&Path>) -> (Value, Vec<String>) {
+    let output = attempt(server, project).expect("served worker");
+    (output, server.asked())
+}
+fn attempt(server: &Server, project: Option<&Path>) -> Result<Value, String> {
     let address = server.address;
     let root = tempfile::tempdir().expect("served scratch");
     let html = root.path().join("index.html");
@@ -27,10 +31,10 @@ fn execute(server: &Server, project: Option<&Path>) -> (Value, Vec<String>) {
         state: json!({}),
         ..BrowserlessExecutionJob::default()
     };
-    let result = BrowserlessRenderer::new()
-        .execute_browserless(&job)
-        .expect("served worker");
-    (result.output, server.asked())
+    let result = BrowserlessRenderer::new().execute_browserless(&job);
+    result
+        .map(|result| result.output)
+        .map_err(|error| error.to_string())
 }
 #[path = "served/server.rs"]
 mod server;

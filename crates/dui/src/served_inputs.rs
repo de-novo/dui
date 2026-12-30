@@ -350,7 +350,12 @@ fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
     let server = server_at(&url)?;
     for pause in PAUSES {
         thread::sleep(pause);
-        match loopback::get(server, target, &input.destination) {
+        let answer = if input.is_document() {
+            loopback::get_page(server, target, None)
+        } else {
+            loopback::get(server, target, &input.destination)
+        };
+        match answer {
             Ok(answer) if is_page_in_place(input, &answer) => return Some(None),
             Ok(answer) => return Some(Some(answer.body)),
             Err(loopback::Failure::Refused(_)) => return Some(None),

@@ -359,6 +359,8 @@ pub struct PaintedCard {
     pub unverified: Vec<String>,
     /// The address of the page, when dui made up a value in it.
     pub made_up_address: Option<String>,
+    /// That the server has no page at the address and sent this one in its place.
+    pub not_found: Option<String>,
 }
 
 impl PaintedCard {
@@ -368,7 +370,9 @@ impl PaintedCard {
         let mock = mock.then(|| words.mock_data.to_owned());
         let gaps = self.unverified.len();
         let gaps = (gaps > 0).then(|| format!("{} · {gaps}", words.unverified));
-        let parts: Vec<_> = mock.into_iter().chain(gaps).collect();
+        let not_found = self.not_found.is_some();
+        let not_found = not_found.then(|| words.not_found.to_owned());
+        let parts: Vec<_> = mock.into_iter().chain(not_found).chain(gaps).collect();
         (!parts.is_empty()).then(|| parts.join(" · "))
     }
 }
@@ -380,6 +384,12 @@ fn made_up_address(model: &Value) -> Option<String> {
         .iter()
         .find(|value| value["expression"] == "execution.url")?;
     address["value"].as_str().map(str::to_owned)
+}
+
+fn not_found(model: &Value) -> Option<String> {
+    let notes = model["diagnostics"].as_array()?;
+    let note = notes.iter().find(|note| note["code"] == "page-not-found")?;
+    note["message"].as_str().map(str::to_owned)
 }
 
 #[derive(Clone)]
@@ -535,6 +545,7 @@ pub struct BegunCard {
     chosen: ChosenScreen,
     state: String,
     made_up_address: Option<String>,
+    not_found: Option<String>,
     step: Step,
 }
 
@@ -561,6 +572,7 @@ impl BegunCard {
             chosen: read.chosen,
             state: read.state,
             made_up_address: made_up_address(&model),
+            not_found: not_found(&model),
             step: Step::LayOut(Unfinished::new(model.clone(), env, None, text), model),
         }
     }
@@ -600,6 +612,7 @@ impl BegunCard {
             state: self.state.clone(),
             unverified: self.chosen.notes.iter().cloned().chain(issues).collect(),
             made_up_address: self.made_up_address.clone(),
+            not_found: self.not_found.clone(),
         }
     }
 }
@@ -1111,6 +1124,10 @@ mod tests {
             "value": "/tag/mock",
             "provenance": "mock: dui made up the value in /tag/mock"
         }]);
+        model["diagnostics"] = json!([{
+            "code": "page-not-found",
+            "message": "The server answered with status 404."
+        }]);
         write_run(dir.path(), &model);
         fs::write(
             dir.path().join(DEFAULT_EXPANDED_MODEL_FILE),
@@ -1136,10 +1153,12 @@ mod tests {
             painted.unverified
         );
         assert_eq!(painted.made_up_address.as_deref(), Some("/tag/mock"));
+        let said = painted.not_found.as_deref();
+        assert_eq!(said, Some("The server answered with status 404."));
         let gaps = painted.unverified.len();
         assert_eq!(
             painted.badge(crate::i18n::strings(UiLang::En)),
-            Some(format!("Mock data · Unverified · {gaps}"))
+            Some(format!("Mock data · Not found · Unverified · {gaps}"))
         );
         let wide = card_for_screen(&run, "screen-home", "/", (1440, 920), 1.0, text);
         assert!(matches!(wide, CardModel::Painted(card) if card.card.env.width == 1440.0));

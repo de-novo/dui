@@ -25,7 +25,7 @@ import {
   type LifecyclePlan,
 } from "../scripts/lifecycle.mjs";
 import { page, rules } from "../worker-rules.mts";
-import { followServer } from "./follow.mts";
+import { followServer, hearServer } from "./follow.mts";
 import { bindReplay } from "./replay.mts";
 import { driveRouteProbe, settleDocument, settlingProgress } from "./replay-observations.mts";
 import { signIn } from "./sign-in.mts";
@@ -134,6 +134,7 @@ export async function runDocument(dialog: Parameters<typeof startDocument>[0]) {
   await startDocument(dialog);
   const progress = settlingProgress();
   await settleDocument(progress);
+  if (servedMode && !followMode) await hearServer(progress);
   await signIn(progress);
   await memoryCheckpoint("settled");
   await driveRouteProbe(progress);
