@@ -94,11 +94,14 @@ impl App {
         (report["execution"].clone(), expanded)
     }
 
-    /// What dui keeps for the next execution under this name.
+    /// What dui keeps for the next execution under this name, in the folder of any version.
     pub(crate) fn kept(&self, name: &str) -> Vec<PathBuf> {
-        let folder = self.root().join("home/.dui/cache").join(name).join("v1");
-        let entries = fs::read_dir(folder).into_iter().flatten().flatten();
-        entries.map(|entry| entry.path()).collect()
+        let inside = |folder: PathBuf| {
+            let entries = fs::read_dir(folder).into_iter().flatten().flatten();
+            entries.map(|entry| entry.path())
+        };
+        let versions = inside(self.root().join("home/.dui/cache").join(name));
+        versions.flat_map(inside).collect()
     }
 }
 
