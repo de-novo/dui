@@ -11,6 +11,8 @@ use std::{
 };
 use url::Url;
 
+/// The file of a workspace whose own server is most likely one of those.
+const WORKSPACE: &str = "angular.json";
 /// Where such a server answers for its updates.
 const UPDATES: &str = "/@ng/component";
 /// How long the server has to be silent. Measured: a page asks for its update up to 22 ms after the
@@ -71,7 +73,25 @@ impl Times {
     }
 }
 
+impl Watch {
+    fn of(root: &Path) -> Self {
+        Self {
+            times: Times::since(Instant::now()),
+            files: ProjectFiles::open(root),
+        }
+    }
+}
+
 impl Quiet {
+    /// Expects such a server before the first page of `project` tells: a save can come during the
+    /// first questions. `root` has the sources.
+    pub(super) fn expecting(project: &Path, root: &Path) -> Self {
+        let is_likely = project
+            .ancestors()
+            .any(|folder| folder.join(WORKSPACE).is_file());
+        Self(Mutex::new(is_likely.then(|| Watch::of(root))))
+    }
+
     fn lock(&self) -> MutexGuard<'_, Option<Watch>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -79,10 +99,7 @@ impl Quiet {
     /// Learns from what a page `loaded` whether the server keeps updates. `root` has the sources.
     pub(super) fn learn(&self, loaded: &ServedInputs, root: impl FnOnce() -> Box<Path>) {
         if !self.applies() && keeps_updates(loaded) {
-            let watch = Watch {
-                times: Times::since(Instant::now()),
-                files: ProjectFiles::open(&root()),
-            };
+            let watch = Watch::of(&root());
             self.lock().get_or_insert(watch);
         }
     }

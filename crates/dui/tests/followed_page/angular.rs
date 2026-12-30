@@ -2,7 +2,7 @@
 
 use super::{
     developer_server::{Card, Server, Viewer, is_current, next},
-    routes::{open_with, part, wait_until},
+    routes::{open_beside, part, wait_until},
 };
 use std::{thread, time::Duration};
 
@@ -87,10 +87,14 @@ struct Notes {
 
 impl Notes {
     fn open() -> Self {
+        Self::open_beside(&[])
+    }
+
+    fn open_beside(files: &[(&str, &str)]) -> Self {
         let server = Server::default();
         server.give("/part.js", Some(part("three notes")));
         server.give(&template(0), Some(String::new()));
-        let viewer = open_with(&server, TEMPLATES);
+        let viewer = open_beside(&server, TEMPLATES, files);
         let card = viewer.until_all("the map fills", is_current)["route:/"].clone();
         server.wait_for_the_open_page();
         Self {
@@ -201,4 +205,11 @@ fn another_save_while_the_page_waits_for_silence_starts_the_wait_again() {
     assert!(notes.viewer.picture(&card).contains(&last));
     let soonest = notes.server.soonest_document().expect("a fresh page");
     assert!(soonest >= Duration::from_secs(1), "{soonest:?}");
+}
+
+/// A save can come during the first questions, before any page tells what kind of server it is.
+#[test]
+fn the_files_of_the_project_tell_of_such_a_server_before_the_first_page() {
+    let notes = Notes::open_beside(&[("angular.json", "{}")]);
+    assert_eq!(notes.documents_of_pages(), 0);
 }

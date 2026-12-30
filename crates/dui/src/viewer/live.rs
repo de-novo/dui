@@ -294,14 +294,16 @@ impl LiveServer {
 impl Drawn {
     fn new(common: &Arc<Common>, frame: Frame, source: ScreenSource) -> Self {
         let state = LiveState::new(source.names(), common.next_revision());
+        let session = &source.session;
+        let quiet = Quiet::expecting(session.project(), &session.source_root());
         let inner = Arc::new(Inner {
+            quiet,
             common: Arc::clone(common),
             frame,
             source,
             state: Mutex::new(state),
             changed: Condvar::new(),
             texts: SharedTexts::default(),
-            quiet: Quiet::default(),
         });
         let rest = Cancel::new();
         sources::start(&inner);
