@@ -61,7 +61,8 @@ pub(super) struct OpenDocument<'a> {
     pub(super) options: ExpandOptions,
     pub(super) model_path: &'a Path,
     pub(super) loaded: &'a LoadedFonts,
-    /// The answers of the execution that the opening page repeats; none any more once it is open.
+    /// The answers of the execution that the opening page repeats. They stay over what the server
+    /// says meanwhile and end with [`OpenLayout::report`], when the page settles for the first time.
     pub(super) repeated: Cell<Option<Arc<LiveReplies>>>,
     /// The server said something since the opening began, so the page may be another one.
     pub(super) has_heard: bool,
