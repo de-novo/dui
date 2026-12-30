@@ -83,12 +83,20 @@ fn widths(shown: &str) -> Option<[u32; 3]> {
 
 /// What a word during the opening led to.
 struct Spoken {
+    /// The last one is 114 only in the font of the page.
     first: [u32; 3],
     last: [u32; 3],
 }
 
 /// Opens the page, makes the change and says `word` while it opens to stay open.
 fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
+    let spoken = spoken_over(true, word, change);
+    assert_eq!(spoken.first, [200, 60, 114]);
+    spoken
+}
+
+/// The same, where the project can have no file for the picture.
+fn spoken_over(has_file: bool, word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
     let server = Server::default();
     let (drawing, sheet) = (drawing(60), sheet(200));
     server.give("/", Some(PAGE.to_owned()));
@@ -102,12 +110,14 @@ fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
         font("fixtures/page-fonts/fonts/DuiTestSans-Regular.ttf"),
     );
     server.set_gate(Some(GATE));
-    let files = [
+    let mut files = vec![
         ("index.html", PAGE),
         ("main.js", SCRIPT),
-        ("site.css", &sheet),
-        ("shelf.svg", &drawing),
+        ("site.css", sheet.as_str()),
     ];
+    if has_file {
+        files.push(("shelf.svg", drawing.as_str()));
+    }
     let viewer = Viewer::over(&server, &files);
     let started = Instant::now();
     let mut passed = 0;
@@ -127,8 +137,6 @@ fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
         }
         thread::sleep(Duration::from_millis(20));
     };
-    // The last one is 114 only in the font of the page.
-    assert_eq!(first, [200, 60, 114]);
     wait_until("the page that stays open waits", || {
         server.arrived() > passed
     });
@@ -172,4 +180,14 @@ fn a_saved_font_gives_the_new_sizes() {
     assert_eq!(last[..2], first[..2]);
     // Every letter of that font is 24 wide.
     assert_eq!(last[2], 120);
+}
+
+/// No layout of a running page knows the size of a picture that only the server has.
+#[test]
+fn another_picture_that_is_no_file_of_the_project_gives_the_new_sizes() {
+    let Spoken { first, last } = spoken_over(false, "picture", |server, _| {
+        server.give(PICTURE, Some(drawing(90)));
+    });
+    assert_eq!(first, [200, 60, 114]);
+    assert_eq!(last, [200, 90, 114]);
 }
