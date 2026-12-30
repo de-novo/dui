@@ -279,8 +279,11 @@ fn search(
             };
             metrics.record(&next);
             if let Some(reason) = &next.failure {
-                // A failed run has no record of what it read, so only its reason can tell.
-                let is_stale = reason.starts_with("exploration-stale")
+                let served = &next.served;
+                let is_stale = revision.contradicts(&served.inputs)
+                    || refresh.as_deref_mut().is_some_and(|session| {
+                        session.is_new_change(&served.changed) || session.misses(&served.inputs)
+                    })
                     || ((follow || request.options.served)
                         && browserless_expand::build_changed(reason));
                 return if is_stale {
@@ -362,6 +365,7 @@ fn search(
             json!(exploration.unvisited.len() + skipped.iter().filter(|s| !s.attempted).count());
     }
     if let Some(session) = refresh {
+        session.note_published(&revision, !exploration.failed.is_empty());
         summary["refresh"] = json!({"reusedPaths":reused,"executedPaths":exploration.attempts-reused,"revision":graph["revision"]});
         if remaining.is_some() {
             session.remember(&graph, clock, exploration);
