@@ -241,3 +241,30 @@ first.onclose = () => connect('/second', 1000);";
     }
     viewer.until_all("all are at rest", is_current);
 }
+
+/// The page keeps trying, and no server says anything of that. A failed card beside it stays as it is.
+#[test]
+fn a_connection_that_never_opens_makes_dui_ask_for_nothing() {
+    const REFUSED: &str = "/d";
+    const CONNECTS: &str = "const connect = () => {
+  new WebSocket(`ws://${location.host}/feed`).onclose = () => setTimeout(connect, 1000);
+};
+connect();";
+    let server = Server::default();
+    let page = format!("{}\n{CONNECTS}", part("three notes"));
+    server.give("/part.js", Some(page));
+    server.hold(&[REFUSED]);
+    let listens = "new EventSource('/events').onmessage = () => {};\nimport('/part.js');";
+    let viewer = open_with(&server, listens);
+    server.give(REFUSED, None);
+    server.release(REFUSED);
+    viewer.until_all("all end", |card| card.condition != "loading");
+    let others = || all_questions(&server) - server.questions("/feed");
+    let rests = || {
+        let (before, tries) = (others(), server.questions("/feed"));
+        wait_until("it tries again", || server.questions("/feed") >= tries + 3);
+        others() == before
+    };
+    assert!((0..4).any(|_| rests()), "dui asks for more after each try");
+    assert!(rests(), "it stays like that");
+}

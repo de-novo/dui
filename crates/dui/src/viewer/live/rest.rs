@@ -527,6 +527,20 @@ mod tests {
         }
     }
 
+    /// Such a page tries again for ever.
+    #[test]
+    fn a_page_that_cannot_connect_gives_nothing_another_turn() {
+        let mut state = at_rest();
+        let before = state.last_news;
+        for end in [LiveState::server_spoke, LiveState::server_repeated] {
+            state.server_heard(Words::Nothing, false);
+            end(&mut state);
+            let asked = until_rest(&mut state, Some("broken"), |_| {});
+            assert_eq!(asked, Asked::default());
+            assert_eq!(state.last_news, before);
+        }
+    }
+
     #[test]
     fn what_the_server_repeats_holds_no_screen_back() {
         let mut state = LiveState::new(vec!["shown".to_owned()], 1);

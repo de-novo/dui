@@ -30,6 +30,8 @@ pub(super) struct Turns {
     is_unclear: bool,
     /// Whether the server had said all of it before.
     is_repeated: bool,
+    /// Whether no server said anything: the page only learned that it cannot connect.
+    is_nothing: bool,
     /// Whether it is only an answer to dui's own questions.
     is_own: bool,
     /// When the last echo came that is no such answer.
@@ -59,7 +61,9 @@ impl Turns {
         is_repeated: bool,
         dui_asks: bool,
     ) {
-        let is_first = self.taking_in.is_none();
+        // What follows nothing is the first word.
+        let is_first = self.taking_in.is_none() || self.is_nothing;
+        self.is_nothing = false;
         self.is_repeated = is_repeated && (self.is_repeated || is_first);
         let is_own = is_repeated && dui_asks && self.sees_saves;
         self.is_own = is_own && (self.is_own || is_first);
@@ -72,6 +76,22 @@ impl Turns {
         }
         self.taking_in = Some(now);
         self.is_unclear = can_be_echo;
+    }
+
+    /// The shown page learned that it cannot connect, and takes that in. No other screen changes for
+    /// that, however often the page tries.
+    pub(super) fn hear_nothing(&mut self, now: Instant) {
+        if self.taking_in.is_none() {
+            self.is_nothing = true;
+            self.is_repeated = true;
+            self.is_unclear = false;
+            self.is_own = false;
+        }
+        self.taking_in = Some(now);
+    }
+
+    pub(super) fn hears_nothing(&self) -> bool {
+        self.taking_in.is_some() && self.is_nothing
     }
 
     /// Whether the shown page takes in something that can be an echo, and can be news as well.
@@ -317,6 +337,30 @@ mod tests {
             assert!(turns.news() > 0);
             turns.begin_look();
             assert!(!turns.is_confirming);
+        }
+    }
+
+    #[test]
+    fn a_page_that_cannot_connect_asks_for_nothing() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        turns.hear_nothing(start);
+        assert!(turns.hears_nothing());
+        assert!(turns.takes_in(start));
+        turns.rest();
+        assert_eq!(turns.due(start + ECHO_WAIT * 100), None);
+        assert_eq!(turns.news(), 0);
+        // A word beside it counts, whichever comes first.
+        for is_first in [true, false] {
+            let mut turns = Turns::default();
+            if is_first {
+                turns.hear_nothing(start);
+            }
+            turns.hear(start, false, false, false);
+            turns.hear_nothing(start);
+            assert!(!turns.hears_nothing());
+            assert!(!turns.hears_only_repeats());
+            assert!(turns.asked().is_some());
         }
     }
 }

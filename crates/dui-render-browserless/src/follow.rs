@@ -359,8 +359,7 @@ impl Said {
             Fact::Listens => self.listens = Some(revision),
             Fact::Heard(words) => {
                 // Two batches without a result between them say something new when one does.
-                let is_new = [self.heard, Some(words)].contains(&Some(Words::New));
-                self.heard = Some(if is_new { Words::New } else { Words::Repeated });
+                self.heard = self.heard.max(Some(words));
             }
             Fact::Settled { .. }
             | Fact::Broken { .. }
@@ -419,7 +418,7 @@ impl Fact {
                 }
                 None
             }
-            "heard" => Some(Self::Heard(queue.arrived())),
+            "heard" => Some(Self::Heard(queue.arrived(fact["refused"] == true))),
             "listens" => Some(Self::Listens),
             "unchanged" => Some(Self::Unchanged),
             // The worker waits until the server is back, and asks for a reload then.
@@ -926,12 +925,28 @@ mod tests {
         said.add(Notice::Worker(Fact::Unchanged, queue.batch()));
         let mut hear = |word: &str| {
             queue.said(word);
-            said.add(Notice::Worker(Fact::Heard(queue.arrived()), queue.batch()));
+            said.add(Notice::Worker(
+                Fact::Heard(queue.arrived(false)),
+                queue.batch(),
+            ));
             said.heard
         };
         assert_eq!(hear("error"), Some(Words::Repeated));
         assert_eq!(hear("error"), Some(Words::Repeated));
         assert_eq!(hear("saved"), Some(Words::New));
+    }
+
+    #[test]
+    fn a_connection_that_is_refused_is_no_word_of_the_server() {
+        let queue = FollowQueue::default();
+        let read = |line| match Fact::read(line, Path::new("/"), &queue) {
+            Some(Fact::Heard(words)) => Some(words),
+            _ => None,
+        };
+        let refused = r#"{"follow":"heard","refused":true}"#;
+        assert_eq!(read(refused), Some(Words::Nothing));
+        queue.said("saved");
+        assert_eq!(read(refused), Some(Words::New), "a word came as well");
     }
 
     #[test]

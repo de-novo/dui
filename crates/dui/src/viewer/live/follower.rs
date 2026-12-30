@@ -261,6 +261,9 @@ impl<'a> Follower<'a> {
                 true
             }
             PageStep::Heard(words) => {
+                if words == Words::Nothing {
+                    return self.change(|state| state.server_heard(words, false));
+                }
                 self.hears |= words == Words::New;
                 let said = self.words.as_ref().and_then(FollowRevision::last_word);
                 let said = said.unwrap_or_else(Instant::now);

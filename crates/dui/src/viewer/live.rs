@@ -429,6 +429,10 @@ impl LiveState {
     /// means for the other screens is looked at after that.
     fn server_heard(&mut self, words: Words, dui_asks: bool) {
         let now = Instant::now();
+        if words == Words::Nothing {
+            self.turns.hear_nothing(now);
+            return;
+        }
         let is_repeated = words == Words::Repeated;
         let can_be_echo = is_repeated || self.screens.can_echo();
         self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
@@ -441,6 +445,10 @@ impl LiveState {
         let now = Instant::now();
         self.screens.set_computing(None, self.revision);
         let is_echo = self.screens.take_echo();
+        if self.turns.hears_nothing() {
+            self.turns.rest();
+            return;
+        }
         if is_echo {
             self.turns.end_echo(now);
         } else {
@@ -455,6 +463,10 @@ impl LiveState {
     fn server_repeated(&mut self) {
         let now = Instant::now();
         self.screens.set_computing(None, self.revision);
+        if self.turns.hears_nothing() {
+            self.turns.rest();
+            return;
+        }
         self.turns.end_echo(now);
         self.take_as_word(now, false);
     }
