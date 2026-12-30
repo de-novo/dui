@@ -79,7 +79,7 @@ impl Dom {
         Ok(true)
     }
     /// The last open popover around this one or around the button that opens it.
-    fn below(&self, id: u32, source: Option<u32>) -> Option<u32> {
+    fn anchor(&self, id: u32, source: Option<u32>) -> Option<u32> {
         let inside = |node: u32, own: u32| {
             successors(self.around(node), |id| self.around(*id)).any(|id| id == own)
         };
@@ -134,7 +134,7 @@ fn show(id: u32, source: Option<u32>) -> Answer<()> {
         return Ok(());
     }
     if auto == Some(true) {
-        let below = dom(|dom| dom.below(id, source));
+        let below = dom(|dom| dom.anchor(id, source));
         for other in dom(|dom| dom.over(below)) {
             hide(other, false, true)?;
         }
