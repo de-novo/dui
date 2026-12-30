@@ -595,6 +595,11 @@ fn a_length_of_zero_gets_its_unit() {
         ("borderRadius", "0 / 0 1px", "0px / 0px 1px"),
         ("clip", "rect(0 0 0 0)", "rect(0px, 0px, 0px, 0px)"),
         ("clip", "rect(0,1px,auto,0)", "rect(0px, 1px, auto, 0px)"),
+        (
+            "clip",
+            "rect(calc(1px + 2px) 0 0 0)",
+            "rect(calc(1px + 2px) 0 0 0)",
+        ),
         ("width", "calc(0 * 1px)", "calc(0 * 1px)"),
         ("lineHeight", "0", "0"),
     ] {

@@ -50,8 +50,8 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
-        // The four lengths of a rectangle can come without commas.
-        "clip" => lengths(value, 1)
+        // The four lengths of a rectangle can come without commas. A calculation in it stays as given.
+        "clip" if value.matches('(').count() == 1 => lengths(value, 1)
             .split([' ', ','])
             .filter(|length| !length.is_empty())
             .collect::<Vec<_>>()
