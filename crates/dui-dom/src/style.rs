@@ -48,6 +48,8 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
+        "font-family" => dui_css::value::font_family_parts(value)
+            .map_or_else(|| value.into(), |families| families.join(", ")),
         "aspect-ratio" => ratio(value).unwrap_or_else(|| value.into()),
         "color" | "background" | "background-color" if value.starts_with('#') => {
             if let Some(StyleValue::Color { value: hex, .. }) = dui_css::value::color(value)
@@ -327,9 +329,10 @@ fn important(value: &str) -> (&str, bool) {
 /// Serialize a complete group at its first declaration. Keep logical sides,
 /// pending substitutions and mixed priorities in their original positions.
 fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
+    let prefix = short.strip_suffix("-flow").unwrap_or(short);
     if !all
         .iter()
-        .any(|(name, _)| name.starts_with(short) && name != short)
+        .any(|(name, _)| name.starts_with(prefix) && name != short)
     {
         return None;
     }
@@ -370,6 +373,10 @@ fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
 }
 
 pub fn text(all: &[Declaration]) -> String {
+    let flex = combined(all, "flex");
+    let all = flex.as_deref().unwrap_or(all);
+    let flow = combined(all, "flex-flow");
+    let all = flow.as_deref().unwrap_or(all);
     let overflow = combined(all, "overflow");
     let all = overflow.as_deref().unwrap_or(all);
     let margin = combined(all, "margin");
@@ -650,6 +657,12 @@ fn value(all: &[Declaration], name: &str) -> Answer<String> {
     }
     if values.iter().any(String::is_empty) {
         return Ok(String::new());
+    }
+    if matches!(name, "flex" | "flex-flow") {
+        if name == "flex-flow" && values[1] == "nowrap" {
+            values.pop();
+        }
+        return Ok(values.join(" "));
     }
     if !PAIRS.contains(&name) && !SIDES.contains(&name) {
         return missing(&format!("style.{name} from its parts"));
@@ -986,4 +999,22 @@ fn calendar_ratios_keep_both_terms() {
     ] {
         assert_eq!(written("aspect-ratio", input), expected);
     }
+}
+
+#[test]
+fn mail_groups_flex_parts_with_the_same_priority() {
+    assert_eq!(
+        text(&parse(
+            "flex-basis:auto;flex-grow:0;flex-shrink:0;flex-direction:row;flex-wrap:nowrap"
+        )),
+        "flex: 0 0 auto; flex-flow: row;"
+    );
+    assert_eq!(
+        text(&parse("flex-direction:row!important;flex-wrap:nowrap")),
+        "flex-direction: row !important; flex-wrap: nowrap;"
+    );
+    assert_eq!(
+        written("font-family", r#"system-ui,"A,B",Roboto"#),
+        r#"system-ui, "A,B", Roboto"#
+    );
 }

@@ -1130,3 +1130,27 @@ fn a_tooltip_arrow_uses_the_visible_tooltip_box() {
         "true,true,true"
     );
 }
+
+#[test]
+fn mail_and_the_error_page_serialize_flex_and_font_names() {
+    let result = page(
+        r#"
+        const root = document.getElementById("root");
+        const s = root.style;
+        s.flexBasis = "auto";
+        s.flexGrow = "0";
+        s.flexShrink = "0";
+        s.flexDirection = "row";
+        s.flexWrap = "nowrap";
+        const mail = root.getAttribute("style");
+        s.cssText = 'font-family:system-ui,"Segoe UI",Roboto';
+        root.textContent = mail + "/" + s.cssText;
+    "#,
+        json!({}),
+    )
+    .expect("inline style");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        r#"flex: 0 0 auto; flex-flow: row;/font-family: system-ui, "Segoe UI", Roboto;"#
+    );
+}
