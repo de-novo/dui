@@ -2,7 +2,9 @@
 //!
 //! A box is laid out for its smallest, its preferred and its used width, and again when its
 //! containing block gets its size. Each of these layouts asks the same of the boxes inside it,
-//! so without this the work would grow with the power of the nesting depth.
+//! so without this the work would grow with the power of the nesting depth. An outermost box is
+//! laid out a fixed number of times, so its own layouts are not kept, and those of the boxes
+//! inside it are dropped with it.
 
 use crate::{
     engine::{
@@ -17,31 +19,47 @@ use std::{cell::RefCell, collections::BTreeMap};
 /// Everything an independent layout depends on, besides the text measurer.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Request {
-    pub(super) element: sm::Element,
-    pub(super) inherited: ComputedStyle,
-    pub(super) env: LayoutEnvironment,
-    pub(super) overrides: Vec<(sm::StyleProperty, sm::StyleValue)>,
+    // The short facts come first, because the comparison ends at the first difference.
     pub(super) width_space: RootWidthSpace,
     /// `None` when the layout does not depend on it: see [`follows_basis`].
     pub(super) width_basis: Option<f64>,
+    pub(super) overrides: Vec<(sm::StyleProperty, sm::StyleValue)>,
+    pub(super) env: LayoutEnvironment,
+    pub(super) inherited: ComputedStyle,
+    pub(super) element: sm::Element,
 }
 
 type Outcome = Result<Layout, LayoutError>;
 
 /// The layouts by the model id of their root. They share one text measurer.
 #[derive(Default)]
-pub(in crate::engine) struct KnownLayouts(RefCell<BTreeMap<String, Vec<(Request, Outcome)>>>);
+pub(in crate::engine) struct KnownLayouts {
+    made: RefCell<BTreeMap<String, Vec<(Request, Outcome)>>>,
+    inside_a_box: bool,
+}
 
 impl KnownLayouts {
+    /// For the boxes inside one outermost box.
+    pub(super) fn inside_a_box() -> Self {
+        Self {
+            inside_a_box: true,
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn is_inside_a_box(&self) -> bool {
+        self.inside_a_box
+    }
+
     pub(super) fn get(&self, request: Request, lay_out: impl FnOnce() -> Outcome) -> Outcome {
         let id = request.element.id.clone();
-        let known = self.0.borrow().get(&id).and_then(|layouts| {
+        let known = self.made.borrow().get(&id).and_then(|layouts| {
             let (_, outcome) = layouts.iter().find(|(made, _)| *made == request)?;
             Some(outcome.clone())
         });
         known.unwrap_or_else(|| {
             let outcome = lay_out();
-            let mut layouts = self.0.borrow_mut();
+            let mut layouts = self.made.borrow_mut();
             let made = layouts.entry(id).or_default();
             made.push((request, outcome.clone()));
             outcome

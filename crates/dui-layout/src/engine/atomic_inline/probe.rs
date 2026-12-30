@@ -243,7 +243,10 @@ struct Probe<'a> {
     vertical_sizes: Overrides,
     /// The horizontal space of the padding and borders.
     extras: f64,
+    /// The layouts of the boxes inside this one.
     known: &'a KnownLayouts,
+    /// Whether no other atomic inline box is around this one.
+    outermost: bool,
 }
 
 impl VerticalSizes {
@@ -349,27 +352,11 @@ impl Probe<'_> {
             ..
         } = self.input;
         let mut overrides = self.vertical_sizes.clone();
-        // A width of the contents, or one in pixels, is all this layout needs to know.
-        let own_width = width_space != RootWidthSpace::Definite
-            || width
-                .as_ref()
-                .or_else(|| style.values.get(&sm::StyleProperty::Width))
-                .is_some_and(|width| matches!(width, sm::StyleValue::Length { .. }));
         overrides.extend(width.map(|width| (sm::StyleProperty::Width, width)));
-        let request = Request {
-            element: element.clone(),
-            inherited: inherited.clone(),
-            env,
-            overrides: overrides.clone(),
-            width_space,
-            width_basis: self
-                .width_basis
-                .filter(|_| !own_width || follows_basis(style)),
-        };
         let zoom = positive_zoom(env.zoom);
         let local_zoom = local_zoom_factor(&style.values).0;
         let inherited_zoom = positive_zoom(zoom / positive_zoom(local_zoom));
-        self.known.get(request, || {
+        let mut lay_out = |overrides| {
             crate::turns::finish(layout_impl(
                 &inline_subtree_model(element.clone(), overrides),
                 &inline_subtree_input(env, inherited_zoom),
@@ -391,7 +378,28 @@ impl Probe<'_> {
                     known: Some(self.known),
                 },
             ))
-        })
+        };
+        if self.outermost {
+            return lay_out(overrides);
+        }
+        // A width of the contents, or one in pixels, is all this layout needs to know.
+        let own_width = width_space != RootWidthSpace::Definite
+            || (overrides.iter())
+                .find(|(property, _)| *property == sm::StyleProperty::Width)
+                .map(|(_, width)| width)
+                .or_else(|| style.values.get(&sm::StyleProperty::Width))
+                .is_some_and(|width| matches!(width, sm::StyleValue::Length { .. }));
+        let request = Request {
+            element: element.clone(),
+            inherited: inherited.clone(),
+            env,
+            overrides: overrides.clone(),
+            width_space,
+            width_basis: self
+                .width_basis
+                .filter(|_| !own_width || follows_basis(style)),
+        };
+        self.known.get(request, || lay_out(overrides))
     }
 
     fn auto_width(&self) -> bool {
@@ -493,13 +501,16 @@ pub(in crate::engine) fn inline_atomic_subtree_probe(
     let (start, end, _, _) =
         inline_box_extras_with_percent_basis(style, env, font_size, percent_base);
     let vertical_sizes = VerticalSizes::of(&input, font_size, outer_height_basis);
+    let outermost = !known.is_inside_a_box();
+    let inside = KnownLayouts::inside_a_box();
     let probe = Probe {
         input,
         font_size,
         width_basis,
         vertical_sizes: vertical_sizes.overrides,
         extras: start + end,
-        known,
+        known: if outermost { &inside } else { known },
+        outermost,
     };
     let mut intrinsic_width_unproven = false;
     let auto_width = probe.auto_width();
