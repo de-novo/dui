@@ -1,6 +1,6 @@
 //! Interfaces of the page (Web IDL §3.7). A `Proxy` hands `this` and `new.target` to Rust, and the
 //! page reads "[native code]" as the source of its functions, as it does in a browser.
-use crate::{Output, call, construct, function, get, host};
+use crate::{Output, construct, fixed, function, get, host};
 use js_sys::{Array, Function, JsString, Object, Proxy, Reflect};
 use std::cell::{Cell, OnceCell, RefCell};
 use wasm_bindgen::prelude::*;
@@ -161,23 +161,26 @@ fn range_error(message: &str) -> JsValue {
         construct(&page.range_error, &[message.into()])
     }))
 }
-pub fn fire(target: &JsValue, name: &str) -> Output<()> {
-    let event = classes(|page| construct(&page.event, &[name.into()]))?;
-    call(target, "dispatchEvent", &[event]).map(drop)
+pub fn fire(target: &JsValue, name: &'static str) -> Output<()> {
+    let event = classes(|page| construct(&page.event, &[fixed(name)]))?;
+    target.unchecked_ref::<Target>().dispatch(&event).map(drop)
 }
 /// Fires a progress event (XMLHttpRequest §3.9). A total of zero means that the length is unknown.
-pub fn fire_progress(target: &JsValue, name: &str, loaded: f64, total: f64) -> Output<()> {
+pub fn fire_progress(target: &JsValue, name: &'static str, loaded: f64, total: f64) -> Output<()> {
     let facts = crate::object(&[
         ("lengthComputable", (total != 0.0).into()),
         ("loaded", loaded.into()),
         ("total", total.into()),
     ])?;
-    let event = classes(|page| construct(&page.progress, &[name.into(), facts.into()]))?;
-    call(target, "dispatchEvent", &[event]).map(drop)
+    let event = classes(|page| construct(&page.progress, &[fixed(name), facts.into()]))?;
+    target.unchecked_ref::<Target>().dispatch(&event).map(drop)
 }
 
 #[wasm_bindgen]
 extern "C" {
+    type Target;
+    #[wasm_bindgen(method, js_name = dispatchEvent, catch)]
+    fn dispatch(this: &Target, event: &JsValue) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_name = queueMicrotask)]
     fn queue_microtask(task: &JsValue);
 }
@@ -225,7 +228,8 @@ pub fn method(name: &str, length: u32, run: impl Fn(Call) -> Output + 'static) -
     shown(&classes(|page| page.plain.clone()), name, length, &handler)
 }
 
-/// An interface that inherits from another one.
+/// An interface that inherits from another one. `base` is the class that makes the objects: the
+/// interfaces in between add nothing to them.
 pub struct Interface {
     pub class: Function,
     pub prototype: JsValue,
@@ -235,9 +239,10 @@ impl Interface {
     pub fn new(
         name: &str,
         parent: &Function,
+        base: &Function,
         run: impl Fn(&JsValue) -> Output<()> + 'static,
     ) -> Output<Self> {
-        let made = parent.clone();
+        let made = base.clone();
         let construct = trap(move |_args, new_target| {
             let none = Array::new();
             let object =

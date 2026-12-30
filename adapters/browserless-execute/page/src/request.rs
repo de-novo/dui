@@ -47,12 +47,12 @@ pub fn install() -> Output<()> {
     interface::bind_classes()?;
     let window = host::window();
     let events = function(&window, "EventTarget")?;
-    let target = Interface::new("XMLHttpRequestEventTarget", &events, |_| Ok(()))?;
+    let target = Interface::new("XMLHttpRequestEventTarget", &events, &events, |_| Ok(()))?;
     handler_attributes(&target, &EVENTS)?;
 
     let creating = Rc::new(Cell::new(false));
     let allowed = creating.clone();
-    let upload = Interface::new("XMLHttpRequestUpload", &target.class, move |_| {
+    let upload = Interface::new("XMLHttpRequestUpload", &target.class, &events, move |_| {
         if allowed.get() {
             Ok(())
         } else {
@@ -60,13 +60,16 @@ pub fn install() -> Output<()> {
         }
     })?;
 
-    let requests = Rc::new(Requests::new());
-    let (known, uploads) = (requests.clone(), upload.class.clone());
-    let request = Interface::new("XMLHttpRequest", &target.class, move |object| {
+    let uploads = upload.class.clone();
+    let requests = Rc::new(Requests::new(move || {
         creating.set(true);
         let upload = construct(&uploads, &[]);
         creating.set(false);
-        known.add(object, &upload?);
+        upload
+    }));
+    let known = requests.clone();
+    let request = Interface::new("XMLHttpRequest", &target.class, &events, move |object| {
+        known.add(object);
         Ok(())
     })?;
     members(&request, &requests)?;
@@ -114,7 +117,7 @@ fn members(request: &Interface, requests: &Rc<Requests>) -> Output<()> {
     request.method("getAllResponseHeaders", 0, on(Handle::response_headers))?;
     request.method("overrideMimeType", 1, on(Handle::override_mime_type))?;
     request.getter("readyState", on(|it, _| Ok(it.state.state.get().into())))?;
-    request.getter("upload", on(|it, _| Ok(it.upload())))?;
+    request.getter("upload", on(|it, _| it.requests.upload(&it.this)))?;
     request.getter(
         "status",
         on(|it, _| Ok(it.parts(|parts| parts.status.clone(), 0.into()))),
@@ -147,8 +150,11 @@ fn members(request: &Interface, requests: &Rc<Requests>) -> Output<()> {
 const DONE_WITH_IT: Output = Ok(JsValue::UNDEFINED);
 
 impl Handle {
-    fn upload(&self) -> JsValue {
-        self.requests.upload(&self.this)
+    fn fire_upload(&self, name: &'static str, loaded: f64, total: f64) -> Output<()> {
+        match self.requests.known_upload(&self.this) {
+            Some(upload) => fire_progress(&upload, name, loaded, total),
+            None => Ok(()),
+        }
     }
     fn parts(&self, read: impl FnOnce(&Parts) -> JsValue, none: JsValue) -> JsValue {
         match self.state.received.borrow().as_ref() {
@@ -224,7 +230,9 @@ impl Handle {
 
     fn send(&self, page: &Call) -> Output {
         let opening = self.check_unsent()?;
-        let (method, url) = self.state.address();
+        let Some((method, url)) = self.state.address.borrow().clone() else {
+            return DONE_WITH_IT;
+        };
         let body = page.arg(0);
         let bodiless = method == "GET" || method == "HEAD" || body.is_undefined();
         let body = if bodiless { JsValue::NULL } else { body };
@@ -253,7 +261,7 @@ impl Handle {
         self.state.uploaded.set(uploaded);
         fire_progress(&self.this, "loadstart", 0.0, 0.0)?;
         if let Some(bytes) = self.state.uploaded.get() {
-            fire_progress(&self.upload(), "loadstart", 0.0, bytes)?;
+            self.fire_upload("loadstart", 0.0, bytes)?;
         }
         // A handler of these events may have aborted the request, or opened another one.
         if !self.state.is_sending(opening) {
@@ -428,7 +436,7 @@ impl Handle {
     fn receive(&self, received: answer::Received, opening: u32) -> Output<()> {
         if let Some(bytes) = self.state.uploaded.take() {
             for name in ["progress", "load", "loadend"] {
-                fire_progress(&self.upload(), name, bytes, bytes)?;
+                self.fire_upload(name, bytes, bytes)?;
             }
         }
         let filled = received.parts.length() > 0.0;
@@ -468,7 +476,7 @@ impl Handle {
         fire_progress(&self.this, "loadend", loaded, total)
     }
     /// The request error steps. A synchronous request fires no event.
-    fn fail(&self, event: Option<&str>) -> Output<()> {
+    fn fail(&self, event: Option<&'static str>) -> Output<()> {
         self.state.sent.set(false);
         self.forget_response();
         let Some(event) = event else {
@@ -477,8 +485,8 @@ impl Handle {
         };
         self.enter(DONE)?;
         if self.state.uploaded.take().is_some() {
-            fire_progress(&self.upload(), event, 0.0, 0.0)?;
-            fire_progress(&self.upload(), "loadend", 0.0, 0.0)?;
+            self.fire_upload(event, 0.0, 0.0)?;
+            self.fire_upload("loadend", 0.0, 0.0)?;
         }
         fire_progress(&self.this, event, 0.0, 0.0)?;
         fire_progress(&self.this, "loadend", 0.0, 0.0)

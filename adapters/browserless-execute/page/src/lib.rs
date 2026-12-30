@@ -11,28 +11,32 @@ mod request;
 mod text;
 
 use js_sys::{Array, Function, Object, Reflect};
-use wasm_bindgen::prelude::*;
+use wasm_bindgen::{intern, prelude::*};
 
 type Output<T = JsValue> = Result<T, JsValue>;
 
-fn get(object: &JsValue, key: &str) -> Output {
-    Reflect::get(object, &key.into())
+/// A fixed text. The engine keeps it after the first use, so that it crosses as a reference.
+fn fixed(text: &'static str) -> JsValue {
+    JsValue::from_str(intern(text))
 }
-fn function(object: &JsValue, key: &str) -> Output<Function> {
+fn get(object: &JsValue, key: &'static str) -> Output {
+    Reflect::get(object, &fixed(key))
+}
+fn function(object: &JsValue, key: &'static str) -> Output<Function> {
     get(object, key)?.dyn_into()
 }
-fn call(object: &JsValue, key: &str, args: &[JsValue]) -> Output {
+fn call(object: &JsValue, key: &'static str, args: &[JsValue]) -> Output {
     function(object, key)?.apply(object, &args.iter().collect())
 }
 fn construct(class: &Function, args: &[JsValue]) -> Output {
     Reflect::construct(class, &args.iter().collect::<Array>())
 }
 /// A plain object, without the fields that are undefined.
-fn object(fields: &[(&str, JsValue)]) -> Output<Object> {
+fn object(fields: &[(&'static str, JsValue)]) -> Output<Object> {
     let object = Object::new();
     for (name, value) in fields {
         if !value.is_undefined() {
-            Reflect::set(&object, &(*name).into(), value)?;
+            Reflect::set(&object, &fixed(name), value)?;
         }
     }
     Ok(object)

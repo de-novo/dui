@@ -199,7 +199,7 @@ fn success(body: Uint8Array, content_type: JsValue, url: JsValue) -> Output<Answ
 }
 
 /// A record of the request, with its address and type first.
-fn record(url: &JsString, fields: &[(&str, JsValue)]) -> Output<Object> {
+fn record(url: &JsString, fields: &[(&'static str, JsValue)]) -> Output<Object> {
     let mut all = vec![("url", url.into()), ("type", TYPE.into())];
     all.extend_from_slice(fields);
     object(&all)
