@@ -218,3 +218,23 @@ fn the_styles_of_a_tree_stay_in_it() {
     assert_eq!(style(light, "color"), "rgb(0, 255, 0)");
     assert_eq!(style(light, "opacity"), "1");
 }
+
+#[test]
+fn an_animation_is_found_in_the_trees_that_it_can_name() {
+    start(r#"<style>@keyframes page { to { top: 1px } }</style><div id="host"></div>"#);
+    let host = find("#host");
+    let root = attach(
+        host,
+        OPEN,
+        "<style>@keyframes own { to { opacity: 0 } }
+            :host { animation: own 1s } p { animation: page 1s }</style><p></p>",
+    );
+    for (id, name, animation) in [(host, "opacity", "own"), (inside(root, "p"), "top", "page")] {
+        let given = [Value::Object(id), Value::Undefined];
+        let style = call(WINDOW, "getComputedStyle", &given).expect("a style");
+        let style = style.object().expect("a style");
+        let error = call(style, "getPropertyValue", &[name.into()]);
+        let why = format!("the Rust DOM has no computed {name} (the animation {animation})");
+        assert_eq!(error, Err(why));
+    }
+}
