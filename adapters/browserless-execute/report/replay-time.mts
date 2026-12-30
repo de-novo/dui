@@ -272,14 +272,7 @@ function addText(batch: TextBatch, text: string) {
 
 export function textRectangle(element: Element, key: string, text: string) {
   const previous = layoutMeasurements.probeTexts ?? [];
-  if (
-    !rules.dui_glyph_live(
-      liveResizeEnabled,
-      text.length,
-      capturingReadTime,
-      hasElementScroll,
-    )
-  )
+  if (!rules.dui_glyph_live(liveResizeEnabled, text.length, capturingReadTime, hasElementScroll))
     return null;
   putUnits(text);
   if (!rules.dui_glyph_valid() || !element.isConnected || element.ownerDocument !== window.document)

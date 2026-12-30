@@ -245,8 +245,8 @@ function textAnswer(
   const row = boxLookups[found.lookupIndex];
   if (row) {
     const dictionary: readonly (string | null)[] | undefined = layoutMeasurements.probeTexts;
-    const ordinal = dictionary?.indexOf(text) ?? -1;
-    const id = ordinal === -1 && box && text !== null ? sha256Hex(text) : ordinal;
+    const ordinal = dictionary?.indexOf(text);
+    const id = (ordinal ?? -1) === -1 && box && text !== null ? sha256Hex(text) : ordinal;
     row.textRun = [
       id,
       box ? numeric(box.x) - viewportScroll.x : null,
@@ -397,8 +397,7 @@ export function rectangleLookup(element: Element, api: string): Found {
   if (source === code.NO_TEXT) return { ...found, box: null, repeatable: false };
   const isScheduled = source === code.PROBE_TEXT;
   const isAsked = text !== null && source === code.CHECK && measuresUnannounced(!!found.box);
-  const answer =
-    isScheduled || isAsked ? textAnswer(element, found, text, isScheduled) : undefined;
+  const answer = isScheduled || isAsked ? textAnswer(element, found, text, isScheduled) : undefined;
   if (answer?.box) return answer;
   if (text !== null) keepTextOpen(found.key);
   if (answer) return answer;

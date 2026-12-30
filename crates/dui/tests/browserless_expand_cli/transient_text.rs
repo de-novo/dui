@@ -253,6 +253,20 @@ if (box.getBoundingClientRect().width > 0) {{ {texts} }}"
     ))
 }
 
+fn rectangle_widths(report: &Value) -> Vec<f64> {
+    let reads = report["measurementReads"]["reads"].as_array();
+    let reads = reads.expect("reads").iter();
+    reads
+        .map(|read| read["answer"]["width"].as_f64().unwrap_or(f64::NAN))
+        .collect()
+}
+
+fn round_count(report: &Value) -> usize {
+    let bridge = &report["layoutBridge"];
+    assert_eq!(bridge["converged"], true, "{bridge}");
+    bridge["rounds"].as_array().expect("rounds").len()
+}
+
 #[test]
 fn texts_that_come_up_in_a_later_run_are_measured_in_that_run() {
     let box_only = after_the_box("");
