@@ -13,6 +13,15 @@ fn document(text: &str, script: &str, state: Value) -> Result<Value, String> {
     capped(text, script, state, cap)
 }
 fn capped(text: &str, script: &str, state: Value, cap: u64) -> Result<Value, String> {
+    measured(text, script, state, cap, None)
+}
+fn measured(
+    text: &str,
+    script: &str,
+    state: Value,
+    cap: u64,
+    boxes: Option<Value>,
+) -> Result<Value, String> {
     let root = tempfile::tempdir().expect("built page");
     let html = root.path().join("index.html");
     fs::write(&html, text).expect("document");
@@ -26,6 +35,11 @@ fn capped(text: &str, script: &str, state: Value, cap: u64) -> Result<Value, Str
         base_url: "https://app.test/one".into(),
         state,
         memory_cap_bytes: cap,
+        measurement_feedback: boxes.map(|boxes| {
+            let path = root.path().join("measurements.json");
+            fs::write(&path, json!({"round":1,"boxes":boxes}).to_string()).expect("feedback");
+            path
+        }),
         ..BrowserlessExecutionJob::default()
     };
     let ran = BrowserlessRenderer::new().execute_browserless(&job);
@@ -96,15 +110,38 @@ fn a_built_page_runs() {
 }
 
 #[test]
+fn dropdown_positioning_can_probe_the_top_layer() {
+    let result = page(
+        r#"
+        const menu = document.getElementById("root");
+        const dialog = document.createElement("dialog");
+        document.body.append(dialog);
+        const top = element => element.matches(":popover-open") || element.matches(":modal");
+        const closed = top(dialog);
+        dialog.open = true;
+        menu.textContent = [top(menu), closed, top(dialog)].join(",");
+        "#,
+        json!({}),
+    )
+    .expect("a menu and a dialog");
+    assert!(
+        result["html"]
+            .as_str()
+            .expect("html")
+            .contains("false,false,false")
+    );
+}
+
+#[test]
 fn an_api_that_is_not_built_fails_with_its_name() {
     fails("document.createRange();", "Document.createRange");
     fails(
-        "getComputedStyle(document.body).width;",
-        "computed width (it depends on the layout)",
+        "document.body.style.marginLeft='auto'; getComputedStyle(document.body).marginLeft;",
+        "computed margin-left (it depends on the layout)",
     );
     fails(
-        "document.body.innerText; document.body.scrollLeft;",
-        "Element.scrollLeft",
+        "document.body.innerText; document.body.scrollLeft; document.createRange();",
+        "Document.createRange",
     );
     fails("new Worker('/b.js');", "Worker constructor");
     fails("document.dir = 'rtl';", "Document.dir to write");
@@ -171,6 +208,109 @@ fn a_page_asks_what_css_the_browser_has() {
     fails(
         "CSS.supports('color', 'lab(50% 0 0)');",
         "CSS.supports for 'color: lab(50% 0 0)'",
+    );
+}
+
+#[test]
+fn a_menu_keeps_its_empty_variable_and_one_selection_rule() {
+    let result = page(
+        r#"
+        const menu = document.getElementById('root');
+        const s = menu.style;
+        s.setProperty('--origin', ' ');
+        s.zIndex = '5';
+        const empty = getComputedStyle(menu).getPropertyValue('--origin');
+        s.setProperty('--origin', '3');
+        s.userSelect = s.webkitUserSelect = 'none';
+        s.transform = 'translate(0, -200%)';
+        s.fill = 'url(#paint)';
+        menu.textContent = [empty, s.cssText].join('|');
+        "#,
+        json!({}),
+    )
+    .expect("opened menu");
+    let html = result["html"].as_str().expect("html");
+    assert!(html.contains(r##"|--origin: 3; z-index: 5; user-select: none; transform: translate(0px, -200%); fill: url("#paint");"##), "{html}");
+}
+
+#[test]
+fn progress_and_chart_writes_report_only_changed_properties() {
+    let result = page(r#"
+const bar = document.getElementById("root");
+const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+const mutations = new MutationObserver(() => {});
+const counts = [];
+for (const target of [bar, group]) mutations.observe(target, {attributes:true});
+const count = () => counts.push(mutations.takeRecords().length);
+for (const key of ["transition", "outline"]) {
+  const value = key === "transition" ? "all 500ms ease" : "none";
+  bar.style[key] = value; count();
+  bar.style[key] = value; count();
+  bar.style[key] = key === "transition" ? "none" : "solid"; count();
+}
+bar.style.cssText = bar.style.cssText; count();
+for (const [name, id] of [["clip-path","a"],["-webkit-clip-path","a"],["-webkit-clip-path","b"],["-webkit-clip-path","b"],["clip-path","b"]]) {
+  group.style.setProperty(name, "url(#" + id + ")"); count();
+}
+bar.textContent = counts.join(",");
+"#, json!({})).expect("chart");
+    let html = result["html"].as_str().expect("document");
+    assert!(html.contains("1,0,1,1,0,1,1,1,0,1,0,0"), "{html}");
+}
+
+#[test]
+fn a_closing_menu_releases_focus_after_the_microtask() {
+    let result = page(
+        r#"
+        const root = document.getElementById('root');
+        root.innerHTML = '<style>.gone,[data-state=closed]{display:none}</style><div><input></div>';
+        const field = root.querySelector('input'), menu = field.parentElement;
+        const results = [];
+        const cases = [
+          () => field.style.display = 'none',
+          () => menu.className = 'gone',
+          () => menu.hidden = true,
+          () => menu.setAttribute('data-state', 'closed'),
+          () => menu.style.visibility = 'hidden',
+          () => field.disabled = true,
+          () => { menu.hidden = true; menu.hidden = false; },
+          () => menu.style.opacity = '0'
+        ];
+        function next() {
+          const change = cases.shift();
+          if (!change) { root.textContent = results.join('|'); return; }
+          menu.className = ''; menu.hidden = false; menu.style.cssText = '';
+          menu.removeAttribute('data-state');
+          field.style.cssText = ''; field.disabled = false;
+          field.focus();
+          const record = () => document.activeElement.localName;
+          const log = [];
+          const hear = e => log.push(e.relatedTarget === null ? e.type : 'unexpected target');
+          field.addEventListener('blur', hear);
+          field.addEventListener('focusout', hear);
+          change();
+          log.push(record());
+          Promise.resolve().then(() => log.push(record()));
+          setTimeout(() => {
+            log.push(record());
+            results.push(log.join(','));
+            field.removeEventListener('blur', hear);
+            field.removeEventListener('focusout', hear);
+            field.blur();
+            next();
+          }, 50);
+        }
+        next();
+        "#,
+        json!({}),
+    )
+    .expect("menu");
+    let html = result["html"].as_str().expect("html");
+    let lost = "input,input,blur,focusout,body";
+    let kept = "input,input,input";
+    assert!(
+        html.contains(&[lost, lost, lost, lost, lost, lost, kept, kept].join("|")),
+        "{html}"
     );
 }
 
@@ -280,10 +420,10 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
         "(globalThis.all ??= []).push(own); own.append(",
     ));
     assert_eq!(holds["failure"]["code"], "memory-cap-exceeded");
-    // A page that can see its garbage go would see this too, so nothing is freed for it.
+    // For a page that can see its garbage go, only what the document uses decides.
     for watch in ["new WeakRef({});", "new FinalizationRegistry(() => {});"] {
         let watches = page(&format!("{watch} {ends}"));
-        assert_eq!(watches["failure"]["code"], "memory-cap-exceeded", "{watch}");
+        assert_eq!(watches["failure"], Value::Null, "{watch}: {watches}");
     }
 
     // What the page has left finds everything as it was.
@@ -322,7 +462,7 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
     );
 }
 
-/// Far below the cap, the document frees what a page has dropped once that is more than 32 MiB.
+/// Far below the cap, the document frees what a page has dropped once that is more than 8 MiB.
 /// So many objects are named in more than the usual room for texts.
 #[test]
 fn a_page_that_draws_again_and_again_does_not_grow() {
@@ -341,6 +481,74 @@ fn a_page_that_draws_again_and_again_does_not_grow() {
     let dropped = draws("");
     let kept = draws("(globalThis.all ??= []).push(root.firstChild);");
     assert!(dropped < 24 && kept > 40, "{dropped} and {kept} MiB");
+}
+
+/// A page can draw which of its elements are collected. V8 collects at moments of its own, which the
+/// load and the cap move, but an element only goes when the document lets go of it.
+#[test]
+fn a_page_sees_its_elements_go_at_the_same_moments_in_each_run() {
+    // The worker itself keeps elements of the markup, and until the report those of later scripts.
+    let page = "<!doctype html><body><div id=own></div><div id=root></div><script>
+        const registry = new FinalizationRegistry((held) => root.append('gone ' + held + ' '));
+        const seen = [];
+        for (let i = 0; i < 24; i++) {
+            const element = document.createElement('b');
+            own.append(element);
+            seen.push(new WeakRef(element));
+            registry.register(element, i);
+        }
+        let round = 0;
+        const draw = () => {
+            const list = document.createElement('ul');
+            for (let i = 0; i < 1000; i++) {
+                const item = document.createElement('li');
+                item.append('text ' + i);
+                item.addEventListener('click', () => list);
+                list.append(item);
+            }
+            Array.from({ length: 60_000 }, (_, i) => ({ i }));
+            root.replaceChildren(list);
+            own.firstChild?.remove();
+            // To ask keeps it for the task, so each is asked once.
+            if (round >= 4) own.title += seen[round - 4].deref() ? 'o' : 'x';
+            if (++round < 28) setTimeout(draw, round % 3 ? 0 : 5);
+            else root.replaceChildren();
+        };
+        setTimeout(draw, 0);
+    </script></body>";
+    let root = tempfile::tempdir().expect("built page");
+    let html = root.path().join("index.html");
+    fs::write(&html, page).expect("document");
+    let run = |cap: u64| {
+        let job = BrowserlessExecutionJob {
+            artifact_root: root.path().to_owned(),
+            html: html.clone(),
+            document_scripts: true,
+            state: json!({}),
+            memory_cap_bytes: cap << 20,
+            ..BrowserlessExecutionJob::default()
+        };
+        let ran = BrowserlessRenderer::new().execute_browserless(&job);
+        let mut report = ran.expect("a report").output;
+        assert_eq!(report["failure"], Value::Null, "{report}");
+        for own in ["metrics", "memory"] {
+            report.as_object_mut().expect("a report").remove(own);
+        }
+        report
+    };
+    let reports = std::thread::scope(|scope| {
+        let run = &run;
+        let runs = [256, 384, 256, 384, 256, 384].map(|cap| scope.spawn(move || run(cap)));
+        runs.map(|run| run.join().expect("a run"))
+    });
+    let html = reports[0]["html"].as_str().expect("HTML");
+    let (_, title) = html.split_once(r#"title=""#).expect("a title");
+    let (title, _) = title.split_once('"').expect("a title");
+    assert!(title.contains('x') && title.contains('o'), "{title}");
+    assert!(html.contains("gone 0 "), "{html}");
+    for report in &reports {
+        assert!(*report == reports[0], "{title}: {}", report["html"]);
+    }
 }
 
 /// Each part of the worker is the only one that keeps an element while the document frees others.
@@ -399,6 +607,173 @@ fn what_only_the_worker_keeps_is_there_after_a_collection() {
 }
 
 #[test]
+fn form_data_names_binary_writes_instead_of_coercing_them() {
+    for method in ["append", "set"] {
+        for value in ["new Blob([])", "new File([], 'name')"] {
+            fails(
+                &format!("new FormData().{method}('key', {value});"),
+                "FormData entry with a Blob",
+            );
+        }
+    }
+}
+
+#[test]
+fn form_data_defers_the_gap_until_a_file_value_is_read() {
+    for read in ["get('file')", "getAll('file')", "entries().next()"] {
+        fails(
+            &format!(
+                r#"
+const form = document.createElement("form");
+form.innerHTML = '<input type=file name=file><input name=title value=profile>';
+const data = new FormData(form);
+if (!data.has("file") || data.get("title") !== "profile") throw Error("lost entry");
+data.{read};"#
+            ),
+            "file entries in FormData",
+        );
+    }
+}
+
+#[test]
+fn form_data_request_bodies_are_not_strings() {
+    fails(
+        "new Request('https://app.test/save', {method:'POST', body:new FormData()});",
+        "FormData as a request body",
+    );
+}
+
+#[test]
+fn form_data_pairs_belong_to_the_page_realm() {
+    page(
+        "const data = new FormData(); data.append('key', 'value'); if (!(data.entries().next().value instanceof Array)) throw Error('foreign array');",
+        json!({}),
+    )
+    .expect("the pair uses the page's Array prototype");
+}
+
+#[test]
+fn a_page_defines_its_own_elements() {
+    let text = PAGE.replace(
+        r#"<div id="root"></div>"#,
+        r#"<x-time datetime="1"></x-time><p>Text</p>"#,
+    );
+    let script = r#"
+        const parsed = document.querySelector("x-time");
+        const log = [];
+        class Time extends HTMLElement {
+            static get observedAttributes() { return ["datetime"]; }
+            #count = 0;
+            constructor() { super(); log.push(`made ${this === parsed}`); }
+            connectedCallback() { this.textContent = `${this.tagName} ${++this.#count}`; }
+            disconnectedCallback() { log.push("gone"); }
+            attributeChangedCallback(...values) { log.push(values.join("|")); }
+        }
+        const defined = customElements.whenDefined("x-time");
+        customElements.get("x-time") || customElements.define("x-time", Time);
+        const made = document.createElement("x-time");
+        const direct = new Time();
+        parsed.setAttribute("datetime", "2");
+        parsed.after(made, direct);
+        made.remove();
+        log.push(await defined === Time);
+        document.querySelector("p").textContent = [
+            parsed instanceof Time, made.constructor === Time, direct.localName,
+            customElements.get("x-time") === Time, String(parsed), ...log,
+        ].join();
+    "#;
+    let result = document(&text, script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    let shown = r#"<x-time datetime="2">X-TIME 1</x-time><x-time>X-TIME 1</x-time><p>true,true,x-time,true,[object HTMLElement],made true,datetime||1|,made false,made false,datetime|1|2|,gone,true</p>"#;
+    assert!(html.contains(shown), "{html}");
+}
+
+#[test]
+fn an_element_of_the_page_shows_its_shadow_tree() {
+    let text = PAGE.replace(
+        r#"<div id="root"></div>"#,
+        r#"<x-time datetime="1">Before</x-time><p>Text</p>"#,
+    );
+    let script = r#"
+        customElements.define("x-time", class extends HTMLElement {
+            #root = this.shadowRoot ? this.shadowRoot : this.attachShadow({ mode: "open" });
+            connectedCallback() {
+                const part = document.createElement("span");
+                part.setAttribute("part", "root");
+                part.textContent = "just now";
+                this.#root.replaceChildren(part);
+            }
+        });
+        const time = document.querySelector("x-time");
+        const heard = [];
+        time.addEventListener("click", (event) => heard.push(event.target === time));
+        time.shadowRoot.firstChild.click();
+        document.querySelector("p").textContent = [
+            time.shadowRoot.innerHTML, time.shadowRoot instanceof ShadowRoot,
+            getComputedStyle(time.shadowRoot.firstChild).display, ...heard,
+        ].join();
+    "#;
+    let result = document(&text, script, json!({})).expect("a result");
+    let body = &result["tree"]["children"][1]["children"];
+    let boundary = &body[0]["shadowBoundary"];
+    assert_eq!(boundary["projection"], "represented", "{boundary}");
+    assert_eq!(boundary["children"][0]["children"][0]["value"], "just now");
+    assert_eq!(
+        body[1]["children"][0]["value"],
+        r#"<span part="root">just now</span>,true,inline,true"#
+    );
+}
+
+#[test]
+fn vuetify_theme_sheet_updates_a_mounted_button() {
+    let result = page(r#"
+const app = document.getElementById("root");
+app.className = "v-application";
+app.innerHTML = '<button class="v-btn">Save</button>';
+const button = app.firstChild;
+const print = new CSSStyleSheet({media:"print", disabled:true});
+if (!print.disabled || print.media.mediaText !== "print") throw Error("lost options");
+const theme = new CSSStyleSheet();
+theme.replaceSync(".v-application { --v-theme-primary: blue } .v-btn { color: var(--v-theme-primary) }");
+const sheets = document.adoptedStyleSheets;
+sheets.push(theme);
+const style = getComputedStyle(button);
+const before = style.color;
+const next = new CSSStyleSheet();
+next.replaceSync(".v-btn { color: red }");
+sheets[0] = next;
+const changed = style.color;
+const host = document.createElement("div");
+app.appendChild(host);
+const shadow = host.attachShadow({mode:"open"});
+shadow.innerHTML = '<button class="v-btn">Other</button>';
+shadow.adoptedStyleSheets = [next];
+sheets.length = 0;
+if (getComputedStyle(shadow.firstChild).color !== changed) throw Error("lost shadow sheet");
+document.adoptedStyleSheets = [theme];
+if (sheets !== document.adoptedStyleSheets || sheets[0] !== theme) throw Error("lost live list");
+theme.replace(".v-btn { color: green }").then(sheet => {
+  button.textContent = [before, changed, style.color, sheet === theme].join("/");
+});
+"#, json!({})).expect("theme");
+    let adopted = &result["stylesheets"][0];
+    assert_eq!(adopted["kind"], "adopted");
+    assert_eq!(adopted["status"], "readable");
+    assert!(
+        adopted["cssText"]
+            .as_str()
+            .expect("rules")
+            .contains("color: green"),
+        "{adopted}"
+    );
+    let html = result["html"].as_str().expect("document");
+    assert!(
+        html.contains("rgb(0, 0, 255)/rgb(255, 0, 0)/rgb(0, 128, 0)/true"),
+        "{html}"
+    );
+}
+
+#[test]
 fn a_field_that_no_script_changed_keeps_the_value_of_its_markup() {
     let script = r#"
         const field = (value) => {
@@ -452,4 +827,64 @@ fn tasks_of_the_document_keep_their_order_with_the_timers_of_the_page() {
         let heard = format!(r#"data-heard="{}""#, expected.join(" "));
         assert!(html.contains(&heard), "{html}");
     }
+}
+
+#[test]
+fn a_popover_says_that_it_opened_before_a_later_timer_runs() {
+    let script = r#"
+        const root = document.getElementById("root");
+        root.innerHTML = "<p></p><div popover>Text</div>";
+        const [line, popover] = root.children;
+        const heard = [];
+        popover.addEventListener("toggle", (event) => heard.push(event.newState));
+        const turn = (time) => new Promise((go) => setTimeout(go, time));
+        popover.showPopover();
+        await turn(0);
+        heard.push("timer");
+        popover.hidePopover();
+        await turn(20);
+        heard.push("timer");
+        popover.showPopover();
+        await turn(200);
+        line.textContent = heard.join();
+    "#;
+    let result = page(script, json!({})).expect("a popover");
+    let html = result["html"].as_str().expect("markup");
+    assert!(
+        html.contains("<p>open,timer,closed,timer,open</p>"),
+        "{html}"
+    );
+}
+
+#[test]
+fn menu_width_keeps_the_css_text_until_measured() {
+    let script = "const menu = document.getElementById('root'); menu.style.width='50%'; menu.dataset.size=getComputedStyle(menu).width;";
+    let result = page(script, json!({})).expect("unmeasured menu");
+    assert!(
+        result["html"]
+            .as_str()
+            .expect("html")
+            .contains("data-size=\"50%\"")
+    );
+    assert_eq!(
+        result["measurementReads"]["reads"][0]["api"],
+        "getComputedStyle.width"
+    );
+    assert_eq!(result["measurementReads"]["nonFiniteAnswers"]["count"], 1);
+    let boxes = json!({"/html[1]/body[1]/div[1]":{"x":0,"y":0,"width":120,"height":24,"resize":{"contentWidth":110.5}}});
+    let result = measured(
+        PAGE,
+        script,
+        json!({}),
+        BrowserlessExecutionJob::default().memory_cap_bytes,
+        Some(boxes),
+    )
+    .expect("measured menu");
+    assert!(
+        result["html"]
+            .as_str()
+            .expect("html")
+            .contains("data-size=\"110.5px\"")
+    );
+    assert_eq!(result["measurementReads"]["count"], 1);
 }

@@ -1,8 +1,9 @@
 //! Every API that a page finds, and what of it is built. The host defines them from `describe`.
 use super::value::{Answer, Value};
 use super::{
-    abort, attributes, controls, cookies, css, document, dom, events, focus, illegal, lists,
-    markup, missing, nodes, observers, reflect, rules, selection, storage, style, walker, window,
+    abort, attributes, controls, cookies, css, custom, document, dom, events, focus, illegal,
+    lists, markup, missing, nodes, observers, popover, reflect, rules, selection, shadow, storage,
+    style, walker, window,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -22,11 +23,12 @@ type Run = fn(u32, &[Value]) -> Answer;
 ///
 /// `s` a text, `z` a text or an empty one for null, `n` a text or null, `b` a boolean, `i` a
 /// signed and `u` an unsigned integer, `d` a finite number, `e` a number that can also be NaN or infinite,
-/// `o` an object of this DOM, `f` a
+/// `x` a Blob or otherwise a text, `o` an object of this DOM, `f` a
 /// function or an object that listens, `D` an optional dictionary, `m` an object of this DOM or
 /// else a text, `v` an object of this DOM, a number or null, `l` a list of objects of
 /// this DOM, `*` any value. A capital letter allows `undefined`. After `+` the last letter
-/// goes for all other arguments.
+/// goes for all other arguments. A constructor
+/// with `T` gets the class that `new` was called on.
 pub struct Member(
     pub &'static str,
     pub &'static str,
@@ -45,6 +47,8 @@ enum Action {
     /// A field that the constructor of an event takes.
     Field(usize),
     Style(&'static str, bool),
+    /// A role or an ARIA property that only the class of an element knows.
+    Word(&'static str, bool),
     /// The constructor of an event with this interface.
     Event(&'static str),
 }
@@ -53,18 +57,22 @@ const TABLES: &[&[Member]] = &[
     abort::MEMBERS,
     attributes::MEMBERS,
     controls::MEMBERS,
+    custom::MEMBERS,
     document::MEMBERS,
     events::MEMBERS,
     focus::MEMBERS,
+    super::forms::MEMBERS,
     lists::MEMBERS,
     markup::MEMBERS,
     nodes::MEMBERS,
     observers::MEMBERS,
+    popover::MEMBERS,
     storage::MEMBERS,
     cookies::MEMBERS,
     css::MEMBERS,
     rules::MEMBERS,
     selection::MEMBERS,
+    shadow::MEMBERS,
     style::MEMBERS,
     walker::MEMBERS,
     window::MEMBERS,
@@ -75,8 +83,13 @@ const TABLES: &[&[Member]] = &[
 const NAMES: &str = include_str!("names.txt");
 /// What a browser has beside the names of jsdom. jsdom defines the first on each event.
 const MORE: &[(&str, &str)] = &[
+    ("CSSStyleProperties", "WebkitClipPath= webkitClipPath="),
     ("Event", "isTrusted"),
     ("History", "scrollRestoration="),
+    (
+        "ElementInternals",
+        "checkValidity/0 form reportValidity/0 setFormValue/1 setValidity/0 states validationMessage validity willValidate",
+    ),
     (
         "HTMLElement",
         "popover= hidePopover/0 showPopover/0 togglePopover/0",
@@ -90,6 +103,9 @@ const MORE: &[(&str, &str)] = &[
         "popoverTargetAction= popoverTargetElement=",
     ),
 ];
+
+/// An interface that jsdom does not have, in the form of the names.
+const NEW: &str = "ToggleEvent:Event newState oldState source";
 
 /// The page gets these from the host's own platform.
 pub const GIVEN: &[&str] = &[
@@ -126,7 +142,8 @@ impl Table {
             actions: Vec::new(),
             lines: String::new(),
         };
-        for line in NAMES.lines() {
+        // The worker supplies FormDataEvent in addition to the generated jsdom names.
+        for line in NAMES.lines().chain(["FormDataEvent:Event formData", NEW]) {
             let Some((head, members)) = line.split_once(' ') else {
                 if let Some((name, interface)) = line.split_once('=') {
                     let new = table.add(interface, name, rows.get(&(name, "", Kind::New)));
@@ -221,6 +238,12 @@ impl Table {
         } else if interface == "CSSStyleProperties" {
             let set = Action::Style(name, true);
             (Some(Action::Style(name, false)), Some(set), "z")
+        } else if interface == "ElementInternals"
+            && writable
+            && reflect::rule("Element", name).is_some()
+        {
+            let set = Action::Word(name, true);
+            (Some(Action::Word(name, false)), Some(set), "n")
         } else {
             (field.map(Action::Field), None, "")
         };
@@ -289,7 +312,7 @@ pub fn invoke(number: usize, this: u32, arguments: &[Value]) -> Answer {
     if !name.is_empty() && this != u32::MAX && !inherits(own, interface) {
         return illegal();
     }
-    let answer = act(action, this, arguments);
+    let answer = custom::reacting(|| act(action, this, arguments));
     focus::check()?;
     answer
 }
@@ -304,6 +327,8 @@ fn act(action: Action, this: u32, arguments: &[Value]) -> Answer {
         Action::Field(field) => events::field(this, field),
         Action::Style(name, false) => style::read(this, name),
         Action::Style(name, true) => style::write(this, name, arguments[0].text()),
+        Action::Word(name, false) => custom::word(this, name),
+        Action::Word(name, true) => custom::set_word(this, name, &arguments[0]),
     }
 }
 
