@@ -116,7 +116,7 @@ pub(super) fn shape(
         });
     }
     if unzoomed.is_some() {
-        **line = Arc::new(zoomed(&line, zoom));
+        *line = Arc::new(zoomed(&line, zoom));
     }
     (runs, line, evidence)
 }
