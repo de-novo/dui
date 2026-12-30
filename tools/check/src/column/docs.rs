@@ -1,4 +1,4 @@
-use super::{COLUMN, verdicts};
+use super::COLUMN;
 use crate::Result;
 use serde_json::Value;
 use std::{collections::BTreeMap, fs};
@@ -7,7 +7,6 @@ use std::{collections::BTreeMap, fs};
 struct Counts {
     proven: usize,
     host_proven: usize,
-    differs: usize,
     failed: usize,
     chrome: usize,
     web_not_drawn: usize,
@@ -43,9 +42,8 @@ fn counts(cells: &[Value]) -> Result<Counts> {
             {
                 c.host_proven += 1
             }
-            (_, Some("picture-check-failed")) => c.failed += 1,
-            (_, Some("assertion-failed")) => {
-                c.differs += 1;
+            (_, Some("picture-check-failed")) => {
+                c.failed += 1;
                 let id = cell["cell"].as_str().ok_or("missing cell")?;
                 *c.properties
                     .entry(id.split('=').next().unwrap_or(id).into())
@@ -86,7 +84,6 @@ pub fn update(check: bool) -> Result {
     let Counts {
         proven,
         host_proven,
-        differs,
         failed,
         chrome,
         web_not_drawn,
@@ -96,9 +93,6 @@ pub fn update(check: bool) -> Result {
     } = counts(cells)?;
     let all_proven = proven + host_proven;
     let not_proven = chrome + web_not_drawn + web_unproven;
-    let verdicts = verdicts()?;
-    let browser = verdicts.chrome;
-    let options = verdicts.options.join(" ");
     let mut props = properties.into_iter().collect::<Vec<_>>();
     props.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
     let rows = props
@@ -107,7 +101,7 @@ pub fn update(check: bool) -> Result {
         .map(|(key, n)| format!("| `{key}` | {n} |"))
         .collect::<Vec<_>>()
         .join("\n");
-    let commands = format!(include_str!("commands.md"), options = options);
+    let commands = include_str!("commands.md");
     macro_rules! page {
         ($lang:literal,$empty:literal) => {{
             let differences = if rows.is_empty() {
@@ -123,15 +117,12 @@ pub fn update(check: bool) -> Result {
                     proven = proven,
                     host_proven = host_proven,
                     all_proven = all_proven,
-                    differs = differs,
                     failed = failed,
                     not_proven = not_proven,
                     placeholder = placeholder,
                     chrome = chrome,
                     web_not_drawn = web_not_drawn,
                     web_unproven = web_unproven,
-                    browser = browser,
-                    options = options,
                     differences = differences.trim_end()
                 ),
             )
@@ -139,9 +130,9 @@ pub fn update(check: bool) -> Result {
     }
     let mut stale = vec![];
     for (language, parts) in [
-        page!("en", "No cell's picture differs from Chrome's."),
-        page!("ko", "Chrome 그림과 다른 셀은 없습니다."),
-        page!("zh-CN", "没有单元的图片与 Chrome 的不同。"),
+        page!("en", "No cell fails the comparison with Chrome."),
+        page!("ko", "Chrome과의 비교에서 실패한 셀은 없습니다."),
+        page!("zh-CN", "没有单元未通过与 Chrome 的比较。"),
     ] {
         let file = format!("docs/{language}/render-gpui.md");
         let original = fs::read_to_string(&file)?;

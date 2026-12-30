@@ -113,6 +113,8 @@ struct Dom {
     has_frames: bool,
     /// Changes with each write to the tree or to an attribute.
     version: u64,
+    /// Each text that was the `id` or the `name` of an element. Not all of them still are.
+    called: BTreeSet<String>,
     /// The lists that stay the same object, by their node and what they hold.
     lists: BTreeMap<(u32, lists::What), u32>,
     /// The `DOMImplementation` of each document that a page asked for.

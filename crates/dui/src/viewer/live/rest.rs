@@ -536,6 +536,19 @@ mod tests {
         assert!(later.loads.is_empty(), "it is as good as the others");
     }
 
+    /// The open page got no answer about a size, so a fresh one has to come to the picture.
+    #[test]
+    fn a_save_that_changes_nothing_makes_no_picture_current_that_waits_for_a_fresh_page() {
+        let mut state = at_rest();
+        let revision = state.revision;
+        let loading = Condition::Loading;
+        state.screens.set_condition("shown", loading, revision);
+        save(&mut state);
+        let asked = until_rest(&mut state, Some("broken"), |_| {});
+        assert!(asked.looks > 0, "{asked:?}");
+        assert!(state.screens.is_loading("shown"));
+    }
+
     #[test]
     fn a_server_that_speaks_of_each_question_is_not_asked_for_ever() {
         let echo = |state: &mut LiveState| {
