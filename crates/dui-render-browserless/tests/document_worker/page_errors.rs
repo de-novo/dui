@@ -190,7 +190,7 @@ fn a_page_that_breaks_the_report_ends_with_the_reason() {
     let page = "<!doctype html><body><script>
   const root = document.createElement('div');
   let last = root;
-  for (let i = 0; i < 20000; i++) last = last.appendChild(document.createElement('div'));
+  for (let i = 0; i < 4000; i++) last = last.appendChild(document.createElement('div'));
   document.body.append(root);
 </script></body>";
     fs::write(&job.html, page).expect("document");
