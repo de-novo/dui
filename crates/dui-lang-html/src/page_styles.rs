@@ -613,8 +613,9 @@ mod tests {
             "<p>E</p>",
         );
 
-        let mut docs =
-            documents(root, Path::new("pages"), DirectoryScope::Recursive).expect("docs");
+        let mut docs = documents(root, Path::new("pages"), DirectoryScope::Recursive)
+            .expect("docs")
+            .documents;
 
         // Pool byte budget: 50 bytes. a.css (30B) fits, b.css (47B) degrades to unknown_sheets,
         // c.css (13B) still fits in the remaining 20B pool.
