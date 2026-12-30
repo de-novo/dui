@@ -9,6 +9,8 @@ const ALL: u32 = 1202;
 const INSIDE: u32 = 1203;
 /// A listener that notes who it is for.
 const HEARS: u32 = 1210;
+/// An observer that gives `#x` the slot `a`.
+const MOVES: u32 = 1211;
 
 pub fn property(object: u32, name: &str) -> Option<Value> {
     Some(match (object, name) {
@@ -33,6 +35,11 @@ fn name(id: u32) -> String {
     }
 }
 pub fn told(function: u32, this: &Value, arguments: &[Value]) -> Option<String> {
+    if function == MOVES {
+        let given = ["slot".into(), "a".into()];
+        call(find("#x"), "setAttribute", &given).expect("set");
+        return Some("moved".into());
+    }
     if function != HEARS {
         return None;
     }
@@ -293,4 +300,39 @@ fn a_slot_tells_that_it_shows_other_nodes() {
     let comment = id(call(DOCUMENT, "createComment", &["c".into()]));
     call(host, "append", &[Value::Object(comment)]).expect("added");
     assert_eq!(told(), "");
+}
+
+#[test]
+fn a_slot_that_an_observer_changes_is_told_in_the_next_round() {
+    start(r#"<div id="host"><b id="x"></b></div>"#);
+    let root = attach(
+        find("#host"),
+        OPEN,
+        r#"<slot id="a" name="a"></slot><slot id="b"></slot>"#,
+    );
+    let given = ["slotchange".into(), Value::Held(HEARS), Value::Undefined];
+    call(root, "addEventListener", &given).expect("a listener");
+    observers::notify(false).expect("told");
+    calls();
+    // Nobody observes the page here, and one microtask is enough for several changes.
+    let text = |text: &str| call(find("#host"), "append", &[text.into()]).expect("added");
+    text("one");
+    text("two");
+    assert_eq!(calls(), "microtask:false");
+    observers::notify(false).expect("told");
+    assert_eq!(calls(), "root:b:3:2");
+
+    let observer = new("MutationObserver", &[Value::Held(MOVES)]);
+    let given = [Value::Object(find("#host")), Value::Held(ATTRIBUTES)];
+    call(observer, "observe", &given).expect("observed");
+    text("three");
+    let given = ["title".into(), "new".into()];
+    call(find("#host"), "setAttribute", &given).expect("set");
+    assert_eq!(calls(), "microtask:false");
+    observers::notify(false).expect("told");
+    let told = calls();
+    // It moves `#x` first, so the slots ask for another round, and then the first round ends.
+    assert_eq!(told, "microtask:false moved root:b:3:2");
+    observers::notify(false).expect("told");
+    assert_eq!(calls(), "root:b:3:2 root:a:3:2");
 }

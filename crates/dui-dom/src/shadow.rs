@@ -46,6 +46,9 @@ impl Dom {
     /// Call it before `nodes` come to or go from `parent`, and `tell_slots` after that.
     pub fn slots_around(&self, parent: u32, nodes: &[u32]) -> Slots {
         let mut all = Slots::default();
+        if !self.has_shadow {
+            return all;
+        }
         if let Some(root) = self.shadow(parent) {
             for name in nodes.iter().filter_map(|id| self.slot_name(*id)) {
                 self.note_slot(self.slot(root, name), &mut all);
@@ -68,6 +71,9 @@ impl Dom {
     /// The same before an attribute of `id` gets the text `new`.
     pub fn slots_of(&self, id: u32, name: &str, new: &str) -> Slots {
         let mut all = Slots::default();
+        if !self.has_shadow {
+            return all;
+        }
         if name == "name" && self.is(id, "slot") {
             let root = self.root(id);
             if self.host(root).is_some() {
@@ -286,6 +292,7 @@ fn attach(this: u32, a: &[Value]) -> Answer {
         });
         let root = dom.make(kind, owner);
         dom.element_mut(this)?.shadow = Some(root);
+        dom.has_shadow = true;
         dom.version += 1;
         Ok(Value::Object(root))
     })
