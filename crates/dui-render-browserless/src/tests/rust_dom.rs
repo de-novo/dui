@@ -888,3 +888,25 @@ fn menu_width_keeps_the_css_text_until_measured() {
     );
     assert_eq!(result["measurementReads"]["count"], 1);
 }
+
+#[test]
+fn task_list_offsets_are_local_to_the_item_after_registration() {
+    let result = page(r#"
+        const root = document.getElementById("root");
+        document.body.style.setProperty("--offset", "12px");
+        const read = () => getComputedStyle(root).getPropertyValue("--offset");
+        const values = [read()];
+        const definition = {name: "--offset", inherits: false, initialValue: "0px", syntax: "<length>"};
+        CSS.registerProperty(definition);
+        values.push(read());
+        root.style.setProperty("--offset", "5px");
+        values.push(read());
+        try { CSS.registerProperty(definition); } catch (e) { values.push(e.name); }
+        root.textContent = values.join();
+    "#, json!({})).expect("task list");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(
+        root["children"][0]["value"],
+        "12px,0px,5px,InvalidModificationError"
+    );
+}

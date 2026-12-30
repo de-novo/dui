@@ -231,6 +231,8 @@ pub struct Styled {
 /// The sheets and what is known from them, as long as the document stays the same.
 #[derive(Default)]
 pub struct Styles {
+    /// Script registrations take precedence over sheet rules and survive sheet changes.
+    pub lengths: BTreeMap<String, Registered>,
     /// Constructed sheets have a constructor document instead of an owner element.
     pub constructed: BTreeMap<u32, super::rules::Constructed>,
     pub adopted: BTreeMap<u32, Vec<u32>>,
@@ -372,11 +374,12 @@ impl Dom {
             return Ok(Resolved::Text(String::new()));
         };
         if name.starts_with("--") {
-            if self
-                .rules()?
-                .registered
-                .get(&name)
-                .is_some_and(|own| !own.any)
+            if !self.styles.lengths.contains_key(&name)
+                && self
+                    .rules()?
+                    .registered
+                    .get(&name)
+                    .is_some_and(|own| !own.any)
             {
                 return refuse(&name, "a registered type");
             }
@@ -716,7 +719,9 @@ impl Dom {
             return Ok(None);
         }
         let matched = self.matched(own)?;
-        let registered = self.rules()?.registered.get(name).cloned();
+        let rules = self.rules()?;
+        let script = self.styles.lengths.get(name);
+        let registered = script.or_else(|| rules.registered.get(name)).cloned();
         let registered = registered.unwrap_or(Registered {
             any: true,
             inherits: true,
@@ -747,6 +752,14 @@ impl Dom {
             open.push(name.to_owned());
             let text = self.replaced(own, &found.text, open)?;
             open.pop();
+            if script.is_some() {
+                if let Some(value) = text
+                    && let Some(px) = super::css::pixels(&value)?
+                {
+                    return Ok(Some(px));
+                }
+                break;
+            }
             return Ok(text.or(registered.initial));
         }
         if registered.inherits {
