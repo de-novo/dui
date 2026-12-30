@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 662
+# Tests that start a page, at least: 663
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -133,7 +133,6 @@ tests/form_data.rs: guard_each_form_across_windows_after_validating_its_submitte
 tests/form_data.rs: handler_replacement_retains_order_and_removal_frees_the_slot
 tests/form_data.rs: inline_handlers_wait_for_a_browsing_context_and_keep_their_initial_order
 tests/form_data.rs: listener_edits_reach_the_multipart_encoder_but_no_network_destination
-tests/form_data.rs: preserve_subclasses_without_calling_public_collection_or_dispatch_methods
 tests/form_data.rs: synthetic_event_converts_in_web_idl_order_and_retains_the_given_object
 tests/html_reflection.rs: accessors_validate_the_receiver_before_conversion_in_each_window
 tests/html_reflection.rs: form_and_select_wrappers_retain_their_identity_across_windows
