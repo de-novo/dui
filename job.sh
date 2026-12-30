@@ -1,4 +1,4 @@
-APP=https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git REV=9a84df667f3b8f9e9bc5d150555f2fc83d8a5637 BASE=25d12a21e9da425853418a2bae209e7620eccf99 PAGES='/dashboard/default /dashboard/default-v1'
+APP=https://github.com/shadcnstore/shadcn-dashboard-landing-template.git REV=148234476980e909d85cd857f4e25ad3407c01bc BASE=25d12a21e9da425853418a2bae209e7620eccf99 PAGES='/settings/appearance /settings/profile'
 D=$PWD; W=$HOME/w; mkdir -p "$W" "$OUT"
 export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 RUST_MIN_STACK=16777216
 sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers > /dev/null
