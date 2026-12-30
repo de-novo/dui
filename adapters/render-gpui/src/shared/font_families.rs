@@ -2,6 +2,7 @@
 
 use super::{
     style_values::{keyword, length_px_value, number},
+    system_aliases::{self, System},
     text_font,
 };
 use dui_layout::font_matching::{WEB_FALLBACK, web_families};
@@ -56,8 +57,20 @@ pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
         }
         return families;
     }
+    let system = system_aliases::of_machine().filter(|_| web);
+    installed_family_names(stack, web, system.as_ref())
+}
+
+/// The families on a machine that draws with its own fonts. `system` says what stands in for
+/// those of a web page that it lacks.
+fn installed_family_names(stack: &str, web: bool, system: Option<&System>) -> Vec<String> {
+    let mut families = Vec::new();
     let stack = &super::generic_family::chrome_family_stack(stack);
-    let (sans, serif, mono) = ("Arial", "Times New Roman", "Menlo");
+    let named = |name: &str| system.map_or_else(|| name.to_owned(), |system| system.named(name));
+    let generic = |name: &'static str, own: &str| {
+        (system.and_then(|system| system.generic(name))).unwrap_or_else(|| own.to_owned())
+    };
+    let (sans, serif) = (named("Arial"), named("Times New Roman"));
     for raw in stack.split(',') {
         let name = raw.trim().trim_matches('"').trim_matches('\'');
         if name.is_empty() {
@@ -65,11 +78,13 @@ pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
         }
         let lower = name.to_ascii_lowercase();
         let mapped = match lower.as_str() {
-            system if is_system_font(system) => platform_sans().to_owned(),
-            "sans-serif" => sans.to_owned(),
-            "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => mono.to_owned(),
-            "serif" | "ui-serif" => serif.to_owned(),
-            _ => name.to_owned(),
+            font if is_system_font(font) => generic("system-ui", platform_sans()),
+            "sans-serif" => sans.clone(),
+            "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
+                generic("monospace", "Menlo")
+            }
+            "serif" | "ui-serif" => serif.clone(),
+            _ => named(name),
         };
         if !families.iter().any(|family: &String| family == &mapped) {
             families.push(mapped);
@@ -77,11 +92,11 @@ pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
     }
     // A browser ends every list with its standard font.
     if web {
-        if !families.iter().any(|family| family == serif) {
-            families.push(serif.to_owned());
+        if !families.contains(&serif) {
+            families.push(serif);
         }
     } else if families.is_empty() {
-        families.push(sans.to_owned());
+        families.push(sans);
     }
     families
 }
@@ -263,7 +278,7 @@ pub(super) fn font_supports_char(
 
 #[cfg(test)]
 mod tests {
-    use super::{generic_family, shared_family_names, svg_font_family};
+    use super::{generic_family, installed_family_names, shared_family_names, svg_font_family};
     use crate::{RenderEnv, serialized_inline_svg_in_box};
 
     #[test]
@@ -277,6 +292,7 @@ mod tests {
             [".SystemUIFont", "Arial"]
         );
         assert_eq!(shared_family_names("", false), ["Arial"]);
+        let shared_family_names = |stack, web| installed_family_names(stack, web, None);
         assert_eq!(
             shared_family_names("Nonexistent", true),
             ["Nonexistent", "Times New Roman"]
@@ -291,14 +307,77 @@ mod tests {
         assert_eq!(shared_family_names("serif", true), ["Times New Roman"]);
     }
 
+    /// The fonts are those that the widths in `system_aliases` were measured with.
+    #[test]
+    #[cfg(not(target_family = "wasm"))]
+    fn a_missing_family_is_the_one_the_font_configuration_gives() {
+        use super::System;
+        let fonts = [
+            "Liberation Sans",
+            "Liberation Serif",
+            "Liberation Mono",
+            "JetBrainsMono Nerd Font",
+        ];
+        let matched = |name: &str| {
+            let font = match name {
+                "times new roman" => "Liberation Serif",
+                "courier new" => "Liberation Mono",
+                "monospace" => "JetBrainsMono Nerd Font",
+                _ => "Liberation Sans",
+            };
+            Some(font.to_owned())
+        };
+        let bare = System {
+            installed: &|name| fonts.contains(&name),
+            matched: &matched,
+        };
+        let first = |system: &System, stack: &str| {
+            installed_family_names(stack, true, Some(system)).swap_remove(0)
+        };
+        for (stack, font) in [
+            ("Arial", "Liberation Sans"),
+            ("helvetica", "Liberation Sans"),
+            ("sans-serif", "Liberation Sans"),
+            ("system-ui", "Liberation Sans"),
+            ("BlinkMacSystemFont", "Liberation Sans"),
+            ("'Times New Roman'", "Liberation Serif"),
+            ("serif", "Liberation Serif"),
+            ("", "Liberation Serif"),
+            ("Courier New", "Liberation Mono"),
+            ("monospace", "JetBrainsMono Nerd Font"),
+        ] {
+            assert_eq!(first(&bare, stack), font, "{stack}");
+        }
+        // The configuration answers for these too, but Chrome draws its standard font.
+        for stack in ["Menlo", "Consolas", "Georgia"] {
+            let families = installed_family_names(stack, true, Some(&bare));
+            assert_eq!(families, [stack, "Liberation Serif"]);
+        }
+        let own = System {
+            installed: &|_| true,
+            matched: &matched,
+        };
+        assert_eq!(first(&own, "Arial"), "Arial");
+        assert_eq!(first(&own, "serif"), "Times New Roman");
+        let silent = System {
+            installed: &|_| false,
+            matched: &|_| None,
+        };
+        assert_eq!(first(&silent, "Arial"), "Arial");
+        assert_eq!(first(&silent, "monospace"), "Menlo");
+    }
+
     /// SVG text in Chrome inherits the page's family: `Arial` text in an inline SVG measured
     /// 80.06px wide where the standard Times measured 77.23px.
     #[cfg(not(target_family = "wasm"))]
     #[test]
     fn svg_text_takes_the_families_of_the_page() {
-        assert_eq!(svg_font_family("Arial"), "'Arial', 'Times New Roman'");
-        assert_eq!(generic_family("sans-serif"), "Arial");
-        assert_eq!(generic_family(""), "Times New Roman");
+        let (sans, serif) = (generic_family("sans-serif"), generic_family(""));
+        if cfg!(target_os = "macos") {
+            assert_eq!((&*sans, &*serif), ("Arial", "Times New Roman"));
+        }
+        let families = format!("'{sans}', '{serif}'");
+        assert_eq!(svg_font_family("Arial"), families);
         let node = serde_json::json!({"kind": "element", "id": "s", "tag": "svg",
             "props": {}, "style": [], "children": [], "location": {}});
         let svg = serialized_inline_svg_in_box(
@@ -309,7 +388,7 @@ mod tests {
         )
         .expect("serialize");
         assert!(
-            svg.contains(r#"font-family="'Arial', 'Times New Roman'""#),
+            svg.contains(&format!("font-family=\"{families}\"")),
             "{svg}"
         );
     }

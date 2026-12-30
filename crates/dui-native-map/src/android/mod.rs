@@ -26,6 +26,7 @@ mod tonal;
 pub(crate) use tonal::scheme as tonal_scheme;
 mod typed;
 mod typography;
+pub use sizing::resource_dimension;
 pub use typed::AREA;
 
 macro_rules! kinds {

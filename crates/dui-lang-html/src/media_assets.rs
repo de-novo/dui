@@ -82,14 +82,16 @@ pub(super) fn asset_for(
         });
         return None;
     };
-    if !image_magic_matches(extension, &bytes) {
+    let Some(extension) = shown_image_type(extension, &bytes) else {
         diagnostics.push(m::Diagnostic {
             code: "invalid-image".into(),
-            message: format!("local image `{src}` does not match `{extension}` header bytes"),
+            message: format!(
+                "local image `{src}` has no header bytes of an image that `{extension}` can name"
+            ),
             location: Some(location),
         });
         return None;
-    }
+    };
     let sha256 = sha256(&bytes);
     let asset = format!("asset-{sha256}.{extension}");
     assets.insert(
@@ -102,6 +104,17 @@ pub(super) fn asset_for(
         },
     );
     Some(asset)
+}
+
+/// The type that a browser shows an image file as, for the type that its name says. It goes by the
+/// first bytes of a raster image, whatever the name is, but an SVG image has to be named as one.
+/// https://mimesniff.spec.whatwg.org/#sniffing-in-an-image-context
+pub fn shown_image_type(named: &'static str, bytes: &[u8]) -> Option<&'static str> {
+    let types: &[&'static str] = match named {
+        "svg" => &["svg"],
+        _ => &["png", "jpg", "gif", "webp", "avif"],
+    };
+    (types.iter().copied()).find(|extension| image_magic_matches(extension, bytes))
 }
 
 fn image_magic_matches(ext: &str, bytes: &[u8]) -> bool {

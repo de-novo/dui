@@ -4,12 +4,13 @@
 //! `dui map` runs carry two schema-v1 models: `expanded-model.json` (screen components
 //! statically expanded by `dui-expand`, so multi-component and multi-root screens lay
 //! out completely) and `source-model.json` (the unexpanded source model). The expanded
-//! model is preferred; the source model is the fallback for runs or screens without it.
+//! model is preferred; the source model is the fallback for runs or screens without it. It
+//! can be many times larger, so it is read when the first card needs it, see [`SourceFile`].
 //! The chosen model is validated with `dui-core` and drawn by the GPUI renderer's card
 //! ([`dui_render_gpui::Card`]), the same painter as the map viewer and `draw-models`, with
 //! the run directory as its archive folder for images and the page's own fonts.
-//! This module reads files only in [`load_run_model`] and never consults a captured
-//! PNG. `--capture` PNGs stay optional verification evidence in the viewer.
+//! This module reads files only for [`RunModel`] and never consults a captured PNG.
+//! `--capture` PNGs stay optional verification evidence in the viewer.
 //!
 //! Nothing is invented. A screen without a model, or one whose model cannot be laid out,
 //! becomes [`CardModel::Unrenderable`] with a reason. What the renderer reports it could not
@@ -26,11 +27,12 @@ use gpui_kit::WindowTextSystem;
 use serde::Deserialize as _;
 use serde_json::Value;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fmt, fs,
+    io::BufReader,
     path::{Path, PathBuf},
     rc::Rc,
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 
 /// The unexpanded source model `dui map` writes next to `report.json` and `graph.json`.
@@ -61,10 +63,31 @@ pub struct ScreenRef {
     pub shown_state: Option<String>,
 }
 
+impl ScreenRef {
+    fn of(screen: &Screen) -> Self {
+        Self {
+            id: screen.id.clone(),
+            route: screen.route.clone(),
+            route_template: screen.route_template.clone(),
+            component: screen.component.clone(),
+            shown_state: screen.shown_state.as_ref().map(|state| state.name.clone()),
+        }
+    }
+}
+
 impl RunDocument {
-    fn read(model: &SourceModel, text: &str) -> Result<Self, String> {
+    fn read(screens: &[Screen], text: &str) -> Result<Self, String> {
         let head = serde_json::from_str(text).map_err(|error| error.to_string())?;
-        Ok(Self::from_document(&model.screens, head))
+        Ok(Self::from_document(screens, head))
+    }
+
+    /// Leaves out the components that no screen shows. A card is drawn from the component of
+    /// its screen only.
+    fn keep_screens(&mut self) {
+        let shown: BTreeSet<&str> = (self.screens.iter())
+            .map(|screen| screen.component.as_str())
+            .collect();
+        self.components.retain(|id, _| shown.contains(id.as_str()));
     }
 
     /// Keep the checked screen index and the components from the same document.
@@ -89,16 +112,7 @@ impl RunDocument {
         let links = ModelLinks::new(&edges.unwrap_or_default(), screens);
         let links = links.with_replay(replay.as_ref(), screens);
         head["edges"] = Value::Array(Vec::new());
-        let screens = screens
-            .iter()
-            .map(|screen| ScreenRef {
-                id: screen.id.clone(),
-                route: screen.route.clone(),
-                route_template: screen.route_template.clone(),
-                component: screen.component.clone(),
-                shown_state: screen.shown_state.as_ref().map(|state| state.name.clone()),
-            })
-            .collect();
+        let screens = screens.iter().map(ScreenRef::of).collect();
         Self {
             head,
             components,
@@ -148,11 +162,76 @@ impl ModelOrigin {
     }
 }
 
-/// The run-level models, loaded once per run. The expanded model is preferred.
+/// The source model of a run. A run whose expanded model has all of its screens never reads
+/// it. The clones of one run share what was read.
+#[derive(Clone, Debug)]
+pub struct SourceFile {
+    path: Option<PathBuf>,
+    /// The screens of the file, read without the rest of it.
+    screens: Arc<OnceLock<Option<Vec<ScreenRef>>>>,
+    load: Arc<OnceLock<ModelLoad>>,
+}
+
+impl SourceFile {
+    fn at(path: PathBuf) -> Self {
+        Self {
+            path: Some(path),
+            screens: Arc::default(),
+            load: Arc::default(),
+        }
+    }
+
+    /// Whether the file lists its screens and has none for this one. This holds no more of the
+    /// file than that list.
+    pub fn lacks(&self, screen_id: &str, path: &str) -> bool {
+        if self.load.get().is_some() {
+            return false;
+        }
+        let screens = self.screens.get_or_init(|| {
+            #[derive(serde::Deserialize)]
+            struct Listed {
+                screens: Vec<Screen>,
+            }
+            let file = fs::File::open(self.path.as_ref()?).ok()?;
+            let listed: Listed = serde_json::from_reader(BufReader::new(file)).ok()?;
+            Some(listed.screens.iter().map(ScreenRef::of).collect())
+        });
+        (screens.as_ref()).is_some_and(|screens| find_screen(screens, screen_id, path).is_none())
+    }
+
+    /// What is in the file. The first call reads it.
+    pub fn load(&self) -> &ModelLoad {
+        self.load.get_or_init(|| {
+            let Some(path) = &self.path else {
+                return ModelLoad::Missing;
+            };
+            let mut load = load_model_file(path);
+            if let ModelLoad::Loaded(document) = &mut load
+                && let Some(document) = Arc::get_mut(document)
+            {
+                document.keep_screens();
+            }
+            load
+        })
+    }
+}
+
+/// A model that was read already.
+impl From<ModelLoad> for SourceFile {
+    fn from(load: ModelLoad) -> Self {
+        Self {
+            path: None,
+            screens: Arc::default(),
+            load: Arc::new(OnceLock::from(load)),
+        }
+    }
+}
+
+/// The run-level models, one for all cards of a run. The expanded model is preferred.
 #[derive(Clone, Debug)]
 pub struct RunModel {
     pub expanded: ModelLoad,
-    pub source: ModelLoad,
+    pub source: SourceFile,
     /// The run directory, which holds the archived images and fonts.
     pub dir: Option<PathBuf>,
 }
@@ -161,7 +240,7 @@ impl RunModel {
     pub fn missing() -> Self {
         Self {
             expanded: ModelLoad::Missing,
-            source: ModelLoad::Missing,
+            source: ModelLoad::Missing.into(),
             dir: None,
         }
     }
@@ -219,8 +298,9 @@ fn load_model_file(path: &Path) -> ModelLoad {
 
 /// Validate one archived model.
 pub(crate) fn read_model(text: &str) -> ModelLoad {
-    match SourceModel::from_json(text) {
-        Ok(model) => match RunDocument::read(&model, text) {
+    // The checked model goes before the text is read again: both can be large.
+    match SourceModel::from_json(text).map(|model| model.screens) {
+        Ok(screens) => match RunDocument::read(&screens, text) {
             Ok(document) => ModelLoad::Loaded(Arc::new(document)),
             Err(reason) => ModelLoad::Invalid(reason),
         },
@@ -246,7 +326,7 @@ pub fn load_run_model(run_dir: Option<&Path>) -> RunModel {
     };
     RunModel {
         expanded: load_model_file(&declared_expanded_model_file(run_dir)),
-        source: load_model_file(&declared_model_file(run_dir)),
+        source: SourceFile::at(declared_model_file(run_dir)),
         dir: Some(run_dir.to_owned()),
     }
 }
@@ -306,7 +386,10 @@ pub fn find_model_screen<'a>(
     screen_id: &str,
     path: &str,
 ) -> Option<&'a ScreenRef> {
-    let screens = &model.screens;
+    find_screen(&model.screens, screen_id, path)
+}
+
+fn find_screen<'a>(screens: &'a [ScreenRef], screen_id: &str, path: &str) -> Option<&'a ScreenRef> {
     screens
         .iter()
         .find(|screen| screen.id == screen_id)
@@ -339,10 +422,14 @@ pub fn choose_screen(
         origin,
         notes,
     };
-    if let ModelLoad::Loaded(model) = &run_model.expanded
-        && let Some(screen) = find_model_screen(model, screen_id, path)
-    {
-        return Ok(chosen(model, screen, ModelOrigin::Expanded, Vec::new()));
+    if let ModelLoad::Loaded(model) = &run_model.expanded {
+        if let Some(screen) = find_model_screen(model, screen_id, path) {
+            return Ok(chosen(model, screen, ModelOrigin::Expanded, Vec::new()));
+        }
+        // A run can have a row that is no screen of either model.
+        if run_model.source.lacks(screen_id, path) {
+            return Err(Unpainted::NoScreen(path.to_owned()));
+        }
     }
     let mut notes = Vec::new();
     if let ModelLoad::Invalid(reason) = &run_model.expanded {
@@ -350,7 +437,7 @@ pub fn choose_screen(
             "invalid expanded model ({reason}); painted from the source model"
         ));
     }
-    let model = match &run_model.source {
+    let model = match run_model.source.load() {
         ModelLoad::Loaded(model) => model,
         ModelLoad::Missing => {
             return Err(match &run_model.expanded {
@@ -526,13 +613,13 @@ mod tests {
     fn model(doc: &Value) -> Arc<RunDocument> {
         let text = doc.to_string();
         let model = SourceModel::from_json(&text).expect("valid model");
-        Arc::new(RunDocument::read(&model, &text).expect("valid model"))
+        Arc::new(RunDocument::read(&model.screens, &text).expect("valid model"))
     }
 
     fn run(expanded: ModelLoad, source: ModelLoad) -> RunModel {
         RunModel {
             expanded,
-            source,
+            source: source.into(),
             dir: None,
         }
     }
@@ -626,13 +713,13 @@ mod tests {
         let run = load_run_model(Some(dir.path()));
         assert!(matches!(run.expanded, ModelLoad::Missing));
         assert_eq!(run.dir.as_deref(), Some(dir.path()));
-        let ModelLoad::Loaded(model) = run.source else {
+        let ModelLoad::Loaded(model) = run.source.load() else {
             panic!("expected a loaded model");
         };
         assert_eq!(model.screens.len(), 1);
-        assert!(find_model_screen(&model, "other-id", "/").is_some());
-        assert!(find_model_screen(&model, "screen-home", "/nope").is_some());
-        assert!(find_model_screen(&model, "other-id", "/nope").is_none());
+        assert!(find_model_screen(model, "other-id", "/").is_some());
+        assert!(find_model_screen(model, "screen-home", "/nope").is_some());
+        assert!(find_model_screen(model, "other-id", "/nope").is_none());
     }
 
     #[test]
@@ -646,11 +733,45 @@ mod tests {
         .expect("test fixture");
         let run = load_run_model(Some(dir.path()));
         assert!(matches!(run.expanded, ModelLoad::Loaded(_)));
-        assert!(matches!(run.source, ModelLoad::Loaded(_)));
         let screen = chosen(&run, "screen-home", "/");
         assert_eq!(screen.origin, ModelOrigin::Expanded);
         assert_eq!(texts(&screen), ["Expanded nav", "Expanded card"]);
         assert!(screen.notes.is_empty(), "{:?}", screen.notes);
+        // The source model can be many times larger, and no card needs it.
+        assert!(run.source.load.get().is_none());
+    }
+
+    #[test]
+    fn a_screen_that_is_only_in_the_source_model_reads_it_once_and_keeps_the_screens() {
+        let dir = tempfile::tempdir().expect("test fixture");
+        write_run(dir.path(), &instance_source_model());
+        let mut expanded = expanded_model();
+        expanded["screens"][0]["id"] = json!("screen-other");
+        expanded["screens"][0]["route"] = json!("/other");
+        let expanded_file = dir.path().join(DEFAULT_EXPANDED_MODEL_FILE);
+        fs::write(expanded_file, expanded.to_string()).expect("test fixture");
+        let run = load_run_model(Some(dir.path()));
+        let clone = run.clone();
+        assert_eq!(
+            chosen(&run, "screen-other", "/other").origin,
+            ModelOrigin::Expanded
+        );
+        // A row without a screen needs the list of screens only.
+        let reason = choose_screen(&run, "s", "/nowhere").expect_err("no such screen");
+        assert_eq!(reason, Unpainted::NoScreen("/nowhere".to_owned()));
+        assert!(run.source.load.get().is_none());
+
+        let screen = chosen(&clone, "screen-home", "/");
+        assert_eq!(screen.origin, ModelOrigin::Source);
+        let Some(ModelLoad::Loaded(document)) = run.source.load.get() else {
+            panic!("the clones of a run share the model");
+        };
+        assert!(Arc::ptr_eq(document, &screen.document));
+        assert_eq!(document.components.keys().collect::<Vec<_>>(), ["Home"]);
+        // The card gets the same document as from the whole model.
+        let whole = model(&instance_source_model());
+        assert_eq!(whole.components.len(), 2);
+        assert_eq!(document.screen_model("Home"), whole.screen_model("Home"));
     }
 
     #[test]
@@ -764,7 +885,10 @@ mod tests {
         let dir = tempfile::tempdir().expect("test fixture");
         fs::write(dir.path().join(DEFAULT_MODEL_FILE), r#"{"files": []}"#).expect("test fixture");
         let run = load_run_model(Some(dir.path()));
-        assert!(matches!(run.source, ModelLoad::Invalid(_)), "{run:?}");
+        assert!(
+            matches!(run.source.load(), ModelLoad::Invalid(_)),
+            "{run:?}"
+        );
         let reason = choose_screen(&run, "s", "/").expect_err("invalid model must not paint");
         assert!(
             reason.to_string().starts_with("invalid source model"),
@@ -792,14 +916,14 @@ mod tests {
         // A captured PNG next to the run is verification evidence only.
         fs::write(dir.path().join("screen.png"), b"\x89PNG\r\n\x1a\n").expect("test fixture");
         let run = load_run_model(Some(dir.path()));
-        assert!(matches!(run.source, ModelLoad::Missing));
+        assert!(matches!(run.source.load(), ModelLoad::Missing));
         assert!(matches!(run.expanded, ModelLoad::Missing));
         assert_eq!(
             choose_screen(&run, "s", "/").map(|screen| screen.component),
             Err(Unpainted::NoModel)
         );
         let none = load_run_model(None);
-        assert!(matches!(none.source, ModelLoad::Missing));
+        assert!(matches!(none.source.load(), ModelLoad::Missing));
         assert!(matches!(none.expanded, ModelLoad::Missing));
     }
 
