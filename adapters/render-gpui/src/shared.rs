@@ -37,7 +37,7 @@ mod corner_shape;
 mod covered_background;
 mod dash_lengths;
 mod decorated_box;
-mod downsample;
+pub(crate) mod downsample;
 mod draw_composite;
 mod draw_filter;
 mod draw_shadow;

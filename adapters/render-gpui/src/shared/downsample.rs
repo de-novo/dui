@@ -1,16 +1,29 @@
 //! A GPUI sprite mixes only four texels even when a device pixel covers hundreds.
 //! Average a power-of-two footprint first, leaving the last fraction to the GPU.
 use super::{images::Image, style_values::Values};
-use std::collections::BTreeMap;
+use std::{cell::Cell, collections::BTreeMap};
 
 type Size = (u32, u32);
 
 // Up to 16 MiB of additional BGRA pixels per shared content image store.
 const PIXELS: usize = 4 * 1024 * 1024;
 
+thread_local! {
+    static FRAME: Cell<u64> = const { Cell::new(0) };
+}
+
+pub(crate) fn begin_frame() {
+    FRAME.set(FRAME.get().wrapping_add(1));
+}
+
+struct Entry {
+    used: u64,
+    image: Image,
+}
+
 #[derive(Default)]
-pub(super) struct Levels {
-    images: BTreeMap<(usize, Size), Image>,
+pub(super) struct Levels<const LIMIT: usize = PIXELS> {
+    images: BTreeMap<(usize, Size), Entry>,
     pixels: usize,
 }
 
@@ -22,7 +35,7 @@ fn side(source: u32, target: u32) -> u32 {
     size
 }
 
-impl Levels {
+impl<const LIMIT: usize> Levels<LIMIT> {
     pub(super) fn sample(
         &mut self,
         web: bool,
@@ -44,11 +57,13 @@ impl Levels {
             return image;
         }
         let key = (image.id.0, level);
-        if let Some(hit) = self.images.get(&key) {
-            return hit.clone();
+        let frame = FRAME.get();
+        if let Some(hit) = self.images.get_mut(&key) {
+            hit.used = frame;
+            return hit.image.clone();
         }
         let count = (level.0 as usize).saturating_mul(level.1 as usize);
-        if count > PIXELS - self.pixels {
+        if !self.make_room(count, frame) {
             return image;
         }
         let Some(bytes) = image.as_bytes(0) else {
@@ -56,13 +71,48 @@ impl Levels {
         };
         let reduced = crate::render_image(average(bytes, source, level));
         self.pixels += count;
-        self.images.insert(key, reduced.clone());
+        self.images.insert(
+            key,
+            Entry {
+                used: frame,
+                image: reduced.clone(),
+            },
+        );
         reduced
     }
 
+    // The GPU still needs every image referenced by this frame, even when
+    // another card paints later and uses the same store.
+    fn make_room(&mut self, count: usize, frame: u64) -> bool {
+        if count > LIMIT {
+            return false;
+        }
+        if count <= LIMIT - self.pixels {
+            return true;
+        }
+        let mut old: Vec<_> = self
+            .images
+            .iter()
+            .filter(|(_, entry)| entry.used != frame)
+            .map(|(&key, entry)| (entry.used, key))
+            .collect();
+        old.sort_unstable();
+        for (_, key) in old {
+            if let Some(entry) = self.images.remove(&key) {
+                let (_, (width, height)) = key;
+                self.pixels -= width as usize * height as usize;
+                crate::raster::discard(entry.image);
+                if count <= LIMIT - self.pixels {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     pub(super) fn clear(&mut self) {
-        for image in std::mem::take(&mut self.images).into_values() {
-            crate::raster::discard(image);
+        for entry in std::mem::take(&mut self.images).into_values() {
+            crate::raster::discard(entry.image);
         }
         self.pixels = 0;
     }
@@ -120,7 +170,7 @@ mod tests {
             }
         });
         let image = crate::render_image(source);
-        let mut levels = Levels::default();
+        let mut levels = Levels::<PIXELS>::default();
         let reduced = levels.sample(true, &Values::new(), image, (1, 1));
         assert_eq!(
             reduced.as_bytes(0).expect("pixels"),
@@ -140,7 +190,7 @@ mod tests {
     #[test]
     fn zoom_reuses_levels_and_explicit_filters_and_native_images_keep_the_source() {
         let image = crate::render_image(image::RgbaImage::new(32, 16));
-        let mut levels = Levels::default();
+        let mut levels = Levels::<32>::default();
         let mut sample =
             |web, values: &Values, size| levels.sample(web, values, image.clone(), size);
         let plain = Values::new();
@@ -160,11 +210,15 @@ mod tests {
         assert!(!Arc::ptr_eq(&image, &a));
         assert!(Arc::ptr_eq(&a, &sample(true, &plain, (6, 3))));
         assert_eq!(levels.pixels, 8 * 4);
-        levels.pixels = PIXELS;
         assert!(Arc::ptr_eq(
             &image,
             &levels.sample(true, &plain, image.clone(), (2, 1))
         ));
+        begin_frame();
+        let next = levels.sample(true, &plain, image.clone(), (2, 1));
+        assert!(!Arc::ptr_eq(&image, &next));
+        assert_eq!(levels.pixels, 4 * 2);
+        assert_eq!(levels.images.len(), 1);
         levels.clear();
         assert_eq!(levels.pixels, 0);
         assert!(levels.images.is_empty());
