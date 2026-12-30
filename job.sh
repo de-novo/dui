@@ -6,9 +6,10 @@ P(){ npx -y pnpm@$1 install --frozen-lockfile; }
 app(){ # name url commit folder install build
  ( set -e; git init -q "$W/$1"; cd "$W/$1"; git fetch -q --depth=1 $2 $3; git checkout -q FETCH_HEAD; cd $4; eval "$5"; export PATH=$PWD/node_modules/.bin:$PATH; eval "$6" ) >"$OUT/build-$1.txt" 2>&1; echo "$1 build $?"; }
 set +e
-app memos https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61 web "P 11.0.1" "vite build"
-app frigate https://github.com/blakeblackshear/frigate.git 9e4d0a6ba192bceeb86e49c33c7bd16833b1eb0b web "npm ci" "vite build --base=/"
-app angular-realworld https://github.com/realworld-apps/angular-realworld-example-app.git a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c . "git submodule update --init --depth 1; npm ci" "ng build"
+app shadcn-admin https://github.com/satnaing/shadcn-admin.git e16c87f213a5ba5e45964e9b67c792105ec74d26 . "P 10.33.2" "vite build"
+app shadcn-vue-admin https://github.com/Whbbit1999/shadcn-vue-admin.git 8979c8e0b454b72071dde2d5d304e917ac142234 . "P 11.28.11" "vite build"
+app astrowind https://github.com/onwidget/astrowind.git 14e1a691f80548dcc36370847b1a02c0d0b12821 . "npm ci" "astro build"
+app astro-paper https://github.com/satnaing/astro-paper.git 217c4e3362aa481951a6e1cc8ebde4a468f1074c . "P 10.33.2" "astro build && pagefind --site dist"
 wait $cargo || exit 1
 cat >"$W/ask.py" <<'Q'
 import json,sys,time,glob,urllib.request,urllib.parse,collections,os
@@ -42,11 +43,13 @@ mkdir -p "$W/stub"; echo x >"$W/stub/index.html"; echo x >"$W/stub/x.wasm"; D=$R
 one(){ n=$1 d=$2 p=$3; H=$W/home-$n; mkdir -p "$H"; cd "$W/$n/$d"; HOME=$H DUI_OFFLINE=1 timeout 900 $D map . >"$OUT/map-$n.json" 2>"$OUT/map-$n.txt" || tail -c 600 "$OUT/map-$n.txt"
  f=$(find "$H" -name source-model.json | head -1); [ -n "$f" ] || { echo "$n no map"; return; }
  HOME=$H DUI_GPUI_WEB_DIR=$W/stub timeout 5400 $D open "$(dirname "$f")" --port $p --no-open >"$OUT/open-$n.txt" 2>&1 & sleep 5; timeout 5000 python3 "$W/ask.py" $n $p "$H"; }
-one memos web 47401 & t0=$!
-one frigate web 47402 & t1=$!
-one angular-realworld . 47403 & t2=$!
+one shadcn-admin . 47401 & t0=$!
+one shadcn-vue-admin . 47402 & t1=$!
+one astrowind . 47403 & t2=$!
+one astro-paper . 47404 & t3=$!
 wait $t0
 wait $t1
 wait $t2
+wait $t3
 gzip -f "$OUT"/map-*.json; kill $(jobs -p) 2>/dev/null; exit 0
 
