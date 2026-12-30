@@ -27,7 +27,9 @@ unsafe extern "C" {
     fn traverse(delta: i32);
     fn now() -> f64;
     fn date() -> f64;
+    fn scroll(axis: u32) -> f64;
     fn activate(element: u32, event: u32);
+    fn matches_pattern() -> bool;
     fn supports(element: u32);
     /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
     fn address();
@@ -248,9 +250,16 @@ impl Host for JavaScript {
     fn date(&self) -> f64 {
         unsafe { date() }
     }
+    fn scroll(&self, axis: u32) -> f64 {
+        unsafe { scroll(axis) }
+    }
     fn activate(&self, element: u32, event: u32) -> Answer<()> {
         unsafe { activate(element, event) }
         read(0).map(drop)
+    }
+    fn matches_pattern(&self, pattern: &str, text: &str) -> bool {
+        give(&[pattern.into(), text.into()]);
+        unsafe { matches_pattern() }
     }
     fn supports(&self, element: u32, attribute: &str, keyword: &str) -> Answer {
         give(&[attribute.into(), keyword.into()]);
@@ -391,22 +400,30 @@ extern "C" fn find() {
 extern "C" fn place(id: u32) {
     answer(crate::place(id));
 }
+/// What the host asks of its own objects cannot be wrong for the page. Such an error is ours, and
+/// without the name of an exception it ends the run.
+fn own(value: Answer) -> Answer {
+    value.map_err(|error| match error.strip_prefix("TypeError: ") {
+        Some(error) => format!("indexes or names of an object: {error}"),
+        None => error,
+    })
+}
 #[unsafe(no_mangle)]
 extern "C" fn length(id: u32) {
-    answer(lists::length(id).map(Value::from));
+    answer(own(lists::length(id).map(Value::from)));
 }
 #[unsafe(no_mangle)]
 extern "C" fn at(id: u32, index: usize) {
-    answer(lists::at(id, index));
+    answer(own(lists::at(id, index)));
 }
 /// Slot 0 has the name of a property that is no member.
 #[unsafe(no_mangle)]
 extern "C" fn named(id: u32) {
-    answer(text(0).and_then(|name| lists::named(id, &name)));
+    answer(own(text(0).and_then(|name| lists::named(id, &name))));
 }
 #[unsafe(no_mangle)]
 extern "C" fn names(id: u32) {
-    answer(lists::names(id));
+    answer(own(lists::names(id)));
 }
 /// Slot 0 has the name and slot 1 the new value.
 #[unsafe(no_mangle)]
@@ -429,6 +446,23 @@ extern "C" fn notify(own: bool) {
 #[unsafe(no_mangle)]
 extern "C" fn own_observer(id: u32) {
     answer(observers::own(id));
+}
+thread_local! {
+    static HEARD: RefCell<std::vec::IntoIter<[Value; 7]>> = RefCell::default();
+}
+/// How many records `heard` gives, one after the other. See `observers::heard`.
+#[unsafe(no_mangle)]
+extern "C" fn hear(id: u32) -> usize {
+    let all = observers::heard(id).unwrap_or_default();
+    let count = all.len();
+    HEARD.set(all.into_iter());
+    count
+}
+#[unsafe(no_mangle)]
+extern "C" fn heard() {
+    if let Some(record) = HEARD.with_borrow_mut(Iterator::next) {
+        give(&record);
+    }
 }
 /// Slot 0 has a function that runs when the signal aborts, before the page hears of it.
 #[unsafe(no_mangle)]

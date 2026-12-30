@@ -81,7 +81,6 @@ async function worker(index: number): Promise<void> {
         // The marks are the renderer's own and never part of the compared picture.
         unresolvedLabels: false,
         nativeColumns: true,
-        spacingBetweenLines: true,
         assetBaseUrl: pathToFileURL(`${dirname(resolve(model))}/`).href,
       };
       const page = await cdp.page(

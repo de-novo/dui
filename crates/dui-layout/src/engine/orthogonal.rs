@@ -320,6 +320,7 @@ pub(super) fn lay_out(
                 line_marks: turned,
                 width_from_contents: auto_inline,
                 page_scroll: ScrollPosition::default(),
+                known: None,
             },
         ))
     };
