@@ -54,7 +54,6 @@ export const workerScriptFailures: Readonly<
 export const messages = source.messages;
 export const moments = source.moments;
 export const tasks = source.tasks;
-export const scheduler = source.scheduler;
 export const posting = source.posting;
 export const animations = source.animations;
 export const userTiming = source.userTiming;
