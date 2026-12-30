@@ -76,14 +76,13 @@ impl DrawnBox {
     }
 }
 
-/// `draw-models` draws the first component. Gives whether `component` had to be moved there.
-fn put_first(model: &mut Value, component: &str) -> Result<bool> {
-    let missing = || format!("The expanded model has no component {component}");
-    let components = model["components"].as_array_mut().ok_or_else(missing)?;
-    let place = components.iter().position(|part| part["id"] == component);
-    let place = place.ok_or_else(missing)?;
+/// `draw-models` draws the first component. Gives whether `component` had to be moved there, and
+/// nothing if the model does not have it.
+fn put_first(model: &mut Value, component: &str) -> Option<bool> {
+    let components = model["components"].as_array_mut()?;
+    let place = components.iter().position(|part| part["id"] == component)?;
     components.swap(0, place);
-    Ok(place > 0)
+    Some(place > 0)
 }
 
 /// The ids of what this program puts into a picture. It is not part of the application.
@@ -119,7 +118,7 @@ fn mark_unverified(root: &mut Value, reason: &str) -> Result {
     });
     let label = json!({
         "position": "absolute", "top": 0, "left": 0, "boxSizing": "border-box",
-        "paddingTop": 1, "paddingRight": 6, "paddingBottom": 1, "paddingLeft": 6,
+        "paddingTop": 1, "paddingEnd": 6, "paddingBottom": 1, "paddingStart": 6,
         "borderTopWidth": 0, "borderRightWidth": 1, "borderBottomWidth": 1, "borderLeftWidth": 0,
         "borderStyle": "dashed", "borderColor": "#737373",
         "color": "#262626", "background": "#f5f5f5",
@@ -499,7 +498,10 @@ impl Screenshot<'_> {
         }
         let target = work.path().join("dui.png");
         let mut drawn_model = expanded;
-        let mut changed = put_first(&mut model, component)?;
+        let Some(mut changed) = put_first(&mut model, component) else {
+            eprintln!("The expanded model has no component {component}");
+            return Ok(details.refused("empty-reconstruction"));
+        };
         let unverified = (execution["verification"]["status"] == "unverified")
             .then(|| execution["verification"]["reason"].as_str())
             .flatten();
@@ -796,10 +798,10 @@ mod tests {
     #[test]
     fn the_component_of_the_route_is_drawn() {
         let mut model = json!({ "components": [{ "id": "other" }, { "id": "page" }] });
-        assert!(put_first(&mut model, "page").expect("a component"));
+        assert_eq!(put_first(&mut model, "page"), Some(true));
         assert_eq!(model["components"][0]["id"], "page");
-        assert!(!put_first(&mut model, "page").expect("a component"));
-        assert!(put_first(&mut model, "none").is_err());
+        assert_eq!(put_first(&mut model, "page"), Some(false));
+        assert_eq!(put_first(&mut model, "none"), None);
     }
 
     #[test]
@@ -814,6 +816,18 @@ mod tests {
             "unverified (layout-read-unknown)"
         );
         assert!(mark_unverified(&mut json!({}), "any").is_err());
+
+        // The model refuses a property it does not know, and then nothing is drawn.
+        let known = include_str!("../../../../crates/dui-core/src/source_model/property.rs");
+        let label = &frame["children"][0];
+        for style in [frame, label].iter().flat_map(|node| {
+            let styles = node["style"].as_array();
+            styles.expect("styles")
+        }) {
+            let name = style["property"].as_str().expect("a name");
+            let variant = format!("\n    {}{},", name[..1].to_uppercase(), &name[1..]);
+            assert!(known.contains(&variant), "{name}");
+        }
     }
 
     #[test]
