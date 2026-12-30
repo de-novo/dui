@@ -46,7 +46,8 @@ function showsNothing(): boolean {
 /**
  * Lets a page that is loaded once, and shows nothing yet, take in what its server sends. A client
  * can wait for that before it draws: `next dev` sends a missing page empty and the rest of its data
- * over the connection. A page that shows something is not changed by the server's news.
+ * over the connection. A page that shows something is not changed by the server's news. No message can
+ * make this page ask for a document: a reload is only noted and ends this, and its requests wait.
  */
 export async function hearServer(progress: Progress) {
   const started = wallClockNow();
@@ -60,7 +61,8 @@ export async function hearServer(progress: Progress) {
     if (isSilent) return;
     settleAgain();
     noteStyleInputChange();
-    await takeServerEvents();
+    await takeServerEvents(false);
+    if (nextDocument()) return;
     await settleDocument(progress);
   }
 }

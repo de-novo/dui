@@ -74,10 +74,13 @@ export function serverSpoke(): Promise<void> {
     };
   });
 }
-/** Runs what the server sent so far, in order. Returns how many events that were. */
-export async function takeServerEvents(): Promise<number> {
+/**
+ * Runs what the server sent so far, in order. Returns how many events that were. Without `mayAsk`
+ * the page cannot ask the server for what a message announces.
+ */
+export async function takeServerEvents(mayAsk = true): Promise<number> {
   const taken = waiting.splice(0);
-  for (const { delivery, message } of taken) await takingServerEvent(delivery, message);
+  for (const { delivery, message } of taken) await takingServerEvent(delivery, message && mayAsk);
   return taken.length;
 }
 

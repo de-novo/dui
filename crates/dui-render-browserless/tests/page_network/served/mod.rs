@@ -65,6 +65,27 @@ fn only_an_empty_page_that_is_loaded_once_waits_for_its_server() {
     );
 }
 
+/// Some servers drop an update for good when they are asked for a document at the wrong time.
+#[test]
+fn an_empty_page_that_is_loaded_once_asks_for_no_document_again() {
+    let html = pages::EMPTY.replace(
+        "document.body.append(shown);",
+        "fetch(location.href); location.reload();",
+    );
+    let server = Server::new(LOCAL, &html, "saved");
+    let mut page = Page::start(&server.origin(LOCAL), None, false, json!({}), 20);
+    page.ended();
+    let result = page.result(&Value::Null);
+    let asked: Vec<_> = server
+        .requests()
+        .into_iter()
+        .map(|(path, _)| path)
+        .collect();
+    assert_eq!(asked, ["/", "/events"]);
+    let pending = &result["network"]["pending"][0];
+    assert_eq!(pending["type"], "fetch", "{}", result["network"]);
+}
+
 #[test]
 fn public_asset_does_not_answer_script_requests() {
     let url = "https://cdn.example/image";
