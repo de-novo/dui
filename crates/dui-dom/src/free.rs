@@ -229,6 +229,7 @@ impl Object {
             Self::Rule(rule) => rule.names(names),
             Self::Internals(own) => own.names(names),
             Self::Computed(own) => names.objects.push(own.element),
+            Self::Range(range) => names.objects.extend(range.node),
             Self::Controller(id)
             | Self::Validity(id)
             | Self::Style(id)

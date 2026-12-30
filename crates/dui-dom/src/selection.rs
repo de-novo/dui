@@ -2,7 +2,7 @@
 //! selected until the page does it, and that is not built: a page that tries ends the run.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{DOCUMENT, SELECTION, missing};
+use super::{DOCUMENT, Object, SELECTION, dom, missing};
 
 fn none(what: &str) -> Answer {
     Err(format!(
@@ -13,9 +13,55 @@ fn nothing(_: u32, _: &[Value]) -> Answer {
     Ok(Value::Undefined)
 }
 
+/// The editor measures two endpoints in one text. The host reads only their
+/// common ancestor. Offsets themselves are never returned or used as geometry.
+#[derive(Default)]
+pub(super) struct TextRange {
+    pub node: Option<u32>,
+    version: u64,
+    start: bool,
+    end: bool,
+}
+fn boundary(this: u32, args: &[Value], start: bool) -> Answer {
+    let id = args[0].object().ok_or("TypeError: Expected a node")?;
+    dom(|d| {
+        let super::tree::Kind::Text(text) = &d.node(id)?.kind else {
+            return missing("Range boundary outside text");
+        };
+        if args[1].number() as usize > text.encode_utf16().count() {
+            return Err("IndexSizeError: Offset exceeds the text length.".into());
+        }
+        let Some(Object::Range(range)) = d.objects.get_mut(this as usize) else {
+            return Err("TypeError: Expected a Range".into());
+        };
+        if range.node.is_some_and(|old| old != id) {
+            return missing("Range across different nodes");
+        }
+        if range.version != d.version {
+            range.start = false;
+            range.end = false;
+        }
+        range.version = d.version;
+        range.node = Some(id);
+        range.start |= start;
+        range.end |= !start;
+        Ok(Value::Undefined)
+    })
+}
+fn ancestor(this: u32, _: &[Value]) -> Answer {
+    dom(|d| match d.object(this) {
+        Some(Object::Range(r)) if r.version == d.version && r.start && r.end => Ok(r.node.into()),
+        _ => missing("Range.commonAncestorContainer without two current text boundaries"),
+    })
+}
+
 const OWN: &str = "Selection";
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
+    Member("Document", "createRange", "", Call, |_, _| Ok(dom(|d| Value::Object(d.add(Object::Range(TextRange::default())))))),
+    Member("Range", "setStart", "ou", Call, |this,a| boundary(this,a,true)),
+    Member("Range", "setEnd", "ou", Call, |this,a| boundary(this,a,false)),
+    Member("Range", "commonAncestorContainer", "", Get, ancestor),
     // Only the document of the window has one.
     Member("Window|Document", "getSelection", "", Call, |this, _| Ok((this <= DOCUMENT).then_some(SELECTION).into())),
     Member(OWN, "anchorNode", "", Get, |_, _| Ok(Value::Null)),

@@ -134,21 +134,21 @@ fn dropdown_positioning_can_probe_the_top_layer() {
 
 #[test]
 fn an_api_that_is_not_built_fails_with_its_name() {
-    fails("document.createRange();", "Document.createRange");
+    fails("document.createExpression();", "Document.createExpression");
     fails(
         "document.body.style.marginLeft='auto'; getComputedStyle(document.body).marginLeft;",
         "computed margin-left (it depends on the layout)",
     );
     fails(
-        "document.body.innerText; document.body.scrollLeft; document.createRange();",
-        "Document.createRange",
+        "document.body.innerText; document.body.scrollLeft; document.createExpression();",
+        "Document.createExpression",
     );
     fails("new Worker('/b.js');", "Worker constructor");
     fails("document.dir = 'rtl';", "Document.dir to write");
     // The page goes on, but its result would be wrong.
     fails(
-        "try { document.createRange(); } catch {}",
-        "Document.createRange",
+        "try { document.createExpression(); } catch {}",
+        "Document.createExpression",
     );
 }
 
@@ -156,10 +156,10 @@ fn an_api_that_is_not_built_fails_with_its_name() {
 fn a_page_finds_the_names_that_are_not_built() {
     let script = r#"
         const names = [Object.keys(Document.prototype), Reflect.ownKeys(Document.prototype)];
-        const own = Object.getOwnPropertyDescriptor(Document.prototype, "createRange");
+        const own = Object.getOwnPropertyDescriptor(Document.prototype, "createExpression");
         document.body.textContent = [
-            ...names.map((all) => all.includes("createRange")),
-            typeof own.value, "createRange" in document, typeof document.createRange,
+            ...names.map((all) => all.includes("createExpression")),
+            typeof own.value, "createExpression" in document, typeof document.createExpression,
         ].join();
     "#;
     let result = page(script, json!({})).expect("a result");
@@ -1169,5 +1169,27 @@ fn computed_editor_transform_keeps_an_identity_matrix() {
     assert_eq!(
         result["tree"]["children"][1]["children"][0]["children"][0]["value"],
         "matrix(1, 0, 0, 1, 0, 0)"
+    );
+}
+
+#[test]
+fn the_editor_measures_a_single_character() {
+    let result = page(
+        r#"
+        const text=document.getElementById("root").appendChild(document.createTextNode("x"));
+        const range=document.createRange();
+        range.setEnd(text,1);
+        range.setStart(text,0);
+        range.getClientRects();
+    "#,
+        json!({}),
+    )
+    .expect("cursor");
+    assert!(
+        result["measurementReads"]["reads"]
+            .as_array()
+            .expect("reads")
+            .iter()
+            .any(|r| r["api"] == "Range.getClientRects")
     );
 }

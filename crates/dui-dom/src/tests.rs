@@ -502,12 +502,12 @@ fn the_history_keeps_its_states() {
 #[test]
 fn an_api_that_is_not_built_has_no_number() {
     start("");
-    assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));
+    assert!(members::describe().contains("F\tDocument\tcreateExpression\t-1\t"));
     let number = |name| members::find("Element", name).map(|at| format!("{at:?}"));
     assert_ne!(number("innerHTML"), number("innerHTML="));
     assert!(members::find("Element", "localName=").is_err());
-    let error = members::find("Document", "createRange").expect_err("no function");
-    assert_eq!(error, "the Rust DOM has no Document.createRange");
+    let error = members::find("Document", "createExpression").expect_err("no function");
+    assert_eq!(error, "the Rust DOM has no Document.createExpression");
 }
 
 /// The answers of Chrome 159 for the same steps.
@@ -1994,4 +1994,25 @@ fn editor_transforms_that_need_no_reference_box() {
                 .is_err_and(|e| e.contains("computed transform"))
         );
     }
+}
+
+#[test]
+fn a_range_keeps_its_text_only_while_reachable() {
+    start("");
+    let range = call(DOCUMENT, "createRange", &[])
+        .expect("range")
+        .object()
+        .expect("id");
+    let text = call(DOCUMENT, "createTextNode", &["😀x".into()]).expect("node");
+    let id = text.object().expect("text id");
+    call(range, "setEnd", &[text.clone(), 3.0.into()]).expect("three UTF-16 units");
+    call(range, "setStart", &[text.clone(), 2.0.into()]).expect("after emoji");
+    assert_eq!(get(range, "commonAncestorContainer"), text);
+    assert!(
+        call(range, "setEnd", &[text, 4.0.into()])
+            .expect_err("past end")
+            .contains("IndexSizeError")
+    );
+    assert_eq!(left(&[range], &[range, id]), [range, id]);
+    assert!(left(&[], &[range, id]).is_empty());
 }
