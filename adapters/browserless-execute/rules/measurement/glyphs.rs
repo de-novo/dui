@@ -193,11 +193,17 @@ pub extern "C" fn dui_glyph_unannounced(live: bool, told: bool, recovers: bool) 
     live && told && !recovers
 }
 
-/// Reserves one more text for a page that the caller has laid out already.
+/// A message of the server starts another bounded piece of work.
+pub(crate) fn renew() {
+    PROBES.with_borrow_mut(|p| p.asked = 0);
+}
+
+/// Reserves a question of `bytes` for one more text in a page that the caller has laid out
+/// already. The caller has the same limits.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_glyph_ask() -> bool {
+pub extern "C" fn dui_glyph_ask(bytes: usize) -> bool {
     PROBES.with_borrow_mut(|p| {
-        let allowed = p.asked < TEXT_LIMIT;
+        let allowed = bytes <= wire::TEXT && p.asked < wire::TEXTS;
         p.asked += usize::from(allowed);
         allowed
     })
@@ -519,7 +525,12 @@ mod tests {
             let at_once = dui_glyph_unannounced(live, told, recovers);
             assert!(!at_once);
         }
-        assert_eq!((0..300).filter(|_| dui_glyph_ask()).count(), TEXT_LIMIT);
+        for _ in 0..2 {
+            assert!(!dui_glyph_ask(wire::TEXT + 1));
+            let asked = (0..300).filter(|_| dui_glyph_ask(wire::TEXT)).count();
+            assert_eq!(asked, wire::TEXTS);
+            renew();
+        }
     }
 
     #[test]

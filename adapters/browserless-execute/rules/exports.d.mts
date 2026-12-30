@@ -534,7 +534,7 @@ export interface Rules {
   dui_gesture_interface(): number;
   dui_gesture_units(): number;
   dui_glyph_add(): void;
-  dui_glyph_ask(): number;
+  dui_glyph_ask(bytes: number): number;
   dui_glyph_changed(check: number, same: boolean, nodes: number, texts: number): number;
   dui_glyph_content(children: number, first: boolean, text: boolean): number;
   dui_glyph_count(which: number): number;

@@ -29,6 +29,7 @@ fn each_limit_includes_its_exact_boundary() {
     assert!(!dui_layout_reply(wire::REPLY + 1));
     assert_eq!(wire::BUDGET, 14);
     assert_eq!(wire::MAX_FRAMES, 13);
+    assert_eq!(wire::TEXTS, crate::readback::TEXT_LIMIT);
     assert_eq!(reasons()[&ELEMENT_LIMIT], "delivery-element-limit");
     assert_eq!(purposes()["intersection"], INTERSECTION);
     for _ in 0..128 {

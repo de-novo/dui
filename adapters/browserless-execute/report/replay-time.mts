@@ -259,11 +259,13 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
  */
 function addText(batch: TextBatch, text: string) {
   const { page, boxes, key, url } = batch;
-  if (!boxes || Object.hasOwn(boxes, text) || !rules.dui_glyph_ask()) return true;
+  if (!boxes || Object.hasOwn(boxes, text)) return true;
   const asked = { rectangle: true, targets: [key], probeTexts: [text], sameTextPage: page };
+  const question = JSON.stringify({ ...asked, settledUrl: url });
+  if (!rules.dui_glyph_ask(Buffer.byteLength(question))) return true;
   boxes[text] = null;
   try {
-    const answer = requestLayoutSnapshot(JSON.stringify({ ...asked, settledUrl: url }));
+    const answer = requestLayoutSnapshot(question);
     Object.assign(boxes, answer);
     return !!answer;
   } catch {

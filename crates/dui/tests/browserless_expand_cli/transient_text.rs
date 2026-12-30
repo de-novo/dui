@@ -287,6 +287,20 @@ fn a_text_has_the_same_size_as_the_first_one_of_its_page_and_as_a_further_one() 
 }
 
 #[test]
+fn a_chart_can_ask_for_many_texts_in_one_run() {
+    // Pages have a limit of 13. The first text belongs to its page, and 256 others may follow.
+    for (count, extra_rounds) in [(40, 0), (257, 0), (300, 1)] {
+        let script = format!("for (let i = 0; i < {count}; i += 1) read('t' + i);");
+        let report = after_the_box(&script);
+        let widths = rectangle_widths(&report);
+        assert_eq!(widths.len(), count + 1);
+        assert!(widths.iter().all(|width| *width > 0.0), "{widths:?}");
+        let expected = round_count(&after_the_box("")) + extra_rounds;
+        assert_eq!(round_count(&report), expected, "{count}");
+    }
+}
+
+#[test]
 fn a_text_that_is_read_again_and_again_is_asked_for_once() {
     // More reads than texts that one run may ask for.
     let report = after_the_box("for (let i = 0; i < 300; i += 1) read('a'); read('b');");
