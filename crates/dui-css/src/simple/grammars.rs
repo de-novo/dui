@@ -11,6 +11,7 @@ pub(super) fn line_width(raw: &str) -> Option<V> {
     }
 }
 
+/// CSS Containment 2 §2: `strict` and `content` name fixed sets.
 pub(super) fn containment(raw: &str) -> Option<V> {
     let lower = raw.to_ascii_lowercase();
     words(match lower.as_str() {

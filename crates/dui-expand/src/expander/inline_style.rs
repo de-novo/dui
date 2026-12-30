@@ -30,7 +30,6 @@ struct KeyDeclarations {
 
 /// One string value of a style object, read as a CSS declaration.
 struct StringDeclaration<'v> {
-    css_key: &'v str,
     written: &'v str,
     value: &'v str,
     text: String,
@@ -231,7 +230,6 @@ impl InlineWriter<'_> {
             dui_css::syntax::split_declaration_importance(written);
         let runtime_decides = importance == Some(true);
         let string = StringDeclaration {
-            css_key,
             written,
             value: if runtime_decides {
                 without_importance

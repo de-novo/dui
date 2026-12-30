@@ -804,3 +804,15 @@ fn retired_defaults_and_shorthand_resets_keep_sizes_known() {
     }
     assert!(probe("font-synthesis:none", false).contains("font-synthesis-small-caps"));
 }
+
+#[test]
+fn ordinary_text_with_root_font_synthesis_none_keeps_the_inline_block_read_status() {
+    let (_, _, report) = execute_probe_element_fixture(
+        "span",
+        ":root{font-synthesis:none}.probe{display:inline-block}",
+        "",
+    );
+    let reads = &report["measurementReads"]["reads"];
+    assert_eq!(reads.as_array().expect("reads").len(), 1, "{reads}");
+    assert_eq!(reads[0]["status"], "unknown", "{reads}");
+}

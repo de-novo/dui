@@ -239,7 +239,7 @@ fn resolve_width(element: &mut sm::Element, across: Across) {
     }
 }
 
-/// The vertical root `element` as the root of its logical horizontal layout. `rtl` and
+/// The vertical root `element` as the root of its logical horizontal layout.
 pub(super) fn root(
     element: &sm::Element,
     flow: Flow,
