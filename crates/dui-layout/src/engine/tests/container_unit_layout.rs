@@ -500,6 +500,57 @@ fn column_stretch_requires_a_definite_single_line_cross_size() {
     }
 }
 
+/// The settings page of shadcn-store: a query container in a column, with a label for screen
+/// readers in it. The label is out of the flow, as wide as its text and counts from outside the
+/// container, so the contents are not laid out apart from it. A stretched item is as wide as
+/// the column all the same: 358 px at 390x844 and 896 px at 1440x920 in Chrome 159.
+#[test]
+fn a_label_that_leaves_a_container_does_not_hide_the_stretched_width() {
+    use sm::StyleProperty as P;
+    let case = |width: f64, item_rules: Vec<_>| {
+        let mut label = element("label", "label", vec![text("t", "Bio")]);
+        label.style.extend([
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Height, px(1.)),
+        ]);
+        let mut item = element("item", "div", vec![sm::Node::Element(label)]);
+        item.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::ContainerType, keyword("inline-size")),
+        ]);
+        item.style.extend(item_rules);
+        let mut column = element("column", "div", vec![sm::Node::Element(item)]);
+        column.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::Width, px(width)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(column)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        let item = box_by_id(&tree, "item");
+        assert!(
+            item.unresolved
+                .iter()
+                .any(|entry| entry == crate::engine::containment::INLINE_SIZE_UNSUPPORTED[1]),
+            "{:?}",
+            item.unresolved
+        );
+        (facts["item"].inline_size_input_proven, item.width)
+    };
+    for width in [358., 896.] {
+        assert_eq!(case(width, vec![]), (true, width));
+    }
+    for (property, value) in [
+        (P::AlignSelf, "start"),
+        (P::MarginStart, "auto"),
+        (P::MarginEnd, "auto"),
+    ] {
+        let rules = vec![declaration(property, keyword(value))];
+        assert!(!case(358., rules).0, "{property:?}");
+    }
+}
+
 /// Flexbox §4.5: only along the line does the automatic minimum of an item count its contents.
 #[test]
 fn a_width_across_the_line_does_not_count_the_contents() {

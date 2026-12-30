@@ -50,6 +50,7 @@ observer.observe(target);
     let job = BrowserlessExecutionJob {
         served: false,
         served_address: None,
+        time_zone: dui_ports::TimeZone::Utc,
         artifact_root: build.clone(),
         html,
         module: Some("app.js".into()),
@@ -156,6 +157,7 @@ setTimeout(() => {}, 600);
     let job = BrowserlessExecutionJob {
         served: false,
         served_address: None,
+        time_zone: dui_ports::TimeZone::Utc,
         artifact_root: build.clone(),
         html,
         module: Some("app.js".into()),
@@ -235,6 +237,7 @@ pub(super) fn run_sweep_fixture(script: &str, state: serde_json::Value) -> serde
     let job = BrowserlessExecutionJob {
         served: false,
         served_address: None,
+        time_zone: dui_ports::TimeZone::Utc,
         artifact_root: build.clone(),
         html,
         module: Some("app.js".into()),

@@ -66,7 +66,7 @@ pub(super) fn check(root: &Path) -> Result {
         hash.update(Sha256::digest(fs::read(&file)?));
     }
     let actual = format!("{:x}", hash.finalize());
-    if actual != "c9cdf382fa8f21e9982e3142ba5c7e76522f430942d82d3d6727ede117837b09" {
+    if actual != "6b3d69fe05d6c37962bf93f4c3dc070b4577df9bbf6910f53ef84cbdfa480135" {
         return Err(format!("shape archive changed: {actual}").into());
     }
     Ok(())
