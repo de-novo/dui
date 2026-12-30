@@ -103,6 +103,8 @@ impl UiLang {
         match (self, notice) {
             (Self::En, _) => notice.title(),
             (Self::Ko, LiveNotice::Loading) => "이전 화면: 불러오는 중",
+            (Self::Ko, LiveNotice::Measuring) => "미완성: 크기 계산 중",
+            (Self::Ko, LiveNotice::Partial(_)) => "미완성: 일부가 빠짐",
             (Self::Ko, LiveNotice::Opening(_)) => "아직 여는 중",
             (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
             (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
@@ -111,6 +113,8 @@ impl UiLang {
             (Self::Ko, LiveNotice::NotShown(_)) => "현재 페이지를 그리지 못함",
             (Self::Ko, LiveNotice::Unbuilt(_)) => "이전일 수도: 새 소스 있음",
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
+            (Self::ZhCn, LiveNotice::Measuring) => "未完成：仍在计算尺寸",
+            (Self::ZhCn, LiveNotice::Partial(_)) => "未完成：缺少一部分",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
             (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
@@ -527,6 +531,8 @@ mod tests {
     fn a_small_card_has_room_for_every_notice_in_every_language() {
         let notices = [
             LiveNotice::Loading,
+            LiveNotice::Measuring,
+            LiveNotice::Partial(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),

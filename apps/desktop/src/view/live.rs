@@ -196,7 +196,8 @@ impl DuiDesktopView {
             let Some((live, _, name)) = view.read(cx).selected_picture(&drawn) else {
                 return;
             };
-            let loading = live.screens.notice(&name) == Some(LiveNotice::Loading);
+            let notice = live.screens.notice(&name);
+            let loading = matches!(notice, Some(LiveNotice::Loading | LiveNotice::Measuring));
             live.screens.painted(&name, Some(true));
             // Only a paint that dismissed the old-picture notice needs another frame.
             let dismissed = loading && live.screens.notice(&name).is_none();

@@ -81,6 +81,15 @@ impl RoundExpansion {
         self.published.is_none() == pending_observer
     }
 
+    /// The model of a page that runs again. None while an observer of it waits: its model is made
+    /// for measuring only.
+    pub(super) fn so_far(&self) -> Option<ExpandedModel> {
+        let components = self.published.as_ref()?;
+        let mut expanded = self.fixed_point.expanded.clone();
+        expanded.model.components.clone_from(components);
+        Some(expanded)
+    }
+
     /// The model to publish. `changed` says that `input` is no longer what was expanded.
     pub(super) fn publish(
         self,

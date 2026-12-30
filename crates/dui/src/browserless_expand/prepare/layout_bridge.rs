@@ -58,6 +58,10 @@ impl From<(u8, Value)> for BridgeStop {
     }
 }
 
+/// Takes the page of the first run, with its layout, when another run has to follow: some of the
+/// sizes that its scripts asked for were not known yet.
+pub(super) type TakeEarly<'t> = &'t mut dyn FnMut(&ExecutedRun, ExpandedModel, Option<&BoxTree>);
+
 /// The measurements the current execution was given.
 #[derive(Default)]
 struct GivenMeasurements {
@@ -204,18 +208,20 @@ impl<'a> LayoutBridge<'a> {
     }
 
     /// Repeats `run` until its reads agree with layout, and returns the expansion to publish.
+    /// `early` gets the page as it is before the first repetition.
     pub(super) fn settle(
         &mut self,
         run: &mut ExecutedRun,
         recovered: &RecoveredReads,
+        early: Option<TakeEarly<'_>>,
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
         let directory = tempfile::tempdir().map_err(internal)?;
         let feedback_path = directory.path().join("measurements.json");
-        let (mut settled, second) = self.rounds_and_second_run(run, &feedback_path);
+        let (mut settled, second) = self.rounds_and_second_run(run, &feedback_path, early);
         // Answers that lead nowhere may not decide what the page comes to.
         if self.start.is_some() && !(settled.is_ok() && self.report.converged) {
             self.begin_again(run, recovered)?;
-            settled = self.rounds(run, &feedback_path);
+            settled = self.rounds(run, &feedback_path, None);
         }
         let mut expanded = settled?;
         if !self.stays_open
@@ -281,6 +287,7 @@ impl<'a> LayoutBridge<'a> {
         &mut self,
         run: &mut ExecutedRun,
         feedback_path: &Path,
+        mut early: Option<TakeEarly<'_>>,
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
         self.take_fonts(run);
         for round in 1..=MAX_ROUNDS {
@@ -292,6 +299,12 @@ impl<'a> LayoutBridge<'a> {
                     expansion,
                     reply_paths,
                 } => {
+                    if let Some(early) = early.take()
+                        && let Some(expanded) = expansion.so_far()
+                    {
+                        let layout = expansion.fixed_point.layout.as_ref();
+                        early(run, expanded, layout.map(|layout| &layout.tree));
+                    }
                     if exploring(&self.context.state) {
                         // The next run measures its targets too. It gets these answers for the
                         // ones that have none of their own moment.

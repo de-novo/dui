@@ -11,5 +11,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On a computer where each frame takes long, for example without a graphics card, the last screens of a map get their exact pictures after fewer frames.
 - Screens with a parameter in their route, such as `/orders/:id`, are now listed under that route instead of their component name, and `dui desktop` draws them. Runs stored earlier are read the same way, and their comments follow. If two screens of a run share the name, it stays as it was. Value sets saved for such a screen in the browser viewer are not listed under the new route.
 - A saved map of all screens now keeps where a replay left a screen, with the state, the step and the element. Both viewers show such a link as observed when the card shows that state, and otherwise name the state in the details. Maps saved earlier are read as before; run `dui expand` again to add it.
+- With a running server, a page whose scripts wait for a size, such as one with a chart, now shows on its first opening as soon as it ran once, labelled as not final. The complete picture takes its place, or the label names the reason why there is none.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main

@@ -43,6 +43,8 @@ struct OnWindow {
     number: u64,
     /// When it was complete, in milliseconds since 1970.
     since: f64,
+    /// It was there before the page knew all its sizes.
+    partial: bool,
 }
 
 struct Coming {
@@ -57,6 +59,10 @@ struct Coming {
 pub enum LiveNotice {
     /// A change is on its way.
     Loading,
+    /// The first picture of the page: the sizes that its scripts wait for are still worked out.
+    Measuring,
+    /// The same picture, and why no final one came.
+    Partial(Vec<String>),
     /// The page of the screen is not open yet, so a saved file does not show.
     Opening(Vec<String>),
     /// The page took in a change and is not at rest yet.
@@ -78,6 +84,8 @@ impl LiveNotice {
     pub fn title(&self) -> &'static str {
         match self {
             Self::Loading => "Old, loading the change",
+            Self::Measuring => "Not final, still measuring",
+            Self::Partial(_) => "Not final: a part is missing",
             Self::Opening(_) => "Still opening",
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",
@@ -97,8 +105,9 @@ impl LiveNotice {
     /// The whole reason, for the place where it can be read.
     pub fn reason(&self) -> &[String] {
         match self {
-            Self::Loading | Self::Computing => &[],
-            Self::Opening(reason)
+            Self::Loading | Self::Measuring | Self::Computing => &[],
+            Self::Partial(reason)
+            | Self::Opening(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
             | Self::Preview(reason)
@@ -299,6 +308,12 @@ impl LiveScreen {
         painted.is_some_and(|painted| Some(painted.number) != self.number)
     }
 
+    /// Whether the picture that stands there was made before the page knew all its sizes.
+    fn shows_partial(&self) -> bool {
+        let newest = self.number.is_some() && self.times["partial"] == true;
+        self.painted.get().map_or(newest, |painted| painted.partial)
+    }
+
     /// Another picture than the newest one, or a moved one, leaves what was complete before.
     fn note_painted(&self, complete: Option<bool>) {
         let before = self.painted.get();
@@ -313,8 +328,11 @@ impl LiveScreen {
                     None => 1,
                 };
                 self.last_complete.set(Some((number, sequence)));
-                let since = now_ms();
-                Some(OnWindow { number, since })
+                Some(OnWindow {
+                    number,
+                    since: now_ms(),
+                    partial: self.times["partial"] == true,
+                })
             }
             (Some(_), _, _) => before,
         };
@@ -338,7 +356,7 @@ impl LiveScreen {
             "paintSequence": self.last_complete.get().map_or(0, |(_, sequence)| sequence),
             "times": self.times,
         });
-        if let Some(OnWindow { number, since }) = self.painted.get() {
+        if let Some(OnWindow { number, since, .. }) = self.painted.get() {
             report["painted"] = json!(number);
             report["paintedAtMs"] = json!(since);
         }
@@ -349,6 +367,13 @@ impl LiveScreen {
         // While the first picture of the server is on its way, the archived one stands there.
         let any = self.number.is_some() || self.awaited;
         match self.condition() {
+            LiveCondition::Loading if self.shows_partial() => Some(LiveNotice::Measuring),
+            LiveCondition::Current if self.shows_older() && self.shows_partial() => {
+                Some(LiveNotice::Measuring)
+            }
+            LiveCondition::Failed(reason) if self.shows_partial() => {
+                Some(LiveNotice::Partial(lines(&reason)))
+            }
             LiveCondition::Current => self.shows_older().then_some(LiveNotice::Loading),
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
@@ -381,6 +406,8 @@ mod tests {
     fn a_small_card_has_room_for_the_title_of_every_notice() {
         let notices = [
             LiveNotice::Loading,
+            LiveNotice::Measuring,
+            LiveNotice::Partial(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
@@ -436,6 +463,54 @@ mod tests {
         );
         assert_eq!(picture(LiveCondition::Loading, None).notice(), None);
         assert_eq!(picture(LiveCondition::Current, Some(4)).notice(), None);
+    }
+
+    #[test]
+    fn a_picture_without_all_sizes_is_labelled_until_the_final_one_is_painted() {
+        let mut screens = LiveScreens::default();
+        let hear = |screens: &mut LiveScreens, condition, awaited| {
+            screens.hear(vec![LiveNews {
+                screen: "home".into(),
+                condition,
+                awaited,
+                place: None,
+            }]);
+        };
+        let show = |screens: &mut LiveScreens, number, times| {
+            let picture = Ok(());
+            let new = LivePicture {
+                screen: "home".into(),
+                number,
+                picture,
+                times,
+            };
+            screens.take(new, || 1.0, |_, ()| Ok(()));
+        };
+        hear(&mut screens, LiveCondition::Loading, true);
+        assert_eq!(screens.notice("home"), None);
+        show(&mut screens, 1, json!({"partial": true}));
+        let measuring = Some(LiveNotice::Measuring);
+        assert_eq!(screens.notice("home"), measuring);
+        screens.painted("home", Some(true));
+        assert_eq!(screens.notice("home"), measuring);
+        assert_eq!(screens.settled("home"), None, "it is not at rest");
+
+        let broken = LiveCondition::Failed("a.js: not found".to_owned());
+        hear(&mut screens, broken, false);
+        let reason = vec!["a.js: not found".to_owned()];
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Partial(reason)));
+        assert_eq!(screens.settled("home"), Some((1, false)));
+
+        // The final picture is on its way, there, and on the window.
+        hear(&mut screens, LiveCondition::Current, true);
+        assert_eq!(screens.notice("home"), measuring);
+        show(&mut screens, 2, json!({}));
+        assert_eq!(screens.notice("home"), measuring);
+        screens.painted("home", Some(true));
+        assert_eq!(screens.notice("home"), None);
+        // A later change makes it old, and nothing else.
+        hear(&mut screens, LiveCondition::Loading, false);
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
     }
 
     #[test]

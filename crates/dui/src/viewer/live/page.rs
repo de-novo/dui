@@ -38,8 +38,12 @@ pub(super) enum PageStep {
     Unchanged(FollowRevision),
     /// The end of an execution and the stylesheets of the document.
     Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
+    /// The page before its scripts know all sizes that they ask for. The final one follows.
+    Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     Listens,
+    /// Nothing to show or to say yet.
+    Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
     /// set. It has come to nothing yet.
     Computing {
@@ -339,6 +343,14 @@ impl Page {
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
             ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
             ServedStep::Computing { inputs, over } => PageStep::Computing { inputs, over },
+            ServedStep::Early(prepared, mut times) => {
+                times["partial"] = json!(true);
+                match self.outcome(prepared, times).0.picture {
+                    Ok((model, times)) => PageStep::Early(model, times),
+                    // The final picture says what is wrong.
+                    Err(_) => PageStep::Pending,
+                }
+            }
             ServedStep::Settled(prepared, times, revision) => {
                 let (outcome, sheets) = self.outcome(prepared, times);
                 PageStep::Settled(outcome, sheets, revision)

@@ -1,0 +1,114 @@
+//! What a card shows while the scripts of its page still wait for a size, and what takes its place.
+
+use super::developer_server::{Card, Server, Viewer, is_current};
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
+
+const PART: &str = "/part.js";
+const PAGE: &str = "<!doctype html><html><head><title>Size</title></head><body><main></main>\
+                    <script type=\"module\" src=\"/main.js\"></script></body></html>";
+/// Draws its box only when it knows how wide it is, as a chart does.
+const SCRIPT: &str = "new EventSource('/events').onmessage = () => location.reload();
+const { notes } = await import('/part.js');
+const main = document.querySelector('main');
+main.innerHTML = '<p>' + notes + '</p><div style=\"width:240px;height:24px\"></div>';
+const box = main.querySelector('div');
+const { width } = box.getBoundingClientRect();
+if (width > 0) box.textContent = 'Drawn at ' + width;";
+/// The same page without a question for a size.
+const PLAIN: &str = "const { notes } = await import('/part.js');
+document.querySelector('main').innerHTML = '<p>' + notes + '</p>';";
+
+fn notes(text: &str) -> String {
+    format!("export const notes = '{text}';")
+}
+
+/// A viewer over a page that ran once, and whose next run waits.
+fn waiting(script: &str) -> (Server, Viewer) {
+    let server = Server::default();
+    server.give("/", Some(PAGE.to_owned()));
+    server.give("/main.js", Some(script.to_owned()));
+    server.give(PART, Some(notes("three notes")));
+    server.set_gate(Some(PART));
+    let files = [("index.html", PAGE), ("main.js", script)];
+    let viewer = Viewer::over(&server, &files);
+    // The page opens as soon as somebody looks at it.
+    viewer.card();
+    server.let_one_through();
+    (server, viewer)
+}
+
+fn has_picture(card: &Card) -> bool {
+    card.picture.is_some()
+}
+
+/// What the viewer hears of the picture, which decides the words over the card.
+fn is_partial(viewer: &Viewer) -> bool {
+    viewer.live()["screens"][0]["picture"]["times"]["partial"] == true
+}
+
+#[test]
+fn the_page_shows_before_its_sizes_are_known_and_the_final_one_takes_its_place() {
+    let (server, viewer) = waiting(SCRIPT);
+    let early = viewer.until("the first run shows", has_picture);
+    let shown = viewer.picture(&early);
+    assert!(shown.contains("three notes"), "{shown}");
+    assert!(!shown.contains("Drawn at"), "{shown}");
+    // It is not final for as long as the next run takes.
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_secs(1) {
+        assert_eq!(viewer.card(), early);
+        assert_eq!(early.condition, "loading");
+        assert!(is_partial(&viewer));
+        thread::sleep(Duration::from_millis(50));
+    }
+
+    server.set_gate(None);
+    let last = viewer.until("the final page shows", is_current);
+    assert_ne!(last.picture, early.picture);
+    assert!(viewer.picture(&last).contains("Drawn at 240"));
+    assert!(!is_partial(&viewer));
+
+    // After a save the complete picture stays until the next complete one.
+    server.wait_for_the_open_page();
+    server.give(PART, Some(notes("four notes")));
+    server.tell("saved");
+    let next = viewer.until("the save shows", |card| {
+        assert!(!is_partial(&viewer), "{card:?}");
+        is_current(card) && card.picture != last.picture
+    });
+    let shown = viewer.picture(&next);
+    assert!(shown.contains("four notes"), "{shown}");
+    assert!(shown.contains("Drawn at 240"), "{shown}");
+}
+
+#[test]
+fn a_page_whose_next_run_fails_says_why_and_is_not_called_final() {
+    let (server, viewer) = waiting(SCRIPT);
+    let early = viewer.until("the first run shows", has_picture);
+    server.give(PART, None);
+    server.set_gate(None);
+    let failed = viewer.until("the mistake shows", |card| card.condition != "loading");
+    assert_eq!(failed.condition, "failed", "{failed:?}");
+    assert!(failed.reason.contains("part.js"), "{failed:?}");
+    assert_eq!(failed.picture, early.picture);
+    assert!(is_partial(&viewer));
+
+    server.give(PART, Some(notes("five notes")));
+    let repaired = viewer.until("the repair shows", is_current);
+    let shown = viewer.picture(&repaired);
+    assert!(shown.contains("five notes"), "{shown}");
+    assert!(shown.contains("Drawn at 240"), "{shown}");
+    assert!(!is_partial(&viewer));
+}
+
+#[test]
+fn a_page_that_asks_for_no_size_has_only_its_final_picture() {
+    let (server, viewer) = waiting(PLAIN);
+    let first = viewer.until("the page shows", has_picture);
+    assert!(is_current(&first), "{first:?}");
+    assert!(!is_partial(&viewer));
+    server.set_gate(None);
+}
