@@ -30,13 +30,15 @@ use url::Url;
 const SCREEN: &str = "route:/";
 const PART: &str = "part.js";
 
+type Happens = Box<dyn FnOnce() + Send>;
+
 /// The developer's server. It has no file without a text.
 #[derive(Clone)]
 struct Server {
     origin: Url,
     files: Arc<Mutex<BTreeMap<String, String>>>,
     /// What happens once, when the next answer is fixed and not given yet.
-    meanwhile: Arc<Mutex<Option<Box<dyn FnOnce() + Send>>>>,
+    meanwhile: Arc<Mutex<Option<Happens>>>,
 }
 
 impl Server {

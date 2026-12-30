@@ -76,7 +76,10 @@ fn condition_while_asked(server: &Server, page: &mut Follower<'_>, step: PageSte
             *kept.lock().expect("condition") = Some(condition_in(inner));
             answer.send(()).expect("the server");
         });
-        assert!(takes(page, step));
+        let goes_on = takes(page, step);
+        // Without a question nobody waits for one any more.
+        drop(server.meanwhile.lock().expect("what happens").take());
+        assert!(goes_on);
     });
     let said = said.lock().expect("condition").take();
     said.expect("a condition")
