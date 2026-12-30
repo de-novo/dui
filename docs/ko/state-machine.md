@@ -106,7 +106,7 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
 ```
 
-CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경로에서 읽은 파일, 환경과 모든 단계를 확인한 뒤 출력을 교체한다. 예제 입력이 달라지거나 빌드 스크립트의 공백만 바뀌어도 그 경로는 유효하지 않다. 그래프에는 입력의 해시가 들어간다. 그래프만 공유해도 합성 데이터를 사용한다.
+CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경로에서 읽은 파일, 환경과 모든 단계를 확인한 뒤 출력을 교체한다. 예제 입력이 달라지거나 빌드 스크립트의 공백만 바뀌어도 그 경로는 유효하지 않다. [#2767](https://github.com/de-novo/dui/issues/2767) 이전에 저장한 그래프에는 이동한 컨트롤의 위치가 잘못 기록되어 있을 수 있다. 그런 경로도 거부된다. `replay-mismatch`가 나오면 `--explore`로 다시 탐색한다. 그래프에는 입력의 해시가 들어간다. 그래프만 공유해도 합성 데이터를 사용한다.
 
 <a id="cached-replay"></a>
 
@@ -378,9 +378,30 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 }
 ```
 
-`step`은 `steps`에서 0부터 시작하는 인덱스이며 동작을 가리킵니다. 이후 단계는 모두 `unvisited`입니다. 그 단계들은 목적지 실행에 속합니다. 출발 화면은 그 단계 직전 자기 페이지의 모델을 유지합니다. dui는 그 앞까지의 단계를 다시 실행하고, 반복되지 않으면 결과를 거부합니다. 그래프 추적에는 이 단계의 페이지가 없고 이유가 `departure`인 공백으로 나옵니다. 탐색은 그 지점에서 이어지지 않습니다. 모든 화면의 아카이브는 진단 `browserless-replay-departure`로 목적지를 알립니다.
+`step`은 `steps`에서 0부터 시작하는 인덱스이며 동작을 가리킵니다. 이후 단계는 모두 `unvisited`입니다. 그 단계들은 목적지 실행에 속합니다. 출발 화면은 그 단계 직전 자기 페이지의 모델을 유지합니다. dui는 그 앞까지의 단계를 다시 실행하고, 반복되지 않으면 결과를 거부합니다. 그래프 추적에는 이 단계의 페이지가 없고 이유가 `departure`인 공백으로 나옵니다. 탐색은 그 지점에서 이어지지 않습니다. 모든 화면의 아카이브는 이 단계를 [`Screen.departures`](#saved-departures)에 남기고 진단 `browserless-replay-departure`로 목적지를 알립니다.
 
 `inputs`에는 이름만 있습니다. 같은 값으로 목적지를 실행하려면 `initialState`에서 같은 단계를 재생합니다. `route`와 `via`는 쿼리와 프래그먼트가 없는 경로입니다. 외부 `route`는 출처와 경로이거나, `mailto:`처럼 주소의 스킴만 담습니다. 경로 자체에 비공개 값이 있을 수 있으므로 모델이나 그래프를 공유하기 전에 검토하세요. 커버리지 보고서는 [검토한 경로만](web-viewer.md) 표시하며 `departure`를 복사하지 않습니다.
+
+<a id="saved-departures"></a>
+
+**모든 화면의 아카이브.** `dui expand --all-screens`는 이런 단계를 해당 화면의 선택 목록 `departures`에 기록합니다.
+
+```json
+{
+  "state": "signed-out", "replay": "open-orders", "step": 1, "action": "click",
+  "element": "src/Login.tsx#Login/4",
+  "route": "/orders",
+  "to": { "kind": "screen", "screen": "route:/orders" },
+  "inputs": { "queryKeys": [], "storage": [], "sessionStorage": [], "cookies": [] }
+}
+```
+
+- `state`는 화면을 떠난 단계를 시작할 때의 상태이며 `default`일 때도 씁니다. 상태 이름은 모델이 아니라 `source-inputs.json`에만 있습니다. 그래서 모델 검사는 이름이 있는지만 확인하고 그런 상태가 존재한다고 주장하지 않습니다. 상태 이름을 바꾸면 다음 `dui expand`까지 예전 이름이 남습니다.
+- `element`는 그 단계가 동작한 이 화면의 요소입니다. 없으면 `elementReason`이 이유를 알립니다. `treeAddress`(페이지 안의 위치로 대상을 가리킨 단계), `history`(뒤로 또는 앞으로 이동), `missing`과 `several`(그 ID를 가진 요소가 없거나 둘 이상)입니다.
+- `replay`는 직접 붙인 재생 이름이며 그대로 기록합니다. 비공개 데이터를 넣지 마세요.
+- 실행이 상태를 알 수 없으면 항목을 쓰지 않고 진단과 그 이유를 남깁니다.
+
+뷰어는 카드가 보여 주는 상태에서 본 링크만 관측된 것으로 표시합니다. 다른 상태에서 본 단계는 링크를 그대로 두고, 상세 정보에 그 상태의 이름을 표시합니다. 한 요소가 서로 다른 곳으로 이어졌다면 모두 나열합니다. 어떤 재생도 떠나지 않은 화면에는 목록이 없습니다. 이전 아카이브에는 진단만 있으며 그 문구를 데이터로 읽지 않습니다.
 
 390×844와 1440×920에서 이 사례들을 확인하려면 `cargo test --locked -p dui --test browserless_expand_cli replay_navigation::`를 실행합니다.
 

@@ -69,3 +69,23 @@ fn a_page_far_along_a_path_shows_the_controls_of_that_page_alone() {
         );
     }
 }
+
+/// A path that begins again gets a layout of each visit too, also after the sixth.
+#[test]
+fn a_page_that_reads_its_own_layout_shows_the_controls_of_each_visit() {
+    let app = App::styled("pointer.html", "pointer.ts", "pointer.built.css");
+    let inputs = plan(include_str!(
+        "../../../../../fixtures/state-replay/pointer.json"
+    ));
+    let whole = app.explore(&inputs, 1, 1);
+    let pages = &whole["replays"][0]["trace"]["pages"];
+    for visit in [3, 9] {
+        let mut short = inputs.clone();
+        steps(&mut short).truncate(visit);
+        let alone = app.explore(&short, 1, 1);
+        assert_eq!(
+            alone["replays"][0]["trace"]["pages"][visit]["controls"], pages[visit]["controls"],
+            "visit {visit}"
+        );
+    }
+}

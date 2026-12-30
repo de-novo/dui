@@ -225,7 +225,8 @@ impl<'a> Context<'a> {
     // box only when the two coincide. Never invent a principal box.
     pub(super) fn split_inline_child(&self, id: &str) -> Option<&'a str> {
         use sm::StyleProperty as P;
-        if self.boxes.contains_key(id) || self.fact(id).is_some() {
+        let union = self.boxes.get(id);
+        if union.is_none() && self.fact(id).is_some() {
             return None;
         }
         let entry = self.elements.get(id)?;
@@ -284,6 +285,19 @@ impl<'a> Context<'a> {
             return None;
         }
         let node = self.boxes.get(&child.id)?;
+        // Layout may give the inline box the union of its parts. It is the same rectangle.
+        if let Some(union) = union
+            && [
+                union.x - node.x,
+                union.y - node.y,
+                union.width - node.width,
+                union.height - node.height,
+            ]
+            .into_iter()
+            .any(|difference| difference.is_nan() || difference.abs() > EPSILON)
+        {
+            return None;
+        }
         let container = self.boxes.get(parent)?;
         let left = container.x + container.border.left + container.padding.left;
         let right =
@@ -455,6 +469,7 @@ impl<'a> Context<'a> {
         if display == "inline"
             && !self.float_inapplicable(id)
             && self.broken_around_a_block(element)
+            && self.split_inline_child(id).is_none()
         {
             return Some(
                 "the lines of an inline box broken around a block take their height from a font"

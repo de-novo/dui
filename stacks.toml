@@ -51,6 +51,10 @@ source_dir = "src"
 provider_calls = ["provideRouter"]
 entry_candidates = ["src/app/app.routes.ts", "src/app/app-routing.module.ts", "src/app/routes.ts"]
 bundler_packages = ["@angular/build", "@angular-devkit/build-angular"]
+# npm packages for Angular are partially compiled. Without the linker of an Angular build, they
+# need this compiler as soon as they are imported.
+# https://angular.dev/tools/libraries/creating-libraries#consuming-partial-ivy-code-outside-the-angular-cli
+compiler_packages = ["@angular/compiler"]
 
 [stack.route_matching]
 # https://angular.dev/guide/routing/define-routes#how-angular-matches-urls

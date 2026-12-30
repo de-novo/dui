@@ -8,6 +8,7 @@ use super::{
     paint::on_map,
     value_sets::SavedValueSet,
 };
+use dui_core::source_model::NoElement;
 use gpui::*;
 use serde_json::{Value, json};
 use std::rc::{Rc, Weak};
@@ -33,8 +34,8 @@ struct View {
     place: Option<usize>,
 }
 
-/// The links of the picture that they were read from.
-type PageLinks = Option<(Weak<Frame>, Rc<[String]>)>;
+/// The links of the picture and the state that they were read from.
+type PageLinks = Option<(Weak<Frame>, String, Rc<[String]>)>;
 
 /// What the viewer knows about the links of the selected screen.
 pub(super) struct Travel {
@@ -90,6 +91,7 @@ impl Viewer {
                 .map(|(i, card)| (i, card.id(), card.route.as_str()))
                 .collect(),
             here,
+            state: self.archive.cards[here].shown_state_name(),
         }
     }
 
@@ -117,13 +119,15 @@ impl Viewer {
             return Rc::default();
         };
         let mut known = self.travel.on_page.borrow_mut();
-        if let Some((of, links)) = &*known
+        let state = card.shown_state_name();
+        if let Some((of, in_state, links)) = &*known
+            && in_state == state
             && std::ptr::eq(of.as_ptr(), Rc::as_ptr(frame))
         {
             return links.clone();
         }
-        let links: Rc<[String]> = card.links().all(frame).into();
-        *known = Some((Rc::downgrade(frame), links.clone()));
+        let links: Rc<[String]> = card.links().all(frame, state).into();
+        *known = Some((Rc::downgrade(frame), state.to_owned(), links.clone()));
         links
     }
 
@@ -175,6 +179,33 @@ impl Viewer {
                 }
             },
         }
+    }
+
+    /// Where replays left the selected screen, in this state or another one.
+    pub(super) fn departure_lines(&self) -> Vec<String> {
+        let Some(here) = self.selected else {
+            return Vec::new();
+        };
+        let screens = self.screens(here);
+        let departures = self.archive.cards[here].departures().into_iter();
+        let seen = departures.map(|one| one.seen(&screens));
+        seen.map(|seen| {
+            let to = self.destination_label(&Link {
+                element: String::new(),
+                to: seen.to,
+                evidence: Evidence::Observed,
+                address: None,
+            });
+            let element = match seen.no_element {
+                None => "",
+                Some(NoElement::TreeAddress) => " · no element: the step names a place in the tree",
+                Some(NoElement::History) => " · no element: the step went through the history",
+                Some(NoElement::Missing) => " · no element with the ID that the step names",
+                Some(NoElement::Several) => " · several elements have the ID that the step names",
+            };
+            format!("{to} · in the state {}{element}", seen.state)
+        })
+        .collect()
     }
 
     /// The element of the selected screen under the pointer.
@@ -397,6 +428,7 @@ impl Viewer {
             "hovered": self.travel.hovered,
             "bounds": bounds,
             "label": link.as_ref().map(|link| self.destination_label(link)),
+            "departures": self.departure_lines(),
             "note": link.as_ref().and_then(Link::address_note),
             "leads": link.as_ref().is_some_and(Self::goes),
             "follows": self.travel.follows,

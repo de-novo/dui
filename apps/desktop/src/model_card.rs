@@ -57,6 +57,8 @@ pub struct ScreenRef {
     pub route: Option<String>,
     pub route_template: Option<String>,
     pub component: String,
+    /// The state that the picture shows instead of the default one.
+    pub shown_state: Option<String>,
 }
 
 impl RunDocument {
@@ -94,6 +96,7 @@ impl RunDocument {
                 route: screen.route.clone(),
                 route_template: screen.route_template.clone(),
                 component: screen.component.clone(),
+                shown_state: screen.shown_state.as_ref().map(|state| state.name.clone()),
             })
             .collect();
         Self {
@@ -161,6 +164,19 @@ impl RunModel {
             source: ModelLoad::Missing,
             dir: None,
         }
+    }
+}
+
+impl RunModel {
+    /// The name of the state that a run shows. It is only in the inputs beside the model.
+    fn default_state(&self) -> String {
+        let inputs = self.dir.as_ref().map(|dir| dir.join("source-inputs.json"));
+        let inputs = inputs.and_then(|path| fs::read(path).ok());
+        let inputs = inputs.and_then(|text| serde_json::from_slice::<Value>(&text).ok());
+        let name = inputs
+            .as_ref()
+            .and_then(|inputs| inputs["defaultState"].as_str());
+        name.unwrap_or("default").to_owned()
     }
 }
 
@@ -240,6 +256,7 @@ pub fn load_run_model(run_dir: Option<&Path>) -> RunModel {
 pub struct ChosenScreen {
     pub document: Arc<RunDocument>,
     pub component: String,
+    pub screen: ScreenRef,
     pub origin: ModelOrigin,
     pub notes: Vec<String>,
 }
@@ -250,6 +267,10 @@ pub struct PaintedCard {
     pub origin: ModelOrigin,
     /// Where the elements of the card lead, by its model.
     pub links: Arc<ModelLinks>,
+    /// The screen of the model, which the run can call something else.
+    pub screen: String,
+    /// The name of the state that the picture shows.
+    pub state: String,
     /// What the renderer could not resolve or draw, and how the model was chosen.
     pub unverified: Vec<String>,
 }
@@ -314,6 +335,7 @@ pub fn choose_screen(
     let chosen = |document: &Arc<RunDocument>, screen: &ScreenRef, origin, notes| ChosenScreen {
         document: document.clone(),
         component: screen.component.clone(),
+        screen: screen.clone(),
         origin,
         notes,
     };
@@ -383,6 +405,8 @@ pub fn card_for_screen(
                 card: Rc::new(card),
                 origin: chosen.origin,
                 links: chosen.document.links.clone(),
+                screen: chosen.screen.id,
+                state: (chosen.screen.shown_state).unwrap_or_else(|| run_model.default_state()),
                 unverified,
             }))
         }

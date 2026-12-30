@@ -383,10 +383,10 @@ impl Viewer {
             };
             let links = self.archive.edges.iter().map(|&edge| (edge, known));
             let left = self.archive.cards.iter().enumerate();
-            let left = left.filter_map(|(i, card)| {
-                let links = card.links();
-                links.has_departure().then_some(())?;
-                Some((i, links.went_to(&self.screens(i))?))
+            let left = left.filter(|(_, card)| card.links().has_departures());
+            let left = left.flat_map(|(i, card)| {
+                let went = card.links().went_to(card.id(), &self.screens(i));
+                went.into_iter().map(move |to| (i, to))
             });
             let went = self.archive.ends().into_iter().chain(left);
             for ((a, b), evidence) in links.chain(went.map(|edge| (edge, Evidence::Observed))) {
