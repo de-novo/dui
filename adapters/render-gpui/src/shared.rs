@@ -120,6 +120,7 @@ pub(crate) mod style_table;
 mod style_values;
 mod support;
 mod symbol_image;
+mod system_aliases;
 mod system_font_report;
 mod system_ui;
 mod table_lines;
