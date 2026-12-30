@@ -409,7 +409,7 @@ data.{read};"#
 #[test]
 fn form_data_request_bodies_are_not_strings() {
     fails(
-        "fetch('/save', {method:'POST', body:new FormData()});",
+        "new Request('https://app.test/save', {method:'POST', body:new FormData()});",
         "FormData as a request body",
     );
 }
