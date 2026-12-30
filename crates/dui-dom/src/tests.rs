@@ -3,6 +3,7 @@ use super::*;
 use std::cell::{Cell, RefCell};
 
 mod custom;
+mod frames;
 mod popover;
 mod shadow;
 

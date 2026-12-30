@@ -292,6 +292,7 @@ impl Dom {
             tasks,
             popovers,
             listener: _,
+            has_frames: _,
             address: _,
             cookies: _,
             version: _,
