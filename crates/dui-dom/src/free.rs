@@ -108,13 +108,15 @@ impl Object {
             Self::Signal(signal) => signal.names(names),
             Self::Walker(walker) => walker.names(names),
             Self::Rule(rule) => rule.names(names),
+            Self::Internals(own) => own.names(names),
             Self::Computed(own) => names.objects.push(own.element),
             Self::Controller(id)
+            | Self::Validity(id)
             | Self::Style(id)
             | Self::Sheet(id)
             | Self::Media(id)
             | Self::Implementation(id) => names.objects.push(*id),
-            Self::Exception { .. } | Self::Storage(_) | Self::Plain(_) => {}
+            Self::Exception { .. } | Self::FormData(_) | Self::Storage(_) | Self::Plain(_) => {}
         }
     }
 }
@@ -135,6 +137,12 @@ impl Dom {
         names.objects.extend(own.map(|(_, list)| *list));
         names.objects.extend(self.observers.of(id));
         names.objects.extend(self.implementations.get(&id));
+        names
+            .objects
+            .extend(self.styles.adopted.get(&id).into_iter().flatten());
+        if let Some(sheet) = self.styles.constructed.get(&id) {
+            names.objects.extend(sheet.state.media);
+        }
         // A script can have changed them, so they stay as long as their sheet.
         names
             .objects
@@ -158,14 +166,19 @@ impl Dom {
             clicked,
             history,
             observers,
+            custom,
             focused,
+            modal,
             event,
             tasks,
+            popovers,
             listener: _,
+            has_frames: _,
             address: _,
             cookies: _,
             version: _,
             checked: _,
+            focus_style_changed: _,
             name: _,
             width: _,
             height: _,
@@ -173,9 +186,14 @@ impl Dom {
         names.objects.extend(0..super::FIXED);
         names.objects.extend(clicked);
         names.objects.extend(focused);
+        names.objects.extend(modal);
         names.objects.extend(event);
         history.names(&mut names);
         observers.names(&mut names);
+        custom.names(&mut names);
+        for popover in popovers {
+            popover.names(&mut names);
+        }
         for task in tasks.iter().flatten() {
             task.names(&mut names);
         }

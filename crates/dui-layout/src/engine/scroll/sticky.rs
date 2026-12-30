@@ -16,6 +16,7 @@ pub(super) struct Frame<'a, 'b> {
     pub(super) cb: &'a [Option<usize>],
     pub(super) starts: &'a [Start],
     pub(super) viewport: Size2,
+    pub(super) page: &'a page::Page,
     pub(super) nested: bool,
 }
 
@@ -47,20 +48,21 @@ impl Frame<'_, '_> {
                 area.top += moved.y;
                 area.bottom += moved.y;
             }
-            sticks[index] = stick_box(own, self.view(holder), limit, inset);
+            sticks[index] = stick_box(own, self.view(index, holder), limit, inset);
         }
         sticks
     }
 
     /// The sticky view rectangle: the scrollport of `holder` less its padding, at its offset,
-    /// or the viewport.
-    fn view(&self, holder: Option<usize>) -> Area {
+    /// or the viewport over the page.
+    fn view(&self, index: usize, holder: Option<usize>) -> Area {
         let Some(at) = holder else {
+            let offset = self.page.at(index);
             return Area {
-                left: 0.0,
-                top: 0.0,
-                right: self.viewport.width,
-                bottom: self.viewport.height,
+                left: offset.x,
+                top: offset.y,
+                right: offset.x + self.viewport.width,
+                bottom: offset.y + self.viewport.height,
             };
         };
         let node = self.flat[at].node;

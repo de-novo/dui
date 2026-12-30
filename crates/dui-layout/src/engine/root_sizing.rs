@@ -1,6 +1,8 @@
 //! How the root of a layout gets its size.
 
-use super::{output::LayoutInput, units};
+use super::{
+    atomic_inline::known::KnownLayouts, output::LayoutInput, scroll::ScrollPosition, units,
+};
 use taffy::prelude::{BoxSizing, Style};
 
 /// Percentage bases available at the root of one layout pass. The primary layout
@@ -33,6 +35,11 @@ pub(super) struct RootSizing<'a> {
     pub(super) line_marks: bool,
     /// The definite width of the root was worked out from its contents.
     pub(super) width_from_contents: bool,
+    /// Where the page is scrolled to. Only the outermost layout has a page.
+    pub(super) page_scroll: ScrollPosition,
+    /// The layouts of atomic inline boxes that the layout around this one keeps. Only a layout
+    /// with the same text measurer may hand them down.
+    pub(super) known: Option<&'a KnownLayouts>,
 }
 
 impl RootSizing<'_> {
@@ -48,6 +55,8 @@ impl RootSizing<'_> {
             },
             line_marks: false,
             width_from_contents: false,
+            page_scroll: ScrollPosition::default(),
+            known: None,
         }
     }
 
