@@ -5,8 +5,8 @@
 //!   drawing. They get no fixture; the `unresolved` cell keeps its placeholder like every
 //!   other property's.
 //! - `unparsedByChrome` holds the exact CSS declaration that Chrome does not parse for a
-//!   value. They get no fixture either. Every run of the check asks Chrome again: one that
-//!   parses a declaration fails the run, and the cell returns to a table that proves it.
+//!   value. They get no fixture either. `gpui-pictures unparsed` asks Chrome again in
+//!   CI: one that parses a declaration fails, and the cell returns to a table that proves it.
 //! - `assertionFailed` have a fixture that Chrome paints unlike its reference. The check
 //!   confirms that they still fail. A cell leaves the list when the adapter learns to draw it.
 use crate::{Result, cells::Cell};

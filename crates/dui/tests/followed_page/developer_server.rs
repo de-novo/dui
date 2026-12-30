@@ -36,6 +36,11 @@ pub struct Server {
     listening: Arc<Mutex<Vec<SocketAddr>>>,
     replying: Arc<AtomicUsize>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
+    /// The documents and files that it has rendered and does not render now, the latest one last.
+    /// It tells all open pages of each change, when it does that at all.
+    rendered: Arc<Mutex<Option<Vec<String>>>>,
+    /// How long the answers for some paths take.
+    delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
 }
 
@@ -124,6 +129,12 @@ impl Server {
         *asked.entry(path.clone()).or_default() += 1;
         drop(asked);
         self.wait_for_release(&path);
+        let delay = self.delays.lock().expect("delays").get(&path).copied();
+        if path != "/events" {
+            self.name_rendered(|rendered| rendered.retain(|it| *it != path));
+            thread::sleep(delay.unwrap_or_default());
+            self.name_rendered(|rendered| rendered.push(path.clone()));
+        }
         let is_gated = is_page && self.wait_at_the_gate(&path);
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
@@ -148,15 +159,17 @@ impl Server {
             None => ("404 Not Found", String::new()),
         };
         let kind = if text.starts_with("<!doctype html>") {
-            "html"
+            "text/html"
+        } else if text.starts_with("<svg") {
+            "image/svg+xml"
         } else if path.ends_with(".css") {
-            "css"
+            "text/css"
         } else {
-            "javascript"
+            "text/javascript"
         };
         let length = text.len();
         let answer = format!(
-            "HTTP/1.1 {status}\r\ncontent-type: text/{kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
+            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
         stream.write_all(answer.as_bytes()).unwrap_or_default();
         if is_gated {
@@ -235,6 +248,27 @@ impl Server {
     pub fn hold(&self, paths: &[&str]) {
         let held = paths.iter().map(|path| (*path).to_owned());
         self.held.0.lock().expect("held files").extend(held);
+    }
+
+    /// Tells all open pages from now on what is rendered.
+    pub fn name_rendered_ones(&self) {
+        *self.rendered.lock().expect("rendered") = Some(Vec::new());
+    }
+
+    /// Tells what is rendered after a `change`.
+    pub fn name_rendered(&self, change: impl FnOnce(&mut Vec<String>)) {
+        let mut rendered = self.rendered.lock().expect("rendered");
+        if let Some(rendered) = &mut *rendered {
+            change(rendered);
+            let named: Vec<_> = rendered.iter().map(|it| format!("{it:?}:true")).collect();
+            self.tell(&format!(r#"{{"rendered":{{{}}}}}"#, named.join(",")));
+        }
+    }
+
+    /// Answers for `path` only after `time`.
+    pub fn delay(&self, path: &str, time: Duration) {
+        let mut delays = self.delays.lock().expect("delays");
+        delays.insert(path.to_owned(), time);
     }
 
     pub fn release(&self, path: &str) {
@@ -341,6 +375,16 @@ impl Viewer {
         server.save(Some(script.to_owned()));
         let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
         Self::serve(Self::project(&files), Some(server), &[], false, executable)
+    }
+
+    /// The same for a project whose build tool is the one of this repository.
+    pub fn over_with_packages(server: &Server, files: &[(&str, &str)]) -> Self {
+        let directory = Self::project(files);
+        let packages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../node_modules");
+        let packages = packages.canonicalize().expect("npm ci");
+        std::os::unix::fs::symlink(packages, directory.path().join("project/node_modules"))
+            .expect("packages");
+        Self::from_project(directory, Some(server), &[], false)
     }
 
     /// Follows `server` over a run of a project with these `files`.
@@ -481,6 +525,12 @@ impl Viewer {
     }
 
     fn get(&self, path: &str) -> Value {
+        let body = self.file_at(path);
+        serde_json::from_str(&body).unwrap_or_else(|error| panic!("{path}: {error}: {body}"))
+    }
+
+    /// The text that the viewer answers at `path`.
+    fn file_at(&self, path: &str) -> String {
         let mut stream = TcpStream::connect(&self.address).expect("viewer");
         let host = &self.address;
         let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
@@ -488,7 +538,12 @@ impl Viewer {
         let mut answer = String::new();
         stream.read_to_string(&mut answer).expect("answer");
         let (_, body) = answer.split_once("\r\n\r\n").expect("body");
-        serde_json::from_str(body).unwrap_or_else(|error| panic!("{path}: {error}: {answer}"))
+        body.to_owned()
+    }
+
+    /// A file that the viewer keeps for the pictures of the run.
+    pub fn asset(&self, name: &str) -> String {
+        self.file_at(&format!("/archive/{}/{name}", self.run))
     }
 
     /// Where dui puts its temporary files.

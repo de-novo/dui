@@ -31,10 +31,15 @@ impl RemoteImages {
     /// The bytes behind an address and the type they have. The content type of the answer is
     /// not asked: a browser tells images by their bytes (MIME Sniffing §7).
     pub(super) fn read(&self, url: &str) -> Option<(Vec<u8>, &'static str)> {
-        let bytes = dui_built_css::remote::cached_blob(self.0.get(url)?).ok()??;
-        let extension = image_type(&bytes)?;
-        Some((bytes, extension))
+        kept_image(self.0.get(url)?)
     }
+}
+
+/// The kept bytes with this digest, and the type they have.
+pub(super) fn kept_image(digest: &str) -> Option<(Vec<u8>, &'static str)> {
+    let bytes = dui_built_css::remote::cached_blob(digest).ok()??;
+    let extension = image_type(&bytes)?;
+    Some((bytes, extension))
 }
 
 fn is_image(kind: sm::RemoteResourceKind) -> bool {

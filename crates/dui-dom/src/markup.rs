@@ -64,6 +64,15 @@ impl Dom {
         Ok(fragment)
     }
     fn build(&mut self, source: &Source, at: usize, parent: u32) -> Answer<()> {
+        // A `style` or a `script` has its text apart, also as the context of a fragment.
+        let raw = source.html.nodes[at].raw_text_range();
+        if let Some((from, to)) = raw.filter(|(from, to)| from < to) {
+            let text = source.text[from..to]
+                .replace("\r\n", "\n")
+                .replace('\r', "\n");
+            let text = self.make(Kind::Text(text), source.owner);
+            self.append_parsed(parent, text)?;
+        }
         let mut comments = source
             .html
             .comments
@@ -108,13 +117,6 @@ impl Dom {
             };
             let id = self.make(kind, source.owner);
             self.append_parsed(parent, id)?;
-            if let Some((from, to)) = node.raw_text_range().filter(|(from, to)| from < to) {
-                let text = source.text[from..to]
-                    .replace("\r\n", "\n")
-                    .replace('\r', "\n");
-                let text = self.make(Kind::Text(text), source.owner);
-                self.append_parsed(id, text)?;
-            }
             let content = self.element(id).ok().and_then(|element| element.content);
             self.build(source, child, content.unwrap_or(id))?;
         }

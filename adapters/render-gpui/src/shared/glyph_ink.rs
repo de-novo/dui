@@ -101,12 +101,36 @@ impl GlyphInk<'_> {
     }
 
     fn paint_fill(&self, outlines: &Outlines, window: &mut Window, cx: &mut App) {
-        if self.paint_own_fill(outlines, window, cx) {
-            return;
+        if !self.paint_own_fill(outlines, window, cx) {
+            self.paint_plain(self.line, window, cx);
         }
-        let height = self.line.ascent + self.line.descent;
+    }
+
+    /// Fills the glyphs of `line` as GPUI draws them.
+    fn paint_plain(&self, line: &ShapedLine, window: &mut Window, cx: &mut App) {
+        let height = line.ascent + line.descent;
         let ink = with_opacity(hsla(self.fill), self.opacity);
-        crate::transform::line(self.line, self.origin, height, ink, window, cx);
+        crate::transform::line(line, self.origin, height, ink, window, cx);
+    }
+
+    /// Fills the glyphs from their outlines, and the emoji between them, which have none, as
+    /// the pictures they are. Returns `false`, and draws nothing, when an outline is not known.
+    fn fill_outlines(
+        &self,
+        outlines: &Outlines,
+        ink: Ink,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
+        if !self.paint_outlines(outlines, ink, self.packed(self.fill), window, cx) {
+            return false;
+        }
+        for (at, run) in self.line.runs.iter().enumerate() {
+            if run.glyphs.iter().any(|glyph| glyph.is_emoji) {
+                self.paint_plain(&glyph_outline::only_run(self.line, at), window, cx);
+            }
+        }
+        true
     }
 
     /// Fills each run in its own form, from the coverage of the plain glyphs. A run whose face
@@ -141,7 +165,7 @@ impl GlyphInk<'_> {
     fn paint_own_fill(&self, outlines: &Outlines, window: &mut Window, cx: &mut App) -> bool {
         let ink = self.packed(self.fill);
         if let Some(forms) = &outlines.forms {
-            if !self.paint_outlines(outlines, Ink::Fill, ink, window, cx) {
+            if !self.fill_outlines(outlines, Ink::Fill, window, cx) {
                 self.paint_forms(&outlines.fonts, forms, window, cx);
             }
             return true;
@@ -151,7 +175,7 @@ impl GlyphInk<'_> {
         if (self.hinting().is_some() || self.free())
             && keyword(self.owner, "glyphSmoothing") != Some("none")
             && !crate::transform::active()
-            && self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
+            && self.fill_outlines(outlines, Ink::Fill, window, cx)
         {
             return true;
         }
@@ -159,7 +183,7 @@ impl GlyphInk<'_> {
         // quantizes. An outline is drawn where the glyph is, as thick as GPUI's glyphs are.
         if keyword(self.owner, "glyphPlacement") == Some("subpixel")
             && !crate::transform::active()
-            && self.paint_outlines(outlines, Ink::Text, ink, window, cx)
+            && self.fill_outlines(outlines, Ink::Text, window, cx)
         {
             return true;
         }
@@ -177,7 +201,7 @@ impl GlyphInk<'_> {
         if crate::transform::active() {
             return false;
         }
-        (edges == Edges::Plain && self.paint_outlines(outlines, Ink::Fill, ink, window, cx))
+        (edges == Edges::Plain && self.fill_outlines(outlines, Ink::Fill, window, cx))
             || crate::glyph_paint::paint_glyphs(self.line, edges, self.origin, ink, window, cx)
     }
 
