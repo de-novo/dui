@@ -2,7 +2,7 @@
 
 use super::super::{
     container_fixed_point::{
-        ContainerFixedPointExpansion, expand_container_query_fixed_point_with,
+        BarSearch, ContainerFixedPointExpansion, expand_container_query_fixed_point_with,
     },
     step_times::Step,
 };
@@ -43,6 +43,7 @@ impl RoundExpansion {
         input: &RoundInput<'_>,
         reads: &Value,
         containers: &BTreeMap<String, f64>,
+        search: &mut BarSearch,
     ) -> Result<Self, ExpandError> {
         let pending_observer = has_pending_observer(reads);
         let mut fixed_point = expand_container_query_fixed_point_with(
@@ -55,6 +56,7 @@ impl RoundExpansion {
                 dui_expand::expand_model
             },
             containers,
+            search,
         )?;
         // Only component props can change during image measurement. Keep
         // the public tree separate without copying the CSS or other metadata.
@@ -109,6 +111,7 @@ impl RoundExpansion {
             input.options,
             dui_expand::expand_model,
             &self.fixed_point.sizes_by_place,
+            &mut BarSearch::Over,
         )
         .map(|fixed_point| fixed_point.expanded)
         .map_err(|error| failure(3, &error.to_string()))

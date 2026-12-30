@@ -126,7 +126,13 @@ impl LayoutBridge<'_> {
         let taken_from = same_page.as_ref().map(|(round, _)| *round);
         let expansion = match same_page {
             Some((_, expansion)) => Ok(expansion),
-            None => RoundExpansion::of(&mut self.fonts, &input, &reads, &self.known.containers),
+            None => RoundExpansion::of(
+                &mut self.fonts,
+                &input,
+                &reads,
+                &self.known.containers,
+                &mut self.bar_search,
+            ),
         };
         let mut expansion = match expansion {
             Ok(expansion) => expansion,
