@@ -10,9 +10,9 @@ use super::{
 use std::{collections::BTreeMap, path::PathBuf};
 
 /// Changes when the meaning of an entry does.
-const FOLDER: &str = "container-sizes/v1";
+const FOLDER: &str = "container-sizes/v2";
 
-/// The inline size of each container, by the element.
+/// The inline size of each container, by its place in the document.
 type Sizes = BTreeMap<String, f64>;
 /// The same as the bits of each number: only the very same size counts as proven again.
 type Entry = BTreeMap<String, u64>;
