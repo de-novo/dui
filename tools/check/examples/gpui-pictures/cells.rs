@@ -155,7 +155,7 @@ struct Row {
     /// How many pixels are further apart than the limit, and where.
     pixels: Option<usize>,
     place: String,
-    /// How many pixels of the reference its baseline does not have.
+    /// How many pixels of the reference are not exactly those of its baseline.
     shown: usize,
     /// Why the picture proves nothing; empty when it passes.
     faults: Vec<String>,
@@ -201,7 +201,7 @@ fn compare(
     let baseline = image::decode(&shot.baseline)?;
     let ours = corner(&image::read(drawn)?)?;
     let (pixels, place) = image::difference(&ours, &reference, LIMIT)?;
-    let marks = image::exact_marks(&reference, &baseline, 2)?;
+    let marks = image::exact_marks(&reference, &baseline, 0)?;
     row.shown = marks.into_iter().map(usize::from).sum();
     (row.pixels, row.place) = (Some(pixels), place);
     if pixels > PIXELS {
