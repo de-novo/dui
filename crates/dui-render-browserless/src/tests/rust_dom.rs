@@ -856,6 +856,58 @@ fn a_popover_says_that_it_opened_before_a_later_timer_runs() {
     );
 }
 
+/// The memo of memos `/explore` that shows a video.
+const VIDEO: &str = r#"
+    const root = document.getElementById("root");
+    root.innerHTML = "<p>Watch this:</p><div></div><p>Later.</p>";
+    const block = root.children[1];
+    const part = document.createElement("div");
+    part.innerHTML = `<iframe width="560" height="315" src="https://www.youtube.com/embed/1" title="Video" allowfullscreen></iframe>`;
+    const frame = part.firstChild;
+    const heard = [];
+    frame.addEventListener("load", () => heard.push("load"));
+    const turn = () => new Promise((go) => setTimeout(go, 20));
+"#;
+
+#[test]
+fn a_memo_shows_the_box_of_its_video() {
+    let script = format!(
+        r#"{VIDEO}
+        await turn();
+        heard.push("in");
+        block.append(frame);
+        await turn();
+        await turn();
+        // Chrome 159 loads a frame again when it moves.
+        heard.push("moved");
+        root.append(frame);
+        await turn();
+        block.textContent = heard.join();"#
+    );
+    let result = page(&script, json!({})).expect("a memo");
+    let html = result["html"].as_str().expect("markup");
+    let shown = r#"<div>in,load,moved,load</div><p>Later.</p><iframe width="560" height="315" src="https://www.youtube.com/embed/1" title="Video" allowfullscreen=""></iframe></div>"#;
+    assert!(html.contains(shown), "{html}");
+    let root = &result["tree"]["children"][1]["children"][0];
+    let frame = &root["children"][3];
+    assert_eq!(frame["tag"], "iframe", "{root}");
+    assert_eq!(frame["attributes"]["width"], "560", "{frame}");
+    assert_eq!(frame["attributes"]["height"], "315", "{frame}");
+    assert!(frame["children"].as_array().is_none_or(Vec::is_empty));
+}
+
+#[test]
+fn a_page_that_reads_the_window_of_a_frame_ends_with_its_name() {
+    let script = format!("{VIDEO} block.append(frame); frame.contentWindow;");
+    fails(&script, "HTMLIFrameElement.contentWindow");
+}
+
+#[test]
+fn a_page_that_reads_the_document_of_a_frame_ends_with_its_name() {
+    let script = format!("{VIDEO} block.append(frame); frame.contentDocument;");
+    fails(&script, "HTMLIFrameElement.contentDocument");
+}
+
 #[test]
 fn menu_width_keeps_the_css_text_until_measured() {
     let script = "const menu = document.getElementById('root'); menu.style.width='50%'; menu.dataset.size=getComputedStyle(menu).width;";
@@ -887,6 +939,93 @@ fn menu_width_keeps_the_css_text_until_measured() {
             .contains("data-size=\"110.5px\"")
     );
     assert_eq!(result["measurementReads"]["count"], 1);
+}
+
+#[test]
+fn the_chart_bar_writes_its_percentage_into_the_style_attribute() {
+    let result = page(
+        r#"document.getElementById("root").style.width = "13.710166968056894%";"#,
+        json!({}),
+    )
+    .expect("chart");
+    let bar = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(bar["attributes"]["style"], "width: 13.7102%;");
+}
+
+#[test]
+fn a_chart_can_reset_the_canvas_to_zero() {
+    let result = page(
+        r#"const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 0;
+        document.getElementById("root").append(canvas);"#,
+        json!({}),
+    )
+    .expect("a chart");
+    let size = &result["canvases"][0]["intrinsicSize"];
+    assert_eq!(size["width"], 0);
+    assert_eq!(size["height"], 0);
+}
+
+#[test]
+fn the_color_picker_preserves_the_attribute_until_a_style_write() {
+    let result = page(
+        r##"const root = document.getElementById("root");
+        root.setAttribute("style", "background-color:#d9eaea");
+        root.textContent = root.style.cssText + "|" + root.getAttribute("style");
+        root.style.backgroundColor = "#26ab3c";"##,
+        json!({}),
+    )
+    .expect("color picker");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(
+        root["children"][0]["value"],
+        "background-color: rgb(217, 234, 234);|background-color:#d9eaea"
+    );
+    assert_eq!(
+        root["attributes"]["style"],
+        "background-color: rgb(38, 171, 60);"
+    );
+}
+
+#[test]
+fn the_calendar_keeps_both_terms_of_the_aspect_ratio() {
+    let result = page(r#"
+        const root = document.getElementById("root");
+        root.style.aspectRatio = "1.35";
+        const first = root.getAttribute("style");
+        root.style.aspectRatio = "auto 16/9";
+        root.textContent = [first, root.style.aspectRatio, getComputedStyle(root).aspectRatio].join("|");
+    "#, json!({})).expect("calendar");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "aspect-ratio: 1.35 / 1;|auto 16 / 9|auto 16 / 9"
+    );
+}
+
+#[test]
+fn task_list_offsets_are_local_to_the_item_after_registration() {
+    let result = page(r#"
+        const root = document.getElementById("root");
+        document.body.style.setProperty("--offset", "12px");
+        const read = () => getComputedStyle(root).getPropertyValue("--offset");
+        const values = [read()];
+        const definition = {name: "--offset", inherits: false, initialValue: "0px", syntax: "<length>"};
+        CSS.registerProperty(definition);
+        values.push(read());
+        root.style.setProperty("--offset", "5.5px");
+        values.push(read());
+        root.style.setProperty("--offset", "20%");
+        values.push(read());
+        root.style.setProperty("--offset", "0");
+        values.push(read());
+        try { CSS.registerProperty(definition); } catch (e) { values.push(e.name); }
+        root.textContent = values.join();
+    "#, json!({})).expect("task list");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(
+        root["children"][0]["value"],
+        "12px,0px,5.5px,0px,0px,InvalidModificationError"
+    );
 }
 
 #[test]
