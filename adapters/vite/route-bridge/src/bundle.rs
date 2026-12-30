@@ -1,4 +1,4 @@
-use crate::{call, get, set};
+use crate::{call, get, host::writes, set};
 use js_sys::{Array, JSON, Object, Promise, Reflect, RegExp};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -9,10 +9,14 @@ fn facade_plugin(files: Object) -> Result<Object, JsValue> {
     set(&plugin, "enforce", &"pre".into())?;
 
     // Vite may retain its hooks after the build settles. Let JS own their lifetimes.
-    let resolve_id =
-        Closure::<dyn Fn(JsValue) -> Result<JsValue, JsValue>>::own(move |id: JsValue| {
-            if !id.is_string() || !Object::has_own(&files, &id) {
+    let resolve_id = Closure::<dyn Fn(JsValue, JsValue) -> Result<JsValue, JsValue>>::own(
+        move |id: JsValue, importer: JsValue| {
+            let Some(name) = id.as_string() else {
                 return Ok(JsValue::NULL);
+            };
+            if !Object::has_own(&files, &id) {
+                let found = writes::find(&name, importer.as_string().as_deref())?;
+                return Ok(found.map_or(JsValue::NULL, JsValue::from));
             }
             let file = Reflect::get(&files, &id)?;
             if file.is_falsy() {
@@ -22,9 +26,15 @@ fn facade_plugin(files: Object) -> Result<Object, JsValue> {
             set(&resolved, "id", &file)?;
             set(&resolved, "moduleSideEffects", &JsValue::TRUE)?;
             Ok(resolved.into())
-        })
-        .into_js_value();
+        },
+    )
+    .into_js_value();
     set(&plugin, "resolveId", &resolve_id)?;
+    let load = Closure::<dyn Fn(String) -> Result<JsValue, JsValue>>::own(|id: String| {
+        Ok(writes::source(&id)?.map_or(JsValue::NULL, JsValue::from))
+    })
+    .into_js_value();
+    set(&plugin, "load", &load)?;
     Ok(plugin)
 }
 

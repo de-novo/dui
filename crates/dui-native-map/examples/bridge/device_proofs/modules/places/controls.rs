@@ -22,9 +22,11 @@ fn a_state_callback_decides_before_the_key_and_still_visits_the_nested_facts_in_
         .filter(|(_, block)| block["byKey"] == true)
     {
         paths += 1;
+        // The fact is in a block of its own inside the other one.
         let block = |active: V| {
+            let inner = json!({"active":{"result":true},"facts":[{"path":"item","value":0}]});
             json!({"platform":"Compose","path":path,"from":reference("from"),
-                "value":{"active":active,"facts":[{"path":"item","value":0}]}})
+                "value":{"active":active,"facts":[{"path":path,"value":inner}]}})
         };
         let rows = run(vec![
             hold("from", json!({"line":1})),
@@ -37,18 +39,19 @@ fn a_state_callback_decides_before_the_key_and_still_visits_the_nested_facts_in_
                         block(json!({"result":true})),
                         block(undefined())
                     ],
-                    [],
-                    returns("tables", table.clone())
+                    []
                 ]),
             ),
-            calls("tables"),
             same(reference("out.0.from"), reference("from")),
             same(reference("out.1.from"), reference("from")),
         ]);
-        assert_eq!(keys(&rows[2]), ["Compose"; 4]);
         let out = value(&rows[1]);
-        assert_eq!(out[0]["value"], 0);
-        assert_eq!(rows[3..], [json!(true), json!(true)]);
+        assert_eq!(list(out).len(), 2);
+        assert_eq!(
+            (&out[0]["path"], &out[0]["value"]),
+            (&json!("item"), &json!(0))
+        );
+        assert_eq!(rows[2..], [json!(true), json!(true)]);
         let problem = out[1]["problem"].as_str().expect("problem");
         assert!(problem.contains("key of the state"), "{problem}");
     }

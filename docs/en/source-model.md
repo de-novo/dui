@@ -79,6 +79,14 @@ The standard ignores some tags, so the tree is the one without them. Such a page
 
 The document stays incomplete when an end tag or a tag of the document structure stands in foreign content, when the tag stands directly in a `colgroup` or after the end of the body, or when the page has another kind of parse error.
 
+Some start tags end elements that are still open, together with everything open in them:
+
+- A block, an `li`, a `dd` or a `dt` ends a `p` in button scope. A `button`, a table cell and an `object` limit that scope. In a document in quirks mode a `table` does not end the `p` ([§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)).
+- An `li` ends an open `li`, and a `dd` or `dt` ends an open `dd` or `dt`. The search goes on through `address`, `div` and `p` and stops at the other special elements, such as `ul` (the same section).
+- A part of a table that starts in a cell ends that cell ([§13.2.6.4.15](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intd)).
+
+When only elements with an optional end tag were open in the ended element, there is no error. Otherwise the page keeps `html-parse-recovered` and its structural evidence, also when the end tags of these elements then stand alone. When a formatting element such as `b` was open in an ended `p` or item, a browser opens it again behind the end. This parser does not, so the document stays incomplete. The end of a cell forgets the formatting elements in it.
+
 In ordinary HTML flow, an unmatched ordinary end tag can be ignored after an empty inline element when the immediate block parent closes next, separated only by HTML whitespace. The whitespace stays inside the element until the parent closes. No tag is renamed. Formatting, table, template and foreign contexts, intervening content and mixed recovery types keep the document incomplete.
 
 A block can implicitly close a paragraph. When a stray `</p>` follows a completed block in that same body scope, possibly after text or closed formatting elements, the parser inserts the empty paragraph with a zero-length start tag and keeps `html-parse-recovered`. This requires a recorded implicit close, no other parse error and no crossing of a table, template, foreign, formatting or button scope. It gives no script or rendering guarantee.

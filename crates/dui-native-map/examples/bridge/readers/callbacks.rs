@@ -92,30 +92,6 @@ pub(super) fn point(context: Js) -> Outcome {
     }
     Ok(object([("gives", out)]))
 }
-/// Each row becomes a fact of the element. A row can keep the source value.
-pub(super) fn placed(rows: Js, like: Js, original: Js) -> Outcome {
-    if null(rows) {
-        return Ok(fresh());
-    }
-    let gives = mapped(rows, |_, row| {
-        let more = fresh();
-        for key in row.fields() {
-            if !["path", "value", "original"]
-                .iter()
-                .any(|name| equal(key, text(name)))
-            {
-                define(more, key, get(row, key))
-            }
-        }
-        let value = if row.yes("original") {
-            original
-        } else {
-            row.field("value")
-        };
-        triple(like, row.field("path"), value, more)
-    })?;
-    Ok(object([("gives", gives)]))
-}
 pub(super) fn replaced(rows: Js) -> Outcome {
     let map = builtins::construct(builtins::global("Map"), &[wire::accept(rows)?])?;
     Ok(object([("instead", map)]))

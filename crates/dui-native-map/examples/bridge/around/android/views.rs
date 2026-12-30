@@ -24,7 +24,7 @@ fn padding(v: Js) -> Js {
             out,
             key,
             if is_object(value) {
-                fallback(value.field("value"), || Js(4))
+                fallback(value.field("value"), builtins::nil)
             } else {
                 value
             },
@@ -32,12 +32,12 @@ fn padding(v: Js) -> Js {
     }
     out
 }
-fn share(k: &str) -> Outcome {
-    let v = given(k)?;
+fn share(c: Context, k: &str) -> Outcome {
+    let v = c.given(k)?;
     Ok(if v == NONE {
         NONE
     } else if is_object(v) || null(v) {
-        object([("percent", number(strict_get(v, text("value")), text(k))?)])
+        object([("percent", number(member(v, "value")?, text(k))?)])
     } else {
         number(v, text(k))?
     })
@@ -51,15 +51,7 @@ fn resource(prefix: &str, v: Js) -> Js {
 }
 pub(super) fn pick(v: Js, theme: Js) -> Outcome {
     if is_array(v) {
-        let out = array();
-        resize(out, length(v));
-        for i in 0..length(v) {
-            let key = numeric(f64::from(i));
-            if has(v, key) {
-                set(out, key, pick(at(v, i), theme)?)
-            }
-        }
-        return Ok(out);
+        return mapped(v, "value", "map", |_, item| pick(item, theme));
     }
     if !is_object(v) {
         return Ok(v);
@@ -67,7 +59,11 @@ pub(super) fn pick(v: Js, theme: Js) -> Outcome {
     if is_string(v.field("api")) {
         let key = plan("themeLink", v.field("api"))?.field("key");
         if key != NONE {
-            return Ok(if own(theme, key) { get(theme, key) } else { v });
+            return Ok(if own(whole(theme)?, key) {
+                get(theme, key)
+            } else {
+                v
+            });
         }
     }
     let out = fresh();
@@ -76,75 +72,81 @@ pub(super) fn pick(v: Js, theme: Js) -> Outcome {
     }
     Ok(out)
 }
-fn levels(kind: &str) -> Outcome {
+fn levels(c: Context, kind: &str) -> Outcome {
     let clipped = kind == "clippedByLevel";
     let mut raw = if clipped {
         NONE
     } else {
-        single(context("around").field("ifGiven"), rule("level"))?
+        single(c.field("ifGiven"), c.rule("level"))?
     };
     if !clipped && absent(raw) {
-        raw = given("level")?
+        raw = c.given("level")?
     }
     if absent(raw) {
-        raw = around("level", "the level of the drawable")?
+        raw = c.around("level", "the level of the drawable")?
     }
-    let level = number(raw, rule("level"))?;
+    let level = number(raw, c.rule("level"))?;
     let bounds = size(
-        around("bounds", "the size of the drawable")?,
+        c.around("bounds", "the size of the drawable")?,
         "the drawable",
     )?;
     if clipped {
         return write(
+            c,
             kind,
             object([
                 ("level", level),
                 ("bounds", bounds),
-                ("axes", flags(given("clipOrientation")?)),
+                ("axes", flags(c.given("clipOrientation")?)),
                 (
                     "gravity",
-                    flags(fallback(near("gravity")?, || text("left"))),
+                    flags(fallback(c.near("gravity")?, || text("left"))),
                 ),
             ]),
         );
     }
-    let least = if yes(given("useIntrinsicSizeAsMinimum")?) {
-        size(around("picture", "the size of the picture")?, "the picture")?
+    let least = if yes(c.given("useIntrinsicSizeAsMinimum")?) {
+        size(
+            c.around("picture", "the size of the picture")?,
+            "the picture",
+        )?
     } else {
         NONE
     };
     write(
+        c,
         kind,
         object([
             ("level", level),
             ("bounds", bounds),
             ("least", least),
-            ("width", share("scaleWidth")?),
-            ("height", share("scaleHeight")?),
+            ("width", share(c, "scaleWidth")?),
+            ("height", share(c, "scaleHeight")?),
             (
                 "gravity",
-                flags(fallback(given("scaleGravity")?, || text("left"))),
+                flags(fallback(c.given("scaleGravity")?, || text("left"))),
             ),
         ]),
     )
 }
-fn animator() -> Outcome {
-    let file = given("stateListAnimator")?;
+fn animator(c: Context) -> Outcome {
+    let file = c.given("stateListAnimator")?;
     if null(file) {
         return Ok(fresh());
     }
     let states = if is_array(file) {
         file
     } else {
-        read(resource("R.animator.", file), "the states of the animator")?
+        c.read(resource("R.animator.", file), "the states of the animator")?
     };
     if !is_array(states) {
-        return single(port("invalidStates"), states);
+        member(states, "flatMap")?;
+        return Err(type_error("states.flatMap is not a function"));
     }
     let (fields, rows) = (array(), array());
     for row in entries(states) {
         let state = row.field("state");
-        let sets = row.field("sets");
+        let sets = whole(row.field("sets"))?;
         for key in sets.fields() {
             let value = get(sets, key);
             append(
@@ -162,89 +164,97 @@ fn animator() -> Outcome {
         }
     }
     writes(
+        c,
         "stateAnimator",
-        object([("fields", fields), ("properties", rule("properties"))]),
+        object([("fields", fields), ("properties", c.rule("properties"))]),
         rows,
     )
 }
-pub(super) fn apply(k: &str) -> Outcome {
+pub(super) fn apply(c: Context, k: &str) -> Outcome {
     Ok(match k {
         "themed" => {
-            let theme = read(
-                resource("R.style.", last().field("value")),
+            let theme = c.read(
+                resource("R.style.", c.last().field("value")),
                 "the values of the theme",
             )?;
-            object([("theme", theme), ("scope", rule("on"))])
+            object([("theme", theme), ("scope", c.rule("on"))])
         }
         "ratioOfPicture" => {
-            if !yes(given("adjustViewBounds")?) {
+            if !yes(c.given("adjustViewBounds")?) {
                 return Ok(fresh());
             }
-            let picture = size(around("picture", "the size of the picture")?, "the picture")?;
-            if negative_zero(picture.field("height")) {
+            let picture = size(
+                c.around("picture", "the size of the picture")?,
+                "the picture",
+            )?;
+            if is_negative_zero(picture.field("height")) {
                 put(picture, "height", text("-0"))
             }
-            write(k, picture)?
+            write(c, k, picture)?
         }
-        "clippedByLevel" | "scaledByLevel" => levels(k)?,
+        "clippedByLevel" | "scaledByLevel" => levels(c, k)?,
         "statePadding" => {
-            let values = around("paddings", "the padding of each state of the drawable")?;
+            let values = whole(c.around("paddings", "the padding of each state of the drawable")?)?;
             let names = keys(values);
             let states = array();
             for key in entries(names) {
                 append(states, padding(get(values, key)))
             }
             write(
+                c,
                 k,
                 object([
-                    ("variable", boolean(yes(given("variablePadding")?))),
+                    ("variable", boolean(yes(c.given("variablePadding")?))),
                     ("names", names),
                     ("states", states),
                 ]),
             )?
         }
         "opticalBounds" => {
-            if !equal(given("layoutMode")?, text("opticalBounds")) {
+            if !equal(c.given("layoutMode")?, text("opticalBounds")) {
                 return Ok(fresh());
             }
-            let insets = around("insets", "the optical insets of the child")?;
-            write(k, object([("states", list(&[padding(insets)]))]))?
+            let insets = c.around("insets", "the optical insets of the child")?;
+            write(c, k, object([("states", list(&[padding(insets)]))]))?
         }
         "iconSpace" => write(
+            c,
             k,
             object([
-                ("gives", rule("gives")),
-                ("reserved", given("iconSpaceReserved")?),
+                ("gives", c.rule("gives")),
+                ("reserved", c.given("iconSpaceReserved")?),
             ]),
         )?,
-        "stateAnimator" => animator()?,
+        "stateAnimator" => animator(c)?,
         "outline" => {
-            let provider = given("outlineProvider")?;
+            let provider = c.given("outlineProvider")?;
             let back = if equal(provider, text("background")) || equal(provider, text("none")) {
                 NONE
             } else {
-                near("background")?
+                c.near("background")?
             };
             write(
+                c,
                 k,
                 object([
                     ("provider", provider),
-                    ("gives", rule("gives")),
-                    ("shadows", rule("shadows")),
+                    ("gives", c.rule("gives")),
+                    ("shadows", c.rule("shadows")),
                     ("corners", boolean(back.yes("corners"))),
                     ("shape", fallback(back.field("shape"), || text("rectangle"))),
                 ]),
             )?
         }
-        "clippedChildren" => write(k, object([("clip", given("clipChildren")?)]))?,
+        "clippedChildren" => write(c, k, object([("clip", c.given("clipChildren")?)]))?,
         "otherAnchor" => {
-            let anchor = read(
-                field_name(rule("bounds"), "@", given("dropDownAnchor")?),
+            let anchor = c.read(
+                field_name(c.rule("bounds"), "@", c.given("dropDownAnchor")?),
                 "the place of the view from which the list hangs",
             )?;
-            let base = around("bounds", "the place of the view itself")?;
+            let base = c.around("bounds", "the place of the view itself")?;
 
             write(
+                c,
                 k,
                 object([
                     ("left", number(anchor.field("left"), text("left"))?),
@@ -256,14 +266,15 @@ pub(super) fn apply(k: &str) -> Outcome {
             )?
         }
         "barParts" => write(
+            c,
             k,
             object([
-                ("flags", flags(given("displayOptions")?)),
-                ("parts", rule("parts")),
-                ("gives", rule("gives")),
+                ("flags", flags(c.given("displayOptions")?)),
+                ("parts", c.rule("parts")),
+                ("gives", c.rule("gives")),
             ]),
         )?,
-        "selectorOrder" => write(k, object([("top", given("drawSelectorOnTop")?)]))?,
-        _ => lists::apply(k)?,
+        "selectorOrder" => write(c, k, object([("top", c.given("drawSelectorOnTop")?)]))?,
+        _ => lists::apply(c, k)?,
     })
 }
