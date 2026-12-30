@@ -1,16 +1,7 @@
 // Layout: containment, column breaks and rows of columns, orphans and widows
 // (CSS Containment 2/3, CSS Fragmentation 3, CSS Multi-column 2). The scenes are those of the pictures in `src/pictures.ts`.
 import type { Json } from "../cells.js";
-import {
-  cssValue,
-  div,
-  row,
-  simple,
-  stage,
-  target,
-  type CellRow,
-  type Style,
-} from "./kit.js";
+import { cssValue, div, row, simple, stage, target, type CellRow, type Style } from "./kit.js";
 
 const WORDS = "aa bb cc dd ee ff gg hh ii jj kk ll mm nn oo";
 

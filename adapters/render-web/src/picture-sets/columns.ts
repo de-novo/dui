@@ -1,16 +1,5 @@
 import { type SceneNode } from "../fixturelib.js";
-import {
-  Style,
-  el,
-  div,
-  span,
-  run,
-  picture,
-  CHECKER,
-  gradient,
-  fill,
-  RED_SVG,
-} from "./kit.js";
+import { Style, el, div, span, run, picture, CHECKER, gradient, fill, RED_SVG } from "./kit.js";
 
 export function columnPictures(): void {
   {
