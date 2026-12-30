@@ -72,7 +72,11 @@ fn written(name: &str, value: &str) -> String {
 }
 /// A single URL token with no CSS escapes, as in a reference to an SVG paint server.
 fn url_text(value: &str) -> Option<String> {
-    let body = value.strip_prefix("url(")?.strip_suffix(')')?.trim_ascii();
+    let inner = value.strip_prefix("url(")?;
+    if super::sheet::find(inner, ")") != inner.len().checked_sub(1)? {
+        return None;
+    }
+    let body = inner.strip_suffix(')')?.trim_ascii();
     let target = match body.strip_prefix('\'') {
         Some(text) => text.strip_suffix('\'')?,
         None if !body.contains(['(', ')', '\'']) => body,
