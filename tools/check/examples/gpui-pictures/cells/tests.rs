@@ -29,6 +29,7 @@ fn view(must_show: bool) -> View {
         file: "cell".into(),
         size: (390, 844),
         model: Value::Null,
+        without: None,
         spec: json!({ "assertions": assertions }),
         control: false,
     }
@@ -102,6 +103,8 @@ fn a_run_fails_on_a_control_it_does_not_see_and_on_a_lost_proof() {
         pixels: None,
         place: String::new(),
         shown: 1,
+        effect: 9,
+        without: None,
         faults: faults.iter().map(|&fault| fault.to_owned()).collect(),
     };
     let none = BTreeMap::new();
@@ -156,13 +159,54 @@ fn a_cell_that_shows_nothing_passes_only_as_equality_only() {
         table.into_keys().collect::<Vec<_>>()
     };
     assert_eq!(places(0, false), ["lost"]);
+    // No more than the limit of the comparison.
+    assert_eq!(places(PIXELS, false), ["lost"]);
     assert_eq!(places(0, true), ["same"]);
     assert_eq!(places(40, false), ["same"]);
     assert_eq!(places(40, true), ["same", "visible"]);
 }
 
 #[test]
-fn the_faintest_change_of_one_pixel_is_an_effect() {
+fn a_renderer_that_ignores_the_value_does_not_prove_it() {
+    let dir = tempfile::tempdir().expect("folder");
+    let drawn_at = dir.path().join("cell.png");
+    let shows = |with: usize, without: usize| {
+        for (name, dark) in [("cell.png", with), ("cell.without.png", without)] {
+            fs::write(dir.path().join(name), picture(dark)).expect("picture");
+            let report = dir.path().join(format!("{name}.json"));
+            fs::write(report, drawn().to_string()).expect("report");
+        }
+        let shot = Shot {
+            reference: picture(80),
+            baseline: picture(0),
+            dropped: Vec::new(),
+        };
+        let view = View {
+            without: Some(Value::Null),
+            ..view(true)
+        };
+        judge(&view, &drawn_at, &Ok(shot)).shows()
+    };
+    assert!(shows(80, 0));
+    assert!(!shows(80, 80));
+}
+
+#[test]
+fn every_style_cell_has_a_picture_without_its_value() {
+    let equal = equal(&repo()).expect("verdicts");
+    let stored = stored(&repo()).expect("cells");
+    let all = stored
+        .iter()
+        .filter(|(cell, _)| cell.starts_with("style.") && equal.contains(*cell));
+    let missing: Vec<_> = all
+        .filter(|(cell, stored)| stage::without(cell, &stored["model"]).is_none())
+        .map(|(cell, _)| cell)
+        .collect();
+    assert_eq!(missing, Vec::<&String>::new());
+}
+
+#[test]
+fn the_faintest_change_of_one_pixel_is_seen() {
     let plain = picture(40);
     let mut rgba = image::rgba_pixels(&image::decode(&plain).expect("picture")).expect("pixels");
     rgba[0] = 254;
@@ -202,7 +246,7 @@ fn both_sides_leave_the_line_height_to_the_font_when_asked() {
     let (cell, value) = stored.first_key_value().expect("cell");
     let mut view = View::of(cell, value).expect("views").remove(0);
     let has_height = |view: &View| {
-        let model = stage::model(view).expect("model");
+        let model = stage::model(view, &view.model).expect("model");
         let style = model["components"][0]["root"]["style"].clone();
         let mut style = style.as_array().expect("style").iter();
         style.any(|one| one["property"] == "lineHeight")
@@ -222,7 +266,8 @@ fn every_action_of_the_stored_cells_can_be_played() {
                 .as_array()
                 .is_some_and(|all| !all.is_empty())
             {
-                let staged = stage::model(&view).unwrap_or_else(|error| panic!("{cell}: {error}"));
+                let staged = stage::model(&view, &view.model)
+                    .unwrap_or_else(|error| panic!("{cell}: {error}"));
                 assert_ne!(staged["components"], view.model["components"]);
                 played += 1;
             }
@@ -237,7 +282,7 @@ fn a_motion_stops_at_its_time_and_a_pointer_rests_on_its_element() {
     let stored = stored(&repo()).expect("cells");
     let text = |cell: &str| {
         let views = View::of(cell, &stored[cell]).expect("views");
-        stage::model(&views[0]).expect("model")["components"].to_string()
+        stage::model(&views[0], &views[0].model).expect("model")["components"].to_string()
     };
     // Between 20px and 100px, `ease` is at 84.19px after half of its time.
     assert!(text("motion.easing.ease").contains("84.19"), "ease");

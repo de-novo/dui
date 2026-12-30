@@ -16,8 +16,8 @@ pub const SANS: &str = "Liberation Sans";
 /// Both sides draw `serif` in this font.
 pub const SERIF: &str = "Liberation Serif";
 
-pub fn model(view: &View) -> Result<Value> {
-    let mut model = in_state(view.model.clone(), &view.spec["actions"])?;
+pub fn model(view: &View, model: &Value) -> Result<Value> {
+    let mut model = in_state(model.clone(), &view.spec["actions"])?;
     let input = &view.spec["input"];
     named_fonts(&mut model);
     scale_fonts(&mut model, input["fontScale"].as_f64().unwrap_or(1.0));
@@ -37,6 +37,28 @@ pub fn model(view: &View) -> Result<Value> {
         });
     }
     Ok(model)
+}
+
+/// The model of a style cell without the tested value. An element that has it carries a
+/// contrast before it, which then counts.
+pub fn without(cell: &str, model: &Value) -> Option<Value> {
+    let (property, _) = cell.strip_prefix("style.")?.split_once('=')?;
+    let mut plain = model.clone();
+    drop_last(&mut plain, property);
+    (plain != *model).then_some(plain)
+}
+
+fn drop_last(value: &mut Value, property: &str) {
+    if let Some(style) = value.get_mut("style").and_then(Value::as_array_mut) {
+        let mut own = style.iter().enumerate();
+        let own = own
+            .by_ref()
+            .filter(|(_, entry)| entry["property"] == property);
+        if let [_, .., (last, _)] = own.collect::<Vec<_>>()[..] {
+            style.remove(last);
+        }
+    }
+    each(value, |inner| drop_last(inner, property));
 }
 
 /// The model after what a person did: the pointer rests on the element, or a motion that
