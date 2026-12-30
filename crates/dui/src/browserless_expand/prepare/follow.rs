@@ -521,7 +521,20 @@ fn confirms_replay(
     let Some(original) = original else {
         return false;
     };
-    rerun().as_ref().and_then(replay_observation).as_ref() == Some(original)
+    let fresh = rerun().as_ref().and_then(replay_observation);
+    if fresh.as_ref() != Some(original) {
+        use std::io::Write as _;
+        let mut said = String::new();
+        if let Some(fresh) = &fresh {
+            for (key, value) in &original.0 { if fresh.0.get(key) != Some(value) { said += &format!("OPEN HAS {key:?} {value:?}\n"); } }
+            for (key, value) in &fresh.0 { if original.0.get(key) != Some(value) { said += &format!("FRESH HAS {key:?} {value:?}\n"); } }
+            for part in ["steps","tree","url","time","network","stylesheets"] {
+                if fresh.1[part] != original.1[part] { said += &format!("PART {part}\n  open  {}\n  fresh {}\n", original.1[part], fresh.1[part]); }
+            }
+        } else { said += "NO FRESH OBSERVATION\n"; }
+        if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open("/tmp/replay-diff.txt") { let _ = writeln!(file, "--- differs\n{said}"); }
+    }
+    fresh.as_ref() == Some(original)
 }
 
 fn replay_observation(output: &Value) -> Option<(ServedInputs, Value)> {
