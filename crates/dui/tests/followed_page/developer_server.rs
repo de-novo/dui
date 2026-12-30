@@ -20,8 +20,6 @@ use std::{
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
-/// Stands in a text for an id that is new in each answer.
-pub const EACH_LOAD: &str = "{each load}";
 /// How long a slow machine may take for one step.
 pub const PATIENCE: Duration = Duration::from_secs(60);
 
@@ -140,9 +138,9 @@ impl Server {
             *loads.entry(path.clone()).or_default() += 1;
         }
         let mut asked = self.asked.lock().expect("asked");
-        let count = asked.entry(path.clone()).or_default();
-        *count += 1;
-        let load = format!("load-{count}");
+        let number = asked.entry(path.clone()).or_default();
+        *number += 1;
+        let number = *number;
         drop(asked);
         self.wait_for_release(&path);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
@@ -175,7 +173,11 @@ impl Server {
             }
         }
         let (status, text) = match file {
-            Some(Some(text)) => ("200 OK", text.replace(EACH_LOAD, &load)),
+            // What a server writes anew for each request: a word, or as many as nobody can foresee.
+            Some(Some(text)) => {
+                let text = text.replace("{{number}}", &number.to_string());
+                ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
+            }
             Some(None) => {
                 if self.is_loud.load(Ordering::SeqCst) {
                     self.tell(&path);

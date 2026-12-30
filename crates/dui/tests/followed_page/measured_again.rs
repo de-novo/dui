@@ -148,6 +148,10 @@ fn what_a_page_draws_without_an_answer_takes_no_place_of_a_complete_picture() {
     let (server, viewer) = opened("", SCRIPT);
     let card = viewer.until("the page opens", is_current);
     server.wait_for_the_open_page();
+    // The page that stays open is opened after the card is current. On a slow machine that takes
+    // longer than the wait, and at the gate it would never listen. One that takes in a word is past
+    // that.
+    server.update("/listens.js?1", "");
     server.set_gate(Some("/main.js"));
     server.update(
         "/update.js?1",

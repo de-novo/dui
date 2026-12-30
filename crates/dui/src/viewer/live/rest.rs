@@ -241,10 +241,14 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         }
         Job::Load => {
             let asking = inner.common.asking.begin();
-            let outcome = page::load(inner, &screen, &flag);
+            let mut outcome = page::load(inner, &screen, &flag);
             drop(asking);
             inner.learn(&outcome.inputs);
+            let document = outcome.document.take();
             inner.change(&flag, |state| {
+                if let Some(document) = document {
+                    inner.texts.keep_loaded(document);
+                }
                 state.taken.remove(&screen);
                 if is_shown(state)
                     || !state.screens.contains(&screen)
@@ -322,11 +326,15 @@ mod tests {
         super::{Condition, Openness},
         *,
     };
-    use crate::served_inputs::ServedFacts;
+    use crate::{
+        served_inputs::{ServedFacts, ServedInput},
+        served_words::Variation,
+        silent_save::Saved,
+    };
     use dui_ports::Words;
     use serde_json::json;
 
-    const CARDS: [&str; 3] = ["shown", "other", "broken"];
+    const CARDS: [&str; 4] = ["shown", "other", "broken", "unsure"];
     const BROKEN: &str = "/bad.js does not compile";
 
     fn inputs(url: &str, sha256: Option<&str>) -> ServedInputs {
@@ -341,6 +349,8 @@ mod tests {
             inputs: inputs("/bad.js", None),
             refused: Vec::new(),
             failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
             kept: None,
         };
         state.screens.finish("shown", outcome, 2);
@@ -383,6 +393,28 @@ mod tests {
         }
     }
 
+    fn is_document(input: &ServedInput) -> bool {
+        input.destination == "document"
+    }
+
+    /// The document of the screen `unsure`. The server writes it anew for each request, and its
+    /// answers cannot be compared.
+    fn unsure(answer: usize) -> ServedInputs {
+        let input = json!({
+            "url": "/unsure", "destination": "document", "sha256": answer.to_string(),
+        });
+        ServedFacts::of(&json!({"served": {"inputs": [input]}})).inputs
+    }
+
+    /// A file was saved just now.
+    fn save(state: &mut LiveState) {
+        let now = Instant::now();
+        state.file_saved(Saved {
+            after: now,
+            before: now,
+        });
+    }
+
     /// How often all screens were looked at, and each loaded screen.
     #[derive(Debug, Default, PartialEq)]
     struct Asked {
@@ -410,11 +442,24 @@ mod tests {
                 // The server speaks during the look, and `now` jumps ahead of its words.
                 let started = Instant::now();
                 speaks(state);
-                take_answers(state, "shown", ServedAnswers::of(answers), words);
+                let mut answers = ServedAnswers::of(answers);
+                for (input, digests) in state.screens.recorded() {
+                    if is_document(&input) {
+                        let digests = digests.into_iter().flatten();
+                        let varied = digests.map(|it| ((input.clone(), it), Variation::Unknown));
+                        answers.varied.extend(varied);
+                    }
+                }
+                take_answers(state, "shown", answers, words);
                 state.turns.look(words, started);
                 asked.looks += 1;
             } else if let Some(turn) = take_turn(state) {
+                let began = Instant::now();
                 let is_refused = refused == Some(turn.screen.as_str());
+                let mut loaded = file(&turn.screen);
+                if turn.screen == "unsure" {
+                    loaded.extend(unsure(asked.loads.len()));
+                }
                 let outcome = Outcome {
                     picture: match is_refused {
                         true => Err("the page answered 500".to_owned()),
@@ -422,10 +467,12 @@ mod tests {
                     },
                     inputs: match is_refused {
                         true => ServedInputs::new(),
-                        false => file(&turn.screen),
+                        false => loaded,
                     },
                     refused: Vec::new(),
                     failed: Vec::new(),
+                    document: None,
+                    began,
                     kept: None,
                 };
                 speaks(state);
@@ -442,7 +489,8 @@ mod tests {
         panic!("dui never stops asking: {asked:?}");
     }
 
-    /// Three cards, one of them of a page that the server refuses, all at rest.
+    /// Four cards, one of them of a page that the server refuses and one that nobody can compare, all
+    /// at rest.
     fn at_rest() -> LiveState {
         let names = CARDS.map(str::to_owned).to_vec();
         let mut state = LiveState::new(names, 1);
@@ -450,29 +498,34 @@ mod tests {
         state.page = Openness::Listening;
         state.screens.set_condition("shown", Condition::Current, 1);
         let first = until_rest(&mut state, Some("broken"), |_| {});
-        assert_eq!(first.loads, ["other", "broken"], "{first:?}");
+        assert_eq!(first.loads, ["other", "broken", "unsure"], "{first:?}");
         state
     }
 
     #[test]
-    fn a_page_that_the_server_refuses_is_loaded_once_for_each_news() {
+    fn a_refused_page_loads_once_for_each_news_and_an_unsure_one_for_each_save() {
         let nothing = Asked::default();
         let mut state = at_rest();
         let again = |state: &mut LiveState| until_rest(state, Some("broken"), |_| {});
         assert_eq!(again(&mut state), nothing, "nobody saved anything");
-        // A word of the server, and a save that it says nothing about.
+        // A word of the server, a save that it says nothing about, and its first word after that.
         let word = |state: &mut LiveState| {
             state.server_heard(Words::New, false);
             state.server_spoke();
         };
-        let silence = |state: &mut LiveState| {
-            let now = Instant::now();
-            state.file_saved(now, now);
-        };
-        for cause in [word, silence] {
+        let causes = [
+            (word as fn(&mut LiveState), &["broken"][..]),
+            (save, &["broken", "unsure"]),
+            (word, &["broken", "unsure"]),
+            (word, &["broken"]),
+        ];
+        for (cause, loads) in causes {
             cause(&mut state);
-            assert_eq!(again(&mut state).loads, ["broken"]);
+            let mut loaded = again(&mut state).loads;
+            loaded.sort();
+            assert_eq!(loaded, loads);
             assert_eq!(again(&mut state), nothing);
+            assert!(!state.screens.is_loading("unsure"));
         }
         word(&mut state);
         let repaired = until_rest(&mut state, None, |_| {});
@@ -481,6 +534,19 @@ mod tests {
         word(&mut state);
         let later = until_rest(&mut state, None, |_| {});
         assert!(later.loads.is_empty(), "it is as good as the others");
+    }
+
+    /// The open page got no answer about a size, so a fresh one has to come to the picture.
+    #[test]
+    fn a_save_that_changes_nothing_makes_no_picture_current_that_waits_for_a_fresh_page() {
+        let mut state = at_rest();
+        let revision = state.revision;
+        let loading = Condition::Loading;
+        state.screens.set_condition("shown", loading, revision);
+        save(&mut state);
+        let asked = until_rest(&mut state, Some("broken"), |_| {});
+        assert!(asked.looks > 0, "{asked:?}");
+        assert!(state.screens.is_loading("shown"));
     }
 
     #[test]
@@ -505,8 +571,7 @@ mod tests {
             assert!((1..=4).contains(&asked.looks), "{asked:?}");
             // The words of a save hide behind an answer.
             echo(&mut state);
-            let now = Instant::now();
-            state.file_saved(now, now);
+            save(&mut state);
             let asked = until_rest(&mut state, refused, echo);
             assert!((1..=4).contains(&asked.looks), "{asked:?}");
         }
