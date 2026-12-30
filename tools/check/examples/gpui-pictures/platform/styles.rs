@@ -50,10 +50,7 @@ impl Styles<'_> {
 
     /// The model of a layout of the Android host's application, whose file the case names.
     pub fn android_tree(&self, one: &Json, scheme: &str, density: Option<f64>) -> Result<Json> {
-        let resources = call(
-            "scripts/platforms/android-app.mjs#appResources",
-            [self.app("").display().to_string()],
-        );
+        let resources = call("androidResources", [self.app("").display().to_string()]);
         let options = obj! {
             "direction" => "ltr", "resources" => reply(0), "density" => density,
         };

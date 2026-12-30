@@ -30,7 +30,7 @@ fn capture(
     // switches that are absent from the renderer's job contract.
     job.document_scripts = false;
     let directory = client::worker_directory(&job).expect("worker directory");
-    let node = BrowserlessRenderer::new().node();
+    let node = BrowserlessRenderer::new().node().expect("node");
     let mut command = client::worker_command(&node, &job, directory.path());
     command.args(["--fixed-now", "1700000000000", "--seed", "7"]);
     let live = reply.is_some();
