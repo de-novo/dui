@@ -18,6 +18,7 @@ use crate::{
     served_changes::{Harmless, Recorded, ServedAnswers},
     served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal, replaced},
 };
+use dui_render_browserless::budget::used_up_budget_of;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -306,6 +307,7 @@ impl Screens {
                     "screen": name,
                     "condition": condition,
                     "reason": reason,
+                    "timeLimitMs": reason.and_then(|reason| used_up_budget_of(reason)),
                     "place": self.places.of(name),
                     "picture": screen.shown().map(|picture| json!({
                         "number": picture.number,
@@ -402,6 +404,16 @@ impl Screens {
             screen.condition = condition;
             screen.revision = revision;
         }
+    }
+
+    /// Whether the page of `name` used up its processor time. When its scripts do end, the same page
+    /// can do better while the computer has less to do.
+    pub(super) fn ran_out_of_time(&self, name: &str) -> bool {
+        let screen = self.known.get(name);
+        screen.is_some_and(|screen| match &screen.condition {
+            Condition::Failed(reason) => used_up_budget_of(reason).is_some(),
+            Condition::Loading | Condition::Current => false,
+        })
     }
 
     /// Takes back what is said to be wrong with `name`: a later version of it is being opened.

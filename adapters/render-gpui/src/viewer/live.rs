@@ -7,7 +7,7 @@ mod screens;
 
 pub use super::archive::Drawing;
 pub use follow::{LiveSource, LiveView, follow};
-pub use screens::{LiveNotice, LiveScreens};
+pub use screens::{LiveNotice, LiveScreens, StandIn};
 
 use super::{Archive, ProjectEntry, Viewer, archive::Card, rest::a_while};
 use gpui::{Context, Window};
@@ -21,6 +21,8 @@ pub struct LiveQuery {
     pub screen: String,
     /// Only local execution reads the declared state. Server pages share a run.
     pub state: Option<String>,
+    /// Counts the selections of a built picture, or how often somebody wanted another try of a
+    /// screen of the server.
     pub selection: u64,
 }
 
@@ -74,6 +76,11 @@ pub enum LiveCondition {
     Silent(String),
     /// The shown picture is not what the source says, and why.
     Failed(String),
+    /// The same, because the page used up its processor time.
+    TimeLimit {
+        seconds: u64,
+        reason: String,
+    },
     /// Nothing runs the app, and its sources or its build are newer than the picture.
     Unbuilt(String),
 }
@@ -89,7 +96,13 @@ impl LiveCondition {
             "checking" => Some(Self::Checking(reason())),
             "unchecked" => Some(Self::Unchecked(reason())),
             "silent" => Some(Self::Silent(reason())),
-            "failed" => Some(Self::Failed(reason())),
+            "failed" => Some(match answer["timeLimitMs"].as_u64() {
+                Some(limit) => Self::TimeLimit {
+                    seconds: limit.div_ceil(1000),
+                    reason: reason(),
+                },
+                None => Self::Failed(reason()),
+            }),
             "unbuilt" => Some(Self::Unbuilt(reason())),
             _ => None,
         }
@@ -104,7 +117,7 @@ impl LiveCondition {
             Self::Checking(_) => "checking",
             Self::Unchecked(_) => "unchecked",
             Self::Silent(_) => "silent",
-            Self::Failed(_) => "failed",
+            Self::Failed(_) | Self::TimeLimit { .. } => "failed",
             Self::Unbuilt(_) => "unbuilt",
         }
     }
@@ -120,16 +133,18 @@ pub enum RoutesNote {
     Old,
     /// The router ran again without success, and why.
     Failed(String),
+    /// A limit ended the router, and which. The next save alone brings no new run.
+    Limited(String),
 }
 
 impl RoutesNote {
     pub fn parse(note: &Value) -> Option<Self> {
+        let reason = || note["reason"].as_str().unwrap_or("unknown").to_owned();
         match note["status"].as_str()? {
             "unconfirmed" => Some(Self::Unconfirmed),
             "old" => Some(Self::Old),
-            "failed" => Some(Self::Failed(
-                note["reason"].as_str().unwrap_or("unknown").to_owned(),
-            )),
+            "failed" => Some(Self::Failed(reason())),
+            "limited" => Some(Self::Limited(reason())),
             _ => None,
         }
     }
@@ -138,6 +153,14 @@ impl RoutesNote {
         match self {
             Self::Unconfirmed => "Routes from the saved map".to_owned(),
             Self::Old => "Routes may be old: a file changed".to_owned(),
+            Self::Limited(reason) => {
+                let line = reason.lines().next().unwrap_or("");
+                let line: String = line.chars().take(120).collect();
+                format!(
+                    "Routes may be old: the router reached a limit ({line}). dui tries again when a \
+                     route file changes or you open the viewer again"
+                )
+            }
             Self::Failed(reason) => {
                 // A build can answer with pages of text, and warnings can come before its error.
                 let is_error = |line: &&str| {
@@ -189,7 +212,7 @@ impl LiveView for Viewer {
                 self.built_selection,
             )
         } else {
-            (None, 0)
+            (None, self.tries)
         };
         Some(LiveQuery {
             entry: entry.clone(),
@@ -301,7 +324,11 @@ impl Viewer {
         let entry = &self.projects[self.active_project].entry;
         match &entry.cannot_follow {
             Some(reason) => Some(LiveNotice::cannot_follow(reason)),
-            None => self.live.notice(card.id()),
+            None => {
+                let frame = card.frame.as_ref().ok();
+                let live = self.live.notice(card.id());
+                live.or_else(|| LiveNotice::no_component(frame?))
+            }
         }
     }
 
@@ -324,6 +351,10 @@ impl Viewer {
     pub(super) fn live_reason(&self, card: &Card) -> Option<(&'static str, Vec<String>)> {
         let notice = self.notice_on(card)?;
         Some((notice.title(), notice.reason().to_vec()))
+    }
+
+    pub(super) fn can_try_again(&self, card: &Card) -> bool {
+        matches!(self.notice_on(card), Some(LiveNotice::TimeLimit { .. }))
     }
 
     /// Where the sources have the page of `card`. Its picture can be older than they are.
@@ -364,6 +395,13 @@ mod tests {
         assert_eq!(
             text(json!({"status":"failed","reason":"wall-timeout"})).as_deref(),
             Some("Routes may be old: the router failed (wall-timeout)")
+        );
+        assert_eq!(
+            text(json!({"status":"limited","reason":"timeout-exceeded: 90s"})).as_deref(),
+            Some(
+                "Routes may be old: the router reached a limit (timeout-exceeded: 90s). dui tries \
+                 again when a route file changes or you open the viewer again"
+            )
         );
         let long = format!("{}\nsecond line", "x".repeat(500));
         let long = text(json!({"status":"failed","reason":long})).expect("a text");

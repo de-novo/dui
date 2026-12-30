@@ -130,6 +130,8 @@ pub(super) fn expand(app: &App, origin: &str, size: (u32, u32), args: &[&str]) -
 fn command(app: &App, origin: &str, size: (u32, u32)) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_dui"));
     cmd.env("HOME", app.root.path())
+        // The page of a server has the zone of the computer.
+        .env("TZ", "UTC")
         .current_dir(app.root.path())
         .args(["--offline", "expand"])
         .arg(&app.model)
@@ -339,3 +341,4 @@ fn discovery_starts_without_a_plan_and_requires_the_same_styles() {
 }
 
 mod refresh;
+mod zone;

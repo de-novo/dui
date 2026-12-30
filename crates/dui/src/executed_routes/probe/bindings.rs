@@ -27,7 +27,7 @@ const resolveViteEntry = () => {
     return createRequire(vite.manifest).resolve('vite');
 };
 await buildProbe({execFileSync, readFileSync, writeFileSync, createRequire, join, resolve,
-    pathToFileURL, resolveViteEntry, importModule: id => import(id), scratch: import.meta.dirname}, process);
+    pathToFileURL, resolveViteEntry, bindHook: run => function (...args) { return run(this, args); }, importModule: id => import(id), scratch: import.meta.dirname}, process);
 "#;
 
 /// Node loads this before anything of the project, also in its child processes and workers. The

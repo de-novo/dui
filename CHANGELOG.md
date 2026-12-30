@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `dui desktop` now draws a screen that has no route, such as an entry component beside the router. If two screens without a route have the same name, neither is drawn, as before.
 - With `--server`, a run that dui cannot follow no longer stays silent. When dui finds no entry file in the project, or the project folder is gone, every card gives that reason, and the run list promises no current page.
 - `--server` now follows the development server of an Angular project, and a new route gets a card after a save. Before, no card showed a current page.
+- With `--server`, a screen that reaches the limit of 10 seconds of processor time no longer just stays failed. Its card says `Over time limit: try again`, and the details of the screen have a `Try again` button.
 - On a computer where each frame takes long, for example without a graphics card, the last screens of a map get their exact pictures after fewer frames.
 - Screens with a parameter in their route, such as `/orders/:id`, are now listed under that route instead of their component name, and `dui desktop` draws them. Runs stored earlier are read the same way, and their comments follow. If two screens of a run share the name, it stays as it was. Value sets saved for such a screen in the browser viewer are not listed under the new route.
 - With `--server`, a screen with a parameter in its address no longer shows the start page. dui opens it at the address that the selected state gives, or with `mock` as the value, and the card then says `mock data`.
@@ -18,8 +19,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With `--server`, a page stays open when a save changes the size of an element that its scripts observe. The observer is told the new size, as in a browser.
 - With `--server`, a save shows at once and is then checked with one fresh load of the page. A part that the open page lost when it took the save in, such as the frame of an app, is back after it.
 - A saved map of all screens now keeps where a replay left a screen, with the state, the step and the element. Both viewers show such a link as observed when the card shows that state, and otherwise name the state in the details. Maps saved earlier are read as before; run `dui expand` again to add it.
+- With `--server`, a page now writes local days and times in the time zone of the computer, as its server and the browser do. Before it used UTC, so a page could show other days than its server and report hydration errors.
 - `dui expand --explore --follow` no longer stops publishing when one path fails. The graph has the other paths and lists the failed one with its reason. The previous graph stays only after a save during the search, an interrupted run or a passed deadline.
+- `dui expand --explore --server` no longer ends without a graph when one path fails, and no longer calls that a change of the build. The failed path is listed with its own reason.
 - With `--server`, the map of a Next.js app fills while any screen is open, and a Vue file that does not compile is named over the last good picture.
 - With a running server, a page whose scripts wait for a size, such as one with a chart, now shows on its first opening as soon as it ran once, labelled as not final. The complete picture takes its place, or the label names the reason why there is none.
+- A page with a `<style>`, `<script>`, `<link>` or `<meta>` between `</head>` and `<body>` is now read as a browser reads it: the element belongs to the head. Before, `dui expand` stopped with "cannot parse HTML document completely", and the static map found no stylesheets in such a page.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main
