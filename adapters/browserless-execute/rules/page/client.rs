@@ -84,14 +84,6 @@ fn lifted(position: &[u16]) -> bool {
 
 /// Pinned to both edges of the window, or as long as the window is.
 fn spans(from: &[u16], to: &[u16], size: &[u16], whole: f64) -> bool {
-    if [from, to].iter().any(|edge| {
-        String::from_utf16_lossy(edge)
-            .strip_suffix("px")
-            .and_then(|n| n.parse::<f64>().ok())
-            .is_some_and(|v| v > 0.0)
-    }) {
-        return false;
-    }
     let pinned = |edge: &[u16]| !edge.is_empty() && !same(edge, "auto");
     pinned(from) && pinned(to) || same(size, &format!("{whole}px")) || same(size, "100%")
 }
@@ -180,8 +172,7 @@ mod tests {
         };
         for (style, result) in [
             ("block absolute auto auto auto auto auto auto", LOOK_INSIDE),
-            ("block fixed auto auto 20px 20px auto auto", LOOK_INSIDE),
-            ("block fixed 0px 0px 20px 0px auto auto", LOOK_INSIDE),
+            ("block fixed 10px 10px 10px 10px auto auto", COVERING),
             ("none fixed 0 0 0 0 auto auto", NOT_COVERING),
             ("block fixed 0px 0px 0px 0px auto auto", COVERING),
             ("block absolute auto auto auto auto 390px 844.5px", COVERING),
