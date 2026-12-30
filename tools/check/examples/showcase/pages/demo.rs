@@ -99,6 +99,9 @@ struct Viewer<'a> {
     evidence: Option<PathBuf>,
 }
 
+/// How long the viewer may take for a state.
+const PATIENCE: Duration = Duration::from_secs(60);
+
 fn positive(v: &Value) -> bool {
     v.as_u64().is_some_and(|n| n > 0)
 }
@@ -130,7 +133,7 @@ impl Viewer<'_> {
         }
     }
     fn wait(&mut self, label: &str, check: impl Fn(&Value) -> bool) -> Result<Value> {
-        self.until(Duration::from_secs(60), label, check)
+        self.until(PATIENCE, label, check)
     }
     fn dispatch(&mut self, kind: &str, value: &str) -> Result {
         self.page.evaluate(&format!(
@@ -350,6 +353,8 @@ pub(super) fn verify(base: &str, size: [u32; 2], cards: u64, archive: &Archive) 
         }),
         true,
     )?;
+    // Software drawing of a large project can block the page longer than a usual answer takes.
+    page.answer = PATIENCE;
     for method in ["Network.enable", "Runtime.enable", "Log.enable"] {
         page.call(method, json!({}))?;
     }
