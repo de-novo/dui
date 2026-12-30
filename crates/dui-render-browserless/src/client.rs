@@ -177,7 +177,7 @@ pub(crate) fn execute(
     if let Some(mut work) = work {
         work.end();
     }
-    let (output, cpu) = match ended {
+    let ended = match ended {
         Ok(ended) => ended,
         Err(error) => {
             let reason = error.to_string();
@@ -191,12 +191,17 @@ pub(crate) fn execute(
         }
     };
     let (mut value, stderr) = worker_output(
-        &output,
+        &ended.output,
         &directory.path().join("execution.json"),
         job.output_size_cap_bytes,
         ("worker", "output tree"),
     )?;
-    record_cpu(&mut value, cpu);
+    record_cpu(&mut value, ended.cpu);
+    if let Some(refused) = ended.refused
+        && let Some(metrics) = value.get_mut("metrics").and_then(Value::as_object_mut)
+    {
+        metrics.insert("layouts".into(), serde_json::json!({"refused": refused}));
+    }
     Ok(BrowserlessExecutionOutput {
         output: value,
         stderr,

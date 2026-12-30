@@ -165,16 +165,12 @@ read('ab');
 }
 
 #[test]
-fn one_off_positioned_text_stays_on_ordinary_feedback() {
-    let report = transient_text_report("read('single');");
+fn a_positioned_text_read_once_has_its_size_at_the_read() {
+    let report = transient_text_report("read('a');");
     let read = &report["measurementReads"]["reads"][0];
     assert_eq!(read["status"], "known", "{read}");
-    assert!(read.get("readTime").is_none());
-    assert!(
-        report["measurementReads"]["lookups"][0]
-            .get("textRun")
-            .is_none()
-    );
+    assert_eq!(read["answer"]["width"], 5.439, "{read}");
+    assert_eq!(read["readTime"], true, "{read}");
 }
 
 #[test]
@@ -244,6 +240,15 @@ read('abcd');
     assert_eq!(evidence["nonFiniteAnswers"]["count"], 2);
 }
 
+/// A page that asks for texts only when it knows how wide its box is, as a chart does.
+fn after_the_box(texts: &str) -> Value {
+    transient_text_report(&format!(
+        "const box = document.querySelector('main').appendChild(document.createElement('div'));
+box.style.cssText = 'width:240px;height:20px';
+if (box.getBoundingClientRect().width > 0) {{ {texts} }}"
+    ))
+}
+
 fn rectangle_widths(report: &Value) -> Vec<f64> {
     let reads = report["measurementReads"]["reads"].as_array();
     let reads = reads.expect("reads").iter();
@@ -256,6 +261,88 @@ fn round_count(report: &Value) -> usize {
     let bridge = &report["layoutBridge"];
     assert_eq!(bridge["converged"], true, "{bridge}");
     bridge["rounds"].as_array().expect("rounds").len()
+}
+
+#[test]
+fn texts_that_come_up_in_a_later_run_are_measured_in_that_run() {
+    let box_only = after_the_box("");
+    let report = after_the_box("read('ab'); read('abcd'); read('a'); read('ab');");
+    assert_eq!(
+        rectangle_widths(&report),
+        [240.0, 11.055, 21.929, 5.439, 11.055]
+    );
+    assert_eq!(round_count(&report), round_count(&box_only));
+}
+
+#[test]
+fn a_text_has_the_same_size_as_the_first_one_of_its_page_and_as_a_further_one() {
+    let first = rectangle_widths(&after_the_box("read('ab'); read('abcd'); read('a');"));
+    let further = rectangle_widths(&after_the_box("read('a'); read('abcd'); read('ab');"));
+    assert_eq!(first, [240.0, 11.055, 21.929, 5.439]);
+    assert_eq!(further, [240.0, 5.439, 21.929, 11.055]);
+}
+
+#[test]
+fn a_chart_can_ask_for_many_texts_in_one_run() {
+    // Pages have a limit of 13. The first text belongs to its page, and 256 others may follow.
+    for (count, extra_rounds) in [(40, 0), (257, 0), (300, 1)] {
+        let script = format!("for (let i = 0; i < {count}; i += 1) read('t' + i);");
+        let report = after_the_box(&script);
+        let widths = rectangle_widths(&report);
+        assert_eq!(widths.len(), count + 1);
+        assert!(widths.iter().all(|width| *width > 0.0), "{widths:?}");
+        let expected = round_count(&after_the_box("")) + extra_rounds;
+        assert_eq!(round_count(&report), expected, "{count}");
+    }
+}
+
+#[test]
+fn a_text_that_is_read_again_and_again_is_asked_for_once() {
+    // More reads than texts that one run may ask for.
+    let report = after_the_box("for (let i = 0; i < 300; i += 1) read('a'); read('b');");
+    let widths = rectangle_widths(&report);
+    assert_eq!(widths.len(), 302);
+    assert!(
+        widths[1..301].iter().all(|width| *width == 5.439),
+        "{widths:?}"
+    );
+    assert_eq!(widths[301], 5.615);
+    assert_eq!(round_count(&report), round_count(&after_the_box("")));
+}
+
+#[test]
+fn a_text_in_a_page_that_changed_after_the_first_one_gets_a_size_of_its_own() {
+    let report = after_the_box(
+        "read('ab'); read('abc');
+document.styleSheets[0].insertRule('span {font-size:20px}', 0);
+read('ab'); read('abc');
+item.style.fontSize = '10px';
+read('ab');",
+    );
+    assert_eq!(
+        rectangle_widths(&report),
+        [240.0, 11.055, 16.289, 22.109, 32.578, 11.055]
+    );
+}
+
+#[test]
+fn a_box_that_a_text_makes_wider_is_measured_again() {
+    let report = after_the_box(
+        "read('ab');
+box.style.width = read('abcd') * 10 + 'px';
+box.dataset.width = box.getBoundingClientRect().width;",
+    );
+    let widths = rectangle_widths(&report);
+    assert_eq!(widths[1..3], [11.055, 21.929]);
+    assert!(
+        (widths[3] - 219.287).abs() < 0.02,
+        "{widths:?} {}",
+        report["layoutBridge"]
+    );
+    let html = report["html"].as_str().unwrap_or_default();
+    assert!(!html.contains("data-width=\"240\""), "{html}");
+    let only_texts = after_the_box("read('ab'); read('abcd');");
+    assert!(round_count(&report) >= round_count(&only_texts));
 }
 
 #[test]
