@@ -1751,3 +1751,15 @@ fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
     has_style("div{height:23px}", "<div id=a>", "height", &["23px"]);
     assert_eq!(calls(), "");
 }
+
+#[test]
+fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
+    start("<canvas height=invalid></canvas>");
+    let canvas = query("canvas");
+    assert_eq!(get(canvas, "width"), 300.0.into());
+    assert_eq!(get(canvas, "height"), 150.0.into());
+    for name in ["width", "height"] {
+        set(canvas, name, 0.0.into());
+        assert_eq!(get(canvas, name), 0.0.into());
+    }
+}

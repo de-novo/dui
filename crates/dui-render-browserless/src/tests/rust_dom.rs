@@ -888,3 +888,49 @@ fn menu_width_keeps_the_css_text_until_measured() {
     );
     assert_eq!(result["measurementReads"]["count"], 1);
 }
+
+#[test]
+fn the_chart_bar_writes_its_percentage_into_the_style_attribute() {
+    let result = page(
+        r#"document.getElementById("root").style.width = "13.710166968056894%";"#,
+        json!({}),
+    )
+    .expect("chart");
+    let bar = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(bar["attributes"]["style"], "width: 13.7102%;");
+}
+
+#[test]
+fn a_chart_can_reset_the_canvas_to_zero() {
+    let result = page(
+        r#"const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 0;
+        document.getElementById("root").append(canvas);"#,
+        json!({}),
+    )
+    .expect("a chart");
+    let size = &result["canvases"][0]["intrinsicSize"];
+    assert_eq!(size["width"], 0);
+    assert_eq!(size["height"], 0);
+}
+
+#[test]
+fn the_color_picker_preserves_the_attribute_until_a_style_write() {
+    let result = page(
+        r##"const root = document.getElementById("root");
+        root.setAttribute("style", "background-color:#d9eaea");
+        root.textContent = root.style.cssText + "|" + root.getAttribute("style");
+        root.style.backgroundColor = "#26ab3c";"##,
+        json!({}),
+    )
+    .expect("color picker");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(
+        root["children"][0]["value"],
+        "background-color: rgb(217, 234, 234);|background-color:#d9eaea"
+    );
+    assert_eq!(
+        root["attributes"]["style"],
+        "background-color: rgb(38, 171, 60);"
+    );
+}
