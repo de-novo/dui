@@ -196,6 +196,7 @@ impl Element {
             control: super::controls::Control::default(),
             content: None,
             custom: super::custom::State::default(),
+            internals: None,
             shadow: None,
         }
     }

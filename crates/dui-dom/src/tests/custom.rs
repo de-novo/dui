@@ -13,6 +13,11 @@ const FULL: u32 = 1030;
 /// Its constructor and its first callback write `size`.
 const WRITES: u32 = 1040;
 
+/// Attaches its internals in its constructor.
+const INSIDE: u32 = 1050;
+/// The same, but the class does not allow it.
+const CLOSED: u32 = 1060;
+
 /// What makes a promise. Its parts have the numbers after it.
 pub const PROMISE: u32 = 1100;
 
@@ -23,13 +28,14 @@ pub fn property(object: u32, name: &str) -> Option<Value> {
             .position(|own| *own == name)?;
         return Some(Value::Held(PROMISE + 1 + at as u32));
     }
-    if !(CLASS..WRITES + 10).contains(&object) {
+    if !(CLASS..CLOSED + 10).contains(&object) {
         return None;
     }
     let class = object - object % 10;
     Some(match name {
         "prototype" => Value::Held(class + 1),
         "observedAttributes" => Value::Texts(vec!["size".into()]),
+        "disabledFeatures" if class == CLOSED => Value::Texts(vec!["internals".into()]),
         _ if class == BARE => Value::Undefined,
         "connectedCallback" => Value::Held(class + 2),
         "disconnectedCallback" => Value::Held(class + 3),
@@ -47,6 +53,10 @@ pub fn construct(class: u32) -> Answer {
     let id = made.object().expect("an element");
     if class == FULL {
         call(id, "append", &["text".into()])?;
+    }
+    if class == INSIDE || class == CLOSED {
+        let own = call(id, "attachInternals", &[]);
+        note(own.map_or_else(|error| error, |_| "internals".into()));
     }
     if class == WRITES {
         call(id, "setAttribute", &["size".into(), "first".into()])?;
@@ -255,4 +265,50 @@ fn elements_in_a_shadow_tree_hear_with_their_host() {
     assert_eq!(calls(), "new:1000 in:a");
     call(host, "remove", &[]).expect("a change");
     assert_eq!(calls(), "out:a");
+}
+
+#[test]
+fn a_class_gets_the_internals_of_its_element_once() {
+    start(r#"<x-a></x-a><x-b></x-b><p></p>"#);
+    define("x-a", INSIDE).expect("a definition");
+    assert_eq!(calls(), "new:1050 internals in:");
+    define("x-b", CLOSED).expect("a definition");
+    let refused = calls();
+    assert!(refused.contains("NotSupportedError"), "{refused}");
+    for name in ["x-a", "p"] {
+        let answer = call(find(name), "attachInternals", &[]);
+        assert_eq!(error(answer), "NotSupportedError", "{name}");
+    }
+}
+
+#[test]
+fn internals_know_a_closed_tree_and_words_without_attributes() {
+    start("<x-a></x-a>");
+    define("x-a", BARE).expect("a definition");
+    let own = find("x-a");
+    let inside = call(own, "attachInternals", &[]).expect("internals");
+    let inside = inside.object().expect("internals");
+    assert_eq!(get(inside, "shadowRoot"), Value::Null);
+    let root = call(own, "attachShadow", &[Value::Held(1200)]).expect("a root");
+    assert_eq!(get(inside, "shadowRoot"), root);
+    set(inside, "ariaLabel", "Label".into());
+    set(inside, "role", "note".into());
+    set(inside, "role", Value::Null);
+    let words = [get(inside, "ariaLabel"), get(inside, "role")];
+    assert_eq!(words, ["Label".into(), Value::Null]);
+    assert_eq!(get(own, "ariaLabel"), Value::Null);
+}
+
+#[test]
+fn the_registry_names_a_class_and_upgrades_a_detached_tree() {
+    start("");
+    let made = create("div");
+    set(made, "innerHTML", r#"<x-a id="a"></x-a>"#.into());
+    define("x-a", BARE).expect("a definition");
+    let registry = get(WINDOW, "customElements").object().expect("a registry");
+    let name = |class| call(registry, "getName", &[Value::Held(class)]).expect("an answer");
+    assert_eq!([name(BARE), name(CLASS)], ["x-a".into(), Value::Null]);
+    assert_eq!(calls(), "");
+    call(registry, "upgrade", &[Value::Object(made)]).expect("an upgrade");
+    assert_eq!(calls(), "new:1010");
 }
