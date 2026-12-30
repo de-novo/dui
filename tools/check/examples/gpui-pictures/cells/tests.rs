@@ -191,9 +191,9 @@ fn a_renderer_that_ignores_the_value_does_not_prove_it() {
 
 #[test]
 fn every_cell_has_a_picture_without_its_value() {
-    let equal = equal(&repo()).expect("verdicts");
+    let supported = supported(&repo()).expect("verdicts");
     let stored = stored(&repo()).expect("cells");
-    let all = stored.iter().filter(|(cell, _)| equal.contains(*cell));
+    let all = stored.iter().filter(|(cell, _)| supported.contains(*cell));
     let missing: Vec<_> = all
         .filter(|(cell, stored)| stage::without(cell, &stored["model"]).is_none())
         .map(|(cell, _)| cell)
