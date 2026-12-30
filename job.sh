@@ -1,84 +1,42 @@
-set +e +o pipefail
-cat > $RUNNER_TEMP/trace.patch <<'PATCH'
-diff --git i/crates/dui/src/viewer/live/turns.rs w/crates/dui/src/viewer/live/turns.rs
-index ab3df3e02..1f7d1766f 100644
---- i/crates/dui/src/viewer/live/turns.rs
-+++ w/crates/dui/src/viewer/live/turns.rs
-@@ -23,6 +23,12 @@ fn confirmed_waits(rounds: u32) -> u32 {
-     2_u32.saturating_pow(rounds.saturating_sub(2).min(16))
- }
- 
-+static ZERO: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
-+pub(super) fn ms(at: Instant) -> i64 {
-+    let zero = *ZERO;
-+    if at >= zero { i64::try_from((at - zero).as_millis()).unwrap_or(0) } else { -i64::try_from((zero - at).as_millis()).unwrap_or(0) }
-+}
-+
- #[derive(Default)]
- pub(super) struct Turns {
-     /// Counts what asks for a look at all screens: words of the server and ends of loading.
-@@ -81,6 +87,7 @@ impl Turns {
-         is_repeated: bool,
-         dui_asks: bool,
-     ) {
-+        eprintln!("T {} hear {:?} echoed {:?} outside {:?} words {} looked {} rounds {} conf {}", crate::viewer::live::turns::ms(Instant::now()), (can_be_echo, is_repeated, dui_asks), self.echoed.map(|e| e.map(|i| crate::viewer::live::turns::ms(i))), self.outside.map(crate::viewer::live::turns::ms), self.words, self.looked, self.rounds, self.is_confirming);
-         // What follows nothing is the first word.
-         let is_first = self.taking_in.is_none() || self.is_nothing;
-         self.is_nothing = false;
-@@ -135,6 +142,7 @@ impl Turns {
-     /// it whenever it comes, so it always asks for a look, for a page with a clock more and more
-     /// rarely.
-     pub(super) fn drew_by_itself(&mut self, now: Instant) -> bool {
-+        eprintln!("T {} drew {:?} echoed {:?} outside {:?} words {} looked {} rounds {} conf {}", crate::viewer::live::turns::ms(Instant::now()), "", self.echoed.map(|e| e.map(|i| crate::viewer::live::turns::ms(i))), self.outside.map(crate::viewer::live::turns::ms), self.words, self.looked, self.rounds, self.is_confirming);
-         let is_unasked = self.taking_in.is_none() && self.sees_saves;
-         if is_unasked {
-             self.answer(now, true);
-@@ -150,6 +158,7 @@ impl Turns {
-     /// A file was `saved`, and the server `is_heard` to have said something new after that. Otherwise
-     /// what was taken for an answer to dui can have been about it. This gives when that came.
-     pub(super) fn save(&mut self, saved: Saved, is_heard: bool) -> Option<Instant> {
-+        eprintln!("T {} save {:?} echoed {:?} outside {:?} words {} looked {} rounds {} conf {}", crate::viewer::live::turns::ms(Instant::now()), (is_heard, crate::viewer::live::turns::ms(saved.after)), self.echoed.map(|e| e.map(|i| crate::viewer::live::turns::ms(i))), self.outside.map(crate::viewer::live::turns::ms), self.words, self.looked, self.rounds, self.is_confirming);
-         self.saved = Some(saved.before);
-         if is_heard {
-             return None;
-@@ -210,12 +219,14 @@ impl Turns {
- 
-     /// All screens have to be looked at again: something came from outside.
-     pub(super) fn ask(&mut self) {
-+        eprintln!("T {} ask {:?} echoed {:?} outside {:?} words {} looked {} rounds {} conf {}", crate::viewer::live::turns::ms(Instant::now()), "", self.echoed.map(|e| e.map(|i| crate::viewer::live::turns::ms(i))), self.outside.map(crate::viewer::live::turns::ms), self.words, self.looked, self.rounds, self.is_confirming);
-         self.news += 1;
-         self.look_again();
-     }
- 
-     /// The same because of what dui did itself.
-     pub(super) fn look_again(&mut self) {
-+        eprintln!("T {} look_again {:?} echoed {:?} outside {:?} words {} looked {} rounds {} conf {}", crate::viewer::live::turns::ms(Instant::now()), "", self.echoed.map(|e| e.map(|i| crate::viewer::live::turns::ms(i))), self.outside.map(crate::viewer::live::turns::ms), self.words, self.looked, self.rounds, self.is_confirming);
-         self.words += 1;
-     }
- 
-@@ -265,17 +276,20 @@ impl Turns {
- 
-     /// All screens are looked at from now on.
-     pub(super) fn begin_look(&mut self) {
-+        eprintln!("T {} begin_look {:?} echoed {:?} outside {:?} words {} looked {} rounds {} conf {}", crate::viewer::live::turns::ms(Instant::now()), "", self.echoed.map(|e| e.map(|i| crate::viewer::live::turns::ms(i))), self.outside.map(crate::viewer::live::turns::ms), self.words, self.looked, self.rounds, self.is_confirming);
-         let are_answers = |[first, _]: [Instant; 2]| self.are_answers(first);
-         self.is_confirming = self.asked().is_none() && self.echoed.is_some_and(are_answers);
-     }
- 
-     /// Another screen loads, which can make the server speak as well.
-     pub(super) fn begin_load(&mut self) {
-+        eprintln!("T {} begin_load {:?} echoed {:?} outside {:?} words {} looked {} rounds {} conf {}", crate::viewer::live::turns::ms(Instant::now()), "", self.echoed.map(|e| e.map(|i| crate::viewer::live::turns::ms(i))), self.outside.map(crate::viewer::live::turns::ms), self.words, self.looked, self.rounds, self.is_confirming);
-         self.is_confirming = false;
-     }
- 
-     /// All screens were looked at for so many `words`, from `started` on.
-     pub(super) fn look(&mut self, words: u64, started: Instant) {
-+        eprintln!("T {} look {:?} echoed {:?} outside {:?} words {} looked {} rounds {} conf {}", crate::viewer::live::turns::ms(Instant::now()), (words, crate::viewer::live::turns::ms(started)), self.echoed.map(|e| e.map(|i| crate::viewer::live::turns::ms(i))), self.outside.map(crate::viewer::live::turns::ms), self.words, self.looked, self.rounds, self.is_confirming);
-         self.looked = words;
-         let later = self.echoed.filter(|[_, last]| *last >= started);
-         self.echoed = later.map(|[_, last]| [last; 2]);
-PATCH
-{ git apply $RUNNER_TEMP/trace.patch; git diff --stat
-echo "== a save, traced"; cargo test --locked -p dui --test followed_page --no-run 2>&1 | grep -E -A9 "^error" | head -40
-for i in 1 2 3 4 5; do echo "=== $i"; cargo test --locked -p dui --test followed_page -- a_save_while_the_map_fills --nocapture 2>&1 | grep -vE "^running|^$|Compiling|Finished" | cut -c1-260 | tail -150; done; } | tee $OUT/log.txt
-exit 0
+# Tests of one change to the layout reads, then pictures of a public app before and after it. No times.
+export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0; bad=0; mkdir -p $OUT/bin $OUT/pic
+t() { n=$1; shift; "$@" > $OUT/$n.log 2>&1 || bad=1; grep "test result\|--- FAILED\|panicked at\|^error\|left:\|right:" $OUT/$n.log | tail -25 || true; echo "END $n bad=$bad"; }
+t reads cargo test --locked -q -p dui-layout-reads
+t layout cargo test --locked -q -p dui-layout
+t panel cargo test --locked -q -p dui --test browserless_expand_cli panel
+t expand cargo test --locked -q -p dui-expand
+t html cargo test --locked -q -p dui-render-browserless
+t clippy cargo clippy --locked -q -p dui-layout -p dui-layout-reads -p dui --all-targets -- -D warnings
+D=$PWD; BASE=1f720600f67cbaa96714b9e7912264d43302d154
+cargo test --locked -q -p dui --test browserless_expand_cli > $OUT/tests.log 2>&1 || bad=1; grep "test result\|--- FAILED\|panicked at\|^error" $OUT/tests.log | tail -20 || true; echo "END tests bad=$bad"
+unset CARGO_PROFILE_DEV_DEBUG; export CARGO_PROFILE_RELEASE_DEBUG=0; set +e; W=$HOME/work; mkdir -p $W/web; echo x > $W/web/index.html; echo x > $W/web/x.wasm; export DUI_GPUI_WEB_DIR=$W/web NEXT_TELEMETRY_DISABLED=1 BROWSER=none
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libvulkan1 fonts-noto-core fonts-noto-color-emoji > $OUT/apt.log 2>&1
+cargo build --release --locked -q -p dui && cp target/release/dui $W/dui-new && cp target/release/dui $OUT/bin/ && cargo build --release --locked -q --manifest-path apps/desktop/Cargo.toml --target-dir target && cp target/release/dui-desktop $W/ || { echo "BUILD FAILED"; exit 1; }
+git fetch -q --depth 1 origin $BASE 2>/dev/null; git checkout -q $BASE && cargo build --release --locked -q -p dui && cp target/release/dui $W/dui-main || { echo "BASE FAILED"; exit 1; }
+npm install --prefix $W/pnpm pnpm@11 > $OUT/pnpm.log 2>&1; export PATH=$W/pnpm/node_modules/.bin:$PATH
+mkdir -p $W/store; cd $W/store; git init -q; git fetch -q --depth 1 https://github.com/shadcnstore/shadcn-dashboard-landing-template.git 148234476980e909d85cd857f4e25ad3407c01bc && git checkout -q FETCH_HEAD; if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci --no-audit --no-fund; fi > $OUT/store.install 2>&1; echo "install $?"
+cat > $W/take.py <<'P'
+import json,os,sys,time,urllib.request,urllib.parse
+port,kind,run_dir,out=sys.argv[1:5]; B=f'http://127.0.0.1:{port}'; get=lambda p:urllib.request.urlopen(B+p,timeout=120).read()
+key=json.loads(get('/archive/runs.json'))[0]['key']; todo=[]
+for r in sys.argv[5:]:
+    for w,h in((1440,920),(390,844)):
+        t=time.time(); last=None; since=t; s=None
+        while time.time()-t<120:
+            a=json.loads(get('/api/live?'+f'run={key}&width={w}&height={h}&screen='+urllib.parse.quote('route:'+r,safe='')))
+            s=next((x for x in a['screens'] if x['screen']=='route:'+r),None); now=(s['condition'],(s.get('picture') or {}).get('number')) if s else None
+            if now!=last: last,since=now,time.time()
+            if s and s['condition']=='current' and s.get('picture') and time.time()-since>12: break
+            time.sleep(.5)
+        n=kind+r.replace('/','_')+f'.{w}'; p=(s or {}).get('picture') or {}; print(n,last,'agrees',(p.get('times') or {}).get('layoutAgrees'),flush=True)
+        if p.get('number') is None: continue
+        m=f'{run_dir}/{n}.json'; open(m,'wb').write(get(f"/api/live/model?number={p['number']}")); todo.append(f'{m}\t{out}/{n}.png\t{w}\t{h}')
+open(f'{out}/{kind}.list','w').write('\n'.join(todo)+'\n')
+P
+P=4900; R="/chat / /analytics /mail /tasks /users /calendar /settings/profile"
+for k in new main; do P=$((P+2)); cd $W/store; H=$W/home-$k; mkdir -p $H; X=$W/dui-$k; HOME=$H timeout 900 $X map . > $OUT/$k.map.json 2> $OUT/$k.map.err < /dev/null; echo "== $k map $?"
+ setsid node_modules/.bin/next dev -p $P -H localhost > $OUT/$k.dev 2>&1 < /dev/null & V=$!; for i in $(seq 120); do curl -s -m 90 -o /dev/null http://localhost:$P/ && break; sleep 1; done; for r in $R; do curl -s -m 120 -o /dev/null http://localhost:$P$r; done
+ run=$(ls -d $H/.dui/projects/*/runs/* | tail -1); HOME=$H setsid $X serve $run --port $((P+1)) --server http://localhost:$P > $OUT/$k.dui 2>&1 < /dev/null & S=$!; for i in $(seq 100); do curl -s -o /dev/null http://127.0.0.1:$((P+1))/ && break; sleep .3; done
+ python3 $W/take.py $((P+1)) $k $run $OUT/pic $R; kill -TERM -- -$S; $W/dui-desktop --draw-cards $OUT/pic/$k.list > $OUT/$k.draw 2>&1; echo "draw $?"; tail -2 $OUT/$k.draw | cut -c1-300; mkdir -p $OUT/models; cp $run/$k*.json $OUT/models/
+ [ $k = main ] && for s in "1440 920" "390 844"; do w=${s% *} h=${s#* }; for r in $R; do timeout 90 google-chrome --headless=new --no-sandbox --hide-scrollbars --force-device-scale-factor=2 --window-size=$w,$h --virtual-time-budget=15000 --screenshot=$OUT/pic/chrome$(echo $r | tr / _).$w.png http://localhost:$P$r > $OUT/chrome.log 2>&1; echo "chrome $r $w $?"; done; done; kill -TERM -- -$V; sleep 2; done
+ls $OUT/pic | wc -l; echo "END bad=$bad"; exit $bad
