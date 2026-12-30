@@ -507,6 +507,7 @@ export default function App() {
         layout_chain: vec!["src/App.tsx#DeclaredShell".into()],
         ends_at: None,
         shown_state: None,
+        departures: Vec::new(),
         origin: m::Origin::Syntax,
         location: leaf_loc.clone(),
     }];

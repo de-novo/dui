@@ -343,13 +343,23 @@ HTML 中重复的 `data-*` 属性保留首个值和 `html-parse-recovered` 诊�
 
 以下两种情况也保留 `html-parse-recovered` 诊断和原始字节位置。普通 HTML 元素或 HTML 中的 SVG 根元素出现重复的 `class` 属性时，即使首个值为空，也只保留该值，不合并类名。此例外不适用于脚本与样式元素、文档根元素、MathML 或外部命名空间内部的属性。
 
-如果 `<html>` 之前有 `<meta>` 之类的标签，`html` 和 `head` 已被隐式创建。文档中已存在的 `html` 或 `body` 再次出现起始标签时，只补充该元素缺少的属性，属性的首个值保持不变。第二个 `<head>` 会被忽略。此规则遵循 [HTML 标准 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)。只要没有其他解析错误或未闭合的模板，文档就保留 `html-parse-recovered` 诊断和结构依据。 执行构建产物的页面时，得到的值相同：jsdom 会保留最后一个值，因此宿主用此解析器读取这些值并传给 worker。运行中服务器的页面只由 worker 读取，目前仍保留最后一个值（[#2797](https://github.com/de-novo/dui/issues/2797)）。
+如果 `<html>` 之前有 `<meta>` 之类的标签，`html` 和 `head` 已被隐式创建。文档中已存在的 `html` 或 `body` 再次出现起始标签时，只补充该元素缺少的属性，属性的首个值保持不变。第二个 `<head>` 会被忽略。此规则遵循 [HTML 标准 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)。只要没有其他类型的解析错误，文档就保留 `html-parse-recovered` 诊断和结构依据。 执行构建产物的页面时，得到的值相同：jsdom 会保留最后一个值，因此宿主用此解析器读取这些值并传给 worker。运行中服务器的页面只由 worker 读取，目前仍保留最后一个值（[#2797](https://github.com/de-novo/dui/issues/2797)）。
+
+标准会忽略某些标签，此时得到的树与没有该标签时相同。这样的页面保留 `html-parse-recovered` 诊断和结构依据，标签两侧的文本合为一段文本。包括以下情况：
+
+- 没有可关闭的已打开元素的结束标签，例如 `div` 中多余的 `</span>`。查找该元素的范围遵循 [§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)，例如 `</span>` 的查找止于 `div`，`</div>` 的查找止于表格单元格。`</p>` 和 `</br>` 会插入元素，不属于此类。
+- 在没有打开表格的位置出现的 `<tr>`、`<td>` 等表格组成部分（同一节）。
+- `<template>` 内的 `html`、`head` 或 `body` 标签（同一节以及 [§13.2.6.4.16](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intemplate)）。
+
+如果结束标签或文档结构标签位于外部命名空间内，标签直接位于 `colgroup` 内或在正文结束之后，或者页面还有其他类型的解析错误，文档仍为不完整。
 
 在普通 HTML 流中，如果空的行内元素之后出现无匹配的普通结束标签，随后直接父块关闭，且中间只有 HTML 空白，则可以忽略该结束标签。父块关闭前的空白仍属于行内元素。解析器不会猜测或改写标签名称。涉及格式元素、表格、模板、外部命名空间、其他插入内容或混合恢复类型时，文档仍被视为不完整。
 
 块元素可以隐式结束段落。当同一正文作用域内的块元素结束后出现无匹配的 `</p>` 时，即使中间有文本或已闭合的格式元素，解析器插入起始标签长度为 0 的空段落，并保留 `html-parse-recovered` 诊断。此规则要求已记录隐式关闭，没有其他解析错误，也没有跨越表格、模板、外来命名空间、格式元素或按钮的作用域。脚本执行和渲染仍需分别验证。
 
 当 `tr` 或 `col` 直接出现在 HTML `table` 下时，解析器在首个子元素前插入省略的 `tbody` 或 `colgroup`。连续的同级元素共享该分组。分组的起始标签长度为 0。分组与首个子元素的字节位置相同，但模型 ID 不同。CSS 选择器和执行路径都会识别该分组。显式分组保持不变。若表格内容需要移位，文档仍被视为不完整。
+
+[`fixtures/document-structure`](../../fixtures/document-structure) 中的小型应用为上述每种文档结构情况提供一个页面，并为 `base`、脚本顺序、没有 body 的页面、被截断的文件和重复的 `src` 各提供一个页面。`cargo run --locked -p dui-check --example document-structure -- --chrome` 在 390×844 和 1440×920 下分别用 dui 和 Chrome 运行每个页面，并比较脚本运行前的元素、每个脚本看到的文档以及加载后的文档。不带 `--chrome` 时，只检查 dui 运行哪些页面以及其余页面的原因。已知差异有一处：dui 的脚本已能看到位于它之后的元素（[#2812](https://github.com/de-novo/dui/issues/2812)）。该差异消失时示例会失败，以便删除对应条目。
 
 ```mermaid
 flowchart LR
@@ -371,7 +381,7 @@ flowchart LR
 | `schemaVersion` | `1` |
 | `extractor` | 写出模型的适配器的 `name` 和 `version` |
 | `files` | 相对项目的 `path`（`/` 分隔）、`language`（`typescript`、`vue`、`swift`、`kotlin`、`dart`、`css`）、所读字节的 `sha256`，以及它 `imports` 的项目文件。热重载使用这些摘要和导入图 |
-| `screens` | `id`、`name`、路由器声明时的 `route`、根 `component`、`origin`、`location` |
+| `screens` | `id`、`name`、路由器声明时的 `route`、根 `component`、可选的 [`departures`](state-machine.md#saved-departures)、`origin`、`location` |
 | `components` | `id`、`name`、`location`、`slots`，以及一个 `root` 节点 |
 | `itemSchemas` | 集合项的形状：`id`、`name`、`fields`（`name`、`type`、`optional`）、`origin`、`location` |
 | `tokens` | 设计 token：`id`、按原样书写的 `name`、`group`、`value`、可选的 `modes`、`syntax`，以及 `location` 或 `package` |

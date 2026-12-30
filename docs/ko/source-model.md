@@ -343,13 +343,23 @@ HTML에서 `data-*` 속성이 반복되면 첫 값과 `html-parse-recovered` 진
 
 다음 두 경우에도 `html-parse-recovered` 진단과 원본 바이트 위치를 유지한다. 일반 HTML 요소나 HTML 안의 SVG 루트에 `class` 속성이 여러 번 나오면 첫 값이 비어 있어도 그 값만 사용한다. 클래스 목록을 합치지 않는다. 스크립트와 스타일 요소, 문서 루트, MathML, 외부 네임스페이스 내부의 속성에는 이 예외를 적용하지 않는다.
 
-`<html>` 앞에 `<meta>` 같은 태그가 있으면 `html`과 `head`는 이미 암시적으로 만들어진다. 문서에 이미 있는 `html`이나 `body`의 시작 태그가 뒤에 또 나오면 그 요소에 없는 속성만 더하고, 속성의 첫 값은 그대로 둔다. 두 번째 `<head>`는 무시한다. [HTML 표준 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)을 따른다. 다른 파싱 오류나 열린 템플릿이 없으면 문서는 `html-parse-recovered` 진단과 구조 근거를 유지한다. 빌드의 페이지를 실행할 때도 값은 같다. jsdom은 마지막 값을 남기므로, 호스트가 이 파서로 읽은 값을 워커에 전달한다. 실행 중인 서버의 페이지는 워커만 읽으므로 아직 마지막 값이 남는다([#2797](https://github.com/de-novo/dui/issues/2797)).
+`<html>` 앞에 `<meta>` 같은 태그가 있으면 `html`과 `head`는 이미 암시적으로 만들어진다. 문서에 이미 있는 `html`이나 `body`의 시작 태그가 뒤에 또 나오면 그 요소에 없는 속성만 더하고, 속성의 첫 값은 그대로 둔다. 두 번째 `<head>`는 무시한다. [HTML 표준 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)을 따른다. 다른 종류의 파싱 오류가 없으면 문서는 `html-parse-recovered` 진단과 구조 근거를 유지한다. 빌드의 페이지를 실행할 때도 값은 같다. jsdom은 마지막 값을 남기므로, 호스트가 이 파서로 읽은 값을 워커에 전달한다. 실행 중인 서버의 페이지는 워커만 읽으므로 아직 마지막 값이 남는다([#2797](https://github.com/de-novo/dui/issues/2797)).
+
+표준이 무시하는 태그가 있으면 트리는 그 태그가 없을 때와 같다. 이런 페이지는 `html-parse-recovered` 진단과 구조 근거를 유지하고, 태그 양쪽의 텍스트는 하나의 텍스트가 된다. 해당하는 경우는 다음과 같다.
+
+- 닫을 수 있는 열린 요소가 없는 종료 태그. `div` 안의 짝 없는 `</span>`이 그 예다. 그 요소를 찾는 범위는 [§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)을 따른다. 예를 들어 `</span>`은 `div`에서, `</div>`는 표의 셀에서 찾기를 멈춘다. `</p>`와 `</br>`은 요소를 삽입하므로 해당하지 않는다.
+- 열린 표가 없는 곳에 있는 `<tr>`, `<td>` 같은 표의 구성 요소(같은 절).
+- `<template>` 안의 `html`, `head`, `body` 태그(같은 절과 [§13.2.6.4.16](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intemplate)).
+
+종료 태그나 문서 구조 태그가 외부 네임스페이스 안에 있거나, 태그가 `colgroup` 바로 안, 본문이 끝난 뒤에 있거나 페이지에 다른 종류의 파싱 오류가 있으면 문서는 불완전한 상태로 남는다.
 
 일반 HTML 흐름에서 비어 있는 인라인 요소 다음에 대응하는 시작 태그가 없는 일반 종료 태그가 나오고, HTML 공백만 사이에 둔 채 바로 위 블록이 닫히면 해당 종료 태그를 무시할 수 있다. 공백은 부모 블록이 닫힐 때까지 인라인 요소에 속한다. 태그 이름을 추측해 바꾸지 않는다. 서식 요소, 표, 템플릿, 외부 네임스페이스, 중간에 다른 내용이 있는 경우, 복구 유형이 섞인 경우에는 문서를 계속 미확정으로 둔다.
 
 블록이 문단을 암시적으로 닫을 수 있다. 같은 본문 범위에서 블록이 끝난 뒤 짝이 없는 `</p>`가 나오면 그 사이에 텍스트나 이미 닫힌 서식 요소가 있어도 파서는 시작 태그 길이가 0인 빈 문단을 삽입하고 `html-parse-recovered` 진단을 유지한다. 암시적 종료 기록이 있고 다른 파싱 오류가 없으며 표·템플릿·외부 네임스페이스·서식·버튼 범위를 넘지 않을 때만 적용한다. 스크립트 실행과 렌더링은 별도로 확인한다.
 
 HTML `table` 바로 아래에 `tr`이나 `col`이 시작되면 파서는 첫 자식 앞에 생략된 `tbody` 또는 `colgroup`을 삽입한다. 연속된 형제 요소는 그 그룹에 속한다. 그룹의 시작 태그 길이는 0이며, 그룹과 첫 자식은 바이트 위치가 같아도 모델 ID가 다르다. CSS 선택자와 실행 경로 모두 그룹을 인식한다. 명시한 그룹은 유지한다. 표의 내용을 다른 위치로 옮겨야 하는 경우 문서는 여전히 미확정이다.
+
+[`fixtures/document-structure`](../../fixtures/document-structure)의 작은 앱에는 문서 구조의 이런 경우마다 페이지가 하나씩 있고, `base`, 스크립트 순서, 본문이 없는 페이지, 중간에 잘린 파일, 반복된 `src`에도 페이지가 하나씩 있다. `cargo run --locked -p dui-check --example document-structure -- --chrome`은 각 페이지를 390×844와 1440×920에서 dui와 Chrome으로 실행한다. 스크립트 실행 전의 요소, 각 스크립트가 보는 문서, 로드가 끝난 문서를 비교한다. `--chrome`이 없으면 dui가 어떤 페이지를 실행하는지와 나머지 페이지의 이유만 확인한다. 알려진 차이는 하나다. dui의 스크립트는 자기 뒤에 있는 요소를 이미 본다([#2812](https://github.com/de-novo/dui/issues/2812)). 이 차이가 없어지면 예제가 실패하므로 그때 해당 항목을 지운다.
 
 ```mermaid
 flowchart LR
@@ -371,7 +381,7 @@ flowchart LR
 | `schemaVersion` | `1` |
 | `extractor` | 모델을 쓴 어댑터의 `name`과 `version` |
 | `files` | 프로젝트 기준 `path`(`/` 구분자), `language`(`typescript`, `vue`, `swift`, `kotlin`, `dart`, `css`), 읽은 바이트의 `sha256`, 이 파일이 `imports`하는 프로젝트 파일. 핫 리로드가 다이제스트와 import 그래프를 쓴다 |
-| `screens` | `id`, `name`, 라우터가 선언하면 `route`, 루트 `component`, `origin`, `location` |
+| `screens` | `id`, `name`, 라우터가 선언하면 `route`, 루트 `component`, 선택적 [`departures`](state-machine.md#saved-departures), `origin`, `location` |
 | `components` | `id`, `name`, `location`, `slots`, 루트 노드 하나 `root` |
 | `itemSchemas` | 컬렉션 아이템의 모양: `id`, `name`, `fields`(`name`, `type`, `optional`), `origin`, `location` |
 | `tokens` | 디자인 토큰: `id`, 쓰인 그대로의 `name`, `group`, `value`, 선택 `modes`, `syntax`, 그리고 `location` 또는 `package` |

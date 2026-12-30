@@ -568,6 +568,7 @@ fn main() -> Result<()> {
         "viewer" => embedded::check(&c)?,
         "viewer-at-rest" => rest::check(&c)?,
         "viewer-links" => links::check(&c)?,
+        "viewer-observed-link" => links::check_observed(&c)?,
         "viewer-parameter-link" => links::check_parameter(&c)?,
         "viewer-renders" => maps::renders(&c)?,
         "web-frameworks" => {

@@ -219,3 +219,20 @@ fn a_field_that_can_move_other_boxes_leaves_them_unknown() {
         assert!(known(&boxes, "/html[1]").is_none(), "{name}");
     }
 }
+
+/// Chrome 159.0.8154.112 on Linux at both sizes: a `span` without content between two blocks is
+/// a rectangle without a size where the first block ends, and moves nothing (CSS 2.1 §9.4.2).
+#[test]
+fn an_empty_inline_box_between_blocks_is_known() {
+    for size in SIZES {
+        let (boxes, unresolved) = read_page(element("span", "span", vec![]), size);
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        let at = |path| place(known(&boxes, path).unwrap());
+        assert_eq!(
+            at("/html[1]/body[1]/main[1]/span[1]"),
+            (0.0, 1200.0, 0.0, 0.0)
+        );
+        assert_eq!(at(AFTER), (0.0, 1200.0, size.0, 1200.0));
+        assert_eq!(metric(known(&boxes, "/html[1]").unwrap(), "height"), 2400.0);
+    }
+}

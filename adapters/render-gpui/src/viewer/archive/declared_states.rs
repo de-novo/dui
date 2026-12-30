@@ -36,6 +36,7 @@ impl Archive {
 impl Card {
     pub(super) fn attach_source_inputs(&mut self, inputs: &SourceInputs, local_build: bool) {
         self.state_truncation = None;
+        self.default_state.clone_from(&inputs.default_state);
         if self.slot_ids.is_empty() && !local_build {
             return;
         }

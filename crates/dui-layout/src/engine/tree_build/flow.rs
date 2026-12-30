@@ -195,7 +195,8 @@ impl<'a> Builder<'a> {
         let first = !flow.has_inflow_child;
         if let Some(node) = self.build_anonymous_block(&parts, flow.inherited, first, marker) {
             flow.children.push(node);
-            flow.has_inflow_child = true;
+            // A line without content is not the first line of the flow.
+            flow.has_inflow_child |= marker.is_some() || inline_run_has_content(&parts, self.env);
         }
     }
 
