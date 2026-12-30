@@ -34,7 +34,7 @@ const RETRY: Duration = Duration::from_secs(1);
 /// What the page of a screen says while it is opened and stays open.
 pub(super) enum PageStep {
     Heard(Words),
-    /// It cannot stay open.
+    /// It cannot stay open, and what it came to is no picture.
     Refused(String),
     Unchanged(FollowRevision),
     /// The end of an execution and the stylesheets of the document.
@@ -142,6 +142,10 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             Ok(FollowEnd::Reload) => {
                 inner.change(cancel, LiveState::listen_afresh);
                 say(Condition::Loading);
+            }
+            // What the page came to lacks something, so the picture is still the one before it.
+            Ok(FollowEnd::Renewed) if found.was_open && found.refused.is_some() => {
+                say(Condition::Loading)
             }
             // The picture is right while a fresh page opens, but not what was wrong before.
             Ok(FollowEnd::Renewed) => {

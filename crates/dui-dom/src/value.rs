@@ -33,6 +33,8 @@ pub trait Host {
     fn promise(&self) -> Answer;
     /// Reads a member of a JavaScript object and converts it, as `members::convert` describes.
     fn property(&self, object: u32, name: &str, kind: char) -> Answer;
+    /// Options that are yes or no, read in this order. `None` for one that is not given.
+    fn flags(&self, object: u32, names: &[&str]) -> Answer<Vec<Option<bool>>>;
     /// Reports what the page threw last, as a browser reports an exception of a listener.
     fn report(&self);
     /// Calls `observers::notify` with this value after the script that runs now.

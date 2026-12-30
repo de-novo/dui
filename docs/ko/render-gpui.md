@@ -5,7 +5,7 @@
 # GPUI 렌더러
 
 <!-- gpui-column:status:start -->
-> 상태: 셀 증명 열 기준 실험 구현(8942개 셀 중 7477개가 증명됨: dui가 그중 5708개의 모델을 Chrome과 같게, 1769개를 플랫폼 호스트의 툴킷과 같게 그림. 0개는 모델을 그린 Chrome 그림과, 214개는 참조 페이지를 그린 Chrome 그림과 다름. 688개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 563개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+> 상태: 셀 증명 열 기준 실험 구현(8942개 셀 중 7479개가 증명됨: dui가 그중 5710개의 모델을 Chrome이 그린 참조 페이지와 같게, 1769개를 플랫폼 호스트의 툴킷과 같게 그림. 214개는 Chrome과의 비교에서 실패함. 686개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 563개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 <!-- gpui-column:status:end -->
 
 GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 이 크레이트의 단일 스레드 WebAssembly 빌드는 `dui.sh/demo/`와 `dui open`에서 사용하는 출시된 브라우저 뷰어입니다. 셀을 증명하는 그림은 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs)가 창 없이 모델을 그려 만들며, 이 도구는 기본 `dui` 렌더 경로에 포함되지 않습니다.
@@ -150,31 +150,53 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 ## 현재 셀 결과
 
 <!-- gpui-column:results:start -->
-인벤토리는 웹 column과 같습니다. **8942개 셀**이며, [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs)가 모델에서 [`rules/render/web.json`](../../rules/render/web.json)으로 도출합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 각 셀에 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json)의 커밋된 그림 판정(Google Chrome for Testing 161.0.8219.4, `--line-height 24`)과 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)의 플랫폼 호스트 증명 결과를 줍니다.
+인벤토리는 웹 column과 같습니다. **8942개 셀**이며, [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs)가 모델에서 [`rules/render/web.json`](../../rules/render/web.json)으로 도출합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 각 셀에 해당 웹 셀의 판정과 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)의 플랫폼 호스트 증명 결과를 줍니다.
 
 | 결과 | 셀 |
 |---|---:|
-| 증명됨: dui가 모델을 Chrome과 같게 그립니다 | 5708 |
+| 증명됨: dui가 모델을 Chrome이 그린 참조 페이지와 같게 그립니다 | 5710 |
 | 증명됨: dui가 값을 플랫폼 호스트와 같게 그립니다 | 1769 |
-| Chrome 그림과 다름 (`assertion-failed`) | 0 |
 | 참조 페이지를 그린 Chrome 그림과 다르거나 dui가 그리지 않는다고 보고함 (`picture-check-failed`) | 214 |
-| 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 641 |
+| 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 639 |
 | 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (`no-official-renderer-proof`) | 0 |
 | 증명 없음: 이 값에 대한 웹 렌더러 자체의 그림이 증명되지 않음 (`no-official-renderer-proof`) | 47 |
 | 미해결 값, placeholder로 그림 (`placeholder-only`) | 563 |
 | **합계** | **8942** |
 
-dui가 셀의 모델을 Chrome이 참조 페이지를 그리는 것과 같게 그리고, 그 값을 빼면 그림이 달라지며, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과도 같게 그릴 때 셀이 증명됩니다. 첫 비교는 `gpui-pictures cells`가 하며 웹 column의 판정을 정합니다. 이 비교로 증명되지 않은 셀은 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json)에 적습니다. "증명 없음"은 어떤 그림도 그 셀을 증명하지 못한다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. Chrome이 그릴 수 없는 값은 대신 플랫폼 호스트의 그림으로 증명합니다(`gpui-pictures platform --proofs`). dui의 그림이 호스트의 그림과 같고, 모델이 그 값을 선언하며, 그 값 없이 그리면 그림이 달라져야 합니다. 같은 값을 다른 단위, `clamp`, 토큰, 상속으로 쓴 셀은 증명된 그림을 그렇게 그려 바이트까지 같을 때 증명됩니다. 그 밖의 셀은 detail에 호스트에서 찾은 것이나 그 값을 쓰는 호스트 그림이 없다는 것을 적습니다.
+dui가 셀의 모델을 Chrome이 참조 페이지를 그리는 것과 같게 그리고, 그 값을 빼면 그림이 달라질 때 셀이 증명됩니다. 이 비교는 `gpui-pictures cells`가 하며 웹 column의 판정을 정합니다. 이 비교로 증명되지 않은 셀은 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json)에 적습니다. "증명 없음"은 어떤 그림도 그 셀을 증명하지 못한다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. Chrome이 그릴 수 없는 값은 대신 플랫폼 호스트의 그림으로 증명합니다(`gpui-pictures platform --proofs`). dui의 그림이 호스트의 그림과 같고, 모델이 그 값을 선언하며, 그 값 없이 그리면 그림이 달라져야 합니다. 같은 값을 다른 단위, `clamp`, 토큰, 상속으로 쓴 셀은 증명된 그림을 그렇게 그려 바이트까지 같을 때 증명됩니다. 그 밖의 셀은 detail에 호스트에서 찾은 것이나 그 값을 쓰는 호스트 그림이 없다는 것을 적습니다.
 
-일반 Chrome 비교에서는 다른 그림의 인접 픽셀 범위를 색상 채널 하나라도 24보다 더 벗어나는 픽셀이 8개 이하이면 통과합니다. 통과해도 안티앨리어싱이나 색상에 차이가 있을 수 있습니다. 모든 픽셀이 일치하려면 크기가 같고 각 좌표의 모든 채널 값이 같아야 합니다. [글꼴 측정 결과](../../.github/pr-evidence/web-type-controls/rgb.tsv)에는 같은 좌표의 RGB 채널 중 하나라도 차이가 2를 초과하는 픽셀 수와 비율도 기록합니다. 이 수가 0이어도 더 작은 차이가 있을 수 있습니다. unsupported 행마다 `detail`이 그 이유와 dui가 모델에 대해 보고한 내용을 쉬운 말로 적습니다. `npm run check:column`은 그리지 않고 모든 행을 판정과 대조합니다.
+일반 Chrome 비교에서는 다른 그림의 인접 픽셀 범위를 색상 채널 하나라도 24보다 더 벗어나는 픽셀이 8개 이하이면 통과합니다. 통과해도 안티앨리어싱이나 색상에 차이가 있을 수 있습니다. 모든 픽셀이 일치하려면 크기가 같고 각 좌표의 모든 채널 값이 같아야 합니다. [글꼴 측정 결과](../../.github/pr-evidence/web-type-controls/rgb.tsv)에는 같은 좌표의 RGB 채널 중 하나라도 차이가 2를 초과하는 픽셀 수와 비율도 기록합니다. 이 수가 0이어도 더 작은 차이가 있을 수 있습니다. unsupported 행마다 `detail`이 그 이유와 dui가 모델에 대해 보고한 내용을 쉬운 말로 적습니다. `npm run check:column`은 그리지 않고 모든 행을 웹 column과 호스트 증명에 대조합니다.
 
-두 비교를 모두 통과하면 플랫폼 호스트 항목에 한 번만 집계합니다. Chrome 비교도 계속 필수입니다.
+Chrome 비교와 호스트 비교를 모두 통과하면 플랫폼 호스트 항목에 한 번만 집계합니다. Chrome 비교도 계속 필수입니다.
 
 [Android](../../.github/pr-evidence/android-shapes/README.md)와 [SwiftUI](../../.github/pr-evidence/apple-treatments/README.md) 비교 프로그램은 둥근 모서리로 잘랐을 때 어떤 하위 타일이 보이는지 검사한다. 지원 표는 호스트별 관측을 보존하고 겹치는 셀은 한 번만 센다. Android에서는 명시한 대시 길이와 간격도 검사한다. [AppKit](../../.github/pr-evidence/apple-lines/README.md)에서는 글꼴 자체의 행간이 0일 때 명시한 줄 간격을 검사한다. 이 결과로 소스 추출, 채운 도형의 경계 평활화, 기본 대시 패턴, 글머리표, 행 줄무늬, 유리 효과, 자동 행간의 지원을 판단할 수 없다.
 
 자료 보관일은 2026-12-27 KST이다. 선택적으로 재검증할 때는 macOS 26.5와 JDK 21 기반 Android layoutlib 17.1.1을 사용한다. 두 값과 생략 조건 모두 390×844와 1440×920에서 각각 1×와 2×로 모든 픽셀이 일치해야 한다. 값 교체와 삭제는 각각 여덟 픽셀을 초과하는 눈에 띄는 변화를 일으켜야 한다. 검사기는 UTC 재검증 시각을 출력하고 표시된 임시 디렉터리에 모델과 이미지를 보관한다.
 
-Chrome 그림과 다른 셀은 없습니다.
+Chrome과의 비교에서 실패한 셀이 가장 많은 속성:
+
+| 속성 | 셀 |
+|---|---:|
+| `style.textStrokeWidth` | 35 |
+| `style.wrapShapeMargin` | 32 |
+| `style.textFitMinimumSize` | 25 |
+| `style.wrapShape` | 13 |
+| `style.fontSize` | 10 |
+| `style.embeddedContentSizing` | 7 |
+| `style.textEmphasisMark` | 6 |
+| `style.baselineSource` | 5 |
+| `style.containerType` | 5 |
+| `style.tabSize` | 5 |
+| `style.bidiMode` | 4 |
+| `style.initialLetterSize` | 4 |
+| `style.lineStrutMode` | 4 |
+| `style.mathDepth` | 4 |
+| `style.mathShift` | 4 |
+| `style.mathStyle` | 4 |
+| `style.scrollbarColor` | 4 |
+| `style.scrollbarGutter` | 4 |
+| `style.scrollbarWidth` | 4 |
+| `style.textAutospace` | 4 |
 <!-- gpui-column:results:end -->
 
 [Mac Catalyst에서 창에 연결하지 않은 대조군](../../.github/pr-evidence/apple-arrows/README.md)은 사용자 정의 UIKit `Background`에 부호가 있는 `arrowOffset`을 직접 설정한다. 검은 바탕에 흰색 24×12 pt 삼각형을 그리는 주체는 앱이다. 390×844와 1440×920에서 각각 1×와 2×로 네 변을 모두 비교했을 때 +14 pt, −18 pt, 값 생략이 모두 일치했다. `popoverArrowOffset`의 35개 형식은 이 입력에만 해당한다. 색상과 기울기 차이, 너비·높이·변 생략을 포함해 일치하지 않은 직접 대조군 56개도 보관했다. 여백을 검증할 프레젠테이션 컨테이너가 없다. 자동 배치, 기본 팝오버, iPhone 또는 AppKit에 대한 근거로 사용할 수 없다.
@@ -197,11 +219,11 @@ Chrome 그림과 다른 셀은 없습니다.
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 네이티브 대화형 지도 뷰어 검증, 쇼케이스 근거 및 측정값(1440×920 및 390×844에서 WebGPU 및 WebGL2). |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | schema v1 smoke fixture입니다. |
 | [`npm run check:column -- --list`](../../tools/check/src/column/mod.rs) | GPUI column의 render cell 인벤토리: `rules/render/web.json`에 있는 웹 column의 id입니다. |
-| [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 웹 column, 그림 판정, 플랫폼 호스트 증명에서 `rules/render/gpui.json`을 다시 생성합니다. |
-| [`npm run check:column`](../../tools/check/src/column/mod.rs) | column을 `rules/render/schema.json`에 대해 검증하고 누락, 중복, extra cell을 검사하며, 그리지 않고 모든 행을 판정에서 다시 계산합니다. |
+| [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 웹 column과 플랫폼 호스트 증명에서 `rules/render/gpui.json`을 다시 생성합니다. |
+| [`npm run check:column`](../../tools/check/src/column/mod.rs) | column을 `rules/render/schema.json`에 대해 검증하고 누락, 중복, extra cell을 검사하며, 그리지 않고 모든 행을 웹 column과 호스트 증명에서 다시 계산합니다. |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 각 셀의 행과 그 이유를 쉬운 말로 만듭니다. |
-| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 셀 모델을 `tools/draw-models`와 웹 렌더러를 거친 Chrome으로 그려 그림을 비교합니다. `--verdicts`가 판정을 기록합니다. |
-| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 커밋된 셀 그림별 판정과 비교에 쓴 Chrome 및 옵션입니다. |
+| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 셀 모델을 `tools/draw-models`와 웹 렌더러를 거친 Chrome으로 그려 그림을 비교합니다. `--verdicts`가 판정을 기록합니다. `gpui-pictures cells`는 참조 페이지와 비교하며 column의 판정을 정합니다. |
+| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 웹 렌더러를 거친 비교에서 기록한 판정입니다. column은 이 파일을 읽지 않습니다. |
 | [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | Chrome이 그릴 수 없는 값을 플랫폼 호스트의 그림이 증명하는지 정합니다(`--proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 커밋된 플랫폼 호스트 증명과 각 호스트의 버전 및 옵션입니다. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 이 문서의 생성 부분을 `gpui-column` 표시 사이에 씁니다. `--check`는 오래된 부분이 있으면 실패합니다. |
@@ -221,11 +243,13 @@ Chrome 그림과 다른 셀은 없습니다.
 cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
   --target-dir adapters/render-gpui/target
 
-# Compare every cell model with Chrome and record the verdicts.
-cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts
+# Compare what dui draws for every cell with its reference page in Chrome. The run fails when
+# a result differs from picture-check.json. After a change of that file, regenerate the web
+# column (docs/en/render-web.md) and then this one.
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells
 
-# Compare selected models again and keep the other verdicts.
-cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts --filter style.wrapShape
+# Compare one cell.
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see gpui-pictures platform for each host).
