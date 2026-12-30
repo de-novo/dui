@@ -5,11 +5,16 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
+    time::{Duration, SystemTime},
 };
 
-/// Upper bound for the whole cache directory's blobs. A full cache stores nothing more; the
-/// fetched bytes are still returned to the caller.
+/// Upper bound for the whole cache directory's blobs. A new blob takes the place of those that
+/// were not used for the longest time.
 pub const MAX_CACHE_BYTES: u64 = 512 * 1024 * 1024;
+
+/// A blob that any process used within this time stays. A run copies the bytes it shows into its
+/// own folder, so it needs a blob from its execution until that copy, which takes seconds.
+const IN_USE: Duration = Duration::from_secs(60 * 60);
 
 const ENTRY_VERSION: u64 = 1;
 
@@ -64,6 +69,7 @@ pub fn cached(root: &Path, url: &str, mode: RequestMode) -> Option<RemoteResourc
     if !valid_digest(&sha256) {
         return None;
     }
+    use_blob(root, &sha256);
     let bytes = fs::read(root.join("blobs").join(&sha256)).ok()?;
     if sha256_hex(&bytes) != sha256 {
         return None;
@@ -100,11 +106,51 @@ pub fn cached_blob(sha256: &str) -> Result<Option<Vec<u8>>, String> {
     let Some(root) = cache_root() else {
         return Ok(None);
     };
+    use_blob(&root, sha256);
     match fs::read(root.join("blobs").join(sha256)) {
         Ok(bytes) if sha256_hex(&bytes) == sha256 => Ok(Some(bytes)),
         Ok(_) => Err("cached bytes do not match their content address".into()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.to_string()),
+    }
+}
+
+/// Whether the cache has a blob with this content address. It then counts as used.
+pub fn holds_blob(sha256: &str) -> bool {
+    valid_digest(sha256) && cache_root().is_some_and(|root| use_blob(&root, sha256))
+}
+
+/// One process at a time changes the cache, and none marks a blob as used while another decides
+/// what to remove. Ends with the returned file. Without it, on a disk that has no locks, a removed
+/// blob is a miss.
+fn turn(root: &Path, changes: bool) -> Option<fs::File> {
+    let file = fs::File::options()
+        .create(changes)
+        .append(true)
+        .open(root.join("lock"))
+        .ok()?;
+    let locked = if changes {
+        file.lock()
+    } else {
+        file.lock_shared()
+    };
+    locked.is_ok().then_some(file)
+}
+
+/// Says that a blob is in use, before its bytes are read. `false` when there is no such blob.
+fn use_blob(root: &Path, sha256: &str) -> bool {
+    let _turn = turn(root, false);
+    mark_used(&root.join("blobs").join(sha256))
+}
+
+fn mark_used(blob: &Path) -> bool {
+    match fs::File::options().append(true).open(blob) {
+        Ok(file) => {
+            // A cache that cannot be written still answers.
+            let _ = file.set_modified(SystemTime::now());
+            true
+        }
+        Err(_) => blob.exists(),
     }
 }
 
@@ -124,13 +170,12 @@ static STORING: Mutex<()> = Mutex::new(());
 
 fn write_blob(root: &Path, sha256: &str, bytes: &[u8]) -> Result<(), String> {
     fs::create_dir_all(root.join("blobs")).map_err(|error| error.to_string())?;
+    let _turn = turn(root, true);
     let blob = root.join("blobs").join(sha256);
-    if blob.exists() {
+    if mark_used(&blob) {
         return Ok(());
     }
-    if blobs_size(root).saturating_add(bytes.len() as u64) > MAX_CACHE_BYTES {
-        return Err("the remote resource cache is full".into());
-    }
+    make_room(root, bytes.len() as u64)?;
     let temporary = root
         .join("blobs")
         .join(format!(".{sha256}-{}.tmp", std::process::id()));
@@ -138,17 +183,40 @@ fn write_blob(root: &Path, sha256: &str, bytes: &[u8]) -> Result<(), String> {
     fs::rename(&temporary, &blob).map_err(|error| error.to_string())
 }
 
-fn blobs_size(root: &Path) -> u64 {
-    fs::read_dir(root.join("blobs"))
-        .map(|entries| {
-            entries
-                .flatten()
-                .filter_map(|entry| entry.metadata().ok())
-                .filter(|meta| meta.is_file())
-                .map(|meta| meta.len())
-                .sum()
+/// Removes the blobs that were not used for the longest time until `bytes` more fit. Removes
+/// nothing when they cannot fit without the blobs in use. The entry of a removed blob is a miss.
+fn make_room(root: &Path, bytes: u64) -> Result<(), String> {
+    let blobs = fs::read_dir(root.join("blobs")).map_err(|error| error.to_string())?;
+    let mut blobs: Vec<_> = blobs
+        .flatten()
+        .filter_map(|entry| {
+            let meta = entry.metadata().ok().filter(fs::Metadata::is_file)?;
+            Some((meta.modified().ok()?, entry.path(), meta.len()))
         })
-        .unwrap_or(0)
+        .collect();
+    let held: u64 = blobs.iter().map(|(_, _, size)| size).sum();
+    let mut excess = held.saturating_add(bytes).saturating_sub(MAX_CACHE_BYTES);
+    if excess == 0 {
+        return Ok(());
+    }
+    let unused = |used: SystemTime| used.elapsed().is_ok_and(|age| age > IN_USE);
+    blobs.retain(|(used, _, _)| unused(*used));
+    if blobs.iter().map(|(_, _, size)| size).sum::<u64>() < excess {
+        return Err("the remote resource cache is full of files in use".into());
+    }
+    blobs.sort();
+    for (_, path, size) in blobs {
+        if excess == 0 {
+            break;
+        }
+        if fs::remove_file(&path).is_ok() {
+            excess = excess.saturating_sub(size);
+        }
+    }
+    if excess > 0 {
+        return Err("files of the remote resource cache cannot be removed".into());
+    }
+    Ok(())
 }
 
 /// Whether two responses for one URL are the same response: same body, final URL, status and

@@ -27,7 +27,9 @@ use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
 use dui_layout::BoxTree;
-use dui_ports::{BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, Renderer as _};
+use dui_ports::{
+    BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, Renderer as _, Words,
+};
 use serde_json::{Value, json};
 use std::{
     borrow::Cow,
@@ -40,7 +42,7 @@ use std::{
 /// What a served document came to.
 pub enum ServedStep<'a> {
     /// The server said something, which the page takes in now.
-    Heard,
+    Heard(Words),
     /// A settled document, or why it has none, and how long its steps took.
     Settled(Box<ExecutionPreparation<'a>>, Value, Option<FollowRevision>),
     /// The server said something that changed nothing in the document.
@@ -258,7 +260,7 @@ impl<'a> ServedDocument<'a> {
                             && take(ServedStep::Opened(Some(Box::new(facts)), revision))
                     }
                     FollowStep::Settled(result, revision) => settled(result, revision),
-                    FollowStep::Heard => take(ServedStep::Heard),
+                    FollowStep::Heard(words) => take(ServedStep::Heard(words)),
                     FollowStep::Listens => take(ServedStep::Listens),
                     FollowStep::Quiet => take(ServedStep::Quiet),
                     FollowStep::Unchanged(revision) => {
