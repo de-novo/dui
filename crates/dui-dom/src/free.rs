@@ -229,13 +229,18 @@ impl Object {
             Self::Rule(rule) => rule.names(names),
             Self::Internals(own) => own.names(names),
             Self::Computed(own) => names.objects.push(own.element),
+            Self::Range(range) => names.objects.extend(range.node),
             Self::Controller(id)
             | Self::Validity(id)
             | Self::Style(id)
             | Self::Sheet(id)
             | Self::Media(id)
             | Self::Implementation(id) => names.objects.push(*id),
-            Self::Exception { .. } | Self::FormData(_) | Self::Storage(_) | Self::Plain(_) => {}
+            Self::Rect(_)
+            | Self::Exception { .. }
+            | Self::FormData(_)
+            | Self::Storage(_)
+            | Self::Plain(_) => {}
         }
     }
 }

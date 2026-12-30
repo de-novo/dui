@@ -4,6 +4,7 @@ use crate::{
     browserless_expand::ExecuteOptions,
     loopback::{self, Server},
 };
+use dui_ports::TimeZone;
 use serde_json::{Value, json};
 use std::{fs, path::PathBuf, sync::atomic::AtomicBool};
 use url::{Position, Url};
@@ -90,6 +91,7 @@ impl ServedPage {
         options.enabled = true;
         options.served = true;
         options.served_address = server_at(&self.url).and_then(|server| server.address());
+        options.time_zone = TimeZone::Computer;
         options.artifact_root = Some(self.directory.path().to_owned());
         options.html = Some(self.html.clone());
         options.base_url = Some(self.url.to_string());

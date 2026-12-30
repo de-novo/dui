@@ -16,7 +16,10 @@ use crate::{
     tokens::Palette,
 };
 use dui_core::source_model::NoElement;
-use dui_render_gpui::viewer::links::{Destination, Evidence, Link};
+use dui_render_gpui::viewer::{
+    links::{Destination, Evidence, Link},
+    live::LiveNotice,
+};
 use gpui_kit::{
     Context, Div, MouseButton, Stateful, TestSupportExt,
     base::StyledExt,
@@ -79,7 +82,7 @@ impl DuiDesktopView {
             .when(!screen.cells.is_empty(), |panel| {
                 self.inspector_widths(panel, screen, cx)
             })
-            .children(self.notice_box(run, screen))
+            .children(self.notice_box(run, screen, cx))
             .children(self.change_box(screen))
             .children(self.evidence_box(screen))
             .children(self.element_box(screen, cx))
@@ -105,15 +108,27 @@ impl DuiDesktopView {
     }
 
     /// The whole reason of the notice on the card, which has less room for it.
-    fn notice_box(&self, run: &RunItem, screen: &ScreenItem) -> Option<Div> {
+    fn notice_box(&self, run: &RunItem, screen: &ScreenItem, cx: &Context<Self>) -> Option<Div> {
         let p = self.pal();
         let width = self.card_viewport_width(screen);
         let notice = (self.live_notice(run, screen, width))
             .or_else(|| self.no_component(run, screen, width))?;
-        let reason = notice.reason().iter();
+        let reason = self.lang.live_reason(&notice).into_iter();
         let title = small(self.lang.live_notice(&notice), p.removed);
-        let lines = reason.map(|line| small(line.clone(), p.foreground));
-        Some(column().gap_1().child(title).children(lines))
+        let lines = reason.map(|line| small(line, p.foreground));
+        let again = matches!(notice, LiveNotice::TimeLimit { .. }).then(|| {
+            Button::new("try-again")
+                .label(i18n::strings(self.lang).try_again)
+                .outline()
+                .on_click(act(cx, Self::try_again))
+        });
+        Some(
+            column()
+                .gap_1()
+                .child(title)
+                .children(lines)
+                .children(again),
+        )
     }
 
     fn inspector_header(&self, screen: &ScreenItem, cx: &mut Context<Self>) -> Div {

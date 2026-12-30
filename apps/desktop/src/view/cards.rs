@@ -185,7 +185,8 @@ impl DuiDesktopView {
             return Some(band.test_support());
         }
         let title = self.lang.live_notice(notice);
-        let reason = notice.reason_on_card().iter().take(place.lines - 1);
+        let reason = self.lang.live_reason(notice).into_iter();
+        let reason = reason.take(place.lines - 1);
         let band = div()
             .id("live-notice")
             .absolute()
@@ -204,7 +205,7 @@ impl DuiDesktopView {
             .border_color(p.removed)
             .bg(p.background)
             .child(short(title, p.foreground).font_semibold())
-            .children(reason.map(|line| short(line.clone(), p.foreground)));
+            .children(reason.map(|line| short(line, p.foreground)));
         Some(band.test_support())
     }
 

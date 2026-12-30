@@ -24,7 +24,7 @@ Compare [`html.hidden-until-found` and `html.inert-reflection`](../../fixtures/w
 
 When a document runs under `--execute-site-prefix`, compare each original element’s `hidden`, `inert` and `aria-hidden` states separately before and after execution. Exchanging `hidden` for `inert` invalidates the [document binding](../../crates/dui/tests/browserless_expand_cli/served_documents.rs), even if another flag stays set.
 
-For audio or video with no source, no provider and a confirmed initial state, each read of `buffered`, `played` or `seekable` creates a new empty [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) snapshot. For example, `video.buffered.start(0)` throws `IndexSizeError`. The [Rust rule](../../adapters/browserless-execute/rules/media.rs) checks the media facts, converts the numeric index to an unsigned long and checks the bounds of each pair. The [Window tests](../../crates/dui-render-browserless/tests/media_ranges.rs) cover argument conversion and borrowed methods.
+For audio or video with no source, no provider and a confirmed initial state, each read of `buffered`, `played` or `seekable` creates a new empty [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) snapshot. For example, `video.buffered.start(0)` throws `IndexSizeError`. The [Rust rule](../../adapters/browserless-execute/rules/media.rs) checks the media facts, converts the numeric index to an unsigned long and checks the bounds of each pair. The [Window tests](../../crates/dui-render-browserless/tests/media_ranges.rs) cover argument conversion and borrowed methods. A page also finds `MediaError` with its four codes, because a player can read them while its module loads. No element has such an error: dui plays nothing.
 
 When the timeline is unknown, inspect `missingBrowserApis` for the corresponding `HTMLMediaElement` getter. Reading that snapshot’s length or endpoints raises `NotSupportedError`. A previously acquired empty snapshot stays empty. Compare [`media.empty-buffered-start`](../../fixtures/web-api/cases.json) with the [CLI example](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs). Decoding, playback and nonempty ranges still need runtime evidence.
 
@@ -171,9 +171,13 @@ For an offline check, run `dui desktop --draw-cards LIST`. Each line is `MODEL<T
 
 `dui desktop --server ORIGIN` shows the newest saved run (or the one that `--run` or `--project` names) as the project's running local server has it, as `dui open --server` does in the browser. The command follows the server and the window asks it over `/api/live`, through the same code as the map viewer (`viewer/live` in `adapters/render-gpui`). A changed picture replaces only its own card. When a change does not show, the last picture stays with the reason over it.
 
+**A screen over the time limit.** The page of a followed screen may use 10 seconds of processor time. A page can need more on a slow or busy computer, and a script that never ends always does. dui cannot tell the two apart. The card then says `Over time limit: try again` and names both causes. The last picture or the saved preview stays, and the first line of the reason says which: `Old picture, from an earlier run.` or `Saved preview, not the running page.` When only the picture without all sizes was there, that line is `Not final: a part is missing.` The details of the screen have a `Try again` button, which opens the page once more with the same limit. Selecting another screen that reached the limit opens it again as well. `/api/live` gives the reached limit of a failed screen as `timeLimitMs`, and `tries=N` in its query, one more than before, asks for another try.
+
 **A screen whose address has a parameter.** With `--server`, dui opens such a screen at the address that the selected state gives for it. Without one it fills each parameter with `mock`: `/tag/:tag` is opened as `/tag/mock`. The caption in the browser viewer then says `mock data`, and its Inspect tab names the address. In `dui desktop` the badge on the card says `Mock data`. The page can be the application's own "not found". An address that ends in any number of segments, such as `/docs/*`, has no such value, and the card says that it needs one.
 
 **A server that dui cannot follow.** dui needs to know which files of the project lead to its screens. When it finds no entry file in the project, or the project folder is gone, both viewers keep the saved preview, say so with the reason over every card and do not ask for a current page. As with every notice, a card that is too small for text shows it once it is enlarged. In the run list of `dui serve`, such a run has `cannotFollow` with the reason, `liveAvailable` is `false` and `followsServer` is absent. The map of an Angular project names routes and no entry file. dui then reads the routes again after a save and opens each one on the server, so a new route gets a card.
+
+**Time zone.** With `--server`, a page has the time zone of the computer, as its server and the browser do, and the result records it. An open page keeps the zone that it started with. After a change of the computer's zone, start `dui` again. Without `--server`, pages run in UTC.
 
 **Next.js without a build.** With `--server`, each page comes from the running server alone, so the app needs no production build. A Next.js app that only runs `next dev` shows its screens, and one with an older build shows what the server has. Without `--server`, dui draws what `next build` made.
 
@@ -639,7 +643,7 @@ cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --out report.json --fail-on-wrong
 ```
 
-Compare saved boxes with the same reference using the following command. Omit `--boxes` to build render-web if needed and export boxes in Chrome.
+Compare boxes with the same reference using the following command. `--boxes` is required.
 
 ```sh
 cargo run --locked -p dui-check --example chrome-oracle -- geometry \
@@ -662,9 +666,10 @@ The comparison reads what these boxes leave open from the model: uncertain posit
 - A fixed or sticky box inside an inline-level box that is laid out on its own moves with that box.
 - The scrollbars of the viewport take no room, and a right-to-left page does not scroll to negative positions.
 - A box with an unresolved transform has no place. The report keeps it as unverified.
+- Text in a font that the page does not bring, such as `system-ui`, is measured with the fonts of the viewer, as our viewers draw it. Chrome takes the font of the machine. The rows stay in the comparison, and the report names the fonts in `machineFonts`, because such a difference can come from the font and not from the layout.
 
 1. Freeze the complete production output used for expansion and the output served during reference capture. Record each immutable archive’s SHA-256 at collection time and pass the two digests as `--model-build-sha256 HEX --chrome-build-sha256 HEX`. The tools trust these records. Leave unknown digests out. A source revision, a stylesheet hash or a shared directory name cannot identify both builds.
-2. Pass the recorded expansion size as `--model-width PX --model-height PX`. For `--boxes`, confirm the saved boxes came from that same expansion and viewport. The Chrome dump supplies `viewport` and final `url`. Check the final route against `executedDocument.url` or the component’s unique screen route. Query and fragment differences count.
+2. Pass the recorded expansion size as `--model-width PX --model-height PX`. Confirm that the boxes came from that same expansion and viewport. The Chrome dump supplies `viewport` and final `url`. Check the final route against `executedDocument.url` or the component’s unique screen route. Query and fragment differences count.
 3. Compare the same phase. For a reference with `settle.settled: true`, select the settled state with `dui expand --execute --execute-time-ms settle` and check `executedDocument.time.selection`. An initial HTML document precedes script effects. Combined execution does not prove an exact phase.
 
 Only `matched` establishes agreement on these fields. Check reference validity and existing verification exclusions before attributing a changed row to a regression. For `inconsistent` or `insufficient`, use the raw rows for exploration only. Review `conflicts` and `missing`, then recollect compatible evidence. Treat older reports without `provenance` as exploratory too.

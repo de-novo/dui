@@ -62,6 +62,8 @@ pub(super) struct Shown {
     pub(super) frame: Frame,
     pub(super) screen: String,
     pub(super) viewer: String,
+    /// How often that viewer asked for another try of a screen.
+    pub(super) tries: u64,
 }
 
 /// The developer's running server, drawn in each size that a viewer shows.
@@ -215,6 +217,7 @@ impl LiveServer {
             return false;
         };
         let show = drawn.selections.ask(&shown.viewer, &shown.screen, now);
+        let again = drawn.selections.tries_again(&shown.viewer, shown.tries);
         let mut active = 0;
         for (frame, size) in views.sizes() {
             if *frame != shown.frame && size.selections.leave(&shown.viewer) {
@@ -223,8 +226,10 @@ impl LiveServer {
             active += usize::from(size.selections.has_viewer());
         }
         self.common.sizes.store(active, Ordering::SeqCst);
-        if show && let Some(drawn) = views.ask(&shown.frame, now) {
-            drawn.show(&shown.screen);
+        if (show || again)
+            && let Some(drawn) = views.ask(&shown.frame, now)
+        {
+            drawn.show(&shown.screen, again);
         }
         true
     }
@@ -327,7 +332,9 @@ impl Drawn {
         }
     }
 
-    fn show(&mut self, screen: &str) {
+    /// Opens the page of `screen`, also when it is the shown one if it used up its processor time and
+    /// somebody wants to try `again`.
+    fn show(&mut self, screen: &str, again: bool) {
         let Some(mut state) = self.inner.lock() else {
             return;
         };
@@ -338,7 +345,8 @@ impl Drawn {
         }
         // The viewer can keep the last id in the query while the map has
         // no routes. Cancel its page and remain subscribed to source edits.
-        if !state.screens.contains(screen) || state.shown == screen {
+        let ran_out = state.screens.ran_out_of_time(screen);
+        if !state.screens.contains(screen) || state.shown == screen && !(again && ran_out) {
             return;
         }
         state.shown = screen.to_owned();
@@ -352,6 +360,11 @@ impl Drawn {
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
         state.foreground = Arc::downgrade(&cancel);
+        if ran_out {
+            self.inner.commit(&mut state, |state| {
+                state.screens.forget_failure(screen, state.revision);
+            });
+        }
         drop(state);
         self.inner.changed.notify_all();
         let (inner, screen) = (Arc::clone(&self.inner), screen.to_owned());
