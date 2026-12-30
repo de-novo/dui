@@ -926,7 +926,7 @@ fn a_retired_style_of_a_saved_map_is_reported_unless_it_is_initial() {
                 .map(|item| (item.property, item.reason))
                 .collect::<Vec<_>>()
         };
-        assert_eq!(reasons(initial), [], "{}", style.name);
+        assert!(reasons(initial).is_empty(), "{}", style.name);
         assert_eq!(
             reasons(other),
             [(

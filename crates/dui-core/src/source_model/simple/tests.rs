@@ -1,4 +1,4 @@
-use super::super::tree::StyleDeclaration;
+use super::super::{Node, RETIRED_STYLES, SourceModel, tree::StyleDeclaration};
 use super::*;
 
 #[test]
