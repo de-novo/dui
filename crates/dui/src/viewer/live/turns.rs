@@ -101,8 +101,13 @@ impl Turns {
     /// Whether a screen may load that nobody waits for: what the server says now can make another
     /// one more important, or this one needless.
     pub(super) fn are_free(&self, now: Instant) -> bool {
-        let waits = |since: Instant| now.duration_since(since) < PATIENCE;
-        self.asked().is_none() && !self.taking_in.is_some_and(waits)
+        self.asked().is_none() && !self.takes_in(now)
+    }
+
+    /// Whether the shown page takes something in, and not for too long.
+    pub(super) fn takes_in(&self, now: Instant) -> bool {
+        self.taking_in
+            .is_some_and(|since| now.duration_since(since) < PATIENCE)
     }
 }
 

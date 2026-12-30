@@ -28,7 +28,7 @@ pub(crate) struct ServedPage {
     directory: tempfile::TempDir,
     html: PathBuf,
     url: Url,
-    /// Where the document came from after redirects, and its type.
+    /// The status of the document, where it came from after redirects, and its type.
     answer: Value,
 }
 
@@ -109,7 +109,7 @@ fn ask(
     let page = loopback::get_with_cancellation(server, target, "document", limits, cancel)
         .map_err(|error| error.to_string())?;
     let address = url.join(&page.path).map_err(|error| error.to_string())?;
-    let answer = json!({ "final": address.as_str(), "type": page.kind });
+    let answer = json!({ "status": page.status, "final": address.as_str(), "type": page.kind });
     Ok((page.body, answer))
 }
 

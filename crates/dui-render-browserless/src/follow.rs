@@ -942,7 +942,11 @@ mod tests {
             facts
                 .into_iter()
                 .for_each(|fact| said.add(Notice::Worker(fact, queue.batch())));
-            (said.last.is_some(), said.listens, said.heard.is_some())
+            (
+                said.last.is_some(),
+                said.listens.is_some(),
+                said.heard.is_some(),
+            )
         };
         assert_eq!(said(vec![HEARD]), (false, false, true));
         assert_eq!(said(vec![HEARD, Fact::Listens]), (false, true, true));

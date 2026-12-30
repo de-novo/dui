@@ -194,9 +194,9 @@ function freshUntil(cacheControl: string | null | undefined): number {
 function givenDocument(): Reply | null {
   const answer = `${htmlPath}.answer`;
   if (!existsSync(answer)) return null;
-  const { final, type } = JSON.parse(readFileSync(answer, "utf8"));
+  const { status, final, type } = JSON.parse(readFileSync(answer, "utf8"));
   const body = readFileSync(htmlPath!);
-  return { id: 0, status: 200, final, type, body, startedMs: 0, endedMs: 0 };
+  return { id: 0, status, final, type, body, startedMs: 0, endedMs: 0 };
 }
 function answerOf(url: string, destination: string): Answer {
   const key = keyOf(url, destination);

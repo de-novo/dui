@@ -72,7 +72,10 @@ fn other_than(loaded: &ServedInputs, mut now: ServedInputs) -> ServedInputs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::served_inputs::dropping_server::{dropping, script};
+    use crate::served_inputs::{
+        at_once,
+        dropping_server::{dropping, script},
+    };
 
     fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
         let input = |url: &str| ServedInput {
@@ -145,7 +148,8 @@ mod tests {
         let [a, b] = ["/a", "/b"].map(|path| script(&origin, path));
         let old = Some("old".to_owned());
         let loaded = ServedInputs::from([(a.clone(), old.clone()), (b, old)]);
-        let found = missed_answers(&origin, &loaded, &ServedInputs::new()).expect("missed");
+        let found =
+            missed_answers(&origin, &loaded, &ServedInputs::new(), &at_once).expect("missed");
         assert_eq!(found, ServedInputs::from([(a, Some(digest(b"/a")))]));
     }
 
@@ -158,7 +162,7 @@ mod tests {
             (a.clone(), Some("old".to_owned())),
             (b, Some(digest(b"/b"))),
         ]);
-        let found = missed_answers(&origin, &loaded, &ServedInputs::new());
+        let found = missed_answers(&origin, &loaded, &ServedInputs::new(), &at_once);
         let saved = ServedInputs::from([(a, Some(digest(b"/a")))]);
         assert_eq!(found, Some(saved));
     }
