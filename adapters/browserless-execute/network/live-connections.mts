@@ -17,8 +17,11 @@ import { takingServerEvent } from "./update-requests.mts";
 // How long a browser waits before it connects to a stream again, unless the stream says it.
 const RECONNECTION_MS = 3000;
 
-/** The longest wait before an address that no connection could be opened to is asked again. */
-const LONGEST_RETRY_MS = 30_000;
+/**
+ * The longest wait before an address that no connection could be opened to is asked again. Short,
+ * because the developer may start the missing backend at any time.
+ */
+const LONGEST_RETRY_MS = 4000;
 /** By address: how often in a row no connection opened, and until when it is left alone. */
 const refused = new Map<string, { times: number; until: number }>();
 /** A page tries again after a while, but its own clock lets no time pass: it would never rest. */

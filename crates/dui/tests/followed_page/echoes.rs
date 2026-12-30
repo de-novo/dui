@@ -183,11 +183,20 @@ first.onclose = () => connect('/second', 1000);";
         "another address does not wait"
     );
 
-    // The open page asks after 1, 2, 4 seconds and so on.
+    // The open page asks after 1, 2 and 4 seconds, and then every 4 seconds.
     let (before, time) = (server.questions("/feed"), Duration::from_secs(5));
     thread::sleep(time);
     let asked = server.questions("/feed") - before;
     println!("it tried again {asked} times in {time:?}");
     assert!(asked <= 10, "{asked} times in {time:?}");
+    // It does not give up either: the backend can start later.
+    let since = Instant::now();
+    while server.questions("/feed") == before {
+        assert!(
+            since.elapsed() < Duration::from_secs(20),
+            "it never asks again"
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
     viewer.until_all("all are at rest", is_current);
 }
