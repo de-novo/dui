@@ -38,7 +38,7 @@
             "property": "width",
             "value": {
               "kind": "length",
-              "value": 160,
+              "value": 160.0,
               "unit": "px"
             },
             "from": {
@@ -57,7 +57,7 @@
             "property": "height",
             "value": {
               "kind": "length",
-              "value": 100,
+              "value": 100.0,
               "unit": "px"
             },
             "from": {
@@ -89,6 +89,43 @@
                 "end": 1
               }
             }
+          },
+          {
+            "property": "fontSize",
+            "value": {
+              "kind": "length",
+              "value": 20.0,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "fontSize: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "color",
+            "value": {
+              "kind": "color",
+              "value": "#111111"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "color: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
           }
         ],
         "children": [
@@ -108,7 +145,7 @@
                 "property": "width",
                 "value": {
                   "kind": "length",
-                  "value": 60,
+                  "value": 60.0,
                   "unit": "px"
                 },
                 "from": {
@@ -127,7 +164,7 @@
                 "property": "height",
                 "value": {
                   "kind": "length",
-                  "value": 45,
+                  "value": 40.0,
                   "unit": "px"
                 },
                 "from": {
@@ -143,10 +180,28 @@
                 }
               },
               {
+                "property": "shrink",
+                "value": {
+                  "kind": "number",
+                  "value": 0.0
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "shrink: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
                 "property": "background",
                 "value": {
                   "kind": "color",
-                  "value": "#dddddd"
+                  "value": "#bbbbbb"
                 },
                 "from": {
                   "syntax": "inline",
@@ -164,7 +219,7 @@
                 "property": "overflowY",
                 "value": {
                   "kind": "keyword",
-                  "value": "auto"
+                  "value": "visible"
                 },
                 "from": {
                   "syntax": "inline",
@@ -204,7 +259,7 @@
             "children": [
               {
                 "kind": "element",
-                "id": "wide",
+                "id": "inner",
                 "tag": "div",
                 "location": {
                   "file": "src/Fixture.tsx",
@@ -218,7 +273,7 @@
                     "property": "width",
                     "value": {
                       "kind": "length",
-                      "value": 110,
+                      "value": 110.0,
                       "unit": "px"
                     },
                     "from": {
@@ -237,7 +292,7 @@
                     "property": "height",
                     "value": {
                       "kind": "length",
-                      "value": 80,
+                      "value": 80.0,
                       "unit": "px"
                     },
                     "from": {
@@ -253,10 +308,28 @@
                     }
                   },
                   {
+                    "property": "shrink",
+                    "value": {
+                      "kind": "number",
+                      "value": 0.0
+                    },
+                    "from": {
+                      "syntax": "inline",
+                      "text": "shrink: fixture",
+                      "location": {
+                        "file": "src/Fixture.tsx",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  },
+                  {
                     "property": "background",
                     "value": {
                       "kind": "color",
-                      "value": "#ff0000"
+                      "value": "#cc0000"
                     },
                     "from": {
                       "syntax": "inline",

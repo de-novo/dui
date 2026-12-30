@@ -178,7 +178,9 @@ function decorationInputCell(cell: Cell): { model: Json; spec: Json } | undefine
   const scene = textScene();
   const target = findTarget(scene);
   if (!target) throw new Error("text decoration input scene has no target");
-  target.style = [...(target.style ?? []), ...declarations];
+  // `none` shows only where another line is below it.
+  const below = form === "none" ? [decl("textDecorationLine", keyword("underline"))] : [];
+  target.style = [...(target.style ?? []), ...below, ...declarations];
   const model = baseModel(scene);
   const referenceScene = withoutDecorationLonghands(clone(scene));
   const referenceTarget = findTarget(referenceScene);
@@ -334,6 +336,8 @@ function roleScene(role: string): SceneNode {
         decl("height", length(100)),
         decl("fontSize", length(20)),
         decl("fontFamily", keyword("serif")),
+        // The marker stands here.
+        decl("paddingStart", length(18)),
       ],
       children: [
         {
@@ -362,6 +366,8 @@ function roleScene(role: string): SceneNode {
     if (target) target.props = { href: "https://example.invalid/" };
     return scene;
   }
+  // A button puts its one line in the middle, which two lines would fill.
+  if (role === "button") return boxScene({ targetRole: role, targetTag: "div", targetText: "Ag" });
   return boxScene({ targetRole: role, targetTag: role === "container" ? "span" : "div" });
 }
 
