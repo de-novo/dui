@@ -11,7 +11,7 @@ use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
 };
-use dui_ports::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowRevision};
+use dui_ports::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
     cell::Cell,
@@ -239,9 +239,9 @@ impl<'a> Follower<'a> {
             self.hears = false;
         }
         match step {
-            PageStep::Heard => {
-                self.hears = true;
-                self.change(LiveState::server_heard)
+            PageStep::Heard(words) => {
+                self.hears |= words == Words::New;
+                self.change(|state| state.server_heard(words))
             }
             PageStep::Quiet => self.behind.is_none() || self.hears || self.gives_up(),
             PageStep::Unchanged(_) if self.behind.is_some() => self.stays_behind(),
@@ -461,6 +461,10 @@ impl<'a> Follower<'a> {
 
     fn accept(&mut self, state: &mut LiveState, update: Update) {
         match update {
+            Update::Unchanged if state.turns.hears_only_repeats() => {
+                state.server_repeated();
+                return;
+            }
             Update::Unchanged => {}
             Update::Confirm(facts) => {
                 if let Some(facts) = facts {

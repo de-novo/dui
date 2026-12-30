@@ -3,6 +3,7 @@
 use super::{
     super::execution::ExecutionModel,
     diff::{diff_graph, diff_model, patch_has_changes},
+    executed_routes::ExecutedRoutes,
     extraction::{ChangedSources, SourceExtractor, projected_model, projected_state},
     now_millis,
     pace::{Pace, Turn},
@@ -34,14 +35,17 @@ pub(super) fn watch_source_root(project: &Path) -> PathBuf {
     dui_lang_typescript::source_workspace(project).unwrap_or_else(|| project.to_owned())
 }
 
-pub(super) fn watch_loop(
-    inner: Arc<Inner>,
-    project: PathBuf,
-    entries: Vec<PathBuf>,
-    archive_model: Arc<SourceModel>,
-    astro_state: Option<Value>,
-) {
-    let mut watcher = Watcher::new(inner, project, entries, archive_model, astro_state);
+/// What a session watches, and the archive that it starts with.
+pub(super) struct Sources {
+    pub(super) project: PathBuf,
+    pub(super) entries: Vec<PathBuf>,
+    pub(super) archive_model: Arc<SourceModel>,
+    pub(super) astro_state: Option<Value>,
+    pub(super) may_execute: bool,
+}
+
+pub(super) fn watch_loop(inner: Arc<Inner>, sources: Sources) {
+    let mut watcher = Watcher::new(inner, sources);
     watcher.publish_first();
     watcher.follow_map();
     watcher.tell_pictures();
@@ -66,6 +70,7 @@ pub(super) fn watch_loop(
                 pictures.checking_routes(false);
             }
         }
+        watcher.follow_router();
     }
 }
 
@@ -73,6 +78,8 @@ struct Watcher {
     inner: Arc<Inner>,
     extractor: SourceExtractor,
     types: TypeOverlay,
+    /// The screens that only the router of the project knows.
+    routes: Option<ExecutedRoutes>,
     /// The files as they were when the last edit was noticed.
     scan: SourceScan,
     /// The saves after it, whose analysis stands back for the pictures of a running server.
@@ -92,18 +99,30 @@ struct Edit {
 }
 
 impl Watcher {
-    fn new(
-        inner: Arc<Inner>,
-        project: PathBuf,
-        entries: Vec<PathBuf>,
-        archive_model: Arc<SourceModel>,
-        astro_state: Option<Value>,
-    ) -> Self {
+    fn new(inner: Arc<Inner>, sources: Sources) -> Self {
+        let Sources {
+            project,
+            entries,
+            archive_model,
+            astro_state,
+            may_execute,
+        } = sources;
         let source_root = watch_source_root(&project);
         let cache = ParseCache::for_source_root(&source_root, &project);
         let scan = scan_sources(&source_root);
         let discovery = state_discovery(&inner);
         let types = TypeOverlay::start(&project);
+        let routes = ExecutedRoutes::start(
+            &archive_model,
+            &discovery,
+            (&project, &source_root),
+            &entries,
+            may_execute,
+        );
+        // The routes of the archive are shown before the sources were read for the first time.
+        if let (Some(routes), Ok(mut state)) = (&routes, inner.state.lock()) {
+            state.routes = routes.note().cloned();
+        }
         Self {
             inner,
             extractor: SourceExtractor {
@@ -116,6 +135,7 @@ impl Watcher {
                 astro_state,
             },
             types,
+            routes,
             scan,
             pace: Pace::default(),
             source_edit_ns: 0,
@@ -306,6 +326,9 @@ impl Watcher {
             paths: &edit.changed,
             structure_changed: edit.structure_changed,
         };
+        if let Some(routes) = &mut self.routes {
+            routes.hear(&edit.changed, Instant::now());
+        }
         self.types.warm(&self.extractor.source_root, changed);
         let extraction = Stopwatch::start();
         let (model, stats) = match self.extract(changed) {
@@ -350,6 +373,49 @@ impl Watcher {
         }));
     }
 
+    /// Publishes the routes of a router run that ended, and whether they may be old. Sources
+    /// that cannot be read now have no model to put them in.
+    fn follow_router(&mut self) {
+        if self.routes.is_none() || !self.is_ready() {
+            return;
+        }
+        let is_busy = self.inner.executions.is_busy()
+            || (self.inner.pictures().iter()).any(|pictures| pictures.are_at_work());
+        let now = Instant::now();
+        let news = self
+            .routes
+            .as_mut()
+            .and_then(|routes| routes.follow(is_busy, now));
+        if let Some(mut model) = news {
+            carry_forward_document_ancestry(self.previous.as_ref(), &mut model);
+            if model != *self.previous {
+                self.publish_routes(model);
+            }
+        }
+        let note = self.routes.as_ref().and_then(ExecutedRoutes::note);
+        let known = self.inner.state.lock().map(|state| state.routes.clone());
+        if known.is_ok_and(|known| known.as_ref() != note) {
+            publish_state(&self.inner, |state| {
+                state.status_revision += 1;
+                state.routes = note.cloned();
+            });
+        }
+        // Also without news: pictures can begin before the first note was there to read.
+        for pictures in self.inner.pictures() {
+            pictures.take_routes_note(note);
+        }
+    }
+
+    fn publish_routes(&mut self, model: SourceModel) {
+        self.inner.executions.cancel_stale();
+        let (patch, has_changed) = diff_model(&self.previous, &model, 0, &[], &[]);
+        let (projection, graph_patch) = self.project(&model);
+        let patch = has_changed.then_some(patch);
+        self.publish_model(Arc::new(model), patch, projection, graph_patch);
+        self.follow_map();
+        self.tell_pictures();
+    }
+
     fn extract(
         &mut self,
         changed: ChangedSources,
@@ -360,6 +426,9 @@ impl Watcher {
         let mut model = self
             .types
             .apply(&self.extractor.source_root, model, changed);
+        if let Some(routes) = &mut self.routes {
+            routes.complete(&mut model);
+        }
         carry_forward_document_ancestry(self.previous.as_ref(), &mut model);
         Ok((Arc::new(model), stats))
     }

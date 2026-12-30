@@ -304,6 +304,9 @@ fn the_history_keeps_its_states() {
 fn an_api_that_is_not_built_has_no_number() {
     start("");
     assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));
+    let number = |name| members::find("Element", name).map(|at| format!("{at:?}"));
+    assert_ne!(number("innerHTML"), number("innerHTML="));
+    assert!(members::find("Element", "localName=").is_err());
     let error = members::find("Document", "createRange").expect_err("no function");
     assert_eq!(error, "the Rust DOM has no Document.createRange");
 }
@@ -935,37 +938,6 @@ fn the_rules_that_a_script_changed_live_and_end_with_their_sheet() {
 }
 
 #[test]
-fn a_script_changes_the_media_of_a_rule() {
-    start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
-    let object = |id: u32, name: &str| get(id, name).object().expect("an object");
-    let sheet = object(query("style + style"), "sheet");
-    let rules = object(sheet, "cssRules");
-    let rule = lists::at(rules, 0).expect("a rule").object().expect("one");
-    let media = object(rule, "media");
-    let change = |name: &str, medium: &str| call(media, name, &[medium.into()]);
-    change("appendMedium", "PRINT").expect("a new one");
-    change("appendMedium", "print").expect("no change");
-    change("appendMedium", "a, b").expect("no change for two");
-    assert_eq!(get(media, "mediaText"), "(hover: hover), print".into());
-    assert_eq!(lists::at(media, 1), Ok("print".into()));
-    change("deleteMedium", "(hover:hover)").expect("one less");
-    assert_eq!(lists::length(media), Ok(1));
-    let error = change("deleteMedium", "tv").expect_err("no such medium");
-    assert!(error.starts_with("NotFoundError"), "{error}");
-    set(media, "mediaText", "screen, (hover)".into());
-    let text = get(rule, "cssText");
-    assert_eq!(
-        text,
-        "@media screen, (hover) {\n  p { color: red; }\n}".into()
-    );
-    // The first sheet has the list of its element, and its attribute would stay as it was.
-    let whole = object(object(query("style"), "sheet"), "media");
-    assert_eq!(get(whole, "mediaText"), "print".into());
-    let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
-    assert!(error.contains("MediaList of a whole sheet"), "{error}");
-}
-
-#[test]
 fn email_validity_is_live_across_mode_changes_and_reset() {
     start("<form><input required type=email multiple value=' a@b , c@d '></form>");
     let input = query("input");
@@ -1045,4 +1017,35 @@ fn a_form_cloned_during_formdata_has_its_own_guard() {
     let data = new("FormData", &[Value::Object(copy), Value::Undefined]);
     assert_eq!(call(data, "get", &["field".into()]), Ok("one".into()));
     assert!(forms::dispatch_entries(form, None).is_err());
+}
+
+#[test]
+fn a_script_changes_the_media_of_a_rule() {
+    start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
+    let object = |id: u32, name: &str| get(id, name).object().expect("an object");
+    let sheet = object(query("style + style"), "sheet");
+    let rules = object(sheet, "cssRules");
+    let rule = lists::at(rules, 0).expect("a rule").object().expect("one");
+    let media = object(rule, "media");
+    let change = |name: &str, medium: &str| call(media, name, &[medium.into()]);
+    change("appendMedium", "PRINT").expect("a new one");
+    change("appendMedium", "print").expect("no change");
+    change("appendMedium", "a, b").expect("no change for two");
+    assert_eq!(get(media, "mediaText"), "(hover: hover), print".into());
+    assert_eq!(lists::at(media, 1), Ok("print".into()));
+    change("deleteMedium", "(hover:hover)").expect("one less");
+    assert_eq!(lists::length(media), Ok(1));
+    let error = change("deleteMedium", "tv").expect_err("no such medium");
+    assert!(error.starts_with("NotFoundError"), "{error}");
+    set(media, "mediaText", "screen, (hover)".into());
+    let text = get(rule, "cssText");
+    assert_eq!(
+        text,
+        "@media screen, (hover) {\n  p { color: red; }\n}".into()
+    );
+    // The first sheet has the list of its element, and its attribute would stay as it was.
+    let whole = object(object(query("style"), "sheet"), "media");
+    assert_eq!(get(whole, "mediaText"), "print".into());
+    let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
+    assert!(error.contains("MediaList of a whole sheet"), "{error}");
 }
