@@ -10,10 +10,21 @@ use super::{
     tree::{Element, HTML, Kind},
 };
 
+#[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
+mod protocol;
+#[path = "../../../adapters/browserless-execute/rules/range_input.rs"]
+mod range_input;
+
 /// The state of one control. Without a value of its own, the attributes answer.
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub struct Control {
     value: Option<String>,
+    // Sanitization can change a clean value without setting its dirty flag.
+    dirty: bool,
+    pub validity: Option<u32>,
+    /// Only on a form, during synchronous formdata dispatch.
+    pub constructing_entries: bool,
+    error: String,
     checked: Option<bool>,
     indeterminate: bool,
     /// Whether an option is selected.
@@ -21,6 +32,21 @@ pub struct Control {
     /// The page took every option of a select away from the selection.
     cleared: bool,
     pub selection: Option<(usize, usize, &'static str)>,
+}
+
+impl Clone for Control {
+    fn clone(&self) -> Self {
+        Self {
+            value: self.value.clone(),
+            dirty: self.dirty,
+            checked: self.checked,
+            indeterminate: self.indeterminate,
+            selected: self.selected,
+            cleared: self.cleared,
+            selection: self.selection,
+            ..Self::default()
+        }
+    }
 }
 
 const CONTROLS: [&str; 6] = ["button", "fieldset", "input", "object", "output", "select"];
@@ -87,36 +113,9 @@ impl Dom {
                 })
         };
         let kept = |keep: bool| if keep { text.clone() } else { String::new() };
-        let number = |text: &str| {
-            let plain = !text.starts_with('+') && !text.ends_with('.');
-            text.parse::<f64>().ok().filter(|n| {
-                let word = text.contains(|c: char| c.is_ascii_alphabetic() && !"eE".contains(c));
-                plain && !word && n.is_finite()
-            })
-        };
         match kind {
             "number" => kept(number(&text).is_some()),
-            "range" => {
-                let of = |name| self.attribute(id, name).ok().flatten().and_then(number);
-                let (min, max) = (of("min").unwrap_or(0.0), of("max").unwrap_or(100.0));
-                let middle = if max < min {
-                    min
-                } else {
-                    min + (max - min) / 2.0
-                };
-                let value = number(&text).unwrap_or(middle).min(max.max(min)).max(min);
-                let step = of("step").filter(|step| *step > 0.0).unwrap_or(1.0);
-                if self.attribute(id, "step").ok().flatten() == Some("any") {
-                    return value.to_string();
-                }
-                let steps = ((value - min) / step).round();
-                let steps = if min + steps * step > max {
-                    steps - 1.0
-                } else {
-                    steps
-                };
-                (min + steps.max(0.0) * step).to_string()
-            }
+            "range" => self.range(id, "SANITIZE", &text, 0).to_string(),
             "color" => {
                 let hex = text.strip_prefix('#').filter(|hex| hex.len() == 6);
                 let hex = hex.filter(|hex| hex.chars().all(|c| c.is_ascii_hexdigit()));
@@ -125,14 +124,7 @@ impl Dom {
                 })
             }
             "url" => line().trim_ascii().to_owned(),
-            "email" if self.has(id, "multiple") => {
-                let line = line();
-                line.split(',')
-                    .map(str::trim_ascii)
-                    .collect::<Vec<_>>()
-                    .join(",")
-            }
-            "email" => line().trim_ascii().to_owned(),
+            "email" => email_value(&text, self.has(id, "multiple")),
             "date" => kept(text.len() == 10 && digits(&text, "0000-00-00")),
             "month" => kept(text.len() == 7 && digits(&text, "0000-00")),
             "week" => kept(text.len() == 8 && digits(&text, "0000-W00")),
@@ -165,8 +157,11 @@ impl Dom {
             _ => return self.set_attribute(id, "value", text.to_owned()),
         }
         let old = self.value_of(id)?;
-        self.element_mut(id)?.control.value = Some(text.to_owned());
+        let control = &mut self.element_mut(id)?.control;
+        control.dirty = true;
+        control.value = Some(text.to_owned());
         let new = self.value_of(id)?;
+        self.element_mut(id)?.control.value = Some(new.clone());
         if new != old {
             let end = new.encode_utf16().count();
             self.element_mut(id)?.control.selection = Some((end, end, "none"));
@@ -368,7 +363,12 @@ impl Dom {
             for option in self.options(id) {
                 self.element_mut(option)?.control = Control::default();
             }
-            self.element_mut(id)?.control = Control::default();
+            let control = &mut self.element_mut(id)?.control;
+            *control = Control {
+                validity: control.validity,
+                error: std::mem::take(&mut control.error),
+                ..Control::default()
+            };
         }
         self.version += 1;
         Ok(())
@@ -376,6 +376,26 @@ impl Dom {
     /// An attribute of an element is another one now.
     pub fn attribute_changed(&mut self, id: u32, name: &str, old: Option<&str>) -> Answer<()> {
         match name {
+            "value" if self.is(id, "input") && !self.element(id)?.control.dirty => {
+                self.element_mut(id)?.control.value = None;
+            }
+            "type" | "multiple" | "min" | "max" | "step" if self.is(id, "input") => {
+                let kind = self.input_type(id);
+                let control = &self.element(id)?.control;
+                if name == "multiple" && kind == "email" && old.is_some() != self.has(id, name) {
+                    let raw = control
+                        .value
+                        .as_deref()
+                        .or(self.attribute(id, "value")?)
+                        .unwrap_or_default();
+                    let before = email_value(raw, old.is_some());
+                    self.element_mut(id)?.control.value =
+                        Some(email_value(&before, self.has(id, name)));
+                } else if control.dirty && (name == "type" || kind == "range") {
+                    let value = self.value_of(id)?;
+                    self.element_mut(id)?.control.value = Some(value);
+                }
+            }
             // A new default counts only while the user or the page chose nothing.
             "checked" if self.is_checkable(id) && self.has(id, "checked") => {
                 if self.element(id)?.control.checked.is_none() && self.input_type(id) == "radio" {
@@ -567,8 +587,290 @@ const FORM: &str = "HTMLButtonElement|HTMLFieldSetElement|HTMLInputElement|HTMLO
 const TEXTS: &str = "HTMLInputElement|HTMLTextAreaElement";
 const LABELS: &str = "HTMLButtonElement|HTMLInputElement|HTMLMeterElement|HTMLOutputElement|HTMLProgressElement|HTMLSelectElement|HTMLTextAreaElement";
 
+fn email_value(raw: &str, multiple: bool) -> String {
+    let line = raw.replace(['\r', '\n'], "");
+    if multiple {
+        line.split(',')
+            .map(str::trim_ascii)
+            .collect::<Vec<_>>()
+            .join(",")
+    } else {
+        line.trim_ascii().to_owned()
+    }
+}
+
+fn address_valid(text: &str) -> bool {
+    let Some((local, domain)) = text.split_once('@') else {
+        return false;
+    };
+    !local.is_empty()
+        && local
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b".!#$%&'*+/=?^_`{|}~-".contains(&c))
+        && domain.split('.').all(|label| {
+            (1..=63).contains(&label.len())
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+        })
+}
+
+fn number(text: &str) -> Option<f64> {
+    let value = range_input::parse(Some(text.as_bytes()), false);
+    value.is_finite().then_some(value)
+}
+
+#[derive(Default)]
+struct Validity {
+    missing: bool,
+    mismatch: bool,
+    pattern: bool,
+    constraint: Option<(String, String, bool)>,
+    url: Option<String>,
+    custom: bool,
+    under: bool,
+    over: bool,
+    step: bool,
+}
+
+impl Validity {
+    fn valid(&self) -> bool {
+        !(self.missing
+            || self.mismatch
+            || self.pattern
+            || self.custom
+            || self.under
+            || self.over
+            || self.step)
+    }
+}
+
+impl Dom {
+    fn range(&self, id: u32, operation: &str, text: &str, count: i32) -> f64 {
+        let attributes = ["min", "max", "step", "value"].map(|name| {
+            let value = self.attribute(id, name).ok().flatten();
+            range_input::parse(value.map(str::as_bytes), name == "step")
+        });
+        let code = range_input::CODES
+            .iter()
+            .find(|(name, _)| *name == operation)
+            .expect("range operation")
+            .1;
+        range_input::select(
+            code,
+            attributes,
+            range_input::parse(Some(text.as_bytes()), false),
+            count,
+        )
+    }
+
+    fn eligible(&self, id: u32) -> bool {
+        if self.is_disabled(id) || self.ancestors(id).any(|node| self.is(node, "datalist")) {
+            return false;
+        }
+        if self.is(id, "input") {
+            return match self.input_type(id).as_str() {
+                "hidden" | "reset" | "button" => false,
+                "checkbox" | "radio" | "range" | "color" | "file" | "submit" | "image" => true,
+                _ => !self.has(id, "readonly"),
+            };
+        }
+        self.is(id, "select") || (self.is(id, "textarea") && !self.has(id, "readonly"))
+    }
+
+    fn validity(&self, id: u32) -> Answer<Validity> {
+        let value = self.value_of(id)?;
+        let mut state = Validity {
+            custom: !self.element(id)?.control.error.is_empty(),
+            ..Validity::default()
+        };
+        let kind = if self.is(id, "input") {
+            self.input_type(id)
+        } else {
+            String::new()
+        };
+        let required = self.has(id, "required");
+        state.missing = match kind.as_str() {
+            "radio" => {
+                let group = self.radio_group(id)?;
+                (required || group.iter().any(|other| self.has(*other, "required")))
+                    && !self.is_checked(id)
+                    && !group.iter().any(|other| self.is_checked(*other))
+            }
+            "checkbox" => required && !self.is_checked(id),
+            "hidden" | "range" | "color" | "button" | "submit" | "reset" | "image" => false,
+            _ => required && value.is_empty(),
+        };
+        if value.is_empty() {
+            return Ok(state);
+        }
+        let multiple = kind == "email" && self.has(id, "multiple");
+        let items = || value.split(|c| multiple && c == ',');
+        state.mismatch = match kind.as_str() {
+            "email" => !items().all(address_valid),
+            "url" => {
+                state.url = Some(value.clone());
+                false
+            }
+            _ => false,
+        };
+        if matches!(
+            kind.as_str(),
+            "text" | "search" | "tel" | "url" | "email" | "password"
+        ) && let Some(pattern) = self.attribute(id, "pattern")?
+        {
+            state.constraint = Some((pattern.to_owned(), value.clone(), multiple));
+        }
+        if kind == "number"
+            && let Some(numeric) = number(&value)
+        {
+            let attr = |name| self.attribute(id, name).ok().flatten().and_then(number);
+            state.under = attr("min").is_some_and(|min| numeric < min);
+            state.over = attr("max").is_some_and(|max| numeric > max);
+            if !self
+                .attribute(id, "step")?
+                .is_some_and(|s| s.eq_ignore_ascii_case("any"))
+            {
+                let base = attr("min").or_else(|| attr("value")).unwrap_or_default();
+                let step = attr("step").filter(|s| *s > 0.).unwrap_or(1.);
+                let steps = (numeric - base) / step;
+                state.step = (steps - steps.round()).abs() > f64::EPSILON * steps.abs();
+            }
+        }
+        // Replay uses the same prototype value setter as a script (replay.mts).
+        // Neither document receives a user edit flag for minlength or maxlength.
+        Ok(state)
+    }
+}
+
+// Run host operations only after releasing the document.
+fn validity(id: u32) -> Answer<Validity> {
+    let mut state = dom(|dom| dom.validity(id))?;
+    if let Some(url) = state.url.take() {
+        state.mismatch = super::Address::parse(&url, "").is_err();
+    }
+    if let Some((pattern, value, multiple)) = state.constraint.take() {
+        let host = super::host()?;
+        state.pattern = value
+            .split(|c| multiple && c == ',')
+            .any(|item| !item.is_empty() && !host.matches_pattern(&pattern, item));
+    }
+    Ok(state)
+}
+
+fn validity_object(this: u32, _: &[Value]) -> Answer {
+    dom(|dom| {
+        if let Some(id) = dom.element(this)?.control.validity {
+            return Ok(Value::Object(id));
+        }
+        let id = dom.add(super::Object::Validity(this));
+        dom.element_mut(this)?.control.validity = Some(id);
+        Ok(Value::Object(id))
+    })
+}
+
+fn flag(this: u32, read: fn(&Validity) -> bool) -> Answer {
+    let id = dom(|dom| match dom.object(this) {
+        Some(super::Object::Validity(id)) => Ok(*id),
+        _ => super::illegal(),
+    })?;
+    Ok(read(&validity(id)?).into())
+}
+
+fn check_control(id: u32) -> Answer<bool> {
+    let valid = !dom(|dom| dom.eligible(id)) || validity(id)?.valid();
+    if !valid {
+        events::fire(id, "Event", "invalid", false, true, &[])?;
+    }
+    Ok(valid)
+}
+
+pub(crate) fn validate_form(form: u32) -> Answer<bool> {
+    let controls = dom(|dom| dom.controls(form));
+    let mut valid = true;
+    for id in controls {
+        if dom(|dom| dom.form_of(id) == Some(form)) {
+            valid &= check_control(id)?;
+        }
+    }
+    Ok(valid)
+}
+
+fn step_input(this: u32, args: &[Value], operation: &str) -> Answer {
+    dom(|dom| {
+        if dom.input_type(this) != "range" {
+            return missing("stepping a non-range input");
+        }
+        let count = if matches!(args[0], Value::Undefined) {
+            1
+        } else {
+            args[0].number() as i32
+        };
+        let next = dom.range(this, operation, &dom.value_of(this)?, count);
+        if next.is_infinite() {
+            return Err("InvalidStateError: No allowed value step.".into());
+        }
+        if next.is_finite() {
+            dom.set_value(this, &next.to_string())?;
+        }
+        Ok(Value::Undefined)
+    })
+}
+
+const VALIDATED: &str = "HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement";
+
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
+    Member(VALIDATED, "validity", "", Get, validity_object),
+    Member(VALIDATED, "willValidate", "", Get, |this, _| read(this, Dom::eligible)),
+    Member(VALIDATED, "setCustomValidity", "s", Call, |this, a| dom(|dom| {
+        dom.element_mut(this)?.control.error = a[0].text().to_owned();
+        dom.version += 1;
+        Ok(Value::Undefined)
+    })),
+    Member(VALIDATED, "validationMessage", "", Get, |this, _| {
+        if !dom(|dom| dom.eligible(this)) || validity(this)?.valid() { return Ok("".into()); }
+        let error = dom(|dom| dom.element(this).map(|el| el.control.error.clone()))?;
+        Ok(if error.is_empty() { "Constraints not satisfied".into() } else { error.into() })
+    }),
+    Member(VALIDATED, "checkValidity", "", Call, |this, _| Ok(check_control(this)?.into())),
+    Member(VALIDATED, "reportValidity", "", Call, |this, _| Ok(check_control(this)?.into())),
+    Member("HTMLFormElement", "checkValidity", "", Call, |this, _| Ok(validate_form(this)?.into())),
+    Member("HTMLFormElement", "reportValidity", "", Call, |this, _| Ok(validate_form(this)?.into())),
+    Member("HTMLInputElement", "valueAsNumber", "", Get, |this, _| dom(|dom| {
+        let kind = dom.input_type(this);
+        if matches!(kind.as_str(), "date" | "month" | "week" | "time" | "datetime-local") {
+            return missing(&format!("valueAsNumber for {kind}"));
+        }
+        if !matches!(kind.as_str(), "number" | "range") { return Ok(Value::Number(f64::NAN)); }
+        Ok(Value::Number(number(&dom.value_of(this)?).unwrap_or(f64::NAN)))
+    })),
+    Member("HTMLInputElement", "valueAsNumber", "e", Set, |this, a| dom(|dom| {
+        if a[0].number().is_infinite() { return Err("TypeError: Infinite input value.".into()); }
+        let kind = dom.input_type(this);
+        if matches!(kind.as_str(), "date" | "month" | "week" | "time" | "datetime-local") {
+            return missing(&format!("valueAsNumber for {kind}"));
+        }
+        if !matches!(kind.as_str(), "number" | "range") {
+            return Err("InvalidStateError: This input does not take a number.".into());
+        }
+        done(dom.set_value(this, &a[0].number().to_string()))
+    })),
+    Member("HTMLInputElement", "stepUp", "I", Call, |this, a| step_input(this, a, "STEP_UP")),
+    Member("HTMLInputElement", "stepDown", "I", Call, |this, a| step_input(this, a, "STEP_DOWN")),
+    Member("ValidityState", "valueMissing", "", Get, |this, _| flag(this, |v| v.missing)),
+    Member("ValidityState", "typeMismatch", "", Get, |this, _| flag(this, |v| v.mismatch)),
+    Member("ValidityState", "patternMismatch", "", Get, |this, _| flag(this, |v| v.pattern)),
+    Member("ValidityState", "customError", "", Get, |this, _| flag(this, |v| v.custom)),
+    Member("ValidityState", "rangeUnderflow", "", Get, |this, _| flag(this, |v| v.under)),
+    Member("ValidityState", "rangeOverflow", "", Get, |this, _| flag(this, |v| v.over)),
+    Member("ValidityState", "stepMismatch", "", Get, |this, _| flag(this, |v| v.step)),
+    Member("ValidityState", "valid", "", Get, |this, _| flag(this, |v| v.valid())),
+    Member("ValidityState", "badInput", "", Get, |this, _| flag(this, |_| false)),
+    Member("ValidityState", "tooLong", "", Get, |this, _| flag(this, |_| false)),
+    Member("ValidityState", "tooShort", "", Get, |this, _| flag(this, |_| false)),
     Member("HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement|HTMLOptionElement|HTMLOutputElement", "value", "", Get, |this, _| dom(|dom| Ok(dom.value_of(this)?.into()))),
     Member("HTMLInputElement|HTMLTextAreaElement", "value", "z", Set, |this, a| dom(|dom| done(dom.set_value(this, a[0].text())))),
     Member("HTMLSelectElement|HTMLOptionElement", "value", "s", Set, |this, a| dom(|dom| done(dom.set_value(this, a[0].text())))),
@@ -596,7 +898,7 @@ pub const MEMBERS: &[Member] = &[
     Member("HTMLSelectElement", "length", "", Get, |this, _| read(this, |dom, id| dom.options(id).len())),
     Member("HTMLSelectElement", "length", "u", Set, set_length),
     Member("HTMLSelectElement", "item", "u", Call, |this, a| read(this, |dom, id| dom.options(id).get(a[0].number() as usize).copied())),
-    Member("HTMLSelectElement", "namedItem", "s", Call, |this, a| dom(|dom| { let list = dom.live(this, What::Options); Ok(dom.item_named(list, a[0].text())?.into()) })),
+    Member("HTMLSelectElement", "namedItem", "s", Call, |this, a| dom(|dom| { let list = dom.live(this, What::Options); dom.item_named(list, a[0].text()) })),
     Member("HTMLSelectElement", "add", "oV", Call, add_option),
     Member("HTMLSelectElement", "remove", "I", Call, remove_option),
     Member("HTMLOptionsCollection", "add", "oV", Call, |this, a| add_option(dom(|dom| dom.list_node(this))?, a)),

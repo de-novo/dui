@@ -105,14 +105,15 @@ fn changed_aliases(loaded: &ServedInputs) -> BTreeSet<ServedInput> {
         .collect()
 }
 
-/// Waits while a page computes for long, after a change of what it loaded into `inputs`. True as soon
-/// as the server has another version of what came with that change: the page cannot hear of it.
+/// Waits while a page computes for long, after a change of what it loaded into `inputs`. Gives the
+/// answers of the server as soon as one is another version of what came with that change: the page
+/// cannot hear of it.
 pub(super) fn is_overtaken(
     inner: &Inner,
     screen: &str,
     inputs: &ServedInputs,
     computes: &dyn Fn() -> bool,
-) -> bool {
+) -> Option<ServedInputs> {
     let pictured = inner.lock().map(|state| state.screens.loaded(screen));
     let mut loaded = inputs.clone();
     // The page has older files as well, which may have another version for as long as it is open.
@@ -124,7 +125,8 @@ pub(super) fn is_overtaken(
         loaded,
         is_drawn: false,
     };
-    !page.loaded.is_empty() && has_changed(inner, screen, &page, computes)
+    let is_named = !page.loaded.is_empty();
+    is_named.then(|| newer_answers(inner, screen, &page, computes))?
 }
 
 /// Waits until the server answers `script`, for a while.
@@ -201,6 +203,16 @@ pub(super) fn has_changed(
     page: &Ended,
     is_wanted: &dyn Fn() -> bool,
 ) -> bool {
+    newer_answers(inner, screen, page, is_wanted).is_some()
+}
+
+/// The answers that showed what [`has_changed`] waits for.
+fn newer_answers(
+    inner: &Inner,
+    screen: &str,
+    page: &Ended,
+    is_wanted: &dyn Fn() -> bool,
+) -> Option<ServedInputs> {
     let is_named = !page.loaded.is_empty();
     let mut likely = page.likely.clone();
     let known = inner.lock().map(|state| {
@@ -236,8 +248,8 @@ pub(super) fn has_changed(
             continue;
         }
         let now = ask(&inner.common.origin, wanted, |_, body| digest(&body));
-        if now.is_some_and(|now| reach(&known, &now) != Reach::Same) {
-            return true;
+        if let Some(now) = now.filter(|now| reach(&known, now) != Reach::Same) {
+            return Some(now);
         }
         let next = Instant::now() + page.pause_after(is_whole, started.elapsed(), round.elapsed());
         if is_whole {
@@ -246,7 +258,7 @@ pub(super) fn has_changed(
             likely_at = next;
         }
     }
-    false
+    None
 }
 
 #[cfg(test)]

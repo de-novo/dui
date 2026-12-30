@@ -257,6 +257,7 @@ mod tests {
         *,
     };
     use crate::{served_changes::ServedAnswers, served_inputs::ServedFacts};
+    use dui_ports::Words;
     use serde_json::json;
 
     const BROKEN: &str = "/bad.js does not compile";
@@ -285,7 +286,7 @@ mod tests {
         let mut state = LiveState::new(names, 1);
         state.shown = "shown".to_owned();
         state.page = Openness::Listening;
-        state.server_heard();
+        state.server_heard(Words::New);
         fail(&mut state);
         let now = inputs("/bad.js", None);
         let answers = ServedAnswers::of(now.clone());
@@ -304,7 +305,7 @@ mod tests {
         let loaded = inputs("/slow.js", Some("1"));
         assert!(!is_unchecked(&state, before, &loaded));
         for _ in 0..3 {
-            state.server_heard();
+            state.server_heard(Words::New);
             assert!(
                 is_unchecked(&state, before, &loaded),
                 "it can be a save as well"
@@ -316,11 +317,34 @@ mod tests {
     }
 
     #[test]
+    fn what_the_server_repeats_holds_no_screen_back() {
+        let mut state = LiveState::new(vec!["shown".to_owned()], 1);
+        state.page = Openness::Listening;
+        state.server_heard(Words::New);
+        state.server_spoke();
+        let look = |state: &mut LiveState| {
+            let words = state.turns.asked().expect("a new word");
+            state.turns.look(words, Instant::now());
+        };
+        look(&mut state);
+        let before = state.last_news;
+        for _ in 0..3 {
+            state.server_heard(Words::Repeated);
+            assert!(state.turns.hears_only_repeats());
+            state.server_repeated();
+            assert!(state.turns.are_free(Instant::now()));
+            assert_eq!(state.last_news, before, "it is no save");
+        }
+        state.server_heard(Words::New);
+        look(&mut state);
+    }
+
+    #[test]
     fn a_load_beside_a_save_is_checked_also_while_a_file_is_broken() {
         let mut state = listening_while_a_file_is_broken();
         let before = state.last_news;
         let loaded = inputs("/slow.js", Some("1"));
-        state.server_heard();
+        state.server_heard(Words::New);
         // The page came to something else than the error that was known.
         state.server_spoke();
         let words = state.turns.asked().expect("news");
@@ -338,7 +362,7 @@ mod tests {
     fn what_a_page_heard_before_it_ended_counts_as_a_save() {
         let mut state = listening_while_a_file_is_broken();
         let before = state.last_news;
-        state.server_heard();
+        state.server_heard(Words::New);
         assert!(state.page_ended());
         let loaded = inputs("/slow.js", Some("1"));
         assert!(is_unchecked(&state, before, &loaded));

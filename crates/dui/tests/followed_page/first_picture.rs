@@ -1,6 +1,6 @@
 //! What a card shows while the scripts of its page still wait for a size, and what takes its place.
 
-use super::developer_server::{Card, Server, Viewer, is_current};
+use super::developer_server::{Card, PATIENCE, Server, Viewer, is_current};
 use std::{
     thread,
     time::{Duration, Instant},
@@ -40,8 +40,22 @@ fn waiting(script: &str) -> (Server, Viewer) {
     (server, viewer)
 }
 
-fn has_picture(card: &Card) -> bool {
-    card.picture.is_some()
+/// The first picture, or which load the gate holds instead.
+fn first_picture(server: &Server, viewer: &Viewer) -> Card {
+    let started = Instant::now();
+    loop {
+        let card = viewer.card();
+        if card.picture.is_some() {
+            return card;
+        }
+        let waits = started.elapsed() < PATIENCE;
+        assert!(
+            waits,
+            "no first picture: {card:?}; {}",
+            server.gate_report()
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
 }
 
 /// What the viewer hears of the picture, which decides the words over the card.
@@ -52,7 +66,7 @@ fn is_partial(viewer: &Viewer) -> bool {
 #[test]
 fn the_page_shows_before_its_sizes_are_known_and_the_final_one_takes_its_place() {
     let (server, viewer) = waiting(SCRIPT);
-    let early = viewer.until("the first run shows", has_picture);
+    let early = first_picture(&server, &viewer);
     let shown = viewer.picture(&early);
     assert!(shown.contains("three notes"), "{shown}");
     assert!(!shown.contains("Drawn at"), "{shown}");
@@ -87,7 +101,7 @@ fn the_page_shows_before_its_sizes_are_known_and_the_final_one_takes_its_place()
 #[test]
 fn a_page_whose_next_run_fails_says_why_and_is_not_called_final() {
     let (server, viewer) = waiting(SCRIPT);
-    let early = viewer.until("the first run shows", has_picture);
+    let early = first_picture(&server, &viewer);
     server.give(PART, None);
     server.set_gate(None);
     let failed = viewer.until("the mistake shows", |card| card.condition != "loading");
@@ -107,8 +121,40 @@ fn a_page_whose_next_run_fails_says_why_and_is_not_called_final() {
 #[test]
 fn a_page_that_asks_for_no_size_has_only_its_final_picture() {
     let (server, viewer) = waiting(PLAIN);
-    let first = viewer.until("the page shows", has_picture);
+    let first = first_picture(&server, &viewer);
     assert!(is_current(&first), "{first:?}");
     assert!(!is_partial(&viewer));
     server.set_gate(None);
+}
+
+#[test]
+fn a_page_that_waits_with_only_a_button_in_a_corner_has_no_picture_of_that() {
+    let (server, viewer) = waiting(
+        "new EventSource('/events').onmessage = () => location.reload();
+const { notes } = await import('/part.js');
+const button = document.body.appendChild(document.createElement('button'));
+button.style.cssText = 'position: fixed; right: 12px; bottom: 12px; width: 40px; height: 40px';
+button.title = 'Drawn at ' + button.getBoundingClientRect().width;
+const main = document.querySelector('main');
+fetch('/api/me').then(() => {}, () => { main.textContent = notes; });",
+    );
+    // The run with the size comes to the gate after the moment of an early picture.
+    let started = Instant::now();
+    while server.arrived() < 2 {
+        let waits = started.elapsed() < PATIENCE;
+        assert!(waits, "no second run: {}", server.gate_report());
+        thread::sleep(Duration::from_millis(50));
+    }
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_secs(1) {
+        let card = viewer.card();
+        assert_eq!(card.picture, None, "{card:?}");
+        thread::sleep(Duration::from_millis(50));
+    }
+
+    server.set_gate(None);
+    let last = viewer.until("the screen without a server shows", is_current);
+    let shown = viewer.picture(&last);
+    assert!(shown.contains("three notes"), "{shown}");
+    assert!(shown.contains("Drawn at 40"), "{shown}");
 }

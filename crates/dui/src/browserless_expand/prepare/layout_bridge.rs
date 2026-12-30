@@ -5,7 +5,7 @@ use super::{
         action_replay::{exploring, measures_targets},
         canvas_sizes::attach_canvas_layout_evidence,
         grid_preview::preview_grid_slots,
-        live_snapshots::SnapshotRoutes,
+        live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
         measurement_feedback::feedback_boxes,
         navigation::navigation_destination,
         probe::execute_probe_detailed,
@@ -92,6 +92,8 @@ pub(super) struct LayoutBridge<'a> {
     fonts: FontSession<'a>,
     schedule: MeasurementSchedule,
     replies: LiveReplies,
+    /// Whether the last execution could ask for layouts.
+    has_live_answers: bool,
     given: GivenMeasurements,
     /// The paths that the live replies of the current execution could answer.
     given_paths: BTreeSet<String>,
@@ -110,6 +112,7 @@ pub(super) struct LayoutBridge<'a> {
     kept: Option<KeptAnswers>,
     kept_place: Option<PathBuf>,
     kept_containers: KeptContainers,
+    answered: AnsweredPages,
     /// The layout of the expansion that was published.
     finished: Option<BoxTree>,
     times: StepTimes,
@@ -124,6 +127,8 @@ pub(super) struct KnownGeometry {
     pub(super) given: Option<Value>,
     /// The first of them that the layout does not confirm.
     pub(super) refuted: Option<String>,
+    /// What live layouts answered while the document ran; none when it could not ask for any.
+    pub(super) replies: Option<Arc<LiveReplies>>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -140,6 +145,7 @@ impl<'a> LayoutBridge<'a> {
         let start = context.starting_answers.clone();
         let start = start.filter(|_| recovered.rectangles.is_empty());
         let told = start.as_ref().map(|start| start.measurements());
+        let replies = start.as_ref().and_then(|start| start.take_replies());
         let kept_containers = KeptContainers::read(request, plan);
         let mut schedule = told.map_or_else(
             || MeasurementSchedule::new(recovered),
@@ -163,7 +169,8 @@ impl<'a> LayoutBridge<'a> {
                 .unwrap_or_else(|| request.height.unwrap_or(920.0)),
             fonts: FontSession::executing(request.model_path),
             schedule,
-            replies: LiveReplies::new(),
+            has_live_answers: replies.is_some(),
+            replies: replies.unwrap_or_else(LiveReplies::new),
             given: told.map(GivenMeasurements::of).unwrap_or_default(),
             given_paths: start
                 .as_ref()
@@ -175,6 +182,7 @@ impl<'a> LayoutBridge<'a> {
                 containers: kept_containers.sizes().clone(),
                 given: told.cloned(),
                 refuted: None,
+                replies: None,
             },
             loaded_fonts: BTreeSet::new(),
             fonts_stayed: false,
@@ -183,6 +191,7 @@ impl<'a> LayoutBridge<'a> {
             kept: None,
             kept_place: kept_answers::place(request, plan),
             kept_containers,
+            answered: AnsweredPages::default(),
             start,
             finished: None,
             times: StepTimes::default(),
@@ -198,7 +207,11 @@ impl<'a> LayoutBridge<'a> {
         self
     }
 
-    pub(super) fn into_known(self) -> (KnownGeometry, StepTimes) {
+    pub(super) fn into_known(mut self) -> (KnownGeometry, StepTimes) {
+        // A document that stays open keeps those of the execution before it.
+        if !self.stays_open {
+            self.known.replies = self.has_live_answers.then(|| Arc::new(self.replies));
+        }
         (self.known, self.times)
     }
 
@@ -260,7 +273,9 @@ impl<'a> LayoutBridge<'a> {
     ) -> Result<(), BridgeStop> {
         self.start = None;
         self.schedule = MeasurementSchedule::new(recovered);
+        self.answered = AnsweredPages::default();
         self.replies = LiveReplies::new();
+        self.has_live_answers = false;
         self.given = GivenMeasurements::default();
         self.given_paths.clear();
         self.report = BridgeReport::default();
@@ -350,26 +365,33 @@ impl<'a> LayoutBridge<'a> {
         // A sampling pass needs the pipe only if independent live
         // rectangles can also change the execution sequence.
         let live = !self.schedule.wants_read_time_sample() || self.schedule.has_rectangles();
+        self.has_live_answers = live;
+        self.answered.containers.note(&self.known.containers);
         let mut layout = LiveLayout {
             context: self.context,
             source: self.source,
             routes,
             options: &self.options,
-            fonts: &mut self.fonts,
+            tools: AnswerTools {
+                fonts: &mut self.fonts,
+                pages: &mut self.answered,
+            },
             replies: &mut self.replies,
             compact_retry: self.schedule.compact_retry,
             reply_paths,
         };
         let times = &mut self.times;
         let mut measure = |snapshot: &Value| times.time(Step::Answers, || layout.answer(snapshot));
-        execute_probe_detailed(
+        let result = execute_probe_detailed(
             self.context,
             self.source,
             self.component,
             Some(feedback_path),
             self.input_provenance,
             if live { Some(&mut measure) } else { None },
-        )
+        );
+        self.times.take_in(std::mem::take(&mut self.answered.times));
+        result
     }
 }
 

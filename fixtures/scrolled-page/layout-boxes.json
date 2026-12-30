@@ -1,0 +1,191 @@
+[
+  {
+    "height": 2260.0,
+    "id": "html",
+    "tag": "html",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 400.0,
+    "x": 0.0,
+    "y": -300.0
+  },
+  {
+    "height": 2260.0,
+    "id": "body",
+    "tag": "body",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 400.0,
+    "x": 0.0,
+    "y": -300.0
+  },
+  {
+    "height": 60.0,
+    "id": "head",
+    "tag": "header",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 400.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 500.0,
+    "id": "part",
+    "tag": "section",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 400.0,
+    "x": 0.0,
+    "y": -240.0
+  },
+  {
+    "height": 50.0,
+    "id": "aside",
+    "tag": "div",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 120.0,
+    "x": 0.0,
+    "y": 80.0
+  },
+  {
+    "height": 70.0,
+    "id": "plain",
+    "tag": "div",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 200.0,
+    "x": 0.0,
+    "y": -160.0
+  },
+  {
+    "height": 186.60254037844385,
+    "id": "turned",
+    "tag": "section",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 223.20508075688775,
+    "x": 24.37822173508929,
+    "y": 214.3782217350893
+  },
+  {
+    "height": 42.32050807568879,
+    "id": "in-turned",
+    "tag": "div",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 53.30127018922194,
+    "x": 64.37822173508928,
+    "y": 214.3782217350893
+  },
+  {
+    "height": 300.0,
+    "id": "holder",
+    "tag": "section",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 400.0,
+    "x": 0.0,
+    "y": 360.0
+  },
+  {
+    "height": 30.0,
+    "id": "corner",
+    "tag": "div",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 80.0,
+    "x": 150.0,
+    "y": 400.0
+  },
+  {
+    "height": 90.0,
+    "id": "picture",
+    "tag": "div",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 90.0,
+    "x": 0.0,
+    "y": 360.0
+  },
+  {
+    "height": 400.0,
+    "id": "open",
+    "tag": "section",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 400.0,
+    "x": 0.0,
+    "y": 660.0
+  },
+  {
+    "height": 40.0,
+    "id": "open-inset",
+    "tag": "div",
+    "textLines": [],
+    "unresolved": [
+      "top: fixture"
+    ],
+    "visible": true,
+    "width": 100.0,
+    "x": 0.0,
+    "y": 660.0
+  },
+  {
+    "height": 20.0,
+    "id": "in-open",
+    "tag": "div",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 60.0,
+    "x": 0.0,
+    "y": 660.0
+  },
+  {
+    "height": 900.0,
+    "id": "rest",
+    "tag": "section",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 400.0,
+    "x": 0.0,
+    "y": 1060.0
+  },
+  {
+    "height": 60.0,
+    "id": "badge",
+    "tag": "div",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 60.0,
+    "x": 300.0,
+    "y": 524.0
+  },
+  {
+    "height": 20.0,
+    "id": "in-badge",
+    "tag": "div",
+    "textLines": [],
+    "unresolved": [],
+    "visible": true,
+    "width": 20.0,
+    "x": 300.0,
+    "y": 524.0
+  }
+]

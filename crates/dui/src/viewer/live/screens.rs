@@ -45,6 +45,8 @@ struct Screen {
     /// Its page took something in and is not at rest for long already.
     computes: bool,
     picture: Option<Picture>,
+    /// The picture is of a save before the last one, and `inputs` are of an earlier picture.
+    is_late: bool,
     /// What stands there until the first picture: the same page before its scripts knew all sizes
     /// that they ask for. It is never current, and nothing is compared with it.
     early: Option<Picture>,
@@ -81,6 +83,7 @@ impl Screen {
             silence: None,
             computes: false,
             picture: None,
+            is_late: false,
             early: None,
             inputs: ServedInputs::default(),
             replaced: ServedInputs::new(),
@@ -123,7 +126,10 @@ impl Screen {
     /// The condition when the server gives these `answers`; nothing when they say nothing new.
     fn after(&self, answers: &ServedAnswers) -> Option<Condition> {
         let now = &answers.now;
-        let pictured = self.picture.as_ref().map(|_| reach(&self.inputs, now));
+        let pictured = self.picture.as_ref().map(|_| match self.is_late {
+            true => Reach::Changed,
+            false => reach(&self.inputs, now),
+        });
         if pictured == Some(Reach::Same) {
             return Some(if self.waiting.is_empty() {
                 Condition::Current
@@ -175,16 +181,31 @@ impl Screen {
     /// The viewer asks for a picture by the revision in which it heard of it, and has nothing to
     /// do for one that it shows already.
     fn show(&mut self, model: Arc<[u8]>, times: Value, revision: u64) {
-        let known = self.picture.as_ref();
-        if known.is_none_or(|picture| picture.model != model) {
-            self.picture = Some(Picture {
-                number: revision,
-                model,
-                times,
-            });
-        }
-        self.early = None;
+        self.draw(model, times, revision);
+        self.is_late = false;
         self.condition = Condition::Current;
+    }
+
+    /// Whether that is another picture.
+    fn draw(&mut self, model: Arc<[u8]>, times: Value, revision: u64) -> bool {
+        self.early = None;
+        match &mut self.picture {
+            Some(known) if known.model == model => {
+                // It shows a later save as well.
+                if let Some(updates) = times.get("updates") {
+                    known.times["updates"] = updates.clone();
+                }
+                false
+            }
+            picture => {
+                *picture = Some(Picture {
+                    number: revision,
+                    model,
+                    times,
+                });
+                true
+            }
+        }
     }
 
     fn shown(&self) -> Option<&Picture> {
@@ -298,6 +319,7 @@ impl Screens {
     pub(super) fn kept(&self, name: &str) -> Option<(Arc<dyn Restylable>, bool)> {
         let screen = self.known.get(name)?;
         let is_right = screen.picture.is_some()
+            && !screen.is_late
             && !screen.unconfirmed
             && !matches!(screen.condition, Condition::Failed(_));
         let page = screen.kept.as_ref().filter(|_| is_right)?;
@@ -309,7 +331,7 @@ impl Screens {
     pub(super) fn confirm(&mut self, name: &str, revision: u64) {
         let screen = self.known.get(name);
         if screen.is_some_and(|screen| {
-            screen.condition == Condition::Loading && screen.picture.is_some()
+            screen.condition == Condition::Loading && screen.picture.is_some() && !screen.is_late
         }) {
             self.set_condition(name, Condition::Current, revision);
         }
@@ -439,6 +461,28 @@ impl Screens {
             }
         }
         lost
+    }
+
+    /// Shows a picture of a save that is not the last one any more. It stays an old one, and what
+    /// it was made of counts for nothing.
+    pub(super) fn show_late(
+        &mut self,
+        name: &str,
+        (model, times): (Arc<[u8]>, Value),
+        revision: u64,
+    ) {
+        let Some(screen) = self.known.get_mut(name) else {
+            return;
+        };
+        if screen.draw(model, times, revision) {
+            screen.is_late = true;
+            screen.condition = Condition::Loading;
+            screen.revision = revision;
+            // That page belongs to the picture before.
+            screen.kept = None;
+            screen.swaps = SheetSwaps::default();
+            screen.waiting.clear();
+        }
     }
 
     /// Takes the picture that `name` has with other stylesheets. Without one it loads afresh.

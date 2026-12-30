@@ -13,6 +13,7 @@ use super::{
     routes::{
         RedirectExpectation, screen_matches_route, settled_route_from_execution, url_with_route,
     },
+    served_pictures,
     session_evidence::{attach_session_evidence, confirmed_fixture},
     tree_validation::{
         ExecutedTreeValidation, MOUNT_UNPROVEN, validate_executed_tree,
@@ -210,6 +211,9 @@ pub(super) fn converted_output(
         && let Some(end) = other_end(context, opened_address(&output))
     {
         output["metrics"]["endsAt"] = json!(end);
+    }
+    if context.served {
+        served_pictures::keep(&mut output, &context.artifact_root, &context.base_url);
     }
     match model_of_output(context, model, component, &output, &proven.url) {
         Ok(converted) => Ok((output, converted)),

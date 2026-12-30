@@ -47,9 +47,10 @@ function keywordLengthValue(cell: Cell, value: NonNullable<Cell["value"]>): Json
   if (value.kind === "length") {
     const decoration = DECORATION_LENGTH_PROPERTIES.has(cell.property ?? "");
     const row = cellRow(cell.property ?? "");
-    const own = row
-      ? (row.lengthAmount?.(value.unit) ?? ROOT_FONT_UNIT_EXAMPLES[value.unit])
-      : undefined;
+    const own =
+      row || cell.property === "lineSpacing"
+        ? (row?.lengthAmount?.(value.unit) ?? ROOT_FONT_UNIT_EXAMPLES[value.unit])
+        : undefined;
     return length(
       value.value ??
         own ??

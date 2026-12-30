@@ -1,6 +1,8 @@
 //! `--snapshot-out`: draws the window offscreen into a PNG and reports what it shows.
 
 #[cfg(test)]
+mod emoji_text;
+#[cfg(test)]
 mod link_pictures;
 #[cfg(test)]
 mod replay_tests;
@@ -173,7 +175,7 @@ enum SnapshotFrame {
 
 impl SnapshotFrame {
     fn shown(view: &DuiDesktopView) -> Option<Self> {
-        if view.built_preview_only() {
+        if view.preview_only() {
             Some(Self::Preview)
         } else {
             view.settled_picture()

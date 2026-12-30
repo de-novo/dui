@@ -25,12 +25,15 @@ pub(super) struct Turns {
     taking_in: Option<Instant>,
     /// Whether that can be an echo.
     is_unclear: bool,
+    /// Whether the server had said all of it before.
+    is_repeated: bool,
 }
 
 impl Turns {
     /// The shown page heard something from the server and takes it in from now on. When that can be
     /// an echo, it is known only then what was said.
-    pub(super) fn hear(&mut self, now: Instant, can_be_echo: bool) {
+    pub(super) fn hear(&mut self, now: Instant, can_be_echo: bool, is_repeated: bool) {
+        self.is_repeated = is_repeated && (self.is_repeated || self.taking_in.is_none());
         if can_be_echo {
             self.echo(now);
         } else {
@@ -43,6 +46,11 @@ impl Turns {
     /// Whether the shown page takes in something that can be an echo, and can be news as well.
     pub(super) fn hears_a_possible_echo(&self) -> bool {
         self.taking_in.is_some() && self.is_unclear
+    }
+
+    /// Whether the shown page takes in nothing that the server had not said before.
+    pub(super) fn hears_only_repeats(&self) -> bool {
+        self.taking_in.is_some() && self.is_repeated
     }
 
     /// The server said again what it had said before.
@@ -107,7 +115,7 @@ mod tests {
         let start = Instant::now();
         let mut turns = Turns::default();
         assert!(turns.are_free(start));
-        turns.hear(start, false);
+        turns.hear(start, false, false);
         assert_eq!(turns.asked(), Some(1));
         turns.look(1, start);
         assert_eq!(turns.asked(), None);
@@ -117,6 +125,24 @@ mod tests {
         assert!(!turns.are_free(start), "nobody knows which ones changed");
         turns.look(2, start);
         assert!(turns.are_free(start));
+    }
+
+    #[test]
+    fn a_page_hears_only_repeats_until_the_server_says_something_new() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        let mut hear = |is_repeated| {
+            turns.hear(start, is_repeated, is_repeated);
+            turns.hears_only_repeats()
+        };
+        assert!(hear(true));
+        assert!(hear(true));
+        assert!(!hear(false));
+        assert!(!hear(true), "the page takes the new word in still");
+        turns.rest();
+        assert!(!turns.hears_only_repeats());
+        turns.hear(start, true, true);
+        assert!(turns.hears_only_repeats());
     }
 
     #[test]
@@ -148,7 +174,7 @@ mod tests {
     fn a_shown_page_that_hangs_holds_nobody_back_for_long() {
         let start = Instant::now();
         let mut turns = Turns::default();
-        turns.hear(start, false);
+        turns.hear(start, false, false);
         turns.look(1, start);
         assert!(!turns.are_free(start + PATIENCE / 2));
         assert!(turns.are_free(start + PATIENCE));
@@ -158,7 +184,7 @@ mod tests {
     fn an_echo_asks_for_a_look_later_and_holds_nobody_back() {
         let start = Instant::now();
         let mut turns = Turns::default();
-        turns.hear(start, true);
+        turns.hear(start, true, false);
         turns.rest();
         assert!(turns.are_free(start));
         assert_eq!(turns.due(start + ECHO_WAIT / 2), None);

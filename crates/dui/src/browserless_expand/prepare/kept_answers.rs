@@ -7,7 +7,7 @@
 
 use super::{
     super::{
-        live_snapshots::SnapshotRoutes,
+        live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
         probe::execute_probe_detailed,
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
@@ -25,7 +25,12 @@ use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::BTreeSet, fs, path::PathBuf, sync::Arc};
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::PathBuf,
+    sync::{Arc, Mutex, PoisonError},
+};
 
 mod exploration;
 pub(super) use exploration::{first_candidate_run, targets_are_measured};
@@ -113,6 +118,8 @@ pub(in super::super) struct StartingAnswers {
     kept: KeptAnswers,
     options: ExpandOptions,
     model_path: PathBuf,
+    /// What the live layouts of the last execution answered.
+    replies: Mutex<Option<LiveReplies>>,
 }
 
 impl StartingAnswers {
@@ -125,11 +132,19 @@ impl StartingAnswers {
             kept: cache_file::read(&place(request, plan)?)?,
             options: layout_options(options, &plan.context, plan.color_scheme),
             model_path: request.model_path.to_owned(),
+            replies: Mutex::default(),
         }))
     }
 
     pub(super) fn measurements(&self) -> &Value {
         &self.kept.measurements
+    }
+
+    pub(super) fn take_replies(&self) -> Option<LiveReplies> {
+        self.replies
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
     }
 
     pub(super) fn reply_paths(&self) -> &BTreeSet<String> {
@@ -150,13 +165,17 @@ impl StartingAnswers {
             // No run of the new page has proven another address yet.
             destination: None,
         };
+        let mut replies = LiveReplies::new();
         let mut layout = LiveLayout {
             context,
             source,
             routes: &routes,
             options: &self.options,
-            fonts: &mut FontSession::executing(&self.model_path),
-            replies: &mut LiveReplies::new(),
+            tools: AnswerTools {
+                fonts: &mut FontSession::executing(&self.model_path),
+                pages: &mut AnsweredPages::default(),
+            },
+            replies: &mut replies,
             compact_retry: self.measurements()["compactFeedback"] == true,
             reply_paths: &self.kept.reply_paths,
         };
@@ -168,14 +187,16 @@ impl StartingAnswers {
         let bytes =
             serde_json::to_vec(self.measurements()).map_err(|error| unusable(error.to_string()))?;
         fs::write(&file, bytes).map_err(|error| unusable(error.to_string()))?;
-        execute_probe_detailed(
+        let result = execute_probe_detailed(
             context,
             source,
             component,
             Some(file),
             input_provenance,
             Some(&mut |snapshot: &Value| layout.answer(snapshot)),
-        )
+        );
+        *self.replies.lock().unwrap_or_else(PoisonError::into_inner) = Some(replies);
+        result
     }
 
     /// Whether the page that started with the answers read none that `now`, the boxes of its own
