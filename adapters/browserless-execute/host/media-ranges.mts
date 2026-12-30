@@ -30,7 +30,7 @@ export function installMediaRanges(page: Window & typeof globalThis) {
   const { prototype } = install("TimeRanges", class TimeRanges {});
 
   // A player reads these codes while its module loads. No element has such an error here,
-  // because the worker plays nothing.
+  // because the worker plays nothing. jsdom lacks the member as well.
   const MediaError = install("MediaError", class MediaError {});
   const codes = {
     MEDIA_ERR_ABORTED: 1,
@@ -105,6 +105,10 @@ export function installMediaRanges(page: Window & typeof globalThis) {
   }
 
   members(page.HTMLMediaElement.prototype, {
+    get error() {
+      if (!media.is(this)) throw new Type("Illegal invocation");
+      return null;
+    },
     get buffered() {
       return snapshot(this, "buffered");
     },

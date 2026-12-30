@@ -96,30 +96,39 @@ return [window, frames[0]].map(page => {
     );
 }
 
-/// frigate's players read the codes while their module loads, so its page needs the class.
-#[test]
-fn each_window_has_the_codes_of_a_media_error() {
-    let observed = verified(
+/// What a page reads from the class `MediaError` of the window `page`.
+fn media_error(page: &str) -> Value {
+    verified(&format!(
         r#"
-if (MediaError === frames[0].MediaError) return 'shared constructor';
-return [window, frames[0]].map(page => {
-  const E = page.MediaError;
-  try { new E(); return 'constructed'; }
-  catch (e) { if (e.constructor !== page.TypeError) return 'wrong error'; }
-  return [E, E.prototype].map(owner => Object.keys(owner).map(name => {
-    const { value, writable, configurable } = Object.getOwnPropertyDescriptor(owner, name);
-    return [name, value, writable, configurable];
-  })).concat([document.createElement('video').error]);
-});"#,
-    );
+const page = {page}, E = page.MediaError;
+try {{ new E(); return 'constructed'; }}
+catch (e) {{ if (e.constructor !== page.TypeError) return 'wrong error'; }}
+return [E, E.prototype].map(owner => Object.keys(owner).map(name => {{
+  const {{ value, writable, configurable }} = Object.getOwnPropertyDescriptor(owner, name);
+  return [name, value, writable, configurable];
+}})).concat([page.document.createElement('video').error === null, page === window || E !== MediaError]);"#
+    ))
+}
+
+fn media_error_codes() -> Value {
     let codes = json!([
         ["MEDIA_ERR_ABORTED", 1, false, false],
         ["MEDIA_ERR_NETWORK", 2, false, false],
         ["MEDIA_ERR_DECODE", 3, false, false],
         ["MEDIA_ERR_SRC_NOT_SUPPORTED", 4, false, false]
     ]);
-    let page = json!([codes, codes, null]);
-    assert_eq!(observed, json!([page, page]));
+    json!([codes, codes, true, true])
+}
+
+/// frigate's players read the codes while their module loads, so its page needs the class.
+#[test]
+fn a_page_has_the_codes_of_a_media_error() {
+    assert_eq!(media_error("window"), media_error_codes());
+}
+
+#[test]
+fn a_frame_has_its_own_class_with_the_codes_of_a_media_error() {
+    assert_eq!(media_error("frames[0]"), media_error_codes());
 }
 
 #[test]
