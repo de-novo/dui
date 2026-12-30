@@ -186,14 +186,18 @@ fn a_page_that_breaks_the_report_ends_with_the_reason() {
         state: json!({}),
         ..BrowserlessExecutionJob::default()
     };
-    // The worker reads the attributes of every element for its report.
-    let page = "<!doctype html><body><p id=a><script>
-  Element.prototype.getAttribute = () => { throw new Error('the page took it away'); };
+    // Too deep for the stack of the report on jsdom, and for that of the document in Rust.
+    let page = "<!doctype html><body><script>
+  const root = document.createElement('div');
+  let last = root;
+  for (let i = 0; i < 20000; i++) last = last.appendChild(document.createElement('div'));
+  document.body.append(root);
 </script></body>";
     fs::write(&job.html, page).expect("document");
     let error = BrowserlessRenderer::new()
         .execute_browserless(&job)
-        .expect_err("a report without attributes")
+        .expect_err("a page without a report")
         .to_string();
-    assert!(error.contains("the page took it away"), "{error}");
+    let known = ["RangeError: Maximum call stack", "RuntimeError: "];
+    assert!(known.iter().any(|name| error.contains(name)), "{error}");
 }
