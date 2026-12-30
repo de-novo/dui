@@ -106,6 +106,8 @@ struct Dom {
     history: window::History,
     observers: observers::Agent,
     custom: custom::Registry,
+    /// Whether there was an `<iframe>`.
+    has_frames: bool,
     /// Changes with each write to the tree or to an attribute.
     version: u64,
     /// The lists that stay the same object, by their node and what they hold.

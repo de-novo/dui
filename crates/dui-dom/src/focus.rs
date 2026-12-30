@@ -94,6 +94,7 @@ pub fn set(new: Option<u32>) -> Answer {
 }
 impl Dom {
     /// Notes that a dialog got modal, or that it closed.
+    #[cfg(any(test, target_arch = "wasm32"))]
     pub fn mark_modal(&mut self, dialog: u32, is_modal: bool) {
         if is_modal {
             self.modal = Some(dialog);

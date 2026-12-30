@@ -135,7 +135,7 @@ main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59�
 | 4 | `email`과 `range`의 값과 유효성, 제출 전의 기본 검증 | `email`: astrowind, memos, angular-realworld와 다른 넷. `range`: memos 오디오, frigate | 입력한 뒤의 로그인 폼이 같음; `email_input.rs`와 `range_input.rs`의 주 window 사례 | 350 | 없음 |
 | 5 | `new FormData(form, submitter)`, 그 목록과 `formdata` 이벤트 | 대기 상태가 보이는 React와 Next.js의 폼 액션. Shoelace는 이 이벤트에서 필드 값을 더한다 | 그 패턴의 페이지 하나 | 200 | 4 |
 | 6 | 팝오버: `popovertarget`, 보이기와 숨기기, `:popover-open`, `toggle` | astro-paper, 글의 목차 | 그 클릭이 같음; 거기에 닿는 `popover.rs`의 사례 | 300 | 없음 |
-| 7 | 상자는 있고 문서는 없는 요소로서의 `<iframe>`. 그 window는 이름을 밝히고 거부한다 | astrowind와 memos, 클릭한 뒤의 비디오. dui에는 외부 페이지의 응답이 없다 | 그 클릭이 같음 | 60 | 없음 |
+| 7 | 상자는 있고 문서는 없는 요소로서의 `<iframe>`. 그 window는 이름을 밝히고 거부한다 | memos `/explore`, 비디오를 넣은 메모. dui는 외부 페이지를 불러오지 않는다 | 그 화면이 같음 | 60 | 없음 |
 | 8 | `dui-dom` 안의 옵저버 상태 | frigate의 라이브 페이지(`ResizeObserver`), astrowind(`IntersectionObserver`), frigate 설정(`MutationObserver`) | 옮긴 코드에서 그 화면들이 같음 | 500 | 4절 |
 | 9 | 스크립트가 만든 시트: `new CSSStyleSheet`, `replaceSync`, 문서와 섀도 트리의 `adoptedStyleSheets` | Vuetify와 아래의 패키지. 정지 상태인 앱 열 개의 화면에는 없다 | Vuetify로 만든 페이지 하나가 같음 | 150 | 섀도 트리에는 3 |
 
@@ -197,7 +197,7 @@ main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59�
 
 | 멤버 | 지금 jsdom이 그리지만 사라질 것 | 누가 쓰는가 | 대신하는 것 |
 |---|---|---|---|
-| `<iframe srcdoc>` 또는 같은 서버의 프레임 | 없음. dui는 지금도 프레임에 빈 상자를 그린다 | `srcdoc`을 쓰는 앱은 없다. 패키지에는 속성 목록의 이름으로만 있다 | 상자, 부분 7 |
+| `src`가 같은 앱의 화면이거나 HTML 파일에 `srcdoc`이 그대로 적힌 `<iframe>`의 window | 없음. dui는 앱의 그 화면을 따로 실행해 프레임 안에 그린다([소스 모델](../en/source-model.md#embedded-documents)). 이것은 그대로 유지해야 하며 프레임의 window가 필요 없다. `frame_documents.rs`의 테스트 세 개가 두 문서에서 모두 통과한다. `srcdoc`은 페이지를 실행하기 전까지만 그린다. 실행한 뒤에는 두 문서 모두 빈 상자다 | `srcdoc`을 쓰는 앱은 없다. 패키지에는 속성 목록의 이름으로만 있다 | 같은 그림, 부분 7과 함께 |
 | 프레임의 문서를 읽는 스크립트 | 프레임에서 페이지로 복사한 텍스트. 주위 페이지는 남는다 | 비디오와 슬라이드 라이브러리, 차트를 그림으로 저장하는 기능. React와 포커스 도구는 포커스가 프레임 안에 있을 때만 묻는다 | 문서에 없는 프레임처럼 `contentDocument`와 `contentWindow`가 null이다 |
 | `new Worker` | **워커만 계산하는 내용.** 주위 페이지는 남는다 | frigate(설정 편집기, 파일 7개), memos(2), astro-paper(검색, 1). 패키지 중 mathjax(음성)와 quasar | `error` 이벤트. 각각이 그때 다른 길로 가는지는 확인하지 않았다 |
 | `Blob`으로 만든 워커 | 위와 같음 | maplibre-gl과 hls.js. 둘 다 클릭한 뒤이거나 네트워크 응답이 있을 때다. 지도에는 dui에 없는 WebGL도 필요하므로 지금도 지도는 그려지지 않는다 | 위와 같음 |

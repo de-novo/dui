@@ -183,3 +183,69 @@ document.body.appendChild(main);";
         assert_eq!(model["screens"][0]["shownState"], Value::Null);
     }
 }
+
+/// A page that shows `piece` and draws the rest when its first request has ended.
+fn page_beside(piece: &str) -> String {
+    late_start(&format!(
+        "const shell = document.body.appendChild(document.createElement('main'));
+shell.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const piece = shell.appendChild(document.createElement('div'));
+piece.style.cssText = 'position: fixed; background: #336699; {piece}';"
+    ))
+}
+
+/// The card of [`page_beside`].
+fn card_beside(piece: &str) -> (Value, Value) {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(root, &page_beside(piece));
+    add_screen(root);
+    card(root)
+}
+
+#[test]
+fn a_button_in_a_corner_does_not_hide_that_the_page_waits() {
+    let (execution, model) = card_beside("right: 12px; bottom: 12px; width: 40px; height: 40px");
+    let shown = &model["screens"][0]["shownState"];
+    assert_eq!(shown["name"], "default@error", "{execution}");
+    assert_eq!(
+        shown["reason"],
+        "it draws only pieces at the edge of the window while it waits for GET /api/me"
+    );
+    assert!(model.to_string().contains("Offline"));
+}
+
+/// The shapes of an icon have the coordinates of its `viewBox`.
+#[test]
+fn an_icon_in_a_corner_is_no_page() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let place = "right: 12px; bottom: 12px; width: 40px; height: 40px";
+    let page = page_beside(place).replace(
+        "piece.style.cssText",
+        "piece.innerHTML = '<svg width=\"40\" height=\"40\" viewBox=\"-5000 -5000 10000 10000\"><g><rect x=\"-5000\" y=\"-5000\" width=\"10000\" height=\"10000\"/></g></svg>';
+piece.style.cssText",
+    );
+    write_fixture(root, &page);
+    add_screen(root);
+    let (execution, model) = card(root);
+    let shown = &model["screens"][0]["shownState"];
+    assert_eq!(shown["name"], "default@error", "{execution}");
+}
+
+#[test]
+fn a_loading_sign_and_a_layer_over_the_window_keep_their_picture() {
+    for piece in [
+        "left: 50%; top: 50%; width: 40px; height: 40px; transform: translate(-50%, -50%)",
+        "inset: 0",
+    ] {
+        let (execution, model) = card_beside(piece);
+        assert_eq!(model["screens"][0]["shownState"], Value::Null, "{piece}");
+        assert_eq!(
+            execution["evidence"]["drawsEdgePieces"],
+            Value::Null,
+            "{piece}"
+        );
+        assert!(!model.to_string().contains("Offline"), "{piece}");
+    }
+}

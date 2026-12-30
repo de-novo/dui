@@ -135,7 +135,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | 4 | `email` 和 `range` 的值与有效性，提交前的原生验证 | `email`：astrowind、memos、angular-realworld 和另外四个。`range`：memos 音频、frigate | 输入后的登录表单相同；`email_input.rs` 和 `range_input.rs` 的主 window 用例 | 350 | 无 |
 | 5 | `new FormData(form, submitter)`、其列表和 `formdata` 事件 | React 和 Next.js 的表单操作，其等待状态可见。Shoelace 在该事件中加入字段的值 | 该模式的一个页面 | 200 | 4 |
 | 6 | 弹出层：`popovertarget`、显示与隐藏、`:popover-open`、`toggle` | astro-paper，文章的目录 | 对它的点击相同；它用到的 `popover.rs` 用例 | 300 | 无 |
-| 7 | `<iframe>` 作为有盒子而无文档的元素。按名称拒绝其 window | astrowind 和 memos，点击后的视频。dui 没有外部页面的应答 | 该点击相同 | 60 | 无 |
+| 7 | `<iframe>` 作为有盒子而无文档的元素。按名称拒绝其 window | memos `/explore`，嵌入视频的备忘录。dui 不加载外部页面 | 该屏幕相同 | 60 | 无 |
 | 8 | `dui-dom` 中的观察器状态 | frigate 的实时页面（`ResizeObserver`）、astrowind（`IntersectionObserver`）、frigate 设置（`MutationObserver`） | 这些界面在移动后的代码上相同 | 500 | 第 4 节 |
 | 9 | 脚本创建的样式表：`new CSSStyleSheet`、`replaceSync`、文档和影子树的 `adoptedStyleSheets` | Vuetify 和下面的包。十个应用的静止界面中没有 | 一个用 Vuetify 制作的页面相同 | 150 | 影子树需要 3 |
 
@@ -197,7 +197,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 
 | 成员 | jsdom 目前绘制而将会消失的内容 | 谁在使用 | 代替它的内容 |
 |---|---|---|---|
-| `<iframe srcdoc>`，或来自同一服务器的框架 | 无。dui 目前也为框架绘制空盒子 | 没有应用写 `srcdoc`。在包中它只是属性列表里的名称 | 盒子，第 7 部分 |
+| `src` 是同一应用的屏幕，或在 HTML 文件中直接写有 `srcdoc` 的 `<iframe>` 的 window | 无。dui 单独运行该应用屏幕，并把它绘制在框架中（[源模型](../en/source-model.md#embedded-documents)）。这必须保持，且不需要框架的 window：`frame_documents.rs` 的三个测试在两种文档上都通过。`srcdoc` 只在页面尚未运行时绘制。运行之后，两种文档上都是空盒子 | 没有应用写 `srcdoc`。在包中它只是属性列表里的名称 | 相同的画面，随第 7 部分 |
 | 读取框架文档的脚本 | 从框架复制到页面的文本。周围页面保留 | 视频和幻灯片库，将图表保存为图片。React 和焦点辅助工具只在焦点位于框架内时询问 | `contentDocument` 和 `contentWindow` 都为 null，如同不在文档中的框架 |
 | `new Worker` | **只有 worker 计算的内容。** 周围页面保留 | frigate（配置编辑器，7 个文件）、memos（2）、astro-paper（搜索，1）。包中有 mathjax（语音）和 quasar | `error` 事件。它们各自是否会走另一条路尚未检查 |
 | 由 `Blob` 创建的 worker | 同上 | maplibre-gl 和 hls.js，两者都在点击之后或有网络应答时。地图还需要 dui 没有的 WebGL，因此目前也不绘制地图 | 同上 |
