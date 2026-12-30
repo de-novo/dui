@@ -22,7 +22,9 @@ use dui_core::{
     source_model::{Edge, Screen, SourceModel},
 };
 use dui_render_gpui::viewer::{links::ModelLinks, unproven_size::unproven_sizes};
-use dui_render_gpui::{Card, RenderEnv, card_env, screen_model_owned};
+use dui_render_gpui::{
+    Card, RenderEnv, RenderReport, Unfinished, UnfinishedReport, card_env, screen_model_owned,
+};
 use gpui_kit::WindowTextSystem;
 use serde::Deserialize as _;
 use serde_json::Value;
@@ -393,6 +395,15 @@ pub enum CardModel {
     Unrenderable(Unpainted),
 }
 
+/// What a card waits for that has no picture yet.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Waiting {
+    /// The saved models of its run are being read.
+    ForModel,
+    /// It is drawn when it is its turn.
+    ForTurn,
+}
+
 /// Why a screen has no card. It is shown in the viewer's language and reported in English.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Unpainted {
@@ -497,55 +508,131 @@ pub fn choose_screen(
     Ok(chosen(model, screen, ModelOrigin::Source, notes))
 }
 
-/// Draw the card for one screen of a run at one viewport, with the text system and the device
-/// pixels in a CSS pixel of its window.
+/// The model of one screen, read and ready to be laid out. Reading it can take long, so it can
+/// come from another thread.
+pub struct ReadScreen {
+    chosen: ChosenScreen,
+    model: Value,
+    /// The name of the state that the picture shows.
+    state: String,
+    dir: Option<PathBuf>,
+}
+
+/// Reads the model of one screen of a run.
+pub fn read_screen(
+    run_model: &RunModel,
+    screen_id: &str,
+    path: &str,
+) -> Result<ReadScreen, Unpainted> {
+    let chosen = choose_screen(run_model, screen_id, path)?;
+    let Some(model) = chosen.document.screen_model(&chosen.component) else {
+        return Err(Unpainted::NoComponent(chosen.origin, chosen.component));
+    };
+    let state = chosen.screen.shown_state.clone();
+    Ok(ReadScreen {
+        chosen,
+        model,
+        state: state.unwrap_or_else(|| run_model.default_state()),
+        dir: run_model.dir.clone(),
+    })
+}
+
+/// A card that is being drawn, in steps that a window can take between its frames.
+pub struct BegunCard {
+    chosen: ChosenScreen,
+    state: String,
+    incomplete: Vec<String>,
+    made_up_address: Option<String>,
+    step: Step,
+}
+
+enum Step {
+    LayOut(Unfinished, Rc<Value>),
+    Report(Rc<Card>, UnfinishedReport),
+}
+
+impl BegunCard {
+    /// Begins the card of a screen at one viewport, with the text system and the device pixels
+    /// in a CSS pixel of its window.
+    pub fn new(
+        read: ReadScreen,
+        (width, height): (u32, u32),
+        device_scale: f32,
+        text: Rc<WindowTextSystem>,
+    ) -> Self {
+        let model = Rc::new(read.model);
+        let env = RenderEnv {
+            device_scale,
+            ..card_env(&model, width as f32, height as f32, read.dir)
+        };
+        let incomplete = unproven_sizes(&model, &read.chosen.screen.id).into_iter();
+        Self {
+            incomplete: incomplete.map(str::to_owned).collect(),
+            chosen: read.chosen,
+            state: read.state,
+            made_up_address: made_up_address(&model),
+            step: Step::LayOut(Unfinished::new(model.clone(), env, None, text), model),
+        }
+    }
+
+    /// Goes on until the card is drawn or, after a step, it is `late`. The card is the same one,
+    /// however often this rested.
+    pub fn go_on(&mut self, mut late: impl FnMut() -> bool) -> Option<CardModel> {
+        loop {
+            match &mut self.step {
+                Step::LayOut(layout, model) => {
+                    let card = match layout.go_on(&mut late)? {
+                        Ok(card) => Rc::new(card),
+                        Err(reason) => {
+                            return Some(CardModel::Unrenderable(Unpainted::LayoutFailed(reason)));
+                        }
+                    };
+                    let model = Rc::unwrap_or_clone(std::mem::take(model));
+                    self.step = Step::Report(card.clone(), UnfinishedReport::new(card, model));
+                }
+                Step::Report(card, report) => {
+                    let report = report.go_on(&mut late)?;
+                    let card = card.clone();
+                    return Some(CardModel::Painted(Rc::new(self.painted(card, &report))));
+                }
+            }
+        }
+    }
+
+    fn painted(&self, card: Rc<Card>, report: &RenderReport) -> PaintedCard {
+        let issues = report.unresolved.iter().chain(&report.unrenderable);
+        let issues = issues.map(|issue| format!("{}: {}", issue.property, issue.reason));
+        PaintedCard {
+            card,
+            origin: self.chosen.origin,
+            links: self.chosen.document.links.clone(),
+            screen: self.chosen.screen.id.clone(),
+            state: self.state.clone(),
+            unverified: self.chosen.notes.iter().cloned().chain(issues).collect(),
+            incomplete: self.incomplete.clone(),
+            made_up_address: self.made_up_address.clone(),
+        }
+    }
+}
+
+/// Draws the card for one screen of a run at once. See [`BegunCard`].
 pub fn card_for_screen(
     run_model: &RunModel,
     screen_id: &str,
     path: &str,
-    (width, height): (u32, u32),
+    viewport: (u32, u32),
     device_scale: f32,
     text: Rc<WindowTextSystem>,
 ) -> CardModel {
-    let chosen = match choose_screen(run_model, screen_id, path) {
-        Ok(chosen) => chosen,
+    let read = match read_screen(run_model, screen_id, path) {
+        Ok(read) => read,
         Err(reason) => return CardModel::Unrenderable(reason),
     };
-    let Some(model) = chosen.document.screen_model(&chosen.component) else {
-        return CardModel::Unrenderable(Unpainted::NoComponent(chosen.origin, chosen.component));
-    };
-    let env = RenderEnv {
-        device_scale,
-        ..card_env(&model, width as f32, height as f32, run_model.dir.clone())
-    };
-    match Card::lay_out(&model, &env, None, text) {
-        Ok(card) => {
-            let report = card.report(&model);
-            let incomplete = unproven_sizes(&model, &chosen.screen.id);
-            let incomplete = incomplete.into_iter().map(str::to_owned).collect();
-            let unverified = chosen
-                .notes
-                .into_iter()
-                .chain(
-                    report
-                        .unresolved
-                        .iter()
-                        .chain(&report.unrenderable)
-                        .map(|issue| format!("{}: {}", issue.property, issue.reason)),
-                )
-                .collect();
-            CardModel::Painted(Rc::new(PaintedCard {
-                card: Rc::new(card),
-                origin: chosen.origin,
-                links: chosen.document.links.clone(),
-                screen: chosen.screen.id,
-                state: (chosen.screen.shown_state).unwrap_or_else(|| run_model.default_state()),
-                unverified,
-                incomplete,
-                made_up_address: made_up_address(&model),
-            }))
+    let mut card = BegunCard::new(read, viewport, device_scale, text);
+    loop {
+        if let Some(card) = card.go_on(|| false) {
+            return card;
         }
-        Err(reason) => CardModel::Unrenderable(Unpainted::LayoutFailed(reason)),
     }
 }
 

@@ -662,3 +662,51 @@ fn a_share_of_a_flex_item_does_not_change_the_item() {
         }
     }
 }
+
+/// `height: 100%` from the page through a growing flex item and a row of a grid down to a box
+/// that fills its container: each step has a definite height, so the last one has it too.
+#[test]
+fn a_full_height_goes_from_the_page_through_flex_and_grid() {
+    use sm::StyleProperty as P;
+    let full = || declaration(P::Height, length(100.0, sm::LengthUnit::Percent));
+    let zero = |property| declaration(property, px(0.0));
+    let word = |property, value| declaration(property, keyword(value));
+    let fill = [P::Top, P::Right, P::Bottom, P::Left].map(zero);
+    let fill = [vec![word(P::Position, "absolute")], fill.to_vec()].concat();
+    let cell = block(
+        "cell",
+        vec![full(), word(P::Position, "relative")],
+        vec![block("fill", fill, vec![])],
+    );
+    let rows = sm::StyleValue::Tracks {
+        tracks: vec![
+            sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
+            sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto),
+        ],
+    };
+    let grid = vec![
+        word(P::Display, "grid"),
+        full(),
+        declaration(P::GridTemplateRows, rows),
+    ];
+    let foot = block("foot", vec![declaration(P::Height, px(10.0))], vec![]);
+    let grow = vec![
+        declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+        zero(P::FlexBasis),
+        zero(P::MinHeight),
+    ];
+    let inner = block(
+        "inner",
+        vec![full()],
+        vec![block("grid", grid, vec![cell, foot])],
+    );
+    let page = vec![
+        word(P::Display, "flex"),
+        word(P::Direction, "column"),
+        full(),
+    ];
+    let tree = laid_out(block("page", page, vec![block("item", grow, vec![inner])]));
+    let heights = ["page", "item", "inner", "grid", "cell", "fill"];
+    let heights = heights.map(|id| box_by_id(&tree, id).height);
+    assert_eq!(heights, [500.0, 500.0, 500.0, 500.0, 490.0, 490.0]);
+}

@@ -141,6 +141,39 @@ fn more_layouts_than_an_update_may_have_leave_the_rest_unknown() {
     assert!(shown.contains("layout-read"), "{shown}");
 }
 
+/// The limit of layouts leaves the new element without an answer. A fresh page reads the script of
+/// the server again, and the gate keeps it from that until the card was looked at.
+#[test]
+fn what_a_page_draws_without_an_answer_takes_no_place_of_a_complete_picture() {
+    let (server, viewer) = opened("", SCRIPT);
+    let card = viewer.until("the page opens", is_current);
+    server.wait_for_the_open_page();
+    // The page that stays open is opened after the card is current. On a slow machine that takes
+    // longer than the wait, and at the gate it would never listen. One that takes in a word is past
+    // that.
+    server.update("/listens.js?1", "");
+    server.set_gate(Some("/main.js"));
+    server.update(
+        "/update.js?1",
+        "const box = document.querySelector('main div');
+         for (let width = 101; width <= 160; width += 1) {
+           box.style.width = `${width}px`;
+           box.getBoundingClientRect();
+         }
+         const late = document.createElement('div');
+         late.style.cssText = 'width:90px;height:30px';
+         document.querySelector('main').append(late);
+         late.textContent = `Late ${late.getBoundingClientRect().width}`;",
+    );
+    let shown = viewer.until("a fresh page is opened", |card| card.condition == "loading");
+    assert_eq!(shown.picture, card.picture);
+    server.set_gate(None);
+    // It comes to the same picture, which can keep its number.
+    let shown = viewer.picture(&viewer.until("the fresh page shows", is_current));
+    assert!(shown.contains("Measured 160x24 after 0 updates"), "{shown}");
+    assert!(!shown.contains("Late"), "{shown}");
+}
+
 /// The open page cannot hear of the second save while it waits for the layouts of the first one.
 /// Their limits end that wait, and each message has its own.
 #[test]
