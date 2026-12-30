@@ -1626,6 +1626,7 @@ version = "0.0.1"
 dependencies = [
  "dui-core",
  "dui-loopback",
+ "dui-remote-cache",
  "dui-render-gpui",
  "futures-channel",
  "gpui-kit",
@@ -1656,6 +1657,15 @@ dependencies = [
 [[package]]
 name = "dui-loopback"
 version = "0.0.1"
+
+[[package]]
+name = "dui-remote-cache"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "sha2 0.10.9",
+ "url",
+]
 
 [[package]]
 name = "dui-render-gpui"
@@ -7783,14 +7793,13 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
 name = "url"
-version = "2.5.9"
+version = "2.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+checksum = "32f8b686cadd1473f4bd0117a5d28d36b1ade384ea9b5069a1c40aefed7fda60"
 dependencies = [
  "form_urlencoded",
  "idna",
  "percent-encoding",
- "serde",
 ]
 
 [[package]]
