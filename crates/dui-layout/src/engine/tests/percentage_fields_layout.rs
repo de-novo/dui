@@ -218,3 +218,124 @@ fn a_definite_block_inside_a_shrunk_box_is_enough() {
         assert!(node.unresolved.is_empty(), "{shrunk:?}: {node:?}");
     }
 }
+
+/// The widths of a `select` and of the block around it, in a page 500 px wide.
+fn select_widths(around: Styles, sizes: Styles) -> [f64; 2] {
+    let option = |id: &str, label: &str| {
+        let words = text(&format!("{id}-text"), label);
+        sm::Node::Element(styled(id, "option", Vec::new(), vec![words]))
+    };
+    let mut styles = vec![
+        (P::Display, keyword("inline-block")),
+        (P::BoxSizing, keyword("border-box")),
+        (P::Height, px(32.0)),
+        (P::PaddingStart, px(10.0)),
+        (P::PaddingEnd, px(32.0)),
+    ];
+    styles.extend(sizes);
+    let options = vec![option("one", "Profile"), option("two", "Notifications")];
+    let select = sm::Node::Element(styled("select", "select", styles, options));
+    let tree = laid_out(boxed("block", around, vec![select]));
+    ["block", "select"].map(|id| box_by_id(&tree, id).width)
+}
+
+/// CSS Sizing 3 §5.2.1: the percentage counts as `auto` in the width of the box around the
+/// `select`. Chrome 159 gives each of these boxes the width that it has without the percentage.
+#[test]
+fn a_select_that_fills_its_box_does_not_widen_it() {
+    for around in [
+        vec![(P::Width, keyword("fit"))],
+        vec![(P::Float, keyword("left"))],
+        vec![(P::Display, keyword("inline-block"))],
+        vec![(P::Position, keyword("absolute"))],
+    ] {
+        let own = select_widths(around.clone(), Vec::new());
+        assert!(own[0] > 42.0 && own[0] < 500.0, "{around:?}: {own:?}");
+        let filled = select_widths(around.clone(), vec![(P::Width, percent(100.0))]);
+        assert_eq!(filled, own, "{around:?}");
+    }
+}
+
+/// Chrome 159: a given width is filled, and `max-width: 100%` only makes a `select` smaller.
+#[test]
+fn a_select_fills_a_given_width_and_keeps_its_own_below_a_limit() {
+    let full = || vec![(P::Width, percent(100.0))];
+    let limited = || vec![(P::MaxWidth, percent(100.0))];
+    let fit = || vec![(P::Width, keyword("fit"))];
+    assert_eq!(
+        select_widths(vec![(P::Width, px(300.0))], full()),
+        [300.0; 2]
+    );
+    assert_eq!(
+        select_widths(vec![(P::Width, percent(50.0))], full()),
+        [250.0; 2]
+    );
+    assert_eq!(select_widths(Vec::new(), full()), [500.0; 2]);
+    let own = select_widths(fit(), Vec::new());
+    assert_eq!(select_widths(fit(), limited()), own);
+    assert_eq!(
+        select_widths(vec![(P::Width, px(300.0))], limited()),
+        [300.0, own[1]]
+    );
+    assert_eq!(
+        select_widths(vec![(P::Width, px(60.0))], limited()),
+        [60.0; 2]
+    );
+}
+
+/// Knows the character widths of a text field, as the measurer of the viewer does.
+struct WithFields;
+
+impl TextMeasurer for WithFields {
+    fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
+        BrowserRoundedMetricsMeasurer.measure(text, style, width)
+    }
+
+    fn field_character_widths(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        Some((style.font.size * 0.5, style.font.size))
+    }
+}
+
+/// Chrome 159: each of these blocks is as wide as the image, 80 px, or as the field is without
+/// the percentage.
+#[test]
+fn an_image_and_a_field_of_known_width_do_not_widen_the_block_they_fill() {
+    let widths = |around: &Styles, tag: &str, width: Option<sm::StyleValue>| {
+        let mut styles = vec![
+            (P::Display, keyword("inline-block")),
+            (P::BoxSizing, keyword("border-box")),
+        ];
+        styles.extend(width.map(|width| (P::Width, width)));
+        if tag == "input" {
+            // This measurer does not know the height of a line.
+            styles.push((P::Height, px(32.0)));
+        }
+        let mut inner = styled("inner", tag, styles, Vec::new());
+        if tag == "img" {
+            for (name, side) in [("intrinsicWidth", 80.0), ("intrinsicHeight", 40.0)] {
+                let value = sm::Expr::Literal { value: side.into() };
+                inner.props.insert(name.to_owned(), value);
+            }
+        } else {
+            string_prop(&mut inner, "type", "text");
+        }
+        let block = boxed("block", around.clone(), vec![sm::Node::Element(inner)]);
+        let tree =
+            layout_test_tree_with_measurer(element("root", "div", vec![block]), &mut WithFields);
+        ["block", "inner"].map(|id| box_by_id(&tree, id).width)
+    };
+    for around in [
+        vec![(P::Width, keyword("fit"))],
+        vec![(P::Float, keyword("left"))],
+        vec![(P::Display, keyword("inline-block"))],
+        vec![(P::Position, keyword("absolute"))],
+    ] {
+        let filled = widths(&around, "img", Some(percent(100.0)));
+        assert_eq!(filled, [80.0; 2], "{around:?}");
+        let own = widths(&around, "input", None);
+        // 20 average characters of 8 px, and 8 px more for the widest one.
+        assert_eq!(own, [168.0; 2], "{around:?}");
+        let filled = widths(&around, "input", Some(percent(100.0)));
+        assert_eq!(filled, own, "{around:?}");
+    }
+}
