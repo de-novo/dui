@@ -146,7 +146,9 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
 
   const rust = new WebAssembly.Instance(new WebAssembly.Module(wasm), {
     host: {
-      call(fn: number, self: number, count: number) {
+      call(fn: number, handle: number, count: number) {
+        // An import gets its numbers with a sign.
+        const self = handle >>> 0;
         const values = Array.from({ length: count }, (_, slot) => read(slot));
         const target = heldAt(fn) as Realm;
         guarded(() => {
