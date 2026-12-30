@@ -41,6 +41,34 @@ fn executed_image_requires_matching_served_bytes_and_dependency() {
 }
 
 #[test]
+fn an_executed_image_has_the_type_of_its_bytes_not_of_its_name() {
+    let png = png(270, 270);
+    let svg = b"<svg xmlns='http://www.w3.org/2000/svg'/>".to_vec();
+    for (name, bytes, shown) in [
+        ("avatar.jpg", &png, Some("png")),
+        ("avatar.png", &png, Some("png")),
+        ("text.jpg", &b"not an image".to_vec(), None),
+        // A browser takes a vector image only by its name.
+        ("vector.jpg", &svg, None),
+        ("raster.svg", &png, None),
+    ] {
+        let site = tempfile::tempdir().expect("site");
+        let output = tempfile::tempdir().expect("output");
+        let mut images = super::ExecutedImages::new(&output.path().join("expanded.json"));
+        let file = site.path().join(name);
+        std::fs::write(&file, bytes).expect("image");
+        let path = file.canonicalize().expect("canonical");
+        let digest = format!("{:x}", sha2::Sha256::digest(bytes));
+        let files = [(path.to_string_lossy().into_owned(), digest.clone())].into();
+        assert_eq!(
+            images.copy_loaded(site.path(), &format!("/{name}"), &files),
+            shown.map(|extension| format!("asset-{digest}.{extension}")),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn executed_css_images_are_read_from_the_served_output() {
     // `.icon::before { content: url(dot.png) }` and `list-style-image: url(dot.png)` on
     // an executed page: the runtime loads no CSS image, so the bytes come from the
