@@ -66,6 +66,8 @@ function propertyContrast(
     return length(30);
   if (property === "display")
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
+  if (property === "listStylePosition" && test.kind === "keyword" && test.value === "inherit")
+    return keyword("outside");
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "wordBreak" && test.kind === "token") return keyword("normal");
@@ -86,6 +88,8 @@ function propertyContrast(
   if (test.kind === "token") return differentValue(property, test.resolved, accepted);
   if (property === "gridColumnMinimum")
     return test.kind === "keyword" ? length(70) : keyword("single");
+  // The letters of the test font change little below this size.
+  if (property === "fontOpticalSize" && test.kind === "length") return length(400);
   if (test.kind === "length") return length(Number(test.value) + 13, test.unit);
   return undefined;
 }

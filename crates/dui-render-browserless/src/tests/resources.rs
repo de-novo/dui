@@ -34,6 +34,7 @@ catch { document.body.dataset.external = 'blocked' }
     let job = BrowserlessExecutionJob {
         served: false,
         served_address: None,
+        time_zone: dui_ports::TimeZone::Utc,
         artifact_root: build.clone(),
         html,
         module: None,
@@ -98,6 +99,7 @@ document.head.appendChild(link);
     let job = BrowserlessExecutionJob {
         served: false,
         served_address: None,
+        time_zone: dui_ports::TimeZone::Utc,
         artifact_root: build.clone(),
         html,
         module: None,

@@ -337,6 +337,11 @@ pub fn compare(
             "oracle": dom["rect"],
             "alignmentConfidence": js::number(pair.confidence)
         });
+        if let Some(fonts) = actual.map(|own| &own["machineFonts"])
+            && !fonts.is_null()
+        {
+            row["machineFonts"] = fonts.clone();
+        }
         if let Some(reason) = unverified {
             row["unverified"] = reason.reason.into();
         } else if reference.is_legacy()

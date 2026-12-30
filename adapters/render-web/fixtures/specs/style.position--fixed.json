@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; position: relative; background-color: #eeeeee\"><div style=\"width: 1px; height: 30px\"></div><div style=\"width: 40px; height: 30px; background-color: #0000ff; position: relative; position: static; position: fixed\">Ag</div><div style=\"width: 40px; height: 30px; background-color: #ff0000; position: absolute; top: 15px; left: 20px\"></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; position: relative; background-color: #eeeeee\"><div style=\"width: 1px; height: 30px\"></div><div style=\"width: 40px; height: 30px; background-color: #0000ff; position: relative; position: static\">Ag</div><div style=\"width: 40px; height: 30px; background-color: #ff0000; position: absolute; top: 15px; left: 20px\"></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 10%; height: 24px; background-color: #0000cc; position: static; position: fixed\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 10%; height: 24px; background-color: #0000cc; position: static\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -47,6 +47,21 @@
             "height": 120
           },
           "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     },
@@ -74,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; position: relative; background-color: #eeeeee\"><div style=\"width: 1px; height: 30px\"></div><div style=\"width: 40px; height: 30px; background-color: #0000ff; position: relative; position: static; position: fixed\">Ag</div><div style=\"width: 40px; height: 30px; background-color: #ff0000; position: absolute; top: 15px; left: 20px\"></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; position: relative; background-color: #eeeeee\"><div style=\"width: 1px; height: 30px\"></div><div style=\"width: 40px; height: 30px; background-color: #0000ff; position: relative; position: static\">Ag</div><div style=\"width: 40px; height: 30px; background-color: #ff0000; position: absolute; top: 15px; left: 20px\"></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 10%; height: 24px; background-color: #0000cc; position: static; position: fixed\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 10%; height: 24px; background-color: #0000cc; position: static\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -93,6 +108,21 @@
             "height": 120
           },
           "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     }
