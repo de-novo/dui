@@ -142,7 +142,7 @@ impl Builder<'_> {
         if self.undisplayed && only_text {
             return (Vec::new(), Vec::new());
         }
-        inline_content_for(nodes, style, self.env, self.measurer)
+        inline_content_for(nodes, style, self.env, self.measurer, self.known)
     }
 
     pub(super) fn build_inline_leaf(&mut self, mut boxed: ElementBox<'_>, inline: bool) -> NodeId {
