@@ -365,7 +365,7 @@ fn old_create(_: u32, a: &[Value]) -> Answer {
     };
     Ok(Value::Object(dom(|dom| dom.add(Object::Event(event)))))
 }
-fn initialize(this: u32, a: &[Value], field: Option<&str>) -> Answer {
+fn initialize(this: u32, a: &[Value], own: &str, fields: &[&str]) -> Answer {
     dom(|dom| {
         let event = dom.event_mut(this)?;
         if event.dispatched {
@@ -379,8 +379,13 @@ fn initialize(this: u32, a: &[Value], field: Option<&str>) -> Answer {
             time: event.time,
             ..Event::default()
         };
-        if let Some(at) = field.and_then(|name| position(event.interface, name)) {
-            event.fields.insert(at, a[3].clone());
+        // One that was not given keeps its first value.
+        for (name, value) in fields.iter().zip(&a[3..]) {
+            if let Some(at) = position(own, name)
+                && *value != Value::Undefined
+            {
+                event.fields.insert(at, value.clone());
+            }
         }
         Ok(Value::Undefined)
     })
@@ -971,8 +976,9 @@ pub const MEMBERS: &[Member] = &[
     Member("Event", "stopPropagation", "", Call, |this, _| change(this, |e| e.stopped = true)),
     Member("Event", "stopImmediatePropagation", "", Call, |this, _| change(this, |e| (e.stopped, e.stopped_now) = (true, true))),
     Member("Event", "composedPath", "", Call, |this, _| dom(|dom| dom.composed_path(this))),
-    Member("Event", "initEvent", "sBB", Call, |this, a| initialize(this, a, None)),
-    Member("CustomEvent", "initCustomEvent", "sBB*", Call, |this, a| initialize(this, a, Some("detail"))),
+    Member("Event", "initEvent", "sBB", Call, |this, a| initialize(this, a, "Event", &[])),
+    Member("CustomEvent", "initCustomEvent", "sBB*", Call, |this, a| initialize(this, a, "CustomEvent", &["detail"])),
+    Member("UIEvent", "initUIEvent", "sBBOI", Call, |this, a| initialize(this, a, "UIEvent", &["view", "detail"])),
     Member("UIEvent", "which", "", Get, |this, _| which(this)),
     Member("MouseEvent", "x", "", Get, |this, _| pointer(this, "clientX")),
     Member("MouseEvent", "y", "", Get, |this, _| pointer(this, "clientY")),

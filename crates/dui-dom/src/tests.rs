@@ -1751,3 +1751,25 @@ fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
     has_style("div{height:23px}", "<div id=a>", "height", &["23px"]);
     assert_eq!(calls(), "");
 }
+
+#[test]
+fn an_old_event_gets_its_view_and_its_detail() {
+    start("");
+    let event = id(call(DOCUMENT, "createEvent", &["MouseEvent".into()]));
+    let given = [
+        "x".into(),
+        true.into(),
+        false.into(),
+        Value::Object(WINDOW),
+        2.into(),
+    ];
+    call(event, "initUIEvent", &given).expect("set");
+    let read = || ["type", "view", "detail"].map(|name| get(event, name));
+    assert_eq!(read(), ["x".into(), Value::Object(WINDOW), 2.into()]);
+    let given = ["y", "", "", "", ""].map(|text| match text {
+        "" => Value::Undefined,
+        _ => text.into(),
+    });
+    call(event, "initUIEvent", &given).expect("set");
+    assert_eq!(read(), ["y".into(), Value::Null, 0.into()]);
+}
