@@ -1,7 +1,7 @@
 // Synchronous calls for the Node proof tools. The shipped CLI does not load this module.
 import { isDeepStrictEqual } from "node:util";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 const target = process.env.CARGO_TARGET_DIR ?? resolve(import.meta.dirname, "../../target");
 const file = resolve(target, "wasm32-unknown-unknown/release/examples/native_map_tools.wasm");
@@ -288,4 +288,22 @@ export function checkedProject(
   const reply = project(operation, ...args);
   if (reply.failed) throw reply.error;
   return reply.value;
+}
+
+type AndroidFile = { file: string; text: string };
+function androidFiles(files: { layout: AndroidFile } | { resources: AndroidFile[] }) {
+  const { read, error } = call({ android_files: files });
+  if (error) throw new Error(error);
+  return read;
+}
+/** The elements of a layout or drawable file, with the facts that it states. */
+export const androidElements = (file: string, text: string) =>
+  androidFiles({ layout: { file, text } });
+/** The resources in a `res` folder, by the reference that a layout writes. */
+export function androidResources(folder: string) {
+  const names = readdirSync(folder, { recursive: true, encoding: "utf8" });
+  const files = names.filter((name) => name.endsWith(".xml"));
+  return androidFiles({
+    resources: files.map((file) => ({ file, text: readFileSync(join(folder, file), "utf8") })),
+  });
 }
