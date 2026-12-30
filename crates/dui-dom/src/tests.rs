@@ -322,6 +322,52 @@ fn a_field_that_gets_disabled_loses_the_focus_later() {
 }
 
 #[test]
+fn a_form_and_a_select_have_the_indexes_and_names_of_their_controls() {
+    start(
+        "<form><input id=mail><p><button name=send></button></p></form><select name=size form=x><optgroup><option>S<option>M</optgroup></select><input type=radio name=a form=f><input type=radio name=a form=f><form id=f></form>",
+    );
+    let (form, select) = (query("form"), query("select"));
+    assert_eq!(lists::length(form), Ok(2));
+    assert_eq!(lists::at(form, 1), Ok(Value::Object(query("button"))));
+    assert_eq!(lists::at(form, 2), Ok(Value::Undefined));
+    assert_eq!(
+        lists::named(form, "mail"),
+        Ok(Value::Object(query("input")))
+    );
+    assert_eq!(lists::named(form, "size"), Ok(Value::Undefined));
+    assert_eq!(
+        lists::names(form),
+        Ok(Value::Texts(vec!["mail".into(), "send".into()]))
+    );
+    assert_eq!(lists::length(select), Ok(2));
+    assert_eq!(lists::at(select, 0), Ok(Value::Object(query("option"))));
+}
+#[test]
+fn controls_with_one_name_are_a_live_group() {
+    start(
+        "<form><input type=radio name=a value=1 checked><input type=radio name=a value=2><input type=radio name=a></form>",
+    );
+    let form = query("form");
+    let Ok(Value::Object(group)) = lists::named(form, "a") else {
+        panic!("no group")
+    };
+    assert_eq!(lists::named(form, "a"), Ok(Value::Object(group)));
+    assert_eq!(lists::names(form), Ok(Value::Texts(vec!["a".into()])));
+    assert_eq!(
+        (get(group, "value"), get(group, "length")),
+        ("1".into(), Value::Number(3.0))
+    );
+    set(group, "value", "2".into());
+    assert_eq!(get(query("[value='2']"), "checked"), true.into());
+    set(group, "value", "none".into());
+    assert_eq!(get(group, "value"), "2".into());
+    call(query("[value='2']"), "remove", &[]).expect("remove");
+    assert_eq!(
+        (get(group, "value"), get(group, "length")),
+        ("".into(), Value::Number(2.0))
+    );
+}
+#[test]
 fn the_history_keeps_its_states() {
     start("");
     let state = Value::Held(9);

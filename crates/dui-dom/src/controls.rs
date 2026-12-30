@@ -896,7 +896,7 @@ pub const MEMBERS: &[Member] = &[
     Member("HTMLSelectElement", "length", "", Get, |this, _| read(this, |dom, id| dom.options(id).len())),
     Member("HTMLSelectElement", "length", "u", Set, set_length),
     Member("HTMLSelectElement", "item", "u", Call, |this, a| read(this, |dom, id| dom.options(id).get(a[0].number() as usize).copied())),
-    Member("HTMLSelectElement", "namedItem", "s", Call, |this, a| dom(|dom| { let list = dom.live(this, What::Options); Ok(dom.item_named(list, a[0].text())?.into()) })),
+    Member("HTMLSelectElement", "namedItem", "s", Call, |this, a| dom(|dom| { let list = dom.live(this, What::Options); dom.item_named(list, a[0].text()) })),
     Member("HTMLSelectElement", "add", "oV", Call, add_option),
     Member("HTMLSelectElement", "remove", "I", Call, remove_option),
     Member("HTMLOptionsCollection", "add", "oV", Call, |this, a| add_option(dom(|dom| dom.list_node(this))?, a)),

@@ -463,6 +463,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   function traps(handle: number, kind: number, named: boolean): ProxyHandler<object> {
     const isMap = names[kind] === "DOMStringMap";
     const writes = isMap || names[kind] === "Storage";
+    // A control with the name of a member hides it.
+    const hides = isMap || names[kind] === "HTMLFormElement";
     const index = (key: PropertyKey) =>
       typeof key === "string" && /^(0|[1-9]\d{0,9})$/.test(key) ? Number(key) : -1;
     const own = (target: object, key: PropertyKey): PropertyDescriptor | undefined => {
@@ -470,7 +472,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       const at = writes ? -1 : index(key);
       let value;
       if (at >= 0) value = ask(() => rust.at(handle, at));
-      else if (named && (isMap || !(key in target))) {
+      else if (named && (hides || !(key in target))) {
         value = ask(() => rust.named(handle), String(key));
       }
       if (value === undefined) return undefined;
