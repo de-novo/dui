@@ -52,17 +52,17 @@ fn a_final_unchanged_batch_confirms_the_last_picture_once() {
     for _ in 0..128 {
         let batch = queue.batch();
         queue.queued();
-        pending = Update::Unchanged.publish(Some(batch), pending, must_wait);
+        pending = Update::Unchanged { loaded: false }.publish(Some(batch), pending, must_wait);
     }
     let mut commits = 0;
-    pending = Update::Unchanged.publish(Some(queue.batch()), pending, |update| {
+    pending = Update::Unchanged { loaded: false }.publish(Some(queue.batch()), pending, |update| {
         expect_picture(update, "preparing");
         commits += 1;
     });
     assert_eq!(commits, 1);
     assert!(pending.is_none());
-    Update::Unchanged.publish(Some(queue.batch()), pending, |value| {
-        assert!(matches!(value, Update::Unchanged));
+    Update::Unchanged { loaded: false }.publish(Some(queue.batch()), pending, |value| {
+        assert!(matches!(value, Update::Unchanged { loaded: false }));
     });
 }
 
@@ -76,9 +76,10 @@ fn each_changed_batch_replaces_the_deferred_picture() {
         pending = picture(&i.to_string()).publish(Some(batch), pending, must_wait);
     }
     let mut received = None;
-    let pending = Update::Unchanged.publish(Some(queue.batch()), pending, |value| {
-        received = Some(value);
-    });
+    let pending =
+        Update::Unchanged { loaded: false }.publish(Some(queue.batch()), pending, |value| {
+            received = Some(value);
+        });
     assert!(pending.is_none());
     expect_picture(received.expect("final frame"), "127");
 }
@@ -142,9 +143,10 @@ fn drawings_that_take_longer_than_the_next_save_are_shown_late_and_in_order() {
     assert_eq!(shown, [2, 4, 6, 8]);
     // The last update changes nothing, and no other one comes.
     let mut last = None;
-    let pending = Update::Unchanged.publish(Some(queue.batch()), pending, |update| {
-        last = Some(update);
-    });
+    let pending =
+        Update::Unchanged { loaded: false }.publish(Some(queue.batch()), pending, |update| {
+            last = Some(update);
+        });
     let last = last.expect("the last save");
     let Update::Picture(outcome, _) = &last else {
         panic!("the last save has a picture");

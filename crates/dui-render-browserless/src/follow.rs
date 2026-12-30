@@ -68,7 +68,7 @@ impl News {
     fn hear(&mut self, fact: &Fact, now: Instant) {
         let is_news = match fact {
             Fact::Heard(words) => *words == Words::New,
-            Fact::Unchanged => self.is_open,
+            Fact::Unchanged { .. } => self.is_open,
             // dui itself set that off.
             Fact::Resizes => false,
             Fact::Listens
@@ -154,7 +154,7 @@ impl Watch {
             Fact::Listens => {}
             Fact::Settled { .. }
             | Fact::Broken { .. }
-            | Fact::Unchanged
+            | Fact::Unchanged { .. }
             | Fact::Reload
             | Fact::Renewed => work.end(),
         }
@@ -275,7 +275,9 @@ fn take_facts(
             return Ok(FollowEnd::Stopped);
         }
         let last = match said.last {
-            Some((Fact::Unchanged, revision)) => Some(FollowStep::Unchanged(revision)),
+            Some((Fact::Unchanged { loaded }, revision)) => {
+                Some(FollowStep::Unchanged { revision, loaded })
+            }
             Some((Fact::Reload, _)) => return Ok(FollowEnd::Reload),
             Some((Fact::Broken { reason }, revision)) => {
                 Some(FollowStep::Broken { reason, revision })
@@ -378,7 +380,7 @@ impl Said {
             }
             Fact::Settled { .. }
             | Fact::Broken { .. }
-            | Fact::Unchanged
+            | Fact::Unchanged { .. }
             | Fact::Reload
             | Fact::Renewed => {
                 self.heard = None;
@@ -413,7 +415,9 @@ enum Fact {
     Broken {
         reason: String,
     },
-    Unchanged,
+    Unchanged {
+        loaded: bool,
+    },
     Reload,
     Renewed,
 }
@@ -438,7 +442,9 @@ impl Fact {
             "heard" => Some(Self::Heard(queue.arrived())),
             "listens" => Some(Self::Listens),
             "resizes" => Some(Self::Resizes),
-            "unchanged" => Some(Self::Unchanged),
+            "unchanged" => Some(Self::Unchanged {
+                loaded: fact["requests"].as_u64().is_some_and(|count| count > 0),
+            }),
             // The worker waits until the server is back, and asks for a reload then.
             "lost" => Some(Self::Broken {
                 reason: SERVER_GONE.to_owned(),
@@ -457,7 +463,8 @@ impl Fact {
     /// What counts of this fact and the next one.
     fn or_newer(self, newer: Self) -> Self {
         match (&self, &newer) {
-            (_, Self::Heard(_) | Self::Listens | Self::Resizes | Self::Unchanged) => self,
+            (Self::Unchanged { loaded: false }, Self::Unchanged { .. }) => newer,
+            (_, Self::Heard(_) | Self::Listens | Self::Resizes | Self::Unchanged { .. }) => self,
             (
                 Self::Settled { file, .. },
                 Self::Settled { .. } | Self::Broken { .. } | Self::Reload | Self::Renewed,
@@ -471,7 +478,7 @@ impl Fact {
                 | Self::Listens
                 | Self::Resizes
                 | Self::Broken { .. }
-                | Self::Unchanged
+                | Self::Unchanged { .. }
                 | Self::Reload
                 | Self::Renewed,
                 _,
@@ -533,7 +540,7 @@ fn read_facts(
                 Fact::Listens
                 | Fact::Resizes
                 | Fact::Broken { .. }
-                | Fact::Unchanged
+                | Fact::Unchanged { .. }
                 | Fact::Reload
                 | Fact::Renewed => {}
             }
@@ -609,7 +616,7 @@ mod tests {
         ));
         assert!(matches!(
             read(r#"{"follow":"unchanged"}"#),
-            Some(Fact::Unchanged)
+            Some(Fact::Unchanged { loaded: false })
         ));
         for line in [
             "saved",
@@ -778,7 +785,10 @@ mod tests {
         queue.queued();
         let consumed = queue.batch();
         sender
-            .send(Notice::Worker(Fact::Unchanged, consumed.clone()))
+            .send(Notice::Worker(
+                Fact::Unchanged { loaded: false },
+                consumed.clone(),
+            ))
             .expect("unchanged");
         let (said, renewed) = Said::drain(first, &facts, &mut None, Instant::now());
         assert!(!renewed && said.heard.is_none());
@@ -823,7 +833,7 @@ mod tests {
         assert!(said.last.is_none());
         assert!(!dir.path().join("one").exists());
         assert!(dir.path().join("two").is_file());
-        let same = Notice::Worker(Fact::Unchanged, queue.batch());
+        let same = Notice::Worker(Fact::Unchanged { loaded: false }, queue.batch());
         let (said, _) = Said::drain(same, &facts, &mut deferred, Instant::now());
         assert!(deferred.is_none());
         let Some((Fact::Settled { file, .. }, revision)) = said.last else {
@@ -871,7 +881,10 @@ mod tests {
         for _ in 0..128 {
             queue.queued();
             sender
-                .send(Notice::Worker(Fact::Unchanged, queue.batch()))
+                .send(Notice::Worker(
+                    Fact::Unchanged { loaded: false },
+                    queue.batch(),
+                ))
                 .expect("event");
         }
         let (said, renewed) = Said::drain(first, &facts, &mut None, Instant::now());
@@ -892,8 +905,14 @@ mod tests {
             (said.last.is_some(), said.heard.is_some())
         };
         assert_eq!(said(vec![HEARD]), (false, true));
-        assert_eq!(said(vec![HEARD, Fact::Unchanged]), (true, false));
-        assert_eq!(said(vec![Fact::Unchanged, HEARD]), (true, true));
+        assert_eq!(
+            said(vec![HEARD, Fact::Unchanged { loaded: false }]),
+            (true, false)
+        );
+        assert_eq!(
+            said(vec![Fact::Unchanged { loaded: false }, HEARD]),
+            (true, true)
+        );
     }
 
     #[test]
@@ -905,14 +924,18 @@ mod tests {
             news.last.duration_since(start).as_secs()
         };
         assert_eq!(hear(Fact::Heard(Words::Repeated), 1), 0);
-        assert_eq!(hear(Fact::Unchanged, 2), 0);
+        assert_eq!(hear(Fact::Unchanged { loaded: false }, 2), 0);
         assert_eq!(hear(Fact::Heard(Words::New), 3), 3);
         assert_eq!(hear(Fact::Heard(Words::Repeated), 4), 3);
-        assert_eq!(hear(Fact::Unchanged, 5), 5, "it took the news in");
+        assert_eq!(
+            hear(Fact::Unchanged { loaded: false }, 5),
+            5,
+            "it took the news in"
+        );
         assert_eq!(hear(Fact::Heard(Words::Repeated), 6), 5);
         let reason = "refused".to_owned();
         assert_eq!(hear(Fact::Broken { reason }, 7), 7);
-        assert_eq!(hear(Fact::Unchanged, 8), 7);
+        assert_eq!(hear(Fact::Unchanged { loaded: false }, 8), 7);
     }
 
     #[test]
@@ -946,7 +969,10 @@ mod tests {
         };
         assert_eq!(hear(&["error"]), Some(Words::New));
         assert_eq!(hear(&["error"]), Some(Words::New), "the first one is open");
-        said.add(Notice::Worker(Fact::Unchanged, queue.batch()));
+        said.add(Notice::Worker(
+            Fact::Unchanged { loaded: false },
+            queue.batch(),
+        ));
         let mut hear = |word: &str| {
             queue.said(word);
             said.add(Notice::Worker(Fact::Heard(queue.arrived()), queue.batch()));
@@ -969,7 +995,12 @@ mod tests {
         };
         assert_eq!(said(vec![HEARD]), (false, false, true));
         assert_eq!(said(vec![HEARD, Fact::Listens]), (false, true, true));
-        let busy = vec![Fact::Unchanged, HEARD, Fact::Listens, Fact::Unchanged];
+        let busy = vec![
+            Fact::Unchanged { loaded: false },
+            HEARD,
+            Fact::Listens,
+            Fact::Unchanged { loaded: false },
+        ];
         assert_eq!(said(busy), (true, true, false));
     }
 
@@ -984,7 +1015,7 @@ mod tests {
                 fact: Value::Null,
             }
         };
-        let fact = settled("0").or_newer(Fact::Unchanged);
+        let fact = settled("0").or_newer(Fact::Unchanged { loaded: false });
         assert!(matches!(&fact, Fact::Settled { file, .. } if file.exists()));
         let newer = fact.or_newer(settled("1"));
         assert!(matches!(&newer, Fact::Settled { file, .. } if file.ends_with("1")));

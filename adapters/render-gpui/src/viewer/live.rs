@@ -66,6 +66,10 @@ pub enum LiveCondition {
     Opening(String),
     /// The page took in a change and computes for long already.
     Computing,
+    /// The open page took a save in, and a fresh load has yet to confirm what it shows.
+    Checking(String),
+    /// That fresh load gave no picture, and why.
+    Unchecked(String),
     /// The picture is what the server has, but the server is silent about a saved file.
     Silent(String),
     /// The shown picture is not what the source says, and why.
@@ -82,6 +86,8 @@ impl LiveCondition {
             "current" => Some(Self::Current),
             "opening" => Some(Self::Opening(reason())),
             "computing" => Some(Self::Computing),
+            "checking" => Some(Self::Checking(reason())),
+            "unchecked" => Some(Self::Unchecked(reason())),
             "silent" => Some(Self::Silent(reason())),
             "failed" => Some(Self::Failed(reason())),
             "unbuilt" => Some(Self::Unbuilt(reason())),
@@ -95,6 +101,8 @@ impl LiveCondition {
             Self::Current => "current",
             Self::Opening(_) => "opening",
             Self::Computing => "computing",
+            Self::Checking(_) => "checking",
+            Self::Unchecked(_) => "unchecked",
             Self::Silent(_) => "silent",
             Self::Failed(_) => "failed",
             Self::Unbuilt(_) => "unbuilt",

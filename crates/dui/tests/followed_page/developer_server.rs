@@ -42,6 +42,8 @@ pub struct Server {
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// How long dui waits after a save before it loads the page afresh.
+    fresh_load_after: Arc<Mutex<Option<Duration>>>,
 }
 
 /// Where pages wait until one after another is let through. What dui itself asks for passes.
@@ -177,6 +179,12 @@ impl Server {
         if is_gated {
             self.gate.0.lock().expect("gate").answered += 1;
         }
+    }
+
+    /// The next viewer loads the page afresh so long after a save that the open page took in.
+    /// Without this it never does, so that a test sees what an open page makes of its updates.
+    pub fn load_afresh_after(&self, pause: Duration) {
+        *self.fresh_load_after.lock().expect("pause") = Some(pause);
     }
 
     /// Lets every page that asks for `path` wait from now on, or none any more.
@@ -501,7 +509,11 @@ impl Viewer {
             .args(["serve", &run, "--port", "0"])
             .args(options);
         if let Some(server) = server {
-            command.args(["--server", &server.start()]);
+            let pause = *server.fresh_load_after.lock().expect("pause");
+            let pause = pause.unwrap_or(Duration::from_secs(3600)).as_millis();
+            command
+                .env("DUI_FRESH_LOAD_PAUSE_MS", pause.to_string())
+                .args(["--server", &server.start()]);
         }
         let mut process = command.stdout(Stdio::piped()).spawn().expect("dui serve");
         let mut address = String::new();
@@ -787,8 +799,9 @@ pub fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
     })
 }
 
+/// The card shows what the server has, as a fresh page or as the open one that took it in.
 pub fn is_current(card: &Card) -> bool {
-    card.condition == "current"
+    ["current", "checking"].contains(&card.condition.as_str())
 }
 
 mod built;

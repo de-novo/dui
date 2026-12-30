@@ -452,6 +452,32 @@ fn a_page_that_comes_to_the_picture_again_makes_it_current() {
     assert_eq!(condition(&screens, "b"), error);
 }
 
+#[test]
+fn a_picture_of_an_open_page_is_current_only_after_a_fresh_load() {
+    let mut screens = screens();
+    let said = |screens: &Screens, since| {
+        let report = screens.report(Some(since));
+        report.first().map(|screen| {
+            let reason = screen["reason"].as_str().unwrap_or_default();
+            (screen["condition"].clone(), reason.to_owned())
+        })
+    };
+    screens.set_verdict("a", Verdict::Checking, 5);
+    let checking = (json!("checking"), CHECKING.to_owned());
+    assert_eq!(said(&screens, 4), Some(checking));
+    screens.set_verdict("a", Verdict::Checking, 6);
+    assert_eq!(said(&screens, 5), None);
+    screens.set_verdict("a", Verdict::Unchecked("no session".to_owned()), 7);
+    let unchecked = (json!("unchecked"), "no session".to_owned());
+    assert_eq!(said(&screens, 6), Some(unchecked));
+    // The same picture is no new one, and what the card says is.
+    let number = screens.known["a"].picture.as_ref().map(|it| it.number);
+    screens.finish("a", outcome(Ok(()), &[("/a", Some("2"))]), 8);
+    assert_eq!(said(&screens, 7), Some((json!("current"), String::new())));
+    let after = screens.known["a"].picture.as_ref().map(|it| it.number);
+    assert_eq!(after, number);
+}
+
 const BROKEN: &str = "Unexpected token\n[ app/b:3:1 ]\n/home/app/b";
 
 fn hears(screens: &mut Screens, name: &str, message: &str, revision: u64) {

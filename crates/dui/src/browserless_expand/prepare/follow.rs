@@ -53,7 +53,10 @@ pub enum ServedStep<'a> {
     /// it comes to with them follows.
     Early(Box<ExecutionPreparation<'a>>, Value),
     /// The server said something that changed nothing in the document.
-    Unchanged(FollowRevision),
+    Unchanged {
+        revision: FollowRevision,
+        loaded: bool,
+    },
     /// The page that stays open is open, and what it loaded, when it says so. What it came to is
     /// the last settled document.
     Opened(Option<Box<ServedFacts>>, FollowRevision),
@@ -315,8 +318,8 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Listens => take(ServedStep::Listens),
                     FollowStep::Quiet => take(ServedStep::Quiet),
                     // The picture that waits for the sizes is newer than the one that is shown.
-                    FollowStep::Unchanged(_) if waits_for_sizes => true,
-                    FollowStep::Unchanged(revision) => {
+                    FollowStep::Unchanged { .. } if waits_for_sizes => true,
+                    FollowStep::Unchanged { revision, loaded } => {
                         // It is told what the opening page was told.
                         let told = self.known().replies.clone();
                         let mut answer = |page: &Value| told.as_ref()?.known(page);
@@ -335,7 +338,7 @@ impl<'a> ServedDocument<'a> {
                             replay_again = true;
                             return false;
                         }
-                        take(ServedStep::Unchanged(revision))
+                        take(ServedStep::Unchanged { revision, loaded })
                     }
                     FollowStep::Broken { reason, revision } => {
                         take(

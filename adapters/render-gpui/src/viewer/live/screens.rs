@@ -67,6 +67,10 @@ pub enum LiveNotice {
     Opening(Vec<String>),
     /// The page took in a change and is not at rest yet.
     Computing,
+    /// It shows a save as the open page has it. A fresh load can come to something else.
+    Checking(Vec<String>),
+    /// The same, and why the fresh load gave no picture.
+    Unchecked(Vec<String>),
     /// Nobody knows whether a saved file changes the picture.
     Silent(Vec<String>),
     /// The last change does not show.
@@ -93,6 +97,8 @@ impl LiveNotice {
             Self::Partial(_) => "Not final: a part is missing",
             Self::Opening(_) => "Still opening",
             Self::Computing => "Still computing, maybe old",
+            Self::Checking(_) => "Updated, loading afresh",
+            Self::Unchecked(_) => "Updated in place only",
             Self::Silent(_) => "Maybe old: server silent",
             Self::Old(_) => "Old: last change not shown",
             Self::Preview(_) => "Saved preview",
@@ -119,6 +125,8 @@ impl LiveNotice {
             Self::Loading | Self::Measuring | Self::Computing => &[],
             Self::Partial(reason)
             | Self::Opening(reason)
+            | Self::Checking(reason)
+            | Self::Unchecked(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
             | Self::Preview(reason)
@@ -255,11 +263,16 @@ impl LiveScreens {
     pub fn settled(&self, screen: &str) -> Option<(u64, bool)> {
         let live = self.0.get(screen)?;
         let current = match live.condition() {
-            LiveCondition::Loading | LiveCondition::Opening(_) | LiveCondition::Computing => {
+            LiveCondition::Loading
+            | LiveCondition::Opening(_)
+            | LiveCondition::Computing
+            | LiveCondition::Checking(_) => {
                 return None;
             }
             LiveCondition::Current | LiveCondition::Silent(_) => true,
-            LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
+            LiveCondition::Unchecked(_) | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => {
+                false
+            }
         };
         live.number.map(|number| (number, current))
     }
@@ -295,6 +308,8 @@ impl LiveScreen {
             LiveCondition::Current
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
+            | LiveCondition::Checking(_)
+            | LiveCondition::Unchecked(_)
             | LiveCondition::Silent(_)
                 if self.awaited =>
             {
@@ -303,6 +318,8 @@ impl LiveScreen {
             LiveCondition::Current
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
+            | LiveCondition::Checking(_)
+            | LiveCondition::Unchecked(_)
             | LiveCondition::Silent(_) => {
                 let refused = self.refused.clone().map(LiveCondition::Failed);
                 refused.unwrap_or_else(|| self.said.clone())
@@ -355,6 +372,8 @@ impl LiveScreen {
         let reason = match &condition {
             LiveCondition::Failed(reason)
             | LiveCondition::Opening(reason)
+            | LiveCondition::Checking(reason)
+            | LiveCondition::Unchecked(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
             LiveCondition::Loading | LiveCondition::Computing | LiveCondition::Current => None,
@@ -386,6 +405,8 @@ impl LiveScreen {
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
             LiveCondition::Computing => Some(LiveNotice::Computing),
+            LiveCondition::Checking(reason) => Some(LiveNotice::Checking(lines(&reason))),
+            LiveCondition::Unchecked(reason) => Some(LiveNotice::Unchecked(lines(&reason))),
             LiveCondition::Silent(reason) => Some(LiveNotice::Silent(lines(&reason))),
             LiveCondition::Failed(reason) | LiveCondition::Unbuilt(reason)
                 if self.built && self.number.is_none() =>
@@ -407,6 +428,8 @@ fn not_final(condition: LiveCondition) -> LiveNotice {
             LiveNotice::Measuring
         }
         LiveCondition::Opening(reason)
+        | LiveCondition::Checking(reason)
+        | LiveCondition::Unchecked(reason)
         | LiveCondition::Silent(reason)
         | LiveCondition::Failed(reason)
         | LiveCondition::Unbuilt(reason) => LiveNotice::Partial(lines(&reason)),
@@ -432,6 +455,8 @@ mod tests {
             LiveNotice::Partial(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
+            LiveNotice::Checking(Vec::new()),
+            LiveNotice::Unchecked(Vec::new()),
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
             LiveNotice::Preview(Vec::new()),
@@ -471,6 +496,10 @@ mod tests {
         assert_eq!(title, Some("Still opening"));
         let computing = picture(LiveCondition::Computing, Some(4));
         assert_eq!(computing.notice(), Some(LiveNotice::Computing));
+        let checking = picture(LiveCondition::Checking(saved()), Some(4));
+        assert_eq!(checking.notice(), Some(LiveNotice::Checking(vec![saved()])));
+        let unchecked = picture(LiveCondition::Unchecked(saved()), Some(4));
+        assert_eq!(unchecked.notice(), Some(LiveNotice::Unchecked(vec![saved()])));
         let silent = LiveCondition::Silent(saved());
         assert_eq!(
             picture(silent, Some(4)).notice(),
@@ -531,6 +560,8 @@ mod tests {
             (LiveCondition::Current, measuring.clone()),
             (LiveCondition::Computing, measuring.clone()),
             (LiveCondition::Opening(saved()), with_reason()),
+            (LiveCondition::Checking(saved()), with_reason()),
+            (LiveCondition::Unchecked(saved()), with_reason()),
             (LiveCondition::Silent(saved()), with_reason()),
             (LiveCondition::Unbuilt(saved()), with_reason()),
         ] {

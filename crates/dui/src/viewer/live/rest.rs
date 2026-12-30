@@ -1,6 +1,6 @@
 //! Loads the screens that are not shown: first all of them, later those that a change reaches.
 
-use super::{Cancel, Inner, LiveState, ended, kept::Job, page};
+use super::{Cancel, Inner, LiveState, check, ended, kept::Job, page};
 use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedInputs, confirmed},
@@ -159,7 +159,7 @@ fn look_at_all(
     found_news
 }
 
-fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
+pub(super) fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
     before
         .iter()
         .any(|(input, answer)| now.get(input).is_some_and(|new| new != answer))
@@ -180,7 +180,7 @@ fn loaders(sizes: usize) -> usize {
 
 /// Draws the next waiting screen, after the shown one had its turn. A new one is drawn beside it:
 /// somebody waits for both. False when the work ended.
-fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
+fn load_next(inner: &Arc<Inner>, loader: usize, cancel: &AtomicBool) -> bool {
     let next = wait_for(inner, cancel, |state| {
         let waits = loader >= loaders(inner.common.sizes.load(Ordering::SeqCst));
         if waits || state.paused {
@@ -189,7 +189,11 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         let (screen, job) = {
             let is_busy = state.checking_routes || !may_load(state);
             let screens = &state.screens;
-            screens.next(&state.shown, &state.answers, &state.taken, is_busy)?
+            if !is_busy && state.is_check_due(Instant::now()) {
+                (state.shown.clone(), Job::Load)
+            } else {
+                screens.next(&state.shown, &state.answers, &state.taken, is_busy)?
+            }
         };
         let mine = Cancel::new();
         let flag = Arc::clone(&mine.0);
@@ -217,9 +221,13 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
             });
         }
         Job::Load => {
+            let started = Instant::now();
             let outcome = page::load(inner, &screen, &flag);
             inner.change(&flag, |state| {
                 state.taken.remove(&screen);
+                if is_shown(state) && state.check.is_some() {
+                    return check::decide(inner, state, outcome, started);
+                }
                 if is_shown(state)
                     || !state.screens.contains(&screen)
                     || first != state.screens.first_load(&screen)

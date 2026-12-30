@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With `--server`, a screen with a parameter in its address no longer shows the start page. dui opens it at the address that the selected state gives, or with `mock` as the value, and the card then says `mock data`.
 - With `--server`, new pictures keep coming while a file is saved every few seconds, also while the page is still opening. A picture of an older save is marked as old until the last one is there.
 - With `--server`, a page stays open when a save changes the size of an element that its scripts observe. The observer is told the new size, as in a browser.
+- With `--server`, a save shows at once and is then checked with one fresh load of the page. A part that the open page lost when it took the save in, such as the frame of an app, is back after it.
 - A saved map of all screens now keeps where a replay left a screen, with the state, the step and the element. Both viewers show such a link as observed when the card shows that state, and otherwise name the state in the details. Maps saved earlier are read as before; run `dui expand` again to add it.
 - `dui expand --explore --follow` no longer stops publishing when one path fails. The graph has the other paths and lists the failed one with its reason. The previous graph stays only after a save during the search, an interrupted run or a passed deadline.
 - With `--server`, the map of a Next.js app fills while any screen is open, and a Vue file that does not compile is named over the last good picture.

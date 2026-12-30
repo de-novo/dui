@@ -6,6 +6,7 @@ use super::{
     missed::missed_answers,
     page::PageStep,
     repair::{Ended, is_overtaken},
+    screens::Verdict,
 };
 use crate::{
     served_changes::ServedChanges,
@@ -47,7 +48,10 @@ pub(super) struct Found {
 enum Update {
     Picture(Outcome, Vec<Arc<str>>),
     Confirm(Option<Box<ServedFacts>>),
-    Unchanged,
+    /// Whether the page loaded something for it.
+    Unchanged {
+        loaded: bool,
+    },
 }
 
 type Pending = Option<(FollowRevision, Update)>;
@@ -66,7 +70,8 @@ impl Update {
             return None;
         };
         let latest = match (self, pending) {
-            (Self::Confirm(_) | Self::Unchanged, Some((earlier, previous)))
+            (next @ Self::Unchanged { loaded: true }, Some((_, Self::Unchanged { .. }))) => next,
+            (Self::Confirm(_) | Self::Unchanged { .. }, Some((earlier, previous)))
                 if revision.covers(&earlier) =>
             {
                 previous
@@ -95,7 +100,7 @@ impl Update {
             Self::Picture(outcome, _) if outcome.refused.is_empty() => {
                 outcome.picture.as_ref().ok()
             }
-            Self::Picture(..) | Self::Confirm(_) | Self::Unchanged => None,
+            Self::Picture(..) | Self::Confirm(_) | Self::Unchanged { .. } => None,
         }
     }
 }
@@ -239,7 +244,7 @@ impl<'a> Follower<'a> {
     /// False when the page has to end. A page for which `known` answers were missed before ends
     /// only for others: the server can answer it and dui differently.
     pub(super) fn take(&mut self, step: PageStep, known: &ServedInputs) -> bool {
-        if matches!(step, PageStep::Settled(..) | PageStep::Unchanged(_)) {
+        if matches!(step, PageStep::Settled(..) | PageStep::Unchanged { .. }) {
             self.hears = false;
         }
         match step {
@@ -252,8 +257,10 @@ impl<'a> Follower<'a> {
                 self.change(|state| state.server_heard(words))
             }
             PageStep::Quiet => self.behind.is_none() || self.hears || self.gives_up(),
-            PageStep::Unchanged(_) if self.behind.is_some() => self.stays_behind(),
-            PageStep::Unchanged(revision) => self.publish(Some(revision), Update::Unchanged),
+            PageStep::Unchanged { .. } if self.behind.is_some() => self.stays_behind(),
+            PageStep::Unchanged { revision, loaded } => {
+                self.publish(Some(revision), Update::Unchanged { loaded })
+            }
             PageStep::Settled(outcome, sheets, revision) => {
                 if let Some(behind) = &mut self.behind {
                     behind.read(&self.loaded, &outcome.inputs);
@@ -417,7 +424,7 @@ impl<'a> Follower<'a> {
         match &self.pending {
             Some((_, Update::Picture(outcome, _))) => &outcome.inputs,
             Some((_, Update::Confirm(Some(facts)))) => &facts.inputs,
-            Some((_, Update::Confirm(None) | Update::Unchanged)) | None => &self.loaded,
+            Some((_, Update::Confirm(None) | Update::Unchanged { .. })) | None => &self.loaded,
         }
     }
 
@@ -477,12 +484,18 @@ impl<'a> Follower<'a> {
     }
 
     fn accept(&mut self, state: &mut LiveState, update: Update) {
+        let now = Instant::now();
         match update {
-            Update::Unchanged if state.turns.hears_only_repeats() => {
+            Update::Unchanged { loaded: true } => state.took_in_place(now),
+            Update::Unchanged { .. } => state.release_check(now),
+            Update::Confirm(_) | Update::Picture(..) => {}
+        }
+        match update {
+            Update::Unchanged { .. } if state.turns.hears_only_repeats() => {
                 state.server_repeated();
                 return;
             }
-            Update::Unchanged => {}
+            Update::Unchanged { .. } => {}
             Update::Confirm(facts) => {
                 if let Some(facts) = facts {
                     self.found
@@ -492,12 +505,16 @@ impl<'a> Follower<'a> {
                     state.read_after = Some(self.started);
                     state.sheets = facts.sheets;
                 }
+                state
+                    .screens
+                    .set_verdict(self.screen, Verdict::Fresh, state.revision);
                 state.screens.confirm(self.screen, state.revision);
             }
             Update::Picture(mut outcome, sheets) => {
                 self.found.last = Some(Ended::of(&outcome));
                 self.loaded.extend(outcome.inputs.clone());
-                if outcome.picture.is_ok() {
+                let is_drawn = outcome.picture.is_ok();
+                if is_drawn {
                     state.read_after = Some(self.started);
                 }
                 // A page that is open already takes in the repair by itself.
@@ -512,6 +529,9 @@ impl<'a> Follower<'a> {
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
                     state.sheets = sheets;
+                }
+                if self.has_opened && is_drawn {
+                    state.took_in_place(now);
                 }
             }
         }

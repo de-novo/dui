@@ -37,7 +37,10 @@ pub(super) enum PageStep {
     Heard(Words),
     /// It cannot stay open.
     Refused(String),
-    Unchanged(FollowRevision),
+    Unchanged {
+        revision: FollowRevision,
+        loaded: bool,
+    },
     /// The end of an execution and the stylesheets of the document.
     Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
     /// The page before its scripts know all sizes that they ask for. The final one follows.
@@ -76,7 +79,10 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     let mut overtaken: Option<ServedInputs> = None;
     let mut refusals = Refusals::default();
     while !ended(cancel) {
-        inner.change(cancel, |state| state.page = Openness::Opening);
+        inner.change(cancel, |state| {
+            state.page = Openness::Opening;
+            state.drop_check();
+        });
         let before = stuck.take();
         let opening = Opening {
             generation: cancel,
@@ -424,7 +430,7 @@ impl Page {
             ServedStep::Listens => PageStep::Listens,
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
-            ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
+            ServedStep::Unchanged { revision, loaded } => PageStep::Unchanged { revision, loaded },
             ServedStep::Computing { inputs, over } => PageStep::Computing { inputs, over },
             ServedStep::Early(prepared, mut times) => {
                 times["partial"] = json!(true);
