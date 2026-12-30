@@ -644,7 +644,7 @@ fn text_view_highlight_accepts_xml_colors_and_color_references_including_alpha()
         let icon = v(json!({"drawable": "image", "path": "res/drawable/icon.xml"}));
         let options = json!({
             "values": {"R.attr.colorAccent": accent},
-            "resources": {"$lookup": {"@color/accent": accent, "@drawable/icon": icon}}
+            "resources": {"@color/accent": accent, "@drawable/icon": icon}
         });
         let xml = format!(
             "<TextView xmlns:a=\"http://schemas.android.com/apk/res/android\" \
