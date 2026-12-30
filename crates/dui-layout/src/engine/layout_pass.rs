@@ -30,7 +30,7 @@ use super::{
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
     percentage_tracks, percentage_widths,
     percentages::resolution::{resolve_flow_heights, resolve_percentage_length_expressions},
-    placement, quarter_turns, ratio_items,
+    placement, pretty, quarter_turns, ratio_items,
     reflow::{fit_static_position_boxes, reflow_column_blocks, reflow_percentage_caps},
     root_sizing::{RootSizing, RootWidthSpace, root_stretch_fit_width},
     ruby, scroll, size_steps, slot_placement, split_inline,
@@ -295,6 +295,9 @@ async fn layout_pass(
         translate_tree(&mut root_box, gutter.left, 0.0);
     }
     turn().await;
+    if pass.outermost() {
+        scroll::growing_boxes::settle_absent_bars(&mut builder, &root_box);
+    }
     let mut facts = layout_facts(&builder);
     if broken.is_some() {
         split_inline::join(&mut root_box, whole_root);
@@ -536,6 +539,7 @@ async fn settle_placement(
     anchor::apply(builder, root, available)?;
     turn().await;
     prepare_inline_out_of_flow(builder)?;
+    pretty::report(builder)?;
     turn().await;
     prepare_inline_truncations(builder)
 }

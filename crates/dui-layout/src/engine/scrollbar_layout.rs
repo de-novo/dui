@@ -46,6 +46,8 @@ pub(super) struct ScrollbarLayoutPlan {
     horizontal: ScrollbarPresence,
     overflow_axes: Option<[String; 2]>,
     force_vertical_scroll: bool,
+    /// Only whether the contents overflow decides if there is a vertical scrollbar.
+    pub(super) vertical_by_overflow: bool,
     pub(super) inline_unknown: bool,
     pub(super) block_unknown: bool,
     pub(super) inline_reasons: Vec<String>,
@@ -456,6 +458,10 @@ pub(super) fn scrollbar_layout_plan(
         && overflow_axes
             .as_ref()
             .is_some_and(|axes| axes[1] == "hidden");
+    let vertical_by_overflow = orientation == WritingModeOrientation::Horizontal
+        && gutter == ScrollbarGutterValue::Auto
+        && indicators.vertical == ScrollbarPresence::Unknown
+        && overflow_axes.as_ref().is_some_and(|axes| axes[1] == "auto");
     ScrollbarLayoutPlan {
         taffy_thickness: reserved.taffy_thickness,
         edges: reserved.edges,
@@ -464,6 +470,7 @@ pub(super) fn scrollbar_layout_plan(
         horizontal: indicators.horizontal,
         overflow_axes,
         force_vertical_scroll,
+        vertical_by_overflow,
         inline_unknown: unproven.inline,
         block_unknown: unproven.block,
         inline_reasons: unproven.inline_reasons,
@@ -479,6 +486,7 @@ impl ScrollbarLayoutPlan {
         let Some([inline, block]) = &self.overflow_axes else {
             return self;
         };
+        self.vertical_by_overflow = false;
         if block == "auto" && self.vertical == ScrollbarPresence::Unknown {
             self.vertical = ScrollbarPresence::Absent;
             self.inline_unknown = false;
@@ -500,6 +508,7 @@ impl ScrollbarLayoutPlan {
         self.edges.left = 0.0;
         self.edges.right = 0.0;
         self.content_shift.0 = 0.0;
+        self.vertical_by_overflow = false;
         self.vertical = ScrollbarPresence::Absent;
         self.force_vertical_scroll = false;
         self.inline_unknown = false;

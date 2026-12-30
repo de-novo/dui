@@ -548,6 +548,43 @@ new IntersectionObserver(entries=>{
     });
 }
 
+/// The chat page of #3240: a library gives two panels their share of the group once it knows the
+/// width of the group. A pretty message with `overflow-wrap: break-word` is in one panel, and a
+/// word in the other is wider than its share.
+#[test]
+fn panels_get_their_share_beside_a_pretty_message() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+host.innerHTML='<div style="display:flex;width:1000px"><div></div><div></div></div>';
+const group=host.firstChild, [list,thread]=group.children;
+list.textContent='conversation'.repeat(8);
+thread.innerHTML='<p style="width:fit-content;max-width:300px;text-wrap:pretty;overflow-wrap:break-word">'+
+  'Could you send me the renewal numbers before the call this afternoon please</p>';
+const whole=group.offsetWidth;
+for(const [panel,share] of [[list,30],[thread,70]]){
+  Object.assign(panel.style,{minWidth:0,minHeight:0,maxWidth:'100%',maxHeight:'100%',flexBasis:0,flexShrink:1});
+  if(whole>0) panel.style.flexGrow=share;
+}
+host.dataset.widths=[list.offsetWidth,thread.offsetWidth].join();
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&path);
+    let html = report["html"].as_str().expect("document");
+    assert!(
+        html.contains("data-widths=\"300,700\""),
+        "{html} {}",
+        report["measurementReads"]
+    );
+}
+
 #[test]
 fn observer_does_not_borrow_layout_coordinates_from_a_filled_ancestor() {
     // A zero-duration animation can retain a transform. The descendant

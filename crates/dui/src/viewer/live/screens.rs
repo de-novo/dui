@@ -57,6 +57,8 @@ struct Screen {
     replaced: ServedInputs,
     /// What the last execution loaded, when it gave no picture.
     failed: Option<ServedInputs>,
+    /// The news that were there when it was loaded last.
+    tried: u64,
     /// The page that `inputs` were loaded for, and what happened to its stylesheets since.
     kept: Option<Arc<dyn Restylable>>,
     swaps: SheetSwaps,
@@ -99,6 +101,7 @@ impl Screen {
             inputs: ServedInputs::default(),
             replaced: ServedInputs::new(),
             failed: None,
+            tried: 0,
             kept: None,
             swaps: SheetSwaps::default(),
             waiting: Vec::new(),
@@ -149,8 +152,8 @@ impl Screen {
             });
         }
         if let Some(failed) = &self.failed {
-            // An end that names nothing it loaded cannot be compared, so it is tried again.
-            if !failed.is_empty() && reach(failed, now) == Reach::Same {
+            // An end that names nothing it loaded cannot be compared: see `try_again`.
+            if failed.is_empty() || reach(failed, now) == Reach::Same {
                 return None;
             }
             if pictured.is_none() {
@@ -600,6 +603,26 @@ impl Screens {
             if screen.condition != before {
                 screen.revision = revision;
             }
+        }
+    }
+
+    /// Lets those load again that failed and name nothing they loaded, when there are other `news`
+    /// than at their last load. Without any they would only fail again, and the end of each load
+    /// asks for another look at all screens.
+    pub(super) fn try_again(&mut self, shown: &str, news: u64, revision: u64) {
+        for (name, screen) in &mut self.known {
+            let is_nameless = screen.failed.as_ref().is_some_and(ServedInputs::is_empty);
+            if name != shown && is_nameless && screen.tried != news {
+                screen.condition = Condition::Loading;
+                screen.revision = revision;
+            }
+        }
+    }
+
+    /// The screen `name` is loaded now, after so many `news`.
+    pub(super) fn tries(&mut self, name: &str, news: u64) {
+        if let Some(screen) = self.known.get_mut(name) {
+            screen.tried = news;
         }
     }
 
